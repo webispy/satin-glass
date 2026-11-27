@@ -2,10 +2,11 @@ import {
   Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
-import { animate, bloomIn, bloomOut, canFocus, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing } from '@satin-glass/core';
+import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing } from '@satin-glass/core';
 import { cx, mergeRefs, releaseSeed, resisted, useIsoLayoutEffect, usePresence, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
+import { PortalOrder, SharedPortalOrder } from './portal-order';
 import { Button } from './controls';
 import { CheckIcon, InfoIcon, SuccessIcon, AlertIcon } from './icons';
 
@@ -452,8 +453,14 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
   const host = useRef<HTMLSpanElement>(null);
   const [state, setState] = useState<{ open: boolean; rect: DOMRect | null; clone: string; radius: string }>({ open: false, rect: null, clone: '', radius: '' });
   const lift = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
+  /* the scrim and the lifted item have their own portal, under the menu's: one opening for both, so the two stay
+     together when another overlay is put above or below the menu (#104) */
+  const parent = useContext(PortalOrder);
+  const [order] = useState(() => createLayerOrder(parent));
   const target = () => host.current?.firstElementChild as HTMLElement | null;
+  const openings = useRef(0);
   const openMenu = useCallback(() => {
+    openings.current++;
     const t = target();
     if (!t) return;
     const src = (previewSelector ? t.querySelector<HTMLElement>(previewSelector) : null) ?? t;
@@ -486,14 +493,20 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
   useIsoLayoutEffect(() => {
     if (!state.open || !lift.current) return;
     scrim.current?.classList.add('is-open');
+    if (scrim.current) scrim.current.style.pointerEvents = 'auto';
     if (!prefersReducedMotion(lift.current)) animate(lift.current, [{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }], 'bouncy', { fill: 'both' });   /* held lifted while open */
   }, [state.open]);
   const close = () => {
     scrim.current?.classList.remove('is-open');
+    /* fading out with the lifted item: no longer a target, so it cannot take a press meant for what is opened above
+       meanwhile (its portal is kept by the menu's only while the menu has a layer) */
+    if (scrim.current) scrim.current.style.pointerEvents = 'none';
     if (lift.current && prefersReducedMotion(lift.current)) setState((s) => ({ ...s, rect: null }));   /* it never lifted */
     else if (lift.current) {
+      /* the lifted item gone once it is back, unless the menu was opened again meanwhile (its own lift) */
+      const n = openings.current, gone = () => { if (openings.current === n) setState((s) => ({ ...s, rect: null })); };
       lift.current.animate([{ transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: timing.liftReturn, easing: easing.settle, fill: 'both' })
-        .finished.then(() => setState((s) => ({ ...s, rect: null })), () => setState((s) => ({ ...s, rect: null })));
+        .finished.then(gone, gone);
     }
     setState((s) => ({ ...s, open: false }));
   };
@@ -503,16 +516,19 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
   return (
     <>
       <span ref={host} style={{ display: 'contents' }}>{children}</span>
-      {r && (
-        <Portal className="sg-portal--passthrough">
-          <div ref={scrim} className="sg-scrim" style={{ pointerEvents: 'auto' }} />
-          <div ref={lift} className="sg-lift" style={{ left: r.left, top: r.top, width: r.width, height: r.height, borderRadius: state.radius || undefined }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: state.clone }} />
-        </Portal>
-      )}
-      {/* anchored to a point: the item that opened it gives the menu its writing direction */}
-      <AnchorSource.Provider value={target}>
-        <Menu open={state.open} onClose={close} anchor={anchorRect} placement="bottom-start" aria-label={label} lockScroll>{menu}</Menu>
-      </AnchorSource.Provider>
+      {/* not the child's: a tooltip on it is an opening of its own */}
+      <SharedPortalOrder.Provider value={order}>
+        {r && (
+          <Portal className="sg-portal--passthrough">
+            <div ref={scrim} className="sg-scrim" style={{ pointerEvents: 'auto' }} />
+            <div ref={lift} className="sg-lift" style={{ left: r.left, top: r.top, width: r.width, height: r.height, borderRadius: state.radius || undefined }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: state.clone }} />
+          </Portal>
+        )}
+        {/* anchored to a point: the item that opened it gives the menu its writing direction */}
+        <AnchorSource.Provider value={target}>
+          <Menu open={state.open} onClose={close} anchor={anchorRect} placement="bottom-start" aria-label={label} lockScroll>{menu}</Menu>
+        </AnchorSource.Provider>
+      </SharedPortalOrder.Provider>
     </>
   );
 }
