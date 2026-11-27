@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-library/react';
-import { StrictMode, Suspense, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { Activity, StrictMode, Suspense, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { flushSync } from 'react-dom';
-import { topLayerCount } from '@satin-glass/core';
-import { Button, Combobox, Dialog, Menu, MenuItem, Popover, ActionSheet, Sheet, Drawer, ContextMenu, Toaster, useToast, ThemeProvider, createTheme, MediaViewer, Switch, SegmentedControl, TabBar, Tab, TabBarAction, PageControl } from '../src';
+import { topLayerCount, pushLayer } from '@satin-glass/core';
+import { Button, Combobox, Dialog, Menu, MenuItem, Popover, ActionSheet, Sheet, Drawer, ContextMenu, Toaster, useToast, ThemeProvider, createTheme, MediaViewer, Switch, SegmentedControl, TabBar, Tab, TabBarAction, PageControl, Portal, Tooltip } from '../src';
 
 /* jsdom lays nothing out: offsetParent is always null and getClientRects empty. Stand in for layout so focus traps
    see their stops and anchors count as shown; an element under display: none has neither. */
@@ -2305,5 +2305,428 @@ describe('an overlay opened under StrictMode', () => {
     rerender(<StrictMode><T none gone /></StrictMode>);
     resized(screen.getByText('more'));
     expect(onClose).toHaveBeenLastCalledWith('anchor');
+  });
+});
+
+/* Activity takes an open overlay's effects down and sets them up again, a child's before its parent's: a Sheet open
+   inside a Dialog is still above it when shown again — Escape goes to the Sheet, and the Sheet's portal is not hidden
+   from assistive technology (#104). The same when both are open from the start (the child's effects come first) */
+describe('nested overlays under Activity (#104)', () => {
+  for (const start of ['opened one after the other', 'open from the start'] as const) {
+    it(`a Sheet inside a Dialog stays above it when shown again (${start})`, async () => {
+      const closeDialog = vi.fn(), closeSheet = vi.fn();
+      const view = (mode: 'visible' | 'hidden', sheet: boolean) => <Activity mode={mode}>
+        <Dialog open onClose={closeDialog} title="Edit" actions={<Button>OK</Button>}>
+          <Sheet open={sheet} onClose={closeSheet} title="Pick"><button>body</button></Sheet>
+        </Dialog></Activity>;
+      const { rerender } = render(view('visible', start === 'open from the start'));
+      await act(async () => {});
+      if (start === 'opened one after the other') { rerender(view('visible', true)); await act(async () => {}); }
+      const sheetHost = () => screen.getByText('body').closest('.sg-portal') as HTMLElement;
+      const check = () => {
+        expect(sheetHost().contains(document.activeElement)).toBe(true);   /* the focus in the Sheet, not the Dialog under it */
+        expect(sheetHost().getAttribute('aria-hidden')).not.toBe('true');
+        /* painted above it too: overlays share one z-index, so the later portal in <body> paints on top */
+        const kids = [...document.body.children], dialogHost = screen.getByRole('alertdialog', { hidden: true }).closest('.sg-portal')!;
+        expect(kids.indexOf(sheetHost())).toBeGreaterThan(kids.indexOf(dialogHost));
+        act(() => { fireEvent.keyDown(document, { key: 'Escape' }); });
+        expect(closeSheet).toHaveBeenCalledTimes(1);
+        expect(closeDialog).not.toHaveBeenCalled();
+        closeSheet.mockClear();
+      };
+      check();
+      rerender(view('hidden', true)); await act(async () => {});
+      rerender(view('visible', true)); await act(async () => {});
+      check();
+      /* and twice over */
+      rerender(view('hidden', true)); await act(async () => {});
+      rerender(view('visible', true)); await act(async () => {});
+      check();
+    });
+  }
+  const esc = () => act(() => { fireEvent.keyDown(document, { key: 'Escape' }); });
+  const hosts = () => [...document.body.children];
+  const hostOf = (el: Element) => el.closest('.sg-portal')!;
+  it('a Menu inside a Popover, both open at once: the Menu is on top and keeps the focus', async () => {
+    const outer = vi.fn(), inner = vi.fn();
+    render(<Popover open anchor={new DOMRect(10, 10, 10, 10)} onClose={outer} aria-label="filters"><button>outer button</button>
+      <Menu open anchor={new DOMRect(10, 10, 10, 10)} onClose={inner} aria-label="sort"><MenuItem onSelect={() => {}}>inner item</MenuItem></Menu></Popover>);
+    await act(async () => {});
+    expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true);
+    esc();
+    expect(inner).toHaveBeenCalled(); expect(outer).not.toHaveBeenCalled();
+  });
+  it('shown again under a modal opened meanwhile, a Dialog does not take the focus or Escape', async () => {
+    const a = vi.fn(), b = vi.fn();
+    const view = (mode: 'visible' | 'hidden', bOpen: boolean) => <>
+      <Activity mode={mode}><Dialog open onClose={a} title="Old A" actions={<Button>old A button</Button>} /></Activity>
+      <Dialog open={bOpen} onClose={b} title="New B" actions={<Button>new B button</Button>} /></>;
+    const { rerender } = render(view('visible', false)); await act(async () => {});
+    rerender(view('hidden', false)); await act(async () => {});
+    rerender(view('hidden', true)); await act(async () => {});
+    (document.activeElement as HTMLElement | null)?.blur();   /* the focus on the page */
+    rerender(view('visible', true)); await act(async () => {});
+    expect(screen.getByRole('alertdialog', { name: 'Old A', hidden: true }).contains(document.activeElement)).toBe(false);
+    esc();
+    expect(b).toHaveBeenCalled(); expect(a).not.toHaveBeenCalled();
+  });
+  it('an overlay first shown after another was opened is above it, in the stack and in <body>', async () => {
+    const a = vi.fn(), b = vi.fn();
+    const view = (mode: 'visible' | 'hidden', bOpen: boolean) => <>
+      <Activity mode={mode}><Dialog open onClose={a} title="AA" actions={<Button>A button</Button>} /></Activity>
+      <Dialog open={bOpen} onClose={b} title="BB" actions={<Button>B button</Button>} /></>;
+    const { rerender } = render(view('hidden', false)); await act(async () => {});
+    rerender(view('hidden', true)); await act(async () => {});
+    rerender(view('visible', true)); await act(async () => {});
+    const ha = hostOf(screen.getByText('A button')), hb = hostOf(screen.getByText('B button', { ignore: '' }));
+    expect(hosts().indexOf(ha)).toBeGreaterThan(hosts().indexOf(hb));
+    expect(ha.getAttribute('aria-hidden')).not.toBe('true');
+    esc();
+    expect(a).toHaveBeenCalled(); expect(b).not.toHaveBeenCalled();
+  });
+  it('a layer pushed from inside a public Portal before the portal knows its order still sits under a Dialog inside it', async () => {
+    const got: string[] = [];
+    function Panel() {
+      const ref = useRef<HTMLDivElement>(null);
+      useLayoutEffect(() => pushLayer(() => got.push('panel'), false, ref.current), []);
+      return <div ref={ref}>panel<Dialog open onClose={() => got.push('dialog')} title="Inside" actions={<Button>ok</Button>} /></div>;
+    }
+    render(<Portal><Panel /></Portal>); await act(async () => {});
+    esc();
+    expect(got).toEqual(['dialog']);
+  });
+  it('re-opened during its exit after another opened, a Dialog is a new opening: on top in the stack and in <body>', async () => {
+    const anim = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({ finished: new Promise(() => {}), cancel() {}, finish() {}, playState: 'running', effect: { getTiming: () => ({ fill: 'both' }) } }) as unknown as Animation);
+    try {
+      const a = vi.fn(), b = vi.fn();
+      const view = (aOpen: boolean, bOpen: boolean) => <>
+        <Dialog open={aOpen} onClose={a} title="Exit A" actions={<Button>A focus</Button>} />
+        <Dialog open={bOpen} onClose={b} title="BB" actions={<Button>B button</Button>} /></>;
+      const { rerender } = render(view(true, false)); await act(async () => {});
+      rerender(view(false, false)); await act(async () => {});   /* A's exit runs (never ends here) */
+      rerender(view(false, true)); await act(async () => {});
+      rerender(view(true, true)); await act(async () => {});    /* A again, mid-exit */
+      const ha = hostOf(screen.getByText('A focus')), hb = hostOf(screen.getByText('B button'));
+      expect(hosts().indexOf(ha)).toBeGreaterThan(hosts().indexOf(hb));
+      esc();
+      expect(a).toHaveBeenCalled(); expect(b).not.toHaveBeenCalled();
+    } finally { anim.mockRestore(); }
+  });
+  it('a portal moved into its place keeps a focus a control inside it already took', async () => {
+    function Auto() { const ref = useRef<HTMLButtonElement>(null); useLayoutEffect(() => ref.current!.focus(), []); return <button ref={ref}>auto</button>; }
+    render(<Dialog open onClose={() => {}} title="Outer" actions={<Button>ok</Button>}><Auto /><Sheet open onClose={() => {}} title="In">sheet</Sheet></Dialog>);
+    await act(async () => {});
+    expect(document.activeElement?.tagName).not.toBe('BODY');
+  });
+  it('closing a Sheet opened at once with its Dialog gives the focus to the Dialog, not to the page under it', async () => {
+    const view = (open: boolean, sheet: boolean) => <><button>page button</button>
+      <Dialog open={open} onClose={() => {}} title="Outer" actions={<Button>outer ok</Button>}><Sheet open={sheet} onClose={() => {}} title="Inner"><button>inner</button></Sheet></Dialog></>;
+    const { rerender } = render(view(false, false));
+    screen.getByText('page button').focus();   /* the focus on the page, then both open at once */
+    rerender(view(true, true)); await act(async () => {});
+    expect(screen.getByText('inner')).toBe(document.activeElement);
+    rerender(view(true, false)); await act(async () => {}); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(screen.getByRole('alertdialog', { name: 'Outer' }).contains(document.activeElement)).toBe(true);
+  });
+  for (const both of [false, true]) {
+    it(`re-opened during its exit with a Sheet still open inside it${both ? ' (both closed and re-opened)' : ''}, a Dialog stays under its Sheet`, async () => {
+      const anim = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({ finished: new Promise(() => {}), cancel() {}, finish() {}, playState: 'running', effect: { getTiming: () => ({ fill: 'both' }) } }) as unknown as Animation);
+      try {
+        const d = vi.fn(), sh = vi.fn();
+        const view = (dOpen: boolean, sOpen: boolean) => <Dialog open={dOpen} onClose={d} title="Outer" actions={<Button>outer ok</Button>}>
+          <Sheet open={sOpen} onClose={sh} title="Inner"><button>inner</button></Sheet></Dialog>;
+        const { rerender } = render(view(true, true)); await act(async () => {});
+        rerender(view(false, !both)); await act(async () => {});
+        rerender(view(true, true)); await act(async () => {});
+        esc();
+        expect(sh).toHaveBeenCalled(); expect(d).not.toHaveBeenCalled();
+        const kids = hosts();
+        expect(kids.indexOf(hostOf(screen.getByText('inner')))).toBeGreaterThan(kids.indexOf(hostOf(screen.getByText('outer ok'))));
+      } finally { anim.mockRestore(); }
+    });
+  }
+  it('a Menu opened at once with the Dialog around it gives the focus to the Dialog when it closes, not to the page', async () => {
+    const view = (open: boolean, menu: boolean) => <><button>page button</button>
+      <Dialog open={open} onClose={() => {}} title="Outer" actions={<Button>outer ok</Button>}>
+        <Menu open={menu} onClose={() => {}} anchor={new DOMRect(10, 10, 10, 10)} aria-label="more"><MenuItem onSelect={() => {}}>item</MenuItem></Menu>
+      </Dialog></>;
+    const { rerender } = render(view(false, false));
+    screen.getByText('page button').focus();
+    rerender(view(true, true)); await act(async () => {});
+    expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true);
+    rerender(view(true, false)); await act(async () => {}); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(screen.getByRole('alertdialog', { name: 'Outer' }).contains(document.activeElement)).toBe(true);
+  });
+  /* the #147 review */
+  const held = () => vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({ finished: new Promise(() => {}), cancel() {}, finish() {}, playState: 'running', effect: { getTiming: () => ({ fill: 'both' }) } }) as unknown as Animation);
+  it('a Dialog re-opened during its exit over a context menu opened meanwhile is above the menu, its scrim and its lifted item', async () => {
+    const anim = held();
+    try {
+      const view = (aOpen: boolean) => <>
+        <Dialog open={aOpen} onClose={() => {}} title="Exit A" actions={<Button>A focus</Button>} />
+        <ContextMenu menu={<MenuItem onSelect={() => {}}>copy</MenuItem>} aria-label="actions"><button>row</button></ContextMenu></>;
+      const { rerender } = render(view(true)); await act(async () => {});
+      rerender(view(false)); await act(async () => {});   /* A's exit runs (never ends here) */
+      fireEvent.contextMenu(screen.getByText('row')); await act(async () => {});
+      rerender(view(true)); await act(async () => {});   /* A again, mid-exit */
+      const k = hosts(), a = k.indexOf(hostOf(screen.getByText('A focus')));
+      const lift = k.indexOf(hostOf(document.querySelector('.sg-lift')!)), menu = k.indexOf(hostOf(screen.getByRole('menu', { hidden: true })));
+      expect(lift).toBeLessThan(menu);
+      expect(menu).toBeLessThan(a);
+    } finally { anim.mockRestore(); }
+  });
+  it('a Tooltip shown again as it fades is above a Popover opened meanwhile', async () => {
+    const anim = held();
+    try {
+      const pop = vi.fn();
+      const view = (open: boolean) => <>
+        <Tooltip content="tip" delay={0}><button>hint</button></Tooltip>
+        <button>anchor</button>
+        <Popover open={open} onClose={pop} anchor={new DOMRect(10, 10, 10, 10)} aria-label="pop"><button>in popover</button></Popover></>;
+      const { rerender } = render(view(false));
+      fireEvent.pointerEnter(screen.getByText('hint'), { pointerType: 'mouse' });
+      await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+      expect(screen.getByRole('tooltip')).toBeTruthy();
+      fireEvent.pointerLeave(screen.getByText('hint'), { pointerType: 'mouse' });
+      await act(async () => { await new Promise((r) => setTimeout(r, 150)); });   /* hidden: it fades (never ends here) */
+      rerender(view(true)); await act(async () => {});
+      fireEvent.pointerEnter(screen.getByText('hint'), { pointerType: 'mouse' });   /* shown again, still warm */
+      await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+      esc();
+      expect(pop).not.toHaveBeenCalled();
+      const k = hosts();
+      expect(k.indexOf(hostOf(screen.getByRole('tooltip')))).toBeGreaterThan(k.indexOf(hostOf(screen.getByText('in popover'))));
+    } finally { anim.mockRestore(); }
+  });
+  it('re-opened during its exit over a Dialog opened meanwhile, with its Sheet still open: the focus goes to the Sheet, then to it', async () => {
+    const anim = held();
+    try {
+      const view = (a: boolean, b: boolean, s = true) => <>
+        <Dialog open={a} onClose={() => {}} title="A" actions={<Button>a ok</Button>}><Sheet open={s} onClose={() => {}} title="S"><button>in sheet</button></Sheet></Dialog>
+        <Dialog open={b} onClose={() => {}} title="B" actions={<Button>b ok</Button>} /></>;
+      const { rerender } = render(view(true, false)); await act(async () => {});
+      rerender(view(false, false)); await act(async () => {});   /* A leaving, its Sheet still open */
+      rerender(view(false, true)); await act(async () => {});   /* B takes the focus */
+      expect(screen.getByRole('alertdialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
+      rerender(view(true, true)); await act(async () => {});    /* A again, above B */
+      expect(screen.getByRole('dialog', { name: 'S' }).contains(document.activeElement)).toBe(true);
+      rerender(view(true, true, false)); await act(async () => {}); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+      expect(screen.getByRole('alertdialog', { name: 'A' }).contains(document.activeElement)).toBe(true);
+    } finally { anim.mockRestore(); }
+  });
+  it('a Dialog and two Sheets open at once: the lower Sheet closed, then the upper one, leaves the focus in the Dialog', async () => {
+    const view = (d: boolean, s1: boolean, s2: boolean) => <><button>page</button>
+      <Dialog open={d} onClose={() => {}} title="D" actions={<Button>d ok</Button>}>
+        <Sheet open={s1} onClose={() => {}} title="S1"><button>one</button></Sheet>
+        <Sheet open={s2} onClose={() => {}} title="S2"><button>two</button></Sheet>
+      </Dialog></>;
+    const { rerender } = render(view(false, false, false));
+    screen.getByText('page').focus();
+    rerender(view(true, true, true)); await act(async () => {});
+    expect(screen.getByRole('dialog', { name: 'S2' }).contains(document.activeElement)).toBe(true);
+    rerender(view(true, false, true)); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    rerender(view(true, false, false)); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(screen.getByRole('alertdialog', { name: 'D' }).contains(document.activeElement)).toBe(true);
+  });
+  it('a Menu opened at once with the Popover around it gives the focus to the Popover when it closes, not to the page', async () => {
+    const view = (p: boolean, m: boolean) => <><button>page</button>
+      <Popover open={p} onClose={() => {}} anchor={new DOMRect(0, 0, 10, 10)} aria-label="pop"><button>in pop</button>
+        <Menu open={m} onClose={() => {}} anchor={new DOMRect(10, 10, 10, 10)} aria-label="more"><MenuItem onSelect={() => {}}>item</MenuItem></Menu></Popover></>;
+    const { rerender } = render(view(false, false));
+    screen.getByText('page').focus();
+    rerender(view(true, true)); await act(async () => {});
+    expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true);
+    rerender(view(true, false)); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(screen.getByRole('dialog', { name: 'pop' }).contains(document.activeElement)).toBe(true);
+  });
+  /* the reviews of the #147 follow-up */
+  it('a Menu opened at once with a Popover in a Dialog gives the focus to the Popover, the nearest one, when it closes', async () => {
+    const view = (m: boolean) => <><button>page</button>
+      <Dialog open onClose={() => {}} title="D" actions={<Button>d ok</Button>}>
+        <Popover open onClose={() => {}} anchor={new DOMRect(0, 0, 10, 10)} aria-label="pop"><button>in pop</button>
+          <Menu open={m} onClose={() => {}} anchor={new DOMRect(10, 10, 10, 10)} aria-label="more"><MenuItem onSelect={() => {}}>item</MenuItem></Menu></Popover>
+      </Dialog></>;
+    const { rerender } = render(<button>page</button>);
+    screen.getByText('page').focus();
+    rerender(view(true)); await act(async () => {});
+    rerender(view(false)); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(screen.getByRole('dialog', { name: 'pop' }).contains(document.activeElement)).toBe(true);
+  });
+  it('a Menu opened in a Popover while a Dialog is over it gives the focus back to that Dialog, not to the Popover under it', async () => {
+    const view = (b: boolean, m: boolean) => <>
+      <Popover open onClose={() => {}} anchor={new DOMRect(0, 0, 10, 10)} aria-label="pop"><button>in pop</button>
+        <Menu open={m} onClose={() => {}} anchor={new DOMRect(10, 10, 10, 10)} aria-label="more"><MenuItem onSelect={() => {}}>item</MenuItem></Menu></Popover>
+      <Dialog open={b} onClose={() => {}} title="B" actions={<Button>b ok</Button>} /></>;
+    const { rerender } = render(view(false, false)); await act(async () => {});
+    rerender(view(true, false)); await act(async () => {});
+    expect(screen.getByRole('alertdialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
+    rerender(view(true, true)); await act(async () => {});
+    act(() => screen.getByRole('menuitem', { hidden: true }).focus());   /* the focus in the menu under B */
+    rerender(view(true, false)); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(screen.getByRole('alertdialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
+  });
+  it('a Menu beside a Popover, opened later from its button, gives the focus back to that button', async () => {
+    const view = (m: boolean) => <><button>page</button>
+      <Popover open onClose={() => {}} anchor={new DOMRect(0, 0, 10, 10)} aria-label="pop"><button>first</button><button>second</button></Popover>
+      <Menu open={m} onClose={() => {}} anchor={new DOMRect(20, 20, 10, 10)} aria-label="more"><MenuItem onSelect={() => {}}>item</MenuItem></Menu></>;
+    const { rerender } = render(<button>page</button>);
+    screen.getByText('page').focus();
+    rerender(view(false)); await act(async () => {});
+    act(() => screen.getByText('second').focus());
+    rerender(view(true)); await act(async () => {});
+    rerender(view(false)); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(document.activeElement).toBe(screen.getByText('second'));
+  });
+  it('a Menu beside a Popover, both opened in one commit, gives the focus back to where it was in the Popover', async () => {
+    const view = (open: boolean) => <><button>page</button>
+      <Popover open={open} onClose={() => {}} anchor={new DOMRect(0, 0, 10, 10)} aria-label="pop"><button>first</button></Popover>
+      <Menu open={open} onClose={() => {}} anchor={new DOMRect(20, 20, 10, 10)} aria-label="more"><MenuItem onSelect={() => {}}>item</MenuItem></Menu></>;
+    const { rerender } = render(view(false));
+    screen.getByText('page').focus();
+    rerender(view(true)); await act(async () => {});   /* the Popover focuses its button, then the Menu its item */
+    expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true);
+    rerender(<><button>page</button>
+      <Popover open onClose={() => {}} anchor={new DOMRect(0, 0, 10, 10)} aria-label="pop"><button>first</button></Popover>
+      <Menu open={false} onClose={() => {}} anchor={new DOMRect(20, 20, 10, 10)} aria-label="more"><MenuItem onSelect={() => {}}>item</MenuItem></Menu></>);
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(document.activeElement).toBe(screen.getByText('first'));
+  });
+  it('a Menu beside a Popover, opened in the same task after the Popover\'s own commit, gives the focus back to the Popover\'s button', async () => {
+    let set: (v: { p: boolean; m: boolean }) => void = () => {};
+    function View() {
+      const [st, setSt] = useState({ p: false, m: false }); set = setSt;
+      return <><button>page</button>
+        <Popover open={st.p} onClose={() => {}} anchor={new DOMRect(0, 0, 10, 10)} aria-label="pop"><button>first</button><button>second</button></Popover>
+        <Menu open={st.m} onClose={() => {}} anchor={new DOMRect(20, 20, 10, 10)} aria-label="more"><MenuItem onSelect={() => {}}>item</MenuItem></Menu></>;
+    }
+    render(<View />);
+    screen.getByText('page').focus();
+    act(() => {
+      flushSync(() => set({ p: true, m: false }));
+      screen.getByText('second').focus();
+      flushSync(() => set({ p: true, m: true }));
+    });
+    act(() => set({ p: true, m: false })); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(document.activeElement).toBe(screen.getByText('second'));
+  });
+  it('a Menu opened later from a Popover\'s button gives the focus back to that button', async () => {
+    function View({ p, m }: { p: boolean; m: boolean }) {
+      return <><button>page</button><Popover open={p} onClose={() => {}} anchor={new DOMRect(0, 0, 10, 10)} aria-label="pop"><button>first</button><button>second</button>
+        <Menu open={m} onClose={() => {}} anchor={new DOMRect(20, 20, 10, 10)} aria-label="more"><MenuItem onSelect={() => {}}>item</MenuItem></Menu></Popover></>;
+    }
+    const { rerender } = render(<View p={false} m={false} />);
+    screen.getByText('page').focus();   /* the Popover records the page button */
+    rerender(<View p m={false} />); await act(async () => {});
+    act(() => screen.getByText('second').focus());
+    rerender(<View p m />); await act(async () => {});
+    expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true);
+    rerender(<View p m={false} />); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(document.activeElement).toBe(screen.getByText('second'));
+  });
+  it('Tab from a Menu on a Popover\'s button with a Dialog over them does not put the focus under the Dialog', async () => {
+    /* laid out, so the anchor counts as a place the focus can go (jsdom has no layout) */
+    const desc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent');
+    Object.defineProperty(HTMLElement.prototype, 'offsetParent', { configurable: true, get(this: HTMLElement) { return this.isConnected ? this.parentElement : null; } });
+    try {
+      function View({ m }: { m: boolean }) {
+        const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+        return <><Popover open onClose={() => {}} anchor={new DOMRect(0, 0, 10, 10)} aria-label="pop"><button ref={setAnchor}>in pop</button>
+          <Menu open={m && !!anchor} onClose={() => {}} anchor={anchor} aria-label="more"><MenuItem onSelect={() => {}}>item</MenuItem></Menu></Popover>
+          <Dialog open onClose={() => {}} title="B" actions={<Button>b ok</Button>} /></>;
+      }
+      const { rerender } = render(<View m={false} />); await act(async () => {});
+      rerender(<View m />); await act(async () => {});
+      const item = screen.getByRole('menuitem', { hidden: true });
+      act(() => item.focus());
+      const anchorEl = screen.getByText('in pop'), visits = vi.fn();
+      anchorEl.addEventListener('focus', visits);
+      act(() => { fireEvent.keyDown(item, { key: 'Tab' }); });
+      expect(visits).not.toHaveBeenCalled();   /* the anchor under the Dialog never had the focus */
+      expect(screen.getByRole('alertdialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
+    } finally { if (desc) Object.defineProperty(HTMLElement.prototype, 'offsetParent', desc); else delete (HTMLElement.prototype as { offsetParent?: unknown }).offsetParent; }
+  });
+  it('re-opened during its exit over a Dialog opened meanwhile, with a menu holding the scroll open inside it: the focus goes to the menu\'s first item', async () => {
+    const anim = held();
+    try {
+      const view = (a: boolean, b: boolean) => <>
+        <Dialog open={a} onClose={() => {}} title="A" actions={<Button>a ok</Button>}>
+          <Menu open onClose={() => {}} anchor={new DOMRect(10, 10, 10, 10)} aria-label="more" lockScroll><MenuItem onSelect={() => {}}>first item</MenuItem></Menu></Dialog>
+        <Dialog open={b} onClose={() => {}} title="B" actions={<Button>b ok</Button>} /></>;
+      const { rerender } = render(view(true, false)); await act(async () => {});
+      rerender(view(false, false)); await act(async () => {});
+      rerender(view(false, true)); await act(async () => {});
+      expect(screen.getByRole('alertdialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
+      rerender(view(true, true)); await act(async () => {});
+      expect(document.activeElement).toBe(screen.getByRole('menuitem'));
+    } finally { anim.mockRestore(); }
+  });
+  it('a context menu opened again while its lifted item returns keeps its scrim and lifted item', async () => {
+    let finish: () => void = () => {};
+    const anim = vi.spyOn(Element.prototype, 'animate').mockImplementation(function (this: Element) {
+      const lift = this.classList.contains('sg-lift');
+      return { finished: new Promise<void>((r) => { if (lift) finish = r; }), cancel() {}, finish() {}, playState: 'running', effect: { getTiming: () => ({ fill: 'both' }) } } as unknown as Animation;
+    });
+    try {
+      render(<ContextMenu menu={<MenuItem onSelect={() => {}}>copy</MenuItem>} aria-label="actions"><button>row</button></ContextMenu>);
+      fireEvent.contextMenu(screen.getByText('row')); await act(async () => {});
+      esc(); await act(async () => {});
+      const back = finish;   /* the lifted item's return */
+      fireEvent.contextMenu(screen.getByRole('button', { name: 'row' })); await act(async () => {});
+      await act(async () => { back(); });
+      expect(document.querySelector('.sg-lift')).toBeTruthy();
+    } finally { anim.mockRestore(); }
+  });
+  it('Tab from a Menu opened at once with its Popover closes them once each, not round and round', async () => {
+    const m = vi.fn(), p = vi.fn();
+    render(<><button>page</button>
+      <Popover open onClose={p} anchor={new DOMRect(0, 0, 10, 10)} aria-label="pop"><button>in pop</button>
+        <Menu open onClose={m} anchor={new DOMRect(10, 10, 10, 10)} aria-label="more"><MenuItem onSelect={() => {}}>item</MenuItem></Menu></Popover></>);
+    await act(async () => {});
+    const item = screen.getByRole('menuitem');
+    expect(document.activeElement).toBe(item);
+    act(() => { fireEvent.keyDown(item, { key: 'Tab' }); });
+    expect([m.mock.calls.length, p.mock.calls.length]).toEqual([1, 1]);
+  });
+  it('under StrictMode, Tab from a Menu opened at once with its Popover closes them once each', async () => {
+    const m = vi.fn(), p = vi.fn();
+    render(<StrictMode><Popover open onClose={p} anchor={new DOMRect(0, 0, 10, 10)} aria-label="pop"><button>in pop</button>
+      <Menu open onClose={m} anchor={new DOMRect(10, 10, 10, 10)} aria-label="more"><MenuItem onSelect={() => {}}>item</MenuItem></Menu></Popover></StrictMode>);
+    await act(async () => {});
+    const item = screen.getByRole('menuitem');
+    act(() => { fireEvent.keyDown(item, { key: 'Tab' }); });
+    expect(m.mock.calls.length).toBe(1);
+    expect(p.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+  it('a Tooltip hidden by Activity while shown, and shown again, stays under a Dialog opened meanwhile', async () => {
+    const d = vi.fn();
+    const view = (mode: 'visible' | 'hidden', open: boolean) => <>
+      <Activity mode={mode}><Tooltip content="tip" delay={0}><button>hint</button></Tooltip></Activity>
+      <Dialog open={open} onClose={d} title="D" actions={<Button>d ok</Button>} /></>;
+    const { rerender } = render(view('visible', false));
+    fireEvent.pointerEnter(screen.getByText('hint'), { pointerType: 'mouse' });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    rerender(view('hidden', false)); await act(async () => {});
+    rerender(view('hidden', true)); await act(async () => {});
+    rerender(view('visible', true)); await act(async () => {});
+    expect(screen.getByRole('tooltip', { hidden: true })).toBeTruthy();
+    esc();
+    expect(d).toHaveBeenCalled();
+    rerender(view('visible', false)); await act(async () => {});
+    expect(screen.getByRole('tooltip')).toBeTruthy();   /* still shown, its layer back in its place under the Dialog */
+    esc();   /* then the Tooltip takes Escape */
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+  });
+  it('a context menu closed lets its fading scrim take no press', async () => {
+    const anim = held();
+    try {
+      render(<ContextMenu menu={<MenuItem onSelect={() => {}}>copy</MenuItem>} aria-label="actions"><button>row</button></ContextMenu>);
+      fireEvent.contextMenu(screen.getByText('row')); await act(async () => {});
+      const scrim = document.querySelector('.sg-lift')!.parentElement!.querySelector('.sg-scrim') as HTMLElement;
+      expect(scrim.style.pointerEvents).toBe('auto');
+      esc(); await act(async () => {});
+      expect(document.querySelector('.sg-lift')).toBeTruthy();   /* the lifted item still returning */
+      expect(scrim.style.pointerEvents).toBe('none');
+    } finally { anim.mockRestore(); }
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
-import { focusables, trapFocus, pushLayer, inLayerAbove, tabFrom } from '../src';
+import { focusables, trapFocus, pushLayer, inLayerAbove, tabFrom, createLayerOrder, setLayerOrder, openedIn, openedInside } from '../src';
 
 /* jsdom lays nothing out: offsetParent is always null. Stand in for layout: an element in the document and not under
    display: none has its parent as offsetParent. */
@@ -98,7 +98,7 @@ describe('trapFocus', () => {
     }
   });
 
-  it('goes on down the chain while an opener is connected but refuses focus (hidden in a layer still open)', () => {
+  it('goes down the chain only as far as a modal still open: an opener under it is not given the focus', () => {
     const a = html('<button id="a">a</button>').firstElementChild as HTMLElement;
     a.focus();
     const sheet = html('<div><button id="b">b</button></div>'), b = sheet.querySelector('#b') as HTMLElement;
@@ -109,8 +109,21 @@ describe('trapFocus', () => {
     const popTop = pushLayer(() => {}, true, top); const relTop = trapFocus(top);
     c.remove(); b.focus = () => {};   /* the opener gone, the one below it connected but refusing focus */
     popTop(); relTop();
-    expect(document.activeElement).toBe(a);
+    /* and not on to the page's `a`, which the dialog still open hides: into that dialog */
+    expect(document.activeElement).toBe(dialog);
     popDialog(); relDialog(); popSheet(); relSheet();
+  });
+  it('goes on down the chain past an opener that refuses focus, to one no open modal hides', () => {
+    const a = html('<button id="a">a</button>').firstElementChild as HTMLElement;
+    a.focus();
+    const sheet = html('<div><button id="b">b</button></div>'), b = sheet.querySelector('#b') as HTMLElement;
+    const popSheet = pushLayer(() => {}, true, sheet); const relSheet = trapFocus(sheet, b);
+    const top = html('<div><button id="d">d</button></div>');
+    const popTop = pushLayer(() => {}, true, top); const relTop = trapFocus(top);
+    popSheet(); relSheet();   /* the sheet closed under it: its control, the opener, is still connected */
+    b.focus = () => {};
+    popTop(); relTop();
+    expect(document.activeElement).toBe(a);
   });
   it('a dialog opened from a dialog that has itself closed goes back to the first one\'s opener', () => {
     const opener = html('<button id="o">o</button>').firstElementChild as HTMLElement;
@@ -299,6 +312,20 @@ describe('layer stack', () => {
     expect(document.activeElement).toBe(c.querySelector('#c2'));
     trapC(); popC();
   });
+  it('a trap closed with the focus on <body> while an inline modal inside it is open, a dialog under both: the focus goes into the inline modal', () => {
+    const D = html('<div id="d"><button id="d1">d1</button></div>').firstElementChild as HTMLElement;
+    const pd = pushLayer(() => {}, true, D);   /* an older dialog under both */
+    const opener = D.querySelector('#d1') as HTMLElement;
+    opener.focus();
+    const t = html('<div id="t"><button id="in">in</button><div id="c"><button id="c1">1</button></div></div>').firstElementChild as HTMLElement;
+    const c = t.querySelector('#c') as HTMLElement;
+    const pop = pushLayer(() => {}, true, t); const trap = trapFocus(t);
+    const popC = pushLayer(() => {}, true, c); const trapC = trapFocus(c);
+    (document.activeElement as HTMLElement | null)?.blur();
+    trap(); pop();
+    expect(c.contains(document.activeElement)).toBe(true);   /* not the older dialog, which the inline modal hides */
+    trapC(); popC(); pd();
+  });
   it('a modal hidden as a trap began and shown again since counts as opened since: the focus goes into it', () => {
     const opener = html('<button id="open">open</button>').firstElementChild as HTMLElement;
     const a = html('<div id="a"><button id="ain">a</button></div>').firstElementChild as HTMLElement;
@@ -409,5 +436,514 @@ describe('layer stack', () => {
     expect(dialog.hasAttribute('aria-hidden')).toBe(false);
     pop();
     expect(app.hasAttribute('aria-hidden')).toBe(false);
+  });
+});
+
+/* the order of layers by their openings (#104): an overlay opened inside another is above it whatever the order its
+   layers register in, unrelated ones keep the order they were opened in, and a layer set aside and pushed again
+   comes back to its place */
+describe('layer order', () => {
+  const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  it('puts a child above its parent when the child registers first, and keeps unrelated openings in order', () => {
+    const got: string[] = [];
+    const a = createLayerOrder(), a1 = createLayerOrder(a), a2 = createLayerOrder(a1), b = createLayerOrder();
+    const host = (o: ReturnType<typeof createLayerOrder>) => { const h = document.createElement('div'); document.body.appendChild(h); setLayerOrder(h, o); const el = document.createElement('div'); h.appendChild(el); return el; };
+    /* the grandchild, then its parent, then the root register (React connects children first) */
+    const pa2 = pushLayer(() => got.push('a2'), false, host(a2));
+    const pa1 = pushLayer(() => got.push('a1'), false, host(a1));
+    const pa = pushLayer(() => got.push('a'), true, host(a));
+    const pb = pushLayer(() => got.push('b'), true, null, { order: b });   /* opened after: on top */
+    esc(); pb();
+    esc(); pa2();
+    esc(); pa1();
+    esc(); pa();
+    expect(got).toEqual(['b', 'a2', 'a1', 'a']);
+  });
+  it('brings a layer set aside and pushed again for the same opening back to its place, under one opened since', () => {
+    const got: string[] = [];
+    const a = createLayerOrder(), a1 = createLayerOrder(a);
+    let pa = pushLayer(() => got.push('a'), true, null, { order: a });
+    let pa1 = pushLayer(() => got.push('a1'), true, null, { order: a1 });
+    pa1.pause(true); pa.pause(true); pa1(); pa();   /* both hidden, then taken down (an Activity hiding them) */
+    const pc = pushLayer(() => got.push('c'), true);   /* an unrelated one opened meanwhile, without an order */
+    pa1 = pushLayer(() => got.push('a1'), true, null, { order: a1 });   /* shown again, child first */
+    pa = pushLayer(() => got.push('a'), true, null, { order: a });
+    esc(); pc(); esc(); pa1(); esc(); pa();
+    expect(got).toEqual(['c', 'a1', 'a']);
+  });
+  /* an opening whose layers were all removed was closed: its next layer is a new opening (#147 review) */
+  it('puts an opening closed and pushed again above one opened since (a long-lived portal, a tooltip shown again)', () => {
+    const got: string[] = [];
+    const a = createLayerOrder();
+    let pa = pushLayer(() => got.push('a'), false, null, { order: a });
+    pa();
+    const pd = pushLayer(() => got.push('d'), true, null, { order: createLayerOrder() });   /* a dialog opened since */
+    pa = pushLayer(() => got.push('a'), false, null, { order: a });
+    esc(); pa(); esc(); pd();
+    expect(got).toEqual(['a', 'd']);
+  });
+  it('keeps the rank of an opening that never had a layer: a parent ranked by its child stays under it', () => {
+    const got: string[] = [];
+    const a = createLayerOrder(), a1 = createLayerOrder(a);
+    const pa1 = pushLayer(() => got.push('a1'), false, null, { order: a1 });   /* ranks a, then a1 */
+    const pa = pushLayer(() => got.push('a'), false, null, { order: a });
+    esc(); pa1(); esc(); pa();
+    expect(got).toEqual(['a1', 'a']);
+  });
+  it('keeps an opening with a layer still pushed in its place when another of its layers goes and comes back', () => {
+    const got: string[] = [];
+    const a = createLayerOrder();
+    const pa = pushLayer(() => got.push('a'), false, null, { order: a });
+    let pa2 = pushLayer(() => {}, false, null, { order: a });
+    const pd = pushLayer(() => got.push('d'), false, null, { order: createLayerOrder() });
+    pa2(); pa2 = pushLayer(() => got.push('a2'), false, null, { order: a });
+    esc(); pd(); esc(); pa2(); esc(); pa();
+    expect(got).toEqual(['d', 'a2', 'a']);
+  });
+  it('a portal whose order is forgotten leaves its layers out of that opening', () => {
+    document.body.innerHTML = '';
+    const got: string[] = [];
+    const h = document.createElement('div'), el = document.createElement('div'); h.appendChild(el); document.body.appendChild(h);
+    const a = createLayerOrder();
+    setLayerOrder(h, a);
+    const ph = pushLayer(() => got.push('h'), false, el);
+    setLayerOrder(h, null);
+    /* the opening closed and pushed again: renewed, without carrying the forgotten portal's layer along */
+    const pa = pushLayer(() => {}, false, null, { order: a }); pa();
+    const pd = pushLayer(() => got.push('d'), false);
+    const pa2 = pushLayer(() => got.push('a'), false, null, { order: a });
+    esc(); pa2(); esc(); pd(); esc(); ph();
+    expect(got).toEqual(['a', 'd', 'h']);
+  });
+  it('keeps the order layers are pushed in when none is given', () => {
+    const got: string[] = [];
+    const p1 = pushLayer(() => got.push('1'), false), p2 = pushLayer(() => got.push('2'), false);
+    esc(); p2(); esc(); p1();
+    expect(got).toEqual(['2', '1']);
+  });
+  it('keeps <body> in stack order, moving the lower portal, when a portal learns its order late', () => {
+    document.body.innerHTML = '';
+    const mk = () => { const h = document.createElement('div'); h.className = 'p'; document.body.appendChild(h); const el = document.createElement('div'); h.appendChild(el); return { h, el }; };
+    const c = mk(), a = mk(), b = mk();   /* <body>: C A B */
+    const oa = createLayerOrder(), ob = createLayerOrder(), oc = createLayerOrder();
+    setLayerOrder(a.h, oa); const pa = pushLayer(() => {}, false, a.el);
+    setLayerOrder(b.h, ob); const pb = pushLayer(() => {}, false, b.el);
+    const pc = pushLayer(() => {}, false, c.el);   /* pushed before its portal has its order */
+    setLayerOrder(c.h, oc);
+    expect([...document.body.children]).toEqual([a.h, b.h, c.h]);
+    pc(); pb(); pa();
+  });
+  it('keeps the focus inside a portal it moves', () => {
+    document.body.innerHTML = '';
+    const top = document.createElement('div'), under = document.createElement('div');
+    document.body.append(top, under);   /* in the wrong order: the upper one first */
+    const input = document.createElement('input'); under.appendChild(input);   /* in the one that moves */
+    const oUnder = createLayerOrder(), oTop = createLayerOrder(oUnder);
+    setLayerOrder(top, oTop); setLayerOrder(under, oUnder);
+    const pTop = pushLayer(() => {}, false, top);
+    input.focus();
+    const pUnder = pushLayer(() => {}, false, input);   /* the lower one moves in front */
+    expect([...document.body.children]).toEqual([under, top]);
+    expect(document.activeElement).toBe(input);
+    pUnder(); pTop();
+  });
+  /* traps set up inner first (both open at once): closing them in either order ends on the page's opener, through each
+     one still open */
+  const nest = (n: number) => {
+    document.body.innerHTML = '';
+    const page = document.createElement('button'); page.textContent = 'page'; document.body.appendChild(page); page.focus();
+    const orders: ReturnType<typeof createLayerOrder>[] = [];
+    for (let i = 0; i < n; i++) orders.push(createLayerOrder(orders[i - 1] ?? null));
+    const els = orders.map((o, i) => { const h = document.createElement('div'); document.body.appendChild(h); setLayerOrder(h, o); const el = document.createElement('div'); el.innerHTML = `<button>b${i}</button>`; h.appendChild(el); return el; });
+    const layers: { pop: () => void; rel: () => void }[] = [];
+    for (let i = n - 1; i >= 0; i--) { const pop = pushLayer(() => {}, true, els[i]); const rel = trapFocus(els[i]); layers[i] = { pop, rel }; }
+    return { page, els, layers };
+  };
+  const close = (l: { pop: () => void; rel: () => void }, el: HTMLElement) => { l.pop(); l.rel(); el.parentElement!.remove(); };
+  it('inner first, closed inner first: the focus goes to the outer one, then to the page', () => {
+    const { page, els, layers } = nest(2);
+    expect(document.activeElement?.textContent).toBe('b1');
+    close(layers[1], els[1]); expect(document.activeElement?.textContent).toBe('b0');
+    close(layers[0], els[0]); expect(document.activeElement).toBe(page);
+  });
+  it('inner first, closed outer first: the inner one gives the focus to the page', () => {
+    const { page, els, layers } = nest(2);
+    close(layers[0], els[0]);
+    close(layers[1], els[1]); expect(document.activeElement).toBe(page);
+  });
+  it('three, inner first: each closing hands the focus to the one under it', () => {
+    const { page, els, layers } = nest(3);
+    expect(document.activeElement?.textContent).toBe('b2');
+    close(layers[2], els[2]); expect(document.activeElement?.textContent).toBe('b1');
+    close(layers[1], els[1]); expect(document.activeElement?.textContent).toBe('b0');
+    close(layers[0], els[0]); expect(document.activeElement).toBe(page);
+  });
+  /* the way back taken over from an inner trap (#104) meets a modal that hides the page (#115) */
+  const box = (o: ReturnType<typeof createLayerOrder> | null, inner: string) => { const h = document.createElement('div'); document.body.appendChild(h); if (o) setLayerOrder(h, o); const el = document.createElement('div'); el.innerHTML = inner; h.appendChild(el); return el; };
+  const btn = (el: HTMLElement, id: string) => el.querySelector('#' + id) as HTMLButtonElement;
+  it('inner first, under a modal opened between them: closing the inner one gives the focus to that modal', () => {
+    document.body.innerHTML = '';
+    const a = createLayerOrder();
+    const A = box(a, '<button id="a1">a1</button>');
+    const pa = pushLayer(() => {}, true, A);
+    const B = box(createLayerOrder(), '<button id="b1">b1</button>');   /* unrelated, opened meanwhile */
+    const pb = pushLayer(() => {}, true, B); const tb = trapFocus(B);
+    const C = box(createLayerOrder(a), '<button id="c1">c1</button>');   /* opened inside A, above B */
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    const ta = trapFocus(A);   /* A's trap set up while C holds the focus */
+    expect(document.activeElement).toBe(btn(C, 'c1'));
+    pc(); tc(); C.parentElement!.remove();
+    expect(document.activeElement).toBe(btn(B, 'b1'));   /* not A's control, which B hides */
+    ta(); pa(); tb(); pb();
+  });
+  it('inner first: the outer one\'s first stop in an inline modal, disabled, does not send the focus under that modal', () => {
+    document.body.innerHTML = '';
+    const page = document.createElement('button'); document.body.appendChild(page); page.focus();
+    const a = createLayerOrder();
+    const C = box(createLayerOrder(a), '<button id="c1">c1</button>');
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    const A = box(a, '<button id="a1">a1</button><div id="inl"><button id="x">x</button></div>');
+    const pa = pushLayer(() => {}, true, A); const ta = trapFocus(A, btn(A, 'x'));
+    const inl = A.querySelector('#inl') as HTMLElement;
+    const pi = pushLayer(() => {}, true, inl);   /* an inline modal inside A, opened since */
+    btn(A, 'x').disabled = true;
+    (document.activeElement as HTMLElement | null)?.blur();
+    pc(); tc(); C.parentElement!.remove();
+    expect(inl.contains(document.activeElement)).toBe(true);   /* not a1, under the inline modal */
+    pi(); ta(); pa();
+  });
+  it('inner first: a released outer setup no longer takes the focus when another on its root is still set up', () => {
+    document.body.innerHTML = '';
+    const page = document.createElement('button'); document.body.appendChild(page); page.focus();
+    const a = createLayerOrder();
+    const C = box(createLayerOrder(a), '<button id="c1">c1</button>');
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    const A = box(a, '<button id="a1">a1</button><button id="a2">a2</button>');
+    const pa = pushLayer(() => {}, true, A);
+    const t1 = trapFocus(A, btn(A, 'a1'));   /* takes over C's way back */
+    (document.activeElement as HTMLElement | null)?.blur();
+    const t2 = trapFocus(A, btn(A, 'a2'));   /* a second setup on the same root */
+    t1();
+    btn(C, 'c1').focus();
+    pc(); tc(); C.parentElement!.remove();
+    expect(document.activeElement).toBe(btn(A, 'a2'));   /* the setup still there, not the released one's a1 */
+    t2(); pa();
+  });
+  it('inner first: the outer one keeps the inner one\'s history of what was shown, so a modal shown since still covers', () => {
+    document.body.innerHTML = '';
+    const page = document.createElement('button'); document.body.appendChild(page);
+    const M = box(null, '<button id="m1">m1</button>');
+    const pm = pushLayer(() => {}, true, M);
+    pm.pause(true);   /* hidden */
+    page.focus();
+    const a = createLayerOrder();
+    const C = box(createLayerOrder(a), '<button id="c1">c1</button>');
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    pm.pause(false);   /* shown again, over the page */
+    const A = box(a, '<button id="a1">a1</button>');
+    const pa = pushLayer(() => {}, true, A); const ta = trapFocus(A);
+    pc(); tc(); C.parentElement!.remove();
+    expect(document.activeElement).toBe(btn(A, 'a1'));
+    pa(); ta(); A.parentElement!.remove();
+    expect(document.activeElement).toBe(btn(M, 'm1'));   /* not the page's opener, which M hides */
+    pm();
+  });
+  it('inner first: a non-modal outer trap set up by the inner one\'s focus handler still takes over its way back', () => {
+    document.body.innerHTML = '';
+    const page = document.createElement('button'); document.body.appendChild(page); page.focus();
+    const a = createLayerOrder();
+    const C = box(createLayerOrder(a), '<button id="c1">c1</button>');
+    const A = box(a, '<button id="a1">a1</button>');
+    let pa: (() => void) | undefined, ta: (() => void) | undefined;
+    btn(C, 'c1').addEventListener('focus', () => { if (!ta) { pa = pushLayer(() => {}, false, A); ta = trapFocus(A); } });   /* not modal: no cover to fall back on */
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    expect(ta).toBeDefined();
+    pc(); tc(); C.parentElement!.remove();
+    expect(document.activeElement).toBe(btn(A, 'a1'));
+    ta!(); pa!();
+  });
+  it('an inline trap inside a dialog, its opener gone, leaves the focus in that dialog, not the one under it', () => {
+    document.body.innerHTML = '';
+    const A = box(null, '<button id="a1">a1</button>');
+    const pa = pushLayer(() => {}, true, A); const ta = trapFocus(A);
+    const B = box(null, '<button id="op">op</button><div id="inl"><button id="i1">i1</button></div>');
+    const pb = pushLayer(() => {}, true, B); const tb = trapFocus(B);
+    const inl = B.querySelector('#inl') as HTMLElement;
+    const pi = pushLayer(() => {}, true, inl); const ti = trapFocus(inl);
+    btn(B, 'op').remove();   /* its opener gone */
+    pi(); ti();
+    expect(B.contains(document.activeElement)).toBe(true);
+    expect(inl.contains(document.activeElement)).toBe(false);   /* not in the closing panel, about to go */
+    tb(); pb(); ta(); pa();
+  });
+  it('inner first, released before its layer is taken down: the focus still goes to the non-modal outer trap', () => {
+    document.body.innerHTML = '';
+    const page = document.createElement('button'); document.body.appendChild(page); page.focus();
+    const a = createLayerOrder();
+    const C = box(createLayerOrder(a), '<button id="c1">c1</button>');
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    const A = box(a, '<button id="a1">a1</button>');
+    const pa = pushLayer(() => {}, false, A); const ta = trapFocus(A);
+    tc(); pc(); C.parentElement!.remove();   /* the trap first, then the layer */
+    expect(document.activeElement).toBe(btn(A, 'a1'));
+    ta(); pa();
+  });
+  it('a trap opened with nothing focused, under a modal shown before it: closing it gives that modal the focus', () => {
+    document.body.innerHTML = '';
+    const B = box(null, '<button id="b1">b1</button>');
+    const pb = pushLayer(() => {}, true, B);
+    (document.activeElement as HTMLElement | null)?.blur();   /* <body> */
+    const C = box(null, '<button id="c1">c1</button>');
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    (document.activeElement as HTMLElement | null)?.blur();
+    pc(); tc(); C.parentElement!.remove();
+    expect(document.activeElement).toBe(btn(B, 'b1'));
+    pb();
+  });
+  it('a modal shown by a focus handler on the way back is the one given the focus', () => {
+    document.body.innerHTML = '';
+    const B = box(null, '<button id="op">op</button>');
+    const pb = pushLayer(() => {}, true, B);
+    const M = box(null, '<button id="m1">m1</button>');
+    let pm: (() => void) | undefined;
+    btn(B, 'op').focus();
+    const C = box(null, '<button id="c1">c1</button>');
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    btn(B, 'op').addEventListener('focus', () => { pm = pushLayer(() => {}, true, M); btn(B, 'op').blur(); }, { once: true });
+    pc(); tc(); C.parentElement!.remove();
+    expect(document.activeElement).toBe(btn(M, 'm1'));   /* not B, which M now hides */
+    pm!(); pb();
+  });
+  it('a modal a focus handler shows on the way back, the opener left focused under it, takes the focus', () => {
+    document.body.innerHTML = '';
+    const B = box(null, '<button id="op">op</button>');
+    const pb = pushLayer(() => {}, true, B);
+    const M = box(null, '<button id="m1">m1</button>');
+    let pm: (() => void) | undefined;
+    btn(B, 'op').focus();
+    const C = box(null, '<button id="c1">c1</button>');
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    btn(B, 'op').addEventListener('focus', () => { pm = pushLayer(() => {}, true, M); }, { once: true });
+    pc(); tc(); C.parentElement!.remove();
+    expect(document.activeElement).toBe(btn(M, 'm1'));   /* not op, which M now hides */
+    pm!(); pb();
+  });
+  it('entering a layer through a trap that holds only items reached by the arrow keys focuses the first of them', () => {
+    document.body.innerHTML = '';
+    const page = document.createElement('button'); document.body.appendChild(page);
+    const R = box(null, '<div role="menu"><div role="menuitem" tabindex="-1" id="r1">r1</div></div>');
+    const pr = pushLayer(() => {}, true, R); const tr = trapFocus(R);
+    page.focus();   /* the opener, under R */
+    const C = box(null, '<button id="c1">c1</button>');
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    page.remove();   /* nothing to go back to */
+    pc(); tc(); C.parentElement!.remove();
+    expect(document.activeElement).toBe(R.querySelector('#r1'));   /* not the panel itself */
+    tr(); pr();
+  });
+  it('the dialog given the focus opens a menu from its first control\'s focus handler: the focus stays in the menu', () => {
+    document.body.innerHTML = '';
+    const P = box(null, '<button id="p1">p1</button><button id="p2">p2</button>');
+    const pp = pushLayer(() => {}, true, P); const tp = trapFocus(P);
+    const op = document.createElement('button'); P.appendChild(op); op.focus();   /* the child's opener */
+    const C = box(null, '<button id="c1">c1</button>');
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    op.remove();
+    const Mn = box(null, '<div role="menu"><button id="m1">m1</button></div>');
+    let pm: (() => void) | undefined;
+    btn(P, 'p1').addEventListener('focus', () => { pm = pushLayer(() => {}, false, Mn, { inert: false }); btn(Mn, 'm1').focus(); }, { once: true });
+    pc(); tc(); C.parentElement!.remove();
+    expect(document.activeElement).toBe(btn(Mn, 'm1'));   /* not pulled back to p2 */
+    pm!(); tp(); pp();
+  });
+  it('the dialog given the focus shows a modal from its first control\'s focus handler: the focus goes into that modal', () => {
+    document.body.innerHTML = '';
+    const P = box(null, '<button id="p1">p1</button>');
+    const pp = pushLayer(() => {}, true, P); const tp = trapFocus(P);
+    const op = document.createElement('button'); P.appendChild(op); op.focus();
+    const C = box(null, '<button id="c1">c1</button>');
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    op.remove();
+    const M = box(null, '<button id="m1">m1</button>');
+    let pm: (() => void) | undefined;
+    btn(P, 'p1').addEventListener('focus', () => { pm = pushLayer(() => {}, true, M); }, { once: true });
+    pc(); tc(); C.parentElement!.remove();
+    expect(document.activeElement).toBe(btn(M, 'm1'));
+    pm!(); tp(); pp();
+  });
+  it('inner first, the outer trap holding only items reached by the arrow keys: closing the inner one focuses the first item', () => {
+    document.body.innerHTML = '';
+    const page = document.createElement('button'); document.body.appendChild(page); page.focus();
+    const a = createLayerOrder();
+    const C = box(createLayerOrder(a), '<button id="c1">c1</button>');
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    const A = box(a, '<div role="menuitem" tabindex="-1" id="r1">r1</div>');
+    const pa = pushLayer(() => {}, true, A); const ta = trapFocus(A);
+    pc(); tc(); C.parentElement!.remove();
+    expect(document.activeElement).toBe(A.querySelector('#r1'));
+    ta(); pa();
+  });
+  it('a trap whose marked first stop is disabled for now starts on the next control', () => {
+    document.body.innerHTML = '';
+    const page = document.createElement('button'); document.body.appendChild(page); page.focus();
+    const S = box(null, '<input id="q" data-autofocus disabled><button id="cancel">cancel</button>');
+    const ps = pushLayer(() => {}, true, S); const ts = trapFocus(S);
+    expect(document.activeElement).toBe(btn(S, 'cancel'));   /* not left on the page under it */
+    ts(); ps();
+  });
+  it('the dialog given the focus moves it, from its first control\'s focus handler, to a field of its own: it stays there', () => {
+    document.body.innerHTML = '';
+    const P = box(null, '<button id="p1">p1</button><button id="p2">p2</button><input id="bad">');
+    const pp = pushLayer(() => {}, true, P); const tp = trapFocus(P);
+    const op = document.createElement('button'); P.appendChild(op); op.focus();
+    const C = box(null, '<button id="c1">c1</button>');
+    const pc = pushLayer(() => {}, true, C); const tc = trapFocus(C);
+    op.remove();
+    btn(P, 'p1').addEventListener('focus', () => (P.querySelector('#bad') as HTMLElement).focus(), { once: true });
+    pc(); tc(); C.parentElement!.remove();
+    expect(document.activeElement).toBe(P.querySelector('#bad'));   /* not p2 */
+    tp(); pp();
+  });
+  it('a child set aside while its parents were closed and opened again comes back above them', () => {
+    const got: string[] = [];
+    const a = createLayerOrder(), b = createLayerOrder(a), c = createLayerOrder(b);
+    let pa = pushLayer(() => got.push('a'), false, null, { order: a });
+    let pb = pushLayer(() => got.push('b'), false, null, { order: b });
+    let pc = pushLayer(() => got.push('c'), false, null, { order: c });
+    pc.pause(true); pc(); pb(); pa();   /* c hidden and taken down; a and b closed */
+    const pd = pushLayer(() => got.push('d'), false);   /* opened meanwhile */
+    pa = pushLayer(() => got.push('a'), false, null, { order: a });   /* re-opened during their exits */
+    pb = pushLayer(() => got.push('b'), false, null, { order: b });
+    pc = pushLayer(() => got.push('c'), false, null, { order: c });   /* shown again */
+    esc(); pc(); esc(); pb(); esc(); pa(); esc(); pd();
+    expect(got).toEqual(['c', 'b', 'a', 'd']);
+  });
+  it('three, inner first, the middle one closed first: the inner one then gives the focus to the outer one', () => {
+    const { page, els, layers } = nest(3);
+    close(layers[1], els[1]);
+    close(layers[2], els[2]); expect(document.activeElement?.textContent).toBe('b0');
+    close(layers[0], els[0]); expect(document.activeElement).toBe(page);
+  });
+  /* <body> follows the stack (#147 review) */
+  const portal = (o: ReturnType<typeof createLayerOrder>, inner = '') => { const h = document.createElement('div'); h.innerHTML = inner; document.body.appendChild(h); setLayerOrder(h, o); const el = document.createElement('div'); h.appendChild(el); return { h, el }; };
+  it('keeps a portal that holds none of its opening\'s layers (a context menu\'s scrim) just under the one that does', () => {
+    document.body.innerHTML = '';
+    const a = createLayerOrder(), m = createLayerOrder();
+    const A = portal(a);
+    let pa = pushLayer(() => {}, true, A.el); pa();   /* dialog A leaving */
+    const S = portal(m), M = portal(m);   /* the scrim's portal, then the menu's */
+    const pm = pushLayer(() => {}, false, M.el);
+    pa = pushLayer(() => {}, true, A.el);   /* A re-opened during its exit: above the menu */
+    expect([...document.body.children]).toEqual([S.h, M.h, A.h]);
+    pa(); pm();
+  });
+  it('without moveBefore, moves the other portal rather than one holding an iframe or media', () => {
+    document.body.innerHTML = '';
+    const a = createLayerOrder(), b = createLayerOrder();
+    const A = portal(a);
+    let pa = pushLayer(() => {}, true, A.el); pa();   /* A leaving */
+    const B = portal(b, '<iframe></iframe>');
+    const page = B.h.querySelector('iframe')!.contentDocument;
+    const pb = pushLayer(() => {}, true, B.el);
+    pa = pushLayer(() => {}, true, A.el);   /* A re-opened: above B, and A moves, not B */
+    expect([...document.body.children]).toEqual([B.h, A.h]);
+    expect(B.h.querySelector('iframe')!.contentDocument).toBe(page);   /* not loaded again */
+    pa(); pb();
+  });
+  it('a portal given a closed opening\'s order after its layer was pushed takes a new place too', () => {
+    document.body.innerHTML = '';
+    const got: string[] = [];
+    const a = createLayerOrder();
+    let pa = pushLayer(() => got.push('old'), false, null, { order: a }); pa();   /* a closed */
+    const pb = pushLayer(() => got.push('b'), true, null, { order: createLayerOrder() });
+    const h = document.createElement('div'), el = document.createElement('div'); h.appendChild(el); document.body.appendChild(h);
+    pa = pushLayer(() => got.push('a'), false, el);   /* pushed before its portal has its order */
+    setLayerOrder(h, a);
+    esc(); pa(); esc(); pb();
+    expect(got).toEqual(['a', 'b']);
+  });
+  it('openedIn reads a layer\'s own order before its portal\'s', () => {
+    document.body.innerHTML = '';
+    const outer = createLayerOrder(), inner = createLayerOrder(outer);
+    const O = portal(outer); const po = pushLayer(() => {}, false, O.el);
+    const H = portal(createLayerOrder());   /* a portal with an unrelated order */
+    const pi = pushLayer(() => {}, false, H.el, { order: inner });
+    expect(openedIn(H.el)).toBe(O.el);
+    pi(); po();
+  });
+  it('a trap set up above a modal that has the focus, under a menu holding the scroll, sends the focus to that menu, and to where a trap starts', () => {
+    document.body.innerHTML = '';
+    for (const trapped of [false, true]) {
+      const a = createLayerOrder(), m = createLayerOrder(a);
+      const B = portal(createLayerOrder(), '<button>b</button>');
+      const A = portal(a, '<button>a</button>');
+      const M = portal(m, '<button>delete</button><button>cancel</button>');
+      /* M open inside A: a menu holding the scroll (no trap), or a sheet whose trap starts on Cancel */
+      const pm = pushLayer(() => {}, true, M.h, { inert: trapped });
+      const rm = trapped ? trapFocus(M.h, M.h.querySelectorAll('button')[1] as HTMLElement) : null;
+      let pa = pushLayer(() => {}, true, A.h); pa();   /* A closing, M still open */
+      const pb = pushLayer(() => {}, true, B.h); const rb = trapFocus(B.h);   /* B opened meanwhile takes the focus */
+      expect(document.activeElement?.textContent).toBe('b');
+      pa = pushLayer(() => {}, true, A.h);   /* A re-opened: above B, M above it */
+      const ra = trapFocus(A.h);
+      expect(document.activeElement?.textContent).toBe(trapped ? 'cancel' : 'delete');
+      ra(); pa(); rb(); pb(); rm?.(); pm();
+      document.body.innerHTML = '';
+    }
+  });
+  it('a trap that starts on a control that no longer takes the focus still takes the hand-off, on its next control', () => {
+    document.body.innerHTML = '';
+    const a = createLayerOrder(), m = createLayerOrder(a);
+    const A = portal(a, '<button>a</button>');
+    const M = portal(m, '<button>start</button><button>next</button>');
+    const startBtn = M.h.querySelector('button') as HTMLButtonElement;
+    const pm = pushLayer(() => {}, true, M.h); const rm = trapFocus(M.h, startBtn);
+    let pa = pushLayer(() => {}, true, A.h); pa();
+    const B = portal(createLayerOrder(), '<button>b</button>');
+    const pb = pushLayer(() => {}, true, B.h); const rb = trapFocus(B.h);
+    startBtn.disabled = true;
+    pa = pushLayer(() => {}, true, A.h); const ra = trapFocus(A.h);
+    expect(document.activeElement?.textContent).toBe('next');
+    ra(); pa(); rb(); pb(); rm(); pm();
+  });
+  it('openedIn, its layer removed, reads its own portal, not a sibling layer sharing it', () => {
+    document.body.innerHTML = '';
+    const parent = createLayerOrder();
+    const P = portal(parent); const pp = pushLayer(() => {}, false, P.el);
+    const H = portal(createLayerOrder(parent));
+    const sib = document.createElement('div'); H.h.appendChild(sib);
+    const pf = pushLayer(() => {}, false, H.el);
+    const ps = pushLayer(() => {}, false, sib, { order: createLayerOrder() });
+    pf();
+    expect(openedIn(H.el)).toBe(P.el);
+    ps(); pp();
+  });
+  it('openedInside reads a paused layer\'s own order too', () => {
+    document.body.innerHTML = '';
+    const outer = createLayerOrder();
+    const O = portal(outer); const po = pushLayer(() => {}, false, O.el);
+    const H = portal(createLayerOrder());   /* its portal's order unrelated */
+    const pi = pushLayer(() => {}, false, H.el, { order: createLayerOrder(outer) });
+    expect(openedInside(H.el, O.el)).toBe(true);
+    pi.pause(true);
+    expect(openedInside(H.el, O.el)).toBe(true);
+    pi(); po();
+  });
+  it('moves with moveBefore where there is one', () => {
+    document.body.innerHTML = '';
+    const proto = Element.prototype as { moveBefore?: (n: Node, c: Node | null) => void };
+    const calls: Node[] = [];
+    proto.moveBefore = function (this: Element, n: Node, c: Node | null) { calls.push(n); this.insertBefore(n, c); };
+    try {
+      const a = createLayerOrder(), b = createLayerOrder();
+      const A = portal(a);
+      let pa = pushLayer(() => {}, true, A.el); pa();
+      const B = portal(b, '<iframe></iframe>');
+      const pb = pushLayer(() => {}, true, B.el);
+      pa = pushLayer(() => {}, true, A.el);
+      expect([...document.body.children]).toEqual([B.h, A.h]);
+      expect(calls.length).toBe(1);
+      pa(); pb();
+    } finally { delete proto.moveBefore; }
   });
 });
