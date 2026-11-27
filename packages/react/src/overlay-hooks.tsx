@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   animate, bloomIn, bloomOut, canFocus, easing, prefersReducedMotion, timing, type SpringName, type SpringParams, dirOf,
-  focusables, holdScrollLock, inLayerAbove, place, pushLayer, tabFrom, type Placement, viewRect,
+  focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, place, pushLayer, tabFrom, type Placement, viewRect,
 } from '@satin-glass/core';
 import { useIsoLayoutEffect, usePresence } from './utils';
 
@@ -366,6 +366,8 @@ const sameRect = (a: DOMRect, b: DOMRect) => a.x === b.x && a.y === b.y && a.wid
 const anchorOf = new WeakMap<HTMLElement, HTMLElement | null>();
 /* the open anchored panels, so a virtual list can keep the rows they point at mounted (MessageList) */
 const openPanels = new Set<HTMLElement>();
+/* where each open panel recorded the focus as it opened */
+const recorded = new WeakMap<HTMLElement, Element | null>();
 /** whether an open anchored panel (a menu, a popover, a select's list…) points at an element inside `root`: a row
     holding one stays mounted while it is open, or the panel would close as its anchor left the document */
 export function anchorsPanelIn(root: Element): boolean {
@@ -558,6 +560,18 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     before.current = focusFirst ? document.activeElement : null;
     /* read now: the panel takes the focus once it opens, and an anchor given later is followed after that */
     const keyed = before.current ? visibleFocus(before.current) : true;
+    /* the focus in a panel opened inside this one (its effects first): not where this one gives it back, or a Tab
+       from either would hand the focus to the other and on round; where that one would (#104) */
+    /* the focus in this panel itself (StrictMode setting it up again, or re-opened during its exit): where it went back
+       to before, not here, or a Tab from it would come back to it and on round */
+    if (before.current && p.contains(before.current)) before.current = recorded.get(p) ?? null;
+    /* only one opened inside this one (its effects first): a menu opened later from a popover's button, inside it or
+       beside it, goes back to that button */
+    for (const q of openPanels) {
+      if (q === p || !before.current || !q.contains(before.current) || !openedInside(q, p)) continue;
+      before.current = recorded.get(q) ?? null; break;
+    }
+    recorded.set(p, before.current);
     /* the element anchor the panel follows (null for a DOMRect or no anchor) */
     let el: HTMLElement | null = null, unfollow = () => {};
     /* the strip (data-sg-closes-anchored) whose scrolling took the anchor out of sight, if that closed the panel */
@@ -574,8 +588,16 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     const home = () => {
       const prev = before.current as HTMLElement | null;
       const b = (!prev || prev === document.body || (el && prev !== el && prev.contains(el))) && el ? el : prev;
-      if (b === prev && stoodIn && !el?.isConnected) return null;
-      return b && b.isConnected ? b : null;
+      /* opened at once with a dialog around it (its effects first), it recorded the page as where focus was: into
+         that dialog instead (#104). Safari's stand-in container, once the anchor has gone, is nowhere to go back to */
+      const live = b && b.isConnected && !(b === prev && stoodIn && !el?.isConnected) ? b : null;
+      /* the same with a popover or another panel around it: into the nearest one, unless where it was is in that one
+         or in a layer above it (a dialog opened meanwhile), and while that one is not under a modal */
+      const outer = openedIn(p);
+      if (outer && !(live && (outer.contains(live) || inLayerAbove(outer, live))) && !modalCover(outer, p)) return focusables(outer)[0] ?? outer;
+      const cover = live ? modalCover(live, p) : null;
+      if (cover) return focusables(cover)[0] ?? cover;
+      return live;
     };
     /* an anchored panel never makes the page inert: a context menu's lifted item and scrim live in their own portal */
     const tab = opts.tab && ((from: HTMLElement, back: boolean) => {
@@ -596,7 +618,8 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
          field the shortcut that opened it was pressed in); with no element anchor, from where focus goes back */
       /* only an anchor Tab can stop on: from a <span> or a <div> the step is not in the list, and it would start over at
          the first stop of the page or dialog */
-      let h = el && canFocus(el) ? el : home();
+      /* not to an anchor under a modal opened meanwhile (a dialog over the popover it is in) */
+      let h = el && canFocus(el) && !modalCover(el, p) ? el : home();
       /* home() prefers the anchor inside what had focus (a span in the button that opened it): that button, then */
       if (h && h === el && !canFocus(h)) h = before.current as HTMLElement | null;
       /* nowhere to go back to (a context menu opened by a right click): focus stays for the close to settle */
@@ -1127,7 +1150,8 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         });
       },
     });
-    focusFirst?.(p);
+    /* not when an overlay opened inside it (its effects came first) has the focus, or a modal is shown above (#104) */
+    if (!heldAbove(p)) focusFirst?.(p);
     /* unfold away from the anchor: the axis pointing away from it starts flatter */
     const vertical = at.side === 'top' || at.side === 'bottom';
     return bloomIn(p, { x: at.originX, y: at.originY }, vertical ? [0.6, 0.3] : [0.3, 0.6], 'pop');

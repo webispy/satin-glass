@@ -44,6 +44,7 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
   const trigger = useRef<HTMLElement | null>(null), tip = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const id = useStableId('sg-tip');
+  const wanted = useRef(open); wanted.current = open;
   const show = (now = false) => {
     if (disabled) return;
     clearTimeout(timer.current);
@@ -72,7 +73,9 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
     /* another one's fade (this one's own, opened again as it faded, turns round instead: its fade is cancelled above) */
     if (fading && fading !== myFade.current) fading();
     shown = close;
-    return () => { pop(); if (shown === close) shown = null; warmUntil = performance.now() + 400; };
+    /* taken down while still open (an Activity hiding it, or unmounting) is not a close: shown again, it keeps its
+       place; hidden (open false), it was closed, and shown again it is a new opening, above what came meanwhile */
+    return () => { if (wanted.current) pop.pause(true); pop(); if (shown === close) shown = null; warmUntil = performance.now() + 400; };
   }, [open && mounted]);
   useEffect(() => {
     if (!closing) return;

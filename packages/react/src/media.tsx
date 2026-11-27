@@ -278,7 +278,8 @@ export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onI
          a modal outside it that the release handed the focus to, and never when a modal now hides the thumbnail.
          Where the focus is decides, not whether the viewer is still mounted: if the app removes the viewer during
          its return, the focus falls to <body> (taken back here) or stays where the app put it (#115) */
-      const handedOn = !!a && !el.contains(a) && !!a.closest('[aria-modal="true"]');
+      const m = a && !el.contains(a) ? a.closest('[aria-modal="true"]') : null;
+      const handedOn = !!m && !(t && m.contains(t));   /* a modal the thumbnail lies in (a Sheet it was opened from) is home */
       if (t && document.contains(t) && !handedOn && !t.closest('[aria-hidden="true"], [inert]') && (!a || a === document.body || el.contains(a) || a === returned)) t.focus({ preventScroll: true });
     };
     if (prefersReducedMotion(el)) return fadeOwn(el, 1, 0, timing.leave).then(restore);

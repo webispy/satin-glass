@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Activity, Suspense, type ReactElement } from 'react';
-import { Dialog, MediaViewer, ThemeProvider, createTheme } from '../src';
+import { Dialog, MediaViewer, Sheet, ThemeProvider, createTheme } from '../src';
 
 /* MediaViewer hidden by Suspense or Activity and shown again, or re-opened before its exit has ended (#105) */
 const items = [
@@ -130,6 +130,31 @@ describe('MediaViewer shown again (#105)', () => {
       rerender(ui(false, false)); await act(async () => {});   /* the app removes the viewer */
       await act(async () => { finish(); await Promise.resolve(); await Promise.resolve(); });
       expect(document.activeElement).toBe(moved ? other : thumb);
+    } finally { anim.mockRestore(); }
+  });
+  /* opened from a Sheet: the hidden thumbnail refuses the focus as the trap lets go, so the release puts it on another
+     control of the Sheet; at the end, the thumbnail, shown again in that same Sheet, takes it back */
+  it('opened from a sheet: the thumbnail takes the focus back at the end, not left on another control of the sheet', async () => {
+    restore = mockFrames();
+    let finish: () => void = () => {};
+    const anim = vi.spyOn(Element.prototype, 'animate').mockImplementation(function () {
+      return { finished: new Promise<void>((r) => { const prev = finish; finish = () => { prev(); r(); }; }), cancel() {}, finish() {}, onfinish: null, playState: 'running' } as unknown as Animation;
+    });
+    try {
+      const ui = (open: boolean) => <ThemeProvider theme={createTheme({ reduceMotion: false })}>
+        <Sheet open onClose={() => {}} aria-label="sheet"><button id="first">first</button><button id="thumb">thumb</button></Sheet>
+        <MediaViewer open={open} onClose={() => {}} items={items} getOrigin={() => document.getElementById('thumb')} aria-label="photos" /></ThemeProvider>;
+      const { rerender } = render(ui(false));
+      await act(async () => {}); await settle();
+      const thumb = document.getElementById('thumb') as HTMLButtonElement;
+      const focus = thumb.focus.bind(thumb);
+      thumb.focus = (o?: FocusOptions) => { if (thumb.style.visibility !== 'hidden') focus(o); };   /* hidden: refuses, as a browser does */
+      thumb.focus();
+      rerender(ui(true)); await act(async () => {}); await settle();
+      expect(thumb.style.visibility).toBe('hidden');
+      rerender(ui(false)); await act(async () => {});
+      await act(async () => { finish(); await Promise.resolve(); await Promise.resolve(); });
+      expect(document.activeElement).toBe(thumb);
     } finally { anim.mockRestore(); }
   });
   /* #115: hidden by Suspense, a dialog opened meanwhile outside it, then closed with the focus on <body>: the focus
