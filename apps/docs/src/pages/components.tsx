@@ -101,11 +101,14 @@ export function Inputs() {
   const [view, setView] = useState('map');
   const [tags, setTags] = useState<string[]>(['hike']);
   const [name, setName] = useState('');
+  const [notes, setNotes] = useState('');
   return (
     <Page title={t({ en: 'Inputs', ko: '입력' })} api={['TextField', 'SearchField', 'Switch', 'Slider', 'Stepper', 'SegmentedControl', 'Chip', 'SegmentOption']} intro={<L
       en="Text fields, switches, sliders, steppers, segmented controls and chips. Each works controlled (value/onChange) or uncontrolled (defaultValue), except that a switch uses checked/defaultChecked and a toggle chip is always controlled (selected/onSelectedChange)."
       ko="텍스트 필드, 스위치, 슬라이더, 스테퍼, 세그먼트, 칩입니다. 모두 제어(value/onChange)와 비제어(defaultValue) 방식을 함께 지원합니다. 단, 스위치는 checked/defaultChecked를 쓰고, 토글 칩은 항상 제어 방식(selected/onSelectedChange)입니다." />}>
-      <Section title={t({ en: 'Text fields', ko: '텍스트 필드' })}>
+      <Section title={t({ en: 'Text fields', ko: '텍스트 필드' })} intro={<L
+        en="A multi-line field (multiline) starts three lines tall, grows a line at a time as the text wraps or gets a new line, and shrinks back as text is deleted. It has no upper limit by default; with maxRows it stops at that many lines and the text scrolls inside it."
+        ko="여러 줄 필드(multiline)는 세 줄 높이로 시작해, 글이 줄바꿈되거나 새 줄이 생길 때마다 한 줄씩 늘어나고 지우면 다시 줄어듭니다. 기본으로는 상한이 없고, maxRows를 주면 그 줄 수까지만 늘어나며 그보다 길어지면 필드 안에서 스크롤됩니다." />}>
         <div className="grid grid--2">
           <Demo col>
             <TextField label={t({ en: 'Place name', ko: '장소 이름' })} placeholder={t({ en: 'e.g. Heron Point', ko: '예: 헤론 포인트' })} value={name} onChange={(e) => setName(e.target.value)} clearable onClear={() => setName('')} helperText={t({ en: 'Shown on the map and in lists', ko: '지도와 목록에 보이는 이름' })} />
@@ -113,7 +116,7 @@ export function Inputs() {
           </Demo>
           <Demo col>
             <SearchField placeholder={t({ en: 'Search places or addresses', ko: '장소, 주소 검색' })} onCancel={() => {}} />
-            <TextField label={t({ en: 'Notes', ko: '메모' })} multiline placeholder={t({ en: 'Directions, parking…', ko: '가는 길, 주차 정보…' })} />
+            <TextField label={t({ en: 'Notes', ko: '메모' })} multiline maxRows={6} value={notes} onChange={(e) => setNotes(e.target.value)} clearable onClear={() => setNotes('')} placeholder={t({ en: 'Directions, parking…', ko: '가는 길, 주차 정보…' })} />
           </Demo>
         </div>
         <Usage example={InputsTextField} code={inputsTextFieldSrc} />

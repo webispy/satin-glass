@@ -1093,6 +1093,20 @@
     "required": false,
     "default": null,
     "description": "`true` renders a `<textarea>` (taking textarea attributes) instead of an `<input>`; a SearchField is always an input."
+   },
+   {
+    "name": "minRows",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The fewest lines the field shows, empty or not; it grows a line at a time as the text wraps (default: `rows`, else 3)."
+   },
+   {
+    "name": "maxRows",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The most lines it grows to; past them the text scrolls inside the field. Equal to `minRows`, the field keeps one height (default: no limit)."
    }
   ],
   "inherits": [

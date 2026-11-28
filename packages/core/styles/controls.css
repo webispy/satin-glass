@@ -263,8 +263,22 @@
 .sg-field[data-disabled="true"] { opacity: 0.5; }
 .sg-field__input { flex: 1; min-width: 0; width: 100%; height: 100%; border: 0; outline: 0; margin: 0; padding: 0; background: none; font: inherit; font-size: 16px; color: var(--sg-label); }
 .sg-field__input::placeholder { color: var(--sg-label-secondary); }   /* 4.5:1 inside the fill on any page background (tertiary fell to 4.21) */
-textarea.sg-field__input { padding: 10px 0; resize: vertical; min-height: 88px; }
+/* a text area grows with its text, a line at a time, between --_rows-min and --_rows-max lines (TextField sets both;
+   no max: no limit), then scrolls. Content-box, so the rows count lines only and the padding is added to them; the
+   browser sizes it (field-sizing), or TextField's fallback writes the height where it cannot. No resize handle: the
+   field sizes itself. The line height and the padding above the first line are the control's (--_area-pad, 10 px), so the
+   adornments and the clear button line up with the first line when a class on the control changes either */
 .sg-field__control:has(textarea) { height: auto; align-items: flex-start; }
+textarea.sg-field__input {
+  box-sizing: content-box; height: auto; padding: var(--_area-pad, 10px) 0; resize: none; overflow-y: auto; field-sizing: content;
+  scroll-padding-block: var(--_area-pad, 10px);   /* past the cap, the caret's line comes into view with the padding under it */
+  min-height: calc(var(--_rows-min, 3) * 1lh); max-height: calc(var(--_rows-max) * 1lh);
+}
+/* at the cap a classic scrollbar appears: its room is kept, so the lines do not rewrap as it comes and goes */
+.sg-field__input--capped { scrollbar-gutter: stable; }
+/* in a multi-line field, the adornments and the clear button sit on the first line */
+.sg-field__control:has(textarea) > .sg-field__adorn { min-height: 1lh; align-items: center; margin-block-start: var(--_area-pad, 10px); }
+.sg-field__control:has(textarea) > .sg-field__clear { line-height: inherit; margin-block-start: calc(var(--_area-pad, 10px) + (1lh - 24px) / 2); }
 .sg-field__adorn { display: inline-flex; color: var(--sg-label-tertiary); }
 .sg-field__adorn svg { width: 18px; height: 18px; }
 @keyframes sg-pop-in { from { opacity: 0; transform: scale(0.4); } }
@@ -274,6 +288,8 @@ textarea.sg-field__input { padding: 10px 0; resize: vertical; min-height: 88px; 
 .sg-field__clear { appearance: none; border: 0; margin: 0 -4px 0 0; padding: 0; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: none; color: var(--sg-label-tertiary); cursor: pointer; }
 @media (hover: hover) { .sg-field__clear:hover { color: var(--sg-label-secondary); } }
 .sg-field__clear svg { width: 18px; height: 18px; }
+/* the clear button's room in an empty multi-line field: kept, not drawn, not animated */
+.sg-field__clear.sg-field__clear--room { visibility: hidden; animation: none; }
 .sg-field__help { font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); color: var(--sg-label-secondary); }
 .sg-field[data-invalid="true"] .sg-field__help { color: var(--sg-danger-text); }
 
