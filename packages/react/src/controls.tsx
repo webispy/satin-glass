@@ -1,7 +1,7 @@
 import {
-  Children, cloneElement, forwardRef, isValidElement, useEffect, useRef, useState,
+  Children, cloneElement, forwardRef, isValidElement, useCallback, useEffect, useRef, useState,
   type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type InputHTMLAttributes,
-  type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type TextareaHTMLAttributes,
+  type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type RefObject, type TextareaHTMLAttributes,
 } from 'react';
 import { animate, drag, loop, motionFor, prefersReducedMotion, Spring, springTiming } from '@satin-glass/core';
 import { cx, mergeRefs, tabStop, useControllable, useIsoLayoutEffect, useStableId } from './utils';
@@ -720,18 +720,93 @@ type FieldBase = {
 export type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & FieldBase & {
   /** `true` renders a `<textarea>` (taking textarea attributes) instead of an `<input>`; a SearchField is always an input */
   multiline?: false;
+  /* never, not just left out: the union would otherwise take them on a single-line field (described as on the
+     multi-line field, so the API table shows one description) */
+  /** the fewest lines the field shows, empty or not; it grows a line at a time as the text wraps (default: `rows`,
+      else 3) */
+  minRows?: never;
+  /** the most lines it grows to; past them the text scrolls inside the field. Equal to `minRows`, the field keeps one
+      height (default: no limit) */
+  maxRows?: never;
 };
 export type TextAreaFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & FieldBase & {
   /** `true` renders a `<textarea>` (taking textarea attributes) instead of an `<input>`; a SearchField is always an input */
   multiline: true;
+  /** the fewest lines the field shows, empty or not; it grows a line at a time as the text wraps (default: `rows`,
+      else 3) */
+  minRows?: number;
+  /** the most lines it grows to; past them the text scrolls inside the field. Equal to `minRows`, the field keeps one
+      height (default: no limit) */
+  maxRows?: number;
 };
 
+/* a row count: a finite number of at least one, floored; anything else counts as left out */
+const rowCount = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 1 ? Math.floor(v) : undefined);
+const sizesItself = () => typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('field-sizing', 'content');
+
+/* Where the browser has no `field-sizing`, size the textarea from a hidden twin: measuring the field itself would
+   collapse it for a moment, and a page scrolled to it would jump. The twin is made after mount, so the server and the
+   first client render are the same markup. It has the field's class, style, wrapping and border-box width, so its text
+   wraps where the field's does. Sizing before paint reads layout in a layout effect, which design language §3.7 keeps
+   out of mounts: an exception for these older browsers only (newer ones size the field in CSS and run none of this).
+   Returns the function that measures: TextField calls it after input and after writes that fire no input event. */
+const TWIN = ';position:absolute;top:0;left:0;box-sizing:border-box;height:0;min-height:0;max-height:none;overflow:hidden;visibility:hidden;pointer-events:none;';
+const px = (v: string) => parseFloat(v) || 0;
+function useGrowFallback(el: RefObject<HTMLTextAreaElement | null>, on: boolean) {
+  const twin = useRef<HTMLTextAreaElement | null>(null);
+  const measure = useCallback(() => {
+    const t = el.current, w = twin.current;
+    if (!t || !w || !t.isConnected) return;
+    /* the border box, read before the copied style below briefly makes the twin a flex item again (which would narrow
+       the field); fractional, unless a transform (a sheet scaling in) makes the drawn width differ from the laid-out one */
+    const drawn = t.getBoundingClientRect().width, width = Math.abs(drawn - t.offsetWidth) < 1 ? drawn : t.offsetWidth;
+    w.className = t.className; w.style.cssText = t.style.cssText + TWIN + `width:${width}px`;
+    for (const a of ['wrap', 'dir', 'lang']) { const v = t.getAttribute(a); if (v === null) w.removeAttribute(a); else w.setAttribute(a, v); }
+    w.value = t.value; w.placeholder = t.placeholder;
+    const cs = getComputedStyle(w);
+    /* nothing laid out (a hidden field, a document without layout): leave the CSS minimum */
+    if (w.scrollHeight <= 0) return;
+    /* held at the cap (max-height): no write once there, which would lay the field out again while the browser is
+       bringing the caret into view (Firefox then left the last line below the fold) */
+    const cap = getComputedStyle(t).maxHeight;   /* a length the CSS resolved to pixels (the rows); a caller's 50% stays the CSS's */
+    const next = `${Math.min(w.scrollHeight - px(cs.paddingTop) - px(cs.paddingBottom), cap.endsWith('px') ? parseFloat(cap) : Infinity)}px`;
+    if (t.style.height !== next) t.style.height = next;
+  }, [el]);
+  useIsoLayoutEffect(() => {
+    const t = el.current;
+    if (!on || !t || sizesItself()) return;
+    const w = document.createElement('textarea');
+    w.setAttribute('aria-hidden', 'true'); w.tabIndex = -1; w.readOnly = true; w.inert = true; w.style.cssText = TWIN;
+    t.parentElement?.appendChild(w);
+    twin.current = w;
+    /* a new width rewraps the text: measured in the next frame, as writing a height inside the observer's own
+       delivery would loop it */
+    let width = -1, frame = 0;
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(([e]) => {
+      if (e.contentRect.width === width) return;
+      width = e.contentRect.width; cancelAnimationFrame(frame); frame = requestAnimationFrame(measure);
+    }) : undefined;
+    ro?.observe(t);
+    document.fonts?.addEventListener('loadingdone', measure);
+    return () => {
+      ro?.disconnect(); cancelAnimationFrame(frame);
+      document.fonts?.removeEventListener('loadingdone', measure); w.remove(); twin.current = null; t.style.height = '';
+    };
+  }, [el, on, measure]);
+  /* after every render, the first included: a controlled value, a placeholder or the rows changed */
+  useIsoLayoutEffect(() => { measure(); });
+  return measure;
+}
+
 export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, TextFieldProps | TextAreaFieldProps>(function TextField(props, ref) {
-  const { label, helperText, error, startAdornment, endAdornment, clearable, onClear, fieldClassName, className, id, multiline, disabled, ...rest } = props as TextFieldProps & { multiline?: boolean };
+  const { label, helperText, error, startAdornment, endAdornment, clearable, onClear, fieldClassName, className, id, multiline, disabled, minRows, maxRows, rows, style, ...rest } = props as Omit<TextFieldProps, 'multiline'> & Pick<TextAreaFieldProps, 'minRows' | 'maxRows' | 'rows'> & { multiline?: boolean };
   const auto = useStableId('sg-field');
   const m = useMessages();
   const fid = id ?? auto;
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  const remeasure = useGrowFallback(inputRef as RefObject<HTMLTextAreaElement | null>, Boolean(multiline));
+  /* the rows: `minRows`, else `rows`, else 3; a smaller `maxRows` is raised to it */
+  const min = rowCount(minRows) ?? rowCount(rows) ?? 3, cap = rowCount(maxRows), max = cap === undefined ? undefined : Math.max(min, cap);
   const [filled, setFilled] = useState(Boolean(rest.value ?? rest.defaultValue));
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
@@ -740,12 +815,31 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     id: fid, className: 'sg-field__input', disabled, 'aria-invalid': invalid || undefined, 'aria-describedby': helpId,
   };
   const userOnInput = (rest as { onInput?: (e: never) => void }).onInput;
-  const onInput = (e: { currentTarget: { value: string } }) => { setFilled(Boolean(e.currentTarget.value)); userOnInput?.(e as never); };
+  const onInput = (e: { currentTarget: { value: string } }) => {
+    setFilled(Boolean(e.currentTarget.value)); userOnInput?.(e as never);
+    /* after React's own handling of the event: a controlled field's owner may refuse the edit, and React puts the old
+       value back once its handlers have run (a microtask queued by a listener on the field itself would run first) */
+    if (multiline) queueMicrotask(remeasure);
+  };
   useEffect(() => { if (rest.value !== undefined) setFilled(Boolean(rest.value)); }, [rest.value]);
+  /* a form reset puts the default value back without an input event: the clear button and the height follow it once
+     the browser has (reset fires before it does) */
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    /* the field read when the reset comes: switching `multiline` swaps the element */
+    const reset = (e: Event) => {
+      const el = inputRef.current;
+      if (!el || e.target !== el.form) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => { const now = inputRef.current; if (now) { setFilled(Boolean(now.value)); remeasure(); } });
+    };
+    document.addEventListener('reset', reset, true);
+    return () => { document.removeEventListener('reset', reset, true); clearTimeout(timer); };
+  }, [remeasure]);
   const clear = () => {
     const el = inputRef.current;
     if (!el) return;
-    if (rest.value === undefined) { el.value = ''; setFilled(false); }
+    if (rest.value === undefined) { el.value = ''; setFilled(false); remeasure(); }
     onClear?.();
     el.focus();
   };
@@ -755,9 +849,14 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
       <div className={cx('sg-field__control', className)}>
         {startAdornment && <span className="sg-field__adorn">{startAdornment}</span>}
         {multiline
-          ? <textarea ref={mergeRefs(ref as React.Ref<HTMLTextAreaElement>, inputRef as React.Ref<HTMLTextAreaElement>)} {...common} {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} onInput={onInput} />
-          : <input ref={mergeRefs(ref as React.Ref<HTMLInputElement>, inputRef as React.Ref<HTMLInputElement>)} {...common} {...(rest as InputHTMLAttributes<HTMLInputElement>)} onInput={onInput} />}
-        {clearable && filled && !disabled && <button type="button" className="sg-field__clear" aria-label={m.clear} onClick={clear}><ClearIcon /></button>}
+          ? <textarea ref={mergeRefs(ref as React.Ref<HTMLTextAreaElement>, inputRef as React.Ref<HTMLTextAreaElement>)} {...common} className={cx(common.className, max !== undefined && 'sg-field__input--capped')}
+            {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} rows={min} style={{ '--_rows-min': min, '--_rows-max': max, ...style } as CSSProperties} onInput={onInput} />
+          : <input ref={mergeRefs(ref as React.Ref<HTMLInputElement>, inputRef as React.Ref<HTMLInputElement>)} {...common} {...(rest as InputHTMLAttributes<HTMLInputElement>)} style={style} onInput={onInput} />}
+        {/* not on a read-only field, whose value is not the reader's to erase */}
+        {clearable && !disabled && !rest.readOnly && (filled
+          ? <button type="button" className="sg-field__clear" aria-label={m.clear} onClick={clear}><ClearIcon /></button>
+          /* a multi-line field keeps the button's room while empty, so the first keystroke does not rewrap the text */
+          : multiline && <span className="sg-field__clear sg-field__clear--room" aria-hidden="true" />)}
         {endAdornment && <span className="sg-field__adorn">{endAdornment}</span>}
       </div>
       {help && <span id={helpId} className="sg-field__help">{help}</span>}
@@ -765,7 +864,7 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
   );
 });
 
-export type SearchFieldProps = Omit<TextFieldProps, 'startAdornment' | 'type' | 'label'> & {
+export type SearchFieldProps = Omit<TextFieldProps, 'startAdornment' | 'type' | 'label' | 'minRows' | 'maxRows'> & {
   /** the field on glass, for search over content (in a bar, over a photo) */
   glass?: boolean;
   /** shows a Cancel button while the field has focus */

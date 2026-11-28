@@ -13,7 +13,8 @@ export default function Example() {
         clearable onClear={() => setEmail('')}
         helperText="We send the receipt here"
         error={invalid ? 'Enter a valid email address' : undefined} />
-      <TextField label="Notes" multiline placeholder="Directions, parking…" />
+      {/* three lines to start, then a line at a time up to six; past six the text scrolls inside */}
+      <TextField label="Notes" multiline maxRows={6} placeholder="Directions, parking…" />
     </Stack>
   );
 }

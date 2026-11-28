@@ -91,7 +91,10 @@ const tOn = await travel(), tOff = await travel();
 ok('switch: on and off travel alike — stretch toward travel, stay inside the rail (a lively bounce may use some of the 2 px gap)', tOn.minL >= 0.5 && tOn.minR >= 0.5 && tOff.minL >= 0.5 && tOff.minR >= 0.5 && Math.abs(tOn.minR - tOff.minL) < 0.3 && tOn.maxW > tOn.endW + 2 && tOff.maxW > tOff.endW + 2 && Math.abs((tOn.maxW - tOn.endW) - (tOff.maxW - tOff.endW)) < 1,
   `on: gap L ${tOn.minL.toFixed(1)} R ${tOn.minR.toFixed(1)} stretch ${(tOn.maxW - tOn.endW).toFixed(1)} · off: gap L ${tOff.minL.toFixed(1)} R ${tOff.minR.toFixed(1)} stretch ${(tOff.maxW - tOff.endW).toFixed(1)}`);
 
-const sl = p.locator('.sg-slider').first(), slb = await sl.boundingBox();
+/* pressed where it is drawn: brought into view first, as the page above it may grow */
+const sl = p.locator('.sg-slider').first();
+await sl.scrollIntoViewIfNeeded();
+const slb = await sl.boundingBox();
 await p.mouse.move(slb.x + slb.width * 0.2, slb.y + slb.height / 2); await p.mouse.down();
 await p.mouse.move(slb.x + slb.width * 0.8, slb.y + slb.height / 2, { steps: 8 });
 await p.waitForTimeout(220); /* the bubble fades in over 140 ms */
@@ -264,7 +267,9 @@ const distinct = (a) => new Set(a.map((v) => Math.round(v))).size;
 
 await p.goto(`${pw.ORIGIN}/#/inputs`); await p.waitForTimeout(600);
 {
-  const sl2 = p.locator('.docs__page .sg-slider').first(), b2 = await sl2.boundingBox();
+  const sl2 = p.locator('.docs__page .sg-slider').first();
+  await sl2.scrollIntoViewIfNeeded();
+  const b2 = await sl2.boundingBox();
   const thumbX = () => p.locator('.docs__page .sg-slider__thumb').first().evaluate((e) => e.getBoundingClientRect().left);
   const before = await thumbX();
   await p.mouse.move(b2.x + b2.width * 0.1, b2.y + b2.height / 2);
