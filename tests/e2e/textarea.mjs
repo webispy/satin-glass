@@ -72,6 +72,14 @@ for (const mode of ['native', 'fallback']) {
   for (let k = 2; k <= 8; k++) { await p.keyboard.press('Enter'); await p.keyboard.type(`${k}줄`); seen.push([k, await h()]); }
   const bad = seen.filter(([k, v]) => !near(v, H(Math.min(6, Math.max(3, k)))));
   ok(`${tag}grows a line at a time up to maxRows (6)`, bad.length === 0, seen.map(([k, v]) => `${k}:${Math.round(v)}`).join(' '));
+  /* Firefox brings the caret into view on a later frame; under load a read straight after typing came first (FLAKES
+     2026-11-29): wait for the scroll, up to 2 s, then judge it */
+  await f.evaluate((t) => new Promise((r) => {
+    /* frames to look in; a timer ends it even if no frame comes */
+    const stop = setTimeout(r, 2000);
+    const look = () => { if (t.scrollTop + t.clientHeight >= t.scrollHeight - 5) { clearTimeout(stop); r(); } else requestAnimationFrame(look); };
+    look();
+  }));
   const sc = await f.evaluate((t) => [t.scrollTop, t.clientHeight, t.scrollHeight]);
   /* the browser brings the caret's own box into view (a little shorter than the line); scroll-padding adds most of the
      padding under it: the last line whole, at least half the 10 px padding below */
