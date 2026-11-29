@@ -216,6 +216,34 @@ describe('KeyValueList: copying', () => {
     await act(async () => { reject(new Error('no')); });
     expect([screen.getByRole('textbox') !== null, document.activeElement]).toEqual([true, document.body]);
   });
+  it('refused inside a shadow root after the focus moved to another control there: the field does not take the focus', async () => {
+    let reject!: (e: Error) => void;
+    setClipboard(vi.fn().mockImplementationOnce(() => new Promise<void>((_, r) => { reject = r; })));
+    const host = document.createElement('div'); document.body.append(host);
+    const root = host.attachShadow({ mode: 'open' }), mount = document.createElement('div'); root.append(mount);
+    render(<><KeyValueList copyable items={items} /><input aria-label="elsewhere" /></>, { container: mount });
+    const btn = root.querySelector('button')!, other = root.querySelector('input')!;
+    btn.focus();
+    await act(async () => { fireEvent.click(btn); });
+    other.focus();
+    await act(async () => { reject(new Error('no')); });
+    expect([root.querySelector('.sg-kv__field') !== null, root.activeElement]).toEqual([true, other]);
+    host.remove();
+  });
+  it('refused inside a closed shadow root after the focus moved to another control there: the field does not take the focus', async () => {
+    let reject!: (e: Error) => void;
+    setClipboard(vi.fn().mockImplementationOnce(() => new Promise<void>((_, r) => { reject = r; })));
+    const host = document.createElement('div'); document.body.append(host);
+    const root = host.attachShadow({ mode: 'closed' }), mount = document.createElement('div'); root.append(mount);
+    render(<><KeyValueList copyable items={items} /><input aria-label="elsewhere" /></>, { container: mount });
+    const btn = root.querySelector('button')!, other = root.querySelector('input')!;
+    btn.focus();
+    await act(async () => { fireEvent.click(btn); });
+    other.focus();
+    await act(async () => { reject(new Error('no')); });
+    expect([root.querySelector('.sg-kv__field') !== null, root.activeElement]).toEqual([true, other]);
+    host.remove();
+  });
   it('ids and labels that look alike do not share feedback; copyText "" means nothing to copy', async () => {
     setClipboard(() => Promise.resolve());
     render(<KeyValueList copyable items={[{ id: 'x\ny', label: 'z', value: 'one' }, { id: 'x', label: 'y\nz', value: 'one' }, { label: 'E', value: 'v', copyText: '' }]} />);

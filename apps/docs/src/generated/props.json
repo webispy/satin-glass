@@ -460,6 +460,19 @@
    "HTMLAttributes"
   ]
  },
+ "Code": {
+  "kind": "component",
+  "category": "foundation",
+  "description": "Code in a sentence: the monospace font at 0.9 of the text around it, on a faint fill, in the surrounding colour.",
+  "props": [],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "Spinner": {
   "kind": "component",
   "category": "controls",
@@ -6905,6 +6918,104 @@
     "required": false,
     "default": "{}",
     "description": "Words of the list's own, over the locale's: the copy button's name, what is said after a copy and after a refused one, the empty value, and the hint on a cut value that opens it (\"Show in full\")."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "CodeBlock": {
+  "kind": "component",
+  "category": "data",
+  "description": "A block of code to read and copy: a header naming it, with the copy button (and a wrap toggle), above a code area that scrolls; with no label, there is no header and the buttons stand beside the code. The code is shown and copied exactly as given.",
+  "props": [
+   {
+    "name": "code",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The code, exactly: shown as it is (unless `highlighted`) and written as it is by the copy button."
+   },
+   {
+    "name": "highlighted",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The same code as token markup from the app's highlighter (inline elements such as spans, inside the block's own `<code>`); it must read as exactly the same text as `code`, whitespace and line breaks included (server-rendered markup loses carriage returns: give it, and `code`, plain line feeds)."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The header's words: a language (\"JSON\") or a file name (\"vite.config.ts\"); it also names the code area (without one, there is no header)."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon before the label (decorative; shown only with `label`)."
+   },
+   {
+    "name": "copyable",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "description": "The copy button, in the header or beside the code when there is no label (default true; none for empty code)."
+   },
+   {
+    "name": "wrap",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Long lines wrap instead of scrolling sideways (controlled; see `defaultWrap`)."
+   },
+   {
+    "name": "defaultWrap",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Whether long lines wrap at first, when `wrap` is not set (default false: they scroll sideways)."
+   },
+   {
+    "name": "onWrapChange",
+    "type": "((wrap: boolean) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the new value when the wrap toggle is pressed."
+   },
+   {
+    "name": "showWrapToggle",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "A \"Wrap lines\" toggle, in the header or beside the code when there is no label."
+   },
+   {
+    "name": "maxHeight",
+    "type": "string | number",
+    "required": false,
+    "default": null,
+    "description": "The code area's maximum height (a number is px); longer code scrolls inside it."
+   },
+   {
+    "name": "labels",
+    "type": "{ copy?: string; wrap?: string; code?: string; copied?: string; copyFailed?: string; }",
+    "required": false,
+    "default": "{}",
+    "description": "Words of its own, over the locale's: the copy button's name, the wrap toggle's, the code area's name when there is no label, and what is said after a copy and after a refused one."
    },
    {
     "name": "locale",

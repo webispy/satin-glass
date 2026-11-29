@@ -47,6 +47,25 @@ export function useCopy(doneFor = 1500) {
   return { state, copy, dismiss, forget };
 }
 
+/* the focused element itself: from the element's own root outwards, the nearest root that holds the focus (closed
+   shadow roots too), then down through open shadow roots and same-origin frames (document.activeElement alone is a
+   shadow root's host or a frame, so a move between two controls inside one would not show). The copy buttons compare
+   the focus at the press with the focus when a refusal comes back, wherever the component and the focus are. Shadow
+   roots are told by nodeType, not instanceof: one in a same-origin frame is another window's ShadowRoot; a detached
+   element's root is an element, so the owner document stands in. (A move inside a closed shadow root outside the
+   component's own roots cannot be seen from here.) */
+const isShadow = (n: Node): n is ShadowRoot => n.nodeType === 11 && 'host' in n && typeof (n as ShadowRoot).host === 'object';
+export const focusIn = (el: Element | null) => {
+  let root: Node | undefined = el?.getRootNode();
+  while (root && isShadow(root) && !root.activeElement) root = root.host.getRootNode();
+  let at: Element | null = root && (isShadow(root) || root.nodeType === 9) ? (root as Document | ShadowRoot).activeElement : (el?.ownerDocument ?? document).activeElement;
+  for (;;) {
+    const inner: Element | null | undefined = at?.shadowRoot?.activeElement ?? (at?.tagName === 'IFRAME' ? (at as HTMLIFrameElement).contentDocument?.activeElement : undefined);
+    if (!inner) return at;
+    at = inner;
+  }
+};
+
 /* the button's glyph: the copy mark, and the check after a copy, cross-faded in place */
 export function CopyGlyph({ done }: { done: boolean }) {
   return (

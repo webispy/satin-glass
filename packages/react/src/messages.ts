@@ -36,6 +36,9 @@ const en = {
       when the browser refuses to copy it */
   copy: { action: (label: string) => `Copy ${label}`, done: 'Copied', failed: 'Could not copy. Copy it from the field under the value.', field: (label: string) => `${label}, to copy` },
   keyValue: { empty: 'None', showAll: 'Show in full' },
+  /** CodeBlock: its copy button, its wrap toggle, the code area's name when the block has no label, and what is said
+      after a refused copy (the code is there to select) */
+  codeBlock: { copy: 'Copy code', wrap: 'Wrap lines', code: 'Code', failed: 'Could not copy. You can select the code and copy it yourself.' },
   chartSeries: (chart: string) => `${chart} — series`,
   /** a donut with nothing to share out (no data, or no positive value) */
   chartEmpty: (chart: string) => `${chart}: no data`,
@@ -76,6 +79,7 @@ const ko: Messages = {
   timeline: { done: '완료', current: '진행 중', upcoming: '예정' },
   copy: { action: (label) => `${label} 복사`, done: '복사했습니다', failed: '복사하지 못했습니다. 값 아래 입력란에서 직접 복사하세요.', field: (label) => `복사할 ${label}` },
   keyValue: { empty: '없음', showAll: '전체 보기' },
+  codeBlock: { copy: '코드 복사', wrap: '줄바꿈', code: '코드', failed: '복사하지 못했습니다. 코드를 선택해 직접 복사하세요.' },
   chartSeries: (chart) => `${chart} — 계열`,
   chartEmpty: (chart) => `${chart}: 데이터 없음`,
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },

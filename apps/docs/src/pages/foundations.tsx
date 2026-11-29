@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { contrast, palette, STEPS, motions, springAt, springDuration, typography, SPRING_NAMES, type Hue, type MotionName, type SpringName } from '@satin-glass/tokens';
-import { Button, Card, CardBody, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
+import { Button, Card, CardBody, Code, CodeBlock, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Footprints, Bike, Car } from 'lucide-react';
-import { Sun, Sparkles, MousePointer2 } from 'lucide-react';
-import { Code, Demo, Page, Photo, Section, Usage, sceneTint } from '../shared';
+import { Sun, Sparkles, MousePointer2, Braces } from 'lucide-react';
+import { Snippet, Demo, Page, Photo, Section, Usage, sceneTint } from '../shared';
 import { L, useT, type Pair } from '../i18n';
 import TypeLink from '../examples/type-link';
 import typeLinkSrc from '../examples/type-link?raw';
+import TypeCode from '../examples/type-code';
+import typeCodeSrc from '../examples/type-code?raw';
 
 const PRINCIPLES: { title: Pair; body: Pair }[] = [
   { title: { en: 'Satin glass', ko: '새틴 유리' }, body: { en: 'Not clear glass that bends light, but a textured translucency that scatters it evenly. Colours and shapes behind show through softly, never warped as by a lens.', ko: '빛을 굴절시키는 맑은 유리가 아니라, 빛을 고르게 흩뜨리는 결 있는 반투명. 뒤의 색과 형태가 부드럽게 비치되, 렌즈처럼 휘지 않습니다.' } },
@@ -37,9 +39,9 @@ export function Overview() {
       </Section>
       <Section title={t({ en: 'Install', ko: '설치' })}>
         <Demo col>
-          <code className="code">npm i @satin-glass/react</code>
-          <code className="code">import '@satin-glass/react/styles.css'</code>
-          <code className="code">{'<ThemeProvider theme={createTheme({ mode: "system" })}>…</ThemeProvider>'}</code>
+          <Code>npm i @satin-glass/react</Code>
+          <Code>import '@satin-glass/react/styles.css'</Code>
+          <Code>{'<ThemeProvider theme={createTheme({ mode: "system" })}>…</ThemeProvider>'}</Code>
         </Demo>
       </Section>
     </Page>
@@ -80,7 +82,7 @@ export function Colors() {
         ko="테마(라이트·다크·고대비 2종)에 따라 값이 바뀌는 색 이름입니다. 빌드 시 WCAG 대비를 검사합니다 — 본문 7:1, 보조 텍스트 4.5:1 이상." />}>
         <div className="grid grid--4">
           {sem.map((k) => (
-            <div key={k} className="token-chip"><i style={{ background: `var(--sg-${k})` }} /><span className="code">--sg-{k}</span></div>
+            <div key={k} className="token-chip"><i style={{ background: `var(--sg-${k})` }} /><Code>--sg-{k}</Code></div>
           ))}
         </div>
       </Section>
@@ -91,34 +93,82 @@ export function Colors() {
 export function Typography() {
   const t = useT();
   return (
-    <Page title={t({ en: 'Typography', ko: '타이포그래피' })} api={['Text', 'Link']} intro={<L
+    <Page title={t({ en: 'Typography', ko: '타이포그래피' })} api={['Text', 'Link', 'Code', 'CodeBlock']} intro={<L
       en="Body text is 16 px (on the web), and letter spacing tightens as the size grows. The font is Pretendard, then the system font."
       ko="본문은 16px(웹 기준)이고, 크기가 커질수록 자간을 좁힙니다. 글꼴은 Pretendard를 먼저, 없으면 시스템 글꼴을 씁니다." />}>
       <Demo col>
         {(Object.keys(typography) as (keyof typeof typography)[]).map((k) => (
           <div key={k} className="label-row" style={{ borderBottom: '1px solid var(--sg-separator)', paddingBottom: 8 }}>
             <Text variant={k} truncate>{t({ en: 'The view through the glass — Satin Glass', ko: '유리 너머의 풍경 — Satin Glass' })}</Text>
-            <span className="code" style={{ flex: 'none' }}>{k} · {typography[k][0]}/{typography[k][1]}</span>
+            <Code style={{ flex: 'none' }}>{k} · {typography[k][0]}/{typography[k][1]}</Code>
           </div>
         ))}
       </Demo>
       <Section title={t({ en: 'Links', ko: '링크' })} intro={<L
-        en={<>A link in a sentence takes the sentence's font and is always underlined, so colour is not the only thing that sets it apart. <code>tone="inherit"</code> keeps the surrounding colour, for a link in secondary text or a table cell. <code>external</code> adds an arrow for a link that leaves the app; <code>target</code> decides where it opens, and with <code>"_blank"</code> screen readers also announce that it opens in a new tab or window. A router's link goes in <code>component</code>, as with Button.</>}
-        ko={<>문장 속의 링크는 문장의 글꼴을 따르고 늘 밑줄이 있어서, 색만으로 구분하지 않습니다. <code>tone="inherit"</code>는 주변 텍스트 색을 그대로 써서, 보조 텍스트나 표 셀 속의 링크에 맞습니다. <code>external</code>은 앱 밖으로 나가는 링크에 화살표를 붙입니다. 어디에서 열지는 <code>target</code>이 정하고, <code>"_blank"</code>이면 스크린 리더가 새 탭이나 창에서 열린다는 것도 읽어 줍니다. 라우터의 링크는 Button처럼 <code>component</code>에 넘깁니다.</>} />}>
+        en={<>A link in a sentence takes the sentence's font and is always underlined, so colour is not the only thing that sets it apart. <Code>tone="inherit"</Code> keeps the surrounding colour, for a link in secondary text or a table cell. <Code>external</Code> adds an arrow for a link that leaves the app; <Code>target</Code> decides where it opens, and with <Code>"_blank"</Code> screen readers also announce that it opens in a new tab or window. A router's link goes in <Code>component</Code>, as with Button.</>}
+        ko={<>문장 속의 링크는 문장의 글꼴을 따르고 늘 밑줄이 있어서, 색만으로 구분하지 않습니다. <Code>tone="inherit"</Code>는 주변 텍스트 색을 그대로 써서, 보조 텍스트나 표 셀 속의 링크에 맞습니다. <Code>external</Code>은 앱 밖으로 나가는 링크에 화살표를 붙입니다. 어디에서 열지는 <Code>target</Code>이 정하고, <Code>"_blank"</Code>이면 스크린 리더가 새 탭이나 창에서 열린다는 것도 읽어 줍니다. 라우터의 링크는 Button처럼 <Code>component</Code>에 넘깁니다.</>} />}>
         <Demo col>
           <Text>{t({ en: 'Read the ', ko: '배포 전에 ' })}<Link href="#/a11y">{t({ en: 'accessibility guide', ko: '접근성 가이드' })}</Link>{t({ en: ' before you ship.', ko: '를 읽어 보세요.' })}</Text>
           <Text variant="footnote" tone="secondary">{t({ en: 'Icons from ', ko: '아이콘: ' })}<Link href="https://lucide.dev" external target="_blank" tone="inherit">Lucide</Link>{t({ en: ', ISC License.', ko: ', ISC 라이선스.' })}</Text>
         </Demo>
         <Usage example={TypeLink} code={typeLinkSrc} />
         <Text variant="subhead" tone="secondary" as="p" style={{ margin: '16px 0 8px' }}><L
-          en={<>With a router, the router's link goes in <code>component</code>, and Link takes its options (<code>to</code>, and a NavLink's <code>className</code> and <code>children</code> as functions) in place of <code>href</code>:</>}
-          ko={<>라우터를 쓸 때는 라우터의 링크를 <code>component</code>에 넘기고, <code>href</code> 대신 그 링크의 옵션(<code>to</code>, NavLink의 함수형 <code>className</code>·<code>children</code>)을 씁니다.</>} /></Text>
-        <Code lang="tsx">{`import { Link } from '@satin-glass/react';
+          en={<>With a router, the router's link goes in <Code>component</Code>, and Link takes its options (<Code>to</Code>, and a NavLink's <Code>className</Code> and <Code>children</Code> as functions) in place of <Code>href</Code>:</>}
+          ko={<>라우터를 쓸 때는 라우터의 링크를 <Code>component</Code>에 넘기고, <Code>href</Code> 대신 그 링크의 옵션(<Code>to</Code>, NavLink의 함수형 <Code>className</Code>·<Code>children</Code>)을 씁니다.</>} /></Text>
+        <Snippet lang="tsx">{`import { Link } from '@satin-glass/react';
 import { NavLink } from 'react-router';
 
-<Link component={NavLink} to="/settings">Settings</Link>`}</Code>
+<Link component={NavLink} to="/settings">Settings</Link>`}</Snippet>
       </Section>
+      <CodeSection />
     </Page>
+  );
+}
+
+/* a model call's request body, as an app that shows them would print it (JSON.stringify(body, null, 2)) */
+const REQUEST = JSON.stringify({
+  model: 'claude-opus-5-5', max_tokens: 4096, stream: false,
+  system: 'You answer in the language of the question and name the files you read before you change any of them.',
+  messages: [
+    { role: 'user', content: [{ type: 'text', text: 'Summarise the failing test and propose a fix.' }] },
+    { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_01HX4Q7ZK2M9WB3TPJ6RDN8VYC', name: 'read_file', input: { path: 'packages/react/src/keyvalue.tsx' } }] },
+    { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_01HX4Q7ZK2M9WB3TPJ6RDN8VYC', content: 'export const KeyValueList = forwardRef(function KeyValueList(…' }] },
+  ],
+  metadata: { run_id: 'run_7f3c9a1e-58d2-4b6f-9e0a-2c41d7b8f6e3' },
+}, null, 2);
+
+/* what an app's highlighter would return, in miniature: the keys and strings of JSON as spans, in the colours of the
+   A2UI page's JSON. The spans hold the very same text, so a copy and a refused copy's selection read the same */
+function highlightJson(json: string) {
+  const out: ReactNode[] = [], token = /"(?:[^"\\]|\\.)*"(?=(\s*:)?)/g;
+  let at = 0;
+  for (let m = token.exec(json); m; m = token.exec(json)) {
+    out.push(json.slice(at, m.index), <span key={m.index} style={{ color: m[1] ? 'var(--sg-label-secondary)' : 'var(--sg-accent-text)' }}>{m[0]}</span>);
+    at = m.index + m[0].length;
+  }
+  out.push(json.slice(at));
+  return out;
+}
+
+function CodeSection() {
+  const t = useT();
+  return (
+    <Section title={t({ en: 'Code', ko: '코드' })} intro={<L
+      en={<><Code>Code</Code> marks code in a sentence, at 0.9 of the text around it and in its colour. <Code>CodeBlock</Code> holds code to read and copy: a header shows its <Code>label</Code> (a language or a file) and carries the copy button; without a <Code>label</Code>, there is no header and the button stands beside the code. Either way no button sits on the code. The code is shown and copied exactly as given, so an app formats it first. Long code scrolls inside <Code>maxHeight</Code>, and <Code>showWrapToggle</Code> lets the reader wrap long lines. No highlighter is bundled: pass your highlighter's markup in <Code>highlighted</Code>; it must read as the same text as <Code>code</Code>.</>}
+      ko={<><Code>Code</Code>는 문장 속 코드를 표시합니다. 주변 글자의 0.9배 크기로, 주변 색을 그대로 씁니다. <Code>CodeBlock</Code>은 읽고 복사할 코드를 담습니다. <Code>label</Code>(언어나 파일 이름)을 주면 헤더에 이름과 복사 버튼이 놓이고, 없으면 헤더 없이 버튼만 코드 옆에 놓입니다. 어느 쪽이든 버튼이 코드를 가리지 않습니다. 코드는 받은 그대로 보여 주고 복사하므로, 포맷은 앱이 먼저 합니다. 긴 코드는 <Code>maxHeight</Code> 안에서 스크롤되고, <Code>showWrapToggle</Code>을 주면 읽는 사람이 긴 줄을 줄바꿈할 수 있습니다. 하이라이터는 들어 있지 않습니다. 쓰는 하이라이터의 마크업을 <Code>highlighted</Code>에 넘기되, <Code>code</Code>와 같은 텍스트로 읽혀야 합니다.</>} />}>
+      <div className="grid grid--2">
+        <Demo col data-demo="code">
+          <Text>{t({ en: 'Pass ', ko: '' })}<Code>locale</Code>{t({ en: ' to ', ko: '을 ' })}<Code>createTheme</Code>{t({ en: ' to change the built-in words.', ko: '에 넘기면 기본 문구가 바뀝니다.' })}</Text>
+          <Text variant="footnote" tone="secondary">{t({ en: 'A long token such as ', ko: '' })}<Code>run_7f3c9a1e-58d2-4b6f-9e0a-2c41d7b8f6e3</Code>{t({ en: ' breaks only when it does not fit the line.', ko: '처럼 긴 토큰은 한 줄에 들어가지 않을 때만 끊깁니다.' })}</Text>
+          {/* nothing set: no label and no header, the copy button beside the code */}
+          <CodeBlock code="pnpm add @satin-glass/react" />
+        </Demo>
+        <Demo col data-demo="code-block">
+          <CodeBlock code={REQUEST} highlighted={highlightJson(REQUEST)} label={t({ en: 'Request body', ko: '요청 본문' })} icon={<Braces />} maxHeight={260} showWrapToggle />
+        </Demo>
+      </div>
+      <Usage example={TypeCode} code={typeCodeSrc} />
+    </Section>
   );
 }
 
@@ -135,7 +185,7 @@ function SpringPlot({ name, motion }: { name: SpringName; motion: MotionName }) 
   const [on, setOn] = useState(false);
   return (
     <div className="sg-card" style={{ padding: 14, borderRadius: 'var(--sg-radius-lg)' }}>
-      <div className="label-row"><Text variant="headline">{name}</Text><span className="code">{s.response}s · ζ {s.damping} · {Math.round(d * 1000)}ms</span></div>
+      <div className="label-row"><Text variant="headline">{name}</Text><Code>{s.response}s · ζ {s.damping} · {Math.round(d * 1000)}ms</Code></div>
       <svg className="spring-plot" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
         <line x1="0" x2={W} y1={26} y2={26} stroke="var(--sg-separator-strong)" strokeDasharray="3 4" />
         {PERSONAS.filter((p) => p.id !== motion).map((p) => <polyline key={p.id} points={pts(p.id)} fill="none" stroke="var(--sg-label-tertiary)" strokeWidth="1.2" opacity="0.5" />)}
@@ -201,9 +251,9 @@ export function Motion() {
       </Section>
       <Section title={t({ en: 'How to use', ko: '쓰는 법' })}>
         <Demo col>
-          <code className="code">{'createTheme({ motion: "playful" })'}</code>
-          <code className="code">{'<MotionScope motion="calm">…</MotionScope>'}</code>
-          <code className="code">{'<MotionScope motion="playful"><SegmentedControl … /></MotionScope>'}</code>
+          <Code>{'createTheme({ motion: "playful" })'}</Code>
+          <Code>{'<MotionScope motion="calm">…</MotionScope>'}</Code>
+          <Code>{'<MotionScope motion="playful"><SegmentedControl … /></MotionScope>'}</Code>
           <Text variant="subhead" tone="secondary"><L
             en="CSS transitions follow the linear() easing of [data-sg-motion], and the JS springs that follow your finger and the menus and sheets in portals use the same personality. With Reduce motion on, movement ends short with no overshoot (90% within about 110 ms), and large movements become fades. Components have no motion option; to change just one, wrap it in MotionScope. The wrapper makes no layout box (display: contents) but is still the DOM parent, so wrap grouped things, such as a button group or a tab bar, as a whole."
             ko="CSS 전환은 [data-sg-motion]의 linear() 이징을 따르고, 손가락을 따르는 JS 스프링과 포털로 뜨는 메뉴·시트도 같은 성격을 씁니다. 동작 줄이기를 켜면 넘침 없이 짧게(약 110ms 안에 90%) 끝나고, 큰 움직임은 페이드로 바뀝니다. 컴포넌트에는 motion 옵션이 없고, 하나만 바꿀 때도 MotionScope로 감쌉니다. 래퍼는 레이아웃 박스를 만들지 않지만(display: contents) DOM 부모는 되므로, 버튼 그룹이나 탭 바처럼 묶인 것은 그룹 전체를 감쌉니다." /></Text>
@@ -289,10 +339,10 @@ function DepthSection() {
           ko={<><b>움직임은 층을 바꾸지 않음</b> — 늘어나고 달라붙는 물방울, 메뉴가 피어나는 움직임은 같은 층 안에서 일어납니다. 층이 바뀌는 것은 오버레이가 열릴 때뿐입니다.</>} /></li>
         <li><L en={<><b>High contrast</b> — depth tokens become outlines: 1 px on grooves and fields, 1.5 px on thumbs and selected things.</>}
           ko={<><b>고대비</b> — 깊이 토큰이 윤곽선으로 바뀝니다(홈과 입력란 1px, 손잡이와 선택한 것 1.5px).</>} /></li>
-        <li><L en={<><b>Groove style</b> — with <code className="code">{'createTheme({ grooves: "flat" })'}</code> grooves become a flat tint with no inner shade. Only grooves change (Inset or Flat in the display settings at the top).</>}
-          ko={<><b>홈 모양</b> — <code className="code">{'createTheme({ grooves: "flat" })'}</code>이면 홈이 안쪽 그늘 없는 평평한 틴트가 됩니다. 바뀌는 것은 홈뿐입니다(위쪽 표시 설정의 오목·평면).</>} /></li>
-        <li className="rules__tokens"><L en={<>Tokens: <code className="code">--sg-depth-inset</code> <code className="code">--sg-depth-raised</code> <code className="code">--sg-depth-raised-bg</code> <code className="code">--sg-depth-raised-accent</code> <code className="code">--sg-depth-sheen</code> <code className="code">--sg-depth-sheen-accent</code> · shadows <code className="code">--sg-shadow-sm / md / lg</code> · glass <code className="code">Glass variant</code></>}
-          ko={<>토큰: <code className="code">--sg-depth-inset</code> <code className="code">--sg-depth-raised</code> <code className="code">--sg-depth-raised-bg</code> <code className="code">--sg-depth-raised-accent</code> <code className="code">--sg-depth-sheen</code> <code className="code">--sg-depth-sheen-accent</code> · 그림자 <code className="code">--sg-shadow-sm / md / lg</code> · 유리 <code className="code">Glass variant</code></>} /></li>
+        <li><L en={<><b>Groove style</b> — with <Code>{'createTheme({ grooves: "flat" })'}</Code> grooves become a flat tint with no inner shade. Only grooves change (Inset or Flat in the display settings at the top).</>}
+          ko={<><b>홈 모양</b> — <Code>{'createTheme({ grooves: "flat" })'}</Code>이면 홈이 안쪽 그늘 없는 평평한 틴트가 됩니다. 바뀌는 것은 홈뿐입니다(위쪽 표시 설정의 오목·평면).</>} /></li>
+        <li className="rules__tokens"><L en={<>Tokens: <Code>--sg-depth-inset</Code> <Code>--sg-depth-raised</Code> <Code>--sg-depth-raised-bg</Code> <Code>--sg-depth-raised-accent</Code> <Code>--sg-depth-sheen</Code> <Code>--sg-depth-sheen-accent</Code> · shadows <Code>--sg-shadow-sm / md / lg</Code> · glass <Code>Glass variant</Code></>}
+          ko={<>토큰: <Code>--sg-depth-inset</Code> <Code>--sg-depth-raised</Code> <Code>--sg-depth-raised-bg</Code> <Code>--sg-depth-raised-accent</Code> <Code>--sg-depth-sheen</Code> <Code>--sg-depth-sheen-accent</Code> · 그림자 <Code>--sg-shadow-sm / md / lg</Code> · 유리 <Code>Glass variant</Code></>} /></li>
       </ul>
     </Section>
   );
@@ -336,7 +386,7 @@ function CornerSection() {
           <span><b>{t({ en: 'Role', ko: '역할' })}</b></span><span><b>{t({ en: 'Radius', ko: '반경' })}</b></span><span><b>{t({ en: 'Examples', ko: '예' })}</b></span>
           {RADII.map((r) => [
             <span key={`${r.token}-r`}>{t(r.role)}</span>,
-            <span key={`${r.token}-t`}><code className="code">{r.token}</code>{r.size}</span>,
+            <span key={`${r.token}-t`}><Code>{r.token}</Code>{r.size}</span>,
             <span key={`${r.token}-u`}>{t(r.use)}</span>,
           ])}
         </div>
@@ -352,10 +402,10 @@ function CornerSection() {
           ko={<>· <b>바깥을 맞추는 경우</b>: 안쪽이 정해진 모양이면 바깥을 맞춥니다. 높이 24px의 캡슐 스위치(반경 12px) 둘레에 간격 8px을 두면 바깥 바의 반경은 12 + 8 = 20px입니다.</>} /></Text>
         <Text variant="subhead"><L en={<>· <b>Not fitted to the screen</b>: a bar floating in an area that acts as a screen (a navigation stack, the media viewer) does not follow that area's corner. The bar uses its role's radius (22).</>}
           ko={<>· <b>화면에는 맞추지 않음</b>: 화면 역할을 하는 영역(내비게이션 스택, 미디어 뷰어)의 모서리에 떠 있는 바를 맞추지 않습니다. 바는 자기 역할의 반경(22)을 씁니다.</>} /></Text>
-        <Text variant="subhead"><L en={<>· <b>CSS</b>: the outer box holds <code className="code">--_radius</code>, and the inner one uses <code className="code">calc(var(--_radius) - gap)</code>. No radius number is written twice, so the inner follows when the outer changes.</>}
-          ko={<>· <b>CSS</b>: 바깥이 <code className="code">--_radius</code>를 갖고, 안쪽은 <code className="code">calc(var(--_radius) - 간격)</code>을 씁니다. 반경 숫자를 따로 적지 않아 바깥이 바뀌면 안쪽이 따라옵니다.</>} /></Text>
-        <Text variant="subhead" tone="secondary"><L en={<>The e2e check <code className="code">corners</code> finds boxes nested near a corner on every docs page and checks this rule.</>}
-          ko={<>e2e 검사 <code className="code">corners</code>가 모든 문서 페이지에서 모서리 가까이 겹친 상자를 찾아 이 규칙을 확인합니다.</>} /></Text>
+        <Text variant="subhead"><L en={<>· <b>CSS</b>: the outer box holds <Code>--_radius</Code>, and the inner one uses <Code>calc(var(--_radius) - gap)</Code>. No radius number is written twice, so the inner follows when the outer changes.</>}
+          ko={<>· <b>CSS</b>: 바깥이 <Code>--_radius</Code>를 갖고, 안쪽은 <Code>calc(var(--_radius) - 간격)</Code>을 씁니다. 반경 숫자를 따로 적지 않아 바깥이 바뀌면 안쪽이 따라옵니다.</>} /></Text>
+        <Text variant="subhead" tone="secondary"><L en={<>The e2e check <Code>corners</Code> finds boxes nested near a corner on every docs page and checks this rule.</>}
+          ko={<>e2e 검사 <Code>corners</Code>가 모든 문서 페이지에서 모서리 가까이 겹친 상자를 찾아 이 규칙을 확인합니다.</>} /></Text>
       </Demo>
     </Section>
   );

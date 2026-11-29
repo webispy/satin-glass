@@ -6,7 +6,7 @@ import { forwardRef, useCallback, useEffect, useRef, useState, type CSSPropertie
 import { cx, useStableId } from './utils';
 import { IconButton } from './controls';
 import { useMessages } from './messages';
-import { CopyGlyph, CopyStatus, useCopy, type CopyState } from './copy';
+import { CopyGlyph, CopyStatus, focusIn, useCopy, type CopyState } from './copy';
 
 export type KeyValueItem = {
   /** a unique, stable key for the row; give one when rows are added, removed or reordered
@@ -121,7 +121,7 @@ function Row({ target, item, text, state, mono, truncate, copyName, fieldName, e
           )}
         </div>
         {text !== undefined && (
-          <IconButton ref={button} size="sm" className="sg-kv__copy" label={copyName} icon={<CopyGlyph done={Boolean(mine?.ok)} />} onClick={() => { pressedFrom.current = document.activeElement; onCopy(target, text); }} />
+          <IconButton ref={button} size="sm" className="sg-kv__copy" label={copyName} icon={<CopyGlyph done={Boolean(mine?.ok)} />} onClick={(e) => { pressedFrom.current = focusIn(e.currentTarget); onCopy(target, text); }} />
         )}
       </dd>
     </div>
@@ -179,8 +179,8 @@ function ManualCopy({ text, name, from, onDone }: { text: string; name: string; 
   const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   useEffect(() => {
     /* the focus still where it was at the press (the copy button, or wherever Safari left it): take it */
-    if (document.activeElement !== from.current) return;
-    field.current?.focus(); field.current?.select();
+    if (!field.current || focusIn(field.current) !== from.current) return;
+    field.current.focus(); field.current.select();
   }, [from]);
   const onKeyDown = useCallback((e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onDone(true); } }, [onDone]);
   const props = { ref: field, className: 'sg-kv__field', readOnly: true, value: text, 'aria-label': name, onKeyDown, onBlur: () => onDone(false) };
