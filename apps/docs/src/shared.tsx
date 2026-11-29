@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Accordion, Button, IconButton, Menu, MenuItem, Tabs, Text, useToast } from '@satin-glass/react';
+import { Accordion, Button, CodeBlock, Menu, MenuItem, Tabs, Text } from '@satin-glass/react';
 import { Api } from './api';
-import { AppWindow, ChevronDown, Copy, FileCode2, ListTree, SquareTerminal } from 'lucide-react';
+import { AppWindow, ChevronDown, FileCode2, ListTree, SquareTerminal } from 'lucide-react';
 import { useT } from './i18n';
 
 /** A docs page. With `api` it has two tabs, the demos and the API (#/page/api), and a contents list of the open tab:
@@ -140,21 +140,13 @@ const CODE_KINDS = {
   html: { icon: FileCode2, en: 'HTML', ko: 'HTML' },
 } as const;
 
-/** A block of code to read and copy: a groove (it holds text the reader takes) with a quiet top line naming what it
-    holds and the copy button, so the button never sits on the code. */
-export function Code({ children, lang = 'tsx' }: { children: string; lang?: keyof typeof CODE_KINDS }) {
-  const t = useT(), toast = useToast();
+/** A block of code to read and copy: the library's CodeBlock, its head naming what it holds (a terminal command or a
+    file's kind). A snippet written as a template literal is trimmed of the blank first and last lines it brings; a
+    file's source (`raw`, an example imported with ?raw) is shown and copied as it is. */
+export function Snippet({ children, lang = 'tsx', raw }: { children: string; lang?: keyof typeof CODE_KINDS; raw?: boolean }) {
+  const t = useT();
   const kind = CODE_KINDS[lang], Icon = kind.icon;
-  const copy = () => navigator.clipboard?.writeText(children).then(() => toast({ title: t({ en: 'Copied', ko: '복사했어요' }) }), () => {});
-  return (
-    <figure className="codeblock">
-      <figcaption className="codeblock__head">
-        <Icon aria-hidden="true" /><span>{t(kind)}</span>
-        <IconButton className="codeblock__copy" size="sm" icon={<Copy />} label={t({ en: 'Copy code', ko: '코드 복사' })} onClick={copy} />
-      </figcaption>
-      <pre tabIndex={0}><code>{children.replace(/^\n|\n\s*$/g, '')}</code></pre>
-    </figure>
-  );
+  return <CodeBlock code={raw ? children : children.replace(/^\n|\n\s*$/g, '')} label={t(kind)} icon={<Icon />} />;
 }
 
 /** How to use it: a small example module, run live and shown as the code it is (the same file, imported with ?raw),
@@ -174,7 +166,7 @@ export function Usage({ title, example: Example, code }: { title?: ReactNode; ex
               <figcaption className="usage__preview-head"><AppWindow aria-hidden="true" /><span>{t({ en: 'Preview', ko: '미리보기' })}</span></figcaption>
               <div className="usage__live">{seen && <Example />}</div>
             </figure>
-            <Code lang="tsx">{code}</Code>
+            <Snippet lang="tsx" raw>{code}</Snippet>
           </div>
         ),
       }]} />
