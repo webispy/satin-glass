@@ -236,6 +236,19 @@
    "RefAttributes"
   ]
  },
+ "CopyIcon": {
+  "kind": "component",
+  "category": "foundation",
+  "description": "",
+  "props": [],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "RefAttributes",
+   "SVGAttributes"
+  ]
+ },
  "CheckIcon": {
   "kind": "component",
   "category": "foundation",
@@ -6831,6 +6844,83 @@
    }
   ],
   "inherits": []
+ },
+ "KeyValueList": {
+  "kind": "component",
+  "category": "data",
+  "description": "",
+  "props": [
+   {
+    "name": "items",
+    "type": "KeyValueItem[]",
+    "required": true,
+    "default": null,
+    "description": "The rows, in order."
+   },
+   {
+    "name": "density",
+    "type": "\"regular\" | \"compact\"",
+    "required": false,
+    "default": "'regular'",
+    "description": "Row height and text size: 'regular' (rows from 44 px, 15 px text) or 'compact' (from 36 px, 13 px text)."
+   },
+   {
+    "name": "labelWidth",
+    "type": "string | number",
+    "required": false,
+    "default": "'auto'",
+    "description": "The label column's width: 'auto' (the longest label) or a CSS length (a number is px); at most 40% of the list either way, and a longer label wraps."
+   },
+   {
+    "name": "mono",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Values in the monospace font: IDs, URLs, headers."
+   },
+   {
+    "name": "overflow",
+    "type": "\"truncate\" | \"wrap\"",
+    "required": false,
+    "default": "'wrap'",
+    "description": "A long value: 'wrap' wraps it onto more lines, breaking a word only when it does not fit; 'truncate' keeps a string or number value to one line with an ellipsis, and a value that is cut opens in place when pressed (a node always wraps)."
+   },
+   {
+    "name": "copyable",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "A copy button at the end of each row with something to copy (see `copyText`)."
+   },
+   {
+    "name": "plain",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Rows without the grouped background, corners and shadow, for a list inside a card or a panel."
+   },
+   {
+    "name": "labels",
+    "type": "{ copy?: (label: string) => string; copied?: string; copyFailed?: string; empty?: string; showAll?: string; }",
+    "required": false,
+    "default": "{}",
+    "description": "Words of the list's own, over the locale's: the copy button's name, what is said after a copy and after a refused one, the empty value, and the hint on a cut value that opens it (\"Show in full\")."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Meter": {
   "kind": "component",

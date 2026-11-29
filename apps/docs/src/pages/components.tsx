@@ -3,7 +3,7 @@ import {
   ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, Button, ButtonGroup, Card, CardBody, Chip, ContextMenu, Dialog, Glass,
   ChoiceList, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuLabel, MenuSeparator, NavigationPage, NavigationStack, PageControl, Pagination, Popover, Progress, SearchField,
   SegmentedControl, Sheet, Sidebar, SidebarItem, SidebarSection, Slider, Spinner, Stack, Stepper, Switch, Tab, TabBar, TabBarAction,
-  Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField,
+  Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField, KeyValueList, Tag,
 } from '@satin-glass/react';
 import {
   Bell, Bike, Bookmark, Car, ChevronLeft, Copy, Download, Footprints, Heart, Home, Map, MoreHorizontal, Moon, Pencil, Plus, Search,
@@ -35,6 +35,8 @@ import ListsSettings from '../examples/lists-settings';
 import listsSettingsSrc from '../examples/lists-settings?raw';
 import ListsCard from '../examples/lists-card';
 import listsCardSrc from '../examples/lists-card?raw';
+import ListsKeyValue from '../examples/lists-key-value';
+import listsKeyValueSrc from '../examples/lists-key-value?raw';
 import ListsAvatarGroup from '../examples/lists-avatar-group';
 import listsAvatarGroupSrc from '../examples/lists-avatar-group?raw';
 import OverlaysMenu from '../examples/overlays-menu';
@@ -398,9 +400,9 @@ function AppearancePage({ initial, onChange }: { initial: Mode; onChange: (m: Mo
 export function Lists() {
   const t = useT();
   return (
-    <Page title={t({ en: 'Lists and display', ko: '목록과 표시' })} api={['List', 'ListItem', 'ListSection', 'NavigationStack', 'NavigationPage', 'Card', 'CardBody', 'Avatar', 'AvatarGroup', 'Badge', 'BadgeAnchor', 'Progress', 'Spinner']} intro={<L
-      en="Grouped lists, cards, avatars, badges and progress indicators."
-      ko="그룹 목록, 카드, 아바타, 배지, 진행 표시입니다." />}>
+    <Page title={t({ en: 'Lists and display', ko: '목록과 표시' })} api={['List', 'ListItem', 'ListSection', 'KeyValueList', 'NavigationStack', 'NavigationPage', 'Card', 'CardBody', 'Avatar', 'AvatarGroup', 'Badge', 'BadgeAnchor', 'Progress', 'Spinner']} intro={<L
+      en="Grouped lists, key-value lists, cards, avatars, badges and progress indicators."
+      ko="그룹 목록, 키-값 목록, 카드, 아바타, 배지, 진행 표시입니다." />}>
       <div className="grid grid--2">
         <Stack gap={3}>
           <div data-demo="nav-stack">
@@ -429,6 +431,7 @@ export function Lists() {
       </div>
       <Usage title={t({ en: 'Usage: a settings stack with grouped lists', ko: '사용법: 그룹 목록으로 만든 설정 스택' })} example={ListsSettings} code={listsSettingsSrc} />
       <Usage title={t({ en: 'Usage: cards', ko: '사용법: 카드' })} example={ListsCard} code={listsCardSrc} />
+      <KeyValues />
       <AvatarGroups />
     </Page>
   );
@@ -542,6 +545,38 @@ function useTeam() {
     ko: ['김하늘', 'Lee Sora', '박지민', 'Choi Yuna', '정다온', 'Han Jiwoo', '오세린', 'Kang Minho'],
   });
 }
+function KeyValues() {
+  const t = useT();
+  return (
+    <Section title={t({ en: 'Key-value list', ko: '키-값 목록' })} intro={<L
+      en="Labels and their values, for a detail panel or an inspector. The labels share one column, as wide as the longest label but never more than 40% of the list, and a long value wraps onto more lines, breaking a word only when it does not fit. With overflow=&quot;truncate&quot; a long value keeps to one line; press it to read it whole. With copyable, each row with something to copy gets a copy button, which turns into a check once the value is copied. When the list is narrower than 320 px, each label sits above its value."
+      ko="라벨과 값을 짝지어 보여 줍니다. 상세 패널이나 인스펙터에 씁니다. 라벨은 한 열에 정렬되며, 폭은 가장 긴 라벨에 맞추되 목록 폭의 40%를 넘지 않습니다. 긴 값은 여러 줄로 줄바꿈되고, 한 줄에 들어가지 않는 단어만 중간에서 끊깁니다. overflow=&quot;truncate&quot;를 주면 긴 값을 한 줄로 줄이고, 누르면 전체가 펼쳐집니다. copyable을 주면 복사할 값이 있는 행마다 복사 버튼이 생기고, 복사하면 버튼이 체크 표시로 바뀝니다. 목록 폭이 320px보다 좁으면 라벨이 값 위로 올라갑니다." />}>
+      <div className="grid grid--2">
+        <Demo col data-demo="key-value">
+          <KeyValueList aria-label={t({ en: 'Place', ko: '장소' })} copyable items={[
+            /* the hours and the note are for reading, not copying */
+            { label: t({ en: 'Address', ko: '주소' }), value: t({ en: '12 Harbour Road, Busan', ko: '부산 해운대구 해변로 12' }) },
+            { label: t({ en: 'Opening hours', ko: '영업 시간' }), value: t({ en: '10:00–21:00, closed on Mondays', ko: '10:00–21:00, 월요일 휴무' }), copyText: false },
+            { label: t({ en: 'Phone', ko: '전화' }), value: null },
+            { label: t({ en: 'Note', ko: '메모' }), value: t({ en: 'The terrace seats open from April. Book a table by the window a day ahead.', ko: '테라스 좌석은 4월부터 엽니다. 창가 자리는 하루 전에 예약하세요.' }), copyText: false },
+          ]} />
+        </Demo>
+        <Demo col data-demo="key-value-inspector">
+          <KeyValueList aria-label={t({ en: 'Request', ko: '요청' })} density="compact" mono copyable labelWidth={120} items={[
+            { id: 'id', label: t({ en: 'Request ID', ko: '요청 ID' }), value: 'req_4f9c2a7e1b83d605' },
+            { id: 'trace', label: t({ en: 'Trace', ko: '트레이스' }), value: '00-9a1f3c7e5b2d4086a1c3e5f7b9d1f3a5-7c2e4a6b8d0f1e3a-01', overflow: 'truncate' },
+            { id: 'region', label: t({ en: 'Region', ko: '리전' }), value: 'ap-northeast-2' },
+            { id: 'ms', label: t({ en: 'Duration', ko: '소요 시간' }), value: '182 ms', copyText: '182', mono: false },
+            { id: 'status', label: t({ en: 'Status', ko: '상태' }), value: <Tag tone="success">200 OK</Tag>, copyText: '200', mono: false },
+            { id: 'error', label: t({ en: 'Error', ko: '오류' }), value: null },
+          ]} />
+        </Demo>
+      </div>
+      <Usage example={ListsKeyValue} code={listsKeyValueSrc} />
+    </Section>
+  );
+}
+
 function AvatarGroups() {
   const t = useT(), TEAM = useTeam();
   const [open, setOpen] = useState(false);
