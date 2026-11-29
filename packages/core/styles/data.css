@@ -16,6 +16,75 @@
 .sg-stat__arrow { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sg-stat__spark { margin: 8px -4px -6px; }
 
+/* ---------------------------------------------------------------- KeyValueList (0.7, #9)
+   A description list on the grouped background, as List. The dl is the grid: label, value and (when some row can
+   be copied) a 32 px action track; each row and its dd are subgrids, so every label shares one column. Browsers
+   without subgrid (Chrome and Edge before 117) give every row the same template, the auto label track fixed at 30%.
+   Below 320 px of the list's own width (it is its own query container, named sg-kv; the query reads the content box,
+   so its threshold is 320 less the 16 px sides) a label sits above its value. */
+.sg-kv {
+  --_label: fit-content(40%); --_label-fb: minmax(0, 30%); --_cols: var(--_label) minmax(0, 1fr); --_cols-fb: var(--_label-fb) minmax(0, 1fr);
+  --_pad: 12px; --_text: 15px; --_line: 20px;
+  container: sg-kv / inline-size;
+  display: grid; grid-template-columns: var(--_cols); column-gap: 12px; margin: 0; padding: 0 16px;
+  border-radius: var(--sg-radius-lg); background: var(--sg-surface); box-shadow: var(--sg-surface-outline), var(--sg-lit-edge);
+  font-size: var(--_text); line-height: var(--_line);
+}
+.sg-kv--compact { --_pad: 9px; --_text: 13px; --_line: 18px; }
+.sg-kv--actions { --_cols: var(--_label) minmax(0, 1fr) var(--sg-size-control-sm); --_cols-fb: var(--_label-fb) minmax(0, 1fr) var(--sg-size-control-sm); }
+.sg-kv--plain, .sg-kv--empty { background: none; border-radius: 0; box-shadow: none; }
+.sg-kv--empty { padding: 0; }
+.sg-kv__row { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; padding: var(--_pad) 0; }
+/* hairlines between rows, from the text's start to the list's edge, as List */
+.sg-kv__row + .sg-kv__row::before { content: ""; position: absolute; top: 0; inset-inline: 0 -16px; height: 1px; transform: scaleY(0.5); transform-origin: top; background: var(--sg-separator-strong); pointer-events: none; }
+.sg-kv__label { min-width: 0; margin: 0; color: var(--sg-label-secondary); overflow-wrap: anywhere; }
+.sg-kv__desc { grid-column: 2 / -1; display: grid; grid-template-columns: subgrid; min-width: 0; margin: 0; color: var(--sg-label); font-variant-numeric: tabular-nums; }
+.sg-kv__desc[data-mono] { font-family: var(--sg-font-mono); }
+.sg-kv__main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sg-kv__value { min-width: 0; overflow-wrap: anywhere; }
+.sg-kv__value--empty { color: var(--sg-label-tertiary); }
+/* an image or icon in a value sits on the first line's centre */
+.sg-kv__value > svg, .sg-kv__value > img { width: 1.1em; height: 1.1em; vertical-align: -0.2em; margin-inline-end: 6px; }
+/* one line with an ellipsis; once measured as cut, the value is a button that opens it in place */
+.sg-kv__value--truncate { position: relative; display: flex; overflow: hidden; }   /* holds the probe below: hidden text still scrolls a page */
+/* the same text on one line, out of sight: its width says whether the value is cut, open or not */
+.sg-kv__probe { position: absolute; top: 0; inset-inline-start: 0; visibility: hidden; white-space: nowrap; pointer-events: none; }
+.sg-kv__clip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-kv__more { appearance: none; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; border-radius: var(--sg-radius-mark); }
+.sg-kv__more:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.sg-kv__more[data-open] .sg-kv__clip { white-space: normal; overflow-wrap: anywhere; }
+/* the copy button: always there (copying is the list's main action), quiet; centred on the first line. Two classes,
+   so the button's own rules (controls.css, loaded in either order) do not take its colour or margins */
+.sg-button.sg-kv__copy { align-self: start; margin-block: calc((var(--_line) - var(--sg-size-control-sm)) / 2); color: var(--sg-label-secondary); }
+.sg-kv__field { display: block; width: 100%; resize: none; min-width: 0; box-sizing: border-box; padding: 4px 8px; border: 0; border-radius: var(--sg-radius-xs); font: inherit; color: var(--sg-label); background: var(--sg-fill); box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+.sg-kv__field:focus-visible { outline: var(--sg-focus-outline); outline-offset: 0; }
+/* without subgrid (Chrome and Edge 113–116): each row and its dd lay out the same tracks themselves, gaps included;
+   the auto label column is a fixed 30% there, as rows cannot agree on the longest label */
+@supports not (grid-template-columns: subgrid) {
+  .sg-kv__row { grid-template-columns: var(--_cols-fb); column-gap: 12px; }
+  .sg-kv__desc { grid-template-columns: minmax(0, 1fr); column-gap: 12px; }
+  .sg-kv--actions > .sg-kv__row > .sg-kv__desc { grid-template-columns: minmax(0, 1fr) var(--sg-size-control-sm); }
+}
+@container sg-kv (width < 288px) {
+  .sg-kv__row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .sg-kv--actions > .sg-kv__row { grid-template-columns: minmax(0, 1fr) var(--sg-size-control-sm); }
+  .sg-kv__label { grid-column: 1 / -1; }
+  .sg-kv__desc { grid-column: 1 / -1; }
+}
+/* forced colours drop the surface's shadow outline and the hairlines' fill: draw both in the system's text colour */
+@media (forced-colors: active) {
+  /* an outline, not a border: the container query reads the content box, so a border would move its threshold */
+  .sg-kv:not(.sg-kv--plain, .sg-kv--empty) { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-kv__row + .sg-kv__row::before { background: CanvasText; }
+}
+
+/* ---- the copy glyph (KeyValueList; CodeBlock to follow): the mark, and a check after a copy, cross-faded ---- */
+.sg-copy-glyph { display: grid; width: 16px; height: 16px; }
+.sg-copy-glyph > svg { grid-area: 1 / 1; width: 16px; height: 16px; transition: var(--_rm-none, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
+.sg-copy-glyph__check { opacity: 0; transform: var(--_rm-none, scale(0.6)); }
+.sg-copy-glyph[data-done] .sg-copy-glyph__copy { opacity: 0; transform: var(--_rm-none, scale(0.6)); }
+.sg-copy-glyph[data-done] .sg-copy-glyph__check { opacity: 1; transform: none; color: var(--sg-success-text); }
+
 /* ---------------------------------------------------------------- Charts */
 .sg-chart { margin: 0; min-width: 0; color: var(--sg-label); }
 .sg-chart__legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; }

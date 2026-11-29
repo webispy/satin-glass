@@ -32,6 +32,10 @@ const en = {
   unavailable: 'Unavailable',
   table: { selectAll: 'Select all rows', selectRow: 'Select row', empty: 'No data', sortedAsc: 'sorted ascending', sortedDesc: 'sorted descending', columns: 'Columns', showAll: 'Show all' },
   timeline: { done: 'Completed', current: 'Current', upcoming: 'Upcoming' },
+  /** copy buttons (KeyValueList): the button's name, what is said after a copy, and the field that holds the text
+      when the browser refuses to copy it */
+  copy: { action: (label: string) => `Copy ${label}`, done: 'Copied', failed: 'Could not copy. Copy it from the field under the value.', field: (label: string) => `${label}, to copy` },
+  keyValue: { empty: 'None', showAll: 'Show in full' },
   chartSeries: (chart: string) => `${chart} — series`,
   /** a donut with nothing to share out (no data, or no positive value) */
   chartEmpty: (chart: string) => `${chart}: no data`,
@@ -70,6 +74,8 @@ const ko: Messages = {
   unavailable: '알 수 없음',
   table: { selectAll: '모든 행 선택', selectRow: '행 선택', empty: '데이터 없음', sortedAsc: '오름차순 정렬', sortedDesc: '내림차순 정렬', columns: '열', showAll: '모두 보기' },
   timeline: { done: '완료', current: '진행 중', upcoming: '예정' },
+  copy: { action: (label) => `${label} 복사`, done: '복사했습니다', failed: '복사하지 못했습니다. 값 아래 입력란에서 직접 복사하세요.', field: (label) => `복사할 ${label}` },
+  keyValue: { empty: '없음', showAll: '전체 보기' },
   chartSeries: (chart) => `${chart} — 계열`,
   chartEmpty: (chart) => `${chart}: 데이터 없음`,
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },

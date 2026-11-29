@@ -25,6 +25,7 @@ export * from './tag';
 export * from './accordion';
 export * from './timeline';
 export * from './table';
+export * from './keyvalue';
 export * from './wheel';
 export * from './weekday';
 export * from './navstack';
