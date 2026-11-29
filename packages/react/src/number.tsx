@@ -1,0 +1,313 @@
+/* NumberField: a typed number with min, max, step, a unit and the locale's formatting (#8). */
+import {
+  forwardRef, useEffect, useMemo, useRef, useState, useSyncExternalStore,
+  type InputHTMLAttributes, type KeyboardEvent, type ReactNode,
+} from 'react';
+import { flushSync } from 'react-dom';
+import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
+import { useLocaleOf, useMessages } from './messages';
+import { numberSyntax, plain, shift, stepFrom, type NumberFormatOptions } from './number-format';
+
+export type { NumberFormatOptions } from './number-format';
+
+type Own = {
+  /** the number; `null` is empty. Controlled: the field shows this value, and a commit the parent does not take is
+      undone */
+  value?: number | null;
+  /** the starting number when uncontrolled (default: empty) */
+  defaultValue?: number | null;
+  /** called with the number when it is committed — on leaving the field, Enter, each step and a form submit — and
+      only when it changed; null when emptied. Not on every keystroke: "1." or "-" on the way never reach it */
+  onChange?: (value: number | null) => void;
+  /** the lowest value; a lower typed number becomes this on leaving the field (default: none) */
+  min?: number;
+  /** the highest value; a higher typed number becomes this on leaving the field (default: none) */
+  max?: number;
+  /** what an arrow key adds or takes away, landing on the grid `min` + k·step (0 + k·step without `min`); Page Up and
+      Page Down move ten steps. In the value's own units: 0.01 is one point of a percent (default 1; 0.01 for a
+      percent) */
+  step?: number;
+  /** the mouse wheel steps the value while the field has focus and the pointer is on it; at a limit the page scrolls
+      on (default false: scrolling past the field never changes it) */
+  wheel?: boolean;
+  /** BCP 47 locale for writing and reading the number (default: the ThemeProvider's `locale`, else 'en-US') */
+  locale?: string;
+  /** the visible label above the field */
+  label?: ReactNode;
+  /** a hint under the field, read with it as its description; an error takes its place */
+  helperText?: ReactNode;
+  /** marks the field invalid; text is shown under the field in place of `helperText`. Text that is not a number shows
+      the built-in message unless this is a message of its own */
+  error?: ReactNode | boolean;
+  /** inside the field, before the number: an icon, a currency sign */
+  startAdornment?: ReactNode;
+  /** inside the field, after the number (and the unit) */
+  endAdornment?: ReactNode;
+  /** class names for the outer wrapper (label, control and help text); `className` goes on the control */
+  fieldClassName?: string;
+  /** the name in form data; the submitted value is the plain number ("1234.5", 0.15 for 15%), empty when empty */
+  name?: string;
+};
+
+type Native = Omit<InputHTMLAttributes<HTMLInputElement>, keyof Own | 'type' | 'size' | 'list' | 'multiple' | 'accept' | 'pattern' | 'maxLength' | 'minLength' | 'children' | 'dangerouslySetInnerHTML'>;
+
+export type NumberFieldProps = Native & Own & {
+  /** how the number is written: the Intl options NumberField can also read back — `style` ('decimal', 'percent',
+      'currency' with `currency` and `currencyDisplay`, 'unit' with an Intl `unit` and `unitDisplay`),
+      `minimumFractionDigits`, `maximumFractionDigits`, `useGrouping`, `signDisplay`. A
+      percent's value is the fraction: 0.15 shows as 15%. Default: the locale's plain number at the value's own
+      precision, up to 20 fraction digits (the most Intl writes); focused, the field shows it in full */
+  formatOptions?: NumberFormatOptions;
+  /** a word at the end of the field ("kg", "명"); not part of the value, and typed after the number it is read back.
+      For a unit the locale writes, use `formatOptions` with `style: 'unit'` (this is then not shown) */
+  unit?: string;
+};
+
+const ok = (n: number | undefined) => (typeof n === 'number' && Number.isFinite(n) ? n : undefined);
+const subscribe = () => () => {};
+
+/** A number typed into a field: written in the locale's way when not being edited, stepped with the arrow keys,
+    kept within `min` and `max`. Stepper stays the control for small counts tapped up and down. */
+export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(function NumberField(props, ref) {
+  const {
+    value, defaultValue = null, onChange, min: minProp, max: maxProp, step: stepProp, wheel = false, locale: localeProp,
+    formatOptions, unit: unitProp, label, helperText, error, startAdornment, endAdornment, fieldClassName, className, name, form,
+    id, disabled, readOnly, required, inputMode, onFocus, onBlur, onKeyDown, onInput, ...rest
+  } = props;
+  /* an Intl unit is written by the locale: the word unit is not shown as well */
+  const unit = formatOptions?.style === 'unit' ? undefined : unitProp;
+  const auto = useStableId('sg-number');
+  const fid = id ?? auto;
+  const localeNow = useLocaleOf(localeProp);
+  const m = useMessages(localeProp);
+  /* the bounds and step: finite, ordered and positive, or left out */
+  let min = ok(minProp), max = ok(maxProp);
+  if (min !== undefined && max !== undefined && min > max) min = max = undefined;
+  const percent = formatOptions?.style === 'percent';
+  const step = ok(stepProp) !== undefined && stepProp! > 0 ? stepProp! : percent ? 0.01 : 1;
+  const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
+
+  /* the value: controlled when `value` is given (null is a controlled empty) */
+  const controlled = value !== undefined;
+  const [inner, setInner] = useState<number | null>(defaultValue);
+  /* not a finite number (NaN, Infinity): empty */
+  const raw = controlled ? value : inner;
+  const current = typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
+
+  const el = useRef<HTMLInputElement>(null);
+  /* an IME is composing: its text is provisional (no wheel step, no commit on a submit) */
+  const composingRef = useRef(false);
+  const [focused, setFocused] = useState(false);
+  /* an edit finishes in the locale it began in */
+  const editLocale = useRef(localeNow);
+  const locale = focused ? editLocale.current : localeNow;
+  const syntax = useMemo(() => numberSyntax(locale, formatOptions, unit), [locale, JSON.stringify(formatOptions), unit]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* server and hydration render a plain number; the locale's writing follows right after (a client render formats at once) */
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+
+  /* draft: the text being edited (null: written from the value); bad: text left in the field that is not a number */
+  const [draft, setDraft] = useState<string | null>(null);
+  const [bad, setBad] = useState<string | null>(null);
+  /* what the live region says; a correction only once the field shows it (a parent may refuse the clamped value) */
+  const [said, setSaid] = useState<{ text: string; v?: number | null }>({ text: '' });
+  const say = (text: string, v?: number | null) => setSaid({ text, v });
+  /* a correction the parent refused is dropped, so a later change to the same value does not announce it */
+  if (said.v !== undefined && said.v !== current) setSaid({ text: '' });
+  /* a new value (from outside, or the field's own commit) replaces the edit */
+  const [prev, setPrev] = useState(current);
+  if (prev !== current) { setPrev(current); setDraft(null); setBad(null); }
+
+  const shownFor = (v: number | null) => (v === null ? '' : !hydrated ? (percent ? `${shift(plain(v), 2)}%` : plain(v)) : focused ? syntax.edit(v) : syntax.display(v));
+  const text = focused ? draft ?? bad ?? shownFor(current) : bad ?? shownFor(current);
+  /* the number in the field: read from the text only while it is being edited or was left as not a number; else the
+     value itself (the shown text may be rounded, "$1.23" for 1.23456, or written plainly before hydration) */
+  const parsed = bad !== null ? undefined : focused && draft !== null ? syntax.parse(draft) : current;
+  const invalidText = parsed === undefined;
+
+  /* the visible input carries the parse error to the form's own validation, so a submit with "12a" is stopped; a
+     required field with only spaces in it is empty too */
+  const blocked = invalidText || (Boolean(required) && parsed === null);
+  useIsoLayoutEffect(() => { el.current?.setCustomValidity(blocked ? m.numberInvalid : ''); }, [blocked, m.numberInvalid]);
+  /* text typed before hydration is kept as the edit */
+  const first = useRef(true);
+  useIsoLayoutEffect(() => {
+    if (!first.current) return;
+    first.current = false;
+    const t = el.current;
+    if (!t) return;
+    /* focused before hydration: editing from now on (any text typed is the edit); already left with new text: it is
+       committed, as leaving would have */
+    if (document.activeElement === t) { editLocale.current = localeNow; setFocused(true); if (t.value !== text) setDraft(t.value); }
+    else if (t.value !== text) commit(t.value);
+  });
+
+  const commitValue = (v: number | null) => {
+    setDraft(null); setBad(null);
+    if (v === current) return;
+    if (!controlled) setInner(v);
+    onChange?.(v);
+  };
+  /* the text read and committed; returns false when it is not a number */
+  const commit = (t: string) => {
+    /* a read-only or disabled field keeps its value, whatever Enter or a submit does */
+    if (readOnly || disabled) { setDraft(null); return true; }
+    const n = syntax.parse(t);
+    if (n === undefined) { setBad(t); setDraft(null); say(m.numberInvalid); return false; }
+    if (n === null) { commitValue(null); return true; }
+    const c = clamp(n);
+    if (c !== n) say(m.numberClamped(syntax.display(c) + (unit ? ` ${unit}` : ''), c === max ? 'max' : 'min'), c);
+    commitValue(c);
+    return true;
+  };
+  /* the value a step would give: from the text being edited (an invalid text takes no step), an empty field starts at
+     0 within the bounds; undefined when nothing would change */
+  const stepped = (dir: 1 | -1, times = 1) => {
+    if (disabled || readOnly || invalidText) return undefined;
+    const from = parsed ?? null;
+    /* from empty: the first step lands on 0 within the bounds, the rest go on from there */
+    const next = from === null ? (times > 1 ? clamp(stepFrom(clamp(0), dir, step, min ?? 0, times - 1)) : clamp(0)) : clamp(stepFrom(from, dir, step, min ?? 0, times));
+    return !Number.isFinite(next) || (from !== null && next === from) ? undefined : next;
+  };
+  const stepBy = (dir: 1 | -1, times = 1) => {
+    const next = stepped(dir, times);
+    if (next === undefined) return false;
+    say('');
+    commitValue(next);
+    return true;
+  };
+
+  /* the wheel, when asked: only with focus and the pointer on the field; trackpads add up to a step */
+  const wheelRef = useRef({ on: wheel, step: stepBy, can: stepped });
+  wheelRef.current = { on: wheel, step: stepBy, can: stepped };
+  useEffect(() => {
+    const t = el.current;
+    if (!t) return;
+    /* 100 px (one mouse notch, or one line) to a step; a trackpad's small deltas add up, and what is left over
+       carries to the next event. While a step can still change the value the field holds the gesture, so the page does
+       not jitter between steps; at a limit it lets go and the page scrolls on */
+    /* a line- or page-mode event is one step, whatever it counts (Firefox reports a mouse notch as 3 lines) */
+    let acc = 0;
+    const onWheel = (e: WheelEvent) => {
+      const w = wheelRef.current;
+      if (!w.on || composingRef.current || e.ctrlKey || document.activeElement !== t || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const px = e.deltaMode === 0 ? e.deltaY : Math.sign(e.deltaY) * 100;
+      const dir = px < 0 ? 1 : -1;
+      if (w.can(dir) === undefined) { acc = 0; return; }
+      e.preventDefault();
+      if (Math.sign(px) !== Math.sign(acc)) acc = 0;
+      acc += px;
+      const steps = Math.trunc(Math.abs(acc) / 100);
+      if (!steps) return;
+      acc -= Math.sign(acc) * steps * 100;
+      w.step(dir, steps);
+    };
+    const drop = () => { acc = 0; };
+    const start = () => { composingRef.current = true; }, end = () => { composingRef.current = false; };
+    t.addEventListener('wheel', onWheel, { passive: false });
+    t.addEventListener('blur', drop);
+    t.addEventListener('compositionstart', start); t.addEventListener('compositionend', end);
+    return () => {
+      t.removeEventListener('wheel', onWheel); t.removeEventListener('blur', drop);
+      t.removeEventListener('compositionstart', start); t.removeEventListener('compositionend', end);
+    };
+  }, []);
+
+  /* a form submit commits the edit first; a reset goes back to the default */
+  useEffect(() => {
+    const t = el.current;
+    if (!t) return;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    /* committed before the form reads its data: flushed, so the hidden input holds the value the parent took (a
+       refused edit submits the value it kept). If what is left no longer passes (a required field the parent kept
+       empty), the submit stops here, before the app's handler, as the browser's own check would have */
+    const submit = (e: Event) => {
+      const f = t.form;
+      if (e.target !== f || !f || document.activeElement !== t || composingRef.current) return;
+      flushSync(() => commitRef.current(t.value));
+      /* the form's own opt-outs (noValidate, a "save draft" button's formNoValidate) are kept; reported once */
+      const submitter = (e as SubmitEvent).submitter as HTMLButtonElement | HTMLInputElement | null;
+      if (f.noValidate || submitter?.formNoValidate) return;
+      if (!t.reportValidity()) { e.preventDefault(); e.stopImmediatePropagation(); }
+    };
+    const reset = (e: Event) => {
+      if (e.target !== t.form) return;
+      /* after the reset has run, unless the app cancelled it; each reset on its own */
+      const id = setTimeout(() => { timers.delete(id); if (e.defaultPrevented) return; setDraft(null); setBad(null); say(''); if (!controlled) setInner(defaultRef.current); });
+      timers.add(id);
+    };
+    document.addEventListener('submit', submit, true);
+    document.addEventListener('reset', reset, true);
+    return () => { document.removeEventListener('submit', submit, true); document.removeEventListener('reset', reset, true); timers.forEach(clearTimeout); };
+  }, [controlled]);
+  const commitRef = useRef(commit); commitRef.current = commit;
+  const defaultRef = useRef(defaultValue); defaultRef.current = defaultValue;
+
+  const keys = (e: KeyboardEvent<HTMLInputElement>) => {
+    onKeyDown?.(e);
+    /* modified keys keep their text editing meaning (Shift+Arrow selects, Ctrl+Home goes to the start) */
+    if (e.defaultPrevented || e.nativeEvent.isComposing || e.keyCode === 229 || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    let done = false;
+    switch (e.key) {
+      case 'ArrowUp': stepBy(1); done = true; break;
+      case 'ArrowDown': stepBy(-1); done = true; break;
+      case 'PageUp': stepBy(1, 10); done = true; break;
+      case 'PageDown': stepBy(-1, 10); done = true; break;
+      /* to a limit, when there is one; text that is not a number stays, as for the arrows */
+      case 'Home': if (min !== undefined && !readOnly && !disabled) { if (!invalidText) commitValue(min); done = true; } break;
+      case 'End': if (max !== undefined && !readOnly && !disabled) { if (!invalidText) commitValue(max); done = true; } break;
+      case 'Enter': commit(e.currentTarget.value); break;   /* not prevented: Enter still submits a form */
+    }
+    if (done) e.preventDefault();
+  };
+
+  const invalid = Boolean(error) || bad !== null;
+  const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : bad !== null ? m.numberInvalid : helperText;
+  const helpId = help ? `${fid}-help` : undefined;
+  const valueNow = parsed !== undefined && parsed !== null && parsed >= (min ?? -Infinity) && parsed <= (max ?? Infinity) ? parsed : undefined;
+  /* value text only where the writing adds meaning (15%, €12.00, 12 kg) */
+  const meaning = (formatOptions?.style && formatOptions.style !== 'decimal') || unit;
+  const valueText = valueNow === undefined || !meaning ? undefined : `${hydrated ? syntax.display(valueNow) : shownFor(valueNow)}${unit ? ` ${unit}` : ''}`;
+  const machine = current === null ? '' : plain(current);
+
+  return (
+    <div className={cx('sg-field', 'sg-number', fieldClassName)} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
+      {label && <label className="sg-field__label" htmlFor={fid}>{label}</label>}
+      <div className={cx('sg-field__control', className)}>
+        {startAdornment && <span className="sg-field__adorn">{startAdornment}</span>}
+        <input
+          ref={mergeRefs(ref, el)}
+          {...rest}
+          id={fid}
+          type="text"
+          role="spinbutton"
+          className="sg-field__input"
+          inputMode={inputMode ?? (min !== undefined && min >= 0 ? 'decimal' : 'text')}
+          autoComplete={rest.autoComplete ?? 'off'}
+          disabled={disabled}
+          readOnly={readOnly}
+          required={required}
+          form={form}
+          value={text}
+          aria-valuemin={min}
+          aria-valuemax={max}
+          aria-valuenow={valueNow}
+          aria-valuetext={valueText}
+          aria-invalid={invalid || undefined}
+          aria-describedby={cx(rest['aria-describedby'], helpId) || undefined}
+          onFocus={(e) => { editLocale.current = localeNow; setFocused(true); onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); if (draft !== null) commit(draft); onBlur?.(e); }}
+          onInput={(e) => { setDraft(e.currentTarget.value); setBad(null); say(''); onInput?.(e); }}
+          onChange={() => {}}
+          onKeyDown={keys}
+        />
+        {unit && <span className="sg-number__unit" aria-hidden="true">{unit}</span>}
+        {endAdornment && <span className="sg-field__adorn">{endAdornment}</span>}
+        {/* the plain number for the form; the shown text is the locale's */}
+        {/* the committed number for the form: a submit commits the edit first */}
+        {name !== undefined && <input type="hidden" name={name} form={form} disabled={disabled} value={machine} />}
+        <span className="sg-visually-hidden" aria-live="polite">{said.v === undefined || said.v === current ? said.text : ''}</span>
+      </div>
+      {help && <span id={helpId} className="sg-field__help">{help}</span>}
+    </div>
+  );
+});

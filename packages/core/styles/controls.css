@@ -290,6 +290,10 @@ textarea.sg-field__input {
 .sg-field__clear svg { width: 18px; height: 18px; }
 /* the clear button's room in an empty multi-line field: kept, not drawn, not animated */
 .sg-field__clear.sg-field__clear--room { visibility: hidden; animation: none; }
+/* NumberField (#8): digits of one width, so a step does not shift the ones before it; the unit after the number in the
+   secondary colour */
+.sg-number .sg-field__input { font-variant-numeric: tabular-nums; }
+.sg-number__unit { flex: none; color: var(--sg-label-secondary); white-space: nowrap; }
 .sg-field__help { font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); color: var(--sg-label-secondary); }
 .sg-field[data-invalid="true"] .sg-field__help { color: var(--sg-danger-text); }
 
