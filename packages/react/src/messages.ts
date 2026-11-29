@@ -18,6 +18,10 @@ const en = {
   breadcrumb: 'Breadcrumb', hiddenLevels: 'Show hidden levels',
   /** a link with target="_blank": the browser decides whether it is a tab or a window */
   opensInNewTab: 'opens in a new tab or window',
+  /** a NumberField whose text is not a number, under the field and announced */
+  numberInvalid: 'Enter a number',
+  /** announced when a NumberField moves a typed number into its range as it is committed (leaving it, Enter, a form submit) */
+  numberClamped: (value: string, bound: 'min' | 'max') => `Changed to ${value}, the ${bound === 'max' ? 'highest' : 'lowest'} allowed`,
   selectPlaceholder: 'Select…',
   combobox: { empty: 'No results', loading: 'Loading…', toggle: 'Show suggestions', count: (n: number) => `${n} selected` },
   filters: { clear: 'Clear', applied: (n: number) => `${n} applied` },
@@ -53,6 +57,8 @@ const ko: Messages = {
   people: (n) => `${n}명`, more: (n) => `${n}명 더`,
   breadcrumb: '이동 경로', hiddenLevels: '숨은 경로 보기',
   opensInNewTab: '새 탭 또는 창에서 열림',
+  numberInvalid: '숫자를 입력하세요',
+  numberClamped: (value, bound) => `${bound === 'max' ? '최댓값' : '최솟값'} ${value}에 맞췄습니다`,
   selectPlaceholder: '선택…',
   combobox: { empty: '결과 없음', loading: '불러오는 중…', toggle: '목록 보기', count: (n) => `${n}개 선택됨` },
   filters: { clear: '초기화', applied: (n) => `${n}개 적용됨` },

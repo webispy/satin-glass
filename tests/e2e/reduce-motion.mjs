@@ -62,7 +62,10 @@ async function check(label, setup) {
 
   await go('inputs');
   /* a real tap: press, release */
-  const sw = p.locator('.docs__page .sg-switch').first(), r = await sw.boundingBox();
+  /* pressed where it is drawn: brought into view first, as the page above it may grow */
+  const sw = p.locator('.docs__page .sg-switch').first();
+  await sw.scrollIntoViewIfNeeded();
+  const r = await sw.boundingBox();
   await sw.evaluate((s) => { window.__t = []; const th = s.querySelector('.sg-switch__thumb'), t0 = performance.now(); window.__rec = true;
     const f = () => { const q = th.getBoundingClientRect(); window.__t.push([performance.now() - t0, q.left, q.width]); if (window.__rec) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   const t0 = await p.evaluate(() => performance.now());

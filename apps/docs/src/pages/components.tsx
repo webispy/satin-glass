@@ -3,7 +3,7 @@ import {
   ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, Button, ButtonGroup, Card, CardBody, Chip, ContextMenu, Dialog, Glass,
   ChoiceList, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuLabel, MenuSeparator, NavigationPage, NavigationStack, PageControl, Pagination, Popover, Progress, SearchField,
   SegmentedControl, Sheet, Sidebar, SidebarItem, SidebarSection, Slider, Spinner, Stack, Stepper, Switch, Tab, TabBar, TabBarAction,
-  Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast,
+  Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField,
 } from '@satin-glass/react';
 import {
   Bell, Bike, Bookmark, Car, ChevronLeft, Copy, Download, Footprints, Heart, Home, Map, MoreHorizontal, Moon, Pencil, Plus, Search,
@@ -17,6 +17,8 @@ import ButtonsIcon from '../examples/buttons-icon';
 import buttonsIconSrc from '../examples/buttons-icon?raw';
 import InputsTextField from '../examples/inputs-textfield';
 import inputsTextFieldSrc from '../examples/inputs-textfield?raw';
+import InputsNumber from '../examples/inputs-number';
+import inputsNumberSrc from '../examples/inputs-number?raw';
 import InputsControls from '../examples/inputs-controls';
 import inputsControlsSrc from '../examples/inputs-controls?raw';
 import InputsSegmented from '../examples/inputs-segmented';
@@ -103,9 +105,9 @@ export function Inputs() {
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
   return (
-    <Page title={t({ en: 'Inputs', ko: '입력' })} api={['TextField', 'SearchField', 'Switch', 'Slider', 'Stepper', 'SegmentedControl', 'Chip', 'SegmentOption']} intro={<L
-      en="Text fields, switches, sliders, steppers, segmented controls and chips. Each works controlled (value/onChange) or uncontrolled (defaultValue), except that a switch uses checked/defaultChecked and a toggle chip is always controlled (selected/onSelectedChange)."
-      ko="텍스트 필드, 스위치, 슬라이더, 스테퍼, 세그먼트, 칩입니다. 모두 제어(value/onChange)와 비제어(defaultValue) 방식을 함께 지원합니다. 단, 스위치는 checked/defaultChecked를 쓰고, 토글 칩은 항상 제어 방식(selected/onSelectedChange)입니다." />}>
+    <Page title={t({ en: 'Inputs', ko: '입력' })} api={['TextField', 'NumberField', 'SearchField', 'Switch', 'Slider', 'Stepper', 'SegmentedControl', 'Chip', 'SegmentOption']} intro={<L
+      en="Text fields, number fields, switches, sliders, steppers, segmented controls and chips. Each works controlled (value/onChange) or uncontrolled (defaultValue), except that a switch uses checked/defaultChecked and a toggle chip is always controlled (selected/onSelectedChange)."
+      ko="텍스트 필드, 숫자 필드, 스위치, 슬라이더, 스테퍼, 세그먼트, 칩입니다. 모두 제어(value/onChange)와 비제어(defaultValue) 방식을 함께 지원합니다. 단, 스위치는 checked/defaultChecked를 쓰고, 토글 칩은 항상 제어 방식(selected/onSelectedChange)입니다." />}>
       <Section title={t({ en: 'Text fields', ko: '텍스트 필드' })} intro={<L
         en="A multi-line field (multiline) starts three lines tall, grows a line at a time as the text wraps or gets a new line, and shrinks back as text is deleted. It has no upper limit by default; with maxRows it stops at that many lines and the text scrolls inside it."
         ko="여러 줄 필드(multiline)는 세 줄 높이로 시작해, 글이 줄바꿈되거나 새 줄이 생길 때마다 한 줄씩 늘어나고 지우면 다시 줄어듭니다. 기본으로는 상한이 없고, maxRows를 주면 그 줄 수까지만 늘어나며 그보다 길어지면 필드 안에서 스크롤됩니다." />}>
@@ -120,6 +122,21 @@ export function Inputs() {
           </Demo>
         </div>
         <Usage example={InputsTextField} code={inputsTextFieldSrc} />
+      </Section>
+      <Section title={t({ en: 'Number field', ko: '숫자 필드' })} intro={<L
+        en="A number typed into a field. While it is not being edited it is written the language's way (1,234.5; 15%; €1,249.50); focused, it shows the plain number to edit. The up and down arrow keys change it by one step, PageUp/PageDown by ten. A number outside min and max is brought into the range when you leave the field, and text that is not a number stays as typed and is marked invalid. For a small count tapped up and down, use a stepper."
+        ko="숫자를 입력하는 필드입니다. 편집하지 않을 때는 언어에 맞는 형식(1,234.5, 15%, €1,249.50)으로 보이고, 포커스하면 편집하기 쉽게 서식 없는 숫자만 보입니다. 위아래 방향키로 한 단계씩, PageUp/PageDown으로 열 단계씩 바뀝니다. min과 max를 벗어난 숫자는 필드에서 벗어날 때 범위 안으로 맞추고, 숫자가 아닌 글자는 입력한 그대로 두고 오류로 표시합니다. 버튼으로 조금씩 늘리고 줄이는 작은 수에는 스테퍼를 쓰세요." />}>
+        <div className="grid grid--2">
+          <Demo col>
+            <NumberField label={t({ en: 'Weight', ko: '무게' })} unit="kg" min={0} step={0.1} defaultValue={12.5} helperText={t({ en: 'Arrow keys change it by 0.1', ko: '방향키로 0.1씩 바뀝니다' })} />
+            <NumberField label={t({ en: 'Elevation', ko: '고도' })} unit="m" step={10} defaultValue={-12} />
+          </Demo>
+          <Demo col>
+            <NumberField label={t({ en: 'Price', ko: '가격' })} formatOptions={{ style: 'currency', currency: t({ en: 'USD', ko: 'KRW' }) }} min={0} defaultValue={Number(t({ en: '1249.5', ko: '24900' }))} step={Number(t({ en: '0.5', ko: '100' }))} />
+            <NumberField label={t({ en: 'Tip', ko: '팁' })} formatOptions={{ style: 'percent' }} min={0} max={1} defaultValue={0.15} wheel helperText={t({ en: 'With focus, the mouse wheel steps it too', ko: '포커스가 있을 때는 마우스 휠로도 바뀝니다' })} />
+          </Demo>
+        </div>
+        <Usage example={InputsNumber} code={inputsNumberSrc} />
       </Section>
       <Section title={t({ en: 'Switch · slider · stepper', ko: '스위치 · 슬라이더 · 스테퍼' })} intro={<L
         en="While pressed, a switch's thumb stretches towards where it will go, and dragging the thumb turns it on or off. Grabbing a slider shows its value in a glass bubble."

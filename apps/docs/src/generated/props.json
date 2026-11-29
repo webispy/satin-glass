@@ -1607,6 +1607,140 @@
   ],
   "inherits": []
  },
+ "NumberField": {
+  "kind": "component",
+  "category": "controls",
+  "description": "A number typed into a field: written in the locale's way when not being edited, stepped with the arrow keys, kept within `min` and `max`. Stepper stays the control for small counts tapped up and down.",
+  "props": [
+   {
+    "name": "value",
+    "type": "number | null",
+    "required": false,
+    "default": null,
+    "description": "The number; `null` is empty. Controlled: the field shows this value, and a commit the parent does not take is undone."
+   },
+   {
+    "name": "defaultValue",
+    "type": "number | null",
+    "required": false,
+    "default": null,
+    "description": "The starting number when uncontrolled (default: empty)."
+   },
+   {
+    "name": "onChange",
+    "type": "((value: number | null) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the number when it is committed — on leaving the field, Enter, each step and a form submit — and only when it changed; null when emptied. Not on every keystroke: \"1.\" or \"-\" on the way never reach it."
+   },
+   {
+    "name": "min",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The lowest value; a lower typed number becomes this on leaving the field (default: none)."
+   },
+   {
+    "name": "max",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The highest value; a higher typed number becomes this on leaving the field (default: none)."
+   },
+   {
+    "name": "step",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "What an arrow key adds or takes away, landing on the grid `min` + k·step (0 + k·step without `min`); Page Up and Page Down move ten steps. In the value's own units: 0.01 is one point of a percent (default 1; 0.01 for a percent)."
+   },
+   {
+    "name": "wheel",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The mouse wheel steps the value while the field has focus and the pointer is on it; at a limit the page scrolls on (default false: scrolling past the field never changes it)."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "BCP 47 locale for writing and reading the number (default: the ThemeProvider's `locale`, else 'en-US')."
+   },
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The visible label above the field."
+   },
+   {
+    "name": "helperText",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A hint under the field, read with it as its description; an error takes its place."
+   },
+   {
+    "name": "error",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "Marks the field invalid; text is shown under the field in place of `helperText`. Text that is not a number shows the built-in message unless this is a message of its own."
+   },
+   {
+    "name": "startAdornment",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "Inside the field, before the number: an icon, a currency sign."
+   },
+   {
+    "name": "endAdornment",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "Inside the field, after the number (and the unit)."
+   },
+   {
+    "name": "fieldClassName",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names for the outer wrapper (label, control and help text); `className` goes on the control."
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The name in form data; the submitted value is the plain number (\"1234.5\", 0.15 for 15%), empty when empty."
+   },
+   {
+    "name": "formatOptions",
+    "type": "NumberFormatOptions",
+    "required": false,
+    "default": null,
+    "description": "How the number is written: the Intl options NumberField can also read back — `style` ('decimal', 'percent', 'currency' with `currency` and `currencyDisplay`, 'unit' with an Intl `unit` and `unitDisplay`), `minimumFractionDigits`, `maximumFractionDigits`, `useGrouping`, `signDisplay`. A percent's value is the fraction: 0.15 shows as 15%. Default: the locale's plain number at the value's own precision, up to 20 fraction digits (the most Intl writes); focused, the field shows it in full."
+   },
+   {
+    "name": "unit",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "A word at the end of the field (\"kg\", \"명\"); not part of the value, and typed after the number it is read back. For a unit the locale writes, use `formatOptions` with `style: 'unit'` (this is then not shown)."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "InputHTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "Card": {
   "kind": "component",
   "category": "layout",
@@ -3684,18 +3818,18 @@
     "description": "The latest day that can be chosen; later days are disabled, and the keyboard, the month buttons and the year grid stop there."
    },
    {
-    "name": "isDateDisabled",
-    "type": "((date: Date) => boolean)",
-    "required": false,
-    "default": null,
-    "description": "Return true for days that cannot be chosen (weekends, holidays…)."
-   },
-   {
     "name": "locale",
     "type": "string",
     "required": false,
     "default": null,
     "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US')."
+   },
+   {
+    "name": "isDateDisabled",
+    "type": "((date: Date) => boolean)",
+    "required": false,
+    "default": null,
+    "description": "Return true for days that cannot be chosen (weekends, holidays…)."
    },
    {
     "name": "weekStartsOn",
@@ -3867,18 +4001,18 @@
     "description": "The latest day that can be chosen; later days are disabled, and the keyboard, the month buttons and the year grid stop there."
    },
    {
-    "name": "isDateDisabled",
-    "type": "((date: Date) => boolean)",
-    "required": false,
-    "default": null,
-    "description": "Return true for days that cannot be chosen (weekends, holidays…)."
-   },
-   {
     "name": "locale",
     "type": "string",
     "required": false,
     "default": null,
     "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US')."
+   },
+   {
+    "name": "isDateDisabled",
+    "type": "((date: Date) => boolean)",
+    "required": false,
+    "default": null,
+    "description": "Return true for days that cannot be chosen (weekends, holidays…)."
    },
    {
     "name": "weekStartsOn",
@@ -4058,18 +4192,25 @@
     "description": "Fewest days from the start to the end (default 0: the end may be the start day; 1 asks for at least one night)."
    },
    {
-    "name": "isDateDisabled",
-    "type": "((date: Date) => boolean)",
-    "required": false,
-    "default": null,
-    "description": "Return true for days that cannot be chosen (weekends, holidays…)."
-   },
-   {
     "name": "locale",
     "type": "string",
     "required": false,
     "default": null,
     "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US')."
+   },
+   {
+    "name": "unit",
+    "type": "\"days\" | \"nights\"",
+    "required": false,
+    "default": "'days'",
+    "description": "How the length is written: 'days' (\"3 days\", default) or 'nights' (\"2 nights\"; \"2박 3일\" in Korean)."
+   },
+   {
+    "name": "isDateDisabled",
+    "type": "((date: Date) => boolean)",
+    "required": false,
+    "default": null,
+    "description": "Return true for days that cannot be chosen (weekends, holidays…)."
    },
    {
     "name": "weekStartsOn",
@@ -4091,13 +4232,6 @@
     "required": false,
     "default": null,
     "description": "How the month and year are picked: grids (default) or wheels."
-   },
-   {
-    "name": "unit",
-    "type": "\"days\" | \"nights\"",
-    "required": false,
-    "default": "'days'",
-    "description": "How the length is written: 'days' (\"3 days\", default) or 'nights' (\"2 nights\"; \"2박 3일\" in Korean)."
    },
    {
     "name": "months",
