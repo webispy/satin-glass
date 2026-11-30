@@ -11,8 +11,12 @@ const b = await pw[engine].launch();
 const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
 const p = await ctx.newPage();
 const errs = [];
-p.on('pageerror', (e) => errs.push(e.message));
-p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost')) errs.push(m.text()); });
+/* every page the suite opens (the touch checks open a second one) */
+const listen = (page) => {
+  page.on('pageerror', (e) => errs.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost')) errs.push(m.text()); });
+};
+listen(p);
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
 const go = async (id) => { await p.goto(`${pw.ORIGIN}/${Q}#/${id}`); await p.waitForTimeout(700); };
@@ -284,6 +288,7 @@ await go('display');
 {
   const t = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: engine !== 'firefox' });
   const q = await t.newPage();
+  listen(q);
   await q.goto(`${pw.ORIGIN}/${Q}#/display`); await q.waitForTimeout(700);
   const th = q.locator('.docs__page').getByRole('button', { name: /한강 위로/ });
   await th.scrollIntoViewIfNeeded(); await th.tap(); await q.waitForTimeout(800);
@@ -325,7 +330,7 @@ await go('display');
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
 }
 
-console.log('page errors:', errs.length ? errs : 'none');
+ok('no page or console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
 await b.close();
 process.exitCode = failed ? 1 : 0;

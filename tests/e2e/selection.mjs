@@ -226,7 +226,7 @@ await go('selection');
   await p.setViewportSize({ width: 1280, height: 900 });
 }
 
-console.log('page errors:', errs.length ? errs : 'none');
+ok('no page or console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
 await b.close();
 process.exitCode = failed ? 1 : 0;
