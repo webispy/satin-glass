@@ -2,7 +2,7 @@
    copied last and whether it worked, a check that shows for 1.5 s, and words for a status region that says so
    every time, the same target twice included. A newer copy always wins: an older write that settles late, or its
    timer, never changes what a newer one shows. */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { CheckIcon, CopyIcon } from './icons';
 
 /* key: the target (a row); text: what was copied, so a target that now holds other text is not marked */
@@ -83,4 +83,22 @@ export function CopyStatus({ state, done, failed }: { state: CopyState; done: st
       {state && <span key={state.n}>{state.ok ? done : failed}</span>}
     </div>
   );
+}
+
+/* (KeyValueList, Message's copy button) the browser refused to copy: the exact text (a text area folds CR and CRLF into LF), focused and selected, to copy
+   by hand; it goes when focus leaves it, or with Escape (focus back on the copy button). If the focus moved on while
+   the browser decided, it is not taken back: the field is shown, to be picked up (each refusal is a new field, so a
+   second one focuses and selects again) */
+export function ManualCopy({ text, name, from, onDone, className }: { text: string; name: string; from: RefObject<Element | null>; onDone: (back: boolean) => void; className: string }) {
+  const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  useEffect(() => {
+    /* the focus still where it was at the press (the copy button, or wherever Safari left it): take it */
+    if (!field.current || focusIn(field.current) !== from.current) return;
+    field.current.focus(); field.current.select();
+  }, [from]);
+  const onKeyDown = useCallback((e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onDone(true); } }, [onDone]);
+  const props = { ref: field, className, readOnly: true, value: text, 'aria-label': name, onKeyDown, onBlur: () => onDone(false) };
+  /* text of several lines in a text area, which keeps its line breaks (an input drops them) */
+  const lines = text.split(/\r\n|\r|\n/).length;
+  return lines > 1 ? <textarea {...props} rows={Math.min(lines, 6)} /> : <input {...props} />;
 }

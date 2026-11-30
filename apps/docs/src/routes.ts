@@ -4,7 +4,7 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import {
   Layers, Palette, Type, Waves, Sparkles, MousePointerClick, TextCursorInput, Navigation as NavIcon, List as ListIcon, PanelTop, Smartphone,
-  FlaskConical, ListChecks, Bot, GalleryVerticalEnd, LayoutDashboard, Gauge, Table2, ChartLine, MessageSquareWarning, Rocket, SwatchBook, Accessibility,
+  FlaskConical, ListChecks, Bot, MessagesSquare, GalleryVerticalEnd, LayoutDashboard, Gauge, Table2, ChartLine, MessageSquareWarning, Rocket, SwatchBook, Accessibility,
   type LucideIcon,
 } from 'lucide-react';
 import type { Pair } from './i18n';
@@ -41,6 +41,7 @@ export const ROUTES: Route[] = [
   { id: 'navigation', label: { en: 'Navigation', ko: '내비게이션' }, group: 'components', icon: NavIcon, el: page(components, 'Navigation') },
   { id: 'lists', label: { en: 'Lists and display', ko: '목록과 표시' }, group: 'components', icon: ListIcon, el: page(components, 'Lists') },
   { id: 'feedback', label: { en: 'Status and feedback', ko: '상태와 피드백' }, group: 'components', icon: MessageSquareWarning, el: page(() => import('./pages/feedback'), 'FeedbackPage') },
+  { id: 'conversation', label: { en: 'Conversation', ko: '대화' }, group: 'components', icon: MessagesSquare, el: page(() => import('./pages/conversation'), 'Conversation') },
   { id: 'overlays', label: { en: 'Overlays', ko: '오버레이' }, group: 'components', icon: PanelTop, el: page(components, 'Overlays') },
   { id: 'display', label: { en: 'Layout and media', ko: '레이아웃과 미디어' }, group: 'components', icon: GalleryVerticalEnd, el: page(() => import('./pages/display'), 'Display') },
   { id: 'table', label: { en: 'Tables', ko: '표' }, group: 'data', icon: Table2, el: page(() => import('./pages/table'), 'TablePage') },

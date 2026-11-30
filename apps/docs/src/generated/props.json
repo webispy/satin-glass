@@ -7045,6 +7045,141 @@
    "RefAttributes"
   ]
  },
+ "MessageCopyButton": {
+  "kind": "component",
+  "category": "data",
+  "description": "A button for a Message's actions that copies the text it is given: a check for 1.5 s and \"Copied\"; when the browser refuses, it says so and offers the text in a field, selected, to copy by hand.",
+  "props": [
+   {
+    "name": "copyText",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The text to copy, exactly (the answer's Markdown, say; never read from what is shown); when empty, no button is rendered."
+   },
+   {
+    "name": "labels",
+    "type": "{ copy?: string; copied?: string; copyFailed?: string; field?: string; }",
+    "required": false,
+    "default": "{}",
+    "description": "Words of its own, over the locale's: the button's name, what is said after a copy and after a refused one, and the name of the field that offers the text when the browser refuses."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   }
+  ],
+  "inherits": []
+ },
+ "Message": {
+  "kind": "component",
+  "category": "data",
+  "description": "One turn in a conversation: the person's own message (a bubble), an assistant's answer (open text) or a system notice (a centred line), named by who spoke and when, with the app's actions after it.",
+  "props": [
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The content: a string (or number) keeps its line breaks and is laid out in its own direction; anything else (the app's rich text, such as Prose, or attachments) is placed as it is."
+   },
+   {
+    "name": "time",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "When it was said, shown with the message and part of its name: pass a `<time dateTime=\"…\">` with the text formatted by the app (the same text on the server and the client)."
+   },
+   {
+    "name": "labels",
+    "type": "MessageWords",
+    "required": false,
+    "default": null,
+    "description": "Words of its own, over the locale's: who spoke when there is no author (\"You\", \"Assistant\", \"System\"), the delivery line (\"Sending\", \"Not sent\"), its Retry button, and the actions group's name."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+   },
+   {
+    "name": "author",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Who said it, shown above the message and its name; without one, the message is named \"You\" or \"Assistant\"."
+   },
+   {
+    "name": "avatar",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A picture beside the author (decorative; an `<Avatar size={24} />`, without a `name`)."
+   },
+   {
+    "name": "actions",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The app's buttons for the message (copy, edit, feedback), after the content: always shown, in the Tab order; a MessageCopyButton copies the text the app gives it."
+   },
+   {
+    "name": "meta",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A line from the app after the content, before the actions: what the turn took (model calls, time), or a stop reason as a `Tag`; not part of the message's name."
+   },
+   {
+    "name": "selected",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "This is the turn the app shows in detail (its calls in a side panel, say): `aria-current=\"true\"` and a check at the end of the author line (or the line under the content). The app tracks which turn is selected; a button in `actions` (\"Show calls\") opens it from the keyboard. For a request and its answer, set `selected` on the answer (or on the request until the answer arrives)."
+   },
+   {
+    "name": "speaker",
+    "type": "\"user\" | \"assistant\" | \"system\"",
+    "required": true,
+    "default": null,
+    "description": "'user': the person's own message, a bubble at the inline end 'assistant': an answer, open text across the column 'system': a notice about the conversation, a centred line."
+   },
+   {
+    "name": "status",
+    "type": "\"sending\" | \"sent\" | \"failed\"",
+    "required": false,
+    "default": null,
+    "description": "The delivery state ('sent', the default, shows nothing; 'sending'; 'failed', with a Retry button when `onRetry` is given)."
+   },
+   {
+    "name": "onRetry",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when Retry is pressed on a message that was not sent."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "Meter": {
   "kind": "component",
   "category": "data",

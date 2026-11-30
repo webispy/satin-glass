@@ -2,11 +2,11 @@
    line up in one column (the rows share the list's grid tracks), long values wrap where a word does not fit or keep
    one line and open in place, and a value can be copied with the button at the end of its row. Below 320 px of the
    list's own width a label sits above its value. */
-import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, useStableId } from './utils';
 import { IconButton } from './controls';
 import { useMessages } from './messages';
-import { CopyGlyph, CopyStatus, focusIn, useCopy, type CopyState } from './copy';
+import { CopyGlyph, CopyStatus, ManualCopy, focusIn, useCopy, type CopyState } from './copy';
 
 export type KeyValueItem = {
   /** a unique, stable key for the row; give one when rows are added, removed or reordered
@@ -117,7 +117,7 @@ function Row({ target, item, text, state, mono, truncate, copyName, fieldName, e
               ? <Clipped text={String(value)} showAll={showAll} />
               : <span className="sg-kv__value">{value}</span>}
           {mine && !mine.ok && text !== undefined && (
-            <ManualCopy key={mine.n} text={text} name={fieldName} from={pressedFrom} onDone={(back) => { onDismiss(mine.n); if (back) button.current?.focus(); }} />
+            <ManualCopy key={mine.n} className="sg-kv__field" text={text} name={fieldName} from={pressedFrom} onDone={(back) => { onDismiss(mine.n); if (back) button.current?.focus(); }} />
           )}
         </div>
         {text !== undefined && (
@@ -171,20 +171,3 @@ function Clipped({ text, showAll }: { text: string; showAll: string }) {
   );
 }
 
-/* the browser refused to copy: the exact text (a text area folds CR and CRLF into LF), focused and selected, to copy
-   by hand; it goes when focus leaves it, or with Escape (focus back on the copy button). If the focus moved on while
-   the browser decided, it is not taken back: the field is shown, to be picked up (each refusal is a new field, so a
-   second one focuses and selects again) */
-function ManualCopy({ text, name, from, onDone }: { text: string; name: string; from: RefObject<Element | null>; onDone: (back: boolean) => void }) {
-  const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
-  useEffect(() => {
-    /* the focus still where it was at the press (the copy button, or wherever Safari left it): take it */
-    if (!field.current || focusIn(field.current) !== from.current) return;
-    field.current.focus(); field.current.select();
-  }, [from]);
-  const onKeyDown = useCallback((e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onDone(true); } }, [onDone]);
-  const props = { ref: field, className: 'sg-kv__field', readOnly: true, value: text, 'aria-label': name, onKeyDown, onBlur: () => onDone(false) };
-  /* text of several lines in a text area, which keeps its line breaks (an input drops them) */
-  const lines = text.split(/\r\n|\r|\n/).length;
-  return lines > 1 ? <textarea {...props} rows={Math.min(lines, 6)} /> : <input {...props} />;
-}
