@@ -125,6 +125,72 @@
 }
 @media (forced-colors: active) and (hover: hover) { .sg-button.sg-codeblock__button[aria-pressed="true"]:hover:not(:disabled) { background: Highlight; color: HighlightText; } }
 
+/* ---------------------------------------------------------------- Message (0.8, #13)
+   One turn in a conversation. The person's own message is a bubble at the inline end, on the neutral fill (accent is
+   for choices and actions, §8.2), 16 px corners like a card, at most 80% of the column or 35rem; an answer is open text
+   across the column; a notice is a centred footnote. Who spoke and when sit in a quiet line above (or, with no author,
+   below with the delivery state); the actions follow the content, always shown. High contrast (by the nearest theme
+   boundary, or the system's setting with no theme) and reduced transparency make the bubble an opaque surface with a
+   strong hairline (light high contrast's links fall under 7:1 on the fill); forced colours give it a border. The
+   layout and the delivery state do not move. */
+:where(:root, [data-sg-theme]) { --_msg-bubble: var(--sg-fill); --_msg-bubble-edge: none; }
+:where([data-sg-theme$="-hc"]) { --_msg-bubble: var(--sg-surface); --_msg-bubble-edge: inset 0 0 0 1px var(--sg-separator-strong); }
+@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_msg-bubble: var(--sg-surface); --_msg-bubble-edge: inset 0 0 0 1px var(--sg-separator-strong); } }
+.sg-message { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.sg-message--user { align-items: flex-end; }
+.sg-message--system { align-items: center; }
+.sg-message__head, .sg-message__meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; min-width: 0; max-inline-size: 100%; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label-secondary); }
+/* the avatar slot is 24 px whatever size the avatar was given */
+.sg-message__avatar { display: flex; flex: none; inline-size: 24px; block-size: 24px; }
+.sg-message__avatar > .sg-avatar { --_s: 24px !important; }
+.sg-message__author { min-width: 0; font-weight: 600; color: var(--sg-label); overflow-wrap: anywhere; }
+.sg-message__time { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+.sg-message__body { min-width: 0; max-inline-size: 100%; }
+.sg-message--assistant > .sg-message__body { align-self: stretch; }
+.sg-message__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sg-message__bubble {
+  --_bubble-rt: var(--_rt) var(--sg-surface); --_bubble-rt-edge: var(--_rt) inset 0 0 0 1px var(--sg-separator-strong);
+  max-inline-size: min(80%, 35rem); box-sizing: border-box; padding: 10px 14px; border-radius: var(--sg-radius-lg);
+  background: var(--_bubble-rt, var(--_msg-bubble)); box-shadow: var(--_bubble-rt-edge, var(--_msg-bubble-edge)); color: var(--sg-label);
+}
+.sg-message__status { display: inline-flex; align-items: center; gap: 4px; }
+/* the app's metadata (calls, time, a stop-reason Tag) wraps with the rest of the line */
+.sg-message__extra { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; min-width: 0; }
+/* the turn shown in detail: a check, as a chosen item in a list is shown (8.2), at the line's end so nothing moves */
+.sg-message__check { flex: none; inline-size: 14px; block-size: 14px; color: var(--sg-accent-text); }
+.sg-message__status > svg { flex: none; inline-size: 14px; block-size: 14px; }
+/* not sent: the words in the text colour (danger text falls to 4:1 on the page in light), the glyph in danger */
+.sg-message[data-status="failed"] .sg-message__status { color: var(--sg-label); }
+.sg-message__alert { color: var(--sg-danger); }
+.sg-message__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; max-inline-size: 100%; }
+/* a copy button with nothing to copy leaves the group empty: no group then */
+.sg-message__actions:empty { display: none; }
+/* an icon button first in an answer's actions (or last in the person's) has its 16 px glyph in line with the text's
+   edge: the bubble's text sits 14 px inside it */
+.sg-message--assistant > .sg-message__actions:has(> .sg-button--icon:first-child, > .sg-message-copy:first-child) { margin-inline-start: calc((16px - var(--sg-size-control-sm)) / 2); }
+.sg-message--user > .sg-message__actions:has(> .sg-button--icon:last-child, > .sg-message-copy:last-child) { margin-inline-end: calc(14px + (16px - var(--sg-size-control-sm)) / 2); }
+/* plain icon buttons in the secondary colour, a pressed one (feedback) filled, as CodeBlock's wrap toggle (over the
+   plain button's own colours); pressed stays filled under the pointer */
+.sg-message__actions .sg-button--plain.sg-button--icon { color: var(--sg-label-secondary); }
+.sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"] { color: var(--sg-label); background: var(--sg-fill-strong); }
+@media (hover: hover) { .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"]:hover:not(:disabled) { background: var(--sg-fill-strong); } }
+[data-sg-theme$="-hc"] .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"] { box-shadow: var(--sg-selection-outline); }
+.sg-message__notice { display: flex; flex-direction: column; align-items: center; max-inline-size: 100%; text-align: center; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label-secondary); overflow-wrap: anywhere; }
+.sg-message__notice-text { max-inline-size: 100%; }
+.sg-message__notice-time { font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); }
+/* the copy button's parts join the actions row; a refused copy's field takes a line of its own */
+.sg-message-copy { display: contents; }
+.sg-message-copy__field { flex-basis: 100%; display: block; width: 100%; resize: none; min-width: 0; box-sizing: border-box; margin-block-start: 4px; padding: 4px 8px; border: 0; border-radius: var(--sg-radius-xs); font: inherit; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label); background: var(--sg-fill); box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+.sg-message-copy__field:focus-visible { outline: var(--sg-focus-outline); outline-offset: 0; }
+@media (forced-colors: active) {
+  .sg-message__bubble, .sg-message-copy__field { border: 1px solid CanvasText; }
+  .sg-message__alert { color: CanvasText; }
+  /* pressed: the system's selection colours, at rest, pressed and under the pointer (over the rules above) */
+  .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"], .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"]:active:not(:disabled) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
+}
+@media (forced-colors: active) and (hover: hover) { .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"]:hover:not(:disabled) { background: Highlight; color: HighlightText; } }
+
 /* ---- the copy glyph (KeyValueList, CodeBlock): the mark, and a check after a copy, cross-faded ---- */
 .sg-copy-glyph { display: grid; width: 16px; height: 16px; }
 .sg-copy-glyph > svg { grid-area: 1 / 1; width: 16px; height: 16px; transition: var(--_rm-none, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }

@@ -29,6 +29,7 @@ export * from './timeline';
 export * from './table';
 export * from './keyvalue';
 export * from './codeblock';
+export * from './message';
 export * from './wheel';
 export * from './weekday';
 export * from './navstack';
