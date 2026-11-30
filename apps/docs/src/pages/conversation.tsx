@@ -1,12 +1,14 @@
-/* Conversation parts (0.8): messages, and (later) the list that holds them and the composer. */
-import { useState } from 'react';
-import { Avatar, Code, IconButton, Message, MessageCopyButton, Prose, Stack } from '@satin-glass/react';
-import { ListTree, Pencil, ThumbsDown, ThumbsUp } from 'lucide-react';
+/* Conversation parts (0.8): messages, the composer, and (later) the list that holds them. */
+import { useEffect, useRef, useState } from 'react';
+import { AttachmentCard, Avatar, Chip, Code, Composer, IconButton, Menu, MenuItem, Message, MessageCopyButton, Popover, Prose, Stack, Switch, Text } from '@satin-glass/react';
+import { Cpu, ListChecks, ListTree, Pencil, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useT } from '../i18n';
 import ConversationMessage from '../examples/conversation-message';
 import conversationMessageSrc from '../examples/conversation-message?raw';
+import ConversationComposer from '../examples/conversation-composer';
+import conversationComposerSrc from '../examples/conversation-composer?raw';
 
 function Messages() {
   const t = useT();
@@ -55,13 +57,158 @@ function Messages() {
   );
 }
 
+type Upload = { id: number; name: string; bytes: number; mimeType: string; progress: number };
+type Turn = { id: number; speaker: 'user' | 'assistant'; text: string; files?: string[]; stopped?: boolean };
+type Model = 'standard' | 'fast' | 'thorough';
+/* files the Attach button adds in turn (the demo has no picker): an upload is simulated for each */
+const SAMPLES = [
+  { name: 'interview-notes.pdf', bytes: 482_000, mimeType: 'application/pdf' },
+  { name: 'survey-results.csv', bytes: 31_400, mimeType: 'text/csv' },
+  { name: 'whiteboard.png', bytes: 1_250_000, mimeType: 'image/png' },
+];
+
+function Composers() {
+  const t = useT();
+  const models: Record<Model, string> = { standard: t({ en: 'Standard', ko: '표준' }), fast: t({ en: 'Fast', ko: '빠름' }), thorough: t({ en: 'Thorough', ko: '꼼꼼함' }) };
+  /* Fast by default: turn on Plan first to see a blocked send (the Fast model cannot plan), then choose another model
+     or turn Plan first off */
+  const [model, setModel] = useState<Model>('fast');
+  const [plan, setPlan] = useState(false);
+  const [modelOpen, setModelOpen] = useState(false), [modelChip, setModelChip] = useState<HTMLElement | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false), [toolsChip, setToolsChip] = useState<HTMLElement | null>(null);
+  const [web, setWeb] = useState(true), [code, setCode] = useState(false);
+  const [uploads, setUploads] = useState<Upload[]>([]);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [status, setStatus] = useState<'idle' | 'sending' | 'streaming' | 'stopping'>('idle');
+  const next = useRef(0), sample = useRef(0);
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const later = (fn: () => void, ms: number) => { const id = setTimeout(() => { timers.current.delete(id); fn(); }, ms); timers.current.add(id); };
+  useEffect(() => () => { for (const id of timers.current) clearTimeout(id); }, []);
+
+  /* a simulated upload: four steps to done, unless it is cancelled */
+  const gone = useRef(new Set<number>());
+  const step = (id: number, p: number) => later(() => {
+    if (gone.current.has(id)) return;
+    setUploads((now) => now.map((u) => (u.id === id ? { ...u, progress: p } : u)));
+    if (p < 1) step(id, Math.min(1, p + 0.25));
+  }, 350);
+  const add = (files: { name: string; bytes: number; mimeType: string }[]) => {
+    const added = files.map((f) => ({ ...f, id: next.current++, progress: 0 }));
+    setUploads((now) => [...now, ...added]);
+    for (const u of added) step(u.id, 0.25);
+  };
+  const drop = (id: number) => { gone.current.add(id); setUploads((now) => now.filter((x) => x.id !== id)); };
+  const uploading = uploads.some((u) => u.progress < 1);
+
+  /* a fake answer, a word at a time; Stop ends it where it is, and the made-up request settles a moment later */
+  const streaming = useRef<number | null>(null);
+  const answer = t({
+    en: 'Here is a plan. First I read the files you attached and list the questions they leave open. Then I check each against the survey results and mark the ones the data cannot answer. Last, I draft a one-page summary with the open questions at the end.',
+    ko: '이렇게 진행하겠습니다. 먼저 첨부한 파일을 읽고 남은 질문을 정리합니다. 그다음 각 질문을 설문 결과와 대조해 보고, 데이터로 답할 수 없는 질문을 표시합니다. 마지막으로 남은 질문을 끝에 정리한 한 페이지짜리 요약을 작성합니다.',
+  });
+  const stream = (id: number, words: string[], i: number) => later(() => {
+    if (streaming.current !== id) return;
+    setTurns((now) => now.map((x) => (x.id === id ? { ...x, text: words.slice(0, i + 1).join(' ') } : x)));
+    if (i + 1 < words.length) stream(id, words, i + 1);
+    else { streaming.current = null; setStatus('idle'); }
+  }, 110);
+  const send = (text: string) => {
+    const files = uploads.map((u) => u.name);
+    setTurns((now) => [...now, { id: next.current++, speaker: 'user', text, files }]);
+    setUploads([]);
+    setStatus('sending');
+    later(() => {
+      const id = next.current++;
+      streaming.current = id;
+      setTurns((now) => [...now, { id, speaker: 'assistant', text: '' }]);
+      setStatus('streaming');
+      stream(id, answer.split(' '), 0);
+    }, 600);
+  };
+  const stop = () => {
+    const id = streaming.current;
+    streaming.current = null;
+    setStatus('stopping');
+    later(() => {
+      setTurns((now) => now.map((x) => (x.id === id ? { ...x, stopped: true } : x)));
+      setStatus('idle');
+    }, 500);
+  };
+
+  const reason = plan && model === 'fast'
+    ? t({ en: 'The Fast model cannot plan first. Choose another model or turn off Plan first.', ko: '빠름 모델로는 먼저 계획할 수 없습니다. 다른 모델을 고르거나 먼저 계획을 꺼 주세요.' })
+    : uploading ? t({ en: 'Wait for the files to finish uploading.', ko: '파일 업로드가 끝날 때까지 기다려 주세요.' }) : undefined;
+  const [last, setLast] = useState<string | null>(null), [sent, setSent] = useState(0);
+  return (
+    <Section title={t({ en: 'Composer', ko: '입력란' })} intro={<L
+      en={<>The message input. The field grows with its text, one row to eight by default (<Code>minRows</Code>, <Code>maxRows</Code>), then scrolls. Enter sends and Shift+Enter adds a line; with <Code>sendKey="mod+enter"</Code>, Ctrl+Enter or Command+Enter sends and Enter adds a line. Nothing is sent while an IME is composing: the Enter that commits a Korean syllable only commits it. <Code>onSend</Code> gets the draft exactly as typed, and an uncontrolled draft is emptied once <Code>onSend</Code> returns. One button sends, shows <Code>status="sending"</Code>, and becomes Stop while an answer streams (<Code>"streaming"</Code> with <Code>onStop</Code>); it keeps its place and the focus. Once Stop is pressed, set <Code>"stopping"</Code> until the request settles: the button shows it is stopping and ignores presses. When the app cannot send, <Code>blockedReason</Code> is shown under the controls and read with the button, which stays reachable by keyboard. To lock the draft while a turn runs but keep Stop, set <Code>readOnly</Code> with <Code>"streaming"</Code> and <Code>onStop</Code> (<Code>disabled</Code> disables Stop as well), and explain why in <Code>blockedReason</Code>, since a placeholder shows only while the draft is empty. The app's controls go in <Code>leading</Code> and <Code>trailing</Code>, its attachment cards in <Code>attachments</Code>; <Code>onAttach</Code> adds an Attach files button, and <Code>onFiles</Code> takes pasted and dropped files. A drop also passes its <Code>DataTransfer</Code>, so a dropped folder can be read with <Code>webkitGetAsEntry()</Code> before the first <Code>await</Code>. For an Attach menu (Choose files, Choose folder), leave <Code>onAttach</Code> out and put your own <Code>IconButton</Code> in <Code>trailing</Code> to anchor the menu, as the model chip below anchors its own. The composer announces nothing: the conversation does.</>}
+      ko={<>메시지를 입력하는 곳입니다. 필드는 글에 맞춰 늘어나며, 기본으로 한 줄에서 여덟 줄까지 늘어난 뒤 스크롤됩니다(<Code>minRows</Code>, <Code>maxRows</Code>). Enter로 보내고 Shift+Enter로 줄을 바꿉니다. <Code>sendKey="mod+enter"</Code>를 주면 Ctrl+Enter나 Command+Enter로 보내고 Enter로 줄을 바꿉니다. IME로 조합하는 동안에는 보내지 않습니다. 한글 음절을 확정하는 Enter는 확정만 합니다. <Code>onSend</Code>는 입력한 그대로의 글을 받고, 비제어 입력란은 보낸 뒤 비워집니다. 버튼 하나가 보내기를 맡고, <Code>status="sending"</Code>일 때는 보내는 중임을 보여 주며, 답변이 스트리밍되는 동안(<Code>onStop</Code>을 준 <Code>"streaming"</Code>)에는 중지 버튼이 됩니다. 버튼의 자리와 포커스는 그대로입니다. 중지를 누른 뒤에는 요청이 끝날 때까지 <Code>"stopping"</Code>을 주세요. 버튼이 중지 중임을 보여 주며 눌러도 동작하지 않습니다. 앱이 보낼 수 없을 때는 <Code>blockedReason</Code>이 컨트롤 아래에 보이고 버튼의 설명으로 읽히며, 버튼은 계속 키보드로 포커스할 수 있습니다. 턴이 진행되는 동안 수정은 막고 중지 버튼은 남겨 두려면 <Code>"streaming"</Code>과 <Code>onStop</Code>에 <Code>readOnly</Code>를 함께 주세요(<Code>disabled</Code>는 중지 버튼까지 막습니다). 플레이스홀더는 입력한 글이 없을 때만 보이므로 그 이유는 <Code>blockedReason</Code>으로 알립니다. 앱의 컨트롤은 <Code>leading</Code>과 <Code>trailing</Code>에, 첨부 파일 카드는 <Code>attachments</Code>에 넣습니다. <Code>onAttach</Code>를 주면 파일 첨부 버튼이 생기고, <Code>onFiles</Code>는 붙여 넣거나 끌어 놓은 파일을 받습니다. 끌어 놓을 때는 <Code>DataTransfer</Code>도 함께 넘어오므로, 첫 <Code>await</Code> 전에 <Code>webkitGetAsEntry()</Code>로 폴더를 읽을 수 있습니다. 첨부 메뉴(파일 선택, 폴더 선택)가 필요하면 <Code>onAttach</Code>를 빼고 직접 <Code>IconButton</Code>을 <Code>trailing</Code>에 넣어 메뉴의 앵커로 쓰세요. 아래 모델 칩과 같은 방식입니다. 입력란은 스크린 리더에 아무것도 알리지 않으며, 알림은 대화가 맡습니다.</>} />}>
+      <Demo col data-demo="composer" caption={<L
+        en="Ctrl+Enter or Command+Enter sends. Attach files adds a file with a simulated upload (pasting or dropping files works too); sending waits until the uploads finish. Plan first cannot run on the Fast model: turn it on to see the reason, then choose another model or turn it off. The answer is made up. Stop ends it where it is and shows Stopping until the request settles."
+        ko="Ctrl+Enter나 Command+Enter로 보냅니다. 파일 첨부 버튼을 누르면 파일이 추가되며 업로드가 시뮬레이션됩니다(파일을 붙여 넣거나 끌어 놓아도 됩니다). 업로드가 끝날 때까지는 보낼 수 없습니다. 빠름 모델로는 먼저 계획을 실행할 수 없습니다. 먼저 계획을 켜면 보낼 수 없는 이유가 보이고, 다른 모델을 고르거나 먼저 계획을 끄면 다시 보낼 수 있습니다. 답변은 예시 문구이며, 중지를 누르면 그 자리에서 멈추고 요청이 끝날 때까지 버튼이 중지 중으로 표시됩니다." />}>
+        <Stack gap={4} style={{ width: '100%' }}>
+          {turns.length > 0 && (
+            <Stack gap={4} data-turns="">
+              {turns.map((x) => (x.speaker === 'user'
+                ? <Message key={x.id} speaker="user">{[x.text, x.files?.length ? x.files.join(', ') : ''].filter(Boolean).join('\n')}</Message>
+                : <Message key={x.id} speaker="assistant" author={t({ en: 'Assistant', ko: '어시스턴트' })} meta={x.stopped ? t({ en: 'Stopped', ko: '중지됨' }) : undefined}>{x.text}</Message>))}
+            </Stack>
+          )}
+          <Composer
+            minRows={2}
+            sendKey="mod+enter"
+            placeholder={t({ en: 'Ask about your files', ko: '파일에 대해 물어보세요' })}
+            status={status}
+            onStop={stop}
+            onSend={send}
+            blockedReason={reason}
+            onAttach={() => { add([SAMPLES[sample.current % SAMPLES.length]]); sample.current++; }}
+            onFiles={(files) => add(files.map((f) => ({ name: f.name, bytes: f.size, mimeType: f.type })))}
+            hasSendableAttachments={uploads.length > 0 && !uploading}
+            attachments={uploads.length > 0 && uploads.map((u) => (
+              <AttachmentCard key={u.id} name={u.name} bytes={u.bytes} mimeType={u.mimeType}
+                status={u.progress < 1 ? 'uploading' : 'done'} progress={u.progress}
+                onCancel={() => drop(u.id)} onRemove={() => drop(u.id)} />
+            ))}
+            leading={<>
+              <Chip icon={<ListChecks />} selected={plan} onSelectedChange={setPlan}>{t({ en: 'Plan first', ko: '먼저 계획' })}</Chip>
+              <Chip ref={setModelChip} icon={<Cpu />} aria-haspopup="menu" aria-expanded={modelOpen} onClick={() => setModelOpen((v) => !v)}>{models[model]}</Chip>
+              <Chip ref={setToolsChip} icon={<Wrench />} aria-haspopup="dialog" aria-expanded={toolsOpen} onClick={() => setToolsOpen((v) => !v)}>{t({ en: 'Tools', ko: '도구' })}</Chip>
+            </>}
+          />
+        </Stack>
+        <Menu open={modelOpen} onClose={() => setModelOpen(false)} anchor={modelChip} aria-label={t({ en: 'Model', ko: '모델' })}>
+          {(Object.keys(models) as Model[]).map((m) => <MenuItem key={m} checked={model === m} onSelect={() => setModel(m)}>{models[m]}</MenuItem>)}
+        </Menu>
+        <Popover open={toolsOpen} onClose={() => setToolsOpen(false)} anchor={toolsChip} aria-labelledby="composer-tools-title">
+          <Stack gap={2} style={{ padding: 12, minWidth: 220 }}>
+            <Text id="composer-tools-title" variant="headline">{t({ en: 'Tools', ko: '도구' })}</Text>
+            <div className="label-row"><Text>{t({ en: 'Web search', ko: '웹 검색' })}</Text><Switch checked={web} onChange={setWeb} aria-label={t({ en: 'Web search', ko: '웹 검색' })} /></div>
+            <div className="label-row"><Text>{t({ en: 'Run code', ko: '코드 실행' })}</Text><Switch checked={code} onChange={setCode} aria-label={t({ en: 'Run code', ko: '코드 실행' })} /></div>
+          </Stack>
+        </Popover>
+      </Demo>
+      <Demo col data-demo="composer-minimal" caption={<L
+        en={<>The least to set: <Code>{'<Composer onSend={send} />'}</Code>. Enter sends, Shift+Enter adds a line.</>}
+        ko={<>최소 설정: <Code>{'<Composer onSend={send} />'}</Code>. Enter로 보내고 Shift+Enter로 줄을 바꿉니다.</>} />}>
+        <Stack gap={2} style={{ width: '100%' }}>
+          <Composer onSend={(text) => { setLast(text); setSent((n) => n + 1); }} />
+          <Text variant="footnote" tone="secondary" data-last="" data-sent={sent}>{last === null ? t({ en: 'Nothing sent yet.', ko: '아직 보낸 메시지가 없습니다.' }) : t({ en: `Sent: ${last}`, ko: `보낸 메시지: ${last}` })}</Text>
+        </Stack>
+      </Demo>
+      <Usage example={ConversationComposer} code={conversationComposerSrc} />
+    </Section>
+  );
+}
+
 export function Conversation() {
   const t = useT();
   return (
-    <Page title={t({ en: 'Conversation', ko: '대화' })} api={['Message', 'MessageCopyButton']} intro={<L
-      en="Components for a conversation with a person or an assistant, starting with messages (the list and the composer come later). The text inside an answer is the app's, styled with Prose."
-      ko="사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 지금은 메시지를 다루며, 목록과 입력란은 추후 추가됩니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입힙니다." />}>
+    <Page title={t({ en: 'Conversation', ko: '대화' })} api={['Message', 'MessageCopyButton', 'Composer']} intro={<L
+      en="Components for a conversation with a person or an assistant: messages and the composer they are written in (the list comes later). The text inside an answer is the app's, styled with Prose."
+      ko="사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 지금은 메시지와 메시지를 쓰는 입력란을 다루며, 목록은 추후 추가됩니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입힙니다." />}>
       <Messages />
+      <Composers />
     </Page>
   );
 }

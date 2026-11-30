@@ -7465,6 +7465,161 @@
    "RefAttributes"
   ]
  },
+ "Composer": {
+  "kind": "component",
+  "category": "data",
+  "description": "The message input of a conversation: a field that grows with its text, the app's controls and attachments, and one button that sends, or stops the answer while it streams.",
+  "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names for the composer's card (the other attributes go to the field)."
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the composer's card."
+   },
+   {
+    "name": "value",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The draft (controlled): the app clears it after a send. Use with `onChange` (the textarea's own change event: `e.currentTarget.value`)."
+   },
+   {
+    "name": "defaultValue",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The starting draft when uncontrolled; the composer empties it after each send (a send is an undo boundary: Undo does not bring a sent draft back)."
+   },
+   {
+    "name": "onSend",
+    "type": "(text: string) => void",
+    "required": true,
+    "default": null,
+    "description": "Called when the person asks to send (the send key, or the Send button) with the draft exactly as typed, spaces and line breaks included. Only when there is something to send: text that is not only spaces, or `hasSendableAttachments`. An uncontrolled draft is emptied once it returns (not if it throws); its return value means nothing, and a promise is not waited for."
+   },
+   {
+    "name": "sendKey",
+    "type": "\"enter\" | \"mod+enter\"",
+    "required": false,
+    "default": "'enter'",
+    "description": "Which key sends from the field: 'enter' (default), Enter sends and Shift+Enter adds a line; 'mod+enter', Ctrl+Enter or Command+Enter sends and Enter adds a line. Never while an IME is composing, and the same on touch screens."
+   },
+   {
+    "name": "status",
+    "type": "\"idle\" | \"streaming\" | \"sending\" | \"stopping\"",
+    "required": false,
+    "default": "'idle'",
+    "description": "'idle' (default): the button sends; 'sending': the app is handing a message off, so the button shows that and cannot be used; 'streaming': an answer is coming, and the button stops it (with `onStop`; without one it says \"Answering\" and cannot be used); 'stopping': Stop was pressed and the app is waiting for the answer to end, so the button says \"Stopping\", shows that it is busy and cannot be used (it calls neither `onStop` nor `onSend`); set it when Stop is pressed and go back to 'idle' when the request settles. The draft stays editable in every state; to stop edits while a turn runs but keep Stop, set `readOnly` with 'streaming' and `onStop` (`disabled` disables Stop too), and say why with `blockedReason` (a placeholder shows only while the draft is empty)."
+   },
+   {
+    "name": "onStop",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when the Stop button is pressed while `status` is 'streaming' (Enter in the field never stops); not while it is 'stopping'."
+   },
+   {
+    "name": "blockedReason",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Why the app cannot send now (the chosen configuration cannot run, files still uploading): shown under the row and read as the button's and the field's description; the button stays focusable but does not send. Stop is not affected."
+   },
+   {
+    "name": "attachments",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The app's attachments (AttachmentCard), in a tray above the field that wraps in reading order and scrolls past a few rows; the composer never reads, counts or clears them."
+   },
+   {
+    "name": "hasSendableAttachments",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "At least one attachment is ready to send, so an empty draft can be sent with it (default false)."
+   },
+   {
+    "name": "onAttach",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Shows an Attach files button (a paperclip) at the start of the row, called when it is pressed: open the app's picker. For a menu of its own (\"Choose files\", \"Choose folder\"), leave this out and put the app's IconButton in `trailing` as the menu's anchor, with aria-haspopup=\"menu\" and aria-expanded."
+   },
+   {
+    "name": "onFiles",
+    "type": "((files: File[], source: \"paste\" | \"drop\", dataTransfer?: DataTransfer) => void)",
+    "required": false,
+    "default": null,
+    "description": "Takes files pasted into the field or dropped on the composer, in order, once per paste or drop; a drop outline shows while files are dragged over it. Text pasted or dropped is left to the field (with files and text on the clipboard together, the files come here and the text goes in). A drop also passes its `dataTransfer`, during the drop event: to walk a dropped folder and keep relative paths, take each item's entry (`item.webkitGetAsEntry()`) before the first `await` (the browser empties `items` once the event is over), then walk the entries as long as needed. It is called only for a drop whose `files` list is not empty. Tell a folder by its entry (`isDirectory`), not by its size (a file can be empty)."
+   },
+   {
+    "name": "leading",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The app's controls at the start of the row (a configuration chip, a model picker), before Attach."
+   },
+   {
+    "name": "trailing",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The app's controls after Attach, before the send button."
+   },
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A visible label above the field, tied to it with htmlFor (a number is shown as text; an empty or blank string, or a boolean, counts as none); without one, or an `aria-label` / `aria-labelledby` (both are passed on), the field is named \"Message\"."
+   },
+   {
+    "name": "minRows",
+    "type": "number",
+    "required": false,
+    "default": "1",
+    "description": "The fewest lines the field shows; it grows a line at a time as the text wraps (default 1)."
+   },
+   {
+    "name": "maxRows",
+    "type": "number",
+    "required": false,
+    "default": "8",
+    "description": "The most lines it grows to; past them the text scrolls inside the field (default 8)."
+   },
+   {
+    "name": "labels",
+    "type": "ComposerWords",
+    "required": false,
+    "default": "{}",
+    "description": "Words of its own, over the locale's: the field's name, the button's names (\"Send\", \"Stop answering\", \"Sending\", \"Answering\", \"Stopping\"), the Attach button's, the shortcut hints read with the field, the description of an empty draft's button, the row's group name, and the name of the attachment tray (given when it scrolls)."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes",
+   "TextareaHTMLAttributes"
+  ]
+ },
  "Meter": {
   "kind": "component",
   "category": "data",
