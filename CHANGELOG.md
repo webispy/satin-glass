@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 — unreleased
+
+### New
+- **`Prose`** ([#14](https://github.com/webispy/satin-glass/issues/14)): styles for rich text the app renders (from Markdown, a CMS or an answer), with the class `sg-prose` on its container or the `Prose` component; no parser is bundled. Headings follow the type scale (`h1` at title 2 down to `h4`–`h6` at body weight 620), paragraphs are 12 px apart and the outer margins of the first and last blocks are trimmed; unordered, ordered and GFM task lists, quotes (a 3 px bar), `kbd`, `mark`, footnotes, `details`, definition lists, figures and captions are covered. Links take the `Link` look, inline code the `Code` look and code blocks the `CodeBlock` look (left to right unless the markup says otherwise). Tables have lines between rows; a wide one scrolls inside a `sg-prose-table-scroll` wrapper the renderer adds, so the table stays a table. `size="sm"` (`sg-prose--sm`) sets callout text with headings a step smaller, for chat bubbles. Every rule has zero specificity, so an app's own class on an element wins, and none reaches into a library component inside the text or a subtree marked `data-sg-prose-ignore`; only the scroll containers' inset focus ring is stronger. Pictures keep their own corners, and Korean breaks lines as elsewhere (header cells keep their words whole). The styles work outside a `ThemeProvider` too.
+
 ## 0.7.0 — unreleased
 
 ### New

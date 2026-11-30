@@ -473,6 +473,28 @@
    "RefAttributes"
   ]
  },
+ "Prose": {
+  "kind": "component",
+  "category": "foundation",
+  "description": "Rich text the app renders, styled with the library's typography: put the rendered HTML or elements inside. The same styles apply to any element with the class \"sg-prose\" (plus \"sg-prose--sm\" for the smaller size).",
+  "props": [
+   {
+    "name": "size",
+    "type": "\"sm\" | \"md\"",
+    "required": false,
+    "default": "'md'",
+    "description": "The text size: 'md' (default) is body text with headings from title 2 down, for pages and wide answers; 'sm' is callout text with headings a step smaller, for chat bubbles and side panels."
+   },
+   {
+    "name": "as",
+    "type": "E",
+    "required": false,
+    "default": null,
+    "description": "The element or component to render (default: a div), whose attributes or options Prose then accepts; it must be able to hold block content (not a p, which cannot hold headings or lists)."
+   }
+  ],
+  "inherits": []
+ },
  "Spinner": {
   "kind": "component",
   "category": "controls",
