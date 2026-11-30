@@ -19,6 +19,7 @@ export * from './skeleton';
 export * from './media';
 export * from './tabs';
 export * from './feedback';
+export * from './stream';
 export * from './pagination';
 export * from './stat';
 export * from './charts';

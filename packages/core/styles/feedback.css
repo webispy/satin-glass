@@ -1,5 +1,5 @@
 /* ============================================================================================
-   Feedback: banner, empty state, tag.
+   Feedback: banner, empty state, tag, streaming and thinking states.
    ============================================================================================ */
 /* ---------------------------------------------------------------- Banner */
 .sg-banner {
@@ -47,3 +47,70 @@
 .sg-tag--outline { background: none; box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 .sg-tag svg { width: 12px; height: 12px; flex: none; }
 [data-sg-theme$="-hc"] .sg-tag:not(.sg-tag--outline) { box-shadow: inset 0 0 0 1px currentColor; }
+
+/* ---------------------------------------------------------------- Streaming and thinking (0.8, #15)
+   The caret at the end of an answer still arriving takes no room: it is out of flow (absolutely positioned with no
+   offsets, so it stands where it would have been in the line: its static position), so it adds nothing to the line's
+   advance or height and gives the line breaker nothing to move, even after a space that hangs at an exact wrap (an
+   in-flow zero-size inline-block went to a new line there in Chromium and WebKit; WebKit still starts the next line
+   for it when the text fills the line to its layout unit, which moves nothing and is rare). Its box is the line's
+   height (1lh from the line's top); the stroke, 2 px in the text's colour and 1em high, is centred on it like the
+   glyphs, just after the last character on the inline-end side (left in right-to-left text). It does not blink: the
+   end moving on shows the progress (design language §0, §5). A border, not a fill, so forced colours keep it. Out of
+   flow, it needs a block of text around it (a paragraph, a list item), not a flex or grid container. */
+.sg-streaming-caret { position: absolute; display: inline; width: 0; height: 1lh; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.sg-streaming-caret::before { content: ''; position: absolute; inset-inline-start: 0.12em; top: calc(50% - 0.5em); height: 1em; border-inline-start: 2px solid currentColor; }
+
+/* Thinking: a flat disclosure with the accordion's row (48 px, start-aligned title, chevron at the end) between
+   separators; two in a row share one. The header's grid has three tracks: the title, the clock, the chevron. The
+   button spans them as a subgrid, so it covers the whole row while the clock sits in the middle track, outside it
+   (outside its name) and letting the pointer through to it; the clock's track keeps room for 10:00, so the title
+   does not shift as the minutes go up. The panel's height runs on a spring (script, as the accordion's region) and
+   rests at auto when open, none when closed. */
+.sg-thinking { border-block: 1px solid var(--sg-separator); color: var(--sg-label); }
+.sg-thinking + .sg-thinking { border-top: 0; }
+.sg-thinking__head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; }
+.sg-thinking__line {
+  grid-row: 1; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; box-sizing: border-box; min-height: 48px; padding: 10px 12px;
+  font-size: 15px; font-weight: 600; line-height: 20px; color: var(--sg-label); text-align: start;
+}
+/* a status line (nothing to open) keeps the chevron's room, so its clock stands where the button's does */
+.sg-thinking__line:not(button)::after { content: ''; grid-column: 3; width: 18px; }
+.sg-thinking__trigger {
+  appearance: none; border: 0; margin: 0; width: 100%; background: none; font-family: inherit; cursor: pointer;
+  border-radius: 0;   /* tinted edge to edge between straight separators, as the accordion's rows */
+  transition: background-color var(--sg-duration-instant) ease;
+}
+@media (hover: hover) { .sg-thinking__trigger:hover { background: var(--sg-fill); } }
+.sg-thinking__trigger:active { background: var(--sg-fill-strong); }
+.sg-thinking__trigger:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.sg-thinking__title { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+.sg-thinking__chevron { grid-column: 3; flex: none; width: 18px; height: 18px; color: var(--sg-label-secondary); }
+.sg-thinking[data-open] > .sg-thinking__head .sg-thinking__chevron { transform: rotate(180deg); }
+/* m:ss in tabular figures, with room for 10:00 kept from the first (empty) render; the element follows the row's
+   direction (its end towards the chevron), the m:ss inside it runs left to right, isolated (script: bdi dir=ltr) */
+.sg-thinking__clock {
+  grid-row: 1; grid-column: 2; min-width: 5ch; pointer-events: none; text-align: end; unicode-bidi: isolate;
+  font-size: 13px; line-height: 18px; font-weight: 450; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary);
+}
+.sg-thinking__panel { height: 0; overflow: hidden; }
+.sg-thinking[data-open] > .sg-thinking__panel { height: auto; }
+.sg-thinking__content { display: flow-root; padding: 0 12px 16px; color: var(--sg-label-secondary); }   /* on the title's text line; flow-root: the details' own margins stay inside, so the height measured for the motion is the height it rests at */
+/* reduced motion: the opening details fade in (the height does not slide) */
+.sg-thinking[data-open] > .sg-thinking__panel > .sg-thinking__content { --_rm-fade-in: var(--_rm) sg-fade-in-plain var(--sg-duration-fast) ease backwards; animation: var(--_rm-fade-in, none); }
+/* no subgrid (Chrome and Edge before 117): the row is a flex line of the title, an empty room as wide as the clock's
+   (its font, 5ch) and the chevron; the clock is placed over that room, 42 px from the row's end (the padding, the
+   chevron and the gap), on the side the row's direction puts it. Child combinators: a Thinking inside the details
+   keeps its own */
+@supports not (grid-template-columns: subgrid) {
+  .sg-thinking > .sg-thinking__head > .sg-thinking__line { display: flex; gap: 12px; }
+  .sg-thinking > .sg-thinking__head > .sg-thinking__line > .sg-thinking__title { flex: 1; }
+  .sg-thinking > .sg-thinking__head > .sg-thinking__line > .sg-thinking__chevron, .sg-thinking > .sg-thinking__head > .sg-thinking__line::after { order: 2; }
+  .sg-thinking[data-active] > .sg-thinking__head > .sg-thinking__line::before { content: ''; order: 1; flex: none; width: 5ch; font-size: 13px; }
+  .sg-thinking > .sg-thinking__head > .sg-thinking__clock { position: absolute; inset-inline-end: 42px; top: 50%; transform: translateY(-50%); }
+}
+@media (forced-colors: active) {
+  .sg-thinking { border-color: CanvasText; }
+  .sg-thinking__chevron { color: CanvasText; }
+  .sg-streaming-caret::before { border-color: CanvasText; }
+}

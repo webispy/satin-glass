@@ -95,6 +95,8 @@
    "Stack",
    "Stat",
    "Stepper",
+   "StreamStatus",
+   "StreamingCaret",
    "SuccessIcon",
    "Switch",
    "Tab",
@@ -105,6 +107,7 @@
    "Text",
    "TextField",
    "ThemeProvider",
+   "Thinking",
    "TimePicker",
    "TimeWheel",
    "Timeline",
@@ -229,6 +232,9 @@
    "StackProps",
    "StatProps",
    "StepperProps",
+   "StreamState",
+   "StreamStatusProps",
+   "StreamingCaretProps",
    "SwitchProps",
    "TabBarProps",
    "TabItem",
@@ -242,6 +248,7 @@
    "ThemeContrast",
    "ThemeMode",
    "ThemeProviderProps",
+   "ThinkingProps",
    "TimePickerProps",
    "TimeWheelProps",
    "TimelineItemProps",
@@ -349,12 +356,19 @@
   "values": [
    "Banner",
    "EmptyState",
-   "Tag"
+   "StreamStatus",
+   "StreamingCaret",
+   "Tag",
+   "Thinking"
   ],
   "types": [
    "BannerProps",
    "EmptyStateProps",
-   "TagProps"
+   "StreamState",
+   "StreamStatusProps",
+   "StreamingCaretProps",
+   "TagProps",
+   "ThinkingProps"
   ]
  },
  "./foundation": {

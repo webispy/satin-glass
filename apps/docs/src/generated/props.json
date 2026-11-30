@@ -5755,6 +5755,151 @@
    "HTMLAttributes"
   ]
  },
+ "StreamStatus": {
+  "kind": "component",
+  "category": "feedback",
+  "description": "The status of a conversation's answers, for screen readers: one visually hidden status region, mounted once per conversation outside any virtualised list, `aria-busy` area or other live region, and kept mounted for the whole conversation (as a copy button keeps its status region): a remount, a new `key` included, is a new region that starts again from the state it mounts with (an answer still being written is said again). It says \"Answering…\" when an answer starts, then \"Answer ready\", \"Answer stopped\" or \"Could not finish the answer\", each once per answer.",
+  "props": [
+   {
+    "name": "state",
+    "type": "StreamState",
+    "required": false,
+    "default": "'idle'",
+    "description": "Where the current answer is (default 'idle'); each change after mount is said once per answer and outcome."
+   },
+   {
+    "name": "answerId",
+    "type": "string | number",
+    "required": false,
+    "default": null,
+    "description": "The answer being generated (a new attempt, a regenerated answer): a change starts a new attempt, whose words are said again even when they are the same."
+   },
+   {
+    "name": "labels",
+    "type": "{ answering?: string; done?: string; stopped?: string; error?: string; }",
+    "required": false,
+    "default": "{}",
+    "description": "Words of its own, over the locale's: what is said when an answer starts, is ready, is stopped and fails."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+   }
+  ],
+  "inherits": []
+ },
+ "StreamingCaret": {
+  "kind": "component",
+  "category": "feedback",
+  "description": "The end of an answer that is still arriving: put it at the last inline point of what has been rendered (inside the last paragraph or list item, after a final link rather than in it, or in a paragraph of its own after a block such as a code block or a table), always inside a block of text, not directly in a flex or grid container. It takes no room, so text does not move and the height does not change when it comes or goes; an answer with nothing in it yet keeps its pending line itself (`min-height: 1lh`). It is hidden from assistive technology and from copied text.",
+  "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the mark."
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the mark."
+   }
+  ],
+  "inherits": [
+   "Attributes",
+   "RefAttributes"
+  ]
+ },
+ "Thinking": {
+  "kind": "component",
+  "category": "feedback",
+  "description": "A model's reasoning, folded under a header: \"Thinking…\" with a clock while it thinks, then how long it thought (or the app's `summary`). Closed by default, even while thinking; finishing changes the header in place and does not close a panel the reader opened. Without details, it is a plain status line.",
+  "props": [
+   {
+    "name": "active",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "The model is thinking now: the header says so, with a clock from `startedAt` (default false)."
+   },
+   {
+    "name": "startedAt",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "When thinking started, in Unix epoch milliseconds (`Date.now()`), from the same clock as `endedAt`."
+   },
+   {
+    "name": "endedAt",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "When thinking ended, in Unix epoch milliseconds; with `startedAt`, the finished header says how long it took."
+   },
+   {
+    "name": "summary",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The finished header's words, in place of how long it thought."
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Whether the details are shown (controlled; see `defaultOpen`)."
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Whether the details are shown at first, when `open` is not set (default false, even while thinking)."
+   },
+   {
+    "name": "onOpenChange",
+    "type": "((open: boolean) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the new value when the header is pressed."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The reasoning to show under the header (app content, such as text); without it, the header is a plain status line that cannot be opened."
+   },
+   {
+    "name": "labels",
+    "type": "{ thinking?: string; complete?: string; thoughtFor?: (duration: string) => string; }",
+    "required": false,
+    "default": "{}",
+    "description": "Words of its own, over the locale's: the header while thinking, after it when there is no duration to give, and the finished header around a formatted duration (\"Thought for 12 seconds\")."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words and of the durations (default: the theme's, else 'en-US')."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "DataTable": {
   "kind": "component",
   "category": "data",

@@ -53,6 +53,11 @@ const en = {
     failed: 'Upload failed', announceDone: (name: string) => `Uploaded ${name}`, announceFailed: (name: string) => `Upload failed for ${name}`,
     types: { file: 'File', image: 'Image', video: 'Video', audio: 'Audio', pdf: 'PDF', text: 'Text', archive: 'Archive', spreadsheet: 'Spreadsheet' },
   },
+  /** StreamStatus: what is said when an answer starts being written, is ready, is stopped and cannot be finished */
+  stream: { answering: 'Answering…', done: 'Answer ready', stopped: 'Answer stopped', error: 'Could not finish the answer' },
+  /** Thinking: the header while thinking, around how long it took ("12 seconds", "1 minute 5 seconds"), and when
+      there is no duration to give */
+  thinking: { active: 'Thinking…', thoughtFor: (duration: string) => `Thought for ${duration}`, complete: 'Thinking complete' },
   chartSeries: (chart: string) => `${chart} — series`,
   /** a donut with nothing to share out (no data, or no positive value) */
   chartEmpty: (chart: string) => `${chart}: no data`,
@@ -104,6 +109,8 @@ const ko: Messages = {
     failed: '업로드 실패', announceDone: (name) => `${name} 업로드를 완료했습니다`, announceFailed: (name) => `${name} 업로드에 실패했습니다`,
     types: { file: '파일', image: '이미지', video: '동영상', audio: '오디오', pdf: 'PDF', text: '텍스트', archive: '압축 파일', spreadsheet: '스프레드시트' },
   },
+  stream: { answering: '답변을 작성하고 있습니다', done: '답변을 완료했습니다', stopped: '답변 작성을 중지했습니다', error: '답변을 완료하지 못했습니다' },
+  thinking: { active: '생각 중…', thoughtFor: (duration) => `${duration} 동안 생각함`, complete: '생각 완료' },
   chartSeries: (chart) => `${chart} — 계열`,
   chartEmpty: (chart) => `${chart}: 데이터 없음`,
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },

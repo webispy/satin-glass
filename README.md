@@ -68,7 +68,7 @@ import { DataTable, LineChart } from '@satin-glass/react/data';
 | `navigation` | `TabBar` `Tab` `TabBarAction` `Tabs` `AppBar` `ScrollFade` `Sidebar` `SidebarSection` `SidebarItem` `Breadcrumbs` `NavigationStack` `NavigationPage` `useNavigation` `Pagination` `pageWindow` | — |
 | `selection` | `Checkbox` `RadioGroup` `Radio` `ChoiceList` `Select` `Combobox` `Calendar` `DatePicker` `RangeCalendar` `DateRangePicker` `Wheel` `WheelGroup` `TimePicker` `TimeWheel` `WeekdayPicker` `describeWeekdays` `toISODate` `toTimeString` | `controls` `overlays` |
 | `overlays` | `Dialog` `Sheet` `Drawer` `Menu` `MenuItem` `MenuSeparator` `MenuLabel` `Popover` `ActionSheet` `ContextMenu` `Toaster` `useToast` `Tooltip` | — |
-| `feedback` | `Banner` `EmptyState` `Tag` | — |
+| `feedback` | `Banner` `EmptyState` `Tag` `Thinking` `StreamingCaret` `StreamStatus` | — |
 | `data` | `DataTable` `ColumnChooser` `LineChart` `BarChart` `DonutChart` `ScatterChart` `Sparkline` `BarMeter` `IntervalPlot` `Stat` `KeyValueList` `CodeBlock` `Message` `MessageCopyButton` `AttachmentCard` `Meter` `meterTone` `niceTicks` | `controls` `selection` `overlays` `layout` |
 
 - Only `foundation.css` has to come first; the other category files can load in any order. The `css-split` e2e suite checks, on every docs page, that loading them in reverse, or loading only the files a category needs per the table above, gives the same computed styles as the single file.
