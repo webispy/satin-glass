@@ -1,0 +1,335 @@
+// AttachmentCard (#17) on the docs "Lists and display" page ("첨부 파일 카드"): one-line-name cards are 52 px high and
+// at most 280 px wide, the tile 36 px, 8 px in from the edges with corners of 16 − 8; the name keeps its extension in
+// sight and never runs under the buttons, for a long Korean name and a right-to-left one too, at 390 px and in a
+// 280 px slot; the upload's fill grows from the inline start (the right, in a right-to-left card) and an upload of
+// unknown size travels that way; Retry by keyboard hands the focus to Cancel, the upload runs to the end and is said
+// once, then the focus is on Remove; the picture opens the app's viewer; focus rings are inside the card; hover fills
+// only an actionable card; in a slot too narrow for the name beside the buttons (or with larger small controls), the
+// buttons go to a row of their own; the edges in the four themes, a high-contrast fill that stands apart from its
+// track, and forced colours.
+// usage: node tests/e2e/attachment.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
+// covers: data, foundation, css
+import * as pw from './pw.mjs';
+const engine = process.env.BROWSER || 'chromium';
+const b = await pw[engine].launch();
+let failed = 0;
+const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+
+const open = async (q = '', width = 1280, opts = {}) => {
+  const ctx = await b.newContext({ viewport: { width, height: 900 }, ...opts });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.ORIGIN}/?${q}#/lists`);
+  const demo = p.locator('[data-demo="attachment"]');
+  await demo.locator('.sg-attachment').first().waitFor();
+  await p.evaluate(() => document.fonts.ready);
+  await demo.scrollIntoViewIfNeeded();
+  const card = (k) => demo.locator(`[data-card="${k}"]`);
+  return { p, ctx, demo, card, errs };
+};
+
+/* each card's geometry: its box, the tile's place and corners, whether the name's parts stay clear of the buttons and
+   inside the card, and whether the extension is shown whole */
+const geometry = (c) => {
+  const r = (e) => e.getBoundingClientRect(), box = r(c);
+  const tile = c.querySelector('.sg-attachment__tile'), t = r(tile);
+  const shown = c.querySelector('.sg-attachment__shown'), stem = c.querySelector('.sg-attachment__stem'), ext = c.querySelector('.sg-attachment__ext');
+  const btns = [...c.querySelectorAll('.sg-attachment__actions button')].map(r);
+  const text = [shown, c.querySelector('.sg-attachment__meta-text')].map(r);
+  const rtl = getComputedStyle(c).direction === 'rtl';
+  const apart = (a, b) => a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5;
+  const row = c.querySelector('.sg-attachment__actions');
+  return {
+    w: Math.round(box.width), h: Math.round(box.height),
+    tile: [Math.round(t.width), Math.round(t.height), Math.round(rtl ? box.right - t.right : t.left - box.left), Math.round(t.top - box.top), parseFloat(getComputedStyle(tile).borderTopLeftRadius)],
+    /* the name and the second line never under a button (beside them, or above their own row) */
+    clear: text.every((x) => btns.every((y) => apart(x, y))),
+    /* the buttons beside the text (true), in a row of their own under it (false), or none (null) */
+    beside: row ? r(row).top < text[1].bottom : null,
+    /* the name's visible width */
+    nameW: Math.round(r(c.querySelector('.sg-attachment__name')).width),
+    ext: ext ? ext.textContent : null,
+    inside: [...text, ...btns].every((x) => x.left >= box.left - 0.5 && x.right <= box.right + 0.5 && x.top >= box.top - 0.5 && x.bottom <= box.bottom + 0.5),
+    extWhole: !ext || (ext.scrollWidth <= ext.clientWidth + 0.5 && r(ext).width > 0 && r(ext).left >= r(c.querySelector('.sg-attachment__name')).left - 0.5 && r(ext).right <= r(c.querySelector('.sg-attachment__name')).right + 0.5),
+    stemCut: stem.scrollWidth > stem.clientWidth + 0.5,
+    /* the buttons' middle level with the card's for a one-line name (52 px) */
+    level: btns.every((x) => Math.abs((x.top + x.bottom) / 2 - (box.top + 26)) <= 1),
+  };
+};
+
+{
+  const { p, ctx, demo, card, errs } = await open('rm=1&lang=ko');
+  const g = Object.fromEntries(await Promise.all(['pdf', 'photo', 'uploading', 'error', 'bare'].map(async (k) => [k, await card(k).evaluate(geometry)])));
+  const one = ['pdf', 'photo', 'uploading', 'bare'];
+  ok('one-line cards: 52 px high, at most 280 px wide', one.every((k) => g[k].h === 52 && g[k].w <= 280) && g.error.h >= 52 && g.error.w <= 280, JSON.stringify(Object.fromEntries(Object.entries(g).map(([k, v]) => [k, [v.w, v.h]]))));
+  ok('tile: 36 px, 8 px in from the start and the top, corners 16 − 8', Object.values(g).every((v) => v.tile.join() === '36,36,8,8,8'), JSON.stringify(Object.values(g).map((v) => v.tile)));
+  ok('name and second line end before the buttons, all inside the card', Object.values(g).every((v) => v.clear && v.inside), JSON.stringify(Object.values(g).map((v) => [v.clear, v.inside])));
+  ok('buttons: level with a one-line card’s middle', one.every((k) => g[k].level) && g.error.level, JSON.stringify(Object.values(g).map((v) => v.level)));
+  ok('a long name: the stem cut, the extension whole', g.photo.stemCut && g.photo.extWhole && Object.values(g).every((v) => v.extWhole), JSON.stringify(g.photo));
+  const exts = Object.values(g).map((v) => v.ext).join('|');
+  ok('the extensions shown: .pdf, .jpg, .mp4, .xlsx, .pdf', exts === '.pdf|.jpg|.mp4|.xlsx|.pdf', exts);
+  ok('at 280 px the buttons stand beside the text', ['pdf', 'photo', 'uploading', 'error'].every((k) => g[k].beside === true) && g.bare.beside === null, JSON.stringify(Object.values(g).map((v) => v.beside)));
+  /* the call with nothing set: no tab stop, no buttons, "PDF" below */
+  const bare = await card('bare').evaluate((c) => [c.querySelectorAll('a, button, [tabindex]').length, c.querySelector('.sg-attachment__meta').textContent]);
+  const named = await demo.getByRole('group', { name: 'report.pdf', exact: true }).getAttribute('data-card');
+  ok('nothing set: static, "PDF", a group named by the file name', bare[0] === 0 && bare[1] === 'PDF' && named === 'bare', JSON.stringify([...bare, named]));
+  /* sizes in the locale (ko-KR writes no space before the unit) */
+  const metas = await Promise.all(['pdf', 'photo', 'uploading'].map((k) => card(k).locator('.sg-attachment__meta').textContent()));
+  ok('second lines: type and size, uploading with the percent', metas.join('|') === 'PDF · 482kB|이미지 · 2.4MB|업로드 중 42%', metas.join('|'));
+  /* a long Korean name and a right-to-left one, set in place: the extension whole, clear of the buttons */
+  const names = await card('error').evaluate((c, g) => {
+    const stem = c.querySelector('.sg-attachment__stem'), was = stem.textContent, out = [];
+    for (const s of ['2027년 상반기 지역별 마케팅 예산 및 집행 계획 최종 검토본 수정', 'تقرير الميزانية السنوية النهائي للمراجعة والموافقة']) {
+      stem.textContent = s;
+      out.push(new Function(`return (${g})`)()(c));
+    }
+    stem.textContent = was;
+    return out;
+  }, geometry.toString());
+  ok('long Korean and right-to-left names: the stem cut, the extension whole, clear of the buttons', names.every((v) => v.stemCut && v.extWhole && v.clear && v.inside && v.ext === '.xlsx'), JSON.stringify(names));
+  /* the right-to-left name lays out right to left, its extension at its left */
+  const arabic = await card('error').evaluate((c) => {
+    const stem = c.querySelector('.sg-attachment__stem'), was = stem.textContent, ext = c.querySelector('.sg-attachment__ext');
+    stem.textContent = 'تقرير الميزانية السنوية النهائي للمراجعة والموافقة';
+    /* the extension in its own direction: the dot before the letters, left to right (".xlsx", not "xlsx.") */
+    const t = ext.firstChild, at = (i) => { const range = document.createRange(); range.setStart(t, i); range.setEnd(t, i + 1); return range.getBoundingClientRect(); };
+    /* glyph middles (WebKit's glyph boxes overlap by a pixel) */
+    const mid = (i) => { const x = at(i); return (x.left + x.right) / 2; };
+    const res = [getComputedStyle(c.querySelector('.sg-attachment__shown')).direction, ext.getBoundingClientRect().right <= stem.getBoundingClientRect().left + 0.5,
+      getComputedStyle(ext).direction, ext.textContent, mid(0) < mid(1) && mid(1) < mid(4)];
+    stem.textContent = was;
+    return res;
+  });
+  ok('a right-to-left name: its own direction, the extension at its end (the left), reading ".xlsx"', arabic[0] === 'rtl' && arabic[1] && arabic[2] === 'ltr' && arabic[3] === '.xlsx' && arabic[4], JSON.stringify(arabic));
+
+  /* the fill grows from the start: left to right, and from the right in a right-to-left card */
+  const fill = await card('uploading').evaluate((c) => new Promise((done) => {
+    const r = (e) => e.getBoundingClientRect(), track = c.querySelector('.sg-attachment__track'), f = c.querySelector('.sg-attachment__fill');
+    const m = () => { const t = r(track), x = r(f); return [Math.round(x.left - t.left), Math.round(t.right - x.right), Math.round((x.width / t.width) * 100), Math.round(t.height), Math.round(r(c).bottom - t.bottom)]; };
+    const ltr = m();
+    c.setAttribute('dir', 'rtl');
+    requestAnimationFrame(() => { const rtl = m(); c.removeAttribute('dir'); done({ ltr, rtl }); });
+  }));
+  ok('fill: 42% from the inline start (left; right to left, the right), on a 4 px track at the bottom edge',
+    fill.ltr[0] === 0 && fill.ltr[2] === 42 && fill.rtl[1] === 0 && fill.rtl[2] === 42 && fill.ltr[3] === 4 && fill.ltr[4] === 0, JSON.stringify(fill));
+  /* a right-to-left card: the tile at the right, the buttons at the left, the text clear of them */
+  const rtlCard = await card('photo').evaluate((c, g) => { c.setAttribute('dir', 'rtl'); const res = new Function(`return (${g})`)()(c); c.removeAttribute('dir'); return res; }, geometry.toString());
+  ok('a right-to-left card: tile 8 px in from the right, the text clear of the buttons at the left', rtlCard.tile.join() === '36,36,8,8,8' && rtlCard.clear && rtlCard.inside && rtlCard.extWhole, JSON.stringify(rtlCard));
+
+  /* focus: the primary action's ring inside the card (inset); a button's ring inside the card too */
+  /* WebKit's Tab skips buttons (a macOS setting): there the focus is moved by script, for the rings alone; Chromium and
+     Firefox must reach each one by Tab */
+  const tabs = engine !== 'webkit';
+  const focused = () => p.evaluate(() => [document.activeElement?.closest('[data-card]')?.getAttribute('data-card'), document.activeElement?.className.includes('sg-attachment__main') ? 'main' : document.activeElement?.getAttribute('aria-label')]);
+  await card('pdf').getByRole('button').focus();
+  await p.keyboard.press('Tab');
+  const toMain = await focused();
+  if (tabs) ok('Tab: from the card before to the picture’s primary action', toMain[0] === 'photo' && toMain[1] === 'main', JSON.stringify(toMain));
+  const ring = await card('photo').evaluate((c) => {
+    const main = c.querySelector('.sg-attachment__main'), s = getComputedStyle(main);
+    if (document.activeElement !== main) main.focus();
+    return [document.activeElement === main, main.matches(':focus-visible'), s.outlineStyle, parseFloat(s.outlineOffset) === -parseFloat(s.outlineWidth), parseFloat(s.outlineWidth) >= 2];
+  });
+  ok('primary action: a visible focus ring, inset', ring.every(Boolean), JSON.stringify(ring));
+  await p.keyboard.press('Tab');
+  const toButton = await focused();
+  if (tabs) ok('Tab: then the card’s own button', toButton[0] === 'photo' && toButton[1]?.endsWith(' 제거'), JSON.stringify(toButton));
+  const btnRing = await card('photo').evaluate((c, tabs) => {
+    const btn = c.querySelector('.sg-attachment__actions button');
+    if (!tabs && document.activeElement !== btn) btn.focus();
+    const s = getComputedStyle(btn), x = btn.getBoundingClientRect(), box = c.getBoundingClientRect(), out = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
+    return [btn.matches(':focus-visible'), s.outlineStyle, x.left - out >= box.left, x.right + out <= box.right, x.top - out >= box.top, x.bottom + out <= box.bottom, btn.getAttribute('aria-label')];
+  }, tabs);
+  ok('card button: after the primary action, its focus ring inside the card', btnRing.slice(0, 6).every((v) => v === true || v === 'solid') && btnRing[6].endsWith(' 제거'), JSON.stringify(btnRing));
+
+  /* hover fills an actionable card under the pointer; a static one stays as it is */
+  /* read once the colour's transition is over */
+  const bg = (k) => card(k).locator('.sg-attachment__main').evaluate(async (m) => { await Promise.all(m.getAnimations().map((a) => a.finished.catch(() => {}))); return getComputedStyle(m).backgroundColor; });
+  const before = [await bg('photo'), await bg('bare')];
+  await card('photo').locator('.sg-attachment__name').hover();
+  const photoHover = await bg('photo');
+  await card('bare').locator('.sg-attachment__name').hover();
+  const bareHover = await bg('bare');
+  ok('hover: the actionable card filled, the static one not', photoHover !== before[0] && bareHover === before[1], JSON.stringify({ before, photoHover, bareHover }));
+  await p.mouse.move(0, 0);
+
+  /* the picture opens the app's viewer */
+  await card('photo').locator('.sg-attachment__main').click();
+  const viewer = p.getByRole('dialog', { name: '사진 뷰어' });
+  await viewer.waitFor();
+  ok('the picture opens the app’s viewer', await viewer.isVisible());
+  await p.keyboard.press('Escape');
+  await viewer.waitFor({ state: 'detached' });
+
+  /* Retry by keyboard: the focus moves on to Cancel, the upload runs to the end, is said once, then the focus is on
+     Remove */
+  const retry = card('error').getByRole('button', { name: '2027 예산안.xlsx 업로드 다시 시도' });
+  /* every change to the card's status region, from before the press to the end, with the progress at that moment */
+  await card('error').evaluate((c) => {
+    const region = c.querySelector('[role=status]');
+    window.__said = { changes: [], ticks: 0 };
+    new MutationObserver(() => window.__said.changes.push([region.textContent, c.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow') ?? null])).observe(region, { childList: true, subtree: true, characterData: true });
+    let last = null;
+    new MutationObserver(() => { const v = c.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow'); if (v && v !== last) { last = v; window.__said.ticks++; } }).observe(c, { subtree: true, attributes: true, childList: true });
+  });
+  await retry.focus(); await p.keyboard.press('Enter');
+  await card('error').locator('[role=progressbar]').waitFor();
+  const during = await p.evaluate(() => [document.activeElement?.getAttribute('aria-label'), document.querySelector('[data-card="error"]').getAttribute('data-status')]);
+  ok('Retry: uploading, the focus handed to Cancel', during[0] === '2027 예산안.xlsx 업로드 취소' && during[1] === 'uploading', JSON.stringify(during));
+  await p.waitForFunction(() => document.querySelector('[data-card="error"]').getAttribute('data-status') === 'done', null, { timeout: 5000 });
+  const after = await card('error').evaluate((c) => [c.querySelector('[role=status]').textContent, document.activeElement?.getAttribute('aria-label'), c.querySelector('.sg-attachment__meta').textContent]);
+  ok('upload done: said, the focus on Remove, the type and size below the name', after[0] === '2027 예산안.xlsx 업로드를 완료했습니다' && after[1] === '2027 예산안.xlsx 제거' && after[2] === '스프레드시트 · 86.4kB', JSON.stringify(after));
+  const saidLog = await p.evaluate(() => window.__said);
+  ok('the status region changed once, at the end, and not while the progress moved', saidLog.ticks >= 3 && saidLog.changes.length === 1 && saidLog.changes[0][0] === '2027 예산안.xlsx 업로드를 완료했습니다' && saidLog.changes[0][1] === null, JSON.stringify(saidLog));
+  ok('no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* an upload of unknown size: a part of the bar travels from the inline start to the end (from the right, right to
+   left), sampled at two points of its animation */
+{
+  const { p, ctx, card, errs } = await open('lang=ko');
+  const travel = await card('uploading').evaluate((c) => new Promise((done) => {
+    const track = c.querySelector('.sg-attachment__track'), f = c.querySelector('.sg-attachment__fill');
+    f.style.transform = '';
+    /* a new animation in each direction: the direction set first, then the bar without an amount */
+    const at = (dir) => {
+      track.removeAttribute('data-indeterminate'); c.setAttribute('dir', dir); f.getBoundingClientRect(); track.setAttribute('data-indeterminate', '');
+      const a = f.getAnimations().find((x) => x.animationName === 'sg-attachment-travel'); if (!a) return null;
+      a.pause(); const d = a.effect.getComputedTiming().duration, x = [];
+      for (const t of [0.2, 0.6]) { a.currentTime = d * t; const r = f.getBoundingClientRect(), tr = track.getBoundingClientRect(); x.push(Math.round(((r.left + r.right) / 2 - tr.left) / tr.width * 100)); }
+      return x;
+    };
+    const ltr = at('ltr'), rtl = at('rtl');
+    c.removeAttribute('dir');
+    done({ ltr, rtl });
+  }));
+  ok('no amount: travels left to right, and right to left in a right-to-left card', travel.ltr && travel.rtl && travel.ltr[1] > travel.ltr[0] && travel.rtl[1] < travel.rtl[0], JSON.stringify(travel));
+  ok('no amount: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* a disclosure (a preview the app shows in place): aria-expanded and aria-controls, a chevron that turns */
+{
+  const { ctx, demo, errs } = await open('rm=1&lang=ko');
+  const b = demo.locator('[data-card="notes"] .sg-attachment__main--action');
+  const before = await b.evaluate((x) => [x.getAttribute('aria-expanded'), x.getAttribute('aria-controls'), document.getElementById('attachment-preview').hidden]);
+  await b.click();
+  const after = await b.evaluate((x) => new Promise((done) => setTimeout(() => done([x.getAttribute('aria-expanded'), document.getElementById('attachment-preview').hidden, getComputedStyle(x.querySelector('.sg-attachment__chevron')).transform !== 'none']), 300)));
+  ok('disclosure: expanded false → true, the preview shown, the chevron turned', JSON.stringify(before) === JSON.stringify(['false', 'attachment-preview', true]) && JSON.stringify(after) === JSON.stringify(['true', false, true]), JSON.stringify({ before, after }));
+  ok('disclosure: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* 390 px and a 280 px slot: the cards inside, no sideways page scroll, nothing under the buttons */
+{
+  const { p, ctx, demo, errs } = await open('rm=1&lang=ko', 390);
+  const at390 = await demo.evaluate((d, g) => { const fn = new Function(`return (${g})`)(), box = d.getBoundingClientRect(); return [...d.querySelectorAll('.sg-attachment')].map((c) => { const r = c.getBoundingClientRect(), v = fn(c); return r.left >= box.left && r.right <= box.right && v.clear && v.inside && v.extWhole; }); }, geometry.toString());
+  ok('390 px: every card inside the demo, its name clear of the buttons, the extension whole', at390.length === 6 && at390.every(Boolean), JSON.stringify(at390));
+  ok('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
+  const slot = await demo.evaluate((d, g) => {
+    const fn = new Function(`return (${g})`)(), stack = d.querySelector('.sg-attachment').parentElement, res = {};
+    for (const w of [280, 200]) { stack.style.width = `${w}px`; res[w] = [...d.querySelectorAll('.sg-attachment')].map((c) => { const v = fn(c); return [v.w, v.clear && v.inside && v.extWhole]; }); }
+    stack.style.width = '';
+    return res;
+  }, geometry.toString());
+  ok('a 280 px slot (and 200): the cards as wide as the slot, the names clear of the buttons, the extensions whole',
+    slot[280].every(([w, fine]) => w === 280 && fine) && slot[200].every(([w, fine]) => w === 200 && fine), JSON.stringify(slot));
+  ok('390 px: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* narrow slots and larger small controls: where the name would get less than its room beside the buttons, the buttons
+   go to a row of their own under the text (at the end); the name and its extension stay in sight */
+{
+  const { ctx, demo, errs } = await open('rm=1&lang=ko');
+  const combos = [[140, null], [150, null], [160, null], [160, '48px'], [180, '48px'], [160, '56px'], [180, '56px'], [280, '56px'], [230, null], [229, null]];
+  const res = await demo.evaluate((d, { g, combos }) => {
+    const fn = new Function(`return (${g})`)(), stack = d.querySelector('.sg-attachment').parentElement, out = [];
+    for (const [w, size] of combos) {
+      stack.style.width = `${w}px`;
+      if (size) stack.style.setProperty('--sg-size-control-sm', size); else stack.style.removeProperty('--sg-size-control-sm');
+      for (const c of d.querySelectorAll('.sg-attachment')) {
+        const v = fn(c), stem = c.querySelector('.sg-attachment__stem').getBoundingClientRect().width;
+        out.push({ w, size, card: c.dataset.card, beside: v.beside, nameW: v.nameW, stem: Math.round(stem), ext: v.ext, fine: v.clear && v.inside && v.extWhole && v.w === w });
+      }
+    }
+    stack.style.width = ''; stack.style.removeProperty('--sg-size-control-sm');
+    return out;
+  }, { g: geometry.toString(), combos });
+  /* a short stem ("a" before the extension): the extension's cap is a share of the line, not of the short name, so it
+     stays whole where the whole name fits */
+  const short = await demo.evaluate((d, { g }) => {
+    const fn = new Function(`return (${g})`)(), stack = d.querySelector('.sg-attachment').parentElement, out = [];
+    for (const c of [...d.querySelectorAll('.sg-attachment')].filter((x) => x.querySelector('.sg-attachment__ext'))) {
+      const stem = c.querySelector('.sg-attachment__stem'), was = stem.textContent;
+      stem.textContent = 'a';
+      for (const w of [140, 280]) { stack.style.width = `${w}px`; const v = fn(c); out.push({ w, card: c.dataset.card, ext: v.ext, extWhole: v.extWhole }); }
+      stem.textContent = was;
+    }
+    stack.style.width = '';
+    return out;
+  }, { g: geometry.toString() });
+  ok('a short stem ("a.md"): the extension whole beside it, at 140 and 280 px', short.length > 0 && short.every((x) => x.extWhole), JSON.stringify(short.filter((x) => !x.extWhole)));
+  const err = (w, size) => res.find((x) => x.w === w && x.size === size && x.card === 'error');
+  ok('narrow slots and large controls: every card fine, its name at least 60 px with some of the stem and its extension',
+    /* a disclosure's chevron takes 26 px of the line: its name keeps 48 */
+    res.every((x) => x.fine && x.nameW >= (x.card === 'notes' ? 48 : 60) && x.stem >= 16 && (x.ext === null || x.ext.startsWith('.'))), JSON.stringify(res.filter((x) => !(x.fine && x.nameW >= (x.card === 'notes' ? 48 : 60) && x.stem >= 16))));
+  ok('Retry and Remove: a row of their own at 140–160 px, and at 160–180 px with 48–56 px controls; beside the text at 280 px with 56 px ones',
+    [[140, null], [150, null], [160, null], [160, '48px'], [180, '48px'], [160, '56px'], [180, '56px']].every(([w, sz]) => err(w, sz).beside === false) && err(280, '56px').beside === true,
+    JSON.stringify(res.filter((x) => x.card === 'error').map((x) => [x.w, x.size, x.beside, x.nameW])));
+  ok('the switch: beside at 230 px (96 px of name), a row of their own at 229', err(230, null).beside === true && err(229, null).beside === false && err(230, null).nameW >= 95, JSON.stringify([err(230, null), err(229, null)]));
+  ok('narrow: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* the edge: the separator (the strong one in high contrast), the danger colour for a failure; the tile 16 − 8 */
+for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']) {
+  const { ctx, card, errs } = await open(`rm=1&lang=en&${q}`);
+  const c = await card('pdf').evaluate((el, hc) => {
+    const probe = (v) => { const s = document.createElement('span'); s.style.color = `var(${v})`; el.append(s); const c = getComputedStyle(s).color; s.remove(); return c; };
+    const err = document.querySelector('[data-card="error"]');
+    return [getComputedStyle(el).boxShadow.includes(probe(hc ? '--sg-separator-strong' : '--sg-separator')), getComputedStyle(err).boxShadow.includes(probe('--sg-danger')),
+      getComputedStyle(err.querySelector('.sg-attachment__meta')).color === probe('--sg-danger-text'), parseFloat(getComputedStyle(el.querySelector('.sg-attachment__tile')).borderTopLeftRadius) === 8];
+  }, q.includes('hc'));
+  ok(`${q}: the edge in the separator colour, a failure’s in the danger colour, its words too; the tile’s corners 8`, c.every(Boolean), JSON.stringify(c));
+  /* the fill against what is left of the track, as drawn (through a canvas, whatever colour space the tokens use) */
+  const bar = await card('uploading').evaluate((c) => {
+    const ctx2 = document.createElement('canvas').getContext('2d');
+    const rgb = (col) => { ctx2.clearRect(0, 0, 1, 1); ctx2.fillStyle = col; ctx2.fillRect(0, 0, 1, 1); return [...ctx2.getImageData(0, 0, 1, 1).data]; };
+    const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const track = c.querySelector('.sg-attachment__track'), fill = c.querySelector('.sg-attachment__fill');
+    /* a translucent track is seen over the card */
+    const over = (top, under) => top.slice(0, 3).map((v, i) => Math.round(v * top[3] / 255 + under[i] * (1 - top[3] / 255)));
+    const card = rgb(getComputedStyle(c).backgroundColor), t = over(rgb(getComputedStyle(track).backgroundColor), card), f = over(rgb(getComputedStyle(fill).backgroundColor), t);
+    const [a, b] = [lum(f), lum(t)].sort((x, y) => y - x);
+    return { ratio: Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100, outlined: getComputedStyle(track).boxShadow !== 'none', f, t };
+  });
+  if (q.includes('hc')) ok(`${q}: the fill stands apart from the track (3:1 or more), the track outlined`, bar.ratio >= 3 && bar.outlined, JSON.stringify(bar));
+  ok(`${q}: no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+if (engine === 'chromium') {
+  const { ctx, card, errs } = await open('rm=1&lang=ko', 1280, { forcedColors: 'active' });
+  const fc = await card('uploading').evaluate((c) => {
+    const sys = document.createElement('span'); sys.style.cssText = 'background: Highlight; forced-color-adjust: none'; document.body.append(sys);
+    const hl = getComputedStyle(sys).backgroundColor; sys.remove();
+    const err = document.querySelector('[data-card="error"]'), icon = err.querySelector('.sg-attachment__meta svg');
+    /* painted: the icon's stroke and the words in a colour that is not see-through and not the card's own */
+    const ground = getComputedStyle(err).backgroundColor, text = err.querySelector('.sg-attachment__meta-text');
+    const seen = (col) => col && col !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(col) && col !== ground;
+    const stroke = icon && getComputedStyle(icon.querySelector('path')).stroke;
+    return [getComputedStyle(c).outlineStyle, getComputedStyle(c).outlineWidth, getComputedStyle(c.querySelector('.sg-attachment__fill')).backgroundColor === hl,
+      Boolean(icon && icon.getBoundingClientRect().width === 14 && seen(stroke) && getComputedStyle(icon).visibility === 'visible' && +getComputedStyle(icon).opacity === 1),
+      text.getBoundingClientRect().width > 0 && seen(getComputedStyle(text).color), { stroke, color: getComputedStyle(text).color, ground }];
+  });
+  ok('forced colours: the card outlined, the fill in Highlight, the failure’s icon and words painted', fc[0] === 'solid' && fc[1] === '1px' && fc[2] && fc[3] && fc[4], JSON.stringify(fc));
+  ok('forced colours: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+await b.close();
+console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
+process.exit(failed ? 1 : 0);

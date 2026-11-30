@@ -191,6 +191,96 @@
 }
 @media (forced-colors: active) and (hover: hover) { .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"]:hover:not(:disabled) { background: Highlight; color: HighlightText; } }
 
+/* ---------------------------------------------------------------- AttachmentCard (0.8, #17)
+   A file, as a two-line card on a surface (1) with a hairline, as KeyValueList and CodeBlock: a card, not a capsule
+   (capsules are for chips, toggles and badges). The primary action (a link, a button, or a static box) fills the card
+   and shares its curve, so its hover fill and its focus ring (inset, clear of the card's clip) follow the corners; the
+   buttons come after it in the same flex line, drawn over its end, in the room it keeps for them (--_room, from
+   --_actions buttons: its end margin gives that room back to the line), level with the first two lines' middle.
+   When the card is narrower than the tile, 96 px of text and the buttons need (--_stack: a narrow slot, or larger
+   small controls), the buttons wrap to a row of their own under the text, at the end, so the name keeps its room.
+   No container query (which would make the card's own width ignore its content): each switch is a clamp of the
+   card's width (100% in a flex item's margin, padding and basis) against --_stack, multiplied far past its range
+   (half a pixel to either side, so that at --_stack exactly every switch agrees).
+   The tile sits 8 px in from the card's edges, so its corners are 16 − 8 (design language §9). An upload runs along
+   a 4 px track at the bottom edge, clipped by the card's corners; its fill grows from the inline start by transform,
+   along the smooth spring (Progress's). */
+.sg-attachment {
+  --_radius: var(--sg-radius-lg); --_nest: 8px; --_row: 52px;
+  --_room: calc(var(--_actions, 0) * (var(--sg-size-control-sm) + 2px) + min(var(--_actions, 0), 1) * 4px);
+  --_stack: calc(var(--_nest) + 36px + 10px + 96px + 8px + var(--_room));
+  position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; box-sizing: border-box; min-width: 0; max-inline-size: min(100%, 280px);
+  border-radius: var(--_radius); background: var(--sg-surface); color: var(--sg-label);
+  box-shadow: inset 0 0 0 1px var(--sg-separator), var(--sg-lit-edge); overflow: hidden;
+}
+.sg-attachment[data-status="error"] { box-shadow: inset 0 0 0 1px var(--sg-danger), var(--sg-lit-edge); }
+.sg-attachment__main {
+  flex: 1 1 clamp(0px, (var(--_stack) - 0.5px - 100%) * 999, 100%); min-width: 0; display: flex; align-items: flex-start; gap: 10px; box-sizing: border-box;
+  min-block-size: max(var(--_row), calc(var(--sg-size-control-sm) + 2 * var(--_nest)));
+  margin: 0; margin-inline-end: clamp(calc(-1 * var(--_room)), (var(--_stack) - 0.5px - 100%) * 999, 0px);
+  padding-block: calc(var(--_nest) - 1px); padding-inline: var(--_nest) calc(8px + clamp(0px, (100% - var(--_stack) + 0.5px) * 999, var(--_room)));
+  border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: start; text-decoration: none;
+}
+.sg-attachment__main--action { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--sg-duration-instant) ease; }
+@media (hover: hover) { .sg-attachment__main--action:hover { background: var(--sg-fill); } }
+.sg-attachment__main--action:active { background: var(--sg-fill-strong); }
+/* inset, so the card's clip does not cut it; above the upload track (and under the buttons, which stay on top) */
+.sg-attachment__main--action:focus-visible { z-index: 1; outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+.sg-attachment__tile {
+  flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; margin-block-start: 1px;
+  border-radius: calc(var(--_radius) - var(--_nest)); background: var(--sg-fill); color: var(--sg-label-secondary); overflow: hidden;
+}
+.sg-attachment__tile > svg { inline-size: 20px; block-size: 20px; }
+.sg-attachment__tile > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.sg-attachment__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* the name on one line: the stem cut with an ellipsis, the extension kept (capped at 100% - 1.25em, about a letter
+   and an ellipsis for the stem, and never below 50%: a long extension cannot push the stem out and is cut too; a
+   short one stays whole on a narrow line in a wide font). The shown name takes the whole line, so the cap is a share
+   of the line and not of a short name (a.md would lose its extension though it fits). The line's direction is the
+   name's own, and the extension's its own (dir="auto": ".xlsx" after a right-to-left stem) */
+.sg-attachment__name { display: flex; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 560; }
+.sg-attachment__shown { display: flex; flex: 1 1 auto; min-width: 0; max-inline-size: 100%; }
+.sg-attachment__stem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-attachment__ext { flex: none; max-inline-size: max(50%, 100% - 1.25em); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-attachment__meta { display: flex; align-items: flex-start; gap: 4px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
+.sg-attachment__meta > svg { flex: none; inline-size: 14px; block-size: 14px; margin-block: 2px; }
+.sg-attachment__meta-text { min-width: 0; overflow-wrap: anywhere; }
+/* a disclosure's chevron at the end of the text, turning to point up while the preview is shown */
+.sg-attachment__chevron { flex: none; inline-size: 16px; block-size: 16px; margin-block-start: 2px; color: var(--sg-label-secondary); transition: transform var(--sg-duration-fast) ease; }
+[aria-expanded="true"] > .sg-attachment__chevron { transform: rotate(180deg); }
+.sg-attachment[data-status="error"] .sg-attachment__meta { color: var(--sg-danger-text); }
+.sg-attachment__actions {
+  position: relative; z-index: 2; flex: none; display: flex; gap: 2px;
+  margin-inline: auto 6px;
+  margin-block: clamp(0px, (100% - var(--_stack) + 0.5px) * 999, max(4px, calc((var(--_row) - var(--sg-size-control-sm)) / 2))) clamp(0px, (var(--_stack) - 0.5px - 100%) * 999, 6px);
+}
+.sg-button.sg-attachment__button { color: var(--sg-label-secondary); }
+.sg-attachment__track { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 4px; background: var(--sg-groove); overflow: hidden; pointer-events: none; }
+.sg-attachment__fill {
+  position: absolute; inset: 0; background: var(--sg-accent); transform: scaleX(0); transform-origin: var(--_sg-start, left) center;
+  transition: transform var(--sg-spring-smooth-duration) var(--sg-spring-smooth);
+}
+/* no amount: a part of the bar travels from the start to the end (reduced motion: the whole bar pulses in place) */
+.sg-attachment__track[data-indeterminate] .sg-attachment__fill {
+  inset-inline-end: auto; inline-size: var(--_rm-full, 40%);
+  transform: var(--_rm-none, translateX(calc(-100% * var(--_sg-flip, 1))));
+  animation: var(--_rm-pulse, sg-attachment-travel 1.6s cubic-bezier(0.45, 0, 0.2, 1) infinite);
+}
+@keyframes sg-attachment-travel { to { transform: translateX(calc(250% * var(--_sg-flip, 1))); } }
+/* high contrast: the edge in the strong separator (the danger colour stays for a failure), the tile outlined, since
+   its tint is faint; the track is the surface in a strong outline, and the fill the accent text colour (checked at 7:1
+   on the surface), so it stands apart from what is left */
+[data-sg-theme$="-hc"] .sg-attachment:not([data-status="error"]) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong), var(--sg-lit-edge); }
+[data-sg-theme$="-hc"] .sg-attachment__tile { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+[data-sg-theme$="-hc"] .sg-attachment__track { background: var(--sg-surface); box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+[data-sg-theme$="-hc"] .sg-attachment__fill { background: var(--sg-accent-text); }   /* the accent itself is too dark on dark high contrast's surface */
+@media (forced-colors: active) {
+  .sg-attachment { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-attachment__tile { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-attachment__track { border-block-start: 1px solid CanvasText; box-sizing: border-box; }
+  .sg-attachment__fill { forced-color-adjust: none; background: Highlight; }
+}
+
 /* ---- the copy glyph (KeyValueList, CodeBlock): the mark, and a check after a copy, cross-faded ---- */
 .sg-copy-glyph { display: grid; width: 16px; height: 16px; }
 .sg-copy-glyph > svg { grid-area: 1 / 1; width: 16px; height: 16px; transition: var(--_rm-none, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
