@@ -439,7 +439,7 @@ await p.goto(`${pw.ORIGIN}/#/motion`); await p.waitForTimeout(900);
   await p.locator('.sg-sheet').getByRole('switch', { name: '동작 줄이기' }).click(); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
 }
 
-console.log('page errors:', errs.length ? errs : 'none');
+ok('no page or console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 if (external.length) console.log('external resources failed (not counted):', [...new Set(external)].slice(0, 3));
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
 await b.close();
