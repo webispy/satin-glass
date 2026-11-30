@@ -3,7 +3,7 @@ import {
   ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, Button, ButtonGroup, Card, CardBody, Chip, ContextMenu, Dialog, Glass,
   ChoiceList, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuLabel, MenuSeparator, NavigationPage, NavigationStack, PageControl, Pagination, Popover, Progress, SearchField,
   SegmentedControl, Sheet, Sidebar, SidebarItem, SidebarSection, Slider, Spinner, Stack, Stepper, Switch, Tab, TabBar, TabBarAction,
-  Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField, KeyValueList, Tag,
+  Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField, KeyValueList, Tag, AttachmentCard, MediaViewer,
 } from '@satin-glass/react';
 import {
   Bell, Bike, Bookmark, Car, ChevronLeft, Copy, Download, Footprints, Heart, Home, Map, MoreHorizontal, Moon, Pencil, Plus, Search,
@@ -37,6 +37,8 @@ import ListsCard from '../examples/lists-card';
 import listsCardSrc from '../examples/lists-card?raw';
 import ListsKeyValue from '../examples/lists-key-value';
 import listsKeyValueSrc from '../examples/lists-key-value?raw';
+import ListsAttachment from '../examples/lists-attachment';
+import listsAttachmentSrc from '../examples/lists-attachment?raw';
 import ListsAvatarGroup from '../examples/lists-avatar-group';
 import listsAvatarGroupSrc from '../examples/lists-avatar-group?raw';
 import OverlaysMenu from '../examples/overlays-menu';
@@ -400,9 +402,9 @@ function AppearancePage({ initial, onChange }: { initial: Mode; onChange: (m: Mo
 export function Lists() {
   const t = useT();
   return (
-    <Page title={t({ en: 'Lists and display', ko: '목록과 표시' })} api={['List', 'ListItem', 'ListSection', 'KeyValueList', 'NavigationStack', 'NavigationPage', 'Card', 'CardBody', 'Avatar', 'AvatarGroup', 'Badge', 'BadgeAnchor', 'Progress', 'Spinner']} intro={<L
-      en="Grouped lists, key-value lists, cards, avatars, badges and progress indicators."
-      ko="그룹 목록, 키-값 목록, 카드, 아바타, 배지, 진행 표시입니다." />}>
+    <Page title={t({ en: 'Lists and display', ko: '목록과 표시' })} api={['List', 'ListItem', 'ListSection', 'KeyValueList', 'AttachmentCard', 'NavigationStack', 'NavigationPage', 'Card', 'CardBody', 'Avatar', 'AvatarGroup', 'Badge', 'BadgeAnchor', 'Progress', 'Spinner']} intro={<L
+      en="Grouped lists, key-value lists, attachments, cards, avatars, badges and progress indicators."
+      ko="그룹 목록, 키-값 목록, 첨부 파일, 카드, 아바타, 배지, 진행 표시입니다." />}>
       <div className="grid grid--2">
         <Stack gap={3}>
           <div data-demo="nav-stack">
@@ -432,6 +434,7 @@ export function Lists() {
       <Usage title={t({ en: 'Usage: a settings stack with grouped lists', ko: '사용법: 그룹 목록으로 만든 설정 스택' })} example={ListsSettings} code={listsSettingsSrc} />
       <Usage title={t({ en: 'Usage: cards', ko: '사용법: 카드' })} example={ListsCard} code={listsCardSrc} />
       <KeyValues />
+      <Attachments />
       <AvatarGroups />
     </Page>
   );
@@ -573,6 +576,56 @@ function KeyValues() {
         </Demo>
       </div>
       <Usage example={ListsKeyValue} code={listsKeyValueSrc} />
+    </Section>
+  );
+}
+
+/* the demo's picture: a small one for the tile, the same drawing full size in the viewer */
+const SUNRISE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 120 90"><defs><linearGradient id="s" x2="0" y2="1"><stop offset="0" stop-color="#ffb37a"/><stop offset="1" stop-color="#6f5bbf"/></linearGradient></defs><rect width="120" height="90" fill="url(#s)"/><circle cx="80" cy="38" r="10" fill="#ffe7b0"/><path d="M0 66 30 48 54 60 84 42 120 56V90H0z" fill="#2c2350"/></svg>')}`;
+type Upload = { status: 'done' | 'uploading' | 'error'; progress?: number };
+function Attachments() {
+  const t = useT();
+  const [gone, setGone] = useState<string[]>([]);
+  const [viewer, setViewer] = useState(false);
+  /* a file the answer produced, previewed in place under its card (a disclosure) */
+  const [preview, setPreview] = useState(false);
+  const tile = useRef<HTMLElement>(null);
+  /* the failed upload, sent again with Retry: it runs to the end (a step every 300 ms), then it is done */
+  const [retry, setRetry] = useState<Upload>({ status: 'error' });
+  useEffect(() => {
+    if (retry.status !== 'uploading') return;
+    const id = setTimeout(() => setRetry((r) => ((r.progress ?? 0) >= 1 ? { status: 'done' } : { status: 'uploading', progress: Math.min(1, (r.progress ?? 0) + 0.2) })), 300);
+    return () => clearTimeout(id);
+  }, [retry]);
+  const remove = (k: string) => () => setGone((g) => [...g, k]);
+  const shown = (k: string) => !gone.includes(k);
+  const photoName = t({ en: 'Sunrise over Seongsan Ilchulbong, Jeju, summer 2026.jpg', ko: '제주 성산일출봉 해돋이, 2026년 여름 여행.jpg' });
+  return (
+    <Section title={t({ en: 'Attachment card', ko: '첨부 파일 카드' })} intro={<L
+      en="A file attached to a message or a form, as a two-line card: the file name, and below it what the file is (its type and size), how far its upload has gone, or why it failed. A long name is shortened with an ellipsis before its extension, so the extension stays in sight (unless it is too long to leave room for a character and an ellipsis before it). In a narrow slot, the buttons move to a row of their own under the text, so the name keeps its room. With href, the tile and the name are a link to the file; with onOpen, they are a button (to open a picture in the app's MediaViewer, which grows out of the tile when thumbnailRef is passed to its getOrigin). The card shows only the buttons it has callbacks for: Cancel while uploading (onCancel), Retry and Remove after a failure (onRetry, onRemove), Remove when done. Sizes are in decimal units (1 kB is 1000 bytes), written the locale's way. When an upload ends, screen readers announce once that it was uploaded or that it failed."
+      ko="메시지나 폼에 첨부한 파일을 두 줄 카드로 보여 줍니다. 첫 줄은 파일 이름이고, 둘째 줄은 파일 종류와 크기, 업로드 진행률이나 실패 이유입니다. 긴 이름은 확장자 앞에서 말줄임표로 줄이므로 확장자는 늘 보입니다(확장자가 너무 길어 앞에 한 글자와 말줄임표가 들어갈 자리가 남지 않으면 예외입니다). 폭이 좁으면 버튼이 글 아래 줄로 내려가 이름이 들어갈 자리를 남깁니다. href를 주면 타일과 이름이 파일을 여는 링크가 되고, onOpen을 주면 버튼이 됩니다. 앱의 MediaViewer로 사진을 열 때 thumbnailRef를 getOrigin에 넘기면 뷰어가 타일에서 열리고 타일로 닫힙니다. 버튼은 콜백을 준 것만 보입니다. 업로드 중에는 취소(onCancel), 실패하면 다시 시도(onRetry)와 제거(onRemove), 끝나면 제거입니다. 크기는 10진 단위(1 kB는 1000바이트)로, 로케일에 맞게 표기합니다. 업로드가 끝나면 스크린 리더가 완료나 실패를 한 번 읽습니다." />}>
+      <Demo col data-demo="attachment" caption={<L
+        en="Retry sends the failed file again: it runs to the end and is then done. Remove and Cancel take a card away."
+        ko="다시 시도를 누르면 실패한 파일을 다시 보내고, 끝까지 진행되면 완료로 바뀝니다. 제거와 취소는 카드를 없앱니다." />}>
+        <Stack gap={2}>
+          <AttachmentCard data-card="notes" name="notes.md" mimeType="text/markdown" bytes={1_240} onOpen={() => setPreview((v) => !v)} expanded={preview} controls="attachment-preview" />
+          <div id="attachment-preview" hidden={!preview} className="sg-card" style={{ padding: 12, borderRadius: 'var(--sg-radius-lg)', maxWidth: 280 }}>
+            <Text variant="footnote">{t({ en: 'Bring the site plans and the survey photos.', ko: '현장 도면과 답사 사진을 가져오세요.' })}</Text>
+          </div>
+          {shown('pdf') && <AttachmentCard data-card="pdf" name={t({ en: 'Q3 report.pdf', ko: '3분기 보고서.pdf' })} mimeType="application/pdf" bytes={482_133} onRemove={remove('pdf')} />}
+          {shown('photo') && <AttachmentCard data-card="photo" name={photoName} mimeType="image/jpeg" bytes={2_400_000} thumbnailSrc={SUNRISE} thumbnailRef={tile}
+            onOpen={() => setViewer(true)} onRemove={remove('photo')} />}
+          {shown('video') && <AttachmentCard data-card="uploading" name={t({ en: 'site-survey.mp4', ko: '현장 답사 영상.mp4' })} bytes={48_200_000} status="uploading" progress={0.42} onCancel={remove('video')} />}
+          {shown('sheet') && <AttachmentCard data-card="error" name={t({ en: 'budget-2027.xlsx', ko: '2027 예산안.xlsx' })} bytes={86_400} status={retry.status} progress={retry.progress}
+            error={t({ en: 'The connection was lost.', ko: '연결이 끊겼습니다.' })} onRetry={() => setRetry({ status: 'uploading', progress: 0 })} onCancel={remove('sheet')} onRemove={remove('sheet')} />}
+          {/* the call with nothing set */}
+          <AttachmentCard data-card="bare" name="report.pdf" />
+        </Stack>
+        {gone.length > 0 && <div><Button size="sm" variant="neutral" onClick={() => { setGone([]); setRetry({ status: 'error' }); }}>{t({ en: 'Put them back', ko: '되돌리기' })}</Button></div>}
+      </Demo>
+      <MediaViewer open={viewer} onClose={() => setViewer(false)} getOrigin={() => tile.current} aria-label={t({ en: 'Photo viewer', ko: '사진 뷰어' })}
+        items={[{ src: SUNRISE, alt: t({ en: 'The sun rising behind the hills', ko: '언덕 뒤로 떠오르는 해' }), caption: photoName, width: 1200, height: 900 }]} />
+      <Usage example={ListsAttachment} code={listsAttachmentSrc} />
     </Section>
   );
 }

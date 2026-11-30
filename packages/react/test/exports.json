@@ -5,6 +5,7 @@
    "ActionSheet",
    "AlertIcon",
    "AppBar",
+   "AttachmentCard",
    "Avatar",
    "AvatarGroup",
    "Badge",
@@ -137,6 +138,7 @@
    "ActionSheetProps",
    "Anchor",
    "AppBarProps",
+   "AttachmentCardProps",
    "AvatarGroupProps",
    "AvatarProps",
    "BannerProps",
@@ -298,6 +300,7 @@
  },
  "./data": {
   "values": [
+   "AttachmentCard",
    "BarChart",
    "BarMeter",
    "CodeBlock",
@@ -317,6 +320,7 @@
    "niceTicks"
   ],
   "types": [
+   "AttachmentCardProps",
    "BarChartProps",
    "BarMeterProps",
    "ChartDatum",

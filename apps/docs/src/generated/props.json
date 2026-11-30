@@ -7180,6 +7180,146 @@
    "RefAttributes"
   ]
  },
+ "AttachmentCard": {
+  "kind": "component",
+  "category": "data",
+  "description": "A file attached to a message or a form: a tile and the file name over its type and size (or the upload's progress, or why it failed), with the card's own buttons at the end. The tile and the name open the file when given `href` or `onOpen`.",
+  "props": [
+   {
+    "name": "name",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The file name, as the reader knows it (\"report.pdf\"); it names the card, its buttons and its progress bar. The stem is cut with an ellipsis where it does not fit and the final extension stays in sight (it is cut only when it leaves no room for a character and an ellipsis before it); the whole name is read by screen readers and shown as the tooltip."
+   },
+   {
+    "name": "bytes",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The file's size in bytes, written in decimal units (\"482 kB\", \"1.5 MB\"); left out, negative, fractional or not finite, no size is shown."
+   },
+   {
+    "name": "mimeType",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The file's MIME type (\"application/pdf\"), for the type word on the second line (\"PDF\"); left out, generic (application/octet-stream) or not one it knows, the type comes from the name's extension, else \"File\"."
+   },
+   {
+    "name": "thumbnailSrc",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "A small picture of the file (an image's thumbnail) for the tile, decorative; if it fails to load, the document glyph stands in its place."
+   },
+   {
+    "name": "thumbnailRef",
+    "type": "Ref<HTMLElement>",
+    "required": false,
+    "default": null,
+    "description": "A ref to the tile, for a MediaViewer opening the picture to grow out of and close back into (pass it to `getOrigin`)."
+   },
+   {
+    "name": "status",
+    "type": "\"error\" | \"done\" | \"uploading\"",
+    "required": false,
+    "default": "'done'",
+    "description": "'done' (default): the type and size; 'uploading': the progress, with a bar along the bottom edge; 'error': the failure, with a danger icon and edge."
+   },
+   {
+    "name": "progress",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "How much of the upload is done, from 0 to 1 (clamped); left out or not finite, the bar shows activity without an amount. Only while uploading."
+   },
+   {
+    "name": "error",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Why the upload failed, on the second line (default \"Upload failed\"). Only with status 'error'."
+   },
+   {
+    "name": "onCancel",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when the Cancel button is pressed; while uploading, the button is shown only when this is set."
+   },
+   {
+    "name": "onRetry",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when the Retry button is pressed; after a failure, the button is shown only when this is set."
+   },
+   {
+    "name": "onRemove",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when the Remove button is pressed; when done or failed, the button is shown only when this is set."
+   },
+   {
+    "name": "labels",
+    "type": "{ remove?: (name: string) => string; cancel?: (name: string) => string; retry?: (name: string) => string; uploading?: string; uploadingPercent?: (percent: string) => string; progressName?: (name: string) => string; failed?: string; announceDone?: (name: string) => string; announceFailed?: (name: string) => string; types?: { file?: string; image?: string; video?: string; audio?: string; pdf?: string; text?: string; archive?: string; spreadsheet?: string; }; }",
+    "required": false,
+    "default": "{}",
+    "description": "Words of the card's own, over the locale's: the buttons' names, the second line while uploading and after a failure, the progress bar's name, what is said when an upload ends, and the type words."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the size, the percentage and the built-in words (default: the theme's, else 'en-US')."
+   },
+   {
+    "name": "href",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The file's URL: the tile and the name are a link to it."
+   },
+   {
+    "name": "download",
+    "type": "string | boolean",
+    "required": false,
+    "default": null,
+    "description": "With `href`: download the file instead of opening it (a string is the name to save it under)."
+   },
+   {
+    "name": "onOpen",
+    "type": "((event: MouseEvent<HTMLButtonElement>) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when the tile or the name is pressed (to open a viewer, say): they are a button."
+   },
+   {
+    "name": "expanded",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "With `onOpen`, when pressing it shows and hides a preview the app renders in place (a disclosure): whether the preview is shown, as `aria-expanded` on the button and a chevron that turns; left out, the button just opens."
+   },
+   {
+    "name": "controls",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "With `expanded`: the id of the preview it shows (`aria-controls`)."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "Meter": {
   "kind": "component",
   "category": "data",
