@@ -85,7 +85,10 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
        layout unit (nothing moves; the caret is drawn at that line's start). Reported, not hidden; if WebKit ever
        places it on the line, the check below runs as in the other engines */
     if (engine === 'webkit' && !name.includes('over') && !name.includes('lines') && !r.sameLine) { console.log(`KNOWN LIMITATION caret, ${name}: WebKit draws it at the next line’s start at an exact fit (nothing moved: ${r.moved}, height +${r.dh})`); continue; }
-    ok(`caret, ${name}: at the last character's end, its stroke just after it, 2 px by 1em`, r.atEdge <= 0.5 && r.sameLine && r.offset > 0 && r.offset < 0.3 && r.stroke[0] === '2px' && Math.abs(r.stroke[1] - 1) < 0.01, JSON.stringify(r));
+    /* 1 px for right-to-left text in WebKit: on Linux it gives a right-to-left character's range rect whole-pixel
+       edges (the caret box at 344.81, the last letter's rect from 344), so the measure is off by up to a pixel */
+    const near = engine === 'webkit' && name.startsWith('rtl') ? 1 : 0.5;
+    ok(`caret, ${name}: at the last character's end, its stroke just after it, 2 px by 1em`, r.atEdge <= near && r.sameLine && r.offset > 0 && r.offset < 0.3 && r.stroke[0] === '2px' && Math.abs(r.stroke[1] - 1) < 0.01, JSON.stringify(r));
   }
   /* hidden from assistive technology, not selectable, nothing to copy; the demo's lines have their normal height */
   const marks = await p.evaluate(() => {
@@ -234,8 +237,12 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
     return { text: c.textContent, clock: [r(c).left, r(c).right], title: r(t.querySelector('.sg-thinking__title')).right, chev: r(t.querySelector('.sg-thinking__chevron')).left };
   });
   const until = async (text) => { for (let i = 0; i < 40; i++) { const x = await read(); if (x.text === text) return x; await p.clock.runFor(100); } return read(); };
+  /* the clock runs from the page's load, so on a slow runner the demo's thinking has already run for seconds: pause
+     it, then move to 9:57 by what the clock shows (its last tick is at most a second behind) and step from there */
   const now = await p.evaluate(() => Date.now());
-  await p.clock.setSystemTime(now + 598_000);
+  await p.clock.pauseAt(now + 1000);
+  const [m0, s0] = (await read()).text.split(':').map(Number);
+  await p.clock.setSystemTime(now + 1000 + (597 - (m0 * 60 + s0)) * 1000);
   await p.clock.runFor(1000);
   const a = await until('9:59'), z = await until('10:00');
   ok('9:59 → 10:00: the clock’s box, the title and the chevron stay put', a.text === '9:59' && z.text === '10:00' && a.clock[0] === z.clock[0] && a.clock[1] === z.clock[1] && a.title === z.title && a.chev === z.chev, JSON.stringify({ a, z }));
