@@ -170,10 +170,18 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
     const want = getComputedStyle(probe).color; probe.remove();
     const toggle = f.querySelector('button[aria-pressed]'), idle = getComputedStyle(toggle).backgroundColor;
     toggle.click();
-    return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => {
-      const res = [getComputedStyle(f).boxShadow.includes(want), getComputedStyle(f.querySelector('pre')).borderTopColor === want, idle !== getComputedStyle(toggle).backgroundColor];
-      toggle.click(); r(res);
-    })));
+    /* the fill moves off the idle one within 1 s (its transition runs on its own: on a busy runner two frames can still
+       show its start) */
+    const start = performance.now();
+    return new Promise((r) => {
+      const check = () => {
+        const filled = toggle.getAttribute('aria-pressed') === 'true' && idle !== getComputedStyle(toggle).backgroundColor;
+        if (!filled && performance.now() - start < 1000) { requestAnimationFrame(check); return; }
+        const res = [getComputedStyle(f).boxShadow.includes(want), getComputedStyle(f.querySelector('pre')).borderTopColor === want, filled];
+        toggle.click(); r(res);
+      };
+      requestAnimationFrame(check);
+    });
   }, q.includes('hc'));
   ok(`${q}: the edge and the head's line in the separator colour; the pressed toggle filled`, c.every(Boolean), JSON.stringify(c));
   ok(`${q}: no page errors`, errs.length === 0, errs.join(' | '));
