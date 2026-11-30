@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { contrast, palette, STEPS, motions, springAt, springDuration, typography, SPRING_NAMES, type Hue, type MotionName, type SpringName } from '@satin-glass/tokens';
-import { Button, Card, CardBody, Code, CodeBlock, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
+import { Button, Card, CardBody, Code, CodeBlock, Prose, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Footprints, Bike, Car } from 'lucide-react';
 import { Sun, Sparkles, MousePointer2, Braces } from 'lucide-react';
 import { Snippet, Demo, Page, Photo, Section, Usage, sceneTint } from '../shared';
@@ -9,6 +9,8 @@ import TypeLink from '../examples/type-link';
 import typeLinkSrc from '../examples/type-link?raw';
 import TypeCode from '../examples/type-code';
 import typeCodeSrc from '../examples/type-code?raw';
+import TypeProse from '../examples/type-prose';
+import typeProseSrc from '../examples/type-prose?raw';
 
 const PRINCIPLES: { title: Pair; body: Pair }[] = [
   { title: { en: 'Satin glass', ko: '새틴 유리' }, body: { en: 'Not clear glass that bends light, but a textured translucency that scatters it evenly. Colours and shapes behind show through softly, never warped as by a lens.', ko: '빛을 굴절시키는 맑은 유리가 아니라, 빛을 고르게 흩뜨리는 결 있는 반투명. 뒤의 색과 형태가 부드럽게 비치되, 렌즈처럼 휘지 않습니다.' } },
@@ -93,7 +95,7 @@ export function Colors() {
 export function Typography() {
   const t = useT();
   return (
-    <Page title={t({ en: 'Typography', ko: '타이포그래피' })} api={['Text', 'Link', 'Code', 'CodeBlock']} intro={<L
+    <Page title={t({ en: 'Typography', ko: '타이포그래피' })} api={['Text', 'Link', 'Code', 'CodeBlock', 'Prose']} intro={<L
       en="Body text is 16 px (on the web), and letter spacing tightens as the size grows. The font is Pretendard, then the system font."
       ko="본문은 16px(웹 기준)이고, 크기가 커질수록 자간을 좁힙니다. 글꼴은 Pretendard를 먼저, 없으면 시스템 글꼴을 씁니다." />}>
       <Demo col>
@@ -121,6 +123,7 @@ import { NavLink } from 'react-router';
 <Link component={NavLink} to="/settings">Settings</Link>`}</Snippet>
       </Section>
       <CodeSection />
+      <ProseSection />
     </Page>
   );
 }
@@ -168,6 +171,65 @@ function CodeSection() {
         </Demo>
       </div>
       <Usage example={TypeCode} code={typeCodeSrc} />
+    </Section>
+  );
+}
+
+/* rich text as an app's Markdown renderer would give it: headings, a list, a task list, a quote, code, a table in its
+   scroller, a footnote, a long URL in a Korean sentence; one at the page's size, one at a chat bubble's */
+/* in-page links (footnotes): the docs route by the hash, so move the focus to the target instead of following it */
+const jump = (target: string) => (e: MouseEvent) => { e.preventDefault(); const el = document.getElementById(target); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); };
+
+function ProseSample({ size }: { size: 'md' | 'sm' }) {
+  const t = useT(), id = `prose-${size}`;
+  return (
+    <Prose as="article" size={size} lang={t({ en: 'en', ko: 'ko' })}>
+      <h2>{t({ en: 'Getting started', ko: '시작하기' })}</h2>
+      <p>{t({ en: 'Install the package, then wrap the app in a ', ko: '패키지를 설치한 뒤 앱을 ' })}<code>ThemeProvider</code>{t({ en: '. Every component reads its theme and its locale from there', ko: '로 감쌉니다. 모든 컴포넌트가 여기서 테마와 로케일을 읽습니다' })}<sup><a href={`#${id}-fn1`} id={`${id}-ref1`} tabIndex={-1} aria-describedby={`${id}-fns`} onClick={jump(`${id}-fn1`)}>1</a></sup>.</p>
+      <pre tabIndex={0} role="group" aria-label={t({ en: 'Install command', ko: '설치 명령' })}><code>pnpm add @satin-glass/react @satin-glass/core</code></pre>
+      <h3>{t({ en: 'What you get', ko: '들어 있는 것' })}</h3>
+      <ul>
+        <li><strong>{t({ en: 'Components', ko: '컴포넌트' })}</strong>{t({ en: ' with keyboard support and both languages.', ko: ': 키보드로 다룰 수 있고 두 언어를 지원합니다.' })}</li>
+        <li>{t({ en: 'Styles for text you render yourself, such as this page.', ko: '이 글처럼 앱이 렌더링하는 텍스트를 위한 스타일.' })}
+          <ol><li>{t({ en: 'Headings, lists and quotes', ko: '제목, 목록, 인용' })}</li><li>{t({ en: 'Tables and code', ko: '표와 코드' })}</li></ol>
+        </li>
+      </ul>
+      {/* a task list as GFM renders it (static: disabled boxes, each named by its text) */}
+      <ul className="contains-task-list">
+        <li className="task-list-item"><input type="checkbox" checked disabled aria-labelledby={`${id}-t1`} /> <span id={`${id}-t1`}>{t({ en: 'Read the guide', ko: '가이드 읽기' })}</span></li>
+        <li className="task-list-item"><input type="checkbox" disabled aria-labelledby={`${id}-t2`} /> <span id={`${id}-t2`}>{t({ en: 'Try the examples', ko: '예제 따라 해 보기' })}</span></li>
+      </ul>
+      <blockquote><p>{t({ en: 'A selection stretches towards where it is going, and clings once it arrives.', ko: '선택은 가는 쪽으로 늘어났다가 도착하면 달라붙는다.' })}</p></blockquote>
+      <p>{t({ en: 'The full reference lives at ', ko: '전체 문서는 ' })}<a href="https://github.com/webispy/satin-glass/blob/main/docs/design-language.md#8-%EA%B9%8A%EC%9D%B4%EC%99%80-%EB%A0%88%EC%9D%B4%EC%96%B4">https://github.com/webispy/satin-glass/blob/main/docs/design-language.md#8-depth-and-layers</a>{t({ en: ', with every value and the reason for it. Press ', ko: '에 있고, 값마다 이유를 적어 두었습니다. ' })}<kbd>Esc</kbd>{t({ en: ' to close a sheet.', ko: '를 누르면 시트가 닫힙니다.' })}</p>
+      <div className="sg-prose-table-scroll" tabIndex={0} role="group" aria-labelledby={`${id}-cap`}>
+        <table>
+          <caption id={`${id}-cap`}>{t({ en: 'Text sizes', ko: '글자 크기' })}</caption>
+          <thead><tr><th>{t({ en: 'Role', ko: '역할' })}</th><th align="right">{t({ en: 'Size', ko: '크기' })}</th><th align="right">{t({ en: 'Line height', ko: '줄 높이' })}</th><th>{t({ en: 'Where', ko: '쓰는 곳' })}</th></tr></thead>
+          <tbody>
+            <tr><td>body</td><td align="right">16</td><td align="right">24</td><td>{t({ en: 'Pages and wide answers', ko: '페이지와 넓은 답변 영역' })}</td></tr>
+            <tr><td>callout</td><td align="right">15</td><td align="right">22</td><td>{t({ en: 'Chat bubbles and side panels', ko: '채팅 말풍선과 사이드 패널' })}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      {size === 'md' && <CodeBlock code={"const theme = createTheme({ locale: 'ko-KR' });"} label="theme.ts" />}
+      <section data-footnotes className="footnotes" id={`${id}-fns`} aria-label={t({ en: 'Footnotes', ko: '각주' })}>
+        <ol><li id={`${id}-fn1`} tabIndex={-1}>{t({ en: 'A component’s own locale option comes first. ', ko: '컴포넌트의 locale 옵션이 먼저입니다. ' })}<a href={`#${id}-ref1`} aria-label={t({ en: 'Back to reference 1', ko: '참조 1로 돌아가기' })} onClick={jump(`${id}-ref1`)}>↩</a></li></ol>
+      </section>
+    </Prose>
+  );
+}
+
+function ProseSection() {
+  const t = useT();
+  return (
+    <Section title={t({ en: 'Prose', ko: '리치 텍스트' })} intro={<L
+      en={<>Text your app renders (from Markdown, a CMS or an answer) uses the library's typography when its container has the class <Code>sg-prose</Code> or is wrapped in <Code>Prose</Code>. Headings follow the type scale, links look like <Code>Link</Code>, and code like <Code>Code</Code> and <Code>CodeBlock</Code>. No parser is bundled. <Code>size="sm"</Code> sets smaller text for chat bubbles. Every rule has zero specificity, so your own class on an element wins, and a library component inside the text (or anything under <Code>data-sg-prose-ignore</Code>) keeps its own look; only the inset focus ring of a scrolling code block or table is stronger. A wide table scrolls inside a <Code>sg-prose-table-scroll</Code> wrapper. Digits in a table have equal widths, so numbers line up, but a column is aligned to the right only when the Markdown specifies it (<Code>---:</Code>). Aligning any other numeric columns is your renderer's job: give those cells a class or an <Code>align</Code> attribute.</>}
+      ko={<>앱이 렌더링하는 텍스트(마크다운, CMS, 답변)는 컨테이너에 <Code>sg-prose</Code> 클래스를 붙이거나 <Code>Prose</Code>로 감싸면 라이브러리의 타이포그래피를 따릅니다. 제목은 글자 크기 단계를 따르고, 링크는 <Code>Link</Code>, 코드는 <Code>Code</Code>와 <Code>CodeBlock</Code>의 모양을 따릅니다. 파서는 들어 있지 않습니다. <Code>size="sm"</Code>은 채팅 말풍선에 맞는 작은 글자 크기를 적용합니다. 모든 규칙의 명시도가 0이라 앱이 요소에 붙인 클래스가 우선 적용되고, 텍스트 안의 라이브러리 컴포넌트(와 <Code>data-sg-prose-ignore</Code> 아래)는 제 모양을 지킵니다. 스크롤되는 코드 블록과 표의 안쪽 포커스 링만 예외로 더 강합니다. 넓은 표는 <Code>sg-prose-table-scroll</Code> 래퍼 안에서 스크롤됩니다. 표 안의 숫자는 고정폭 숫자로 표시되어 자릿수가 맞지만, 열을 오른쪽으로 정렬하는 것은 마크다운에서 지정할 때(<Code>---:</Code>)뿐입니다. 마크다운이 정렬하지 않은 숫자 열은 렌더러에서 그 셀에 클래스나 <Code>align</Code> 속성을 붙여 정렬하세요.</>} />}>
+      <div className="grid grid--2">
+        <Demo col data-demo="prose"><ProseSample size="md" /></Demo>
+        <Demo col data-demo="prose-sm"><ProseSample size="sm" /></Demo>
+      </div>
+      <Usage example={TypeProse} code={typeProseSrc} />
     </Section>
   );
 }
