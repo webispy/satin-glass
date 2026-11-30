@@ -293,6 +293,38 @@ body { background: var(--sg-bg); }
 .material-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 14px; }
 .material-controls__tint { display: inline-flex; align-items: center; gap: 12px; }
 
+/* the conversation example: a switch for the simulated state, then the conversation (a box of bounded height, as
+   MessageList needs) and, on a wide example, the usage panel beside it; narrower, the panel is in a sheet */
+.cx-sim { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cx-sim .sg-segmented { max-width: 100%; }
+.cx-sim__note { margin: 8px 0 16px; }
+.cx { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.cx[data-wide] { grid-template-columns: minmax(0, 1fr) 320px; }
+/* the list fills what the header, a banner and the composer leave of the box, and keeps at least 160 px: when they
+   take more (a short phone screen, a long draft, a full tray), the box grows instead of cutting the composer off */
+.cx__chat { display: flex; flex-direction: column; min-height: clamp(480px, calc(100dvh - 200px), 720px); min-width: 0; border-radius: var(--sg-radius-lg); background: var(--sg-bg); box-shadow: inset 0 0 0 1px var(--sg-separator); overflow: hidden; }
+.cx__head { display: flex; align-items: center; gap: 4px; min-height: 52px; box-sizing: border-box; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--sg-separator); }
+.cx__title { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a banner sits in a strip of its own over the list, which scrolls under the strip's line */
+.cx__notice { padding: 12px 16px; border-bottom: 1px solid var(--sg-separator); }
+.cx__list { flex: 1 1 0; min-block-size: 160px; }
+.cx__empty { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; overflow-y: auto; }
+.cx__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-width: 0; }
+.cx__chips .sg-chip { max-width: 100%; }
+.cx__chips--next { justify-content: flex-start; }
+.cx__foot { display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; }
+.cx__usage { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: var(--sg-radius-lg); background: var(--sg-surface); box-shadow: var(--sg-shadow-sm), inset 0 0 0 1px var(--sg-separator); }
+.cx__usage > h2 { margin: 0; }
+/* it takes the focus when the sheet it replaces closes on a widening screen */
+.cx__usage > h2:focus-visible { outline: var(--sg-focus-outline); outline-offset: 2px; border-radius: var(--sg-radius-xs); }
+.cx__sheet { padding-block-end: 16px; }
+.cx-usage { display: flex; flex-direction: column; gap: 16px; }
+/* the plain list's rows line up with the meters above it (its own sides are 16 px) */
+.cx-usage > .sg-kv { margin-inline: -16px; }
+.cx-answer { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cx-answer__text > p { min-height: 1lh; }
+.cx-file { display: flex; flex-direction: column; gap: 8px; }
+.cx-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 /* the model evaluation example */
 .eval__tablebar { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
 .eval__tablebar .sg-tabs { flex: 1 1 320px; }
