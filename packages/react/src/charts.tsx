@@ -1002,7 +1002,13 @@ export function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp
 }
 
 /* ------------------------------------------------------------------------------------------------ BarChart */
-export type BarChartProps = Omit<LineChartProps, 'area' | 'curve' | 'zero'> & {
+export type BarChartProps = Omit<LineChartProps, 'area' | 'curve' | 'zero' | 'data'> & {
+  /** one object per category, in order: its label under `x` and each series' value under the series' key; a value
+      that is not a number (null, missing) draws no bar. Bars stand on zero and do not go below it: a negative value
+      draws no bar (and is left out of a stack) and leaves the axis at 0, while the tooltip, the keyboard readout and
+      the screen-reader table pass it to `yFormat` (or the default format) as it is, not raised to 0 (a value that is
+      not finite is a gap) */
+  data: ChartDatum[];
   /** one bar per category with the series stacked in it, instead of side by side */
   stacked?: boolean;
 };

@@ -55,13 +55,15 @@ type Resizable = {
       /** the height of a top / bottom drawer: px or any CSS length (default half the screen); with `resizable`, set it
           to control the height (use with `onHeightChange`) */
       height: Length; defaultHeight?: never;
-      /** called with the new height in px when the user resizes it */
+      /** called with the new height in px when the user resizes it; required when `resizable` is true and `height` is
+          set (the height is then controlled) */
       onHeightChange: (height: number) => void }
   | {
       height?: never;
       /** the starting height when uncontrolled; what the user sets is kept while the drawer stays mounted */
       defaultHeight?: Length;
-      /** called with the new height in px when the user resizes it */
+      /** called with the new height in px when the user resizes it; required when `resizable` is true and `height` is
+          set (the height is then controlled) */
       onHeightChange?: (height: number) => void }
 );
 /** where it comes from, and its size across that edge (a number is px, a string any CSS length; never more than the

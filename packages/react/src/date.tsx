@@ -801,10 +801,13 @@ function YearGrid({ years, value, current, label, pageRef, onEdge, onPick, onCan
 }
 
 /* ================================================================================================ DatePicker */
-export type DatePickerProps = Omit<CalendarProps, 'autoFocus' | 'className' | 'style'> & {
+export type DatePickerProps = Omit<CalendarProps, 'autoFocus' | 'className' | 'style' | 'aria-label'> & {
   placeholder?: ReactNode;
   /** the visible label above the field; it names the field's button, with the value */
   label?: ReactNode; helperText?: ReactNode; error?: ReactNode | boolean;
+  /** the field's name when no `label` names it (default: "Choose a date", "날짜 선택" in Korean); the open panel has a
+      name of its own */
+  'aria-label'?: string;
   disabled?: boolean;
   /** submits yyyy-mm-dd with forms */
   name?: string;
@@ -928,7 +931,8 @@ export type RangeCalendarProps = Omit<CalendarProps, 'value' | 'defaultValue' | 
 const PanelMonths = createContext<1 | 2 | null>(null);
 
 /** A calendar that chooses a start and an end. The first pick is the start; the second, the end (an earlier day, or
-    one the range cannot reach — past maxLength or past a disabled day — starts over; the start again clears it).
+    one the range cannot reach — short of `minLength`, past `maxLength` or past a disabled day — starts over; the
+    start again completes a one-day range, or clears it when `minLength` is above 0).
     Days between start and end are joined by a band. */
 export const RangeCalendar = forwardRef<HTMLDivElement, RangeCalendarProps>(function RangeCalendar(
   { value, defaultValue = null, onChange, onPartial, minLength = 0, maxLength = Infinity, unit = 'days', labels, status = true, months: monthsProp = 1, locale: localeProp, min, max, isDateDisabled, className, style, ...cal }, ref,
@@ -996,10 +1000,16 @@ function formatRange(f: Intl.DateTimeFormat, a: Date, b: Date) {
   return r ? r.call(f, a, b) : `${f.format(a)} – ${f.format(b)}`;
 }
 
-export type DateRangePickerProps = Omit<RangeCalendarProps, 'status' | 'onPartial' | 'className' | 'style'> & {
+export type DateRangePickerProps = Omit<RangeCalendarProps, 'status' | 'onPartial' | 'className' | 'style' | 'aria-label' | 'autoFocus' | 'months'> & {
   placeholder?: ReactNode;
   /** the visible label above the field; it names the field's button, with the value */
   label?: ReactNode; helperText?: ReactNode; error?: ReactNode | boolean;
+  /** the field's name when no `label` names it (default: "Choose dates", "기간 선택" in Korean); the open panel has a
+      name of its own */
+  'aria-label'?: string;
+  /** how many months the panel shows side by side: 1 (default) or 2; two need a window at least 632 px wide, and with
+      less room, or when `min` and `max` are in the same month, one is shown */
+  months?: 1 | 2;
   disabled?: boolean;
   /** submits the range with forms as an ISO 8601 interval, yyyy-mm-dd/yyyy-mm-dd */
   name?: string;

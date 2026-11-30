@@ -125,7 +125,7 @@
     "type": "E",
     "required": false,
     "default": null,
-    "description": "The element or component to render, e.g. 'section' or 'button', whose props it then takes (default: a div; Text picks one from its variant)."
+    "description": "The element or component to render, e.g. 'section' or 'button', whose attributes or options it then takes (default: a div)."
    }
   ],
   "inherits": []
@@ -135,6 +135,13 @@
   "category": "foundation",
   "description": "",
   "props": [
+   {
+    "name": "as",
+    "type": "E",
+    "required": false,
+    "default": null,
+    "description": "The element or component to render, whose attributes or options it then takes (default: the one `variant` picks)."
+   },
    {
     "name": "variant",
     "type": "\"body\" | \"caption\" | \"display\" | \"title-1\" | \"title-2\" | \"title-3\" | \"headline\" | \"callout\" | \"subhead\" | \"footnote\" | \"caption-2\"",
@@ -162,13 +169,6 @@
     "required": false,
     "default": null,
     "description": "Tabular figures: digits line up in columns and do not shift as a number changes."
-   },
-   {
-    "name": "as",
-    "type": "E",
-    "required": false,
-    "default": null,
-    "description": "The element or component to render, e.g. 'section' or 'button', whose props it then takes (default: a div; Text picks one from its variant)."
    }
   ],
   "inherits": []
@@ -968,7 +968,7 @@
     "type": "ReactNode",
     "required": true,
     "default": null,
-    "description": "The segment's text; with `iconOnly` it names the segment for assistive technology and as a tooltip."
+    "description": "The segment's text; with `iconOnly` it names the segment for assistive technology, and a string label is also its tooltip."
    },
    {
     "name": "icon",
@@ -993,13 +993,6 @@
   "category": "controls",
   "description": "",
   "props": [
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Defines a string value that labels the current element."
-   },
    {
     "name": "options",
     "type": "SegmentOption<T>[]",
@@ -1043,7 +1036,14 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Only the icons show (each option needs one); the labels still name the options, to assistive technology and as a tooltip, as an IconButton's label does."
+    "description": "Only the icons show (each option needs one); the labels still name the options for assistive technology, and a string label is also the option's tooltip, as an IconButton's label is."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The radio group's name; when visible text names the group, point to it with `aria-labelledby` instead (no built-in name)."
    }
   ],
   "inherits": [
@@ -2376,21 +2376,6 @@
     "description": "The selection can be dragged across the tabs and lands where it is released (off by default: a tap selects)."
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Defines a string value that labels the current element. the bar's name (default \"Tabs\")."
-   },
-   {
-    "name": "children",
-    "type": "ReactNode & (ReactElement<TabProps, string | JSXElementConstructor<any>> | ReactElement<TabProps, string | JSXElementConstructor<any>>[])",
-    "required": true,
-    "default": null,
-    "description": "The content.",
-    "common": true
-   },
-   {
     "name": "value",
     "type": "string",
     "required": false,
@@ -2415,6 +2400,13 @@
     "common": true
    },
    {
+    "name": "children",
+    "type": "ReactElement<TabProps, string | JSXElementConstructor<any>> | ReactElement<TabProps, string | JSXElementConstructor<any>>[]",
+    "required": true,
+    "default": null,
+    "description": "The tabs: one or more `Tab` elements, in the order they are shown."
+   },
+   {
     "name": "action",
     "type": "ReactNode",
     "required": false,
@@ -2427,6 +2419,13 @@
     "required": false,
     "default": "true",
     "description": "`false` shows icons only, in a shorter bar; the labels stay for screen readers, and a tab without an icon keeps its label visible."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The name of the bar's navigation landmark (default: \"Tabs\", \"탭\" in Korean, from the locale)."
    }
   ],
   "inherits": [
@@ -3806,14 +3805,6 @@
     "common": true
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
     "name": "onChange",
     "type": "((date: Date) => void)",
     "required": false,
@@ -3917,6 +3908,13 @@
     "common": true
    },
    {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The field's name when no `label` names it (default: \"Choose a date\", \"날짜 선택\" in Korean); the open panel has a name of its own."
+   },
+   {
     "name": "disabled",
     "type": "boolean",
     "required": false,
@@ -3979,7 +3977,7 @@
  "RangeCalendar": {
   "kind": "component",
   "category": "selection",
-  "description": "A calendar that chooses a start and an end. The first pick is the start; the second, the end (an earlier day, or one the range cannot reach — past maxLength or past a disabled day — starts over; the start again clears it). Days between start and end are joined by a band.",
+  "description": "A calendar that chooses a start and an end. The first pick is the start; the second, the end (an earlier day, or one the range cannot reach — short of `minLength`, past `maxLength` or past a disabled day — starts over; the start again completes a one-day range, or clears it when `minLength` is above 0). Days between start and end are joined by a band.",
   "props": [
    {
     "name": "autoFocus",
@@ -4153,21 +4151,6 @@
     "common": true
    },
    {
-    "name": "autoFocus",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Move focus to the selected (or today's) day when shown; not if the focus moves elsewhere first (inside a shadow root, a move between two of its elements is not seen)."
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
     "name": "onChange",
     "type": "((range: DateRange) => void)",
     "required": false,
@@ -4260,13 +4243,6 @@
     "description": "How the month and year are picked: grids (default) or wheels."
    },
    {
-    "name": "months",
-    "type": "1 | 2",
-    "required": false,
-    "default": null,
-    "description": "How many months to show side by side: 1 (default) or 2. Two need 584 px of width (in a `DateRangePicker`'s panel, a window 632 px wide); with less room, or when `min` and `max` are in the same month, one is shown. In a container that sizes to its content, give a `RangeCalendar` a width."
-   },
-   {
     "name": "placeholder",
     "type": "ReactNode",
     "required": false,
@@ -4296,6 +4272,20 @@
     "default": null,
     "description": "Marks the field invalid (aria-invalid); a message (anything but `true`) is shown under the field in place of `helperText`.",
     "common": true
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The field's name when no `label` names it (default: \"Choose dates\", \"기간 선택\" in Korean); the open panel has a name of its own."
+   },
+   {
+    "name": "months",
+    "type": "1 | 2",
+    "required": false,
+    "default": null,
+    "description": "How many months the panel shows side by side: 1 (default) or 2; two need a window at least 632 px wide, and with less room, or when `min` and `max` are in the same month, one is shown."
    },
    {
     "name": "disabled",
@@ -5518,10 +5508,10 @@
    },
    {
     "name": "onHeightChange",
-    "type": "((height: number) => void) | ((height: number) => void)",
+    "type": "((height: number) => void)",
     "required": false,
     "default": null,
-    "description": "Called with the new height in px when the user resizes it."
+    "description": "Called with the new height in px when the user resizes it; required when `resizable` is true and `height` is set (the height is then controlled)."
    },
    {
     "name": "side",
@@ -6412,13 +6402,6 @@
     "description": "A note under the chart (source, units), its figcaption."
    },
    {
-    "name": "data",
-    "type": "ChartDatum[]",
-    "required": true,
-    "default": null,
-    "description": "One object per x position, in order: its label under `x` and each series' value under the series' key; a value that is not a number (null, missing) is a gap: the line breaks there, and a bar chart draws no bar."
-   },
-   {
     "name": "legend",
     "type": "boolean",
     "required": false,
@@ -6466,6 +6449,13 @@
     "required": false,
     "default": null,
     "description": "Writes the x labels (axis, tooltip, table; default: the label as it is in the data)."
+   },
+   {
+    "name": "data",
+    "type": "ChartDatum[]",
+    "required": true,
+    "default": null,
+    "description": "One object per category, in order: its label under `x` and each series' value under the series' key; a value that is not a number (null, missing) draws no bar. Bars stand on zero and do not go below it: a negative value draws no bar (and is left out of a stack) and leaves the axis at 0, while the tooltip, the keyboard readout and the screen-reader table pass it to `yFormat` (or the default format) as it is, not raised to 0 (a value that is not finite is a gap)."
    },
    {
     "name": "stacked",

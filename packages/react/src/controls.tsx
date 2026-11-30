@@ -580,21 +580,24 @@ export const Stepper = forwardRef<HTMLDivElement, StepperProps>(function Stepper
 export type SegmentOption<T extends string> = {
   /** the value this option stands for: what `value` and `onChange` carry when it is chosen */
   value: T;
-  /** the segment's text; with `iconOnly` it names the segment for assistive technology and as a tooltip */
+  /** the segment's text; with `iconOnly` it names the segment for assistive technology, and a string label is also
+      its tooltip */
   label: ReactNode;
   /** an icon before the label (required on every option with `iconOnly`) */
   icon?: ReactNode;
   disabled?: boolean;
 };
-export type SegmentedControlProps<T extends string> = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> & {
+export type SegmentedControlProps<T extends string> = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'aria-label' | 'children'> & {
   /** the segments, in order; without a value the first enabled one is selected */
   options: SegmentOption<T>[];
   value?: T; defaultValue?: T; onChange?: (v: T) => void;
   /** 'sm' is shorter, for toolbars and card headers */
   size?: 'sm' | 'md';
-  /** only the icons show (each option needs one); the labels still name the options, to assistive technology and as
-      a tooltip, as an IconButton's label does */
+  /** only the icons show (each option needs one); the labels still name the options for assistive technology, and a
+      string label is also the option's tooltip, as an IconButton's label is */
   iconOnly?: boolean;
+  /** the radio group's name; when visible text names the group, point to it with `aria-labelledby` instead (no
+      built-in name) */
   'aria-label'?: string;
 };
 
@@ -640,8 +643,9 @@ export type TabProps = { value: string; label: ReactNode; icon?: ReactNode; badg
 /** Declarative child of TabBar (rendered by TabBar). */
 export function Tab(_: TabProps): null { return null; }
 
-export type TabBarProps = Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'defaultValue'> & {
+export type TabBarProps = Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'defaultValue' | 'aria-label' | 'children'> & {
   value?: string; defaultValue?: string; onChange?: (v: string) => void;
+  /** the tabs: one or more `Tab` elements, in the order they are shown */
   children: ReactElement<TabProps> | ReactElement<TabProps>[];
   /** an action at the end of the bar, after a hairline (e.g. search): a TabBarAction. It is not a tab, so the
       selection never travels to it */
@@ -651,7 +655,7 @@ export type TabBarProps = Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'defaul
   /** `false` shows icons only, in a shorter bar; the labels stay for screen readers, and a tab without an icon
       keeps its label visible */
   showLabels?: boolean;
-  /** the bar's name (default "Tabs") */
+  /** the name of the bar's navigation landmark (default: "Tabs", "탭" in Korean, from the locale) */
   'aria-label'?: string;
 };
 
