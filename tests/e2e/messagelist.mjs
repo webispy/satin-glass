@@ -1,0 +1,421 @@
+// MessageList (#12) on the docs "Conversation" page ("대화"): a named, focusable scroller holding a list; it opens at
+// the latest message and follows an answer as it streams (aligned before each frame is drawn), leaves the end on a small
+// move up and keeps the message in view still while the answer grows below, follows again when moved back into 24 px
+// of the end; Jump to latest (bottom centre, 12 px in, glass, the count in its name) goes to the end, hands its focus to
+// the scroller and keeps focused content clear of it; older messages load on approach (once; the first try fails, the
+// button retries, a double press loads once) with the message in view held to 1 px, also while the tail streams; one
+// label per day; a 10 000-message history mounts a bounded window (aria-posinset/setsize), keeps a focused row, Tab and
+// Shift+Tab cross the window, Show all renders every row; 390 px, right to left, four themes, reduced transparency,
+// forced colours. With ML_PERF=1 (the timing phase), only frames at CPU ×4 in Chromium on the GPU, as perf.mjs: following
+// a tail updated 20 times a second and scrolling up through 10 000 messages while it streams, and the first positioned
+// frame (recorded). usage: node tests/e2e/messagelist.mjs   (BROWSER=webkit|firefox; ML_PERF=1; E2E_PORT (default 4173))
+// covers: data, css
+import os from 'node:os';
+import * as pw from './pw.mjs';
+const engine = process.env.BROWSER || 'chromium';
+const PERF = process.env.ML_PERF === '1';
+let failed = 0;
+const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab', BACKTAB = engine === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
+
+const b = PERF ? null : await pw[engine].launch();
+const open = async (q = '', width = 1280, opts = {}) => {
+  const ctx = await b.newContext({ viewport: { width, height: 900 }, ...opts });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost')) errs.push(m.text()); });
+  await p.goto(`${pw.ORIGIN}/?${q}#/conversation`);
+  await p.locator('[data-demo="messagelist"] .sg-messagelist__row').first().waitFor();
+  await p.evaluate(() => document.fonts.ready);
+  await p.waitForTimeout(300);
+  return { p, ctx, errs };
+};
+const LIVE = '[data-demo="messagelist"] .sg-messagelist', LONG = '[data-demo="messagelist-long"] .sg-messagelist';
+/* the distance to the end, and whether Jump to latest is shown */
+const state = (p, sel = LIVE) => p.evaluate((sel) => { const s = document.querySelector(sel), clear = s.querySelector('.sg-messagelist__clear')?.offsetHeight ?? 0; return { dist: s.scrollHeight - s.clientHeight - s.scrollTop, distC: s.scrollHeight - clear - s.clientHeight - s.scrollTop, top: s.scrollTop, jump: !!s.querySelector('.sg-messagelist__jump-button:not([aria-hidden])'), rows: s.querySelectorAll('.sg-messagelist__row').length }; }, sel);
+const frames = (p, n = 3) => p.evaluate((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+const wheelOver = async (p, sel, dy, steps = 1) => {
+  const r = await p.locator(sel).boundingBox();
+  await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  for (let i = 0; i < steps; i++) { await p.mouse.wheel(0, dy); await frames(p, 2); }
+};
+/* until the scroller has stood still for 150 ms (WebKit and Firefox scroll by the wheel smoothly) */
+const settle = (p, sel = LIVE) => p.evaluate((sel) => new Promise((done) => {
+  const s = document.querySelector(sel);
+  let last = s.scrollTop, since = performance.now();
+  const tick = (now) => { if (s.scrollTop !== last) { last = s.scrollTop; since = now; } if (now - since > 150) done(); else requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}), sel);
+/* the first message in view and its offset from the scroller's top, by its text (rows are matched by content) */
+const anchorOf = (p, sel = LIVE) => p.evaluate((sel) => {
+  const s = document.querySelector(sel), top = s.getBoundingClientRect().top;
+  for (const li of s.querySelectorAll('.sg-messagelist__row')) {
+    const r = li.getBoundingClientRect();
+    if (r.bottom <= top + 1) continue;
+    const c = li.querySelector('.sg-messagelist__item');
+    return { text: c.textContent, at: c.getBoundingClientRect().top - top };
+  }
+  return null;
+}, sel);
+const sameAnchor = async (p, a, sel = LIVE) => p.evaluate(([sel, a]) => {
+  const s = document.querySelector(sel), top = s.getBoundingClientRect().top;
+  const c = [...s.querySelectorAll('.sg-messagelist__item')].filter((x) => x.textContent === a.text);
+  if (c.length !== 1) return null;   /* not found, or not one message */
+  return +(c[0].getBoundingClientRect().top - top - a.at).toFixed(2);
+}, [sel, a]);
+/* the distance to the end after each layout the list answers (the page's own observer runs after the list's, in the
+   same broadcast, before the frame is drawn) */
+const watchEnd = (p, sel = LIVE) => p.evaluate((sel) => {
+  const s = document.querySelector(sel), w = window.__end = { max: 0, n: 0 };
+  w.ro = new ResizeObserver(() => { w.n++; w.max = Math.max(w.max, s.scrollHeight - s.clientHeight - s.scrollTop); });
+  w.ro.observe(s.querySelector('ol'));
+}, sel);
+const endWatched = (p) => p.evaluate(() => { const w = window.__end; w.ro.disconnect(); return { max: +w.max.toFixed(2), n: w.n }; });
+
+if (!PERF) {
+  /* ---------------- the live conversation */
+  const { p, ctx, errs } = await open('lang=ko&rm=1');
+  const s = p.locator(LIVE);
+  await s.scrollIntoViewIfNeeded();
+  const sem = await s.evaluate((el) => ({ tag: el.tagName, tab: el.tabIndex, list: el.querySelector('ol')?.getAttribute('role'), spacers: [...el.querySelectorAll('.sg-messagelist__spacer')].every((x) => x.getAttribute('aria-hidden') === 'true'), live: el.querySelectorAll('[aria-live]:not([role=status])').length, log: el.closest('[role=log],[role=feed]') }));
+  ok('a focusable section named "대화" holding a list; no log, feed or live region of its own', sem.tag === 'SECTION' && sem.tab === 0 && sem.list === 'list' && sem.spacers && sem.live === 0 && !sem.log && await p.getByRole('region', { name: '대화', exact: true }).count() === 1, JSON.stringify(sem));
+  let st = await state(p);
+  ok('opens at the latest message, following (no jump button)', st.dist <= 1 && !st.jump, JSON.stringify(st));
+  const days = await s.evaluate((el) => [...el.querySelectorAll('time.sg-messagelist__day')].map((t) => [t.textContent, t.getAttribute('datetime'), t.closest('li')?.classList.contains('sg-messagelist__row'), t.nextElementSibling?.className]));
+  ok('day labels: "어제" and "오늘", a <time> with the day first in its message\'s row', days.length === 2 && days[0][0] === '어제' && days[1][0] === '오늘' && days.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d[1]) && d[2] && d[3] === 'sg-messagelist__item'), JSON.stringify(days));
+
+  /* send: the person's message and an answer streaming in; the list stays at the end through every layout */
+  const top0 = st.top;
+  await p.locator('[data-demo="messagelist"]').getByRole('button', { name: '보내기' }).click();
+  await watchEnd(p);
+  await p.waitForTimeout(1500);
+  const followed = await endWatched(p);
+  st = await state(p);
+  ok('streaming: aligned to the end after every layout (each new line of the answer)', followed.n >= 2 && followed.max <= 1 && st.dist <= 1 && !st.jump && st.top - top0 > 60, JSON.stringify({ followed, st, top0 }));
+
+  /* a small move up (40 px) while it streams: following stops; the message in view stays still while the answer grows */
+  await wheelOver(p, LIVE, -40);
+  await frames(p, 4);
+  const a = await anchorOf(p);
+  const drift = [];
+  for (let i = 0; i < 8; i++) { await p.waitForTimeout(100); drift.push(await sameAnchor(p, a)); }
+  st = await state(p);
+  ok('a small move up leaves the end: the view holds still while the answer grows below, Jump to latest shown', st.jump && st.dist > 1 && drift.every((d) => d !== null && Math.abs(d) <= 1), JSON.stringify({ st, drift }));
+  /* the button: bottom centre of the view, 12 px in, glass; no count for a growing answer */
+  const jb = await s.evaluate((el) => { const b = el.querySelector('.sg-messagelist__jump-button'), r = b.getBoundingClientRect(), v = el.getBoundingClientRect(); return { bottom: +(v.bottom - r.bottom).toFixed(1), centre: +((r.left + r.right) / 2 - (v.left + el.clientWidth / 2)).toFixed(1), glass: b.classList.contains('sg-glass'), text: b.textContent, clear: el.querySelector('.sg-messagelist__clear')?.offsetHeight, h: r.height, arrow: b.querySelector('svg')?.getAttribute('aria-hidden') }; });
+  ok('Jump to latest: bottom centre, 12 px in, glass, arrow hidden; room as tall as it and its 12 px kept at the end', Math.abs(jb.bottom - 12) <= 1 && Math.abs(jb.centre) <= 1 && jb.glass && jb.text === '최신 메시지로 이동' && jb.arrow === 'true' && jb.clear >= jb.h + 12, JSON.stringify(jb));
+  /* a new message while away: counted on the button, in its name */
+  await p.locator('[data-demo="messagelist"]').getByRole('textbox', { name: '메시지' }).fill('하나 더');
+  await p.locator('[data-demo="messagelist"]').getByRole('button', { name: '보내기' }).click();
+  await p.waitForTimeout(300);
+  const counted = await p.getByRole('button', { name: '최신 메시지로 이동 새 메시지 2개', exact: true }).count();
+  ok('two messages sent while away: "새 메시지 2개" in the button\'s name', counted === 1, String(await s.locator('.sg-messagelist__jump-button').textContent()));
+  /* Jump, from the keyboard: to the end, following, the focus on the scroller */
+  await s.locator('.sg-messagelist__jump-button').focus();
+  await p.keyboard.press('Enter');
+  await frames(p, 3);
+  st = await state(p);
+  const focus = await s.evaluate((el) => document.activeElement === el);
+  ok('Jump to latest: at the end, following again, the focus handed to the scroller', st.dist <= 1 && !st.jump && focus, JSON.stringify({ st, focus }));
+  await watchEnd(p);
+  await p.waitForTimeout(500);
+  const after = await endWatched(p);
+  ok('after the jump, the stream is followed again', after.max <= 1, JSON.stringify(after));
+  /* back down into 24 px of the end follows again */
+  await wheelOver(p, LIVE, -120);
+  await frames(p, 3);
+  const away = await state(p);
+  await wheelOver(p, LIVE, away.dist - 10);
+  await frames(p, 4);
+  st = await state(p);
+  ok('moving back down near the end follows again (the button goes)', away.jump && !st.jump && st.dist <= 1, JSON.stringify({ away, st }));
+  /* keyboard: the scroller takes focus; ArrowUp on it leaves the end (WebKit takes the keys a moment after a focus
+     given by script, and scrolls by them smoothly: until it has moved, or 3 s) */
+  /* the answers finished first: WebKit drops a key's smooth scroll while the content under it changes */
+  await s.evaluate((el) => new Promise((done) => { let h = el.scrollHeight, since = performance.now(); const tick = (now) => { if (el.scrollHeight !== h) { h = el.scrollHeight; since = now; } if (now - since > 600) done(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); }));
+  await s.focus();
+  await p.waitForTimeout(150);
+  /* WebKit sometimes drops a key's smooth scroll (content changing under it): PageUp then, up to twice more */
+  for (let tries = 0; tries < 3; tries++) {
+    await p.keyboard.press(tries ? 'PageUp' : 'ArrowUp'); if (!tries) await p.keyboard.press('ArrowUp');
+    const moved = await s.evaluate((el) => new Promise((done) => { const t0 = performance.now(), top0 = el.scrollTop; const tick = () => (el.scrollTop < top0 - 1 ? done(true) : performance.now() - t0 > 1500 ? done(false) : requestAnimationFrame(tick)); tick(); }));
+    if (moved) break;
+  }
+  await frames(p, 4);
+  st = await state(p);
+  ok('keyboard: arrows on the focused scroller scroll it and leave the end', st.jump && st.dist > 1, JSON.stringify(st));
+  await settle(p);   /* the keys' smooth scroll done (a scroll still running would carry on under End) */
+  await p.keyboard.press('End');
+  await settle(p);
+  st = await state(p);
+  await p.locator('[data-demo="messagelist"]').getByRole('button', { name: '보내기' }).click();
+  await watchEnd(p);
+  await p.waitForTimeout(800);
+  const afterEnd = await endWatched(p), st2 = await state(p);
+  ok('End goes back to the end, and the next answer is followed as it grows', !st.jump && st.dist <= 1 && afterEnd.n >= 1 && afterEnd.max <= 1 && st2.dist <= 1 && st2.top > st.top, JSON.stringify({ st, afterEnd, st2 }));
+  await p.waitForTimeout(4500);   /* let the answers finish */
+
+  /* Follow latest off: the view stays; the last message's actions, focused from the keyboard, are never under the
+     button (room is kept at the end while it shows) */
+  await p.locator('[data-demo="messagelist"] .docs-chat__follow').click();
+  await wheelOver(p, LIVE, -200);
+  await settle(p);
+  await p.locator('[data-demo="messagelist"]').getByRole('textbox', { name: '메시지' }).fill('하나 더');
+  await p.locator('[data-demo="messagelist"]').getByRole('button', { name: '보내기' }).click();
+  await p.waitForTimeout(5000);
+  const acts = s.locator('.sg-messagelist__row .sg-message__actions button');
+  const n = await acts.count();
+  /* the next action just out of view below, the button shown (messages below it): Tab brings it in above the button */
+  await acts.nth(n - 3).focus();
+  await acts.nth(n - 2).evaluate((b) => { const el = b.closest('.sg-messagelist'), r = b.getBoundingClientRect(), v = el.getBoundingClientRect(); el.scrollTop += r.top - v.bottom + 10; });
+  await settle(p);
+  await p.waitForTimeout(150);
+  const measureClear = () => s.evaluate((el) => {
+    const a = document.activeElement, b = el.querySelector('.sg-messagelist__jump-button:not([aria-hidden])');
+    const r = a.getBoundingClientRect(), v = el.getBoundingClientRect();
+    const j = b?.getBoundingClientRect();
+    return { last: a.closest('.sg-messagelist__row') === el.querySelector('.sg-messagelist__row:last-of-type'), inView: r.top >= v.top && r.bottom + 2 <= v.bottom, shown: !!b, overlap: j ? Math.max(0, Math.min(r.right + 2, j.right) - Math.max(r.left - 2, j.left)) * Math.max(0, Math.min(r.bottom + 2, j.bottom) - Math.max(r.top - 2, j.top)) : 0 };
+  });
+  await p.keyboard.press(TAB);
+  await settle(p);
+  const near = await measureClear();
+  ok('Follow latest off, the button shown: an action Tab brings in from below is in view, clear of the button (focus ring included)', near.shown && !near.last && near.inView && near.overlap === 0, JSON.stringify(near));
+  await p.keyboard.press(TAB);
+  await settle(p);
+  const clearOf = await measureClear();
+  ok('Follow latest off: the last message\'s action, focused, is in view and clear of Jump to latest', clearOf.last && clearOf.inView && clearOf.overlap === 0, JSON.stringify(clearOf));
+  await p.locator('[data-demo="messagelist"] .docs-chat__follow').click();
+  await settle(p);
+
+  /* older history: coming near the top loads once; the first try fails, said in a status; the button retries */
+  const before = await s.locator('.sg-messagelist__row').count();
+  await wheelOver(p, LIVE, -400, 6);
+  await p.waitForTimeout(100);
+  const loadingText = await s.locator('.sg-messagelist__load').evaluate((b) => [b.textContent, b.getAttribute('aria-disabled'), b.querySelector('[aria-hidden="true"] [role="progressbar"]') !== null]);
+  ok('approaching the top loads: the same button says so, aria-disabled, its spinner hidden', loadingText[0] === '이전 메시지를 불러오는 중…' && loadingText[1] === 'true' && loadingText[2], JSON.stringify(loadingText));
+  await p.waitForFunction((sel) => document.querySelector(sel + ' .sg-messagelist__status')?.textContent === '이전 메시지를 불러오지 못했습니다', LIVE, { timeout: 4000 });
+  const failedState = await s.evaluate((el) => [el.querySelector('.sg-messagelist__load').textContent, el.querySelectorAll('.sg-messagelist__row').length]);
+  ok('a failed load: said in the status, the button back to retry, no rows added', failedState[0] === '이전 메시지 불러오기' && failedState[1] === before, JSON.stringify(failedState));
+  /* no loop: staying near the top does not try again */
+  await p.waitForTimeout(1300);
+  ok('no automatic retry after a failure', await s.locator('.sg-messagelist__load').textContent() === '이전 메시지 불러오기');
+  /* retry with a double press: one page (6 rows) arrives; the message in view stays to 1 px */
+  await wheelOver(p, LIVE, 60, 2);
+  await settle(p);
+  const a2 = await anchorOf(p);
+  await s.locator('.sg-messagelist__load').evaluate((b) => { b.click(); b.click(); });
+  await p.waitForFunction(([sel, n]) => document.querySelectorAll(sel + ' .sg-messagelist__row').length > n, [LIVE, before], { timeout: 4000 });
+  await frames(p, 3);
+  const res = await sameAnchor(p, a2);
+  const now = await s.locator('.sg-messagelist__row').count();
+  ok('retry: one page loaded for a double press, the status cleared, the message in view held (≤ 1 px)', now === before + 6 && res !== null && Math.abs(res) <= 1 && await s.locator('.sg-messagelist__status').textContent() === '', JSON.stringify({ before, now, res, a2 }));
+  /* the next page while an answer streams at the end */
+  await p.locator('[data-demo="messagelist"]').getByRole('button', { name: '보내기' }).click();
+  await p.waitForTimeout(400);
+  await wheelOver(p, LIVE, -500, 8);
+  await settle(p);
+  const a3 = await anchorOf(p), rows3 = await s.locator('.sg-messagelist__row').count();
+  const loadNow = await s.locator('.sg-messagelist__load').textContent();
+  if (loadNow !== '이전 메시지를 불러오는 중…') await s.locator('.sg-messagelist__load').click();
+  await p.waitForFunction(([sel, n]) => document.querySelectorAll(sel + ' .sg-messagelist__row').length >= n, [LIVE, now + 8], { timeout: 4000 });
+  await frames(p, 3);
+  const res3 = await sameAnchor(p, a3);
+  const gone = await s.locator('.sg-messagelist__load').count();
+  ok('the last page while the answer streams: the message in view held (≤ 1 px); no more older messages, no button', rows3 === now + 2 && res3 !== null && Math.abs(res3) <= 1 && gone === 0, JSON.stringify({ res3, a3, rows3, gone }));
+  const allDays = await s.evaluate((el) => [...el.querySelectorAll('time.sg-messagelist__day')].map((t) => t.getAttribute('datetime')));
+  ok('one label per day, in order', allDays.length === 4 && allDays.every((d, i) => i === 0 || d > allDays[i - 1]), JSON.stringify(allDays));
+  ok('live conversation: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+if (!PERF) {
+  /* ---------------- 10 000 messages */
+  const { p, ctx, errs } = await open('lang=ko&rm=1');
+  await p.locator('[data-demo-open]').click();
+  const s = p.locator(LONG);
+  await s.scrollIntoViewIfNeeded();
+  await frames(p, 4);
+  const win = () => s.evaluate((el) => { const r = [...el.querySelectorAll('.sg-messagelist__row')]; return { rows: r.length, pos: r.map((x) => +x.getAttribute('aria-posinset')), size: r[0]?.getAttribute('aria-setsize'), dist: el.scrollHeight - el.clientHeight - el.scrollTop }; });
+  let w = await win();
+  ok('10 000: a bounded window at the end, aria-posinset/aria-setsize of the loaded set', w.rows > 0 && w.rows <= 40 && w.size === '10000' && w.pos.at(-1) === 10000 && w.pos.every((x, i) => i === 0 || x === w.pos[i - 1] + 1) && w.dist <= 1, JSON.stringify({ ...w, pos: [w.pos[0], w.pos.at(-1)] }));
+  /* the middle: still bounded, positions there */
+  await s.evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
+  await frames(p, 4);
+  w = await win();
+  ok('10 000: scrolled to the middle, still a bounded window there', w.rows <= 40 && w.pos[0] > 3000 && w.pos.at(-1) < 7000, JSON.stringify({ rows: w.rows, first: w.pos[0], last: w.pos.at(-1) }));
+  /* keyboard across the window, in a history where every seventh message has an action and 60 in a row have none
+     (the fixture's rule, by place in its 12 000; the latest 10 000 are loaded): from the latest action, Shift+Tab
+     goes to the previous action within 50 messages, else to the message 50 back, which takes the focus itself */
+  const act = (pos) => { const i = pos + 1999; return i % 7 === 0 && !(i >= 11900 && i < 11960); };
+  await s.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await frames(p, 4);
+  const lastAct = s.locator('.sg-messagelist__row').filter({ has: p.locator('.sg-message__actions button') }).last();
+  await lastAct.locator('.sg-message__actions button').first().focus();
+  const start = await p.evaluate(() => +document.activeElement.closest('.sg-messagelist__row').getAttribute('aria-posinset'));
+  const want = [];
+  for (let at = start, k = 0; k < 30; k++) {
+    let next = null;
+    for (let d = 1; d <= 50 && at - d >= 1; d++) if (act(at - d)) { next = { pos: at - d, button: true }; break; }
+    if (!next) next = { pos: at - 50, button: false };
+    want.push(next); at = next.pos;
+  }
+  await s.evaluate((el) => { window.__peak = 0; window.__mo = new MutationObserver(() => { window.__peak = Math.max(window.__peak, el.querySelectorAll('.sg-messagelist__row').length); }); window.__mo.observe(el, { childList: true, subtree: true }); });
+  const seen = [];
+  for (let i = 0; i < 30; i++) {
+    await p.keyboard.press(BACKTAB);
+    seen.push(await p.evaluate(() => { const a = document.activeElement, li = a?.closest('.sg-messagelist__row'); return li ? { pos: +li.getAttribute('aria-posinset'), button: a.tagName === 'BUTTON' } : a?.tagName; }));
+  }
+  const peak = await s.evaluate(() => { window.__mo.disconnect(); return window.__peak; });
+  w = await win();
+  ok('Shift+Tab walks back through every action, past the window and across 60 messages without one (the 50th back takes the focus); never out of the list; the rows stay bounded',
+    act(start) && want.some((x) => !x.button) && seen.every((x, i) => x && x.pos === want[i].pos && x.button === want[i].button) && peak <= 120 && w.rows <= 80, JSON.stringify({ start, seen: seen.map((x) => x.pos ?? x), want: want.map((x) => x.pos), peak, rows: w.rows }));
+  for (let i = 0; i < 3; i++) await p.keyboard.press(TAB);
+  const fwd = await p.evaluate(() => +document.activeElement?.closest('.sg-messagelist__row')?.getAttribute('aria-posinset'));
+  ok('Tab walks forward again', fwd === want[26]?.pos, JSON.stringify({ fwd, want: want[26]?.pos }));
+  /* a focused row stays mounted when the view goes far away */
+  await s.evaluate((el) => { el.scrollTop = el.scrollHeight / 3; });
+  await frames(p, 5);
+  const kept = await p.evaluate(() => { const a = document.activeElement; return { connected: a?.isConnected, pos: +a?.closest('.sg-messagelist__row')?.getAttribute('aria-posinset') }; });
+  w = await win();
+  ok('the focused message stays mounted (and focused) far from the view, as a range of its own', kept.connected && kept.pos === fwd && w.rows <= 45 && w.pos[0] < 5000, JSON.stringify({ kept, rows: w.rows, first: w.pos[0] }));
+  /* earlier messages arriving above a window of estimated rows: the message in view holds, by its own text, as the
+     page arrives and again as the rows above it are drawn and measured */
+  await p.evaluate(() => document.activeElement.blur());
+  await s.evaluate((el) => { el.scrollTop = 3000; });
+  await settle(p, LONG);
+  await s.evaluate((el) => { el.scrollTop = 300; });
+  await settle(p, LONG);
+  const pa = await anchorOf(p, LONG), size0 = w.size;
+  await p.waitForFunction((sel) => document.querySelector(sel + ' .sg-messagelist__row')?.getAttribute('aria-setsize') === '11000', LONG, { timeout: 4000 });
+  await frames(p, 3);
+  const d1 = await sameAnchor(p, pa, LONG);
+  await s.evaluate((el) => { el.scrollTop -= 400; });
+  await settle(p, LONG);
+  const d2 = await sameAnchor(p, pa, LONG);
+  ok('1 000 earlier messages above estimated rows: the message in view held (≤ 1 px), and moved by exactly the 400 px scrolled as the rows above are drawn', size0 === '10000' && d1 !== null && Math.abs(d1) <= 1 && d2 !== null && Math.abs(d2 - 400) <= 1, JSON.stringify({ pa, d1, d2 }));
+  /* Show all: every loaded message rendered, no positions needed */
+  await p.waitForTimeout(800);   /* any page still on its way */
+  const loaded = +(await s.locator('.sg-messagelist__row').first().getAttribute('aria-setsize'));
+  const all = p.getByRole('button', { name: '불러온 메시지 모두 보기' });
+  await all.focus();
+  await p.keyboard.press('Enter');
+  await p.waitForFunction((sel) => { const r = document.querySelectorAll(sel + ' .sg-messagelist__row'); return r.length >= 10000 && !r[0].hasAttribute('aria-setsize'); }, LONG, { timeout: 60000 });
+  const shown = await s.evaluate((el) => ({ rows: el.querySelectorAll('.sg-messagelist__row').length, pos: el.querySelector('.sg-messagelist__row').hasAttribute('aria-posinset'), spacers: el.querySelectorAll('.sg-messagelist__spacer').length, focus: document.activeElement === el, button: el.querySelector('.sg-messagelist__all') }));
+  ok('Show all: every loaded row (a page that loads meanwhile too), no spacers or positions; the focus from the gone button on the scroller', shown.rows >= loaded && loaded >= 11000 && !shown.pos && shown.spacers === 0 && shown.focus && !shown.button, JSON.stringify({ ...shown, loaded }));
+  ok('10 000: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+if (!PERF) {
+  /* ---------------- phones, direction, themes, settings: Jump to latest shown */
+  const detach = async (p) => {
+    await p.locator(LIVE).scrollIntoViewIfNeeded(); await wheelOver(p, LIVE, -80); await frames(p, 4);
+    /* read once it has faded in */
+    await p.locator(`${LIVE} .sg-messagelist__jump-button`).evaluate((x) => Promise.all(x.getAnimations().map((a) => a.finished)));
+  };
+  {
+    const { p, ctx, errs } = await open('lang=ko&rm=1', 390);
+    await detach(p);
+    const fit = await p.evaluate((sel) => { const s = document.querySelector(sel), b = s.querySelector('.sg-messagelist__jump-button')?.getBoundingClientRect(), v = s.getBoundingClientRect(); return { page: document.scrollingElement.scrollWidth <= innerWidth, inside: !!b && b.left >= v.left && b.right <= v.right, sx: s.scrollWidth <= s.clientWidth }; }, LIVE);
+    ok('390 px: Jump to latest inside the list, no sideways scroll', fit.page && fit.inside && fit.sx, JSON.stringify(fit));
+    ok('390 px: no page errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { p, ctx, errs } = await open('lang=en&rm=1');
+    await p.locator('[data-demo="messagelist"]').evaluate((d) => d.setAttribute('dir', 'rtl'));
+    await detach(p);
+    const rtl = await p.evaluate((sel) => { const s = document.querySelector(sel), b = s.querySelector('.sg-messagelist__jump-button'), r = b.getBoundingClientRect(), v = s.getBoundingClientRect(), svg = b.querySelector('svg'); return { centre: +((r.left + r.right) / 2 - (v.left + s.clientWidth / 2)).toFixed(1), flip: getComputedStyle(svg).transform, name: b.textContent, bubbleLeft: Math.abs(s.querySelector('.sg-message--user .sg-message__bubble').getBoundingClientRect().left - s.querySelector('.sg-message--user').getBoundingClientRect().left) < 1 }; }, LIVE);
+    ok('right to left: the button centred, its arrow not mirrored; messages mirrored', Math.abs(rtl.centre) <= 1 && rtl.flip === 'none' && rtl.name === 'Jump to latest' && rtl.bubbleLeft, JSON.stringify(rtl));
+    ok('right to left: no page errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  }
+  for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1', 'rt=1']) {
+    const { p, ctx, errs } = await open(`lang=en&rm=1&${q}`);
+    await detach(p);
+    const look = await p.evaluate((sel) => {
+      const b = document.querySelector(sel + ' .sg-messagelist__jump-button'), cs = getComputedStyle(b), rim = getComputedStyle(b, '::before');
+      const alpha = (c) => { const m = c.match(/rgba?\(([^)]+)\)/) ?? c.match(/color\(srgb ([^)]+)\)/); if (!m) return 1; const parts = m[1].split(/[\s,/]+/).filter(Boolean); return parts.length > 3 ? +parts[3] : 1; };
+      return { bg: cs.backgroundColor, alpha: alpha(cs.backgroundColor), filter: cs.backdropFilter || cs.webkitBackdropFilter, rim: rim.paddingTop, shadow: cs.boxShadow !== 'none', opacity: cs.opacity };
+    }, LIVE);
+    const hc = q.includes('hc=1'), rt = q === 'rt=1';
+    const good = rt ? look.alpha === 1 && (!look.filter || look.filter === 'none') : hc ? look.rim === '1.5px' : look.shadow;
+    ok(`${q}: Jump to latest as floating glass${rt ? ', opaque' : hc ? ', a solid rim' : ''}`, good && look.opacity === '1', JSON.stringify(look));
+    ok(`${q}: no page errors`, errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  }
+  if (engine === 'chromium') {
+    const { p, ctx, errs } = await open('lang=ko&rm=1', 1280, { forcedColors: 'active' });
+    await detach(p);
+    const fc = await p.evaluate((sel) => { const b = document.querySelector(sel + ' .sg-messagelist__jump-button'); return [getComputedStyle(b).borderTopStyle, getComputedStyle(b).borderTopWidth]; }, LIVE);
+    await p.locator(LIVE).focus();
+    const ring = await p.evaluate((sel) => getComputedStyle(document.querySelector(sel)).outlineStyle, LIVE);
+    ok('forced colours: the button has a border; the scroller a focus outline', fc[0] === 'solid' && ring !== 'none', JSON.stringify({ fc, ring }));
+    ok('forced colours: no page errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  }
+  await b.close();
+}
+
+/* ---------------- frames at CPU ×4 (Chromium, GPU as perf.mjs): following a tail updated 20 times a second, scrolling
+   up through the history while it streams, and the first positioned frame of the 10 000-message list */
+if (PERF && engine === 'chromium') {
+  const angle = process.platform === 'darwin' ? 'metal' : process.platform === 'win32' ? 'd3d11' : 'vulkan';
+  const soft = process.env.PERF_RENDER === 'software';
+  const pb = await pw.chromium.launch(soft ? {} : { args: [`--use-angle=${angle}`, '--enable-gpu'] });
+  const { gpu: info } = await (await pb.newBrowserCDPSession()).send('SystemInfo.getInfo');
+  const compositing = info.featureStatus?.gpu_compositing ?? '?';
+  console.log(`host: ${os.cpus()[0]?.model.trim()}; renderer: ${info.auxAttributes?.glRenderer ?? '?'}; GPU compositing ${compositing}`);
+  const p = await pb.newPage({ viewport: { width: 1280, height: 900 } });
+  const cdp = await p.context().newCDPSession(p);
+  await p.route(/pretendard/i, (r) => r.abort());
+  await p.addInitScript(() => { window.__long = 0; try { new PerformanceObserver((l) => { window.__long += l.getEntries().length; }).observe({ type: 'longtask', buffered: true }); } catch {} });
+  await p.goto(`${pw.ORIGIN}/?lang=ko#/conversation`);
+  await p.locator('[data-demo-open]').scrollIntoViewIfNeeded();
+  await p.waitForTimeout(800);
+  /* the first positioned frame: from the moment the history is made (the demo marks it, after the press) to the first
+     frame drawn with the list at its end */
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const mount = await p.evaluate((sel) => new Promise((done) => {
+    document.querySelector('[data-demo-open]').click();
+    const f = () => { const s = document.querySelector(sel); if (s && s.scrollTop > 0 && s.scrollHeight - s.clientHeight - s.scrollTop <= 1) done(performance.now() - performance.getEntriesByName('messagelist-fixture')[0].startTime); else requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  }), LONG);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  await p.locator(LONG).scrollIntoViewIfNeeded();
+  await p.waitForTimeout(800);
+  const judge = PERF && (soft || compositing.startsWith('enabled'));
+  const verdict = (name, pass, detail) => { if (judge && !pass) failed++; console.log(`${judge ? (pass ? 'PASS' : 'FAIL') : 'INFO'} ${name}: ${detail}`); };
+  /* frames, rows mounted at their peak (every change to the list, not samples), and what the sample did to the list */
+  const measure = async (name, act, ms, drops0, did) => {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await p.evaluate(([ms, sel]) => new Promise((ready) => {
+      const el = document.querySelector(sel), s = window.__sample = { d: [], peak: el.querySelectorAll('.sg-messagelist__row').length }, l0 = window.__long;
+      s.top0 = el.scrollTop; s.text0 = el.querySelector('.sg-messagelist__row:last-of-type .sg-messagelist__item')?.textContent.length ?? 0; s.dist = 0;
+      s.mo = new MutationObserver(() => { s.peak = Math.max(s.peak, el.querySelectorAll('.sg-messagelist__row').length); }); s.mo.observe(el, { childList: true, subtree: true });
+      s.ro = new ResizeObserver(() => { s.dist = Math.max(s.dist, el.scrollHeight - el.clientHeight - el.scrollTop); }); s.ro.observe(el.querySelector('ol'));
+      s.result = new Promise((done) => requestAnimationFrame((t0) => { let last = t0; const f = (now) => { s.d.push(now - last); last = now; if (now - t0 < ms) requestAnimationFrame(f); else { s.mo.disconnect(); s.ro.disconnect(); done({ d: s.d, long: window.__long - l0, peak: s.peak, moved: s.top0 - el.scrollTop, grew: (el.querySelector('.sg-messagelist__row:last-of-type .sg-messagelist__item')?.textContent.length ?? 0) - s.text0, dist: s.dist, end: el.scrollHeight - el.clientHeight - el.scrollTop }); } }; requestAnimationFrame(f); ready(); }));
+    }), [ms, LONG]);
+    await act();
+    const r = await p.evaluate(() => window.__sample.result);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    const d = [...r.d].sort((x, y) => x - y), max = d.at(-1), p90 = d[Math.floor(d.length * 0.9)], drops = d.filter((x) => x > 25).length;
+    verdict(name, drops <= drops0 && r.long === 0 && r.peak <= 45 && did(r), `${r.d.length} frames, p90 ${p90.toFixed(1)} ms, max ${max.toFixed(1)} ms, >25ms ${drops} (at most ${drops0}), long tasks ${r.long}; rows mounted at most ${r.peak}; ${JSON.stringify({ moved: Math.round(r.moved), grew: r.grew, dist: +r.dist.toFixed(1), end: +r.end.toFixed(1) })}`);
+  };
+  const stream = p.locator('[data-demo-stream]');
+  await stream.click(); await p.waitForTimeout(500);
+  await measure('10 000 messages: following a tail updated 20×/s (it grows, and stays at the end after each layout)', async () => {}, 1500, 0, (r) => r.grew > 50 && r.dist <= 1 && r.end <= 1);
+  const box = await p.locator(LONG).boundingBox();
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  /* a wheel at the end first (it moves nothing): the page's first wheel is followed by a frame the renderer waits in,
+     as its first click is (design language 3.7, #87): 1-2 frames of 33-50 ms with the main thread under 17 ms */
+  await p.mouse.wheel(0, 100); await p.waitForTimeout(600);
+  await measure('10 000 messages: wheel up through the history while the tail streams (it moves 4 000 px or more)', async () => { for (let i = 0; i < 16; i++) { await p.mouse.wheel(0, -400); await p.waitForTimeout(50); } }, 1500, 1, (r) => r.moved >= 4000);
+  await stream.click();
+  verdict('10 000 messages: the first frame at the end, after the history is made, CPU ×4 (at most 50 ms)', mount <= 50, `${mount.toFixed(0)} ms`);
+  await pb.close();
+}
+
+console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
+process.exit(failed ? 1 : 0);

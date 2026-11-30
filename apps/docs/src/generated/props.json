@@ -7325,6 +7325,118 @@
    "RefAttributes"
   ]
  },
+ "MessageList": {
+  "kind": "component",
+  "category": "data",
+  "description": "A conversation's messages in a scroller that follows new ones: it stays at the latest message as messages arrive, stays put once the reader scrolls up (with Jump to latest and a count of messages since), loads earlier messages near the top without the view moving, labels each day, and mounts only the messages around the view in a long history. Give it a bounded height (a height, or a flex child with `min-block-size: 0`); `key` it by conversation so switching conversations starts afresh.",
+  "props": [
+   {
+    "name": "items",
+    "type": "readonly T[]",
+    "required": true,
+    "default": null,
+    "description": "The messages, oldest first (the list renders them; the app keeps them)."
+   },
+   {
+    "name": "itemKey",
+    "type": "(item: T) => string | number",
+    "required": true,
+    "default": null,
+    "description": "Each message's key: unique in the conversation and the same for a message while it streams, is edited, or has earlier ones loaded before it (a message's id); read when `items` changes."
+   },
+   {
+    "name": "renderItem",
+    "type": "(item: T) => ReactNode",
+    "required": true,
+    "default": null,
+    "description": "Draws one message (a `Message`, usually); called again only when that item or this function changes, so keep it stable (`useCallback`) and give a changed message a new object."
+   },
+   {
+    "name": "follow",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Whether the list stays at the latest message as messages arrive and grow (controlled; see `defaultFollow`): the reader moving the list up asks for false, moving it back to the end, End or Jump to latest asks for true, each through `onFollowChange`."
+   },
+   {
+    "name": "defaultFollow",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "description": "Whether it follows at first, when `follow` is not set (default true); it opens at the latest message either way."
+   },
+   {
+    "name": "onFollowChange",
+    "type": "((follow: boolean) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the new value when the reader leaves the end or comes back to it (once per change of mind)."
+   },
+   {
+    "name": "hasOlder",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "There are earlier messages to load: with `onLoadOlder`, a \"Load earlier messages\" button above the messages, and loading as the reader scrolls up near the top."
+   },
+   {
+    "name": "onLoadOlder",
+    "type": "(() => void | Promise<unknown>)",
+    "required": false,
+    "default": null,
+    "description": "Loads earlier messages and puts them at the start of `items`: return a promise (the button says it is loading until it settles, and says so if it rejects; pressing it again retries), or set `loadingOlder` while it loads. Never called again while one is loading."
+   },
+   {
+    "name": "loadingOlder",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Earlier messages are loading (when `onLoadOlder` does not return a promise)."
+   },
+   {
+    "name": "dateOf",
+    "type": "((item: T) => Date | number | null | undefined)",
+    "required": false,
+    "default": null,
+    "description": "When a message was sent (a Date or epoch milliseconds): with it, the first message of each day has the day's date above it (\"Today\" and \"Yesterday\" once in the browser); an item without one breaks the day's run."
+   },
+   {
+    "name": "timeZone",
+    "type": "string",
+    "required": false,
+    "default": "'UTC'",
+    "description": "The IANA time zone days are counted in, the same on the server and in the browser (default 'UTC'; an app that knows the reader's zone passes it, e.g. \"Asia/Seoul\")."
+   },
+   {
+    "name": "virtualize",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Mount only the messages around the view (default: when there are more than 50); false renders every message."
+   },
+   {
+    "name": "labels",
+    "type": "MessageListWords",
+    "required": false,
+    "default": "{}",
+    "description": "Words of its own, over the locale's: the scroller's name (an `aria-labelledby` or `aria-label` wins), the jump button and its count, the earlier-messages button, its loading text and failure, Show all, and Today / Yesterday."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words, the dates and the count's digits (default: the theme's, else 'en-US')."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "AttachmentCard": {
   "kind": "component",
   "category": "data",

@@ -1,14 +1,15 @@
-/* Conversation parts (0.8): messages, the composer, and (later) the list that holds them. */
-import { useEffect, useRef, useState } from 'react';
-import { AttachmentCard, Avatar, Chip, Code, Composer, IconButton, Menu, MenuItem, Message, MessageCopyButton, Popover, Prose, Stack, Switch, Text } from '@satin-glass/react';
+/* Conversation parts (0.8): messages, the list that holds them, and the composer they are written in. */
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
+import { AttachmentCard, Avatar, Button, Chip, Code, Composer, IconButton, Menu, MenuItem, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text, TextField } from '@satin-glass/react';
 import { Cpu, ListChecks, ListTree, Pencil, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
-import type { MouseEvent } from 'react';
 import { Demo, Page, Section, Usage } from '../shared';
-import { L, useT } from '../i18n';
+import { L, useLocale, useT } from '../i18n';
 import ConversationMessage from '../examples/conversation-message';
 import conversationMessageSrc from '../examples/conversation-message?raw';
 import ConversationComposer from '../examples/conversation-composer';
 import conversationComposerSrc from '../examples/conversation-composer?raw';
+import ConversationMessageList from '../examples/conversation-message-list';
+import conversationMessageListSrc from '../examples/conversation-message-list?raw';
 
 function Messages() {
   const t = useT();
@@ -58,7 +59,7 @@ function Messages() {
 }
 
 type Upload = { id: number; name: string; bytes: number; mimeType: string; progress: number };
-type Turn = { id: number; speaker: 'user' | 'assistant'; text: string; files?: string[]; stopped?: boolean };
+type ComposerTurn = { id: number; speaker: 'user' | 'assistant'; text: string; files?: string[]; stopped?: boolean };
 type Model = 'standard' | 'fast' | 'thorough';
 /* files the Attach button adds in turn (the demo has no picker): an upload is simulated for each */
 const SAMPLES = [
@@ -78,7 +79,7 @@ function Composers() {
   const [toolsOpen, setToolsOpen] = useState(false), [toolsChip, setToolsChip] = useState<HTMLElement | null>(null);
   const [web, setWeb] = useState(true), [code, setCode] = useState(false);
   const [uploads, setUploads] = useState<Upload[]>([]);
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [turns, setTurns] = useState<ComposerTurn[]>([]);
   const [status, setStatus] = useState<'idle' | 'sending' | 'streaming' | 'stopping'>('idle');
   const next = useRef(0), sample = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -201,13 +202,196 @@ function Composers() {
   );
 }
 
+/* ---- MessageList: a live conversation, and a long history */
+type Turn = { id: string; speaker: 'user' | 'assistant' | 'system'; text: string; at: number };
+const MIN = 60_000;
+/* the reader's own zone: the docs run in the browser only, so the days are the reader's */
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+function useClock(locale: string) {
+  return useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: zone() }), [locale]);
+}
+
+function LiveList() {
+  const t = useT(), locale = useLocale();
+  const clock = useClock(locale);
+  /* the times, by the reader's calendar (a day is not always 24 hours): two earlier pages to load (two and three days
+     ago), yesterday evening, and a few minutes ago, never later than now */
+  const now0 = useMemo(() => Date.now(), []);
+  const on = useCallback((daysAgo: number, hour: number, minute = 0) => { const d = new Date(now0); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysAgo, hour, minute).getTime(); }, [now0]);
+  const day0 = useMemo(() => on(0, 0), [on]);
+  const words = useMemo(() => ({
+    q: [t({ en: 'Can the list keep my place while an answer streams in?', ko: '답변이 들어오는 동안 읽던 자리를 지켜 주나요?' }),
+      t({ en: 'And earlier messages?', ko: '이전 메시지는요?' }),
+      t({ en: 'What about a very long history?', ko: '아주 긴 대화는 어떤가요?' })],
+    a: [t({ en: 'Yes. While you are at the end it follows; scroll up and it stays where you are.', ko: '네. 끝에 있으면 따라가고, 위로 스크롤하면 그 자리에 머뭅니다.' }),
+      t({ en: 'They load as you come near the top, without the view moving.', ko: '맨 위에 가까워지면 불러오고, 보던 화면은 움직이지 않습니다.' }),
+      t({ en: 'Only the messages around the view are mounted.', ko: '화면 근처의 메시지만 마운트합니다.' })],
+  }), [t]);
+  const page = useCallback((p: number): Turn[] => Array.from({ length: 6 }, (_, i) => ({
+    id: `old${p}-${i}`, speaker: i % 2 ? 'assistant' : 'user', text: i % 2 ? words.a[(p + i) % 3] : words.q[(p + i) % 3], at: on(p + 2, 10 + i),
+  })), [on, words]);
+  const [items, setItems] = useState<Turn[]>(() => [
+    { id: 'y0', speaker: 'system', text: t({ en: 'Conversation started', ko: '대화를 시작했습니다' }), at: on(1, 20) },
+    { id: 'y1', speaker: 'user', text: words.q[0], at: on(1, 20, 1) },
+    { id: 'y2', speaker: 'assistant', text: words.a[0], at: on(1, 20, 2) },
+    { id: 't1', speaker: 'user', text: words.q[1], at: Math.min(now0, Math.max(day0, now0 - 6 * MIN)) },
+    { id: 't2', speaker: 'assistant', text: words.a[1], at: Math.min(now0, Math.max(day0, now0 - 5 * MIN)) },
+  ]);
+  /* two pages of older history; the first try fails, so Retry shows */
+  const pages = useRef(0), failedOnce = useRef(false);
+  const [hasOlder, setHasOlder] = useState(true);
+  const loadOlder = useCallback(() => new Promise<void>((done, fail) => setTimeout(() => {
+    if (!failedOnce.current) { failedOnce.current = true; fail(new Error('offline')); return; }
+    const p = pages.current++;
+    setItems((xs) => [...page(p), ...xs]);
+    if (pages.current >= 2) setHasOlder(false);
+    done();
+  }, 900)), [page]);
+  /* sending: the person's message, then an answer streaming in, a few words at a time */
+  const [draft, setDraft] = useState('');
+  const n = useRef(0), timer = useRef<ReturnType<typeof setInterval>>(undefined);
+  useEffect(() => () => clearInterval(timer.current), []);
+  const answer = t({
+    en: 'Here is a longer answer, so you can try it. While it streams, the list stays at the end as the text grows. Scroll up a little and it stops following: the answer goes on below, and Jump to latest appears (with a count if more messages arrive). Scroll back to the end, or press the button, and it follows again. Earlier messages load as you come near the top, and the message you were reading stays where it was. Each day starts with its date; today and yesterday are shown as "Today" and "Yesterday".',
+    ko: "직접 해 볼 수 있도록 조금 긴 답변입니다. 답변이 들어오는 동안 글이 늘어나도 목록은 끝에 머뭅니다. 위로 조금 스크롤하면 따라가기를 멈춥니다. 답변은 아래에서 계속 이어지고, 최신 메시지로 이동 버튼이 나타납니다(그사이 새 메시지가 오면 개수도 함께 표시합니다). 끝으로 다시 스크롤하거나 버튼을 누르면 다시 따라갑니다. 맨 위에 가까워지면 이전 메시지를 불러오고, 읽던 메시지는 그 자리에 그대로 있습니다. 날마다 첫 메시지 위에 날짜가 표시되고, 오늘과 어제는 '오늘'과 '어제'로 표시합니다.",
+  });
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    const k = n.current++, text = draft.trim() || t({ en: 'Show me how it follows.', ko: '어떻게 따라가는지 보여 주세요.' });
+    setDraft('');
+    clearInterval(timer.current);
+    setItems((xs) => [...xs, { id: `u${k}`, speaker: 'user', text, at: Date.now() }, { id: `a${k}`, speaker: 'assistant', text: '', at: Date.now() }]);
+    const parts = answer.split(/(?<= )/u);
+    let i = 0;
+    timer.current = setInterval(() => {
+      i += 1;
+      setItems((xs) => xs.map((x) => (x.id === `a${k}` ? { ...x, text: parts.slice(0, i).join('') } : x)));
+      if (i >= parts.length) clearInterval(timer.current);
+    }, 60);
+  };
+  const renderItem = useCallback((m: Turn) => {
+    const time = <time dateTime={new Date(m.at).toISOString()}>{clock.format(m.at)}</time>;
+    if (m.speaker === 'system') return <Message speaker="system" time={time}>{m.text}</Message>;
+    return (
+      <Message speaker={m.speaker} time={time} author={m.speaker === 'assistant' ? t({ en: 'Assistant', ko: '어시스턴트' }) : undefined}
+        actions={m.speaker === 'assistant' ? <MessageCopyButton copyText={m.text} /> : undefined}>
+        {m.text || '…'}
+      </Message>
+    );
+  }, [clock, t]);
+  /* a "Follow latest" switch: off, the list stays where it is as messages arrive (Jump to latest still goes to the end
+     once); on, it follows again from the end */
+  const [paused, setPaused] = useState(false), [follow, setFollow] = useState(true);
+  return (
+    <div className="docs-chat" data-demo="messagelist">
+      <label className="docs-chat__follow">
+        <Switch size="sm" checked={!paused} onChange={(v) => { setPaused(!v); setFollow(v); }} />
+        <span>{t({ en: 'Follow latest', ko: '최신 메시지 따라가기' })}</span>
+      </label>
+      <MessageList items={items} itemKey={(m) => m.id} renderItem={renderItem} dateOf={(m) => m.at} timeZone={zone()}
+        follow={paused ? false : follow} onFollowChange={(v) => { if (!paused) setFollow(v); }}
+        hasOlder={hasOlder} onLoadOlder={loadOlder} className="docs-chat__list" />
+      <form className="docs-chat__composer" onSubmit={send}>
+        <TextField aria-label={t({ en: 'Message', ko: '메시지' })} placeholder={t({ en: 'Message', ko: '메시지' })} value={draft} onChange={(e) => setDraft(e.target.value)} fieldClassName="docs-chat__field" />
+        <Button type="submit" variant="filled">{t({ en: 'Send', ko: '보내기' })}</Button>
+      </form>
+    </div>
+  );
+}
+
+/* the long history the checks read: 12,000 messages of mixed lengths, 13 minutes apart; the latest 10,000 open, and
+   the earlier 2,000 load in two pages. Every seventh message has an action, except a run of 60 without one (Tab
+   crosses it), and an answer can stream into the last one 20 times a second */
+const LOREM = 'the list keeps the reader in place while earlier messages arrive and the latest answer grows below with tables code and long paragraphs'.split(' ');
+type Long = Turn & { act: boolean };
+function history(count: number, end: number): Long[] {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  return Array.from({ length: count }, (_, i) => {
+    const len = 4 + Math.floor(rnd() ** 2 * 90);
+    const text = Array.from({ length: len }, () => LOREM[Math.floor(rnd() * LOREM.length)]).join(' ');
+    return { id: `h${i}`, speaker: i % 2 ? 'assistant' : 'user', text: `${i + 1}. ${text}`, at: end - (count - i) * 13 * MIN, act: i % 7 === 0 && !(i >= 11900 && i < 11960) };
+  });
+}
+const EARLIER = 2000, PAGE = 1000;
+function LongList({ fixture }: { fixture: Long[] }) {
+  const t = useT(), locale = useLocale();
+  const clock = useClock(locale);
+  const [items, setItems] = useState(() => fixture.slice(EARLIER));
+  const [streaming, setStreaming] = useState(false);
+  useEffect(() => {
+    if (!streaming) return;
+    let i = 0;
+    const id = setInterval(() => {
+      i++;
+      setItems((xs) => { const last = xs[xs.length - 1]; return [...xs.slice(0, -1), { ...last, text: `${last.text} ${LOREM[i % LOREM.length]}` }]; });
+    }, 50);
+    return () => clearInterval(id);
+  }, [streaming]);
+  const left = useRef(EARLIER), [hasOlder, setHasOlder] = useState(true);
+  const loadOlder = useCallback(() => new Promise<void>((done) => setTimeout(() => {
+    const n = left.current;
+    left.current = n - PAGE;
+    setItems((xs) => [...fixture.slice(n - PAGE, n), ...xs]);
+    if (left.current <= 0) setHasOlder(false);
+    done();
+  }, 600)), [fixture]);
+  const renderItem = useCallback((m: Long) => (
+    <Message speaker={m.speaker === 'system' ? 'assistant' : m.speaker} time={<time dateTime={new Date(m.at).toISOString()}>{clock.format(m.at)}</time>}
+      actions={m.act ? <MessageCopyButton copyText={m.text} /> : undefined}>{m.text}</Message>
+  ), [clock]);
+  return (
+    <>
+      <div className="docs-chat" data-demo="messagelist-long">
+        <MessageList items={items} itemKey={(m) => m.id} renderItem={renderItem} dateOf={(m) => m.at} timeZone={zone()} className="docs-chat__list"
+          hasOlder={hasOlder} onLoadOlder={loadOlder} aria-label={t({ en: 'A long conversation', ko: '긴 대화' })} />
+      </div>
+      <Button variant="tinted" size="sm" aria-pressed={streaming} onClick={() => setStreaming(!streaming)} data-demo-stream="">
+        {t({ en: 'Stream into the last message', ko: '마지막 메시지에 글 이어 쓰기' })}
+      </Button>
+    </>
+  );
+}
+
+/* opened on request, and only then is the history made (a mark tells the check when the list itself starts) */
+function LongDemo() {
+  const t = useT();
+  const [fixture, setFixture] = useState<Long[] | null>(null);
+  return fixture ? <LongList fixture={fixture} /> : (
+    <Button variant="tinted" data-demo-open="" onClick={() => {
+      const f = history(EARLIER + 10_000, Date.now());
+      performance.mark('messagelist-fixture');
+      setFixture(f);
+    }}>{t({ en: 'Open 10,000 messages', ko: '메시지 10,000개 열기' })}</Button>
+  );
+}
+
+function MessageLists() {
+  const t = useT();
+  return (
+    <Section title={t({ en: 'Message list', ko: '메시지 목록' })} intro={<L
+      en={<>A conversation's messages in a scroller that follows new ones. While you are at the end it stays there as messages arrive and answers grow; scroll up, even a little, and it leaves you where you are, with <strong>Jump to latest</strong> and a count of new messages. With <Code>hasOlder</Code> and <Code>onLoadOlder</Code>, earlier messages load as you come near the top (or from the button), and the message you were reading does not move. <Code>dateOf</Code> puts each day's date above its first message, in the <Code>timeZone</Code> you give (UTC by default, so the server and the browser agree). A long history mounts only the messages around the view; <strong>Show all loaded messages</strong> renders every one, for a screen reader's browse mode, find in page and printing. The list announces nothing as messages arrive: that belongs to the conversation. Give it a bounded height, and a <Code>key</Code> per conversation. An app that offers a "Follow latest" switch passes <Code>follow</Code> and <Code>onFollowChange</Code>.</>}
+      ko={<>대화의 메시지를 담고 새 메시지를 따라가는 스크롤 영역입니다. 끝에 있으면 새 메시지가 오거나 답변이 늘어나도 계속 끝에 머물고, 위로 조금이라도 스크롤하면 화면을 그 자리에 둔 채 <strong>최신 메시지로 이동</strong> 버튼과 새 메시지 수를 보여 줍니다. <Code>hasOlder</Code>와 <Code>onLoadOlder</Code>를 주면 맨 위에 가까워질 때(또는 버튼으로) 이전 메시지를 불러오고, 읽던 메시지는 움직이지 않습니다. <Code>dateOf</Code>를 주면 날마다 첫 메시지 위에 날짜를 표시하며, 날짜는 넘긴 <Code>timeZone</Code>을 기준으로 합니다(기본값은 UTC라 서버와 브라우저가 같은 날짜를 씁니다). 긴 대화는 화면 근처의 메시지만 마운트하고, <strong>불러온 메시지 모두 보기</strong>를 누르면 모든 메시지를 렌더링합니다(스크린 리더의 탐색 모드, 페이지 내 검색, 인쇄용). 메시지가 와도 목록은 아무것도 알리지 않습니다. 알림은 대화가 맡습니다. 높이가 정해진 곳에 두고, 대화마다 <Code>key</Code>를 다르게 주세요. "최신 메시지 따라가기" 스위치를 두는 앱은 <Code>follow</Code>와 <Code>onFollowChange</Code>를 넘깁니다.</>} />}>
+      <Demo col caption={<L en="Send a message and scroll up while the answer streams in. The first load of earlier messages fails; press the button to retry." ko="메시지를 보내고 답변이 들어오는 동안 위로 스크롤해 보세요. 이전 메시지 불러오기는 처음 한 번 실패하니 버튼을 눌러 다시 시도해 보세요." />}>
+        <LiveList />
+      </Demo>
+      <Demo col caption={<L en="10,000 messages over 90 days: only those around the view are mounted. Stream into the last one to see the list follow it." ko="90일 동안의 메시지 10,000개: 화면 근처의 메시지만 마운트합니다. 마지막 메시지에 글을 이어 쓰면 목록이 따라갑니다." />}>
+        <LongDemo />
+      </Demo>
+      <Usage example={ConversationMessageList} code={conversationMessageListSrc} />
+    </Section>
+  );
+}
+
 export function Conversation() {
   const t = useT();
   return (
-    <Page title={t({ en: 'Conversation', ko: '대화' })} api={['Message', 'MessageCopyButton', 'Composer']} intro={<L
-      en="Components for a conversation with a person or an assistant: messages and the composer they are written in (the list comes later). The text inside an answer is the app's, styled with Prose."
-      ko="사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 지금은 메시지와 메시지를 쓰는 입력란을 다루며, 목록은 추후 추가됩니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입힙니다." />}>
+    <Page title={t({ en: 'Conversation', ko: '대화' })} api={['Message', 'MessageCopyButton', 'MessageList', 'Composer']} intro={<L
+      en="Components for a conversation with a person or an assistant: messages, the list that holds them, and the composer they are written in. The text inside an answer is the app's, styled with Prose."
+      ko="사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 메시지와 메시지를 담는 목록, 메시지를 쓰는 입력란을 다룹니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입힙니다." />}>
       <Messages />
+      <MessageLists />
       <Composers />
     </Page>
   );
