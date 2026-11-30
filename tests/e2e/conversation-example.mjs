@@ -1,0 +1,289 @@
+// The conversation example (#18) on the docs page "대화 예제" (#/conversation-example): it renders in Korean and English
+// with no page or console error; on a wide page the usage panel sits beside the conversation, and at 390 and 320 px
+// nothing scrolls the page sideways (empty, and with an answer and its file open) and the panel opens in a sheet from
+// its button (and closes with Done); widening past the threshold with the sheet open closes it and puts the focus on
+// the panel that replaced it. A suggestion chip sends its question, the answer thinks (Thorough model, chosen from the
+// composer's chip menu), streams with a caret and the composer's one button is Stop, and Stop ends it ("Stopped", the
+// button back to Send, the caret gone); the status region says "answering" and "ready" or "stopped" once each; a
+// finished answer has a copy button and follow-up suggestions, and the watering answer's file opens its preview; a
+// suggestion leaves the draft and the tray alone; usage counts the tokens; a long conversation scrolls inside the box,
+// which keeps its height. Offline shows a warning banner, the reason under the composer (the send button's
+// description), sends nothing on Enter or Send, offers no suggestion, and coming back says so in a toast (the
+// suggestions back); the usage limit likewise, with the time until it resets and the meter full; "send fails" marks
+// the message "not sent" with Retry and says so once, and Retry sends it and the answer comes; offline in the middle
+// of an answer cuts it off ("could not finish" said once) and Try again brings it whole, in its place.
+// usage: node tests/e2e/conversation-example.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
+// covers: data, controls, overlays, feedback
+import * as pw from './pw.mjs';
+const engine = process.env.BROWSER || 'chromium';
+const b = await pw[engine].launch();
+let failed = 0;
+const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+
+/* the answer's last words, to tell a whole answer from a cut one */
+const END = { shade: '2주 안에 알 수 있습니다.' };
+
+const open = async (q = '', width = 1280) => {
+  const ctx = await b.newContext({ viewport: { width, height: 900 } });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost')) errs.push(m.text()); });
+  await p.goto(`${pw.ORIGIN}/?${q}#/conversation-example`);
+  const ex = p.locator('[data-demo="conversation-example"]');
+  await ex.locator('.sg-composer').waitFor();
+  await p.evaluate(() => document.fonts.ready);
+  /* everything the example's two status regions say, in order (each message is a new node in them) */
+  await p.evaluate(() => {
+    window.__said = [];
+    for (const r of document.querySelectorAll('[data-demo="conversation-example"] > [role="status"]')) {
+      new MutationObserver((rs) => { for (const m of rs) for (const nd of m.addedNodes) if (nd.textContent) window.__said.push(nd.textContent); }).observe(r, { childList: true, subtree: true });
+    }
+  });
+  const field = ex.locator('.sg-composer textarea:not([aria-hidden])'), send = ex.locator('.sg-composer__send');
+  const sim = (name) => p.locator('[data-sim]').getByRole('radio', { name, exact: true }).or(p.locator('[data-sim]').getByRole('button', { name, exact: true })).first().click();
+  const kindIs = (k) => p.waitForFunction((k) => document.querySelector('[data-demo="conversation-example"] .sg-composer__send')?.dataset.kind === k, k, { timeout: 8000 }).then(() => true, () => false);
+  /* a phase that must be reached before the next step: a missed one fails here, not later */
+  const reach = (sel, state = 'attached') => ex.locator(sel).first().waitFor({ state, timeout: 8000 }).then(() => true, () => false);
+  const said = () => p.evaluate(() => window.__said);
+  return { p, ctx, ex, errs, field, send, sim, kindIs, reach, said };
+};
+const count = (xs, text) => xs.filter((x) => x === text).length;
+
+/* ---------------------------------------------------------------- Korean, wide: a full answer, then Stop */
+{
+  const { p, ctx, ex, errs, field, send, kindIs, reach, said } = await open('lang=ko&rm=1');
+  ok('opening the page moves no focus and scrolls nowhere', await p.evaluate(() => (document.activeElement === document.body || document.activeElement === null) && scrollY === 0));
+  ok('ko: the page title and three suggestions', (await p.getByRole('heading', { level: 1, name: '대화 예제', exact: true }).isVisible()) && (await ex.locator('[data-suggestions=""] .sg-chip').count()) === 3);
+  const panel = ex.locator('[data-usage]');
+  const [chatBox, panelBox] = [await ex.locator('.cx__chat').boundingBox(), await panel.boundingBox()];
+  ok('wide: the usage panel beside the conversation, no usage button', panelBox && chatBox && panelBox.x >= chatBox.x + chatBox.width && Math.abs(panelBox.y - chatBox.y) < 2 && (await ex.locator('[data-usage-button]').count()) === 0, JSON.stringify([chatBox, panelBox]));
+
+  /* a suggestion sends its question; the answer streams with a caret; it ends with a copy button and follow-ups */
+  await ex.locator('[data-suggestions=""] .sg-chip').first().click();
+  const user = ex.locator('.sg-message--user').first();
+  ok('a suggestion sends its question', (await user.textContent())?.includes('그늘진 베란다에서 무엇을 키울 수 있을까요?'));
+  ok('the focus goes to the field after a suggestion is sent', await field.evaluate((t) => document.activeElement === t));
+  ok('while answering, the one button is Stop', await kindIs('stop'));
+  ok('the answer streams with a caret at its end', (await reach('.sg-message--assistant .sg-streaming-caret')) && (await ex.locator('.sg-streaming-caret').count()) === 1);
+  ok('the answer ends, the button back to Send', await kindIs('send'));
+  ok('…whole, with no caret, a copy button and two follow-up suggestions', (await ex.locator('.sg-message--assistant').textContent())?.includes(END.shade) && (await ex.locator('.sg-streaming-caret').count()) === 0 && (await ex.locator('.sg-message--assistant .sg-message-copy').count()) === 1 && (await ex.locator('[data-suggestions="next"] .sg-chip').count()) === 2);
+  ok('…and the thinking took its time ("1초 동안 생각함")', /\d+초 동안 생각함/.test(await ex.locator('.sg-thinking__title').first().textContent()), await ex.locator('.sg-thinking__title').first().textContent());
+  let s = await said();
+  ok('the status region said "answering" once, then "ready" once', count(s, '답변을 작성하고 있습니다') === 1 && count(s, '답변을 완료했습니다') === 1 && s.indexOf('답변을 작성하고 있습니다') < s.indexOf('답변을 완료했습니다'), JSON.stringify(s));
+  const out = await panel.locator('.sg-kv__row').nth(2).textContent(), inp = await panel.locator('.sg-kv__row').nth(1).textContent();
+  ok('usage counts the request (instructions and question) and the answer\'s tokens', /출력 토큰\s*[1-9]/.test(out ?? '') && Number((inp ?? '').replace(/\D/g, '')) > 600, `${inp} / ${out}`);
+
+  /* a suggestion is a message of its own: the draft and a finished file stay */
+  await field.fill('초안');
+  await ex.getByRole('button', { name: '파일 첨부' }).click();
+  const uploaded = await p.waitForFunction(() => { const c = document.querySelectorAll('.sg-composer__tray .sg-attachment'); return c.length === 1 && c[0].dataset.status === 'done'; }, null, { timeout: 5000 }).then(() => true, () => false);
+  ok('Attach adds a file that finishes uploading', uploaded);
+  await ex.locator('[data-suggestions="next"] .sg-chip').first().click();
+  ok('a follow-up suggestion sends its question, leaving the draft and the file in place', (await ex.locator('.sg-message--user').last().textContent())?.includes('이 중에서 가장 빨리 자라는 건 뭔가요?') && (await field.inputValue()) === '초안' && (await ex.locator('.sg-composer__tray .sg-attachment').count()) === 1);
+  await kindIs('stop'); await kindIs('send');
+
+  /* the Thorough model, from the chip menu: a system line says so; then Stop while it thinks */
+  await ex.locator('.sg-composer .sg-chip').click();
+  await p.getByRole('menuitemcheckbox', { name: '꼼꼼함' }).click();
+  ok('choosing a model mid-conversation adds a system line', await ex.locator('.sg-message--system').filter({ hasText: '꼼꼼함 모델로 바꿨습니다' }).isVisible());
+  await field.fill('물은 얼마나 자주 줘야 하나요?');
+  await p.keyboard.press('Enter');
+  ok('Enter sends with the file; the button becomes Stop', (await kindIs('stop')) && (await ex.locator('.sg-message--user').last().locator('.sg-attachment').count()) === 1 && (await ex.locator('.sg-composer__tray .sg-attachment').count()) === 0);
+  ok('the Thorough model thinks first, closed', (await reach('.sg-thinking[data-active]')) && (await ex.locator('.sg-thinking[data-open]').count()) === 0);
+  await send.click();
+  ok('Stop ends the answer: "중지됨", the button back to Send, no caret', (await kindIs('send')) && (await ex.locator('.sg-message--assistant').last().textContent())?.includes('중지됨') && (await ex.locator('.sg-streaming-caret').count()) === 0);
+  await p.waitForTimeout(300);
+  s = await said();
+  ok('…and it is said once that it stopped', count(s, '답변 작성을 중지했습니다') === 1, JSON.stringify(s));
+
+  /* the list scrolls inside the box, which keeps its height */
+  const h0 = (await ex.locator('.cx__chat').boundingBox()).height;
+  for (const q of ['하나', '둘']) { await field.fill(q); await p.keyboard.press('Enter'); await kindIs('stop'); await kindIs('send'); }
+  await p.waitForTimeout(200);
+  const list = await ex.locator('.cx__list').evaluate((l) => [l.scrollHeight > l.clientHeight, Math.abs(l.scrollTop + l.clientHeight - l.scrollHeight) <= 2]);
+  ok('a long conversation scrolls in the list, at its end; the box keeps its height', list[0] && list[1] && Math.abs((await ex.locator('.cx__chat').boundingBox()).height - h0) < 1, JSON.stringify([list, h0]));
+  ok('ko: no page or console error', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---------------------------------------------------------------- the answer's file, with its preview */
+{
+  const { p, ctx, ex, errs, kindIs } = await open('lang=ko');
+  await ex.locator('[data-suggestions=""] .sg-chip').nth(1).click();
+  await kindIs('stop'); await kindIs('send');
+  const card = ex.locator('.sg-message--assistant .sg-attachment');
+  ok('the watering answer comes with its file', (await card.count()) === 1 && (await card.textContent())?.includes('물 주기 계획.csv'));
+  const trigger = card.locator('[aria-expanded]');
+  await trigger.click();
+  const id = await trigger.getAttribute('aria-controls');
+  ok('pressing the file opens its preview in place (aria-expanded, aria-controls)', (await trigger.getAttribute('aria-expanded')) === 'true' && await p.locator(`[id="${id}"] .sg-kv`).isVisible());
+  ok('file: no page or console error', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---------------------------------------------------------------- English */
+{
+  const { p, ctx, ex, errs } = await open('lang=en');
+  ok('en: the page title, suggestions and usage in English', (await p.getByRole('heading', { level: 1, name: 'Conversation example', exact: true }).isVisible())
+    && (await ex.locator('[data-suggestions=""] .sg-chip').first().textContent()) === 'What can I grow on a shady balcony?'
+    && await ex.locator('[data-usage]').getByText('Context used').isVisible());
+  ok('en: no page or console error', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---------------------------------------------------------------- phone widths: no sideways scroll, usage in a sheet */
+for (const [lang, width] of [['ko', 390], ['en', 390], ['ko', 320]]) {
+  const { p, ctx, ex, errs, kindIs } = await open(`lang=${lang}`, width);
+  const tag = `${lang} ${width} px`;
+  const wide = async () => {
+    const [sw, cw] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    const over = await ex.evaluate((root) => [...root.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 0.5 || r.left < -0.5); }).map((e) => String(e.className)).slice(0, 5));
+    return [sw <= cw && over.length === 0, `${sw} / ${cw} ${JSON.stringify(over)}`];
+  };
+  let [fits, detail] = await wide();
+  ok(`${tag}: nothing reaches past the screen, nothing scrolls the page sideways`, fits, detail);
+  /* the watering answer: thinking, streaming, then its file with the preview open */
+  await ex.locator('[data-suggestions=""] .sg-chip').nth(1).click();
+  await kindIs('stop'); await kindIs('send');
+  await ex.locator('.sg-message--assistant .sg-attachment [aria-expanded]').click();
+  [fits, detail] = await wide();
+  ok(`${tag}: still none with an answer and its file open`, fits, detail);
+  ok(`${tag}: the usage panel is not inline`, (await ex.locator('[data-usage]').count()) === 0);
+  await ex.locator('[data-usage-button]').click();
+  const sheet = p.getByRole('dialog', { name: lang === 'ko' ? '사용량' : 'Usage' });
+  await sheet.waitFor();
+  await p.waitForTimeout(500);
+  const sb = await sheet.boundingBox();
+  ok(`${tag}: the usage button opens the panel in a sheet, inside the screen`, (await sheet.locator('[data-usage] .sg-meter').count()) === 2 && (await sheet.locator('.sg-kv').count()) === 1 && sb.x >= -0.5 && sb.x + sb.width <= width + 0.5, JSON.stringify(sb));
+  await sheet.getByRole('button', { name: lang === 'ko' ? '완료' : 'Done' }).click();
+  await sheet.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+  ok(`${tag}: Done closes it`, (await p.getByRole('dialog').count()) === 0);
+  ok(`${tag}: no page or console error`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---------------------------------------------------------------- a short phone: a full tray and a tall draft */
+{
+  const { p, ctx, ex, errs, field, sim } = await open('lang=ko', 390);
+  await p.setViewportSize({ width: 390, height: 667 });
+  for (let i = 0; i < 3; i++) await ex.getByRole('button', { name: '파일 첨부' }).click();
+  await p.waitForFunction(() => [...document.querySelectorAll('.sg-composer__tray .sg-attachment')].every((c) => c.dataset.status === 'done'), null, { timeout: 6000 }).catch(() => {});
+  await sim('오프라인');
+  await field.fill(Array.from({ length: 10 }, (_, i) => `${i + 1}줄`).join('\n'));
+  await p.waitForTimeout(300);
+  const m = await ex.evaluate((root) => {
+    const r = (s) => root.querySelector(s).getBoundingClientRect();
+    const chat = r('.cx__chat'), foot = r('.cx__foot'), reason = r('.sg-composer__reason'), send = r('.sg-composer__send');
+    return { chat: [chat.top, chat.bottom], footBottom: foot.bottom, reasonBottom: reason.bottom, sendBottom: send.bottom, empty: r('.cx__empty').height };
+  });
+  ok('short phone: the box grows instead of cutting the composer off (button and reason inside it)', m.sendBottom <= m.chat[1] && m.reasonBottom <= m.chat[1] && m.footBottom <= m.chat[1] + 0.5, JSON.stringify(m));
+  ok('short phone: no page or console error', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---------------------------------------------------------------- the threshold, crossed both ways with the sheet open */
+{
+  const { p, ctx, ex, errs } = await open('lang=ko', 1280);
+  const isWide = () => ex.evaluate((e) => e.hasAttribute('data-wide'));
+  const w0 = await isWide();
+  await p.setViewportSize({ width: 1000, height: 900 }); await p.waitForTimeout(300);
+  const narrow = !(await isWide());
+  await ex.locator('[data-usage-button]').click();
+  await p.getByRole('dialog').waitFor();
+  await p.waitForTimeout(400);
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(600);
+  ok('narrowing moves the panel behind a button; widening with the sheet open closes it, the focus on the panel', w0 && narrow && (await isWide()) && (await p.getByRole('dialog').count()) === 0
+    && await p.evaluate(() => document.activeElement?.id === 'cx-usage-title'), await p.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
+  /* and back: the heading that held the focus goes, the Usage button takes it; widening again, the heading */
+  await p.setViewportSize({ width: 1000, height: 900 }); await p.waitForTimeout(400);
+  const onButton = await p.evaluate(() => document.activeElement?.hasAttribute('data-usage-button'));
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(400);
+  ok('…narrowing again puts it on the Usage button, widening on the heading', onButton && await p.evaluate(() => document.activeElement?.id === 'cx-usage-title'));
+  ok('threshold: no page or console error', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---------------------------------------------------------------- offline, the limit, a failed send */
+{
+  const { p, ctx, ex, errs, field, send, sim, kindIs, said } = await open('lang=ko');
+  await sim('오프라인');
+  const banner = ex.locator('.sg-banner').filter({ hasText: '오프라인 상태입니다' });
+  ok('offline: a banner says so', await banner.isVisible());
+  const reason = ex.locator('.sg-composer__reason');
+  const desc = await send.getAttribute('aria-describedby');
+  ok('offline: the reason under the composer, the send button\'s description', (await reason.textContent())?.includes('오프라인 상태입니다') && desc === await reason.getAttribute('id'), desc);
+  await field.fill('지금 보내 볼게요');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(700);
+  /* Enter that cannot send adds a line to a draft with text (the composer's rule) */
+  ok('offline: Enter sends nothing, the draft kept', (await ex.locator('.sg-message').count()) === 0 && (await field.inputValue()).startsWith('지금 보내 볼게요'), JSON.stringify(await field.inputValue()));
+  /* the button is aria-disabled (it keeps the focus), so the click is forced */
+  await send.click({ force: true });
+  await p.waitForTimeout(300);
+  ok('offline: Send sends nothing either', (await ex.locator('.sg-message').count()) === 0);
+  ok('offline: no suggestion is offered while nothing can be sent', (await ex.locator('[data-suggestions] .sg-chip').count()) === 0);
+  await sim('정상');
+  const toast = p.locator('.sg-toast').filter({ hasText: '다시 연결되었습니다' });
+  await toast.waitFor({ timeout: 3000 }).catch(() => {});
+  ok('back online: a toast says so, the banner and reason go, the suggestions come back', (await toast.count()) === 1 && (await banner.count()) === 0 && (await reason.count()) === 0 && (await ex.locator('[data-suggestions] .sg-chip').count()) === 3);
+
+  await sim('한도 도달');
+  const limit = ex.locator('.sg-banner').filter({ hasText: '시간당 메시지 한도에 도달했습니다' });
+  ok('limit: a banner with the time until it resets', await limit.isVisible() && /12분 후/.test(await limit.textContent()), await limit.textContent());
+  ok('limit: the reason under the composer says when sending comes back', /12분 후.*다시 보낼 수 있습니다/.test(await reason.textContent() ?? ''), await reason.textContent());
+  await field.focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(600);
+  ok('limit: Enter sends nothing', (await ex.locator('.sg-message').count()) === 0);
+  ok('limit: the hourly meter is full', (await ex.locator('[data-usage] .sg-meter').nth(1).textContent())?.includes('40 / 40'));
+
+  await sim('전송 실패');
+  ok('send fails: nothing blocks sending', (await reason.count()) === 0);
+  await field.fill('보내 볼게요');
+  await p.keyboard.press('Enter');
+  const msg = ex.locator('.sg-message--user').first();
+  await msg.filter({ hasText: '보내지 못했습니다' }).waitFor({ timeout: 4000 }).catch(() => {});
+  const retry = msg.getByRole('button', { name: '다시 시도' });
+  ok('send fails: the message is marked not sent, with Retry', (await msg.getAttribute('data-status')) === 'failed' && await retry.isVisible());
+  ok('send fails: it is said once', count(await said(), '메시지를 보내지 못했습니다') === 1, JSON.stringify(await said()));
+  ok('send fails: no answer, the button back to Send', (await ex.locator('.sg-message--assistant').count()) === 0 && await kindIs('send'));
+  await retry.click();
+  ok('Retry sends it: the answer comes', (await kindIs('stop')) && (await kindIs('send')) && (await msg.getAttribute('data-status')) === null && (await ex.locator('.sg-message--assistant').count()) === 1);
+  ok('states: no page or console error', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---------------------------------------------------------------- the connection lost mid-answer */
+{
+  const { p, ctx, ex, errs, field, sim, kindIs, reach, said } = await open('lang=ko');
+  await ex.locator('[data-suggestions=""] .sg-chip').first().click();
+  ok('mid-answer: streaming has begun', (await kindIs('stop')) && (await reach('.sg-streaming-caret')));
+  await sim('오프라인');
+  const cut = ex.locator('.sg-message--assistant').first();
+  ok('offline mid-answer: the answer ends "연결이 끊겨 중단됨", cut short, the button back to Send, no caret', (await kindIs('send')) && (await cut.textContent())?.includes('연결이 끊겨 중단됨') && !(await cut.textContent())?.includes(END.shade) && (await ex.locator('.sg-streaming-caret').count()) === 0);
+  await p.waitForTimeout(300);
+  ok('…and it is said once that the answer could not be finished', count(await said(), '답변을 완료하지 못했습니다') === 1, JSON.stringify(await said()));
+  ok('…Try again is not offered while offline', (await cut.getByRole('button', { name: '다시 시도' }).count()) === 0);
+  await sim('정상');
+  /* a newer exchange after the cut answer; then Try again on the cut one */
+  await field.fill('하나 더');
+  await p.keyboard.press('Enter');
+  ok('…nor while another answer is coming', (await kindIs('stop')) && (await cut.getByRole('button', { name: '다시 시도' }).count()) === 0);
+  await kindIs('send');
+  /* the newer answer's "ready" is said a moment after the button turns back; count from after it */
+  await p.waitForFunction(() => window.__said.at(-1) === '답변을 완료했습니다', null, { timeout: 4000 }).catch(() => {});
+  const before = (await said()).length;
+  await cut.getByRole('button', { name: '다시 시도' }).click();
+  const answers = ex.locator('.sg-message--assistant');
+  ok('Try again asks for the answer again, in its place, and it comes whole', (await kindIs('stop')) && (await kindIs('send')) && (await answers.count()) === 2
+    && (await answers.first().textContent())?.includes(END.shade) && !(await answers.first().textContent())?.includes('중단됨')
+    && await ex.locator('.sg-messagelist__list > li').last().evaluate((li) => li.querySelector('.sg-message--assistant') !== null), await answers.first().textContent());
+  const after = (await said()).slice(before);
+  ok('…the status region follows the new attempt: "answering", then "ready", once each', JSON.stringify(after) === JSON.stringify(['답변을 작성하고 있습니다', '답변을 완료했습니다']), JSON.stringify(after));
+  ok('…and the focus is in the field, not lost with the button', await field.evaluate((t) => document.activeElement === t));
+  ok('mid-answer: no page or console error', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+await b.close();
+console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
+process.exit(failed ? 1 : 0);

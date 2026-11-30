@@ -1,6 +1,6 @@
 /* Conversation parts (0.8): messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { AttachmentCard, Avatar, Button, Chip, Code, Composer, IconButton, Menu, MenuItem, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text, TextField } from '@satin-glass/react';
+import { AttachmentCard, Avatar, Button, Chip, Code, Composer, IconButton, Link, Menu, MenuItem, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text, TextField } from '@satin-glass/react';
 import { Cpu, ListChecks, ListTree, Pencil, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -388,8 +388,8 @@ export function Conversation() {
   const t = useT();
   return (
     <Page title={t({ en: 'Conversation', ko: '대화' })} api={['Message', 'MessageCopyButton', 'MessageList', 'Composer']} intro={<L
-      en="Components for a conversation with a person or an assistant: messages, the list that holds them, and the composer they are written in. The text inside an answer is the app's, styled with Prose."
-      ko="사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 메시지와 메시지를 담는 목록, 메시지를 쓰는 입력란을 다룹니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입힙니다." />}>
+      en={<>Components for a conversation with a person or an assistant: messages, the list that holds them, and the composer they are written in. The text inside an answer is the app's, styled with Prose. The <Link href="#/conversation-example">Conversation example</Link> puts them together on one screen.</>}
+      ko={<>사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 메시지와 메시지를 담는 목록, 메시지를 쓰는 입력란을 다룹니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입힙니다. <Link href="#/conversation-example">대화 예제</Link>에서 이 컴포넌트들을 한 화면에 조합한 모습을 볼 수 있습니다.</>} />}>
       <Messages />
       <MessageLists />
       <Composers />
