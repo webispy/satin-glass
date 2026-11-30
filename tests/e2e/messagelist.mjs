@@ -90,6 +90,8 @@ if (!PERF) {
   await p.locator('[data-demo="messagelist"]').getByRole('button', { name: '보내기' }).click();
   await watchEnd(p);
   await p.waitForTimeout(1500);
+  /* a starved runner may have grown the answer only once by then: wait for a second layout (up to 5 s more) */
+  await p.waitForFunction(() => window.__end.n >= 2, null, { timeout: 5000 }).catch(() => {});
   const followed = await endWatched(p);
   st = await state(p);
   ok('streaming: aligned to the end after every layout (each new line of the answer)', followed.n >= 2 && followed.max <= 1 && st.dist <= 1 && !st.jump && st.top - top0 > 60, JSON.stringify({ followed, st, top0 }));
@@ -213,10 +215,14 @@ if (!PERF) {
   /* the next page while an answer streams at the end */
   await p.locator('[data-demo="messagelist"]').getByRole('button', { name: '보내기' }).click();
   await p.waitForTimeout(400);
-  await wheelOver(p, LIVE, -500, 8);
+  /* to the top at once: a wheel scrolls smoothly in WebKit and Firefox, and on a slow runner the load it starts near
+     the top (900 ms) had ended before the view settled, so there was nothing left to measure; a jump starts it and
+     settles in 150 ms */
+  await s.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
   await settle(p);
   const a3 = await anchorOf(p), rows3 = await s.locator('.sg-messagelist__row').count();
-  const loadNow = await s.locator('.sg-messagelist__load').textContent();
+  const loadNow = await s.locator('.sg-messagelist__load').textContent({ timeout: 1000 });
+  ok('the jump to the top while the answer streams starts the next page by itself', loadNow === '이전 메시지를 불러오는 중…', loadNow);
   if (loadNow !== '이전 메시지를 불러오는 중…') await s.locator('.sg-messagelist__load').click();
   await p.waitForFunction(([sel, n]) => document.querySelectorAll(sel + ' .sg-messagelist__row').length >= n, [LIVE, now + 8], { timeout: 4000 });
   await frames(p, 3);
