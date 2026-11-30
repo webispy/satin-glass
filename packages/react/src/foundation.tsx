@@ -173,11 +173,8 @@ export function Portal({ children, className }: { children: ReactNode; className
 }
 
 /* ================================================================================================ Glass */
-type PolyProps<E extends ElementType, P> = P & {
-  /** the element or component to render, e.g. 'section' or 'button', whose props it then takes (default: a div; Text
-      picks one from its variant) */
-  as?: E;
-} & Omit<ComponentPropsWithoutRef<E>, keyof P | 'as'>;
+/* P (which declares `as`, each component in its own words) and the props of the element or component rendered */
+type PolyProps<E extends ElementType, P> = P & Omit<ComponentPropsWithoutRef<E>, keyof P | 'as'>;
 
 export type GlassVariant = 'regular' | 'strong' | 'subtle' | 'clear';
 /** how high the glass sits: floating (level 3: bars, menus, panels, toasts) or an overlay over a scrim (level 4:
@@ -210,9 +207,15 @@ export function useGlassLight(enabled = true, own?: boolean) {
   return setEl;
 }
 
+/* Glass's own options and its `as` (kept out of the exported GlassOwnProps, which has no element type) */
+type GlassProps<E extends ElementType> = GlassOwnProps & {
+  /** the element or component to render, e.g. 'section' or 'button', whose attributes or options it then takes (default: a
+      div) */
+  as?: E;
+};
 
 export const Glass = forwardRef(function Glass<E extends ElementType = 'div'>(
-  { as, variant = 'regular', level = 'float', light, tint, radius, pressable, className, style, ...rest }: PolyProps<E, GlassOwnProps>,
+  { as, variant = 'regular', level = 'float', light, tint, radius, pressable, className, style, ...rest }: PolyProps<E, GlassProps<E>>,
   ref: React.Ref<HTMLElement>,
 ) {
   const Comp = (as ?? 'div') as ElementType;
@@ -226,10 +229,13 @@ export const Glass = forwardRef(function Glass<E extends ElementType = 'div'>(
       {...rest}
     />
   );
-}) as <E extends ElementType = 'div'>(p: PolyProps<E, GlassOwnProps> & { ref?: React.Ref<HTMLElement> }) => React.ReactElement | null;
+}) as <E extends ElementType = 'div'>(p: PolyProps<E, GlassProps<E>> & { ref?: React.Ref<HTMLElement> }) => React.ReactElement | null;
 
 /* ================================================================================================ Text, Stack, Divider */
 export type TextProps<E extends ElementType = 'p'> = PolyProps<E, {
+  /** the element or component to render, whose attributes or options it then takes (default: the one `variant`
+      picks) */
+  as?: E;
   /** the type style (default 'body'); also picks the element: display and title-1 render h1, title-2 h2, title-3 h3,
       headline h4, the rest p */
   variant?: TextStyle;

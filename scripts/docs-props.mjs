@@ -66,8 +66,16 @@ function defaultsOf(sym) {
   return out;
 }
 
+/* a printed type's members when it is a union at its top level (parsed, so a "|" inside a string literal, a
+   function's parameters or a type argument is not a split), else the type alone */
+const unionParts = (t) => {
+  const sf = ts.createSourceFile('t.ts', `type T = ${t};`, ts.ScriptTarget.Latest), node = sf.statements[0]?.type;
+  return node && ts.isUnionTypeNode(node) ? node.types.map((u) => u.getText(sf)) : [t];
+};
+/* the printed type; a union printed with the same member twice (two declarations of one function type, as in a
+   props union's controlled and uncontrolled members) lists it once */
 const typeOf = (p, at, optional) => {
-  const t = checker.typeToString(checker.getTypeOfSymbolAtLocation(p, at), at, FLAGS);
+  const t = [...new Set(unionParts(checker.typeToString(checker.getTypeOfSymbolAtLocation(p, at), at, FLAGS)))].join(' | ');
   return optional ? t.replace(/ \| undefined$/, '').replace(/^undefined \| /, '') : t;
 };
 /* the string or boolean values a property takes in one member of a union, or null when it is not such a tag */
