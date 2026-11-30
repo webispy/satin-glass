@@ -334,6 +334,51 @@
   .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled):not(:focus-visible) { outline-color: GrayText; }
 }
 
+/* ---------------------------------------------------------------- MessageList (0.8, #12)
+   A conversation's messages in a focusable, named scroller. The list owns the scroll position (the browser's own
+   scroll anchoring is off: one writer), so following the end and keeping older messages in place never fight it, and
+   its writes are instant (no smooth scroll per token). Rows carry their own spacing (padding, not gaps or margins),
+   so a row's measured height is all the room it takes; a day's first message has the date above it, quiet and
+   centred. The history controls sit above the list. Jump to latest is floating glass (level 3, as a glass button over
+   content) at the bottom centre of the view, 12 px in, on a sticky line of no height at the end of the content, so
+   showing it never moves a message; while it is shown, room as tall as it (and its 12 px) is kept at the end, and
+   focus scrolled into view keeps clear of it, so the last message's actions can always be seen beside it. It
+   appears with an opacity change only. Glass gives it its high contrast rim, its opaque fill under reduced
+   transparency and its border in forced colours. */
+.sg-messagelist { display: block; box-sizing: border-box; min-block-size: 0; min-inline-size: 0; overflow-x: hidden; overflow-y: auto; overflow-anchor: none; overscroll-behavior-y: contain; scroll-behavior: auto; outline: none; color: var(--sg-label); }
+.sg-messagelist:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+.sg-messagelist[data-jump] { scroll-padding-block-end: calc(var(--sg-size-control-md) + 24px); }
+.sg-messagelist__head { display: flex; flex-direction: column; align-items: center; padding: 8px 16px 0; text-align: center; }
+.sg-messagelist__controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+/* loading: the words say so, in the secondary colour (not a disabled button's faded look: it is not out of use) */
+.sg-messagelist__load[aria-disabled="true"] { opacity: 1; color: var(--sg-label-secondary); }
+.sg-messagelist__spinner { display: inline-flex; }
+.sg-messagelist__status { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label); }
+.sg-messagelist__status:not(:empty) { margin-block-start: 4px; }
+.sg-messagelist__status > svg { flex: none; inline-size: 14px; block-size: 14px; }
+.sg-messagelist__alert { color: var(--sg-danger); }
+.sg-messagelist__list { list-style: none; margin: 0; padding: 8px 16px; }
+.sg-messagelist__row { display: block; padding-block: 8px; min-width: 0; }
+.sg-messagelist__spacer { display: block; padding: 0; }
+.sg-messagelist__day { display: block; margin-block-end: 12px; text-align: center; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); font-weight: 600; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
+.sg-messagelist__item { min-width: 0; }
+.sg-messagelist__jump { position: sticky; inset-block-end: 0; z-index: 2; display: block; block-size: 0; pointer-events: none; }
+.sg-messagelist__jump-button.sg-button {
+  position: absolute; inset-block-end: 12px; inset-inline: 12px; margin-inline: auto; inline-size: fit-content; max-inline-size: calc(100% - 24px);
+  pointer-events: auto; --_shadow: var(--sg-shadow-md); animation: sg-fade-in-plain var(--sg-duration-fast) ease-out backwards;
+}
+.sg-messagelist__arrow { flex: none; inline-size: 16px; block-size: 16px; }
+.sg-messagelist__count { font-weight: 560; font-variant-numeric: tabular-nums; }   /* after a dot, a hidden span: the name reads "Jump to latest 3 new messages" */
+/* fading out: no longer pressed by a pointer either */
+.sg-messagelist__jump[data-leaving] > .sg-messagelist__jump-button { pointer-events: none; }
+/* a message that took the focus at the end of a long run without actions (Tab goes on from it) */
+.sg-messagelist__row:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
+/* forced colours: a button's border of its own over the messages (a button has none there) */
+@media (forced-colors: active) {
+  .sg-messagelist__alert { color: CanvasText; }
+  .sg-messagelist__jump-button.sg-button { border: 1px solid ButtonText; }
+}
+
 /* ---- the copy glyph (KeyValueList, CodeBlock): the mark, and a check after a copy, cross-faded ---- */
 .sg-copy-glyph { display: grid; width: 16px; height: 16px; }
 .sg-copy-glyph > svg { grid-area: 1 / 1; width: 16px; height: 16px; transition: var(--_rm-none, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }

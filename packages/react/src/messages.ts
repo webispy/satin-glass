@@ -67,6 +67,15 @@ const en = {
     hintEnter: 'Enter to send. Shift+Enter for a new line.', hintMod: 'Ctrl+Enter or Command+Enter to send. Enter for a new line.',
     empty: 'Enter a message to send.', group: 'Message options', attachments: 'Attachments',
   },
+  /** MessageList: the scroller's name, the jump button and its count (`num` is the count in the locale's digits; the
+      plural is English's), the older-history button, its loading text and failure, the button that renders every
+      loaded message, and the day labels relative to today */
+  messageList: {
+    conversation: 'Conversation', jumpToLatest: 'Jump to latest',
+    newMessages: (n: number, num: string) => `${num} new ${new Intl.PluralRules('en').select(n) === 'one' ? 'message' : 'messages'}`,
+    loadOlder: 'Load earlier messages', loadingOlder: 'Loading earlier messages…', loadOlderFailed: 'Could not load earlier messages',
+    showAll: 'Show all loaded messages', today: 'Today', yesterday: 'Yesterday',
+  },
   chartSeries: (chart: string) => `${chart} — series`,
   /** a donut with nothing to share out (no data, or no positive value) */
   chartEmpty: (chart: string) => `${chart}: no data`,
@@ -124,6 +133,11 @@ const ko: Messages = {
     field: '메시지', send: '보내기', stop: '답변 중지', sending: '보내는 중', answering: '답변 중', stopping: '중지 중', attach: '파일 첨부',
     hintEnter: 'Enter로 보내고 Shift+Enter로 줄을 바꿉니다.', hintMod: 'Ctrl+Enter 또는 Command+Enter로 보내고 Enter로 줄을 바꿉니다.',
     empty: '보낼 메시지를 입력하세요.', group: '메시지 옵션', attachments: '첨부 파일',
+  },
+  messageList: {
+    conversation: '대화', jumpToLatest: '최신 메시지로 이동', newMessages: (_n, num) => `새 메시지 ${num}개`,
+    loadOlder: '이전 메시지 불러오기', loadingOlder: '이전 메시지를 불러오는 중…', loadOlderFailed: '이전 메시지를 불러오지 못했습니다',
+    showAll: '불러온 메시지 모두 보기', today: '오늘', yesterday: '어제',
   },
   chartSeries: (chart) => `${chart} — 계열`,
   chartEmpty: (chart) => `${chart}: 데이터 없음`,

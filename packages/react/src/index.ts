@@ -31,6 +31,7 @@ export * from './table';
 export * from './keyvalue';
 export * from './codeblock';
 export * from './message';
+export * from './messagelist';
 export * from './attachment';
 export * from './composer';
 export * from './wheel';

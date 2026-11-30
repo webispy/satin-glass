@@ -148,6 +148,14 @@ const sameRect = (a: DOMRect, b: DOMRect) => a.x === b.x && a.y === b.y && a.wid
    whose anchor lies inside another anchored panel must be measured after that one has moved. Each open panel's
    element maps to its anchor element, so a panel's depth is how many panels its anchor sits in, link by link. */
 const anchorOf = new WeakMap<HTMLElement, HTMLElement | null>();
+/* the open anchored panels, so a virtual list can keep the rows they point at mounted (MessageList) */
+const openPanels = new Set<HTMLElement>();
+/** whether an open anchored panel (a menu, a popover, a select's list…) points at an element inside `root`: a row
+    holding one stays mounted while it is open, or the panel would close as its anchor left the document */
+export function anchorsPanelIn(root: Element): boolean {
+  for (const p of openPanels) { const a = anchorOf.get(p); if (a && root.contains(a)) return true; }
+  return false;
+}
 const depthOf = (a: HTMLElement | null) => {
   let d = 0;
   for (let n = a; n && d < 32; d++) {   /* 32: a guard against a cycle, far past any real nesting */
@@ -401,7 +409,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       }
       unfollow = () => { cancelAnimationFrame(raf); raf = 0; pending = null; probe?.remove(); probe = null; ro?.disconnect(); own?.disconnect(); window.removeEventListener('scroll', onScroll, true); removeEventListener('resize', replace); };
       anchored.current = { at: to, rect: new DOMRect(r.x, r.y, r.width, r.height), to: follow };   /* a copy: the app may change its DOMRect */
-      anchorOf.set(p, el);
+      anchorOf.set(p, el); openPanels.add(p);
       return at;
     };
     const at = follow(anchor);
@@ -410,7 +418,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       pop();
       unfollow();
       anchored.current = null;
-      anchorOf.delete(p);
+      anchorOf.delete(p); openPanels.delete(p);
       document.removeEventListener('pointerdown', outside, true);
       const b = home();
       if (focusFirst && b && (p.contains(document.activeElement) || document.activeElement === document.body)) b.focus({ preventScroll: true });
