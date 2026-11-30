@@ -58,6 +58,15 @@ const en = {
   /** Thinking: the header while thinking, around how long it took ("12 seconds", "1 minute 5 seconds"), and when
       there is no duration to give */
   thinking: { active: 'Thinking…', thoughtFor: (duration: string) => `Thought for ${duration}`, complete: 'Thinking complete' },
+  /** Composer: the field's name, its one button's names (send, stop the answer, a send being handed off, an answer
+      that cannot be stopped, an answer being stopped), the Attach button, the shortcut read with the field (one per
+      send key), what an empty draft's button says, the row's group name, and the attachment tray's name (when it
+      scrolls) */
+  composer: {
+    field: 'Message', send: 'Send', stop: 'Stop answering', sending: 'Sending', answering: 'Answering', stopping: 'Stopping', attach: 'Attach files',
+    hintEnter: 'Enter to send. Shift+Enter for a new line.', hintMod: 'Ctrl+Enter or Command+Enter to send. Enter for a new line.',
+    empty: 'Enter a message to send.', group: 'Message options', attachments: 'Attachments',
+  },
   chartSeries: (chart: string) => `${chart} — series`,
   /** a donut with nothing to share out (no data, or no positive value) */
   chartEmpty: (chart: string) => `${chart}: no data`,
@@ -111,6 +120,11 @@ const ko: Messages = {
   },
   stream: { answering: '답변을 작성하고 있습니다', done: '답변을 완료했습니다', stopped: '답변 작성을 중지했습니다', error: '답변을 완료하지 못했습니다' },
   thinking: { active: '생각 중…', thoughtFor: (duration) => `${duration} 동안 생각함`, complete: '생각 완료' },
+  composer: {
+    field: '메시지', send: '보내기', stop: '답변 중지', sending: '보내는 중', answering: '답변 중', stopping: '중지 중', attach: '파일 첨부',
+    hintEnter: 'Enter로 보내고 Shift+Enter로 줄을 바꿉니다.', hintMod: 'Ctrl+Enter 또는 Command+Enter로 보내고 Enter로 줄을 바꿉니다.',
+    empty: '보낼 메시지를 입력하세요.', group: '메시지 옵션', attachments: '첨부 파일',
+  },
   chartSeries: (chart) => `${chart} — 계열`,
   chartEmpty: (chart) => `${chart}: 데이터 없음`,
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },
