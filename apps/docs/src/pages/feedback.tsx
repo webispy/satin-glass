@@ -1,7 +1,7 @@
-/* Status and feedback inside the page: tags, banners, empty states, tooltips. (Toasts and dialogs, which float
-   above the page, are on the overlays page.) */
-import { useState } from 'react';
-import { Banner, Button, EmptyState, IconButton, Stack, Tag, Text, Tooltip } from '@satin-glass/react';
+/* Status and feedback inside the page: tags, banners, empty states, tooltips, and the states of an answer that is
+   still being written. (Toasts and dialogs, which float above the page, are on the overlays page.) */
+import { useEffect, useRef, useState } from 'react';
+import { Banner, Button, Code, CodeBlock, EmptyState, IconButton, Stack, StreamingCaret, StreamStatus, Tag, Text, Thinking, Tooltip, type StreamState } from '@satin-glass/react';
 import { Bold, Check, Clock, Inbox, Italic, Link2, PackageSearch, Truck, Underline, WifiOff } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useT } from '../i18n';
@@ -9,6 +9,8 @@ import BannerExample from '../examples/feedback-banner';
 import bannerSrc from '../examples/feedback-banner?raw';
 import EmptyStateExample from '../examples/feedback-empty-state';
 import emptyStateSrc from '../examples/feedback-empty-state?raw';
+import StreamExample from '../examples/feedback-stream';
+import streamSrc from '../examples/feedback-stream?raw';
 
 function useTones() {
   const t = useT();
@@ -18,14 +20,75 @@ function useTones() {
   ] as const;
 }
 
+/* a stand-in for a model: it thinks for three seconds, then writes the answer a word at a time; Stop ends it. Each
+   word written is read from the answer in the page's language at that moment, so switching the language mid-way
+   finishes the answer in the new one */
+function StreamDemo() {
+  const t = useT();
+  const answer = t({
+    en: 'For a team of five, the Team plan costs less than five Personal plans: £45 a month against £55. It is also the only plan with shared folders and an admin console.',
+    ko: '다섯 명이 쓴다면 팀 요금제가 개인 요금제 다섯 개보다 저렴합니다. 한 달에 4만 5천 원으로 5만 5천 원보다 덜 들고, 공유 폴더와 관리자 콘솔도 팀 요금제에만 있습니다.',
+  });
+  const latest = useRef(answer);
+  latest.current = answer;
+  const [state, setState] = useState<StreamState>('idle');
+  const [answerId, setAnswerId] = useState(0);
+  const [thinking, setThinking] = useState<{ startedAt: number; endedAt?: number } | null>(null);
+  const [shown, setShown] = useState('');
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const ask = () => {
+    clearTimeout(timer.current);
+    setAnswerId((n) => n + 1); setState('streaming'); setShown('');
+    const startedAt = Date.now();
+    setThinking({ startedAt });
+    timer.current = setTimeout(() => {
+      setThinking({ startedAt, endedAt: Date.now() });
+      const write = (i: number) => {
+        const words = latest.current.match(/\S+\s*/g)!;
+        setShown(words.slice(0, i).join(''));
+        if (i < words.length) timer.current = setTimeout(() => write(i + 1), 90);
+        else setState('done');
+      };
+      write(0);
+    }, 3000);
+  };
+  const stop = () => {
+    clearTimeout(timer.current);
+    setThinking((x) => (x && !x.endedAt ? { ...x, endedAt: Date.now() } : x));
+    setState('stopped');
+  };
+  return (
+    <Demo col data-demo="stream">
+      <StreamStatus state={state} answerId={answerId} />
+      <Stack direction="row" gap={2} wrap>
+        <Button size="sm" onClick={ask}>{answerId ? t({ en: 'Ask again', ko: '다시 질문하기' }) : t({ en: 'Ask', ko: '질문하기' })}</Button>
+        <Button size="sm" variant="neutral" onClick={stop} disabled={state !== 'streaming'}>{t({ en: 'Stop', ko: '중지' })}</Button>
+      </Stack>
+      <Text variant="subhead" tone="secondary">{t({ en: 'Which plan suits a team of five?', ko: '다섯 명이 쓰기에 맞는 요금제는 무엇인가요?' })}</Text>
+      {thinking && (
+        <Thinking key={answerId} active={!thinking.endedAt} startedAt={thinking.startedAt} endedAt={thinking.endedAt}>
+          <Text variant="subhead" tone="secondary">{t({ en: 'Five Personal plans cost £55 a month and the Team plan £45. Only the Team plan has shared folders and an admin console.', ko: '개인 요금제 다섯 개는 한 달에 5만 5천 원, 팀 요금제는 4만 5천 원입니다. 공유 폴더와 관리자 콘솔은 팀 요금제에만 있습니다.' })}</Text>
+        </Thinking>
+      )}
+      {thinking?.endedAt !== undefined && (
+        <Text data-answer="" style={{ minHeight: '1lh' }}>{shown}{state === 'streaming' && <StreamingCaret />}</Text>
+      )}
+      {state === 'stopped' && <Text variant="footnote" tone="tertiary">{t({ en: 'Stopped.', ko: '중지했습니다.' })}</Text>}
+    </Demo>
+  );
+}
+
 export function FeedbackPage() {
   const t = useT(), TONES = useTones();
   const [shown, setShown] = useState(true);
   const [count, setCount] = useState(0);
+  /* the thinking demo's clock counts from when the page opened */
+  const [mountedAt] = useState(() => Date.now());
   return (
-    <Page title={t({ en: 'Status and feedback', ko: '상태와 피드백' })} api={['Tag', 'Banner', 'EmptyState', 'Tooltip']} intro={<L
-      en="Elements that report status within the page: a tag for a short status, a banner for a notice that concerns the whole page, an empty state where there is no content yet, and a tooltip to explain a control. Notices that float up for a moment (toasts) are on the Overlays page."
-      ko="페이지 안에서 상태를 알려 주는 요소입니다. 짧은 상태는 태그, 페이지 전체에 해당하는 알림은 배너, 내용이 없을 때는 빈 상태, 컨트롤 설명은 툴팁을 씁니다. 잠깐 떠오르는 알림(토스트)은 오버레이 페이지에 있습니다." />}>
+    <Page title={t({ en: 'Status and feedback', ko: '상태와 피드백' })} api={['Tag', 'Banner', 'EmptyState', 'Tooltip', 'Thinking', 'StreamingCaret', 'StreamStatus']} intro={<L
+      en="Elements that report status within the page: a tag for a short status, a banner for a notice that concerns the whole page, an empty state where there is no content yet, a tooltip to explain a control, and streaming components for an answer that is still being written. Notices that float up for a moment (toasts) are on the Overlays page."
+      ko="페이지 안에서 상태를 알려 주는 요소입니다. 짧은 상태는 태그, 페이지 전체에 해당하는 알림은 배너, 내용이 없을 때는 빈 상태, 컨트롤 설명은 툴팁, 아직 작성 중인 답변의 상태는 스트리밍 컴포넌트를 씁니다. 잠깐 떠오르는 알림(토스트)은 오버레이 페이지에 있습니다." />}>
       <Section title={t({ en: 'Tag', ko: '태그' })} intro={<L
         en="A short status on a table cell or a card. A tag cannot be pressed; for something people press, use a chip. Colour only reinforces the meaning, so the words alone must convey the status."
         ko="표의 셀이나 카드에 붙는 짧은 상태입니다. 태그는 누를 수 없으니, 눌러야 하는 요소에는 칩을 씁니다. 색은 의미를 거들 뿐이므로 글자만으로도 상태를 알 수 있어야 합니다." />}>
@@ -83,6 +146,37 @@ export function FeedbackPage() {
           </Text>
           {count > 0 && <Text variant="footnote" tone="tertiary" as="span">{t({ en: `Bold pressed ${count} ${count === 1 ? 'time' : 'times'}`, ko: `굵게 ${count}번` })}</Text>}
         </Demo>
+      </Section>
+
+      <Section title={t({ en: 'Streaming and thinking', ko: '스트리밍과 생각 영역' })} intro={<L
+        en={<>For an answer that arrives a piece at a time, such as a language model's. Thinking folds the model's reasoning under a header: “Thinking…” with a clock while it thinks, then how long it took, or a summary the app gives. It stays closed unless the reader opens it, and finishing changes only the header. Thinking is for the model's reasoning only: a status line for the whole turn (the current step and a clock) belongs in the app's own text, with the ticking clock kept out of any live region. The streaming caret marks the end of what has arrived; it takes no room, so the text does not move when it goes, and it does not blink. With a Markdown renderer such as react-markdown, use a small rehype plugin to append a marker element to the last paragraph or list item (after a trailing link) or place it in its own paragraph after a code block or table; then render it as <Code>StreamingCaret</Code> through <Code>components</Code>. Stream status is one hidden status region for the whole conversation that tells screen readers when an answer starts and how it ends, once each.</>}
+        ko={<>언어 모델처럼 조금씩 도착하는 답변에 씁니다. 생각 영역(Thinking)은 모델의 추론 과정을 머리글 아래에 접어 둡니다. 생각하는 동안에는 '생각 중…'과 경과 시간을, 끝나면 걸린 시간이나 앱이 지정한 요약을 보여 줍니다. 읽는 사람이 열기 전에는 닫혀 있고, 생각이 끝나도 머리글만 바뀝니다. 생각 영역은 모델의 추론에만 씁니다. 턴 전체의 진행 상태(현재 단계와 경과 시간)는 앱이 직접 텍스트로 보여 주고, 계속 바뀌는 경과 시간은 라이브 영역 밖에 둡니다. 스트리밍 캐럿(StreamingCaret)은 지금까지 도착한 내용의 끝을 표시합니다. 자리를 차지하지 않아서 캐럿이 사라져도 글자가 움직이지 않고, 깜빡이지도 않습니다. react-markdown 같은 마크다운 렌더러에서는 작은 rehype 플러그인으로 마지막 문단이나 목록 항목에 마커 요소를 덧붙이거나(링크로 끝나면 링크 뒤에) 코드 블록이나 표 뒤에 별도 문단을 만들어 넣고, <Code>components</Code>에서 그 요소를 <Code>StreamingCaret</Code>으로 렌더링하면 됩니다. 상태 알림(StreamStatus)은 대화 전체에 하나만 두는 숨은 상태 영역으로, 답변이 시작되고 끝나는 것을 스크린 리더에 한 번씩 알립니다.</>} />}>
+        <StreamDemo />
+        <Demo col data-demo="thinking">
+          <Thinking active startedAt={mountedAt}>
+            <Text variant="subhead" tone="secondary">{t({ en: 'Reading the two plans and their prices.', ko: '두 요금제와 가격을 살펴보는 중입니다.' })}</Text>
+          </Thinking>
+          <Thinking startedAt={0} endedAt={65_000}>
+            <Text variant="subhead" tone="secondary">{t({ en: 'The Team plan is £45 a month for up to ten people; five Personal plans come to £55.', ko: '팀 요금제는 열 명까지 한 달에 4만 5천 원이고, 개인 요금제 다섯 개는 5만 5천 원입니다.' })}</Text>
+          </Thinking>
+          <Thinking summary={t({ en: 'Compared the Team and Personal plans', ko: '팀 요금제와 개인 요금제를 비교함' })}>
+            <Text variant="subhead" tone="secondary">{t({ en: 'Shared folders are only in the Team plan.', ko: '공유 폴더는 팀 요금제에만 있습니다.' })}</Text>
+          </Thinking>
+          <Thinking startedAt={0} endedAt={4_000} />
+        </Demo>
+        <Demo col data-demo="stream-caret" caption={t({ en: 'Where the caret goes: alone on a line while nothing has arrived, at the end of a paragraph, at the end of a list item, and on a line of its own after a block.', ko: '캐럿을 놓는 자리: 아직 아무것도 도착하지 않았을 때는 빈 줄에 단독으로, 문단 끝과 목록 항목 끝에, 블록 다음에는 그 아래 줄에 따로 둡니다.' })}>
+          <Text data-case="empty" style={{ minHeight: '1lh' }}><StreamingCaret /></Text>
+          <Text data-case="paragraph">{t({ en: 'The Team plan costs less for five people', ko: '다섯 명이라면 팀 요금제가 더 저렴합니다' })}<StreamingCaret /></Text>
+          <ul data-case="list" style={{ margin: 0, paddingInlineStart: 22 }}>
+            <li>{t({ en: 'Shared folders', ko: '공유 폴더' })}</li>
+            <li>{t({ en: 'An admin console', ko: '관리자 콘솔' })}<StreamingCaret /></li>
+          </ul>
+          <div data-case="block">
+            <CodeBlock code="pnpm add @satin-glass/react" />
+            <Text style={{ minHeight: '1lh' }}><StreamingCaret /></Text>
+          </div>
+        </Demo>
+        <Usage example={StreamExample} code={streamSrc} />
       </Section>
     </Page>
   );

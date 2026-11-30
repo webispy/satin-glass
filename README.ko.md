@@ -68,7 +68,7 @@ import { DataTable, LineChart } from '@satin-glass/react/data';
 | `navigation` | `TabBar` `Tab` `TabBarAction` `Tabs` `AppBar` `ScrollFade` `Sidebar` `SidebarSection` `SidebarItem` `Breadcrumbs` `NavigationStack` `NavigationPage` `useNavigation` `Pagination` `pageWindow` | — |
 | `selection` | `Checkbox` `RadioGroup` `Radio` `ChoiceList` `Select` `Combobox` `Calendar` `DatePicker` `RangeCalendar` `DateRangePicker` `Wheel` `WheelGroup` `TimePicker` `TimeWheel` `WeekdayPicker` `describeWeekdays` `toISODate` `toTimeString` | `controls` `overlays` |
 | `overlays` | `Dialog` `Sheet` `Drawer` `Menu` `MenuItem` `MenuSeparator` `MenuLabel` `Popover` `ActionSheet` `ContextMenu` `Toaster` `useToast` `Tooltip` | — |
-| `feedback` | `Banner` `EmptyState` `Tag` | — |
+| `feedback` | `Banner` `EmptyState` `Tag` `Thinking` `StreamingCaret` `StreamStatus` | — |
 | `data` | `DataTable` `ColumnChooser` `LineChart` `BarChart` `DonutChart` `ScatterChart` `Sparkline` `BarMeter` `IntervalPlot` `Stat` `KeyValueList` `CodeBlock` `Message` `MessageCopyButton` `AttachmentCard` `Meter` `meterTone` `niceTicks` | `controls` `selection` `overlays` `layout` |
 
 - 카테고리 CSS는 `foundation.css`만 맨 먼저 오면 나머지 순서는 상관없다. e2e(`css-split`)가 모든 문서 페이지에서 순서를 뒤집어 불러와도, 카테고리마다 위 표의 CSS만 불러와도 계산된 스타일이 전체 파일과 같은지 확인한다.
