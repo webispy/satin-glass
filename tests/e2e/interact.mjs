@@ -57,6 +57,46 @@ const gh = (await p.locator('.sg-button-group').first().boundingBox()).height, i
 const gr = await p.locator('.sg-button-group').first().evaluate((e) => getComputedStyle(e).borderTopLeftRadius), ir = await p.locator('.demo--media .sg-button--glass.sg-button--icon').first().evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
 ok('button group: same height and corner as the buttons beside it', gh === ih && gr === ir, `group ${gh}px/${gr}, button ${ih}px/${ir}`);
 
+/* a press from the keyboard that starts loading keeps the focus on the button, and Tab goes on from there (#122).
+   The demo loads for 1.5 s. WebKit's Tab skips buttons (a macOS setting): there the Tab step is not checked */
+{
+  const dl = p.getByRole('button', { name: '다운로드' }), webkit = (process.env.BROWSER || 'chromium') === 'webkit';
+  const idle = async () => p.waitForFunction((e) => !e.hasAttribute('data-loading'), await dl.elementHandle());
+  const state = () => dl.evaluate((e) => {
+    const s = getComputedStyle(e);
+    return { focused: document.activeElement === e, ring: e.matches(':focus-visible'), disabled: e.disabled, ariaDisabled: e.getAttribute('aria-disabled'),
+      busy: e.getAttribute('aria-busy'), opacity: s.opacity, label: getComputedStyle(e.querySelector(':scope > span:not(.sg-button__spinner)')).opacity };
+  });
+  for (const key of ['Enter', 'Space']) {
+    await idle();   /* the previous round has ended */
+    /* reached as a keyboard user does, from the button before it (Firefox shows no ring for a focus set by script after
+       a click); WebKit's Tab skips buttons, so there the script sets it (and the ring comes with the key press) */
+    if (webkit) await dl.focus();
+    else { await p.getByRole('button', { name: '크게', exact: true }).focus(); await p.keyboard.press('Tab'); }
+    const before = await state();
+    await p.keyboard.press(key); await p.waitForTimeout(350);   /* the label has faded */
+    const s = await state();
+    ok(`button loading (${key}): keeps the focus and its ring, says aria-disabled and aria-busy, looks as before (dimmed, label hidden)`,
+      before.focused && (webkit || before.ring) && s.focused && s.ring && !s.disabled && s.ariaDisabled === 'true' && s.busy === 'true' && Math.abs(parseFloat(s.opacity) - 0.42) < 0.01 && parseFloat(s.label) < 0.05, JSON.stringify(s));
+  }
+  /* pressing again while loading does nothing (its click is cancelled before the demo's handler could see it); Tab
+     moves on to the next control (the disabled button is skipped) */
+  await dl.evaluate((e) => { window.__clicks = []; window.addEventListener('click', (ev) => { if (ev.target.closest('button') === e) { window.__clicks.push(ev); } }, { capture: true }); });
+  await p.keyboard.press('Enter'); await p.waitForTimeout(50);
+  const still = { ...(await state()), clicks: await p.evaluate(() => window.__clicks.map((ev) => ev.defaultPrevented)) };
+  ok('button loading: a second press is cancelled, and it stays loading and focused', still.focused && still.busy === 'true' && still.clicks.length === 1 && still.clicks[0] === true, JSON.stringify(still));
+  if (!webkit) {
+    await p.keyboard.press('Tab');
+    const next = await p.evaluate(() => document.activeElement?.textContent.trim());
+    ok('button loading: Tab goes on to the next control, not from the top of the page', next === '추가', `next "${next}"`);
+    await p.keyboard.press('Shift+Tab');
+    const back = await state();
+    ok('button loading: Shift+Tab comes back onto it while it is still loading', back.focused && back.busy === 'true', JSON.stringify(back));
+  }
+  await idle();
+  ok('button loading: ends as a normal button again', await dl.evaluate((e) => !e.hasAttribute('aria-disabled') && !e.hasAttribute('aria-busy') && !e.disabled));
+}
+
 await p.goto(`${pw.ORIGIN}/#/navigation`); await p.waitForTimeout(1000); /* badges pop in on mount */
 {
   const geo = await p.locator('.sg-tabbar__icon:has(.sg-badge)').first().evaluate((ic) => {

@@ -4,7 +4,7 @@ import {
   type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type RefObject, type TextareaHTMLAttributes,
 } from 'react';
 import { animate, drag, loop, motionFor, prefersReducedMotion, Spring, springTiming } from '@satin-glass/core';
-import { cx, mergeRefs, tabStop, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, mergeRefs, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
@@ -41,8 +41,11 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   shape?: 'rounded' | 'round';
   /** fills the width of its container */
   block?: boolean;
-  /** shows a spinner in place of the content and sets aria-busy; until it ends the button cannot be pressed (a link
-      loses its href, as with `disabled`) */
+  /** shows a spinner in place of the content and sets aria-busy; while loading the button cannot be pressed. Unless
+      `disabled`, it stays focusable, so a keyboard press that starts loading keeps the focus there; it says it is
+      unavailable with aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and
+      a React `onClick` around it does not see the click). Until the page hydrates, a server-rendered loading button is
+      natively disabled. A link loses its `href` instead, as with `disabled` */
   loading?: boolean;
   /** an icon before the text */
   startIcon?: ReactNode;
@@ -61,7 +64,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'tinted', size = 'md', tone = 'accent', shape = 'rounded', block, loading, startIcon, endIcon, component, className, children, disabled, type, href, onClick, ...rest }, ref,
+  { variant = 'tinted', size = 'md', tone = 'accent', shape = 'rounded', block, loading, startIcon, endIcon, component, className, children, disabled, type, href, onClick, 'aria-disabled': ariaDisabled, ...rest }, ref,
 ) {
   /* an href makes a link, as a native button cannot navigate */
   const Comp = (component ?? (href !== undefined ? 'a' : 'button')) as ElementType;
@@ -69,22 +72,35 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   /* a link has no disabled state: it loses its href (so it cannot be followed) but keeps its role, says so with
      aria-disabled, and its clicks do nothing — a router link sees the prevented default and stays put */
   const off = !native && (disabled || loading);
+  /* a loading button is not natively disabled: a focused button that becomes disabled drops the focus to the page,
+     so a keyboard press that starts loading would lose its place (#122). It says it is unavailable with
+     aria-disabled, and its clicks (Enter and Space included) do nothing: the prevented default keeps a submit or reset
+     button from acting, and the click does not bubble to a React onClick around it (a clickable card or row stays
+     put), as a disabled button fires no click at all. That guard needs React's handlers, so the server's markup (and
+     the page until it hydrates) keeps native disabled, as before: without it, a click before hydration could submit
+     or reset a form. `disabled` stays native and wins */
+  const client = useClient();
+  const pending = native && loading && !disabled && client;
+  const blocked = off || pending;
   const glass = variant === 'glass';
   const lightRef = useGlassLight(glass);
   return (
     <Comp
       ref={mergeRefs(ref, glass ? lightRef : undefined)}
       type={native ? type ?? 'button' : undefined}
-      disabled={native ? disabled || loading : undefined}
+      disabled={native ? disabled || (loading && !client) : undefined}
       href={off ? undefined : href}
       role={off && Comp === 'a' && href !== undefined ? 'link' : undefined}
-      aria-disabled={off || undefined}
+      aria-disabled={blocked || ariaDisabled}
       aria-busy={loading || undefined}
       data-loading={loading || undefined}
       data-tone={tone !== 'accent' ? tone : undefined}
       className={cx('sg-button', `sg-button--${variant}`, size !== 'md' && `sg-button--${size}`, shape === 'round' && 'sg-button--round', block && 'sg-button--block', glass && glassClass('regular'), className)}
-      onClick={off ? (e: MouseEvent<HTMLButtonElement>) => e.preventDefault() : onClick}
+      onClick={blocked ? (e: MouseEvent<HTMLButtonElement>) => { e.preventDefault(); if (pending) e.stopPropagation(); } : onClick}
       {...rest}
+      /* while loading these are the button's own: an app's value (Composer gives its own when idle) cannot
+         undo them */
+      {...(loading ? { 'aria-busy': true, 'data-loading': true } : null)}
     >
       {startIcon}
       {children !== undefined && children !== null && <span>{children}</span>}

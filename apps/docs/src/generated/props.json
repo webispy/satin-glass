@@ -578,7 +578,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Shows a spinner in place of the content and sets aria-busy; until it ends the button cannot be pressed (a link loses its href, as with `disabled`)."
+    "description": "Shows a spinner in place of the content and sets aria-busy; while loading the button cannot be pressed. Unless `disabled`, it stays focusable, so a keyboard press that starts loading keeps the focus there; it says it is unavailable with aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click). Until the page hydrates, a server-rendered loading button is natively disabled. A link loses its `href` instead, as with `disabled`."
    },
    {
     "name": "startIcon",
@@ -705,7 +705,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Shows a spinner in place of the content and sets aria-busy; until it ends the button cannot be pressed (a link loses its href, as with `disabled`)."
+    "description": "Shows a spinner in place of the content and sets aria-busy; while loading the button cannot be pressed. Unless `disabled`, it stays focusable, so a keyboard press that starts loading keeps the focus there; it says it is unavailable with aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click). Until the page hydrates, a server-rendered loading button is natively disabled. A link loses its `href` instead, as with `disabled`."
    },
    {
     "name": "icon",

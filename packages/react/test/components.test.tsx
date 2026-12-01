@@ -14,7 +14,72 @@ describe('Button', () => {
     expect(b.className).toContain('sg-button--filled');
     fireEvent.click(b); expect(on).toHaveBeenCalledTimes(1);
     rerender(<Button variant="filled" onClick={on} loading>저장</Button>);
-    expect((b as HTMLButtonElement).disabled).toBe(true); expect(b.getAttribute('aria-busy')).toBe('true');
+    expect(b.getAttribute('aria-disabled')).toBe('true'); expect(b.getAttribute('aria-busy')).toBe('true');
+    expect(fireEvent.click(b)).toBe(false);   /* default prevented */
+    expect(on).toHaveBeenCalledTimes(1);
+  });
+  it('keeps the focus when a press starts loading, and stays in the Tab order while loading (#122)', () => {
+    const on = vi.fn();
+    function Send() {
+      const [busy, setBusy] = useState(false);
+      return <Button variant="filled" loading={busy} onClick={() => { on(); setBusy(true); }}>보내기</Button>;
+    }
+    render(<Send />);
+    const b = screen.getByRole('button', { name: '보내기' }) as HTMLButtonElement;
+    act(() => b.focus());
+    fireEvent.click(b);
+    expect(on).toHaveBeenCalledTimes(1);
+    /* not natively disabled: a disabled button would drop the focus to the page */
+    expect(b.disabled).toBe(false); expect(b.tabIndex).toBe(0);
+    expect(document.activeElement).toBe(b);
+    expect(b.getAttribute('aria-disabled')).toBe('true'); expect(b.getAttribute('aria-busy')).toBe('true');
+    /* it keeps its name */
+    expect(screen.getByRole('button', { name: '보내기' })).toBe(b);
+    /* a second press (Enter and Space click a native button) does nothing */
+    expect(fireEvent.click(b)).toBe(false);
+    expect(on).toHaveBeenCalledTimes(1);
+  });
+  it('a loading submit button submits nothing and resets nothing (#122)', () => {
+    const submit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault()), reset = vi.fn();
+    const { rerender } = render(<form onSubmit={submit} onReset={reset}><Button type="submit" loading>보내기</Button><Button type="reset" loading>지우기</Button></form>);
+    fireEvent.click(screen.getByRole('button', { name: /보내기/ }));
+    fireEvent.click(screen.getByRole('button', { name: /지우기/ }));
+    expect(submit).not.toHaveBeenCalled(); expect(reset).not.toHaveBeenCalled();
+    /* the same buttons once loading ends */
+    rerender(<form onSubmit={submit} onReset={reset}><Button type="submit">보내기</Button><Button type="reset">지우기</Button></form>);
+    fireEvent.click(screen.getByRole('button', { name: '보내기' }));
+    fireEvent.click(screen.getByRole('button', { name: '지우기' }));
+    expect(submit).toHaveBeenCalledTimes(1); expect(reset).toHaveBeenCalledTimes(1);
+  });
+  it('a click on a loading button does not reach a clickable parent, as a disabled button\'s would not (#122)', () => {
+    const row = vi.fn();
+    const { rerender } = render(<div onClick={row}><Button loading>보내기</Button></div>);
+    fireEvent.click(screen.getByRole('button', { name: /보내기/ }));
+    expect(row).not.toHaveBeenCalled();
+    rerender(<div onClick={row}><Button>보내기</Button></div>);
+    fireEvent.click(screen.getByRole('button', { name: '보내기' }));
+    expect(row).toHaveBeenCalledTimes(1);
+  });
+  it('keeps disabled native, also while loading, and keeps an icon button\'s name while it loads (#122)', () => {
+    const { rerender } = render(<><Button disabled>보관</Button><IconButton icon="→" label="다음" loading /></>);
+    const off = screen.getByRole('button', { name: '보관' }) as HTMLButtonElement;
+    expect(off.disabled).toBe(true); expect(off.hasAttribute('aria-disabled')).toBe(false);
+    const icon = screen.getByRole('button', { name: '다음' }) as HTMLButtonElement;
+    expect(icon.disabled).toBe(false); expect(icon.getAttribute('aria-disabled')).toBe('true'); expect(icon.getAttribute('aria-busy')).toBe('true');
+    rerender(<><Button disabled loading>보관</Button><IconButton icon="→" label="다음" /></>);
+    const both = screen.getByRole('button', { name: /보관/ }) as HTMLButtonElement;
+    expect(both.disabled).toBe(true); expect(both.getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByRole('button', { name: '다음' }).hasAttribute('aria-disabled')).toBe(false);
+  });
+  it('an app\'s own aria-disabled stands when the button is not loading, and loading overrides it (#122)', () => {
+    const on = vi.fn();
+    const { rerender } = render(<Button aria-disabled onClick={on}>더 보기</Button>);
+    const b = screen.getByRole('button', { name: '더 보기' });
+    expect(b.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(b); expect(on).toHaveBeenCalledTimes(1);   /* the app guards its own aria-disabled */
+    rerender(<Button aria-disabled={false} aria-busy={false} loading onClick={on}>더 보기</Button>);
+    expect(b.getAttribute('aria-disabled')).toBe('true'); expect(b.getAttribute('aria-busy')).toBe('true'); expect(b.getAttribute('data-loading')).toBe('true');
+    fireEvent.click(b); expect(on).toHaveBeenCalledTimes(1);
   });
   it('renders as a link with component="a"', () => {
     render(<Button component="a" href="/x">이동</Button>);
