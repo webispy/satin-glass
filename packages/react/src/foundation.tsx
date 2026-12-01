@@ -214,6 +214,10 @@ type GlassProps<E extends ElementType> = GlassOwnProps & {
   as?: E;
 };
 
+/** A glass surface. It clips its content and does not scroll: to scroll, make the glass a flex column and scroll an
+    element inside it (`flex: 1; min-height: 0; overflow: auto`), as Sidebar, Dialog and Menu do. Glass given
+    `overflow: auto` moves its edge light and highlight away with the content, and the highlight can make the scroll
+    area larger. */
 export const Glass = forwardRef(function Glass<E extends ElementType = 'div'>(
   { as, variant = 'regular', level = 'float', light, tint, radius, pressable, className, style, ...rest }: PolyProps<E, GlassProps<E>>,
   ref: React.Ref<HTMLElement>,

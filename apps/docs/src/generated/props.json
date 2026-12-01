@@ -76,7 +76,7 @@
  "Glass": {
   "kind": "component",
   "category": "foundation",
-  "description": "",
+  "description": "A glass surface. It clips its content and does not scroll: to scroll, make the glass a flex column and scroll an element inside it (`flex: 1; min-height: 0; overflow: auto`), as Sidebar, Dialog and Menu do. Glass given `overflow: auto` moves its edge light and highlight away with the content, and the highlight can make the scroll area larger.",
   "props": [
    {
     "name": "variant",
