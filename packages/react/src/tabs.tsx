@@ -1,12 +1,13 @@
 /* Tabs (0.3): sections of one page. The underline is the droplet bridge of the tab bar and segmented control (core
    bridge), so selection travels the same way everywhere, and too many tabs scroll sideways like those do (core
    overflow strip: faded ends, the selected tab kept in view). WAI-ARIA tabs: arrow keys move (and select, unless
-   activation="manual"), Home/End; each tab controls its panel. Panels slide in from the side you moved toward.
+   activation="manual"), Home/End; each tab controls its panel. Panels slide in from the side you moved towards,
+   and each tab's content mounts afresh (its own subtree, so contents with the same shape never share state).
    A row of filter choices is not tabs: use chips (or a segmented control for two to five options).
    variant="pill" (0.6): the tabs wrap onto as many lines as they need instead of scrolling — every section stays in
    sight on a phone (benchmark families, report sections). A drop cannot travel between lines, so the chosen pill
    wears the raised face itself (the chosen value is raised, 8.1) and the change is a short paint, with the press. */
-import { useDeferredValue, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useDeferredValue, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { animate, fade, prefersReducedMotion, timing } from '@satin-glass/core';
 import { cx, tabStop, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { Badge } from './controls';
@@ -14,8 +15,12 @@ import { useBridge } from './use-bridge';
 
 export type TabItem<T extends string = string> = { value: T; label: ReactNode; icon?: ReactNode; badge?: ReactNode; disabled?: boolean; content?: ReactNode };
 export type TabsProps<T extends string = string> = {
-  /** the tabs, in order; a selected item's `content` shows in the panel below (without any, render the panel
-      yourself); a number or string `badge` becomes a neutral Badge */
+  /** the tabs, in order, each `value` unique and kept for as long as its tab exists; a selected item's `content`
+      shows in the panel below (without any, render the panel yourself); a number or string `badge` becomes a
+      neutral Badge. When the panel shows another tab, that tab's `content` mounts afresh: typed text, scroll
+      positions and component state inside the previous tab do not carry over, and are not kept for a return to
+      it; to keep state across tabs, hold it in the app, above `Tabs`. If the focus was inside the content that
+      went, the panel takes it unless something else has. */
   items: TabItem<T>[];
   value?: T; defaultValue?: T; onChange?: (value: T) => void;
   /** 'underline' (default): one line, scrolls when it overflows; 'pill': wraps onto more lines */
@@ -35,21 +40,38 @@ export function Tabs<T extends string = string>({ items, value, defaultValue, on
   const list = useRef<HTMLDivElement>(null), ind = useRef<HTMLSpanElement>(null), panel = useRef<HTMLDivElement>(null);
   const id = useStableId('sg-tabs');
   /* the tab itself answers at once; the panel's content (charts, tables…) renders as a transition, in slices,
-     so a heavy panel never blocks the frame the tap lands in */
-  const shown = useDeferredValue(index);
-  const prev = useRef(shown);
+     so a heavy panel never blocks the frame the tap lands in. The value is deferred, not the position, so reordering
+     or removing items meanwhile never gives the panel another tab's content (or label) */
+  const shownValue = useDeferredValue(v);
+  const found = items.findIndex((i) => i.value === shownValue);
+  const shown = found >= 0 ? found : index;
+  const cur = items[shown];
+  const key = cur?.value;
+  const prev = useRef({ value: key, index: shown });
+  /* the value of the tab whose content went while holding the focus */
+  const left = useRef<T | undefined>(undefined);
   const hasPanels = items.some((i) => i.content !== undefined);
   /* the underline travels as a droplet (not draggable: tabs are pressed, not slid); pills have no indicator, so no
      bridge or overflow strip either */
   useBridge(list, ind, index, () => {}, false);
-  /* the new panel comes in from the side of travel */
   useIsoLayoutEffect(() => {
-    const p = panel.current, dir = Math.sign(shown - prev.current);
-    prev.current = shown;
+    const p = panel.current, before = prev.current, gone = left.current;
+    left.current = undefined;
+    /* the focus went with the content it was in (a button in the panel that switched tabs, a value set by the
+       app): it moves to the panel, which is named by the new tab, unless something else has taken it */
+    const a = p?.ownerDocument.activeElement;
+    if (p && gone !== undefined && gone !== key && (!a || a === p.ownerDocument.body)) p.focus({ preventScroll: true });
+    /* the new panel slides in from the side moved towards, measured from where the previous tab sits (or last
+       sat, if removed) */
+    const from = items.findIndex((i) => i.value === before.value);
+    const dir = Math.sign(shown - (from >= 0 ? from : before.index));
     if (!p || !dir) return;
     if (prefersReducedMotion(p)) { fade(p, 0, 1, timing.appear); return; }
     animate(p, [{ opacity: 0, transform: `translateX(${dir * 12}px)` }, { opacity: 1, transform: 'none' }], 'snappy');
-  }, [shown]);
+  }, [key]);
+  /* which tab is shown and where it sits, after every commit, so a reorder before it is removed does not send
+     the next slide the wrong way */
+  useIsoLayoutEffect(() => { prev.current = { value: key, index: shown }; });
   const enabled = items.map((it, i) => (it.disabled ? -1 : i)).filter((i) => i >= 0);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(':scope > [data-sg-item]'));
@@ -65,7 +87,6 @@ export function Tabs<T extends string = string>({ items, value, defaultValue, on
     tabs[next]?.focus();
     if (activation === 'auto') setV(items[next].value);
   };
-  const cur = items[shown] ?? items[index];
   return (
     <div className={cx('sg-tabs', variant === 'pill' && 'sg-tabs--pill', className)} style={style}>
       <div ref={list} role="tablist" aria-label={label} className="sg-tabs__list" onKeyDown={onKey}>
@@ -82,9 +103,25 @@ export function Tabs<T extends string = string>({ items, value, defaultValue, on
       </div>
       {hasPanels && (
         <div ref={panel} role="tabpanel" id={`${id}-p`} aria-labelledby={`${id}-t${shown}`} aria-busy={shown !== index || undefined} tabIndex={0} className={cx('sg-tabs__panel', panelClassName)}>
-          {cur?.content}
+          {/* keyed by the tab: two tabs whose contents have the same shape must not share instances, DOM or state */}
+          {cur && <Pane key={cur.value} value={cur.value} panel={panel} left={left}>{cur.content}</Pane>}
         </div>
       )}
     </div>
   );
+}
+
+/* one tab's content, as its own subtree. Its layout cleanup runs before its DOM is removed, so it can still see
+   whether the focus is inside it, and tell the panel to take the focus over */
+function Pane<T>({ value, panel, left, children }: { value: T; panel: RefObject<HTMLDivElement | null>; left: RefObject<T | undefined>; children: ReactNode }) {
+  useIsoLayoutEffect(() => {
+    /* a cleanup and setup replayed in development (StrictMode) leave no mark */
+    if (left.current === value) left.current = undefined;
+    return () => {
+      /* the focus as the panel's own root sees it (a shadow root, or an iframe's document) */
+      const p = panel.current, a = p && (p.getRootNode() as Document | ShadowRoot).activeElement;
+      left.current = p && a && a !== p && p.contains(a) ? value : undefined;
+    };
+  }, [value, panel, left]);
+  return <>{children}</>;
 }
