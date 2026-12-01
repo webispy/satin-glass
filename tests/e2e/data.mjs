@@ -162,6 +162,56 @@ await go('selection');
   await p.getByRole('option', { name: '주방' }).click(); await p.waitForTimeout(350);
   ok('filter select: reads "label value" and changes', (await f.textContent()).replace(/\s+/g, '') === '분류주방');
 }
+/* a value longer than the room left: it ends in an ellipsis inside the pill, the label and the chevron stay whole, and
+   the open list, which has room for it, shows it in full (#119) */
+{
+  const d = demo('filter-select'), f = d.getByRole('combobox', { name: /정렬/ });
+  await f.click(); await p.waitForTimeout(400);
+  await p.getByRole('option', { name: '높은 가격순' }).click(); await p.waitForTimeout(350);
+  const parts = (e) => {
+    const R = (x) => x.getBoundingClientRect(), s = e.querySelector('.sg-select__value > span'), pre = e.querySelector('.sg-select__prefix');
+    return { pill: R(e), value: R(e.querySelector('.sg-select__value')), chev: R(e.querySelector('.sg-select__chevrons')), pre: R(pre),
+      clipped: s.scrollWidth > s.clientWidth, ellipsis: getComputedStyle(s).textOverflow === 'ellipsis', shown: R(s).width, preWhole: pre.scrollWidth <= pre.clientWidth };
+  };
+  /* the label after the 14 px start padding, the value (wide enough to show text and the ellipsis) before the chevron,
+     the 16 px chevron before the 10 px end padding */
+  const fits = (m) => m.pill.width > 0 && m.shown >= 24 && m.pre.left >= m.pill.left + 13.5 && m.preWhole && m.value.right <= m.chev.left + 0.5
+    && m.chev.right <= m.pill.right - 9.5 && Math.abs(m.chev.width - 16) < 0.5;
+  const widths = () => d.locator('.sg-select--filter').evaluateAll((es) => es.map((e) => +e.getBoundingClientRect().width.toFixed(2)));
+  await p.evaluate(() => document.fonts.ready);   /* the widths compared below are the settled font's */
+  const before = await widths(), own = await f.evaluate(parts);
+  /* the box around the pills, 30 px narrower than this pill, so the shorter pills still fit (the demo's padding is 28 px a side) */
+  await d.evaluate((e, w) => { e.style.width = `${w + 56}px`; }, own.pill.width - 30);
+  await p.waitForTimeout(100);
+  const box = await d.evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left + 28, right: r.right - 28 }; });
+  const m = await f.evaluate(parts);
+  ok('filter select: a long value ends in an ellipsis inside the pill', m.clipped && m.ellipsis && fits(m) && m.pill.right <= box.right + 0.5,
+    `pill ${m.pill.left.toFixed(1)}–${m.pill.right.toFixed(1)} in ${box.left.toFixed(1)}–${box.right.toFixed(1)}, value ends ${m.value.right.toFixed(1)}, chevron ${m.chev.left.toFixed(1)}–${m.chev.right.toFixed(1)}, clipped ${m.clipped}`);
+  const after = await widths(), room = box.right - box.left;
+  ok('filter select: a pill whose value fits keeps its width', before.some((w) => w <= room) && after.every((w, i) => (before[i] <= room ? w === before[i] : w <= room + 0.5)),
+    `${before} → ${after} in ${room.toFixed(1)}`);
+  await f.click(); await p.waitForTimeout(400);
+  const whole = await p.getByRole('option', { name: '높은 가격순' }).locator('.sg-option__label').evaluate((e) => e.scrollWidth <= e.clientWidth);
+  ok('filter select: the open list shows the long value in full', whole);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await d.evaluate((e) => { e.style.width = ''; });
+  /* the issue's case: a copy of the pill holding a value far wider than a 200 px box, in a flex row and in a block */
+  for (const display of ['flex', 'block']) {
+    await f.evaluate((e, display) => {
+      const host = document.createElement('div'); host.dataset.e2eBox = ''; host.style.cssText = `display:${display};width:200px`;
+      const c = e.cloneNode(true); c.removeAttribute('id');
+      c.querySelector('.sg-select__value > span').textContent = 'Turn 3 · compare the second quarter with the one before and explain';
+      host.append(c); e.closest('[data-demo]').after(host);
+    }, display);
+    const host = p.locator('[data-e2e-box]');
+    const h = await host.evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right }; });
+    const b = await host.locator('.sg-select--filter').evaluate(parts);
+    await host.evaluate((e) => e.remove());
+    ok(`filter select: in a 200 px ${display} box, the pill stays inside and the value ends in an ellipsis`,
+      b.pill.left >= h.left - 0.5 && b.pill.right <= h.right + 0.5 && b.clipped && b.ellipsis && fits(b),
+      `pill ${b.pill.left.toFixed(1)}–${b.pill.right.toFixed(1)} in ${h.left.toFixed(1)}–${h.right.toFixed(1)}, value ends ${b.value.right.toFixed(1)}, chevron ${b.chev.left.toFixed(1)}–${b.chev.right.toFixed(1)}`);
+  }
+}
 
 /* ================================================================ display: accordion */
 await go('display');

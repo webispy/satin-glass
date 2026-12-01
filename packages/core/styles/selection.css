@@ -326,8 +326,8 @@
 [data-sg-theme$="-hc"] .sg-weekday:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 
 /* ---------------------------------------------------------------- Select: filter pill */
-.sg-select--filter { width: auto; height: var(--sg-size-control-sm); padding: 0 10px 0 14px; gap: 6px; border-radius: var(--sg-radius-full); background: none; box-shadow: inset 0 0 0 1px var(--sg-separator-strong); font-size: 14px; }
-.sg-select--filter .sg-select__value { flex: none; font-weight: 600; }
+.sg-select--filter { width: auto; max-width: 100%; height: var(--sg-size-control-sm); padding: 0 10px 0 14px; gap: 6px; border-radius: var(--sg-radius-full); background: none; box-shadow: inset 0 0 0 1px var(--sg-separator-strong); font-size: 14px; }
+.sg-select--filter .sg-select__value { flex: 0 1 auto; font-weight: 600; }   /* hugs a short value; a long one ends in an ellipsis inside the pill (#119) */
 .sg-select--filter .sg-select__chevrons { width: 16px; height: 16px; }
 .sg-select__prefix { color: var(--sg-label-secondary); white-space: nowrap; }
 @media (hover: hover) { .sg-select--filter:hover:not(:disabled) { background: var(--sg-fill); } }

@@ -42,7 +42,9 @@ export type SelectProps<T extends string = string> = {
   /** submits with forms */
   name?: string;
   /** 'field' (default); 'inline' — accent text without field chrome, for a list row's trailing slot;
-      'filter' — a compact pill that reads "label value ▾" (toolbars and filter bars) */
+      'filter' — a compact pill that reads "label value ▾" (toolbars and filter bars); it stays within its container,
+      and a value too long for the room the label and the chevron leave ends in an ellipsis (screen readers still read
+      all of it) */
   variant?: 'field' | 'inline' | 'filter';
   placement?: Placement;
   id?: string; className?: string; style?: CSSProperties; 'aria-label'?: string;
