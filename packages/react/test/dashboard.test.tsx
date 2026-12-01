@@ -166,6 +166,17 @@ describe('Stat / Tag / CardHeader', () => {
     expect(t.classList.contains('sg-tag--outline')).toBe(true);
     expect(t.id).toBe('t1');
   });
+  it('tag: the text sits in its own label (which truncates), the icon outside it, and the whole text is still read', () => {
+    const { container } = render(<Tag tone="info" icon={<svg data-testid="i" />}>run 20261125-052849-1ff2 · #3</Tag>);
+    const t = container.querySelector('.sg-tag')!;
+    const label = t.querySelector(':scope > .sg-tag__label')!;
+    expect(label.textContent).toBe('run 20261125-052849-1ff2 · #3');
+    expect(t.firstElementChild!.tagName.toLowerCase()).toBe('svg');
+    expect(label.contains(t.querySelector('svg'))).toBe(false);
+    expect(t.textContent).toBe('run 20261125-052849-1ff2 · #3');
+    /* like Chip: no title is added; the full text stays in the DOM */
+    expect(t.hasAttribute('title')).toBe(false);
+  });
   it('card header: a heading of the given level, a description, trailing actions', () => {
     render(<Card><CardHeader title="하루 방문" description="최근 30일" level={2} actions={<button type="button">더 보기</button>} /><CardBody>…</CardBody></Card>);
     expect(screen.getByRole('heading', { level: 2, name: '하루 방문' })).toBeTruthy();

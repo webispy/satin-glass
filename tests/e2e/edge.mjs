@@ -262,13 +262,40 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
       const clipped = (e) => { for (let a = e.parentElement; a && a !== box; a = a.parentElement) if (/auto|scroll/.test(getComputedStyle(a).overflowX)) return true; return false; };
       for (const e of box.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width && (r.right > br.right + 1 || r.left < br.left - 1) && !clipped(e)) out.push(`${box.dataset.lab}: ${e.tagName}.${(e.className?.baseVal ?? e.className ?? '').toString().split(' ')[0]}`); }
     }
-    const ell = ['.sg-button > span', '.sg-tabbar__label', '.sg-segmented__label', '.sg-chip__label', '.sg-list-item__title'].map((sel) => {
+    const ell = ['.sg-button > span', '.sg-tabbar__label', '.sg-segmented__label', '.sg-chip__label', '.sg-tag__label', '.sg-list-item__title'].map((sel) => {
       const e = document.querySelector(`[data-lab^="long-"] ${sel}`); if (!e) return `${sel}: missing`;
       const cs = getComputedStyle(e); return cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth ? null : `${sel}: ${cs.textOverflow} ${e.scrollWidth}/${e.clientWidth}`;
     }).filter(Boolean);
     return { spill: out.slice(0, 5), ell };
   });
   ok('long text: nothing spills out of its box; labels truncate with an ellipsis', spill.spill.length === 0 && spill.ell.length === 0, JSON.stringify(spill));
+  /* three long tags in a 120 px box (two alone, one in a flex row beside a fixed 32 px item; #123), in left-to-right
+     and right-to-left: each fits, its text ends in an ellipsis with the line tall enough for accents and descenders,
+     and the first tag's icon keeps its 12 px width at the start */
+  const tags = await p.evaluate(() => {
+    const box = document.querySelector('[data-lab="long-tags"]'), bad = [];
+    for (const dir of ['ltr', 'rtl']) {
+      box.dir = dir; const br = box.getBoundingClientRect();
+      for (const [i, t] of [...box.querySelectorAll('.sg-tag')].entries()) {
+        const tr = t.getBoundingClientRect(), l = t.querySelector(':scope > .sg-tag__label'), svg = t.querySelector(':scope > svg');
+        if (!l) { bad.push(`${dir} ${i}: no label`); continue; }
+        const lr = l.getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(l); const rr = range.getBoundingClientRect();
+        if (tr.left < br.left - 0.5 || tr.right > br.right + 0.5) bad.push(`${dir} ${i}: tag ${tr.left.toFixed(1)}–${tr.right.toFixed(1)} outside ${br.left}–${br.right}`);
+        const lcs = getComputedStyle(l);
+        if (lcs.textOverflow !== 'ellipsis' || lcs.overflowX !== 'hidden' || l.scrollWidth <= l.clientWidth) bad.push(`${dir} ${i}: label ${lcs.overflowX} ${lcs.textOverflow} ${l.scrollWidth}/${l.clientWidth} not cut with an ellipsis`);
+        if (rr.top < lr.top - 0.5 || rr.bottom > lr.bottom + 0.5) bad.push(`${dir} ${i}: text ${rr.top.toFixed(1)}–${rr.bottom.toFixed(1)} taller than its label ${lr.top.toFixed(1)}–${lr.bottom.toFixed(1)}`);
+        if (i === 0 && !svg) bad.push(`${dir} ${i}: no icon`);
+        if (svg) {
+          const sr = svg.getBoundingClientRect();
+          if (Math.abs(sr.width - 12) > 0.5 || sr.left < tr.left || sr.right > tr.right) bad.push(`${dir} ${i}: icon ${sr.width.toFixed(1)} wide at ${sr.left.toFixed(1)}`);
+          if (dir === 'ltr' ? sr.right > lr.left + 0.5 : sr.left < lr.right - 0.5) bad.push(`${dir} ${i}: icon not before the text`);
+        }
+      }
+    }
+    box.removeAttribute('dir');
+    return { n: box.querySelectorAll('.sg-tag').length, bad };
+  });
+  ok('long tag (120 px box, alone and in a row, both directions): fits, ends in an ellipsis, the icon kept whole at the start', tags.n === 3 && tags.bad.length === 0, JSON.stringify(tags));
   const badge = await lab(p, 'long-tabs').locator('.sg-badge').textContent();
   ok('badge: 1234 shows as 99+', badge === '99+', badge);
   await p.context().close();
