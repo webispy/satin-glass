@@ -134,11 +134,24 @@ ok('text field: clear button empties the field and keeps focus', (await field.in
 /* ---------- overlays ---------- */
 await p.goto(`${pw.ORIGIN}/#/overlays`); await p.waitForTimeout(600);
 const dirBtn = p.getByRole('button', { name: '길찾기' });
-await dirBtn.click(); await p.waitForTimeout(80);
-const early = await p.locator('.sg-menu').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+/* its size as the bloom starts and 16 ms in, read on the bloom's own clock: a fixed 80 ms after the click read 1.01 on
+   a busy CI runner, the bloom already past full size */
+const early = await dirBtn.evaluate((btn) => new Promise((res) => {
+  btn.click();
+  let n = 0;
+  const f = () => {
+    const m = document.querySelector('.sg-menu'), anims = m ? m.getAnimations().filter((a) => a.playState === 'running') : [];
+    if (!anims.length) { if (++n < 10) requestAnimationFrame(f); else res([NaN, NaN]); return; }
+    const at = (t) => { anims.forEach((a) => { a.pause(); a.currentTime = t * a.playbackRate; }); return new DOMMatrix(getComputedStyle(m).transform).a; };
+    const out = [at(0), at(16)];
+    anims.forEach((a) => a.play());
+    res(out);
+  };
+  requestAnimationFrame(f);
+}));
 await p.waitForTimeout(600); await shot('menu');
 const menuBox = await p.locator('.sg-menu').boundingBox(), btnBox = await dirBtn.boundingBox();
-ok('menu: blooms from the anchor (scaled < 1 early, placed below it)', early < 0.98 && menuBox.y >= btnBox.y + btnBox.height, `early scale ${early.toFixed(2)}`);
+ok('menu: blooms from the anchor (scaled < 1 early, placed below it)', early.every((a) => a < 0.98) && menuBox.y >= btnBox.y + btnBox.height, `early scale ${early.map((a) => a.toFixed(2)).join(', ')}`);
 /* snappy enough, in two parts that do not depend on how fast the runner draws:
    - it starts at once: the panel is there with its bloom running within two frames of the click (what happens before
      the bloom, placing and focusing, would show here);
