@@ -1087,6 +1087,13 @@
     "description": "The visible label above the field, tied to it with htmlFor."
    },
    {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start."
+   },
+   {
     "name": "helperText",
     "type": "ReactNode",
     "required": false,
@@ -1722,6 +1729,13 @@
     "required": false,
     "default": null,
     "description": "The visible label above the field."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start."
    },
    {
     "name": "helperText",
@@ -3126,8 +3140,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
+    "description": "The group's accessible name. With `label`, it takes the place of the name the legend gives (the legend stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start."
    }
   ],
   "inherits": []
@@ -3481,7 +3494,7 @@
    },
    {
     "name": "variant",
-    "type": "\"filter\" | \"field\" | \"inline\"",
+    "type": "\"filter\" | \"inline\" | \"field\"",
     "required": false,
     "default": "'field'",
     "description": "'field' (default); 'inline' — accent text without field chrome, for a list row's trailing slot; 'filter' — a compact pill that reads \"label value ▾\" (toolbars and filter bars); it stays within its container, and a value too long for the room the label and the chevron leave ends in an ellipsis (screen readers still read all of it)."
@@ -3523,8 +3536,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
+    "description": "The select's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open list. Without either, the select is named \"Select…\" (\"선택…\" in Korean). The chosen option is the select's value, not part of its name."
    }
   ],
   "inherits": []
@@ -3681,8 +3693,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open list."
    },
    {
     "name": "multiple",
@@ -3968,7 +3979,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The field's name when no `label` names it (default: \"Choose a date\", \"날짜 선택\" in Korean); the open panel has a name of its own."
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a date\" (\"날짜 선택\" in Korean). The field's button is named by the name, then the date or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Select a date\")."
    },
    {
     "name": "disabled",
@@ -4334,7 +4345,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The field's name when no `label` names it (default: \"Choose dates\", \"기간 선택\" in Korean); the open panel has a name of its own."
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose dates\" (\"기간 선택\" in Korean). The field's button is named by the name, then the range or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Choose dates\")."
    },
    {
     "name": "months",
@@ -4697,14 +4708,6 @@
     "common": true
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
     "name": "onChange",
     "type": "((value: string) => void)",
     "required": false,
@@ -4777,6 +4780,13 @@
     "default": null,
     "description": "Marks the field invalid (aria-invalid); a message (anything but `true`) is shown under the field in place of `helperText`.",
     "common": true
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a time\" (\"시간 선택\" in Korean). The field's button is named by the name, then the time or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Select a time\")."
    },
    {
     "name": "name",
@@ -6032,7 +6042,7 @@
    },
    {
     "name": "columnLines",
-    "type": "\"none\" | \"groups\" | \"all\"",
+    "type": "\"none\" | \"all\" | \"groups\"",
     "required": false,
     "default": "'none'",
     "description": "Vertical lines between columns: where the header group changes, or between every column (default none)."

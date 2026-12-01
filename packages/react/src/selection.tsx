@@ -58,7 +58,11 @@ export type RadioGroupProps = {
   disabled?: boolean;
   /** stacks the radios (default) or puts them in a row */
   direction?: 'column' | 'row';
-  children: ReactNode; className?: string; style?: CSSProperties; 'aria-label'?: string;
+  children: ReactNode; className?: string; style?: CSSProperties;
+  /** the group's accessible name. With `label`, it takes the place of the name the legend gives (the legend stays
+      visible) and must contain the label's text as a word (WCAG 2.5.3): label "B", aria-label "Call to compare (B)";
+      the label's text is best at the start */
+  'aria-label'?: string;
 };
 /** Native radios with one name: arrow keys move and select, Tab enters at the checked one. */
 export function RadioGroup({ value, defaultValue, onChange, name, label, disabled, direction = 'column', children, className, style, 'aria-label': ariaLabel }: RadioGroupProps) {
@@ -66,7 +70,7 @@ export function RadioGroup({ value, defaultValue, onChange, name, label, disable
   const auto = useStableId('sg-radio');
   return (
     <RadioContext.Provider value={{ name: name ?? auto, value: v, set: (x) => setV(x), disabled }}>
-      <fieldset className={cx('sg-radio-group', direction === 'row' && 'sg-radio-group--row', className)} style={style} aria-label={label ? undefined : ariaLabel} disabled={disabled}>
+      <fieldset className={cx('sg-radio-group', direction === 'row' && 'sg-radio-group--row', className)} style={style} aria-label={ariaLabel?.trim() ? ariaLabel : undefined} disabled={disabled}>
         {label && <legend className="sg-radio-group__legend">{label}</legend>}
         {children}
       </fieldset>

@@ -153,7 +153,7 @@ describe('months={2}: points from the review of #138', () => {
   it('a picker too narrow for two still keeps its view within min and max', () => {
     setWidth(631);
     render(<DateRangePicker months={2} aria-label="Stay" defaultMonth={d(2026, 3, 1)} min={d(2026, 8, 10)} max={d(2026, 9, 20)} locale="en-US" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Stay / }));
     expect(document.body.querySelector('h2')!.textContent).toBe('September 2026');
     expect(stops(document.body)).toEqual(['2026-09-10']);
   });

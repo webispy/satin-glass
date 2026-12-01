@@ -10,7 +10,7 @@
    Home / End go to the ends, typing digits or letters jumps to the first row that starts with them. */
 import { createContext, forwardRef, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, drag, loop, motionFor, motionOf, prefersReducedMotion, type Placement } from '@satin-glass/core';
-import { cx, mergeRefs, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
@@ -454,10 +454,17 @@ export function TimeWheel({ value, defaultValue = null, onChange, minuteStep = 1
   );
 }
 
-export type TimePickerProps = Omit<TimeWheelProps, 'rows' | 'onCommit' | 'className' | 'style'> & {
+export type TimePickerProps = Omit<TimeWheelProps, 'rows' | 'onCommit' | 'className' | 'style' | 'aria-label'> & {
   placeholder?: ReactNode;
   /** the visible label above the field; it names the field's button, with the value */
   label?: ReactNode; helperText?: ReactNode; error?: ReactNode | boolean;
+  /** the field's accessible name. With `label`, it takes the place of the name the label gives (the label stays
+      visible) and must contain the label's text as a word (WCAG 2.5.3): label "B", aria-label "Call to compare (B)";
+      the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is
+      "Choose a time" ("시간 선택" in Korean). The field's button is named by the name, then the time or the placeholder it
+      shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone
+      ("Select a time") */
+  'aria-label'?: string;
   disabled?: boolean;
   /** submits HH:mm with forms */
   name?: string;
@@ -501,17 +508,19 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(functio
   };
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
-  const labelId = label ? `${fid}-label` : undefined;
   const t = parse(open ? draft : v);
+  const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label);
+  const n = pickerName(fid, label, ariaLabel, L.labels.choose, t != null, placeholder);
   return (
     <>
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
-        {label && <span id={labelId} className="sg-field__label">{label}</span>}
+        {label && <span ref={labelEl} id={n.labelId} className="sg-field__label">{label}</span>}
+        {n.own !== null && <span id={n.nameId} hidden>{n.own}</span>}
         <button ref={mergeRefs(ref, trigger)} id={fid} type="button" className="sg-select" disabled={disabled}
-          aria-haspopup="dialog" aria-expanded={open} aria-labelledby={labelId ? `${labelId} ${fid}` : undefined} aria-label={labelId ? undefined : ariaLabel ?? L.labels.choose}
+          aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={help ? `${fid}-help` : undefined}
           onClick={() => { if (open) commit(); else { start(); setOpen(true); } }}>
-          <span className="sg-select__value">{t ? <span className="sg-time-value">{L.format(t.h, t.m)}</span> : <span className="sg-select__placeholder">{placeholder ?? L.labels.placeholder}</span>}</span>
+          <span className="sg-select__value" id={n.valueId}>{t ? <span className="sg-time-value">{L.format(t.h, t.m)}</span> : <span className="sg-select__placeholder">{placeholder ?? L.labels.placeholder}</span>}</span>
           <ClockIcon />
         </button>
         {help && <span id={`${fid}-help`} className="sg-field__help">{help}</span>}
@@ -520,7 +529,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(functio
       {name && <input type="hidden" name={name} value={v ?? ''} disabled={disabled} />}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" aria-label={typeof label === 'string' ? label : L.labels.choose} lang={localeProp} tabIndex={-1} className={cx('sg-timepicker-panel', glassClass('strong'))}>
+          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-timepicker-panel', glassClass('strong'))}>
             <div data-sg-content>
               <TimeWheel value={draft} onChange={setDraft} minuteStep={minuteStep} hour12={hour12} locale={locale} onCommit={commit} />
               <div className="sg-timepicker-panel__actions">

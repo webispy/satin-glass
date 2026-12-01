@@ -721,6 +721,10 @@ export const TabBarAction = forwardRef<HTMLButtonElement, Omit<ButtonHTMLAttribu
 type FieldBase = {
   /** the visible label above the field, tied to it with htmlFor */
   label?: ReactNode;
+  /** the field's accessible name. With `label`, it takes the place of the name the label gives (the label stays
+      visible) and must contain the label's text as a word (WCAG 2.5.3): label "B", aria-label "Call to compare (B)";
+      the label's text is best at the start */
+  'aria-label'?: string | undefined;
   /** a hint under the field, read with it as its description; an `error` message takes its place */
   helperText?: ReactNode;
   /** marks the field invalid (aria-invalid); text is shown under the field in place of `helperText` */
@@ -737,7 +741,7 @@ type FieldBase = {
   fieldClassName?: string;
 };
 /** `size` here is the native input attribute (the width in characters), not the design scale */
-export type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & FieldBase & {
+export type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'aria-label'> & FieldBase & {
   /** `true` renders a `<textarea>` (taking textarea attributes) instead of an `<input>`; a SearchField is always an input */
   multiline?: false;
   /* never, not just left out: the union would otherwise take them on a single-line field (described as on the
@@ -749,7 +753,7 @@ export type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & FieldBase &
       height (default: no limit) */
   maxRows?: never;
 };
-export type TextAreaFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & FieldBase & {
+export type TextAreaFieldProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'aria-label'> & FieldBase & {
   /** `true` renders a `<textarea>` (taking textarea attributes) instead of an `<input>`; a SearchField is always an input */
   multiline: true;
   /** the fewest lines the field shows, empty or not; it grows a line at a time as the text wraps (default: `rows`,
@@ -884,7 +888,7 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
   );
 });
 
-export type SearchFieldProps = Omit<TextFieldProps, 'startAdornment' | 'type' | 'label' | 'minRows' | 'maxRows'> & {
+export type SearchFieldProps = Omit<TextFieldProps, 'startAdornment' | 'type' | 'label' | 'minRows' | 'maxRows' | 'aria-label'> & Pick<InputHTMLAttributes<HTMLInputElement>, 'aria-label'> & {
   /** the field on glass, for search over content (in a bar, over a photo) */
   glass?: boolean;
   /** shows a Cancel button while the field has focus */
