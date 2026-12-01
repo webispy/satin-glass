@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import {
-  Accordion, AppBar, Avatar, Breadcrumbs, Button, IconButton, List, ListItem, MediaViewer, SearchField, Skeleton, Stack, Text, Timeline, TimelineItem, useToast,
+  Accordion, AppBar, Avatar, Breadcrumbs, Button, IconButton, Link, List, ListItem, MediaViewer, SearchField, Skeleton, Stack, Text, Timeline, TimelineItem, useToast,
 } from '@satin-glass/react';
 import { AlertTriangle, CheckCircle2, ChevronLeft, Folder, Home, MessageSquare, Pencil, Plus, Share, Star, UserPlus } from 'lucide-react';
 import { Demo, Page, Photo, Section, Usage } from '../shared';
@@ -111,7 +111,7 @@ export function Display() {
           <Demo col data-demo="accordion">
             <Accordion defaultValue={['ship']} items={[
               { value: 'ship', title: t({ en: 'Delivery', ko: '배송' }), meta: t({ en: 'Weekdays, order by 2 p.m.', ko: '평일 오후 2시 마감' }), content: <Text variant="subhead" tone="secondary" as="p">{t({ en: 'Orders paid by 2 p.m. ship the same day. Jeju and the other islands take a day or two longer.', ko: '오후 2시까지 결제한 주문은 그날 보내요. 제주와 섬 지역은 하루 이틀 더 걸려요.' })}</Text> },
-              { value: 'return', title: t({ en: 'Exchanges and returns', ko: '교환과 반품' }), content: <Text variant="subhead" tone="secondary" as="p">{t({ en: 'Request one within 7 days of delivery. If you simply changed your mind, you pay shipping both ways.', ko: '받은 날부터 7일 안에 신청할 수 있어요. 단순 변심이면 왕복 배송비가 들어요.' })}</Text> },
+              { value: 'return', title: t({ en: 'Exchanges and returns', ko: '교환과 반품' }), content: <Text variant="subhead" tone="secondary" as="p">{t({ en: 'Request one within 7 days of delivery. If you simply changed your mind, you pay shipping both ways.', ko: '받은 날부터 7일 안에 신청할 수 있어요. 단순 변심이면 왕복 배송비가 들어요.' })} <Link href="#/display">{t({ en: 'See the returns policy', ko: '반품 안내 보기' })}</Link></Text> },
               { value: 'gift', title: t({ en: 'Gift wrapping', ko: '선물 포장' }), meta: t({ en: '₩2,000', ko: '2,000원' }), content: <Text variant="subhead" tone="secondary" as="p">{t({ en: 'Choose it at checkout. A message card is free.', ko: '주문서에서 고를 수 있어요. 메시지 카드는 무료예요.' })}</Text> },
               { value: 'size', title: t({ en: 'Size guide', ko: '사이즈 안내' }), meta: t({ en: 'Long content', ko: '긴 내용' }), content: (
                 <Stack gap={2}>

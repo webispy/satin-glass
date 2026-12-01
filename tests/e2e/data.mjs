@@ -167,9 +167,16 @@ await go('selection');
 await go('display');
 {
   const d = demo('accordion'), acc = d.getByRole('button', { name: /교환과 반품/ });
-  await acc.scrollIntoViewIfNeeded(); await acc.click(); await p.waitForTimeout(600);
+  /* Tab from a section's title: past a closed section's link to the next title, into an open one's link (#161) */
+  const tabFrom = async () => { await acc.focus(); await p.keyboard.press(TAB); return p.evaluate(() => document.activeElement?.textContent?.trim() ?? ''); };
+  await acc.scrollIntoViewIfNeeded();
+  const pastClosed = await tabFrom();
+  ok('accordion: Tab skips the link in a closed section', pastClosed.startsWith('선물 포장'), pastClosed);
+  await acc.click(); await p.waitForTimeout(600);
   const region = d.getByRole('region', { name: /교환과 반품/ });
   ok('accordion: opens its region', (await acc.getAttribute('aria-expanded')) === 'true' && (await region.boundingBox()).height > 10);
+  const intoOpen = await tabFrom();
+  ok('accordion: Tab reaches the link in an open section', intoOpen === '반품 안내 보기', intoOpen);
   /* the region folds on a spring, which a busy runner can stretch past a fixed wait: wait for it to be closed */
   const h = await region.elementHandle();
   await acc.click();
@@ -178,6 +185,8 @@ await go('display');
   const expanded = await acc.getAttribute('aria-expanded');
   ok('accordion: closes it again (the region folds to nothing and is inert)', closed && expanded === 'false',
     await h.evaluate((e, x) => `connected ${e.isConnected}, height ${e.getBoundingClientRect().height.toFixed(1)}, inert ${e.inert}, aria-expanded ${x}`, expanded));
+  const pastClosedAgain = await tabFrom();
+  ok('accordion: closed again, Tab skips its link again', pastClosedAgain.startsWith('선물 포장'), pastClosedAgain);
   const s = demo('accordion-single'), [a, c] = [s.getByRole('button', { name: /취소/ }), s.getByRole('button', { name: /영수증/ })];
   await a.click(); await p.waitForTimeout(200); await c.click(); await p.waitForTimeout(200);
   ok('accordion (single): opening one closes the other', (await a.getAttribute('aria-expanded')) === 'false' && (await c.getAttribute('aria-expanded')) === 'true');
