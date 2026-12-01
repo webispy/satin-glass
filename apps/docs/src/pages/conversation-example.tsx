@@ -9,7 +9,7 @@ import {
   AttachmentCard, Banner, Button, Chip, Composer, EmptyState, IconButton, KeyValueList, Link, Menu, MenuItem, Message, MessageCopyButton,
   MessageList, Meter, Prose, SegmentedControl, Sheet, StreamingCaret, StreamStatus, Text, Thinking, useToast, type StreamState,
 } from '@satin-glass/react';
-import { Cpu, Gauge, Link2, RotateCcw, SquarePen, Sprout } from 'lucide-react';
+import { Cpu, Gauge, Link2, Maximize2, Minimize2, RotateCcw, SquarePen, Sprout } from 'lucide-react';
 import { Page } from '../shared';
 import { L, useLang, useLocale, useT, type Lang, type Pair } from '../i18n';
 
@@ -119,8 +119,8 @@ export function ConversationExample() {
   const [sim, setSim] = useState<Sim>('normal');
   return (
     <Page title={t({ en: 'Conversation example', ko: '대화 예제' })} intro={<L
-      en={<>An assistant for a balcony garden, built only from the parts on the <Link href="#/conversation">Conversation</Link> page and a few from the others: suggestions as chips, an answer that thinks and then streams, a usage panel (tokens, cost, context left), and the states an app has to show when it cannot send. Choose a state below to see each. Every name, price and number is made up.</>}
-      ko={<><Link href="#/conversation">대화</Link> 페이지의 컴포넌트와 다른 페이지의 몇 가지만으로 만든 베란다 텃밭 어시스턴트입니다. 칩으로 보여 주는 추천 질문, 생각한 뒤 스트리밍되는 답변, 사용량 패널(토큰, 비용, 남은 컨텍스트), 보낼 수 없을 때 앱이 보여 줘야 하는 상태가 들어 있습니다. 아래에서 상태를 골라 하나씩 확인해 보세요. 이름, 가격, 숫자는 모두 지어낸 것입니다.</>} />}>
+      en={<>An assistant for a balcony garden, built only from the parts on the <Link href="#/conversation">Conversation</Link> page and a few from the others: suggestions as chips, an answer that thinks and then streams, a usage panel (tokens, cost, context left), and the states an app has to show when it cannot send. Choose a state below to see each. The Full screen button at the top right of the conversation shows it as an app's chat screen: the composer stays at the bottom of the window, above the keyboard on a phone, and grows upwards as you write. Every name, price and number is made up.</>}
+      ko={<><Link href="#/conversation">대화</Link> 페이지의 컴포넌트와 다른 페이지의 몇 가지만으로 만든 베란다 텃밭 어시스턴트입니다. 칩으로 보여 주는 추천 질문, 생각한 뒤 스트리밍되는 답변, 사용량 패널(토큰, 비용, 남은 컨텍스트), 보낼 수 없을 때 앱이 보여 줘야 하는 상태가 들어 있습니다. 아래에서 상태를 골라 하나씩 확인해 보세요. 대화 오른쪽 위의 전체 화면 버튼을 누르면 대화가 앱의 대화 화면처럼 창을 가득 채웁니다. 입력란은 창 아래에 붙어 있고(휴대폰에서는 키보드 바로 위), 여러 줄을 쓰면 위로 늘어납니다. 이름, 가격, 숫자는 모두 지어낸 것입니다.</>} />}>
       <div className="cx-sim">
         <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Simulate', ko: '시뮬레이션' })}</Text>
         <SegmentedControl aria-label={t({ en: 'Simulate', ko: '시뮬레이션' })} value={sim} onChange={setSim} size="sm" data-sim="" options={[
@@ -172,26 +172,85 @@ function Assistant({ sim, setSim }: { sim: Sim; setSim: (s: Sim) => void }) {
   /* wide: the usage panel beside the conversation; narrow: behind a button, in a sheet. Growing past the threshold
      with the sheet open closes it, and the focus goes to the panel that replaced it */
   const root = useRef<HTMLDivElement>(null);
-  const [wide, setWide] = useState(true);
+  const [roomy, setRoomy] = useState(true);
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWide(el.clientWidth >= 840));
+    const ro = new ResizeObserver(() => setRoomy(el.clientWidth >= 840));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  /* full screen, as a chat app's screen: the conversation fills the visible part of the window, the composer stays at
+     the bottom and grows upwards, and the list gives up the room. Its box follows the visual viewport, so a phone's
+     keyboard pushes the composer up instead of covering it (iOS lays the keyboard over the page without resizing it)
+     and a pinch zoom keeps it in view; above the keyboard, the home indicator's inset is not kept. The page behind is
+     inert and does not scroll, and gets its scroll position back afterwards. The usage panel goes behind its button */
+  const [full, setFull] = useState(false);
+  const chat = useRef<HTMLDivElement>(null);
+  /* where the page was, read on the press: once the conversation leaves the page's flow, the page can be too short to
+     stay scrolled there */
+  const backTo = useRef(0);
+  const toggleFull = () => { if (!full) backTo.current = window.scrollY; setFull(!full); };
+  useEffect(() => {
+    const el = chat.current, vv = window.visualViewport, html = document.documentElement;
+    if (!full || !el) return;
+    const fit = () => {
+      if (!vv) return;
+      el.style.setProperty('--cx-vh', `${vv.height}px`);
+      el.style.setProperty('--cx-vw', `${vv.width}px`);
+      el.style.setProperty('--cx-vt', `${vv.offsetTop}px`);
+      el.style.setProperty('--cx-vl', `${vv.offsetLeft}px`);
+      /* zoomed in, the visual viewport is the window over the scale; a keyboard is what takes more than that */
+      el.toggleAttribute('data-keyboard', window.innerHeight - vv.height * vv.scale > 80);
+    };
+    fit();
+    vv?.addEventListener('resize', fit);
+    vv?.addEventListener('scroll', fit);
+    const was = html.style.overflow, y = backTo.current;
+    html.style.overflow = 'hidden';
+    /* everything around the conversation, up to the body, out of reach of Tab and screen readers; the status regions
+       keep speaking, and overlays (portals) open above it. The mark goes on the children of what is around (on the
+       thing itself only when it has none), so it never meets an inert its owner sets and clears, such as the docs'
+       navigation drawer's as the window crosses its breakpoint */
+    const made: HTMLElement[] = [];
+    const skip = '.sg-portal, [aria-live], [role="status"], [role="alert"], script, style, template';
+    for (let n: HTMLElement | null = el; n && n !== document.body; n = n.parentElement) {
+      for (const sib of Array.from(n.parentElement?.children ?? []) as HTMLElement[]) {
+        if (sib === n || sib.matches(skip)) continue;
+        const kids = Array.from(sib.children) as HTMLElement[];
+        for (const x of kids.length ? kids : [sib]) {
+          if (x.inert || x.matches(skip)) continue;
+          x.inert = true;
+          made.push(x);
+        }
+      }
+    }
+    return () => {
+      vv?.removeEventListener('resize', fit);
+      vv?.removeEventListener('scroll', fit);
+      for (const sib of made) sib.inert = false;
+      html.style.overflow = was;
+      window.scrollTo(window.scrollX, y);
+      for (const k of ['--cx-vh', '--cx-vw', '--cx-vt', '--cx-vl']) el.style.removeProperty(k);
+      el.removeAttribute('data-keyboard');
+    };
+  }, [full]);
+  const wide = roomy && !full;
   const panelHead = useRef<HTMLHeadingElement>(null), usageButton = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (wide) setUsageOpen(false); }, [wide]);
   /* the control that held the focus went at the breakpoint (the sheet, the Usage button, the panel's heading): the
-     focus goes to what replaced it rather than falling to the page */
-  const wasWide = useRef(wide);
+     focus goes to what replaced it rather than falling to the page. Full screen keeps the sheet on both sides of the
+     breakpoint, and entering or leaving it keeps the focus on its button */
+  const wasRoomy = useRef(roomy);
   useEffect(() => {
-    if (wasWide.current === wide) return;
-    wasWide.current = wide;
+    if (wasRoomy.current === roomy) return;
+    wasRoomy.current = roomy;
+    if (full) return;
     const doc = root.current?.ownerDocument, at = doc?.activeElement;
     if (at && at !== doc.body) return;
-    (wide ? panelHead.current : usageButton.current)?.focus();
-  }, [wide]);
+    (roomy ? panelHead.current : usageButton.current)?.focus();
+  }, [roomy, full]);
 
   /* ---- answers, one at a time: thinking (by model), then a word at a time; Stop ends it where it is */
   const active = useRef<string | null>(null);
@@ -376,7 +435,7 @@ function Assistant({ sim, setSim }: { sim: Sim; setSim: (s: Sim) => void }) {
       {/* one status region for the answers and one for what happens to a sent message, outside the list */}
       <StreamStatus state={current ? streamState(current.state) : 'idle'} answerId={current?.id} />
       <div role="status" className="sg-visually-hidden" data-notice="">{notice && <span key={notice.n}>{notice.text}</span>}</div>
-      <div className="cx__chat">
+      <div className="cx__chat" ref={chat} data-full={full ? '' : undefined}>
         <header className="cx__head">
           <Text variant="headline" as="h2" className="cx__title">{t({ en: 'Balcony garden', ko: '베란다 텃밭' })}</Text>
           {!wide && (
@@ -391,6 +450,8 @@ function Assistant({ sim, setSim }: { sim: Sim; setSim: (s: Sim) => void }) {
             );
           }} />
           <IconButton size="sm" variant="plain" icon={<SquarePen />} label={t({ en: 'New conversation', ko: '새 대화' })} onClick={reset} disabled={turns.length === 0} />
+          <IconButton size="sm" variant="plain" icon={full ? <Minimize2 /> : <Maximize2 />} label={t({ en: 'Full screen', ko: '전체 화면' })}
+            aria-pressed={full} onClick={toggleFull} data-full-button="" />
         </header>
         {sim === 'offline' && (
           <div className="cx__notice"><Banner tone="warning" live title={t({ en: 'You are offline', ko: '오프라인 상태입니다' })}>

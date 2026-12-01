@@ -182,6 +182,75 @@ for (const [lang, width] of [['ko', 390], ['en', 390], ['ko', 320]]) {
   await ctx.close();
 }
 
+/* ---------------------------------------------------------------- full screen: the composer pinned to the bottom,
+   growing upwards while the list gives up the room; the page behind inert and still */
+{
+  const { p, ctx, ex, errs, field, send, kindIs } = await open('lang=ko&rm=1', 390);
+  await p.setViewportSize({ width: 390, height: 844 });
+  const button = ex.getByRole('button', { name: '전체 화면' });
+  /* the page scrolled to the conversation's header first: full screen keeps that place for afterwards; outside the
+     conversation, what was inert before it (the closed navigation drawer) is all that is inert after */
+  await p.evaluate(() => scrollTo(0, document.querySelector('.cx__head').getBoundingClientRect().top + scrollY - 8));
+  const y0 = await p.evaluate(() => scrollY), inert0 = await p.evaluate(() => [...document.querySelectorAll('[inert]')].filter((e) => !e.closest('.cx__chat')).length);
+  await button.click();
+  const m = () => ex.evaluate((root) => {
+    const r = (s) => { const e = [...root.querySelectorAll(s)].pop(); if (!e) return null; const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, height: b.height }; };
+    const l = root.querySelector('.cx__list');
+    return { chat: r('.cx__chat'), composer: r('.sg-composer'), list: r('.cx__list'), last: r('.cx__list .sg-messagelist__row'), over: !!l && l.scrollHeight > l.clientHeight, w: innerWidth, h: innerHeight, html: document.documentElement.style.overflow, pos: getComputedStyle(root.querySelector('.cx__chat')).position, y: scrollY };
+  });
+  const a = await m();
+  ok('full screen: pressed, the conversation fills the window, the page behind does not scroll', (await button.getAttribute('aria-pressed')) === 'true' && a.chat.top === 0 && a.chat.left === 0 && Math.abs(a.chat.bottom - a.h) < 0.5 && Math.abs(a.chat.right - a.w) < 0.5 && a.html === 'hidden', JSON.stringify(a));
+  /* the page behind: inert (the simulation's controls, the docs' navigation), the status regions not; Shift+Tab from
+     the first control in the conversation does not reach it */
+  const behind = await p.evaluate(() => ({ sim: !!document.querySelector('[data-sim]')?.closest('[inert]'), status: [...document.querySelectorAll('[data-demo="conversation-example"] > [role="status"]')].every((x) => !x.closest('[inert]')) }));
+  await ex.locator('[data-usage-button]').focus(); await p.keyboard.press('Shift+Tab');
+  const left = await p.evaluate(() => { const at = document.activeElement; return !!at && at !== document.body && !at.closest('.cx__chat'); });
+  ok('full screen: the page behind is inert, its status regions are not; Shift+Tab stays out of it', behind.sim && behind.status && !left, JSON.stringify({ ...behind, left }));
+  await p.mouse.move(200, 30); await p.mouse.wheel(0, 400); await p.waitForTimeout(200);
+  ok('full screen: a wheel over the header leaves the page where it was', (await p.evaluate(() => scrollY)) === a.y, `${a.y} → ${await p.evaluate(() => scrollY)}`);
+  /* three answers: more than the list can show, so it is scrolled to its end */
+  let phases = true;
+  for (const q of ['토마토 잎이 노래져요', '물은 얼마나 자주 줘야 하나요?', '바질도 같이 키워도 되나요?']) { await field.fill(q); await send.click(); phases = (await kindIs('stop')) && (await kindIs('send')) && phases; }
+  const b0 = await m();
+  await field.fill(Array.from({ length: 6 }, (_, i) => `${i + 1}줄`).join('\n'));
+  /* until the composer has grown and the list has followed, then one more frame */
+  await p.waitForFunction((top) => document.querySelector('[data-demo="conversation-example"] .sg-composer').getBoundingClientRect().top < top - 80, b0.composer.top, { timeout: 3000 }).catch(() => {});
+  await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const b1 = await m();
+  const grew = b0.composer.top - b1.composer.top, gave = b0.list.height - b1.list.height;
+  ok('full screen: six lines grow the composer upwards, its bottom where it was, 16 px above the window\'s', phases && grew > 80 && Math.abs(b1.composer.bottom - b0.composer.bottom) < 0.5 && Math.abs(a.h - 16 - b1.composer.bottom) < 0.5, JSON.stringify({ phases, grew, b0: b0.composer, b1: b1.composer }));
+  ok('full screen: the list gives up the same room and keeps the latest message in view', Math.abs(grew - gave) < 1 && b0.over && b1.last && b1.last.bottom <= b1.list.bottom + 1 && b1.last.bottom > b1.list.bottom - 48, JSON.stringify({ grew, gave, over: b0.over, list: b1.list, last: b1.last }));
+  /* the visual viewport (Chromium: a pinch zoom of 2), the draft sent away: the conversation takes its box, the
+     composer inside it */
+  await field.fill('');
+  if (engine === 'chromium') {
+    const cdp = await ctx.newCDPSession(p);
+    await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 });
+    await p.waitForFunction(() => visualViewport.scale > 1.5, null, { timeout: 3000 }).catch(() => {});
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const z = await ex.evaluate((root) => { const c = root.querySelector('.cx__chat').getBoundingClientRect(), s = root.querySelector('.sg-composer').getBoundingClientRect(), v = visualViewport; return { c: [c.left, c.top, c.width, c.height], s: s.bottom, v: [v.offsetLeft, v.offsetTop, v.width, v.height, v.scale], keyboard: root.querySelector('.cx__chat').hasAttribute('data-keyboard') }; });
+    const near = (x, y) => Math.abs(x - y) < 1;
+    ok('full screen, zoomed in: the conversation takes the visual viewport\'s box, the composer inside it, no keyboard read', z.v[4] > 1.5 && near(z.c[0], z.v[0]) && near(z.c[1], z.v[1]) && near(z.c[2], z.v[2]) && near(z.c[3], z.v[3]) && z.s <= z.v[1] + z.v[3] + 0.5 && !z.keyboard, JSON.stringify(z));
+    /* zoomed in three times (130 px wide): the header's buttons wrap, the exit button stays inside */
+    await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 3 });
+    await p.waitForFunction(() => visualViewport.scale > 2.5, null, { timeout: 3000 }).catch(() => {});
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const z3 = await ex.evaluate((root) => { const c = root.querySelector('.cx__chat').getBoundingClientRect(), x = root.querySelector('[data-full-button]').getBoundingClientRect(); return { c: [c.left, c.right], x: [x.left, x.right], w: visualViewport.width }; });
+    ok('full screen, zoomed in three times: the exit button stays inside the screen', z3.x[0] >= z3.c[0] - 0.5 && z3.x[1] <= z3.c[1] + 0.5 && Math.abs(z3.c[1] - z3.c[0] - z3.w) < 1, JSON.stringify(z3));
+    await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
+    await p.waitForFunction(() => visualViewport.scale < 1.01, null, { timeout: 3000 }).catch(() => {});
+  }
+  await button.click();
+  const c = await m();
+  ok('full screen off: back in the page where it was, the page scrolls again', (await button.getAttribute('aria-pressed')) === 'false' && c.pos !== 'fixed' && c.html === '' && y0 > 100 && Math.abs(c.y - y0) < 1 && (await p.evaluate(() => [...document.querySelectorAll('[inert]')].filter((e) => !e.closest('.cx__chat')).length)) === inert0, JSON.stringify({ pos: c.pos, html: c.html, y0, y: c.y, inert0 }));
+  /* upwards (the page can end just below the conversation), in its margin beside the conversation (whose list would
+     take the wheel) */
+  await p.mouse.move(6, 400); await p.mouse.wheel(0, -300); await p.waitForTimeout(300);
+  ok('full screen off: a wheel scrolls the page again', (await p.evaluate(() => scrollY)) < y0 - 50, `${y0} → ${await p.evaluate(() => scrollY)}`);
+  ok('full screen: no page or console error', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
 /* ---------------------------------------------------------------- the threshold, crossed both ways with the sheet open */
 {
   const { p, ctx, ex, errs } = await open('lang=ko', 1280);
