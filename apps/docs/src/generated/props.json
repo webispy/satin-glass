@@ -7694,7 +7694,7 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The app's attachments (AttachmentCard), in a tray above the field that wraps in reading order and scrolls past a few rows; the composer never reads, counts or clears them."
+    "description": "The app's attachments (AttachmentCard), in a tray above the field: one row of 240 px cards in reading order that scrolls sideways when they do not fit, its ends faded where more wait; a card appended to a tray already shown is brought into view (unless the keyboard is on another card). The composer never reads, counts or clears them."
    },
    {
     "name": "hasSendableAttachments",
@@ -7722,14 +7722,14 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The app's controls at the start of the row (a configuration chip, a model picker), before Attach."
+    "description": "The app's controls at the start of the row (a configuration chip, a model picker), before Attach; a Chip or Button placed here directly takes the row's height (40 px, 48 px where the pointer is coarse)."
    },
    {
     "name": "trailing",
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The app's controls after Attach, before the send button."
+    "description": "The app's controls after Attach, before the send button; a Chip or Button placed here directly takes the row's height."
    },
    {
     "name": "label",

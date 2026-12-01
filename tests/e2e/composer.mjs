@@ -1,21 +1,23 @@
-// Composer (#16) on the docs "Conversation" page ("대화"): the least-set composer grows from one line to eight, a line
-// at a time, then scrolls with the caret in view; Enter sends and Shift+Enter adds a line there (the sends counted
-// after every press), a held Enter sends once and adds no line, and Undo does not bring a sent draft back (a send is
-// an undo boundary); with sendKey="mod+enter" (the owner's two-row layout) Enter adds a line, Ctrl+Enter or
-// Command+Enter sends, and Enter still held after the modifier is let go adds nothing; Korean typed through an IME
-// (Chromium: the DevTools protocol's composition; the others: composition events) is never sent by the Enter that
-// commits it nor by that Enter's repeats, and the next Enter sends the whole text once; Send pressed while a syllable
-// is open sends the committed text, not the provisional one; Send → Sending → Stop answering → Stopping → Send keeps
-// one button, its box and its focus, by keyboard and by pointer, with the fake answer appended as a message and Stop
-// ending it, and while it is Stopping neither Enter, Space nor a click does anything; a
-// blocked reason (Plan first on the Fast model) is visible, read as the button's description, the button reached by
-// keyboard with a full-strength focus ring, and choosing another model clears it; files and text pasted together
-// (Chromium): a card and the text in the field; a file drag shows an outline that goes on leave and drop, and the
-// dropped file becomes a card; a tray past its cap scrolls, is a named Tab stop, and the keyboard scrolls it to the
-// last card; at 390 px the row wraps with the button whole at the end and no page scroll, 48 px with a coarse
-// pointer; right to left mirrors the row and keeps the arrow upright; the card's edge in the four themes and by the
-// nearest theme boundary; forced colours; where the browser cannot size the field itself, an answer streaming beside
-// it reads no layout.
+// Composer (#16) on the docs "Conversation" page ("대화"): the least-set composer grows from one line to eight, a line at
+// a time, then scrolls with the caret in view; Enter sends and Shift+Enter adds a line there (the sends counted after
+// every press), a held Enter sends once and adds no line, and Undo does not bring a sent draft back (a send is an undo
+// boundary); with sendKey="mod+enter" (the owner's two-row layout) Enter adds a line, Ctrl+Enter or Command+Enter
+// sends, and Enter still held after the modifier is let go adds nothing; Korean typed through an IME (Chromium: the
+// DevTools protocol's composition; the others: composition events) is never sent by the Enter that commits it nor by
+// that Enter's repeats, and the next Enter sends the whole text once; Send pressed while a syllable is open sends the
+// committed text, not the provisional one; Send → Sending → Stop answering → Stopping → Send keeps one button, its box
+// and its focus, by keyboard and by pointer, with the fake answer appended as a message and Stop ending it, and while
+// it is Stopping neither Enter, Space nor a click does anything; a blocked reason (Plan first on the Fast model) is
+// visible, read as the button's description, the button reached by keyboard with a full-strength focus ring, and
+// choosing another model clears it; files and text pasted together (Chromium): a card and the text in the field; a file
+// drag shows an outline that goes on leave and drop, and the dropped file becomes a card; the tray is one row of 240 px
+// cards that scrolls sideways past its width: a card added comes into view, the ends fade where more wait, the wheel
+// and the arrow keys scroll it, and it is a named Tab stop exactly while it scrolls; the row's controls are one height
+// (40 px) with the card's 24 px corner around them, and the field has no groove of its own, the card taking its focus
+// ring; at 390 px the row wraps with the button whole at the end and no page scroll, 48 px with a coarse pointer; right
+// to left mirrors the row and keeps the arrow upright; the card's edge in the four themes and by the nearest theme
+// boundary; forced colours; where the browser cannot size the field itself, an answer streaming beside it reads no
+// layout.
 // usage: node tests/e2e/composer.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, controls, css
 import * as pw from './pw.mjs';
@@ -347,49 +349,92 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   const titles = await demo.locator('.sg-composer__tray .sg-attachment__main').evaluateAll((xs) => xs.map((x) => x.getAttribute('title')));
   ok('file drag: an outline while over (through children), gone when it leaves and on drop; the file becomes a card', over[0] && over[1] === 'dashed' && over2[0] && left[0] && !out[0] && !dropped[0] && dropped[2] && titles.includes('dropped-notes.txt'), JSON.stringify({ over, over2, left, out, dropped, titles }));
   const radius = await demo.locator('.sg-composer__tray .sg-attachment').first().evaluate((x) => getComputedStyle(x).borderTopLeftRadius);
-  ok('a card in the tray takes 16 − 4 = 12 px corners', radius === '12px', radius);
+  ok('a card in the tray takes 24 − 4 = 20 px corners', radius === '20px', radius);
 
-  /* more cards than the tray holds: it scrolls, is a named Tab stop, and the keyboard scrolls it to the last card */
+  /* more cards than fit: one row of 240 px cards that scrolls sideways; the card added last is brought into view */
   const tray = demo.locator('.sg-composer__tray');
   for (let i = 0; i < 6; i++) await demo.getByRole('button', { name: '파일 첨부' }).click();
-  await p.waitForTimeout(200);
-  const t1 = await tray.evaluate((t) => ({ scrolls: t.scrollHeight > t.clientHeight, height: t.getBoundingClientRect().height, role: t.getAttribute('role'), tab: t.getAttribute('tabindex'), name: document.getElementById(t.getAttribute('aria-labelledby'))?.textContent }));
-  /* reached from the keyboard: back from the field, past the cards' buttons */
+  await p.waitForTimeout(600);
+  const t1 = await tray.evaluate((t) => {
+    const r = t.getBoundingClientRect(), cards = [...t.querySelectorAll('.sg-attachment')].map((c) => c.getBoundingClientRect()), last = cards[cards.length - 1];
+    return { scrolls: t.scrollWidth > t.clientWidth + 1, oneRow: cards.every((c) => Math.abs(c.top - cards[0].top) < 0.5), widths: [...new Set(cards.map((c) => Math.round(c.width)))], heights: [...new Set(cards.map((c) => Math.round(c.height)))],
+      height: r.height, lastInView: last.left >= r.left - 1 && last.right <= r.right + 1, start: t.hasAttribute('data-sg-more-start'), end: t.hasAttribute('data-sg-more-end'),
+      role: t.getAttribute('role'), tab: t.getAttribute('tabindex'), name: document.getElementById(t.getAttribute('aria-labelledby'))?.textContent };
+  });
+  ok('many cards: one row of 240 px cards, 52 px tall; the tray scrolls sideways, the added card in view, the start faded', t1.scrolls && t1.oneRow && JSON.stringify(t1.widths) === '[240]' && JSON.stringify(t1.heights) === '[52]' && near(t1.height, 52, 1) && t1.lastInView && t1.start && !t1.end, JSON.stringify(t1));
+  ok('a tray that scrolls is a Tab stop named "첨부 파일"', t1.role === 'group' && t1.tab === '0' && t1.name === '첨부 파일', JSON.stringify(t1));
+  /* the fade is drawn, not only marked: 24 px at the start, none at the end */
+  const fade = await tray.evaluate((t) => [getComputedStyle(t).getPropertyValue('--_fade-s').trim(), getComputedStyle(t).getPropertyValue('--_fade-e').trim(), getComputedStyle(t).maskImage || getComputedStyle(t).webkitMaskImage]);
+  ok('the start fades by 24 px (the mask drawn), the end not', fade[0] === '24px' && fade[1] === '0px' && /gradient/.test(fade[2]), JSON.stringify(fade));
+  /* a short-named card sized to its content (a message's files) keeps its one-row layout: 52 px, the buttons beside */
+  const alone = await tray.evaluate((t) => {
+    const c = [...t.querySelectorAll('.sg-attachment')].sort((a, b) => a.querySelector('.sg-attachment__name').textContent.length - b.querySelector('.sg-attachment__name').textContent.length)[0];
+    const wrap = document.createElement('div'); wrap.style.cssText = 'display: inline-flex; position: absolute; left: 0; top: 0;';
+    const copy = c.cloneNode(true); copy.style.inlineSize = 'auto'; wrap.append(copy); document.body.append(wrap);
+    const r = copy.getBoundingClientRect(), out = [Math.round(r.width), Math.round(r.height), copy.querySelector('.sg-attachment__name').textContent]; wrap.remove(); return out;
+  });
+  ok('a short-named card sized to its content stays one row (52 px)', alone[1] === 52, JSON.stringify(alone));
+  /* the wheel: back to the start, a turn down over the tray scrolls it toward the end, not the page */
+  await tray.evaluate((t) => { t.scrollLeft = 0; });
+  await p.waitForTimeout(150);
+  const atStart = await tray.evaluate((t) => [t.hasAttribute('data-sg-more-start'), t.hasAttribute('data-sg-more-end')]);
+  const tb = await tray.boundingBox(), y0 = await p.evaluate(() => scrollY);
+  await p.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2);
+  await p.waitForTimeout(400);   /* a gesture of its own, not the tail of an earlier one */
+  await p.mouse.wheel(0, 120);
+  await p.waitForFunction((t) => t.scrollLeft !== 0, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
+  const wheeled = await tray.evaluate((t) => Math.abs(t.scrollLeft)), y1 = await p.evaluate(() => scrollY);
+  ok('at the start only the end fades; a wheel turn over the tray scrolls it sideways, not the page', !atStart[0] && atStart[1] && wheeled > 0 && y1 === y0, JSON.stringify({ atStart, wheeled, y0, y1 }));
+  /* reached from the keyboard: back from the field, past the cards' buttons; the arrow keys scroll it */
+  await tray.evaluate((t) => { t.scrollLeft = 0; });
   await field.focus();
   for (let i = 0; i < 30 && !(await tray.evaluate((t) => document.activeElement === t)); i++) await p.keyboard.press(engine === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
-  /* from the top (Tab through the cards' buttons may have scrolled it), the last card out of view: End must move it */
-  const t0 = await tray.evaluate((t) => { t.scrollTop = 0; const cards = t.querySelectorAll('.sg-attachment'), c = cards[cards.length - 1].getBoundingClientRect(), r = t.getBoundingClientRect(); return { top: t.scrollTop, clipped: c.bottom > r.bottom + 1, focused: document.activeElement === t }; });
+  await tray.evaluate((t) => { t.scrollLeft = 0; });
+  /* a card a press (its 240 px and the 4 px gap), End to the end, Home back to the start */
+  await p.keyboard.press('ArrowRight');
+  await p.waitForFunction((t) => Math.abs(t.scrollLeft) >= 243, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
+  const t2 = await tray.evaluate((t) => ({ left: Math.abs(t.scrollLeft), focused: document.activeElement === t, ring: getComputedStyle(t).outlineStyle }));
+  /* two quick presses add up: two cards on */
+  await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+  await p.waitForFunction((t) => Math.abs(t.scrollLeft) >= 3 * 244 - 1 || Math.abs(t.scrollLeft) >= t.scrollWidth - t.clientWidth - 1, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
+  const two = await tray.evaluate((t) => [Math.abs(t.scrollLeft), t.scrollWidth - t.clientWidth]);
+  ok('two quick presses of → move the tray two cards', near(two[0], Math.min(3 * 244, two[1]), 1), JSON.stringify(two));
   await p.keyboard.press('End');
-  /* keyboard scrolling is animated (Chromium): wait for it to bring the last card in, rather than a fixed time */
-  await p.waitForFunction((t) => { const cards = t.querySelectorAll('.sg-attachment'), c = cards[cards.length - 1].getBoundingClientRect(), r = t.getBoundingClientRect(); return c.bottom <= r.bottom + 1 && c.top >= r.top - 1; }, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
-  const t2 = await tray.evaluate((t) => { const cards = t.querySelectorAll('.sg-attachment'), lastCard = cards[cards.length - 1].getBoundingClientRect(), r = t.getBoundingClientRect(); return { top: t.scrollTop, inView: lastCard.bottom <= r.bottom + 1 && lastCard.top >= r.top - 1, focused: document.activeElement === t, ring: getComputedStyle(t).outlineStyle }; });
-  ok('a tray past its cap (136 px) scrolls, is a Tab stop named "첨부 파일", and End scrolls it to the last card', t1.scrolls && near(t1.height, 136, 1) && t1.role === 'group' && t1.tab === '0' && t1.name === '첨부 파일' && t0.top === 0 && t0.clipped && t0.focused && t2.top > 0 && t2.inView && t2.focused && t2.ring !== 'none', JSON.stringify({ t1, t0, t2 }));
-  /* across the cap by one pixel, both ways: the list held at the tray's height, then one pixel more, then back;
+  await p.waitForFunction((t) => Math.abs(t.scrollLeft) >= t.scrollWidth - t.clientWidth - 1, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
+  /* the fades follow an IntersectionObserver, which reports after the scroll has settled */
+  await p.waitForFunction((t) => !t.hasAttribute('data-sg-more-end'), await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
+  const atEnd = await tray.evaluate((t) => [Math.abs(t.scrollLeft), t.scrollWidth - t.clientWidth, t.hasAttribute('data-sg-more-end')]);
+  await p.keyboard.press('Home');
+  await p.waitForFunction((t) => t.scrollLeft === 0, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
+  const home = await tray.evaluate((t) => t.scrollLeft);
+  ok('the tray reached by Shift+Tab, with a ring; → moves it a card, End to the end, Home back', near(t2.left, 244, 1) && t2.focused && t2.ring !== 'none' && near(atEnd[0], atEnd[1], 1) && !atEnd[2] && home === 0, JSON.stringify({ t2, atEnd, home }));
+  /* across its width by one pixel, both ways: the list held at the tray's width, then one pixel more, then back;
      focused, the stop stays until the focus leaves */
   const across = await tray.evaluate((t) => new Promise((done) => {
     const list = t.querySelector('.sg-composer__tray-list'), cards = [...list.children];
     const out = [];
     const frames = (fn) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fn, 50)));
-    const read = (tag) => out.push([tag, t.scrollHeight - t.clientHeight, t.getAttribute('tabindex'), document.activeElement === t]);
+    const read = (tag) => out.push([tag, t.scrollWidth - t.clientWidth, t.getAttribute('tabindex'), document.activeElement === t]);
+    const w = t.clientWidth;
     for (const c of cards.slice(1)) c.style.display = 'none';
-    list.style.height = '136px'; list.style.overflow = 'hidden';
-    t.blur();
-    frames(() => { read('at the cap');
-      list.style.height = '137px';
+    list.style.width = `${w}px`; list.style.minWidth = '0'; list.style.overflow = 'hidden';
+    t.scrollLeft = 0; t.blur();
+    frames(() => { read('at the width');
+      list.style.width = `${w + 1}px`;
       frames(() => { read('1 px over');
         t.focus();
-        list.style.height = '136px';
+        list.style.width = `${w}px`;
         frames(() => { read('back, focused');
           t.blur();
           frames(() => { read('back, left');
-            for (const c of cards) c.style.display = ''; list.style.height = ''; list.style.overflow = '';
+            for (const c of cards) c.style.display = ''; list.style.width = ''; list.style.minWidth = ''; list.style.overflow = '';
             done(out);
           });
         });
       });
     });
   }));
-  ok('the tray across its cap by one pixel, both ways: a stop exactly while it scrolls (kept while focused)', JSON.stringify(across.map(([, o, tab, f]) => [o, tab, f])) === JSON.stringify([[0, null, false], [1, '0', false], [0, '0', true], [0, null, false]]), JSON.stringify(across));
+  ok('the tray across its width by one pixel, both ways: a stop exactly while it scrolls (kept while focused)', JSON.stringify(across.map(([, o, tab, f]) => [o, tab, f])) === JSON.stringify([[0, null, false], [1, '0', false], [0, '0', true], [0, null, false]]), JSON.stringify(across));
   ok('no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
@@ -408,12 +453,36 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320]]) {
   ok(`${w} px (${lang}): no page errors`, errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
-/* a coarse pointer (a touch screen): the button and Attach are 48 px */
+/* the row: every control one height, the card's corner half of it plus the 4 px inset; the field without a groove,
+   the card taking its focus ring (and not a button's) */
+{
+  const { ctx, demo, errs, field, send } = await open('lang=ko');
+  const row = await demo.evaluate((d) => {
+    const c = d.querySelector('.sg-composer'), bar = [...c.querySelector('.sg-composer__bar').children];
+    const ctl = c.querySelector('.sg-field__control'), cs = getComputedStyle(ctl);
+    return { heights: bar.map((e) => e.getBoundingClientRect().height), corner: getComputedStyle(c).borderTopLeftRadius, send: getComputedStyle(c.querySelector('.sg-composer__send')).borderTopLeftRadius,
+      groove: [cs.backgroundColor, cs.boxShadow] };
+  });
+  ok('the row: every control 40 px (the app\'s chip too), a 24 px card corner, a round button', row.heights.length >= 3 && row.heights.every((h) => near(h, 40, 0.5)) && row.corner === '24px' && row.send === '20px', JSON.stringify(row));
+  ok('the field has no groove of its own', row.groove[0] === 'rgba(0, 0, 0, 0)' && row.groove[1] === 'none', JSON.stringify(row.groove));
+  const ringOf = () => demo.evaluate((d) => getComputedStyle(d.querySelector('.sg-composer')).boxShadow);
+  const rest = await ringOf();
+  await field.focus();
+  const focused = await ringOf();
+  await send.focus();
+  const onSend = await ringOf();
+  ok('the field focused: the card takes the focus ring; a button focused: it does not', focused !== rest && focused.includes('1.5px') && onSend === rest, JSON.stringify({ rest, focused, onSend }));
+  ok('the row: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* a coarse pointer (a touch screen): every control in the row is 48 px, and the card's corner 28 px */
 {
   const { p, ctx, demo, errs } = await open('lang=ko', 390, { hasTouch: true, ...(engine === 'chromium' ? { isMobile: true } : {}) });
   const coarse = await p.evaluate(() => matchMedia('(pointer: coarse)').matches);
   const sizes = await demo.evaluate((d) => ['.sg-composer__send', '.sg-composer__attach'].map((s) => { const r = d.querySelector(s).getBoundingClientRect(); return [r.width, r.height]; }));
-  if (coarse) ok('coarse pointer: the button and Attach are 48 × 48', sizes.every(([w, h]) => w === 48 && h === 48), JSON.stringify(sizes));
+  const others = await demo.evaluate((d) => [[...d.querySelector('.sg-composer__bar').children].map((e) => e.getBoundingClientRect().height), getComputedStyle(d.querySelector('.sg-composer')).borderTopLeftRadius]);
+  if (coarse) ok('coarse pointer: the button and Attach are 48 × 48, the chip 48 tall, the card\'s corner 28 px', sizes.every(([w, h]) => w === 48 && h === 48) && others[0].every((h) => near(h, 48, 0.5)) && others[1] === '28px', JSON.stringify({ sizes, others }));
   else console.log('SKIP coarse pointer: this engine does not emulate (pointer: coarse)');
   ok('coarse pointer: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
@@ -449,9 +518,11 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
   const { ctx, demo, errs, field, send } = await open(`lang=en&${q}`);
   /* an available button, its colour transition ended */
   await field.fill('x');
+  /* the hairline at rest: while the field has the focus the card wears the focus ring instead */
+  await field.blur();
   await send.evaluate((x) => Promise.all(x.getAnimations().map((a) => a.finished)));
   const c = await demo.evaluate(look, [q.includes('hc'), null]);
-  ok(`${q}: the card a surface with its hairline (strong in high contrast), the available button the accent, 16 px corners`, c[0] && c[1] && c[2] && c[3] === '16px', JSON.stringify(c));
+  ok(`${q}: the card a surface with its hairline (strong in high contrast), the available button the accent, 24 px corners`, c[0] && c[1] && c[2] && c[3] === '24px', JSON.stringify(c));
   /* a theme inside the page's: the nearest one decides */
   const inner = q.includes('hc') ? (q.includes('dark') ? 'dark' : 'light') : (q.includes('dark') ? 'dark-hc' : 'light-hc');
   const ci = await demo.evaluate(look, [!q.includes('hc'), inner]);
@@ -462,8 +533,12 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
 
 if (engine === 'chromium') {
   const { p, ctx, demo, errs, field, send } = await open('lang=ko', 1280, { forcedColors: 'active' });
-  const fc = await demo.evaluate((d) => { const c = d.querySelector('.sg-composer'); return [getComputedStyle(c).outlineStyle, getComputedStyle(c.querySelector('.sg-field__control')).outlineStyle, getComputedStyle(c.querySelector('.sg-composer__send')).outlineStyle]; });
-  ok('forced colours: the card, the field and the button outlined', fc.every((s) => s === 'solid'), JSON.stringify(fc));
+  const fc = await demo.evaluate((d) => { const c = d.querySelector('.sg-composer'); return [getComputedStyle(c).outlineStyle, getComputedStyle(c.querySelector('.sg-composer__send')).outlineStyle]; });
+  ok('forced colours: the card and the button outlined', fc.every((s) => s === 'solid'), JSON.stringify(fc));
+  await field.focus();
+  const fring = await demo.evaluate((d) => { const cs = getComputedStyle(d.querySelector('.sg-composer')); return [cs.outlineStyle, parseFloat(cs.outlineWidth)]; });
+  ok('forced colours: the field focused, the card outlined at 2 px', fring[0] === 'solid' && fring[1] === 2, JSON.stringify(fring));
+  await field.blur();
   /* the unavailable button focused from the keyboard: its ring is not GrayText */
   await field.focus();
   for (let i = 0; i < 8 && !(await send.evaluate((x) => document.activeElement === x)); i++) await p.keyboard.press('Tab');
