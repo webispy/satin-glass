@@ -88,8 +88,12 @@ await go('selection');
   const vis = await p.evaluate(() => { const lb = document.querySelector('.sg-listbox [data-sg-content]').getBoundingClientRect(); const a = document.querySelector('.sg-option[data-active]').getBoundingClientRect(); return a.top >= lb.top - 1 && a.bottom <= lb.bottom + 1; });
   const groups = await p.locator('.sg-listbox [role=group]').count();
   ok('select: long grouped list scrolls inside the panel; the active option is kept in view', vis && groups === 4, `groups ${groups}`);
-  await p.mouse.click(1200, 120); await p.waitForTimeout(300);
-  ok('select: a click outside closes it', (await p.getByRole('listbox').count()) === 0);
+  /* until the region's own list has left the page, not a fixed wait: a fixed 300 ms failed on busy machines
+     (Firefox, #113) */
+  const listId = await region.getAttribute('aria-controls');
+  await p.mouse.click(1200, 120);
+  const gone = await p.waitForFunction((id) => !!id && !document.getElementById(id), listId, { timeout: 5000 }).then(() => true, () => false);
+  ok('select: a click outside closes it', gone && (await p.getByRole('listbox').count()) === 0, gone ? '' : `list ${listId} still in the page`);
 
   const inl = p.getByRole('combobox', { name: '소리' });
   await inl.click(); await p.waitForTimeout(400);
