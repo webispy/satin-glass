@@ -98,9 +98,13 @@ await go('feedback');
   /* in the demo's own coordinates (the click may scroll the page); the banner gives way to a 32 px "show again" button */
   const rel = () => next.evaluate((e) => e.getBoundingClientRect().top - e.closest('[data-demo]').getBoundingClientRect().top);
   const y0 = await rel();
-  await d.getByRole('button', { name: '알림 닫기' }).click(); await p.waitForTimeout(600);
+  /* the banner unmounts only after its 140 ms fade and the spring that closes the gap, which a busy runner can stretch
+     past a fixed wait: wait for it to go, then measure */
+  await d.getByRole('button', { name: '알림 닫기' }).click();
+  const gone = await d.getByText('11월 정기 점검').waitFor({ state: 'detached', timeout: 3000 })
+    .then(() => true, (e) => { if (e.name === 'TimeoutError') return false; throw e; });
   const y1 = await rel();
-  ok('banner: dismissing folds it away and the content below closes the gap', (await d.getByText('11월 정기 점검').count()) === 0 && y1 < y0 - 25, `${y0.toFixed(0)} → ${y1.toFixed(0)}`);
+  ok('banner: dismissing folds it away and the content below closes the gap', gone && y1 < y0 - 25, `${y0.toFixed(0)} → ${y1.toFixed(0)}${gone ? '' : ', the banner still there after 3 s'}`);
   ok('banner: a live danger banner is an alert; quiet ones have no role', (await d.locator('.sg-banner--danger').getAttribute('role')) === 'alert' && (await d.locator('.sg-banner--success').getAttribute('role')) === null);
 
   const t = demo('tooltips'), bold = t.getByRole('button', { name: '굵게' });
@@ -166,8 +170,14 @@ await go('display');
   await acc.scrollIntoViewIfNeeded(); await acc.click(); await p.waitForTimeout(600);
   const region = d.getByRole('region', { name: /교환과 반품/ });
   ok('accordion: opens its region', (await acc.getAttribute('aria-expanded')) === 'true' && (await region.boundingBox()).height > 10);
-  await acc.click(); await p.waitForTimeout(600);
-  ok('accordion: closes it again (the region folds to nothing and is inert)', (await region.boundingBox())?.height < 1 && await region.evaluate((e) => e.inert));
+  /* the region folds on a spring, which a busy runner can stretch past a fixed wait: wait for it to be closed */
+  const h = await region.elementHandle();
+  await acc.click();
+  const closed = await p.waitForFunction((e) => e.isConnected && e.getBoundingClientRect().height < 1 && e.inert, h, { timeout: 3000 })
+    .then(() => true, (e) => { if (e.name === 'TimeoutError') return false; throw e; });
+  const expanded = await acc.getAttribute('aria-expanded');
+  ok('accordion: closes it again (the region folds to nothing and is inert)', closed && expanded === 'false',
+    await h.evaluate((e, x) => `connected ${e.isConnected}, height ${e.getBoundingClientRect().height.toFixed(1)}, inert ${e.inert}, aria-expanded ${x}`, expanded));
   const s = demo('accordion-single'), [a, c] = [s.getByRole('button', { name: /취소/ }), s.getByRole('button', { name: /영수증/ })];
   await a.click(); await p.waitForTimeout(200); await c.click(); await p.waitForTimeout(200);
   ok('accordion (single): opening one closes the other', (await a.getAttribute('aria-expanded')) === 'false' && (await c.getAttribute('aria-expanded')) === 'true');
