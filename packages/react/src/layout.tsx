@@ -1,5 +1,5 @@
-import { forwardRef, useEffect, useRef, useState, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from 'react';
-import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
+import { forwardRef, useEffect, useRef, useState, type AnchorHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from 'react';
+import { cx, mergeRefs, relFor, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { ChevronRightIcon } from './icons';
@@ -28,7 +28,7 @@ export const List = forwardRef<HTMLUListElement, HTMLAttributes<HTMLUListElement
 });
 
 export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
-  /** the row's main text */
+  /** the row's main text (not the HTML `title` attribute) */
   title: ReactNode;
   /** a second, smaller line under the title */
   subtitle?: ReactNode;
@@ -38,20 +38,39 @@ export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
   tileColor?: string;
   /** the leading icon without a tile, in the accent colour */
   plainLeading?: boolean;
-  /** detail text, a Switch, a Badge… */
+  /** detail text, a Badge, or a Switch on a plain row; on a row with `onClick` or `href` it sits inside the button
+      or link, so it must not contain a control */
   trailing?: ReactNode;
   /** a chevron at the end: the row leads to another page */
   chevron?: boolean;
   /** colours the title: accent for an action row, danger for a destructive one */
   tone?: 'default' | 'accent' | 'danger';
-  /** makes the whole row a button (or a link with href) */
+  /** makes the whole row a button (ignored when `href` is set). On a button or link row, the `ref`, `className`,
+      `style`, handlers and the other attributes (`aria-current`, `aria-label`, `id`, `data-*`) go to that button or
+      link, the element that takes focus; `hidden`, `slot`, `aria-posinset`, `aria-setsize` and `aria-level` stay on
+      the list item. An `aria-label` replaces the row's text as its name, so start it with the visible title */
   onClick?: () => void;
-  /** makes the whole row a link to this URL (takes the place of `onClick`) */
+  /** makes the whole row a link to this URL (takes precedence over `onClick`); attributes go to the link as
+      described under `onClick` */
   href?: string;
+  /** with `href`: where the link opens; "_blank" (a new tab or window) also adds `noopener` to `rel` and drops `opener` */
+  target?: AnchorHTMLAttributes<HTMLAnchorElement>['target'];
+  /** with `href`: how the linked page relates to this one, e.g. "nofollow" (on another row it goes where the other
+      attributes go) */
+  rel?: string;
+  /** with `href`: download the linked file instead of opening it (a string is the name to save it under) */
+  download?: boolean | string;
+  /** with `href`: the language of the linked page */
+  hrefLang?: string;
+  /** with `href`: how much of this page's address the request sends as its referrer */
+  referrerPolicy?: AnchorHTMLAttributes<HTMLAnchorElement>['referrerPolicy'];
+  /** with `onClick` (ignored when `href` is set): cannot be pressed, and says so to assistive technology */
   disabled?: boolean;
 };
 
-export const ListItem = forwardRef<HTMLLIElement, ListItemProps>(function ListItem({ title, subtitle, leading, tileColor, plainLeading, trailing, chevron, tone = 'default', onClick, href, disabled, className, ...rest }, ref) {
+/* the ref is the li on a plain row and the button or link on an action row: the element that takes focus (as on
+   Card when interactive) */
+export const ListItem = forwardRef<HTMLElement, ListItemProps>(function ListItem({ title, subtitle, leading, tileColor, plainLeading, trailing, chevron, tone = 'default', onClick, href, disabled, className, target, rel, download, hrefLang, referrerPolicy, ...rest }, ref) {
   const action = Boolean(onClick || href);
   const Inner = (href ? 'a' : 'button') as ElementType;
   const content = (
@@ -70,15 +89,24 @@ export const ListItem = forwardRef<HTMLLIElement, ListItemProps>(function ListIt
     </>
   );
   if (!action) {
-    return <li ref={ref} className={cx('sg-list-row', 'sg-list-item', className)} data-has-leading={leading ? true : undefined} data-tone={tone !== 'default' ? tone : undefined} {...rest}>{content}</li>;
+    return <li ref={ref as React.Ref<HTMLLIElement>} className={cx('sg-list-row', 'sg-list-item', className)} data-has-leading={leading ? true : undefined} data-tone={tone !== 'default' ? tone : undefined} rel={rel} {...rest}>{content}</li>;
   }
+  /* an action row: the caller's attributes go to the control that takes focus (#117), where a screen reader reads
+     aria-current and the rest. The li keeps what concerns the row as a list item: whether it is shown, the slot it
+     goes in, and its place in the list. The library's own attributes come after the caller's and win */
+  const { hidden, slot, 'aria-posinset': posInSet, 'aria-setsize': setSize, 'aria-level': level, ...attrs } = rest;
+  const blank = typeof target === 'string' && target.toLowerCase() === '_blank';
   return (
-    <li ref={ref} className="sg-list-row" data-has-leading={leading ? true : undefined} {...rest}>
+    <li className="sg-list-row" data-has-leading={leading ? true : undefined} hidden={hidden} slot={slot} aria-posinset={posInSet} aria-setsize={setSize} aria-level={level}>
       <Inner
+        ref={ref}
+        {...attrs}
         className={cx('sg-list-item', 'sg-list-item--action', className)}
         data-has-leading={leading ? true : undefined}
         data-tone={tone !== 'default' ? tone : undefined}
-        {...(href ? { href } : { type: 'button', onClick, disabled })}
+        {...(href
+          ? { href, target, rel: blank ? relFor(rel) : rel, download, hrefLang, referrerPolicy }
+          : { type: 'button', onClick, disabled, rel })}
       >
         {content}
       </Inner>

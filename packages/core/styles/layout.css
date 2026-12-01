@@ -34,6 +34,10 @@
 .sg-list-row { position: relative; }
 .sg-list-row:not(.sg-list-item) { display: block; }
 .sg-list-row + .sg-list-row::before { content: ""; position: absolute; z-index: 1; top: 0; right: 0; left: var(--_inset, 16px); height: 1px; transform: scaleY(0.5); transform-origin: top; background: var(--sg-separator-strong); pointer-events: none; }
+/* a hidden row disappears, separator and all (the display rules above would otherwise keep it visible), and the
+   first visible row has no separator above it */
+.sg-list-row[hidden] { display: none; }
+.sg-list-row:nth-child(1 of .sg-list-row:not([hidden]))::before { content: none; }
 .sg-list-row[data-has-leading="true"] { --_inset: 58px; }
 .sg-list-item--action { width: 100%; appearance: none; border: 0; margin: 0; font: inherit; text-align: left; background: none; cursor: pointer; transition: background-color var(--sg-duration-instant) ease; }
 @media (hover: hover) { .sg-list-item--action:hover { background: var(--sg-fill); } }

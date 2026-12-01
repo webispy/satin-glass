@@ -4,7 +4,7 @@ import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { useRef, useState } from 'react';
 import { Button, IconButton, Switch, Slider, SegmentedControl, TextField, Dialog, Menu, MenuItem, TabBar, Tab, Stepper, ThemeProvider, createTheme, Chip, Portal, Tabs,
   Sheet, ActionSheet, Avatar, Badge, Card, useLocale, Toaster, Banner, Meter, Stat, Pagination, WeekdayPicker, DataTable, describeWeekdays,
-  Sidebar, SidebarSection, SidebarItem } from '../src';
+  Sidebar, SidebarSection, SidebarItem, List, ListItem } from '../src';
 
 describe('Button', () => {
   it('renders variants, forwards clicks, and blocks clicks while loading', () => {
@@ -377,6 +377,118 @@ describe('Card', () => {
     fireEvent.click(b); expect(on).toHaveBeenCalled();
     rerender(<Card ref={ref}>장소</Card>);
     expect(ref.current?.tagName).toBe('DIV');
+  });
+});
+
+describe('ListItem', () => {
+  /* an action row's control is what takes focus and what a screen reader lands on, so the caller's attributes and
+     the ref go there; the li keeps only the library's own and what concerns it as a list item (#117) */
+  it.each([
+    ['button', { onClick: () => {} }, 'BUTTON'],
+    ['link', { href: '#step-1' }, 'A'],
+  ] as const)('a %s row sends its attributes, style and ref to the control, not the li', (_, action, tag) => {
+    let target: EventTarget | null = null;
+    const key = vi.fn((e: React.KeyboardEvent) => { target = e.currentTarget; });
+    const ref = { current: null as HTMLElement | null };
+    const { container, rerender } = render(
+      <>
+        <p id="d1">Ran 3 tools</p>
+        <List plain>
+          <ListItem ref={ref} title="Step 1" {...action} aria-current="step" aria-label="Step 1, done" aria-describedby="d1" id="step-1"
+            data-step="1" onKeyDown={key} className="mine" style={{ color: 'red' }} aria-posinset={3} aria-setsize={9} />
+        </List>
+      </>,
+    );
+    const li = container.querySelector('li')!;
+    const control = li.firstElementChild as HTMLElement;
+    expect(control.tagName).toBe(tag);
+    expect(screen.getByRole(tag === 'A' ? 'link' : 'button', { name: 'Step 1, done', description: 'Ran 3 tools', current: 'step' })).toBe(control);
+    expect(ref.current).toBe(control);
+    ref.current!.focus();
+    expect(document.activeElement).toBe(control);
+    expect(control.getAttribute('aria-current')).toBe('step');
+    expect(control.getAttribute('aria-label')).toBe('Step 1, done');
+    expect(control.getAttribute('aria-describedby')).toBe('d1');
+    expect(control.id).toBe('step-1');
+    expect(control.dataset.step).toBe('1');
+    expect(control.className).toBe('sg-list-item sg-list-item--action mine');
+    expect(control.style.color).toBe('red');
+    fireEvent.keyDown(control, { key: 'Enter' });
+    expect(key).toHaveBeenCalledTimes(1);
+    expect(target).toBe(control);
+    /* the li carries the library's attributes and the row's place in the list, nothing else */
+    expect([...li.attributes].map((a) => a.name).sort()).toEqual(['aria-posinset', 'aria-setsize', 'class']);
+    expect(li.className).toBe('sg-list-row');
+    expect(control.hasAttribute('aria-posinset')).toBe(false);
+    /* the ref follows the row when it stops being an action */
+    rerender(<List plain><ListItem ref={ref} title="Step 1" /></List>);
+    expect(ref.current?.tagName).toBe('LI');
+  });
+  it('hidden, slot and aria-level stay on the li of an action row', () => {
+    const { container } = render(<List><ListItem title="Gone" onClick={() => {}} hidden slot="steps" aria-level={2} /><ListItem title="Shown" href="/" /></List>);
+    const [gone, shown] = container.querySelectorAll('li');
+    expect(gone.hidden).toBe(true);
+    expect(gone.getAttribute('slot')).toBe('steps');
+    expect(gone.getAttribute('aria-level')).toBe('2');
+    const button = gone.querySelector('button')!;
+    expect(['hidden', 'slot', 'aria-level'].some((a) => button.hasAttribute(a))).toBe(false);
+    expect(shown.hidden).toBe(false);
+  });
+  it('the library keeps its own type, handler, href and tone over the caller\'s; a new tab gets noopener', () => {
+    const on = vi.fn();
+    render(
+      <List>
+        <ListItem title="Run" onClick={on} tone="danger" {...({ type: 'submit', 'data-tone': 'x' } as object)} />
+        <ListItem title="Docs" href="/docs" target="_BLANK" rel="noreferrer opener" />
+        <ListItem title="Here" href="/here" rel="nofollow" hrefLang="ko" download="here.txt" referrerPolicy="no-referrer" />
+        <ListItem title="Off" onClick={on} target="_blank" download rel="tag" />
+      </List>,
+    );
+    const run = screen.getByRole('button', { name: 'Run' });
+    expect(run.getAttribute('type')).toBe('button');
+    expect(run.dataset.tone).toBe('danger');
+    fireEvent.click(run); expect(on).toHaveBeenCalledTimes(1);
+    const docs = screen.getByRole('link', { name: 'Docs' });
+    expect(docs.getAttribute('href')).toBe('/docs');
+    expect(docs.getAttribute('target')).toBe('_BLANK');
+    expect(docs.getAttribute('rel')).toBe('noreferrer noopener');
+    const here = screen.getByRole('link', { name: 'Here' });
+    expect(here.getAttribute('rel')).toBe('nofollow');
+    expect(here.getAttribute('hreflang')).toBe('ko');
+    expect(here.getAttribute('download')).toBe('here.txt');
+    expect(here.getAttribute('referrerpolicy')).toBe('no-referrer');
+    /* the link-only attributes mean nothing on a button row */
+    const off = screen.getByRole('button', { name: 'Off' });
+    expect(off.hasAttribute('target')).toBe(false);
+    expect(off.hasAttribute('download')).toBe(false);
+    /* rel is any element's attribute (RDFa), so it goes where the others go */
+    expect(off.getAttribute('rel')).toBe('tag');
+  });
+  it('href takes precedence over onClick, and disabled stops a button row', () => {
+    const on = vi.fn();
+    render(<List><ListItem title="Both" href="/both" onClick={on} disabled /><ListItem title="Off" onClick={on} disabled /></List>);
+    const both = screen.getByRole('link', { name: 'Both' });
+    fireEvent.click(both);
+    expect(on).not.toHaveBeenCalled();
+    const off = screen.getByRole('button', { name: 'Off' });
+    expect((off as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(off);
+    expect(on).not.toHaveBeenCalled();
+  });
+  it('a plain row keeps everything, ref included, on the li', () => {
+    const ref = { current: null as HTMLElement | null };
+    const { container } = render(
+      <List><ListItem ref={ref} title="Email" aria-current="true" id="mail" data-k="v" className="mine" style={{ color: 'red' }} rel="me" /></List>,
+    );
+    const li = container.querySelector('li')!;
+    expect(ref.current).toBe(li);
+    expect(li.getAttribute('aria-current')).toBe('true');
+    expect(li.id).toBe('mail');
+    expect(li.dataset.k).toBe('v');
+    expect(li.getAttribute('rel')).toBe('me');
+    expect(li.className).toBe('sg-list-row sg-list-item mine');
+    expect(li.style.color).toBe('red');
+    expect(li.querySelector('button, a')).toBeNull();
   });
 });
 

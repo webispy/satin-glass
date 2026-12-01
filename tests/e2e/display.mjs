@@ -330,6 +330,40 @@ await go('display');
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
 }
 
+/* ---------------------------------------------------------------- list rows: hidden rows and separators (#117) */
+{
+  await go('lists');
+  /* rows grouped by their parent (a List's li rows; a ChoiceList's div rows where one is open): a row has a
+     separator when the element right before it is a row and an earlier row of its group is shown; a hidden row
+     takes no space */
+  const groups = () => p.evaluate(() => [...new Set([...document.querySelectorAll('.sg-list-row')].map((r) => r.parentElement))].map((g) => [...g.children].map((r) => ({
+    row: r.classList.contains('sg-list-row'), hidden: r.hidden, h: r.getBoundingClientRect().height,
+    line: r.classList.contains('sg-list-row') && getComputedStyle(r, '::before').content !== 'none',
+  }))));
+  const want = (g) => g.map((r, i) => {
+    if (!r.row || r.hidden || i === 0 || !g[i - 1].row) return false;
+    return g.slice(0, i).some((q) => q.row && !q.hidden);
+  });
+  const same = (gs) => gs.every((g) => g.every((r, i) => r.line === want(g)[i]));
+  const before = await groups();
+  ok('list: each row after another has a separator, the first none', before.flat().filter((r) => r.row).length > 3 && same(before), `${before.length} groups`);
+  /* the settings list of the nav stack: Profile (action), Notifications (plain), Appearance (action), Offline maps */
+  const settings = (hide) => p.evaluate((hide) => {
+    const rows = [...document.querySelector('[data-demo="nav-stack"] .sg-list').children];
+    rows.forEach((r, i) => { r.hidden = hide.includes(i); });
+    return rows.map((r) => ({ action: !!r.querySelector('.sg-list-item--action'), hidden: r.hidden, h: r.getBoundingClientRect().height, line: getComputedStyle(r, '::before').content !== 'none' }));
+  }, hide);
+  const lead = await settings([0, 1]);
+  ok('list: hidden leading rows (action and plain) take no space; the first row shown has no line, the next one has',
+    lead[0].action && !lead[1].action && lead[0].h === 0 && lead[1].h === 0 && !lead[2].line && lead[3].line, JSON.stringify(lead));
+  const mid = await settings([2]);
+  ok('list: a hidden middle row takes no space; the rows around it keep their lines', mid[2].h === 0 && mid[1].line && mid[3].line && !mid[0].line, JSON.stringify(mid));
+  const last = await settings([3]);
+  ok('list: a hidden last row takes no space; the rows before it keep their lines', last[3].h === 0 && last[1].line && last[2].line && !last[0].line, JSON.stringify(last));
+  await settings([]);
+  ok('list: with nothing hidden, the lines are as before', same(await groups()));
+}
+
 ok('no page or console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
 await b.close();

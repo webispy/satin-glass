@@ -1941,18 +1941,25 @@
   "description": "",
   "props": [
    {
+    "name": "rel",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "With `href`: how the linked page relates to this one, e.g. \"nofollow\" (on another row it goes where the other attributes go)."
+   },
+   {
     "name": "onClick",
     "type": "(MouseEventHandler<HTMLElement> & (() => void))",
     "required": false,
     "default": null,
-    "description": "Makes the whole row a button (or a link with href)."
+    "description": "Makes the whole row a button (ignored when `href` is set). On a button or link row, the `ref`, `className`, `style`, handlers and the other attributes (`aria-current`, `aria-label`, `id`, `data-*`) go to that button or link, the element that takes focus; `hidden`, `slot`, `aria-posinset`, `aria-setsize` and `aria-level` stay on the list item. An `aria-label` replaces the row's text as its name, so start it with the visible title."
    },
    {
     "name": "title",
     "type": "ReactNode",
     "required": true,
     "default": null,
-    "description": "The row's main text."
+    "description": "The row's main text (not the HTML `title` attribute)."
    },
    {
     "name": "subtitle",
@@ -1987,7 +1994,7 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "Detail text, a Switch, a Badge…"
+    "description": "Detail text, a Badge, or a Switch on a plain row; on a row with `onClick` or `href` it sits inside the button or link, so it must not contain a control."
    },
    {
     "name": "chevron",
@@ -2008,15 +2015,42 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Makes the whole row a link to this URL (takes the place of `onClick`)."
+    "description": "Makes the whole row a link to this URL (takes precedence over `onClick`); attributes go to the link as described under `onClick`."
+   },
+   {
+    "name": "target",
+    "type": "HTMLAttributeAnchorTarget",
+    "required": false,
+    "default": null,
+    "description": "With `href`: where the link opens; \"_blank\" (a new tab or window) also adds `noopener` to `rel` and drops `opener`."
+   },
+   {
+    "name": "download",
+    "type": "string | boolean",
+    "required": false,
+    "default": null,
+    "description": "With `href`: download the linked file instead of opening it (a string is the name to save it under)."
+   },
+   {
+    "name": "hrefLang",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "With `href`: the language of the linked page."
+   },
+   {
+    "name": "referrerPolicy",
+    "type": "HTMLAttributeReferrerPolicy",
+    "required": false,
+    "default": null,
+    "description": "With `href`: how much of this page's address the request sends as its referrer."
    },
    {
     "name": "disabled",
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Cannot be used, and says so to assistive technology.",
-    "common": true
+    "description": "With `onClick` (ignored when `href` is set): cannot be pressed, and says so to assistive technology."
    }
   ],
   "inherits": [
