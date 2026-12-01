@@ -1,6 +1,6 @@
 /* Link: a text link in prose and table cells (#6). */
 import { forwardRef, type AnchorHTMLAttributes, type ComponentPropsWithRef, type ComponentType, type ElementType, type ReactElement, type ReactNode, type Ref } from 'react';
-import { cx, useStableId } from './utils';
+import { cx, relFor, useStableId } from './utils';
 import { useMessages } from './messages';
 
 type LinkOwnProps = {
@@ -39,19 +39,6 @@ type OmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
     the component must render an `<a href>` and pass on to it the ref, `className`, children, events and ARIA
     attributes. If `className` or `children` is a function of the component's state (as in a NavLink), it stays one. */
 export type LinkComponentProps<C extends ComponentType<any>> = LinkOwnProps & NoInnerHtml & { component: C } & OmitEach<ComponentPropsWithRef<C>, NotOwn>;
-
-/* `rel` for a link that opens a new browsing context: split on HTML whitespace, each token once (case-insensitive,
-   the first spelling kept), a conflicting opener dropped, noopener added */
-const relFor = (rel: string | undefined) => {
-  const seen = new Set<string>(), out: string[] = [];
-  for (const t of (rel ?? '').split(/[\t\n\f\r ]+/)) {
-    const k = t.toLowerCase();
-    if (!t || k === 'opener' || seen.has(k)) continue;
-    seen.add(k); out.push(t);
-  }
-  if (!seen.has('noopener')) out.push('noopener');
-  return out.join(' ');
-};
 
 const Arrow = () => (
   <svg className="sg-link__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

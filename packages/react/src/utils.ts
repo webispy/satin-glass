@@ -32,6 +32,19 @@ export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
   };
 }
 
+/* `rel` for a link that opens a new browsing context: split on HTML whitespace, each token once (case-insensitive,
+   the first spelling kept), a conflicting opener dropped, noopener added (Link, ListItem) */
+export const relFor = (rel: string | undefined) => {
+  const seen = new Set<string>(), out: string[] = [];
+  for (const t of (rel ?? '').split(/[\t\n\f\r ]+/)) {
+    const k = t.toLowerCase();
+    if (!t || k === 'opener' || seen.has(k)) continue;
+    seen.add(k); out.push(t);
+  }
+  if (!seen.has('noopener')) out.push('noopener');
+  return out.join(' ');
+};
+
 /** An id for wiring labels and descriptions (aria-labelledby, aria-controls, a gradient's url(#…)), the same on the
     server and in the browser that hydrates it: React's useId, from the component's place in the tree, not a count of
     renders. React writes it as ":R1:" (18), "«R1»" (19.0–19.1) or "_R_1_", after an app's identifierPrefix. Letters,
