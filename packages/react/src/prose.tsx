@@ -20,7 +20,7 @@ export type ProseProps<E extends ElementType = 'div'> = ProseOwnProps & {
 
 /** Rich text the app renders, styled with the library's typography: put the rendered HTML or elements inside. The same
     styles apply to any element with the class "sg-prose" (plus "sg-prose--sm" for the smaller size). */
-export const Prose = forwardRef(function Prose<E extends ElementType = 'div'>(
+export const Prose = /* @__PURE__ */ forwardRef(function Prose<E extends ElementType = 'div'>(
   { as, size = 'md', className, ...rest }: ProseProps<E>, ref: React.Ref<HTMLElement>,
 ) {
   const Comp = (as ?? 'div') as ElementType;

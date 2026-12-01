@@ -61,7 +61,7 @@ const ChevronsIcon = (p: { className?: string }) => (
 const isGroup = <T extends string>(x: SelectOption<T> | SelectGroup<T>): x is SelectGroup<T> => 'options' in x;
 const textOf = <T extends string>(o: SelectOption<T>) => (o.textValue ?? (typeof o.label === 'string' ? o.label : String(o.value))).toLocaleLowerCase();
 
-export const Select = forwardRef(function Select<T extends string = string>(
+export const Select = /* @__PURE__ */ forwardRef(function Select<T extends string = string>(
   { options, value, defaultValue = null, onChange, placeholder: placeholderProp, label, helperText, error, disabled, name, variant = 'field', placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel }: SelectProps<T>,
   ref: React.Ref<HTMLButtonElement>,
 ) {

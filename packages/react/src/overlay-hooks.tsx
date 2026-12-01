@@ -184,7 +184,7 @@ const replaceOnReveal = (a: HTMLElement | null, run: () => void) => {
     out of the window and back again. */
 /** Where a panel anchored to a bare DOMRect (a context menu at a point) takes its writing direction from: the element
     that opened it. Internal; an element anchor is its own source. */
-export const AnchorSource = createContext<(() => Element | null) | null>(null);
+export const AnchorSource = /* @__PURE__ */ createContext<(() => Element | null) | null>(null);
 
 export function useAnchored(open: boolean, anchor: Anchor, placement: Placement, onClose: (r: CloseReason) => void, focusFirst: ((p: HTMLElement) => void) | null, opts: { matchWidth?: boolean; lockScroll?: boolean; tab?: 'close' | 'edge' } = {}) {
   const panel = useRef<HTMLDivElement>(null);

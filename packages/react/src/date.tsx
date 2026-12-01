@@ -111,7 +111,7 @@ const NO_MONTH = day(2000, 0, 1);
 /* months: how many months the range asks for side by side (#5); room: how many the picker holding it has room for (from
    the window), or null on the page, where the calendar's container decides */
 type RangeCtx = { start: Date | null; end: Date | null; pick: (d: Date) => void; reach: (d: Date) => boolean; starts: string; ends: string; months: 1 | 2; room: 1 | 2 | null };
-const RangeContext = createContext<RangeCtx | null>(null);
+const RangeContext = /* @__PURE__ */ createContext<RangeCtx | null>(null);
 
 export type CalendarProps = {
   value?: Date | null; defaultValue?: Date | null; onChange?: (date: Date) => void;
@@ -140,7 +140,7 @@ export type CalendarProps = {
   className?: string; style?: CSSProperties; 'aria-label'?: string;
 };
 
-export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(function Calendar(
+export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps>(function Calendar(
   { value, defaultValue = null, onChange, min, max, isDateDisabled, locale: localeProp, weekStartsOn = 0, autoFocus, defaultMonth, openTo = 'day', monthPicker = 'grid', className, style, 'aria-label': ariaLabel }, ref,
 ) {
   const [v, setV] = useDayValue(value, defaultValue, onChange as (d: Date | null) => void);
@@ -826,7 +826,7 @@ const CalendarIcon = () => (
 );
 
 /** A field that opens a Calendar in an anchored panel; choosing a day closes it and returns focus to the field. */
-export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
+export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
   { value, defaultValue = null, onChange, placeholder, label, helperText, error, disabled, name, format, placement = 'bottom-start', locale: localeProp, id, className, style, 'aria-label': ariaLabel, ...calendar }, ref,
 ) {
   const [v, setV] = useDayValue(value, defaultValue, onChange as (d: Date | null) => void);
@@ -934,13 +934,13 @@ export type RangeCalendarProps = Omit<CalendarProps, 'value' | 'defaultValue' | 
   months?: 1 | 2;
 };
 /* the months a DateRangePicker's panel holds, decided from the window (null: a calendar on the page sizes itself) */
-const PanelMonths = createContext<1 | 2 | null>(null);
+const PanelMonths = /* @__PURE__ */ createContext<1 | 2 | null>(null);
 
 /** A calendar that chooses a start and an end. The first pick is the start; the second, the end (an earlier day, or
     one the range cannot reach — short of `minLength`, past `maxLength` or past a disabled day — starts over; the
     start again completes a one-day range, or clears it when `minLength` is above 0).
     Days between start and end are joined by a band. */
-export const RangeCalendar = forwardRef<HTMLDivElement, RangeCalendarProps>(function RangeCalendar(
+export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCalendarProps>(function RangeCalendar(
   { value, defaultValue = null, onChange, onPartial, minLength = 0, maxLength = Infinity, unit = 'days', labels, status = true, months: monthsProp = 1, locale: localeProp, min, max, isDateDisabled, className, style, ...cal }, ref,
 ) {
   const panel = useContext(PanelMonths), months = monthsProp === 2 ? 2 : 1;
@@ -1031,7 +1031,7 @@ export type DateRangePickerProps = Omit<RangeCalendarProps, 'status' | 'onPartia
 
 /** A field that opens a RangeCalendar. Choosing the end closes it with the new range; Escape or a click outside
     before then leaves the range as it was. */
-export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProps>(function DateRangePicker(
+export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DateRangePickerProps>(function DateRangePicker(
   { value, defaultValue = null, onChange, placeholder, label, helperText, error, disabled, name, format, placement = 'bottom-start', locale: localeProp, unit = 'days', id, className, style, 'aria-label': ariaLabel, ...range }, ref,
 ) {
   const [v, setV] = useRangeValue(value, defaultValue, onChange as (r: DateRange | null) => void);

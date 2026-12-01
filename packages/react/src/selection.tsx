@@ -20,7 +20,7 @@ export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' |
   description?: ReactNode;
 };
 
-export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox({ checked, defaultChecked = false, indeterminate = false, onChange, label, description, className, style, disabled, id, ...rest }, ref) {
+export const Checkbox = /* @__PURE__ */ forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox({ checked, defaultChecked = false, indeterminate = false, onChange, label, description, className, style, disabled, id, ...rest }, ref) {
   const [on, setOn] = useControllable(checked, defaultChecked, onChange);
   const input = useRef<HTMLInputElement>(null);
   const auto = useStableId('sg-check');
@@ -47,7 +47,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
 
 /* ================================================================================================ Radio */
 type RadioCtx = { name: string; value: string | undefined; set: (v: string) => void; disabled?: boolean };
-const RadioContext = createContext<RadioCtx | null>(null);
+const RadioContext = /* @__PURE__ */ createContext<RadioCtx | null>(null);
 
 export type RadioGroupProps = {
   value?: string; defaultValue?: string; onChange?: (value: string) => void;
@@ -86,7 +86,7 @@ export type RadioProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 's
   /** a smaller line under the label, read as the radio's description */
   description?: ReactNode;
 };
-export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio({ value, label, description, className, style, disabled, id, ...rest }, ref) {
+export const Radio = /* @__PURE__ */ forwardRef<HTMLInputElement, RadioProps>(function Radio({ value, label, description, className, style, disabled, id, ...rest }, ref) {
   const ctx = useContext(RadioContext);
   if (!ctx) throw new Error('Radio must be inside a RadioGroup');
   const auto = useStableId('sg-radio-i');

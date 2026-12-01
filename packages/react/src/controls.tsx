@@ -63,7 +63,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   download?: boolean | string;
 };
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+export const Button = /* @__PURE__ */ forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = 'tinted', size = 'md', tone = 'accent', shape = 'rounded', block, loading, startIcon, endIcon, component, className, children, disabled, type, href, onClick, 'aria-disabled': ariaDisabled, ...rest }, ref,
 ) {
   /* an href makes a link, as a native button cannot navigate */
@@ -116,12 +116,12 @@ export type IconButtonProps = Omit<ButtonProps, 'startIcon' | 'endIcon' | 'child
   /** the accessible name, also shown as a tooltip (`title`) unless one is given */
   label: string;
 };
-export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton({ icon, label, className, variant = 'plain', ...rest }, ref) {
+export const IconButton = /* @__PURE__ */ forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton({ icon, label, className, variant = 'plain', ...rest }, ref) {
   return <Button ref={ref} variant={variant} aria-label={label} title={rest.title ?? label} className={cx('sg-button--icon', className)} startIcon={icon} {...rest} />;
 });
 
 /** One glass shared by several buttons; as tall as a standalone button of the same size. */
-export const ButtonGroup = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement> & {
+export const ButtonGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement> & {
   /** stacks the buttons in a column */
   vertical?: boolean;
   /** the shared glass behind the buttons; false leaves them on their own */
@@ -142,7 +142,7 @@ export type SwitchProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChang
   size?: 'sm' | 'md';
 };
 
-export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch({ checked, defaultChecked = false, onChange, size = 'md', className, disabled, onClick, ...rest }, ref) {
+export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>(function Switch({ checked, defaultChecked = false, onChange, size = 'md', className, disabled, onClick, ...rest }, ref) {
   const [on, setOn] = useControllable(checked, defaultChecked, onChange);
   const el = useRef<HTMLButtonElement>(null);
   const dragged = useRef(false);
@@ -374,7 +374,7 @@ export type SliderProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'def
   showValue?: boolean;
 };
 
-export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
+export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(function Slider(
   { value, min = 0, max = 100, defaultValue = min, onChange, onChangeEnd, step = 1, disabled, format = (v) => String(v), showValue = true, className, style, ...rest }, ref,
 ) {
   const [given, setV] = useControllable(value, defaultValue, onChange);
@@ -542,7 +542,7 @@ export type StepperProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'de
   /** names the group and the buttons for assistive technology ("Decrease {label}", "Increase {label}"; default "Value") */
   label?: string;
 };
-export const Stepper = forwardRef<HTMLDivElement, StepperProps>(function Stepper({ value, defaultValue = 0, onChange, min = -Infinity, max = Infinity, step = 1, format = (v) => v, label: labelProp, className, ...rest }, ref) {
+export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(function Stepper({ value, defaultValue = 0, onChange, min = -Infinity, max = Infinity, step = 1, format = (v) => v, label: labelProp, className, ...rest }, ref) {
   const m = useMessages(), label = labelProp ?? m.value;
   const [v, setV] = useControllable(value, defaultValue, onChange);
   const vr = useRef(v); vr.current = v;            /* latest value, for hold-to-repeat */
@@ -675,7 +675,7 @@ export type TabBarProps = Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'defaul
   'aria-label'?: string;
 };
 
-export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar({ value, defaultValue, onChange, children, action, draggable = false, showLabels = true, className, 'aria-label': labelProp, ...rest }, ref) {
+export const TabBar = /* @__PURE__ */ forwardRef<HTMLElement, TabBarProps>(function TabBar({ value, defaultValue, onChange, children, action, draggable = false, showLabels = true, className, 'aria-label': labelProp, ...rest }, ref) {
   const words = useMessages(), label = labelProp ?? words.tabs;
   const tabs = Children.toArray(children).filter(isValidElement).map((c) => (c as ReactElement<TabProps>).props);
   const [v, setV] = useControllable(value, defaultValue ?? (tabs.find((t) => !t.disabled) ?? tabs[0])?.value, onChange);
@@ -704,7 +704,7 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar({ val
 });
 
 /** An action in a TabBar's `action` slot: an icon at the end of the bar, on the same glass, pressed like a tab. */
-export const TabBarAction = forwardRef<HTMLButtonElement, Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
+export const TabBarAction = /* @__PURE__ */ forwardRef<HTMLButtonElement, Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   /** the icon, the only visible content */
   icon: ReactNode;
   /** the accessible name, also shown as a tooltip */
@@ -822,7 +822,7 @@ function useGrowFallback(el: RefObject<HTMLTextAreaElement | null>, on: boolean)
   return measure;
 }
 
-export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, TextFieldProps | TextAreaFieldProps>(function TextField(props, ref) {
+export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextAreaElement, TextFieldProps | TextAreaFieldProps>(function TextField(props, ref) {
   const { label, helperText, error, startAdornment, endAdornment, clearable, onClear, fieldClassName, className, id, multiline, disabled, minRows, maxRows, rows, style, ...rest } = props as Omit<TextFieldProps, 'multiline'> & Pick<TextAreaFieldProps, 'minRows' | 'maxRows' | 'rows'> & { multiline?: boolean };
   const auto = useStableId('sg-field');
   const m = useMessages();
@@ -898,7 +898,7 @@ export type SearchFieldProps = Omit<TextFieldProps, 'startAdornment' | 'type' | 
   /** the field's accessible name (there is no visible label; default "Search") */
   label?: string;
 };
-export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField({ glass, onCancel, cancelLabel, label, placeholder, className, ...rest }, ref) {
+export const SearchField = /* @__PURE__ */ forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField({ glass, onCancel, cancelLabel, label, placeholder, className, ...rest }, ref) {
   const m = useMessages();
   const [focused, setFocused] = useState(false);
   return (
@@ -936,7 +936,7 @@ export type ChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'
   onRemove?: () => void;
 };
 /* the ref is the chip's root: the button, or with `onRemove` the group around the label and the remove button */
-export const Chip = forwardRef<HTMLElement, ChipProps>(function Chip({ selected, onSelectedChange, icon, onRemove, className, children, onClick, style, ...rest }, ref) {
+export const Chip = /* @__PURE__ */ forwardRef<HTMLElement, ChipProps>(function Chip({ selected, onSelectedChange, icon, onRemove, className, children, onClick, style, ...rest }, ref) {
   const toggle = selected !== undefined;
   const m = useMessages();
   if (onRemove) {
@@ -1079,7 +1079,7 @@ export type CardProps =
       /** the whole card is one button (rendered as a button unless `as` says otherwise), pressed like one */
       interactive: true;
     });
-export const Card = forwardRef<HTMLElement, CardProps>(function Card({ variant = 'elevated', interactive, as, className, ...rest }, ref) {
+export const Card = /* @__PURE__ */ forwardRef<HTMLElement, CardProps>(function Card({ variant = 'elevated', interactive, as, className, ...rest }, ref) {
   const Comp = (as ?? (interactive ? 'button' : 'div')) as ElementType;
   return <Comp ref={ref} className={cx('sg-card', variant === 'outlined' && 'sg-card--outlined', interactive && 'sg-card--interactive', className)} {...(Comp === 'button' ? { type: 'button' } : null)} {...rest} />;
 });
@@ -1160,7 +1160,7 @@ export type PageControlProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> 
   /** names the group and each dot ("{label} 2 of 5") for assistive technology (default "Page") */
   label?: string;
 };
-export const PageControl = forwardRef<HTMLDivElement, PageControlProps>(function PageControl({ count, page, defaultPage = 0, onChange, glass, onMedia, label: labelProp, className, ...rest }, ref) {
+export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageControlProps>(function PageControl({ count, page, defaultPage = 0, onChange, glass, onMedia, label: labelProp, className, ...rest }, ref) {
   const m = useMessages(), label = labelProp ?? m.page;
   const [p, setP] = useControllable(page, defaultPage, onChange);
   const el = useRef<HTMLDivElement>(null);
