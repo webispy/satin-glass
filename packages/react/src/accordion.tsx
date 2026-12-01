@@ -9,6 +9,7 @@ import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { cx, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { ChevronDownIcon } from './icons';
+import { INERT } from './inert';
 
 export type AccordionItem = { value: string; title: ReactNode; meta?: ReactNode; content: ReactNode; disabled?: boolean };
 export type AccordionProps = {
@@ -97,7 +98,7 @@ export function Accordion({ items, multiple = true, value, defaultValue = [], on
                 <ChevronDownIcon className="sg-accordion__chevron" />
               </button>
             </H>
-            <div id={`${id}-r${i}`} role="region" aria-labelledby={`${id}-b${i}`} className="sg-accordion__region" inert={!on || undefined}>
+            <div id={`${id}-r${i}`} role="region" aria-labelledby={`${id}-b${i}`} className="sg-accordion__region" inert={on ? undefined : INERT}>
               <div className="sg-accordion__content">{it.content}</div>
             </div>
           </div>

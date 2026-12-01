@@ -11,6 +11,7 @@ import { cx, useIsoLayoutEffect } from './utils';
 import { AppBar } from './layout';
 import { Button } from './controls';
 import { ChevronLeftIcon } from './icons';
+import { INERT } from './inert';
 import { useMessages } from './messages';
 
 export type NavigationApi = {
@@ -207,7 +208,7 @@ export function NavigationStack({ children, labels, onDepthChange, className, st
       <div ref={box} className={cx('sg-nav', className)} style={style} data-moving={move ? move.dir : undefined}>
         {layers.map((l, i) => (
           <div key={l.key} ref={(el) => { pages.current[i] = el; }} className="sg-nav__page" data-depth={i}
-            data-hidden={!showing(i) || undefined} inert={i !== top || undefined} aria-hidden={i !== top || undefined}>
+            data-hidden={!showing(i) || undefined} inert={i !== top ? INERT : undefined} aria-hidden={i !== top || undefined}>
             <div className="sg-nav__scroll">
               <PageCtx.Provider value={{ index: i, back: i > 0 ? titles[i - 1] ?? null : null, scroller: (els[i]?.firstElementChild as HTMLElement) ?? null, setTitle, backLabel: labels?.back ?? words.back, pop }}>
                 {l.node}
