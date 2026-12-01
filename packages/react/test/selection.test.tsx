@@ -85,6 +85,23 @@ describe('Select', () => {
     expect(pill.hasAttribute('aria-describedby')).toBe(false);
     expect(pill.getAttribute('aria-invalid')).toBe('true');
   });
+  it('the filter pill ends a long value in an ellipsis and keeps it whole in its text and the list (#119)', async () => {
+    const { readFileSync } = await vi.importActual<{ readFileSync: (path: string, encoding: string) => string }>('node:fs');
+    /* jsdom lays nothing out: the stylesheet must let the value shrink (to the field's ellipsis) and keep the pill in its box */
+    const css = readFileSync(decodeURIComponent(new URL('../../core/styles/selection.css', import.meta.url).pathname.replace(/^\/@fs/, '')), 'utf8');
+    const rule = (sel: string) => css.match(new RegExp(`^${sel.replace(/[.[\]]/g, '\\$&')} \\{([^}]*)\\}`, 'm'))?.[1] ?? '';
+    expect(rule('.sg-select--filter .sg-select__value')).toMatch(/flex: 0 1 auto;/);
+    expect(rule('.sg-select__value')).toMatch(/min-width: 0;/);
+    expect(rule('.sg-select__value > span')).toMatch(/text-overflow: ellipsis;/);
+    expect(rule('.sg-select--filter')).toMatch(/max-width: 100%;/);
+    /* the value's text is never cut: the pill, which screen readers read, and the option keep all of it */
+    const long = 'Turn 3 · compare the second quarter with the one before and explain';
+    render(<Select variant="filter" label="Turn" value="t3" options={[{ value: 't1', label: 'Turn 1' }, { value: 't3', label: long }]} />);
+    const pill = screen.getByRole('combobox', { name: /^Turn/ });
+    expect(pill.querySelector('.sg-select__value')!.textContent).toBe(long);
+    fireEvent.click(pill);
+    expect((await screen.findByRole('option', { name: long })).textContent).toBe(long);
+  });
   it('type-to-select: typing opens at the match; repeating a letter cycles', async () => {
     render(<Select aria-label="과일" options={opts} />);
     const cb = screen.getByRole('combobox');
