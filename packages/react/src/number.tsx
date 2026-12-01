@@ -72,7 +72,7 @@ const subscribe = () => () => {};
 
 /** A number typed into a field: written in the locale's way when not being edited, stepped with the arrow keys,
     kept within `min` and `max`. Stepper stays the control for small counts tapped up and down. */
-export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(function NumberField(props, ref) {
+export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFieldProps>(function NumberField(props, ref) {
   const {
     value, defaultValue = null, onChange, min: minProp, max: maxProp, step: stepProp, wheel = false, locale: localeProp,
     formatOptions, unit: unitProp, label, helperText, error, startAdornment, endAdornment, fieldClassName, className, name, form,

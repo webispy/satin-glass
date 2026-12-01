@@ -174,7 +174,7 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
 
 /* ================================================================================================ Menu */
 type MenuCtx = { select: (onSelect?: () => void) => void };
-const MenuContext = createContext<MenuCtx>({ select: () => {} });
+const MenuContext = /* @__PURE__ */ createContext<MenuCtx>({ select: () => {} });
 
 export type MenuItemProps = Omit<HTMLAttributes<HTMLButtonElement>, 'onSelect'> & {
   /** an icon before the text */
@@ -441,7 +441,7 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
 /* ================================================================================================ Toast */
 export type ToastOptions = { title: ReactNode; description?: ReactNode; tone?: 'info' | 'success' | 'danger'; icon?: ReactNode; action?: { label: string; onClick: () => void }; duration?: number };
 type ToastItem = ToastOptions & { id: number };
-const ToastCtx = createContext<(t: ToastOptions) => () => void>(() => () => {});
+const ToastCtx = /* @__PURE__ */ createContext<(t: ToastOptions) => () => void>(() => () => {});
 export const useToast = () => useContext(ToastCtx);
 
 export function Toaster({ children, position = 'top' }: {

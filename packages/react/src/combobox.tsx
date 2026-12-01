@@ -80,7 +80,7 @@ function Marked({ text, q }: { text: string; q: string }) {
 
 const Values = ({ multi, children }: { multi: boolean; children: ReactNode }) => (multi ? <span className="sg-combobox__values">{children}</span> : <>{children}</>);
 
-export const Combobox = forwardRef(function Combobox<T extends string = string>(
+export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends string = string>(
   { options, multiple, value, defaultValue, onChange, inputValue, defaultInputValue, onInputChange, filter, getOptionText, loading, clearable = true,
     label, placeholder, helperText, error, disabled, name, placement = 'bottom-start', labels, id, className, style, 'aria-label': ariaLabel, ...rest }: ComboboxProps<T>,
   ref: React.Ref<HTMLInputElement>,

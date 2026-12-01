@@ -45,18 +45,18 @@ export function createTheme(t: Partial<Theme> = {}): Theme {
   return { mode: 'system', contrast: 'system', reduceTransparency: 'system', reduceMotion: 'system', light: true, ...t };
 }
 
-const ThemeCtx = createContext<ResolvedTheme>({ ...createTheme(), scheme: 'light', name: 'light', reducedTransparency: false, reducedMotion: false, grooves: 'inset', locale: 'en-US' });
+const ThemeCtx = /* @__PURE__ */ createContext<ResolvedTheme>({ ...createTheme(), scheme: 'light', name: 'light', reducedTransparency: false, reducedMotion: false, grooves: 'inset', locale: 'en-US' });
 export const useTheme = () => useContext(ThemeCtx);
 /* the locale some provider above set, if any: only a set one becomes `lang` (else the page's own lang stands) */
-const LangCtx = createContext<string | undefined>(undefined);
+const LangCtx = /* @__PURE__ */ createContext<string | undefined>(undefined);
 /** The locale in effect: the nearest ThemeProvider's `locale`, else 'en-US'. Components with a `locale` prop prefer
     their own. Not read from the browser: the server and the client must render the same words */
 export const useLocale = (): string => useContext(ThemeCtx).locale;
 /* whether a ThemeProvider is above: without one a portal writes no settings, so the page's own (system) ones apply */
-const ProvidedCtx = createContext(false);
+const ProvidedCtx = /* @__PURE__ */ createContext(false);
 
 /* the motion personality in effect (overlays rendered in a portal read it from here) */
-const MotionCtx = createContext<MotionName | undefined>(undefined);
+const MotionCtx = /* @__PURE__ */ createContext<MotionName | undefined>(undefined);
 export const useMotion = () => useContext(MotionCtx);
 
 export type MotionScopeProps = {
@@ -103,7 +103,7 @@ export type ThemeProviderProps = HTMLAttributes<HTMLDivElement> & {
 };
 
 /** Sets the theme on its own element (themes nest: a dark island inside a light page works). */
-export const ThemeProvider = forwardRef<HTMLDivElement, ThemeProviderProps>(function ThemeProvider({ theme = createTheme(), className, style, children, ...rest }, ref) {
+export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemeProviderProps>(function ThemeProvider({ theme = createTheme(), className, style, children, ...rest }, ref) {
   const sysDark = useMedia('(prefers-color-scheme: dark)');
   const sysMore = useMedia('(prefers-contrast: more)');
   const sysRT = useMedia('(prefers-reduced-transparency: reduce)');
@@ -218,7 +218,7 @@ type GlassProps<E extends ElementType> = GlassOwnProps & {
     element inside it (`flex: 1; min-height: 0; overflow: auto`), as Sidebar, Dialog and Menu do. Glass given
     `overflow: auto` moves its edge light and highlight away with the content, and the highlight can make the scroll
     area larger. */
-export const Glass = forwardRef(function Glass<E extends ElementType = 'div'>(
+export const Glass = /* @__PURE__ */ forwardRef(function Glass<E extends ElementType = 'div'>(
   { as, variant = 'regular', level = 'float', light, tint, radius, pressable, className, style, ...rest }: PolyProps<E, GlassProps<E>>,
   ref: React.Ref<HTMLElement>,
 ) {
@@ -252,7 +252,7 @@ export type TextProps<E extends ElementType = 'p'> = PolyProps<E, {
 }>;
 const defaultTag: Partial<Record<TextStyle, ElementType>> = { display: 'h1', 'title-1': 'h1', 'title-2': 'h2', 'title-3': 'h3', headline: 'h4' };
 
-export const Text = forwardRef(function Text<E extends ElementType = 'p'>(
+export const Text = /* @__PURE__ */ forwardRef(function Text<E extends ElementType = 'p'>(
   { as, variant = 'body', tone = 'default', truncate, tabular, className, ...rest }: TextProps<E>, ref: React.Ref<HTMLElement>,
 ) {
   const Comp = (as ?? defaultTag[variant] ?? 'p') as ElementType;
@@ -281,7 +281,7 @@ export type StackProps = HTMLAttributes<HTMLDivElement> & {
   /** the element to render (default 'div') */
   as?: ElementType;
 };
-export const Stack = forwardRef<HTMLDivElement, StackProps>(function Stack({ direction = 'column', gap, align, justify, wrap, padding, as, className, style, ...rest }, ref) {
+export const Stack = /* @__PURE__ */ forwardRef<HTMLDivElement, StackProps>(function Stack({ direction = 'column', gap, align, justify, wrap, padding, as, className, style, ...rest }, ref) {
   const Comp = (as ?? 'div') as ElementType;
   return <Comp ref={ref} className={cx('sg-stack', direction === 'row' && 'sg-stack--row', className)} style={{ gap: space(gap), alignItems: align, justifyContent: justify, flexWrap: wrap ? 'wrap' : undefined, padding: space(padding), ...style }} {...rest} />;
 });

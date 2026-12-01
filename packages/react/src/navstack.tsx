@@ -24,9 +24,9 @@ export type NavigationApi = {
   /** 0 on the first page */
   depth: number;
 };
-const NavCtx = createContext<NavigationApi | null>(null);
+const NavCtx = /* @__PURE__ */ createContext<NavigationApi | null>(null);
 type PageInfo = { index: number; back: ReactNode | null; scroller: HTMLElement | null; setTitle: (i: number, t: ReactNode) => void; backLabel: string; pop: () => void };
-const PageCtx = createContext<PageInfo | null>(null);
+const PageCtx = /* @__PURE__ */ createContext<PageInfo | null>(null);
 
 /** The stack that a page is in (push / pop from rows and buttons inside it). */
 export function useNavigation(): NavigationApi {

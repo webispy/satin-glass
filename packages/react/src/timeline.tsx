@@ -21,7 +21,7 @@ import { useMessages } from './messages';
 
 export type TimelineStatus = 'done' | 'current' | 'upcoming';
 type Labels = { status?: Partial<Record<TimelineStatus, string>> };
-const LabelsCtx = createContext<Labels | undefined>(undefined);
+const LabelsCtx = /* @__PURE__ */ createContext<Labels | undefined>(undefined);
 
 export type TimelineProps = {
   children: ReactNode;
