@@ -46,6 +46,11 @@
 .sg-tag[data-tone="info"] { --_fg: var(--sg-info-text); --_bg: var(--sg-info-soft); }
 .sg-tag--outline { background: none; box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 .sg-tag svg { width: 12px; height: 12px; flex: none; }
+/* a long tag stays within its container and its text ends in an ellipsis (as in a chip), the icon keeping its size;
+   min-width: 0 lets the tag shrink in a flex row beside other items too. The label's 16 px line height leaves room
+   above and below the 12 px type, so its overflow: hidden does not clip accents or descenders */
+.sg-tag { max-width: 100%; min-width: 0; }
+.sg-tag__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
 [data-sg-theme$="-hc"] .sg-tag:not(.sg-tag--outline) { box-shadow: inset 0 0 0 1px currentColor; }
 
 /* ---------------------------------------------------------------- Streaming and thinking (#15)

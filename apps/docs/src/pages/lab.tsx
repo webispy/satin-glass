@@ -7,7 +7,7 @@ import contactCard from '../../../../packages/a2ui/test/fixtures/v1/contact-card
 import { A2UI_ICONS } from '../a2ui/icons';
 import {
   BarChart, Button, ButtonGroup, Checkbox, Chip, DatePicker, Dialog, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem, PageControl, Progress, SearchField,
-  SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Text, TextField, Badge,
+  SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge,
 } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download } from 'lucide-react';
 import { Demo, Page, Section } from '../shared';
@@ -215,6 +215,10 @@ export function Lab() {
           </div>
           <div data-lab="long-chips" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxWidth: 360 }}>
             <Chip selected onSelectedChange={() => {}}>{LONG}</Chip><Chip onRemove={() => {}}>{LONG.slice(0, 10)}</Chip>
+          </div>
+          <div data-lab="long-tags" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8, maxWidth: 120 }}>
+            <Tag tone="info" icon={<Bell />}>run 20261125-052849-1ff2 · #3</Tag><Tag variant="outline">{LONG}</Tag>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, alignSelf: 'stretch' }}><span aria-hidden style={{ flex: 'none', width: 32, height: 22, borderRadius: 6, background: 'var(--sg-fill)' }} /><Tag tone="success">{LONG}</Tag></div>
           </div>
         </Demo>
       </Section>
