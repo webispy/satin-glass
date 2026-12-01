@@ -190,6 +190,22 @@ describe('hydration', () => {
     } finally { h.cleanup(); }
   });
 
+  it('keeps a loading submit button natively disabled until hydrated, then focusable and guarded (#122)', async () => {
+    const submit = vi.fn((e: Event) => e.preventDefault());
+    const h = await hydrate((L) => createElement('form', null, createElement(L.Button, { type: 'submit', loading: true }, 'Send')));
+    try {
+      /* the server's markup has no click guard: native disabled keeps it from submitting before React is there */
+      expect(h.html).toMatch(/<button[^>]*disabled=""/);
+      expect(h.recoverable.map(String)).toEqual([]);
+      const b = h.container.querySelector('button')!;
+      expect(b.disabled).toBe(false); expect(b.getAttribute('aria-disabled')).toBe('true'); expect(b.getAttribute('aria-busy')).toBe('true');
+      h.container.querySelector('form')!.addEventListener('submit', submit);
+      b.click();
+      expect(submit).not.toHaveBeenCalled();
+      expect(h.errors).toEqual([]);
+    } finally { h.cleanup(); }
+  });
+
   it('opens an overlay that was open on the server, and mounts the toaster, once hydrated', async () => {
     const h = await hydrate((L) => createElement(L.ThemeProvider, { theme: L.createTheme() },
       createElement(L.Toaster, null, createElement('p', null, 'Page'), createElement(L.Dialog, { open: true, onClose: () => {}, title: 'Delete the file?' }, 'It cannot be restored.'))));
