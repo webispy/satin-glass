@@ -276,15 +276,19 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   /* Stop by pointer: Stopping, the focus on the button; a press on it then does nothing; the draft stays editable */
   const nStop = await turns();
   await p.evaluate(() => { window.__hold = true; });
+  /* where the button and the page are around the press: a press that missed it (twice under load in Firefox, the
+     focus off the button after a second press at the same point) says what moved */
+  const where = () => send.evaluate((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(scrollY)]; });
+  const at0 = await where();
   await send.click();
-  const st = await state();
+  const at1 = await where(), st = await state();
   await p.mouse.down(); await p.mouse.up();
   const st2 = await state();
   await field.focus(); await p.keyboard.type('!');
   const typed = await field.inputValue(), kind = await send.getAttribute('data-kind');
   const pstops = await p.evaluate(() => window.__settle());
   await kindIs(p, 'send');
-  ok('Stop by pointer → "중지 중": the focus stays; a press on it does nothing (one onStop); the draft stays editable', st.name === '중지 중' && st.focused && st2.name === '중지 중' && st2.focused && typed === '질문\n!' && kind === 'stopping' && pstops === 1 && (await turns()) === nStop, JSON.stringify({ st, st2, typed, kind, pstops }));
+  ok('Stop by pointer → "중지 중": the focus stays; a press on it does nothing (one onStop); the draft stays editable', st.name === '중지 중' && st.focused && st2.name === '중지 중' && st2.focused && typed === '질문\n!' && kind === 'stopping' && pstops === 1 && (await turns()) === nStop, JSON.stringify({ st, st2, typed, kind, pstops, at0, at1 }));
   await field.fill('질문\n');
 
   /* blocked: Plan first on the Fast model. The reason is visible and read as the button's description; the keyboard
