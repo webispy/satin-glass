@@ -197,6 +197,8 @@ export function Accessibility() {
               ko={<>화면에 텍스트가 없는 컨트롤에는 접근성 이름을 지정합니다. <Code>IconButton</Code>은 <Code>label</Code>이 필수이고, <Code>iconOnly</Code>인 <Code>SegmentedControl</Code>도 옵션마다 라벨을 받습니다.</>} /></li>
             <li><L en={<>An <Code>aria-label</Code> for tables, charts, tab sets and toolbars that have no visible heading naming them.</>}
               ko={<>이름을 알려 주는 제목이 화면에 없는 표·차트·탭·툴바에는 <Code>aria-label</Code>을 지정합니다.</>} /></li>
+            <li><L en={<>A longer name for a field whose visible label is short: <Code>aria-label</Code> takes the place of the name <Code>label</Code> gives on every form control, and must contain the label's text as a word ("Call to compare (B)" for a field labelled "B").</>}
+              ko={<>보이는 라벨이 짧은 필드에 더 긴 이름이 필요하면 <Code>aria-label</Code>을 지정합니다. 모든 폼 컨트롤에서 <Code>label</Code> 대신 접근성 이름이 되며, 라벨 텍스트를 단어로 포함해야 합니다("B" 라벨이면 "비교할 호출 (B)").</>} /></li>
             <li><L en="Not colour alone: a status shown in colour also shows in text or an icon (Tag and Banner take both)."
               ko="색에만 기대지 않기: 색으로 나타내는 상태는 텍스트나 아이콘으로도 함께 보여 줍니다(Tag와 Banner는 둘 다 받습니다)." /></li>
             <li><L en={<>The page's language on <Code>{'<html lang>'}</Code>, and the same language once in <Code>{"createTheme({ locale })"}</Code>: dates, times, numbers and sorting follow any locale; the words components write themselves come in English and Korean (other languages get English).</>}

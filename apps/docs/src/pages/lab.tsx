@@ -6,8 +6,8 @@ import chatMessage from '../../../../packages/a2ui/test/fixtures/v1/chat-message
 import contactCard from '../../../../packages/a2ui/test/fixtures/v1/contact-card.json';
 import { A2UI_ICONS } from '../a2ui/icons';
 import {
-  BarChart, Button, ButtonGroup, Checkbox, Chip, DatePicker, Dialog, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem, PageControl, Progress, SearchField,
-  SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge,
+  BarChart, Button, ButtonGroup, Checkbox, Chip, Combobox, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
+  PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge,
 } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download } from 'lucide-react';
 import { Demo, Page, Section } from '../shared';
@@ -319,6 +319,23 @@ export function Lab() {
             <Select label={t({ en: 'Select inside a scroll area', ko: '스크롤 영역 안의 셀렉트' })} options={[{ value: 'a', label: t({ en: 'A', ko: '가' }) }, { value: 'b', label: t({ en: 'B', ko: '나' }) }, { value: 'c', label: t({ en: 'C', ko: '다' }) }]} />
             <div style={{ height: 300 }} />
           </div>
+        </Demo>
+      </Section>
+
+      <Section title={t({ en: 'Names: a short label, a longer accessible name (#120)', ko: '이름: 짧은 라벨과 더 긴 접근성 이름 (#120)' })} intro={<L
+        en="Fields given both a visible label and an aria-label are named by the aria-label; Select and the pickers take their built-in name when given neither. The e2e selection suite reads these names, and Select's value, from the browser."
+        ko="보이는 라벨과 aria-label을 둘 다 받은 필드는 aria-label로 읽히고, 셀렉트와 피커는 둘 다 없을 때 내장 이름으로 읽힙니다. e2e selection 검사가 브라우저에서 이 이름과 셀렉트의 값을 읽습니다." />}>
+        <Demo col data-lab="names">
+          <div style={{ maxWidth: 320 }}><Select label="B" aria-label={t({ en: 'Call to compare (B)', ko: '비교할 호출 (B)' })} defaultValue="a" options={[{ value: 'a', label: t({ en: 'Apple', ko: '사과' }) }, { value: 'b', label: t({ en: 'Banana', ko: '바나나' }) }]} /></div>
+          <div style={{ maxWidth: 320 }}><Select label="A" options={[{ value: 'a', label: t({ en: 'Apple', ko: '사과' }) }, { value: 'b', label: t({ en: 'Banana', ko: '바나나' }) }]} /></div>
+          <div style={{ maxWidth: 320 }}><Select options={[{ value: 'a', label: t({ en: 'Apple', ko: '사과' }) }, { value: 'b', label: t({ en: 'Banana', ko: '바나나' }) }]} /></div>
+          <div><Select variant="filter" label={t({ en: 'Fruit', ko: '과일' })} defaultValue="a" options={[{ value: 'a', label: t({ en: 'Apple', ko: '사과' }) }, { value: 'b', label: t({ en: 'Banana', ko: '바나나' }) }]} /></div>
+          <div style={{ maxWidth: 320 }}><DatePicker label="B" aria-label={t({ en: 'Call to compare (B)', ko: '비교할 호출 (B)' })} locale={locale} defaultValue={new Date(2026, 2, 5, 12)} format={() => '2026-03-05'} /></div>
+          <div style={{ maxWidth: 320 }}><DatePicker locale={locale} defaultValue={new Date(2026, 2, 5, 12)} format={() => '2026-03-05'} /></div>
+          <div style={{ maxWidth: 320 }}><DateRangePicker locale={locale} defaultValue={{ start: new Date(2026, 2, 5, 12), end: new Date(2026, 2, 7, 12) }} format={() => '03-05 – 03-07'} /></div>
+          <div style={{ maxWidth: 320 }}><TimePicker locale={locale} hour12={false} defaultValue="09:30" /></div>
+          <div style={{ maxWidth: 320 }}><Combobox label="B" aria-label={t({ en: 'Call to compare (B)', ko: '비교할 호출 (B)' })} options={[{ value: 'a', label: t({ en: 'Apple', ko: '사과' }) }]} /></div>
+          <RadioGroup label="B" aria-label={t({ en: 'Call to compare (B)', ko: '비교할 호출 (B)' })} direction="row"><Radio value="a" label={t({ en: 'Apple', ko: '사과' })} /><Radio value="b" label={t({ en: 'Banana', ko: '바나나' })} /></RadioGroup>
         </Demo>
       </Section>
 

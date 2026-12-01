@@ -205,7 +205,7 @@ describe('DateRangePicker', () => {
   it('a reopening right after a finished range is not closed by its timer', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     render(<DateRangePicker aria-label="r" defaultMonth={new Date(2026, 0, 1)} />);
-    const trigger = screen.getByRole('button', { name: 'r' });
+    const trigger = screen.getByRole('button', { name: /^r / });
     fireEvent.click(trigger);
     const day = (iso: string) => document.querySelector<HTMLElement>(`[data-date="${iso}"]`)!;
     await vi.waitFor(() => expect(day('2026-01-05')).toBeTruthy());
@@ -221,8 +221,8 @@ describe('dates the pickers keep', () => {
     const v = new Date(2000, 2, 5, 12); v.setFullYear(42);
     const { container } = render(<form><DatePicker aria-label="d" name="d" defaultValue={v} locale="en-US" /></form>);
     expect(container.querySelector<HTMLInputElement>('input[name="d"]')!.value).toBe('0042-03-05');
-    /* the calendar builds its days: March 42, not 1942 */
-    fireEvent.click(screen.getByRole('button', { name: 'd' }));
+    /* the calendar builds its days: March 42, not 1942 (the field reads its name, then the date) */
+    fireEvent.click(screen.getByRole('button', { name: /^d / }));
     await waitFor(() => expect(document.querySelector('.sg-datepicker-panel [aria-pressed="true"]')).toBeTruthy());
     expect(document.querySelector<HTMLElement>('.sg-datepicker-panel [aria-pressed="true"]')!.dataset.date).toBe('0042-03-05');
     expect(document.querySelector('.sg-datepicker-panel h2')!.textContent).not.toContain('1942');
@@ -230,7 +230,7 @@ describe('dates the pickers keep', () => {
   it('a range is as long in the field as in its calendar, whatever the times of day', () => {
     const r = { start: new Date(2026, 10, 1, 0), end: new Date(2026, 10, 2, 23) };
     render(<><DateRangePicker aria-label="r" value={r} /><RangeCalendar aria-label="c" value={r} locale="en-US" /></>);
-    expect(screen.getByRole('button', { name: 'r' }).textContent).toContain('2 days');
+    expect(screen.getByRole('button', { name: /^r / }).textContent).toContain('2 days');
     expect(document.querySelector('.sg-calendar__status')!.textContent).toContain('2 days');
   });
   it('a range calendar calls the onPartial it was last given', () => {

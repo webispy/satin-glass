@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type Ref, type RefCallback } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type Ref, type RefCallback, type RefObject } from 'react';
 
 export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -111,4 +111,68 @@ export function tabStop(index: number, count: number, disabled: (i: number) => b
   if (index >= 0 && index < count && !disabled(index)) return index;
   for (let i = 0; i < count; i++) if (!disabled(i)) return i;
   return -1;
+}
+
+/* A list's name when its field has a visible label (#120; Select, Combobox): a reference to it, so a JSX label names
+   it too. The list is portalled to document.body, which cannot reference a label inside a shadow root: a string label,
+   else the built-in words, is also given as aria-label, which the browser reads only when the reference finds
+   nothing. */
+export const popupLabel = (label: unknown, labelId: string | undefined, fallback?: string) =>
+  ({ 'aria-labelledby': labelId, 'aria-label': labelId ? (typeof label === 'string' ? label : fallback) : undefined });
+
+/* A picker's names (#120): DatePicker, DateRangePicker, TimePicker. The field's button is an ordinary button: it
+   reads its name, then what it shows (`valueId`: the value, "Check-in 20 Nov 2026", or the placeholder), so the value
+   is heard when focus comes back to it and the visible text stays in the name (WCAG 2.5.3). A field with neither name
+   showing its default placeholder reads the placeholder alone: the built-in words before it would say the same twice
+   ("날짜 선택 날짜 선택"). The app's own name or the built-in words are read from a hidden span (`own`, at `nameId`), as
+   a reference cannot point at an attribute.
+   The panel is named in words, never by reference: the app's own aria-label (not blank), else the label's text (a JSX
+   label's from useLabelText, in the browser, where alone the panel mounts), else the built-in
+   words. A reference crashed Firefox's content process while DateRangePicker's panel was open (its status line is a
+   live region), and could not reach a label inside a shadow root from document.body either. */
+export function pickerName(fid: string, label: unknown, ariaLabel: string | undefined, fallback: string, shown: boolean, placeholder: unknown) {
+  const mine = ariaLabel?.trim() ? ariaLabel : undefined;
+  const labelId = label ? `${fid}-label` : undefined;
+  const nameId = mine || !labelId ? `${fid}-name` : labelId, valueId = `${fid}-value`;
+  const alone = !mine && !labelId && !shown && placeholder == null;   /* null too: the field then shows the default */
+  return {
+    labelId, nameId, valueId,
+    /* the text of the hidden span, or null when the visible label names the field or the placeholder alone does */
+    own: nameId === labelId || alone ? null : mine ?? fallback,
+    button: alone ? valueId : `${nameId} ${valueId}`,
+    /* `drawn`: a JSX label's text, from useLabelText */
+    panel: (drawn: string | undefined) => ({
+      'aria-label': mine ?? (!labelId ? fallback : (typeof label === 'string' ? label.trim() : drawn) || fallback),
+    }),
+  };
+}
+
+/* the text a label is read as: its text without aria-hidden or hidden parts, an element's aria-label or an image's alt
+   in place of its content (the common cases of the accessible name, for a name that cannot be a reference) */
+function spoken(n: Node): string {
+  if (n.nodeType === Node.TEXT_NODE) return n.nodeValue ?? '';
+  if (!(n instanceof Element) || n.getAttribute('aria-hidden') === 'true' || n.hasAttribute('hidden')) return '';
+  const own = n.getAttribute('aria-label')?.trim();
+  if (own) return ` ${own} `;
+  if (n.tagName === 'IMG') return ` ${n.getAttribute('alt') ?? ''} `;
+  if (n.tagName === 'BR') return ' ';
+  return Array.from(n.childNodes, spoken).join('');
+}
+
+/* A JSX label's text, kept up to date as the label changes; undefined on the server, for a string label, or for a
+   label with no text. Read from the field's mount, not when its panel opens: the panel takes focus as it mounts, and
+   its name must be there by then */
+export function useLabelText(el: RefObject<HTMLElement | null>, label: unknown): string | undefined {
+  const [text, setText] = useState<string>();
+  const jsx = !!label && typeof label !== 'string';
+  useIsoLayoutEffect(() => {
+    const e = el.current;
+    if (!jsx || !e) { setText(undefined); return; }
+    const read = () => setText(spoken(e).replace(/\s+/g, ' ').trim() || undefined);
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(e, { subtree: true, childList: true, characterData: true, attributes: true });
+    return () => watch.disconnect();
+  }, [el, jsx]);
+  return text;
 }

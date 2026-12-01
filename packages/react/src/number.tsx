@@ -34,6 +34,10 @@ type Own = {
   locale?: string;
   /** the visible label above the field */
   label?: ReactNode;
+  /** the field's accessible name. With `label`, it takes the place of the name the label gives (the label stays
+      visible) and must contain the label's text as a word (WCAG 2.5.3): label "B", aria-label "Call to compare (B)";
+      the label's text is best at the start */
+  'aria-label'?: string | undefined;
   /** a hint under the field, read with it as its description; an error takes its place */
   helperText?: ReactNode;
   /** marks the field invalid; text is shown under the field in place of `helperText`. Text that is not a number shows

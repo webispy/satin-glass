@@ -11,7 +11,7 @@
    removes the last chip; the listbox is multi-selectable and the chips are named in the field's description. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
-import { cx, mergeRefs, useControllable, useStableId } from './utils';
+import { cx, mergeRefs, popupLabel, useControllable, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useAnchored } from './overlay-hooks';
@@ -46,7 +46,11 @@ type ComboboxCommon<T extends string> = {
   name?: string;
   placement?: Placement;
   labels?: { empty?: string; loading?: string; clear?: string; toggle?: string; remove?: (text: string) => string; chosen?: (texts: string[]) => string; count?: (n: number) => string };
-  id?: string; className?: string; style?: CSSProperties; 'aria-label'?: string;
+  id?: string; className?: string; style?: CSSProperties;
+  /** the field's accessible name. With `label`, it takes the place of the name the label gives (the label stays
+      visible) and must contain the label's text as a word (WCAG 2.5.3): label "B", aria-label "Call to compare (B)";
+      the label's text is best at the start. It also names the open list */
+  'aria-label'?: string;
 };
 export type ComboboxProps<T extends string = string> = ComboboxCommon<T> & (
   | {
@@ -209,6 +213,8 @@ export const Combobox = forwardRef(function Combobox<T extends string = string>(
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
   const labelId = label ? `${fid}-label` : undefined;
+  /* the app's own name (not blank) wins over the visible label, as on a native input (#120) */
+  const own = ariaLabel?.trim() ? ariaLabel : undefined;
   const status = loading ? labels?.loading ?? m.combobox.loading : !flat.length ? labels?.empty ?? m.combobox.empty : null;
   let n = -1;
   const renderOption = (o: SelectOption<T>) => {
@@ -252,7 +258,7 @@ export const Combobox = forwardRef(function Combobox<T extends string = string>(
           <input ref={mergeRefs(ref, input)} id={fid} className="sg-field__input" type="text" role="combobox" autoComplete="off" spellCheck={false}
             aria-autocomplete="list" aria-expanded={open} aria-controls={open ? listId : undefined}
             aria-activedescendant={open && active >= 0 && active < flat.length ? optId(active) : undefined}
-            aria-label={labelId ? undefined : ariaLabel} aria-invalid={invalid || undefined} aria-describedby={cx(!!help && `${fid}-help`, multi && list.length > 0 && `${fid}-chosen`) || undefined}
+            aria-label={own} aria-invalid={invalid || undefined} aria-describedby={cx(!!help && `${fid}-help`, multi && list.length > 0 && `${fid}-chosen`) || undefined}
             disabled={disabled} placeholder={multi && list.length ? undefined : placeholder} value={text}
             onChange={(e) => { setText(e.currentTarget.value, 'input'); setEditing(true); setOpen(true); }}
             onClick={() => { if (!open) openAt(selectedIndex >= 0 ? selectedIndex : enabled[0] ?? -1); }}
@@ -276,7 +282,7 @@ export const Combobox = forwardRef(function Combobox<T extends string = string>(
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={mergeRefs(panel, lightRef)} className={cx('sg-listbox sg-combobox__panel', glassClass('strong'))}>
             <div data-sg-content>
-              <div id={listId} role="listbox" aria-multiselectable={multi || undefined} aria-labelledby={labelId} aria-label={labelId ? undefined : ariaLabel}>
+              <div id={listId} role="listbox" aria-multiselectable={multi || undefined} {...(own ? { 'aria-label': own } : popupLabel(label, labelId))}>
                 {shown.map((x, gi) => (isGroup(x) ? (
                   <div key={`g${gi}`} role="group" aria-labelledby={`${fid}-g${gi}`}>
                     <div id={`${fid}-g${gi}`} className="sg-listbox__group" role="presentation">{x.label}</div>

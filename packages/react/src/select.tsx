@@ -3,7 +3,7 @@
    Tab or Alt+↑ choose; Esc or a click outside closes without change. The panel blooms from the button. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
-import { cx, mergeRefs, useControllable, useStableId } from './utils';
+import { cx, mergeRefs, popupLabel, useControllable, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useAnchored } from './overlay-hooks';
@@ -47,7 +47,12 @@ export type SelectProps<T extends string = string> = {
       all of it) */
   variant?: 'field' | 'inline' | 'filter';
   placement?: Placement;
-  id?: string; className?: string; style?: CSSProperties; 'aria-label'?: string;
+  id?: string; className?: string; style?: CSSProperties;
+  /** the select's accessible name. With `label`, it takes the place of the name the label gives (the label stays
+      visible) and must contain the label's text as a word (WCAG 2.5.3): label "B", aria-label "Call to compare (B)";
+      the label's text is best at the start. It also names the open list. Without either, the select is named "Select…"
+      ("선택…" in Korean). The chosen option is the select's value, not part of its name */
+  'aria-label'?: string;
 };
 
 const ChevronsIcon = (p: { className?: string }) => (
@@ -161,6 +166,11 @@ export const Select = forwardRef(function Select<T extends string = string>(
   /* the filter pill has no room under it: it shows neither, so nothing may point at them */
   const helpId = help && variant !== 'filter' ? `${fid}-help` : undefined;
   const labelId = label ? `${fid}-label` : undefined;
+  /* the name: the app's own (not blank), else the visible label, else the built-in word. The chosen option is the
+     button's content, and so the combobox's value: the name no longer takes it in (#120) */
+  const own = ariaLabel?.trim() ? ariaLabel : undefined;
+  const naming = { 'aria-labelledby': own ? undefined : labelId, 'aria-label': own ?? (labelId ? undefined : words.selectPlaceholder) };
+  const listNaming = !own && labelId ? popupLabel(label, labelId, words.selectPlaceholder) : naming;
   let n = -1;
   const renderOption = (o: SelectOption<T>) => {
     const i = ++n;
@@ -187,8 +197,7 @@ export const Select = forwardRef(function Select<T extends string = string>(
       aria-expanded={open}
       aria-controls={open ? listId : undefined}
       aria-activedescendant={open && active >= 0 ? optId(active) : undefined}
-      aria-labelledby={labelId ? `${labelId} ${fid}` : undefined}
-      aria-label={labelId ? undefined : ariaLabel}
+      {...naming}
       aria-invalid={invalid || undefined}
       aria-describedby={helpId}
       disabled={disabled}
@@ -197,7 +206,8 @@ export const Select = forwardRef(function Select<T extends string = string>(
       onClick={() => (open ? setOpen(false) : (fresh(), openAt(selectedIndex >= 0 ? selectedIndex : enabled[0])))}
       onKeyDown={onKey}
     >
-      {variant === 'filter' && label && <span id={labelId} className="sg-select__prefix">{label}</span>}
+      {/* the pill's label names it by reference; hidden from the content, it stays out of the value */}
+      {variant === 'filter' && label && <span id={labelId} className="sg-select__prefix" aria-hidden="true">{label}</span>}
       <span className="sg-select__value">
         {selected?.icon}
         {selected ? <span>{selected.label}</span> : <span className="sg-select__placeholder">{placeholder}</span>}
@@ -219,7 +229,7 @@ export const Select = forwardRef(function Select<T extends string = string>(
       {name && <input type="hidden" name={name} value={v ?? ''} disabled={disabled} />}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, lightRef)} id={listId} role="listbox" aria-labelledby={labelId} aria-label={labelId ? undefined : ariaLabel} tabIndex={-1}
+          <div ref={mergeRefs(panel, lightRef)} id={listId} role="listbox" {...listNaming} tabIndex={-1}
             className={cx('sg-listbox', glassClass('strong'))}>
             <div data-sg-content>
               {options.map((x, gi) => (isGroup(x) ? (

@@ -226,6 +226,63 @@ await go('selection');
   await p.setViewportSize({ width: 1280, height: 900 });
 }
 
+/* ---------------- names (#120): the lab's fields with a short label and a longer aria-label, and with neither. The
+   aria-label names the field; the built-in words name it without either; Select's chosen option is its value, not
+   part of its name (and the filter pill's prefix is in its name only); a picker's button reads the name, then its
+   value. Read in every engine as Playwright computes the tree; in Chromium also from the browser's own tree, value
+   included. Both languages, for the built-in words */
+for (const lang of ['en', 'ko']) {
+  const w = lang === 'en'
+    ? { own: 'Call to compare (B)', apple: 'Apple', banana: 'Banana', select: 'Select…', fruit: 'Fruit', date: 'Choose a date', dates: 'Choose dates', days: '3 days', time: 'Choose a time', toggle: 'Show suggestions' }
+    : { own: '비교할 호출 (B)', apple: '사과', banana: '바나나', select: '선택…', fruit: '과일', date: '날짜 선택', dates: '기간 선택', days: '3일', time: '시간 선택', toggle: '목록 보기' };
+  await p.goto(`${pw.ORIGIN}/${Q ? `${Q}&` : '?'}lang=${lang}#/lab`);
+  const box = p.locator('[data-lab="names"]');
+  await box.waitFor(); await box.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+  const fields = box.locator('button.sg-select');
+  const tree = async () => (await box.ariaSnapshot()).split('\n').filter((l) => /^- (combobox|button|group) /.test(l));
+  /* the browser's own tree (Chromium): [role, name, value] of every combobox, button and group on the page */
+  const native = async () => {
+    if (engine !== 'chromium') return null;
+    const cdp = await p.context().newCDPSession(p);
+    const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+    await cdp.detach();
+    return nodes.filter((n) => !n.ignored && ['combobox', 'button', 'group'].includes(n.role?.value)).map((n) => [n.role.value, n.name?.value ?? '', n.value?.value ?? '']);
+  };
+  const missing = (all, want) => want.filter(([r, n, v]) => !all.some(([r2, n2, v2]) => r2 === r && n2 === n && v2 === v));
+  const range = `03-05 – 03-07 ${w.days}`;
+  const want = (a, fruit) => [
+    `- combobox "${w.own}": ${w.apple}`, `- combobox "A": ${a}`, `- combobox "${w.select}"`, `- combobox "${w.fruit}": ${fruit}`,
+    `- button "${w.own} 2026-03-05": 2026-03-05`, `- button "${w.date} 2026-03-05": 2026-03-05`, `- button "${w.dates} ${range}": ${range}`, `- button "${w.time} 09:30": 09:30`,
+    `- combobox "${w.own}"`, `- button "${w.toggle}"`, `- group "${w.own}":`,
+  ];
+  const nativeWant = (a, fruit) => [['combobox', w.own, w.apple], ['combobox', 'A', a], ['combobox', w.select, w.select], ['combobox', w.fruit, fruit],
+    ['button', `${w.own} 2026-03-05`, ''], ['button', `${w.date} 2026-03-05`, ''], ['button', `${w.dates} ${range}`, ''], ['button', `${w.time} 09:30`, ''], ['group', w.own, '']];
+  const before = await tree();
+  ok(`names · ${lang}: aria-label over label, the built-in words without either; Select's option is its value`, JSON.stringify(before) === JSON.stringify(want(w.select, w.apple)), before.join(' | '));
+  const n0 = await native();
+  if (n0) ok(`names · ${lang}: the browser's tree has the same names, and the options as the comboboxes' values`, missing(n0, nativeWant(w.select, w.apple)).length === 0, JSON.stringify(missing(n0, nativeWant(w.select, w.apple))));
+  /* the list is named by the label alone; choosing by keyboard changes the value, never the name */
+  await fields.nth(1).focus(); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(300);
+  ok(`names · ${lang}: the open list takes the field's name`, (await p.getByRole('listbox', { name: 'A', exact: true }).count()) === 1);
+  await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  await fields.nth(3).focus(); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(300);
+  await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  const after = await tree();
+  ok(`names · ${lang}: after a keyboard choice the value changes and the name stays`, JSON.stringify(after) === JSON.stringify(want(w.banana, w.banana)), after.join(' | '));
+  const n1 = await native();
+  if (n1) ok(`names · ${lang}: …in the browser's tree too`, missing(n1, nativeWant(w.banana, w.banana)).length === 0, JSON.stringify(missing(n1, nativeWant(w.banana, w.banana))));
+  /* the Combobox's list takes its aria-label, not its visible label */
+  await box.getByRole('combobox', { name: w.own }).last().focus(); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(300);
+  ok(`names · ${lang}: the Combobox's open list takes its aria-label`, (await p.getByRole('listbox', { name: w.own, exact: true }).count()) === 1);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  /* the pickers' panels: the aria-label, else the built-in words; never the value */
+  for (const [i, name] of [[4, w.own], [5, w.date], [6, w.dates], [7, w.time]]) {
+    await fields.nth(i).click(); await p.waitForTimeout(400);
+    ok(`names · ${lang}: the panel of picker ${i - 3} is named "${name}"`, (await p.getByRole('dialog', { name, exact: true }).count()) === 1);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  }
+}
+
 ok('no page or console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
 await b.close();

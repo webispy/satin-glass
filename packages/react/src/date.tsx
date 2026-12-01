@@ -10,7 +10,7 @@
    end when it is picked, which the end day then takes (stretch, then stick). */
 import { createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, type Placement, timing } from '@satin-glass/core';
-import { cx, mergeRefs, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
@@ -805,8 +805,12 @@ export type DatePickerProps = Omit<CalendarProps, 'autoFocus' | 'className' | 's
   placeholder?: ReactNode;
   /** the visible label above the field; it names the field's button, with the value */
   label?: ReactNode; helperText?: ReactNode; error?: ReactNode | boolean;
-  /** the field's name when no `label` names it (default: "Choose a date", "날짜 선택" in Korean); the open panel has a
-      name of its own */
+  /** the field's accessible name. With `label`, it takes the place of the name the label gives (the label stays
+      visible) and must contain the label's text as a word (WCAG 2.5.3): label "B", aria-label "Call to compare (B)";
+      the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is
+      "Choose a date" ("날짜 선택" in Korean). The field's button is named by the name, then the date or the placeholder it
+      shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone
+      ("Select a date") */
   'aria-label'?: string;
   disabled?: boolean;
   /** submits yyyy-mm-dd with forms */
@@ -840,16 +844,18 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
   });
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
-  const labelId = label ? `${fid}-label` : undefined;
+  const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label);
+  const n = pickerName(fid, label, ariaLabel, t.choose, v != null, placeholder);
   return (
     <>
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
-        {label && <span id={labelId} className="sg-field__label">{label}</span>}
+        {label && <span ref={labelEl} id={n.labelId} className="sg-field__label">{label}</span>}
+        {n.own !== null && <span id={n.nameId} hidden>{n.own}</span>}
         <button ref={mergeRefs(ref, trigger)} id={fid} type="button" className="sg-select" disabled={disabled}
-          aria-haspopup="dialog" aria-expanded={open} aria-labelledby={labelId ? `${labelId} ${fid}` : undefined} aria-label={labelId ? undefined : ariaLabel ?? t.choose}
+          aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={help ? `${fid}-help` : undefined}
           onClick={() => setOpen((o) => !o)}>
-          <span className="sg-select__value">{v ? <span>{fmt(v)}</span> : <span className="sg-select__placeholder">{placeholder ?? t.placeholder}</span>}</span>
+          <span className="sg-select__value" id={n.valueId}>{v ? <span>{fmt(v)}</span> : <span className="sg-select__placeholder">{placeholder ?? t.placeholder}</span>}</span>
           <CalendarIcon />
         </button>
         {help && <span id={`${fid}-help`} className="sg-field__help">{help}</span>}
@@ -858,7 +864,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
       {name && <input type="hidden" name={name} value={v ? toISODate(v) : ''} disabled={disabled} />}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" aria-label={typeof label === 'string' ? label : t.choose} lang={localeProp} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))}>
+          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))}>
             <div data-sg-content>
               <Calendar {...calendar} locale={locale} value={v} onChange={(d) => { setV(d); setOpen(false); }} />
             </div>
@@ -1004,8 +1010,12 @@ export type DateRangePickerProps = Omit<RangeCalendarProps, 'status' | 'onPartia
   placeholder?: ReactNode;
   /** the visible label above the field; it names the field's button, with the value */
   label?: ReactNode; helperText?: ReactNode; error?: ReactNode | boolean;
-  /** the field's name when no `label` names it (default: "Choose dates", "기간 선택" in Korean); the open panel has a
-      name of its own */
+  /** the field's accessible name. With `label`, it takes the place of the name the label gives (the label stays
+      visible) and must contain the label's text as a word (WCAG 2.5.3): label "B", aria-label "Call to compare (B)";
+      the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is
+      "Choose dates" ("기간 선택" in Korean). The field's button is named by the name, then the range or the placeholder it
+      shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone
+      ("Choose dates") */
   'aria-label'?: string;
   /** how many months the panel shows side by side: 1 (default) or 2; two need a window at least 632 px wide, and with
       less room, or when `min` and `max` are in the same month, one is shown */
@@ -1058,16 +1068,18 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
   });
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
-  const labelId = label ? `${fid}-label` : undefined;
+  const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label);
+  const n = pickerName(fid, label, ariaLabel, t.chooseRange, v != null, placeholder);
   return (
     <>
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
-        {label && <span id={labelId} className="sg-field__label">{label}</span>}
+        {label && <span ref={labelEl} id={n.labelId} className="sg-field__label">{label}</span>}
+        {n.own !== null && <span id={n.nameId} hidden>{n.own}</span>}
         <button ref={mergeRefs(ref, trigger)} id={fid} type="button" className="sg-select" disabled={disabled}
-          aria-haspopup="dialog" aria-expanded={open} aria-labelledby={labelId ? `${labelId} ${fid}` : undefined} aria-label={labelId ? undefined : ariaLabel ?? t.chooseRange}
+          aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={help ? `${fid}-help` : undefined}
           onClick={() => { if (!open) setRoomy(wide()); setOpen((o) => !o); }}>
-          <span className="sg-select__value">{v
+          <span className="sg-select__value" id={n.valueId}>{v
             ? <><span>{text(v)}</span><span className="sg-select__meta">{length(v)}</span></>
             : <span className="sg-select__placeholder">{placeholder ?? t.chooseRange}</span>}</span>
           <CalendarIcon />
@@ -1077,7 +1089,7 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
       {name && <input type="hidden" name={name} value={v ? `${toISODate(v.start)}/${toISODate(v.end)}` : ''} disabled={disabled} />}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" aria-label={typeof label === 'string' ? label : t.chooseRange} lang={localeProp} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))}>
+          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))}>
             <div data-sg-content>
               <PanelMonths.Provider value={range.months === 2 && roomy ? 2 : 1}>
               <RangeCalendar {...range} unit={unit} locale={locale} value={v}
