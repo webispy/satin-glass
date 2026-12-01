@@ -48,7 +48,7 @@
 .sg-tag svg { width: 12px; height: 12px; flex: none; }
 [data-sg-theme$="-hc"] .sg-tag:not(.sg-tag--outline) { box-shadow: inset 0 0 0 1px currentColor; }
 
-/* ---------------------------------------------------------------- Streaming and thinking (0.8, #15)
+/* ---------------------------------------------------------------- Streaming and thinking (#15)
    The caret at the end of an answer still arriving takes no room: it is out of flow (absolutely positioned with no
    offsets, so it stands where it would have been in the line: its static position), so it adds nothing to the line's
    advance or height and gives the line breaker nothing to move, even after a space that hangs at an exact wrap (an

@@ -1,4 +1,4 @@
-/* MessageList (0.8, #12): a conversation's messages in a scroller that follows new ones. The scroller is a focusable,
+/* MessageList (#12): a conversation's messages in a scroller that follows new ones. The scroller is a focusable,
    named region holding an ordered list, one item per message the app renders. While the reader is at the end it
    stays there as messages arrive and answers grow; when the reader moves the list up (wheel, touch, keys, the
    scrollbar) it stays where they put it, and "Jump to latest" (with a count of messages since) brings it back. Earlier

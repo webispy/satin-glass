@@ -1,4 +1,4 @@
-/* AttachmentCard (0.8, #17): a file attached to a message or a form, as a two-line card: a tile (a document glyph or
+/* AttachmentCard (#17): a file attached to a message or a form, as a two-line card: a tile (a document glyph or
    the file's thumbnail), the file name on the first line and what it is on the second (its type and size, the upload's
    progress, or why it failed), and its own buttons at the end (Cancel while uploading, Retry and Remove after a
    failure, Remove when done). The name keeps its extension in sight: the stem is cut with an ellipsis, never the

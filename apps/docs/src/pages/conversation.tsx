@@ -1,4 +1,4 @@
-/* Conversation parts (0.8): messages, the list that holds them, and the composer they are written in. */
+/* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { AttachmentCard, Avatar, Button, Chip, Code, Composer, IconButton, Link, Menu, MenuItem, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text, TextField } from '@satin-glass/react';
 import { Cpu, ListChecks, ListTree, Pencil, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';

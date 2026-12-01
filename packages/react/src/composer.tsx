@@ -1,4 +1,4 @@
-/* Composer (0.8, #16): the message input of a conversation. An in-flow card (a surface with a hairline, as CodeBlock
+/* Composer (#16): the message input of a conversation. An in-flow card (a surface with a hairline, as CodeBlock
    and KeyValueList): the app's attachments in a tray above, the multi-line TextField that grows with its text (one row
    to eight by default), and a row under it with the app's controls (`leading`, an Attach button, `trailing`) and one
    button at the inline end that sends, shows that a send is going, stops the answer, or shows that it is stopping.

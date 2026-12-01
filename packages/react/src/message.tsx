@@ -1,4 +1,4 @@
-/* Message (0.8, #13): one turn in a conversation. The person's own message is a bubble at the inline end; an
+/* Message (#13): one turn in a conversation. The person's own message is a bubble at the inline end; an
    assistant's answer is open text across the column (answers hold tables, code and long paragraphs); a system notice
    ("Conversation renamed") is a centred line. Each is an <article> named by who spoke and when, so a screen reader can
    move from message to message; its actions (copy, edit, feedback: the app's buttons) are always shown, after the

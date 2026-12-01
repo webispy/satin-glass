@@ -1,4 +1,4 @@
-/* CodeBlock (0.7, #10): a block of code to read and copy. The head names what it holds (a language or a file) and
+/* CodeBlock (#10): a block of code to read and copy. The head names what it holds (a language or a file) and
    carries its buttons; with no label there is no head, and the buttons stand beside the code. Either way no button
    sits on the code; the code area is a focusable, named scroller that keeps
    the code exactly as given (whitespace, tabs and a final newline included) and copies that same string. No

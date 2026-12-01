@@ -1,4 +1,4 @@
-/* Prose (0.8, #14): rich text the app renders (from Markdown, a CMS or an answer), styled by the library: headings on
+/* Prose (#14): rich text the app renders (from Markdown, a CMS or an answer), styled by the library: headings on
    the type scale, paragraphs, lists and task lists, quotes, links (the Link look), inline code and code blocks (the
    Code and CodeBlock looks), tables, pictures, footnotes. No parser is bundled. The styles live in the CSS (class
    "sg-prose", foundation.css), so server-rendered HTML takes them with the class alone; this component only sets
