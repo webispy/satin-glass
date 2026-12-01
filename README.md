@@ -76,7 +76,7 @@ import { DataTable, LineChart } from '@satin-glass/react/data';
 - **Without React**: use `@satin-glass/tokens/tokens.css` (CSS variables) and `@satin-glass/core` (springs, the pointer sheen, the stretch-and-stick selection, overlay placement). The same CSS is in `@satin-glass/core/styles.css` and `@satin-glass/core/css/*`.
 - The three packages are versioned together.
 
-Pretendard is the recommended font. It is not bundled; load it from a CDN or host it yourself, as the docs app's `index.html` does.
+Pretendard is the recommended font. It is not bundled; load it from a CDN or host it yourself, as the docs app does by bundling the `pretendard` package.
 
 ## Compatibility
 

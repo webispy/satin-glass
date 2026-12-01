@@ -30,13 +30,33 @@ const withAppData = (type, opts = {}) => {
   return { ...opts, env: { ...env, MOZ_APP_DATA: dir } };
 };
 
+/* No suite reaches another site: a request off this machine is refused, and an image is drawn as a grey picture of
+   the size its URL asks for (`w`, `h`; 600 × 400 otherwise), so a slow or unreachable host cannot stall a page
+   load or change a layout (#170). The host of `URL`, where a helper such as zoom.mjs is pointed at a deployed docs
+   site, is let through. A suite's own page.route() runs before this one. */
+const HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const SHOT = process.env.URL ? new URL(process.env.URL).host : null;
+const offSite = (u) => (u.protocol === 'http:' || u.protocol === 'https:') && !HOSTS.has(u.hostname) && u.host !== SHOT;
+const grey = (url) => {
+  const u = new URL(url), w = +u.searchParams.get('w') || 600, h = +u.searchParams.get('h') || 400;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#8a8f99"/></svg>`;
+};
+const routed = new WeakSet();
+const offline = async (ctx) => {
+  if (routed.has(ctx)) return ctx;
+  routed.add(ctx);
+  await ctx.route(offSite, (r) => r.request().resourceType() === 'image'
+    ? r.fulfill({ status: 200, contentType: 'image/svg+xml', body: grey(r.request().url()) }) : r.abort());
+  return ctx;
+};
+
 const withLocale = (type) => new Proxy(type, {
   get(t, k) {
     if (k === 'launch') return async (opts) => {
       const b = await t.launch(withAppData(t, opts));
       const page = b.newPage.bind(b), context = b.newContext.bind(b);
-      b.newPage = (o = {}) => page({ locale: LOCALE, ...o });
-      b.newContext = (o = {}) => context({ locale: LOCALE, ...o });
+      b.newPage = async (o = {}) => { const p = await page({ locale: LOCALE, ...o }); await offline(p.context()); return p; };
+      b.newContext = async (o = {}) => offline(await context({ locale: LOCALE, ...o }));
       return b;
     };
     const v = t[k];
