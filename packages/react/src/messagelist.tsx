@@ -83,8 +83,10 @@ const EST0 = 96;
    in that reach, the furthest message takes it */
 const TAB_STEP = 10, TAB_REACH = 50;
 /* the most rows a window holds, and the most kept outside it (focus, open menus, Tab's search, a row put back): however
-   wrong an estimate (a tall message not yet measured), a commit never draws more */
-const MAX_ROWS = 60, MAX_PINS = 60;
+   wrong an estimate (a tall message not yet measured), a commit never draws more. Where more rows than a third of that
+   fit in a view (short messages in a tall one), the window holds three views of them, a row counted at least MIN_ROW
+   tall (its own padding) however short its estimate (#165) */
+const MAX_ROWS = 60, MAX_PINS = 60, MIN_ROW = 16;
 /* moving down into this distance of the end follows again */
 const END_ZONE = 24;
 /* after a wheel, a touch or a key that may scroll up, the list holds its own writes this long, so the move can show
@@ -227,7 +229,9 @@ const offsetsOf = (m: Model, est: number) => {
 
 /* where the messages in view were before a commit, read before React changes the page and put back after it (a
    class, for getSnapshotBeforeUpdate); also where a commit publishes what it drew to the page's handlers */
-type Kept = { k: ItemKey; at: number }[];
+type Kept = { k: ItemKey; at: number; row?: boolean }[];
+/* a row as it stood, in the scroller's content: its top and bottom, and its message's top */
+type Spot = { k: ItemKey; top: number; bottom: number; c: number };
 class Keeper extends Component<{ take: () => Kept; put: (kept: Kept | null) => void }> {
   getSnapshotBeforeUpdate() { return this.props.take(); }
   componentDidMount() { this.props.put(null); }
@@ -269,6 +273,8 @@ export const MessageList = forwardRef(function MessageList<T>({
 
   /* ---- measurements, kept across renders (the page's, not a render's) */
   const heights = useRef(new Map<ItemKey, number>());
+  /* each message's top in its row, from the row's top, as the observer last reported the row */
+  const offs = useRef(new Map<ItemKey, number>());
   const est = useRef({ h: EST0, set: false });
   const geo = useRef({ top: 0, h: 0, w: 0, base: 0, max: 0 });
   /* bumped when the offsets of rows out of view change (estimates, forgotten heights): the spacers are drawn again */
@@ -290,7 +296,22 @@ export const MessageList = forwardRef(function MessageList<T>({
   const rowEl = useRef(new Map<ItemKey, HTMLLIElement>());
   const keyOfEl = useRef(new WeakMap<Element, ItemKey>());
   const focused = useRef<ItemKey | null>(null);
-  const kept = useRef<Kept>([]);
+  /* where each row drawn stood as the layout was last settled (a commit put right, or the observer's report answered),
+     in the scroller's content: its top, its bottom and its message's top. The reader moves the layout they last saw,
+     so the rows they move to are found here; a row that stands elsewhere now was moved by a change not measured yet (an
+     image above it that grew) and is put back (#165) */
+  const spots = useRef<Spot[]>([]);
+  /* whether rows are drawn above and below the ones recorded */
+  const beyond = useRef({ above: false, below: false });
+  /* the rows in a view whose top is at t, from the first, as they stood: each message's top from the view's top */
+  const placesAt = (t: number, h: number): Kept => {
+    const out: Kept = [];
+    for (const p of spots.current) {
+      if (p.top >= t + h) break;
+      if (p.bottom > t + 0.5) out.push({ k: p.k, at: p.c - t });
+    }
+    return out;
+  };
   const pending = useRef<'start' | 'end' | null>('start');
   /* the list's own writes held while the reader moves it (the scrollbar held, or a wheel, a touch or a key, below) */
   const holding = useRef(false);
@@ -302,23 +323,29 @@ export const MessageList = forwardRef(function MessageList<T>({
     const len = m.keys.length, g = geo.current;
     if (!g.h) return [Math.max(0, len - FIRST_SLICE), len];
     const o = offsetsOf(m, est.current.h);
-    const top = toEnd ? o[len] + g.base - g.h : g.top;
-    const s = rowAt(o, len, top - g.base - g.h);
-    if (toEnd) return [Math.max(s, len - MAX_ROWS), len];
-    const e = Math.min(len, Math.max(rowAt(o, len, top - g.base + 2 * g.h) + 1, s + 1));
-    return bounded(s, e, rowAt(o, len, top - g.base), len);
+    const y = (toEnd ? o[len] + g.base - g.h : g.top) - g.base, cap = capAt(o, len, y);
+    const s = rowAt(o, len, y - g.h);
+    if (toEnd) return [Math.max(s, len - cap), len];
+    const e = Math.min(len, Math.max(rowAt(o, len, y + 2 * g.h) + 1, s + 1));
+    return bounded(s, e, rowAt(o, len, y), len, cap);
   };
-  /* at most MAX_ROWS, around row i (a third before it), i always among them */
-  const bounded = (s: number, e: number, i: number, len: number): [number, number] => {
-    s = Math.max(Math.min(s, i), i - Math.floor(MAX_ROWS / 3));
-    e = Math.min(len, Math.max(e, i + 1), s + MAX_ROWS);
+  /* the most rows a window holds with the view's top at y (in the offsets): MAX_ROWS, or three views of the rows the
+     offsets put in one view, where more fit (no more than MIN_ROW-tall rows would) */
+  const capAt = (o: Float64Array, len: number, y: number) => {
+    const h = geo.current.h;
+    return Math.max(MAX_ROWS, 3 * Math.min(rowAt(o, len, y + h) - rowAt(o, len, y) + 1, Math.ceil(h / MIN_ROW)));
+  };
+  /* at most cap rows, around row i (a third before it), i always among them */
+  const bounded = (s: number, e: number, i: number, len: number, cap: number): [number, number] => {
+    s = Math.max(Math.min(s, i), i - Math.floor(cap / 3));
+    e = Math.min(len, Math.max(e, i + 1), s + cap);
     return [s, e];
   };
   /* the rows around a message in view, at its place in the view (a, from the view's top) */
   const rangeAround = (m: Model, i: number, a: number): [number, number] => {
     const len = m.keys.length, g = geo.current, o = offsetsOf(m, est.current.h), top = o[i] - a;
     /* the row itself always, whatever its estimate (a tall row not yet measured, the view far inside it) */
-    return bounded(rowAt(o, len, top - g.h), Math.min(len, rowAt(o, len, top + 2 * g.h) + 1), i, len);
+    return bounded(rowAt(o, len, top - g.h), Math.min(len, rowAt(o, len, top + 2 * g.h) + 1), i, len, capAt(o, len, top));
   };
   /* rows kept out of the window: the focused one, those an open menu or popover points at, and (as the window is
      first made) the messages in view */
@@ -326,7 +353,7 @@ export const MessageList = forwardRef(function MessageList<T>({
     const out = new Set<ItemKey>();
     if (focused.current !== null) out.add(focused.current);
     for (const [k, li] of rowEl.current) if (anchorsPanelIn(li)) out.add(k);
-    if (first) for (const a of kept.current) out.add(a.k);
+    if (first) for (const a of placesAt(geo.current.top, geo.current.h)) out.add(a.k);
     return out;
   };
   let range: Range = { start: 0, end: n, pins: [] };
@@ -336,7 +363,7 @@ export const MessageList = forwardRef(function MessageList<T>({
        bounded however many arrived. Away from the end: the window made for
        these keys; for new keys (messages added, removed or moved), the rows around the first message in view that is
        still there, bounded however many arrived around it */
-    const survivor = kept.current.find((a) => index.has(a.k));
+    const survivor = placesAt(geo.current.top, geo.current.h).find((a) => index.has(a.k));
     if (!installed) [s, e] = [Math.max(0, n - FIRST_SLICE), n];
     else if ((following && !suspended()) || pending.current) [s, e] = rangeFor(model, true);
     else if (win && win.keys === keys && index.has(win.sk) && index.has(win.ek)) { s = index.get(win.sk)!; e = Math.max(s + 1, index.get(win.ek)! + 1); }
@@ -443,7 +470,7 @@ export const MessageList = forwardRef(function MessageList<T>({
     clearTimeout(wait.current);
     const check = () => {
       if (suspended()) { wait.current = setTimeout(check, 60); return; }
-      if (missed.current) { missed.current = false; settle(kept.current); }
+      if (missed.current) { missed.current = false; settle(places()); }
     };
     wait.current = setTimeout(check, Math.max(0, suspendUntil.current - now) + 20);
   };
@@ -451,60 +478,100 @@ export const MessageList = forwardRef(function MessageList<T>({
   const clearance = () => committed.current.clear;
   const writeTop = (v: number) => { const el = scroller.current!; el.scrollTop = v; lastTop.current = el.scrollTop; geo.current.top = lastTop.current; };
   const contentOf = (k: ItemKey) => rowEl.current.get(k)?.lastElementChild as HTMLElement | null | undefined;
-  /* the messages in view, from the first: found by the offsets (not a walk over every row), checked on the page */
-  const inView = (): Kept => {
-    const el = scroller.current, m = committed.current.model;
-    if (!el || !m || !m.keys.length) return [];
-    const vt = el.getBoundingClientRect().top, vb = vt + el.clientHeight;
+  /* the first row drawn, in the page's order, that ends below y on the page (found by halving: every message may be
+     drawn; a row with no box, hidden, is passed over) */
+  const firstBelow = (y: number) => {
+    const order = committed.current.order;
+    let lo = 0, hi = order.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      let r: DOMRect | undefined, j = mid;
+      for (; j < hi && !r; j++) { const b = rowEl.current.get(order[j])?.getBoundingClientRect(); if (b && b.height > 0) r = b; }
+      if (!r) hi = mid;
+      else if (r.bottom <= y) lo = j;
+      else hi = mid;
+    }
+    return lo;
+  };
+  /* the rows drawn from two views above the view to two below it, as the observer last reported them: each row as tall
+     as its last report, its message as far down it, the rows laid out from one row outward with the gaps between them
+     as they are. That row is the one just put back (or the first in view), where it is (after a commit is put right,
+     or the observer's report answered), or, with keep (a move nearing the edge of the rows recorded), the row at the
+     view's top as recorded, where it was recorded; out of reach (a change not measured yet moved it far), the places recorded stay. So a change not
+     measured yet never becomes the place kept. A row with no box (hidden) has no place */
+  const record = (keep = false, pivot?: { k: ItemKey; row?: boolean }) => {
+    const el = scroller.current;
+    if (!el) { spots.current = []; return; }
+    const vt = el.getBoundingClientRect().top, h = el.clientHeight, t = el.scrollTop, y0 = vt - t, order = committed.current.order;
     const first = list.current?.firstElementChild;
-    if (first) geo.current.base = first.getBoundingClientRect().top - vt + el.scrollTop;
-    const o = offsetsOf(m, est.current.h), len = m.keys.length;
-    const guess = rowAt(o, len, el.scrollTop - geo.current.base);
-    const out: Kept = [];
-    const look = (from: number, to: number) => {
-      for (let i = Math.max(0, from); i < Math.min(len, to); i++) {
-        const li = rowEl.current.get(m.keys[i]);
+    if (first) geo.current.base = first.getBoundingClientRect().top - y0;
+    let live: Spot[] = [], below = false, above = false;
+    const scan = (j: number) => {
+      live = []; below = false; above = j > 0;
+      for (; j < order.length; j++) {
+        const k = order[j], li = rowEl.current.get(k);
         if (!li) continue;
         const r = li.getBoundingClientRect();
-        if (r.top >= vb) break;
-        if (r.bottom <= vt + 0.5) continue;
-        const c = li.lastElementChild as HTMLElement | null;
-        if (c) out.push({ k: m.keys[i], at: c.getBoundingClientRect().top - vt });
+        if (!(r.height > 0)) continue;
+        if (r.top >= vt + 3 * h) { below = true; break; }
+        live.push({ k, top: r.top - y0, bottom: r.bottom - y0, c: (li.lastElementChild ?? li).getBoundingClientRect().top - y0 });
       }
     };
-    look(guess - 3, guess + 400);
-    /* the guess missed (estimates not yet replaced): the rows drawn, in order */
-    if (!out.length) {
-      const order = committed.current.order;
-      for (let j = 0; j < order.length; j++) {
-        const i = m.index.get(order[j]);
-        if (i !== undefined) look(i, i + 1);
-      }
-    }
-    return out;
+    const from = firstBelow(vt - 2 * h);
+    scan(from);
+    /* the row put back above the rows scanned (it shrank a long way, not reported yet): from it */
+    if (pivot && !live.some((x) => x.k === pivot.k)) { const i = order.indexOf(pivot.k); if (i >= 0 && i < from) scan(i); }
+    /* as last reported, where the row has changed since (its height differs from the report): the height, and the
+       message's top in the row (a day label added above it moves it down); as it is, where it has not */
+    const changed = (x: Spot) => { const v = heights.current.get(x.k); return v !== undefined && Math.abs(v - (x.bottom - x.top)) > 0.5; };
+    const tall = (x: Spot) => (changed(x) ? heights.current.get(x.k)! : x.bottom - x.top);
+    const off = (x: Spot) => (changed(x) ? offs.current.get(x.k) ?? x.c - x.top : x.c - x.top);
+    let p = -1, c = 0;
+    const kept = keep ? placesAt(t, h) : [];
+    for (const a of kept) { p = live.findIndex((x) => x.k === a.k); if (p >= 0) { c = a.at + t; break; } }
+    if (kept.length && p < 0) return;
+    if (p < 0 && pivot) p = live.findIndex((x) => x.k === pivot.k);
+    if (p < 0) p = live.findIndex((x) => x.bottom > t + 0.5);
+    /* a row put back by its own top (a place found by the offsets) keeps its top where it is */
+    if (p >= 0 && !kept.length) c = pivot?.row && live[p].k === pivot.k ? live[p].top + off(live[p]) : live[p].c;
+    beyond.current = { above, below };
+    if (p < 0) { spots.current = live; return; }
+    const out: Spot[] = new Array(live.length);
+    /* a row as its report says is as reported, its message where it is now too (it may have moved inside it) */
+    for (const x of live) if (!changed(x) && heights.current.has(x.k)) offs.current.set(x.k, x.c - x.top);
+    const at = (i: number, top: number) => { const x = live[i]; out[i] = { k: x.k, top, bottom: top + tall(x), c: top + off(x) }; };
+    at(p, c - off(live[p]));
+    for (let i = p + 1; i < live.length; i++) at(i, out[i - 1].bottom + live[i].top - live[i - 1].bottom);
+    for (let i = p - 1; i >= 0; i--) at(i, out[i + 1].top - (live[i + 1].top - live[i].bottom) - tall(live[i]));
+    spots.current = out;
   };
-  /* back to where the first surviving message in view was */
-  const putBack = (from: Kept) => {
+  /* the messages in the view as it is now, where they stood */
+  const places = (): Kept => { const el = scroller.current; return el ? placesAt(el.scrollTop, el.clientHeight) : []; };
+  /* back to where the first surviving message in view was (its row's top, for a place found by the offsets); says which */
+  type Put = { k: ItemKey; row?: boolean } | undefined;
+  const putBack = (from: Kept): Put => {
     const el = scroller.current;
-    if (!el) return;
+    if (!el) return undefined;
     const vt = el.getBoundingClientRect().top;
     for (const a of from) {
-      const c = contentOf(a.k);
+      const c = a.row ? rowEl.current.get(a.k) : contentOf(a.k);
       if (!c || !c.isConnected) continue;
       const d = c.getBoundingClientRect().top - vt - a.at;
       /* to a whole pixel: WebKit keeps the position in whole pixels and drops a fraction it is given */
       if (Math.abs(d) >= 0.5) writeTop(Math.round(el.scrollTop + d));
-      return;
+      return { k: a.k, row: a.row };
     }
+    return undefined;
   };
-  /* to the end, or the messages in view back in place: after a commit, a resize, or a held write let go */
-  const settle = (from: Kept) => {
+  /* to the end, or the messages in view back in place: after a commit, a resize, or a held write let go; says which
+     message was put back */
+  const settle = (from: Kept): Put => {
     const el = scroller.current;
-    if (!el) return;
+    if (!el) return undefined;
     if (pending.current || following$()) {
       /* held by the reader's move: only the write to the end waits; the messages in view are put back now (with the
          window change that moved them, in the same commit) */
-      if (suspended()) { missed.current = true; putBack(from); return; }
+      if (suspended()) { missed.current = true; return putBack(from); }
       /* the end not drawn (a write held while messages arrived): drawn first, and gone to as that commit settles */
       const c = committed.current;
       if (c.windowed && c.model && c.range.end < c.model.keys.length) {
@@ -512,13 +579,15 @@ export const MessageList = forwardRef(function MessageList<T>({
         if (w && !sameWin(w, winNow.current)) {
           winNow.current = w;
           if (inCommit.current) setWin(w); else flushSync(() => setWin(w));
-          return;
+          return undefined;
         }
       }
       const max = el.scrollHeight - el.clientHeight;
       if (Math.abs(el.scrollTop - max) > 0.5) writeTop(max);
       if (pending.current === 'end') pending.current = null;
-    } else putBack(from);
+      return undefined;
+    }
+    return putBack(from);
   };
   /* forced: an explicit request (Jump to latest, End) is made again even while one is unanswered */
   const request = (next: boolean, forced = false) => {
@@ -539,7 +608,6 @@ export const MessageList = forwardRef(function MessageList<T>({
     const delta = ownMove.current ? 0 : top - lastTop.current;
     lastTop.current = top; geo.current.top = top; geo.current.h = vh; geo.current.max = max;
     if (Math.abs(delta) > 0.5) {
-      for (const a of kept.current) a.at -= delta;
       /* the reader has the view now, and may still be moving it; an end pulled in by content shrinking is not them */
       if (!(delta < 0 && top >= max - 0.5)) { pending.current = null; holdWrites(delta > 0 ? DOWN_MS : GESTURE_MS); }
     }
@@ -585,31 +653,32 @@ export const MessageList = forwardRef(function MessageList<T>({
 
   /* ---- what a commit publishes, and the messages in view put back (Keeper) */
   const rendered: ItemKey[] = [];
-  /* the places kept, when the rows have moved from them without the reader (a change not yet measured: an image
-     that grew above): those rows are put back to them, ahead of what the commit found in view */
-  const drifted = useRef<Kept | null>(null);
+  /* the messages in view as a commit begins, where they stood as the layout last settled: the view the reader moved,
+     whatever has moved them since without being measured (an image above that grew) put right with the commit's own
+     changes */
   const take = (): Kept => {
     const mv = measure();
-    const reader = Boolean(mv && Math.abs(mv.delta) > 0.5);
-    if (reader) carried.current = mv;
-    /* the kept places win only where the reader has not moved since (what differs then was not measured yet); after a
-       move, the view as it is decides */
-    drifted.current = !reader && drift() ? kept.current.map((a) => ({ ...a })) : null;
-    const seen = inView();
-    if (seen.length) return seen;
-    /* nothing drawn in view (a long scrollbar jump the frame has not followed yet): the row at the position, by the
-       offsets, at its place there */
+    if (mv && Math.abs(mv.delta) > 0.5) carried.current = mv;
     const el = scroller.current, m = committed.current.model;
-    if (!el || !m || !m.keys.length || !committed.current.windowed) return seen;
+    if (!el) return [];
+    const kept = places();
+    if (kept.length) return kept;
+    /* none stood in the view (a move past the rows drawn, or past the end of the layout last settled: the reader saw a
+       layout taller than that): the rows drawn there now, where they are */
+    const vt = el.getBoundingClientRect().top, vb = vt + el.clientHeight, order = committed.current.order, seen: Kept = [];
+    for (let j = firstBelow(vt + 0.5); j < order.length; j++) {
+      const li = rowEl.current.get(order[j]);
+      if (!li) continue;
+      const r = li.getBoundingClientRect();
+      if (!(r.height > 0)) continue;
+      if (r.top >= vb) break;
+      seen.push({ k: order[j], at: (li.lastElementChild ?? li).getBoundingClientRect().top - vt });
+    }
+    if (seen.length || !m || !m.keys.length || !committed.current.windowed) return seen;
+    /* nothing drawn there either (a long scrollbar jump the frame has not followed yet): the row at the position, by
+       the offsets, its own top at its place there */
     const o = offsetsOf(m, est.current.h), i = rowAt(o, m.keys.length, el.scrollTop - geo.current.base);
-    return [{ k: m.keys[i], at: o[i] + geo.current.base - el.scrollTop }];
-  };
-  /* whether a kept row now stands away from its kept place (a change the observer has not reported yet) */
-  const drift = () => {
-    const el = scroller.current;
-    if (!el) return false;
-    const vt = el.getBoundingClientRect().top;
-    return kept.current.some((a) => { const c = contentOf(a.k); return c && c.isConnected && Math.abs(c.getBoundingClientRect().top - vt - a.at) > 0.5; });
+    return [{ k: m.keys[i], at: o[i] + geo.current.base - el.scrollTop, row: true }];
   };
   const inCommit = useRef(false), restore = useRef<Kept | null>(null);
   const put = (before: Kept | null) => {
@@ -626,38 +695,41 @@ export const MessageList = forwardRef(function MessageList<T>({
     const mv = carried.current;
     carried.current = null;
     if (mv) react(mv);
+    let anchor: Put;
     if (before) {
-      /* the rows the commit found in view, each at its place as last settled (moved with the reader's scrolling) when
-         it has one, which a change not yet measured (an image above that grew) has not overwritten; or a place kept
-         from a commit that had to draw its row first */
-      /* which row is put back: the first row in view as the commit began (the reader's view, moves included), at its
-         place there; or, when the rows had moved from their places without the reader (a change not yet measured), the
-         rows kept, at their places, then the rest. A place kept from a commit that had to draw its row first wins */
+      /* which row is put back: the first message in view as the commit began, at its place there; or a place kept from a
+         commit that had to draw its row first */
       const retry = restore.current;
-      let from = retry ?? (drifted.current ? [...drifted.current, ...before] : before);
-      restore.current = null; drifted.current = null;
+      let from = retry ?? before;
+      restore.current = null;
       /* the first of them still there, not drawn (the window was chosen from a place the reader had left): drawn
          first, around it and with it (once: a row still not drawn after that is let go), and put back as that commit
          settles */
       const first = from.find((a) => index.has(a.k));
       if (!retry && windowed && installed && first && !rowEl.current.has(first.k) && (!following$() || suspended()) && !pending.current) {
         const w = nextWin({ around: { i: index.get(first.k)!, at: first.at }, pins: [first.k] });
-        if (w) { restore.current = from; winNow.current = w; setWin(w); return; }
+        if (w) { restore.current = from; winNow.current = w; setWin(w); record(); return; }
       }
       from = from.filter((a) => rowEl.current.has(a.k));
-      settle(from);
+      anchor = settle(from);
     }
-    kept.current = inView();
+    record(false, anchor);
     /* following, the window reaches the end */
     if (windowed && installed && following$() && !suspended() && range.end < n) placeWin(false, { toEnd: true });
   };
   /* the handlers, from this commit */
   useIsoLayoutEffect(() => {
+    /* a frame can come before the observer's report of a change, whose correction needs the places as they were: they
+       are read again here only as a move nears their edge, and then as reported */
     h.current.frame = () => {
       sample();
-      /* the places kept, moved by the reader's scrolling, are taken afresh only where the rows stand at them: a row
-         away from its place is a change the observer has not reported yet, and its correction needs the old places */
-      if (!kept.current.some((a) => rowEl.current.has(a.k)) || !drift()) kept.current = inView();
+      /* a move near the edge of the rows recorded (no commit came with it: every message drawn, or a short list): read
+         again, around the row at the view's top, kept where it was recorded */
+      const el = scroller.current, sp = spots.current, order = committed.current.order;
+      if (el && order.length) {
+        const t = el.scrollTop, vh = el.clientHeight, a = sp[0], z = sp[sp.length - 1], more = beyond.current;
+        if (!a || (more.above && a.top > t - vh) || (more.below && z.bottom < t + 2 * vh)) record(true);
+      }
       placeWin(true);
     };
     h.current.resize = (entries) => {
@@ -688,6 +760,7 @@ export const MessageList = forwardRef(function MessageList<T>({
         if (was === hgt) continue;
         if (was === undefined) first.push(hgt);
         setHeight(k, hgt);
+        offs.current.set(k, ((t.lastElementChild ?? t) as HTMLElement).getBoundingClientRect().top - t.getBoundingClientRect().top);
         rows = true;
       }
       if (!est.current.set && first.length) {
@@ -698,16 +771,17 @@ export const MessageList = forwardRef(function MessageList<T>({
         place = true;
       }
       /* at first, the end (once there are messages: a first page that comes late opens at its end too) */
-      if (pending.current === 'start') { if (committed.current.model?.keys.length && !suspended()) { pending.current = null; settle(kept.current); writeTop(el.scrollHeight - el.clientHeight); } }
-      else settle(kept.current);
-      kept.current = inView();
+      let anchor: Put;
+      if (pending.current === 'start') { if (committed.current.model?.keys.length && !suspended()) { pending.current = null; settle(places()); writeTop(el.scrollHeight - el.clientHeight); } }
+      else anchor = settle(places());
+      record(false, anchor);
       sample();
       if (rows || place) schedule();
     };
   });
 
   const setHeight = (k: ItemKey, v: number) => {
-    if (Number.isNaN(v)) heights.current.delete(k); else heights.current.set(k, v);
+    if (Number.isNaN(v)) { heights.current.delete(k); offs.current.delete(k); } else heights.current.set(k, v);
     const m = committed.current.model, i = m?.index.get(k);
     if (m && i !== undefined) { m.g.hs[i] = v; m.g.from = Math.min(m.g.from, i); }
     if (!rowEl.current.has(k)) gver.current++;
@@ -812,8 +886,7 @@ export const MessageList = forwardRef(function MessageList<T>({
       if (!holding.current) return;
       holding.current = false;
       sample();
-      kept.current = inView();
-      if (missed.current && !suspended()) { missed.current = false; settle(kept.current); }
+      if (missed.current && !suspended()) { missed.current = false; settle(places()); }
       schedule();
     };
     const scroll = () => schedule();
@@ -866,7 +939,7 @@ export const MessageList = forwardRef(function MessageList<T>({
     if (!following) return;
     counted.current.clear(); setCount(0); setBelow(false);
     placeWin(false, { toEnd: true });
-    settle(kept.current);
+    settle(places());
   }, [following]);
 
   const jumpEl = useRef<HTMLButtonElement | null>(null);
