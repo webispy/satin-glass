@@ -313,6 +313,24 @@ body { background: var(--sg-bg); }
 .cx__chips .sg-chip { max-width: 100%; }
 .cx__chips--next { justify-content: flex-start; }
 .cx__foot { display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; }
+/* full screen: the visible part of the window (down to the keyboard on a phone), over the docs' bars and under the
+   overlays (70); the safe areas kept, the bottom one only while no keyboard covers it. A window too short for the
+   banner and a tall draft scrolls the whole screen rather than cutting the composer off */
+.cx__chat[data-full] { position: fixed; z-index: 60; top: var(--cx-vt, 0px); left: var(--cx-vl, 0px); width: var(--cx-vw, 100%); height: var(--cx-vh, 100dvh); box-sizing: border-box; min-height: 0; overflow-y: auto; border-radius: 0; box-shadow: none; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+.cx__chat[data-full] .cx__head { flex-wrap: wrap; min-height: calc(44px + max(8px, env(safe-area-inset-top))); padding-top: max(8px, env(safe-area-inset-top)); }
+/* zoomed in far, the buttons go to a second line rather than past the edge (the exit among them) */
+.cx__chat[data-full] .cx__title { flex: 1 1 0; min-width: 3em; }
+/* the list and the empty state keep some room, so they can still be read in a short window (the screen scrolls);
+   an empty state taller than its room starts at its top */
+.cx__chat[data-full] :is(.cx__list, .cx__empty) { min-block-size: 96px; }
+.cx__chat[data-full] .cx__empty { justify-content: safe center; }
+/* the gutter on both sides when scrollbars take room, so the messages' column is centred as the composer's is */
+.cx__chat[data-full] .cx__list { scrollbar-gutter: stable both-edges; }
+.cx__chat[data-full] .cx__foot { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.cx__chat[data-full][data-keyboard] .cx__foot { padding-bottom: 16px; }
+/* on a wide screen, the messages and the composer in one column of a readable width; the list still scrolls at the
+   window's edge */
+.cx__chat[data-full] .sg-messagelist__list, .cx__chat[data-full] .cx__foot { box-sizing: border-box; inline-size: 100%; max-inline-size: 800px; margin-inline: auto; }
 .cx__usage { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: var(--sg-radius-lg); background: var(--sg-surface); box-shadow: var(--sg-shadow-sm), inset 0 0 0 1px var(--sg-separator); }
 .cx__usage > h2 { margin: 0; }
 /* it takes the focus when the sheet it replaces closes on a widening screen */
