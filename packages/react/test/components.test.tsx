@@ -130,6 +130,12 @@ describe('Chip', () => {
     const c = screen.getByRole('button', { name: '바다' });
     fireEvent.click(c); expect(c.getAttribute('aria-pressed')).toBe('true');
   });
+  it('does not toggle when disabled (#167)', () => {
+    const change = vi.fn();
+    render(<Chip selected={false} onSelectedChange={change} disabled>스키</Chip>);
+    fireEvent.click(screen.getByRole('button', { name: '스키' }));
+    expect(change).not.toHaveBeenCalled();
+  });
 });
 
 describe('Dialog', () => {
@@ -298,6 +304,7 @@ describe('Chip with remove', () => {
     expect(ref.current).toBe(chip);
     expect([chip.id, chip.dataset.city, chip.title]).toEqual(['c1', 'seoul', '도시']);
     expect((screen.getByRole('button', { name: 'Remove 서울' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(chip.dataset.disabled).toBe('true');   /* the whole input chip dims (#167) */
   });
 });
 

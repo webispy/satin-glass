@@ -924,7 +924,7 @@ export const Chip = forwardRef<HTMLElement, ChipProps>(function Chip({ selected,
     const name = typeof children === 'string' ? children : undefined;
     const { disabled, ...attrs } = rest;
     return (
-      <span ref={ref} role="group" aria-label={name} className={cx('sg-chip', 'sg-chip--removable', className)} style={style} {...(attrs as HTMLAttributes<HTMLSpanElement>)}>
+      <span ref={ref} role="group" aria-label={name} className={cx('sg-chip', 'sg-chip--removable', className)} style={style} data-disabled={disabled || undefined} {...(attrs as HTMLAttributes<HTMLSpanElement>)}>
         {icon}<span className="sg-chip__label">{children}</span>
         <button type="button" className="sg-chip__remove" aria-label={m.remove(name)} onClick={onRemove} disabled={disabled}><CloseIcon width={14} height={14} /></button>
       </span>

@@ -112,6 +112,24 @@ ok('segmented: indicator lands on the chosen segment', Math.abs(si.x - s3.x) < 1
 const field = p.locator('input.sg-field__input').first();
 await field.fill('헤론'); await p.locator('.sg-field__clear').first().click();
 ok('text field: clear button empties the field and keeps focus', (await field.inputValue()) === '' && (await field.evaluate((e) => e === document.activeElement)));
+/* a disabled chip is dimmed, keeps the default cursor, does not light up on hover, press in or toggle (its demo
+   would toggle it); a chosen chip keeps its tint under the pointer (#167) */
+{
+  const off = p.locator('.docs__page .sg-chip:disabled').first(), on = p.locator('.docs__page .sg-chip[aria-pressed="true"]').first();
+  await off.scrollIntoViewIfNeeded(); await p.mouse.move(0, 0); await p.waitForTimeout(200);
+  const bg = (l) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
+  const look = await off.evaluate((e) => ({ opacity: getComputedStyle(e).opacity, cursor: getComputedStyle(e).cursor }));
+  ok('chip: a disabled chip is dimmed, with the default cursor', look.opacity === '0.42' && look.cursor === 'default', JSON.stringify(look));
+  const [offBg, onBg] = [await bg(off), await bg(on)];
+  await off.hover(); await p.waitForTimeout(250); const offHover = await bg(off);
+  await on.hover(); await p.waitForTimeout(250); const onHover = await bg(on);
+  ok('chip: hover — a disabled chip stays as it is, a chosen chip keeps its tint', offHover === offBg && onHover === onBg, JSON.stringify({ offBg, offHover, onBg, onHover }));
+  const b = await off.boundingBox();
+  await p.mouse.move(b.x + 10, b.y + 10); await p.mouse.down(); await p.waitForTimeout(150);
+  const scale = await off.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+  await p.mouse.up(); await p.waitForTimeout(100);
+  ok('chip: a disabled chip does not press in or toggle', Math.abs(scale - 1) < 0.005 && (await off.getAttribute('aria-pressed')) === 'false', `scale ${scale}, aria-pressed ${await off.getAttribute('aria-pressed')}`);
+}
 
 /* ---------- overlays ---------- */
 await p.goto(`${pw.ORIGIN}/#/overlays`); await p.waitForTimeout(600);

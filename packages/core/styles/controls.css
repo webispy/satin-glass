@@ -317,8 +317,11 @@ textarea.sg-field__input {
   font-size: var(--sg-text-control-sm-size); line-height: var(--sg-text-control-sm-line); font-weight: var(--sg-text-control-sm-weight); letter-spacing: var(--sg-text-control-sm-tracking); white-space: nowrap; cursor: pointer;
   transition: background-color var(--sg-duration-fast) ease, color var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy);
 }
-@media (hover: hover) { .sg-chip:hover { background: var(--sg-fill-hover); } }
-.sg-chip:active { transform: var(--_rm-none, scale(0.965)); }
+/* the disabled exclusions add no specificity (:where), so the removable, static and chosen chips below still override */
+@media (hover: hover) { .sg-chip:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--sg-fill-hover); } }
+.sg-chip:active:where(:not(:disabled):not([aria-disabled="true"])) { transform: var(--_rm-none, scale(0.965)); }
+/* dimmed and still, as a disabled button (#167); an input chip dims as a whole when its remove button is disabled */
+.sg-chip:disabled, .sg-chip[aria-disabled="true"], .sg-chip--removable[data-disabled="true"] { opacity: 0.42; cursor: default; }
 .sg-chip:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-chip[aria-pressed="true"], .sg-chip[aria-checked="true"] { background: var(--sg-accent-soft); color: var(--sg-accent-on-soft); }
 [data-sg-theme$="-hc"] .sg-chip[aria-pressed="true"], [data-sg-theme$="-hc"] .sg-chip[aria-checked="true"] { box-shadow: var(--sg-selection-outline); }   /* chosen: an outline, not the tint alone */
@@ -329,8 +332,9 @@ textarea.sg-field__input {
 .sg-chip--removable:active { transform: none; }
 @media (hover: hover) { .sg-chip--removable:hover { background: var(--sg-fill); } }
 .sg-chip__remove { appearance: none; border: 0; margin: 0; padding: 0; background: none; font: inherit; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--sg-label-tertiary); cursor: pointer; }
-@media (hover: hover) { .sg-chip__remove:hover { background: var(--sg-fill-strong); color: var(--sg-label); } }
-.sg-chip__remove:active { background: var(--sg-fill-strong); }
+@media (hover: hover) { .sg-chip__remove:hover:where(:not(:disabled)) { background: var(--sg-fill-strong); color: var(--sg-label); } }
+.sg-chip__remove:active:where(:not(:disabled)) { background: var(--sg-fill-strong); }
+.sg-chip__remove:disabled { cursor: default; }
 .sg-chip__remove:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-chip--static { cursor: default; }
 .sg-chip--static:active { transform: none; }
