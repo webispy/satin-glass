@@ -170,6 +170,7 @@ export function Inputs() {
           }).map(([k, l]) => (
             <Chip key={k} selected={tags.includes(k)} onSelectedChange={(on) => setTags((t) => (on ? [...t, k] : t.filter((x) => x !== k)))}>{l}</Chip>
           ))}
+          <Chip selected={tags.includes('ski')} onSelectedChange={(on) => setTags((t) => (on ? [...t, 'ski'] : t.filter((x) => x !== 'ski')))} disabled>{t({ en: 'Skiing', ko: '스키' })}</Chip>
           <Chip icon={<MapPin />} onRemove={() => {}}>{t({ en: 'Seoul', ko: '서울' })}</Chip>
         </Demo>
       </Section>
