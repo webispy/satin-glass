@@ -473,6 +473,13 @@ function CornerSection() {
   );
 }
 
+/* a glass panel that scrolls: the glass clips, the element inside it scrolls (#130) */
+const GLASS_SCROLL = `<Glass as="aside" style={{ display: 'flex', flexDirection: 'column', height: 480 }}>
+  <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 20 }}>
+    {/* a long list */}
+  </div>
+</Glass>`;
+
 export function Material() {
   const t = useT();
   const [scene, setScene] = useState('0');
@@ -521,6 +528,8 @@ export function Material() {
           <Text variant="subhead">{t({ en: '· At most three blur layers stacked over any point (a bar, one panel, one sheet), and at most six large glass surfaces on a screen. No full-screen blur; backgrounds are only dimmed.', ko: '· 한 지점에 겹치는 블러 레이어는 세 개까지(바, 패널 하나, 시트 하나), 화면 하나의 큰 유리 면은 여섯 개까지 둡니다. 전체 화면 블러는 쓰지 않고, 배경은 어둡게만 합니다.' })}</Text>
           <Text variant="subhead">{t({ en: '· The highlight moves only by transform on a compositor layer. Pointer events are taken in one place and batched with rAF, and positions are measured again only on scroll or resize.', ko: '· 하이라이트는 합성 레이어의 transform으로만 움직입니다. 포인터 이벤트는 한 곳에서 받아 rAF로 묶고, 위치는 스크롤하거나 크기가 바뀔 때만 다시 측정합니다.' })}</Text>
           <Text variant="subhead">{t({ en: '· The edge light is drawn with one mask rather than layers of shadows, and no refraction filter is used.', ko: '· 테두리 빛은 그림자를 여러 겹 쌓지 않고 마스크 한 장으로 그리며, 굴절 필터는 쓰지 않습니다.' })}</Text>
+          <Text variant="subhead">{t({ en: '· Glass itself does not scroll. The edge light and the highlight are layers placed inside the glass, so a glass that scrolls moves them away with its content, and the highlight can make the scroll area larger. To scroll a glass panel, make it a flex column and scroll an element inside it, as sidebars and dialogs do.', ko: '· 유리 자체는 스크롤하지 않습니다. 테두리 빛과 하이라이트는 유리 안에 놓인 층이라, 유리가 스크롤하면 내용과 함께 밀려나고 하이라이트 때문에 스크롤 영역이 커질 수 있습니다. 유리 패널을 스크롤하려면 사이드바나 대화상자처럼 유리를 세로 flex로 두고 안쪽 요소가 스크롤하게 합니다.' })}</Text>
+          <Snippet lang="tsx">{GLASS_SCROLL}</Snippet>
           <Text variant="subhead" tone="secondary"><Sun size={14} style={{ verticalAlign: '-2px' }} /> {t({ en: 'With Reduce transparency on, glass turns into an opaque surface.', ko: '투명도 줄이기를 켜면 유리가 불투명 표면으로 바뀝니다.' })}</Text>
         </Demo>
       </Section>
