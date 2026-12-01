@@ -102,6 +102,15 @@ function build(lang: Lang) {
   const MONTHS = [5, 6, 7, 8, 9, 10].map((m) => monthName.format(new Date(2026, m, 1))).map((m, i) => ({
   month: m, web: round(3800 + i * 210 + R() * 500, 10), app: round(4200 + i * 420 + R() * 600, 10), store: round(1600 + R() * 400, 10),
 }));
+  /* values below zero (#156), fixed rather than drawn from the seed so the other data stays as it was: orders by
+     channel against the month before and against the same month a year before (mixed signs; several cross zero
+     between the two), and the stock two warehouses wrote off after their counts (all below zero) */
+  const signed = (rows: number[][]) => MONTHS.map(({ month }, i) => ({ month, app: rows[i][0], web: rows[i][1], store: rows[i][2] }));
+  const ORDER_CHANGE = {
+    month: signed([[320, -140, -60], [180, 90, -110], [-260, -40, 30], [410, 150, -20], [90, -210, 70], [520, 260, -150]]),
+    year: signed([[880, 210, -340], [640, -120, -290], [120, 60, -410], [950, 340, -260], [700, 180, -380], [1240, 420, -300]]),
+  };
+  const STOCK_LOSS = MONTHS.map(({ month }, i) => ({ month, north: [-42, -35, -58, -27, -49, -61][i], south: [-18, -26, -21, -33, -15, -24][i] }));
   const CATEGORY_SHARE = CATEGORIES.map((c) => ({ label: c.label, value: PRODUCTS.filter((p) => p.category === c.key).reduce((a, p) => a + p.revenue, 0) }));
 
   /* ---------------------------------------------------------------- delivery (for interval plots) */
@@ -118,7 +127,7 @@ function build(lang: Lang) {
   const wonShort = (v: number) => (ko ? (v >= 1e8 ? `${(v / 1e8).toFixed(1)}억` : v >= 1e4 ? `${fmt.format(Math.round(v / 1e4))}만` : fmt.format(v)) : compact.format(v));
   /* text compared in the reader's language (the simulated server sorts this way) */
   const collator = new Intl.Collator(locale, { numeric: true });
-  return { lang, locale, CATEGORIES, categoryLabel, PRODUCTS, STATUS, CHANNELS, ORDERS, DAYS, MONTHS, CATEGORY_SHARE, REGIONS, num, won, wonShort, collator };
+  return { lang, locale, CATEGORIES, categoryLabel, PRODUCTS, STATUS, CHANNELS, ORDERS, DAYS, MONTHS, ORDER_CHANGE, STOCK_LOSS, CATEGORY_SHARE, REGIONS, num, won, wonShort, collator };
 }
 
 export type ShopData = ReturnType<typeof build>;

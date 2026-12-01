@@ -6622,7 +6622,7 @@
     "type": "ChartDatum[]",
     "required": true,
     "default": null,
-    "description": "One object per category, in order: its label under `x` and each series' value under the series' key; a value that is not a number (null, missing) draws no bar. Bars stand on zero and do not go below it: a negative value draws no bar (and is left out of a stack) and leaves the axis at 0, while the tooltip, the keyboard readout and the screen-reader table pass it to `yFormat` (or the default format) as it is, not raised to 0 (a value that is not finite is a gap)."
+    "description": "One object per category, in order: its label under `x` and each series' value under the series' key; a value that is not a finite number (null, missing, NaN) draws no bar. Bars stand on a zero line: a negative value draws a bar below it (stacked, negative values stack down from zero and positive ones up), and the axis then reaches below 0. The tooltip, the keyboard readout and the screen-reader table give each value with its sign."
    },
    {
     "name": "stacked",

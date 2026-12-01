@@ -482,6 +482,233 @@ describe('charts: values that are not finite numbers', () => {
   });
 });
 
+describe('BarChart: values below zero (#156)', () => {
+  const series = [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }, { key: 'c', label: 'C' }, { key: 'd', label: 'D' }];
+  /* a bar as drawn: the end on the zero line (where the path starts), the far end, its radius and which end is round */
+  const bars = (c: HTMLElement) => [...c.querySelectorAll<SVGPathElement>('path[data-bar]')].flatMap((e) => {
+    const m = /^M([-\d.e]+),([-\d.e]+)V([-\d.e]+)a([-\d.e]+),[-\d.e]+ 0 0 ([01])/.exec(e.getAttribute('d') ?? '');
+    if (!m) return [];
+    const near = +m[2], v = +m[3], r = +m[4], down = m[5] === '0';
+    return [{ k: e.dataset.k!, i: +e.dataset.i!, near, far: down ? v + r : v - r, r, down }];
+  });
+  const axisY = (c: HTMLElement) => +c.querySelector('.sg-chart__axis')!.getAttribute('y1')!;
+  const ticks = (c: HTMLElement) => [...c.querySelectorAll('g[data-grid]')].map((g) => ({ t: +g.getAttribute('data-grid')!, y: +g.firstElementChild!.getAttribute('y1')!, label: g.lastElementChild!.textContent }));
+  it('grouped: a negative value hangs below the zero line, square there and rounded at its far end', () => {
+    const data = [{ x: 'p', a: 30, b: -20, c: 0, d: 5 }, { x: 'q', a: -45, b: 10, c: null, d: -5 }];
+    const { container } = render(<BarChart aria-label="b" x="x" series={series} data={data} locale="en-US" />);
+    const t = ticks(container), zero = axisY(container);
+    /* one step over the whole span, the same tick count as before; 0 is a tick, on the zero line */
+    expect(t.map((x) => x.t)).toEqual(niceTicks(-45, 30, 4));
+    expect(t.find((x) => x.t === 0)!.y).toBeCloseTo(zero, 9);
+    expect(t[0].label).toBe('-60');
+    const b = bars(container);
+    expect(b).toHaveLength(6);   /* 0 and the gap draw nothing */
+    for (const q of b) {
+      expect(q.near).toBeCloseTo(zero, 9);
+      expect(q.r).toBeGreaterThan(0);
+      const v = data[q.i][q.k as 'a'] as number;
+      expect(q.down).toBe(v < 0);
+      expect(Math.sign(q.far - zero)).toBe(-Math.sign(v));   /* below the line for a negative value */
+    }
+  });
+  it('all below zero: the zero line runs along the top and every bar hangs from it', () => {
+    const { container } = render(<BarChart aria-label="b" x="x" series={series.slice(0, 2)} data={[{ x: 'p', a: -42, b: -18 }, { x: 'q', a: -35, b: -26 }]} />);
+    const t = ticks(container), zero = axisY(container);
+    expect(t[t.length - 1].t).toBe(0);
+    expect(zero).toBe(10);   /* the plot's top (M.top) */
+    const b = bars(container);
+    expect(b).toHaveLength(4);
+    expect(b.every((q) => q.down && q.near === zero && q.far > zero)).toBe(true);
+  });
+  it('stacked: positive values stack up from zero and negative ones down, each stack rounded only at its far end', () => {
+    const { container } = render(<BarChart aria-label="b" x="x" series={series} stacked data={[{ x: 'p', a: 30, b: -20, c: 10, d: -5 }]} />);
+    const zero = axisY(container), at = Object.fromEntries(bars(container).map((q) => [q.k, q]));
+    expect(ticks(container).map((x) => x.t)).toEqual(niceTicks(-25, 40, 4));
+    /* both stacks start on the zero line, with no seam there */
+    expect(at.a.near).toBe(zero); expect(at.b.near).toBe(zero);
+    expect(at.a.down || at.c.down).toBe(false); expect(at.b.down && at.d.down).toBe(true);
+    /* the next piece of each stack is 2 px further out */
+    expect(at.c.near).toBeCloseTo(at.a.far - 2, 9);
+    expect(at.d.near).toBeCloseTo(at.b.far + 2, 9);
+    /* only the outer piece of each stack is round */
+    expect(at.c.r).toBe(6); expect(at.d.r).toBe(6);
+    expect(at.a.r).toBe(0); expect(at.b.r).toBe(0);
+  });
+  it('the tooltip, the keyboard readout and the table give each value with its sign', () => {
+    const { container } = render(<BarChart aria-label="b" x="x" series={series.slice(0, 2)} data={[{ x: 'p', a: 30, b: -20 }]} locale="en-US" />);
+    fireEvent.keyDown(container.querySelector('.sg-chart__plot')!, { key: 'ArrowRight' });
+    expect(container.querySelector('[aria-live]')!.textContent).toBe('p: A 30, B -20');
+    expect(container.querySelector('.sg-chart__tip')!.textContent).toContain('-20');
+    expect([...container.querySelectorAll('td')].map((td) => td.textContent)).toEqual(['30', '-20']);
+  });
+  it('each category grows out of the zero line on entrance (the columns read it from a variable the chart keeps)', () => {
+    const { container } = render(<BarChart aria-label="b" x="x" series={series.slice(0, 2)} data={[{ x: 'p', a: 30, b: -20 }]} />);
+    const g = container.querySelector<SVGGElement>('g[data-col]')!.parentElement!;
+    expect(parseFloat(g.style.getPropertyValue('--sg-chart-zero'))).toBeCloseTo(axisY(container), 9);
+  });
+  it('a stack of tiny values stacks (their product would be 0)', () => {
+    const { container } = render(<BarChart aria-label="b" x="x" series={series.slice(0, 2)} stacked data={[{ x: 'p', a: 1e-200, b: 1e-200 }]} />);
+    const at = Object.fromEntries(bars(container).map((q) => [q.k, q]));
+    expect(at.b.near).toBeCloseTo(at.a.far - 2, 6);
+  });
+  it('values at the ends of the number line draw finite bars around a centred zero line', () => {
+    const { container } = render(<BarChart aria-label="b" x="x" series={series.slice(0, 2)} data={[{ x: 'p', a: -1e308, b: 1e308 }]} />);
+    const b = bars(container);
+    expect(b).toHaveLength(2);
+    expect(b.every((q) => Number.isFinite(q.near) && Number.isFinite(q.far))).toBe(true);
+    expect(axisY(container)).toBeCloseTo(10 + 204 / 2, 6);
+  });
+  describe('moving', () => {
+    const frames: FrameRequestCallback[] = [];
+    let t = 0;
+    const step = () => { t += 16; for (const cb of frames.splice(0)) cb(t); };
+    beforeEach(() => {
+      /* the frame clock pinned, so every run samples the same frames */
+      frames.length = 0; t = 1000;
+      vi.spyOn(performance, 'now').mockImplementation(() => t);
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { frames.push(cb); return frames.length; });
+      vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+    });
+    /* every frame of a change, as drawn (outside act: the frames are painted by their own callbacks) */
+    const run = (from: ReactElement, to: ReactElement) => {
+      const r = render(from);
+      act(() => { for (let i = 0; i < 300 && frames.length; i++) step(); });
+      act(() => { r.rerender(to); });
+      const seq: { zero: number; pivot: number; b: ReturnType<typeof bars>; ticks: number[] }[] = [];
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const pivot = () => parseFloat(r.container.querySelector<SVGGElement>('g[data-col]')!.parentElement!.style.getPropertyValue('--sg-chart-zero'));
+      for (let i = 0; i < 300 && frames.length; i++) { step(); seq.push({ zero: axisY(r.container), pivot: pivot(), b: bars(r.container), ticks: ticks(r.container).map((x) => x.t) }); }
+      return seq;
+    };
+    const A = [{ x: 'p', a: 30, b: -20, c: 10, d: -5 }, { x: 'q', a: -45, b: 10, c: 25, d: 5 }];
+    const B = [{ x: 'p', a: -15, b: 25, c: -10, d: -5 }, { x: 'q', a: 20, b: 10, c: -30, d: 15 }];
+    it('grouped: a value crossing zero loses its round end with its height and grows it again at the other end', () => {
+      const seq = run(<BarChart aria-label="b" x="x" series={series} data={A} />, <BarChart aria-label="b" x="x" series={series} data={B} />);
+      expect(seq.length).toBeGreaterThan(8);
+      expect(new Set(seq.map((f) => f.zero.toFixed(3))).size).toBeGreaterThan(5);   /* the zero line moves with the scale */
+      for (const f of seq) expect(f.pivot).toBeCloseTo(f.zero, 9);                  /* and the entrance's pivot with it */
+      let flips = 0;
+      const signs = (f: (typeof seq)[number]) => f.b.map((q) => `${q.i}|${q.k}|${q.down}`).sort().join();
+      expect(signs(seq[0])).not.toBe(signs(seq[seq.length - 1]));   /* it starts and ends with bars on different sides */
+      seq.forEach((f, n) => {
+        for (const q of f.b) {
+          expect(q.near).toBeCloseTo(f.zero, 6);                          /* square on the zero line, every frame */
+          expect(q.r).toBeLessThanOrEqual(Math.abs(q.far - q.near) + 1e-9);   /* never rounder than it is tall */
+          expect(q.down).toBe(q.far > q.near);
+          const o = n ? seq[n - 1].b.find((x) => x.k === q.k && x.i === q.i) : undefined;
+          if (o && o.down !== q.down) { flips++; expect(Math.abs(o.far - o.near) + Math.abs(q.far - q.near)).toBeLessThan(12); }
+        }
+      });
+      expect(flips).toBeGreaterThanOrEqual(4);
+    });
+    it('stacked: the piece beyond one crossing zero keeps to it, its seam closing as the gap under it does', () => {
+      const two = series.slice(0, 2);
+      const seq = run(<BarChart aria-label="b" x="x" series={two} stacked data={[{ x: 'p', a: 3, b: 50 }]} />, <BarChart aria-label="b" x="x" series={two} stacked data={[{ x: 'p', a: -3, b: 50 }]} />);
+      let thin = 0;
+      /* the seam under b, from what it sits on (a's top while a stands on the line, else the line) to b's foot: 2 px,
+         never wider than a is tall, so it closes as a does instead of snapping shut once a has gone */
+      for (const f of seq) {
+        const a = f.b.find((q) => q.k === 'a'), b = f.b.find((q) => q.k === 'b')!, under = a && !a.down ? a.near - a.far : 0;
+        const seam = (a && !a.down ? a.far : f.zero) - b.near;
+        expect(seam).toBeLessThanOrEqual(Math.min(2, under) + 1e-6);
+        expect(seam).toBeGreaterThanOrEqual(Math.min(2, under) - 1e-6);
+        if (under > 0 && under < 2) thin++;
+      }
+      expect(thin).toBeGreaterThan(0);   /* frames where a is thinner than a seam were drawn */
+    });
+    it('as an outer piece shrinks away, the piece under it rounds in as smoothly', () => {
+      const two = series.slice(0, 2);
+      const seq = run(<BarChart aria-label="b" x="x" series={two} stacked data={[{ x: 'p', a: 50, b: 3 }]} />, <BarChart aria-label="b" x="x" series={two} stacked data={[{ x: 'p', a: 50, b: 0 }]} />);
+      /* a's radius grows back to 6 as b's height goes, frame by frame, with no step much larger than the ones around
+         it (a cut-off at a size of b made it jump at the end, where the spring has all but stopped) */
+      const r = seq.map((f) => f.b.find((q) => q.k === 'a')!.r), d = r.slice(1).map((x, n) => x - r[n]);
+      expect(r[r.length - 1]).toBe(6);
+      expect(d.every((x) => x >= -1e-9)).toBe(true);
+      for (let n = 1; n < d.length - 1; n++) expect(d[n]).toBeLessThanOrEqual(1.6 * Math.max(d[n - 1], d[n + 1]) + 0.01);
+    });
+    it('values swapping between the ends of the number line stay finite in every frame', () => {
+      const two = series.slice(0, 2);
+      const seq = run(<BarChart aria-label="b" x="x" series={two} data={[{ x: 'p', a: 1e308, b: -1e308 }]} />, <BarChart aria-label="b" x="x" series={two} data={[{ x: 'p', a: -1e308, b: 1e308 }]} />);
+      expect(seq.length).toBeGreaterThan(5);
+      for (const f of seq) { expect(Number.isFinite(f.zero)).toBe(true); for (const q of f.b) expect(Number.isFinite(q.near) && Number.isFinite(q.far)).toBe(true); }
+    });
+    it('gridlines of a huge new scale stay finite while placed on a tiny old one', () => {
+      const two = series.slice(0, 2), lines = (c: HTMLElement) => [...c.querySelectorAll('line.sg-chart__grid')].map((l) => +l.getAttribute('y1')!);
+      const r = render(<BarChart aria-label="b" x="x" series={two} data={[{ x: 'p', a: -1e-250, b: 1e-250 }]} />);
+      act(() => { for (let i = 0; i < 300 && frames.length; i++) step(); });
+      act(() => { r.rerender(<BarChart aria-label="b" x="x" series={two} data={[{ x: 'p', a: -1e308, b: 1e308 }]} />); });
+      expect(lines(r.container).every(Number.isFinite)).toBe(true);
+      for (let n = 0; n < 5; n++) { step(); expect(lines(r.container).every(Number.isFinite)).toBe(true); }
+    });
+    it('a new series in place of another mid-move, with the same numbers, is drawn as new', () => {
+      const r = render(<BarChart aria-label="b" x="x" series={series.slice(0, 1)} data={[{ x: 'p', a: 1 }, { x: 'q', a: 20 }]} />);
+      act(() => { for (let i = 0; i < 300 && frames.length; i++) step(); });
+      act(() => { r.rerender(<BarChart aria-label="b" x="x" series={series.slice(0, 1)} data={[{ x: 'p', a: 10 }, { x: 'q', a: 20 }]} />); });
+      act(() => { step(); step(); step(); });
+      act(() => { r.rerender(<BarChart aria-label="b" x="x" series={series.slice(1, 2)} data={[{ x: 'p', b: 10 }, { x: 'q', b: 20 }]} />); });
+      const fresh = render(<BarChart aria-label="b" x="x" series={series.slice(1, 2)} data={[{ x: 'p', b: 10 }, { x: 'q', b: 20 }]} />);
+      expect(bars(r.container)).toEqual(bars(fresh.container));
+    });
+    it('ticks that went with an earlier move do not come back when its target does', () => {
+      const one = series.slice(0, 1), chart = (a: number, b: number) => <BarChart aria-label="b" x="x" series={one} height={168} data={[{ x: 'p', a }, { x: 'q', a: b }]} />;
+      const r = render(chart(-3, 4));
+      const settle = () => act(() => { for (let i = 0; i < 300 && frames.length; i++) step(); });
+      settle();
+      for (const [a, b] of [[-3, 5], [-4, 5]]) { act(() => { r.rerender(chart(a, b)); }); settle(); }
+      act(() => { r.rerender(chart(-3, 5)); });
+      act(() => { step(); step(); });
+      expect(ticks(r.container).map((x) => x.t)).toEqual(niceTicks(-3, 5, 3));
+    });
+    it('a change of height alone that changes the step fades the ticks', () => {
+      const one = series.slice(0, 1), chart = (h: number) => <BarChart aria-label="b" x="x" series={one} height={h} yFormat={(v) => `${v}`} data={[{ x: 'p', a: 10 }]} />;
+      const r = render(chart(280));
+      act(() => { for (let i = 0; i < 300 && frames.length; i++) step(); });
+      const before = ticks(r.container).map((x) => x.t);
+      act(() => { r.rerender(chart(112)); });
+      act(() => { step(); step(); });
+      const during = ticks(r.container).map((x) => x.t);
+      expect(before).not.toEqual(niceTicks(0, 10, 2));
+      expect(during).toEqual(expect.arrayContaining([...before, ...niceTicks(0, 10, 2)]));
+    });
+    it('a change of layout and values together stays inside the scale, every frame', () => {
+      const two = series.slice(0, 2);
+      const seq = run(<BarChart aria-label="b" x="x" series={two} data={[{ x: 'p', a: 100, b: 100 }]} />, <BarChart aria-label="b" x="x" series={two} stacked data={[{ x: 'p', a: 1, b: 1 }]} />);
+      for (const f of seq) for (const q of f.b) expect(Math.min(q.near, q.far)).toBeGreaterThanOrEqual(10 - 1e-6);   /* the plot's top */
+    });
+    it('a new shape of the same length (categories × series) is drawn at once, not moved into', () => {
+      const one = series.slice(0, 1), two = series.slice(0, 2);
+      /* 3 × 1 and 1 × 2: twelve numbers each (the scale's two ends, a value and a share per bar, the layout, two per
+         series, the gutter) */
+      const r = render(<BarChart aria-label="b" x="x" series={one} data={[{ x: 'p', a: 4 }, { x: 'q', a: 3 }, { x: 'r', a: 2 }]} />);
+      act(() => { for (let i = 0; i < 300 && frames.length; i++) step(); });
+      act(() => { r.rerender(<BarChart aria-label="b" x="x" series={two} stacked data={[{ x: 'p', a: 4, b: 2 }]} />); });
+      const at = bars(r.container), fresh = render(<BarChart aria-label="b" x="x" series={two} stacked data={[{ x: 'p', a: 4, b: 2 }]} />);
+      expect(at).toEqual(bars(fresh.container));
+    });
+    it('ticks with new steps between the same ends fade, rather than change at once', () => {
+      const one = series.slice(0, 1);
+      const r = render(<BarChart aria-label="b" x="x" series={one} height={168} data={[{ x: 'p', a: -3 }, { x: 'q', a: 4 }]} />);
+      act(() => { for (let i = 0; i < 300 && frames.length; i++) step(); });
+      const before = ticks(r.container).map((x) => x.t);
+      act(() => { r.rerender(<BarChart aria-label="b" x="x" series={one} height={168} data={[{ x: 'p', a: -3 }, { x: 'q', a: 5 }]} />); });
+      step(); step();
+      const during = ticks(r.container).map((x) => x.t);
+      expect(during).toEqual(expect.arrayContaining(before));
+      for (let i = 0; i < 300 && frames.length; i++) step();
+      expect(before).not.toEqual(niceTicks(-3, 5, 3));   /* the case: the same ends, a new step */
+    });
+    it('stacked: a value crossing zero closes up in its stack and grows out of the other, over no other piece', () => {
+      const seq = run(<BarChart aria-label="b" x="x" series={series} stacked data={A} />, <BarChart aria-label="b" x="x" series={series} stacked data={B} />);
+      expect(seq.length).toBeGreaterThan(8);
+      for (const f of seq) for (const i of [0, 1]) {
+        const col = f.b.filter((q) => q.i === i).map((q) => ({ k: q.k, lo: Math.min(q.near, q.far), hi: Math.max(q.near, q.far) })).filter((q) => q.hi - q.lo > 0.01);
+        for (const a of col) for (const c of col) if (a.k !== c.k) expect(Math.min(a.hi, c.hi) - Math.max(a.lo, c.lo)).toBeLessThanOrEqual(1e-6);
+        for (const q of f.b.filter((x) => x.i === i)) expect(q.down ? q.near >= f.zero - 1e-6 : q.near <= f.zero + 1e-6).toBe(true);
+      }
+    });
+  });
+});
+
 describe('charts: numbers at the step\'s precision', () => {
   const ticksOf = (c: HTMLElement) => [...c.querySelectorAll('svg text.sg-chart__tick')].map((t) => t.textContent).filter((t) => t && /\d/.test(t));
   it('a tiny domain\'s tick labels are distinct and not 0 (#61)', () => {
@@ -1057,6 +1284,7 @@ describe('charts: a move is drawn in its own frame, without a render (#85)', () 
   const charts: [string, (v: number[]) => ReactElement, string[], number[], number[]][] = [
     ['a line chart with its area and gridlines', (v) => <LineChart aria-label="l" area x="x" series={two} data={rows(v)} />, ['.sg-chart__line', '[data-fade]', ...grid], A, B],
     ['a bar chart and its gridlines', (v) => <BarChart aria-label="b" x="x" series={two} data={rows(v)} />, ['.sg-chart__bar', ...grid], A, B],
+    ['a bar chart whose zero line moves with its scale (#156)', (v) => <BarChart aria-label="b" x="x" series={two} data={rows(v)} />, ['.sg-chart__bar', '.sg-chart__axis', ...grid], A, [-40, 10, 30, -20]],
     ['a scatter chart and its gridlines', (v) => <ScatterChart aria-label="s" x="v" y="w" pointLabel="x" data={rows(v)} />, ['circle', ...grid], A, B],
     ['a donut chart', (v) => <DonutChart aria-label="d" data={v.map((n, i) => ({ label: `c${i}`, value: n }))} />, ['.sg-donut__slice'], A, B],
     ['a sparkline', (v) => <Sparkline aria-label="s" values={v} />, ['.sg-sparkline__line', '[data-fade]', 'svg circle'], A, B],

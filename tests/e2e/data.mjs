@@ -488,6 +488,106 @@ await go('charts');
   ok('bar chart: …its pieces parted by 2 px seams, and at most 40 px wide', shape.every((c) => c.seams.every((g) => Math.abs(g - 2) < 0.3) && c.w <= 40.01), JSON.stringify(shape[0]));
   await bar.getByRole('radio', { name: '묶음' }).click(); await p.waitForTimeout(700);
 
+  /* values below zero (#156). Each bar as drawn: the end on the zero line (where its path starts), its far end, its
+     radius and which end is round (the arcs' sweep: 1 rounds the top, 0 the bottom), and the zero line */
+  const signed = demo('bar-signed');
+  await signed.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+  const drawn = (el) => {
+    const zero = +el.querySelector('.sg-chart__axis').getAttribute('y1');
+    const bars = [...el.querySelectorAll('path[data-bar]')].flatMap((e) => {
+      const m = /^M([-\d.e]+),([-\d.e]+)V([-\d.e]+)a([-\d.e]+),[-\d.e]+ 0 0 ([01])/.exec(e.getAttribute('d') ?? '');
+      if (!m) return [];
+      const near = +m[2], v = +m[3], r = +m[4], down = m[5] === '0', far = down ? v + r : v - r;
+      return [{ k: `${e.dataset.i}|${e.dataset.k}`, i: +e.dataset.i, x: +m[1], near, far, r, down, h: Math.abs(far - near), w: e.getBBox().width }];
+    });
+    return { zero, bars, ticks: [...el.querySelectorAll('g[data-grid]')].map((g) => [+g.dataset.grid, +g.firstElementChild.getAttribute('y1'), g.lastElementChild.textContent]) };
+  };
+  const DRAWN = `(${drawn})`;
+  const still = await signed.evaluate((el, f) => (0, eval)(f)(el), DRAWN);
+  const zeroTick = still.ticks.find(([t]) => t === 0);
+  ok('bar chart below zero: the axis reaches below 0 with 0 a tick on the zero line', still.ticks[0][0] < 0 && zeroTick && Math.abs(zeroTick[1] - still.zero) < 0.01, JSON.stringify(still.ticks));
+  ok('bar chart below zero: each bar is square on the zero line and rounded at its far end, a negative one below the line',
+    still.bars.length === 18 && still.bars.every((q) => Math.abs(q.near - still.zero) < 0.01 && q.r > 0 && q.down === q.far > still.zero),
+    JSON.stringify(still.bars.slice(0, 3)));
+  await signed.locator('.sg-chart__plot').focus(); await p.keyboard.press('ArrowRight');
+  ok('bar chart below zero: the keyboard readout gives the sign', (await signed.locator('[aria-live]').textContent()).includes('-140'), await signed.locator('[aria-live]').textContent());
+  await p.keyboard.press('Escape'); await signed.locator('.sg-chart__plot').blur();
+  /* a change, frame by frame as painted (as the grouped → stacked check above reads it) */
+  const film = (name) => signed.evaluate(async (el, [name, f]) => {
+    const read = (0, eval)(f);
+    const box = document.createElement('div'); box.style.cssText = 'position: fixed; left: 0; top: 0; height: 1px; opacity: 0; pointer-events: none';
+    document.body.append(box);
+    const out = [read(el)]; let ts = 0, w = 1;
+    const ro = new ResizeObserver(() => { if (ts) out.push(read(el)); }); ro.observe(box);
+    [...el.querySelectorAll('[role=radio]')].find((r) => r.textContent.trim() === name).click();
+    for (let i = 0; i < 70; i++) { ts = await new Promise(requestAnimationFrame); box.style.width = `${(w = 3 - w)}px`; }
+    await new Promise(requestAnimationFrame); ro.disconnect(); box.remove();
+    return out;
+  }, [name, DRAWN]);
+  /* what every frame must hold: no bar rounder than it is tall, none on the wrong side of the zero line, and (for a
+     change of data in a stack) no piece drawn over another; how many frames it moves in; and the largest step of a
+     visible far end or of the zero line as a share of its whole path, against the morph's spring in three of loop()'s
+     50 ms steps (a snap covers all of it), leaving out the step where a piece changes stacks (unseen at that size).
+     How small a bar is as its round end changes sides depends on how many frames the engine draws, so that is
+     measured in the unit tests on a fixed clock; here, that it happens. In a stack whose pieces change stacks, an
+     end stands still until the piece under it changes sides and then moves, so its share of a step depends on how
+     many frames are drawn (WebKit on a CI runner drew 14): there only what holds in every frame is checked, and the
+     steps on a fixed clock in the unit tests */
+  const judge = (seq, stack) => {
+    let moved = 0, round = 0, side = 0, over = 0, flip = 0, share = 0;
+    const paths = new Map(), steps = new Map(), sides = new Map(seq[0].bars.map((q) => [q.k, q.down]));
+    for (let n = 1; n < seq.length; n++) {
+      const f = seq[n], g = seq[n - 1];
+      if (f.zero !== g.zero || f.bars.some((q, j) => q.far !== g.bars[j]?.far || q.x !== g.bars[j]?.x)) moved++;
+      const add = (k, d) => { paths.set(k, (paths.get(k) ?? 0) + d); steps.set(k, Math.max(steps.get(k) ?? 0, d)); };
+      add('zero', Math.abs(f.zero - g.zero));
+      for (const q of f.bars) {
+        if (q.r > Math.min(q.h, q.w / 2) + 0.01) round++;
+        if (Math.abs(q.near - f.zero) > 0.6 && (q.down ? q.near < f.zero : q.near > f.zero)) side++;
+        if (q.h > 0.5 && (q.down ? q.far < f.zero - 0.6 : q.far > f.zero + 0.6)) side++;
+        if (stack) for (const c of f.bars) if (c !== q && c.i === q.i && q.h > 0.5 && c.h > 0.5 && Math.abs(c.x - q.x) < 0.5) {
+          const ov = Math.min(Math.max(q.near, q.far), Math.max(c.near, c.far)) - Math.max(Math.min(q.near, q.far), Math.min(c.near, c.far));
+          if (ov > 0.5) over = Math.max(over, ov);
+        }
+        /* a side change, against the side the bar was last drawn on (a piece changing stacks may skip frames unseen) */
+        if (sides.has(q.k) && sides.get(q.k) !== q.down) flip++;
+        sides.set(q.k, q.down);
+        const o = g.bars.find((x) => x.k === q.k);
+        if (!o || o.down !== q.down) continue;
+        if (o.h >= 1 && q.h >= 1) add(q.k, Math.abs(q.far - o.far));
+      }
+    }
+    for (const [k, path] of paths) if (path > 2) share = Math.max(share, steps.get(k) / path);
+    return { moved, round, side, over: +over.toFixed(1), flip, share: +share.toFixed(2) };
+  };
+  /* each move with whether bars change sides in it (month → year: four grouped bars do; year → month, stacked: five pieces) */
+  const moves = [['전년 같은 달', false, true, 'grouped, a change of data: bars cross zero and the zero line moves'], ['누적', false, false, 'grouped → stacked'], ['전월', true, true, 'stacked, a change of data: pieces change stacks']];
+  for (const [name, stack, flips, what] of moves) {
+    const j = judge(await film(name), stack);
+    if (/rm=1/.test(Q)) ok(`bar chart below zero (reduced motion): ${what}, at once`, j.moved <= 1 && j.round === 0 && j.side === 0, JSON.stringify(j));
+    else ok(`bar chart below zero: ${what}, over many frames; never rounder than tall, never across the zero line${stack ? ', no piece over another' : ''}`,
+      j.moved >= 8 && j.round === 0 && j.side === 0 && j.over === 0 && (j.flip > 0) === flips && (stack || j.share < most), `${JSON.stringify(j)}${stack ? '' : ` (limit ${most.toFixed(2)})`}`);
+    await p.waitForTimeout(600);
+  }
+  /* the stacks at rest: positive pieces up from the zero line and negative ones down, 2 px seams within a stack, none
+     at the zero line, only each stack's outer piece fully round */
+  const stacks = await signed.evaluate((el, f) => {
+    const { zero, bars } = (0, eval)(f)(el);
+    return [...new Set(bars.map((q) => q.i))].map((i) => {
+      const col = bars.filter((q) => q.i === i && q.h > 0.5), up = col.filter((q) => !q.down).sort((a, b) => b.near - a.near), dn = col.filter((q) => q.down).sort((a, b) => a.near - b.near);
+      const seams = [...up.slice(1).map((q, j) => up[j].far - q.near), ...dn.slice(1).map((q, j) => q.near - dn[j].far)];
+      return { feet: [up[0]?.near ?? zero, dn[0]?.near ?? zero].map((y) => +(y - zero).toFixed(2)), seams: seams.map((g) => +g.toFixed(2)), outer: [up.at(-1), dn.at(-1)].filter((q) => q && q.h >= 6).map((q) => q.r) };
+    });
+  }, DRAWN);
+  ok('bar chart below zero, stacked: two stacks meet on the zero line, 2 px seams within each, each rounded at its far end',
+    stacks.every((c) => c.feet.every((d) => Math.abs(d) < 0.01) && c.seams.every((g) => Math.abs(g - 2) < 0.01) && c.outer.every((r) => r > 3)), JSON.stringify(stacks));
+  await signed.getByRole('radio', { name: '묶음' }).click(); await p.waitForTimeout(700);
+  /* every value below zero: the zero line runs along the top of the plot and every bar hangs from it */
+  const neg = demo('bar-negative'); await neg.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+  const all = await neg.evaluate((el, f) => (0, eval)(f)(el), DRAWN);
+  ok('bar chart, all below zero: 0 is the top tick, the zero line along the top, every bar hanging from it',
+    all.ticks.at(-1)[0] === 0 && Math.abs(all.zero - 10) < 0.01 && all.bars.length === 12 && all.bars.every((q) => q.down && Math.abs(q.near - all.zero) < 0.01), JSON.stringify({ zero: all.zero, ticks: all.ticks.map((t) => t[2]) }));
+
   const ring = demo('donut').locator('.sg-donut__ring');
   await ring.focus(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150);
   ok('donut: arrow keys pick a slice; the centre and the announcement say its share', (await demo('donut').locator('.sg-donut__label').textContent()) === '의류' && (await demo('donut').locator('[aria-live]').textContent()).includes('의류'));
