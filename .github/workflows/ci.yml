@@ -49,7 +49,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
       - run: pnpm build
       - run: pnpm typecheck
       - name: Docs option tables match the types, every option described
@@ -118,7 +118,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
       - run: pnpm build && pnpm --filter docs build
       # WebKit on a shared runner misses one timing check or another in most runs (#113): its failed checks are
       # reported as warnings on the run and in the job's summary, and neither the job nor the commit turns red; WebKit

@@ -1,5 +1,7 @@
 import { StrictMode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+/* the font is served with the docs, not from a CDN, so that no page load waits on another site (#170) */
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@satin-glass/react/styles.css';
 import './docs.css';
 import { ThemeProvider, createTheme, Sidebar, SidebarItem, SidebarSection, Glass, IconButton, Popover, Toaster, type GrooveStyle, type ThemeMode } from '@satin-glass/react';

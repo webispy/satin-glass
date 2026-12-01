@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
       - run: pnpm build && pnpm --filter docs build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

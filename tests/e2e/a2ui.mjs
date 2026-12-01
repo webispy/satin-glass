@@ -18,7 +18,6 @@ let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
 const errors = [];
 const outside = [];
-const FONT = /^https:\/\/cdn\.jsdelivr\.net\/gh\/orioncactus\/pretendard@/;
 
 /* a picture of the size a photo's URL asks for (`w`, `h`; 600 × 900, taller than 4:5, when it asks for none), served
    for every photo an example asks for when `photos` is set */
@@ -30,11 +29,9 @@ async function open(width = 1440, { query = '', photos = false } = {}) {
   const ctx = await b.newContext({ viewport: { width, height: 900 } });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
-  /* every request to another site is refused here and counted, whatever its kind; only the docs' web font (Pretendard,
-     from jsDelivr, loaded by the docs shell on every page) is let through uncounted */
+  /* every request to another site is refused here and counted, whatever its kind (the docs serve their own font) */
   await p.route(/^https?:\/\/(?!localhost)/, (r) => {
     const url = r.request().url();
-    if (FONT.test(url)) return r.abort();
     outside.push(url);
     return photos && r.request().resourceType() === 'image' ? r.fulfill({ status: 200, contentType: 'image/svg+xml', body: PHOTO(url) }) : r.abort();
   });

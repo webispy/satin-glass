@@ -76,7 +76,7 @@ import { DataTable, LineChart } from '@satin-glass/react/data';
 - **React 없이**: `@satin-glass/tokens/tokens.css`(CSS 변수)와 `@satin-glass/core`(스프링, 포인터 광택, 물방울 선택 표시, 오버레이 배치)를 쓴다. 같은 CSS는 `@satin-glass/core/styles.css`와 `@satin-glass/core/css/*`에도 있다.
 - 세 패키지는 버전을 같이 올린다.
 
-글꼴은 Pretendard를 권장한다(라이브러리에 넣지 않음). 문서 앱의 `index.html`처럼 CDN이나 자체 호스팅으로 불러온다.
+글꼴은 Pretendard를 권장한다(라이브러리에 넣지 않음). CDN에서 불러오거나 직접 호스팅한다. 문서 앱은 `pretendard` 패키지를 번들해 함께 배포한다.
 
 ## 호환성
 
