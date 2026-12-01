@@ -688,30 +688,30 @@ describe('Composer: slots, attachments, names', () => {
     const tray = container.querySelector('.sg-composer__tray')!;
     expect([tray.querySelector('[data-testid="card"]') !== null, tray.compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING]).toEqual([true, Node.DOCUMENT_POSITION_FOLLOWING]);
   });
-  it('a tray that scrolls is a named stop in the Tab order ("Attachments"); one that does not is neither', () => {
+  it('a tray that scrolls sideways is a named stop in the Tab order ("Attachments"); one that does not is neither', () => {
     let fire: () => void = () => {};
     vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { fire = cb; } observe() {} disconnect() {} });
-    const tall = { scrollHeight: 300, clientHeight: 136 };
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__tray') ? tall.scrollHeight : 0; });
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__tray') ? tall.clientHeight : 0; });
+    const wide = { scrollWidth: 900, clientWidth: 480 };
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__tray') ? wide.scrollWidth : 0; });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__tray') ? wide.clientWidth : 0; });
     const { container } = render(<Composer onSend={() => {}} locale="ko-KR" attachments={<div />} />);
     const tray = container.querySelector('.sg-composer__tray')!;
     act(() => fire());
     expect([tray.getAttribute('role'), tray.getAttribute('tabindex'), names(tray).map((n) => [n?.textContent, n?.getAttribute('lang')])]).toEqual(['group', '0', [['첨부 파일', 'ko-KR']]]);
     const stop = () => [tray.getAttribute('role'), tray.getAttribute('tabindex')];
-    /* across the cap, both ways: one pixel over is a stop, none over is not */
-    tall.scrollHeight = 136;
+    /* across its width, both ways: one pixel over is a stop, none over is not */
+    wide.scrollWidth = 480;
     act(() => fire());
     expect([tray.hasAttribute('role'), tray.hasAttribute('tabindex'), tray.hasAttribute('aria-labelledby')]).toEqual([false, false, false]);
-    tall.scrollHeight = 137; act(() => fire());
+    wide.scrollWidth = 481; act(() => fire());
     expect(stop()).toEqual(['group', '0']);
     /* focused: it keeps its stop when it stops scrolling until the focus leaves, and gains none it has already */
     act(() => (tray as HTMLElement).focus());
-    tall.scrollHeight = 136; act(() => fire());
+    wide.scrollWidth = 480; act(() => fire());
     expect([stop(), document.activeElement === tray]).toEqual([['group', '0'], true]);
-    tall.scrollHeight = 137; act(() => fire());
+    wide.scrollWidth = 481; act(() => fire());
     expect(stop()).toEqual(['group', '0']);
-    tall.scrollHeight = 136; act(() => fire());
+    wide.scrollWidth = 480; act(() => fire());
     act(() => (tray as HTMLElement).blur());
     expect(stop()).toEqual([null, null]);
     vi.unstubAllGlobals();

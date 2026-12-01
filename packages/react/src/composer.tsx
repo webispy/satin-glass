@@ -14,6 +14,7 @@ import {
   forwardRef, memo, useEffect, useMemo, useRef, useState,
   type ChangeEvent, type ClipboardEvent, type CompositionEvent, type CSSProperties, type DragEvent, type FocusEvent, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
+import { createOverflowStrip, glide, type OverflowStrip } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { Button, IconButton, Spinner, TextField, type TextAreaFieldProps } from './controls';
 import { messagesFor, useLocaleOf } from './messages';
@@ -53,8 +54,9 @@ export type ComposerProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'v
       read as the button's and the field's description; the button stays focusable but does not send. Stop is not
       affected */
   blockedReason?: string;
-  /** the app's attachments (AttachmentCard), in a tray above the field that wraps in reading order and scrolls past a
-      few rows; the composer never reads, counts or clears them */
+  /** the app's attachments (AttachmentCard), in a tray above the field: one row of 240 px cards in reading order that
+      scrolls sideways when they do not fit, its ends faded where more wait; a card appended to a tray already shown is
+      brought into view (unless the keyboard is on another card). The composer never reads, counts or clears them */
   attachments?: ReactNode;
   /** at least one attachment is ready to send, so an empty draft can be sent with it (default false) */
   hasSendableAttachments?: boolean;
@@ -70,9 +72,11 @@ export type ComposerProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'v
       walk the entries as long as needed. It is called only for a drop whose `files` list is not empty. Tell a folder
       by its entry (`isDirectory`), not by its size (a file can be empty) */
   onFiles?: (files: File[], source: 'paste' | 'drop', dataTransfer?: DataTransfer) => void;
-  /** the app's controls at the start of the row (a configuration chip, a model picker), before Attach */
+  /** the app's controls at the start of the row (a configuration chip, a model picker), before Attach; a Chip or
+      Button placed here directly takes the row's height (40 px, 48 px where the pointer is coarse) */
   leading?: ReactNode;
-  /** the app's controls after Attach, before the send button */
+  /** the app's controls after Attach, before the send button; a Chip or Button placed here directly takes the row's
+      height */
   trailing?: ReactNode;
   /** a visible label above the field, tied to it with htmlFor (a number is shown as text; an empty or blank string, or
       a boolean, counts as none); without one, or an `aria-label` / `aria-labelledby` (both are passed on), the field
@@ -302,22 +306,61 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function 
     },
   };
 
-  /* ---- the attachment tray: past its cap it scrolls, and then is a named stop in the Tab order, so it can be
+  /* ---- the attachment tray: one row of cards that scrolls sideways (core's overflow strip: the ends fade where more
+     cards wait, and a mouse wheel scrolls it). When it scrolls it is a named stop in the Tab order, so it can be
      scrolled from the keyboard (Safari scrolls no area that holds nothing focusable) ---- */
   const hasTray = attachments != null && attachments !== false;
-  const trayRef = useRef<HTMLDivElement>(null), listRef = useRef<HTMLDivElement>(null);
+  const trayRef = useRef<HTMLDivElement>(null), listRef = useRef<HTMLDivElement>(null), strip = useRef<OverflowStrip | null>(null);
   const [trayScrolls, setTrayScrolls] = useState(false);
   /* a tray that stops scrolling while it has the focus keeps its stop until the focus leaves (so the keyboard keeps its
      place) */
   const [trayFocus, setTrayFocus] = useState(false);
+  /* the composer is on the page (set after its first effects): a tray that appears later shows its last card */
+  const shown = useRef(false);
   useEffect(() => {
     const t = trayRef.current, l = listRef.current;
-    if (!hasTray || !t || !l || typeof ResizeObserver !== 'function') { setTrayScrolls(false); return; }
-    /* read after layout, as the observer reports: the cards' size or the tray's changed */
-    const ro = new ResizeObserver(() => setTrayScrolls(t.scrollHeight > t.clientHeight));
-    ro.observe(t); ro.observe(l);
-    return () => ro.disconnect();
+    if (!hasTray || !t || !l) { setTrayScrolls(false); setTrayFocus(false); return; }
+    const s = strip.current = createOverflowStrip(t, () => Array.from(l.children) as HTMLElement[]);
+    /* read after layout, as the observer reports: a card added or removed (the list is as wide as its cards) or the
+       tray resized */
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { setTrayScrolls(t.scrollWidth > t.clientWidth); s.refresh(); }) : null;
+    ro?.observe(t); ro?.observe(l);
+    /* the cards as they are in the page, not as React children (a fragment or a component of the app's renders
+       several): when one is added at the end it is brought into view, clear of the fade (the app adds files there);
+       the first and last are watched again whenever the list changes */
+    /* a card the keyboard is on keeps its place: a reveal elsewhere would carry its focus ring out of sight */
+    const focusIn = () => { const a = l.ownerDocument.activeElement; return !!a && a !== l && l.contains(a); };
+    const mo = typeof MutationObserver === 'function' ? new MutationObserver((records) => {
+      s.refresh();
+      /* a card moved (removed and inserted again in one change, as a keyed reorder does) is not a new one */
+      const removed = new Set(records.flatMap((r) => Array.from(r.removedNodes)));
+      const added = records.flatMap((r) => Array.from(r.addedNodes)).filter((n) => !removed.has(n) && n.parentNode === l);
+      const last = l.lastElementChild as HTMLElement | null;
+      if (last && added.includes(last) && !focusIn()) s.reveal(last);
+    }) : null;
+    /* a tray that appears once the composer is on the page (files dropped on an empty one) shows its last card; one
+       rendered with the composer starts at the beginning */
+    if (shown.current && !focusIn()) s.reveal(l.lastElementChild as HTMLElement | null, false);
+    mo?.observe(l, { childList: true });
+    return () => { ro?.disconnect(); mo?.disconnect(); s.destroy(); strip.current = null; };
   }, [hasTray]);
+  useEffect(() => { shown.current = true; }, []);
+  /* the tray focused: the arrow keys move it a card at a time, Home and End to its ends. WebKit does not scroll a
+     focused element sideways from the keyboard at all, and the others move it 40 px a press; the left and right
+     arrows move it left and right in either direction, Home and End to the start and the end */
+  const trayKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const t = e.currentTarget;
+    if (e.target !== t || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || t.scrollWidth <= t.clientWidth) return;
+    const first = listRef.current?.firstElementChild, step = (first ? first.getBoundingClientRect().width : 240) + 4;
+    /* through core's glide, as the wheel: presses in quick succession add up, eased (at once with reduced motion). Its
+       positions are logical, from 0 at the start towards the end, so right to left the right arrow goes back */
+    const g = glide(t), at = g.aim(), right = getComputedStyle(t).direction === 'rtl' ? -step : step;
+    const to = e.key === 'ArrowRight' ? at + right : e.key === 'ArrowLeft' ? at - right
+      : e.key === 'Home' ? 0 : e.key === 'End' ? t.scrollWidth - t.clientWidth : null;
+    if (to === null) return;
+    e.preventDefault();
+    g.by(to - at);
+  };
 
   /* ---- the one button ---- */
   /* 'stopping': Stop was pressed and the answer has not ended yet; nothing can be pressed, Stop again included */
@@ -404,7 +447,12 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function 
     <div className={cx('sg-composer', className)} style={style} data-dropping={(over && takesFiles) || undefined} data-disabled={disabled || undefined} {...drag}>
       {hasTray && (
         <div ref={trayRef} className="sg-composer__tray" {...(trayScrolls || trayFocus ? { role: 'group', tabIndex: 0, 'aria-labelledby': ids.tray } : {})}
-          onFocus={(e) => { if (e.target === e.currentTarget) setTrayFocus(true); }} onBlur={(e) => { if (e.target === e.currentTarget) setTrayFocus(false); }}>
+          onFocus={(e) => {
+            if (e.target === e.currentTarget) setTrayFocus(true);
+            /* a card's control reached by the keyboard: the card is brought into view, clear of the edge */
+            else strip.current?.reveal(listRef.current && Array.from(listRef.current.children).find((c) => c.contains(e.target)) as HTMLElement | undefined);
+          }} onBlur={(e) => { if (e.target === e.currentTarget) setTrayFocus(false); }}
+          onKeyDown={trayKey}>
           <div ref={listRef} className="sg-composer__tray-list">{attachments}</div>
         </div>
       )}
