@@ -374,12 +374,17 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
   await p.keyboard.press('Escape'); await settle(p, 300);
   const box = p.getByRole('checkbox', { name: '화장실' }); await box.scrollIntoViewIfNeeded(); await box.tap();
   ok('touch: tap a checkbox', await box.isChecked());
-  const dp = p.getByRole('button', { name: /방문 날짜/ }); await dp.scrollIntoViewIfNeeded(); await dp.tap(); await settle(p, 600);
+  const dp = p.getByRole('button', { name: /방문 날짜/ }); await dp.scrollIntoViewIfNeeded(); await dp.tap();
+  /* as for the list above: the panel open and done moving in, then the tap; then until it has closed (#113) */
+  await p.locator('.sg-datepicker-panel').waitFor({ timeout: 5000 });
+  const still = await p.waitForFunction(() => { const l = document.querySelector('.sg-datepicker-panel'); return !!l && [l, ...l.querySelectorAll('*')].every((e) => e.getAnimations().every((a) => a.playState !== 'running')); }, null, { timeout: 5000 }).then(() => true, () => false);
   const inView = await p.evaluate(() => { const r = document.querySelector('.sg-datepicker-panel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; });
   /* the first day that can be chosen (the fourth was missing on the month's last three days: the days before today
      cannot be chosen) */
-  await p.locator('.sg-datepicker-panel .sg-day:not([aria-disabled="true"]):not([data-outside])').first().tap(); await settle(p, 500);
-  ok('touch (390 px): the date panel fits; tapping a day chooses it', inView && (await p.locator('.sg-datepicker-panel').count()) === 0 && /\d/.test(await dp.textContent()));
+  await p.locator('.sg-datepicker-panel .sg-day:not([aria-disabled="true"]):not([data-outside])').first().tap();
+  await p.waitForFunction(() => !document.querySelector('.sg-datepicker-panel'), null, { timeout: 5000 }).catch(() => {});
+  const shut = (await p.locator('.sg-datepicker-panel').count()) === 0, shown = await dp.textContent();
+  ok('touch (390 px): the date panel fits; tapping a day chooses it', still && inView && shut && /\d/.test(shown), JSON.stringify({ still, inView, shut, shown }));
   await p.context().close();
 }
 
