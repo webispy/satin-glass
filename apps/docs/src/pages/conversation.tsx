@@ -182,7 +182,7 @@ function Composers() {
           {(Object.keys(models) as Model[]).map((m) => <MenuItem key={m} checked={model === m} onSelect={() => setModel(m)}>{models[m]}</MenuItem>)}
         </Menu>
         <Popover open={toolsOpen} onClose={() => setToolsOpen(false)} anchor={toolsChip} aria-labelledby="composer-tools-title">
-          <Stack gap={2} style={{ padding: 12, minWidth: 220 }}>
+          <Stack gap={2} style={{ minWidth: 220 }}>
             <Text id="composer-tools-title" variant="headline">{t({ en: 'Tools', ko: '도구' })}</Text>
             <div className="label-row"><Text>{t({ en: 'Web search', ko: '웹 검색' })}</Text><Switch checked={web} onChange={setWeb} aria-label={t({ en: 'Web search', ko: '웹 검색' })} /></div>
             <div className="label-row"><Text>{t({ en: 'Run code', ko: '코드 실행' })}</Text><Switch checked={code} onChange={setCode} aria-label={t({ en: 'Run code', ko: '코드 실행' })} /></div>
