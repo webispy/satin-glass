@@ -2897,7 +2897,7 @@
     "type": "TabItem<T>[]",
     "required": true,
     "default": null,
-    "description": "The tabs, in order; a selected item's `content` shows in the panel below (without any, render the panel yourself); a number or string `badge` becomes a neutral Badge."
+    "description": "The tabs, in order, each `value` unique and kept for as long as its tab exists; a selected item's `content` shows in the panel below (without any, render the panel yourself); a number or string `badge` becomes a neutral Badge. When the panel shows another tab, that tab's `content` mounts afresh: typed text, scroll positions and component state inside the previous tab do not carry over, and are not kept for a return to it; to keep state across tabs, hold it in the app, above `Tabs`. If the focus was inside the content that went, the panel takes it unless something else has."
    },
    {
     "name": "value",

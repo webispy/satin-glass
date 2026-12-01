@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within, act, waitFor } from '@testing-library/react';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import {
   Tabs, Tooltip, Banner, ScatterChart, EmptyState, Pagination, pageWindow, Stat, Tag, Accordion, Card, CardHeader, CardBody, DataTable, niceTicks,
   LineChart, BarChart, DonutChart, BarMeter, IntervalPlot, type Column,
@@ -29,6 +29,71 @@ describe('Tabs', () => {
     expect(a.getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(screen.getByRole('tablist'), { key: 'Enter' });
     expect(c.getAttribute('aria-selected')).toBe('true');
+  });
+  it('each tab mounts its own content: state does not carry over between contents of the same shape (#121)', () => {
+    const field = (v: string) => <><span>note</span><input aria-label="field" defaultValue={v} /></>;
+    render(<Tabs aria-label="보기" items={[{ value: 'a', label: 'A', content: field('alpha') }, { value: 'b', label: 'B', content: field('beta') }]} />);
+    const panel = screen.getByRole('tabpanel');
+    const [a, b] = screen.getAllByRole('tab');
+    const input = () => screen.getByRole('textbox', { name: 'field' }) as HTMLInputElement;
+    fireEvent.change(input(), { target: { value: 'typed' } });
+    expect(input().value).toBe('typed');
+    fireEvent.click(b);
+    expect(input().value).toBe('beta');
+    /* the panel itself stays (its id, its slide); only what is in it is new */
+    expect(screen.getByRole('tabpanel')).toBe(panel);
+    expect(panel.getAttribute('aria-labelledby')).toBe(b.id);
+    fireEvent.click(a);
+    expect(input().value).toBe('alpha');
+  });
+  it('the shown tab keeps its content mounted when the items are given again', () => {
+    const items = () => [{ value: 'a', label: 'A', content: <input aria-label="field" defaultValue="alpha" /> }, { value: 'b', label: 'B', content: 'b' }];
+    const { rerender } = render(<Tabs aria-label="보기" items={items()} />);
+    const input = screen.getByRole('textbox', { name: 'field' }) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'typed' } });
+    rerender(<Tabs aria-label="보기" items={items()} />);
+    expect(screen.getByRole('textbox', { name: 'field' })).toBe(input);
+    expect(input.value).toBe('typed');
+  });
+  it('the selected tab keeps its content when the items are reordered', () => {
+    const a = { value: 'a', label: 'A', content: <input aria-label="field" defaultValue="alpha" /> };
+    const b = { value: 'b', label: 'B', content: <input aria-label="field" defaultValue="beta" /> };
+    const { rerender } = render(<Tabs aria-label="보기" value="b" items={[a, b]} />);
+    const input = screen.getByRole('textbox', { name: 'field' }) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'typed' } });
+    rerender(<Tabs aria-label="보기" value="b" items={[b, a]} />);
+    expect(screen.getByRole('textbox', { name: 'field' })).toBe(input);
+    expect(input.value).toBe('typed');
+    const [first] = screen.getAllByRole('tab');
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(first.id);
+  });
+  it('focus in the content that goes moves to the panel; focus on a tab stays there', () => {
+    function App() {
+      const [v, setV] = useState('a');
+      return <Tabs aria-label="보기" value={v} onChange={setV} items={[
+        { value: 'a', label: 'A', content: <button onClick={() => setV('b')}>next</button> },
+        { value: 'b', label: 'B', content: <button onClick={() => setV('a')}>back</button> },
+      ]} />;
+    }
+    render(<App />);
+    const next = screen.getByRole('button', { name: 'next' });
+    next.focus(); fireEvent.click(next);
+    const panel = screen.getByRole('tabpanel');
+    expect(screen.getByRole('button', { name: 'back' })).toBeTruthy();
+    expect(document.activeElement).toBe(panel);
+    const [a, b] = screen.getAllByRole('tab');
+    b.focus(); fireEvent.keyDown(screen.getByRole('tablist'), { key: 'ArrowLeft' });
+    expect(a.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(a);
+  });
+  it('under StrictMode, focus already on the body stays there on a later switch', () => {
+    const items = [{ value: 'a', label: 'A', content: 'a' }, { value: 'b', label: 'B', content: <input aria-label="field" autoFocus /> }, { value: 'c', label: 'C', content: 'c' }];
+    const { rerender } = render(<StrictMode><Tabs aria-label="보기" value="a" items={items} /></StrictMode>);
+    rerender(<StrictMode><Tabs aria-label="보기" value="b" items={items} /></StrictMode>);
+    act(() => { (document.activeElement as HTMLElement).blur(); });
+    expect(document.activeElement).toBe(document.body);
+    rerender(<StrictMode><Tabs aria-label="보기" value="c" items={items} /></StrictMode>);
+    expect(document.activeElement).toBe(document.body);
   });
 });
 

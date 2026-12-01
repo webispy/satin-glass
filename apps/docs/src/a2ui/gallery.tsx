@@ -133,23 +133,26 @@ function Json({ value }: { value: unknown }) {
 const kindOf = (m: Message) => Object.keys(m).find((k) => k !== 'version') ?? '?';
 
 /** a list of messages, each under a quiet heading with its number and kind, in one scrolling panel */
-function Stream({ messages, empty, label, about, step, onStep }: {
+function Stream({ messages, empty, label, about, step, onStep, chosen }: {
   messages: Message[]; empty: string; label: string; about: string;
   /** for the agent's messages: how many are applied, and a heading's press applies up to it */
   step?: number; onStep?: (n: number) => void;
+  /** a step has been chosen (with the step buttons or a heading): mounted afresh, the stream opens with it in view */
+  chosen?: boolean;
 }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
-  /* a new message the hand caused is scrolled to; the first ones are read from the top */
-  const had = useRef(messages.length);
+  /* a new message the hand caused is scrolled to; the agent's messages are read from the top. Each tab mounts its
+     Stream afresh, and what the screen sent starts from none had, so it opens at its latest message */
+  const had = useRef(onStep ? messages.length : 0);
   useLayoutEffect(() => {
     const b = box.current;
     if (b && messages.length > had.current) b.scrollTop = b.scrollHeight;
     had.current = messages.length;
   }, [messages.length]);
-  /* a step chosen with the arrows brings its message into view, under the sticky headings; on opening, the JSON is
-     read from its top */
-  const shownStep = useRef(step);
+  /* a chosen step brings its message into view, under the sticky headings, also when this tab comes back
+     mounted afresh; before a step is chosen, the JSON is read from its top */
+  const shownStep = useRef(chosen ? undefined : step);
   useLayoutEffect(() => {
     if (shownStep.current === step) return;
     shownStep.current = step;
@@ -213,7 +216,8 @@ function Inspector({ example, media }: { example: Example; media: boolean }) {
   const kind = kindOf(example.fixture.messages[step - 1]);
   /* components drawn, but the data they bind to comes in a later message: their values are empty for now */
   const dataLater = drawn && !applied.some((m) => 'updateDataModel' in m) && example.fixture.messages.slice(step).some((m) => 'updateDataModel' in m);
-  const pick = (k: number) => { setStep(k); setTab('in'); };
+  const [chosen, setChosen] = useState(false);
+  const pick = (k: number) => { setStep(k); setTab('in'); setChosen(true); };
   /* at either end the buttons stay focusable (aria-disabled) and a press does nothing: a disabled button would drop
      the focus out of the sheet */
   const first = step <= 1, last = step >= n;
@@ -246,7 +250,7 @@ function Inspector({ example, media }: { example: Example; media: boolean }) {
       </section>
       <div className="a2ui-inspector__code">
         <Tabs variant="pill" aria-label="JSON" value={tab} onChange={setTab} panelClassName="a2ui-inspector__panel" items={[
-          { value: 'in', label: inLabel, icon: <Bot size={16} aria-hidden />, badge: n, content: <Stream messages={example.fixture.messages} label={inLabel} about={aboutIn} empty="" step={step} onStep={pick} /> },
+          { value: 'in', label: inLabel, icon: <Bot size={16} aria-hidden />, badge: n, content: <Stream messages={example.fixture.messages} label={inLabel} about={aboutIn} empty="" step={step} onStep={pick} chosen={chosen} /> },
           { value: 'out', label: outLabel, icon: <MousePointerClick size={16} aria-hidden />, badge: sent.length || undefined, content: <Stream messages={sent as unknown as Message[]} label={outLabel} about={aboutOut}
             empty={emptyOut} /> },
         ]} />
