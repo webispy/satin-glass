@@ -117,7 +117,7 @@ const AttachGlyph = () => (
    style, which can size the field's text: a line height set on the card): a conversation that
    renders the composer for every streamed word leaves the field alone, so where the browser cannot size it itself its
    hidden twin is not measured again for nothing. Its callbacks are stable (they read the composer's latest ones) */
-const ComposerField = memo(forwardRef<HTMLTextAreaElement, Omit<TextAreaFieldProps, 'multiline'> & { draft: string; card: string }>(function ComposerField({ draft: _draft, card: _card, ...props }, ref) {
+const ComposerField = /* @__PURE__ */ memo(/* @__PURE__ */ forwardRef<HTMLTextAreaElement, Omit<TextAreaFieldProps, 'multiline'> & { draft: string; card: string }>(function ComposerField({ draft: _draft, card: _card, ...props }, ref) {
   return <TextField ref={ref} multiline {...props} />;
 }));
 
@@ -129,7 +129,7 @@ const carriesFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).i
 
 /** The message input of a conversation: a field that grows with its text, the app's controls and attachments, and
     one button that sends, or stops the answer while it streams. */
-export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Composer(
+export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, ComposerProps>(function Composer(
   {
     value, defaultValue, onChange, onSend, sendKey = 'enter', status: statusProp = 'idle', onStop, blockedReason, attachments, hasSendableAttachments = false,
     onAttach, onFiles, leading, trailing, label, minRows = 1, maxRows = 8, labels = {}, locale: localeProp, className, style,

@@ -49,7 +49,7 @@ const WrapGlyph = () => (
 
 /** A block of code to read and copy: a header naming it, with the copy button (and a wrap toggle), above a code area
     that scrolls; with no label, there is no header and the buttons stand beside the code. The code is shown and copied exactly as given. */
-export const CodeBlock = forwardRef<HTMLElement, CodeBlockProps>(function CodeBlock(
+export const CodeBlock = /* @__PURE__ */ forwardRef<HTMLElement, CodeBlockProps>(function CodeBlock(
   { code, highlighted, label, icon, copyable = true, wrap: wrapProp, defaultWrap = false, onWrapChange, showWrapToggle, maxHeight, labels = {}, locale, className, style, ...rest }, ref,
 ) {
   const words = useMessages(locale);

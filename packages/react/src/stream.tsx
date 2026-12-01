@@ -44,7 +44,7 @@ export type StreamingCaretProps = {
     room, so text does not move and the height does not change when it comes or goes; an answer with nothing in it
     yet keeps its pending line itself (`min-height: 1lh`). It is hidden from assistive technology and from copied
     text. */
-export const StreamingCaret = forwardRef<HTMLSpanElement, StreamingCaretProps>(function StreamingCaret({ className, style }, ref) {
+export const StreamingCaret = /* @__PURE__ */ forwardRef<HTMLSpanElement, StreamingCaretProps>(function StreamingCaret({ className, style }, ref) {
   return <span ref={ref} className={cx('sg-streaming-caret', className)} style={style} aria-hidden="true" />;
 });
 
@@ -192,7 +192,7 @@ function settle(r: Run) {
 /** A model's reasoning, folded under a header: "Thinking…" with a clock while it thinks, then how long it thought
     (or the app's `summary`). Closed by default, even while thinking; finishing changes the header in place and does not
     close a panel the reader opened. Without details, it is a plain status line. */
-export const Thinking = forwardRef<HTMLDivElement, ThinkingProps>(function Thinking(
+export const Thinking = /* @__PURE__ */ forwardRef<HTMLDivElement, ThinkingProps>(function Thinking(
   { active = false, startedAt, endedAt, summary, open: openProp, defaultOpen = false, onOpenChange, children, labels = {}, locale, className, ...rest }, ref,
 ) {
   const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);

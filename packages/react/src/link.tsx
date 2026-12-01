@@ -59,7 +59,7 @@ const INERT = new Set(['target', 'rel', 'download', 'role', 'tabIndex', 'href', 
 /** A text link in a sentence or a table cell: the surrounding text's font, the link colour and an underline that is
     always there. `target="_blank"` adds `rel="noopener"`, the arrow, and a description telling screen readers that it
     opens in a new tab or window. */
-export const Link = forwardRef<HTMLAnchorElement, AnyLinkProps>(function Link(
+export const Link = /* @__PURE__ */ forwardRef<HTMLAnchorElement, AnyLinkProps>(function Link(
   { component, tone = 'accent', external, labels, className, children, ...rest },
   ref,
 ) {

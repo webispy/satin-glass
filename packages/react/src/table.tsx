@@ -109,7 +109,7 @@ const ROW_H = { compact: 36, regular: 44 };
 const SEL_W = 44, DEFAULT_W = 120, OVERSCAN = 8, VIRTUAL_FROM = 80, FLING_SETTLE = 120;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]';
 /* controls inside cells that are still in the tab order */
-const INNER_TABBABLE = ['a[href]', 'button', 'input', 'select', 'textarea', '[tabindex]'].map((s) => `[data-r] ${s}:not([tabindex="-1"])`).join(', ');
+const INNER_TABBABLE = /* @__PURE__ */ (() => ['a[href]', 'button', 'input', 'select', 'textarea', '[tabindex]'].map((s) => `[data-r] ${s}:not([tabindex="-1"])`).join(', '))();
 
 /* text sorts the locale's way, digits by value ("item 2" before "item 10"), ignoring case and accents */
 const collators = new Map<string, Intl.Collator>();

@@ -288,10 +288,10 @@ function useChildKinds(context: Rendered<unknown>['context'], ids: string[]) {
 
 /* a table's rows report the width they need to their Column */
 type TableHost = { report: (key: object, width: number) => void; drop: (key: object) => void };
-const TableContext = createContext<TableHost | null>(null);
+const TableContext = /* @__PURE__ */ createContext<TableHost | null>(null);
 /* words are kept whole here, long tokens too: in a table's row, whose cells are measured at their narrowest width
    without breaking a word (#100); everything inside a cell, a nested Column's text too, is part of that width */
-const KeepWords = createContext(false);
+const KeepWords = /* @__PURE__ */ createContext(false);
 function useTableHost(on: boolean, setNeed: (n: number) => void): TableHost | null {
   const needs = useRef(new Map<object, number>());
   return useMemo(() => (on ? {

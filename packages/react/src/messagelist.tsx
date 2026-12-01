@@ -151,7 +151,7 @@ const timeOf = (v: Date | number | null | undefined): number | null => {
 };
 
 /* a row's content: drawn again only for a new item or a new renderer */
-const Content = memo(function Content({ item, render }: { item: unknown; render: (item: unknown) => ReactNode }) {
+const Content = /* @__PURE__ */ memo(function Content({ item, render }: { item: unknown; render: (item: unknown) => ReactNode }) {
   return <div className="sg-messagelist__item">{render(item)}</div>;
 });
 
@@ -160,7 +160,7 @@ type RowProps = {
   day?: string; dayText?: string; pos?: number; size?: number;
   reg: (k: ItemKey, el: HTMLLIElement | null, was: HTMLLIElement | null) => void;
 };
-const Row = memo(function Row({ k, item, render, day, dayText, pos, size, reg }: RowProps) {
+const Row = /* @__PURE__ */ memo(function Row({ k, item, render, day, dayText, pos, size, reg }: RowProps) {
   const el = useRef<HTMLLIElement | null>(null);
   const ref = useCallback((node: HTMLLIElement | null) => { reg(k, node, el.current); el.current = node; }, [k, reg]);
   return (
@@ -248,7 +248,7 @@ type Range = { start: number; end: number; pins: number[] };
     near the top without the view moving, labels each day, and mounts only the messages around the view in a long
     history. Give it a bounded height (a height, or a flex child with `min-block-size: 0`); `key` it by conversation
     so switching conversations starts afresh. */
-export const MessageList = forwardRef(function MessageList<T>({
+export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   items, itemKey, renderItem, follow: followProp, defaultFollow = true, onFollowChange, hasOlder = false, onLoadOlder,
   loadingOlder = false, dateOf, timeZone = 'UTC', virtualize, labels = {}, locale, className, style,
   'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, onFocus, onBlur, onKeyDown, ...rest

@@ -90,19 +90,22 @@ const splitName = (name: string): [string, string] => {
 };
 const set = (s: string) => new Set(s.split(' '));
 /* a Map, not an object: "report.constructor" is no type */
-const BY_EXT = new Map<string, Kind>();
-for (const [kind, exts] of [
-  ['image', 'png jpg jpeg gif webp avif heic heif bmp svg tif tiff ico'],
-  ['video', 'mp4 m4v mov webm mkv avi'],
-  ['audio', 'mp3 m4a aac wav ogg oga opus flac'],
-  ['pdf', 'pdf'],
-  ['text', 'txt text md markdown log json xml yaml yml'],
-  ['archive', 'zip gz tgz tar 7z rar bz2 xz zst'],
-  ['spreadsheet', 'xls xlsx ods numbers csv tsv'],
-] as const) for (const e of exts.split(' ')) BY_EXT.set(e, kind);
-const SHEETS = set('text/csv text/tab-separated-values application/vnd.ms-excel application/vnd.openxmlformats-officedocument.spreadsheetml.sheet application/vnd.oasis.opendocument.spreadsheet application/vnd.apple.numbers');
-const ARCHIVES = set('application/zip application/x-zip-compressed application/gzip application/x-gzip application/x-tar application/x-7z-compressed application/vnd.rar application/x-rar-compressed application/x-bzip2 application/x-xz application/zstd');
-const TEXTS = set('application/json application/xml application/yaml application/x-yaml');
+const BY_EXT = /* @__PURE__ */ (() => {
+  const m = new Map<string, Kind>();
+  for (const [kind, exts] of [
+    ['image', 'png jpg jpeg gif webp avif heic heif bmp svg tif tiff ico'],
+    ['video', 'mp4 m4v mov webm mkv avi'],
+    ['audio', 'mp3 m4a aac wav ogg oga opus flac'],
+    ['pdf', 'pdf'],
+    ['text', 'txt text md markdown log json xml yaml yml'],
+    ['archive', 'zip gz tgz tar 7z rar bz2 xz zst'],
+    ['spreadsheet', 'xls xlsx ods numbers csv tsv'],
+  ] as const) for (const e of exts.split(' ')) m.set(e, kind);
+  return m;
+})();
+const SHEETS = /* @__PURE__ */ set('text/csv text/tab-separated-values application/vnd.ms-excel application/vnd.openxmlformats-officedocument.spreadsheetml.sheet application/vnd.oasis.opendocument.spreadsheet application/vnd.apple.numbers');
+const ARCHIVES = /* @__PURE__ */ set('application/zip application/x-zip-compressed application/gzip application/x-gzip application/x-tar application/x-7z-compressed application/vnd.rar application/x-rar-compressed application/x-bzip2 application/x-xz application/zstd');
+const TEXTS = /* @__PURE__ */ set('application/json application/xml application/yaml application/x-yaml');
 const byMime = (m: string): Kind | undefined =>
   m.startsWith('image/') ? 'image' : m.startsWith('video/') ? 'video' : m.startsWith('audio/') ? 'audio' : m === 'application/pdf' ? 'pdf'
     : SHEETS.has(m) ? 'spreadsheet' : ARCHIVES.has(m) ? 'archive' : m.startsWith('text/') || TEXTS.has(m) ? 'text' : undefined;
@@ -144,7 +147,7 @@ const RetryGlyph = () => (
 /** A file attached to a message or a form: a tile and the file name over its type and size (or the upload's progress,
     or why it failed), with the card's own buttons at the end. The tile and the name open the file when given `href`
     or `onOpen`. */
-export const AttachmentCard = forwardRef<HTMLDivElement, AttachmentCardProps>(function AttachmentCard(
+export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, AttachmentCardProps>(function AttachmentCard(
   { name, bytes, mimeType, thumbnailSrc, thumbnailRef, href, download, onOpen, expanded, controls, status: statusProp = 'done', progress, error, onCancel, onRetry, onRemove,
     labels = {}, locale: localeProp, className, style, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest }, ref,
 ) {

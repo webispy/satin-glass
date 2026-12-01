@@ -6,4 +6,4 @@ import { version } from 'react';
 export const inertValue = (reactVersion: string): true | '' => (Number(reactVersion.split('.')[0]) >= 19 ? true : '');
 
 /** the value to pass as `inert` for "inert", in the React this runs with */
-export const INERT = inertValue(version) as unknown as boolean;
+export const INERT = /* @__PURE__ */ inertValue(version) as unknown as boolean;

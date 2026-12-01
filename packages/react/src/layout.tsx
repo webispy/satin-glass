@@ -20,7 +20,7 @@ export function ListSection({ header, footer, children, className, ...rest }: HT
   );
 }
 
-export const List = forwardRef<HTMLUListElement, HTMLAttributes<HTMLUListElement> & {
+export const List = /* @__PURE__ */ forwardRef<HTMLUListElement, HTMLAttributes<HTMLUListElement> & {
   /** rows without the grouped background, corners and shadow, for a list inside a card or a panel */
   plain?: boolean;
 }>(function List({ plain, className, ...rest }, ref) {
@@ -70,7 +70,7 @@ export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
 
 /* the ref is the li on a plain row and the button or link on an action row: the element that takes focus (as on
    Card when interactive) */
-export const ListItem = forwardRef<HTMLElement, ListItemProps>(function ListItem({ title, subtitle, leading, tileColor, plainLeading, trailing, chevron, tone = 'default', onClick, href, disabled, className, target, rel, download, hrefLang, referrerPolicy, ...rest }, ref) {
+export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(function ListItem({ title, subtitle, leading, tileColor, plainLeading, trailing, chevron, tone = 'default', onClick, href, disabled, className, target, rel, download, hrefLang, referrerPolicy, ...rest }, ref) {
   const action = Boolean(onClick || href);
   const Inner = (href ? 'a' : 'button') as ElementType;
   const content = (
@@ -133,7 +133,7 @@ export type AppBarProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
   attached?: boolean;
 };
 
-export const AppBar = forwardRef<HTMLElement, AppBarProps>(function AppBar({ title, leading, trailing, largeTitle, transparentAtTop, scrollTarget, attached, className, children, ...rest }, ref) {
+export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(function AppBar({ title, leading, trailing, largeTitle, transparentAtTop, scrollTarget, attached, className, children, ...rest }, ref) {
   const lightRef = useGlassLight(!attached);
   const header = useRef<HTMLElement>(null), bar = useRef<HTMLDivElement>(null), large = useRef<HTMLHeadingElement>(null);
   /* Scroll-linked, written straight to the DOM (no React render per scroll event):
@@ -201,7 +201,7 @@ export type SidebarProps = HTMLAttributes<HTMLElement> & {
   /** pinned below the list under a separator line, outside the navigation landmark: an account, a "new" button or a form */
   footer?: ReactNode;
 };
-export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar({ glass = true, attached, header, footer, className, children, role, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, ...rest }, ref) {
+export const Sidebar = /* @__PURE__ */ forwardRef<HTMLElement, SidebarProps>(function Sidebar({ glass = true, attached, header, footer, className, children, role, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, ...rest }, ref) {
   const isGlass = glass && !attached;
   const lightRef = useGlassLight(isGlass);
   const navRef = useRef<HTMLElement>(null);

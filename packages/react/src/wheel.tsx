@@ -46,7 +46,7 @@ export type WheelProps<T> = {
 /* ------------------------------------------------------------------------------------------------ the lens
    One lens per group (a lone wheel has its own): a still raised chip the rows turn under — the same raised surface as
    the segmented control's chosen segment, with no panel behind the column. */
-const GroupContext = createContext<{ disabled: boolean } | null>(null);
+const GroupContext = /* @__PURE__ */ createContext<{ disabled: boolean } | null>(null);
 const Lens = () => <span className="sg-wheels__lens" aria-hidden="true" />;
 
 /* The lens squeezes, in the switch's language: its two edges ride their own springs. When a hand turns the wheel the
@@ -68,7 +68,7 @@ const lensState = (lens: HTMLElement) => {
   if (!st) lensStates.set(lens, (st = { top: { v: 0, x: 0 }, bot: { v: 0, x: 0 }, dir: 0, until: 0, since: 0, held: false, lastKnock: -1e9, raf: 0, t: 0, h: 36, depth: 0, pw: 20, pz: 0.6, css: '', released: false }));
   return st;
 };
-const SQUEEZE_W = (2 * Math.PI) / 0.13, SQUEEZE_Z = 0.78;   /* pulling in: quick and firm */
+const SQUEEZE_W = 48.3321946706122, SQUEEZE_Z = 0.78;   /* pulling in: quick and firm. 2π / 0.13, written out: a bundler keeps arithmetic at the top level of a module in every bundle of its chunk */
 const HOLD = 400, MIN_HOLD = 110, KNOCK_GAP = 55;           /* ms: let go at the latest this long after the rows stop (it lets go when the wheel
                                                               lands, see letGo); a short turn holds at least this long; knocks at most this often */
 /* read the settings when a squeeze starts; false when there is to be none */
@@ -481,7 +481,7 @@ const ClockIcon = () => (
 /** A field that opens time wheels in an anchored panel. The wheels change a draft, shown in the field while the
     panel is open; Done, Enter or a click outside takes it (onChange fires once), Cancel or Escape drops the draft and
     keeps the time as it was (or none). Opening without a value starts the draft at `openTo` (or now). */
-export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(function TimePicker(
+export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePickerProps>(function TimePicker(
   { value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error, disabled, name, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel }, ref,
 ) {
   const [v, setV] = useControllable<string | null>(value, defaultValue, onChange as (x: string | null) => void);

@@ -14,10 +14,10 @@ export type Env = {
   allowUrl: AllowUrl;
   warn: (d: Diagnostic) => void;
 };
-export const EnvContext = createContext<Env | null>(null);
+export const EnvContext = /* @__PURE__ */ createContext<Env | null>(null);
 /** how many agent Cards enclose this point: the outermost is drawn as a surface card, any inside it with a hairline
     (design language §8: a surface on a surface does not lift again). A Modal's dialog starts again at 0. */
-export const CardDepthContext = createContext(0);
+export const CardDepthContext = /* @__PURE__ */ createContext(0);
 /** where the app draws the surfaces: on the page (the outermost agent Card lifts as a surface card) or already on a
     surface of the app's own (every agent Card keeps to it, with a hairline). Set by A2uiProvider, read by the
     surfaces; undefined: not said */
@@ -27,18 +27,18 @@ export type Ground = 'page' | 'surface';
     it, not what is inside it. An image there is drawn edge to edge (design language §9: a flush child is clipped by
     its parent). */
 export type Edge = 'top' | 'bottom' | 'all';
-export const EdgeContext = createContext<{ id: string; edge: Edge } | null>(null);
+export const EdgeContext = /* @__PURE__ */ createContext<{ id: string; edge: Edge } | null>(null);
 /** `.sg-card__body`'s padding (packages/core/styles/layout.css), which an edge image steps over */
 export const BODY_PAD = { top: 14, inline: 16, bottom: 16 } as const;
 /** a Row's children as the agent wrote their IDs: a weighted Column or Card among them is a panel, which keeps a
     minimum width so that a narrow Row stacks its panels instead of squeezing them (WCAG 1.4.10 reflow). Matched by
     ID, so only the Row's own children read it. */
-export const RowContext = createContext<string[] | null>(null);
+export const RowContext = /* @__PURE__ */ createContext<string[] | null>(null);
 /** a Row's or Column's children as the agent wrote their IDs (a template's instances share its ID), and its `align`:
     in a Column, a direct child that has no width of its own (a nested Column, a Row that spreads its children, a
     field) takes the Column's width whatever its alignment; an image keeps its own size and is not stretched. Matched
     by ID, as RowContext, so only the flow's own children read it. */
-export const FlowContext = createContext<{ direction: 'row' | 'column'; ids: string[]; align: string; aligned: boolean; media: boolean } | null>(null);
+export const FlowContext = /* @__PURE__ */ createContext<{ direction: 'row' | 'column'; ids: string[]; align: string; aligned: boolean; media: boolean } | null>(null);
 /** where a component sits: a direct child of a Column or of a Row, and that flow's alignment */
 export function useSlot(r: Rendered<unknown>) {
   const flow = useContext(FlowContext), row = useContext(RowContext), id = r.context.componentModel.id;
@@ -59,12 +59,12 @@ export const PANEL_MIN = 'min(15rem, 100%)';
 /** the narrowest the text beside a feature image in a Row may get before it goes below the image */
 export const MEDIA_TEXT_MIN = 'min(9rem, 100%)';
 /** inside an agent Button: a plain Text there is the button's label, in the button's own type */
-export const InButtonContext = createContext(false);
+export const InButtonContext = /* @__PURE__ */ createContext(false);
 /** inside a Modal's trigger: the trigger is the press target, so nothing inside it becomes a button of its own */
-export const InTriggerContext = createContext(false);
-export const GroundContext = createContext<Ground | undefined>(undefined);
+export const InTriggerContext = /* @__PURE__ */ createContext(false);
+export const GroundContext = /* @__PURE__ */ createContext<Ground | undefined>(undefined);
 /** the ID of the surface a component is drawn in; carried by React context, so it reaches into portals (dialogs) */
-export const SurfaceIdContext = createContext<string | undefined>(undefined);
+export const SurfaceIdContext = /* @__PURE__ */ createContext<string | undefined>(undefined);
 export const useEnv = () => {
   const env = useContext(EnvContext);
   if (!env) throw new Error('@satin-glass/a2ui: render surfaces with <A2uiSurfaces> or <A2uiSurface>, or inside <A2uiProvider>');
@@ -187,7 +187,7 @@ export const resolvePaths = (r: Rendered<unknown>, paths: string[]) => paths.map
    drawing, not per surface ID: one surface may be drawn twice (a preview and its full view) */
 type FieldEntry = { paths: () => string[]; reveal: () => void; invalid: () => boolean; el: () => HTMLElement | null };
 const everywhere = new Set<FieldEntry>();
-export const FieldScopeContext = createContext<Set<FieldEntry>>(everywhere);
+export const FieldScopeContext = /* @__PURE__ */ createContext<Set<FieldEntry>>(everywhere);
 export const newFieldScope = () => new Set<FieldEntry>();
 /** show the errors of the fields bound to these paths in this drawing; the invalid ones that take focus, in document
     order */

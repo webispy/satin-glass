@@ -76,7 +76,7 @@ const ClockGlyph = () => (
 
 /** One turn in a conversation: the person's own message (a bubble), an assistant's answer (open text) or a system
     notice (a centred line), named by who spoke and when, with the app's actions after it. */
-export const Message = forwardRef<HTMLElement, MessageProps>(function Message(props, ref) {
+export const Message = /* @__PURE__ */ forwardRef<HTMLElement, MessageProps>(function Message(props, ref) {
   const { speaker, children, time, author, avatar, actions, meta, selected, status = 'sent', onRetry, labels = {}, locale, className,
     'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, ...rest } = props as MessageCommon & Speaking & {
     speaker: 'user' | 'assistant' | 'system'; status?: 'sending' | 'sent' | 'failed'; onRetry?: () => void;

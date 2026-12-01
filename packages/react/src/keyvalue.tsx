@@ -59,7 +59,7 @@ const copyTextOf = (it: KeyValueItem): string | undefined => {
   return typeof it.value === 'string' || typeof it.value === 'number' ? String(it.value) : undefined;
 };
 
-export const KeyValueList = forwardRef<HTMLDListElement, KeyValueListProps>(function KeyValueList(
+export const KeyValueList = /* @__PURE__ */ forwardRef<HTMLDListElement, KeyValueListProps>(function KeyValueList(
   { items, density = 'regular', labelWidth = 'auto', mono = false, overflow = 'wrap', copyable = false, plain, labels = {}, locale, className, style, ...rest }, ref,
 ) {
   const words = useMessages(locale);

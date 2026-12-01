@@ -9,6 +9,6 @@ export type CodeProps = HTMLAttributes<HTMLElement> & {
 };
 
 /** Code in a sentence: the monospace font at 0.9 of the text around it, on a faint fill, in the surrounding colour. */
-export const Code = forwardRef<HTMLElement, CodeProps>(function Code({ className, ...rest }, ref) {
+export const Code = /* @__PURE__ */ forwardRef<HTMLElement, CodeProps>(function Code({ className, ...rest }, ref) {
   return <code ref={ref} className={cx('sg-code', className)} {...rest} />;
 });
