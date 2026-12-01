@@ -5,8 +5,11 @@
 // the scroller and keeps focused content clear of it; older messages load on approach (once; the first try fails, the
 // button retries, a double press loads once) with the message in view held to 1 px, also while the tail streams; one
 // label per day; a 10 000-message history mounts a bounded window (aria-posinset/setsize), keeps a focused row, Tab and
-// Shift+Tab cross the window, Show all renders every row; 390 px, right to left, four themes, reduced transparency,
-// forced colours. With ML_PERF=1 (the timing phase), only frames at CPU ×4 in Chromium on the GPU, as perf.mjs: following
+// Shift+Tab cross the window, Show all renders every row; a size change the observer has not reported yet (held by a
+// wrapper the page gets before it loads) meeting the reader's move, a scrollbar let go, an update or 1 000 earlier
+// messages, and a long scrollbar jump: the message read held to 1 px, the jump's destination drawn where the
+// scrollbar put it; more than 60 short messages in a tall view all drawn (#165); 390 px, right to left, four themes,
+// reduced transparency, forced colours. With ML_PERF=1 (the timing phase), only frames at CPU ×4 in Chromium on the GPU, as perf.mjs: following
 // a tail updated 20 times a second and scrolling up through 10 000 messages while it streams, and the first positioned
 // frame (recorded). usage: node tests/e2e/messagelist.mjs   (BROWSER=webkit|firefox; ML_PERF=1; E2E_PORT (default 4173))
 // covers: data, css
@@ -19,8 +22,9 @@ const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${co
 const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab', BACKTAB = engine === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
 
 const b = PERF ? null : await pw[engine].launch();
-const open = async (q = '', width = 1280, opts = {}) => {
+const open = async (q = '', width = 1280, { init, ...opts } = {}) => {
   const ctx = await b.newContext({ viewport: { width, height: 900 }, ...opts });
+  if (init) await ctx.addInitScript(init);
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
@@ -310,6 +314,130 @@ if (!PERF) {
   const shown = await s.evaluate((el) => ({ rows: el.querySelectorAll('.sg-messagelist__row').length, pos: el.querySelector('.sg-messagelist__row').hasAttribute('aria-posinset'), spacers: el.querySelectorAll('.sg-messagelist__spacer').length, focus: document.activeElement === el, button: el.querySelector('.sg-messagelist__all') }));
   ok('Show all: every loaded row (a page that loads meanwhile too), no spacers or positions; the focus from the gone button on the scroller', shown.rows >= loaded && loaded >= 11000 && !shown.pos && shown.spacers === 0 && shown.focus && !shown.button, JSON.stringify({ ...shown, loaded }));
   ok('10 000: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+if (!PERF) {
+  /* ---------------- a size change the observer has not reported yet (#165). The page's ResizeObserver is wrapped
+     before the docs load, so a check can hold its reports (as a browser does between a layout and its next frame) and
+     let them go; the reader's move, a scrollbar let go, an update and 1 000 earlier messages all come in that gap */
+  const holdable = () => {
+    const Real = window.ResizeObserver, gate = window.__ro = { held: false, q: [] };
+    window.ResizeObserver = class extends Real { constructor(cb) { super((e, o) => { if (gate.held) gate.q.push([cb, e, o]); else cb(e, o); }); } };
+    gate.release = () => { gate.held = false; for (const [cb, e, o] of gate.q.splice(0)) cb(e, o); };
+    /* the reports held, a message grows 600 px below its own top: the n-th row from the first in view (-2: above it) */
+    gate.grow = (el, n) => {
+      const top = el.getBoundingClientRect().top, rows = [...el.querySelectorAll('.sg-messagelist__row')];
+      const c = rows[rows.findIndex((li) => li.getBoundingClientRect().bottom > top + 1) + n].querySelector('.sg-messagelist__item');
+      gate.held = true;
+      c.style.paddingBlockEnd = '600px';
+      return c;
+    };
+  };
+  const { p, ctx, errs } = await open('lang=ko&rm=1', 1280, { init: holdable });
+  await p.locator('[data-demo-open]').click();
+  const s = p.locator(LONG);
+  await s.scrollIntoViewIfNeeded();
+  await frames(p, 4);
+  /* whether rows cover the view from its top to its bottom, and the position */
+  const drawn = () => s.evaluate((el) => {
+    const v = el.getBoundingClientRect(), r = [...el.querySelectorAll('.sg-messagelist__row')].map((x) => x.getBoundingClientRect()).filter((x) => x.bottom > v.top + 1 && x.top < v.bottom - 1).sort((a, b) => a.top - b.top);
+    let y = v.top + 1;
+    for (const x of r) { if (x.top > y + 1) break; y = Math.max(y, x.bottom); }
+    return { covered: y >= v.bottom - 1, top: el.scrollTop };
+  });
+  /* to a share of the history, away from the end, the scroller still and its rows measured */
+  const place = async (f) => { const t = await s.evaluate((el, f) => (el.scrollTop = Math.round(el.scrollHeight * f)), f); await settle(p, LONG); await frames(p, 3); return t; };
+  const release = async () => { await frames(p, 2); await p.evaluate(() => window.__ro.release()); await frames(p, 4); };
+
+  /* a message above the view grows, the reader moves 1 px and an update commits, all before a frame (the press on
+     "stream" draws the list again at once); then the last message grows, 20 times a second, for 300 ms */
+  await place(0.3);
+  let a = await anchorOf(p, LONG);
+  await s.evaluate((el) => { window.__ro.grow(el, -2); el.scrollTop += 1; document.querySelector('[data-demo-stream]').click(); });
+  await frames(p, 3);
+  await p.waitForTimeout(300);
+  await p.locator('[data-demo-stream]').click();
+  await release();
+  let d = await sameAnchor(p, a, LONG);
+  ok('a message above grown 600 px, a 1 px move and an update before the observer reports it: the message read moved by the 1 px only (≤ 1 px)', d !== null && Math.abs(d + 1) <= 1, JSON.stringify({ a, d }));
+
+  /* the same with the scrollbar: held, moved 1 px, a frame, let go, then the report */
+  await place(0.4);
+  a = await anchorOf(p, LONG);
+  await s.evaluate((el) => { window.__ro.grow(el, -2); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); el.scrollTop += 1; });
+  await frames(p, 3);
+  await p.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup')));
+  await release();
+  d = await sameAnchor(p, a, LONG);
+  ok('the same with the scrollbar let go before the report: the message read moved by the 1 px only (≤ 1 px)', d !== null && Math.abs(d + 1) <= 1, JSON.stringify({ a, d }));
+
+  /* two messages up, the new first message grows 600 px below its top and a frame runs, then 1 000 earlier messages
+     arrive (pressed: the button's own update, then the page 600 ms later), all before the report */
+  await place(0.5);
+  a = await s.evaluate((el) => {
+    const top = el.getBoundingClientRect().top, rows = [...el.querySelectorAll('.sg-messagelist__row')];
+    const c = rows[rows.findIndex((li) => li.getBoundingClientRect().bottom > top + 1) - 2].querySelector('.sg-messagelist__item');
+    el.scrollTop += Math.round(c.getBoundingClientRect().top - top);
+    const at = c.getBoundingClientRect().top - top;
+    window.__ro.grow(el, 0);
+    return { text: c.textContent, at };
+  });
+  await frames(p, 3);
+  const dF = await sameAnchor(p, a, LONG);
+  const size0 = await s.locator('.sg-messagelist__row').first().getAttribute('aria-setsize');
+  await s.locator('.sg-messagelist__load').evaluate((x) => x.click());
+  await frames(p, 2);
+  const d0 = await sameAnchor(p, a, LONG);
+  await p.waitForFunction(([sel, n]) => document.querySelector(sel + ' .sg-messagelist__row')?.getAttribute('aria-setsize') !== n, [LONG, size0], { timeout: 4000 });
+  await frames(p, 3);
+  const d1 = await sameAnchor(p, a, LONG);
+  await release();
+  d = await sameAnchor(p, a, LONG);
+  ok('two messages up, the new first one grown below its top and a frame before the report, then the button and 1 000 earlier messages: it stays (≤ 1 px after each)', [dF, d0, d1, d].every((x) => x !== null && Math.abs(x) <= 1), JSON.stringify({ a, dF, d0, d1, d }));
+
+  /* a message in view grows, then the scrollbar jumps up to rows measured before but not drawn now: the frames draw
+     the destination where the scrollbar put it, though each message stands 8 px (or a day label more) below its row's
+     top, held and after the report */
+  const far = await place(0.2);
+  await place(0.25);
+  const to = await s.evaluate((el, t) => {
+    window.__ro.grow(el, 0);
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    el.scrollTop = t;
+    return el.scrollTop;
+  }, far + 37);
+  await frames(p, 4);
+  const held = await drawn();
+  await p.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup')));
+  await release();
+  const after = await drawn();
+  ok('a message in view grown, then a long scrollbar jump before the report: the destination drawn, exactly where the scrollbar put it', held.covered && held.top === to && after.covered && after.top === to, JSON.stringify({ to, held, after }));
+  ok('unmeasured changes: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+if (!PERF) {
+  /* ---------------- more than 60 messages in the view (18 px rows in a 1 500 px list): every one drawn (#165) */
+  const { p, ctx, errs } = await open('lang=ko&rm=1', 1280, { viewport: { width: 1280, height: 1700 } });
+  await p.addStyleTag({ content: '[data-demo="messagelist-long"] { height: 1500px } [data-demo="messagelist-long"] .sg-messagelist__item { block-size: 2px; overflow: hidden } [data-demo="messagelist-long"] .sg-messagelist__day { display: none }' });
+  await p.locator('[data-demo-open]').click();
+  const s = p.locator(LONG);
+  await s.scrollIntoViewIfNeeded();
+  await frames(p, 6);
+  const cover = () => s.evaluate((el) => {
+    const v = el.getBoundingClientRect(), all = [...el.querySelectorAll('.sg-messagelist__row')], r = all.map((x) => x.getBoundingClientRect()).filter((x) => x.bottom > v.top + 1 && x.top < v.bottom - 1).sort((a, b) => a.top - b.top);
+    let y = v.top + 1;
+    for (const x of r) { if (x.top > y + 1) break; y = Math.max(y, x.bottom); }
+    return { inView: r.length, gap: +Math.max(0, v.bottom - 9 - y).toFixed(1), rows: all.length, h: el.clientHeight };
+  });
+  const end = await cover();
+  await s.evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
+  await settle(p, LONG);
+  await frames(p, 4);
+  const mid = await cover();
+  ok('more than 60 messages in the view: at the end and in the middle every message in view is drawn, the window three views of them at most', end.inView > 60 && end.gap === 0 && mid.inView > 60 && mid.gap === 0 && mid.rows <= 3 * mid.inView + 30, JSON.stringify({ end, mid }));
+  ok('more than 60 in the view: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 

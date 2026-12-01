@@ -41,7 +41,7 @@ afterEach(() => { window.requestAnimationFrame = realRaf; window.cancelAnimation
 const flush = () => act(() => { for (let i = 0; i < 4 && queue.length; i++) queue.splice(0).forEach((f) => f(performance.now())); });
 
 /* a scroller of a given height and content, scrolled where the test puts it */
-type Geo = { top: number; height: number; client: number; rows?: number; grew?: [number, number] };
+type Geo = { top: number; height: number; client: number; rows?: number; grew?: [number, number]; pad?: number; off?: number; labels?: boolean };
 /* the scroll height: given, or 100 px a row (rows: true); the room kept for the jump button counts, as on a page */
 function geometry(el: HTMLElement, g: Geo) {
   const height = () => (g.rows ? rows(el).length * g.rows : g.height) + (el.querySelector<HTMLElement>('.sg-messagelist__clear') ? parseFloat(el.querySelector<HTMLElement>('.sg-messagelist__clear')!.style.blockSize) : 0);
@@ -54,14 +54,27 @@ function geometry(el: HTMLElement, g: Geo) {
 function layout(el: HTMLElement, g: Geo) {
   const box = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 300, width: 300, x: 0, y: top, toJSON() {} }) as DOMRect;
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    if (this === el) return box(0, g.client);
+    /* the scroller `off` px down the page, when the test says so */
+    const off = g.off ?? 0;
+    if (this === el) return box(off, g.client);
     const li = this.closest('.sg-messagelist__row');
+    /* a row whose message is marked data-gone has no box (display: none) */
+    if (li && li.querySelector('[data-gone]') && (this === li || this.parentElement === li)) return box(0, 0);
     /* a row in a window at its place in the data (its position), else in the page's order */
     const place = (x: Element) => (x.hasAttribute('aria-posinset') ? Number(x.getAttribute('aria-posinset')) - 1 : rows(el).indexOf(x));
     const extra = (i: number) => (g.grew && i > g.grew[0] ? g.grew[1] : 0);
     const tall = (i: number) => g.rows! + (g.grew && i === g.grew[0] ? g.grew[1] : 0);
-    if (li && el.contains(li) && (this === li || this.parentElement === li)) return box(place(li) * g.rows! + extra(place(li)) - g.top, tall(place(li)));
-    return box(-g.top, 0);
+    /* a message's content `pad` px below its row's top (the row's padding), when the test says so */
+    const pad = this !== li && g.pad ? g.pad : 0;
+    /* with labels (a list drawn whole): a day label 30 px tall above a row's message */
+    const label = (x: Element) => (g.labels && x.querySelector(':scope > time.sg-messagelist__day') ? 30 : 0);
+    if (li && el.contains(li) && g.labels) {
+      const all = rows(el), i = all.indexOf(li), y = off + i * g.rows! + extra(i) + all.slice(0, i).reduce((a, x) => a + label(x), 0) - g.top;
+      if (this === li) return box(y, tall(i) + label(li));
+      if (this.parentElement === li) return box(y + (this.classList.contains('sg-messagelist__item') ? label(li) : 0) + pad, tall(i) - pad);
+    }
+    if (li && el.contains(li) && (this === li || this.parentElement === li)) return box(off + place(li) * g.rows! + extra(place(li)) - g.top + pad, tall(place(li)) - pad);
+    return box(off - g.top, 0);
   });
 }
 const scrollTo = (el: HTMLElement, g: Geo, top: number) => { g.top = top; fireEvent.scroll(el); flush(); clock += 1000; };
@@ -615,7 +628,9 @@ function fakeObserver() {
   const Real = globalThis.ResizeObserver;
   globalThis.ResizeObserver = class { cb: ResizeObserverCallback; els = new Set<Element>(); constructor(cb: ResizeObserverCallback) { this.cb = cb; made.push(this as unknown as FakeRO); } observe(e: Element) { this.els.add(e); } unobserve(e: Element) { this.els.delete(e); } disconnect() { this.els.clear(); } } as unknown as typeof ResizeObserver;
   const fire = (target: Element, w: number, hgt: number) => act(() => { for (const r of made) if (r.els.has(target)) r.cb([{ target, contentRect: { width: w, height: hgt }, borderBoxSize: [{ blockSize: hgt, inlineSize: w }] } as unknown as ResizeObserverEntry], r as unknown as ResizeObserver); });
-  return { fire, restore: () => { globalThis.ResizeObserver = Real; } };
+  /* many elements of one size in one callback per observer, as a page reports a frame's changes together */
+  const fireAll = (targets: Element[], w: number, hgt: number) => act(() => { for (const r of made) { const es = targets.filter((t) => r.els.has(t)).map((target) => ({ target, contentRect: { width: w, height: hgt }, borderBoxSize: [{ blockSize: hgt, inlineSize: w }] }) as unknown as ResizeObserverEntry); if (es.length) r.cb(es, r as unknown as ResizeObserver); } });
+  return { fire, fireAll, restore: () => { globalThis.ResizeObserver = Real; } };
 }
 
 describe('MessageList: round two', () => {
@@ -1044,6 +1059,276 @@ describe('MessageList: round five', () => {
       ro.fire(li, 300, 96 + 600);
       expect(g.top).toBe(41 * 96 + 1 + 600);
     } finally { ro.restore(); }
+  });
+});
+
+/* #165: a size change the observer has not reported yet, meeting the reader's move or a data update before it does.
+   The reader moves the layout they last saw, so the list keeps, for every row drawn, where it stood then (its top and
+   its message's top in the scroller's content); the row at the view's top there, after the move, is the one kept, and
+   whatever has moved it since without being measured is put right */
+describe('MessageList: an unmeasured change meeting a move or an update (#165)', () => {
+  const lay = (s: HTMLElement, g: Geo) => layout(s, new Proxy(g, { get: (t, k) => (k === 'rows' ? 96 : t[k as keyof Geo]) }) as Geo);
+  const at = (s: HTMLElement) => rows(s).map((x) => Number(x.getAttribute('aria-posinset')));
+  const rowOf = (s: HTMLElement, text: string) => rows(s).find((x) => x.querySelector('.sg-messagelist__item')!.textContent === text)!;
+  it('an image above the view grown 600 px, then a 1 px move and an append before the observer: the correction kept', () => {
+    const { container, rerender } = render(<List items={make(60)} defaultFollow={false} />);
+    const s = container.querySelector('section')!;
+    const g = geometry(s, { top: 0, height: 60 * 96, client: 300 });
+    lay(s, g);
+    scrollTo(s, g, 41 * 96 + 5); scrollTo(s, g, 41 * 96);
+    g.grew = [38, 600]; g.height += 600;
+    g.top = 41 * 96 + 1;   /* the reader's move, no frame yet */
+    rerender(<List items={make(61)} defaultFollow={false} />);
+    expect(g.top).toBe(41 * 96 + 1 + 600);
+    flush();
+    expect(g.top).toBe(41 * 96 + 1 + 600);
+  });
+  for (const frame of [false, true]) {
+    it(`the same with the scrollbar let go before the observer${frame ? ', a frame between' : ''}: the correction still comes`, () => {
+      const ro = fakeObserver();
+      try {
+        const { container } = render(<List items={make(60)} defaultFollow={false} />);
+        const s = container.querySelector('section')!;
+        const g = geometry(s, { top: 0, height: 60 * 96, client: 300 });
+        lay(s, g);
+        scrollTo(s, g, 41 * 96 + 5); scrollTo(s, g, 41 * 96);
+        fireEvent.pointerDown(s);
+        g.grew = [38, 600]; g.height += 600;
+        g.top = 41 * 96 + 1; fireEvent.scroll(s);
+        if (frame) flush();
+        fireEvent.pointerUp(window);
+        ro.fire(rowOf(s, 'Message 38'), 300, 96 + 600);
+        expect(g.top).toBe(41 * 96 + 1 + 600);
+      } finally { ro.restore(); }
+    });
+  }
+  it('two rows up, the new top grown 600 px and a scroll frame before the observer, then 5 000 inserted below it: the view stays', () => {
+    const items = make(1000);
+    const { container, rerender } = render(<List items={items} defaultFollow={false} />);
+    const s = container.querySelector('section')!;
+    const g = geometry(s, { top: 0, height: 1000 * 96, client: 300 });
+    lay(s, g);
+    scrollTo(s, g, 500 * 96 + 1); scrollTo(s, g, 500 * 96);
+    g.top = 498 * 96; fireEvent.scroll(s);
+    g.grew = [498, 600]; g.height += 600;
+    flush();   /* the scroll frame, the growth not reported */
+    g.height = 6000 * 96 + 600;
+    rerender(<List items={[...items.slice(0, 499), ...make(5000, 5000), ...items.slice(499)]} defaultFollow={false} />);
+    flush();
+    expect([g.top, at(s).includes(499)]).toEqual([498 * 96, true]);
+  });
+  it('a row in view grown before the observer, then a long scrollbar jump up: the frame draws the destination and keeps it', () => {
+    const { container } = render(<List items={make(1000)} defaultFollow={false} />);
+    const s = container.querySelector('section')!;
+    const g = geometry(s, { top: 0, height: 1000 * 96, client: 300 });
+    lay(s, g);
+    scrollTo(s, g, 700 * 96 + 1); scrollTo(s, g, 700 * 96);
+    fireEvent.pointerDown(s);
+    g.grew = [700, 600]; g.height += 600;   /* below the destination, not reported */
+    g.top = 400 * 96; fireEvent.scroll(s);   /* nothing drawn there */
+    flush();
+    expect([g.top, at(s).includes(401), at(s).includes(701)]).toEqual([400 * 96, true, false]);
+    fireEvent.pointerUp(window);
+    flush();
+    expect([g.top, at(s).includes(401)]).toEqual([400 * 96, true]);
+  });
+  it('a long scrollbar jump to rows not drawn lands where the scrollbar put it, the message 8 px below its row\'s top', () => {
+    const { container } = render(<List items={make(1000)} defaultFollow={false} />);
+    const s = container.querySelector('section')!;
+    const g = geometry(s, { top: 0, height: 1000 * 96, client: 300, pad: 8 });
+    lay(s, g);
+    scrollTo(s, g, 700 * 96 + 1); scrollTo(s, g, 700 * 96);
+    fireEvent.pointerDown(s);
+    g.top = 400 * 96 + 30; fireEvent.scroll(s);
+    flush();
+    fireEvent.pointerUp(window);
+    flush();
+    expect([g.top, at(s).includes(401)]).toEqual([400 * 96 + 30, true]);
+  });
+  it('more than 60 rows in view (10 px rows, a 900 px view): every row in view is drawn, at the end and in the middle', () => {
+    const ro = fakeObserver();
+    try {
+      const { container } = render(<List items={make(1000)} />);
+      const s = container.querySelector('section')!;
+      const g = geometry(s, { top: 0, height: 1000 * 10, client: 900 });
+      layout(s, new Proxy(g, { get: (t, k) => (k === 'rows' ? 10 : t[k as keyof Geo]) }) as Geo);
+      /* the observer reports the view and every row drawn, frame by frame, until the window stands still */
+      const report = () => { ro.fire(s, 300, 900); for (let i = 0; i < 6; i++) { ro.fireAll(rows(s), 300, 10); flush(); } };
+      g.top = 1000 * 10 - 900;
+      report();
+      const end = at(s);
+      expect([g.top, end.at(-1), end.includes(1000 - 89)]).toEqual([1000 * 10 - 900, 1000, true]);
+      scrollTo(s, g, 500 * 10 + 3); scrollTo(s, g, 500 * 10);
+      report();
+      const mid = at(s);
+      expect([mid.includes(501), mid.includes(501 + 89), mid.length <= 3 * 90 + 2]).toEqual([true, true, true]);
+    } finally { ro.restore(); }
+  });
+  it('the first rows measured 1 px tall: the window still holds no more than 16 px rows would fill', () => {
+    const ro = fakeObserver();
+    try {
+      const { container } = render(<List items={make(1000)} />);
+      const s = container.querySelector('section')!;
+      geometry(s, { top: 1000 * 96 - 300, height: 1000 * 96, client: 300 });
+      ro.fire(s, 300, 300);
+      for (let i = 0; i < 4; i++) { for (const r of rows(s)) ro.fire(r, 300, 1); flush(); }
+      expect(rows(s).length).toBeLessThanOrEqual(60);
+    } finally { ro.restore(); }
+  });
+  it('every message drawn: a long move with no commit, then a row above the view grown and reported, is put right', () => {
+    const ro = fakeObserver();
+    try {
+      const { container } = render(<List items={make(100)} virtualize={false} defaultFollow={false} />);
+      const s = container.querySelector('section')!;
+      const g = geometry(s, { top: 0, height: 100 * 96, client: 300 });
+      lay(s, g);
+      scrollTo(s, g, 20 * 96 + 5); scrollTo(s, g, 20 * 96);
+      scrollTo(s, g, 40 * 96);
+      g.grew = [36, 600]; g.height += 600;
+      ro.fire(rowOf(s, 'Message 36'), 300, 96 + 600);
+      expect(g.top).toBe(40 * 96 + 600);
+    } finally { ro.restore(); }
+  });
+  it('a row below the view\'s top grown, an update, then a move past it, all before the report: the move is read on the layout reported', () => {
+    const ro = fakeObserver();
+    try {
+      const { container, rerender } = render(<List items={make(40)} defaultFollow={false} />);
+      const s = container.querySelector('section')!;
+      const g = geometry(s, { top: 0, height: 40 * 96, client: 300 });
+      lay(s, g);
+      ro.fire(s, 300, 300);
+      for (const r of rows(s)) ro.fire(r, 300, 96);
+      scrollTo(s, g, 20 * 96 + 5); scrollTo(s, g, 20 * 96);
+      g.grew = [22, 600]; g.height += 600;
+      rerender(<List items={make(40)} defaultFollow={false} className="x" />);
+      expect(g.top).toBe(20 * 96);
+      g.top = 23 * 96; fireEvent.scroll(s);
+      ro.fire(rowOf(s, 'Message 22'), 300, 96 + 600);
+      expect(g.top).toBe(23 * 96 + 600);
+    } finally { ro.restore(); }
+  });
+  it('a row above the view grown far, a move before the report: the refresh near the edge keeps the row moved to', () => {
+    const ro = fakeObserver();
+    try {
+      const { container } = render(<List items={make(40)} defaultFollow={false} />);
+      const s = container.querySelector('section')!;
+      const g = geometry(s, { top: 0, height: 40 * 96, client: 300 });
+      lay(s, g);
+      scrollTo(s, g, 1005); scrollTo(s, g, 1000);
+      g.grew = [9, 1600]; g.height += 1600;
+      g.top = 1400; fireEvent.scroll(s); flush();
+      ro.fire(rowOf(s, 'Message 9'), 300, 96 + 1600);
+      expect(g.top).toBe(3000);
+    } finally { ro.restore(); }
+  });
+  it('a day label added above the message in view, then reported: the view moves once, by the label', () => {
+    const ro = fakeObserver();
+    const day = Date.parse('2026-11-30T09:00Z'), next = Date.parse('2026-12-01T09:00Z');
+    const items = (split: boolean) => make(40).map((m, i) => ({ ...m, at: split && i >= 10 ? next : day }));
+    try {
+      const { container, rerender } = render(<List items={items(false)} dateOf={(m) => m.at} defaultFollow={false} />);
+      const s = container.querySelector('section')!;
+      const g = geometry(s, { top: 0, height: 40 * 96 + 30, client: 300, labels: true });
+      lay(s, g);
+      ro.fire(s, 300, 300);
+      for (const r of rows(s)) ro.fire(r, 300, r.getBoundingClientRect().height);
+      scrollTo(s, g, 1080); scrollTo(s, g, 1076);   /* message 10's row ends 10 px into the view */
+      g.height += 30;
+      rerender(<List items={items(true)} dateOf={(m) => m.at} defaultFollow={false} />);
+      expect(g.top).toBe(1106);
+      const li = rowOf(s, 'Message 10');
+      ro.fire(li, 300, li.getBoundingClientRect().height);
+      expect(g.top).toBe(1106);
+    } finally { ro.restore(); }
+  });
+  it('a day label added above a message that got as much shorter (its row no taller): read where it is, not as reported', () => {
+    const ro = fakeObserver();
+    const day = Date.parse('2026-11-30T09:00Z'), next = Date.parse('2026-12-01T09:00Z');
+    const items = (split: boolean) => make(40).map((m, i) => ({ ...m, at: split && i >= 10 ? next : day }));
+    try {
+      const { container, rerender } = render(<List items={items(false)} dateOf={(m) => m.at} defaultFollow={false} />);
+      const s = container.querySelector('section')!;
+      const g = geometry(s, { top: 0, height: 40 * 96 + 30, client: 300, labels: true });
+      lay(s, g);
+      ro.fire(s, 300, 300);
+      for (const r of rows(s)) ro.fire(r, 300, r.getBoundingClientRect().height);
+      scrollTo(s, g, 515); scrollTo(s, g, 510);
+      g.grew = [10, -30];
+      rerender(<List items={items(true)} dateOf={(m) => m.at} defaultFollow={false} />);
+      expect(g.top).toBe(510);
+      g.top = 1020;   /* message 10 at the view's top */
+      ro.fire(s, 300, 300);
+      expect(g.top).toBe(1020);
+    } finally { ro.restore(); }
+  });
+  it('then that row grows below its message, an update and a move to it before the report: its message read where it is', () => {
+    const ro = fakeObserver();
+    const day = Date.parse('2026-11-30T09:00Z'), next = Date.parse('2026-12-01T09:00Z');
+    const items = (split: boolean) => make(40).map((m, i) => ({ ...m, at: split && i >= 10 ? next : day }));
+    try {
+      const { container, rerender } = render(<List items={items(false)} dateOf={(m) => m.at} defaultFollow={false} />);
+      const s = container.querySelector('section')!;
+      const g = geometry(s, { top: 0, height: 40 * 96 + 30, client: 300, labels: true });
+      lay(s, g);
+      ro.fire(s, 300, 300);
+      for (const r of rows(s)) ro.fire(r, 300, r.getBoundingClientRect().height);
+      scrollTo(s, g, 515); scrollTo(s, g, 510);
+      g.grew = [10, -30];
+      rerender(<List items={items(true)} dateOf={(m) => m.at} defaultFollow={false} />);
+      g.grew = [10, 70]; g.height += 100;   /* grown 100 px below its message */
+      rerender(<List items={items(true)} dateOf={(m) => m.at} defaultFollow={false} className="x" />);
+      expect(g.top).toBe(510);
+      g.top = 1020;   /* message 10 at the view's top */
+      const li = rowOf(s, 'Message 10');
+      ro.fire(li, 300, li.getBoundingClientRect().height);
+      expect(g.top).toBe(1020);
+    } finally { ro.restore(); }
+  });
+  it('a row in view shrunk 60 px, an update, then a move before the report: the move is read on the layout reported', () => {
+    const ro = fakeObserver();
+    try {
+      const { container, rerender } = render(<List items={make(40)} defaultFollow={false} />);
+      const s = container.querySelector('section')!;
+      const g = geometry(s, { top: 0, height: 40 * 96, client: 300 });
+      lay(s, g);
+      ro.fire(s, 300, 300);
+      for (const r of rows(s)) ro.fire(r, 300, 96);
+      scrollTo(s, g, 955); scrollTo(s, g, 950);
+      g.grew = [9, -60]; g.height -= 60;
+      rerender(<List items={make(40)} defaultFollow={false} className="x" />);
+      expect(g.top).toBe(950);
+      g.top = 1056;   /* message 11's top, as last reported */
+      ro.fire(rowOf(s, 'Message 9'), 300, 36);
+      expect(g.top).toBe(996);
+    } finally { ro.restore(); }
+  });
+  it('the row in view shrunk 900 px (out of the rows read around the view), an update, a move, then the report: read on the layout reported', () => {
+    const ro = fakeObserver();
+    try {
+      const { container, rerender } = render(<List items={make(40)} defaultFollow={false} />);
+      const s = container.querySelector('section')!;
+      const g = geometry(s, { top: 0, height: 40 * 96 + 904, client: 100, grew: [0, 904] });
+      lay(s, g);
+      ro.fire(s, 300, 100);
+      for (const r of rows(s)) ro.fire(r, 300, r.getBoundingClientRect().height);
+      scrollTo(s, g, 805); scrollTo(s, g, 800);   /* 800 px into the first message, 1 000 px tall */
+      g.grew = [0, 4]; g.height -= 900;
+      rerender(<List items={make(40)} defaultFollow={false} className="x" />);
+      expect(g.top).toBe(800);
+      g.top = 1050;
+      ro.fire(rowOf(s, 'Message 0'), 300, 100);
+      expect(g.top).toBe(150);
+    } finally { ro.restore(); }
+  });
+  it('a hidden row far below: the rows in view are still found (the scroller 1 000 px down the page)', () => {
+    const { container, rerender } = render(<List items={make(100)} virtualize={false} defaultFollow={false} renderItem={(m) => (m.id === 'm50' ? <p data-gone="">{m.text}</p> : <p>{m.text}</p>)} />);
+    const s = container.querySelector('section')!;
+    const g = geometry(s, { top: 0, height: 100 * 96, client: 300, off: 1000 });
+    lay(s, g);
+    scrollTo(s, g, 40 * 96 + 5); scrollTo(s, g, 40 * 96);
+    g.grew = [38, 600]; g.height += 600;
+    rerender(<List items={make(101)} virtualize={false} defaultFollow={false} renderItem={(m) => (m.id === 'm50' ? <p data-gone="">{m.text}</p> : <p>{m.text}</p>)} />);
+    expect(g.top).toBe(40 * 96 + 600);
   });
 });
 
