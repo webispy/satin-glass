@@ -1,5 +1,5 @@
 /* Charts and figures: KPI stats, line / area, bars, donut, sparklines and the small marks that live in table cells. */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   BarChart, BarMeter, Button, DonutChart, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, Sparkline, Stack, Stat, Text,
 } from '@satin-glass/react';
@@ -112,15 +112,36 @@ function Lines() {
 function Bars() {
   const t = useT(), d = useData(), locale = useLocale();
   const [stacked, setStacked] = useState<'group' | 'stack'>('group');
+  const [vs, setVs] = useState<'month' | 'year'>('month');
+  const [signedLayout, setSignedLayout] = useState<'group' | 'stack'>('group');
+  /* a change reads with its sign: +320, −140 */
+  const change = useMemo(() => { const f = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }); return (v: number) => f.format(v); }, [locale]);
+  const layoutOptions = [{ value: 'group' as const, label: t({ en: 'Grouped', ko: '묶음' }) }, { value: 'stack' as const, label: t({ en: 'Stacked', ko: '누적' }) }];
+  const channels = [{ key: 'app', label: t({ en: 'App', ko: '앱' }) }, { key: 'web', label: t({ en: 'Web', ko: '웹' }) }, { key: 'store', label: t({ en: 'Store', ko: '매장' }) }];
   return (
     <Section title={t({ en: 'Bars', ko: '막대' })} intro={<L
-      en="Series stand side by side (grouped) or on top of each other (stacked). Bars meet the baseline with square corners and are rounded only at the top; stacked, only the top of the whole stack is rounded, and thin gaps split the segments so they read apart without relying on colour. At first each category rises from the baseline as one bar, one after another; switching between grouped and stacked moves position, width and height together into the new layout. Bars stand on zero: a negative value draws no bar (the tooltip and the table still show the negative value), so for values that go below zero use a line chart."
-      ko="계열을 나란히 놓거나(묶음) 쌓아서(누적) 보여 줍니다. 막대는 바닥에 직각으로 서고 윗면만 둥글며, 누적에서는 쌓인 막대 전체의 윗면만 둥글고 조각 사이에 가는 틈이 있어 색에 기대지 않고도 나뉩니다. 처음에는 항목마다 막대 하나로 기준선에서 차례로 올라오고, 묶음과 누적을 바꾸면 위치·폭·높이가 함께 움직여 다시 배치됩니다. 막대는 0에서 시작하므로 음수 값에는 막대를 그리지 않습니다(툴팁과 표에는 값이 그대로 나옵니다). 0 아래로 내려가는 값에는 선 차트를 쓰세요." />}>
+      en="Series stand side by side (grouped) or on top of each other (stacked). Bars meet the zero line with square corners and are rounded only at their far end; stacked, only the far end of each stack is rounded, and thin gaps split the segments so they read apart without relying on colour. At first each category grows out of the zero line as one bar, one after another; switching between grouped and stacked moves position, width and height together into the new layout. Values below zero hang below the zero line, and the axis reaches below 0 to show them; stacked, positive values stack upwards and negative ones downwards, each in series order. When a value changes sign, its bar shrinks to nothing and grows out on the other side: grouped, into the zero line and out of it; stacked, in place, then from its place in series order in the other stack."
+      ko="계열을 나란히 놓거나(묶음) 쌓아서(누적) 보여 줍니다. 막대는 0 기준선에 직각으로 붙고 바깥쪽 끝만 둥글며, 누적에서는 누적 막대마다 바깥쪽 끝만 둥글고 조각 사이에 가는 틈이 있어 색에 기대지 않고도 구분됩니다. 처음에는 항목마다 막대 하나로 기준선에서 차례로 자라나고, 묶음과 누적을 바꾸면 위치·폭·높이가 함께 움직여 다시 배치됩니다. 0보다 작은 값은 기준선 아래로 뻗고, 축도 0 아래까지 늘어납니다. 누적에서는 양수가 위로, 음수가 아래로 계열 순서대로 쌓입니다. 값의 부호가 바뀌면 막대가 0까지 줄어들었다가 반대쪽에서 다시 자라납니다. 묶음에서는 기준선으로 줄어들었다가 기준선에서 나오고, 누적에서는 제자리에서 줄어든 뒤 반대쪽 누적 막대에서 계열 순서에 맞는 자리부터 자라납니다." />}>
       <Demo col data-demo="bar">
-        <SegmentedControl size="sm" aria-label={t({ en: 'Bar layout', ko: '막대 배치' })} value={stacked} onChange={setStacked} options={[{ value: 'group', label: t({ en: 'Grouped', ko: '묶음' }) }, { value: 'stack', label: t({ en: 'Stacked', ko: '누적' }) }]} style={{ alignSelf: 'flex-start' }} />
+        <SegmentedControl size="sm" aria-label={t({ en: 'Bar layout', ko: '막대 배치' })} value={stacked} onChange={setStacked} options={layoutOptions} style={{ alignSelf: 'flex-start' }} />
         <BarChart aria-label={t({ en: 'Monthly orders by channel', ko: '채널별 월 주문' })} data={d.MONTHS} x="month" stacked={stacked === 'stack'} height={240} locale={locale}
-          series={[{ key: 'app', label: t({ en: 'App', ko: '앱' }) }, { key: 'web', label: t({ en: 'Web', ko: '웹' }) }, { key: 'store', label: t({ en: 'Store', ko: '매장' }) }]} />
+          series={channels} />
       </Demo>
+      <div className="grid grid--2" style={{ marginTop: 16 }}>
+        <Demo col data-demo="bar-signed">
+          <Stack direction="row" gap={2} wrap>
+            <SegmentedControl size="sm" aria-label={t({ en: 'Compared with', ko: '비교 기준' })} value={vs} onChange={setVs} options={[{ value: 'month', label: t({ en: 'Month before', ko: '전월' }) }, { value: 'year', label: t({ en: 'Year before', ko: '전년 같은 달' }) }]} />
+            <SegmentedControl size="sm" aria-label={t({ en: 'Layout of the change in orders', ko: '주문 증감 막대 배치' })} value={signedLayout} onChange={setSignedLayout} options={layoutOptions} />
+          </Stack>
+          <BarChart aria-label={vs === 'month' ? t({ en: 'Change in orders from the month before, by channel', ko: '전월 대비 채널별 주문 증감' }) : t({ en: 'Change in orders from the same month a year before, by channel', ko: '전년 같은 달 대비 채널별 주문 증감' })}
+            data={d.ORDER_CHANGE[vs]} x="month" stacked={signedLayout === 'stack'} height={240} locale={locale} yFormat={change} series={channels} />
+        </Demo>
+        <Demo col data-demo="bar-negative">
+          <BarChart aria-label={t({ en: 'Stock written off after stock counts, by warehouse', ko: '창고별 실사 후 재고 손실' })} data={d.STOCK_LOSS} x="month" height={240} locale={locale}
+            series={[{ key: 'north', label: t({ en: 'North warehouse', ko: '북부 창고' }) }, { key: 'south', label: t({ en: 'South warehouse', ko: '남부 창고' }) }]}
+            caption={t({ en: 'Units short of the books at each month’s count: every value is below zero, so the zero line is at the top.', ko: '매달 실사에서 장부보다 모자란 수량입니다. 모든 값이 0보다 작아 0 기준선이 맨 위에 있습니다.' })} />
+        </Demo>
+      </div>
     </Section>
   );
 }
