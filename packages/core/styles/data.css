@@ -16,7 +16,7 @@
 .sg-stat__arrow { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sg-stat__spark { margin: 8px -4px -6px; }
 
-/* ---------------------------------------------------------------- KeyValueList (0.7, #9)
+/* ---------------------------------------------------------------- KeyValueList (#9)
    A description list on the grouped background, as List. The dl is the grid: label, value and (when some row can
    be copied) a 32 px action track; each row and its dd are subgrids, so every label shares one column. Browsers
    without subgrid (Chrome and Edge before 117) give every row the same template, the auto label track fixed at 30%.
@@ -78,7 +78,7 @@
   .sg-kv__row + .sg-kv__row::before { background: CanvasText; }
 }
 
-/* ---------------------------------------------------------------- CodeBlock (0.7, #10)
+/* ---------------------------------------------------------------- CodeBlock (#10)
    Code to read and copy is grouped read-only content, as a table or a key-value list: a surface (1) with a hairline,
    not a groove (values go into grooves). With a label (figcaption), the label and the buttons share the head; with
    none, there is no head and the buttons stand beside the code, level with its first line (the code area narrows by
@@ -125,7 +125,7 @@
 }
 @media (forced-colors: active) and (hover: hover) { .sg-button.sg-codeblock__button[aria-pressed="true"]:hover:not(:disabled) { background: Highlight; color: HighlightText; } }
 
-/* ---------------------------------------------------------------- Message (0.8, #13)
+/* ---------------------------------------------------------------- Message (#13)
    One turn in a conversation. The person's own message is a bubble at the inline end, on the neutral fill (accent is
    for choices and actions, §8.2), 16 px corners like a card, at most 80% of the column or 35rem; an answer is open text
    across the column; a notice is a centred footnote. Who spoke and when sit in a quiet line above (or, with no author,
@@ -191,7 +191,7 @@
 }
 @media (forced-colors: active) and (hover: hover) { .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"]:hover:not(:disabled) { background: Highlight; color: HighlightText; } }
 
-/* ---------------------------------------------------------------- AttachmentCard (0.8, #17)
+/* ---------------------------------------------------------------- AttachmentCard (#17)
    A file, as a two-line card on a surface (1) with a hairline, as KeyValueList and CodeBlock: a card, not a capsule
    (capsules are for chips, toggles and badges). The primary action (a link, a button, or a static box) fills the card
    and shares its curve, so its hover fill and its focus ring (inset, clear of the card's clip) follow the corners; the
@@ -281,7 +281,7 @@
   .sg-attachment__fill { forced-color-adjust: none; background: Highlight; }
 }
 
-/* ---------------------------------------------------------------- Composer (0.8, #16)
+/* ---------------------------------------------------------------- Composer (#16)
    The message input: an in-flow card on a surface (1) with a hairline, as CodeBlock and KeyValueList (the conversation
    places it under its list; it never scrolls the list). Inside, 4 px in: the app's attachments in a tray that wraps in
    reading order and scrolls past a few rows, the multi-line TextField in its groove (its own focus ring), and a row of
@@ -334,7 +334,7 @@
   .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled):not(:focus-visible) { outline-color: GrayText; }
 }
 
-/* ---------------------------------------------------------------- MessageList (0.8, #12)
+/* ---------------------------------------------------------------- MessageList (#12)
    A conversation's messages in a focusable, named scroller. The list owns the scroll position (the browser's own
    scroll anchoring is off: one writer), so following the end and keeping older messages in place never fight it, and
    its writes are instant (no smooth scroll per token). Rows carry their own spacing (padding, not gaps or margins),

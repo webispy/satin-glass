@@ -1,4 +1,4 @@
-/* KeyValueList (0.7, #9): label–value pairs for inspectors and detail panels, as a description list. The labels
+/* KeyValueList (#9): label–value pairs for inspectors and detail panels, as a description list. The labels
    line up in one column (the rows share the list's grid tracks), long values wrap where a word does not fit or keep
    one line and open in place, and a value can be copied with the button at the end of its row. Below 320 px of the
    list's own width a label sits above its value. */

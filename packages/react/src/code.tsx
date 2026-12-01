@@ -1,4 +1,4 @@
-/* Code (0.7, #10): a short piece of code in a sentence: the monospace font at 0.9em of the text around it, on a faint
+/* Code (#10): a short piece of code in a sentence: the monospace font at 0.9em of the text around it, on a faint
    fill, its colour the surrounding text's (so it stays a link's or a warning's colour inside one). */
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cx } from './utils';

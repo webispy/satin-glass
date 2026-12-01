@@ -92,7 +92,7 @@
 /* rendered without a destination (an <a> with no href): plain text */
 a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
 
-/* ---------------------------------------------------------------- Prose (0.8, #14)
+/* ---------------------------------------------------------------- Prose (#14)
    Rich text the app renders (Markdown, a CMS, an answer): class "sg-prose" (or Prose) on its container. Every rule is
    inside :where(), so an app's own class on an element wins without !important, and none reaches into a library
    component inside the text (an element whose class starts with "sg-", other than a prose root or its table scroller: a CodeBlock's

@@ -1,4 +1,4 @@
-/* Streaming and thinking states (0.8, #15): the parts of an answer that is still being written.
+/* Streaming and thinking states (#15): the parts of an answer that is still being written.
    - StreamingCaret: a mark the app puts at the end of what has arrived so far. It takes no room (out of flow, standing
      where it would have been in the line), so adding or taking it away moves no text and changes no height; it does
      not blink (the end moving on already shows progress) and is not read or copied.
