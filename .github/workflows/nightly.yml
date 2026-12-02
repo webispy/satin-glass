@@ -1,0 +1,98 @@
+name: Nightly
+
+# Runs what a push to main does not settle, each night main has changed since the last night that passed: WebKit's
+# part of the full run on a macOS runner, wheel-motion included, where a failed motion check fails the job. On a
+# Linux runner WebKit misses frames as each wheel turn starts and its motion checks are only reported as warnings
+# (#113, ci.yml); here they count. Chromium and Firefox run in full on every push to main (ci.yml). The timing phase
+# stays off on a shared runner; the full `pnpm e2e` runs it before a release (CONTRIBUTING.md).
+# A failed night opens an issue, or comments on the one still open, with the commits since the last night that passed.
+# A run by hand (workflow_dispatch) reports only in its own result and is not a night to compare with.
+
+on:
+  schedule:
+    - cron: '0 16 * * *'   # 01:00 in Seoul
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Has main changed since the last night that passed?
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.p.outputs.run }}
+      since: ${{ steps.p.outputs.since }}
+    steps:
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          since="$(gh run list -R "$GITHUB_REPOSITORY" --workflow nightly.yml --branch "$GITHUB_REF_NAME" --event schedule --status success --limit 1 --json headSha -q '.[0].headSha // ""')"
+          echo "since=$since" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = schedule ] && [ "$since" = "$GITHUB_SHA" ]; then
+            echo "main is still at $GITHUB_SHA, which passed: nothing to run"; echo "run=" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=1" >> "$GITHUB_OUTPUT"
+          fi
+
+  webkit-macos:
+    name: WebKit on macOS ${{ matrix.shard }}/4
+    needs: plan
+    if: needs.plan.outputs.run == '1'
+    runs-on: macos-15
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      E2E_ENGINES: webkit
+      E2E_FULL: '1'
+      E2E_TIMING: '0'
+      E2E_JOBS: '1'
+      E2E_SHARD: ${{ matrix.shard }}/4
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
+      - run: pnpm exec playwright install webkit
+      - run: pnpm build && pnpm --filter docs build
+      - run: node tests/e2e/run.mjs
+      - name: Keep the failures (with engine, settings and load) for FLAKES.md
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-failures-webkit-${{ matrix.shard }}
+          path: tests/e2e/failures/
+          retention-days: 30
+
+  report:
+    name: Report a failed night
+    needs: [plan, webkit-macos]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE: ${{ needs.plan.outputs.since }}
+        run: |
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          range="${SINCE:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/${SINCE}...${GITHUB_SHA}}"
+          body="WebKit on macOS failed on main at $GITHUB_SHA: $run"$'\n\n'"Commits since the last night that passed: ${range:-(no night has passed yet)}"$'\n\n'"Rerun each failed suite alone before fixing; a suite that then passes goes into tests/e2e/FLAKES.md."
+          title="Nightly e2e: WebKit on macOS failed"
+          open="$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number // ""')"
+          if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body "$body"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi
