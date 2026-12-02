@@ -112,6 +112,7 @@ perEngine(checks, 'text areas that grow', 'textarea.mjs');
 perEngine(checks, 'number fields', 'number.mjs');
 /* key-value lists: aligned labels, row heights, copying (and a refused copy), a cut value, stacking under 320 px */
 perEngine(checks, 'key-value lists', 'keyvalue.mjs');
+perEngine(checks, 'small parts: badge anchor, card header, interval plot, menu label, motion scope', 'parts.mjs');
 /* code: inline size and colour, the block's head, scrolling, wrapping, copying (and a refused copy) */
 perEngine(checks, 'code', 'code.mjs');
 perEngine(checks, 'prose', 'prose.mjs');
@@ -171,7 +172,7 @@ const only = (l) => l.filter(([label, file, env]) => {
    engines a third longer); every runner computes the same split */
 const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'edge.mjs': 75, 'axe.mjs': 30, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'interact.mjs': 59, 'data.mjs': 57,
   'corners.mjs': 51, 'reduce-motion.mjs': 49, 'pickers.mjs': 37, 'wheel-motion.mjs': 33, 'display.mjs': 32, 'selection.mjs': 28,
-  'blur-budget.mjs': 23, 'touch.mjs': 23, 'range.mjs': 15, 'v05.mjs': 45, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'code.mjs': 8, 'prose.mjs': 6, 'message.mjs': 6, 'attachment.mjs': 8, 'stream.mjs': 16, 'composer.mjs': 15, 'messagelist.mjs': 40, 'conversation-example.mjs': 20 };
+  'blur-budget.mjs': 23, 'touch.mjs': 23, 'range.mjs': 15, 'v05.mjs': 45, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'parts.mjs': 8, 'code.mjs': 8, 'prose.mjs': 6, 'message.mjs': 6, 'attachment.mjs': 8, 'stream.mjs': 16, 'composer.mjs': 15, 'messagelist.mjs': 40, 'conversation-example.mjs': 20 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
 const est = ([, file, env]) => (EST[env.OVF_PART === 'browse' ? 'overflow.mjs#browse' : file] ?? 60) * ((env.BROWSER ?? 'chromium') === 'chromium' ? 1 : 1.3);
 let mine = null;
