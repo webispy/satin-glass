@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest
 import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-library/react';
 import { StrictMode, Suspense, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { topLayerCount } from '@satin-glass/core';
-import { Button, Dialog, Menu, MenuItem, Popover, ActionSheet, Sheet, Drawer, ContextMenu, Toaster, useToast, ThemeProvider, createTheme, MediaViewer } from '../src';
+import { Button, Dialog, Menu, MenuItem, Popover, ActionSheet, Sheet, Drawer, ContextMenu, Toaster, useToast, ThemeProvider, createTheme, MediaViewer, Switch, SegmentedControl, TabBar, Tab, TabBarAction, PageControl } from '../src';
 
 /* jsdom lays nothing out: offsetParent is always null and getClientRects empty. Stand in for layout so focus traps
    see their stops and anchors count as shown; an element under display: none has neither. */
@@ -447,6 +447,77 @@ describe('a cancelled swipe springs back', () => {
     await act(async () => {});
     expect(screen.queryByText('saved')).not.toBeNull();
     expect(t.style.transform).toBe('');
+  });
+});
+
+/* #211: a control that is dragged sideways itself (a Switch's thumb, a SegmentedControl's indicator, a draggable TabBar's
+   selection, a PageControl's scrub) keeps the drag; the drawer around it stays where it is */
+describe('a drag a control owns does not swipe the drawer', () => {
+  const view = (onClose: () => void) => render(
+    <ThemeProvider theme={createTheme({ reduceMotion: false })}>
+      <Drawer open onClose={onClose} title="d">
+        <p>body</p>
+        <Switch aria-label="wifi" />
+        <Switch aria-label="off" disabled />
+        <SegmentedControl aria-label="view" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} />
+        <TabBar draggable aria-label="dragged" action={<TabBarAction icon={<span />} label="search" />}><Tab value="a" label="TA" /><Tab value="b" label="TB" /></TabBar>
+        <TabBar aria-label="tapped"><Tab value="a" label="UA" /><Tab value="b" label="UB" /></TabBar>
+        <PageControl count={3} label="pages" />
+      </Drawer>
+    </ThemeProvider>);
+  const at = (d: number) => ({ pointerId: 9, button: 0, pointerType: 'touch', clientX: 100 + d, clientY: 100 });
+  /* towards the drawer's edge (an end drawer leaves to the right), far past the swipe's threshold; the panel's
+     transform is read while the finger is still down */
+  const drag = (el: Element, release: 'up' | 'cancel' = 'cancel', steps = [20, 120, 400]) => {
+    fireEvent.pointerDown(el, at(0));
+    for (const d of steps) fireEvent.pointerMove(window, at(d));
+    const moved = screen.getByRole('dialog').style.transform;
+    if (release === 'up') fireEvent.pointerUp(window, at(400)); else fireEvent.pointerCancel(window, at(400));
+    return moved;
+  };
+  it('the controls that own a sideways drag say so (a draggable TabBar on its track); a disabled Switch and a tapped TabBar do not', () => {
+    view(() => {});
+    expect(screen.getByRole('switch', { name: 'wifi' }).hasAttribute('data-sg-nodrag')).toBe(true);
+    expect(screen.getByRole('switch', { name: 'off' }).hasAttribute('data-sg-nodrag')).toBe(false);
+    expect(screen.getByRole('radiogroup', { name: 'view' }).hasAttribute('data-sg-nodrag')).toBe(true);
+    const [dragged, tapped] = screen.getAllByRole('tablist');
+    expect([dragged.hasAttribute('data-sg-nodrag'), tapped.hasAttribute('data-sg-nodrag')]).toEqual([true, false]);
+    expect(screen.getByRole('navigation', { name: 'dragged' }).hasAttribute('data-sg-nodrag')).toBe(false);
+    expect(screen.getByRole('group', { name: 'pages' }).hasAttribute('data-sg-nodrag')).toBe(true);
+  });
+  it('a drag on the body still swipes it (the check below would see a swipe)', () => {
+    view(() => {});
+    expect(drag(screen.getByText('body'))).not.toBe('');
+  });
+  it('a swipe from a draggable TabBar\'s action (beside the track, it does not drag) still swipes the drawer', () => {
+    view(() => {});
+    expect(drag(screen.getByRole('button', { name: 'search' }))).not.toBe('');
+  });
+  it('a Switch dragged across and released: the switch turns on, the drawer stays where it is and open', () => {
+    const onClose = vi.fn();
+    view(onClose);
+    const sw = screen.getByRole('switch', { name: 'wifi' });
+    /* a 51 × 31 switch at (80, 85) with a 27 px thumb: jsdom lays nothing out, and the switch measures itself as the
+       drag starts. The drag stays within its reach (it lets go of a pointer that strays 120 px past its side) */
+    Object.defineProperty(sw, 'clientWidth', { configurable: true, value: 51 });
+    Object.defineProperty(sw.querySelector('.sg-switch__thumb')!, 'offsetHeight', { configurable: true, value: 27 });
+    sw.getBoundingClientRect = () => new DOMRect(80, 85, 51, 31);
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    expect(drag(sw.querySelector('.sg-switch__knob')!, 'up', [10, 25, 40])).toBe('');
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('dialog').style.transform).toBe('');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+  it.each([
+    ['a Switch\'s thumb', () => screen.getByRole('switch', { name: 'wifi' }).querySelector('.sg-switch__knob')!],
+    ['a SegmentedControl\'s selection', () => screen.getByRole('radio', { name: 'A' })],
+    ['a draggable TabBar\'s selection', () => screen.getByRole('tab', { name: 'TA' })],
+    ['a PageControl\'s dots', () => screen.getByRole('group', { name: 'pages' }).querySelector('.sg-pagecontrol__dot')!],
+  ])('%s: the drag stays with it', (_, target) => {
+    const onClose = vi.fn();
+    view(onClose);
+    expect(drag(target())).toBe('');
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 

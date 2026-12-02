@@ -338,6 +338,8 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
       role="switch"
       aria-checked={on}
       disabled={disabled}
+      /* the thumb is dragged sideways: a surface that is swiped away (Drawer) leaves the drag to it */
+      data-sg-nodrag={disabled ? undefined : ''}
       className={cx('sg-switch', size === 'sm' && 'sg-switch--sm', pressed && 'is-pressed', draggingSw && 'is-dragging', className)}
       onClick={(e) => {
         onClick?.(e);
@@ -642,7 +644,8 @@ export function SegmentedControl<T extends string>({ options, value, defaultValu
   useBridge(box, ind, index, (i) => !options[i].disabled && setV(options[i].value));
   const stop = tabStop(index, options.length, (i) => !!options[i].disabled);
   return (
-    <div ref={box} role="radiogroup" className={cx('sg-segmented', size === 'sm' && 'sg-segmented--sm', iconOnly && 'sg-segmented--icons', className)} onKeyDown={(e) => rovingKeys(e, options.length, index, (i) => setV(options[i].value), (i) => !!options[i].disabled)} {...rest}>
+    /* the indicator is dragged across the segments: a surface that is swiped away (Drawer) leaves the drag to it */
+    <div ref={box} role="radiogroup" data-sg-nodrag="" className={cx('sg-segmented', size === 'sm' && 'sg-segmented--sm', iconOnly && 'sg-segmented--icons', className)} onKeyDown={(e) => rovingKeys(e, options.length, index, (i) => setV(options[i].value), (i) => !!options[i].disabled)} {...rest}>
       <span ref={ind} className="sg-segmented__indicator" aria-hidden="true" />
       {options.map((o, i) => (
         <button key={o.value} type="button" role="radio" data-sg-item aria-checked={i === index} tabIndex={i === stop ? 0 : -1} disabled={o.disabled} className="sg-segmented__item" onClick={() => setV(o.value)}
@@ -688,7 +691,9 @@ export const TabBar = /* @__PURE__ */ forwardRef<HTMLElement, TabBarProps>(funct
     <nav ref={ref} className={cx('sg-tabbar', !showLabels && 'sg-tabbar--icons', className)} aria-label={label} {...rest}>
       {/* the glass clips; the track inside scrolls when the tabs do not fit (a scrolling glass would drag its rim along) */}
       <div ref={lightRef} className={cx('sg-tabbar__bar', glassClass('regular'))}>
-        <div ref={bar} role="tablist" className="sg-tabbar__track" onKeyDown={(e) => rovingKeys(e, tabs.length, index, (i) => setV(tabs[i].value), (i) => !!tabs[i].disabled)}>
+        {/* draggable: the selection is dragged along the track, so a surface swiped away (Drawer) leaves the drag to it;
+            the action beside it does not drag, and a swipe from there still moves the drawer */}
+        <div ref={bar} role="tablist" data-sg-nodrag={draggable ? '' : undefined} className="sg-tabbar__track" onKeyDown={(e) => rovingKeys(e, tabs.length, index, (i) => setV(tabs[i].value), (i) => !!tabs[i].disabled)}>
           <span ref={ind} className="sg-tabbar__indicator" aria-hidden="true" />
           {tabs.map((t, i) => (
             <button key={t.value} type="button" role="tab" data-sg-item aria-selected={i === index} tabIndex={i === stop ? 0 : -1} disabled={t.disabled} className={cx('sg-tabbar__item', !t.icon && 'sg-tabbar__item--text')} onClick={() => setV(t.value)}>
@@ -1182,7 +1187,7 @@ export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageContro
     });
   }, [setP]);
   return (
-    <div ref={mergeRefs(ref, el, glass ? lightRef : undefined)} role="group" aria-label={label} tabIndex={0}
+    <div ref={mergeRefs(ref, el, glass ? lightRef : undefined)} role="group" aria-label={label} tabIndex={0} data-sg-nodrag=""
       className={cx('sg-pagecontrol', glass && cx('sg-pagecontrol--glass', glassClass(onMedia ? 'clear' : 'regular')), onMedia && 'sg-pagecontrol--on-media', className)}
       onKeyDown={(e) => { if (e.key === 'ArrowRight' && p < count - 1) { e.preventDefault(); setP(p + 1); } if (e.key === 'ArrowLeft' && p > 0) { e.preventDefault(); setP(p - 1); } }}
       {...rest}>
