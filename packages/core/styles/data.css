@@ -20,13 +20,21 @@
    A description list on the grouped background, as List. The dl is the grid: label, value and (when some row can
    be copied) a 32 px action track; each row and its dd are subgrids, so every label shares one column. Browsers
    without subgrid (Chrome and Edge before 117) give every row the same template, the auto label track fixed at 30%.
-   Below 320 px of the list's own width (it is its own query container, named sg-kv; the query reads the content box,
-   so its threshold is 320 less the 16 px sides) a label sits above its value. */
+   The rows' text sits --sg-kv-inset (default 16 px) inside the list's sides; set on the list or on any element around
+   it (a panel whose own padding already insets its content sets 0, so a plain list lines up with the rest), it is read
+   here and never declared, so it inherits. Below 288 px between those insets (320 px of a list at the default 16 px)
+   a label sits above its value: the list is its own query container, named sg-kv, and the query reads the content
+   box. Registered as a length so a bare 0 works in the hairline's calc() too (Firefox before 128 reads it unregistered:
+   write 0px there). It takes a length of zero or more in px or rem: padding refuses a negative one, which the hairline
+   would still apply. Not em: where the property is not registered (Firefox before 128) var() substitutes the text, so
+   an em set on a panel resolves against the list's own font size (15 or 13 px), not the panel's. Nor a container
+   unit, which would then resolve against different containers in the padding and in the hairline. */
+@property --sg-kv-inset { syntax: "<length>"; inherits: true; initial-value: 16px; }
 .sg-kv {
   --_label: fit-content(40%); --_label-fb: minmax(0, 30%); --_cols: var(--_label) minmax(0, 1fr); --_cols-fb: var(--_label-fb) minmax(0, 1fr);
-  --_pad: 12px; --_text: 15px; --_line: 20px;
+  --_pad: 12px; --_text: 15px; --_line: 20px; --_kv-inset: var(--sg-kv-inset, 16px);
   container: sg-kv / inline-size;
-  display: grid; grid-template-columns: var(--_cols); column-gap: 12px; margin: 0; padding: 0 16px;
+  display: grid; grid-template-columns: var(--_cols); column-gap: 12px; margin: 0; padding: 0 var(--_kv-inset);
   border-radius: var(--sg-radius-lg); background: var(--sg-surface); box-shadow: var(--sg-surface-outline), var(--sg-lit-edge);
   font-size: var(--_text); line-height: var(--_line);
 }
@@ -36,7 +44,7 @@
 .sg-kv--empty { padding: 0; }
 .sg-kv__row { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; padding: var(--_pad) 0; }
 /* hairlines between rows, from the text's start to the list's edge, as List */
-.sg-kv__row + .sg-kv__row::before { content: ""; position: absolute; top: 0; inset-inline: 0 -16px; height: 1px; transform: scaleY(0.5); transform-origin: top; background: var(--sg-separator-strong); pointer-events: none; }
+.sg-kv__row + .sg-kv__row::before { content: ""; position: absolute; top: 0; inset-inline: 0 calc(-1 * var(--_kv-inset)); height: 1px; transform: scaleY(0.5); transform-origin: top; background: var(--sg-separator-strong); pointer-events: none; }
 .sg-kv__label { min-width: 0; margin: 0; color: var(--sg-label-secondary); overflow-wrap: anywhere; }
 .sg-kv__desc { grid-column: 2 / -1; display: grid; grid-template-columns: subgrid; min-width: 0; margin: 0; color: var(--sg-label); font-variant-numeric: tabular-nums; }
 .sg-kv__desc[data-mono] { font-family: var(--sg-font-mono); }

@@ -608,8 +608,8 @@ function KeyValues() {
   const t = useT();
   return (
     <Section title={t({ en: 'Key-value list', ko: '키-값 목록' })} intro={<L
-      en="Labels and their values, for a detail panel or an inspector. A long value wraps (with overflow=&quot;truncate&quot;, it keeps to one line until pressed), and with copyable, each row with something to copy gets a copy button."
-      ko="상세 패널이나 인스펙터에서 라벨과 값을 짝지어 보여 줍니다. 긴 값은 줄바꿈되고(overflow=&quot;truncate&quot;를 주면 한 줄로 줄였다가 누르면 펼쳐집니다), copyable을 주면 복사할 값이 있는 행마다 복사 버튼이 생깁니다." />}>
+      en="Labels and their values, for a detail panel or an inspector. A long value wraps (with overflow=&quot;truncate&quot;, it keeps to one line until pressed), and with copyable, each row with something to copy gets a copy button. Inside a card or a panel, plain drops the surface; the CSS variable --sg-kv-inset (16 px unless set) is how far the rows' text sits from the list's sides, so 0px lines it up with content the panel already pads."
+      ko="상세 패널이나 인스펙터에서 라벨과 값을 짝지어 보여 줍니다. 긴 값은 줄바꿈되고(overflow=&quot;truncate&quot;를 주면 한 줄로 줄였다가 누르면 펼쳐집니다), copyable을 주면 복사할 값이 있는 행마다 복사 버튼이 생깁니다. 카드나 패널 안에서는 plain으로 표면을 없앱니다. 목록의 좌우 여백은 CSS 변수 --sg-kv-inset(기본 16px)으로 정하므로, 패널에 이미 여백이 있다면 0px로 맞춥니다." />}>
       <div className="grid grid--2">
         <Demo col data-demo="key-value">
           <KeyValueList aria-label={t({ en: 'Place', ko: '장소' })} copyable items={[
@@ -629,6 +629,19 @@ function KeyValues() {
             { id: 'status', label: t({ en: 'Status', ko: '상태' }), value: <Tag tone="success">200 OK</Tag>, copyText: '200', mono: false },
             { id: 'error', label: t({ en: 'Error', ko: '오류' }), value: null },
           ]} />
+        </Demo>
+        <Demo col data-demo="key-value-plain">
+          <Text variant="subhead" tone="secondary">{t({ en: 'plain in a card, with --sg-kv-inset: 0px — the rows line up with the heading', ko: '카드 안의 plain 목록에 --sg-kv-inset: 0px을 주면 행이 제목과 나란히 정렬됩니다' })}</Text>
+          <Card>
+            <CardBody>
+              <Text variant="headline" as="h3">{t({ en: 'Call details', ko: '통화 정보' })}</Text>
+              <KeyValueList aria-label={t({ en: 'Call details', ko: '통화 정보' })} plain density="compact" style={{ ['--sg-kv-inset' as string]: '0px' }} items={[
+                { label: t({ en: 'Caller', ko: '발신자' }), value: t({ en: 'Front desk', ko: '안내 데스크' }) },
+                { label: t({ en: 'Started', ko: '시작' }), value: '14:02' },
+                { label: t({ en: 'Duration', ko: '통화 시간' }), value: t({ en: '6 min 41 s', ko: '6분 41초' }) },
+              ]} />
+            </CardBody>
+          </Card>
         </Demo>
       </div>
       <Usage example={ListsKeyValue} code={listsKeyValueSrc} />

@@ -343,8 +343,8 @@ body { background: var(--sg-bg); }
 .cx__usage > h2:focus-visible { outline: var(--sg-focus-outline); outline-offset: 2px; border-radius: var(--sg-radius-xs); }
 .cx__sheet { padding-block-end: 16px; }
 .cx-usage { display: flex; flex-direction: column; gap: 16px; }
-/* the plain list's rows line up with the meters above it (its own sides are 16 px) */
-.cx-usage > .sg-kv { margin-inline: -16px; }
+/* the plain list's rows line up with the meters above it: the panel already pads its content */
+.cx-usage { --sg-kv-inset: 0px; }
 .cx-answer { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .cx-answer__text > p { min-height: 1lh; }
 .cx-file { display: flex; flex-direction: column; gap: 8px; }

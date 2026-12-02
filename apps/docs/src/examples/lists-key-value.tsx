@@ -1,4 +1,5 @@
-import { KeyValueList, Stack, Tag } from '@satin-glass/react';
+import { Card, CardBody, KeyValueList, Stack, Tag, Text } from '@satin-glass/react';
+import type { CSSProperties } from 'react';
 
 export default function Example() {
   return (
@@ -17,6 +18,18 @@ export default function Example() {
         /* a node value is copied only with copyText */
         { id: 'status', label: 'Status', value: <Tag tone="success">200 OK</Tag>, copyText: '200', mono: false },
       ]} />
+      {/* plain in a card: the card already pads its content, so the CSS variable --sg-kv-inset (16 px unless set)
+          goes to 0px and the rows line up with the heading; set on the card instead, it reaches every list inside */}
+      <Card>
+        <CardBody>
+          <Text variant="headline" as="h3">Call details</Text>
+          <KeyValueList aria-label="Call details" plain density="compact" style={{ '--sg-kv-inset': '0px' } as CSSProperties} items={[
+            { label: 'Caller', value: 'Front desk' },
+            { label: 'Started', value: '14:02' },
+            { label: 'Duration', value: '6 min 41 s' },
+          ]} />
+        </CardBody>
+      </Card>
     </Stack>
   );
 }

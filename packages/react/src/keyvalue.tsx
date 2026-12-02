@@ -1,7 +1,8 @@
 /* KeyValueList (#9): label–value pairs for inspectors and detail panels, as a description list. The labels
    line up in one column (the rows share the list's grid tracks), long values wrap where a word does not fit or keep
-   one line and open in place, and a value can be copied with the button at the end of its row. Below 320 px of the
-   list's own width a label sits above its value. */
+   one line and open in place, and a value can be copied with the button at the end of its row. The rows' text sits
+   --sg-kv-inset (default 16 px) inside the list's sides; below 288 px between them (320 px of a list at the default)
+   a label sits above its value. */
 import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, useStableId } from './utils';
 import { IconButton } from './controls';
@@ -41,9 +42,15 @@ export type KeyValueListProps = Omit<HTMLAttributes<HTMLDListElement>, 'children
       string or number value to one line with an ellipsis, and a value that is cut opens in place when pressed (a node
       always wraps) */
   overflow?: 'wrap' | 'truncate';
-  /** a copy button at the end of each row with something to copy (see `copyText`) */
+  /** a copy button at the end of each row with something to copy (see `copyText`). Once any row has one, every row
+      keeps the button's column, empty where there is nothing to copy, so the space for every value ends at the same
+      edge; in a list where few rows have one, that column still narrows every value */
   copyable?: boolean;
-  /** rows without the grouped background, corners and shadow, for a list inside a card or a panel */
+  /** rows without the grouped background, corners and shadow, for a list inside a card or a panel. The rows' text
+      keeps its 16 px inset either way; where the card or panel already pads its content, set the CSS variable
+      `--sg-kv-inset` to `0px` on the list or its container (it inherits) so the text lines up with the rest. It takes
+      a length of zero or more in px or rem. Not em: in browsers without `@property` (Firefox before 128) an em
+      resolves against the list's own font size, not the container's where it was set; nor a container unit */
   plain?: boolean;
   /** words of the list's own, over the locale's: the copy button's name, what is said after a copy and after a refused
       one, the empty value, and the hint on a cut value that opens it ("Show in full") */

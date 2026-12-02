@@ -7175,14 +7175,14 @@
     "type": "boolean",
     "required": false,
     "default": "false",
-    "description": "A copy button at the end of each row with something to copy (see `copyText`)."
+    "description": "A copy button at the end of each row with something to copy (see `copyText`). Once any row has one, every row keeps the button's column, empty where there is nothing to copy, so the space for every value ends at the same edge; in a list where few rows have one, that column still narrows every value."
    },
    {
     "name": "plain",
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Rows without the grouped background, corners and shadow, for a list inside a card or a panel."
+    "description": "Rows without the grouped background, corners and shadow, for a list inside a card or a panel. The rows' text keeps its 16 px inset either way; where the card or panel already pads its content, set the CSS variable `--sg-kv-inset` to `0px` on the list or its container (it inherits) so the text lines up with the rest. It takes a length of zero or more in px or rem. Not em: in browsers without `@property` (Firefox before 128) an em resolves against the list's own font size, not the container's where it was set; nor a container unit."
    },
    {
     "name": "labels",
