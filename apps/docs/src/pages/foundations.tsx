@@ -28,8 +28,8 @@ export function Overview() {
       en="A React UI library built on satin glass, which scatters light softly. Every small movement stays with your fingertip, with the same smoothness for everyone."
       ko="빛을 부드럽게 흩뜨리는 새틴 유리 위에 만든 React UI 라이브러리. 작은 움직임 하나까지 손끝에 붙도록, 그리고 누구에게나 같은 매끄러움으로." />}>
       <Section title={t({ en: 'Principles', ko: '원칙' })} intro={<L
-        en="Every foundation and every component decision should be explainable by these six. When two conflict, the earlier one wins. The last, though, is a minimum that holds in every case."
-        ko="모든 기초 항목과 컴포넌트의 결정은 이 여섯 가지로 설명할 수 있어야 합니다. 둘이 부딪히면 앞에 나온 원칙을 따릅니다. 단, 마지막 원칙은 어떤 경우에도 지켜야 할 최소 기준입니다." />}>
+        en="Every foundation and component decision should be explainable by these six. When two conflict, the earlier one wins, but the last is a minimum that always holds."
+        ko="모든 기초 항목과 컴포넌트의 결정은 이 여섯 가지로 설명할 수 있어야 합니다. 둘이 부딪히면 앞의 원칙을 따르되, 마지막 원칙은 언제나 지키는 최소 기준입니다." />}>
         <div className="grid grid--3">
           {PRINCIPLES.map((p) => (
             <Card key={p.title.en} variant="outlined"><CardBody>
@@ -55,11 +55,11 @@ export function Colors() {
   const sem = ['bg', 'bg-grouped', 'surface', 'label', 'label-secondary', 'label-tertiary', 'separator', 'fill', 'accent', 'accent-soft', 'success', 'warning', 'danger', 'info', 'glass-fill', 'glass-selection'];
   return (
     <Page title={t({ en: 'Colour', ko: '색' })} intro={<L
-      en="A palette of our own, built in OKLCH. The same step (500, say) starts from a similar lightness in every hue, and the steps keep the same lightness order. Contrast of the final sRGB colours still differs by hue, so text and status marks use semantic colours that pass the checks, not step numbers. The accent is ‘iris’, a blue leaning towards violet."
-      ko="OKLCH로 만든 자체 팔레트입니다. 같은 단계(예: 500)는 어떤 색이든 비슷한 밝기에서 출발해 단계마다 밝기 순서가 같습니다. 다만 최종 sRGB 색의 대비는 색마다 다르므로, 글자와 상태 표시에는 단계 번호가 아니라 검사를 통과한 시맨틱 컬러를 씁니다. 강조색은 보라 쪽으로 기운 파랑 ‘iris’입니다." />}>
+      en="A palette of our own, built in OKLCH so that a step starts from a similar lightness in every hue; the accent is ‘iris’, a blue leaning towards violet. Contrast still differs by hue, so text and status marks use the semantic colours, which pass the checks, not step numbers."
+      ko="OKLCH로 만든 자체 팔레트라 같은 단계는 어떤 색이든 비슷한 밝기에서 출발합니다. 강조색은 보라 쪽으로 기운 파랑 ‘iris’입니다. 그래도 대비는 색마다 다르므로, 글자와 상태 표시에는 단계 번호가 아니라 검사를 통과한 시맨틱 컬러를 씁니다." />}>
       <Section title={t({ en: 'Palette', ko: '팔레트' })} intro={<L
-        en="11 hues × 11 steps. The build pulls chroma back inside the sRGB gamut. The number in a swatch is the contrast of the more readable text on it (white or black); hover a swatch to see both. Even at the same step 500, white text contrasts differently on jade and on ruby."
-        ko="11가지 색 × 11단계. 빌드할 때 sRGB 색역 안으로 채도를 맞춥니다. 칸 안의 숫자는 그 색 위에서 더 잘 읽히는 쪽(흰 글자 또는 검은 글자)의 대비이고, 칸에 마우스를 올리면 두 대비를 모두 보여 줍니다. 같은 500 단계라도 jade와 ruby의 흰 글자 대비가 다릅니다." />}>
+        en="11 hues × 11 steps. The number in a swatch is the contrast of the more readable text on it (white or black); hover a swatch to see both."
+        ko="11가지 색 × 11단계. 칸 안의 숫자는 그 색 위에서 더 잘 읽히는 쪽(흰 글자 또는 검은 글자)의 대비이고, 칸에 마우스를 올리면 두 대비를 모두 보여 줍니다." />}>
         <Demo col>
           <div className="swatches">
             <span />{STEPS.map((s) => <span key={s} style={{ textAlign: 'center' }}>{s}</span>)}
@@ -107,8 +107,8 @@ export function Typography() {
         ))}
       </Demo>
       <Section title={t({ en: 'Links', ko: '링크' })} intro={<L
-        en={<>A link in a sentence takes the sentence's font and is always underlined, so colour is not the only thing that sets it apart. <Code>tone="inherit"</Code> keeps the surrounding colour, for a link in secondary text or a table cell. <Code>external</Code> adds an arrow for a link that leaves the app; <Code>target</Code> decides where it opens, and with <Code>"_blank"</Code> screen readers also announce that it opens in a new tab or window. A router's link goes in <Code>component</Code>, as with Button.</>}
-        ko={<>문장 속의 링크는 문장의 글꼴을 따르고 늘 밑줄이 있어서, 색만으로 구분하지 않습니다. <Code>tone="inherit"</Code>는 주변 텍스트 색을 그대로 써서, 보조 텍스트나 표 셀 속의 링크에 맞습니다. <Code>external</Code>은 앱 밖으로 나가는 링크에 화살표를 붙입니다. 어디에서 열지는 <Code>target</Code>이 정하고, <Code>"_blank"</Code>이면 스크린 리더가 새 탭이나 창에서 열린다는 것도 읽어 줍니다. 라우터의 링크는 Button처럼 <Code>component</Code>에 넘깁니다.</>} />}>
+        en={<>A link in a sentence takes the sentence's font and is always underlined, so colour is not the only thing that sets it apart. <Code>tone="inherit"</Code> keeps the surrounding colour, for secondary text or a table cell; <Code>external</Code> adds an arrow for a link that leaves the app.</>}
+        ko={<>문장 속의 링크는 문장의 글꼴을 따르고 늘 밑줄이 있어서, 색만으로 구분하지 않습니다. <Code>tone="inherit"</Code>는 주변 텍스트 색을 그대로 써서 보조 텍스트나 표 셀에 맞고, <Code>external</Code>은 앱 밖으로 나가는 링크에 화살표를 붙입니다.</>} />}>
         <Demo col>
           <Text>{t({ en: 'Read the ', ko: '배포 전에 ' })}<Link href="#/a11y">{t({ en: 'accessibility guide', ko: '접근성 가이드' })}</Link>{t({ en: ' before you ship.', ko: '를 읽어 보세요.' })}</Text>
           <Text variant="footnote" tone="secondary">{t({ en: 'Icons from ', ko: '아이콘: ' })}<Link href="https://lucide.dev" external target="_blank" tone="inherit">Lucide</Link>{t({ en: ', ISC License.', ko: ', ISC 라이선스.' })}</Text>
@@ -157,8 +157,8 @@ function CodeSection() {
   const t = useT();
   return (
     <Section title={t({ en: 'Code', ko: '코드' })} intro={<L
-      en={<><Code>Code</Code> marks code in a sentence, at 0.9 of the text around it and in its colour. <Code>CodeBlock</Code> holds code to read and copy: a header shows its <Code>label</Code> (a language or a file) and carries the copy button; without a <Code>label</Code>, there is no header and the button stands beside the code. Either way no button sits on the code. The code is shown and copied exactly as given, so an app formats it first. Long code scrolls inside <Code>maxHeight</Code>, and <Code>showWrapToggle</Code> lets the reader wrap long lines. No highlighter is bundled: pass your highlighter's markup in <Code>highlighted</Code>; it must read as the same text as <Code>code</Code>.</>}
-      ko={<><Code>Code</Code>는 문장 속 코드를 표시합니다. 주변 글자의 0.9배 크기로, 주변 색을 그대로 씁니다. <Code>CodeBlock</Code>은 읽고 복사할 코드를 담습니다. <Code>label</Code>(언어나 파일 이름)을 주면 헤더에 이름과 복사 버튼이 놓이고, 없으면 헤더 없이 버튼만 코드 옆에 놓입니다. 어느 쪽이든 버튼이 코드를 가리지 않습니다. 코드는 받은 그대로 보여 주고 복사하므로, 포맷은 앱이 먼저 합니다. 긴 코드는 <Code>maxHeight</Code> 안에서 스크롤되고, <Code>showWrapToggle</Code>을 주면 읽는 사람이 긴 줄을 줄바꿈할 수 있습니다. 하이라이터는 들어 있지 않습니다. 쓰는 하이라이터의 마크업을 <Code>highlighted</Code>에 넘기되, <Code>code</Code>와 같은 텍스트로 읽혀야 합니다.</>} />}>
+      en={<><Code>Code</Code> marks code in a sentence; <Code>CodeBlock</Code> holds code to read and copy, shown and copied exactly as given, so format it first. No highlighter is bundled: pass your highlighter's markup in <Code>highlighted</Code>, and it must read as the same text as <Code>code</Code>.</>}
+      ko={<><Code>Code</Code>는 문장 속 코드를, <Code>CodeBlock</Code>은 읽고 복사할 코드를 담습니다. 코드는 받은 그대로 보여 주고 복사하므로 포맷은 앱이 먼저 합니다. 하이라이터는 들어 있지 않으니 쓰는 하이라이터의 마크업을 <Code>highlighted</Code>에 넘기되, <Code>code</Code>와 같은 텍스트로 읽혀야 합니다.</>} />}>
       <div className="grid grid--2">
         <Demo col data-demo="code">
           <Text>{t({ en: 'Pass ', ko: '' })}<Code>locale</Code>{t({ en: ' to ', ko: '을 ' })}<Code>createTheme</Code>{t({ en: ' to change the built-in words.', ko: '에 넘기면 기본 문구가 바뀝니다.' })}</Text>
@@ -223,8 +223,8 @@ function ProseSection() {
   const t = useT();
   return (
     <Section title={t({ en: 'Prose', ko: '리치 텍스트' })} intro={<L
-      en={<>Text your app renders (from Markdown, a CMS or an answer) uses the library's typography when its container has the class <Code>sg-prose</Code> or is wrapped in <Code>Prose</Code>. Headings follow the type scale, links look like <Code>Link</Code>, and code like <Code>Code</Code> and <Code>CodeBlock</Code>. No parser is bundled. <Code>size="sm"</Code> sets smaller text for chat bubbles. Every rule has zero specificity, so your own class on an element wins, and a library component inside the text (or anything under <Code>data-sg-prose-ignore</Code>) keeps its own look; only the inset focus ring of a scrolling code block or table is stronger. A wide table scrolls inside a <Code>sg-prose-table-scroll</Code> wrapper. Digits in a table have equal widths, so numbers line up, but a column is aligned to the right only when the Markdown specifies it (<Code>---:</Code>). Aligning any other numeric columns is your renderer's job: give those cells a class or an <Code>align</Code> attribute.</>}
-      ko={<>앱이 렌더링하는 텍스트(마크다운, CMS, 답변)는 컨테이너에 <Code>sg-prose</Code> 클래스를 붙이거나 <Code>Prose</Code>로 감싸면 라이브러리의 타이포그래피를 따릅니다. 제목은 글자 크기 단계를 따르고, 링크는 <Code>Link</Code>, 코드는 <Code>Code</Code>와 <Code>CodeBlock</Code>의 모양을 따릅니다. 파서는 들어 있지 않습니다. <Code>size="sm"</Code>은 채팅 말풍선에 맞는 작은 글자 크기를 적용합니다. 모든 규칙의 명시도가 0이라 앱이 요소에 붙인 클래스가 우선 적용되고, 텍스트 안의 라이브러리 컴포넌트(와 <Code>data-sg-prose-ignore</Code> 아래)는 제 모양을 지킵니다. 스크롤되는 코드 블록과 표의 안쪽 포커스 링만 예외로 더 강합니다. 넓은 표는 <Code>sg-prose-table-scroll</Code> 래퍼 안에서 스크롤됩니다. 표 안의 숫자는 고정폭 숫자로 표시되어 자릿수가 맞지만, 열을 오른쪽으로 정렬하는 것은 마크다운에서 지정할 때(<Code>---:</Code>)뿐입니다. 마크다운이 정렬하지 않은 숫자 열은 렌더러에서 그 셀에 클래스나 <Code>align</Code> 속성을 붙여 정렬하세요.</>} />}>
+      en={<>Text your app renders (from Markdown, a CMS or an answer) takes the library's typography inside <Code>Prose</Code> or a container with the class <Code>sg-prose</Code>; no parser is bundled. The rules have zero specificity, so your own classes win, and a library component inside the text (or anything under <Code>data-sg-prose-ignore</Code>) keeps its own look; only the focus ring of a scrolling code block or table is stronger. A wide table scrolls inside a <Code>sg-prose-table-scroll</Code> wrapper, and a column is aligned to the right only when the Markdown says so (<Code>---:</Code>): align other numeric columns in your renderer.</>}
+      ko={<>앱이 렌더링하는 텍스트(마크다운, CMS, 답변)는 <Code>Prose</Code>로 감싸거나 컨테이너에 <Code>sg-prose</Code> 클래스를 붙이면 라이브러리의 타이포그래피를 따릅니다. 파서는 들어 있지 않습니다. 모든 규칙의 명시도가 0이라 앱이 붙인 클래스가 우선하고, 텍스트 안의 라이브러리 컴포넌트(와 <Code>data-sg-prose-ignore</Code> 아래)는 제 모양을 지킵니다. 스크롤되는 코드 블록과 표의 포커스 링만 예외로 더 강합니다. 넓은 표는 <Code>sg-prose-table-scroll</Code> 래퍼 안에서 스크롤되고, 열은 마크다운에서 지정할 때(<Code>---:</Code>)만 오른쪽으로 정렬되니 다른 숫자 열은 렌더러에서 정렬하세요.</>} />}>
       <div className="grid grid--2">
         <Demo col data-demo="prose"><ProseSample size="md" /></Demo>
         <Demo col data-demo="prose-sm"><ProseSample size="sm" /></Demo>
@@ -317,8 +317,8 @@ export function Motion() {
           <Code>{'<MotionScope motion="calm">…</MotionScope>'}</Code>
           <Code>{'<MotionScope motion="playful"><SegmentedControl … /></MotionScope>'}</Code>
           <Text variant="subhead" tone="secondary"><L
-            en="CSS transitions follow the linear() easing of [data-sg-motion], and the JS springs that follow your finger and the menus and sheets in portals use the same personality. With Reduce motion on, movement ends short with no overshoot (90% within about 110 ms), and large movements become fades. Components have no motion option; to change just one, wrap it in MotionScope. The wrapper makes no layout box (display: contents) but is still the DOM parent, so wrap grouped things, such as a button group or a tab bar, as a whole."
-            ko="CSS 전환은 [data-sg-motion]의 linear() 이징을 따르고, 손가락을 따르는 JS 스프링과 포털로 뜨는 메뉴·시트도 같은 성격을 씁니다. 동작 줄이기를 켜면 넘침 없이 짧게(약 110ms 안에 90%) 끝나고, 큰 움직임은 페이드로 바뀝니다. 컴포넌트에는 motion 옵션이 없고, 하나만 바꿀 때도 MotionScope로 감쌉니다. 래퍼는 레이아웃 박스를 만들지 않지만(display: contents) DOM 부모는 되므로, 버튼 그룹이나 탭 바처럼 묶인 것은 그룹 전체를 감쌉니다." /></Text>
+            en="Transitions, the springs that follow your finger, and menus and sheets in portals all use the same personality. With Reduce motion on, movement ends short with no overshoot, and large movements become fades. To change one component, wrap it in MotionScope: it makes no layout box but is still the DOM parent, so wrap a group, such as a button group or a tab bar, as a whole."
+            ko="전환 효과, 손가락을 따르는 스프링, 포털로 뜨는 메뉴·시트가 모두 같은 성격을 씁니다. 동작 줄이기를 켜면 넘침 없이 짧게 끝나고, 큰 움직임은 페이드로 바뀝니다. 컴포넌트 하나만 바꿀 때는 MotionScope로 감쌉니다. 레이아웃 박스는 만들지 않지만 DOM 부모는 되므로, 버튼 그룹이나 탭 바처럼 묶인 것은 그룹 전체를 감쌉니다." /></Text>
         </Demo>
       </Section>
       <Section title={`${t({ en: 'Spring curves', ko: '스프링 곡선' })} — ${t(PERSONAS.find((p) => p.id === current)!.label)}`} intro={<L
@@ -368,8 +368,8 @@ function DepthSection() {
   const t = useT();
   return (
     <Section title={t({ en: 'Depth and layers', ko: '깊이와 레이어' })} intro={<L
-      en="Every component sits on one of the six levels below. Light comes from above: a raised thing has a bright top edge, a shaded bottom edge and a short shadow below it, and a recessed one is shaded along its inner top edge. The higher the level, the wider and fainter the shadow. Each level below is drawn on what it really sits on."
-      ko="모든 컴포넌트는 아래 여섯 층 중 하나에 놓입니다. 빛은 위에서 옵니다. 볼록한 것은 윗변이 밝고 아랫변이 그늘지며 아래로 짧은 그림자가 지고, 오목한 것은 안쪽 윗변이 그늘집니다. 층이 높을수록 그림자는 넓고 옅어집니다. 아래 예시는 각 층을 실제로 놓이는 바탕 위에 그렸습니다." />}>
+      en="Every component sits on one of the six levels below, each drawn on what it really sits on. Light comes from above: a raised thing has a bright top edge, a shaded bottom edge and a short shadow, and a recessed one is shaded along its inner top edge."
+      ko="모든 컴포넌트는 아래 여섯 층 중 하나에 놓이며, 예시는 각 층을 실제로 놓이는 바탕 위에 그렸습니다. 빛은 위에서 옵니다. 볼록한 것은 윗변이 밝고 아랫변이 그늘지며 짧은 그림자가 지고, 오목한 것은 안쪽 윗변이 그늘집니다." />}>
       <Demo col>
         <div className="depth-table">
           {LEVELS.map((l) => (
@@ -381,7 +381,7 @@ function DepthSection() {
           ))}
         </div>
       </Demo>
-      <Demo center caption={t({ en: 'Real components: the rails are grooves (−1); the thumbs and the selected segment are raised (2). Pressed, a raised thing sinks a little towards the surface (0.965×).', ko: '실제 컴포넌트: 레일은 홈(−1), 손잡이와 선택한 칸은 볼록(2). 누르면 볼록한 것이 표면 쪽으로 살짝 들어갑니다(0.965배).' })}>
+      <Demo center caption={t({ en: 'Real components: the rails are grooves (−1); the thumbs and the selected segment are raised (2). Pressed, a raised thing sinks a little towards the surface.', ko: '실제 컴포넌트: 레일은 홈(−1), 손잡이와 선택한 칸은 볼록(2). 누르면 볼록한 것이 표면 쪽으로 살짝 들어갑니다.' })}>
         <Stack direction="row" gap={6} align="center" wrap justify="center">
           <Switch defaultChecked aria-label={t({ en: 'Depth example switch', ko: '깊이 예시 스위치' })} />
           <div style={{ width: 160 }}><Slider defaultValue={40} aria-label={t({ en: 'Depth example slider', ko: '깊이 예시 슬라이더' })} /></div>
@@ -434,8 +434,8 @@ function CornerSection() {
   const t = useT();
   return (
     <Section title={t({ en: 'Corners', ko: '모서리' })} intro={<L
-      en="Radius follows role, not size. And when a box inside a box sits near the outer corner, the inner radius is the outer radius minus the gap, so the two curves share a centre. That way the band between the two edges keeps one thickness around the corner too."
-      ko="반경은 크기가 아니라 역할로 정합니다. 그리고 상자 안의 상자가 바깥 모서리 가까이에 있으면, 두 곡선이 같은 중심을 갖도록 안쪽 반경 = 바깥 반경 − 간격으로 맞춥니다. 그래야 두 테두리 사이의 띠가 모서리에서도 같은 두께로 이어집니다." />}>
+      en="Radius follows role, not size. A box inside another, near its corner, takes the outer radius minus the gap, so the two curves share a centre and the band between them keeps one thickness round the corner."
+      ko="반경은 크기가 아니라 역할로 정합니다. 상자 안의 상자가 바깥 모서리 가까이에 있으면 안쪽 반경을 바깥 반경 − 간격으로 맞춥니다. 그러면 두 곡선의 중심이 같아 두 테두리 사이의 띠가 모서리에서도 같은 두께로 이어집니다." />}>
       <Demo center caption={t({ en: 'Outer 22 px, gap 6 px. At 16 px inside, the band keeps its thickness round the corner; left at 22 px, the band thickens at the corner; at 10 px it thins, and the corner looks bent.', ko: '바깥 22px, 간격 6px. 안쪽이 16px이면 띠의 두께가 모서리까지 같고, 22px 그대로면 모서리에서 띠가 두꺼워지며, 10px이면 얇아져 모서리가 꺾여 보입니다.' })}>
         <Stack direction="row" gap={6} wrap justify="center">
           <Nested outer={22} gap={6} inner={16} label="16 = 22 − 6" good />
@@ -454,8 +454,8 @@ function CornerSection() {
         </div>
       </Demo>
       <Demo col>
-        <Text variant="subhead"><L en={<>· <b>Concentric</b>: when an inner box sits a gap g from the outer corner and g is smaller than the outer radius R, the inner radius is <b>R − g</b> (at least 4 px). For example: tab bar 22 − 5 = 17, menu 16 − 6 = 10, action sheet 22 − 6 = 16, segmented control 12 − 3 = 9, wheel 16 − 4 = 12.</>}
-          ko={<>· <b>같은 중심</b>: 안쪽 상자가 바깥 모서리에서 간격 g만큼 떨어져 있고 g가 바깥 반경 R보다 작으면, 안쪽 반경은 <b>R − g</b>(최소 4px)입니다. 예: 탭 바 22 − 5 = 17, 메뉴 16 − 6 = 10, 액션 시트 22 − 6 = 16, 세그먼트 12 − 3 = 9, 휠 16 − 4 = 12.</>} /></Text>
+        <Text variant="subhead"><L en={<>· <b>Concentric</b>: when an inner box sits a gap g from the outer corner and g is smaller than the outer radius R, the inner radius is <b>R − g</b> (at least 4 px). For example: tab bar 22 − 5 = 17, menu 16 − 6 = 10.</>}
+          ko={<>· <b>같은 중심</b>: 안쪽 상자가 바깥 모서리에서 간격 g만큼 떨어져 있고 g가 바깥 반경 R보다 작으면, 안쪽 반경은 <b>R − g</b>(최소 4px)입니다. 예: 탭 바 22 − 5 = 17, 메뉴 16 − 6 = 10.</>} /></Text>
         <Text variant="subhead"><L en={<>· <b>Far off, its own role</b>: when the gap is larger than the outer radius, the curves cannot look out of line, so the inner box uses its own role's radius (a button in the middle of a panel is 12).</>}
           ko={<>· <b>멀리 있으면 자기 역할대로</b>: 간격이 바깥 반경보다 크면 두 곡선이 어긋나 보일 일이 없으므로, 안쪽은 자기 역할의 반경을 씁니다(패널 안 가운데의 버튼은 12).</>} /></Text>
         <Text variant="subhead"><L en={<>· <b>Flush, the outer clips</b>: something that touches the edge with no gap (a card's photo) gets no radius; the outer box clips it.</>}
@@ -466,8 +466,6 @@ function CornerSection() {
           ko={<>· <b>화면에는 맞추지 않음</b>: 화면 역할을 하는 영역(내비게이션 스택, 미디어 뷰어)의 모서리에 떠 있는 바를 맞추지 않습니다. 바는 자기 역할의 반경(22)을 씁니다.</>} /></Text>
         <Text variant="subhead"><L en={<>· <b>CSS</b>: the outer box holds <Code>--_radius</Code>, and the inner one uses <Code>calc(var(--_radius) - gap)</Code>. No radius number is written twice, so the inner follows when the outer changes.</>}
           ko={<>· <b>CSS</b>: 바깥이 <Code>--_radius</Code>를 갖고, 안쪽은 <Code>calc(var(--_radius) - 간격)</Code>을 씁니다. 반경 숫자를 따로 적지 않아 바깥이 바뀌면 안쪽이 따라옵니다.</>} /></Text>
-        <Text variant="subhead" tone="secondary"><L en={<>The e2e check <Code>corners</Code> finds boxes nested near a corner on every docs page and checks this rule.</>}
-          ko={<>e2e 검사 <Code>corners</Code>가 모든 문서 페이지에서 모서리 가까이 겹친 상자를 찾아 이 규칙을 확인합니다.</>} /></Text>
       </Demo>
     </Section>
   );
@@ -491,8 +489,8 @@ export function Material() {
   const tintLabel = t({ en: 'Tint regular with the background colour', ko: 'regular에 배경 색 스며들게 하기' });
   return (
     <Page title={t({ en: 'Material', ko: '재질' })} intro={<L
-      en="Satin glass: a textured translucency that scatters light evenly instead of bending it, so colours and shapes behind show through softly. A fixed light from above gives the edge a bright top and a shaded bottom, and a wide, faint satin sheen spreads where the pointer is (your finger, on touch). It looks the same in every browser."
-      ko="새틴 유리. 빛을 굴절시키지 않고 고르게 흩뜨리는 결 있는 반투명이라, 뒤의 색과 형태가 부드럽게 비칩니다. 위에서 오는 고정된 빛이 테두리의 밝은 윗변과 그늘진 아랫변을 만들고, 포인터(터치에서는 손가락)가 있는 곳에 넓고 옅은 새틴 광택이 번집니다. 모든 브라우저에서 같은 모습입니다." />}>
+      en="Satin glass scatters light evenly instead of bending it, so what is behind shows through softly, the same in every browser. A fixed light from above gives the edge a bright top and a shaded bottom, and a faint sheen spreads where the pointer (or finger) is."
+      ko="새틴 유리는 빛을 굴절시키지 않고 고르게 흩뜨려서 뒤가 부드럽게 비치며, 모든 브라우저에서 같은 모습입니다. 위에서 오는 고정된 빛이 테두리의 밝은 윗변과 그늘진 아랫변을 만들고, 포인터(터치에서는 손가락)가 있는 곳에 옅은 광택이 번집니다." />}>
       <Section title={t({ en: 'Variants', ko: '변형' })} intro={<L
         en="regular · strong (panels) · subtle (secondary surfaces) · clear (over photos). Move the pointer over the cards."
         ko="regular · strong(패널) · subtle(보조 표면) · clear(사진 위). 포인터를 카드 위로 움직여 보세요." />}>
@@ -526,9 +524,8 @@ export function Material() {
         ko="유리는 비싼 효과라서 규칙으로 제한합니다." />}>
         <Demo col>
           <Text variant="subhead">{t({ en: '· At most three blur layers stacked over any point (a bar, one panel, one sheet), and at most six large glass surfaces on a screen. No full-screen blur; backgrounds are only dimmed.', ko: '· 한 지점에 겹치는 블러 레이어는 세 개까지(바, 패널 하나, 시트 하나), 화면 하나의 큰 유리 면은 여섯 개까지 둡니다. 전체 화면 블러는 쓰지 않고, 배경은 어둡게만 합니다.' })}</Text>
-          <Text variant="subhead">{t({ en: '· The highlight moves only by transform on a compositor layer. Pointer events are taken in one place and batched with rAF, and positions are measured again only on scroll or resize.', ko: '· 하이라이트는 합성 레이어의 transform으로만 움직입니다. 포인터 이벤트는 한 곳에서 받아 rAF로 묶고, 위치는 스크롤하거나 크기가 바뀔 때만 다시 측정합니다.' })}</Text>
-          <Text variant="subhead">{t({ en: '· The edge light is drawn with one mask rather than layers of shadows, and no refraction filter is used.', ko: '· 테두리 빛은 그림자를 여러 겹 쌓지 않고 마스크 한 장으로 그리며, 굴절 필터는 쓰지 않습니다.' })}</Text>
-          <Text variant="subhead">{t({ en: '· Glass itself does not scroll. The edge light and the highlight are layers placed inside the glass, so a glass that scrolls moves them away with its content, and the highlight can make the scroll area larger. To scroll a glass panel, make it a flex column and scroll an element inside it, as sidebars and dialogs do.', ko: '· 유리 자체는 스크롤하지 않습니다. 테두리 빛과 하이라이트는 유리 안에 놓인 층이라, 유리가 스크롤하면 내용과 함께 밀려나고 하이라이트 때문에 스크롤 영역이 커질 수 있습니다. 유리 패널을 스크롤하려면 사이드바나 대화상자처럼 유리를 세로 flex로 두고 안쪽 요소가 스크롤하게 합니다.' })}</Text>
+          <Text variant="subhead">{t({ en: '· The highlight moves only by transform, the edge light is one mask rather than layers of shadows, and no refraction filter is used.', ko: '· 하이라이트는 transform으로만 움직이고, 테두리 빛은 그림자를 여러 겹 쌓지 않고 마스크 한 장으로 그리며, 굴절 필터는 쓰지 않습니다.' })}</Text>
+          <Text variant="subhead">{t({ en: '· Glass itself does not scroll: its edge light and highlight would scroll away with the content. To scroll a glass panel, make it a flex column and scroll an element inside it, as sidebars and dialogs do.', ko: '· 유리 자체는 스크롤하지 않습니다. 테두리 빛과 하이라이트가 내용과 함께 밀려나기 때문입니다. 유리 패널을 스크롤하려면 사이드바나 대화상자처럼 유리를 세로 flex로 두고 안쪽 요소가 스크롤하게 합니다.' })}</Text>
           <Snippet lang="tsx">{GLASS_SCROLL}</Snippet>
           <Text variant="subhead" tone="secondary"><Sun size={14} style={{ verticalAlign: '-2px' }} /> {t({ en: 'With Reduce transparency on, glass turns into an opaque surface.', ko: '투명도 줄이기를 켜면 유리가 불투명 표면으로 바뀝니다.' })}</Text>
         </Demo>
