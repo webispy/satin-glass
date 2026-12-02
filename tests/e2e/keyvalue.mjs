@@ -3,7 +3,10 @@
 // 40%; a copy button copies its row's exact text and says so (or, refused, offers the text selected in a field); a
 // cut value opens in place and closes again; below 320 px of list width each label sits above its value, at 320 px
 // beside it again, both ways; at 390 px nothing runs out of the card; the copy glyph is in the secondary label colour
-// and rows have hairlines in the four themes.
+// and rows have hairlines in the four themes. The inset (#195): rows sit 16 px inside a list by default; the demo's
+// 0px on its plain list wins over 8px set on the card, the labels then starting at the card heading's x, and without
+// it the card's 8px reaches the list; in both directions the hairlines run from the text's start to the list's end edge; at 0px the
+// list stacks below 288 px of its width (the threshold reads the content box).
 // usage: node tests/e2e/keyvalue.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, css
 import * as pw from './pw.mjs';
@@ -105,6 +108,61 @@ const geometry = (dl) => dl.evaluate((d) => {
   await ctx.close();
 }
 
+/* the inset (#195): 16 px by default; set on the list it wins over the card's (the demo's own 0px, measured as authored
+   under 8px on the card, so a demo without it fails: the labels start at the card heading's x), and with the list's
+   taken away the card's 8px reaches it. The hairline's two ends are read from its physical insets, so one that grew on
+   the wrong side would show in right to left */
+for (const dir of ['ltr', 'rtl']) {
+  const { p, ctx, place, errs } = await open('lang=ko');
+  if (dir === 'rtl') await p.evaluate(() => { document.documentElement.dir = 'rtl'; });
+  const plain = p.locator('[data-demo="key-value-plain"] dl');
+  await plain.scrollIntoViewIfNeeded();
+  const measure = () => plain.evaluate((d, rtl) => {
+    const r = (e) => e.getBoundingClientRect(), start = (e) => (rtl ? -r(e).right : r(e).left), end = (e) => (rtl ? -r(e).left : r(e).right);
+    const round = (x) => Math.round(x * 10) / 10;
+    const head = d.parentElement.querySelector('.sg-text'), row = d.querySelectorAll('.sg-kv__row')[1], line = getComputedStyle(row, '::before');
+    /* the hairline's logical start and end, from the row's box and its inset on each physical side */
+    const lineStart = start(row) + parseFloat(line[rtl ? 'right' : 'left']), lineEnd = end(row) - parseFloat(line[rtl ? 'left' : 'right']);
+    return {
+      dtFromList: round(start(d.querySelector('dt')) - start(d)),
+      listFromHead: round(start(d) - start(head)),
+      lineFromText: round(lineStart - start(d.querySelector('dt'))),
+      lineToListEnd: round(end(d) - lineEnd),
+      lineWidth: round(parseFloat(line.width) - (lineEnd - lineStart)),
+      bg: getComputedStyle(d).backgroundColor,
+    };
+  }, dir === 'rtl');
+  const dflt = await place.evaluate((d, rtl) => {
+    const r = (e) => e.getBoundingClientRect();
+    return Math.round((rtl ? r(d).right - r(d.querySelector('dt')).right : r(d.querySelector('dt')).left - r(d).left) * 10) / 10;
+  }, dir === 'rtl');
+  ok(`${dir}: the default inset is 16 px`, dflt === 16, String(dflt));
+  const lineOk = (m) => Math.abs(m.lineFromText) <= 0.5 && Math.abs(m.lineToListEnd) <= 0.5 && Math.abs(m.lineWidth) <= 1;
+  /* local: 8px on the card, and the demo's own 0px on the list, as authored, wins over it */
+  await plain.evaluate((d) => { d.closest('.sg-card').style.setProperty('--sg-kv-inset', '8px'); });
+  const local = await measure();
+  ok(`${dir}: the demo's 0px on the list over 8px on the card: labels start at the card heading's x, no surface`, local.dtFromList === 0 && local.listFromHead === 0 && local.bg === 'rgba(0, 0, 0, 0)', JSON.stringify(local));
+  ok(`${dir}: 0px: the hairlines run from the text's start to the list's end edge`, lineOk(local), JSON.stringify(local));
+  /* inherited: the list's own value taken away, the card's 8px reaches it */
+  await plain.evaluate((d) => { d.style.removeProperty('--sg-kv-inset'); });
+  const inherited = await measure();
+  ok(`${dir}: 8px on the card reaches the plain list: labels 8 px in`, inherited.dtFromList === 8 && inherited.listFromHead === 0, JSON.stringify(inherited));
+  ok(`${dir}: 8px inherited: the hairlines run from the text's start to the list's end edge`, lineOk(inherited), JSON.stringify(inherited));
+  if (dir === 'ltr') {
+    await plain.evaluate((d) => { d.style.setProperty('--sg-kv-inset', '0px'); });
+    /* inset 0: the label stacks below 288 px of the list's width, both ways */
+    const seq = [];
+    for (const w of [288, 287, 288, 287]) {
+      await plain.evaluate((d, w) => { d.style.width = `${w}px`; }, w);
+      await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      seq.push(`${w}:${(await geometry(plain)).stacked ? 'stacked' : 'beside'}`);
+    }
+    ok('inset 0px: stacked below 288 px of list width, beside from 288, both ways', seq.join(' ') === '288:beside 287:stacked 288:beside 287:stacked', seq.join(' '));
+  }
+  ok(`${dir}: no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
 /* the copy glyph cross-fades with motion (frames part way between), and swaps at once with reduced motion; Chromium,
    where the clipboard can be granted */
 if (engine === 'chromium') for (const rm of ['0', '1']) {
@@ -139,12 +197,12 @@ if (engine === 'chromium') {
 
 {
   const { p, ctx, place, req, errs } = await open('lang=ko', 390);
-  const fit = await Promise.all([place, req].map((dl) => dl.evaluate((d) => {
+  const fit = await Promise.all([place, req, p.locator('[data-demo="key-value-plain"] dl')].map((dl) => dl.evaluate((d) => {
     const card = d.closest('.demo').getBoundingClientRect(), r = d.getBoundingClientRect();
     return r.left >= card.left - 0.5 && r.right <= card.right + 0.5 && d.scrollWidth <= d.clientWidth + 0.5
       && [...d.querySelectorAll('dd, dt, button')].every((e) => e.getBoundingClientRect().right <= r.right + 0.5);
   })));
-  ok('390 px: both lists and everything in them inside the card', fit.every(Boolean), JSON.stringify(fit));
+  ok('390 px: the three lists and everything in them inside the card', fit.every(Boolean), JSON.stringify(fit));
   ok('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
   ok('390 px: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();

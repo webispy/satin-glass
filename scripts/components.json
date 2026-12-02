@@ -941,6 +941,7 @@
    ],
    "suites": [
     "a2ui.mjs",
+    "keyvalue.mjs",
     "parts.mjs",
     "reduce-motion.mjs",
     "settings.mjs"
@@ -2584,7 +2585,7 @@
    ]
   },
   "KeyValueList": {
-   "src": "keyvalue.tsx:62-98",
+   "src": "keyvalue.tsx:69-105",
    "category": "data",
    "uses": [
     "CheckIcon",
@@ -5453,6 +5454,7 @@
    ],
    "suites": [
     "edge.mjs",
+    "keyvalue.mjs",
     "stream.mjs"
    ]
   },
@@ -8292,35 +8294,35 @@
   "keyvalue.tsx": [
    {
     "name": "isEmpty",
-    "lines": "55",
+    "lines": "62",
     "owners": [
      "KeyValueList"
     ]
    },
    {
     "name": "copyTextOf",
-    "lines": "56-60",
+    "lines": "63-67",
     "owners": [
      "KeyValueList"
     ]
    },
    {
     "name": "KeyValueList",
-    "lines": "62-98",
+    "lines": "69-105",
     "owners": [
      "KeyValueList"
     ]
    },
    {
     "name": "Row",
-    "lines": "100-129",
+    "lines": "107-136",
     "owners": [
      "KeyValueList"
     ]
    },
    {
     "name": "Clipped",
-    "lines": "131-172",
+    "lines": "138-179",
     "owners": [
      "KeyValueList"
     ]

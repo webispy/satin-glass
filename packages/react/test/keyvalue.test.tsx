@@ -61,6 +61,11 @@ describe('KeyValueList: the call with nothing set', () => {
     rerender(<KeyValueList items={[{ label: 'a', value: 'b', mono: false }]} mono labelWidth="12em" />);
     expect([dl.style.getPropertyValue('--_label'), dl.querySelector('dd')!.hasAttribute('data-mono')]).toEqual(['minmax(0, min(12em, 40%))', false]);
   });
+  it('the inset (--sg-kv-inset) in the style reaches the dl beside the label width', () => {
+    const { container } = render(<KeyValueList items={items.slice(0, 1)} plain labelWidth={100} style={{ ['--sg-kv-inset' as string]: '0px', color: 'red' }} />);
+    const dl = container.querySelector('dl')!;
+    expect([dl.style.getPropertyValue('--sg-kv-inset'), dl.style.getPropertyValue('--_label'), dl.style.color]).toEqual(['0px', 'minmax(0, min(100px, 40%))', 'red']);
+  });
 });
 
 describe('KeyValueList: copying', () => {
