@@ -127,8 +127,8 @@
 /* the frame scrolls only when the header and footer leave the list less than its minimum (a short window, large
    text): the list keeps at least 120 px (or the whole frame when shorter), then everything scrolls together and every
    row and control stays reachable */
-.sg-sidebar__frame { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain; border-radius: inherit; }
-.sg-sidebar__scroll { --_pad: 10px; scroll-padding-block: 24px; flex: 1 1 auto; min-height: min(120px, 100%); display: flex; flex-direction: column; gap: 2px; padding: var(--_pad); overflow: auto; overscroll-behavior: contain; border-radius: inherit; }
+.sg-sidebar__frame { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: none contain; border-radius: inherit; }
+.sg-sidebar__scroll { --_pad: 10px; scroll-padding-block: 24px; flex: 1 1 auto; min-height: min(120px, 100%); display: flex; flex-direction: column; gap: 2px; padding: var(--_pad); overflow: auto; overscroll-behavior: none contain; border-radius: inherit; }
 /* alone, the list fills the panel and keeps its scrolling to itself; beside a header or footer it hands a scroll that
    reaches its end on to the frame (so a wheel or a finger over the list brings the footer into view in a short window),
    and its corners meet the slots square: the frame rounds the panel's */
@@ -224,7 +224,7 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-nav__page:not([data-depth="0"]) { box-shadow: var(--sg-shadow-edge); }
 .sg-nav[data-sg-rtl] > .sg-nav__page:not([data-depth="0"]) { box-shadow: var(--sg-shadow-edge-end); }   /* right to left the page comes from the left: its edge is on the right (marked from the computed direction the motion uses: navstack.tsx) */
 .sg-nav[data-moving] .sg-nav__page { will-change: transform; }
-.sg-nav__scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }   /* a sideways finger is the stack's (swipe back), not the browser's */
+.sg-nav__scroll { height: 100%; overflow-y: auto; overscroll-behavior: none contain; touch-action: pan-y; }   /* a sideways finger is the stack's (swipe back), not the browser's */
 .sg-nav__shade { position: absolute; inset: 0; z-index: calc(var(--sg-z-bar) + 1); background: var(--sg-scrim); opacity: 0; pointer-events: none; }
 .sg-navpage__body { display: flex; flex-direction: column; gap: 24px; padding: 12px var(--sg-size-bar-inset) 32px; }
 .sg-nav__back { max-width: 100%; min-width: 0; padding-left: 2px; padding-right: 8px; }

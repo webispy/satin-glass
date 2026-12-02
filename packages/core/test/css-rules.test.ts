@@ -6,12 +6,16 @@
    · shadows come from the shadow / depth tokens: raw colours only in outlines (inset 0 0 0 Npx …, high contrast
      and focus) and in a transparent "no shadow" for transitions
    · times come from the duration / spring tokens, except in endless loops (spinners, skeletons: a rhythm, not a
-     response) */
+     response)
+   · a scroll area that keeps scrolling to itself (overscroll-behavior: contain, so the page behind a panel stays
+     put) names each axis: `contain` on both makes a trackpad rubber-band the axis that has nothing to scroll (a
+     vertical list bounced sideways in Chrome on macOS); the other axis takes `none`, or `auto` to hand the gesture
+     on, unless css-allowlist.json says why */
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const DIR = new URL('../styles/', import.meta.url);
-const allow = JSON.parse(readFileSync(new URL('./css-allowlist.json', import.meta.url), 'utf8')) as Record<'animate' | 'radius' | 'shadow' | 'time', { selector: string; property?: string; value?: string; reason: string }[]>;
+const allow = JSON.parse(readFileSync(new URL('./css-allowlist.json', import.meta.url), 'utf8')) as Record<'animate' | 'radius' | 'shadow' | 'time' | 'scroll', { selector: string; property?: string; value?: string; reason: string }[]>;
 const FREE = new Set(['transform', 'translate', 'scale', 'rotate', 'opacity']);
 const PAINT = new Set(['color', 'background-color', 'background', 'border-color', 'outline-color', 'box-shadow', 'fill', 'stroke', 'stroke-dashoffset']);
 const TIME = /(?<![\w.-])(?!0+(\.0+)?m?s\b)\d+(\.\d+)?m?s\b/g;   /* a zero time is an instant switch, not a duration */
@@ -29,14 +33,19 @@ function normal(val: string) {
   }
   return out;
 }
+/* `overscroll-behavior: contain` for both axes (one value; case and !important aside) */
+const overscrollBoth = (body: string) => [...body.matchAll(/(?:^|;)\s*overscroll-behavior\s*:\s*([^;]+)/gi)]
+  .map(([, v]) => v.toLowerCase().replace(/!\s*important/, '').trim()).filter((v) => v === 'contain').map((v) => `overscroll-behavior: ${v}`);
 function scan() {
-  const out: Record<'animate' | 'radius' | 'shadow' | 'time', Hit[]> = { animate: [], radius: [], shadow: [], time: [] };
+  const out: Record<'animate' | 'radius' | 'shadow' | 'time' | 'scroll', Hit[]> = { animate: [], radius: [], shadow: [], time: [], scroll: [] };
   for (const file of readdirSync(DIR).filter((f) => f.endsWith('.css'))) {
     const css = readFileSync(new URL(file, DIR), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const [, name, body] of css.matchAll(/@keyframes\s+([\w-]+)\s*\{([\s\S]*?\})\s*\}/g))
       for (const [, prop] of body.matchAll(/([a-z-]+)\s*:/g)) if (!FREE.has(prop) && !PAINT.has(prop)) out.animate.push({ file, selector: `@keyframes ${name}`, what: prop });
     for (const [, sel0, body] of css.replace(/@keyframes\s+[\w-]+\s*\{[\s\S]*?\}\s*\}/g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const selector = sel0.trim().replace(/\s+/g, ' ');
+      /* overscroll-behavior: contain for both axes at once */
+      for (const h of overscrollBoth(body)) out.scroll.push({ file, selector, what: h });
       for (const d of body.split(';')) {
         const m = /^\s*([a-z-]+)\s*:\s*([\s\S]+)$/.exec(d); if (!m) continue;
         const prop = m[1], val = normal(m[2].trim());
@@ -71,9 +80,15 @@ describe('stylesheets follow the foundation rules', () => {
   it('take corners from the radius tokens', () => expect(show(hits.radius.filter((h) => !listed('radius', h)))).toEqual([]));
   it('take shadows from the shadow and depth tokens', () => expect(show(hits.shadow.filter((h) => !listed('shadow', h)))).toEqual([]));
   it('take times from the duration and spring tokens (loops excepted)', () => expect(show(hits.time.filter((h) => !listed('time', h)))).toEqual([]));
+  it('keep a scroll to itself axis by axis (overscroll-behavior: contain names its axes)', () => expect(show(hits.scroll.filter((h) => !listed('scroll', h)))).toEqual([]));
+  it('the docs app keeps its scroll areas to themselves axis by axis too', () => {
+    const css = readFileSync(new URL('../../../apps/docs/src/docs.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const found = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, sel, body]) => overscrollBoth(body).map((h) => `docs.css ${sel.trim().slice(0, 60)} → ${h}`));
+    expect(found).toEqual([]);
+  });
   it('every exception still matches something (no stale entries)', () => {
-    const all = [...hits.animate.map((h) => ['animate', h] as const), ...hits.radius.map((h) => ['radius', h] as const), ...hits.shadow.map((h) => ['shadow', h] as const), ...hits.time.map((h) => ['time', h] as const)];
-    const stale = (['animate', 'radius', 'shadow', 'time'] as const).flatMap((k) => allow[k].filter((a) => !all.some(([kk, h]) => kk === k && h.selector.includes(a.selector) && (!a.property || a.property === h.what))).map((a) => `${k}: ${a.selector} ${a.property ?? ''}`));
+    const all = [...hits.animate.map((h) => ['animate', h] as const), ...hits.radius.map((h) => ['radius', h] as const), ...hits.shadow.map((h) => ['shadow', h] as const), ...hits.time.map((h) => ['time', h] as const), ...hits.scroll.map((h) => ['scroll', h] as const)];
+    const stale = (['animate', 'radius', 'shadow', 'time', 'scroll'] as const).flatMap((k) => allow[k].filter((a) => !all.some(([kk, h]) => kk === k && h.selector.includes(a.selector) && (!a.property || a.property === h.what))).map((a) => `${k}: ${a.selector} ${a.property ?? ''}`));
     expect(stale).toEqual([]);
   });
 });

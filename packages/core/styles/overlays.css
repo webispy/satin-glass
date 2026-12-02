@@ -23,7 +23,7 @@
   --_radius: var(--sg-radius-2xl); display: flex; flex-direction: column;
 }
 /* scrolls inside the glass (see .sg-sidebar__scroll) */
-.sg-dialog__scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 24px 20px 18px; display: flex; flex-direction: column; gap: 8px; }
+.sg-dialog__scroll { min-height: 0; overflow: auto; overscroll-behavior: none contain; padding: 24px 20px 18px; display: flex; flex-direction: column; gap: 8px; }
 .sg-dialog__icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--sg-radius-md); background: var(--sg-accent-soft); color: var(--sg-accent-text); margin-bottom: 6px; }
 .sg-dialog__icon[data-tone="danger"] { background: var(--sg-danger-soft); color: var(--sg-danger-text); }
 .sg-dialog__icon svg { width: 22px; height: 22px; }
@@ -47,7 +47,7 @@
 .sg-sheet__title { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; text-align: center; grid-column: 2; }
 .sg-sheet__header > :last-child:not(.sg-sheet__title) { justify-self: end; grid-column: 3; }
 .sg-sheet__header > :first-child:not(.sg-sheet__title) { justify-self: start; grid-column: 1; }
-.sg-sheet__body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 4px 16px 20px; }
+.sg-sheet__body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none contain; touch-action: pan-y; padding: 4px 16px 20px; }
 @media (min-width: 900px) {
   .sg-sheet-wrap--adaptive { align-items: center; padding: 32px; }
 }
@@ -57,7 +57,7 @@
   position: absolute; left: 0; top: 0; min-width: 220px; max-width: min(320px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
   display: flex; flex-direction: column; --_radius: var(--sg-radius-lg); --_nest: 6px; outline: none;
 }
-.sg-menu > [data-sg-content] { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--_nest); }
+.sg-menu > [data-sg-content] { min-height: 0; overflow: auto; overscroll-behavior: none contain; padding: var(--_nest); }
 .sg-menu__item {
   appearance: none; border: 0; margin: 0; font: inherit; width: 100%; text-align: left;
   display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px;
@@ -157,4 +157,4 @@
 }
 .sg-drawer__header { flex: none; display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 10px 10px 6px; padding-inline: 20px 10px; }
 .sg-drawer__title { flex: 1; min-width: 0; margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; }
-.sg-drawer__body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 4px 20px 20px; }
+.sg-drawer__body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none contain; padding: 4px 20px 20px; }
