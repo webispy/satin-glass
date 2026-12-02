@@ -7540,7 +7540,7 @@
     "type": "number",
     "required": false,
     "default": null,
-    "description": "How much of the upload is done, from 0 to 1 (clamped); left out or not finite, the bar shows activity without an amount. Only while uploading."
+    "description": "How much of the upload is done, from 0 to 1 (clamped); left out or not finite, the bar shows activity without an amount. Only while uploading. When an amount is given, the bar follows it on the smooth spring, keeping its speed from one value to the next; on 'done' it fills to the end before fading out, and on 'error' (or without an amount) it fades out where it is."
    },
    {
     "name": "error",

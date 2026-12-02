@@ -207,7 +207,7 @@
    (half a pixel to either side, so that at --_stack exactly every switch agrees).
    The tile sits 8 px in from the card's edges, so its corners are 16 − 8 (design language §9). An upload runs along
    a 4 px track at the bottom edge, clipped by the card's corners; its fill grows from the inline start by transform,
-   along the smooth spring (Progress's). */
+   along the smooth spring (Progress's, in JS). The track is out of the flow, so the bar leaving takes no room with it. */
 .sg-attachment {
   --_radius: var(--sg-radius-lg); --_nest: 8px; --_row: 52px;
   --_room: calc(var(--_actions, 0) * (var(--sg-size-control-sm) + 2px) + min(var(--_actions, 0), 1) * 4px);
@@ -263,9 +263,9 @@
 }
 .sg-button.sg-attachment__button { color: var(--sg-label-secondary); }
 .sg-attachment__track { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 4px; background: var(--sg-groove); overflow: hidden; pointer-events: none; }
+/* --_p, the amount drawn, is driven by a JS spring (Progress's: it keeps its speed when the amount ticks, §7) */
 .sg-attachment__fill {
-  position: absolute; inset: 0; background: var(--sg-accent); transform: scaleX(0); transform-origin: var(--_sg-start, left) center;
-  transition: transform var(--sg-spring-smooth-duration) var(--sg-spring-smooth);
+  position: absolute; inset: 0; background: var(--sg-accent); transform: scaleX(var(--_p, 0)); transform-origin: var(--_sg-start, left) center;
 }
 /* no amount: a part of the bar travels from the start to the end (reduced motion: the whole bar pulses in place) */
 .sg-attachment__track[data-indeterminate] .sg-attachment__fill {
@@ -273,6 +273,8 @@
   transform: var(--_rm-none, translateX(calc(-100% * var(--_sg-flip, 1))));
   animation: var(--_rm-pulse, sg-attachment-travel 1.6s cubic-bezier(0.45, 0, 0.2, 1) infinite);
 }
+/* the upload over: a travelling segment stops where it is and fades there, as a bar with an amount does */
+.sg-attachment__track[data-leaving] .sg-attachment__fill { animation-play-state: paused; }
 @keyframes sg-attachment-travel { to { transform: translateX(calc(250% * var(--_sg-flip, 1))); } }
 /* high contrast: the edge in the strong separator (the danger colour stays for a failure), the tile outlined, since
    its tint is faint; the track is the surface in a strong outline, and the fill the accent text colour (checked at 7:1

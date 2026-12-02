@@ -4,12 +4,13 @@
    and nothing on mounting), the progress bar's amount (clamped, or none), a link or a button as the primary action,
    the thumbnail and its fallback, and server rendering. Layout, right-to-left fills and the themes are measured in the
    browser in tests/e2e/attachment.mjs. */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { createRef, type ComponentProps } from 'react';
+import { createRef, StrictMode, Suspense, startTransition, useState, type ComponentProps } from 'react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
 import { AttachmentCard, ThemeProvider, createTheme } from '../src';
+import { easing, motions, reducedMotion, Spring, timing } from '@satin-glass/core';
 
 const status = () => document.querySelector('[role=status]')!;
 const meta = () => document.querySelector('.sg-attachment__meta')!.textContent;
@@ -266,19 +267,24 @@ describe('AttachmentCard: status and buttons', () => {
 describe('AttachmentCard: the progress bar', () => {
   const bar = () => screen.getByRole('progressbar');
   const fill = () => bar().querySelector<HTMLElement>('.sg-attachment__fill')!;
+  /* the amount drawn (the spring's, as the fill's --_p); a new card's first amount is drawn at once */
+  const drawn = () => fill().style.getPropertyValue('--_p');
   it('named "Uploading {name}", 0–100, the fill’s amount in its style', () => {
     render(<AttachmentCard name="r.pdf" status="uploading" progress={0.42} />);
-    expect([bar().getAttribute('aria-label'), bar().getAttribute('aria-valuemin'), bar().getAttribute('aria-valuemax'), bar().getAttribute('aria-valuenow'), bar().hasAttribute('data-indeterminate'), fill().style.transform])
-      .toEqual(['Uploading r.pdf', '0', '100', '42', false, 'scaleX(0.42)']);
+    expect([bar().getAttribute('aria-label'), bar().getAttribute('aria-valuemin'), bar().getAttribute('aria-valuemax'), bar().getAttribute('aria-valuenow'), bar().hasAttribute('data-indeterminate'), drawn()])
+      .toEqual(['Uploading r.pdf', '0', '100', '42', false, '0.4200']);
   });
   it('clamped to 0..1; missing or not finite, no amount', () => {
-    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" progress={1.7} />);
-    expect([bar().getAttribute('aria-valuenow'), fill().style.transform, meta()]).toEqual(['100', 'scaleX(1)', 'Uploading 100%']);
-    rerender(<AttachmentCard name="r.pdf" status="uploading" progress={-0.2} />);
-    expect([bar().getAttribute('aria-valuenow'), fill().style.transform, meta()]).toEqual(['0', 'scaleX(0)', 'Uploading 0%']);
+    let r = render(<AttachmentCard name="r.pdf" status="uploading" progress={1.7} />);
+    expect([bar().getAttribute('aria-valuenow'), drawn(), meta()]).toEqual(['100', '1.0000', 'Uploading 100%']);
+    r.unmount();
+    r = render(<AttachmentCard name="r.pdf" status="uploading" progress={-0.2} />);
+    expect([bar().getAttribute('aria-valuenow'), drawn(), meta()]).toEqual(['0', '0.0000', 'Uploading 0%']);
+    r.unmount();
     for (const p of [undefined, NaN, Infinity]) {
-      rerender(<AttachmentCard name="r.pdf" status="uploading" progress={p} />);
-      expect([bar().hasAttribute('aria-valuenow'), bar().hasAttribute('data-indeterminate'), fill().style.transform, meta()]).toEqual([false, true, '', 'Uploading']);
+      const { unmount } = render(<AttachmentCard name="r.pdf" status="uploading" progress={p} />);
+      expect([bar().hasAttribute('aria-valuenow'), bar().hasAttribute('data-indeterminate'), drawn(), meta()]).toEqual([false, true, '', 'Uploading']);
+      unmount();
     }
   });
   it('one rounding for the words and the value', () => {
@@ -296,6 +302,242 @@ describe('AttachmentCard: the progress bar', () => {
     expect(screen.queryByRole('progressbar')).toBeNull();
     rerender(<AttachmentCard name="r.pdf" status="error" progress={0.5} />);
     expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+});
+
+/* the bar on the JS spring (design language §7, rule 1): frames are stepped by hand (requestAnimationFrame and the
+   clock held), and the amount drawn is read from the fill each frame */
+describe('AttachmentCard: the bar’s motion', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+  const clock = () => {
+    let now = 1000;
+    const queue: FrameRequestCallback[] = [];
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { queue.push(cb); return queue.length; });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+    return { step: (ms = 16) => { now += ms; const run = queue.splice(0); act(() => { for (const cb of run) cb(now); }); }, waiting: () => queue.length };
+  };
+  /* every fade asked for, with the amount drawn at that moment; each finishes when the test says */
+  const fades = () => {
+    const calls: { el: Element; keyframes: Keyframe[]; options: KeyframeAnimationOptions; drawn: number; finish: () => void; cancel: () => void }[] = [];
+    vi.spyOn(Element.prototype, 'animate').mockImplementation(function (this: Element, keyframes, options) {
+      let finish = () => {}, cancel = () => {};
+      const finished = new Promise<void>((r, j) => { finish = r; cancel = () => j(new DOMException('cancelled', 'AbortError')); });
+      calls.push({ el: this, keyframes: keyframes as Keyframe[], options: options as KeyframeAnimationOptions, drawn: amountIn(this), finish, cancel });
+      return { finished, cancel } as unknown as Animation;
+    });
+    return calls;
+  };
+  const amountIn = (el: Element | Document = document) => parseFloat(el.querySelector<HTMLElement>('.sg-attachment__fill')?.style.getPropertyValue('--_p') ?? 'NaN');
+  const track = () => document.querySelector<HTMLElement>('.sg-attachment__track');
+
+  it('keeps its speed when the next amount arrives mid-flight (no restart from rest)', () => {
+    const { step } = clock();
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" progress={0} />);
+    /* an amount every 96 ms (six frames), 0.1 further each time, as a steady upload ticks */
+    const xs: number[] = [amountIn()], ticks: number[] = [];
+    for (let k = 1; k <= 6; k++) {
+      rerender(<AttachmentCard name="r.pdf" status="uploading" progress={k / 10} />);
+      ticks.push(xs.length - 1);   /* speed[i] is the frame from xs[i] to xs[i + 1]: this one is the first after the new amount */
+      for (let f = 0; f < 6; f++) { step(); xs.push(amountIn()); }
+    }
+    const speed = xs.slice(1).map((x, i) => (x - xs[i]) / 0.016);
+    /* from the second amount on, the frame just after each new amount is as fast as the frame before it or faster
+       (kept: 1.1–1.25 times); a spring that started again from rest drops to under half (0.35–0.47) */
+    for (const t of ticks.slice(1)) expect(speed[t] / speed[t - 1]).toBeGreaterThan(0.8);
+    /* and no frame from the second amount to the end of the last comes near a stop while the target moves on (kept:
+       the slowest 0.7 of the fastest; from rest: 0.29) */
+    const steady = speed.slice(ticks[1], ticks[5] + 6), peak = Math.max(...steady);
+    expect(Math.min(...steady) / peak).toBeGreaterThan(0.5);
+  });
+
+  it('done: the bar is no longer a progressbar, runs on to the end on the spring, and only then fades out (timing.leave, easing.exit) and goes', async () => {
+    const { step } = clock();
+    const calls = fades();
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" progress={0.5} />);
+    rerender(<AttachmentCard name="r.pdf" status="done" />);
+    expect([screen.queryByRole('progressbar'), track()?.getAttribute('aria-hidden'), track()?.getAttribute('data-leaving')]).toEqual([null, 'true', 'done']);
+    expect(calls).toHaveLength(0);
+    const xs = [amountIn()];
+    for (let f = 0; f < 60 && calls.length === 0; f++) { step(); xs.push(amountIn()); }
+    /* it moved on from where it was, never backwards, and was full when the fade began */
+    expect(xs.every((x, i) => i === 0 || x >= xs[i - 1])).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].el).toBe(track());
+    expect(calls[0].drawn).toBeGreaterThanOrEqual(0.998);
+    expect([calls[0].keyframes, calls[0].options.duration, calls[0].options.easing]).toEqual([[{ opacity: 1 }, { opacity: 0 }], timing.leave, easing.exit]);
+    /* within the time the spring takes to come close (smooth, lively: 172 ms to 90 %), well before it settles */
+    expect(xs.length - 1).toBeLessThan(30);
+    expect(track()).not.toBeNull();
+    await act(async () => { calls[0].finish(); await Promise.resolve(); });
+    expect(track()).toBeNull();
+  });
+
+  it('done when already full, or with no amount: fades at once', async () => {
+    clock();
+    const calls = fades();
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" progress={1} />);
+    rerender(<AttachmentCard name="r.pdf" status="done" />);
+    expect(calls.map((c) => c.drawn)).toEqual([1]);
+    await act(async () => { calls[0].finish(); await Promise.resolve(); });
+    expect(track()).toBeNull();
+    rerender(<AttachmentCard name="r.pdf" status="uploading" />);
+    rerender(<AttachmentCard name="r.pdf" status="done" />);
+    /* the travelling part keeps travelling as it fades */
+    expect([calls.length, track()?.hasAttribute('data-indeterminate')]).toEqual([2, true]);
+    await act(async () => { calls[1].finish(); await Promise.resolve(); });
+    expect(track()).toBeNull();
+  });
+
+  it('error: fades at once from where it stopped, not to the end', async () => {
+    const { step } = clock();
+    const calls = fades();
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" progress={0.3} />);
+    rerender(<AttachmentCard name="r.pdf" status="error" />);
+    expect([screen.queryByRole('progressbar'), track()?.getAttribute('data-leaving'), calls.length, calls[0]?.drawn]).toEqual([null, 'error', 1, 0.3]);
+    for (let f = 0; f < 10; f++) step();
+    expect(amountIn()).toBe(0.3);
+    await act(async () => { calls[0].finish(); await Promise.resolve(); });
+    expect(track()).toBeNull();
+  });
+
+  it('a new upload while the bar leaves: the old bar goes at once, the new one starts from its own amount', () => {
+    clock();
+    const calls = fades();
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" progress={0.5} />);
+    const old = track();
+    rerender(<AttachmentCard name="r.pdf" status="done" />);
+    rerender(<AttachmentCard name="r.pdf" status="uploading" progress={0.2} />);
+    expect([old!.isConnected, document.querySelectorAll('.sg-attachment__track').length, screen.getByRole('progressbar').getAttribute('aria-valuenow'), amountIn(), calls.length]).toEqual([false, 1, '20', 0.2, 0]);
+  });
+
+  it('error mid-flight: the bar stops where it was drawn and fades there, not filling on', async () => {
+    const { step } = clock();
+    const calls = fades();
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" progress={0.2} />);
+    rerender(<AttachmentCard name="r.pdf" status="uploading" progress={0.8} />);
+    for (let f = 0; f < 4; f++) step();
+    const at = amountIn();
+    expect(at).toBeGreaterThan(0.2);
+    expect(at).toBeLessThan(0.75);
+    rerender(<AttachmentCard name="r.pdf" status="error" />);
+    const xs: number[] = [];
+    for (let f = 0; f < 10; f++) { step(); xs.push(amountIn()); }
+    expect([calls.length, calls[0].drawn, new Set(xs).size, xs[0]]).toEqual([1, at, 1, at]);
+    await act(async () => { calls[0].finish(); await Promise.resolve(); });
+    expect(track()).toBeNull();
+  });
+
+  it('how the upload ended is fixed as it leaves: error, then done during the fade, does not fill', () => {
+    const { step } = clock();
+    const calls = fades();
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" progress={0.3} />);
+    rerender(<AttachmentCard name="r.pdf" status="error" />);
+    rerender(<AttachmentCard name="r.pdf" status="done" />);
+    for (let f = 0; f < 10; f++) step();
+    expect([track()?.getAttribute('data-leaving'), amountIn(), calls.length]).toEqual(['error', 0.3, 1]);
+  });
+
+  it('a cancelled fade still takes the bar away', async () => {
+    clock();
+    const calls = fades();
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" progress={1} />);
+    rerender(<AttachmentCard name="r.pdf" status="done" />);
+    expect(calls).toHaveLength(1);
+    await act(async () => { calls[0].cancel(); await Promise.resolve(); await Promise.resolve(); });
+    expect(track()).toBeNull();
+  });
+
+  it('a retry after the fade began: the old fade ending (or being cancelled) leaves the new bar alone', async () => {
+    clock();
+    const calls = fades();
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" progress={1} />);
+    rerender(<AttachmentCard name="r.pdf" status="error" />);
+    rerender(<AttachmentCard name="r.pdf" status="uploading" progress={0.1} />);
+    await act(async () => { calls[0].finish(); await Promise.resolve(); });
+    expect([screen.getByRole('progressbar').getAttribute('aria-valuenow'), amountIn()]).toEqual(['10', 0.1]);
+    rerender(<AttachmentCard name="r.pdf" status="error" />);
+    rerender(<AttachmentCard name="r.pdf" status="uploading" progress={0.2} />);
+    await act(async () => { calls[1].cancel(); await Promise.resolve(); await Promise.resolve(); });
+    expect([screen.getByRole('progressbar').getAttribute('aria-valuenow'), amountIn()]).toEqual(['20', 0.2]);
+  });
+
+  it('a change to done that suspends: the bar does not leave until it is committed', async () => {
+    const { step } = clock();
+    const calls = fades();
+    let release = () => {};
+    const pending = new Promise<void>((r) => { release = r; });
+    let ready = false;
+    pending.then(() => { ready = true; });
+    const Wait = ({ on }: { on: boolean }) => { if (on && !ready) throw pending; return null; };
+    type S = { status: 'uploading' | 'done'; progress?: number };
+    let set: (s: S) => void = () => {};
+    const Host = () => {
+      const [s, setS] = useState<S>({ status: 'uploading', progress: 0.5 });
+      set = setS;
+      return <Suspense fallback={null}><AttachmentCard name="r.pdf" {...s} /><Wait on={s.status === 'done'} /></Suspense>;
+    };
+    render(<Host />);
+    /* the upload reaches 100 % (committed): the fill sets off for the end; then done, in a render that suspends */
+    act(() => set({ status: 'uploading', progress: 1 }));
+    step();
+    act(() => { startTransition(() => set({ status: 'done' })); });
+    for (let f = 0; f < 40; f++) step();
+    /* the fill reached the end as the committed card is still uploading, and the bar stays: no fade yet */
+    expect([amountIn(), calls.length, screen.getByRole('progressbar').getAttribute('aria-valuenow'), track()?.hasAttribute('data-leaving')]).toEqual([1, 0, '100', false]);
+    await act(async () => { release(); await pending; });
+    /* committed: full already, so it fades at once */
+    expect([calls.length, track()?.getAttribute('data-leaving')]).toEqual([1, 'done']);
+  });
+
+  it('the progress bar’s name is asked for only while uploading', () => {
+    clock(); fades();
+    const progressName = vi.fn((n: string) => `Sending ${n}`);
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" progress={0.5} labels={{ progressName }} />);
+    const before = progressName.mock.calls.length;
+    expect(before).toBeGreaterThan(0);
+    rerender(<AttachmentCard name="r.pdf" status="done" labels={{ progressName }} />);
+    rerender(<AttachmentCard name="r.pdf" status="error" labels={{ progressName }} />);
+    expect(progressName.mock.calls.length).toBe(before);
+  });
+
+  it('in strict mode (effects run twice): the bar still moves, fills and goes', async () => {
+    const { step } = clock();
+    const calls = fades();
+    const { rerender } = render(<StrictMode><AttachmentCard name="r.pdf" status="uploading" progress={0.1} /></StrictMode>);
+    rerender(<StrictMode><AttachmentCard name="r.pdf" status="uploading" progress={0.6} /></StrictMode>);
+    for (let f = 0; f < 4; f++) step();
+    expect(amountIn()).toBeGreaterThan(0.15);
+    rerender(<StrictMode><AttachmentCard name="r.pdf" status="done" /></StrictMode>);
+    for (let f = 0; f < 60 && calls.length === 0; f++) step();
+    expect(calls.map((c) => c.drawn >= 0.998)).toEqual([true]);
+    await act(async () => { calls[0].finish(); await Promise.resolve(); });
+    expect(track()).toBeNull();
+  });
+
+  it('the spring: the personality’s smooth one, and the reduced-motion one where motion is reduced', () => {
+    for (const [theme, params] of [[createTheme({ reduceMotion: false }), motions.lively.smooth], [createTheme({ reduceMotion: true }), reducedMotion.smooth]] as const) {
+      const { step } = clock();
+      const { rerender, unmount } = render(<ThemeProvider theme={theme}><AttachmentCard name="r.pdf" status="uploading" progress={0} /></ThemeProvider>);
+      rerender(<ThemeProvider theme={theme}><AttachmentCard name="r.pdf" status="uploading" progress={0.6} /></ThemeProvider>);
+      const model = new Spring(0, params); model.target = 0.6;
+      const drawn: string[] = [], expected: string[] = [];
+      for (let f = 0; f < 8; f++) { step(); model.step(0.016); drawn.push(amountIn().toFixed(4)); expected.push(Math.min(1, Math.max(0, model.value)).toFixed(4)); }
+      expect(drawn).toEqual(expected);
+      unmount();
+      vi.restoreAllMocks();
+    }
+    expect(motions.lively.smooth).not.toEqual(reducedMotion.smooth);
+  });
+
+  it('nothing runs once the card is gone', () => {
+    const { step, waiting } = clock();
+    const { rerender, unmount } = render(<AttachmentCard name="r.pdf" status="uploading" progress={0.1} />);
+    rerender(<AttachmentCard name="r.pdf" status="uploading" progress={0.6} />);
+    expect(waiting()).toBe(1);
+    unmount();
+    step();
+    expect(waiting()).toBe(0);
   });
 });
 
@@ -464,7 +706,7 @@ describe('AttachmentCard: server rendering', () => {
   it('the markup has the names, the second line and the fill’s amount; it hydrates without a mismatch, saying nothing', async () => {
     const el = <AttachmentCard name="photo.jpg" bytes={2_400_000} status="uploading" progress={0.42} onCancel={() => {}} onOpen={() => {}} />;
     const html = renderToString(el);
-    expect(html).toContain('transform:scaleX(0.42)');
+    expect(html).toContain('--_p:0.4200');
     expect(html).toContain('aria-valuenow="42"');
     expect(html).toContain('aria-label="Cancel upload of photo.jpg"');
     expect(html).toContain('Uploading 42%');
@@ -472,7 +714,7 @@ describe('AttachmentCard: server rendering', () => {
     const errors: unknown[] = [];
     let root: ReturnType<typeof hydrateRoot> | undefined;
     await act(async () => { root = hydrateRoot(host, el, { onRecoverableError: (e) => errors.push(e) }); });
-    expect([errors, host.querySelector('[role=status]')!.textContent, host.querySelector<HTMLElement>('.sg-attachment__fill')!.style.transform]).toEqual([[], '', 'scaleX(0.42)']);
+    expect([errors, host.querySelector('[role=status]')!.textContent, host.querySelector<HTMLElement>('.sg-attachment__fill')!.style.getPropertyValue('--_p')]).toEqual([[], '', '0.4200']);
     await act(async () => root!.unmount());
     host.remove();
   });

@@ -9,6 +9,7 @@ import { cx, mergeRefs, tabStop, useClient, useControllable, useIsoLayoutEffect,
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
+import { useSpringFollow } from './use-spring-follow';
 import { useMessages } from './messages';
 import { ClearIcon, MinusIcon, PlusIcon, SearchIcon, CloseIcon } from './icons';
 
@@ -1188,25 +1189,14 @@ export function Progress({ value, max = 100, size = 'md', label, className }: {
   const words = useMessages();
   const indeterminate = value === undefined;
   const p = indeterminate ? 0 : Math.min(1, Math.max(0, value / max));
-  const el = useRef<HTMLDivElement>(null);
+  const el = useRef<HTMLDivElement>(null), bar = useRef<HTMLSpanElement>(null);
   /* a JS spring (smooth, of the personality) so frequent updates — a download ticking every 100 ms — keep their
      momentum instead of restarting a CSS transition from rest each time (which reads as stair-steps) */
-  const eng = useRef<{ s: Spring; stop: (() => void) | null } | null>(null);
-  useIsoLayoutEffect(() => {
-    const d = el.current;
-    if (!d || indeterminate) return;
-    const bar = d.querySelector<HTMLElement>('.sg-progress__bar')!;
-    const draw = (v: number) => bar.style.setProperty('--_p', Math.min(1, Math.max(0, v)).toFixed(4));
-    if (!eng.current) { eng.current = { s: new Spring(p, 'smooth', d), stop: null }; draw(p); return; }
-    const e = eng.current;
-    e.s.set('smooth', d); e.s.target = p;
-    if (!e.stop) e.stop = loop((dt) => { e.s.step(dt); draw(e.s.value); if (Math.abs(e.s.value - e.s.target) < 0.0005 && Math.abs(e.s.velocity) < 0.005) { e.s.jump(e.s.target); draw(e.s.target); e.stop = null; return false; } });
-  }, [p, indeterminate]);
-  useEffect(() => () => { eng.current?.stop?.(); }, []);
+  useSpringFollow(el, p, !indeterminate, (v) => bar.current?.style.setProperty('--_p', Math.min(1, Math.max(0, v)).toFixed(4)));
   return (
     <div ref={el} role="progressbar" aria-label={label ?? words.progress} aria-valuemin={0} aria-valuemax={max} aria-valuenow={indeterminate ? undefined : value}
       className={cx('sg-progress', size === 'sm' && 'sg-progress--sm', indeterminate && 'sg-progress--indeterminate', className)}>
-      <span className="sg-progress__bar" />
+      <span ref={bar} className="sg-progress__bar" />
     </div>
   );
 }

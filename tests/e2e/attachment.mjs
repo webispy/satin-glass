@@ -3,7 +3,9 @@
 // sight and never runs under the buttons, for a long Korean name and a right-to-left one too, at 390 px and in a
 // 280 px slot; the upload's fill grows from the inline start (the right, in a right-to-left card) and an upload of
 // unknown size travels that way; Retry by keyboard hands the focus to Cancel, the upload runs to the end and is said
-// once, then the focus is on Remove; the picture opens the app's viewer; focus rings are inside the card; hover fills
+// once, then the focus is on Remove; recorded every frame meanwhile, the bar keeps its speed when the next amount
+// arrives (a JS spring, not a CSS transition starting again from rest), fills to the end before it fades once the
+// upload is done, and nothing moves as it goes; the picture opens the app's viewer; focus rings are inside the card; hover fills
 // only an actionable card; in a slot too narrow for the name beside the buttons (or with larger small controls), the
 // buttons go to a row of their own; the edges in the four themes, a high-contrast fill that stands apart from its
 // track, and forced colours.
@@ -173,6 +175,24 @@ const geometry = (c) => {
     let last = null;
     new MutationObserver(() => { const v = c.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow'); if (v && v !== last) { last = v; window.__said.ticks++; } }).observe(c, { subtree: true, attributes: true, childList: true });
   });
+  /* the bar every frame, from the press until it has gone: the fill's drawn amount, the track's opacity, the amount
+     aimed at (aria-valuenow, while it is a progressbar), whether it is leaving, and where the card and the card below are */
+  await card('error').evaluate((c) => {
+    const rec = window.__bar = { frames: [], stop: false };
+    const below = c.nextElementSibling;
+    const f = () => {
+      const track = c.querySelector('.sg-attachment__track'), fill = track?.querySelector('.sg-attachment__fill'), r = c.getBoundingClientRect();
+      rec.frames.push({
+        t: performance.now(), on: Boolean(track), scale: fill ? new DOMMatrix(getComputedStyle(fill).transform).a : null,
+        opacity: track ? parseFloat(getComputedStyle(track).opacity) : null, aim: track?.getAttribute('aria-valuenow') ?? null,
+        leaving: track?.getAttribute('data-leaving') ?? null,
+        /* an opacity animation on the track has started (a fade too quick for any frame to show part-way still counts) */
+        fading: !!track?.getAnimations().some((a) => (a.effect?.getKeyframes?.() ?? []).some((k) => 'opacity' in k)), at: [r.top, r.height, below ? below.getBoundingClientRect().top : 0],
+      });
+      if (!rec.stop) requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
   await retry.focus(); await p.keyboard.press('Enter');
   await card('error').locator('[role=progressbar]').waitFor();
   const during = await p.evaluate(() => [document.activeElement?.getAttribute('aria-label'), document.querySelector('[data-card="error"]').getAttribute('data-status')]);
@@ -182,6 +202,47 @@ const geometry = (c) => {
   ok('upload done: said, the focus on Remove, the type and size below the name', after[0] === '2027 예산안.xlsx 업로드를 완료했습니다' && after[1] === '2027 예산안.xlsx 제거' && after[2] === '스프레드시트 · 86.4kB', JSON.stringify(after));
   const saidLog = await p.evaluate(() => window.__said);
   ok('the status region changed once, at the end, and not while the progress moved', saidLog.ticks >= 3 && saidLog.changes.length === 1 && saidLog.changes[0][0] === '2027 예산안.xlsx 업로드를 완료했습니다' && saidLog.changes[0][1] === null, JSON.stringify(saidLog));
+  /* the bar's frames: once it has gone, three frames more */
+  await p.waitForFunction(() => !document.querySelector('[data-card="error"] .sg-attachment__track'), null, { timeout: 5000 });
+  const F = await p.evaluate(() => new Promise((done) => { let n = 0; const f = () => (++n < 3 ? requestAnimationFrame(f) : (window.__bar.stop = true, done(window.__bar.frames))); requestAnimationFrame(f); }));
+  /* the speed into each frame (amount per second) while uploading, and the frames where a new amount arrived */
+  const up = F.map((x, i) => ({ ...x, v: i && x.aim !== null && F[i - 1].scale !== null ? (x.scale - F[i - 1].scale) / ((x.t - F[i - 1].t) / 1000) : null }));
+  const ticks = up.map((x, i) => (i && x.aim !== null && x.aim !== up[i - 1].aim ? i : -1)).filter((i) => i >= 0);
+  const last = ticks.findIndex((i) => up[i].aim === '100');
+  /* each amount from the third to 100: the slowest frame 5–60 ms after it against the fastest in the 40 ms before (a
+     restarted CSS transition dropped to 38 %; Progress's spring keeps 105–118 %, tests/e2e/progress-tick.mjs) */
+  /* a tick with no frame measured in either window (a slow runner's long frame) is not judged */
+  const gaps = up.slice(1).map((x, i) => x.t - up[i].t).sort((a, b) => a - b), frame = gaps[gaps.length >> 1] || 16.7;
+  const keeps = ticks.slice(2, last + 1).map((i) => {
+    const at = up[i].t, sp = (a, b) => up.filter((x) => x.v !== null && x.t > at + a && x.t < at + b).map((x) => x.v);
+    /* windows of at least two of this machine's frames, so a slow frame rate still leaves a sample in each */
+    const pre = sp(-Math.max(40, 2.5 * frame), 0), post = sp(5, Math.max(60, 3.5 * frame));
+    return pre.length && post.length ? Math.round((Math.min(...post) / Math.max(...pre)) * 100) : null;
+  }).filter((k) => k !== null);
+  /* speed between frames is measured in Chromium, as tests/e2e/progress-tick.mjs does: Firefox may run two frame
+     callbacks for one drawn frame and its timers drift under load, which reads as stops that are not there */
+  if (engine === 'chromium') ok('upload: the bar keeps its speed when the next amount arrives (50 % or more of the speed just before)', ticks.length >= 10 && last >= 0 && keeps.length >= 5 && keeps.every((k) => k >= 50), JSON.stringify({ ticks: ticks.length, keeps }));
+  /* and never comes near a stop while the amount moves on: no frame from the third amount to 100 under a fifth of the
+     usual speed then */
+  /* (the slowest tenth set aside: an engine may run two frame callbacks for one drawn frame, Firefox does, and a frame
+     that shows no change then is not a stop) */
+  const run = up.slice(ticks[2], ticks[last] + 1).map((x) => x.v).filter((v) => v !== null).sort((a, b) => a - b);
+  const median = run[run.length >> 1], low = run[Math.floor(run.length / 10)];
+  if (engine === 'chromium') ok('upload: no frame comes near a stop between amounts', run.length > 10 && low >= median * 0.2, JSON.stringify({ slowest: run[0]?.toFixed(3), tenth: low?.toFixed(3), median: median?.toFixed(3) }));
+  /* done: no longer a progressbar, the fill runs on to the end, and only then the track fades and goes. In order: the
+     fade starts (the first frame with its opacity animation running, or dimmed) only once the fill is full,
+     and the bar is removed after that; how many frames show the fade is the engine's */
+  const leaveAt = F.findIndex((x) => x.leaving === 'done');
+  const goneAt = F.findIndex((x, i) => i > leaveAt && !x.on);
+  const dimAt = F.findIndex((x, i) => i >= leaveAt && x.on && (x.fading || x.opacity < 0.99));
+  const fadeAt = dimAt;
+  /* the drawn amount from the last undimmed frame on, while the bar is there (full: under a pixel short on 280 px) */
+  const fromFade = F.slice(Math.max(leaveAt, fadeAt - 1), goneAt).filter((x) => x.on).map((x) => x.scale);
+  ok('done: the bar fills to the end, then fades out and goes', leaveAt > 0 && goneAt > leaveAt && fadeAt >= leaveAt && fadeAt < goneAt && fromFade.length >= 1 && fromFade.every((v) => v >= 0.995),
+    JSON.stringify({ atDone: F[leaveAt]?.scale, beforeFade: F[fadeAt - 1]?.scale, dimmedFrames: F.filter((x) => x.on && x.opacity < 0.99).length, msToFade: Math.round(F[fadeAt]?.t - F[leaveAt]?.t), msToGo: Math.round(F[goneAt]?.t - F[leaveAt]?.t) }));
+  /* nothing moves as it goes: the card's place and height and the card below, from the end of the upload until after it has gone */
+  const spread = [0, 1, 2].map((k) => { const xs = F.slice(leaveAt).map((x) => x.at[k]); return Math.max(...xs) - Math.min(...xs); });
+  ok('done: nothing moves as the bar goes (the card and the card below, within 0.5 px)', leaveAt > 0 && spread.every((d) => d <= 0.5), JSON.stringify(spread));
   ok('no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }

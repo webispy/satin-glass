@@ -12,6 +12,8 @@ import { IconButton } from './controls';
 import { AlertIcon, ChevronDownIcon, CloseIcon } from './icons';
 import { messagesFor, useLocaleOf } from './messages';
 import { focusIn } from './copy';
+import { useSpringFollow } from './use-spring-follow';
+import { easing, timing } from '@satin-glass/core';
 
 type Kind = 'file' | 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'archive' | 'spreadsheet';
 
@@ -36,7 +38,9 @@ type AttachmentOwn = {
       failure, with a danger icon and edge */
   status?: 'done' | 'uploading' | 'error';
   /** how much of the upload is done, from 0 to 1 (clamped); left out or not finite, the bar shows activity without an
-      amount. Only while uploading */
+      amount. Only while uploading. When an amount is given, the bar follows it on the smooth spring, keeping its speed
+      from one value to the next; on 'done' it fills to the end before fading out, and on 'error' (or without an
+      amount) it fades out where it is */
   progress?: number;
   /** why the upload failed, on the second line (default "Upload failed"). Only with status 'error' */
   error?: string;
@@ -145,6 +149,70 @@ const RetryGlyph = () => (
   </svg>
 );
 
+/* ---- the upload's bar ----
+   The contract (no option of its own; it follows `status` and `progress`):
+   - while uploading, a progressbar (named, 0–100, the whole percent); its fill follows the amount along the smooth
+     spring of the personality (the reduced-motion spring where motion is reduced), keeping its speed when the next
+     amount arrives mid-flight (design language §7, rule 1, as Progress). The first amount is in the markup (server
+     rendering included) and is drawn without motion. No amount: a part of it travels (as before);
+   - when the upload ends it leaves, as things leave (§5: a short ease-in, `timing.leave`, `easing.exit`), and is no
+     longer a progressbar from that render on (hidden; the end is said by the card's status region):
+     - 'done': it first runs on to the end along the same spring, and fades once it is full (at once if it already
+       is, or if it had no amount);
+     - 'error': it stops where it was drawn and fades there (not to the end: the upload did not get there);
+     - how it ended is fixed as it leaves 'uploading': a later change between 'done' and 'error' does not change it;
+     - it goes when the fade ends, or when the fade is cancelled;
+   - a new upload while it leaves: it goes at once, and the new upload's bar starts from its own amount;
+   - it is out of the flow (absolute, at the bottom edge), so nothing moves when it goes. */
+/* full enough to fade: 0.2 % short, under a pixel on the widest card (280 px) */
+const FULL = 0.998;
+function UploadBar({ amount, whole, label, end, onGone }: {
+  amount: number | undefined; whole: number | undefined; label: string; end: 'done' | 'error' | null; onGone: () => void;
+}) {
+  const track = useRef<HTMLDivElement>(null), fill = useRef<HTMLSpanElement>(null);
+  /* the amount at mounting, in the markup; later ones are drawn by the spring, which React does not overwrite */
+  const [first] = useState(amount);
+  /* whether it had an amount when the upload ended (the props carry none from then on) */
+  const unknownWhile = useRef(amount === undefined);
+  const unknown = end ? unknownWhile.current : amount === undefined;
+  const gone = useRef(onGone);
+  useIsoLayoutEffect(() => { gone.current = onGone; });
+  const leaving = useRef(false);
+  const leave = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (end === 'done' && !unknown) fill.current?.style.setProperty('--_p', '1');
+    const t = track.current;
+    if (!t || typeof t.animate !== 'function') { gone.current(); return; }
+    /* gone when the fade ends, and when it is cancelled too (it would otherwise stay, latched as leaving); a bar that
+       has already been replaced by a new upload's is let alone by the card (each run has its own number) */
+    Promise.resolve(t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.leave, easing: easing.exit, fill: 'forwards' }).finished)
+      .then(() => gone.current(), () => gone.current());
+  };
+  const filling = end === 'done' && !unknown;
+  const value = useSpringFollow(track, filling ? 1 : amount ?? 0, filling || (!end && !unknown), (v) => {
+    /* fading out after a finished upload, the bar stays full: a spring still settling (an overshoot, or a correction
+       downward just before the end) does not draw it back */
+    if (filling && leaving.current) { fill.current?.style.setProperty('--_p', '1'); return; }
+    fill.current?.style.setProperty('--_p', Math.min(1, Math.max(0, v)).toFixed(4));
+    if (filling && v >= FULL) leave();
+  });
+  useIsoLayoutEffect(() => {
+    if (!end) { unknownWhile.current = amount === undefined; return; }
+    if (!filling) { leave(); return; }
+    const v = value();
+    if (v === undefined || v >= FULL) leave();
+  });
+  return (
+    <div ref={track} className="sg-attachment__track" data-indeterminate={unknown || undefined} data-leaving={end ?? undefined}
+      {...(end
+        ? { 'aria-hidden': true }
+        : { role: 'progressbar', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': whole })}>
+      <span ref={fill} className="sg-attachment__fill" style={first === undefined ? undefined : { '--_p': first.toFixed(4) } as CSSProperties} />
+    </div>
+  );
+}
+
 /** A file attached to a message or a form: a tile and the file name over its type and size (or the upload's progress,
     or why it failed), with the card's own buttons at the end. The tile and the name open the file when given `href`
     or `onOpen`. */
@@ -235,6 +303,21 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
     (box.querySelector<HTMLElement>('.sg-attachment__actions button') ?? box.querySelector<HTMLElement>('.sg-attachment__main--action'))?.focus();
   });
 
+  /* the upload's bar: one run per upload (a new one starts afresh); when the upload ends, the run is kept, marked with
+     how it ended, until the bar has left */
+  const [run, setRun] = useState<{ n: number; end: 'done' | 'error' | null } | null>(() => (status === 'uploading' ? { n: 0, end: null } : null));
+  const [runFor, setRunFor] = useState(status);
+  /* every run its own number, so a bar that has gone cannot end a later one */
+  const runs = useRef(0);
+  if (runFor !== status) {
+    setRunFor(status);
+    if (status === 'uploading') setRun({ n: ++runs.current, end: null });
+    /* how the upload ended is recorded once, as it leaves 'uploading': done → error (or back) while the bar leaves
+       does not change how it leaves */
+    else if (run && runFor === 'uploading') setRun({ n: run.n, end: status });
+  }
+  const runGone = useCallback((n: number) => setRun((r) => (r?.n === n ? null : r)), []);
+
   const buttons: ReactNode[] = [];
   if (status === 'uploading' && onCancel) buttons.push(<IconButton key="cancel" ref={refFor('cancel')} size="sm" className="sg-attachment__button" label={(labels.cancel ?? w.cancel)(label)} icon={<CloseIcon />} onClick={() => onCancel()} />);
   if (status === 'error' && onRetry) buttons.push(<IconButton key="retry" ref={refFor('retry')} size="sm" className="sg-attachment__button" label={(labels.retry ?? w.retry)(label)} icon={<RetryGlyph />} onClick={() => onRetry()} />);
@@ -290,13 +373,8 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
       {buttons.length > 0 && (
         <div className="sg-attachment__actions">{buttons}</div>
       )}
-      {status === 'uploading' && (
-        <div role="progressbar" className="sg-attachment__track" data-indeterminate={amount === undefined || undefined}
-          aria-label={(labels.progressName ?? w.progressName)(label)} aria-valuemin={0} aria-valuemax={100}
-          aria-valuenow={whole}>
-          {/* the fill's amount is in the markup (server rendering included); changes move it along the smooth spring */}
-          <span className="sg-attachment__fill" style={amount === undefined ? undefined : { transform: `scaleX(${amount})` }} />
-        </div>
+      {run && (
+        <UploadBar key={run.n} amount={amount} whole={whole} label={status === 'uploading' ? (labels.progressName ?? w.progressName)(label) : ''} end={run.end} onGone={() => runGone(run.n)} />
       )}
       <div role="status" aria-atomic="true" className="sg-visually-hidden">
         {said && <span key={said.n}>{said.text}</span>}
