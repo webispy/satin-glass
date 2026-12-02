@@ -398,6 +398,18 @@
   position: absolute; inset-block-end: 12px; inset-inline: 12px; margin-inline: auto; inline-size: fit-content; max-inline-size: calc(100% - 24px);
   pointer-events: auto; --_shadow: var(--sg-shadow-md); animation: sg-fade-in-plain var(--sg-duration-fast) ease-out backwards;
 }
+/* in a glass pane (#192): glass inside glass draws flat (foundation.css), but this button floats over the messages
+   moving under it, not on the pane, and drawn flat its label sat on their text. It stays one layer (no blur of its
+   own) and draws as under reduced transparency: the solid elevated fill, hovered with 6 % of its ink (not the glass
+   hover, which is translucent), the glass ink (not a clear pane's white), its rim and its floating shadow. Specific
+   enough to win over the flat rule in whatever order the sheets load; forced colours keep their own border, no rim */
+.sg-glass .sg-messagelist__jump > .sg-messagelist__jump-button.sg-glass {
+  --_fill: var(--sg-bg-elevated); --_solid: var(--sg-bg-elevated); --_shadow: var(--sg-shadow-md); color: var(--sg-glass-ink);
+  --_glass-hover: color-mix(in oklab, var(--sg-bg-elevated), currentColor 6%);
+}
+@media (forced-colors: none) {
+  .sg-glass .sg-messagelist__jump > .sg-messagelist__jump-button.sg-glass::before { display: block; }
+}
 .sg-messagelist__arrow { flex: none; inline-size: 16px; block-size: 16px; }
 .sg-messagelist__count { font-weight: 560; font-variant-numeric: tabular-nums; }   /* after a dot, a hidden span: the name reads "Jump to latest 3 new messages" */
 /* fading out: no longer pressed by a pointer either */
