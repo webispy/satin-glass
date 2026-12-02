@@ -6,8 +6,8 @@
    trailing actions) and the page's content scrolling under it. Focus moves to the new page's title on push and back
    to the row that opened it on pop. */
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { animate, drag, fade, prefersReducedMotion, timing } from '@satin-glass/core';
-import { cx, useIsoLayoutEffect } from './utils';
+import { animate, drag, fade, prefersReducedMotion, springTiming, timing } from '@satin-glass/core';
+import { cx, stackSeeds, useIsoLayoutEffect } from './utils';
 import { AppBar } from './layout';
 import { Button } from './controls';
 import { ChevronLeftIcon } from './icons';
@@ -79,6 +79,17 @@ export function NavigationStack({ children, labels, onDepthChange, className, st
      below flashed back over the screen for a frame */
   const HOLD = { fill: 'both' } as const;
   const clear = (...els: (HTMLElement | null)[]) => { for (const el of els) el?.getAnimations().forEach((a) => a.cancel()); };
+  /* the three layers' timings from their seeds (stackSeeds): equal seeds share one timing; null, a layer already at
+     its place, goes there at once and holds */
+  const layerTimings = (el: HTMLElement | null, seeds: { top: number | null; below: number | null; shade: number | null }) => {
+    const made = new Map<number | null, KeyframeAnimationOptions>();
+    const of = (v: number | null) => {
+      let o = made.get(v);
+      if (!o) made.set(v, (o = v === null ? { duration: 0, easing: 'linear', ...HOLD } : { ...springTiming('smooth', el, { initialVelocity: v }), ...HOLD }));
+      return o;
+    };
+    return [of(seeds.top), of(seeds.below), of(seeds.shade)] as const;
+  };
 
   const push = useCallback((node: ReactNode) => {
     if (busy.current) return;
@@ -88,8 +99,10 @@ export function NavigationStack({ children, labels, onDepthChange, className, st
     setMove({ dir: 'push', top: st.current.entries.length + 1 });
   }, []);
 
-  /* pop: slide the top page off (from where a swipe left it, if any) over page `to`, then drop everything above it */
-  const popFrom = useCallback((dx = 0, vx = 0, toIndex?: number) => {
+  /* pop: slide the top page off (from where a swipe left it, if any) over page `to`, then drop everything above it.
+     `vx`: the speed the swipe left the page moving at (px/s, toward the trailing edge in the stack's own direction);
+     `drawnW`: the width the swipe drew the pages with (measured when it began; the stack may have been resized since) */
+  const popFrom = useCallback((dx = 0, vx = 0, toIndex?: number, drawnW?: number) => {
     side();   /* the shadow's side, read again (reduced motion pops without reading it) */
     const top = st.current.entries.length;
     if (top === 0) return;
@@ -110,12 +123,19 @@ export function NavigationStack({ children, labels, onDepthChange, className, st
     };
     if (!a || !b) { done(); return; }
     if (prefersReducedMotion(a)) { clear(b, sh); fade(a, 1, 0, timing.pageOut).then(done); return; }
-    /* a fling carries on at its own speed: the spring starts with the finger's velocity folded into its distance */
-    void vx;
+    /* a swipe carries on at its own speed: the spring starts with the finger's velocity over the distance left; the
+       three layers move as one (the page below and the shade are drawn from the top page's place), so they share one
+       timing. They start where the swipe drew them (with its width) and end where the stack is now; let go within
+       1 px of the end, or past it (the stack narrowed meanwhile): done there */
+    const D = drawnW || W, seeds = stackSeeds(vx, dx, D, W, SHIFT, true);
+    if (seeds.top === null && seeds.below === null && seeds.shade === null) { clear(b, sh); done(); return; }
+    /* each layer its timing: one and the same unless the width changed between the swipe and the release; a layer
+       already where it ends (null) is put there at once and held, while the others go on */
+    const [t, tb, ts] = layerTimings(a, seeds);
     const p = Promise.all([
-      animate(a, [{ transform: tx(dx) }, { transform: tx(W) }], 'smooth', HOLD).finished,
-      animate(b, [{ transform: tx(-W * SHIFT + dx * SHIFT) }, { transform: 'translateX(0px)' }], 'smooth', HOLD).finished,
-      sh ? animate(sh, [{ opacity: 1 - dx / W }, { opacity: 0 }], 'smooth', HOLD).finished : Promise.resolve(),
+      animate(a, [{ transform: tx(dx) }, { transform: tx(W) }], 'smooth', t).finished,
+      animate(b, [{ transform: tx(-D * SHIFT + dx * SHIFT) }, { transform: 'translateX(0px)' }], 'smooth', tb).finished,
+      sh ? animate(sh, [{ opacity: 1 - dx / D }, { opacity: 0 }], 'smooth', ts).finished : Promise.resolve(),
     ]);
     p.then(done, done);
   }, []);
@@ -181,13 +201,20 @@ export function NavigationStack({ children, labels, onDepthChange, className, st
         if (st.current.move?.dir !== 'drag') return;
         const top = st.current.entries.length, a = layer(top), b = layer(top - 1), sh = shade(top - 1);
         for (const e of [a, b, sh]) if (e) { e.style.transform = ''; e.style.opacity = ''; }
-        if (!cancelled && (x0 > W * 0.4 || (i.vx * side() > 500 && x0 > 16))) { popFrom(x0, i.vx * side()); return; }
-        /* not far enough: back into place */
+        /* the speed the page was drawn moving at: the finger's, unless the page was held at an end (the drag is
+           clamped there); a cancelled gesture, or reduced motion, goes on from rest */
+        const v = cancelled || (a && prefersReducedMotion(a)) || x0 <= 0 || x0 >= W ? 0 : i.vx * side();
+        if (!cancelled && (x0 > W * 0.4 || (i.vx * side() > 500 && x0 > 16))) { popFrom(x0, v, undefined, W); return; }
+        /* not far enough: back into place, at the speed it was let go at, from where the swipe drew the pages (with the
+           width it measured) to where they rest in the stack as it is now (under 1 px from there: done) */
         const back = () => { clear(a, b, sh); setMove(null); busy.current = false; };
+        const now = width(), seeds = stackSeeds(v, x0, W, now, SHIFT, false);
+        if (seeds.top === null && seeds.below === null && seeds.shade === null) { back(); return; }
+        const [t, tb, ts] = layerTimings(a, seeds);
         Promise.all([
-          a ? animate(a, [{ transform: tx(x0) }, { transform: 'translateX(0px)' }], 'smooth', HOLD).finished : null,
-          b ? animate(b, [{ transform: tx(-W * SHIFT + x0 * SHIFT) }, { transform: tx(-W * SHIFT) }], 'smooth', HOLD).finished : null,
-          sh ? animate(sh, [{ opacity: 1 - x0 / W }, { opacity: 1 }], 'smooth', HOLD).finished : null,
+          a ? animate(a, [{ transform: tx(x0) }, { transform: 'translateX(0px)' }], 'smooth', t).finished : null,
+          b ? animate(b, [{ transform: tx(-W * SHIFT + x0 * SHIFT) }, { transform: tx(-now * SHIFT) }], 'smooth', tb).finished : null,
+          sh ? animate(sh, [{ opacity: 1 - x0 / W }, { opacity: 1 }], 'smooth', ts).finished : null,
         ]).then(back, back);
       },
     });

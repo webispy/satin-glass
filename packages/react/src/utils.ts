@@ -9,6 +9,42 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
 }
 
+/** A drag's release as a spring's initial velocity (signed progress per second, see core's springTiming): the speed
+    the dragged thing was drawn moving at (px/s along the axis, after any resistance) over what is left to go, from
+    `from` to `to` (px), signs kept: still heading away from `to` gives a negative one, and the spring carries on a
+    little before it turns. Not capped. A non-finite one is 0; null when under 1 px is left (finish there, no motion). */
+export function releaseSeed(v: number, from: number, to: number): number | null {
+  const left = to - from;
+  if (!(Math.abs(left) >= 1)) return null;
+  const s = v / left;
+  return Number.isFinite(s) ? s : 0;
+}
+/** A stack swipe's release, as each layer's spring seed (see releaseSeed): the top page drawn at `x` (px, in the
+    stack's own direction) moving at `vx`, the page below drawn at −drawnW·shift + x·shift moving at shift·vx, the
+    shade at opacity 1 − x/drawnW moving at −vx/drawnW, each over what it has left to go: a pop (`pop`) to the top
+    page at nowW, the page below at 0 and the shade at 0, or a spring back to 0, −nowW·shift and 1. `drawnW` is the
+    width the swipe drew with, `nowW` the stack's width at the release. The same width: one seed for all three (they
+    stay in step exactly). A width changed between: each its own. A layer is null when it is done there: within 1 px
+    of its place (the shade: within what 1 px of the top page's travel moves it), or, for the top page on a pop, at
+    or past its end (the stack narrowed meanwhile); the others still go on their own seeds */
+export function stackSeeds(vx: number, x: number, drawnW: number, nowW: number, shift: number, pop: boolean): { top: number | null; below: number | null; shade: number | null } {
+  const topLeft = (pop ? nowW : 0) - x;
+  const top = (pop ? topLeft > 1 : Math.abs(topLeft) >= 1) ? releaseSeed(vx, x, pop ? nowW : 0) : null;
+  if (drawnW === nowW) return { top, below: top, shade: top };
+  /* plain ratios here: the shade's distance is in opacity */
+  const ratio = (v: number, left: number) => { const r = v / left; return left && Number.isFinite(r) ? r : 0; };
+  const belowLeft = (pop ? 0 : -nowW * shift) - (-drawnW * shift + x * shift), shadeLeft = (pop ? 0 : 1) - (1 - x / drawnW);
+  return {
+    top,
+    below: Math.abs(belowLeft) >= 1 ? ratio(shift * vx, belowLeft) : null,
+    shade: Math.abs(shadeLeft * drawnW) >= 1 ? ratio(-vx / drawnW, shadeLeft) : null,
+  };
+}
+/** How fast a drag drawn with resistance (d px of pointer travel drawn at sign(d)·2√|d|) moves on screen when the
+    pointer moves at `v` px/s: the derivative, v/√|d|. It grows without bound toward d = 0, so it is taken at
+    |d| = 0.25 at the least (where the drawing is 1 px out, twice the pointer's speed) */
+export const resisted = (v: number, d: number): number => v / Math.sqrt(Math.max(0.25, Math.abs(d)));
+
 /** Controlled when `value` is given, uncontrolled otherwise. */
 export function useControllable<T>(value: T | undefined, defaultValue: T, onChange?: (v: T) => void): [T, (v: T) => void] {
   const [inner, setInner] = useState(defaultValue);

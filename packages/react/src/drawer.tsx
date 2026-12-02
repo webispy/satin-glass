@@ -15,13 +15,13 @@
    16 px, Home / End). The header still drags the drawer away. The height is kept across openings (uncontrolled), or
    controlled with height + onHeightChange. */
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { animate, drag, fade, prefersReducedMotion, pushLayer, trapFocus, timing, easing, motionFor } from '@satin-glass/core';
-import { cx, mergeRefs, useStableId } from './utils';
+import { animate, drag, fade, prefersReducedMotion, pushLayer, springTiming, trapFocus, timing, easing, motionFor } from '@satin-glass/core';
+import { cx, mergeRefs, releaseSeed, resisted, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
 import { CloseIcon } from './icons';
-import { enterEdge, exitEdge, track, useOverlayLifecycle, useRelease, type CloseReason } from './overlay-hooks';
+import { enterEdge, exitEdge, track, useOverlayLifecycle, useRelease, useSwipeRelease, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
 
 type DrawerBase = {
@@ -114,6 +114,7 @@ export function Drawer(props: DrawerProps) {
   const lightRef = useGlassLight();
   const release = useRelease();
   const swiped = useRef(false);
+  const fling = useSwipeRelease(open);
   const close = useRef(onClose); close.current = onClose;
   const canSwipe = useRef(dismissible); canSwipe.current = dismissible;
   /* +1 when the drawer sits on the right (or bottom) edge and leaves that way, -1 on the left (or top) */
@@ -155,31 +156,42 @@ export function Drawer(props: DrawerProps) {
   const { mounted } = useOverlayLifecycle(open, () => {
     const p = panel.current!;
     swiped.current = false;
+    fling.clear();
     scrim.current?.classList.add('is-open');
-    const pop = pushLayer(() => close.current('escape'), true, p);
+    const pop = pushLayer(() => { fling.decline(); close.current('escape'); }, true, p);
     const trap = trapFocus(p);
     const s = sign(p);
-    let x = 0;
+    let x = 0, raw = 0, began: Element | null = null;
     /* a side drawer is dragged anywhere sideways; a top or bottom one by its header (its body scrolls up and down) */
     const extent = () => (top ? p.offsetHeight : p.offsetWidth);
     const off = drag(p, {
       axis: top ? 'y' : 'x', threshold: 6,
-      start: (i) => canSwipe.current && !prefersReducedMotion(p) && !ownsDrag(i.event.target, p)
-        && (!top || !!(i.event.target as HTMLElement).closest?.('.sg-drawer__header') && !(i.event.target as HTMLElement).closest('button, a, input')),
+      start: (i) => {
+        const go = canSwipe.current && !prefersReducedMotion(p) && !ownsDrag(i.event.target, p)
+          && (!top || !!(i.event.target as HTMLElement).closest?.('.sg-drawer__header') && !(i.event.target as HTMLElement).closest('button, a, input'));
+        if (go) began = i.event.target as Element | null;
+        return go;
+      },
       move: ({ dx, dy }) => {
         const d = top ? dy : dx;
+        raw = d;
         x = s * d > 0 ? d : -s * Math.sqrt(Math.abs(d)) * 2;   /* toward the edge 1:1; the other way resists */
+        fling.clear();
         p.getAnimations().forEach((a) => a.cancel());
         p.style.transform = shift(x);
         if (scrim.current) scrim.current.style.opacity = String(Math.max(0, 1 - (s * x) / (extent() * 1.2)));
       },
-      /* a cancelled gesture (the system took the pointer) springs back: only a release dismisses */
+      /* a cancelled gesture (the system took the pointer) springs back: only a release dismisses. What follows a
+         release goes on at the speed the panel was drawn moving at (after the resistance): the exit opens at it, the
+         spring back starts with it; a cancelled one starts from rest (reduced motion has no drag) */
       end: ({ vx, vy }, cancelled) => {
-        if (!cancelled && (s * x > extent() * 0.3 || s * (top ? vy : vx) > 900)) { swiped.current = true; close.current('swipe'); return; }
+        const pv = top ? vy : vx, v = s * raw > 0 ? pv : resisted(pv, raw);
+        if (!cancelled && (s * x > extent() * 0.3 || s * pv > 900)) { swiped.current = true; fling.arm(top ? { x: 0, y: v } : { x: v, y: 0 }, began, p); close.current('swipe'); return; }
         p.style.transform = '';
         if (scrim.current) scrim.current.style.opacity = '';
-        track(p, animate(p, [{ transform: shift(x) }, { transform: 'none' }], 'smooth'));
-        x = 0;
+        const seed = releaseSeed(cancelled || prefersReducedMotion(p) ? 0 : v, x, 0);
+        if (seed !== null) track(p, animate(p, [{ transform: shift(x) }, { transform: 'none' }], 'smooth', springTiming('smooth', p, { initialVelocity: seed })));
+        x = 0; raw = 0;
       },
     });
     /* the grip: the free edge follows the pointer 1:1, between the bounds; it stops there, nothing springs */
@@ -203,7 +215,7 @@ export function Drawer(props: DrawerProps) {
     if (resizable) setGripNow({ now: p.offsetHeight, ...bounds(p) });
     /* hidden mid-drag or mid-resize (#79): the gesture is cancelled (its release would land elsewhere) and the drawer
        shown again at rest */
-    release.set(() => { pop(); trap(); off(); offGrip(); }, { hide: () => { off.cancel(); offGrip.cancel(); pop.pause(true); }, show: () => { x = 0; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); trap.resume(); } });
+    release.set(() => { pop(); trap(); off(); offGrip(); }, { hide: () => { off.cancel(); offGrip.cancel(); fling.clear(); pop.pause(true); }, show: () => { x = 0; raw = 0; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); trap.resume(); } });
     /* the smooth spring's pace with the gentle one's damping: quick, and it does not swing past its edge (a panel
        docked to an edge that overshoots opens a gap there); re-opened mid-exit, from where it is (#106) */
     const m = motionFor(p);
@@ -213,8 +225,9 @@ export function Drawer(props: DrawerProps) {
     const p = panel.current!;
     scrim.current?.classList.remove('is-open');
     if (scrim.current) scrim.current.style.opacity = '';
-    /* an exit: a short ease-in from wherever it is (a release mid-drag, or closed mid-entrance), like the sheet */
-    return exitEdge(p, offscreen(p), timing.sheetOut);
+    /* an exit: a short ease-in from wherever it is (a release mid-drag, at the speed it was let go at; or closed
+       mid-entrance), like the sheet */
+    return exitEdge(p, offscreen(p), timing.sheetOut, fling.take());
   }, release);
   if (!mounted) return null;
   const w = typeof width === 'number' ? `${width}px` : width, h = typeof height === 'number' ? `${height}px` : height;
@@ -225,7 +238,7 @@ export function Drawer(props: DrawerProps) {
   ) : null;
   return (
     <Portal>
-      <div ref={scrim} className="sg-scrim" onClick={() => dismissible && onClose('backdrop')} />
+      <div ref={scrim} className="sg-scrim" onClick={() => { if (!dismissible) return; fling.decline(); onClose('backdrop'); }} />
       <div className="sg-drawer-wrap" data-side={side}>
         <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="true" aria-labelledby={title ? `${id}-t` : undefined} aria-label={title ? undefined : ariaLabel}
           className={cx('sg-drawer', glassClass('strong', false, 'overlay'), className)} style={(top ? { '--_h': h } : { '--_w': w }) as unknown as CSSProperties}>
@@ -234,7 +247,7 @@ export function Drawer(props: DrawerProps) {
             {leading}
             {title ? <h2 id={`${id}-t`} className="sg-drawer__title">{title}</h2> : <span className="sg-drawer__title" />}
             {trailing}
-            <IconButton icon={<CloseIcon />} label={labels?.close ?? m.close} onClick={() => onClose('action')} data-sg-close />
+            <IconButton icon={<CloseIcon />} label={labels?.close ?? m.close} onClick={() => { fling.decline(); onClose('action'); }} data-sg-close />
           </div>
           <div id={`${id}-b`} className="sg-drawer__body">{children}</div>
           {side === 'top' && gripEl}

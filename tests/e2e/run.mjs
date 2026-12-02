@@ -7,6 +7,7 @@
 //   every control, there and back: each control on each page operated and turned back, no page error or hang
 //   reduced motion: in-app toggle and system setting
 //   finger drags with real touch input: sheet, switch, slider, segmented control, tab bar, wheel fling, swipe back (Chromium)
+//   release velocity: after a drag, Sheet, Drawer and navigation stack go on at the hand's speed (Chromium, touch)
 //   edge cases: rapid repeats, mid-animation changes, bounds, disabled/refused, long text, touch, keyboard,
 //     320 px reflow, open/close leftovers
 //   axe: no serious or critical accessibility violations on any page
@@ -165,6 +166,9 @@ variants(motion, 'wheels, time & weekdays, navigation stack', 'pickers.mjs', ['?
 perEngine(motion, 'reduced motion', 'reduce-motion.mjs');
 /* finger drags with real touch input (CDP: Chromium only), in the motion phase — they follow the finger frame by frame */
 if (ENGINES.includes('chromium')) motion.push(['finger drags (touch) · chromium', 'touch.mjs', {}]);
+/* what follows a drag takes the hand's speed: Sheet, Drawer and navigation stack, frame by frame against the curve
+   (CDP touch: Chromium only), in the motion phase */
+if (ENGINES.includes('chromium')) motion.push(['release velocity (touch) · chromium', 'release-velocity.mjs', {}]);
 
 /* E2E_TIMING=0: skip the timing phase (CI runners are shared machines; their timings say little). The timing suites
    run in Chromium: a run without it (one engine's part, E2E_ENGINES=webkit) has none */
@@ -186,7 +190,7 @@ const only = (l) => l.filter(([label, file, env]) => {
    engines a third longer); every runner computes the same split */
 const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'edge.mjs': 75, 'axe.mjs': 30, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'interact.mjs': 59, 'data.mjs': 57,
   'corners.mjs': 51, 'reduce-motion.mjs': 49, 'pickers.mjs': 37, 'wheel-motion.mjs': 33, 'display.mjs': 32, 'selection.mjs': 28,
-  'blur-budget.mjs': 23, 'touch.mjs': 23, 'range.mjs': 15, 'v05.mjs': 45, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'parts.mjs': 8, 'code.mjs': 8, 'prose.mjs': 6, 'message.mjs': 6, 'attachment.mjs': 8, 'stream.mjs': 16, 'composer.mjs': 15, 'messagelist.mjs': 40, 'conversation-example.mjs': 20 };
+  'blur-budget.mjs': 23, 'touch.mjs': 23, 'release-velocity.mjs': 30, 'range.mjs': 15, 'v05.mjs': 45, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'parts.mjs': 8, 'code.mjs': 8, 'prose.mjs': 6, 'message.mjs': 6, 'attachment.mjs': 8, 'stream.mjs': 16, 'composer.mjs': 15, 'messagelist.mjs': 40, 'conversation-example.mjs': 20 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
    in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which
