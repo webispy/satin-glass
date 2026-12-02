@@ -159,3 +159,16 @@ in what an app sees, not how it was built; the docs site's changes briefly; test
 Before tagging, `pnpm typecheck`, `pnpm test`, `node scripts/docs-props.mjs --check` and the full `pnpm e2e` pass:
 every suite in all three engines, plus the Chromium runs (each theme, motion personality and reduced setting; the
 render matrix and the axe scan with the docs in English) and performance with the CPU slowed 4×.
+
+Between releases, `.github/workflows/publish-nightly.yml` publishes the three packages under the `nightly` dist-tag
+each night `main` has changed (02:30 in Seoul), from a commit that passed both CI on its push and the Nightly WebKit
+run on macOS: `0.7.0` gives `0.7.1-nightly.<day>.g<commit>`, installed with `npm i @satin-glass/react@nightly`. It
+never moves `latest`. It publishes through npm trusted publishing (no token). Set up once: in GitHub, an environment
+`npm-nightly` that only `main` may deploy to (no required reviewers: they would hold the scheduled run); on npmjs.com,
+for each of the three packages, Settings → Trusted publishing → GitHub Actions with owner `webispy`, repository
+`satin-glass`, workflow `publish-nightly.yml` and environment `npm-nightly`, with "Allow npm publish" on. A new
+binding lapses unless a publish through it succeeds within two days, and a dry run does not exercise it. Run the
+workflow by hand from the Actions tab to check and pack (`dry_run`, the default) or, with `dry_run` unticked, to
+publish the current `main` once its checks have passed. If a publish stops part way, "Re-run failed jobs" on that run
+sends the same tarballs while `main` is still on that commit (within the 14-day artifact retention); versions already
+out are skipped. A nightly is a preview, not a release: the full `pnpm e2e` above is still what a release needs.
