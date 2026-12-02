@@ -1,4 +1,4 @@
-// pnpm e2e:changed [--base <ref>] [--dry] [--files a,b] — the e2e suites that cover what changed (`pnpm e2e` builds first).
+// pnpm e2e:changed [--base <ref>] [--dry] [--json] [--files a,b] — the e2e suites that cover what changed (`pnpm e2e` builds first).
 //
 // 1. Each changed file maps to library categories (foundation, controls, layout, navigation, selection, overlays,
 //    feedback, data):
@@ -74,7 +74,8 @@ const pageCats = (file) => {
 };
 /* docs.css: the classes on the changed lines (each line's rule selector) -> the files that use them */
 const DOCS_DIR = 'apps/docs/src/';
-const docsFiles = [...readdirSync(new URL(DOCS_DIR, ROOT)).filter((f) => f.endsWith('.tsx')), ...readdirSync(new URL(`${DOCS_DIR}pages/`, ROOT)).map((f) => `pages/${f}`)];
+/* every docs module, in any folder (the A2UI gallery's are in a2ui/) */
+const docsFiles = readdirSync(new URL(DOCS_DIR, ROOT), { recursive: true }).filter((f) => /\.tsx?$/.test(f));
 const docsCssPages = (base) => {
   if (!base || base === '(given)') return null;
   const diff = spawnSync('git', ['diff', '-U0', base, '--', `${DOCS_DIR}docs.css`], { encoding: 'utf8' }).stdout;
@@ -94,9 +95,9 @@ const docsCssPages = (base) => {
     }
   }
   const pages = new Set();
-  for (const [c, removedOnly] of classes) {
+  for (const [c] of classes) {
     const users = docsFiles.filter((f) => new RegExp(`[\\s"'\`]${c}[\\s"'\`]`).test(read(`${DOCS_DIR}${f}`)));
-    if (!users.length && removedOnly) continue;   /* a rule taken out with its last user: nothing shows it now */
+    /* no user found, or one outside the pages: everything (a user not found is no proof there is none) */
     if (!users.length || users.some((f) => !f.startsWith('pages/'))) return null;
     users.forEach((f) => pages.add(f.slice(6)));
   }
@@ -112,7 +113,7 @@ let all = false, css = false;
 const everything = (f, reason) => { all = true; why.push(`${f}: ${reason} -> everything`); };
 for (const f of files) {
   let m;
-  if (IGNORE.some((r) => r.test(f))) continue;
+  if (IGNORE.some((r) => r.test(f)) && !/^packages\/a2ui\/test\/fixtures\//.test(f)) continue;
   if ((m = f.match(/^packages\/react\/src\/entries\/([\w-]+)\.ts$/)) && CATS.includes(m[1]) && m[1] !== 'foundation') {
     cats.add(m[1]); why.push(`${f}: ${m[1]}`);
   } else if ((m = f.match(/^packages\/react\/src\/([\w-]+)\.tsx?$/))) {
@@ -127,13 +128,17 @@ for (const f of files) {
     if (m[1] === 'foundation' || !CATS.includes(m[1])) everything(f, 'stylesheet every category builds on'); else { cats.add(m[1]); cssCats.add(m[1]); why.push(`${f}: ${m[1]}`); }
   } else if ((m = f.match(/^apps\/docs\/src\/pages\/([\w-]+\.tsx)$/)) && pageCats(m[1])) {
     const c = pageCats(m[1]); c.forEach((x) => cats.add(x)); why.push(`${f}: ${c.join(', ')}`);
-  } else if (f === `${DOCS_DIR}docs.css` && docsCssPages(base)?.every((pg) => pageCats(pg))) {
+  } else if (f === `${DOCS_DIR}docs.css` && existsSync(new URL(f, ROOT)) && docsCssPages(base)?.length && docsCssPages(base).every((pg) => pageCats(pg))) {
+    css = true;   /* the split-stylesheet check reads the docs stylesheet too */
     const pg = docsCssPages(base), c = [...new Set(pg.flatMap((x) => pageCats(x)))];
     c.forEach((x) => cats.add(x)); why.push(`${f}: the classes changed are used on ${pg.join(', ') || 'no page'} -> ${c.join(', ') || '(nothing)'}`);
-  } else if ((m = f.match(/^tests\/e2e\/([\w-]+\.mjs)$/)) && !['run.mjs', 'changed.mjs', 'pw.mjs', 'pages.mjs'].includes(m[1])) {
+  } else if (/^packages\/a2ui\/test\/fixtures\//.test(f)) {
+    /* the A2UI fixtures are test data the docs gallery also draws */
+    suites.add('a2ui.mjs'); why.push(`${f}: the A2UI gallery`);
+  } else if ((m = f.match(/^tests\/e2e\/([\w-]+\.mjs)$/)) && !['run.mjs', 'changed.mjs', 'affected.mjs', 'flaky-report.mjs', 'pw.mjs', 'pages.mjs'].includes(m[1]) && existsSync(new URL(f, ROOT))) {
     /* a shared helper (no `covers:` line) runs the suites that import it */
     const helper = existsSync(new URL(`tests/e2e/${m[1]}`, ROOT)) && !/^\/\/ covers: /m.test(read(`tests/e2e/${m[1]}`));
-    const users = helper ? readdirSync(new URL('tests/e2e/', ROOT)).filter((s) => s.endsWith('.mjs') && read(`tests/e2e/${s}`).includes(`from './${m[1]}'`)) : [m[1]];
+    const users = helper ? readdirSync(new URL('tests/e2e/', ROOT)).filter((s) => s.endsWith('.mjs') && new RegExp(`(?:from|import)\\s*['"]\\./${m[1].replace('.', '\\.')}['"]`).test(read(`tests/e2e/${s}`))) : [m[1]];
     users.forEach((s) => suites.add(s)); why.push(`${f}: ${helper ? `imported by ${users.join(', ') || 'no suite'}` : 'that suite'}`);
   } else if (/^packages\/tokens\//.test(f)) { css = true; everything(f, 'design tokens'); }
   else everything(f, /^packages\/core\/src\//.test(f) ? 'core behaviour shared by every category' : /^apps\/docs\//.test(f) ? 'the docs app frame' : 'not mapped to a category');
@@ -156,6 +161,11 @@ if (!all) {
   for (const f of suites) if (!full.includes(f)) full.push(f);
 }
 
+/* --json: what it picked, for CI's plan (tests/e2e/affected.mjs --json passes it on), and nothing else on stdout */
+if (process.argv.includes('--json')) {
+  console.log(JSON.stringify({ how: 'categories', all, files: all ? [] : full, broad: all ? [] : broad, why }));
+  process.exit(0);
+}
 console.log(`base ${base}: ${files.length} changed file(s)`);
 for (const w of why) console.log(`  ${w}`);
 if (all) console.log('\n-> the full run');

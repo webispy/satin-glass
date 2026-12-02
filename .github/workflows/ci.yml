@@ -57,43 +57,52 @@ jobs:
       - name: Component manifest matches the sources (scripts/components.mjs)
         run: node scripts/components.mjs --check
       - run: pnpm test
+      - name: The e2e pick widens where it cannot trace a change (scripts/selection.test.mjs)
+        run: node --test scripts/selection.test.mjs
 
-  # which e2e jobs run: on a pull request, Chromium's quick part in 4 shares; on main (and when run by hand), the full
-  # run split by engine, each engine its own jobs side by side: Chromium with the setting variants and English in 6,
-  # WebKit and Firefox in 5 each, one suite at a time. The timing phase stays off (shared runners): the full
-  # `pnpm e2e` before a release runs it
+  # which e2e jobs run (scripts/ci-plan.mjs): on a pull request, in Chromium, only the suites of what it changes,
+  # picked by tests/e2e/affected.mjs (the components its changed lines reach, the docs pages it changes; what cannot
+  # be traced by component falls back to e2e:changed's categories, or to every suite), in one to four jobs, and none
+  # when no suite looks at what it changes; on main (and when run by hand), the full run split by engine: Chromium with
+  # the setting variants and English in 6, WebKit and Firefox in 5 each, one suite at a time. The timing phase stays
+  # off (shared runners): the full `pnpm e2e` before a release runs it
   plan:
     name: e2e plan
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.m.outputs.matrix }}
+      matrix: ${{ steps.m.outputs.matrix || steps.inert.outputs.matrix }}
+      run: ${{ steps.m.outputs.run }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}   # a pull request's base, to compare with
+      # a pull request of prose only (Markdown, docs/) plans no e2e jobs, before any install
+      - id: inert
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci-plan.mjs --inert
+      # the pick reads the sources with TypeScript (scripts/components.mjs): installed for a pull request only
+      - if: github.event_name == 'pull_request' && steps.inert.outputs.inert != '1'
+        uses: pnpm/action-setup@v6
+      - if: github.event_name == 'pull_request' && steps.inert.outputs.inert != '1'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - if: github.event_name == 'pull_request' && steps.inert.outputs.inert != '1'
+        run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
       - id: m
+        if: steps.inert.outputs.inert != '1'
         env:
           EVENT: ${{ github.event_name }}
           ENGINES: ${{ github.event.inputs.engines }}
-        run: |
-          node -e '
-            const pr = process.env.EVENT === "pull_request";
-            const of = { chromium: pr ? 4 : 6, webkit: 5, firefox: 5 };
-            /* the input by hand: each engine once, and only ones there are */
-            const asked = [...new Set((process.env.ENGINES || "chromium,webkit,firefox").split(",").map((s) => s.trim()).filter(Boolean))];
-            const unknown = asked.filter((e) => !(e in of));
-            if (unknown.length || !asked.length) { console.error(`engines: ${unknown.join(", ") || "none given"}; choose from ${Object.keys(of).join(", ")}`); process.exit(1); }
-            const engines = pr ? ["chromium"] : asked;
-            /* WebKit and Firefox draw slower on a shared runner: one suite at a time there, in more jobs */
-            const jobs = { webkit: "1", firefox: "1" };
-            /* WebKit there stops drawing for 60-200 ms as each wheel turn starts (Chromium and Firefox on the same
-               runner draw every 16.7 ms), so the frame-by-frame checks of the wheel lens read its squeeze between frames;
-               they run in WebKit on macOS in the nightly run (nightly.yml, #113) */
-            const skip = { webkit: "wheel-motion.mjs" };
-            const include = engines.flatMap((engine) => Array.from({ length: of[engine] }, (_, i) => ({ engine, shard: i + 1, of: of[engine], full: pr ? "" : "1", jobs: jobs[engine] ?? "", skip: skip[engine] ?? "" })));
-            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({ include })}\n`);
-            console.log(include.map((j) => `${j.engine} ${j.shard}/${j.of}`).join("\n"));
-          '
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci-plan.mjs
 
   e2e:
     needs: plan
+    if: needs.plan.outputs.run == '1'
     name: e2e ${{ matrix.engine }} ${{ matrix.shard }}/${{ matrix.of }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -108,6 +117,8 @@ jobs:
     env:
       E2E_ENGINES: ${{ matrix.engine }}
       E2E_FULL: ${{ matrix.full }}
+      E2E_FILES: ${{ matrix.files }}
+      E2E_BROAD: ${{ matrix.broad }}
       E2E_JOBS: ${{ matrix.jobs }}
       E2E_SKIP: ${{ matrix.skip }}
       E2E_TIMING: '0'
@@ -180,3 +191,20 @@ jobs:
           path: tests/e2e/failures/
           if-no-files-found: ignore
           retention-days: 30
+
+  # one check with a fixed name, whatever the plan made of the e2e jobs (one to four on a pull request, none for prose,
+  # sixteen on main): it passes when the plan did and every e2e job passed, or the plan chose none
+  e2e-result:
+    name: e2e result
+    needs: [plan, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          PLAN: ${{ needs.plan.result }}
+          E2E: ${{ needs.e2e.result }}
+          RUN: ${{ needs.plan.outputs.run }}
+        run: |
+          echo "plan: $PLAN, e2e jobs: $E2E (planned: ${RUN:-none})"
+          [ "$PLAN" = success ] || exit 1
+          if [ "$RUN" = 1 ]; then [ "$E2E" = success ]; else [ "$E2E" = skipped ]; fi

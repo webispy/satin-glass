@@ -14,7 +14,8 @@ export function changedFiles(argv = process.argv.slice(2), envBase) {
     base = branch === 'main' ? 'HEAD' : git('merge-base', 'main', 'HEAD');
   }
   const files = new Set([
-    ...git('diff', '--name-only', base).split('\n'),
+    /* --no-renames: a file moved counts at both its paths (the old one may still be named somewhere) */
+    ...git('diff', '--name-only', '--no-renames', base).split('\n'),
     ...git('ls-files', '--others', '--exclude-standard').split('\n'),
   ].filter(Boolean));
   return { base, files: [...files].sort() };

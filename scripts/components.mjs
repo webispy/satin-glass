@@ -229,9 +229,10 @@ export function manifest() {
   const relOf = (from, spec) => new URL(spec, new URL(`${DOCS}${from}`, ROOT)).pathname.slice(new URL(DOCS, ROOT).pathname.length);
   /* the library names a docs declaration reaches (through its module and the docs modules it imports), and whether
      it reaches the A2UI renderer */
-  const reach = (rel, name, acc = { names: new Set(), a2ui: false }, seen = new Set()) => {
+  const reach = (rel, name, acc = { names: new Set(), a2ui: false, mods: new Set() }, seen = new Set()) => {
     const key = `${rel}:${name}`; if (seen.has(key)) return acc; seen.add(key);
     const m = docMod(rel); if (!m) return acc;
+    acc.mods.add(rel);
     const d = m.decls.find((x) => x.names.includes(name));
     if (!d) {
       /* `export default Name` of an imported Name: on to where it comes from */
@@ -256,11 +257,12 @@ export function manifest() {
     const todo = [n], seen = new Set();
     while (todo.length) { const x = todo.pop(); if (seen.has(x) || !out[x]) continue; seen.add(x); if (!out[x].pages.includes(id)) out[x].pages.push(id); todo.push(...out[x].uses); }
   };
-  const ROUTES = [];
+  const ROUTES = [], routeMods = {};   /* route id -> the docs modules its page reaches (pages/x, examples/y …) */
   for (const m of routes.matchAll(/\{\s*id: '([a-z0-9-]+)',(?:(?!\bid: ')[\s\S])*?el: page\((?:(\w+)|\(\) => import\('\.\/pages\/([\w-]+)'\)),\s*'(\w+)'\)/g)) {
     const [, id, ident, file, comp] = m;
     ROUTES.push(id);
     const r = reach(`pages/${file ?? lazy[ident]}`, comp);
+    routeMods[id] = [...r.mods].sort();
     r.names.forEach((n) => show(n, id));
     if (r.a2ui) a2uiNames.forEach((n) => show(n, id));
   }
@@ -268,7 +270,7 @@ export function manifest() {
   const declared = [...routes.matchAll(/\bid: '([a-z0-9-]+)'/g)].length;
   if (ROUTES.length < 15 || ROUTES.length !== declared) throw new Error(`read ${ROUTES.length} of the ${declared} routes in apps/docs/src/routes.ts: page(…) written in a form this script does not know`);
   /* the docs frame (main.tsx and what it imports, not the lazily loaded pages) is on every page */
-  const frame = { names: new Set(), a2ui: false };
+  const frame = { names: new Set(), a2ui: false, mods: new Set() };
   for (const d of docMod('main').decls) reach('main', d.names[0], frame);
   frame.names.forEach((n) => show(n, '*'));
   for (const e of Object.values(out)) if (e.pages.includes('*')) e.pages = ['*'];
@@ -277,12 +279,13 @@ export function manifest() {
   const E2E = 'tests/e2e/';
   const writers = {};   /* class -> exports that write it */
   for (const [n, e] of Object.entries(out)) for (const c of e.classes) (writers[c] ??= []).push(n);
-  const routeSet = new Set(ROUTES);
+  const routeSet = new Set(ROUTES), suiteRoutes = {};   /* suite -> the routes it opens ('*': every page) */
   for (const f of ls(E2E).filter((f) => f.endsWith('.mjs'))) {
     const src = read(`${E2E}${f}`);
     if (!/^\/\/ covers: /m.test(src)) continue;   /* helpers and runners */
     /* the pages it opens (`#/id`, or an id passed to its own `go('table')`), or every page when it walks them all */
     const visits = src.includes("from './pages.mjs'") ? null : new Set([...src.matchAll(/#\/([a-z0-9-]+)|['"`]([a-z0-9-]+)['"`]/g)].map((m) => m[1] ?? m[2]).filter((id) => routeSet.has(id)));
+    suiteRoutes[f] = visits ? [...visits].sort() : ['*'];
     const onPage = (n) => !visits || out[n].pages.some((p) => p === '*' || visits.has(p));
     const hit = new Set();
     for (const m of src.matchAll(CLASS_RE)) {
@@ -306,7 +309,7 @@ export function manifest() {
   }
   const exportsSorted = Object.fromEntries(Object.keys(out).sort().map((k) => [k, out[k]]));
   const filesSorted = Object.fromEntries(Object.keys(files).sort().map((k) => [k, files[k]]));
-  return { exports: exportsSorted, files: filesSorted, routes: ROUTES };
+  return { exports: exportsSorted, files: filesSorted, routes: ROUTES, routeMods, suiteRoutes };
 }
 
 /* ---- the command ---- */

@@ -1,4 +1,4 @@
-// pnpm e2e:affected [--base <ref>] [--dry] [--files a,b] [--broad] — while working on a component: the e2e suites of
+// pnpm e2e:affected [--base <ref>] [--dry] [--json] [--files a,b] [--broad] — while working on a component: the e2e suites of
 // the exports a change reaches, in Chromium, after a build (about 6 s). `pnpm e2e:changed:quick` is the check before a
 // push.
 //
@@ -28,11 +28,13 @@ const ROOT = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 const git = (...a) => spawnSync('git', a, { encoding: 'utf8', cwd: ROOT });
 const argv = process.argv.slice(2);
+const JSON_OUT = argv.includes('--json');
+const log = (...a) => { if (!JSON_OUT) console.log(...a); };
 const IGNORE = [/\.md$/, /^docs\//, /^LICENSE$/, /^packages\/[^/]+\/LICENSE$/, /^packages\/[^/]+\/test\//, /^\.gitignore$/, /^scripts\/components\.json$/];
 const fi = argv.indexOf('--files');
 const { base, files } = fi >= 0 ? { base: argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : null, files: argv[fi + 1].split(',') } : changedFiles(argv, process.env.E2E_BASE);
 
-const { exports: M, files: DECLS } = manifest();
+const { exports: M, files: DECLS, routeMods: ROUTE_MODS, suiteRoutes: SUITE_ROUTES } = manifest();
 const targets = new Map();   /* export -> why */
 const suites = new Map();    /* suite -> why */
 const fallback = [];         /* [file, reason] */
@@ -45,8 +47,26 @@ function build() {
 const inRanges = (ranges, l) => ranges.some(([a, b]) => l >= a && l <= b);
 const parseLines = (s) => s.split(',').map((r) => r.split('-').map(Number)).map(([a, b = a]) => [a, b]);
 
+/* the selection itself, the runner and its shared helpers, CI: a change to them can change what runs, so everything */
+const SELECTOR = /^(tests\/e2e\/(affected|changed|run|pw|pages|flaky-report)\.mjs|scripts\/(ci-plan|components|changed-files)\.mjs|\.github\/workflows\/[\w.-]+)$/;
+/* the e2e suites and their helpers, and who imports whom among them (a helper can import another) */
+const E2E_DIR = 'tests/e2e/';
+const e2eFiles = readdirSync(new URL(E2E_DIR, ROOT)).filter((s) => s.endsWith('.mjs'));
+const isSuite = (s) => /^\/\/ covers: /m.test(read(`${E2E_DIR}${s}`));
+const consumers = (helper) => {   /* every suite that imports it, directly or through other helpers */
+  const seen = new Set([helper]), todo = [helper], out = new Set();
+  /* `from './h'` or `import './h'`, either quote */
+  const imports = (src, h) => new RegExp(`(?:from|import)\\s*['"]\\./${h.replace('.', '\\.')}['"]`).test(src);
+  while (todo.length) { const h = todo.pop(); for (const s of e2eFiles) if (!seen.has(s) && imports(read(`${E2E_DIR}${s}`), h)) { seen.add(s); (isSuite(s) ? out : null)?.add(s); todo.push(s); } }
+  return [...out];
+};
+let everything = null;   /* why every suite runs */
+
 for (const f of files) {
   let m;
+  if (SELECTOR.test(f)) { everything ??= `${f}: the selection, the runner or CI`; continue; }
+  /* the A2UI fixtures are test data the docs gallery also draws (apps/docs/src/a2ui/gallery.tsx) */
+  if (/^packages\/a2ui\/test\/fixtures\//.test(f)) { suites.set('a2ui.mjs', 'changed'); log(`  ${f}: the A2UI gallery`); continue; }
   if (IGNORE.some((r) => r.test(f))) continue;
   if ((m = f.match(/^packages\/react\/src\/([\w-]+\.tsx?)$/)) && m[1] !== 'index.ts') {
     const file = m[1];
@@ -92,21 +112,42 @@ for (const f of files) {
       for (let l = ns; l < ns + nc; l++) hit('new', l);
     }
     if (bad) fallback.push([f, bad]);
-  } else if ((m = f.match(/^tests\/e2e\/([\w-]+\.mjs)$/)) && !['run.mjs', 'changed.mjs', 'affected.mjs', 'pw.mjs', 'pages.mjs'].includes(m[1])) {
-    if (!existsSync(new URL(f, ROOT))) continue;
-    const src = read(f);
-    if (/^\/\/ covers: /m.test(src)) suites.set(m[1], 'changed');
-    else for (const s of readdirSync(new URL('tests/e2e/', ROOT))) if (s.endsWith('.mjs') && read(`tests/e2e/${s}`).includes(`from './${m[1]}'`)) suites.set(s, `imports ${m[1]}`);
+  } else if ((m = f.match(/^apps\/docs\/src\/((?:pages|examples)\/[\w-]+)\.tsx?$/))) {
+    /* a docs page or an example (its words, its demos): the suites that open the pages showing it, and the check of
+       both languages. The suites find things by their Korean words, so a sentence changed can break one */
+    const routes = Object.entries(ROUTE_MODS).filter(([, mods]) => mods.includes(m[1])).map(([id]) => id);
+    if (!routes.length || !existsSync(new URL(f, ROOT))) { fallback.push([f, 'a docs page no route shows']); continue; }
+    /* the suites of every page ('*') open it too */
+    const open = Object.entries(SUITE_ROUTES).filter(([, rs]) => rs.includes('*') || rs.some((r) => routes.includes(r))).map(([s]) => s);
+    for (const s of [...open, 'i18n.mjs']) if (!suites.has(s)) suites.set(s, `opens ${routes.join(', ')}`);
+    log(`  ${f}: the pages ${routes.join(', ')}`);
+  } else if ((m = f.match(/^tests\/e2e\/([\w-]+\.mjs)$/))) {
+    /* a suite or helper gone (deleted or renamed away): the runner may still name it, so everything */
+    if (!existsSync(new URL(f, ROOT))) { everything ??= `${f}: gone`; continue; }
+    if (isSuite(m[1])) suites.set(m[1], 'changed');
+    /* a suite that lost its `// covers:` line is out of the selection, though the runner may still run it */
+    else if (base && /^\/\/ covers: /m.test(git('show', `${base}:${f}`).stdout ?? '')) everything ??= `${f}: no longer says what it covers`;
+    else for (const s of consumers(m[1])) suites.set(s, `imports ${m[1]}`);
   } else fallback.push([f, 'not traced by component']);
 }
 
-console.log(`base ${base ?? '(none)'}: ${files.length} changed file(s)`);
-if (fallback.length) {
-  for (const [f, why] of fallback) console.log(`  ${f}: ${why}`);
-  console.log('\n-> falls back to `pnpm e2e:changed`, in Chromium');
-  if (!argv.includes('--dry')) build();
-  const r = spawnSync('node', ['tests/e2e/changed.mjs', ...argv.filter((a) => a !== '--broad')], { stdio: 'inherit', cwd: ROOT, env: { ...process.env, E2E_ENGINES: 'chromium' } });
-  process.exit(r.status ?? 1);
+log(`base ${base ?? '(none)'}: ${files.length} changed file(s)`);
+/* the files traced by component pick their suites below; the others take e2e:changed's pick for them alone, and the
+   two are joined, so a file that needs the wider pick never drops what another file picked */
+let categories = null;
+if (fallback.length && !everything) {
+  for (const [f, why] of fallback) log(`  ${f}: ${why}`);
+  const r = spawnSync('node', ['tests/e2e/changed.mjs', '--json', '--files', fallback.map(([f]) => f).join(','), ...(base ? ['--base', base] : [])], { cwd: ROOT, encoding: 'utf8' });
+  if (r.status !== 0) { process.stderr.write(r.stderr || r.stdout); process.exit(r.status ?? 1); }
+  categories = JSON.parse(r.stdout);
+  if (categories.all) everything = categories.why.find((w) => /everything/.test(w)) ?? 'e2e:changed: everything';
+}
+if (everything) {
+  log(`  ${everything}\n\n-> every suite, in Chromium`);
+  if (JSON_OUT) { console.log(JSON.stringify({ how: 'everything', all: true, files: [], broad: [], why: [everything] })); process.exit(0); }
+  if (argv.includes('--dry')) process.exit(0);
+  build();
+  process.exit(spawnSync('node', ['tests/e2e/run.mjs'], { stdio: 'inherit', cwd: ROOT, env: { ...process.env, E2E_ENGINES: 'chromium', E2E_CHANGED: '1' } }).status ?? 1);
 }
 
 /* what renders them, and what reads a context they provide */
@@ -125,26 +166,37 @@ const broad = (s) => covers[s]?.includes('*');
 const WANT_BROAD = argv.includes('--broad');
 const unowned = [];
 for (const n of targets.keys()) {
-  /* a suite of every page (render matrix …) waits for --broad, so it does not count as the export's own */
-  const own = M[n].suites.filter((s) => covers[s] && (WANT_BROAD || !broad(s)));
-  if (own.length) own.forEach((s) => { if (!suites.has(s)) suites.set(s, n); });
+  /* its suites, those of every page too: they hold checks of it (edge cases' long Tag, its ellipsis in both
+     directions), and the manifest links one only when it looks for the export's classes or names it */
+  const own = M[n].suites.filter((s) => covers[s]);
+  if (own.length) own.forEach((s) => { if (!suites.has(s)) suites.set(s, `of ${n}`); });
   else {
     unowned.push(n);
     for (const [s, c] of Object.entries(covers)) if (c.includes(M[n].category) && !suites.has(s)) suites.set(s, `${n}'s category (${M[n].category})`);
   }
 }
-const changedSuite = (s) => suites.get(s) === 'changed';
-const run = [...suites.keys()].filter((s) => WANT_BROAD || !broad(s) || changedSuite(s)).sort();
-const skipped = [...suites.keys()].filter((s) => !run.includes(s)).sort();
+/* the category pick for the files not traced by component, joined in; its every-page suites run once, in Chromium */
+if (categories) for (const s of categories.files) if (!suites.has(s)) suites.set(s, 'by category');
+const broadPick = (categories?.broad ?? []).filter((s) => !suites.has(s));
+/* every suite picked runs: its own (changed, a docs page it opens, a helper it imports, an export it checks); --broad
+   adds every suite of every page */
+if (WANT_BROAD) for (const s of Object.keys(covers)) if (broad(s) && !suites.has(s)) suites.set(s, '--broad');
+const run = [...suites.keys()].filter((s) => covers[s]).sort();
+const skipped = Object.keys(covers).filter((s) => broad(s) && !suites.has(s) && !broadPick.includes(s)).sort();
 
 const list = [...targets.entries()];
-console.log(`\n-> exports: ${list.length ? list.slice(0, 12).map(([n, w]) => `${n} (${w})`).join(', ') : '(none)'}${list.length > 12 ? `, and ${list.length - 12} more` : ''}`);
-if (unowned.length) console.log(`-> by category (no suite known to look at them): ${unowned.join(', ')}`);
-console.log(`-> Chromium: ${run.join(', ') || '(none)'}`);
-if (skipped.length) console.log(`-> left for before a push (every page; --broad runs them): ${skipped.join(', ')}`);
-if (!run.length) { console.log('\n-> nothing to run'); process.exit(0); }
+log(`\n-> exports: ${list.length ? list.slice(0, 12).map(([n, w]) => `${n} (${w})`).join(', ') : '(none)'}${list.length > 12 ? `, and ${list.length - 12} more` : ''}`);
+if (unowned.length) log(`-> by category (no suite known to look at them): ${unowned.join(', ')}`);
+log(`-> Chromium: ${run.join(', ') || '(none)'}`);
+if (broadPick.length) log(`-> once, every page (by category): ${broadPick.join(', ')}`);
+if (skipped.length) log(`-> left for main (every page; --broad runs them): ${skipped.join(', ')}`);
+if (JSON_OUT) {
+  console.log(JSON.stringify({ how: categories ? 'components and categories' : 'components', all: false, files: run, broad: broadPick, exports: [...targets.keys()], skipped, ...(categories ? { fallback: fallback.map(([f, why]) => `${f}: ${why}`), why: categories.why } : {}) }));
+  process.exit(0);
+}
+if (!run.length && !broadPick.length) { log('\n-> nothing to run'); process.exit(0); }
 if (argv.includes('--dry')) process.exit(0);
 
 build();
-const env = { ...process.env, E2E_ENGINES: 'chromium', E2E_CHANGED: '1', E2E_FILES: run.join(',') };
+const env = { ...process.env, E2E_ENGINES: 'chromium', E2E_CHANGED: '1', E2E_FILES: run.join(','), E2E_BROAD: broadPick.join(',') };
 process.exit(spawnSync('node', ['tests/e2e/run.mjs'], { stdio: 'inherit', cwd: ROOT, env }).status ?? 1);
