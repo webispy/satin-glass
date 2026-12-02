@@ -646,11 +646,12 @@ function Attachments() {
   /* a file the answer produced, previewed in place under its card (a disclosure) */
   const [preview, setPreview] = useState(false);
   const tile = useRef<HTMLElement>(null);
-  /* the failed upload, sent again with Retry: it runs to the end (a step every 300 ms), then it is done */
+  /* the failed upload, sent again with Retry: it runs to the end (a tenth every 110 ms, as a steady upload ticks: the
+     bar keeps its speed from one amount to the next), then it is done */
   const [retry, setRetry] = useState<Upload>({ status: 'error' });
   useEffect(() => {
     if (retry.status !== 'uploading') return;
-    const id = setTimeout(() => setRetry((r) => ((r.progress ?? 0) >= 1 ? { status: 'done' } : { status: 'uploading', progress: Math.min(1, (r.progress ?? 0) + 0.2) })), 300);
+    const id = setTimeout(() => setRetry((r) => ((r.progress ?? 0) >= 1 ? { status: 'done' } : { status: 'uploading', progress: Math.min(1, Math.round(((r.progress ?? 0) + 0.1) * 10) / 10) })), 110);
     return () => clearTimeout(id);
   }, [retry]);
   const remove = (k: string) => () => setGone((g) => [...g, k]);
