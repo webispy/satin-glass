@@ -80,10 +80,14 @@ defects these checks would have found.
 
 ## Tests
 
-- While working: `pnpm test:changed` and `pnpm e2e:changed:quick` (Chromium, without the setting variants). Before
-  asking to push: `pnpm typecheck`, `node scripts/docs-props.mjs --check`, `LC_ALL=en_US.UTF-8 pnpm test` (CI runs
-  under an English locale) and `pnpm e2e:changed` (three engines). The `changed` commands compare uncommitted work
-  on `main`, or a branch with its merge base; after committing on `main`, pass `--base origin/main`.
+- While working: `pnpm test:changed` and `pnpm e2e:affected` (the suites of the exports the changed lines reach, in
+  Chromium; `--dry` shows what it picked and why, and a change it cannot trace by component falls back to
+  `e2e:changed` in Chromium). A suite that finds a component by role or text rather than by one of its classes names
+  the component on a `// components:` line; otherwise a change to that component may not pick the suite.
+- Before asking to push: `pnpm typecheck`, `node scripts/docs-props.mjs --check`, `node scripts/components.mjs
+  --check`, `LC_ALL=en_US.UTF-8 pnpm test` (CI runs under an English locale) and `pnpm e2e:changed` (three engines).
+  The `changed` and `affected` commands compare uncommitted work on `main`, or a branch with its merge base; after
+  committing on `main`, pass `--base origin/main`.
 - A suite that fails and then passes, on a rerun or on the automatic second try of a timing suite, goes into
   [`tests/e2e/FLAKES.md`](tests/e2e/FLAKES.md) (its output and conditions are kept in `tests/e2e/failures/`) and
   is fixed at its cause.
