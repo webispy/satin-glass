@@ -6,6 +6,7 @@
 // reached, and in forced colours the current item keeps a visible selection.
 // usage: node tests/e2e/sidebar.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: navigation, layout   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
+// components: SidebarSection   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});

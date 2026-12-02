@@ -54,6 +54,8 @@ jobs:
       - run: pnpm typecheck
       - name: Docs option tables match the types, every option described
         run: node scripts/docs-props.mjs --check
+      - name: Component manifest matches the sources (scripts/components.mjs)
+        run: node scripts/components.mjs --check
       - run: pnpm test
 
   # which e2e jobs run: on a pull request, Chromium's quick part in 4 shares; on main (and when run by hand), the full

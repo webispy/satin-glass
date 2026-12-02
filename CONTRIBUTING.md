@@ -87,6 +87,19 @@ A new e2e suite needs two things to run at all: an entry in the phase lists of `
 `EST`), and a `// covers: <categories>` line near its top (category names, `*` for any, `css` for any stylesheet)
 so that `e2e:changed` picks it.
 
+`pnpm e2e:affected` narrows `e2e:changed` from categories to components: it traces each changed line of
+`packages/react/src` to the declarations on it and the exports that reach them (an unexported helper leads to every
+export using it), adds the exports that render or call those or read a context they provide, and runs their suites
+in Chromium. The relations come from `scripts/components.mjs`, which builds the component manifest from the sources
+(the exports, what each uses, its classes, stylesheets, docs pages and suites); `node scripts/components.mjs` writes
+it to `scripts/components.json` for people to read, and CI checks that file is current. A suite counts for a
+component when it looks for one of the component's classes on a page that shows the component, or names the
+component on a `// components:` line; give a suite that line when it finds a component by role or text alone. An
+export no suite is known to look at takes the suites of its category. Anything it cannot trace by component (a
+stylesheet, tokens, core, the docs app, module-level code) falls back to `e2e:changed` in Chromium. The suites that
+cover every page (render matrix, axe, edge cases, the sweep) wait for the check before a push unless `--broad` is
+given or the suite itself changed.
+
 CI runs the e2e suites without the timing phase. On a pull request it runs Chromium's quick part (no setting
 variants) in four jobs. On `main` it runs the full run, split by engine into jobs that run side by side: Chromium
 with the setting variants and English in six, WebKit and Firefox in five each, one suite at a time (they draw

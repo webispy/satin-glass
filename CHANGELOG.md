@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Tests and tooling
+- While working on a component, `pnpm e2e:affected` runs only the e2e suites of the exports the changed lines affect, in Chromium: a change inside `NumberField` runs three suites (75 s with the build), where `e2e:changed` schedules 62 runs of 19 suites. It builds the component manifest from the sources with `scripts/components.mjs`: where each export is declared, the exports it uses and those that use it, the exports that read a context it provides, its classes, stylesheets, docs pages and suites. `node scripts/components.mjs` writes it to `scripts/components.json` for people to read, and CI checks that file is current. What it cannot trace by component falls back to `e2e:changed`.
+
 ## 0.7.0 — 2026-12-02
 
 The components of a conversation with an agent or a language model arrive together: a message, the list that follows new messages, the composer, attachments, the states of a streaming answer, rich text, code and links, shown on a new Conversation page. Forms gain a number field written the locale's way and a multi-line text field that grows with its text, detail panels a list of labels and values, and range calendars and pickers two months side by side. `BarChart` draws negative values, and `@satin-glass/a2ui` draws agent screens with Satin Glass controls (experimental, not yet published). Fixes run across overlays (hidden by `Suspense` or `Activity`, or opened again while closing), the range calendar, charts, glass with reduced transparency or without backdrop filters and `inert` under React 18, and an app that imports one component no longer bundles unused ones with it. Eight changes can break existing code or tests (see below).

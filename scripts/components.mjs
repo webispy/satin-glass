@@ -1,0 +1,315 @@
+// node scripts/components.mjs [--check] [--show Name,Name] — the component manifest, scripts/components.json, read
+// from the sources rather than kept by hand. `pnpm e2e:affected` (tests/e2e/affected.mjs) builds it afresh with
+// `manifest()` rather than reading the file; the file is for people to read, and CI checks it is current.
+//
+// exports: every runtime export of @satin-glass/react (components, hooks, helpers), from the TypeScript AST of
+// packages/react/src:
+//   src          where it is declared (file:lines)
+//   category     its entry point (src/entries/<category>.ts)
+//   uses         the other exports it renders or calls, directly or through unexported code (not through another
+//                export: that one lists its own); usedBy, the reverse
+//   consumers    the exports that read a context it provides (`<X.Provider>`), directly: RadioGroup -> Radio;
+//                ThemeProvider -> useTheme, useLocale … (whose callers follow through usedBy). A change to a provider
+//                reaches them although neither renders the other
+//   internals    the unexported declarations it reaches (file:name), shared helpers among them
+//   core         what it imports from @satin-glass/core
+//   classes      the sg- classes it writes (a class built from a template, `sg-btn--${tone}`, as its prefix*)
+//   stylesheets  the packages/core/styles files that mention those classes (including rules that only style them in
+//                another component's context)
+//   pages        the docs routes that show it: through the page's code, an example or helper it imports, the
+//                A2UI renderer on a page that uses it, or the docs frame on every page ("*")
+//   suites       the e2e suites that name it on a `// components:` line, or that look for one of its classes on a
+//                page that shows it (inferred: a suite that finds it by role or text alone is missed; the line is for
+//                those). An element that draws nothing (Tab, `(props): null`) is used by the export whose props name
+//                its props' type (TabBar) and takes that export's suites
+// files: for each source file, every top-level declaration with its lines and the exports it belongs to (its owners),
+//   so a changed line in an unexported helper (overlay-hooks' useAnchored, charts' useMorph) leads to the exports
+//   that reach it.
+// --check fails when scripts/components.json differs from what the sources give (CI); --show prints the named exports.
+import ts from 'typescript';
+import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = new URL('../', import.meta.url);
+const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
+const ls = (d) => readdirSync(new URL(d, ROOT));
+const OUT = 'scripts/components.json';
+export const CATS = ['foundation', 'controls', 'layout', 'navigation', 'selection', 'overlays', 'feedback', 'data'];
+export const SRC = 'packages/react/src/';
+
+/* ---- a module's top-level declarations and what each refers to ---- */
+const CLASS_RE = /sg-[a-z0-9_-]*[a-z0-9_-]/g;
+/* text: the module's source (default: the file on disk; the base version when tracing removed lines) */
+export function parse(path, text = read(path)) {
+  const sf = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, path.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const imports = {};   /* local name -> { from, name } */
+  const importRanges = [];   /* [first, last, side effect only, the local names it binds] */
+  const typeRanges = [];
+  const typeDecls = {};   /* a type alias or interface -> the type names it uses */
+  const decls = [];     /* { names, exported, ranges:[[a,b]], refs, provides, classes } */
+  const line = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1;
+  /* from the first line of the comments above it (they belong to it), to its end */
+  const range = (st) => { const full = st.getFullStart(), skip = text.slice(full).search(/\S/); return [line(full + Math.max(0, skip)), line(st.end)]; };
+  /* statements that declare nothing (`createRoot(…).render(…)`): what they refer to, under '<module>' */
+  const loose = { names: ['<module>'], exported: false, ranges: [], refs: new Set(), typeRefs: new Set(), provides: new Set(), classes: new Set() };
+  for (const st of sf.statements) {
+    if (ts.isImportDeclaration(st)) {
+      const bound = [];
+      importRanges.push([...range(st), !st.importClause, bound]);
+      if (st.importClause?.isTypeOnly) continue;
+      const from = st.moduleSpecifier.text, b = st.importClause?.namedBindings;
+      if (st.importClause?.name) { imports[st.importClause.name.text] = { from, name: 'default' }; bound.push(st.importClause.name.text); }
+      if (b && ts.isNamedImports(b)) for (const e of b.elements) if (!e.isTypeOnly) { imports[e.name.text] = { from, name: (e.propertyName ?? e.name).text }; bound.push(e.name.text); }
+      if (b && ts.isNamespaceImport(b)) { imports[b.name.text] = { from, name: '*' }; bound.push(b.name.text); }
+      continue;
+    }
+    /* types change nothing at run time: their lines are noted so a change to them selects nothing */
+    if (ts.isInterfaceDeclaration(st) || ts.isTypeAliasDeclaration(st)) {
+      typeRanges.push(range(st));
+      const t = { typeRefs: new Set() };
+      const walk = (n) => { if (ts.isTypeReferenceNode(n) && ts.isIdentifier(n.typeName)) t.typeRefs.add(n.typeName.text); ts.forEachChild(n, walk); };
+      ts.forEachChild(st, walk);
+      typeDecls[st.name.text] = t.typeRefs;
+      continue;
+    }
+    if (ts.isExportDeclaration(st)) continue;
+    let names = [];
+    if (ts.isFunctionDeclaration(st) || ts.isClassDeclaration(st) || ts.isEnumDeclaration(st)) { if (st.name) names = [st.name.text]; }
+    else if (ts.isVariableStatement(st)) names = st.declarationList.declarations.filter((d) => ts.isIdentifier(d.name)).map((d) => d.name.text);
+    else if (ts.isExpressionStatement(st)) {
+      /* `Button.displayName = …`: belongs to Button, as a range of its own */
+      const t = st.expression;
+      const target = ts.isBinaryExpression(t) && ts.isPropertyAccessExpression(t.left) && ts.isIdentifier(t.left.expression) ? t.left.expression.text : null;
+      const d = target && decls.find((x) => x.names.includes(target));
+      if (d) { collect(st, d); d.ranges.push(range(st)); } else { collect(st, loose); loose.ranges.push(range(st)); }
+      continue;
+    } else { collect(st, loose); loose.ranges.push(range(st)); continue; }
+    if (!names.length) continue;
+    const exported = !!st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+    const d = { names, exported, ranges: [range(st)], refs: new Set(), typeRefs: new Set(), provides: new Set(), classes: new Set() };
+    /* an element that draws nothing (`function Tab(props: TabProps): null`): its parent reads its props */
+    if (ts.isFunctionDeclaration(st) && st.type?.kind === ts.SyntaxKind.LiteralType && st.type.literal.kind === ts.SyntaxKind.NullKeyword) {
+      const t = st.parameters[0]?.type;
+      if (t && ts.isTypeReferenceNode(t) && ts.isIdentifier(t.typeName)) d.propsOf = t.typeName.text;
+    }
+    collect(st, d);
+    decls.push(d);
+  }
+  if (loose.ranges.length) decls.push(loose);
+  /* lines that hold only a comment between statements (above a declaration, the file's header): not code */
+  const commentLines = new Set();
+  for (const pos of [...sf.statements.map((st) => st.getFullStart()), sf.endOfFileToken.getFullStart()]) {
+    for (const c of ts.getLeadingCommentRanges(text, pos) ?? []) for (let l = line(c.pos); l <= line(c.end); l++) commentLines.add(l);
+  }
+  function collect(node, d) {
+    const visit = (n) => {
+      if (ts.isTypeNode(n) || ts.isInterfaceDeclaration(n) || ts.isTypeAliasDeclaration(n)) {
+        /* types say nothing at run time, but the names they use tie an element that draws nothing to its parent */
+        const types = (t) => { if (ts.isTypeReferenceNode(t) && ts.isIdentifier(t.typeName)) d.typeRefs.add(t.typeName.text); ts.forEachChild(t, types); };
+        types(n);
+        return;
+      }
+      if (ts.isIdentifier(n)) {
+        const p = n.parent;
+        const isName = (ts.isPropertyAccessExpression(p) && p.name === n) || (ts.isPropertyAssignment(p) && p.name === n) || (ts.isJsxAttribute(p) && p.name === n);
+        if (!isName) d.refs.add(n.text);
+      }
+      /* X.Provider: this declaration provides context X */
+      if (ts.isPropertyAccessExpression(n) && n.name.text === 'Provider' && ts.isIdentifier(n.expression)) d.provides.add(n.expression.text);
+      if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) {
+        const s = n.text;
+        for (const m of s.matchAll(CLASS_RE)) {
+          /* a class cut off by `${…}` is a prefix: kept with a trailing * */
+          const cut = (ts.isTemplateHead(n) || ts.isTemplateMiddle(n)) && m.index + m[0].length === s.length;
+          d.classes.add(cut ? `${m[0]}*` : m[0]);
+        }
+      }
+      ts.forEachChild(n, visit);
+    };
+    ts.forEachChild(node, visit);
+  }
+  return { imports, importRanges, typeRanges, typeDecls, commentLines, decls };
+}
+const lines = (ranges) => ranges.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(',');
+
+export function manifest() {
+  /* ---- the library: every declaration of packages/react/src as a node ---- */
+  const mods = {};
+  for (const f of ls(SRC).filter((f) => /\.tsx?$/.test(f) && f !== 'index.ts')) mods[f.replace(/\.tsx?$/, '')] = { file: f, ...parse(`${SRC}${f}`) };
+  const nodeOf = {};   /* 'mod:name' -> decl */
+  for (const [m, { decls }] of Object.entries(mods)) for (const d of decls) { d.mod = m; d.id = `${m}:${d.names[0]}`; for (const n of d.names) nodeOf[`${m}:${n}`] = d; }
+  const resolve = (mod, name) => {
+    const local = nodeOf[`${mod}:${name}`]; if (local) return local;
+    const imp = mods[mod].imports[name];
+    return imp?.from.startsWith('./') ? nodeOf[`${imp.from.slice(2)}:${imp.name}`] : undefined;
+  };
+  for (const d of Object.values(nodeOf)) {
+    d.edges = new Set(); d.core = new Set(); d.ctx = new Set();
+    for (const r of d.refs) {
+      if (d.names.includes(r)) continue;
+      const t = resolve(d.mod, r);
+      if (t) d.edges.add(t);
+      else if (mods[d.mod].imports[r]?.from.startsWith('@satin-glass/core')) d.core.add(mods[d.mod].imports[r].name);
+    }
+    for (const p of d.provides) { const t = resolve(d.mod, p); if (t) d.ctx.add(t); }
+  }
+
+  /* exports, with their category, from the entries (named re-exports, aliases too, or all a re-exported file exports) */
+  const catOf = {}, exportNode = {};
+  for (const c of CATS) {
+    const src = read(`${SRC}entries/${c}.ts`);
+    for (const m of src.matchAll(/export\s*\{([^}]*)\}\s*from '\.\.\/([\w-]+)'/g)) for (const n of m[1].split(',')) {
+      const raw = n.trim(); if (!raw || raw.startsWith('type ')) continue;
+      const [orig, alias = orig] = raw.split(/\s+as\s+/);
+      const d = nodeOf[`${m[2]}:${orig}`]; if (d) { catOf[alias] ??= c; exportNode[alias] ??= d; }
+    }
+    for (const m of src.matchAll(/export \* from '\.\.\/([\w-]+)'/g)) for (const d of mods[m[1]].decls) if (d.exported) for (const n of d.names) { catOf[n] ??= c; exportNode[n] ??= d; }
+  }
+  const exportsOfNode = new Map();
+  for (const [n, d] of Object.entries(exportNode)) { if (!exportsOfNode.has(d)) exportsOfNode.set(d, []); exportsOfNode.get(d).push(n); }
+  /* an element that draws nothing is read by the export whose props name its props' type (TabBar's children:
+     ReactElement<TabProps>): TabBar uses Tab, though it never renders it */
+  /* the type names a declaration uses, through the module's type aliases and interfaces (TabBar -> TabBarProps ->
+     TabProps) */
+  const typeNames = (d) => {
+    const seen = new Set(d.typeRefs), todo = [...d.typeRefs], types = mods[d.mod].typeDecls;
+    while (todo.length) for (const t of types[todo.pop()] ?? []) if (!seen.has(t)) { seen.add(t); todo.push(t); }
+    return seen;
+  };
+  for (const el of exportsOfNode.keys()) if (el.propsOf) {
+    for (const d of exportsOfNode.keys()) if (d !== el && d.mod === el.mod && typeNames(d).has(el.propsOf)) d.edges.add(el);
+  }
+
+  /* ---- stylesheets: which files mention a class ---- */
+  const STY = 'packages/core/styles/';
+  const sheetClasses = {};
+  for (const f of ls(STY).filter((f) => f.endsWith('.css'))) sheetClasses[f] = new Set([...read(`${STY}${f}`).matchAll(/\.(sg-[a-z0-9_-]*[a-z0-9_-])/g)].map((m) => m[1]));
+  const sheetsFor = (cls) => Object.keys(sheetClasses).filter((f) => [...cls].some((c) => (c.endsWith('*') ? [...sheetClasses[f]].some((s) => s.startsWith(c.slice(0, -1))) : sheetClasses[f].has(c)))).sort();
+
+  /* ---- each export: walk its unexported code, stop at other exports ---- */
+  const out = {}, ownersOf = new Map(), provided = new Map();   /* decl -> exports reaching it; context decl -> providers */
+  const own = (d, n) => { if (!ownersOf.has(d)) ownersOf.set(d, new Set()); ownersOf.get(d).add(n); };
+  for (const [name, root] of Object.entries(exportNode)) {
+    const seen = new Set([root]), todo = [root], uses = new Set(), internals = new Set(), classes = new Set(), core = new Set();
+    own(root, name);
+    while (todo.length) {
+      const d = todo.pop();
+      d.classes.forEach((c) => classes.add(c)); d.core.forEach((c) => core.add(c));
+      d.ctx.forEach((c) => { if (!provided.has(c)) provided.set(c, new Set()); provided.get(c).add(name); });
+      for (const e of d.edges) {
+        if (seen.has(e)) continue; seen.add(e);
+        const ex = exportsOfNode.get(e);
+        if (ex) { if (e !== root) ex.forEach((x) => uses.add(x)); continue; }
+        internals.add(e.id); own(e, name); todo.push(e);
+      }
+    }
+    out[name] = {
+      src: `${mods[root.mod].file}:${lines(root.ranges)}`, category: catOf[name],
+      uses: [...uses].sort(), usedBy: [], consumers: [], internals: [...internals].sort(), core: [...core].sort(),
+      classes: [...classes].sort(), stylesheets: sheetsFor(classes), pages: [], suites: [],
+    };
+  }
+  for (const [n, e] of Object.entries(out)) for (const u of e.uses) out[u]?.usedBy.push(n);
+  /* consumers: the exports that reach a provided context other than by providing it */
+  for (const [c, providers] of provided) for (const p of providers) for (const n of ownersOf.get(c) ?? []) if (n !== p && !out[p].consumers.includes(n)) out[p].consumers.push(n);
+
+  /* ---- docs pages ---- */
+  const routes = read('apps/docs/src/routes.ts');
+  const lazy = Object.fromEntries([...routes.matchAll(/const (\w+) = \(\) => import\('\.\/pages\/([\w-]+)'\)/g)].map((m) => [m[1], m[2]]));
+  const DOCS = 'apps/docs/src/';
+  const docMods = {};
+  const fileOf = (rel) => [`${rel}.tsx`, `${rel}.ts`, `${rel}/index.tsx`, `${rel}/index.ts`].find((f) => existsSync(new URL(`${DOCS}${f}`, ROOT)));
+  const docMod = (rel) => { if (!(rel in docMods)) { const f = fileOf(rel); docMods[rel] = f ? parse(`${DOCS}${f}`) : null; } return docMods[rel]; };
+  const relOf = (from, spec) => new URL(spec, new URL(`${DOCS}${from}`, ROOT)).pathname.slice(new URL(DOCS, ROOT).pathname.length);
+  /* the library names a docs declaration reaches (through its module and the docs modules it imports), and whether
+     it reaches the A2UI renderer */
+  const reach = (rel, name, acc = { names: new Set(), a2ui: false }, seen = new Set()) => {
+    const key = `${rel}:${name}`; if (seen.has(key)) return acc; seen.add(key);
+    const m = docMod(rel); if (!m) return acc;
+    const d = m.decls.find((x) => x.names.includes(name)); if (!d) return acc;
+    for (const r of d.refs) {
+      const imp = m.imports[r];
+      if (imp?.from.startsWith('@satin-glass/react')) acc.names.add(imp.name);
+      else if (imp?.from.startsWith('@satin-glass/a2ui')) acc.a2ui = true;
+      else if (imp?.from.startsWith('.')) reach(relOf(rel, imp.from), imp.name, acc, seen);
+      else if (!imp && m.decls.some((x) => x.names.includes(r))) reach(rel, r, acc, seen);
+    }
+    return acc;
+  };
+  /* what the A2UI renderer draws with */
+  const a2uiNames = new Set();
+  const walkA2ui = (dir) => { for (const f of ls(dir)) { if (/\.tsx?$/.test(f)) for (const m of read(`${dir}${f}`).matchAll(/import\s*\{([^}]*)\}\s*from '@satin-glass\/react[^']*'/g)) m[1].split(',').map((s) => s.trim()).filter((s) => s && !s.startsWith('type ')).forEach((s) => a2uiNames.add(s.split(/\s+as\s+/)[0])); else if (!f.includes('.')) walkA2ui(`${dir}${f}/`); } };
+  walkA2ui('packages/a2ui/src/');
+  const show = (n, id) => {   /* a page that shows X shows what X renders too */
+    const todo = [n], seen = new Set();
+    while (todo.length) { const x = todo.pop(); if (seen.has(x) || !out[x]) continue; seen.add(x); if (!out[x].pages.includes(id)) out[x].pages.push(id); todo.push(...out[x].uses); }
+  };
+  const ROUTES = [];
+  for (const m of routes.matchAll(/\{\s*id: '([a-z0-9-]+)',(?:(?!\bid: ')[\s\S])*?el: page\((?:(\w+)|\(\) => import\('\.\/pages\/([\w-]+)'\)),\s*'(\w+)'\)/g)) {
+    const [, id, ident, file, comp] = m;
+    ROUTES.push(id);
+    const r = reach(`pages/${file ?? lazy[ident]}`, comp);
+    r.names.forEach((n) => show(n, id));
+    if (r.a2ui) a2uiNames.forEach((n) => show(n, id));
+  }
+  /* every route, or a page drops out of the manifest without a word */
+  const declared = [...routes.matchAll(/\bid: '([a-z0-9-]+)'/g)].length;
+  if (ROUTES.length < 15 || ROUTES.length !== declared) throw new Error(`read ${ROUTES.length} of the ${declared} routes in apps/docs/src/routes.ts: page(…) written in a form this script does not know`);
+  /* the docs frame (main.tsx and what it imports, not the lazily loaded pages) is on every page */
+  const frame = { names: new Set(), a2ui: false };
+  for (const d of docMod('main').decls) reach('main', d.names[0], frame);
+  frame.names.forEach((n) => show(n, '*'));
+  for (const e of Object.values(out)) if (e.pages.includes('*')) e.pages = ['*'];
+
+  /* ---- suites: a `// components:` line, and the classes they look for on the pages they open ---- */
+  const E2E = 'tests/e2e/';
+  const writers = {};   /* class -> exports that write it */
+  for (const [n, e] of Object.entries(out)) for (const c of e.classes) (writers[c] ??= []).push(n);
+  const routeSet = new Set(ROUTES);
+  for (const f of ls(E2E).filter((f) => f.endsWith('.mjs'))) {
+    const src = read(`${E2E}${f}`);
+    if (!/^\/\/ covers: /m.test(src)) continue;   /* helpers and runners */
+    /* the pages it opens (`#/id`, or an id passed to its own `go('table')`), or every page when it walks them all */
+    const visits = src.includes("from './pages.mjs'") ? null : new Set([...src.matchAll(/#\/([a-z0-9-]+)|['"`]([a-z0-9-]+)['"`]/g)].map((m) => m[1] ?? m[2]).filter((id) => routeSet.has(id)));
+    const onPage = (n) => !visits || out[n].pages.some((p) => p === '*' || visits.has(p));
+    const hit = new Set();
+    for (const m of src.matchAll(CLASS_RE)) {
+      for (const n of writers[m[0]] ?? []) if (onPage(n)) hit.add(n);
+      for (const [c, ns] of Object.entries(writers)) if (c.endsWith('*') && m[0].startsWith(c.slice(0, -1))) ns.filter(onPage).forEach((n) => hit.add(n));
+    }
+    for (const n of src.match(/^\/\/ components: ([^(]*)/m)?.[1].split(',').map((s) => s.trim()).filter(Boolean) ?? []) {
+      if (!out[n]) throw new Error(`${E2E}${f}: \`// components:\` names ${n}, which @satin-glass/react does not export`);
+      hit.add(n);
+    }
+    for (const n of hit) out[n].suites.push(f);
+  }
+  /* an element that draws nothing is tested through the export that reads it: Tab through TabBar's suites */
+  for (const [n, d] of Object.entries(exportNode)) if (d.propsOf) for (const u of out[n].usedBy) for (const f of out[u].suites) if (!out[n].suites.includes(f)) out[n].suites.push(f);
+  for (const e of Object.values(out)) { e.pages.sort(); e.suites.sort(); e.usedBy.sort(); e.consumers.sort(); }
+
+  /* ---- files: each declaration's lines and owners ---- */
+  const files = {};
+  for (const { file, decls } of Object.values(mods)) {
+    files[file] = decls.map((d) => ({ name: d.names.join(','), lines: lines(d.ranges), owners: [...(ownersOf.get(d) ?? [])].sort() }));
+  }
+  const exportsSorted = Object.fromEntries(Object.keys(out).sort().map((k) => [k, out[k]]));
+  const filesSorted = Object.fromEntries(Object.keys(files).sort().map((k) => [k, files[k]]));
+  return { exports: exportsSorted, files: filesSorted, routes: ROUTES };
+}
+
+/* ---- the command ---- */
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { exports, files } = manifest();
+  const json = `${JSON.stringify({ exports, files }, null, 1)}\n`;
+  const show = process.argv.indexOf('--show');
+  if (show >= 0) { for (const n of process.argv[show + 1].split(',')) console.log(n, JSON.stringify(exports[n], null, 1)); process.exit(0); }
+  if (process.argv.includes('--check')) {
+    if (!existsSync(new URL(OUT, ROOT)) || read(OUT) !== json) { console.error(`${OUT} is stale: run node scripts/components.mjs`); process.exit(1); }
+    process.exit(0);
+  }
+  writeFileSync(new URL(OUT, ROOT), json);
+  const comps = Object.keys(exports).filter((n) => /^[A-Z]/.test(n));
+  console.log(`${OUT}: ${Object.keys(exports).length} exports (${comps.length} capitalised)`);
+  console.log(`  no docs page: ${comps.filter((n) => !exports[n].pages.length).join(', ') || '-'}`);
+  console.log(`  no suite found: ${comps.filter((n) => !exports[n].suites.length).join(', ') || '-'}`);
+}

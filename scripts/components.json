@@ -1,0 +1,10276 @@
+{
+ "exports": {
+  "Accordion": {
+   "src": "accordion.tsx:29-109",
+   "category": "layout",
+   "uses": [
+    "ChevronDownIcon",
+    "useControllable"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "inert:INERT",
+    "inert:inertValue",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [
+    "Spring",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-acc",
+    "sg-accordion",
+    "sg-accordion__chevron",
+    "sg-accordion__content",
+    "sg-accordion__heading",
+    "sg-accordion__item",
+    "sg-accordion__meta",
+    "sg-accordion__region",
+    "sg-accordion__title",
+    "sg-accordion__trigger"
+   ],
+   "stylesheets": [
+    "layout.css"
+   ],
+   "pages": [
+    "buttons",
+    "charts",
+    "conversation",
+    "dashboard",
+    "display",
+    "evaluation",
+    "feedback",
+    "inputs",
+    "lists",
+    "navigation",
+    "overlays",
+    "selection",
+    "table",
+    "type"
+   ],
+   "suites": [
+    "reduce-motion.mjs",
+    "v05.mjs"
+   ]
+  },
+  "ActionSheet": {
+   "src": "overlays.tsx:308-360",
+   "category": "overlays",
+   "uses": [
+    "Portal",
+    "useGlassLight",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "overlay-hooks:done",
+    "overlay-hooks:enterEdge",
+    "overlay-hooks:exitEdge",
+    "overlay-hooks:fades",
+    "overlay-hooks:moving",
+    "overlay-hooks:takeOver",
+    "overlay-hooks:track",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:usePresence",
+    "utils:useStableId"
+   ],
+   "core": [
+    "animate",
+    "easing",
+    "holdScrollLock",
+    "prefersReducedMotion",
+    "pushLayer",
+    "timing",
+    "trapFocus"
+   ],
+   "classes": [
+    "sg-actionsheet",
+    "sg-actionsheet-wrap",
+    "sg-actionsheet__action",
+    "sg-actionsheet__action--cancel",
+    "sg-actionsheet__head",
+    "sg-actionsheet__icon",
+    "sg-actionsheet__label",
+    "sg-actionsheet__message",
+    "sg-actionsheet__sep",
+    "sg-actionsheet__title",
+    "sg-as",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-pressable",
+    "sg-scrim"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "overlays"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "corners.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs",
+    "settings.mjs"
+   ]
+  },
+  "AlertIcon": {
+   "src": "icons.tsx:24",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "AttachmentCard",
+    "Banner",
+    "Message",
+    "MessageList",
+    "Toaster"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "*"
+   ],
+   "suites": []
+  },
+  "AppBar": {
+   "src": "layout.tsx:136-178",
+   "category": "navigation",
+   "uses": [
+    "useGlassLight"
+   ],
+   "usedBy": [
+    "NavigationPage"
+   ],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [],
+   "classes": [
+    "sg-appbar",
+    "sg-appbar--attached",
+    "sg-appbar__bar",
+    "sg-appbar__bar--solid",
+    "sg-appbar__large",
+    "sg-appbar__leading",
+    "sg-appbar__title",
+    "sg-appbar__trailing",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-pressable"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css",
+    "navigation.css"
+   ],
+   "pages": [
+    "display",
+    "lists",
+    "navigation",
+    "showcase"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "display.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "pickers.mjs",
+    "reduce-motion.mjs",
+    "touch.mjs"
+   ]
+  },
+  "AttachmentCard": {
+   "src": "attachment.tsx:148-306",
+   "category": "data",
+   "uses": [
+    "AlertIcon",
+    "ChevronDownIcon",
+    "CloseIcon",
+    "IconButton",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "attachment:ARCHIVES",
+    "attachment:BY_EXT",
+    "attachment:DocGlyph",
+    "attachment:RetryGlyph",
+    "attachment:SHEETS",
+    "attachment:TEXTS",
+    "attachment:UNITS",
+    "attachment:byMime",
+    "attachment:formatBytes",
+    "attachment:kindOf",
+    "attachment:set",
+    "attachment:splitName",
+    "copy:focusIn",
+    "copy:isShadow",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-attachment",
+    "sg-attachment-meta",
+    "sg-attachment-name",
+    "sg-attachment__actions",
+    "sg-attachment__button",
+    "sg-attachment__chevron",
+    "sg-attachment__ext",
+    "sg-attachment__fill",
+    "sg-attachment__main",
+    "sg-attachment__main--action",
+    "sg-attachment__meta",
+    "sg-attachment__meta-text",
+    "sg-attachment__name",
+    "sg-attachment__shown",
+    "sg-attachment__stem",
+    "sg-attachment__text",
+    "sg-attachment__tile",
+    "sg-attachment__track",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "conversation",
+    "conversation-example",
+    "lists"
+   ],
+   "suites": [
+    "attachment.mjs",
+    "composer.mjs",
+    "conversation-example.mjs",
+    "matrix.mjs"
+   ]
+  },
+  "Avatar": {
+   "src": "controls.tsx:1008-1022",
+   "category": "controls",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "controls:AVATAR_HUES",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-avatar"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css"
+   ],
+   "pages": [
+    "conversation",
+    "display",
+    "lists",
+    "selection"
+   ],
+   "suites": [
+    "display.mjs",
+    "v05.mjs"
+   ]
+  },
+  "AvatarGroup": {
+   "src": "controls.tsx:1043-1063",
+   "category": "controls",
+   "uses": [
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-avatar-group",
+    "sg-avatar-group__more",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "lists"
+   ],
+   "suites": [
+    "matrix.mjs",
+    "v05.mjs"
+   ]
+  },
+  "Badge": {
+   "src": "controls.tsx:961-988",
+   "category": "controls",
+   "uses": [],
+   "usedBy": [
+    "Tabs"
+   ],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [
+    "animate",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-badge",
+    "sg-badge--*",
+    "sg-badge--dot"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "navigation.css"
+   ],
+   "pages": [
+    "a11y",
+    "a2ui",
+    "buttons",
+    "charts",
+    "colors",
+    "conversation",
+    "conversation-example",
+    "dashboard",
+    "display",
+    "evaluation",
+    "feedback",
+    "inputs",
+    "lab",
+    "lists",
+    "material",
+    "motion",
+    "navigation",
+    "overlays",
+    "overview",
+    "selection",
+    "showcase",
+    "start",
+    "table",
+    "theming",
+    "type"
+   ],
+   "suites": [
+    "data.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "reduce-motion.mjs"
+   ]
+  },
+  "BadgeAnchor": {
+   "src": "controls.tsx:989-995",
+   "category": "controls",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [],
+   "core": [],
+   "classes": [
+    "sg-badge-anchor"
+   ],
+   "stylesheets": [
+    "controls.css"
+   ],
+   "pages": [
+    "lists"
+   ],
+   "suites": []
+  },
+  "Banner": {
+   "src": "feedback.tsx:125-161",
+   "category": "feedback",
+   "uses": [
+    "AlertIcon",
+    "CloseIcon",
+    "IconButton",
+    "InfoIcon",
+    "SuccessIcon",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "feedback:TONE_ICON",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx"
+   ],
+   "core": [
+    "animate",
+    "fade",
+    "prefersReducedMotion",
+    "timing"
+   ],
+   "classes": [
+    "sg-banner",
+    "sg-banner--*",
+    "sg-banner__actions",
+    "sg-banner__body",
+    "sg-banner__close",
+    "sg-banner__icon",
+    "sg-banner__main",
+    "sg-banner__text",
+    "sg-banner__title"
+   ],
+   "stylesheets": [
+    "feedback.css"
+   ],
+   "pages": [
+    "a11y",
+    "conversation-example",
+    "dashboard",
+    "feedback",
+    "start",
+    "theming"
+   ],
+   "suites": [
+    "conversation-example.mjs",
+    "data.mjs"
+   ]
+  },
+  "BarChart": {
+   "src": "charts.tsx:1035-1220",
+   "category": "data",
+   "uses": [
+    "niceTicks",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "charts:COLOR",
+    "charts:ChartChrome",
+    "charts:M",
+    "charts:STEP",
+    "charts:Tip",
+    "charts:asIs",
+    "charts:barPath",
+    "charts:defaultFmt",
+    "charts:extent",
+    "charts:fmts",
+    "charts:formatters",
+    "charts:isNum",
+    "charts:labelSteps",
+    "charts:nf",
+    "charts:paintGrid",
+    "charts:paintLabels",
+    "charts:paintTip",
+    "charts:plotKeys",
+    "charts:setAttrs",
+    "charts:srTable",
+    "charts:strideAt",
+    "charts:tickFormat",
+    "charts:tickLayer",
+    "charts:tipShift",
+    "charts:useAxisLabels",
+    "charts:useHidden",
+    "charts:useMorph",
+    "charts:usePainter",
+    "charts:useWidth",
+    "charts:within",
+    "charts:yAxisWidth",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "utils:cx",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "Spring",
+    "animate",
+    "fade",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion",
+    "timing"
+   ],
+   "classes": [
+    "sg-chart",
+    "sg-chart-*",
+    "sg-chart-zero",
+    "sg-chart__axis",
+    "sg-chart__band",
+    "sg-chart__bar",
+    "sg-chart__caption",
+    "sg-chart__col",
+    "sg-chart__grid",
+    "sg-chart__key",
+    "sg-chart__legend",
+    "sg-chart__plot",
+    "sg-chart__swatch",
+    "sg-chart__tick",
+    "sg-chart__tip",
+    "sg-chart__tip-row",
+    "sg-chart__tip-title",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "charts",
+    "dashboard"
+   ],
+   "suites": [
+    "css-split.mjs",
+    "data.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs",
+    "v06.mjs"
+   ]
+  },
+  "BarMeter": {
+   "src": "charts.tsx:1430-1438",
+   "category": "data",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-barmeter",
+    "sg-barmeter__fill"
+   ],
+   "stylesheets": [
+    "data.css"
+   ],
+   "pages": [
+    "charts",
+    "dashboard",
+    "evaluation",
+    "table"
+   ],
+   "suites": [
+    "data.mjs",
+    "rtl.mjs"
+   ]
+  },
+  "Breadcrumbs": {
+   "src": "breadcrumbs.tsx:27-71",
+   "category": "navigation",
+   "uses": [
+    "ChevronRightIcon",
+    "Menu",
+    "MenuItem",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-breadcrumbs",
+    "sg-crumb",
+    "sg-crumb--more",
+    "sg-crumb__item",
+    "sg-crumb__label",
+    "sg-crumb__more",
+    "sg-crumb__sep"
+   ],
+   "stylesheets": [
+    "navigation.css"
+   ],
+   "pages": [
+    "display"
+   ],
+   "suites": [
+    "display.mjs"
+   ]
+  },
+  "Button": {
+   "src": "controls.tsx:66-111",
+   "category": "controls",
+   "uses": [
+    "Spinner",
+    "useGlassLight"
+   ],
+   "usedBy": [
+    "ColumnChooser",
+    "Composer",
+    "FilterBar",
+    "IconButton",
+    "Message",
+    "MessageList",
+    "NavigationPage",
+    "SearchField",
+    "TimePicker",
+    "Toaster"
+   ],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:useClient"
+   ],
+   "core": [],
+   "classes": [
+    "sg-button",
+    "sg-button--*",
+    "sg-button--block",
+    "sg-button--round",
+    "sg-button__spinner",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-pressable"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css",
+    "feedback.css",
+    "foundation.css",
+    "selection.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "a2ui.mjs",
+    "blur-budget.mjs",
+    "composer.mjs",
+    "data.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "messagelist.mjs",
+    "reduce-motion.mjs",
+    "settings.mjs"
+   ]
+  },
+  "ButtonGroup": {
+   "src": "controls.tsx:123-134",
+   "category": "controls",
+   "uses": [
+    "useGlassLight"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "utils:cx",
+    "utils:mergeRefs"
+   ],
+   "core": [],
+   "classes": [
+    "sg-button-group",
+    "sg-button-group--*",
+    "sg-button-group--vertical",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-pressable"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "buttons",
+    "lab"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs"
+   ]
+  },
+  "Calendar": {
+   "src": "date.tsx:143-669",
+   "category": "selection",
+   "uses": [
+    "ChevronDownIcon",
+    "ChevronLeftIcon",
+    "ChevronRightIcon",
+    "IconButton",
+    "Wheel",
+    "WheelGroup",
+    "toISODate",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [
+    "DatePicker",
+    "RangeCalendar"
+   ],
+   "consumers": [],
+   "internals": [
+    "date:GridCells",
+    "date:MonthGrid",
+    "date:NO_MONTH",
+    "date:PAIR_WIDTH",
+    "date:RangeContext",
+    "date:YearGrid",
+    "date:addDays",
+    "date:addMonths",
+    "date:bandGeometry",
+    "date:day",
+    "date:dayOf",
+    "date:dayWatchers",
+    "date:formatRange",
+    "date:fromKey",
+    "date:fromMonthKey",
+    "date:holdsFocus",
+    "date:keyOf",
+    "date:monthKey",
+    "date:readZone",
+    "date:sameMonth",
+    "date:shownOnPage",
+    "date:startDayWatch",
+    "date:todayNow",
+    "date:unwatchDay",
+    "date:useDayValue",
+    "date:useGridKeys",
+    "date:useToday",
+    "date:watchDay",
+    "date:ymd",
+    "date:zone",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [
+    "Spring",
+    "animate",
+    "fade",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion",
+    "timing"
+   ],
+   "classes": [
+    "sg-cal",
+    "sg-calendar",
+    "sg-calendar__bands",
+    "sg-calendar__body",
+    "sg-calendar__caption",
+    "sg-calendar__cell",
+    "sg-calendar__cells",
+    "sg-calendar__cells--scroll",
+    "sg-calendar__chip",
+    "sg-calendar__chip-chevron",
+    "sg-calendar__chips",
+    "sg-calendar__grid",
+    "sg-calendar__half",
+    "sg-calendar__head",
+    "sg-calendar__month",
+    "sg-calendar__mtitle",
+    "sg-calendar__nav",
+    "sg-calendar__pair",
+    "sg-calendar__picker",
+    "sg-calendar__seg",
+    "sg-calendar__view",
+    "sg-calendar__wheels",
+    "sg-day",
+    "sg-day__face",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "foundation.css",
+    "selection.css"
+   ],
+   "pages": [
+    "a2ui",
+    "lab",
+    "selection"
+   ],
+   "suites": [
+    "a2ui.mjs",
+    "edge.mjs",
+    "matrix.mjs",
+    "pickers.mjs",
+    "range.mjs",
+    "reduce-motion.mjs",
+    "selection.mjs"
+   ]
+  },
+  "Card": {
+   "src": "controls.tsx:1082-1085",
+   "category": "layout",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-card",
+    "sg-card--interactive",
+    "sg-card--outlined"
+   ],
+   "stylesheets": [
+    "layout.css"
+   ],
+   "pages": [
+    "a2ui",
+    "dashboard",
+    "evaluation",
+    "lab",
+    "lists",
+    "overview"
+   ],
+   "suites": [
+    "a2ui.mjs",
+    "reduce-motion.mjs",
+    "settings.mjs"
+   ]
+  },
+  "CardBody": {
+   "src": "controls.tsx:1087",
+   "category": "layout",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-card__body"
+   ],
+   "stylesheets": [
+    "layout.css"
+   ],
+   "pages": [
+    "a2ui",
+    "dashboard",
+    "evaluation",
+    "lab",
+    "lists",
+    "overview"
+   ],
+   "suites": [
+    "a2ui.mjs"
+   ]
+  },
+  "CardHeader": {
+   "src": "controls.tsx:1098-1107",
+   "category": "layout",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-card__actions",
+    "sg-card__desc",
+    "sg-card__header",
+    "sg-card__heading",
+    "sg-card__title"
+   ],
+   "stylesheets": [
+    "layout.css"
+   ],
+   "pages": [
+    "dashboard",
+    "evaluation"
+   ],
+   "suites": []
+  },
+  "CardMedia": {
+   "src": "controls.tsx:1086",
+   "category": "layout",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [],
+   "core": [],
+   "classes": [
+    "sg-card__media"
+   ],
+   "stylesheets": [
+    "layout.css"
+   ],
+   "pages": [],
+   "suites": []
+  },
+  "CheckIcon": {
+   "src": "icons.tsx:9",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "ChoiceList",
+    "CodeBlock",
+    "Combobox",
+    "KeyValueList",
+    "MenuItem",
+    "Message",
+    "MessageCopyButton",
+    "Select",
+    "TimelineItem"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "a11y",
+    "a2ui",
+    "buttons",
+    "charts",
+    "colors",
+    "conversation",
+    "conversation-example",
+    "dashboard",
+    "display",
+    "evaluation",
+    "feedback",
+    "inputs",
+    "lab",
+    "lists",
+    "material",
+    "motion",
+    "navigation",
+    "overlays",
+    "overview",
+    "selection",
+    "showcase",
+    "start",
+    "table",
+    "theming",
+    "type"
+   ],
+   "suites": []
+  },
+  "Checkbox": {
+   "src": "selection.tsx:23-46",
+   "category": "selection",
+   "uses": [
+    "useControllable"
+   ],
+   "usedBy": [
+    "ColumnChooser",
+    "DataTable"
+   ],
+   "consumers": [],
+   "internals": [
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-check",
+    "sg-check__box",
+    "sg-check__dash",
+    "sg-check__desc",
+    "sg-check__input",
+    "sg-check__mark",
+    "sg-check__text",
+    "sg-check__tick"
+   ],
+   "stylesheets": [
+    "data.css",
+    "selection.css"
+   ],
+   "pages": [
+    "a2ui",
+    "dashboard",
+    "evaluation",
+    "lab",
+    "selection",
+    "table"
+   ],
+   "suites": [
+    "data.mjs",
+    "reduce-motion.mjs",
+    "selection.mjs"
+   ]
+  },
+  "ChevronDownIcon": {
+   "src": "icons.tsx:11",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "Accordion",
+    "AttachmentCard",
+    "Calendar",
+    "Combobox",
+    "Select",
+    "Thinking"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "a2ui",
+    "buttons",
+    "charts",
+    "conversation",
+    "conversation-example",
+    "dashboard",
+    "display",
+    "evaluation",
+    "feedback",
+    "inputs",
+    "lab",
+    "lists",
+    "navigation",
+    "overlays",
+    "selection",
+    "table",
+    "type"
+   ],
+   "suites": []
+  },
+  "ChevronLeftIcon": {
+   "src": "icons.tsx:12",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "Calendar",
+    "MediaViewer",
+    "NavigationPage",
+    "Pagination"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "a2ui",
+    "dashboard",
+    "display",
+    "lab",
+    "lists",
+    "navigation",
+    "selection",
+    "table"
+   ],
+   "suites": []
+  },
+  "ChevronRightIcon": {
+   "src": "icons.tsx:10",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "Breadcrumbs",
+    "Calendar",
+    "ListItem",
+    "MediaViewer",
+    "Pagination"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "*"
+   ],
+   "suites": []
+  },
+  "Chip": {
+   "src": "controls.tsx:938-959",
+   "category": "controls",
+   "uses": [
+    "CloseIcon",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-chip",
+    "sg-chip--removable",
+    "sg-chip__label",
+    "sg-chip__remove"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css"
+   ],
+   "pages": [
+    "a2ui",
+    "conversation",
+    "conversation-example",
+    "dashboard",
+    "evaluation",
+    "inputs",
+    "lab",
+    "showcase",
+    "table"
+   ],
+   "suites": [
+    "a2ui.mjs",
+    "conversation-example.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "reduce-motion.mjs"
+   ]
+  },
+  "ChoiceList": {
+   "src": "selection.tsx:137-186",
+   "category": "selection",
+   "uses": [
+    "CheckIcon",
+    "useControllable"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-choice",
+    "sg-choice__check",
+    "sg-list",
+    "sg-list-item",
+    "sg-list-item--action",
+    "sg-list-item__leading",
+    "sg-list-item__subtitle",
+    "sg-list-item__text",
+    "sg-list-item__title",
+    "sg-list-row"
+   ],
+   "stylesheets": [
+    "layout.css",
+    "selection.css"
+   ],
+   "pages": [
+    "a2ui",
+    "lab",
+    "lists",
+    "overlays",
+    "selection"
+   ],
+   "suites": [
+    "display.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "rtl.mjs",
+    "selection.mjs",
+    "settings.mjs"
+   ]
+  },
+  "ClearIcon": {
+   "src": "icons.tsx:17-22",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "Combobox",
+    "TextField"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [
+    "sg-surface"
+   ],
+   "stylesheets": [],
+   "pages": [
+    "a2ui",
+    "conversation",
+    "conversation-example",
+    "dashboard",
+    "display",
+    "evaluation",
+    "inputs",
+    "lab",
+    "lists",
+    "navigation",
+    "overlays",
+    "selection",
+    "showcase",
+    "table"
+   ],
+   "suites": [
+    "composer.mjs",
+    "message.mjs"
+   ]
+  },
+  "CloseIcon": {
+   "src": "icons.tsx:13",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "AttachmentCard",
+    "Banner",
+    "Chip",
+    "Combobox",
+    "Drawer",
+    "MediaViewer"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "a11y",
+    "a2ui",
+    "conversation",
+    "conversation-example",
+    "dashboard",
+    "display",
+    "evaluation",
+    "feedback",
+    "inputs",
+    "lab",
+    "lists",
+    "overlays",
+    "selection",
+    "showcase",
+    "start",
+    "table",
+    "theming"
+   ],
+   "suites": []
+  },
+  "Code": {
+   "src": "code.tsx:11-14",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-code"
+   ],
+   "stylesheets": [
+    "foundation.css"
+   ],
+   "pages": [
+    "a11y",
+    "colors",
+    "conversation",
+    "feedback",
+    "material",
+    "motion",
+    "overview",
+    "start",
+    "theming",
+    "type"
+   ],
+   "suites": [
+    "code.mjs"
+   ]
+  },
+  "CodeBlock": {
+   "src": "codeblock.tsx:50-123",
+   "category": "data",
+   "uses": [
+    "CheckIcon",
+    "CopyIcon",
+    "IconButton",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "codeblock:WrapGlyph",
+    "copy:CopyGlyph",
+    "copy:CopyStatus",
+    "copy:focusIn",
+    "copy:isShadow",
+    "copy:useCopy",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-code",
+    "sg-codeblock",
+    "sg-codeblock--head",
+    "sg-codeblock__actions",
+    "sg-codeblock__button",
+    "sg-codeblock__icon",
+    "sg-codeblock__label",
+    "sg-codeblock__scroll",
+    "sg-copy-glyph",
+    "sg-copy-glyph__check",
+    "sg-copy-glyph__copy",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "buttons",
+    "charts",
+    "conversation",
+    "display",
+    "feedback",
+    "inputs",
+    "lists",
+    "material",
+    "navigation",
+    "overlays",
+    "selection",
+    "start",
+    "table",
+    "theming",
+    "type"
+   ],
+   "suites": [
+    "code.mjs",
+    "keyvalue.mjs",
+    "matrix.mjs",
+    "prose.mjs"
+   ]
+  },
+  "ColumnChooser": {
+   "src": "table.tsx:569-622",
+   "category": "data",
+   "uses": [
+    "Button",
+    "Checkbox",
+    "Popover",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-colchooser",
+    "sg-colchooser__button",
+    "sg-colchooser__count",
+    "sg-colchooser__foot",
+    "sg-colchooser__group",
+    "sg-colchooser__item",
+    "sg-colchooser__item--nested",
+    "sg-colchooser__section"
+   ],
+   "stylesheets": [
+    "data.css"
+   ],
+   "pages": [
+    "evaluation",
+    "table"
+   ],
+   "suites": [
+    "v06.mjs"
+   ]
+  },
+  "Combobox": {
+   "src": "combobox.tsx:83-300",
+   "category": "selection",
+   "uses": [
+    "CheckIcon",
+    "ChevronDownIcon",
+    "ClearIcon",
+    "CloseIcon",
+    "Portal",
+    "useControllable",
+    "useGlassLight",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "combobox:Marked",
+    "combobox:Values",
+    "combobox:contains",
+    "combobox:isGroup",
+    "combobox:norm",
+    "combobox:textOf",
+    "glass-class:glassClass",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "overlay-hooks:AnchorSource",
+    "overlay-hooks:anchorOf",
+    "overlay-hooks:boxOf",
+    "overlay-hooks:depthOf",
+    "overlay-hooks:done",
+    "overlay-hooks:openPanels",
+    "overlay-hooks:rectOf",
+    "overlay-hooks:replaceOnReveal",
+    "overlay-hooks:replacing",
+    "overlay-hooks:sameRect",
+    "overlay-hooks:useAnchored",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:popupLabel",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:usePresence",
+    "utils:useStableId"
+   ],
+   "core": [
+    "bloomIn",
+    "bloomOut",
+    "canFocus",
+    "dirOf",
+    "focusables",
+    "holdScrollLock",
+    "inLayerAbove",
+    "place",
+    "pushLayer",
+    "tabFrom"
+   ],
+   "classes": [
+    "sg-combo",
+    "sg-combobox",
+    "sg-combobox--multi",
+    "sg-combobox__chip",
+    "sg-combobox__chip-remove",
+    "sg-combobox__chip-text",
+    "sg-combobox__count",
+    "sg-combobox__panel",
+    "sg-combobox__status",
+    "sg-combobox__toggle",
+    "sg-combobox__values",
+    "sg-content",
+    "sg-field",
+    "sg-field__clear",
+    "sg-field__control",
+    "sg-field__help",
+    "sg-field__input",
+    "sg-field__label",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-listbox",
+    "sg-listbox__group",
+    "sg-option",
+    "sg-option__check",
+    "sg-option__desc",
+    "sg-option__label",
+    "sg-option__match",
+    "sg-option__text",
+    "sg-portal--anchored",
+    "sg-portal--passthrough",
+    "sg-pressable"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css",
+    "foundation.css",
+    "overlays.css",
+    "selection.css"
+   ],
+   "pages": [
+    "evaluation",
+    "lab",
+    "selection"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "data.mjs",
+    "edge.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs",
+    "selection.mjs",
+    "v06.mjs"
+   ]
+  },
+  "Composer": {
+   "src": "composer.tsx:130-567",
+   "category": "data",
+   "uses": [
+    "Button",
+    "IconButton",
+    "Spinner",
+    "TextField",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "composer:AttachGlyph",
+    "composer:ComposerField",
+    "composer:SendGlyph",
+    "composer:StopGlyph",
+    "composer:carriesFiles",
+    "composer:isEnter",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [
+    "createOverflowStrip",
+    "glide"
+   ],
+   "classes": [
+    "sg-button--icon",
+    "sg-button__spinner",
+    "sg-composer",
+    "sg-composer-empty",
+    "sg-composer-group",
+    "sg-composer-hint",
+    "sg-composer-name",
+    "sg-composer-reason",
+    "sg-composer-tray",
+    "sg-composer__attach",
+    "sg-composer__bar",
+    "sg-composer__field",
+    "sg-composer__reason",
+    "sg-composer__send",
+    "sg-composer__tray",
+    "sg-composer__tray-list",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "conversation",
+    "conversation-example"
+   ],
+   "suites": [
+    "composer.mjs",
+    "conversation-example.mjs",
+    "matrix.mjs"
+   ]
+  },
+  "ContextMenu": {
+   "src": "overlays.tsx:373-439",
+   "category": "overlays",
+   "uses": [
+    "Menu",
+    "Portal"
+   ],
+   "usedBy": [],
+   "consumers": [
+    "Combobox",
+    "DatePicker",
+    "DateRangePicker",
+    "Menu",
+    "Popover",
+    "Select",
+    "TimePicker"
+   ],
+   "internals": [
+    "overlay-hooks:AnchorSource",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "animate",
+    "easing",
+    "longPress",
+    "prefersReducedMotion",
+    "timing"
+   ],
+   "classes": [
+    "sg-lift",
+    "sg-portal--passthrough",
+    "sg-scrim"
+   ],
+   "stylesheets": [
+    "overlays.css"
+   ],
+   "pages": [
+    "overlays",
+    "showcase"
+   ],
+   "suites": [
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs"
+   ]
+  },
+  "CopyIcon": {
+   "src": "icons.tsx:8",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "CodeBlock",
+    "KeyValueList",
+    "MessageCopyButton"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "buttons",
+    "charts",
+    "conversation",
+    "conversation-example",
+    "display",
+    "feedback",
+    "inputs",
+    "lists",
+    "material",
+    "navigation",
+    "overlays",
+    "selection",
+    "start",
+    "table",
+    "theming",
+    "type"
+   ],
+   "suites": []
+  },
+  "DataTable": {
+   "src": "table.tsx:134-543",
+   "category": "data",
+   "uses": [
+    "Checkbox",
+    "Skeleton",
+    "Tooltip",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "table:FOCUSABLE",
+    "table:INNER_TABBABLE",
+    "table:ROW_H",
+    "table:SEL_W",
+    "table:collatorFor",
+    "table:collators",
+    "table:compareValues",
+    "table:isEmpty",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-check",
+    "sg-check__box",
+    "sg-check__input",
+    "sg-check__mark",
+    "sg-check__tick",
+    "sg-table",
+    "sg-table--*",
+    "sg-table--loading",
+    "sg-table--scroll-y",
+    "sg-table--virtual",
+    "sg-table__busy",
+    "sg-table__check",
+    "sg-table__checkbox",
+    "sg-table__empty",
+    "sg-table__fling",
+    "sg-table__group",
+    "sg-table__head",
+    "sg-table__headtxt",
+    "sg-table__none",
+    "sg-table__pinned",
+    "sg-table__row--action",
+    "sg-table__sort",
+    "sg-table__sort-down",
+    "sg-table__sort-up",
+    "sg-table__sortbtn",
+    "sg-table__sticky",
+    "sg-table__sticky--last",
+    "sg-table__sub",
+    "sg-table__title",
+    "sg-table__title--term",
+    "sg-table__vline",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css",
+    "selection.css"
+   ],
+   "pages": [
+    "dashboard",
+    "evaluation",
+    "table"
+   ],
+   "suites": [
+    "data.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs",
+    "rtl.mjs"
+   ]
+  },
+  "DatePicker": {
+   "src": "date.tsx:828-876",
+   "category": "selection",
+   "uses": [
+    "Calendar",
+    "Portal",
+    "toISODate",
+    "useControllable",
+    "useGlassLight",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "date:CalendarIcon",
+    "date:day",
+    "date:dayOf",
+    "date:dayWatchers",
+    "date:fromKey",
+    "date:keyOf",
+    "date:readZone",
+    "date:startDayWatch",
+    "date:todayNow",
+    "date:unwatchDay",
+    "date:useDayValue",
+    "date:useToday",
+    "date:watchDay",
+    "date:ymd",
+    "date:zone",
+    "glass-class:glassClass",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "overlay-hooks:AnchorSource",
+    "overlay-hooks:anchorOf",
+    "overlay-hooks:boxOf",
+    "overlay-hooks:depthOf",
+    "overlay-hooks:done",
+    "overlay-hooks:openPanels",
+    "overlay-hooks:rectOf",
+    "overlay-hooks:replaceOnReveal",
+    "overlay-hooks:replacing",
+    "overlay-hooks:sameRect",
+    "overlay-hooks:useAnchored",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:pickerName",
+    "utils:spoken",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:useLabelText",
+    "utils:usePresence",
+    "utils:useStableId"
+   ],
+   "core": [
+    "bloomIn",
+    "bloomOut",
+    "canFocus",
+    "dirOf",
+    "focusables",
+    "holdScrollLock",
+    "inLayerAbove",
+    "place",
+    "pushLayer",
+    "tabFrom"
+   ],
+   "classes": [
+    "sg-calendar__cell",
+    "sg-date",
+    "sg-datepicker-panel",
+    "sg-day",
+    "sg-field",
+    "sg-field__help",
+    "sg-field__label",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-portal--anchored",
+    "sg-portal--passthrough",
+    "sg-pressable",
+    "sg-select",
+    "sg-select__chevrons",
+    "sg-select__placeholder",
+    "sg-select__value",
+    "sg-wheel__scroller"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css",
+    "foundation.css",
+    "overlays.css",
+    "selection.css"
+   ],
+   "pages": [
+    "a2ui",
+    "lab",
+    "selection"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "corners.mjs",
+    "data.mjs",
+    "edge.mjs",
+    "matrix.mjs",
+    "pickers.mjs",
+    "range.mjs",
+    "reduce-motion.mjs",
+    "selection.mjs",
+    "touch.mjs",
+    "wheel-motion.mjs"
+   ]
+  },
+  "DateRangePicker": {
+   "src": "date.tsx:1032-1104",
+   "category": "selection",
+   "uses": [
+    "Portal",
+    "RangeCalendar",
+    "toISODate",
+    "useControllable",
+    "useGlassLight",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [
+    "RangeCalendar"
+   ],
+   "internals": [
+    "date:CalendarIcon",
+    "date:PAIR_WIDTH",
+    "date:PanelMonths",
+    "date:day",
+    "date:dayWatchers",
+    "date:formatRange",
+    "date:fromKey",
+    "date:readZone",
+    "date:spanDays",
+    "date:startDayWatch",
+    "date:todayNow",
+    "date:unwatchDay",
+    "date:useRangeValue",
+    "date:useToday",
+    "date:utcDay",
+    "date:watchDay",
+    "date:ymd",
+    "date:zone",
+    "glass-class:glassClass",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "overlay-hooks:AnchorSource",
+    "overlay-hooks:anchorOf",
+    "overlay-hooks:boxOf",
+    "overlay-hooks:depthOf",
+    "overlay-hooks:done",
+    "overlay-hooks:openPanels",
+    "overlay-hooks:rectOf",
+    "overlay-hooks:replaceOnReveal",
+    "overlay-hooks:replacing",
+    "overlay-hooks:sameRect",
+    "overlay-hooks:useAnchored",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:pickerName",
+    "utils:spoken",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:useLabelText",
+    "utils:usePresence",
+    "utils:useStableId"
+   ],
+   "core": [
+    "bloomIn",
+    "bloomOut",
+    "canFocus",
+    "dirOf",
+    "focusables",
+    "holdScrollLock",
+    "inLayerAbove",
+    "place",
+    "pushLayer",
+    "tabFrom",
+    "timing"
+   ],
+   "classes": [
+    "sg-calendar__cell",
+    "sg-datepicker-panel",
+    "sg-day",
+    "sg-field",
+    "sg-field__help",
+    "sg-field__label",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-portal--anchored",
+    "sg-portal--passthrough",
+    "sg-pressable",
+    "sg-range",
+    "sg-select",
+    "sg-select__chevrons",
+    "sg-select__meta",
+    "sg-select__placeholder",
+    "sg-select__value",
+    "sg-wheel__scroller"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css",
+    "foundation.css",
+    "overlays.css",
+    "selection.css"
+   ],
+   "pages": [
+    "lab",
+    "selection"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "corners.mjs",
+    "data.mjs",
+    "edge.mjs",
+    "matrix.mjs",
+    "pickers.mjs",
+    "range.mjs",
+    "reduce-motion.mjs",
+    "selection.mjs",
+    "touch.mjs",
+    "wheel-motion.mjs"
+   ]
+  },
+  "Dialog": {
+   "src": "overlays.tsx:36-72",
+   "category": "overlays",
+   "uses": [
+    "Portal",
+    "useGlassLight"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "overlay-hooks:done",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:usePresence",
+    "utils:useStableId"
+   ],
+   "core": [
+    "bloomIn",
+    "bloomOut",
+    "holdScrollLock",
+    "pushLayer",
+    "trapFocus"
+   ],
+   "classes": [
+    "sg-dialog",
+    "sg-dialog-wrap",
+    "sg-dialog__actions",
+    "sg-dialog__actions--stacked",
+    "sg-dialog__body",
+    "sg-dialog__icon",
+    "sg-dialog__scroll",
+    "sg-dialog__title",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-pressable",
+    "sg-scrim"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "a2ui",
+    "lab",
+    "overlays"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs",
+    "settings.mjs"
+   ]
+  },
+  "Divider": {
+   "src": "foundation.tsx:289-294",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-divider",
+    "sg-divider--vertical"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "a2ui",
+    "lab"
+   ],
+   "suites": [
+    "edge.mjs"
+   ]
+  },
+  "DonutChart": {
+   "src": "charts.tsx:1245-1357",
+   "category": "data",
+   "uses": [
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "charts:COLOR",
+    "charts:defaultFmt",
+    "charts:fmts",
+    "charts:formatters",
+    "charts:isNum",
+    "charts:nf",
+    "charts:plotKeys",
+    "charts:setAttrs",
+    "charts:usePainter",
+    "charts:useTween",
+    "charts:within",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "utils:cx",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "Spring",
+    "animate",
+    "fade",
+    "loop",
+    "prefersReducedMotion",
+    "timing"
+   ],
+   "classes": [
+    "sg-chart",
+    "sg-chart-*",
+    "sg-chart__swatch",
+    "sg-donut",
+    "sg-donut__center",
+    "sg-donut__label",
+    "sg-donut__legend",
+    "sg-donut__name",
+    "sg-donut__num",
+    "sg-donut__pct",
+    "sg-donut__ring",
+    "sg-donut__slice",
+    "sg-donut__track",
+    "sg-donut__value",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "charts",
+    "dashboard"
+   ],
+   "suites": [
+    "data.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs"
+   ]
+  },
+  "Drawer": {
+   "src": "drawer.tsx:103-245",
+   "category": "overlays",
+   "uses": [
+    "CloseIcon",
+    "IconButton",
+    "Portal",
+    "useGlassLight",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "drawer:ownsDrag",
+    "glass-class:glassClass",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "overlay-hooks:done",
+    "overlay-hooks:enterEdge",
+    "overlay-hooks:exitEdge",
+    "overlay-hooks:fades",
+    "overlay-hooks:moving",
+    "overlay-hooks:takeOver",
+    "overlay-hooks:track",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:usePresence",
+    "utils:useStableId"
+   ],
+   "core": [
+    "animate",
+    "drag",
+    "easing",
+    "holdScrollLock",
+    "motionFor",
+    "prefersReducedMotion",
+    "pushLayer",
+    "timing",
+    "trapFocus"
+   ],
+   "classes": [
+    "sg-drawer",
+    "sg-drawer-wrap",
+    "sg-drawer__body",
+    "sg-drawer__grip",
+    "sg-drawer__header",
+    "sg-drawer__title",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-nodrag",
+    "sg-pressable",
+    "sg-scrim"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "evaluation",
+    "overlays"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs",
+    "rtl.mjs",
+    "settings.mjs",
+    "v05.mjs"
+   ]
+  },
+  "EmptyState": {
+   "src": "feedback.tsx:178-188",
+   "category": "feedback",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-empty",
+    "sg-empty--sm",
+    "sg-empty__actions",
+    "sg-empty__desc",
+    "sg-empty__icon",
+    "sg-empty__title"
+   ],
+   "stylesheets": [
+    "feedback.css"
+   ],
+   "pages": [
+    "conversation-example",
+    "dashboard",
+    "evaluation",
+    "feedback",
+    "table"
+   ],
+   "suites": [
+    "data.mjs"
+   ]
+  },
+  "FilterBar": {
+   "src": "filterbar.tsx:22-52",
+   "category": "controls",
+   "uses": [
+    "Button",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-filterbar",
+    "sg-filterbar__applied",
+    "sg-filterbar__count"
+   ],
+   "stylesheets": [
+    "controls.css"
+   ],
+   "pages": [
+    "dashboard",
+    "evaluation",
+    "table"
+   ],
+   "suites": [
+    "v06.mjs"
+   ]
+  },
+  "Glass": {
+   "src": "foundation.tsx:217-236",
+   "category": "foundation",
+   "uses": [
+    "useGlassLight"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "utils:cx",
+    "utils:mergeRefs"
+   ],
+   "core": [],
+   "classes": [
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-pressable",
+    "sg-radius-*",
+    "sg-tint"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "messagelist.mjs",
+    "reduce-motion.mjs",
+    "settings.mjs"
+   ]
+  },
+  "IconButton": {
+   "src": "controls.tsx:119-121",
+   "category": "controls",
+   "uses": [
+    "Button"
+   ],
+   "usedBy": [
+    "AttachmentCard",
+    "Banner",
+    "Calendar",
+    "CodeBlock",
+    "Composer",
+    "Drawer",
+    "KeyValueList",
+    "MediaViewer",
+    "MessageCopyButton"
+   ],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-button--icon"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "interact.mjs"
+   ]
+  },
+  "InfoIcon": {
+   "src": "icons.tsx:23",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "Banner",
+    "Toaster"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "*"
+   ],
+   "suites": []
+  },
+  "IntervalPlot": {
+   "src": "charts.tsx:1460-1471",
+   "category": "data",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-interval",
+    "sg-interval__dot",
+    "sg-interval__range",
+    "sg-interval__ref",
+    "sg-interval__track"
+   ],
+   "stylesheets": [
+    "data.css"
+   ],
+   "pages": [
+    "charts",
+    "evaluation"
+   ],
+   "suites": []
+  },
+  "KeyValueList": {
+   "src": "keyvalue.tsx:62-98",
+   "category": "data",
+   "uses": [
+    "CheckIcon",
+    "CopyIcon",
+    "IconButton",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "copy:CopyGlyph",
+    "copy:CopyStatus",
+    "copy:ManualCopy",
+    "copy:focusIn",
+    "copy:isShadow",
+    "copy:useCopy",
+    "keyvalue:Clipped",
+    "keyvalue:Row",
+    "keyvalue:copyTextOf",
+    "keyvalue:isEmpty",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-copy-glyph",
+    "sg-copy-glyph__check",
+    "sg-copy-glyph__copy",
+    "sg-kv",
+    "sg-kv--*",
+    "sg-kv--actions",
+    "sg-kv--empty",
+    "sg-kv--plain",
+    "sg-kv-hint",
+    "sg-kv__clip",
+    "sg-kv__copy",
+    "sg-kv__desc",
+    "sg-kv__field",
+    "sg-kv__label",
+    "sg-kv__main",
+    "sg-kv__more",
+    "sg-kv__probe",
+    "sg-kv__row",
+    "sg-kv__value",
+    "sg-kv__value--empty",
+    "sg-kv__value--truncate",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "conversation-example",
+    "lists"
+   ],
+   "suites": [
+    "conversation-example.mjs",
+    "keyvalue.mjs",
+    "matrix.mjs"
+   ]
+  },
+  "LineChart": {
+   "src": "charts.tsx:516-656",
+   "category": "data",
+   "uses": [
+    "niceTicks",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "charts:COLOR",
+    "charts:ChartChrome",
+    "charts:M",
+    "charts:STEP",
+    "charts:Tip",
+    "charts:asIs",
+    "charts:bridged",
+    "charts:defaultFmt",
+    "charts:extent",
+    "charts:fmts",
+    "charts:formatters",
+    "charts:isNum",
+    "charts:labelSteps",
+    "charts:nf",
+    "charts:paintGrid",
+    "charts:paintLabels",
+    "charts:paintTip",
+    "charts:pathOf",
+    "charts:plotKeys",
+    "charts:setAttrs",
+    "charts:srTable",
+    "charts:strideAt",
+    "charts:tickFormat",
+    "charts:tickLayer",
+    "charts:tipShift",
+    "charts:useAxisLabels",
+    "charts:useDrawIn",
+    "charts:useHidden",
+    "charts:useMorph",
+    "charts:usePainter",
+    "charts:useWidth",
+    "charts:within",
+    "charts:yAxisWidth",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [
+    "Spring",
+    "animate",
+    "fade",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion",
+    "timing"
+   ],
+   "classes": [
+    "sg-chart",
+    "sg-chart-*",
+    "sg-chart__caption",
+    "sg-chart__cross",
+    "sg-chart__grid",
+    "sg-chart__key",
+    "sg-chart__legend",
+    "sg-chart__line",
+    "sg-chart__plot",
+    "sg-chart__swatch",
+    "sg-chart__tick",
+    "sg-chart__tip",
+    "sg-chart__tip-row",
+    "sg-chart__tip-title",
+    "sg-lc",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "charts",
+    "dashboard"
+   ],
+   "suites": [
+    "css-split.mjs",
+    "data.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs",
+    "v06.mjs"
+   ]
+  },
+  "Link": {
+   "src": "link.tsx:59-110",
+   "category": "foundation",
+   "uses": [
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "link:Arrow",
+    "link:INERT",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:relFor",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-link",
+    "sg-link--inherit",
+    "sg-link__arrow"
+   ],
+   "stylesheets": [
+    "foundation.css"
+   ],
+   "pages": [
+    "a2ui",
+    "conversation",
+    "conversation-example",
+    "display",
+    "start",
+    "theming",
+    "type"
+   ],
+   "suites": [
+    "link.mjs"
+   ]
+  },
+  "List": {
+   "src": "layout.tsx:23-28",
+   "category": "layout",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-list",
+    "sg-list--plain"
+   ],
+   "stylesheets": [
+    "layout.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "display.mjs",
+    "settings.mjs"
+   ]
+  },
+  "ListItem": {
+   "src": "layout.tsx:71-115",
+   "category": "layout",
+   "uses": [
+    "ChevronRightIcon"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx",
+    "utils:relFor"
+   ],
+   "core": [],
+   "classes": [
+    "sg-list-item",
+    "sg-list-item--action",
+    "sg-list-item__chevron",
+    "sg-list-item__leading",
+    "sg-list-item__leading--plain",
+    "sg-list-item__subtitle",
+    "sg-list-item__text",
+    "sg-list-item__title",
+    "sg-list-item__trailing",
+    "sg-list-row"
+   ],
+   "stylesheets": [
+    "layout.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "display.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "rtl.mjs"
+   ]
+  },
+  "ListSection": {
+   "src": "layout.tsx:7-21",
+   "category": "layout",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-list-section",
+    "sg-list-section__footer",
+    "sg-list-section__header"
+   ],
+   "stylesheets": [
+    "layout.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "pickers.mjs"
+   ]
+  },
+  "MediaViewer": {
+   "src": "media.tsx:55-537",
+   "category": "layout",
+   "uses": [
+    "ChevronLeftIcon",
+    "ChevronRightIcon",
+    "CloseIcon",
+    "IconButton",
+    "Portal",
+    "useControllable",
+    "useLocale",
+    "useTheme"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "media:GAP",
+    "media:OWN",
+    "media:fadeOwn",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "overlay-hooks:done",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "utils:cx",
+    "utils:noSubscribe",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:usePresence"
+   ],
+   "core": [
+    "Spring",
+    "animate",
+    "easing",
+    "holdScrollLock",
+    "loop",
+    "prefersReducedMotion",
+    "pushLayer",
+    "timing",
+    "trapFocus"
+   ],
+   "classes": [
+    "sg-close",
+    "sg-media",
+    "sg-media__actions",
+    "sg-media__backdrop",
+    "sg-media__bar",
+    "sg-media__caption",
+    "sg-media__count",
+    "sg-media__dismiss",
+    "sg-media__frame",
+    "sg-media__nav",
+    "sg-media__nav--next",
+    "sg-media__nav--prev",
+    "sg-media__slide",
+    "sg-media__stage",
+    "sg-media__track",
+    "sg-slide",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "foundation.css",
+    "layout.css"
+   ],
+   "pages": [
+    "a2ui",
+    "display",
+    "lab",
+    "lists"
+   ],
+   "suites": [
+    "a2ui.mjs",
+    "display.mjs",
+    "edge.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs"
+   ]
+  },
+  "Menu": {
+   "src": "overlays.tsx:251-268",
+   "category": "overlays",
+   "uses": [
+    "Portal",
+    "useGlassLight"
+   ],
+   "usedBy": [
+    "Breadcrumbs",
+    "ContextMenu"
+   ],
+   "consumers": [
+    "MenuItem"
+   ],
+   "internals": [
+    "glass-class:glassClass",
+    "overlay-hooks:AnchorSource",
+    "overlay-hooks:anchorOf",
+    "overlay-hooks:boxOf",
+    "overlay-hooks:depthOf",
+    "overlay-hooks:done",
+    "overlay-hooks:openPanels",
+    "overlay-hooks:rectOf",
+    "overlay-hooks:replaceOnReveal",
+    "overlay-hooks:replacing",
+    "overlay-hooks:sameRect",
+    "overlay-hooks:useAnchored",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "overlays:MenuContext",
+    "overlays:menuKeys",
+    "overlays:onTab",
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:usePresence"
+   ],
+   "core": [
+    "bloomIn",
+    "bloomOut",
+    "canFocus",
+    "dirOf",
+    "focusables",
+    "holdScrollLock",
+    "inLayerAbove",
+    "place",
+    "pushLayer",
+    "tabFrom"
+   ],
+   "classes": [
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-menu",
+    "sg-menu__item",
+    "sg-portal--anchored",
+    "sg-portal--passthrough",
+    "sg-pressable"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "a11y",
+    "a2ui",
+    "buttons",
+    "charts",
+    "colors",
+    "conversation",
+    "conversation-example",
+    "dashboard",
+    "display",
+    "evaluation",
+    "feedback",
+    "inputs",
+    "lab",
+    "lists",
+    "material",
+    "motion",
+    "navigation",
+    "overlays",
+    "overview",
+    "selection",
+    "showcase",
+    "start",
+    "table",
+    "theming",
+    "type"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "corners.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "messagelist.mjs",
+    "reduce-motion.mjs",
+    "selection.mjs",
+    "settings.mjs"
+   ]
+  },
+  "MenuItem": {
+   "src": "overlays.tsx:192-205",
+   "category": "overlays",
+   "uses": [
+    "CheckIcon"
+   ],
+   "usedBy": [
+    "Breadcrumbs"
+   ],
+   "consumers": [],
+   "internals": [
+    "overlays:MenuContext",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-menu__check",
+    "sg-menu__item",
+    "sg-menu__item-hint",
+    "sg-menu__item-label"
+   ],
+   "stylesheets": [
+    "overlays.css"
+   ],
+   "pages": [
+    "a11y",
+    "a2ui",
+    "buttons",
+    "charts",
+    "colors",
+    "conversation",
+    "conversation-example",
+    "dashboard",
+    "display",
+    "evaluation",
+    "feedback",
+    "inputs",
+    "lab",
+    "lists",
+    "material",
+    "motion",
+    "navigation",
+    "overlays",
+    "overview",
+    "selection",
+    "showcase",
+    "start",
+    "table",
+    "theming",
+    "type"
+   ],
+   "suites": [
+    "corners.mjs",
+    "edge.mjs",
+    "interact.mjs"
+   ]
+  },
+  "MenuLabel": {
+   "src": "overlays.tsx:207",
+   "category": "overlays",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [],
+   "core": [],
+   "classes": [
+    "sg-menu__label"
+   ],
+   "stylesheets": [
+    "overlays.css"
+   ],
+   "pages": [
+    "overlays"
+   ],
+   "suites": []
+  },
+  "MenuSeparator": {
+   "src": "overlays.tsx:206",
+   "category": "overlays",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [],
+   "core": [],
+   "classes": [
+    "sg-menu__sep"
+   ],
+   "stylesheets": [
+    "overlays.css"
+   ],
+   "pages": [
+    "overlays",
+    "showcase"
+   ],
+   "suites": []
+  },
+  "Message": {
+   "src": "message.tsx:77-171",
+   "category": "data",
+   "uses": [
+    "AlertIcon",
+    "Button",
+    "CheckIcon",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "message:ClockGlyph",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-message",
+    "sg-message--*",
+    "sg-message-name",
+    "sg-message-time",
+    "sg-message__actions",
+    "sg-message__alert",
+    "sg-message__author",
+    "sg-message__avatar",
+    "sg-message__body",
+    "sg-message__bubble",
+    "sg-message__check",
+    "sg-message__extra",
+    "sg-message__head",
+    "sg-message__meta",
+    "sg-message__notice",
+    "sg-message__notice-text",
+    "sg-message__notice-time",
+    "sg-message__retry",
+    "sg-message__status",
+    "sg-message__text",
+    "sg-message__time",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "conversation",
+    "conversation-example"
+   ],
+   "suites": [
+    "composer.mjs",
+    "conversation-example.mjs",
+    "matrix.mjs",
+    "message.mjs",
+    "messagelist.mjs"
+   ]
+  },
+  "MessageCopyButton": {
+   "src": "message.tsx:185-210",
+   "category": "data",
+   "uses": [
+    "CheckIcon",
+    "CopyIcon",
+    "IconButton",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "copy:CopyGlyph",
+    "copy:CopyStatus",
+    "copy:ManualCopy",
+    "copy:focusIn",
+    "copy:isShadow",
+    "copy:useCopy",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-copy-glyph",
+    "sg-copy-glyph__check",
+    "sg-copy-glyph__copy",
+    "sg-message-copy",
+    "sg-message-copy__field",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "conversation",
+    "conversation-example"
+   ],
+   "suites": [
+    "conversation-example.mjs",
+    "matrix.mjs"
+   ]
+  },
+  "MessageList": {
+   "src": "messagelist.tsx:246-1083",
+   "category": "data",
+   "uses": [
+    "AlertIcon",
+    "Button",
+    "Spinner",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messagelist:ALL_UP_TO",
+    "messagelist:Content",
+    "messagelist:DownGlyph",
+    "messagelist:END_ZONE",
+    "messagelist:EST0",
+    "messagelist:FIRST_SLICE",
+    "messagelist:GESTURE_MS",
+    "messagelist:Keeper",
+    "messagelist:MAX_ROWS",
+    "messagelist:Row",
+    "messagelist:TABBABLE",
+    "messagelist:TAB_STEP",
+    "messagelist:civil",
+    "messagelist:dayBefore",
+    "messagelist:dayOf",
+    "messagelist:days",
+    "messagelist:derive",
+    "messagelist:drawn",
+    "messagelist:fmt",
+    "messagelist:fmts",
+    "messagelist:nextDay",
+    "messagelist:offsetsOf",
+    "messagelist:pad",
+    "messagelist:rowAt",
+    "messagelist:tabbables",
+    "messagelist:timeOf",
+    "messagelist:wallFmt",
+    "messagelist:wallTime",
+    "messagelist:watchFocus",
+    "messagelist:zoneOf",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "overlay-hooks:anchorOf",
+    "overlay-hooks:anchorsPanelIn",
+    "overlay-hooks:openPanels",
+    "utils:cx",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "easing",
+    "timing"
+   ],
+   "classes": [
+    "sg-messagelist",
+    "sg-messagelist__alert",
+    "sg-messagelist__all",
+    "sg-messagelist__arrow",
+    "sg-messagelist__clear",
+    "sg-messagelist__controls",
+    "sg-messagelist__count",
+    "sg-messagelist__day",
+    "sg-messagelist__dot",
+    "sg-messagelist__head",
+    "sg-messagelist__item",
+    "sg-messagelist__jump",
+    "sg-messagelist__jump-button",
+    "sg-messagelist__list",
+    "sg-messagelist__load",
+    "sg-messagelist__row",
+    "sg-messagelist__spacer",
+    "sg-messagelist__spinner",
+    "sg-messagelist__status"
+   ],
+   "stylesheets": [
+    "data.css"
+   ],
+   "pages": [
+    "conversation",
+    "conversation-example"
+   ],
+   "suites": [
+    "conversation-example.mjs",
+    "messagelist.mjs"
+   ]
+  },
+  "Meter": {
+   "src": "meter.tsx:57-83",
+   "category": "data",
+   "uses": [
+    "meterTone",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "meter:clamp",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-meter",
+    "sg-meter--sm",
+    "sg-meter__fill",
+    "sg-meter__head",
+    "sg-meter__label",
+    "sg-meter__status",
+    "sg-meter__track",
+    "sg-meter__value"
+   ],
+   "stylesheets": [
+    "data.css"
+   ],
+   "pages": [
+    "charts",
+    "conversation-example"
+   ],
+   "suites": [
+    "conversation-example.mjs",
+    "rtl.mjs",
+    "v05.mjs"
+   ]
+  },
+  "MinusIcon": {
+   "src": "icons.tsx:15",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "Stepper"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "inputs",
+    "lab",
+    "material",
+    "motion"
+   ],
+   "suites": []
+  },
+  "MotionScope": {
+   "src": "foundation.tsx:67-79",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [
+    "ThemeProvider",
+    "useMotion"
+   ],
+   "internals": [
+    "foundation:MotionCtx"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "motion"
+   ],
+   "suites": []
+  },
+  "NavigationPage": {
+   "src": "navstack.tsx:236-252",
+   "category": "navigation",
+   "uses": [
+    "AppBar",
+    "Button",
+    "ChevronLeftIcon"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "navstack:PageCtx",
+    "utils:cx",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [],
+   "classes": [
+    "sg-nav__back",
+    "sg-navpage",
+    "sg-navpage__body",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "foundation.css",
+    "navigation.css"
+   ],
+   "pages": [
+    "lists"
+   ],
+   "suites": [
+    "matrix.mjs",
+    "pickers.mjs"
+   ]
+  },
+  "NavigationStack": {
+   "src": "navstack.tsx:51-223",
+   "category": "navigation",
+   "uses": [
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [
+    "NavigationPage",
+    "useNavigation"
+   ],
+   "internals": [
+    "inert:INERT",
+    "inert:inertValue",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "navstack:NavCtx",
+    "navstack:PageCtx",
+    "navstack:SHIFT",
+    "utils:cx",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "animate",
+    "drag",
+    "fade",
+    "prefersReducedMotion",
+    "timing"
+   ],
+   "classes": [
+    "sg-nav",
+    "sg-nav-title",
+    "sg-nav__page",
+    "sg-nav__scroll",
+    "sg-nav__shade",
+    "sg-rtl"
+   ],
+   "stylesheets": [
+    "navigation.css"
+   ],
+   "pages": [
+    "lists"
+   ],
+   "suites": [
+    "pickers.mjs",
+    "rtl.mjs",
+    "touch.mjs"
+   ]
+  },
+  "NumberField": {
+   "src": "number.tsx:73-317",
+   "category": "controls",
+   "uses": [
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "number-format:BIDI",
+    "number-format:KEEP",
+    "number-format:MINUS",
+    "number-format:SPACE",
+    "number-format:big",
+    "number-format:cache",
+    "number-format:clean",
+    "number-format:decimals",
+    "number-format:nf",
+    "number-format:numberSyntax",
+    "number-format:plain",
+    "number-format:shift",
+    "number-format:stepFrom",
+    "number-format:unbig",
+    "number:ok",
+    "number:subscribe",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-field",
+    "sg-field__adorn",
+    "sg-field__control",
+    "sg-field__help",
+    "sg-field__input",
+    "sg-field__label",
+    "sg-number",
+    "sg-number__unit",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css",
+    "foundation.css",
+    "selection.css"
+   ],
+   "pages": [
+    "inputs"
+   ],
+   "suites": [
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "number.mjs",
+    "reduce-motion.mjs",
+    "textarea.mjs"
+   ]
+  },
+  "PageControl": {
+   "src": "controls.tsx:1163-1194",
+   "category": "controls",
+   "uses": [
+    "useControllable",
+    "useGlassLight",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "drag"
+   ],
+   "classes": [
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-pagecontrol",
+    "sg-pagecontrol--glass",
+    "sg-pagecontrol--on-media",
+    "sg-pagecontrol__dot",
+    "sg-pressable"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "lab",
+    "motion",
+    "navigation",
+    "showcase"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs"
+   ]
+  },
+  "Pagination": {
+   "src": "pagination.tsx:33-57",
+   "category": "navigation",
+   "uses": [
+    "ChevronLeftIcon",
+    "ChevronRightIcon",
+    "pageWindow",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-pagination",
+    "sg-pagination__compact",
+    "sg-pagination__gap",
+    "sg-pagination__page",
+    "sg-pagination__pages",
+    "sg-pagination__step",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "foundation.css",
+    "navigation.css"
+   ],
+   "pages": [
+    "dashboard",
+    "navigation",
+    "table"
+   ],
+   "suites": [
+    "data.mjs",
+    "matrix.mjs"
+   ]
+  },
+  "PlusIcon": {
+   "src": "icons.tsx:14",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "Stepper"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "inputs",
+    "lab",
+    "material",
+    "motion"
+   ],
+   "suites": []
+  },
+  "Popover": {
+   "src": "overlays.tsx:276-289",
+   "category": "overlays",
+   "uses": [
+    "Portal",
+    "useGlassLight"
+   ],
+   "usedBy": [
+    "ColumnChooser"
+   ],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "overlay-hooks:AnchorSource",
+    "overlay-hooks:anchorOf",
+    "overlay-hooks:boxOf",
+    "overlay-hooks:depthOf",
+    "overlay-hooks:done",
+    "overlay-hooks:openPanels",
+    "overlay-hooks:rectOf",
+    "overlay-hooks:replaceOnReveal",
+    "overlay-hooks:replacing",
+    "overlay-hooks:sameRect",
+    "overlay-hooks:useAnchored",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "overlays:onTab",
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:usePresence"
+   ],
+   "core": [
+    "bloomIn",
+    "bloomOut",
+    "canFocus",
+    "dirOf",
+    "focusables",
+    "holdScrollLock",
+    "inLayerAbove",
+    "place",
+    "pushLayer",
+    "tabFrom"
+   ],
+   "classes": [
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-popover",
+    "sg-portal--anchored",
+    "sg-portal--passthrough",
+    "sg-pressable"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "messagelist.mjs",
+    "reduce-motion.mjs",
+    "selection.mjs",
+    "settings.mjs",
+    "v05.mjs"
+   ]
+  },
+  "Portal": {
+   "src": "foundation.tsx:154-173",
+   "category": "foundation",
+   "uses": [
+    "useMotion",
+    "useTheme"
+   ],
+   "usedBy": [
+    "ActionSheet",
+    "Combobox",
+    "ContextMenu",
+    "DatePicker",
+    "DateRangePicker",
+    "Dialog",
+    "Drawer",
+    "MediaViewer",
+    "Menu",
+    "Popover",
+    "Select",
+    "Sheet",
+    "TimePicker",
+    "Toaster",
+    "Tooltip"
+   ],
+   "consumers": [],
+   "internals": [
+    "foundation:LangCtx",
+    "foundation:ProvidedCtx",
+    "foundation:tokenStyle",
+    "utils:cx",
+    "utils:noSubscribe",
+    "utils:useClient"
+   ],
+   "core": [],
+   "classes": [
+    "sg-portal",
+    "sg-reduce-transparency",
+    "sg-root"
+   ],
+   "stylesheets": [
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "corners.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "prose.mjs",
+    "settings.mjs",
+    "v05.mjs"
+   ]
+  },
+  "Progress": {
+   "src": "controls.tsx:1109-1145",
+   "category": "controls",
+   "uses": [
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "Spring",
+    "loop"
+   ],
+   "classes": [
+    "sg-progress",
+    "sg-progress--indeterminate",
+    "sg-progress--sm",
+    "sg-progress__bar"
+   ],
+   "stylesheets": [
+    "controls.css"
+   ],
+   "pages": [
+    "lab",
+    "lists",
+    "material",
+    "motion"
+   ],
+   "suites": [
+    "edge.mjs"
+   ]
+  },
+  "Prose": {
+   "src": "prose.tsx:21-29",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-prose",
+    "sg-prose--sm"
+   ],
+   "stylesheets": [
+    "foundation.css"
+   ],
+   "pages": [
+    "conversation",
+    "conversation-example",
+    "type"
+   ],
+   "suites": [
+    "prose.mjs"
+   ]
+  },
+  "Radio": {
+   "src": "selection.tsx:89-108",
+   "category": "selection",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "selection:RadioContext",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-check",
+    "sg-check--radio",
+    "sg-check__box",
+    "sg-check__desc",
+    "sg-check__dot",
+    "sg-check__input",
+    "sg-check__text",
+    "sg-radio-i"
+   ],
+   "stylesheets": [
+    "data.css",
+    "selection.css"
+   ],
+   "pages": [
+    "a2ui",
+    "lab",
+    "selection"
+   ],
+   "suites": [
+    "data.mjs",
+    "reduce-motion.mjs",
+    "selection.mjs"
+   ]
+  },
+  "RadioGroup": {
+   "src": "selection.tsx:67-79",
+   "category": "selection",
+   "uses": [
+    "useControllable"
+   ],
+   "usedBy": [],
+   "consumers": [
+    "Radio"
+   ],
+   "internals": [
+    "selection:RadioContext",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-radio",
+    "sg-radio-group",
+    "sg-radio-group--row",
+    "sg-radio-group__legend"
+   ],
+   "stylesheets": [
+    "selection.css"
+   ],
+   "pages": [
+    "a2ui",
+    "lab",
+    "selection"
+   ],
+   "suites": [
+    "selection.mjs"
+   ]
+  },
+  "RangeCalendar": {
+   "src": "date.tsx:939-1001",
+   "category": "selection",
+   "uses": [
+    "Calendar",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [
+    "DateRangePicker"
+   ],
+   "consumers": [
+    "Calendar"
+   ],
+   "internals": [
+    "date:PanelMonths",
+    "date:RangeContext",
+    "date:addDays",
+    "date:day",
+    "date:dayOf",
+    "date:dayWatchers",
+    "date:formatRange",
+    "date:fromKey",
+    "date:keyOf",
+    "date:readZone",
+    "date:spanDays",
+    "date:startDayWatch",
+    "date:todayNow",
+    "date:unwatchDay",
+    "date:useRangeValue",
+    "date:useToday",
+    "date:utcDay",
+    "date:watchDay",
+    "date:ymd",
+    "date:zone",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-calendar__status",
+    "sg-rangecalendar"
+   ],
+   "stylesheets": [
+    "selection.css"
+   ],
+   "pages": [
+    "lab",
+    "selection"
+   ],
+   "suites": [
+    "range.mjs"
+   ]
+  },
+  "ScatterChart": {
+   "src": "charts.tsx:773-1011",
+   "category": "data",
+   "uses": [
+    "niceTicks",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "charts:COLOR",
+    "charts:ChartChrome",
+    "charts:M",
+    "charts:NO_GROUPS",
+    "charts:STEP",
+    "charts:Tip",
+    "charts:axisOf",
+    "charts:carriedPlace",
+    "charts:defaultFmt",
+    "charts:drawnTicks",
+    "charts:extent",
+    "charts:fmts",
+    "charts:formatters",
+    "charts:lg",
+    "charts:logTicks",
+    "charts:nf",
+    "charts:paintTip",
+    "charts:plotKeys",
+    "charts:setAttrs",
+    "charts:srTable",
+    "charts:tickFormat",
+    "charts:tickLayer",
+    "charts:tipShift",
+    "charts:useAxisLabels",
+    "charts:useHidden",
+    "charts:useMorph",
+    "charts:usePainter",
+    "charts:useWidth",
+    "charts:yAxisWidth",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "utils:cx",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "Spring",
+    "animate",
+    "fade",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion",
+    "timing"
+   ],
+   "classes": [
+    "sg-chart",
+    "sg-chart-*",
+    "sg-chart__axis-title",
+    "sg-chart__caption",
+    "sg-chart__grid",
+    "sg-chart__key",
+    "sg-chart__legend",
+    "sg-chart__plot",
+    "sg-chart__swatch",
+    "sg-chart__tick",
+    "sg-chart__tip",
+    "sg-chart__tip-row",
+    "sg-chart__tip-title",
+    "sg-scatter",
+    "sg-scatter__label",
+    "sg-scatter__point",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "charts",
+    "evaluation"
+   ],
+   "suites": [
+    "css-split.mjs",
+    "data.mjs",
+    "matrix.mjs",
+    "v06.mjs"
+   ]
+  },
+  "ScrollFade": {
+   "src": "layout.tsx:180-187",
+   "category": "navigation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-scroll-fade",
+    "sg-scroll-fade--*"
+   ],
+   "stylesheets": [
+    "navigation.css"
+   ],
+   "pages": [],
+   "suites": []
+  },
+  "SearchField": {
+   "src": "controls.tsx:901-923",
+   "category": "controls",
+   "uses": [
+    "Button",
+    "SearchIcon",
+    "TextField",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-pressable",
+    "sg-search",
+    "sg-search--glass",
+    "sg-search__cancel"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "a2ui",
+    "dashboard",
+    "display",
+    "evaluation",
+    "inputs",
+    "lab",
+    "navigation",
+    "showcase",
+    "table"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "data.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs",
+    "settings.mjs"
+   ]
+  },
+  "SearchIcon": {
+   "src": "icons.tsx:16",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "SearchField"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "a2ui",
+    "dashboard",
+    "display",
+    "evaluation",
+    "inputs",
+    "lab",
+    "navigation",
+    "showcase",
+    "table"
+   ],
+   "suites": []
+  },
+  "SegmentedControl": {
+   "src": "controls.tsx:638-655",
+   "category": "controls",
+   "uses": [
+    "useControllable"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "controls:rovingKeys",
+    "use-bridge:itemsOf",
+    "use-bridge:useBridge",
+    "utils:cx",
+    "utils:tabStop",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "createBridge",
+    "createOverflowStrip"
+   ],
+   "classes": [
+    "sg-dragging",
+    "sg-item",
+    "sg-segmented",
+    "sg-segmented--icons",
+    "sg-segmented--sm",
+    "sg-segmented__indicator",
+    "sg-segmented__item",
+    "sg-segmented__label",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "a2ui.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "overflow.mjs",
+    "touch.mjs"
+   ]
+  },
+  "Select": {
+   "src": "select.tsx:64-247",
+   "category": "selection",
+   "uses": [
+    "CheckIcon",
+    "ChevronDownIcon",
+    "Portal",
+    "useControllable",
+    "useGlassLight",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "overlay-hooks:AnchorSource",
+    "overlay-hooks:anchorOf",
+    "overlay-hooks:boxOf",
+    "overlay-hooks:depthOf",
+    "overlay-hooks:done",
+    "overlay-hooks:openPanels",
+    "overlay-hooks:rectOf",
+    "overlay-hooks:replaceOnReveal",
+    "overlay-hooks:replacing",
+    "overlay-hooks:sameRect",
+    "overlay-hooks:useAnchored",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "select:ChevronsIcon",
+    "select:isGroup",
+    "select:textOf",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:popupLabel",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:usePresence",
+    "utils:useStableId"
+   ],
+   "core": [
+    "bloomIn",
+    "bloomOut",
+    "canFocus",
+    "dirOf",
+    "focusables",
+    "holdScrollLock",
+    "inLayerAbove",
+    "place",
+    "pushLayer",
+    "tabFrom"
+   ],
+   "classes": [
+    "sg-content",
+    "sg-field",
+    "sg-field__help",
+    "sg-field__label",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-listbox",
+    "sg-listbox__group",
+    "sg-option",
+    "sg-option__check",
+    "sg-option__desc",
+    "sg-option__label",
+    "sg-option__text",
+    "sg-portal--anchored",
+    "sg-portal--passthrough",
+    "sg-pressable",
+    "sg-select",
+    "sg-select--filter",
+    "sg-select--inline",
+    "sg-select__chevrons",
+    "sg-select__placeholder",
+    "sg-select__prefix",
+    "sg-select__value"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css",
+    "foundation.css",
+    "overlays.css",
+    "selection.css"
+   ],
+   "pages": [
+    "dashboard",
+    "lab",
+    "overlays",
+    "selection",
+    "table"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "corners.mjs",
+    "data.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs",
+    "selection.mjs",
+    "settings.mjs",
+    "textarea.mjs"
+   ]
+  },
+  "Sheet": {
+   "src": "overlays.tsx:95-173",
+   "category": "overlays",
+   "uses": [
+    "Portal",
+    "useGlassLight"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "overlay-hooks:done",
+    "overlay-hooks:enterEdge",
+    "overlay-hooks:exitEdge",
+    "overlay-hooks:fades",
+    "overlay-hooks:moving",
+    "overlay-hooks:takeOver",
+    "overlay-hooks:track",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:usePresence",
+    "utils:useStableId"
+   ],
+   "core": [
+    "animate",
+    "bloomIn",
+    "bloomOut",
+    "drag",
+    "easing",
+    "holdScrollLock",
+    "prefersReducedMotion",
+    "pushLayer",
+    "timing",
+    "trapFocus"
+   ],
+   "classes": [
+    "sg-drag",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-pressable",
+    "sg-scrim",
+    "sg-sheet",
+    "sg-sheet--full",
+    "sg-sheet-wrap",
+    "sg-sheet-wrap--adaptive",
+    "sg-sheet__body",
+    "sg-sheet__grabber",
+    "sg-sheet__header",
+    "sg-sheet__title"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "a2ui",
+    "conversation-example",
+    "dashboard",
+    "overlays",
+    "showcase"
+   ],
+   "suites": [
+    "a2ui.mjs",
+    "blur-budget.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs",
+    "settings.mjs",
+    "touch.mjs"
+   ]
+  },
+  "Sidebar": {
+   "src": "layout.tsx:204-265",
+   "category": "navigation",
+   "uses": [
+    "useGlassLight"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "layout:shown",
+    "utils:cx",
+    "utils:mergeRefs"
+   ],
+   "core": [],
+   "classes": [
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-more-end",
+    "sg-more-start",
+    "sg-pressable",
+    "sg-rtl",
+    "sg-sidebar",
+    "sg-sidebar--attached",
+    "sg-sidebar__footer",
+    "sg-sidebar__frame",
+    "sg-sidebar__header",
+    "sg-sidebar__scroll"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css",
+    "navigation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "composer.mjs",
+    "data.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "messagelist.mjs",
+    "overflow.mjs",
+    "reduce-motion.mjs",
+    "rtl.mjs",
+    "settings.mjs",
+    "sidebar.mjs"
+   ]
+  },
+  "SidebarItem": {
+   "src": "layout.tsx:300-318",
+   "category": "navigation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "layout:shown",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-sidebar-item",
+    "sg-sidebar__count",
+    "sg-sidebar__icon",
+    "sg-sidebar__item",
+    "sg-sidebar__label",
+    "sg-sidebar__subtitle",
+    "sg-sidebar__text"
+   ],
+   "stylesheets": [
+    "navigation.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "sidebar.mjs"
+   ]
+  },
+  "SidebarSection": {
+   "src": "layout.tsx:274-284",
+   "category": "navigation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "layout:shown",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-sidebar-section",
+    "sg-sidebar__section",
+    "sg-sidebar__section-header"
+   ],
+   "stylesheets": [
+    "navigation.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "sidebar.mjs"
+   ]
+  },
+  "Skeleton": {
+   "src": "skeleton.tsx:31-50",
+   "category": "layout",
+   "uses": [],
+   "usedBy": [
+    "DataTable",
+    "Stat"
+   ],
+   "consumers": [],
+   "internals": [
+    "skeleton:SWEEP_MS",
+    "skeleton:len",
+    "utils:cx",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [],
+   "classes": [
+    "sg-skeleton",
+    "sg-skeleton--*",
+    "sg-skeleton--text",
+    "sg-skeleton-lines"
+   ],
+   "stylesheets": [
+    "data.css",
+    "layout.css"
+   ],
+   "pages": [
+    "charts",
+    "dashboard",
+    "display",
+    "evaluation",
+    "table"
+   ],
+   "suites": [
+    "display.mjs",
+    "reduce-motion.mjs"
+   ]
+  },
+  "Slider": {
+   "src": "controls.tsx:377-529",
+   "category": "controls",
+   "uses": [
+    "useControllable"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "controls:px",
+    "glass-class:glassClass",
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "Spring",
+    "drag",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-pressable",
+    "sg-slider",
+    "sg-slider__bubble",
+    "sg-slider__fill",
+    "sg-slider__thumb",
+    "sg-slider__track"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "a2ui",
+    "charts",
+    "inputs",
+    "lab",
+    "material",
+    "motion",
+    "showcase"
+   ],
+   "suites": [
+    "a2ui.mjs",
+    "blur-budget.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "reduce-motion.mjs",
+    "settings.mjs",
+    "touch.mjs"
+   ]
+  },
+  "Sparkline": {
+   "src": "charts.tsx:1374-1414",
+   "category": "data",
+   "uses": [],
+   "usedBy": [
+    "Stat"
+   ],
+   "consumers": [],
+   "internals": [
+    "charts:extent",
+    "charts:pathOf",
+    "charts:setAttrs",
+    "charts:useDrawIn",
+    "charts:usePainter",
+    "charts:useTween",
+    "charts:useWidth",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [
+    "Spring",
+    "animate",
+    "fade",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion",
+    "timing"
+   ],
+   "classes": [
+    "sg-accent",
+    "sg-info-text",
+    "sg-label-tertiary",
+    "sg-sp",
+    "sg-sparkline",
+    "sg-sparkline__line"
+   ],
+   "stylesheets": [
+    "data.css"
+   ],
+   "pages": [
+    "charts",
+    "dashboard"
+   ],
+   "suites": [
+    "css-split.mjs",
+    "data.mjs"
+   ]
+  },
+  "Spinner": {
+   "src": "controls.tsx:14-29",
+   "category": "controls",
+   "uses": [
+    "useLocale"
+   ],
+   "usedBy": [
+    "Button",
+    "Composer",
+    "MessageList"
+   ],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-spinner",
+    "sg-spinner__track"
+   ],
+   "stylesheets": [
+    "controls.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "composer.mjs",
+    "reduce-motion.mjs",
+    "settings.mjs"
+   ]
+  },
+  "Stack": {
+   "src": "foundation.tsx:284-287",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "foundation:SPACE_STEPS",
+    "foundation:space",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-space-*",
+    "sg-stack",
+    "sg-stack--row"
+   ],
+   "stylesheets": [
+    "foundation.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "a2ui.mjs",
+    "settings.mjs"
+   ]
+  },
+  "Stat": {
+   "src": "stat.tsx:39-75",
+   "category": "data",
+   "uses": [
+    "Skeleton",
+    "Sparkline",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "stat:Arrow",
+    "utils:cx",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "animate",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-stat",
+    "sg-stat__arrow",
+    "sg-stat__delta",
+    "sg-stat__foot",
+    "sg-stat__head",
+    "sg-stat__hint",
+    "sg-stat__icon",
+    "sg-stat__label",
+    "sg-stat__spark",
+    "sg-stat__value",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "charts",
+    "dashboard"
+   ],
+   "suites": [
+    "data.mjs",
+    "matrix.mjs"
+   ]
+  },
+  "Stepper": {
+   "src": "controls.tsx:545-593",
+   "category": "controls",
+   "uses": [
+    "MinusIcon",
+    "PlusIcon",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-stepper",
+    "sg-stepper__btn",
+    "sg-stepper__value"
+   ],
+   "stylesheets": [
+    "controls.css"
+   ],
+   "pages": [
+    "inputs",
+    "lab",
+    "material",
+    "motion"
+   ],
+   "suites": [
+    "edge.mjs",
+    "interact.mjs",
+    "reduce-motion.mjs"
+   ]
+  },
+  "StreamStatus": {
+   "src": "stream.tsx:70-117",
+   "category": "feedback",
+   "uses": [
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "stream:wordsLocale"
+   ],
+   "core": [],
+   "classes": [
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "foundation.css"
+   ],
+   "pages": [
+    "conversation-example",
+    "feedback"
+   ],
+   "suites": [
+    "matrix.mjs"
+   ]
+  },
+  "StreamingCaret": {
+   "src": "stream.tsx:41-49",
+   "category": "feedback",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-streaming-caret"
+   ],
+   "stylesheets": [
+    "feedback.css"
+   ],
+   "pages": [
+    "conversation-example",
+    "feedback"
+   ],
+   "suites": [
+    "conversation-example.mjs",
+    "stream.mjs"
+   ]
+  },
+  "SuccessIcon": {
+   "src": "icons.tsx:25",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "Banner",
+    "Toaster"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "*"
+   ],
+   "suites": []
+  },
+  "Switch": {
+   "src": "controls.tsx:145-355",
+   "category": "controls",
+   "uses": [
+    "useControllable"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "Spring",
+    "drag",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-sw-l",
+    "sg-sw-r",
+    "sg-switch",
+    "sg-switch--sm",
+    "sg-switch__knob",
+    "sg-switch__thumb"
+   ],
+   "stylesheets": [
+    "controls.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "edge.mjs",
+    "interact.mjs",
+    "reduce-motion.mjs",
+    "settings.mjs"
+   ]
+  },
+  "Tab": {
+   "src": "controls.tsx:659-660",
+   "category": "navigation",
+   "uses": [],
+   "usedBy": [
+    "TabBar"
+   ],
+   "consumers": [],
+   "internals": [],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "lab",
+    "motion",
+    "navigation",
+    "showcase"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "data.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "overflow.mjs",
+    "reduce-motion.mjs",
+    "touch.mjs"
+   ]
+  },
+  "TabBar": {
+   "src": "controls.tsx:678-704",
+   "category": "navigation",
+   "uses": [
+    "Tab",
+    "useControllable",
+    "useGlassLight",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "controls:rovingKeys",
+    "glass-class:glassClass",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "use-bridge:itemsOf",
+    "use-bridge:useBridge",
+    "utils:cx",
+    "utils:tabStop",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "createBridge",
+    "createOverflowStrip"
+   ],
+   "classes": [
+    "sg-dragging",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-item",
+    "sg-pressable",
+    "sg-tabbar",
+    "sg-tabbar--icons",
+    "sg-tabbar__bar",
+    "sg-tabbar__divider",
+    "sg-tabbar__icon",
+    "sg-tabbar__indicator",
+    "sg-tabbar__item",
+    "sg-tabbar__item--text",
+    "sg-tabbar__label",
+    "sg-tabbar__track"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css",
+    "navigation.css"
+   ],
+   "pages": [
+    "lab",
+    "motion",
+    "navigation",
+    "showcase"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "data.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "overflow.mjs",
+    "reduce-motion.mjs",
+    "touch.mjs"
+   ]
+  },
+  "TabBarAction": {
+   "src": "controls.tsx:706-718",
+   "category": "navigation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-tabbar__action",
+    "sg-tabbar__icon"
+   ],
+   "stylesheets": [
+    "navigation.css"
+   ],
+   "pages": [
+    "lab",
+    "navigation"
+   ],
+   "suites": [
+    "data.mjs",
+    "interact.mjs",
+    "reduce-motion.mjs"
+   ]
+  },
+  "Tabs": {
+   "src": "tabs.tsx:36-112",
+   "category": "navigation",
+   "uses": [
+    "Badge",
+    "useControllable"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "tabs:Pane",
+    "use-bridge:itemsOf",
+    "use-bridge:useBridge",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:tabStop",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [
+    "animate",
+    "createBridge",
+    "createOverflowStrip",
+    "fade",
+    "prefersReducedMotion",
+    "timing"
+   ],
+   "classes": [
+    "sg-dragging",
+    "sg-item",
+    "sg-tabs",
+    "sg-tabs--pill",
+    "sg-tabs__badge",
+    "sg-tabs__indicator",
+    "sg-tabs__label",
+    "sg-tabs__list",
+    "sg-tabs__panel",
+    "sg-tabs__tab"
+   ],
+   "stylesheets": [
+    "navigation.css"
+   ],
+   "pages": [
+    "a11y",
+    "a2ui",
+    "buttons",
+    "charts",
+    "colors",
+    "conversation",
+    "conversation-example",
+    "dashboard",
+    "display",
+    "evaluation",
+    "feedback",
+    "inputs",
+    "lab",
+    "lists",
+    "material",
+    "motion",
+    "navigation",
+    "overlays",
+    "overview",
+    "selection",
+    "start",
+    "table",
+    "theming",
+    "type"
+   ],
+   "suites": [
+    "data.mjs",
+    "overflow.mjs",
+    "reduce-motion.mjs",
+    "v06.mjs"
+   ]
+  },
+  "Tag": {
+   "src": "tag.tsx:17-19",
+   "category": "feedback",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-tag",
+    "sg-tag--outline",
+    "sg-tag__label"
+   ],
+   "stylesheets": [
+    "feedback.css"
+   ],
+   "pages": [
+    "dashboard",
+    "feedback",
+    "lab",
+    "lists",
+    "table"
+   ],
+   "suites": [
+    "data.mjs",
+    "edge.mjs"
+   ]
+  },
+  "Text": {
+   "src": "foundation.tsx:255-260",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "foundation:defaultTag",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-text",
+    "sg-text--*",
+    "sg-text--tabular",
+    "sg-text--truncate"
+   ],
+   "stylesheets": [
+    "foundation.css"
+   ],
+   "pages": [
+    "a11y",
+    "a2ui",
+    "buttons",
+    "charts",
+    "colors",
+    "conversation",
+    "conversation-example",
+    "dashboard",
+    "display",
+    "evaluation",
+    "feedback",
+    "inputs",
+    "lab",
+    "lists",
+    "material",
+    "motion",
+    "navigation",
+    "overlays",
+    "overview",
+    "selection",
+    "showcase",
+    "start",
+    "table",
+    "theming",
+    "type"
+   ],
+   "suites": [
+    "edge.mjs",
+    "stream.mjs"
+   ]
+  },
+  "TextField": {
+   "src": "controls.tsx:825-889",
+   "category": "controls",
+   "uses": [
+    "ClearIcon",
+    "useLocale"
+   ],
+   "usedBy": [
+    "Composer",
+    "SearchField"
+   ],
+   "consumers": [],
+   "internals": [
+    "controls:TWIN",
+    "controls:px",
+    "controls:rowCount",
+    "controls:sizesItself",
+    "controls:useGrowFallback",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-field",
+    "sg-field__adorn",
+    "sg-field__clear",
+    "sg-field__clear--room",
+    "sg-field__control",
+    "sg-field__help",
+    "sg-field__input",
+    "sg-field__input--capped",
+    "sg-field__label"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css",
+    "selection.css"
+   ],
+   "pages": [
+    "a2ui",
+    "conversation",
+    "conversation-example",
+    "dashboard",
+    "display",
+    "evaluation",
+    "inputs",
+    "lab",
+    "lists",
+    "navigation",
+    "overlays",
+    "showcase",
+    "table"
+   ],
+   "suites": [
+    "composer.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "number.mjs",
+    "reduce-motion.mjs",
+    "settings.mjs",
+    "textarea.mjs"
+   ]
+  },
+  "ThemeProvider": {
+   "src": "foundation.tsx:105-152",
+   "category": "foundation",
+   "uses": [
+    "createTheme"
+   ],
+   "usedBy": [],
+   "consumers": [
+    "MotionScope",
+    "Portal",
+    "useLocale",
+    "useMotion",
+    "useTheme"
+   ],
+   "internals": [
+    "foundation:LangCtx",
+    "foundation:MotionCtx",
+    "foundation:ProvidedCtx",
+    "foundation:ThemeCtx",
+    "foundation:noMedia",
+    "foundation:tokenStyle",
+    "foundation:useMedia",
+    "utils:cx",
+    "utils:noSubscribe",
+    "utils:useClient"
+   ],
+   "core": [],
+   "classes": [
+    "sg-reduce-transparency",
+    "sg-root"
+   ],
+   "stylesheets": [
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "interact.mjs",
+    "prose.mjs",
+    "settings.mjs"
+   ]
+  },
+  "Thinking": {
+   "src": "stream.tsx:192-297",
+   "category": "feedback",
+   "uses": [
+    "ChevronDownIcon",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "inert:INERT",
+    "inert:inertValue",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "stream:MAX_DELAY",
+    "stream:ThinkingClock",
+    "stream:activeIn",
+    "stream:formatDuration",
+    "stream:settle",
+    "stream:usable",
+    "stream:wordsLocale",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [
+    "Spring",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-thinking",
+    "sg-thinking__chevron",
+    "sg-thinking__clock",
+    "sg-thinking__content",
+    "sg-thinking__head",
+    "sg-thinking__line",
+    "sg-thinking__panel",
+    "sg-thinking__title",
+    "sg-thinking__trigger"
+   ],
+   "stylesheets": [
+    "feedback.css"
+   ],
+   "pages": [
+    "conversation-example",
+    "feedback"
+   ],
+   "suites": [
+    "conversation-example.mjs",
+    "stream.mjs"
+   ]
+  },
+  "TimePicker": {
+   "src": "wheel.tsx:481-545",
+   "category": "selection",
+   "uses": [
+    "Button",
+    "Portal",
+    "TimeWheel",
+    "toTimeString",
+    "useControllable",
+    "useGlassLight",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "glass-class:glassClass",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "overlay-hooks:AnchorSource",
+    "overlay-hooks:anchorOf",
+    "overlay-hooks:boxOf",
+    "overlay-hooks:depthOf",
+    "overlay-hooks:done",
+    "overlay-hooks:openPanels",
+    "overlay-hooks:rectOf",
+    "overlay-hooks:replaceOnReveal",
+    "overlay-hooks:replacing",
+    "overlay-hooks:sameRect",
+    "overlay-hooks:useAnchored",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:pickerName",
+    "utils:spoken",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:useLabelText",
+    "utils:usePresence",
+    "utils:useStableId",
+    "wheel:ClockIcon",
+    "wheel:parse",
+    "wheel:timeLocale"
+   ],
+   "core": [
+    "bloomIn",
+    "bloomOut",
+    "canFocus",
+    "dirOf",
+    "focusables",
+    "holdScrollLock",
+    "inLayerAbove",
+    "place",
+    "pushLayer",
+    "tabFrom"
+   ],
+   "classes": [
+    "sg-field",
+    "sg-field__help",
+    "sg-field__label",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-portal--anchored",
+    "sg-portal--passthrough",
+    "sg-pressable",
+    "sg-select",
+    "sg-select__chevrons",
+    "sg-select__placeholder",
+    "sg-select__value",
+    "sg-time",
+    "sg-time-value",
+    "sg-timepicker-panel",
+    "sg-timepicker-panel__actions"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css",
+    "foundation.css",
+    "overlays.css",
+    "selection.css"
+   ],
+   "pages": [
+    "a2ui",
+    "lab",
+    "selection"
+   ],
+   "suites": [
+    "blur-budget.mjs",
+    "corners.mjs",
+    "data.mjs",
+    "matrix.mjs",
+    "pickers.mjs",
+    "reduce-motion.mjs",
+    "selection.mjs"
+   ]
+  },
+  "TimeWheel": {
+   "src": "wheel.tsx:422-455",
+   "category": "selection",
+   "uses": [
+    "Wheel",
+    "WheelGroup",
+    "toTimeString",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [
+    "TimePicker"
+   ],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "utils:cx",
+    "wheel:pad",
+    "wheel:parse",
+    "wheel:timeLocale"
+   ],
+   "core": [],
+   "classes": [
+    "sg-timewheel",
+    "sg-wheel--period",
+    "sg-wheels__sep"
+   ],
+   "stylesheets": [
+    "selection.css"
+   ],
+   "pages": [
+    "a2ui",
+    "lab",
+    "selection"
+   ],
+   "suites": [
+    "wheel-motion.mjs"
+   ]
+  },
+  "Timeline": {
+   "src": "timeline.tsx:41-210",
+   "category": "layout",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [
+    "TimelineItem"
+   ],
+   "internals": [
+    "timeline:LabelsCtx",
+    "timeline:MARK",
+    "timeline:POP_ONLY",
+    "utils:cx",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "Spring",
+    "animate",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-timeline",
+    "sg-timeline__bead",
+    "sg-timeline__item",
+    "sg-timeline__marker"
+   ],
+   "stylesheets": [
+    "layout.css"
+   ],
+   "pages": [
+    "display",
+    "overlays"
+   ],
+   "suites": [
+    "v05.mjs"
+   ]
+  },
+  "TimelineItem": {
+   "src": "timeline.tsx:239-260",
+   "category": "layout",
+   "uses": [
+    "CheckIcon",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "timeline:LabelsCtx",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-timeline__body",
+    "sg-timeline__check",
+    "sg-timeline__desc",
+    "sg-timeline__head",
+    "sg-timeline__item",
+    "sg-timeline__marker",
+    "sg-timeline__time",
+    "sg-timeline__title",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "foundation.css",
+    "layout.css"
+   ],
+   "pages": [
+    "display",
+    "overlays"
+   ],
+   "suites": [
+    "matrix.mjs",
+    "v05.mjs"
+   ]
+  },
+  "Toaster": {
+   "src": "overlays.tsx:447-471",
+   "category": "overlays",
+   "uses": [
+    "AlertIcon",
+    "Button",
+    "InfoIcon",
+    "Portal",
+    "SuccessIcon",
+    "useGlassLight",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [
+    "useToast"
+   ],
+   "internals": [
+    "glass-class:glassClass",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "overlays:ToastCtx",
+    "overlays:ToastView",
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "animate",
+    "drag",
+    "easing",
+    "fade",
+    "prefersReducedMotion",
+    "timing"
+   ],
+   "classes": [
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-portal--passthrough",
+    "sg-portal--toasts",
+    "sg-pressable",
+    "sg-toast",
+    "sg-toast__icon",
+    "sg-toast__text",
+    "sg-toaster",
+    "sg-toaster--bottom"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "*"
+   ],
+   "suites": [
+    "a2ui.mjs",
+    "blur-budget.mjs",
+    "conversation-example.mjs",
+    "display.mjs",
+    "edge.mjs",
+    "interact.mjs",
+    "matrix.mjs",
+    "messagelist.mjs",
+    "reduce-motion.mjs",
+    "settings.mjs"
+   ]
+  },
+  "Tooltip": {
+   "src": "feedback.tsx:33-101",
+   "category": "overlays",
+   "uses": [
+    "Portal"
+   ],
+   "usedBy": [
+    "DataTable"
+   ],
+   "consumers": [],
+   "internals": [
+    "feedback:shown",
+    "feedback:warmUntil",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:usePresence",
+    "utils:useStableId"
+   ],
+   "core": [
+    "animate",
+    "dirOf",
+    "fade",
+    "place",
+    "prefersReducedMotion",
+    "pushLayer",
+    "timing"
+   ],
+   "classes": [
+    "sg-portal--anchored",
+    "sg-portal--passthrough",
+    "sg-tip",
+    "sg-tooltip"
+   ],
+   "stylesheets": [
+    "overlays.css"
+   ],
+   "pages": [
+    "dashboard",
+    "evaluation",
+    "feedback",
+    "table"
+   ],
+   "suites": [
+    "data.mjs"
+   ]
+  },
+  "VisuallyHidden": {
+   "src": "foundation.tsx:296-298",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [],
+   "core": [],
+   "classes": [
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "foundation.css"
+   ],
+   "pages": [
+    "a2ui",
+    "lab"
+   ],
+   "suites": [
+    "a2ui.mjs",
+    "matrix.mjs"
+   ]
+  },
+  "WeekdayPicker": {
+   "src": "weekday.tsx:42-59",
+   "category": "selection",
+   "uses": [
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:useLocaleOf",
+    "utils:cx",
+    "weekday:names",
+    "weekday:order"
+   ],
+   "core": [],
+   "classes": [
+    "sg-weekday",
+    "sg-weekdays",
+    "sg-weekdays--sm"
+   ],
+   "stylesheets": [
+    "selection.css"
+   ],
+   "pages": [
+    "selection"
+   ],
+   "suites": [
+    "wheel-motion.mjs"
+   ]
+  },
+  "Wheel": {
+   "src": "wheel.tsx:133-359",
+   "category": "selection",
+   "uses": [
+    "useControllable"
+   ],
+   "usedBy": [
+    "Calendar",
+    "TimeWheel"
+   ],
+   "consumers": [],
+   "internals": [
+    "utils:cx",
+    "utils:useIsoLayoutEffect",
+    "wheel:GroupContext",
+    "wheel:HOLD",
+    "wheel:Lens",
+    "wheel:SQUEEZE_W",
+    "wheel:arm",
+    "wheel:knock",
+    "wheel:lensState",
+    "wheel:lensStates",
+    "wheel:letGo",
+    "wheel:spring",
+    "wheel:tickLens",
+    "wheel:turning",
+    "wheel:wake"
+   ],
+   "core": [
+    "Spring",
+    "drag",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-theme",
+    "sg-wheel",
+    "sg-wheel__item",
+    "sg-wheel__label",
+    "sg-wheel__scroller",
+    "sg-wheels",
+    "sg-wheels__lens"
+   ],
+   "stylesheets": [
+    "selection.css"
+   ],
+   "pages": [
+    "a2ui",
+    "lab",
+    "selection"
+   ],
+   "suites": [
+    "pickers.mjs",
+    "touch.mjs",
+    "wheel-motion.mjs"
+   ]
+  },
+  "WheelGroup": {
+   "src": "wheel.tsx:361-375",
+   "category": "selection",
+   "uses": [],
+   "usedBy": [
+    "Calendar",
+    "TimeWheel"
+   ],
+   "consumers": [
+    "Wheel"
+   ],
+   "internals": [
+    "utils:cx",
+    "wheel:GroupContext",
+    "wheel:Lens"
+   ],
+   "core": [],
+   "classes": [
+    "sg-wheels",
+    "sg-wheels__lens"
+   ],
+   "stylesheets": [
+    "selection.css"
+   ],
+   "pages": [
+    "a2ui",
+    "lab",
+    "selection"
+   ],
+   "suites": [
+    "wheel-motion.mjs"
+   ]
+  },
+  "createTheme": {
+   "src": "foundation.tsx:44-46",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "ThemeProvider",
+    "useLocale",
+    "useTheme"
+   ],
+   "consumers": [],
+   "internals": [],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "*"
+   ],
+   "suites": []
+  },
+  "describeWeekdays": {
+   "src": "weekday.tsx:14-27",
+   "category": "selection",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "weekday:names",
+    "weekday:order"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "selection"
+   ],
+   "suites": []
+  },
+  "meterTone": {
+   "src": "meter.tsx:46-55",
+   "category": "data",
+   "uses": [],
+   "usedBy": [
+    "Meter"
+   ],
+   "consumers": [],
+   "internals": [
+    "meter:clamp"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "charts",
+    "conversation-example"
+   ],
+   "suites": []
+  },
+  "niceTicks": {
+   "src": "charts.tsx:88-120",
+   "category": "data",
+   "uses": [],
+   "usedBy": [
+    "BarChart",
+    "LineChart",
+    "ScatterChart"
+   ],
+   "consumers": [],
+   "internals": [
+    "charts:STEP"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "charts",
+    "dashboard",
+    "evaluation"
+   ],
+   "suites": []
+  },
+  "pageWindow": {
+   "src": "pagination.tsx:22-31",
+   "category": "navigation",
+   "uses": [],
+   "usedBy": [
+    "Pagination"
+   ],
+   "consumers": [],
+   "internals": [],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "dashboard",
+    "navigation",
+    "table"
+   ],
+   "suites": []
+  },
+  "toISODate": {
+   "src": "date.tsx:40",
+   "category": "selection",
+   "uses": [],
+   "usedBy": [
+    "Calendar",
+    "DatePicker",
+    "DateRangePicker"
+   ],
+   "consumers": [],
+   "internals": [
+    "date:isoYear"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "a2ui",
+    "lab",
+    "selection"
+   ],
+   "suites": []
+  },
+  "toTimeString": {
+   "src": "wheel.tsx:379-380",
+   "category": "selection",
+   "uses": [],
+   "usedBy": [
+    "TimePicker",
+    "TimeWheel"
+   ],
+   "consumers": [],
+   "internals": [
+    "wheel:pad"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "a2ui",
+    "lab",
+    "selection"
+   ],
+   "suites": []
+  },
+  "useControllable": {
+   "src": "utils.ts:12-24",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "Accordion",
+    "Calendar",
+    "Checkbox",
+    "ChoiceList",
+    "CodeBlock",
+    "Combobox",
+    "DataTable",
+    "DatePicker",
+    "DateRangePicker",
+    "MediaViewer",
+    "PageControl",
+    "RadioGroup",
+    "RangeCalendar",
+    "SegmentedControl",
+    "Select",
+    "Slider",
+    "Stepper",
+    "Switch",
+    "TabBar",
+    "Tabs",
+    "Thinking",
+    "TimePicker",
+    "TimeWheel",
+    "WeekdayPicker",
+    "Wheel"
+   ],
+   "consumers": [],
+   "internals": [],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "*"
+   ],
+   "suites": []
+  },
+  "useGlassLight": {
+   "src": "foundation.tsx:199-208",
+   "category": "foundation",
+   "uses": [
+    "useTheme"
+   ],
+   "usedBy": [
+    "ActionSheet",
+    "AppBar",
+    "Button",
+    "ButtonGroup",
+    "Combobox",
+    "DatePicker",
+    "DateRangePicker",
+    "Dialog",
+    "Drawer",
+    "Glass",
+    "Menu",
+    "PageControl",
+    "Popover",
+    "Select",
+    "Sheet",
+    "Sidebar",
+    "TabBar",
+    "TimePicker",
+    "Toaster"
+   ],
+   "consumers": [],
+   "internals": [],
+   "core": [
+    "attachLight"
+   ],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "*"
+   ],
+   "suites": []
+  },
+  "useImageTint": {
+   "src": "utils.ts:82-106",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [],
+   "suites": []
+  },
+  "useLocale": {
+   "src": "foundation.tsx:52-54",
+   "category": "foundation",
+   "uses": [
+    "createTheme"
+   ],
+   "usedBy": [
+    "ActionSheet",
+    "AttachmentCard",
+    "AvatarGroup",
+    "Banner",
+    "BarChart",
+    "Breadcrumbs",
+    "Calendar",
+    "Chip",
+    "CodeBlock",
+    "ColumnChooser",
+    "Combobox",
+    "Composer",
+    "DataTable",
+    "DatePicker",
+    "DateRangePicker",
+    "DonutChart",
+    "Drawer",
+    "FilterBar",
+    "KeyValueList",
+    "LineChart",
+    "Link",
+    "MediaViewer",
+    "Message",
+    "MessageCopyButton",
+    "MessageList",
+    "Meter",
+    "NavigationStack",
+    "NumberField",
+    "PageControl",
+    "Pagination",
+    "Progress",
+    "RangeCalendar",
+    "ScatterChart",
+    "SearchField",
+    "Select",
+    "Spinner",
+    "Stat",
+    "Stepper",
+    "StreamStatus",
+    "TabBar",
+    "TextField",
+    "Thinking",
+    "TimePicker",
+    "TimeWheel",
+    "TimelineItem",
+    "Toaster",
+    "WeekdayPicker"
+   ],
+   "consumers": [],
+   "internals": [
+    "foundation:ThemeCtx"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "*"
+   ],
+   "suites": []
+  },
+  "useMotion": {
+   "src": "foundation.tsx:60",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "Portal"
+   ],
+   "consumers": [],
+   "internals": [
+    "foundation:MotionCtx"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "*"
+   ],
+   "suites": []
+  },
+  "useNavigation": {
+   "src": "navstack.tsx:31-36",
+   "category": "navigation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "navstack:NavCtx"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "lists"
+   ],
+   "suites": []
+  },
+  "useTheme": {
+   "src": "foundation.tsx:49",
+   "category": "foundation",
+   "uses": [
+    "createTheme"
+   ],
+   "usedBy": [
+    "MediaViewer",
+    "Portal",
+    "useGlassLight"
+   ],
+   "consumers": [],
+   "internals": [
+    "foundation:ThemeCtx"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "*"
+   ],
+   "suites": []
+  },
+  "useToast": {
+   "src": "overlays.tsx:445",
+   "category": "overlays",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "overlays:ToastCtx"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "a2ui",
+    "conversation-example",
+    "dashboard",
+    "display",
+    "overlays",
+    "selection",
+    "showcase"
+   ],
+   "suites": []
+  }
+ },
+ "files": {
+  "accordion.tsx": [
+   {
+    "name": "Accordion",
+    "lines": "29-109",
+    "owners": [
+     "Accordion"
+    ]
+   }
+  ],
+  "attachment.tsx": [
+   {
+    "name": "splitName",
+    "lines": "84-90",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "set",
+    "lines": "91",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "BY_EXT",
+    "lines": "92-106",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "SHEETS",
+    "lines": "107",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "ARCHIVES",
+    "lines": "108",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "TEXTS",
+    "lines": "109",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "byMime",
+    "lines": "110-112",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "kindOf",
+    "lines": "113-117",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "UNITS",
+    "lines": "119-120",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "formatBytes",
+    "lines": "121-132",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "DocGlyph",
+    "lines": "134-140",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "RetryGlyph",
+    "lines": "141-146",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "AttachmentCard",
+    "lines": "148-306",
+    "owners": [
+     "AttachmentCard"
+    ]
+   }
+  ],
+  "breadcrumbs.tsx": [
+   {
+    "name": "Breadcrumbs",
+    "lines": "27-71",
+    "owners": [
+     "Breadcrumbs"
+    ]
+   }
+  ],
+  "charts.tsx": [
+   {
+    "name": "asIs",
+    "lines": "20-21",
+    "owners": [
+     "BarChart",
+     "LineChart"
+    ]
+   },
+   {
+    "name": "NO_GROUPS",
+    "lines": "22",
+    "owners": [
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "COLOR",
+    "lines": "23",
+    "owners": [
+     "BarChart",
+     "DonutChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "formatters",
+    "lines": "24-25",
+    "owners": [
+     "BarChart",
+     "DonutChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "nf",
+    "lines": "26-31",
+    "owners": [
+     "BarChart",
+     "DonutChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "fmts",
+    "lines": "32",
+    "owners": [
+     "BarChart",
+     "DonutChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "defaultFmt",
+    "lines": "33-47",
+    "owners": [
+     "BarChart",
+     "DonutChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "tickFormat",
+    "lines": "48-82",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "STEP",
+    "lines": "84-86",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart",
+     "niceTicks"
+    ]
+   },
+   {
+    "name": "niceTicks",
+    "lines": "88-120",
+    "owners": [
+     "niceTicks"
+    ]
+   },
+   {
+    "name": "useAxisLabels",
+    "lines": "122-145",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "extent",
+    "lines": "147-153",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart",
+     "Sparkline"
+    ]
+   },
+   {
+    "name": "useWidth",
+    "lines": "155-172",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart",
+     "Sparkline"
+    ]
+   },
+   {
+    "name": "useTween",
+    "lines": "174-213",
+    "owners": [
+     "DonutChart",
+     "Sparkline"
+    ]
+   },
+   {
+    "name": "useMorph",
+    "lines": "231-280",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "setAttrs",
+    "lines": "282-287",
+    "owners": [
+     "BarChart",
+     "DonutChart",
+     "LineChart",
+     "ScatterChart",
+     "Sparkline"
+    ]
+   },
+   {
+    "name": "paintGrid",
+    "lines": "288-299",
+    "owners": [
+     "BarChart",
+     "LineChart"
+    ]
+   },
+   {
+    "name": "paintLabels",
+    "lines": "300-313",
+    "owners": [
+     "BarChart",
+     "LineChart"
+    ]
+   },
+   {
+    "name": "paintTip",
+    "lines": "314-318",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "strideAt",
+    "lines": "319-320",
+    "owners": [
+     "BarChart",
+     "LineChart"
+    ]
+   },
+   {
+    "name": "labelSteps",
+    "lines": "321-329",
+    "owners": [
+     "BarChart",
+     "LineChart"
+    ]
+   },
+   {
+    "name": "usePainter",
+    "lines": "330-341",
+    "owners": [
+     "BarChart",
+     "DonutChart",
+     "LineChart",
+     "ScatterChart",
+     "Sparkline"
+    ]
+   },
+   {
+    "name": "tickLayer",
+    "lines": "343-350",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "isNum",
+    "lines": "352-353",
+    "owners": [
+     "BarChart",
+     "DonutChart",
+     "LineChart"
+    ]
+   },
+   {
+    "name": "bridged",
+    "lines": "354-370",
+    "owners": [
+     "LineChart"
+    ]
+   },
+   {
+    "name": "pathOf",
+    "lines": "372-386",
+    "owners": [
+     "LineChart",
+     "Sparkline"
+    ]
+   },
+   {
+    "name": "useDrawIn",
+    "lines": "388-399",
+    "owners": [
+     "LineChart",
+     "Sparkline"
+    ]
+   },
+   {
+    "name": "srTable",
+    "lines": "409-420",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "ChartChrome",
+    "lines": "421-439",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "useHidden",
+    "lines": "441-449",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "plotKeys",
+    "lines": "451-464",
+    "owners": [
+     "BarChart",
+     "DonutChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "tipShift",
+    "lines": "467-468",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "Tip",
+    "lines": "469-476",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "M",
+    "lines": "478",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "within",
+    "lines": "479-480",
+    "owners": [
+     "BarChart",
+     "DonutChart",
+     "LineChart"
+    ]
+   },
+   {
+    "name": "yAxisWidth",
+    "lines": "481",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "LineChart",
+    "lines": "516-656",
+    "owners": [
+     "LineChart"
+    ]
+   },
+   {
+    "name": "lg",
+    "lines": "708",
+    "owners": [
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "logTicks",
+    "lines": "709-716",
+    "owners": [
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "axisOf",
+    "lines": "717-730",
+    "owners": [
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "carriedPlace",
+    "lines": "736-746",
+    "owners": [
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "drawnTicks",
+    "lines": "747-771",
+    "owners": [
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "ScatterChart",
+    "lines": "773-1011",
+    "owners": [
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "barPath",
+    "lines": "1024-1033",
+    "owners": [
+     "BarChart"
+    ]
+   },
+   {
+    "name": "BarChart",
+    "lines": "1035-1220",
+    "owners": [
+     "BarChart"
+    ]
+   },
+   {
+    "name": "DonutChart",
+    "lines": "1245-1357",
+    "owners": [
+     "DonutChart"
+    ]
+   },
+   {
+    "name": "Sparkline",
+    "lines": "1374-1414",
+    "owners": [
+     "Sparkline"
+    ]
+   },
+   {
+    "name": "BarMeter",
+    "lines": "1430-1438",
+    "owners": [
+     "BarMeter"
+    ]
+   },
+   {
+    "name": "IntervalPlot",
+    "lines": "1460-1471",
+    "owners": [
+     "IntervalPlot"
+    ]
+   }
+  ],
+  "code.tsx": [
+   {
+    "name": "Code",
+    "lines": "11-14",
+    "owners": [
+     "Code"
+    ]
+   }
+  ],
+  "codeblock.tsx": [
+   {
+    "name": "WrapGlyph",
+    "lines": "43-48",
+    "owners": [
+     "CodeBlock"
+    ]
+   },
+   {
+    "name": "CodeBlock",
+    "lines": "50-123",
+    "owners": [
+     "CodeBlock"
+    ]
+   }
+  ],
+  "combobox.tsx": [
+   {
+    "name": "isGroup",
+    "lines": "69",
+    "owners": [
+     "Combobox"
+    ]
+   },
+   {
+    "name": "textOf",
+    "lines": "70",
+    "owners": [
+     "Combobox"
+    ]
+   },
+   {
+    "name": "norm",
+    "lines": "71",
+    "owners": [
+     "Combobox"
+    ]
+   },
+   {
+    "name": "contains",
+    "lines": "72",
+    "owners": [
+     "Combobox"
+    ]
+   },
+   {
+    "name": "Marked",
+    "lines": "74-79",
+    "owners": [
+     "Combobox"
+    ]
+   },
+   {
+    "name": "Values",
+    "lines": "81",
+    "owners": [
+     "Combobox"
+    ]
+   },
+   {
+    "name": "Combobox",
+    "lines": "83-300",
+    "owners": [
+     "Combobox"
+    ]
+   }
+  ],
+  "composer.tsx": [
+   {
+    "name": "SendGlyph",
+    "lines": "101-106",
+    "owners": [
+     "Composer"
+    ]
+   },
+   {
+    "name": "StopGlyph",
+    "lines": "107-109",
+    "owners": [
+     "Composer"
+    ]
+   },
+   {
+    "name": "AttachGlyph",
+    "lines": "110-114",
+    "owners": [
+     "Composer"
+    ]
+   },
+   {
+    "name": "ComposerField",
+    "lines": "116-122",
+    "owners": [
+     "Composer"
+    ]
+   },
+   {
+    "name": "isEnter",
+    "lines": "124-125",
+    "owners": [
+     "Composer"
+    ]
+   },
+   {
+    "name": "carriesFiles",
+    "lines": "127-128",
+    "owners": [
+     "Composer"
+    ]
+   },
+   {
+    "name": "Composer",
+    "lines": "130-567",
+    "owners": [
+     "Composer"
+    ]
+   }
+  ],
+  "controls.tsx": [
+   {
+    "name": "Spinner",
+    "lines": "14-29",
+    "owners": [
+     "Spinner"
+    ]
+   },
+   {
+    "name": "Button",
+    "lines": "66-111",
+    "owners": [
+     "Button"
+    ]
+   },
+   {
+    "name": "IconButton",
+    "lines": "119-121",
+    "owners": [
+     "IconButton"
+    ]
+   },
+   {
+    "name": "ButtonGroup",
+    "lines": "123-134",
+    "owners": [
+     "ButtonGroup"
+    ]
+   },
+   {
+    "name": "Switch",
+    "lines": "145-355",
+    "owners": [
+     "Switch"
+    ]
+   },
+   {
+    "name": "Slider",
+    "lines": "377-529",
+    "owners": [
+     "Slider"
+    ]
+   },
+   {
+    "name": "Stepper",
+    "lines": "545-593",
+    "owners": [
+     "Stepper"
+    ]
+   },
+   {
+    "name": "rovingKeys",
+    "lines": "620-636",
+    "owners": [
+     "SegmentedControl",
+     "TabBar"
+    ]
+   },
+   {
+    "name": "SegmentedControl",
+    "lines": "638-655",
+    "owners": [
+     "SegmentedControl"
+    ]
+   },
+   {
+    "name": "Tab",
+    "lines": "659-660",
+    "owners": [
+     "Tab"
+    ]
+   },
+   {
+    "name": "TabBar",
+    "lines": "678-704",
+    "owners": [
+     "TabBar"
+    ]
+   },
+   {
+    "name": "TabBarAction",
+    "lines": "706-718",
+    "owners": [
+     "TabBarAction"
+    ]
+   },
+   {
+    "name": "rowCount",
+    "lines": "767-768",
+    "owners": [
+     "TextField"
+    ]
+   },
+   {
+    "name": "sizesItself",
+    "lines": "769",
+    "owners": [
+     "TextField"
+    ]
+   },
+   {
+    "name": "TWIN",
+    "lines": "771-777",
+    "owners": [
+     "TextField"
+    ]
+   },
+   {
+    "name": "px",
+    "lines": "778",
+    "owners": [
+     "Slider",
+     "TextField"
+    ]
+   },
+   {
+    "name": "useGrowFallback",
+    "lines": "779-823",
+    "owners": [
+     "TextField"
+    ]
+   },
+   {
+    "name": "TextField",
+    "lines": "825-889",
+    "owners": [
+     "TextField"
+    ]
+   },
+   {
+    "name": "SearchField",
+    "lines": "901-923",
+    "owners": [
+     "SearchField"
+    ]
+   },
+   {
+    "name": "Chip",
+    "lines": "938-959",
+    "owners": [
+     "Chip"
+    ]
+   },
+   {
+    "name": "Badge",
+    "lines": "961-988",
+    "owners": [
+     "Badge"
+    ]
+   },
+   {
+    "name": "BadgeAnchor",
+    "lines": "989-995",
+    "owners": [
+     "BadgeAnchor"
+    ]
+   },
+   {
+    "name": "AVATAR_HUES",
+    "lines": "997",
+    "owners": [
+     "Avatar"
+    ]
+   },
+   {
+    "name": "Avatar",
+    "lines": "1008-1022",
+    "owners": [
+     "Avatar"
+    ]
+   },
+   {
+    "name": "AvatarGroup",
+    "lines": "1043-1063",
+    "owners": [
+     "AvatarGroup"
+    ]
+   },
+   {
+    "name": "Card",
+    "lines": "1082-1085",
+    "owners": [
+     "Card"
+    ]
+   },
+   {
+    "name": "CardMedia",
+    "lines": "1086",
+    "owners": [
+     "CardMedia"
+    ]
+   },
+   {
+    "name": "CardBody",
+    "lines": "1087",
+    "owners": [
+     "CardBody"
+    ]
+   },
+   {
+    "name": "CardHeader",
+    "lines": "1098-1107",
+    "owners": [
+     "CardHeader"
+    ]
+   },
+   {
+    "name": "Progress",
+    "lines": "1109-1145",
+    "owners": [
+     "Progress"
+    ]
+   },
+   {
+    "name": "PageControl",
+    "lines": "1163-1194",
+    "owners": [
+     "PageControl"
+    ]
+   }
+  ],
+  "copy.tsx": [
+   {
+    "name": "useCopy",
+    "lines": "11-48",
+    "owners": [
+     "CodeBlock",
+     "KeyValueList",
+     "MessageCopyButton"
+    ]
+   },
+   {
+    "name": "isShadow",
+    "lines": "50-57",
+    "owners": [
+     "AttachmentCard",
+     "CodeBlock",
+     "KeyValueList",
+     "MessageCopyButton"
+    ]
+   },
+   {
+    "name": "focusIn",
+    "lines": "58-67",
+    "owners": [
+     "AttachmentCard",
+     "CodeBlock",
+     "KeyValueList",
+     "MessageCopyButton"
+    ]
+   },
+   {
+    "name": "CopyGlyph",
+    "lines": "69-77",
+    "owners": [
+     "CodeBlock",
+     "KeyValueList",
+     "MessageCopyButton"
+    ]
+   },
+   {
+    "name": "CopyStatus",
+    "lines": "79-86",
+    "owners": [
+     "CodeBlock",
+     "KeyValueList",
+     "MessageCopyButton"
+    ]
+   },
+   {
+    "name": "ManualCopy",
+    "lines": "88-104",
+    "owners": [
+     "KeyValueList",
+     "MessageCopyButton"
+    ]
+   }
+  ],
+  "date.tsx": [
+   {
+    "name": "ymd",
+    "lines": "22-25",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "day",
+    "lines": "26-27",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "addDays",
+    "lines": "28",
+    "owners": [
+     "Calendar",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "addMonths",
+    "lines": "29-33",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "monthKey",
+    "lines": "34",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "fromMonthKey",
+    "lines": "35",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "sameMonth",
+    "lines": "36",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "isoYear",
+    "lines": "37-39",
+    "owners": [
+     "toISODate"
+    ]
+   },
+   {
+    "name": "toISODate",
+    "lines": "40",
+    "owners": [
+     "toISODate"
+    ]
+   },
+   {
+    "name": "dayWatchers",
+    "lines": "42-48",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "unwatchDay",
+    "lines": "49",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "watchDay",
+    "lines": "50-54",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "startDayWatch",
+    "lines": "55-70",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "zone",
+    "lines": "71-75",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "readZone",
+    "lines": "76",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "todayNow",
+    "lines": "77",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "useToday",
+    "lines": "79-82",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "fromKey",
+    "lines": "83-84",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "keyOf",
+    "lines": "85",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "dayOf",
+    "lines": "86",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "useDayValue",
+    "lines": "87-95",
+    "owners": [
+     "Calendar",
+     "DatePicker"
+    ]
+   },
+   {
+    "name": "shownOnPage",
+    "lines": "96-103",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "PAIR_WIDTH",
+    "lines": "104-105",
+    "owners": [
+     "Calendar",
+     "DateRangePicker"
+    ]
+   },
+   {
+    "name": "NO_MONTH",
+    "lines": "106-107",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "RangeContext",
+    "lines": "114",
+    "owners": [
+     "Calendar",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "Calendar",
+    "lines": "143-669",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "holdsFocus",
+    "lines": "676-677",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "useGridKeys",
+    "lines": "678-729",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "GridCells",
+    "lines": "730-736",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "MonthGrid",
+    "lines": "737-747",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "YearGrid",
+    "lines": "748-801",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "CalendarIcon",
+    "lines": "824-826",
+    "owners": [
+     "DatePicker",
+     "DateRangePicker"
+    ]
+   },
+   {
+    "name": "DatePicker",
+    "lines": "828-876",
+    "owners": [
+     "DatePicker"
+    ]
+   },
+   {
+    "name": "bandGeometry",
+    "lines": "878-898",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
+    "name": "utcDay",
+    "lines": "901-902",
+    "owners": [
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "spanDays",
+    "lines": "903",
+    "owners": [
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "useRangeValue",
+    "lines": "906-913",
+    "owners": [
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "PanelMonths",
+    "lines": "936-937",
+    "owners": [
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "RangeCalendar",
+    "lines": "939-1001",
+    "owners": [
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "formatRange",
+    "lines": "1003-1007",
+    "owners": [
+     "Calendar",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
+    "name": "DateRangePicker",
+    "lines": "1032-1104",
+    "owners": [
+     "DateRangePicker"
+    ]
+   }
+  ],
+  "drawer.tsx": [
+   {
+    "name": "ownsDrag",
+    "lines": "93-101",
+    "owners": [
+     "Drawer"
+    ]
+   },
+   {
+    "name": "Drawer",
+    "lines": "103-245",
+    "owners": [
+     "Drawer"
+    ]
+   }
+  ],
+  "feedback.tsx": [
+   {
+    "name": "warmUntil",
+    "lines": "13-17",
+    "owners": [
+     "Tooltip"
+    ]
+   },
+   {
+    "name": "shown",
+    "lines": "18",
+    "owners": [
+     "Tooltip"
+    ]
+   },
+   {
+    "name": "Tooltip",
+    "lines": "33-101",
+    "owners": [
+     "Tooltip"
+    ]
+   },
+   {
+    "name": "TONE_ICON",
+    "lines": "123",
+    "owners": [
+     "Banner"
+    ]
+   },
+   {
+    "name": "Banner",
+    "lines": "125-161",
+    "owners": [
+     "Banner"
+    ]
+   },
+   {
+    "name": "EmptyState",
+    "lines": "178-188",
+    "owners": [
+     "EmptyState"
+    ]
+   }
+  ],
+  "filterbar.tsx": [
+   {
+    "name": "FilterBar",
+    "lines": "22-52",
+    "owners": [
+     "FilterBar"
+    ]
+   }
+  ],
+  "foundation.tsx": [
+   {
+    "name": "createTheme",
+    "lines": "44-46",
+    "owners": [
+     "createTheme"
+    ]
+   },
+   {
+    "name": "ThemeCtx",
+    "lines": "48",
+    "owners": [
+     "ThemeProvider",
+     "useLocale",
+     "useTheme"
+    ]
+   },
+   {
+    "name": "useTheme",
+    "lines": "49",
+    "owners": [
+     "useTheme"
+    ]
+   },
+   {
+    "name": "LangCtx",
+    "lines": "50-51",
+    "owners": [
+     "Portal",
+     "ThemeProvider"
+    ]
+   },
+   {
+    "name": "useLocale",
+    "lines": "52-54",
+    "owners": [
+     "useLocale"
+    ]
+   },
+   {
+    "name": "ProvidedCtx",
+    "lines": "55-56",
+    "owners": [
+     "Portal",
+     "ThemeProvider"
+    ]
+   },
+   {
+    "name": "MotionCtx",
+    "lines": "58-59",
+    "owners": [
+     "MotionScope",
+     "ThemeProvider",
+     "useMotion"
+    ]
+   },
+   {
+    "name": "useMotion",
+    "lines": "60",
+    "owners": [
+     "useMotion"
+    ]
+   },
+   {
+    "name": "MotionScope",
+    "lines": "67-79",
+    "owners": [
+     "MotionScope"
+    ]
+   },
+   {
+    "name": "noMedia",
+    "lines": "81-88",
+    "owners": [
+     "ThemeProvider"
+    ]
+   },
+   {
+    "name": "useMedia",
+    "lines": "89-93",
+    "owners": [
+     "ThemeProvider"
+    ]
+   },
+   {
+    "name": "tokenStyle",
+    "lines": "95-96",
+    "owners": [
+     "Portal",
+     "ThemeProvider"
+    ]
+   },
+   {
+    "name": "ThemeProvider",
+    "lines": "105-152",
+    "owners": [
+     "ThemeProvider"
+    ]
+   },
+   {
+    "name": "Portal",
+    "lines": "154-173",
+    "owners": [
+     "Portal"
+    ]
+   },
+   {
+    "name": "useGlassLight",
+    "lines": "199-208",
+    "owners": [
+     "useGlassLight"
+    ]
+   },
+   {
+    "name": "Glass",
+    "lines": "217-236",
+    "owners": [
+     "Glass"
+    ]
+   },
+   {
+    "name": "defaultTag",
+    "lines": "253",
+    "owners": [
+     "Text"
+    ]
+   },
+   {
+    "name": "Text",
+    "lines": "255-260",
+    "owners": [
+     "Text"
+    ]
+   },
+   {
+    "name": "SPACE_STEPS",
+    "lines": "262-264",
+    "owners": [
+     "Stack"
+    ]
+   },
+   {
+    "name": "space",
+    "lines": "265-266",
+    "owners": [
+     "Stack"
+    ]
+   },
+   {
+    "name": "Stack",
+    "lines": "284-287",
+    "owners": [
+     "Stack"
+    ]
+   },
+   {
+    "name": "Divider",
+    "lines": "289-294",
+    "owners": [
+     "Divider"
+    ]
+   },
+   {
+    "name": "VisuallyHidden",
+    "lines": "296-298",
+    "owners": [
+     "VisuallyHidden"
+    ]
+   }
+  ],
+  "glass-class.ts": [
+   {
+    "name": "glassClass",
+    "lines": "6-8",
+    "owners": [
+     "ActionSheet",
+     "AppBar",
+     "Button",
+     "ButtonGroup",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "Glass",
+     "Menu",
+     "PageControl",
+     "Popover",
+     "SearchField",
+     "Select",
+     "Sheet",
+     "Sidebar",
+     "Slider",
+     "TabBar",
+     "TimePicker",
+     "Toaster"
+    ]
+   }
+  ],
+  "icons.tsx": [
+   {
+    "name": "base",
+    "lines": "6",
+    "owners": [
+     "AlertIcon",
+     "CheckIcon",
+     "ChevronDownIcon",
+     "ChevronLeftIcon",
+     "ChevronRightIcon",
+     "ClearIcon",
+     "CloseIcon",
+     "CopyIcon",
+     "InfoIcon",
+     "MinusIcon",
+     "PlusIcon",
+     "SearchIcon",
+     "SuccessIcon"
+    ]
+   },
+   {
+    "name": "CopyIcon",
+    "lines": "8",
+    "owners": [
+     "CopyIcon"
+    ]
+   },
+   {
+    "name": "CheckIcon",
+    "lines": "9",
+    "owners": [
+     "CheckIcon"
+    ]
+   },
+   {
+    "name": "ChevronRightIcon",
+    "lines": "10",
+    "owners": [
+     "ChevronRightIcon"
+    ]
+   },
+   {
+    "name": "ChevronDownIcon",
+    "lines": "11",
+    "owners": [
+     "ChevronDownIcon"
+    ]
+   },
+   {
+    "name": "ChevronLeftIcon",
+    "lines": "12",
+    "owners": [
+     "ChevronLeftIcon"
+    ]
+   },
+   {
+    "name": "CloseIcon",
+    "lines": "13",
+    "owners": [
+     "CloseIcon"
+    ]
+   },
+   {
+    "name": "PlusIcon",
+    "lines": "14",
+    "owners": [
+     "PlusIcon"
+    ]
+   },
+   {
+    "name": "MinusIcon",
+    "lines": "15",
+    "owners": [
+     "MinusIcon"
+    ]
+   },
+   {
+    "name": "SearchIcon",
+    "lines": "16",
+    "owners": [
+     "SearchIcon"
+    ]
+   },
+   {
+    "name": "ClearIcon",
+    "lines": "17-22",
+    "owners": [
+     "ClearIcon"
+    ]
+   },
+   {
+    "name": "InfoIcon",
+    "lines": "23",
+    "owners": [
+     "InfoIcon"
+    ]
+   },
+   {
+    "name": "AlertIcon",
+    "lines": "24",
+    "owners": [
+     "AlertIcon"
+    ]
+   },
+   {
+    "name": "SuccessIcon",
+    "lines": "25",
+    "owners": [
+     "SuccessIcon"
+    ]
+   }
+  ],
+  "inert.ts": [
+   {
+    "name": "inertValue",
+    "lines": "6",
+    "owners": [
+     "Accordion",
+     "NavigationStack",
+     "Thinking"
+    ]
+   },
+   {
+    "name": "INERT",
+    "lines": "8-9",
+    "owners": [
+     "Accordion",
+     "NavigationStack",
+     "Thinking"
+    ]
+   }
+  ],
+  "keyvalue.tsx": [
+   {
+    "name": "isEmpty",
+    "lines": "55",
+    "owners": [
+     "KeyValueList"
+    ]
+   },
+   {
+    "name": "copyTextOf",
+    "lines": "56-60",
+    "owners": [
+     "KeyValueList"
+    ]
+   },
+   {
+    "name": "KeyValueList",
+    "lines": "62-98",
+    "owners": [
+     "KeyValueList"
+    ]
+   },
+   {
+    "name": "Row",
+    "lines": "100-129",
+    "owners": [
+     "KeyValueList"
+    ]
+   },
+   {
+    "name": "Clipped",
+    "lines": "131-172",
+    "owners": [
+     "KeyValueList"
+    ]
+   }
+  ],
+  "layout.tsx": [
+   {
+    "name": "ListSection",
+    "lines": "7-21",
+    "owners": [
+     "ListSection"
+    ]
+   },
+   {
+    "name": "List",
+    "lines": "23-28",
+    "owners": [
+     "List"
+    ]
+   },
+   {
+    "name": "ListItem",
+    "lines": "71-115",
+    "owners": [
+     "ListItem"
+    ]
+   },
+   {
+    "name": "AppBar",
+    "lines": "136-178",
+    "owners": [
+     "AppBar"
+    ]
+   },
+   {
+    "name": "ScrollFade",
+    "lines": "180-187",
+    "owners": [
+     "ScrollFade"
+    ]
+   },
+   {
+    "name": "shown",
+    "lines": "189-191",
+    "owners": [
+     "Sidebar",
+     "SidebarItem",
+     "SidebarSection"
+    ]
+   },
+   {
+    "name": "Sidebar",
+    "lines": "204-265",
+    "owners": [
+     "Sidebar"
+    ]
+   },
+   {
+    "name": "SidebarSection",
+    "lines": "274-284",
+    "owners": [
+     "SidebarSection"
+    ]
+   },
+   {
+    "name": "SidebarItem",
+    "lines": "300-318",
+    "owners": [
+     "SidebarItem"
+    ]
+   }
+  ],
+  "link.tsx": [
+   {
+    "name": "Arrow",
+    "lines": "43-47",
+    "owners": [
+     "Link"
+    ]
+   },
+   {
+    "name": "INERT",
+    "lines": "56-57",
+    "owners": [
+     "Link"
+    ]
+   },
+   {
+    "name": "Link",
+    "lines": "59-110",
+    "owners": [
+     "Link"
+    ]
+   }
+  ],
+  "media.tsx": [
+   {
+    "name": "GAP,MAX_ZOOM,DOUBLE_TAP_ZOOM",
+    "lines": "47",
+    "owners": [
+     "MediaViewer"
+    ]
+   },
+   {
+    "name": "OWN",
+    "lines": "50-52",
+    "owners": [
+     "MediaViewer"
+    ]
+   },
+   {
+    "name": "fadeOwn",
+    "lines": "53-54",
+    "owners": [
+     "MediaViewer"
+    ]
+   },
+   {
+    "name": "MediaViewer",
+    "lines": "55-537",
+    "owners": [
+     "MediaViewer"
+    ]
+   }
+  ],
+  "message.tsx": [
+   {
+    "name": "ClockGlyph",
+    "lines": "70-75",
+    "owners": [
+     "Message"
+    ]
+   },
+   {
+    "name": "Message",
+    "lines": "77-171",
+    "owners": [
+     "Message"
+    ]
+   },
+   {
+    "name": "MessageCopyButton",
+    "lines": "185-210",
+    "owners": [
+     "MessageCopyButton"
+    ]
+   }
+  ],
+  "messagelist.tsx": [
+   {
+    "name": "ALL_UP_TO",
+    "lines": "74-75",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "FIRST_SLICE",
+    "lines": "76-77",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "EST0",
+    "lines": "78-81",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "TAB_STEP,TAB_REACH",
+    "lines": "82-84",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "MAX_ROWS,MAX_PINS,MIN_ROW",
+    "lines": "85-89",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "END_ZONE",
+    "lines": "90-91",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "GESTURE_MS,DOWN_MS,HOLD_CAP",
+    "lines": "92-95",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "fmts",
+    "lines": "97-98",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "fmt",
+    "lines": "99",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "wallFmt",
+    "lines": "100",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "zoneOf",
+    "lines": "101-102",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "pad",
+    "lines": "103",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "civil",
+    "lines": "104-108",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "days",
+    "lines": "109-111",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "dayOf",
+    "lines": "112-122",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "dayBefore",
+    "lines": "123-128",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "wallTime",
+    "lines": "129-133",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "nextDay",
+    "lines": "134-147",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "timeOf",
+    "lines": "148-151",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "Content",
+    "lines": "153-156",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "Row",
+    "lines": "163-172",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "DownGlyph",
+    "lines": "174-179",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "rowAt",
+    "lines": "181-186",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "watchFocus",
+    "lines": "188-196",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "TABBABLE",
+    "lines": "198",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "drawn",
+    "lines": "199-204",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "tabbables",
+    "lines": "205",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "derive",
+    "lines": "211-221",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "offsetsOf",
+    "lines": "222-228",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "Keeper",
+    "lines": "235-240",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "MessageList",
+    "lines": "246-1083",
+    "owners": [
+     "MessageList"
+    ]
+   }
+  ],
+  "messages.ts": [
+   {
+    "name": "plural",
+    "lines": "7",
+    "owners": [
+     "ActionSheet",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "Chip",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "TextField",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "objectParticle",
+    "lines": "8-9",
+    "owners": [
+     "ActionSheet",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "Chip",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "TextField",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "en",
+    "lines": "11-92",
+    "owners": [
+     "ActionSheet",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "Chip",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "TextField",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "ko",
+    "lines": "95-153",
+    "owners": [
+     "ActionSheet",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "Chip",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "TextField",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "messagesFor",
+    "lines": "155-156",
+    "owners": [
+     "ActionSheet",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "Chip",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "TextField",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "useLocaleOf",
+    "lines": "158-162",
+    "owners": [
+     "ActionSheet",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "Chip",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "TextField",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "WeekdayPicker"
+    ]
+   },
+   {
+    "name": "useMessages",
+    "lines": "164-165",
+    "owners": [
+     "ActionSheet",
+     "AvatarGroup",
+     "Banner",
+     "Breadcrumbs",
+     "Chip",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "Link",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "SearchField",
+     "Select",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "TabBar",
+     "TextField",
+     "TimelineItem",
+     "Toaster"
+    ]
+   }
+  ],
+  "meter.tsx": [
+   {
+    "name": "clamp",
+    "lines": "44",
+    "owners": [
+     "Meter",
+     "meterTone"
+    ]
+   },
+   {
+    "name": "meterTone",
+    "lines": "46-55",
+    "owners": [
+     "meterTone"
+    ]
+   },
+   {
+    "name": "Meter",
+    "lines": "57-83",
+    "owners": [
+     "Meter"
+    ]
+   }
+  ],
+  "navstack.tsx": [
+   {
+    "name": "NavCtx",
+    "lines": "27",
+    "owners": [
+     "NavigationStack",
+     "useNavigation"
+    ]
+   },
+   {
+    "name": "PageCtx",
+    "lines": "29",
+    "owners": [
+     "NavigationPage",
+     "NavigationStack"
+    ]
+   },
+   {
+    "name": "useNavigation",
+    "lines": "31-36",
+    "owners": [
+     "useNavigation"
+    ]
+   },
+   {
+    "name": "SHIFT",
+    "lines": "51",
+    "owners": [
+     "NavigationStack"
+    ]
+   },
+   {
+    "name": "NavigationStack",
+    "lines": "51-223",
+    "owners": [
+     "NavigationStack"
+    ]
+   },
+   {
+    "name": "NavigationPage",
+    "lines": "236-252",
+    "owners": [
+     "NavigationPage"
+    ]
+   }
+  ],
+  "number-format.ts": [
+   {
+    "name": "cache",
+    "lines": "18",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "nf",
+    "lines": "19-24",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "KEEP",
+    "lines": "26-27",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "clean",
+    "lines": "28-33",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "plain",
+    "lines": "35-43",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "decimals",
+    "lines": "44-45",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "shift",
+    "lines": "47-55",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "BIDI",
+    "lines": "57",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "SPACE",
+    "lines": "58",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "MINUS",
+    "lines": "59",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "numberSyntax",
+    "lines": "72-171",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "big",
+    "lines": "173-178",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "unbig",
+    "lines": "179-182",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "stepFrom",
+    "lines": "184-195",
+    "owners": [
+     "NumberField"
+    ]
+   }
+  ],
+  "number.tsx": [
+   {
+    "name": "ok",
+    "lines": "70",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "subscribe",
+    "lines": "71",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "NumberField",
+    "lines": "73-317",
+    "owners": [
+     "NumberField"
+    ]
+   }
+  ],
+  "overlay-hooks.tsx": [
+   {
+    "name": "useRelease",
+    "lines": "16-35",
+    "owners": [
+     "ActionSheet",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "MediaViewer",
+     "Menu",
+     "Popover",
+     "Select",
+     "Sheet",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "moving",
+    "lines": "37-40",
+    "owners": [
+     "ActionSheet",
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
+    "name": "track",
+    "lines": "41-50",
+    "owners": [
+     "ActionSheet",
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
+    "name": "fades",
+    "lines": "53",
+    "owners": [
+     "ActionSheet",
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
+    "name": "takeOver",
+    "lines": "54-67",
+    "owners": [
+     "ActionSheet",
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
+    "name": "done",
+    "lines": "68",
+    "owners": [
+     "ActionSheet",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "MediaViewer",
+     "Menu",
+     "Popover",
+     "Select",
+     "Sheet",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "enterEdge",
+    "lines": "69-76",
+    "owners": [
+     "ActionSheet",
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
+    "name": "exitEdge",
+    "lines": "77-88",
+    "owners": [
+     "ActionSheet",
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
+    "name": "useOverlayLifecycle",
+    "lines": "90-128",
+    "owners": [
+     "ActionSheet",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "MediaViewer",
+     "Menu",
+     "Popover",
+     "Select",
+     "Sheet",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "boxOf",
+    "lines": "131-143",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Menu",
+     "Popover",
+     "Select",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "rectOf",
+    "lines": "144",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Menu",
+     "Popover",
+     "Select",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "sameRect",
+    "lines": "145",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Menu",
+     "Popover",
+     "Select",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "anchorOf",
+    "lines": "147-150",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Menu",
+     "MessageList",
+     "Popover",
+     "Select",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "openPanels",
+    "lines": "151-152",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Menu",
+     "MessageList",
+     "Popover",
+     "Select",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "anchorsPanelIn",
+    "lines": "153-158",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "depthOf",
+    "lines": "159-168",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Menu",
+     "Popover",
+     "Select",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "replacing",
+    "lines": "169",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Menu",
+     "Popover",
+     "Select",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "replaceOnReveal",
+    "lines": "170-173",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Menu",
+     "Popover",
+     "Select",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "AnchorSource",
+    "lines": "175-187",
+    "owners": [
+     "Combobox",
+     "ContextMenu",
+     "DatePicker",
+     "DateRangePicker",
+     "Menu",
+     "Popover",
+     "Select",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "useAnchored",
+    "lines": "189-472",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Menu",
+     "Popover",
+     "Select",
+     "TimePicker"
+    ]
+   }
+  ],
+  "overlays.tsx": [
+   {
+    "name": "Dialog",
+    "lines": "36-72",
+    "owners": [
+     "Dialog"
+    ]
+   },
+   {
+    "name": "Sheet",
+    "lines": "95-173",
+    "owners": [
+     "Sheet"
+    ]
+   },
+   {
+    "name": "MenuContext",
+    "lines": "177",
+    "owners": [
+     "Menu",
+     "MenuItem"
+    ]
+   },
+   {
+    "name": "MenuItem",
+    "lines": "192-205",
+    "owners": [
+     "MenuItem"
+    ]
+   },
+   {
+    "name": "MenuSeparator",
+    "lines": "206",
+    "owners": [
+     "MenuSeparator"
+    ]
+   },
+   {
+    "name": "MenuLabel",
+    "lines": "207",
+    "owners": [
+     "MenuLabel"
+    ]
+   },
+   {
+    "name": "menuKeys",
+    "lines": "209-223",
+    "owners": [
+     "Menu"
+    ]
+   },
+   {
+    "name": "onTab",
+    "lines": "244-249",
+    "owners": [
+     "Menu",
+     "Popover"
+    ]
+   },
+   {
+    "name": "Menu",
+    "lines": "251-268",
+    "owners": [
+     "Menu"
+    ]
+   },
+   {
+    "name": "Popover",
+    "lines": "276-289",
+    "owners": [
+     "Popover"
+    ]
+   },
+   {
+    "name": "ActionSheet",
+    "lines": "308-360",
+    "owners": [
+     "ActionSheet"
+    ]
+   },
+   {
+    "name": "ContextMenu",
+    "lines": "373-439",
+    "owners": [
+     "ContextMenu"
+    ]
+   },
+   {
+    "name": "ToastCtx",
+    "lines": "444",
+    "owners": [
+     "Toaster",
+     "useToast"
+    ]
+   },
+   {
+    "name": "useToast",
+    "lines": "445",
+    "owners": [
+     "useToast"
+    ]
+   },
+   {
+    "name": "Toaster",
+    "lines": "447-471",
+    "owners": [
+     "Toaster"
+    ]
+   },
+   {
+    "name": "ToastView",
+    "lines": "473-521",
+    "owners": [
+     "Toaster"
+    ]
+   }
+  ],
+  "pagination.tsx": [
+   {
+    "name": "pageWindow",
+    "lines": "22-31",
+    "owners": [
+     "pageWindow"
+    ]
+   },
+   {
+    "name": "Pagination",
+    "lines": "33-57",
+    "owners": [
+     "Pagination"
+    ]
+   }
+  ],
+  "prose.tsx": [
+   {
+    "name": "Prose",
+    "lines": "21-29",
+    "owners": [
+     "Prose"
+    ]
+   }
+  ],
+  "select.tsx": [
+   {
+    "name": "ChevronsIcon",
+    "lines": "58-60",
+    "owners": [
+     "Select"
+    ]
+   },
+   {
+    "name": "isGroup",
+    "lines": "61",
+    "owners": [
+     "Select"
+    ]
+   },
+   {
+    "name": "textOf",
+    "lines": "62",
+    "owners": [
+     "Select"
+    ]
+   },
+   {
+    "name": "Select",
+    "lines": "64-247",
+    "owners": [
+     "Select"
+    ]
+   }
+  ],
+  "selection.tsx": [
+   {
+    "name": "Checkbox",
+    "lines": "23-46",
+    "owners": [
+     "Checkbox"
+    ]
+   },
+   {
+    "name": "RadioContext",
+    "lines": "50",
+    "owners": [
+     "Radio",
+     "RadioGroup"
+    ]
+   },
+   {
+    "name": "RadioGroup",
+    "lines": "67-79",
+    "owners": [
+     "RadioGroup"
+    ]
+   },
+   {
+    "name": "Radio",
+    "lines": "89-108",
+    "owners": [
+     "Radio"
+    ]
+   },
+   {
+    "name": "ChoiceList",
+    "lines": "137-186",
+    "owners": [
+     "ChoiceList"
+    ]
+   }
+  ],
+  "skeleton.tsx": [
+   {
+    "name": "SWEEP_MS",
+    "lines": "7",
+    "owners": [
+     "Skeleton"
+    ]
+   },
+   {
+    "name": "len",
+    "lines": "29",
+    "owners": [
+     "Skeleton"
+    ]
+   },
+   {
+    "name": "Skeleton",
+    "lines": "31-50",
+    "owners": [
+     "Skeleton"
+    ]
+   }
+  ],
+  "stat.tsx": [
+   {
+    "name": "Arrow",
+    "lines": "35-37",
+    "owners": [
+     "Stat"
+    ]
+   },
+   {
+    "name": "Stat",
+    "lines": "39-75",
+    "owners": [
+     "Stat"
+    ]
+   }
+  ],
+  "stream.tsx": [
+   {
+    "name": "wordsLocale",
+    "lines": "19-20",
+    "owners": [
+     "StreamStatus",
+     "Thinking"
+    ]
+   },
+   {
+    "name": "activeIn",
+    "lines": "23-28",
+    "owners": [
+     "Thinking"
+    ]
+   },
+   {
+    "name": "MAX_DELAY",
+    "lines": "30-31",
+    "owners": [
+     "Thinking"
+    ]
+   },
+   {
+    "name": "StreamingCaret",
+    "lines": "41-49",
+    "owners": [
+     "StreamingCaret"
+    ]
+   },
+   {
+    "name": "StreamStatus",
+    "lines": "70-117",
+    "owners": [
+     "StreamStatus"
+    ]
+   },
+   {
+    "name": "usable",
+    "lines": "145",
+    "owners": [
+     "Thinking"
+    ]
+   },
+   {
+    "name": "formatDuration",
+    "lines": "147-154",
+    "owners": [
+     "Thinking"
+    ]
+   },
+   {
+    "name": "ThinkingClock",
+    "lines": "156-181",
+    "owners": [
+     "Thinking"
+    ]
+   },
+   {
+    "name": "settle",
+    "lines": "185-190",
+    "owners": [
+     "Thinking"
+    ]
+   },
+   {
+    "name": "Thinking",
+    "lines": "192-297",
+    "owners": [
+     "Thinking"
+    ]
+   }
+  ],
+  "table.tsx": [
+   {
+    "name": "ROW_H",
+    "lines": "108",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
+    "lines": "109",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "FOCUSABLE",
+    "lines": "110",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "INNER_TABBABLE",
+    "lines": "111-112",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "collators",
+    "lines": "114-115",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "collatorFor",
+    "lines": "116-120",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "isEmpty",
+    "lines": "121",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "compareValues",
+    "lines": "122-132",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "DataTable",
+    "lines": "134-543",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "ColumnChooser",
+    "lines": "569-622",
+    "owners": [
+     "ColumnChooser"
+    ]
+   }
+  ],
+  "tabs.tsx": [
+   {
+    "name": "Tabs",
+    "lines": "36-112",
+    "owners": [
+     "Tabs"
+    ]
+   },
+   {
+    "name": "Pane",
+    "lines": "114-127",
+    "owners": [
+     "Tabs"
+    ]
+   }
+  ],
+  "tag.tsx": [
+   {
+    "name": "Tag",
+    "lines": "17-19",
+    "owners": [
+     "Tag"
+    ]
+   }
+  ],
+  "timeline.tsx": [
+   {
+    "name": "LabelsCtx",
+    "lines": "24",
+    "owners": [
+     "Timeline",
+     "TimelineItem"
+    ]
+   },
+   {
+    "name": "MARK",
+    "lines": "36",
+    "owners": [
+     "Timeline"
+    ]
+   },
+   {
+    "name": "POP_ONLY",
+    "lines": "36-39",
+    "owners": [
+     "Timeline"
+    ]
+   },
+   {
+    "name": "Timeline",
+    "lines": "41-210",
+    "owners": [
+     "Timeline"
+    ]
+   },
+   {
+    "name": "TimelineItem",
+    "lines": "239-260",
+    "owners": [
+     "TimelineItem"
+    ]
+   }
+  ],
+  "use-bridge.ts": [
+   {
+    "name": "itemsOf",
+    "lines": "7",
+    "owners": [
+     "SegmentedControl",
+     "TabBar",
+     "Tabs"
+    ]
+   },
+   {
+    "name": "useBridge",
+    "lines": "9-61",
+    "owners": [
+     "SegmentedControl",
+     "TabBar",
+     "Tabs"
+    ]
+   }
+  ],
+  "utils.ts": [
+   {
+    "name": "useIsoLayoutEffect",
+    "lines": "3",
+    "owners": [
+     "Accordion",
+     "ActionSheet",
+     "AppBar",
+     "AttachmentCard",
+     "BarChart",
+     "Calendar",
+     "CodeBlock",
+     "Combobox",
+     "Composer",
+     "ContextMenu",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "LineChart",
+     "MediaViewer",
+     "Menu",
+     "Message",
+     "MessageList",
+     "NavigationPage",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Popover",
+     "Progress",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "Sheet",
+     "Skeleton",
+     "Slider",
+     "Sparkline",
+     "Stat",
+     "Stepper",
+     "Switch",
+     "TabBar",
+     "Tabs",
+     "TextField",
+     "Thinking",
+     "TimePicker",
+     "Timeline",
+     "Toaster",
+     "Tooltip",
+     "Wheel"
+    ]
+   },
+   {
+    "name": "cx",
+    "lines": "8-10",
+    "owners": [
+     "Accordion",
+     "ActionSheet",
+     "AppBar",
+     "AttachmentCard",
+     "Avatar",
+     "AvatarGroup",
+     "Badge",
+     "Banner",
+     "BarChart",
+     "BarMeter",
+     "Breadcrumbs",
+     "Button",
+     "ButtonGroup",
+     "Calendar",
+     "Card",
+     "CardBody",
+     "CardHeader",
+     "Checkbox",
+     "Chip",
+     "ChoiceList",
+     "Code",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Divider",
+     "DonutChart",
+     "Drawer",
+     "EmptyState",
+     "FilterBar",
+     "Glass",
+     "IconButton",
+     "IntervalPlot",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "List",
+     "ListItem",
+     "ListSection",
+     "MediaViewer",
+     "Menu",
+     "MenuItem",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationPage",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Popover",
+     "Portal",
+     "Progress",
+     "Prose",
+     "Radio",
+     "RadioGroup",
+     "RangeCalendar",
+     "ScatterChart",
+     "ScrollFade",
+     "SearchField",
+     "SegmentedControl",
+     "Select",
+     "Sheet",
+     "Sidebar",
+     "SidebarItem",
+     "SidebarSection",
+     "Skeleton",
+     "Slider",
+     "Sparkline",
+     "Spinner",
+     "Stack",
+     "Stat",
+     "Stepper",
+     "StreamingCaret",
+     "Switch",
+     "TabBar",
+     "TabBarAction",
+     "Tabs",
+     "Tag",
+     "Text",
+     "TextField",
+     "ThemeProvider",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "Timeline",
+     "TimelineItem",
+     "Toaster",
+     "Tooltip",
+     "WeekdayPicker",
+     "Wheel",
+     "WheelGroup"
+    ]
+   },
+   {
+    "name": "useControllable",
+    "lines": "12-24",
+    "owners": [
+     "useControllable"
+    ]
+   },
+   {
+    "name": "mergeRefs",
+    "lines": "26-33",
+    "owners": [
+     "ActionSheet",
+     "AppBar",
+     "AttachmentCard",
+     "Button",
+     "ButtonGroup",
+     "Calendar",
+     "Checkbox",
+     "Combobox",
+     "Composer",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "Glass",
+     "Menu",
+     "Message",
+     "NumberField",
+     "PageControl",
+     "Popover",
+     "Select",
+     "Sheet",
+     "Sidebar",
+     "Slider",
+     "Stepper",
+     "Switch",
+     "TextField",
+     "Thinking",
+     "TimePicker",
+     "Toaster",
+     "Tooltip"
+    ]
+   },
+   {
+    "name": "relFor",
+    "lines": "35-46",
+    "owners": [
+     "Link",
+     "ListItem"
+    ]
+   },
+   {
+    "name": "idSafe",
+    "lines": "48-54",
+    "owners": [
+     "Accordion",
+     "ActionSheet",
+     "AttachmentCard",
+     "Calendar",
+     "Checkbox",
+     "CodeBlock",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "Message",
+     "Meter",
+     "NumberField",
+     "Radio",
+     "RadioGroup",
+     "Select",
+     "Sheet",
+     "SidebarItem",
+     "SidebarSection",
+     "Sparkline",
+     "Tabs",
+     "TextField",
+     "Thinking",
+     "TimePicker",
+     "Tooltip"
+    ]
+   },
+   {
+    "name": "useStableId",
+    "lines": "55-57",
+    "owners": [
+     "Accordion",
+     "ActionSheet",
+     "AttachmentCard",
+     "Calendar",
+     "Checkbox",
+     "CodeBlock",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "Message",
+     "Meter",
+     "NumberField",
+     "Radio",
+     "RadioGroup",
+     "Select",
+     "Sheet",
+     "SidebarItem",
+     "SidebarSection",
+     "Sparkline",
+     "Tabs",
+     "TextField",
+     "Thinking",
+     "TimePicker",
+     "Tooltip"
+    ]
+   },
+   {
+    "name": "noSubscribe",
+    "lines": "59",
+    "owners": [
+     "ActionSheet",
+     "Button",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "MediaViewer",
+     "Menu",
+     "Popover",
+     "Portal",
+     "Select",
+     "Sheet",
+     "ThemeProvider",
+     "TimePicker",
+     "Tooltip"
+    ]
+   },
+   {
+    "name": "useClient",
+    "lines": "60-66",
+    "owners": [
+     "ActionSheet",
+     "Button",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "MediaViewer",
+     "Menu",
+     "Popover",
+     "Portal",
+     "Select",
+     "Sheet",
+     "ThemeProvider",
+     "TimePicker",
+     "Tooltip"
+    ]
+   },
+   {
+    "name": "usePresence",
+    "lines": "68-80",
+    "owners": [
+     "ActionSheet",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "MediaViewer",
+     "Menu",
+     "Popover",
+     "Select",
+     "Sheet",
+     "TimePicker",
+     "Tooltip"
+    ]
+   },
+   {
+    "name": "useImageTint",
+    "lines": "82-106",
+    "owners": [
+     "useImageTint"
+    ]
+   },
+   {
+    "name": "tabStop",
+    "lines": "108-114",
+    "owners": [
+     "SegmentedControl",
+     "TabBar",
+     "Tabs"
+    ]
+   },
+   {
+    "name": "popupLabel",
+    "lines": "116-121",
+    "owners": [
+     "Combobox",
+     "Select"
+    ]
+   },
+   {
+    "name": "pickerName",
+    "lines": "123-148",
+    "owners": [
+     "DatePicker",
+     "DateRangePicker",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "spoken",
+    "lines": "150-160",
+    "owners": [
+     "DatePicker",
+     "DateRangePicker",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "useLabelText",
+    "lines": "162-178",
+    "owners": [
+     "DatePicker",
+     "DateRangePicker",
+     "TimePicker"
+    ]
+   }
+  ],
+  "weekday.tsx": [
+   {
+    "name": "names",
+    "lines": "8-11",
+    "owners": [
+     "WeekdayPicker",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "order",
+    "lines": "12",
+    "owners": [
+     "WeekdayPicker",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "describeWeekdays",
+    "lines": "14-27",
+    "owners": [
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "WeekdayPicker",
+    "lines": "42-59",
+    "owners": [
+     "WeekdayPicker"
+    ]
+   }
+  ],
+  "wheel.tsx": [
+   {
+    "name": "GroupContext",
+    "lines": "46-49",
+    "owners": [
+     "Wheel",
+     "WheelGroup"
+    ]
+   },
+   {
+    "name": "Lens",
+    "lines": "50",
+    "owners": [
+     "Wheel",
+     "WheelGroup"
+    ]
+   },
+   {
+    "name": "lensStates",
+    "lines": "65",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
+    "name": "lensState",
+    "lines": "66-70",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
+    "name": "SQUEEZE_W,SQUEEZE_Z",
+    "lines": "71",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
+    "name": "HOLD,MIN_HOLD,KNOCK_GAP",
+    "lines": "71-72",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
+    "name": "arm",
+    "lines": "72-81",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
+    "name": "spring",
+    "lines": "82",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
+    "name": "tickLens",
+    "lines": "83-103",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
+    "name": "wake",
+    "lines": "104",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
+    "name": "turning",
+    "lines": "105-118",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
+    "name": "knock",
+    "lines": "119-126",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
+    "name": "letGo",
+    "lines": "127-131",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
+    "name": "Wheel",
+    "lines": "133-359",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
+    "name": "WheelGroup",
+    "lines": "361-375",
+    "owners": [
+     "WheelGroup"
+    ]
+   },
+   {
+    "name": "pad",
+    "lines": "377-378",
+    "owners": [
+     "TimeWheel",
+     "toTimeString"
+    ]
+   },
+   {
+    "name": "toTimeString",
+    "lines": "379-380",
+    "owners": [
+     "toTimeString"
+    ]
+   },
+   {
+    "name": "parse",
+    "lines": "381-384",
+    "owners": [
+     "TimePicker",
+     "TimeWheel"
+    ]
+   },
+   {
+    "name": "timeLocale",
+    "lines": "385-400",
+    "owners": [
+     "TimePicker",
+     "TimeWheel"
+    ]
+   },
+   {
+    "name": "TimeWheel",
+    "lines": "422-455",
+    "owners": [
+     "TimeWheel"
+    ]
+   },
+   {
+    "name": "ClockIcon",
+    "lines": "477-479",
+    "owners": [
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "TimePicker",
+    "lines": "481-545",
+    "owners": [
+     "TimePicker"
+    ]
+   }
+  ]
+ }
+}
