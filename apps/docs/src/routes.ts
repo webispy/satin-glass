@@ -1,7 +1,7 @@
 /* Every docs page once: its hash, its name in both languages, its sidebar group and how to load it. The sidebar,
    the router and the e2e page lists read this; pages load when first opened. Hashes never change (links and tests
    use them); a page that moves keeps its old hash as an alias. */
-import { createElement, lazy, type ComponentType } from 'react';
+import { createElement, lazy, useState, type ComponentType } from 'react';
 import {
   Layers, Palette, Type, Waves, Sparkles, MousePointerClick, TextCursorInput, Navigation as NavIcon, List as ListIcon, PanelTop, Smartphone,
   FlaskConical, ListChecks, Bot, MessagesSquare, MessageCircleMore, GalleryVerticalEnd, LayoutDashboard, Gauge, Table2, ChartLine, MessageSquareWarning, Rocket, SwatchBook, Accessibility,
@@ -30,7 +30,10 @@ const page = <M extends Record<string, unknown>>(load: () => Promise<M>, name: k
   const get = () => load().then((m) => (loaded = m[name] as ComponentType));
   loaders.add(get);
   const Lazy = lazy(() => get().then((c) => ({ default: c })));
-  return function Page() { return createElement(loaded ?? Lazy); };
+  /* decided once per mount: a page first drawn through the lazy component stays on it (once loaded it no longer
+     suspends), or React would take the switch to the loaded component for a new page and mount it afresh, losing
+     whatever the reader had open (a picker open when the window was resized) */
+  return function Page() { const [direct] = useState(() => loaded !== null); return createElement(direct && loaded ? loaded : Lazy); };
 };
 
 /* Once the first page is drawn and the browser is idle, fetch every other page's code, one module at a time, so that
