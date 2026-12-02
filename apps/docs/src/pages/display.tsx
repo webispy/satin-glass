@@ -51,11 +51,11 @@ export function Display() {
   const home = t({ en: 'Home', ko: '홈' }), docs = t({ en: 'Documents', ko: '문서' }), plans = t({ en: 'Travel plans', ko: '여행 계획' }), seoul = t({ en: 'Seoul', ko: '서울' });
   return (
     <Page title={t({ en: 'Layout and media', ko: '레이아웃과 미디어' })} api={['AppBar', 'Breadcrumbs', 'Timeline', 'TimelineItem', 'Accordion', 'Skeleton', 'MediaViewer']} intro={<L
-      en="An app bar whose large title folds into the bar as the page scrolls, breadcrumbs, timelines, accordions, skeletons for content that is loading, and a full-screen media viewer."
-      ko="스크롤하면 큰 제목이 바 안으로 접히는 앱 바, 브레드크럼, 타임라인, 아코디언, 불러오는 동안 보여 주는 스켈레톤, 전체 화면 미디어 뷰어입니다." />}>
+      en="An app bar with a large title, breadcrumbs, timelines, accordions, skeletons for content that is loading, and a full-screen media viewer."
+      ko="큰 제목이 있는 앱 바, 브레드크럼, 타임라인, 아코디언, 불러오는 동안 보여 주는 스켈레톤, 전체 화면 미디어 뷰어입니다." />}>
       <Section title={t({ en: 'Large title', ko: '큰 제목' })} intro={<L
-        en="As the page scrolls, the large title slides under the glass bar while the bar's small title rises by the same amount. It follows the scroll position instead of switching at a set point."
-        ko="스크롤하면 큰 제목이 유리 바 밑으로 들어가면서, 바의 작은 제목이 그만큼 떠오릅니다. 정해진 지점에서 한 번에 바뀌지 않고 스크롤 위치를 그대로 따라갑니다." />}>
+        en="As the page scrolls, the large title slides under the bar while the bar's small title rises in step with the scroll."
+        ko="스크롤하면 큰 제목이 바 밑으로 들어가면서 바의 작은 제목이 스크롤 위치에 맞춰 떠오릅니다." />}>
         <Demo center data-demo="largetitle" style={{ padding: 24 }}>
           <div className="phone" style={{ height: 600 }}>
             <div ref={setScreen} className="phone__screen" data-scroll="largetitle">
@@ -72,8 +72,8 @@ export function Display() {
       </Section>
 
       <Section title={t({ en: 'Breadcrumbs', ko: '브레드크럼' })} intro={<L
-        en="The current location comes last, in bold, and is not a link. With many levels, the middle folds into a … button that opens the hidden levels in a menu. When space is narrow, each level shortens with an ellipsis."
-        ko="현재 위치는 맨 끝에 굵은 글씨로 표시되고 링크가 아닙니다. 단계가 많으면 가운데를 … 버튼으로 접고, 누르면 숨은 단계가 메뉴로 열립니다. 폭이 좁으면 각 단계가 말줄임표로 줄어듭니다." />}>
+        en="The current location comes last and is not a link. With many levels, the middle folds into a … button that opens the hidden levels in a menu; when space is narrow, each level shortens with an ellipsis."
+        ko="현재 위치는 맨 끝에 오고 링크가 아닙니다. 단계가 많으면 가운데를 … 버튼으로 접고 누르면 숨은 단계가 메뉴로 열리며, 폭이 좁으면 각 단계가 말줄임표로 줄어듭니다." />}>
         <Demo col data-demo="breadcrumbs">
           <Breadcrumbs aria-label={t({ en: 'Breadcrumb', ko: '경로' })} items={[{ label: home, href: '#/display', icon: <Home /> }, { label: t({ en: 'Travel', ko: '여행' }), href: '#/display' }, { label: t({ en: 'Seoul walks', ko: '서울 산책' }) }]} />
           <Breadcrumbs aria-label={t({ en: 'Long breadcrumb', ko: '긴 경로' })} moreLabel={t({ en: 'Show hidden levels', ko: '숨은 단계 보기' })} maxItems={4} items={[
@@ -87,8 +87,8 @@ export function Display() {
       </Section>
 
       <Section title={t({ en: 'Timeline', ko: '타임라인 (Timeline)' })} intro={<L
-        en='Lays out events in order along one line. Where there are steps, as in an order or an application, done (a check), current (a location dot) and upcoming (an empty circle) differ in shape, and the part of the line already passed is drawn in the accent colour. The current step carries aria-current="step", and each step’s status is also given to screen readers in words. A list where events pile up, such as an activity log, marks them with toned (coloured) dots or icons. When the current step changes, the dot travels along the line and fills it as it passes; when an entry is added, its row unfolds.'
-        ko="순서가 있는 일을 한 줄로 잇습니다. 주문이나 신청처럼 단계가 있으면 완료(체크) · 진행 중(위치 점) · 예정(빈 원)을 모양으로 구별하고, 지나온 구간은 강조색 선으로 그립니다. 진행 중인 단계에는 aria-current=&quot;step&quot;을 붙이고, 각 단계의 상태는 스크린 리더에 텍스트로도 전합니다. 활동 기록처럼 일이 쌓이는 목록은 톤(색)이 있는 점이나 아이콘으로 표시합니다. 진행 중인 단계가 바뀌면 위치 점이 선을 따라 옮겨 가며 지나온 선을 채우고, 기록이 추가되면 그 줄이 펼쳐집니다." />}>
+        en="Lays out events in order along one line. For steps, as in an order, done, current and upcoming differ in shape; a list where events pile up, such as an activity log, marks them with coloured dots or icons."
+        ko="순서가 있는 일을 한 줄로 잇습니다. 주문처럼 단계가 있으면 완료·진행 중·예정을 모양으로 구별하고, 활동 기록처럼 일이 쌓이는 목록은 색이 있는 점이나 아이콘으로 표시합니다." />}>
         <div className="grid grid--2">
           <Demo col data-demo="timeline-steps">
             <Text variant="subhead" tone="secondary">{t({ en: 'Order delivery · steps (move between steps with the buttons)', ko: '주문 배송 · 단계 (버튼으로 단계를 옮겨 보세요)' })}</Text>
@@ -105,8 +105,8 @@ export function Display() {
       </Section>
 
       <Section title={t({ en: 'Accordion', ko: '아코디언' })} intro={<L
-        en="Folds away content people seldom need. The title button opens and closes its section (aria-expanded); as the section's height grows, the content drops in gently from behind the title. To allow only one open at a time, set multiple={false}."
-        ko="자주 보지 않는 내용을 접어 둡니다. 제목 버튼을 누르면 구역이 열리고 닫히며(aria-expanded), 구역의 높이가 늘어나면서 내용이 제목 뒤에서 살짝 내려옵니다. 하나만 열리게 하려면 multiple={false}를 줍니다." />}>
+        en="Folds away content people seldom need. To allow only one open at a time, set multiple={false}."
+        ko="자주 보지 않는 내용을 접어 둡니다. 하나만 열리게 하려면 multiple={false}를 줍니다." />}>
         <div className="grid grid--2">
           <Demo col data-demo="accordion">
             <Accordion defaultValue={['ship']} items={[
@@ -137,8 +137,8 @@ export function Display() {
       </Section>
 
       <Section title={t({ en: 'Skeleton', ko: '스켈레톤' })} intro={<L
-        en="Shows the shape of the content while it loads. One sweep of light passes over every placeholder (skeleton) together. With reduced motion on, they slowly brighten and dim instead, as if breathing."
-        ko="불러오는 동안 내용의 모양을 미리 보여 줍니다. 빛 한 줄기가 모든 스켈레톤을 함께 지나갑니다. 동작 줄이기를 켜면 천천히 숨 쉬듯 밝아졌다 어두워집니다." />}>
+        en="Shows the shape of the content while it loads, with one sweep of light passing over every placeholder together."
+        ko="불러오는 동안 내용의 모양을 미리 보여 주고, 빛 한 줄기가 모든 스켈레톤을 함께 지나갑니다." />}>
         <Demo col data-demo="skeleton">
           <Stack direction="row" gap={3} align="center"><Button variant="tinted" onClick={load} disabled={loading}>{t({ en: 'Reload', ko: '다시 불러오기' })}</Button><Text variant="footnote" tone="secondary">{loading ? t({ en: 'Loading…', ko: '불러오는 중…' }) : t({ en: 'Loaded', ko: '불러옴' })}</Text></Stack>
           <div aria-busy={loading} aria-live="polite" style={{ width: '100%', maxWidth: 520 }}>
@@ -162,8 +162,8 @@ export function Display() {
       </Section>
 
       <Section title={t({ en: 'Media viewer', ko: '미디어 뷰어' })} intro={<L
-        en="When pressed, a photo opens out of its thumbnail, and goes back into it when closed. Swipe between photos; zoom with a double tap, a pinch, Ctrl+wheel or +/−; drag while zoomed; swipe down to close."
-        ko="사진을 누르면 그 자리에서 커지며 열리고, 닫으면 제자리로 돌아갑니다. 좌우로 넘기기, 두 번 탭·핀치·Ctrl+휠·+/−로 확대·축소, 확대한 채 끌기, 아래로 쓸어내려 닫기를 지원합니다." />}>
+        en="Pressing a photo opens it out of its thumbnail, and closing puts it back. Swipe between photos, zoom with a double tap, a pinch, Ctrl+wheel or +/−, and swipe down to close."
+        ko="사진을 누르면 그 자리에서 커지며 열리고, 닫으면 제자리로 돌아갑니다. 좌우로 넘기고, 두 번 탭·핀치·Ctrl+휠·+/−로 확대·축소하고, 아래로 쓸어내려 닫습니다." />}>
         <Demo data-demo="media">
           <div className="grid grid--3" style={{ width: '100%', gap: 8 }}>
             {PHOTOS.map((ph, i) => (

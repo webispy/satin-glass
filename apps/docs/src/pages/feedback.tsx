@@ -87,11 +87,11 @@ export function FeedbackPage() {
   const [mountedAt] = useState(() => Date.now());
   return (
     <Page title={t({ en: 'Status and feedback', ko: '상태와 피드백' })} api={['Tag', 'Banner', 'EmptyState', 'Tooltip', 'Thinking', 'StreamingCaret', 'StreamStatus']} intro={<L
-      en="Elements that report status within the page: a tag for a short status, a banner for a notice that concerns the whole page, an empty state where there is no content yet, a tooltip to explain a control, and streaming components for an answer that is still being written. Notices that float up for a moment (toasts) are on the Overlays page."
-      ko="페이지 안에서 상태를 알려 주는 요소입니다. 짧은 상태는 태그, 페이지 전체에 해당하는 알림은 배너, 내용이 없을 때는 빈 상태, 컨트롤 설명은 툴팁, 아직 작성 중인 답변의 상태는 스트리밍 컴포넌트를 씁니다. 잠깐 떠오르는 알림(토스트)은 오버레이 페이지에 있습니다." />}>
+      en="Elements that report status within the page: tags, banners, empty states, tooltips, and streaming components for an answer still being written. Toasts are on the Overlays page."
+      ko="페이지 안에서 상태를 알려 주는 태그, 배너, 빈 상태, 툴팁, 아직 작성 중인 답변을 위한 스트리밍 컴포넌트입니다. 토스트는 오버레이 페이지에 있습니다." />}>
       <Section title={t({ en: 'Tag', ko: '태그' })} intro={<L
-        en="A short status on a table cell or a card. A tag cannot be pressed; for something people press, use a chip. Colour only reinforces the meaning, so the words alone must convey the status."
-        ko="표의 셀이나 카드에 붙는 짧은 상태입니다. 태그는 누를 수 없으니, 눌러야 하는 요소에는 칩을 씁니다. 색은 의미를 거들 뿐이므로 글자만으로도 상태를 알 수 있어야 합니다." />}>
+        en="A short status on a table cell or a card; it cannot be pressed (use a chip for that). Colour only reinforces the meaning, so the words alone must convey the status."
+        ko="표의 셀이나 카드에 붙는 짧은 상태로, 누를 수 없습니다(누르는 요소에는 칩을 씁니다). 색은 의미를 거들 뿐이므로 글자만으로도 상태를 알 수 있어야 합니다." />}>
         <Demo col data-demo="tags">
           <Stack direction="row" gap={2} wrap>{TONES.map(([tone, l]) => <Tag key={tone} tone={tone}>{l}</Tag>)}</Stack>
           <Stack direction="row" gap={2} wrap>{TONES.map(([tone, l]) => <Tag key={tone} tone={tone} variant="outline">{l}</Tag>)}</Stack>
@@ -102,8 +102,8 @@ export function FeedbackPage() {
       </Section>
 
       <Section title={t({ en: 'Banner', ko: '배너' })} intro={<L
-        en="A notice for a whole page or area. It takes its own place in the page, and dismissing it folds it away as the content below moves up. A banner that appears later is announced to screen readers with live (alert for danger and warning, status for the rest)."
-        ko="페이지나 영역 전체에 해당하는 알림입니다. 페이지 안에 자기 자리를 차지하고, 닫으면 접히면서 아래 내용이 올라옵니다. 나중에 새로 나타나는 배너는 live로 스크린 리더에 전합니다(danger·warning은 alert, 나머지는 status)." />}>
+        en="A notice for a whole page or area, taking its own place in the page. Give a banner that appears later the live option, so that screen readers announce it."
+        ko="페이지나 영역 전체에 해당하는 알림으로, 페이지 안에 자기 자리를 차지합니다. 나중에 나타나는 배너에는 live 옵션을 주어 스크린 리더에 알립니다." />}>
         <Demo col data-demo="banners">
           {shown ? (
             <Banner tone="info" title={t({ en: 'November maintenance', ko: '11월 정기 점검' })} onDismiss={() => setShown(false)} dismissLabel={t({ en: 'Dismiss notice', ko: '알림 닫기' })}>{t({ en: 'Order management will be unavailable for 30 minutes from 2 a.m. on 21 November.', ko: '11월 21일 새벽 2시부터 30분 동안 주문 관리를 잠시 쓸 수 없어요.' })}</Banner>
@@ -131,8 +131,8 @@ export function FeedbackPage() {
       </Section>
 
       <Section title={t({ en: 'Tooltip', ko: '툴팁' })} intro={<L
-        en="Use a tooltip for controls that need a short explanation, such as icon-only buttons. It appears after a moment on hover and at once on keyboard focus, and stays open while the pointer moves onto it. Esc closes it, and while one tooltip is open, moving to a neighbouring control shows the next without waiting. Touch devices do not show tooltips, so never put anything essential in one."
-        ko="아이콘만 있는 버튼처럼 짧은 설명이 필요한 컨트롤에 씁니다. 마우스를 올리면 잠시 뒤, 키보드로 포커스하면 바로 나타나고, 툴팁 위로 포인터를 옮겨도 열려 있습니다. Esc로 닫고, 툴팁이 하나 열린 상태에서 옆 컨트롤로 옮기면 기다리지 않고 바로 뜹니다. 터치 기기에서는 뜨지 않으므로 꼭 필요한 정보는 담지 않습니다." />}>
+        en="Use a tooltip for controls that need a short explanation, such as icon-only buttons. Touch devices do not show tooltips, so never put anything essential in one."
+        ko="아이콘만 있는 버튼처럼 짧은 설명이 필요한 컨트롤에 씁니다. 터치 기기에서는 뜨지 않으므로 꼭 필요한 정보는 담지 않습니다." />}>
         <Demo data-demo="tooltips">
           <div className="tool-row" role="toolbar" aria-label={t({ en: 'Text style', ko: '글자 모양' })}>
             <Tooltip content={t({ en: 'Bold (⌘B)', ko: '굵게 (⌘B)' })}><IconButton icon={<Bold />} label={t({ en: 'Bold', ko: '굵게' })} onClick={() => setCount((c) => c + 1)} /></Tooltip>
@@ -149,8 +149,8 @@ export function FeedbackPage() {
       </Section>
 
       <Section title={t({ en: 'Streaming and thinking', ko: '스트리밍과 생각 영역' })} intro={<L
-        en={<>For an answer that arrives a piece at a time, such as a language model's. Thinking folds the model's reasoning under a header: “Thinking…” with a clock while it thinks, then how long it took, or a summary the app gives. It stays closed unless the reader opens it, and finishing changes only the header. Thinking is for the model's reasoning only: a status line for the whole turn (the current step and a clock) belongs in the app's own text, with the ticking clock kept out of any live region. The streaming caret marks the end of what has arrived; it takes no room, so the text does not move when it goes, and it does not blink. With a Markdown renderer such as react-markdown, use a small rehype plugin to append a marker element to the last paragraph or list item (after a trailing link) or place it in its own paragraph after a code block or table; then render it as <Code>StreamingCaret</Code> through <Code>components</Code>. Stream status is one hidden status region for the whole conversation that tells screen readers when an answer starts and how it ends, once each.</>}
-        ko={<>언어 모델처럼 조금씩 도착하는 답변에 씁니다. 생각 영역(Thinking)은 모델의 추론 과정을 머리글 아래에 접어 둡니다. 생각하는 동안에는 '생각 중…'과 경과 시간을, 끝나면 걸린 시간이나 앱이 지정한 요약을 보여 줍니다. 읽는 사람이 열기 전에는 닫혀 있고, 생각이 끝나도 머리글만 바뀝니다. 생각 영역은 모델의 추론에만 씁니다. 턴 전체의 진행 상태(현재 단계와 경과 시간)는 앱이 직접 텍스트로 보여 주고, 계속 바뀌는 경과 시간은 라이브 영역 밖에 둡니다. 스트리밍 캐럿(StreamingCaret)은 지금까지 도착한 내용의 끝을 표시합니다. 자리를 차지하지 않아서 캐럿이 사라져도 글자가 움직이지 않고, 깜빡이지도 않습니다. react-markdown 같은 마크다운 렌더러에서는 작은 rehype 플러그인으로 마지막 문단이나 목록 항목에 마커 요소를 덧붙이거나(링크로 끝나면 링크 뒤에) 코드 블록이나 표 뒤에 별도 문단을 만들어 넣고, <Code>components</Code>에서 그 요소를 <Code>StreamingCaret</Code>으로 렌더링하면 됩니다. 상태 알림(StreamStatus)은 대화 전체에 하나만 두는 숨은 상태 영역으로, 답변이 시작되고 끝나는 것을 스크린 리더에 한 번씩 알립니다.</>} />}>
+        en={<>For an answer that arrives a piece at a time, such as a language model's. Thinking folds the model's reasoning under a header that shows a clock while it thinks, then how long it took or a summary; a status line for the whole turn belongs in the app's own text, with any ticking clock kept out of live regions. The streaming caret marks the end of what has arrived: with a Markdown renderer such as react-markdown, a small rehype plugin adds a marker element in the places the caret example below shows, rendered as <Code>StreamingCaret</Code> through <Code>components</Code>. Keep one StreamStatus for the whole conversation: it tells screen readers when an answer starts and how it ends.</>}
+        ko={<>언어 모델처럼 조금씩 도착하는 답변에 씁니다. 생각 영역(Thinking)은 모델의 추론을 머리글 아래에 접어 두고, 머리글에는 생각하는 동안 경과 시간을, 끝나면 걸린 시간이나 요약을 보여 줍니다. 턴 전체의 진행 상태는 앱이 직접 텍스트로 보여 주되, 계속 바뀌는 경과 시간은 라이브 영역 밖에 둡니다. 스트리밍 캐럿(StreamingCaret)은 지금까지 도착한 내용의 끝을 표시합니다. react-markdown 같은 마크다운 렌더러에서는 작은 rehype 플러그인으로 아래 캐럿 예시의 자리에 마커 요소를 넣고, <Code>components</Code>에서 그 요소를 <Code>StreamingCaret</Code>으로 렌더링합니다. 상태 알림(StreamStatus)은 대화 전체에 하나만 두고, 답변이 시작되고 끝나는 것을 스크린 리더에 알립니다.</>} />}>
         <StreamDemo />
         <Demo col data-demo="thinking">
           <Thinking active startedAt={mountedAt}>
@@ -164,7 +164,7 @@ export function FeedbackPage() {
           </Thinking>
           <Thinking startedAt={0} endedAt={4_000} />
         </Demo>
-        <Demo col data-demo="stream-caret" caption={t({ en: 'Where the caret goes: alone on a line while nothing has arrived, at the end of a paragraph, at the end of a list item, and on a line of its own after a block.', ko: '캐럿을 놓는 자리: 아직 아무것도 도착하지 않았을 때는 빈 줄에 단독으로, 문단 끝과 목록 항목 끝에, 블록 다음에는 그 아래 줄에 따로 둡니다.' })}>
+        <Demo col data-demo="stream-caret" caption={t({ en: 'Where the caret goes: alone on a line while nothing has arrived, at the end of a paragraph or list item, and on its own line after a block.', ko: '캐럿을 놓는 자리: 아직 아무것도 도착하지 않았을 때는 빈 줄에, 문단과 목록 항목은 끝에, 블록 다음에는 그 아래 줄에 둡니다.' })}>
           <Text data-case="empty" style={{ minHeight: '1lh' }}><StreamingCaret /></Text>
           <Text data-case="paragraph">{t({ en: 'The Team plan costs less for five people', ko: '다섯 명이라면 팀 요금제가 더 저렴합니다' })}<StreamingCaret /></Text>
           <ul data-case="list" style={{ margin: 0, paddingInlineStart: 22 }}>
