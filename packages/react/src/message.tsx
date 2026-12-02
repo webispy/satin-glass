@@ -39,9 +39,13 @@ type Speaking = {
       reason as a `Tag`; not part of the message's name */
   meta?: ReactNode;
   /** this is the turn the app shows in detail (its calls in a side panel, say): `aria-current="true"` and a check at
-      the end of the author line (or the line under the content). The app tracks which turn is selected; a button in
-      `actions` ("Show calls") opens it from the keyboard. For a request and its answer, set `selected` on the answer
-      (or on the request until the answer arrives) */
+      the end of the author line; without an author line, at the end of the line under the content (time, delivery,
+      `meta`); without either, beside the actions (level with a first line of the small buttons Message actions use)
+      on the side away from the aligned edge (after an answer's actions, before the person's), in room kept for it
+      whether selected or not, so selecting moves no button; under the content when there are no actions or they
+      render nothing. The app tracks which turn is selected; a button in `actions` ("Show calls") opens it from the
+      keyboard. For a request and its answer, set `selected` on the answer (or on the request until the answer
+      arrives) */
   selected?: boolean;
 };
 
@@ -96,8 +100,18 @@ export const Message = /* @__PURE__ */ forwardRef<HTMLElement, MessageProps>(fun
   const timeEl = time != null && time !== false ? <span id={timeId} className="sg-message__time">{time}</span> : null;
   const delivery = user && status !== 'sent';
   const hasMeta = !system && meta != null && meta !== false;
-  /* the shown turn's mark (aria-current says it to assistive technology) */
+  const hasActions = !system && actions != null && actions !== false;
+  /* the line under the content, when it has something of its own */
+  const metaLine = delivery || (!head && Boolean(timeEl)) || hasMeta;
+  /* the shown turn's mark (aria-current says it to assistive technology): on the author line, else on the line under
+     the content, else beside the actions rather than on a line of its own (#197), else under the content. Beside the
+     actions it is a sibling of the group, placed by the stylesheet alone in room the row keeps whether selected or
+     not, so selecting never wraps the row or moves a button; when the actions render nothing (a MessageCopyButton with
+     no text yet), the stylesheet puts it on a line of its own under the content, the same on the server, before
+     hydration and when an action appears or goes through its own state */
   const check = <CheckIcon className="sg-message__check" aria-hidden="true" />;
+  const markRoom = hasActions && !head && !metaLine;
+  const checkAt = system || !selected ? null : head ? 'head' : markRoom ? 'actions' : 'meta';
   /* Retry pressed by the keyboard goes with the 'failed' state: if it held the focus as it was removed (read while it is
      still in the document), the focus moves on once the new state is drawn, to the first action, else to the message
      itself (a programmatic stop, out of the Tab order), unless the focus has gone somewhere already */
@@ -141,11 +155,11 @@ export const Message = /* @__PURE__ */ forwardRef<HTMLElement, MessageProps>(fun
               {avatar && <span className="sg-message__avatar" aria-hidden="true">{avatar}</span>}
               <bdi id={nameId} className="sg-message__author">{who}</bdi>
               {timeEl}
-              {selected && check}
+              {checkAt === 'head' && check}
             </div>
           ) : <span id={nameId} className="sg-visually-hidden">{who}</span>}
           <div className={cx('sg-message__body', user && 'sg-message__bubble')}>{body}</div>
-          {(delivery || (!head && (timeEl || selected)) || hasMeta) && (
+          {(metaLine || checkAt === 'meta') && (
             <div className="sg-message__meta">
               {!head && timeEl}
               {delivery && (
@@ -158,11 +172,16 @@ export const Message = /* @__PURE__ */ forwardRef<HTMLElement, MessageProps>(fun
                 <Button ref={retryRef} size="sm" variant="plain" className="sg-message__retry" onClick={() => onRetry()}>{labels.retry ?? words.retry}</Button>
               )}
               {hasMeta && <span className="sg-message__extra">{meta}</span>}
-              {selected && !head && check}
+              {checkAt === 'meta' && check}
             </div>
           )}
-          {actions != null && actions !== false && (
-            <div role="group" aria-label={labels.actions ?? words.actions} className="sg-message__actions">{actions}</div>
+          {hasActions && (
+            /* the row is always there, so the app's actions keep their state when the lines around them change; the
+               check (hidden from assistive technology) is outside the named group */
+            <div className={cx('sg-message__actions-row', markRoom && 'sg-message__actions-row--mark')}>
+              <div role="group" aria-label={labels.actions ?? words.actions} className="sg-message__actions">{actions}</div>
+              {checkAt === 'actions' && check}
+            </div>
           )}
         </>
       )}

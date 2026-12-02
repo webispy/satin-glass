@@ -1,7 +1,7 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { AttachmentCard, Avatar, Button, Chip, Code, Composer, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text, TextField } from '@satin-glass/react';
-import { Cpu, ListChecks, ListTree, Pencil, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
+import { Cpu, ListChecks, ListTree, Pencil, SquareCheck, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 import ConversationMessage from '../examples/conversation-message';
@@ -23,6 +23,7 @@ function Messages() {
     if (String(getSelection() ?? '').length > 0) return;
     setShown(true);
   };
+  const [draftSelected, setDraftSelected] = useState(true);
   const [sent, setSent] = useState<'failed' | 'sending' | 'sent'>('failed');
   const retry = () => { setSent('sending'); setTimeout(() => setSent('sent'), 1200); };
   const markdown = t({ en: 'Use **`Prose`** for rich text. A wide table scrolls inside its own wrapper, so the page does not.', ko: '리치 텍스트에는 **`Prose`**를 쓰세요. 넓은 표는 래퍼 안에서 스크롤되어 페이지가 넓어지지 않습니다.' });
@@ -50,6 +51,14 @@ function Messages() {
           <Message speaker="user" status={sent} onRetry={retry} time={time('2026-11-30T10:43', t({ en: '10:43', ko: '오전 10:43' }))}
             actions={<IconButton size="sm" label={t({ en: 'Edit', ko: '수정' })} icon={<Pencil />} />}>
             {t({ en: 'Thanks! One more: https://example.com/a/very/long/link/that/has/to/break/somewhere/0123456789', ko: '고마워요! 하나 더요: https://example.com/a/very/long/link/that/has/to/break/somewhere/0123456789' })}
+          </Message>
+        </Stack>
+      </Demo>
+      <Demo col data-demo="message-selected" caption={<L en="An answer still being written, with no author, time or meta: the check of a selected turn sits at the end of its actions, not on a line of its own. Select answer turns selection on and off." ko="작성자·시간·meta가 없는, 아직 작성 중인 답변입니다. 선택한 턴의 체크는 따로 한 줄을 차지하지 않고 동작 버튼 끝에 붙습니다. 답변 선택으로 켜고 끌 수 있습니다." />}>
+        <Stack gap={4} style={{ width: '100%' }}>
+          <Message speaker="assistant" selected={draftSelected}
+            actions={<IconButton size="sm" label={t({ en: 'Select answer', ko: '답변 선택' })} icon={<SquareCheck />} aria-pressed={draftSelected} onClick={() => setDraftSelected(!draftSelected)} />}>
+            {t({ en: 'Looking through the three files you attached…', ko: '첨부한 파일 세 개를 살펴보는 중입니다…' })}
           </Message>
         </Stack>
       </Demo>

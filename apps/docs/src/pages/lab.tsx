@@ -8,8 +8,9 @@ import { A2UI_ICONS } from '../a2ui/icons';
 import {
   Button, ButtonGroup, Checkbox, Chip, Combobox, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge,
+  Message, MessageCopyButton,
 } from '@satin-glass/react';
-import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download } from 'lucide-react';
+import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download, SquareCheck } from 'lucide-react';
 import { Demo, Page, Section } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 
@@ -74,6 +75,22 @@ function A2uiLong({ width }: { width: number }) {
   const fed = useRef(false);
   useEffect(() => { if (fed.current) return; fed.current = true; for (const m of a2uiLongMessages(width)) a2ui.process(m as never); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return <div data-lab={`a2ui-long-${width}`} style={{ width, maxWidth: '100%', display: 'grid', gap: 12 }}><A2uiSurfaces a2ui={a2ui} /></div>;
+}
+
+/* a message with no author or meta line, whose first action selects it: the check goes beside the actions (#197); the
+   e2e suite narrows the wrapper to the row's width to see that selecting neither wraps the row nor moves a button */
+function SelectableMessage({ speaker }: { speaker: 'user' | 'assistant' }) {
+  const t = useT();
+  const [selected, setSelected] = useState(false);
+  return (
+    <div data-lab={`message-check-${speaker}`} style={{ display: 'flex', flexDirection: 'column', maxWidth: '100%' }}>
+      <Message speaker={speaker} selected={selected} actions={<>
+        <IconButton size="sm" label={t({ en: 'Select message', ko: '메시지 선택' })} icon={<SquareCheck />} aria-pressed={selected} onClick={() => setSelected(!selected)} />
+        <IconButton size="sm" label={t({ en: 'Like', ko: '좋아요' })} icon={<Heart />} />
+        <IconButton size="sm" label={t({ en: 'Share', ko: '공유' })} icon={<Share />} />
+      </>}>{speaker === 'user' ? t({ en: 'Summarise the files.', ko: '파일을 요약해 줘.' }) : t({ en: 'Reading the files…', ko: '파일을 읽는 중입니다…' })}</Message>
+    </div>
+  );
 }
 
 export function Lab() {
@@ -244,6 +261,15 @@ export function Lab() {
         ko="Chat Message와 Contact Card 안의 긴 사용자 이름, URL, ID, 이메일 주소는 카드 안에서 줄바꿈됩니다. 긴 문장 옆의 짧은 라벨은 중간에 끊기지 않고 한 줄을 유지합니다." />}>
         <Demo>
           <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'flex-start' }}><A2uiLong width={320} /><A2uiLong width={390} /></div>
+        </Demo>
+      </Section>
+      <Section title={t({ en: 'A selected message without an author or meta line', ko: '작성자 줄과 meta 줄이 없는 선택한 메시지' })} intro={<L
+        en="The check sits beside the actions, in room kept for it whether selected or not. With an action that renders nothing (a copy button with no text yet), it goes under the content and no actions group is left."
+        ko="체크는 동작 버튼 옆, 선택하지 않았을 때도 비워 둔 자리에 놓입니다. 아무것도 그리지 않는 동작(아직 텍스트가 없는 복사 버튼)만 있으면 체크는 내용 아래에 놓이고 동작 그룹은 남지 않습니다." />}>
+        <Demo col>
+          <SelectableMessage speaker="user" />
+          <SelectableMessage speaker="assistant" />
+          <div data-lab="message-check-empty"><Message speaker="assistant" selected actions={<MessageCopyButton copyText="" />}>{t({ en: 'Thinking…', ko: '생각하는 중…' })}</Message></div>
         </Demo>
       </Section>
       <Section title={t({ en: 'Rapid presses', ko: '빠르게 여러 번 누르기' })}>

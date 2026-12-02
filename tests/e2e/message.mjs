@@ -1,8 +1,11 @@
 // Message (#13) on the docs "Conversation" page ("대화"): the person's bubble at the inline end (at most 80 % of the
 // column, the neutral fill, 16 px corners; an opaque surface with a hairline in high contrast and with reduced
 // transparency), an answer across the column, a notice centred; long words kept inside the bubble at 390 px; the
-// articles named by who and when; actions always shown, their first glyph in line with the text, reached by Tab, a
-// pressed one filled also under the pointer; Retry sends again; copy says so; right to left; forced colours.
+// articles named by who and when; a selected turn's check (beside the actions when there is no author or meta line, in
+// room the row keeps for it, so at the row's wrapping width selecting moves nothing; under the content when no action
+// renders);
+// actions always shown, their first glyph in line with the text, reached by Tab, a pressed one filled also under the
+// pointer; Retry sends again; copy says so; right to left; forced colours.
 // usage: node tests/e2e/message.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, css
 import * as pw from './pw.mjs';
@@ -65,6 +68,21 @@ const tok = (el, name, prop = 'backgroundColor') => { const s = document.createE
   await demo.getByRole('button', { name: '호출 보기' }).click();
   const cur = await demo.locator('article').nth(2).evaluate((a) => { const c = a.querySelector('.sg-message__check'); return [a.getAttribute('aria-current'), c && c.getBoundingClientRect().width > 0, a.querySelector('.sg-message__extra')?.textContent]; });
   ok('selected: aria-current, a check; meta under the answer', cur[0] === 'true' && cur[1] && cur[2] === '모델 호출 3회 · 12초', JSON.stringify(cur));
+  /* with no author, time or meta, the check sits at the end of the actions, centred on the button, not on a line of its
+     own; switching it off moves neither the button nor the answer's height (#197) */
+  const sel = p.locator('[data-demo="message-selected"]');
+  const selLay = () => sel.locator('article').evaluate((a) => {
+    const c = a.querySelector('.sg-message__check'), btn = a.querySelector('.sg-message__actions button'), b = btn.getBoundingClientRect(), r = c?.getBoundingClientRect(), ar = a.getBoundingClientRect();
+    return { current: a.getAttribute('aria-current'), meta: a.querySelector('.sg-message__meta') !== null, inRow: c?.parentElement?.classList.contains('sg-message__actions-row') ?? null,
+      gap: r ? +(r.left - b.right).toFixed(1) : null, mid: r ? +((r.top + r.bottom) / 2 - (b.top + b.bottom) / 2).toFixed(1) : null,
+      btn: [+(b.left - ar.left).toFixed(1), +(b.top - ar.top).toFixed(1)], h: +ar.height.toFixed(1) };
+  });
+  const on = await selLay();
+  await sel.getByRole('button', { name: '답변 선택', exact: true }).click();
+  const off = await selLay();
+  ok('selected without author or meta: the check at the end of the actions, the button and height unmoved when it goes',
+    on.current === 'true' && !on.meta && on.inRow && on.gap >= 0 && on.gap <= 4 && Math.abs(on.mid) <= 0.5
+      && off.current === null && !off.meta && off.inRow === null && JSON.stringify(off.btn) === JSON.stringify(on.btn) && off.h === on.h, JSON.stringify({ on, off }));
 
   /* feedback: pressed is filled, also under the pointer */
   const up = demo.getByRole('button', { name: '좋은 답변' });
@@ -90,6 +108,54 @@ const tok = (el, name, prop = 'backgroundColor') => { const s = document.createE
   await p.waitForFunction(() => !document.querySelectorAll('[data-demo="messages"] article')[3].hasAttribute('data-status'), null, { timeout: 4000 });
   ok('Retry: "보내는 중", then sent', sending[0] === 'sending' && sending[1] === '보내는 중', JSON.stringify(sending));
   ok('no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* the check beside the actions, at the wrapping threshold (#197): the edge-case lab's person's message and answer, no
+   author or meta line, three buttons; the wrapper narrowed to the row's width (it just fits) and 1 px under it (it
+   wraps); selecting moves no button and changes no height, and the check stays inside the message */
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko#/lab`);
+  await p.locator('[data-lab="message-check-user"] article').waitFor();
+  await p.evaluate(() => document.fonts.ready);
+  for (const speaker of ['user', 'assistant']) {
+    const box = p.locator(`[data-lab="message-check-${speaker}"]`);
+    /* the narrowest wrapper the row fits in on one line: the row's own width while the wrapper is wide (it is capped at
+       the message's width, which is the wrapper's; its kept 16 px and the group's margins are inside it) */
+    const need = await box.evaluate((w) => Math.ceil(w.querySelector('.sg-message__actions-row').getBoundingClientRect().width));
+    /* positions within the message, so scrolling the button into view for the click does not count as moving it */
+    const read = () => box.evaluate((w) => {
+      const a = w.querySelector('article'), ar = a.getBoundingClientRect(), ce = a.querySelector('.sg-message__check'), c = ce?.getBoundingClientRect();
+      const bs = [...a.querySelectorAll('.sg-message__actions button')].map((x) => x.getBoundingClientRect());
+      const btns = bs.map((r) => [+(r.left - ar.left).toFixed(1), +(r.top - ar.top).toFixed(1)]);
+      return { current: a.getAttribute('aria-current'), btns, lines: new Set(btns.map((x) => x[1])).size, h: +ar.height.toFixed(1),
+        check: c ? { inside: c.left >= ar.left - 0.5 && c.right <= ar.right + 0.5, inRow: ce.parentElement.classList.contains('sg-message__actions-row'),
+          level: Math.abs((c.top + c.bottom) / 2 - (bs[0].top + bs[0].bottom) / 2) <= 0.5 } : null };
+    });
+    for (const [width, lines] of [[need, 1], [need - 1, 2]]) {
+      await box.evaluate((w, px) => { w.style.width = `${px}px`; }, width);
+      const off = await read();
+      await box.getByRole('button', { name: '메시지 선택' }).click();
+      const on = await read();
+      await box.getByRole('button', { name: '메시지 선택' }).click();
+      ok(`${speaker} at ${width === need ? 'the row width' : '1 px under it'}: selecting moves no button nor the height, the check inside the message`,
+        off.current === null && !off.check && on.current === 'true' && on.check?.inRow && on.check.inside && on.check.level && off.lines === lines && on.lines === lines
+          && JSON.stringify(on.btns) === JSON.stringify(off.btns) && on.h === off.h, JSON.stringify({ width, off, on }));
+    }
+  }
+  /* an action that renders nothing (a copy button with no text yet): no actions group, the check on a line of its own
+     under the content */
+  const empty = await p.locator('[data-lab="message-check-empty"] article').evaluate((a) => {
+    const c = a.querySelector('.sg-message__check'), r = c?.getBoundingClientRect(), body = a.querySelector('.sg-message__body').getBoundingClientRect();
+    return [a.getAttribute('aria-current'), getComputedStyle(a.querySelector('.sg-message__actions')).display, c && getComputedStyle(c).position, (r?.width ?? 0) > 0, r ? r.top >= body.bottom - 0.5 : null];
+  });
+  const groups = await p.locator('[data-lab="message-check-empty"]').getByRole('group').count();
+  ok('actions that render nothing: no group, the check under the content', JSON.stringify(empty) === JSON.stringify(['true', 'none', 'static', true, true]) && groups === 0, JSON.stringify({ empty, groups }));
+  ok('lab: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 
