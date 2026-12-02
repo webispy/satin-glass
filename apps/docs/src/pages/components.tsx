@@ -56,8 +56,8 @@ export function Buttons() {
   const [loading, setLoading] = useState(false);
   return (
     <Page title={t({ en: 'Buttons', ko: '버튼' })} api={['Button', 'IconButton', 'ButtonGroup']} intro={<L
-      en="Filled, tinted (the default), glass, plain and neutral. A button sinks slightly when pressed (to 0.965×), and a glass button gathers light under the finger."
-      ko="채움(filled) · 틴트(tinted, 기본) · 유리(glass) · 평면(plain) · 중립(neutral). 누르면 살짝 들어가고(0.965배), 유리 버튼은 손가락 아래로 빛이 모입니다." />}>
+      en="Filled, tinted (the default), glass, plain and neutral. A button sinks slightly when pressed, and a glass button gathers light under the finger."
+      ko="채움(filled) · 틴트(tinted, 기본) · 유리(glass) · 평면(plain) · 중립(neutral). 누르면 살짝 들어가고, 유리 버튼은 손가락 아래로 빛이 모입니다." />}>
       <Section title={t({ en: 'Variants', ko: '변형' })}>
         <Demo>
           <Button variant="filled">{t({ en: 'Continue', ko: '계속' })}</Button>
@@ -82,7 +82,7 @@ export function Buttons() {
       </Section>
       <Section title={t({ en: 'Icon buttons and groups', ko: '아이콘 버튼과 그룹' })} intro={<L
         en="Icon buttons are rounded squares by default; shape=&quot;round&quot; makes them circles. A group shares one piece of glass, so glass never sits on glass."
-        ko="아이콘 버튼은 둥근 사각형이 기본이고, 원형은 shape=&quot;round&quot;입니다. 그룹은 유리 한 장을 나눠 씁니다. 유리 위에 유리를 겹치지 않습니다." />}>
+        ko="아이콘 버튼은 둥근 사각형이 기본이고, 원형은 shape=&quot;round&quot;입니다. 그룹은 유리 한 장을 나눠 써서 유리 위에 유리가 겹치지 않습니다." />}>
         <Demo media>
           <Photo scene={3} style={{ position: 'absolute', inset: 0 }} />
           <div style={{ position: 'relative', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -110,11 +110,11 @@ export function Inputs() {
   const [notes, setNotes] = useState('');
   return (
     <Page title={t({ en: 'Inputs', ko: '입력' })} api={['TextField', 'NumberField', 'SearchField', 'Switch', 'Slider', 'Stepper', 'SegmentedControl', 'Chip', 'SegmentOption']} intro={<L
-      en="Text fields, number fields, switches, sliders, steppers, segmented controls and chips. Each works controlled (value/onChange) or uncontrolled (defaultValue), except that a switch uses checked/defaultChecked and a toggle chip is always controlled (selected/onSelectedChange)."
-      ko="텍스트 필드, 숫자 필드, 스위치, 슬라이더, 스테퍼, 세그먼트, 칩입니다. 모두 제어(value/onChange)와 비제어(defaultValue) 방식을 함께 지원합니다. 단, 스위치는 checked/defaultChecked를 쓰고, 토글 칩은 항상 제어 방식(selected/onSelectedChange)입니다." />}>
+      en="Text fields, number fields, switches, sliders, steppers, segmented controls and chips. Each can be controlled or uncontrolled, except a toggle chip, which is always controlled (selected/onSelectedChange)."
+      ko="텍스트 필드, 숫자 필드, 스위치, 슬라이더, 스테퍼, 세그먼트, 칩입니다. 모두 제어와 비제어 방식을 지원하지만, 토글 칩만 항상 제어 방식(selected/onSelectedChange)입니다." />}>
       <Section title={t({ en: 'Text fields', ko: '텍스트 필드' })} intro={<L
-        en="A multi-line field (multiline) starts three lines tall, grows a line at a time as the text wraps or gets a new line, and shrinks back as text is deleted. It has no upper limit by default; with maxRows it stops at that many lines and the text scrolls inside it."
-        ko="여러 줄 필드(multiline)는 세 줄 높이로 시작해, 글이 줄바꿈되거나 새 줄이 생길 때마다 한 줄씩 늘어나고 지우면 다시 줄어듭니다. 기본으로는 상한이 없고, maxRows를 주면 그 줄 수까지만 늘어나며 그보다 길어지면 필드 안에서 스크롤됩니다." />}>
+        en="A multi-line field (multiline) starts three lines tall and grows and shrinks with the text. It has no upper limit unless maxRows is set; past that, the text scrolls inside it."
+        ko="여러 줄 필드(multiline)는 세 줄 높이로 시작해 글에 맞춰 늘어나고 줄어듭니다. 상한은 없지만 maxRows를 주면 그 줄 수에서 멈추고, 넘치는 글은 필드 안에서 스크롤됩니다." />}>
         <div className="grid grid--2">
           <Demo col>
             <TextField label={t({ en: 'Place name', ko: '장소 이름' })} placeholder={t({ en: 'e.g. Heron Point', ko: '예: 헤론 포인트' })} value={name} onChange={(e) => setName(e.target.value)} clearable onClear={() => setName('')} helperText={t({ en: 'Shown on the map and in lists', ko: '지도와 목록에 보이는 이름' })} />
@@ -128,8 +128,8 @@ export function Inputs() {
         <Usage example={InputsTextField} code={inputsTextFieldSrc} />
       </Section>
       <Section title={t({ en: 'Number field', ko: '숫자 필드' })} intro={<L
-        en="A number typed into a field. While it is not being edited it is written the language's way (1,234.5; 15%; €1,249.50); focused, it shows the plain number to edit. The up and down arrow keys change it by one step, PageUp/PageDown by ten. A number outside min and max is brought into the range when you leave the field, and text that is not a number stays as typed and is marked invalid. For a small count tapped up and down, use a stepper."
-        ko="숫자를 입력하는 필드입니다. 편집하지 않을 때는 언어에 맞는 형식(1,234.5, 15%, €1,249.50)으로 보이고, 포커스하면 편집하기 쉽게 서식 없는 숫자만 보입니다. 위아래 방향키로 한 단계씩, PageUp/PageDown으로 열 단계씩 바뀝니다. min과 max를 벗어난 숫자는 필드에서 벗어날 때 범위 안으로 맞추고, 숫자가 아닌 글자는 입력한 그대로 두고 오류로 표시합니다. 버튼으로 조금씩 늘리고 줄이는 작은 수에는 스테퍼를 쓰세요." />}>
+        en="A number typed into a field, written the language's way (1,234.5; 15%; €1,249.50) and shown plain while it is edited. For a small count tapped up and down, use a stepper."
+        ko="숫자를 입력하는 필드로, 언어에 맞는 형식(1,234.5, 15%, €1,249.50)으로 보이고 편집할 때는 서식 없는 숫자로 바뀝니다. 버튼으로 조금씩 늘리고 줄이는 작은 수에는 스테퍼를 쓰세요." />}>
         <div className="grid grid--2">
           <Demo col>
             <NumberField label={t({ en: 'Weight', ko: '무게' })} unit="kg" min={0} step={0.1} defaultValue={12.5} helperText={t({ en: 'Arrow keys change it by 0.1', ko: '방향키로 0.1씩 바뀝니다' })} />
@@ -143,8 +143,8 @@ export function Inputs() {
         <Usage example={InputsNumber} code={inputsNumberSrc} />
       </Section>
       <Section title={t({ en: 'Switch · slider · stepper', ko: '스위치 · 슬라이더 · 스테퍼' })} intro={<L
-        en="While pressed, a switch's thumb stretches towards where it will go, and dragging the thumb turns it on or off. Grabbing a slider shows its value in a glass bubble."
-        ko="스위치는 누르는 동안 손잡이가 움직일 쪽으로 늘어나고, 손잡이를 끌어서 켜고 끌 수도 있습니다. 슬라이더는 잡으면 유리 말풍선에 값이 뜹니다." />}>
+        en="A switch turns on or off with a tap or by dragging its thumb. Grabbing a slider shows its value in a glass bubble."
+        ko="스위치는 탭하거나 손잡이를 끌어서 켜고 끕니다. 슬라이더는 잡으면 유리 말풍선에 값이 뜹니다." />}>
         <Demo col>
           <div className="label-row"><Text>Wi‑Fi</Text><Switch checked={wifi} onChange={setWifi} aria-label="Wi‑Fi" /></div>
           <div className="label-row"><Text>{t({ en: 'Offline maps', ko: '오프라인 지도' })}</Text><Switch defaultChecked={false} aria-label={t({ en: 'Offline maps', ko: '오프라인 지도' })} /></div>
@@ -220,11 +220,11 @@ export function Navigation() {
   const pageLabels = { previous: t({ en: 'Previous page', ko: '이전 페이지' }), next: t({ en: 'Next page', ko: '다음 페이지' }), page: (n: number) => t({ en: `Page ${n}`, ko: `${n} 페이지` }) };
   return (
     <Page title={t({ en: 'Navigation', ko: '내비게이션' })} api={['TabBar', 'TabBarAction', 'Tabs', 'Pagination', 'AppBar', 'ScrollFade', 'Sidebar', 'SidebarItem', 'SidebarSection', 'PageControl']} intro={<L
-      en="Floating glass bars, held 12 px off the screen edge with a fixed 22 px corner radius. Tabs divide a page into sections; pagination divides a long list."
-      ko="떠 있는 유리 바입니다. 화면 가장자리에서 12px 띄우고, 모서리는 고정 반경 22px입니다. 페이지 안의 구역은 탭으로, 긴 목록은 페이지네이션으로 나눕니다." />}>
+      en="Floating glass bars, tabs and pagination. Tabs divide a page into sections; pagination divides a long list."
+      ko="떠 있는 유리 바, 탭, 페이지네이션입니다. 페이지 안의 구역은 탭으로, 긴 목록은 페이지네이션으로 나눕니다." />}>
       <Section title={t({ en: 'Tab bar', ko: '탭 바' })} intro={<L
-        en="On a tap, the selection stretches like a droplet and gathers on the new tab, never leaving the bar. With draggable it follows a finger dragged along the bar, and releasing selects the tab under the finger. draggable is off by default, so tabs are selected by tapping; this example turns it on."
-        ko="탭하면 선택 표시가 물방울처럼 늘어나 이어졌다가 새 탭에서 모입니다. 표시는 바 안에만 머뭅니다. draggable을 주면 바 위를 끌 때 손가락을 따라가고, 손을 뗀 자리의 탭이 선택됩니다. 기본은 꺼져 있어 탭해서 선택하며, 이 예시에서는 draggable을 켰습니다." />}>
+        en="On a tap, the selection flows like a droplet to the new tab, never leaving the bar. With draggable (off by default, on in this example) it also follows a finger along the bar."
+        ko="탭하면 선택 표시가 물방울처럼 새 탭으로 옮겨 가며, 바 밖으로 나가지 않습니다. draggable을 켜면(기본은 꺼짐, 이 예시는 켬) 바 위에서 손가락을 끌 때도 따라갑니다." />}>
         <Demo media style={{ padding: 0, minHeight: 220 }}>
           <Photo scene={0} style={{ position: 'absolute', inset: 0 }} />
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 20, maxWidth: 460, margin: '0 auto' }}>
@@ -248,13 +248,13 @@ export function Navigation() {
         </Demo>
       </Section>
       <Section title={t({ en: 'Scroll fade', ko: '스크롤 페이드' })} intro={<L
-        en='ScrollFade fades scrolling content into the page’s background behind a bar or at the edge of a scrolling area, so it does not cut off sharply. It draws a gradient, not a blur, so it costs little. Put it first in the scrolling area for the top edge (edge="top", the default), or last with edge="bottom" for the bottom edge; omit it where you do not want a fade.'
-        ko='ScrollFade는 스크롤되는 내용이 떠 있는 바 아래나 스크롤 영역의 가장자리에서 뚝 잘리지 않고 페이지 배경색으로 자연스럽게 녹아들게 합니다. 블러가 아니라 그라디언트라 비용이 적습니다. 위쪽 가장자리는 스크롤 영역 맨 앞에(기본값 edge="top"), 아래쪽 가장자리는 edge="bottom"을 주어 맨 끝에 둡니다. 페이드가 필요 없는 가장자리에는 넣지 않으면 됩니다.' />}>
+        en='ScrollFade fades scrolling content into the page’s background behind a bar or at the edge of a scrolling area, so it does not cut off sharply. Put it first in the scrolling area for the top edge (the default), or last with edge="bottom" for the bottom edge.'
+        ko='ScrollFade는 스크롤되는 내용이 떠 있는 바 아래나 스크롤 영역의 가장자리에서 뚝 잘리지 않고 페이지 배경색으로 녹아들게 합니다. 위쪽 가장자리는 스크롤 영역 맨 앞에(기본값), 아래쪽 가장자리는 edge="bottom"을 주어 맨 끝에 둡니다.' />}>
         <Demo center style={{ padding: 24 }}><ScrollFadeDemo /></Demo>
       </Section>
       <Section title={t({ en: 'Sidebar · page control', ko: '사이드바 · 페이지 컨트롤' })} intro={<L
-        en="A sidebar floats as glass, 12 px in from the screen edge (the app places it). On a dense screen it can be attached instead: an opaque panel flush with the edge, as the attached app bar is. Items go in sections, each named by a small heading. The sidebar's header and footer stay in place while the list scrolls; they sit outside the navigation landmark, so a search field or a form there is not read as part of the navigation."
-        ko="사이드바는 화면 가장자리에서 12px 안쪽에 떠 있는 유리 패널입니다(위치는 앱이 정합니다). 정보가 많은 화면에서는 대신 붙은 사이드바를 쓸 수 있습니다. 붙은 앱 바처럼 가장자리에 붙는 불투명한 패널입니다. 항목은 섹션으로 묶고, 섹션마다 작은 머리글로 이름을 붙입니다. 사이드바의 헤더(header)와 푸터(footer)는 목록을 스크롤해도 제자리에 있습니다. 둘 다 내비게이션 랜드마크 밖에 있어서, 거기 둔 검색란이나 폼이 내비게이션의 일부로 읽히지 않습니다." />}>
+        en="A sidebar floats as glass off the screen edge (the app places it); on a dense screen, attached makes it an opaque panel flush with the edge. Its header and footer stay in place while the list scrolls and sit outside the navigation landmark, so a search field there is not read as part of the navigation."
+        ko="사이드바는 화면 가장자리에서 떨어져 떠 있는 유리 패널이고(위치는 앱이 정합니다), 정보가 많은 화면에서는 attached를 주어 가장자리에 붙은 불투명한 패널로 씁니다. 헤더(header)와 푸터(footer)는 목록을 스크롤해도 제자리에 있고 내비게이션 랜드마크 밖에 있어서, 거기 둔 검색란이 내비게이션의 일부로 읽히지 않습니다." />}>
         <div className="grid grid--2">
           <Demo media style={{ padding: 12, minHeight: 300 }}>
             <Photo scene={2} style={{ position: 'absolute', inset: 0 }} />
@@ -281,8 +281,8 @@ export function Navigation() {
         <Usage example={NavigationSidebar} code={navigationSidebarSrc} />
       </Section>
       <Section title={t({ en: 'Tabs', ko: '탭' })} intro={<L
-        en="Tabs divide one page into sections. The underline is the same droplet as the tab bar's and the segmented control's, and moves the same way. Moving focus with the arrow keys selects at once (for manual selection, set activation=&quot;manual&quot;), and the new panel slides in from the side focus moved towards. A heavy panel is drawn a moment later, so the tab responds without a hitch."
-        ko="한 페이지 안의 구역을 나눕니다. 밑줄은 탭 바·세그먼트와 같은 물방울이라 같은 방식으로 이동합니다. 방향키로 포커스를 옮기면 바로 선택되고(수동으로 하려면 activation=&quot;manual&quot;), 새 패널은 이동한 쪽에서 들어옵니다. 내용이 무거운 패널은 탭을 누른 직후의 반응이 끊기지 않도록 뒤로 미뤄 그립니다." />}>
+        en="Tabs divide one page into sections, and the underline moves like the tab bar's droplet. Moving focus with the arrow keys selects at once; for manual selection, set activation=&quot;manual&quot;."
+        ko="한 페이지 안의 구역을 나누며, 밑줄은 탭 바의 물방울처럼 움직입니다. 방향키로 포커스를 옮기면 바로 선택되고, 수동으로 선택하려면 activation=&quot;manual&quot;을 줍니다." />}>
         <Demo col data-demo="tabs">
           <Tabs aria-label={t({ en: 'Store admin', ko: '스토어 관리' })} value={section} onChange={setSection} items={[
             { value: 'orders', label: t({ en: 'Orders', ko: '주문' }), icon: <ShoppingBag />, badge: 12, content: <Text variant="subhead" tone="secondary">{t({ en: '12 new orders are waiting to be confirmed.', ko: '새 주문 12건이 확인을 기다려요.' })}</Text> },
@@ -294,8 +294,8 @@ export function Navigation() {
         </Demo>
         <Demo col data-demo="tabs-many" style={{ marginTop: 16 }}>
           <Text variant="subhead" tone="secondary"><L
-            en="With many tabs the row scrolls sideways, and the edge fades on the side where tabs are hidden. The selected tab is always scrolled into view."
-            ko="탭이 많으면 줄이 가로로 스크롤되고, 가려진 탭이 있는 쪽 끝이 흐려집니다. 선택한 탭은 항상 보이는 곳까지 스크롤됩니다." /></Text>
+            en="With many tabs the row scrolls sideways, fades on the side where tabs are hidden, and scrolls the selected tab into view."
+            ko="탭이 많으면 줄이 가로로 스크롤되고, 가려진 탭이 있는 쪽 끝이 흐려지며, 선택한 탭이 보이도록 스크롤됩니다." /></Text>
           <div style={{ maxWidth: 420 }}>
             <Tabs aria-label={t({ en: 'Categories', ko: '분류' })} activation="manual" defaultValue="digital" items={t({
               en: ['All', 'Clothing', 'Home', 'Kitchen', 'Stationery', 'Digital', 'Pets', 'Camping', 'Gift wrap', 'On sale'],
@@ -305,8 +305,8 @@ export function Navigation() {
         </Demo>
         <Demo col data-demo="tabs-pill" style={{ marginTop: 16 }}>
           <Text variant="subhead" tone="secondary"><L
-            en="Pill tabs (variant=&quot;pill&quot;) wrap onto new lines when they overflow, so every section is in view at once. Use them on phones when there are many sections. The droplet cannot move between lines, so the selected pill itself becomes the raised surface, and a change of selection is a short transition. Keyboard navigation is the same as for underline tabs."
-            ko="필 탭(variant=&quot;pill&quot;)은 넘치면 다음 줄로 넘어가 모든 구역이 한눈에 보입니다. 휴대폰에서 구역이 많을 때 씁니다. 선택 표시(물방울)가 줄을 넘어 이동할 수 없으므로 선택한 필 자체가 볼록한 면이 되고, 선택이 바뀔 때는 짧은 전환 효과를 씁니다. 키보드 조작은 밑줄 탭과 같습니다." /></Text>
+            en="Pill tabs (variant=&quot;pill&quot;) wrap onto new lines when they overflow, so every section is in view at once; use them on phones when there are many sections."
+            ko="필 탭(variant=&quot;pill&quot;)은 넘치면 다음 줄로 넘어가 모든 구역이 한눈에 보이므로, 휴대폰에서 구역이 많을 때 씁니다." /></Text>
           <div style={{ maxWidth: 420 }}>
             <Tabs variant="pill" aria-label={t({ en: 'Benchmark suites', ko: '벤치마크 묶음' })} defaultValue="reason" items={[{ value: 'all', label: t({ en: 'All benchmarks', ko: '모든 벤치마크' }) }, { value: 'know', label: t({ en: 'Knowledge', ko: '지식' }) }, { value: 'reason', label: t({ en: 'Reasoning', ko: '추론' }) }, { value: 'code', label: t({ en: 'Coding', ko: '코딩' }) }, { value: 'inst', label: t({ en: 'Instruction following', ko: '지시 따르기' }) }, { value: 'ko', label: t({ en: 'Korean', ko: '한국어' }) }, { value: 'long', label: t({ en: 'Long context', ko: '긴 문맥' }), disabled: true }]} />
           </div>
@@ -314,8 +314,8 @@ export function Navigation() {
         <Usage example={NavigationTabs} code={navigationTabsSrc} />
       </Section>
       <Section title={t({ en: 'Pagination', ko: '페이지네이션' })} intro={<L
-        en="Shows the first and last pages, the current page and its neighbours, and folds the gaps into …. While the current page moves through the middle, the number of buttons stays the same, so the button under the pointer never shifts. In a narrow space it becomes ‘6 / 40’."
-        ko="처음과 끝, 현재 페이지와 그 앞뒤 페이지를 보여 주고 사이는 …로 접습니다. 현재 페이지가 가운데 구간에서 바뀌는 동안에는 버튼 개수가 그대로라 포인터 밑의 버튼이 밀리지 않습니다. 좁은 곳에서는 ‘6 / 40’으로 바뀝니다." />}>
+        en="Shows the first and last pages, the current page and its neighbours, and folds the gaps into …. In a narrow space it becomes ‘6 / 40’."
+        ko="처음과 끝, 현재 페이지와 그 앞뒤 페이지를 보여 주고 사이는 …로 접습니다. 좁은 곳에서는 ‘6 / 40’으로 바뀝니다." />}>
         <Demo col data-demo="pagination">
           <Pagination page={pg} pageCount={40} onChange={setPg} aria-label={t({ en: 'Order list pages', ko: '주문 목록 페이지' })} labels={pageLabels} style={{ justifyContent: 'flex-start' }} />
           <Pagination page={pg} pageCount={40} siblings={2} onChange={setPg} aria-label={t({ en: 'Order list pages (2 neighbours)', ko: '주문 목록 페이지 (앞뒤 2개)' })} labels={pageLabels} style={{ justifyContent: 'flex-start' }} />
@@ -448,8 +448,8 @@ export function Lists() {
             <NavigationStack labels={{ back: t({ en: 'Back', ko: '뒤로' }) }} className="settings-stack"><SettingsRoot /></NavigationStack>
           </div>
           <Text variant="footnote" tone="secondary"><L
-            en="Pressing a row slides the next page in from the right (Settings › Profile › Account security › Change password, to any depth). The back button at the top left carries the previous page's name, and on touch a swipe from the left edge also goes back. Earlier pages keep their scroll position and state."
-            ko="행을 누르면 다음 페이지가 오른쪽에서 들어옵니다(설정 › 프로필 › 계정 보안 › 비밀번호 변경, 깊이 제한 없음). 왼쪽 위 뒤로 버튼에는 이전 페이지의 이름이 붙고, 터치에서는 왼쪽 가장자리에서 밀어도 돌아갑니다. 이전 페이지는 스크롤 위치와 상태를 그대로 유지합니다." /></Text>
+            en="Pressing a row slides the next page in, keeping the earlier pages' scroll position and state; the back button, or on touch a swipe from the left edge, goes back."
+            ko="행을 누르면 이전 페이지의 스크롤 위치와 상태를 유지한 채 다음 페이지가 들어오고, 뒤로 버튼을 누르거나 터치에서 왼쪽 가장자리를 밀어서 돌아갑니다." /></Text>
         </Stack>
         <Stack gap={4}>
           <Card interactive>
@@ -504,8 +504,8 @@ function Drawers() {
   const close = t({ en: 'Close', ko: '닫기' });
   return (
     <Section title={t({ en: 'Drawer', ko: '드로어' })} intro={<L
-      en="A panel that comes in from an edge of the screen. Side drawers (start, end) take a width; top and bottom drawers are tool panels such as a console or a log, the full width of the screen with a set height. A panel that rises from the bottom for reading or filling in is a sheet. Use a drawer for work that should not leave the current screen: filters beside a list, a detail view, a short form. It is always modal: the screen behind cannot be used and is hidden from screen readers (aria-hidden), and closing it returns focus to the button that opened it. Dragged towards its edge it follows the finger (a top or bottom drawer by its header); past a third of its width (its height, for top and bottom), or with a quick flick, it closes, and short of that it settles back. For a side drawer, side follows the writing direction: 'end' (the default; the right side in left-to-right text) or 'start'. For a side area that stays in view, use Sidebar."
-      ko="화면 가장자리에서 들어오는 패널입니다. 옆(start · end)은 폭을 정해 쓰고, 위·아래(top · bottom)는 콘솔이나 로그 같은 도구 패널로 화면 폭 전체에 높이를 정합니다. 아래에서 올라와 내용을 읽거나 채우는 것은 시트입니다. 목록 옆의 필터, 상세 보기, 짧은 입력처럼 지금 화면을 떠나지 않고 할 일에 씁니다. 항상 모달이라 뒤 화면은 조작할 수 없고 스크린 리더에서도 숨겨지며(aria-hidden), 닫으면 드로어를 연 버튼으로 포커스가 돌아갑니다. 가장자리 쪽으로 끌면 손가락을 그대로 따라오고(위·아래 드로어는 헤더를 끌 때), 폭(위·아래는 높이)의 3분의 1을 넘기거나 빠르게 튕기면 닫히며, 덜 끌면 제자리로 돌아옵니다. 옆 드로어의 side는 글 방향을 따라 'end'(기본, 왼쪽에서 오른쪽으로 쓰는 화면의 오른쪽)와 'start'입니다. 계속 보이는 옆 영역은 Sidebar를 씁니다." />}>
+      en="A modal panel that comes in from an edge of the screen, for work that should not leave the current screen, such as filters or a detail view (for a side area that stays in view, use Sidebar). Side drawers follow the writing direction ('end', the default, or 'start'); top and bottom drawers are full-width tool panels such as a console or a log."
+      ko="화면 가장자리에서 들어오는 모달 패널로, 필터나 상세 보기처럼 지금 화면을 떠나지 않고 할 일에 씁니다(계속 보이는 옆 영역에는 Sidebar를 씁니다). 옆 드로어는 글 방향을 따르며(기본값 'end', 또는 'start'), 위·아래 드로어는 콘솔이나 로그처럼 화면 전체 폭을 쓰는 도구 패널입니다." />}>
       <Demo data-demo="drawer">
         <Button variant="filled" onClick={() => setFilters(true)}>{t({ en: 'Open filters', ko: '필터 열기' })}</Button>
         <Button variant="tinted" onClick={() => setNav(true)}>{t({ en: 'Menu (start)', ko: '메뉴 (start)' })}</Button>
@@ -589,8 +589,8 @@ function KeyValues() {
   const t = useT();
   return (
     <Section title={t({ en: 'Key-value list', ko: '키-값 목록' })} intro={<L
-      en="Labels and their values, for a detail panel or an inspector. The labels share one column, as wide as the longest label but never more than 40% of the list, and a long value wraps onto more lines, breaking a word only when it does not fit. With overflow=&quot;truncate&quot; a long value keeps to one line; press it to read it whole. With copyable, each row with something to copy gets a copy button, which turns into a check once the value is copied. When the list is narrower than 320 px, each label sits above its value."
-      ko="라벨과 값을 짝지어 보여 줍니다. 상세 패널이나 인스펙터에 씁니다. 라벨은 한 열에 정렬되며, 폭은 가장 긴 라벨에 맞추되 목록 폭의 40%를 넘지 않습니다. 긴 값은 여러 줄로 줄바꿈되고, 한 줄에 들어가지 않는 단어만 중간에서 끊깁니다. overflow=&quot;truncate&quot;를 주면 긴 값을 한 줄로 줄이고, 누르면 전체가 펼쳐집니다. copyable을 주면 복사할 값이 있는 행마다 복사 버튼이 생기고, 복사하면 버튼이 체크 표시로 바뀝니다. 목록 폭이 320px보다 좁으면 라벨이 값 위로 올라갑니다." />}>
+      en="Labels and their values, for a detail panel or an inspector. A long value wraps (with overflow=&quot;truncate&quot;, it keeps to one line until pressed), and with copyable, each row with something to copy gets a copy button."
+      ko="상세 패널이나 인스펙터에서 라벨과 값을 짝지어 보여 줍니다. 긴 값은 줄바꿈되고(overflow=&quot;truncate&quot;를 주면 한 줄로 줄였다가 누르면 펼쳐집니다), copyable을 주면 복사할 값이 있는 행마다 복사 버튼이 생깁니다." />}>
       <div className="grid grid--2">
         <Demo col data-demo="key-value">
           <KeyValueList aria-label={t({ en: 'Place', ko: '장소' })} copyable items={[
@@ -639,11 +639,11 @@ function Attachments() {
   const photoName = t({ en: 'Sunrise over Seongsan Ilchulbong, Jeju, summer 2026.jpg', ko: '제주 성산일출봉 해돋이, 2026년 여름 여행.jpg' });
   return (
     <Section title={t({ en: 'Attachment card', ko: '첨부 파일 카드' })} intro={<L
-      en="A file attached to a message or a form, as a two-line card: the file name, and below it what the file is (its type and size), how far its upload has gone, or why it failed. A long name is shortened with an ellipsis before its extension, so the extension stays in sight (unless it is too long to leave room for a character and an ellipsis before it). In a narrow slot, the buttons move to a row of their own under the text, so the name keeps its room. With href, the tile and the name are a link to the file; with onOpen, they are a button (to open a picture in the app's MediaViewer, which grows out of the tile when thumbnailRef is passed to its getOrigin). The card shows only the buttons it has callbacks for: Cancel while uploading (onCancel), Retry and Remove after a failure (onRetry, onRemove), Remove when done. Sizes are in decimal units (1 kB is 1000 bytes), written the locale's way. When an upload ends, screen readers announce once that it was uploaded or that it failed."
-      ko="메시지나 폼에 첨부한 파일을 두 줄 카드로 보여 줍니다. 첫 줄은 파일 이름이고, 둘째 줄은 파일 종류와 크기, 업로드 진행률이나 실패 이유입니다. 긴 이름은 확장자 앞에서 말줄임표로 줄이므로 확장자는 늘 보입니다(확장자가 너무 길어 앞에 한 글자와 말줄임표가 들어갈 자리가 남지 않으면 예외입니다). 폭이 좁으면 버튼이 글 아래 줄로 내려가 이름이 들어갈 자리를 남깁니다. href를 주면 타일과 이름이 파일을 여는 링크가 되고, onOpen을 주면 버튼이 됩니다. 앱의 MediaViewer로 사진을 열 때 thumbnailRef를 getOrigin에 넘기면 뷰어가 타일에서 열리고 타일로 닫힙니다. 버튼은 콜백을 준 것만 보입니다. 업로드 중에는 취소(onCancel), 실패하면 다시 시도(onRetry)와 제거(onRemove), 끝나면 제거입니다. 크기는 10진 단위(1 kB는 1000바이트)로, 로케일에 맞게 표기합니다. 업로드가 끝나면 스크린 리더가 완료나 실패를 한 번 읽습니다." />}>
+      en="A file attached to a message or a form, as a two-line card: the file name, and below it its type and size, how far its upload has gone, or why it failed. Cancel, Retry and Remove appear only when their callbacks are set."
+      ko="메시지나 폼에 첨부한 파일을 두 줄 카드로 보여 줍니다. 파일 이름 아래에 종류와 크기, 업로드 진행률이나 실패 이유가 나오고, 취소, 다시 시도, 제거 버튼은 해당 콜백을 준 것만 보입니다." />}>
       <Demo col data-demo="attachment" caption={<L
-        en="Retry sends the failed file again: it runs to the end and is then done. Remove and Cancel take a card away."
-        ko="다시 시도를 누르면 실패한 파일을 다시 보내고, 끝까지 진행되면 완료로 바뀝니다. 제거와 취소는 카드를 없앱니다." />}>
+        en="Retry sends the failed file again; Remove and Cancel take a card away."
+        ko="다시 시도를 누르면 실패한 파일을 다시 보내고, 제거와 취소는 카드를 없앱니다." />}>
         <Stack gap={2}>
           <AttachmentCard data-card="notes" name="notes.md" mimeType="text/markdown" bytes={1_240} onOpen={() => setPreview((v) => !v)} expanded={preview} controls="attachment-preview" />
           <div id="attachment-preview" hidden={!preview} className="sg-card" style={{ padding: 12, borderRadius: 'var(--sg-radius-lg)', maxWidth: 280 }}>
@@ -674,8 +674,8 @@ function AvatarGroups() {
   const groupLabels = { group: (n: number) => t({ en: `${n} people`, ko: `참여자 ${n}명` }), more: (n: number) => t({ en: `${n} more`, ko: `나머지 ${n}명` }) };
   return (
     <Section title={t({ en: 'Avatar group', ko: '아바타 그룹' })} intro={<L
-      en="Shows several people as overlapping faces and folds the rest into +N. The group reads as a head count, such as ‘8 people’, and each visible person by name. Rings the colour of the background separate the faces (--sg-avatar-ring, the card background by default). A list of people is content, so it is not animated. With onMoreClick, +N becomes a button that can open the full list."
-      ko="여러 사람을 겹친 얼굴로 보여 주고, 나머지는 +N으로 줄입니다. 그룹은 ‘참여자 8명’처럼 인원으로 읽히고, 보이는 사람은 각자 이름으로 읽힙니다. 얼굴 사이는 바탕과 같은 색의 고리로 나눕니다(--sg-avatar-ring, 기본은 카드 바탕색). 사람 목록은 내용이므로 움직임을 주지 않습니다. +N에 onMoreClick을 주면 버튼이 되어, 누르면 전체 목록을 띄울 수 있습니다." />}>
+      en="Shows several people as overlapping faces and folds the rest into +N; the group reads as a head count, such as ‘8 people’, and each visible person by name. With onMoreClick, +N becomes a button that can open the full list."
+      ko="여러 사람을 겹친 얼굴로 보여 주고 나머지는 +N으로 줄이며, 그룹은 ‘참여자 8명’처럼 인원으로, 보이는 사람은 각자 이름으로 읽힙니다. onMoreClick을 주면 +N이 버튼이 되어 전체 목록을 띄울 수 있습니다." />}>
       <div className="grid grid--2">
         <Demo col data-demo="avatar-group">
           <Stack direction="row" gap={4} align="center" wrap>
@@ -720,8 +720,8 @@ export function Overlays() {
   const toast = useToast();
   return (
     <Page title={t({ en: 'Overlays', ko: '오버레이' })} api={['Menu', 'MenuItem', 'MenuLabel', 'Popover', 'Dialog', 'ActionSheet', 'Sheet', 'Drawer', 'ContextMenu', 'Toaster']} intro={<L
-      en="Menus and popovers bloom from their anchor with a single bounce (bouncy); sheets rise from the bottom and close when dragged down. The background is dimmed, never blurred."
-      ko="메뉴와 팝오버는 앵커에서 한 번 출렁이며 피어나고(bouncy), 시트는 아래에서 올라와 끌어내려 닫습니다. 배경은 흐리게 하지 않고 어둡게만 합니다." />}>
+      en="Menus and popovers bloom from their anchor; sheets rise from the bottom and close when dragged down. The background is dimmed, never blurred."
+      ko="메뉴와 팝오버는 앵커에서 피어나고, 시트는 아래에서 올라와 끌어내려 닫습니다. 배경은 흐리게 하지 않고 어둡게만 합니다." />}>
       <Section title={t({ en: 'Menu · popover', ko: '메뉴 · 팝오버' })}>
         <Demo>
           <Button ref={menuBtn} variant="glass" startIcon={<Footprints />} onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>{t({ en: 'Directions', ko: '길찾기' })}</Button>
