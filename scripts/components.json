@@ -168,7 +168,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:136-178",
+   "src": "layout.tsx:139-181",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -298,7 +298,7 @@
    ]
   },
   "Avatar": {
-   "src": "controls.tsx:1013-1027",
+   "src": "controls.tsx:1075-1089",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -327,7 +327,7 @@
    ]
   },
   "AvatarGroup": {
-   "src": "controls.tsx:1048-1068",
+   "src": "controls.tsx:1110-1130",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -363,7 +363,7 @@
    ]
   },
   "Badge": {
-   "src": "controls.tsx:966-993",
+   "src": "controls.tsx:985-1053",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -371,11 +371,19 @@
    ],
    "consumers": [],
    "internals": [
-    "utils:cx"
+    "badge-slot:BadgeSlotContext",
+    "badge-slot:useBadgeSlot",
+    "controls:renderedText",
+    "utils:cx",
+    "utils:noSubscribe",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect"
    ],
    "core": [
     "animate",
-    "prefersReducedMotion"
+    "fade",
+    "prefersReducedMotion",
+    "timing"
    ],
    "classes": [
     "sg-badge",
@@ -422,12 +430,24 @@
    ]
   },
   "BadgeAnchor": {
-   "src": "controls.tsx:994-1000",
+   "src": "controls.tsx:1054-1062",
    "category": "controls",
    "uses": [],
    "usedBy": [],
-   "consumers": [],
-   "internals": [],
+   "consumers": [
+    "Badge",
+    "ListItem",
+    "SidebarItem",
+    "TabBar",
+    "Tabs"
+   ],
+   "internals": [
+    "badge-slot:BadgeSlotContext",
+    "badge-slot:BadgeSlotProvider",
+    "badge-slot:emptySlot",
+    "badge-slot:useSlotHistory",
+    "utils:useIsoLayoutEffect"
+   ],
    "core": [],
    "classes": [
     "sg-badge-anchor"
@@ -439,6 +459,7 @@
     "lists"
    ],
    "suites": [
+    "interact.mjs",
     "parts.mjs"
    ]
   },
@@ -667,7 +688,7 @@
    ]
   },
   "Button": {
-   "src": "controls.tsx:66-111",
+   "src": "controls.tsx:67-112",
    "category": "controls",
    "uses": [
     "Spinner",
@@ -729,7 +750,7 @@
    ]
   },
   "ButtonGroup": {
-   "src": "controls.tsx:123-134",
+   "src": "controls.tsx:124-135",
    "category": "controls",
    "uses": [
     "useGlassLight"
@@ -885,7 +906,7 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:1087-1090",
+   "src": "controls.tsx:1149-1152",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -918,7 +939,7 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:1092",
+   "src": "controls.tsx:1154",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -946,7 +967,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:1103-1112",
+   "src": "controls.tsx:1165-1174",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -975,7 +996,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:1091",
+   "src": "controls.tsx:1153",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1185,7 +1206,7 @@
    "suites": []
   },
   "Chip": {
-   "src": "controls.tsx:943-964",
+   "src": "controls.tsx:944-965",
    "category": "controls",
    "uses": [
     "CloseIcon",
@@ -2471,7 +2492,7 @@
    ]
   },
   "IconButton": {
-   "src": "controls.tsx:119-121",
+   "src": "controls.tsx:120-122",
    "category": "controls",
    "uses": [
     "Button"
@@ -2770,7 +2791,7 @@
    ]
   },
   "List": {
-   "src": "layout.tsx:23-28",
+   "src": "layout.tsx:24-29",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -2795,16 +2816,27 @@
    ]
   },
   "ListItem": {
-   "src": "layout.tsx:71-115",
+   "src": "layout.tsx:72-118",
    "category": "layout",
    "uses": [
     "ChevronRightIcon"
    ],
    "usedBy": [],
-   "consumers": [],
+   "consumers": [
+    "Badge",
+    "BadgeAnchor",
+    "SidebarItem",
+    "TabBar",
+    "Tabs"
+   ],
    "internals": [
+    "badge-slot:BadgeSlotContext",
+    "badge-slot:BadgeSlotProvider",
+    "badge-slot:emptySlot",
+    "badge-slot:useSlotHistory",
     "utils:cx",
-    "utils:relFor"
+    "utils:relFor",
+    "utils:useIsoLayoutEffect"
    ],
    "core": [],
    "classes": [
@@ -2834,7 +2866,7 @@
    ]
   },
   "ListSection": {
-   "src": "layout.tsx:7-21",
+   "src": "layout.tsx:8-22",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -3606,7 +3638,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1168-1199",
+   "src": "controls.tsx:1230-1261",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -3861,7 +3893,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:1114-1150",
+   "src": "controls.tsx:1176-1212",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -4153,7 +4185,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:180-187",
+   "src": "layout.tsx:183-190",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -4177,7 +4209,7 @@
    ]
   },
   "SearchField": {
-   "src": "controls.tsx:906-928",
+   "src": "controls.tsx:907-929",
    "category": "controls",
    "uses": [
     "Button",
@@ -4263,7 +4295,7 @@
    "suites": []
   },
   "SegmentedControl": {
-   "src": "controls.tsx:640-658",
+   "src": "controls.tsx:641-659",
    "category": "controls",
    "uses": [
     "useControllable"
@@ -4511,7 +4543,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:204-265",
+   "src": "layout.tsx:207-268",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -4565,15 +4597,26 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:300-318",
+   "src": "layout.tsx:303-323",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
-   "consumers": [],
+   "consumers": [
+    "Badge",
+    "BadgeAnchor",
+    "ListItem",
+    "TabBar",
+    "Tabs"
+   ],
    "internals": [
+    "badge-slot:BadgeSlotContext",
+    "badge-slot:BadgeSlotProvider",
+    "badge-slot:emptySlot",
+    "badge-slot:useSlotHistory",
     "layout:shown",
     "utils:cx",
     "utils:idSafe",
+    "utils:useIsoLayoutEffect",
     "utils:useStableId"
    ],
    "core": [],
@@ -4597,7 +4640,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:274-284",
+   "src": "layout.tsx:277-287",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -4663,7 +4706,7 @@
    ]
   },
   "Slider": {
-   "src": "controls.tsx:379-531",
+   "src": "controls.tsx:380-532",
    "category": "controls",
    "uses": [
     "useControllable"
@@ -4771,7 +4814,7 @@
    ]
   },
   "Spinner": {
-   "src": "controls.tsx:14-29",
+   "src": "controls.tsx:15-30",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -4890,7 +4933,7 @@
    ]
   },
   "Stepper": {
-   "src": "controls.tsx:547-595",
+   "src": "controls.tsx:548-596",
    "category": "controls",
    "uses": [
     "MinusIcon",
@@ -5013,7 +5056,7 @@
    "suites": []
   },
   "Switch": {
-   "src": "controls.tsx:145-357",
+   "src": "controls.tsx:146-358",
    "category": "controls",
    "uses": [
     "useControllable"
@@ -5055,7 +5098,7 @@
    ]
   },
   "Tab": {
-   "src": "controls.tsx:662-663",
+   "src": "controls.tsx:663-664",
    "category": "navigation",
    "uses": [],
    "usedBy": [
@@ -5084,7 +5127,7 @@
    ]
   },
   "TabBar": {
-   "src": "controls.tsx:681-709",
+   "src": "controls.tsx:682-710",
    "category": "navigation",
    "uses": [
     "Tab",
@@ -5093,8 +5136,19 @@
     "useLocale"
    ],
    "usedBy": [],
-   "consumers": [],
+   "consumers": [
+    "Badge",
+    "BadgeAnchor",
+    "ListItem",
+    "SidebarItem",
+    "Tabs"
+   ],
    "internals": [
+    "badge-slot:BadgeSlot",
+    "badge-slot:BadgeSlotContext",
+    "badge-slot:BadgeSlotProvider",
+    "badge-slot:emptySlot",
+    "badge-slot:useSlotHistory",
     "controls:rovingKeys",
     "glass-class:glassClass",
     "messages:en",
@@ -5156,7 +5210,7 @@
    ]
   },
   "TabBarAction": {
-   "src": "controls.tsx:711-723",
+   "src": "controls.tsx:712-724",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -5183,15 +5237,26 @@
    ]
   },
   "Tabs": {
-   "src": "tabs.tsx:36-112",
+   "src": "tabs.tsx:37-114",
    "category": "navigation",
    "uses": [
     "Badge",
     "useControllable"
    ],
    "usedBy": [],
-   "consumers": [],
+   "consumers": [
+    "Badge",
+    "BadgeAnchor",
+    "ListItem",
+    "SidebarItem",
+    "TabBar"
+   ],
    "internals": [
+    "badge-slot:BadgeSlot",
+    "badge-slot:BadgeSlotContext",
+    "badge-slot:BadgeSlotProvider",
+    "badge-slot:emptySlot",
+    "badge-slot:useSlotHistory",
     "tabs:Pane",
     "use-bridge:itemsOf",
     "use-bridge:useBridge",
@@ -5252,6 +5317,7 @@
    ],
    "suites": [
     "data.mjs",
+    "interact.mjs",
     "overflow.mjs",
     "reduce-motion.mjs",
     "v06.mjs"
@@ -5340,7 +5406,7 @@
    ]
   },
   "TextField": {
-   "src": "controls.tsx:830-894",
+   "src": "controls.tsx:831-895",
    "category": "controls",
    "uses": [
     "ClearIcon",
@@ -6515,6 +6581,68 @@
     ]
    }
   ],
+  "badge-slot.tsx": [
+   {
+    "name": "BadgeSlotContext",
+    "lines": "11",
+    "owners": [
+     "Badge",
+     "BadgeAnchor",
+     "ListItem",
+     "SidebarItem",
+     "TabBar",
+     "Tabs"
+    ]
+   },
+   {
+    "name": "emptySlot",
+    "lines": "13-15",
+    "owners": [
+     "BadgeAnchor",
+     "ListItem",
+     "SidebarItem",
+     "TabBar",
+     "Tabs"
+    ]
+   },
+   {
+    "name": "useSlotHistory",
+    "lines": "17-29",
+    "owners": [
+     "BadgeAnchor",
+     "ListItem",
+     "SidebarItem",
+     "TabBar",
+     "Tabs"
+    ]
+   },
+   {
+    "name": "BadgeSlotProvider",
+    "lines": "30",
+    "owners": [
+     "BadgeAnchor",
+     "ListItem",
+     "SidebarItem",
+     "TabBar",
+     "Tabs"
+    ]
+   },
+   {
+    "name": "BadgeSlot",
+    "lines": "32-35",
+    "owners": [
+     "TabBar",
+     "Tabs"
+    ]
+   },
+   {
+    "name": "useBadgeSlot",
+    "lines": "37-40",
+    "owners": [
+     "Badge"
+    ]
+   }
+  ],
   "breadcrumbs.tsx": [
    {
     "name": "Breadcrumbs",
@@ -7070,56 +7198,56 @@
   "controls.tsx": [
    {
     "name": "Spinner",
-    "lines": "14-29",
+    "lines": "15-30",
     "owners": [
      "Spinner"
     ]
    },
    {
     "name": "Button",
-    "lines": "66-111",
+    "lines": "67-112",
     "owners": [
      "Button"
     ]
    },
    {
     "name": "IconButton",
-    "lines": "119-121",
+    "lines": "120-122",
     "owners": [
      "IconButton"
     ]
    },
    {
     "name": "ButtonGroup",
-    "lines": "123-134",
+    "lines": "124-135",
     "owners": [
      "ButtonGroup"
     ]
    },
    {
     "name": "Switch",
-    "lines": "145-357",
+    "lines": "146-358",
     "owners": [
      "Switch"
     ]
    },
    {
     "name": "Slider",
-    "lines": "379-531",
+    "lines": "380-532",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "Stepper",
-    "lines": "547-595",
+    "lines": "548-596",
     "owners": [
      "Stepper"
     ]
    },
    {
     "name": "rovingKeys",
-    "lines": "622-638",
+    "lines": "623-639",
     "owners": [
      "SegmentedControl",
      "TabBar"
@@ -7127,56 +7255,56 @@
    },
    {
     "name": "SegmentedControl",
-    "lines": "640-658",
+    "lines": "641-659",
     "owners": [
      "SegmentedControl"
     ]
    },
    {
     "name": "Tab",
-    "lines": "662-663",
+    "lines": "663-664",
     "owners": [
      "Tab"
     ]
    },
    {
     "name": "TabBar",
-    "lines": "681-709",
+    "lines": "682-710",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "TabBarAction",
-    "lines": "711-723",
+    "lines": "712-724",
     "owners": [
      "TabBarAction"
     ]
    },
    {
     "name": "rowCount",
-    "lines": "772-773",
+    "lines": "773-774",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "sizesItself",
-    "lines": "774",
+    "lines": "775",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "TWIN",
-    "lines": "776-782",
+    "lines": "777-783",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "px",
-    "lines": "783",
+    "lines": "784",
     "owners": [
      "Slider",
      "TextField"
@@ -7184,105 +7312,112 @@
    },
    {
     "name": "useGrowFallback",
-    "lines": "784-828",
+    "lines": "785-829",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "TextField",
-    "lines": "830-894",
+    "lines": "831-895",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "SearchField",
-    "lines": "906-928",
+    "lines": "907-929",
     "owners": [
      "SearchField"
     ]
    },
    {
     "name": "Chip",
-    "lines": "943-964",
+    "lines": "944-965",
     "owners": [
      "Chip"
     ]
    },
    {
+    "name": "renderedText",
+    "lines": "967-984",
+    "owners": [
+     "Badge"
+    ]
+   },
+   {
     "name": "Badge",
-    "lines": "966-993",
+    "lines": "985-1053",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "BadgeAnchor",
-    "lines": "994-1000",
+    "lines": "1054-1062",
     "owners": [
      "BadgeAnchor"
     ]
    },
    {
     "name": "AVATAR_HUES",
-    "lines": "1002",
+    "lines": "1064",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "Avatar",
-    "lines": "1013-1027",
+    "lines": "1075-1089",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "AvatarGroup",
-    "lines": "1048-1068",
+    "lines": "1110-1130",
     "owners": [
      "AvatarGroup"
     ]
    },
    {
     "name": "Card",
-    "lines": "1087-1090",
+    "lines": "1149-1152",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "1091",
+    "lines": "1153",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "1092",
+    "lines": "1154",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "1103-1112",
+    "lines": "1165-1174",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "1114-1150",
+    "lines": "1176-1212",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "1168-1199",
+    "lines": "1230-1261",
     "owners": [
      "PageControl"
     ]
@@ -8129,42 +8264,42 @@
   "layout.tsx": [
    {
     "name": "ListSection",
-    "lines": "7-21",
+    "lines": "8-22",
     "owners": [
      "ListSection"
     ]
    },
    {
     "name": "List",
-    "lines": "23-28",
+    "lines": "24-29",
     "owners": [
      "List"
     ]
    },
    {
     "name": "ListItem",
-    "lines": "71-115",
+    "lines": "72-118",
     "owners": [
      "ListItem"
     ]
    },
    {
     "name": "AppBar",
-    "lines": "136-178",
+    "lines": "139-181",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "180-187",
+    "lines": "183-190",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "shown",
-    "lines": "189-191",
+    "lines": "192-194",
     "owners": [
      "Sidebar",
      "SidebarItem",
@@ -8173,21 +8308,21 @@
    },
    {
     "name": "Sidebar",
-    "lines": "204-265",
+    "lines": "207-268",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "274-284",
+    "lines": "277-287",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "300-318",
+    "lines": "303-323",
     "owners": [
      "SidebarItem"
     ]
@@ -9709,14 +9844,14 @@
   "tabs.tsx": [
    {
     "name": "Tabs",
-    "lines": "36-112",
+    "lines": "37-114",
     "owners": [
      "Tabs"
     ]
    },
    {
     "name": "Pane",
-    "lines": "114-127",
+    "lines": "116-129",
     "owners": [
      "Tabs"
     ]
@@ -9798,6 +9933,8 @@
      "ActionSheet",
      "AppBar",
      "AttachmentCard",
+     "Badge",
+     "BadgeAnchor",
      "BarChart",
      "Calendar",
      "CodeBlock",
@@ -9811,6 +9948,7 @@
      "DonutChart",
      "Drawer",
      "LineChart",
+     "ListItem",
      "MediaViewer",
      "Menu",
      "Message",
@@ -9825,6 +9963,7 @@
      "SegmentedControl",
      "Select",
      "Sheet",
+     "SidebarItem",
      "Skeleton",
      "Slider",
      "Sparkline",
@@ -10099,6 +10238,7 @@
     "lines": "95",
     "owners": [
      "ActionSheet",
+     "Badge",
      "Button",
      "Combobox",
      "DatePicker",
@@ -10121,6 +10261,7 @@
     "lines": "96-102",
     "owners": [
      "ActionSheet",
+     "Badge",
      "Button",
      "Combobox",
      "DatePicker",

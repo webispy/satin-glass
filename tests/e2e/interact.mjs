@@ -1,5 +1,6 @@
 // Interaction checks on the docs app (vite preview on :4173 or E2E_PORT). usage: node tests/e2e/interact.mjs [shotDir]
 // covers: controls, navigation, overlays, layout   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
+// components: Badge, BadgeAnchor, Tabs   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
 const chromium = pw[process.env.BROWSER || 'chromium'];
 const out = process.argv[2];
@@ -97,7 +98,43 @@ ok('button group: same height and corner as the buttons beside it', gh === ih &&
   ok('button loading: ends as a normal button again', await dl.evaluate((e) => !e.hasAttribute('aria-disabled') && !e.hasAttribute('aria-busy') && !e.disabled));
 }
 
-await p.goto(`${pw.ORIGIN}/#/navigation`); await p.waitForTimeout(1000); /* badges pop in on mount */
+/* ---------- badges: still when they come with the page, a pop when one arrives while the user looks ---------- */
+{
+  /* every badge animation, counted from before the page's first script runs (a finished pop cannot slip past) */
+  const q = await b.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+  await q.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    window.__badgeAnims = [];
+    Element.prototype.animate = function (frames, opts) {
+      if (this.classList?.contains('sg-badge')) window.__badgeAnims.push((Array.isArray(frames) ? frames : []).map((f) => ({ transform: f.transform, opacity: f.opacity })));
+      return animate.call(this, frames, opts);
+    };
+  });
+  const anims = () => q.evaluate(() => window.__badgeAnims.splice(0));
+  const badges = () => q.locator('.docs__page .sg-badge').count();
+  await q.goto(`${pw.ORIGIN}/${Q}#/navigation`); await q.waitForTimeout(600);
+  const load = await anims(), onLoad = await badges();
+  ok('badges: none pops on a direct load of the page', onLoad >= 2 && load.length === 0, `${load.length} animations of ${onLoad} badges`);
+  await q.goto(`${pw.ORIGIN}/${Q}#/inputs`); await q.waitForTimeout(400); await anims();
+  await q.evaluate(() => { location.hash = '#/navigation'; }); await q.waitForTimeout(600);
+  const nav = await anims(), onNav = await badges();
+  ok('badges: none pops on a client navigation to the page', onNav >= 2 && nav.length === 0, `${nav.length} animations of ${onNav} badges`);
+  /* the live-arrival demo: its count starts empty; the first message brings the badge, the second changes its count */
+  await q.evaluate(() => { location.hash = '#/lists'; }); await q.waitForTimeout(600); await anims();
+  const demo = q.locator('[data-demo="badge-arrival"]'); await demo.scrollIntoViewIfNeeded();
+  const more = demo.getByRole('button', { name: '새 메시지' });
+  const reduced = /[?&]rm=1/.test(Q);   /* the usual matrix runs this suite without rm=1; reduce-motion.mjs checks the fade */
+  await more.click(); await q.waitForTimeout(100);
+  const arrive = await anims();
+  ok('badges: one that arrives while the user looks pops in once (with reduced motion, a fade)', arrive.length === 1
+    && (reduced ? arrive[0].every((f) => f.transform === undefined) && arrive[0][0].opacity === 0 && arrive[0].at(-1).opacity === 1 : arrive[0][0].transform === 'scale(0.4)'), JSON.stringify(arrive));
+  await more.click(); await q.waitForTimeout(100);
+  const bump = await anims();
+  ok('badges: a new count bumps it once (with reduced motion, not at all)', reduced ? bump.length === 0 : bump.length === 1 && bump[0][0].transform === 'scale(1.28)', JSON.stringify(bump));
+  await q.close();
+}
+
+await p.goto(`${pw.ORIGIN}/#/navigation`); await p.waitForTimeout(600);
 {
   const geo = await p.locator('.sg-tabbar__icon:has(.sg-badge)').first().evaluate((ic) => {
     const g = ic.querySelector('svg').getBoundingClientRect(), b = ic.querySelector('.sg-badge').getBoundingClientRect(), bar = ic.closest('.sg-tabbar__bar').getBoundingClientRect();

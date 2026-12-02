@@ -461,6 +461,7 @@ export function Lists() {
             <BadgeAnchor badge={<Badge>5</Badge>}><IconButton variant="neutral" icon={<Bell />} label={t({ en: 'Notifications', ko: '알림' })} /></BadgeAnchor>
             <BadgeAnchor badge={<Badge dot />}><Avatar name="Choi Yuna" /></BadgeAnchor>
           </Demo>
+          <BadgeArrival />
           <Demo col>
             <Progress value={64} label={t({ en: 'Download', ko: '다운로드' })} />
             <Progress label={t({ en: 'Syncing', ko: '동기화' })} />
@@ -474,6 +475,24 @@ export function Lists() {
       <Attachments />
       <AvatarGroups />
     </Page>
+  );
+}
+
+/* a badge that arrives while the user is looking pops in; the ones above came with the page and are still */
+function BadgeArrival() {
+  const t = useT();
+  const [n, setN] = useState(0);
+  return (
+    <Demo data-demo="badge-arrival" caption={<L
+      en="Badges that come with the page are shown still. One that arrives while you are looking pops in, and a new count bumps it. With reduced motion, it fades in briefly and the count changes at once."
+      ko="페이지와 함께 나타나는 배지는 움직이지 않습니다. 보고 있는 동안 새로 생긴 배지는 튀어나오고, 숫자가 바뀌면 살짝 커졌다 돌아옵니다. 동작 줄이기에서는 짧게 페이드되어 나타나고 숫자는 바로 바뀝니다." />}>
+      {/* what the badge marks is not a control here: only the buttons beside it do something */}
+      <BadgeAnchor badge={n > 0 && <Badge>{n}</Badge>}>
+        <span role="img" aria-label={t({ en: 'Inbox', ko: '받은편지함' })} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, color: 'var(--sg-label-secondary)' }}><Mail aria-hidden="true" /></span>
+      </BadgeAnchor>
+      <Button size="sm" variant="tinted" onClick={() => setN((v) => v + 1)}>{t({ en: 'New message', ko: '새 메시지' })}</Button>
+      <Button size="sm" variant="plain" disabled={n === 0} onClick={() => setN(0)}>{t({ en: 'Mark as read', ko: '읽음으로 표시' })}</Button>
+    </Demo>
   );
 }
 

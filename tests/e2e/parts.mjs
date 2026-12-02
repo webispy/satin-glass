@@ -109,7 +109,8 @@ const open = async (route, { width = 1280, q = 'rm=1' } = {}) => {
 /* ---- BadgeAnchor ---- */
 {
   const p = await open('lists');
-  const anchors = p.locator('.docs__page .sg-badge-anchor');
+  /* the anchors that hold a badge: the live-arrival demo's starts empty */
+  const anchors = p.locator('.docs__page .sg-badge-anchor:has(> .sg-badge)');
   await anchors.first().waitFor();
   const r = await anchors.evaluateAll((as) => as.map((a) => {
     const kid = a.firstElementChild.getBoundingClientRect(), badge = a.querySelector('.sg-badge').getBoundingClientRect(), box = a.getBoundingClientRect();
