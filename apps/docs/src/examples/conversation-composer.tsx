@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AttachmentCard, Chip, Composer, Menu, MenuItem } from '@satin-glass/react';
+import { AttachmentCard, Chip, Composer, Menu, MenuItem, MenuRadioGroup } from '@satin-glass/react';
 import { Cpu } from 'lucide-react';
 
 type Model = 'standard' | 'fast';
@@ -36,8 +36,10 @@ export default function Example() {
         }
       />
       <Menu open={menu} onClose={() => setMenu(false)} anchor={chip} aria-label="Model">
-        <MenuItem checked={model === 'standard'} onSelect={() => setModel('standard')}>Standard</MenuItem>
-        <MenuItem checked={model === 'fast'} onSelect={() => setModel('fast')}>Fast</MenuItem>
+        <MenuRadioGroup value={model} onChange={(m) => setModel(m as Model)}>
+          <MenuItem value="standard">Standard</MenuItem>
+          <MenuItem value="fast">Fast</MenuItem>
+        </MenuRadioGroup>
       </Menu>
     </>
   );

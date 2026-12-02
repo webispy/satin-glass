@@ -1,8 +1,9 @@
 import { renderToString } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
-import { useRef, useState } from 'react';
-import { Button, IconButton, Switch, Slider, SegmentedControl, TextField, Dialog, Menu, MenuItem, TabBar, Tab, Stepper, ThemeProvider, createTheme, Chip, Portal, Tabs,
+import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
+import { Suspense, startTransition, use, useRef, useState, type ReactNode } from 'react';
+import { Button, IconButton, Switch, Slider, SegmentedControl, TextField, Dialog, Menu, MenuItem, MenuRadioGroup, MenuSeparator, TabBar, Tab, Stepper, ThemeProvider, createTheme, Chip, Portal, Tabs,
   Sheet, ActionSheet, Avatar, Badge, Card, useLocale, Toaster, Banner, Meter, Stat, Pagination, WeekdayPicker, DataTable, describeWeekdays,
   Sidebar, SidebarSection, SidebarItem, List, ListItem } from '../src';
 
@@ -240,6 +241,186 @@ describe('Menu', () => {
     fireEvent.click(document.activeElement!);
     expect(pick).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
+  it('a checked item outside a radio group stays a checkbox; a plain item a menuitem', () => {
+    render(<Menu open onClose={() => {}} anchor={null} aria-label="보기">
+      <MenuItem checked>격자</MenuItem><MenuItem checked={false}>미리보기</MenuItem><MenuItem>새로 고침</MenuItem>
+    </Menu>);
+    expect(screen.getByRole('menuitemcheckbox', { name: '격자' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('menuitemcheckbox', { name: '미리보기' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('menuitem', { name: '새로 고침' }).hasAttribute('aria-checked')).toBe(false);
+    expect(screen.queryAllByRole('menuitemradio')).toHaveLength(0);
+  });
+  it('a radio group: menuitemradio items in a named group, the one matching value checked with the check mark', () => {
+    render(<Menu open onClose={() => {}} anchor={null} aria-label="길찾기">
+      <MenuRadioGroup label="이동 수단" value="walk">
+        <MenuItem value="walk">도보</MenuItem><MenuItem value="car">자동차</MenuItem>
+      </MenuRadioGroup>
+      <MenuSeparator />
+      <MenuItem>주소 복사</MenuItem>
+    </Menu>);
+    const group = screen.getByRole('group', { name: '이동 수단' });
+    const radios = screen.getAllByRole('menuitemradio');
+    expect(radios.map((r) => r.textContent)).toEqual(['도보', '자동차']);
+    expect(radios.every((r) => group.contains(r))).toBe(true);
+    expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+    expect(radios[0].querySelector('.sg-menu__check')).not.toBeNull();
+    expect(radios[1].querySelector('.sg-menu__check')).toBeNull();
+    expect(group.contains(screen.getByRole('menuitem', { name: '주소 복사' }))).toBe(false);
+  });
+  it('a radio group without a label takes its aria-label, or no name; no value checks none', () => {
+    const { rerender } = render(<Menu open onClose={() => {}} anchor={null} aria-label="모델">
+      <MenuRadioGroup><MenuItem value="a">표준</MenuItem><MenuItem value="b">빠름</MenuItem></MenuRadioGroup>
+    </Menu>);
+    const group = screen.getByRole('group');
+    expect(group.hasAttribute('aria-label') || group.hasAttribute('aria-labelledby')).toBe(false);
+    expect(screen.getAllByRole('menuitemradio').map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'false']);
+    rerender(<Menu open onClose={() => {}} anchor={null} aria-label="모델">
+      <MenuRadioGroup aria-label="응답 모델"><MenuItem value="a">표준</MenuItem></MenuRadioGroup>
+    </Menu>);
+    expect(screen.getByRole('group', { name: '응답 모델' })).toBeTruthy();
+  });
+  it('choosing a radio item closes the menu, then calls onChange (only for a new value), then its onSelect', async () => {
+    const calls: string[] = [];
+    function T() {
+      const [open, setOpen] = useState(true); const [v, setV] = useState('walk');
+      return (<>
+        <button onClick={() => setOpen(true)}>열기</button>
+        <Menu open={open} onClose={(r) => { calls.push(`close:${r}`); setOpen(false); }} anchor={null} aria-label="길찾기">
+          <MenuRadioGroup label="이동 수단" value={v} onChange={(x) => { calls.push(`change:${x}`); setV(x); }}>
+            <MenuItem value="walk" onSelect={() => calls.push('select:walk')}>도보</MenuItem>
+            <MenuItem value="car" onSelect={() => calls.push('select:car')}>자동차</MenuItem>
+            <MenuItem value="train" disabled>기차</MenuItem>
+          </MenuRadioGroup>
+        </Menu>
+      </>);
+    }
+    render(<T />);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: '자동차' }));
+    expect(calls).toEqual(['close:select', 'change:car', 'select:car']);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    fireEvent.click(screen.getByText('열기'));
+    expect((await screen.findByRole('menuitemradio', { name: '자동차' })).getAttribute('aria-checked')).toBe('true');
+    calls.length = 0;
+    fireEvent.click(screen.getByRole('menuitemradio', { name: '기차' }));
+    expect(calls).toEqual([]);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: '자동차' }));
+    expect(calls).toEqual(['close:select', 'select:car']);
+  });
+  it('in a radio group, the group value alone checks an item and decides a change; an item\'s own checked is ignored', () => {
+    const change = vi.fn();
+    render(<Menu open onClose={() => {}} anchor={null} aria-label="m">
+      <MenuRadioGroup value="a" onChange={change}>
+        <MenuItem value="a" checked={false}>가</MenuItem><MenuItem value="b" checked>나</MenuItem>
+      </MenuRadioGroup>
+    </Menu>);
+    const radios = screen.getAllByRole('menuitemradio');
+    expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+    expect(radios.map((r) => !!r.querySelector('.sg-menu__check'))).toEqual([true, false]);
+    fireEvent.click(radios[0]);
+    expect(change).not.toHaveBeenCalled();
+  });
+  it('a menu opened from inside a radio group does not inherit it, nor do its keys move the outer menu', async () => {
+    const outer = vi.fn(), inner = vi.fn();
+    render(<Menu open onClose={() => {}} anchor={null} aria-label="바깥">
+      <MenuRadioGroup label="고르기" value="a" onChange={outer}>
+        <MenuItem value="a">가</MenuItem>
+        <Menu open onClose={() => {}} anchor={null} aria-label="안쪽">
+          <MenuItem value="b" onSelect={inner}>복사</MenuItem>
+          <MenuItem checked>격자</MenuItem>
+        </Menu>
+      </MenuRadioGroup>
+    </Menu>);
+    const nested = screen.getByRole('menu', { name: '안쪽' });
+    /* a key in the inner menu bubbles to the outer one through the portal; only the inner menu moves its focus */
+    const copy = within(nested).getByRole('menuitem', { name: '복사' });
+    act(() => copy.focus());
+    fireEvent.keyDown(copy, { key: 'ArrowDown' });
+    expect(document.activeElement?.textContent).toBe('격자');
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' });
+    expect(document.activeElement).toBe(copy);
+    expect(within(nested).queryAllByRole('menuitemradio')).toHaveLength(0);
+    expect(within(nested).getByRole('menuitemcheckbox', { name: '격자' })).toBeTruthy();
+    fireEvent.click(within(nested).getByRole('menuitem', { name: '복사' }));
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+  });
+  it('a radio group calls the onChange that is on screen, not one from a render that has not committed', async () => {
+    const first = vi.fn(), second = vi.fn();
+    const never = new Promise<never>(() => {});
+    function Wait(): ReactNode { return use(never); }
+    let go: () => void = () => {};
+    function T() {
+      const [next, setNext] = useState(false);
+      go = () => startTransition(() => setNext(true));
+      return (<>
+        <Menu open onClose={() => {}} anchor={null} aria-label="m">
+          <MenuRadioGroup value="a" onChange={next ? second : first}><MenuItem value="a">가</MenuItem><MenuItem value="b">나</MenuItem></MenuRadioGroup>
+        </Menu>
+        {/* rendered after the group: the transition renders the group with the new callback, then suspends here */}
+        {next && <Wait />}
+      </>);
+    }
+    render(<Suspense fallback={null}><T /></Suspense>);
+    await act(async () => go());
+    /* the transition is still pending: the menu on screen is the committed one */
+    fireEvent.click(screen.getByRole('menuitemradio', { name: '나' }));
+    expect(second).not.toHaveBeenCalled();
+    expect(first).toHaveBeenCalledWith('b');
+  });
+  it('in a radio group, a role or aria-checked passed to an item does not override the group\'s', () => {
+    render(<Menu open onClose={() => {}} anchor={null} aria-label="m">
+      <MenuRadioGroup value="a">
+        <MenuItem value="a" aria-checked={false}>가</MenuItem><MenuItem value="b" aria-checked role="menuitemcheckbox" data-x="1">나</MenuItem>
+      </MenuRadioGroup>
+      <MenuItem aria-checked="mixed" role="menuitemcheckbox">밖</MenuItem>
+    </Menu>);
+    const radios = screen.getAllByRole('menuitemradio');
+    expect(radios.map((r) => `${r.textContent}:${r.getAttribute('aria-checked')}`)).toEqual(['가:true', '나:false']);
+    /* other attributes still pass through */
+    expect(radios[1].getAttribute('data-x')).toBe('1');
+    /* outside a group, the app's own attributes still win, as before */
+    expect(screen.getByRole('menuitemcheckbox', { name: '밖' }).getAttribute('aria-checked')).toBe('mixed');
+  });
+  it('a radio group label of 0 is shown and names the group', () => {
+    render(<Menu open onClose={() => {}} anchor={null} aria-label="m">
+      <MenuRadioGroup label={0}><MenuItem value="a">가</MenuItem></MenuRadioGroup>
+    </Menu>);
+    const group = screen.getByRole('group', { name: '0' });
+    expect(group.querySelector('.sg-menu__label')?.textContent).toBe('0');
+  });
+  it('the arrow keys go through radio items in a group as through any item', async () => {
+    render(<Menu open onClose={() => {}} anchor={null} aria-label="m">
+      <MenuItem>위</MenuItem>
+      <MenuRadioGroup label="고르기" value="a"><MenuItem value="a">가</MenuItem><MenuItem value="b">나</MenuItem></MenuRadioGroup>
+    </Menu>);
+    const menu = await screen.findByRole('menu');
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('위'));
+    fireEvent.keyDown(menu, { key: 'ArrowDown' }); expect(document.activeElement?.textContent).toBe('가');
+    fireEvent.keyDown(menu, { key: 'ArrowDown' }); expect(document.activeElement?.textContent).toBe('나');
+    fireEvent.keyDown(menu, { key: 'ArrowDown' }); expect(document.activeElement?.textContent).toBe('위');
+  });
+  it('a menu open from the first render: the server leaves the portal out, and hydrated, the group is named with its choice checked', async () => {
+    const el = (
+      <div>
+        <button>길찾기</button>
+        <Menu open onClose={() => {}} anchor={null} aria-label="길찾기">
+          <MenuRadioGroup label="이동 수단" value="car"><MenuItem value="walk">도보</MenuItem><MenuItem value="car">자동차</MenuItem></MenuRadioGroup>
+        </Menu>
+      </div>
+    );
+    const html = renderToString(el);
+    expect(html).not.toContain('role="menu"');
+    expect(html).not.toContain('menuitemradio');
+    const host = document.createElement('div'); host.innerHTML = html; document.body.append(host);
+    const errors: unknown[] = [];
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    await act(async () => { root = hydrateRoot(host, el, { onRecoverableError: (e) => errors.push(e) }); });
+    expect(errors).toEqual([]);
+    const group = await screen.findByRole('group', { name: '이동 수단' });
+    expect(within(group).getAllByRole('menuitemradio').map((r) => `${r.textContent}:${r.getAttribute('aria-checked')}`)).toEqual(['도보:false', '자동차:true']);
+    await act(async () => root!.unmount());
+    host.remove();
   });
 });
 

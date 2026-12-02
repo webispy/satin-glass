@@ -1,6 +1,6 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { AttachmentCard, Avatar, Button, Chip, Code, Composer, IconButton, Link, Menu, MenuItem, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text, TextField } from '@satin-glass/react';
+import { AttachmentCard, Avatar, Button, Chip, Code, Composer, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text, TextField } from '@satin-glass/react';
 import { Cpu, ListChecks, ListTree, Pencil, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -179,7 +179,9 @@ function Composers() {
           />
         </Stack>
         <Menu open={modelOpen} onClose={() => setModelOpen(false)} anchor={modelChip} aria-label={t({ en: 'Model', ko: '모델' })}>
-          {(Object.keys(models) as Model[]).map((m) => <MenuItem key={m} checked={model === m} onSelect={() => setModel(m)}>{models[m]}</MenuItem>)}
+          <MenuRadioGroup value={model} onChange={(m) => setModel(m as Model)}>
+            {(Object.keys(models) as Model[]).map((m) => <MenuItem key={m} value={m}>{models[m]}</MenuItem>)}
+          </MenuRadioGroup>
         </Menu>
         <Popover open={toolsOpen} onClose={() => setToolsOpen(false)} anchor={toolsChip} aria-labelledby="composer-tools-title">
           <Stack gap={2} style={{ minWidth: 220 }}>

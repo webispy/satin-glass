@@ -67,7 +67,7 @@ import { DataTable, LineChart } from '@satin-glass/react/data';
 | `layout` | `Card` `CardMedia` `CardBody` `CardHeader` `List` `ListItem` `ListSection` `Accordion` `Skeleton` `MediaViewer` `Timeline` `TimelineItem` | — |
 | `navigation` | `TabBar` `Tab` `TabBarAction` `Tabs` `AppBar` `ScrollFade` `Sidebar` `SidebarSection` `SidebarItem` `Breadcrumbs` `NavigationStack` `NavigationPage` `useNavigation` `Pagination` `pageWindow` | — |
 | `selection` | `Checkbox` `RadioGroup` `Radio` `ChoiceList` `Select` `Combobox` `Calendar` `DatePicker` `RangeCalendar` `DateRangePicker` `Wheel` `WheelGroup` `TimePicker` `TimeWheel` `WeekdayPicker` `describeWeekdays` `toISODate` `toTimeString` | `controls` `overlays` |
-| `overlays` | `Dialog` `Sheet` `Drawer` `Menu` `MenuItem` `MenuSeparator` `MenuLabel` `Popover` `ActionSheet` `ContextMenu` `Toaster` `useToast` `Tooltip` | — |
+| `overlays` | `Dialog` `Sheet` `Drawer` `Menu` `MenuItem` `MenuRadioGroup` `MenuSeparator` `MenuLabel` `Popover` `ActionSheet` `ContextMenu` `Toaster` `useToast` `Tooltip` | — |
 | `feedback` | `Banner` `EmptyState` `Tag` `Thinking` `StreamingCaret` `StreamStatus` | — |
 | `data` | `DataTable` `ColumnChooser` `LineChart` `BarChart` `DonutChart` `ScatterChart` `Sparkline` `BarMeter` `IntervalPlot` `Stat` `KeyValueList` `CodeBlock` `Message` `MessageCopyButton` `MessageList` `AttachmentCard` `Composer` `Meter` `meterTone` `niceTicks` | `controls` `selection` `overlays` `layout` |
 

@@ -6,7 +6,7 @@
    every name, price and number is made up. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  AttachmentCard, Banner, Button, Chip, Composer, EmptyState, IconButton, KeyValueList, Link, Menu, MenuItem, Message, MessageCopyButton,
+  AttachmentCard, Banner, Button, Chip, Composer, EmptyState, IconButton, KeyValueList, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton,
   MessageList, Meter, Prose, SegmentedControl, Sheet, StreamingCaret, StreamStatus, Text, Thinking, useToast, type StreamState,
 } from '@satin-glass/react';
 import { Cpu, Gauge, Link2, Maximize2, Minimize2, RotateCcw, SquarePen, Sprout } from 'lucide-react';
@@ -502,12 +502,13 @@ function Assistant({ sim, setSim }: { sim: Sim; setSim: (s: Sim) => void }) {
               </Chip>
             } />
           <Menu open={modelOpen} onClose={() => setModelOpen(false)} anchor={modelChip} aria-label={t({ en: 'Model', ko: '모델' })}>
-            {(Object.keys(MODELS) as Model[]).map((m) => (
-              <MenuItem key={m} checked={model === m} onSelect={() => {
-                if (m !== model && turns.length > 0) setTurns((xs) => [...xs, { id: `s${n.current++}`, speaker: 'system', text: { en: `Switched to the ${MODELS[m].name.en} model`, ko: `${MODELS[m].name.ko} 모델로 바꿨습니다` } }]);
-                setModel(m);
-              }}>{MODELS[m].name[lang]}</MenuItem>
-            ))}
+            <MenuRadioGroup value={model} onChange={(v) => {
+              const m = v as Model;
+              if (turns.length > 0) setTurns((xs) => [...xs, { id: `s${n.current++}`, speaker: 'system', text: { en: `Switched to the ${MODELS[m].name.en} model`, ko: `${MODELS[m].name.ko} 모델로 바꿨습니다` } }]);
+              setModel(m);
+            }}>
+              {(Object.keys(MODELS) as Model[]).map((m) => <MenuItem key={m} value={m}>{MODELS[m].name[lang]}</MenuItem>)}
+            </MenuRadioGroup>
           </Menu>
         </div>
       </div>
