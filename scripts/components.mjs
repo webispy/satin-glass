@@ -45,6 +45,7 @@ export function parse(path, text = read(path)) {
   const imports = {};   /* local name -> { from, name } */
   const importRanges = [];   /* [first, last, side effect only, the local names it binds] */
   const typeRanges = [];
+  const defaults = [];   /* names given by `export default Name` */
   const typeDecls = {};   /* a type alias or interface -> the type names it uses */
   const decls = [];     /* { names, exported, ranges:[[a,b]], refs, provides, classes } */
   const line = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1;
@@ -73,6 +74,8 @@ export function parse(path, text = read(path)) {
       continue;
     }
     if (ts.isExportDeclaration(st)) continue;
+    /* `export default Name`: the default import is that declaration */
+    if (ts.isExportAssignment(st) && !st.isExportEquals && ts.isIdentifier(st.expression)) { defaults.push(st.expression.text); continue; }
     let names = [];
     if (ts.isFunctionDeclaration(st) || ts.isClassDeclaration(st) || ts.isEnumDeclaration(st)) { if (st.name) names = [st.name.text]; }
     else if (ts.isVariableStatement(st)) names = st.declarationList.declarations.filter((d) => ts.isIdentifier(d.name)).map((d) => d.name.text);
@@ -86,6 +89,8 @@ export function parse(path, text = read(path)) {
     } else { collect(st, loose); loose.ranges.push(range(st)); continue; }
     if (!names.length) continue;
     const exported = !!st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+    /* `export default function Name`: imported as `default` */
+    if (st.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword)) names = [...names, 'default'];
     const d = { names, exported, ranges: [range(st)], refs: new Set(), typeRefs: new Set(), provides: new Set(), classes: new Set() };
     /* an element that draws nothing (`function Tab(props: TabProps): null`): its parent reads its props */
     if (ts.isFunctionDeclaration(st) && st.type?.kind === ts.SyntaxKind.LiteralType && st.type.literal.kind === ts.SyntaxKind.NullKeyword) {
@@ -95,6 +100,7 @@ export function parse(path, text = read(path)) {
     collect(st, d);
     decls.push(d);
   }
+  for (const n of defaults) { const d = decls.find((x) => x.names.includes(n)); if (d && !d.names.includes('default')) d.names.push('default'); }
   if (loose.ranges.length) decls.push(loose);
   /* lines that hold only a comment between statements (above a declaration, the file's header): not code */
   const commentLines = new Set();
@@ -128,7 +134,7 @@ export function parse(path, text = read(path)) {
     };
     ts.forEachChild(node, visit);
   }
-  return { imports, importRanges, typeRanges, typeDecls, commentLines, decls };
+  return { imports, importRanges, typeRanges, typeDecls, commentLines, defaults, decls };
 }
 const lines = (ranges) => ranges.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(',');
 
@@ -163,7 +169,7 @@ export function manifest() {
       const [orig, alias = orig] = raw.split(/\s+as\s+/);
       const d = nodeOf[`${m[2]}:${orig}`]; if (d) { catOf[alias] ??= c; exportNode[alias] ??= d; }
     }
-    for (const m of src.matchAll(/export \* from '\.\.\/([\w-]+)'/g)) for (const d of mods[m[1]].decls) if (d.exported) for (const n of d.names) { catOf[n] ??= c; exportNode[n] ??= d; }
+    for (const m of src.matchAll(/export \* from '\.\.\/([\w-]+)'/g)) for (const d of mods[m[1]].decls) if (d.exported) for (const n of d.names) if (n !== 'default') { catOf[n] ??= c; exportNode[n] ??= d; }
   }
   const exportsOfNode = new Map();
   for (const [n, d] of Object.entries(exportNode)) { if (!exportsOfNode.has(d)) exportsOfNode.set(d, []); exportsOfNode.get(d).push(n); }
@@ -226,7 +232,13 @@ export function manifest() {
   const reach = (rel, name, acc = { names: new Set(), a2ui: false }, seen = new Set()) => {
     const key = `${rel}:${name}`; if (seen.has(key)) return acc; seen.add(key);
     const m = docMod(rel); if (!m) return acc;
-    const d = m.decls.find((x) => x.names.includes(name)); if (!d) return acc;
+    const d = m.decls.find((x) => x.names.includes(name));
+    if (!d) {
+      /* `export default Name` of an imported Name: on to where it comes from */
+      const imp = name === 'default' && m.defaults.length ? m.imports[m.defaults[0]] : null;
+      if (imp?.from.startsWith('.')) reach(relOf(rel, imp.from), imp.name, acc, seen);
+      return acc;
+    }
     for (const r of d.refs) {
       const imp = m.imports[r];
       if (imp?.from.startsWith('@satin-glass/react')) acc.names.add(imp.name);
