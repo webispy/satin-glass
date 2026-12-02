@@ -9,7 +9,8 @@
 // wrapper the page gets before it loads) meeting the reader's move, a scrollbar let go, an update or 1 000 earlier
 // messages, and a long scrollbar jump: the message read held to 1 px, the jump's destination drawn where the
 // scrollbar put it; more than 60 short messages in a tall view all drawn (#165); 390 px, right to left, four themes,
-// reduced transparency, forced colours. With ML_PERF=1 (the timing phase), only frames at CPU ×4 in Chromium on the GPU, as perf.mjs: following
+// reduced transparency, forced colours; in a glass pane, Jump to latest keeps its shadow, rim and an opaque fill,
+// hovered too, the glass ink in a clear pane and only its system border in forced colours (#192). With ML_PERF=1 (the timing phase), only frames at CPU ×4 in Chromium on the GPU, as perf.mjs: following
 // a tail updated 20 times a second and scrolling up through 10 000 messages while it streams, and the first positioned
 // frame (recorded). usage: node tests/e2e/messagelist.mjs   (BROWSER=webkit|firefox; ML_PERF=1; E2E_PORT (default 4173))
 // covers: data, css
@@ -465,17 +466,55 @@ if (!PERF) {
     ok('right to left: no page errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
   }
+  /* the jump button's look, and the pane's blur and the tokens it should take, read on a probe in the pane */
+  const jumpLook = (p) => p.evaluate((sel) => {
+    /* the alpha of a computed colour: rgb() / rgba(), and rgb(… / a), oklab(… / a), color(srgb … / a) and the like;
+       a colour it cannot read is NaN, never opaque */
+    const alpha = (c) => { if (/^(rgb|hsl)a?\(/.test(c) && c.includes(',')) { const n = c.slice(c.indexOf('(') + 1, -1).split(',').map((x) => x.trim()); return n.length === 4 ? +n[3] : n.length === 3 ? 1 : NaN; } const m = /^[a-z]+\((.*)\)$/.exec(c); if (!m) return NaN; const a = m[1].split('/')[1]; if (a === undefined) return 1; const v = a.trim(); return v.endsWith('%') ? parseFloat(v) / 100 : +v; };
+    const d = document.querySelector('[data-demo="messagelist"]'), b = document.querySelector(sel + ' .sg-messagelist__jump-button');
+    if (!b) return { missing: true };
+    const cs = getComputedStyle(b);
+    const probe = document.createElement('span'); probe.style.cssText = 'position:absolute;color:var(--sg-glass-ink);background-color:var(--sg-bg-elevated)'; d.append(probe);
+    const pc = getComputedStyle(probe), ink = pc.color, elevated = pc.backgroundColor; probe.remove();
+    return { shadow: cs.boxShadow, bg: cs.backgroundColor, alpha: alpha(cs.backgroundColor), color: cs.color, ink, elevated, filter: cs.backdropFilter || cs.webkitBackdropFilter || 'none', rim: getComputedStyle(b, '::before').display, border: [cs.borderTopStyle, cs.borderTopWidth], pane: getComputedStyle(d).backdropFilter || getComputedStyle(d).webkitBackdropFilter || 'none' };
+  }, LIVE);
+  /* the demo made a glass pane (its classes) while `read` runs */
+  const inPane = async (p, cls, read) => {
+    const demo = p.locator('[data-demo="messagelist"]');
+    await demo.evaluate((d, cls) => d.classList.add(...cls.split(' ')), cls); await wait(p, 300);
+    try { return await read(); } finally { await demo.evaluate((d, cls) => d.classList.remove(...cls.split(' ')), cls); }
+  };
+  const wait = (p, ms) => p.waitForTimeout(ms);
   for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1', 'rt=1']) {
     const { p, ctx, errs } = await open(`lang=en&rm=1&${q}`);
     await detach(p);
     const look = await p.evaluate((sel) => {
       const b = document.querySelector(sel + ' .sg-messagelist__jump-button'), cs = getComputedStyle(b), rim = getComputedStyle(b, '::before');
-      const alpha = (c) => { const m = c.match(/rgba?\(([^)]+)\)/) ?? c.match(/color\(srgb ([^)]+)\)/); if (!m) return 1; const parts = m[1].split(/[\s,/]+/).filter(Boolean); return parts.length > 3 ? +parts[3] : 1; };
-      return { bg: cs.backgroundColor, alpha: alpha(cs.backgroundColor), filter: cs.backdropFilter || cs.webkitBackdropFilter, rim: rim.paddingTop, shadow: cs.boxShadow !== 'none', opacity: cs.opacity };
+      const alpha = (c) => { if (/^(rgb|hsl)a?\(/.test(c) && c.includes(',')) { const n = c.slice(c.indexOf('(') + 1, -1).split(',').map((x) => x.trim()); return n.length === 4 ? +n[3] : n.length === 3 ? 1 : NaN; } const m = /^[a-z]+\((.*)\)$/.exec(c); if (!m) return NaN; const a = m[1].split('/')[1]; if (a === undefined) return 1; const v = a.trim(); return v.endsWith('%') ? parseFloat(v) / 100 : +v; };
+      return { bg: cs.backgroundColor, alpha: alpha(cs.backgroundColor), filter: cs.backdropFilter || cs.webkitBackdropFilter, rim: rim.paddingTop, shadow: cs.boxShadow !== 'none', boxShadow: cs.boxShadow, opacity: cs.opacity };
     }, LIVE);
     const hc = q.includes('hc=1'), rt = q === 'rt=1';
     const good = rt ? look.alpha === 1 && (!look.filter || look.filter === 'none') : hc ? look.rim === '1.5px' : look.shadow;
     ok(`${q}: Jump to latest as floating glass${rt ? ', opaque' : hc ? ', a solid rim' : ''}`, good && look.opacity === '1', JSON.stringify(look));
+    /* in a glass pane (#192): glass inside glass draws flat, but this button floats over the messages, so it keeps its
+       floating shadow (the same as outside the pane), its rim and an opaque fill, hovered too, still with no blur of
+       its own (one layer at a time). In a light clear pane its ink and fill are the glass ink and the elevated fill
+       (not the clear glass's white ink), read from the tokens on a probe in the pane */
+    const pane = await inPane(p, 'sg-glass', async () => {
+      const at = await jumpLook(p);
+      /* the pointer moved onto it, without the scroll into view a locator's hover makes (that would take the list to its
+         end, and the button away) */
+      const bb = await p.locator(`${LIVE} .sg-messagelist__jump-button`).boundingBox();
+      await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await wait(p, 400);
+      const hover = await jumpLook(p);
+      await p.mouse.move(0, 0); await wait(p, 300);
+      return { ...at, hoverBg: hover.bg, hoverAlpha: hover.alpha };
+    });
+    ok(`${q}: in a glass pane, Jump to latest keeps its floating shadow and rim, opaque (hovered too), with no blur of its own`, pane.shadow !== 'none' && pane.shadow === look.boxShadow && pane.alpha === 1 && pane.hoverAlpha === 1 && pane.hoverBg !== pane.bg && pane.filter === 'none' && pane.rim !== 'none' && (rt || /blur\(/.test(pane.pane)), JSON.stringify(pane));
+    if (q === 'mode=light') {
+      const clear = await inPane(p, 'sg-glass sg-glass--clear', () => jumpLook(p));
+      ok(`${q}: in a clear glass pane, Jump to latest has the glass ink on the elevated fill`, clear.color === clear.ink && clear.bg === clear.elevated && clear.alpha === 1, JSON.stringify(clear));
+    }
     ok(`${q}: no page errors`, errs.length === 0, errs.join(' | '));
     await ctx.close();
   }
@@ -486,6 +525,8 @@ if (!PERF) {
     await p.locator(LIVE).focus();
     const ring = await p.evaluate((sel) => getComputedStyle(document.querySelector(sel)).outlineStyle, LIVE);
     ok('forced colours: the button has a border; the scroller a focus outline', fc[0] === 'solid' && ring !== 'none', JSON.stringify({ fc, ring }));
+    const fcPane = await inPane(p, 'sg-glass', () => jumpLook(p));
+    ok('forced colours: in a glass pane, the button keeps its system border and draws no rim', fcPane.border[0] === 'solid' && fcPane.rim === 'none', JSON.stringify({ border: fcPane.border, rim: fcPane.rim }));
     ok('forced colours: no page errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
   }
