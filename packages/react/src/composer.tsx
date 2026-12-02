@@ -69,8 +69,9 @@ export type ComposerProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'v
       clipboard together, the files come here and the text goes in). A drop also passes its `dataTransfer`, during the
       drop event: to walk a dropped folder and keep relative paths, take each item's entry
       (`item.webkitGetAsEntry()`) before the first `await` (the browser empties `items` once the event is over), then
-      walk the entries as long as needed. It is called only for a drop whose `files` list is not empty. Tell a folder
-      by its entry (`isDirectory`), not by its size (a file can be empty) */
+      walk the entries as long as needed. When `files` is empty but an item has kind `'file'`, it is called with an empty
+      `files` (so a handler must accept `[]`): read what it can from the entries, which may be `null`. A drop with
+      neither is left to the browser. Tell a folder by its entry (`isDirectory`), not by its size (a file can be empty) */
   onFiles?: (files: File[], source: 'paste' | 'drop', dataTransfer?: DataTransfer) => void;
   /** the app's controls at the start of the row (a configuration chip, a model picker), before Attach; a Chip or
       Button placed here directly takes the row's height (40 px, 48 px where the pointer is coarse) */
@@ -299,10 +300,13 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       endDrag();
       /* a drop something inside has handled (a control in a slot, the app's own onDrop on the field) is its own */
       if (!takesFiles || e.defaultPrevented) return;
-      e.preventDefault();
       const files = Array.from(e.dataTransfer.files);
+      /* an empty files list with file-kind items still goes to the app, which may read the entries; with neither,
+         nothing is taken, and the drop is left to the browser */
+      if (!files.length && !Array.from(e.dataTransfer.items ?? []).some((i) => i.kind === 'file')) return;
+      e.preventDefault();
       /* now, in the drop event: its DataTransfer is readable only until the event is over */
-      if (files.length) onFiles!(files, 'drop', e.dataTransfer);
+      onFiles!(files, 'drop', e.dataTransfer);
     },
   };
 

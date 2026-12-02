@@ -1624,7 +1624,7 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:130-569",
+   "src": "composer.tsx:131-573",
    "category": "data",
    "uses": [
     "Button",
@@ -6981,49 +6981,49 @@
   "composer.tsx": [
    {
     "name": "SendGlyph",
-    "lines": "101-106",
+    "lines": "102-107",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "StopGlyph",
-    "lines": "107-109",
+    "lines": "108-110",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "AttachGlyph",
-    "lines": "110-114",
+    "lines": "111-115",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "ComposerField",
-    "lines": "116-122",
+    "lines": "117-123",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "isEnter",
-    "lines": "124-125",
+    "lines": "125-126",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "carriesFiles",
-    "lines": "127-128",
+    "lines": "128-129",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "Composer",
-    "lines": "130-569",
+    "lines": "131-573",
     "owners": [
      "Composer"
     ]
