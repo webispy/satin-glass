@@ -226,9 +226,16 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
   const dsl = dis.getByRole('slider'); await dsl.scrollIntoViewIfNeeded(); const db = await dsl.boundingBox();
   await p.mouse.move(db.x + 4, db.y + db.height / 2); await p.mouse.down(); await p.mouse.move(db.x + db.width, db.y + db.height / 2, { steps: 5 }); await p.mouse.up();
   await dsl.focus(); await p.keyboard.press('End');
-  const segB = dis.getByRole('radio', { name: 'B' }); await segB.click({ force: true });
-  ok('disabled: switch, slider (drag and keys) and a disabled segment ignore input', (await dsw.getAttribute('aria-checked')) === 'false' && (await dsl.getAttribute('aria-valuenow')) === '40' && (await segB.getAttribute('aria-checked')) === 'false',
-    `switch ${await dsw.getAttribute('aria-checked')}, slider ${await dsl.getAttribute('aria-valuenow')}, B ${await segB.getAttribute('aria-checked')}`);
+  /* scroll the disabled segment into view and click its centre with the mouse: click({ force: true }) still checks
+     that the target is in the viewport, and on a loaded machine the page could still be scrolling from pressing End
+     on the disabled slider above ("outside of the viewport", tests/e2e/FLAKES.md) */
+  const segB = dis.getByRole('radio', { name: 'B' }); await segB.scrollIntoViewIfNeeded(); await settle(p, 100);
+  /* the press must land on B, or a missed press would pass for one ignored */
+  const segHit = await (async () => { const bb = await segB.boundingBox(); const [x, y] = [bb.x + bb.width / 2, bb.y + bb.height / 2];
+    const at = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[role=radio]')?.textContent ?? null, [x, y]);
+    await p.mouse.click(x, y); return at; })();
+  ok('disabled: switch, slider (drag and keys) and a disabled segment ignore input', (await dsw.getAttribute('aria-checked')) === 'false' && (await dsl.getAttribute('aria-valuenow')) === '40' && segHit === 'B' && (await segB.getAttribute('aria-checked')) === 'false',
+    `switch ${await dsw.getAttribute('aria-checked')}, slider ${await dsl.getAttribute('aria-valuenow')}, pressed on ${segHit}, B ${await segB.getAttribute('aria-checked')}`);
   ok('disabled: not focusable by Tab (slider tabindex -1, native disabled elsewhere)', (await dsl.getAttribute('tabindex')) === '-1' && await dsw.isDisabled());
 
   const ref = lab(p, 'refused');
