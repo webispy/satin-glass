@@ -44,7 +44,8 @@ Signed-off-by: Your Name <you@example.com>
   `Fixes: <12-char SHA> ("subject")` when fixing an earlier commit; `Link:` for an issue or discussion.
 - **One logical change per commit**, and every commit builds and passes its tests, so `git bisect` works. No
   "WIP" or "fix typo in previous commit" commits on the main branch: fold them in before merging.
-- Call out breaking API or CSS changes in the body and in `CHANGELOG.md`.
+- Call out breaking API or CSS changes in the body, in a paragraph starting with `Breaking:`, so they are easy to find
+  when writing the changelog.
 - `scripts/check-commits.mjs` checks the mechanical part: the subject's shape and length, the blank line, body
   lines within 72 columns (indented lines and URLs excepted), a `Signed-off-by` from the author, and `Name
   <address>` on every person trailer. The `commit-msg` hook runs it on each commit; CI runs it on every commit a
@@ -77,7 +78,9 @@ Signed-off-by: Your Name <you@example.com>
 5. Add unit tests for its behaviour. Once the design is chosen, add e2e for interaction and motion (see below).
    The suites that walk every page (`corners`, `blur-budget`, `focus`, `edge` with 320 px reflow, `axe`,
    `matrix`, `sweep`, `css-split`, `i18n`) pick it up by themselves.
-6. Add a `CHANGELOG.md` entry under the unreleased version.
+
+A pull request does not edit `CHANGELOG.md`: every open pull request would change the same lines and conflict with
+the others. Its commit messages and description are the record; the changelog is written from them for the release.
 
 ## Tests while working
 
@@ -148,8 +151,11 @@ run.
 ## Releases
 
 The three packages are versioned together. A release is one commit, `release: X.Y.Z`: the version in every
-`packages/*/package.json`, the date on the unreleased section of `CHANGELOG.md`, the status line in both READMEs.
-It is tagged `vX.Y.Z`. Before tagging, `pnpm typecheck`, `pnpm test`, `node scripts/docs-props.mjs --check` and the
-full `pnpm e2e` pass: every suite in all three engines, plus the Chromium runs (each theme, motion personality and
-reduced setting; the render matrix and the axe scan with the docs in English) and performance with the CPU slowed
-4×.
+`packages/*/package.json`, the new section of `CHANGELOG.md`, and the status line in both READMEs. It is tagged
+`vX.Y.Z`. The changelog section is written then, from the commits and merged pull requests since the last tag
+(`git log <last-tag>..main`, `gh pr list --state merged`), as release notes: `Breaking changes` first, each with
+what to do instead, then `Added`, `Changed` and `Fixed` — one line per entry, with its issue or pull request number,
+in what an app sees, not how it was built; the docs site's changes briefly; tests, CI and tooling in a line or two.
+Before tagging, `pnpm typecheck`, `pnpm test`, `node scripts/docs-props.mjs --check` and the full `pnpm e2e` pass:
+every suite in all three engines, plus the Chromium runs (each theme, motion personality and reduced setting; the
+render matrix and the axe scan with the docs in English) and performance with the CPU slowed 4×.
