@@ -25,8 +25,8 @@ export function ChartsPage() {
   return (
     <Page title={t({ en: 'Charts and measures', ko: '차트와 지표' })}
       api={['Stat', 'Meter', 'LineChart', 'BarChart', 'ScatterChart', 'DonutChart', 'Sparkline', 'BarMeter', 'IntervalPlot']} intro={<L
-      en="Charts drawn directly in SVG. Series colours come from theme tokens (--sg-chart-1…6) and keep at least 3:1 contrast on cards in all four themes. Moving between points with the keyboard reads each value aloud, and the full data is also there as a table hidden from view."
-      ko="직접 그린 SVG 차트입니다. 계열 색은 테마 토큰(--sg-chart-1…6)을 쓰고, 네 테마 모두 카드 위에서 3:1 이상의 대비를 지킵니다. 키보드로 점 사이를 옮겨 다니면 값을 읽어 주고, 전체 데이터는 화면에 보이지 않는 표로도 제공합니다." />}>
+      en="Charts drawn in SVG, with series colours from theme tokens (--sg-chart-1…6). Moving between points with the keyboard reads each value aloud, and line, bar and scatter charts also give the full data as a table hidden from view."
+      ko="SVG로 그린 차트로, 계열 색은 테마 토큰(--sg-chart-1…6)을 씁니다. 키보드로 점 사이를 옮겨 다니면 값을 읽어 주고, 선·막대·산점도 차트는 전체 데이터를 화면에 보이지 않는 표로도 제공합니다." />}>
       <Stats />
       <Meters />
       <Lines />
@@ -46,8 +46,8 @@ function Meters() {
   const storageLabel = t({ en: 'Storage', ko: '저장 공간' });
   return (
     <Section title={t({ en: 'Meter', ko: '미터 (Meter)' })} intro={<L
-      en="A value within a fixed range. It shows amounts with a set end — storage, quotas, scores — unlike progress (Progress), where a task moves towards its end. The bar is a groove, filled flat from the start up to the value. Given low, high and optimum, it takes its colour from the band like HTML's meter (good, warning or bad), and the status text says the same in words. Data changes the value, not the user's hand, so it updates at once with no animation."
-      ko="정해진 범위 안의 값입니다. 저장 공간, 할당량, 점수처럼 끝이 정해진 양을 보여 주고, 작업이 끝을 향해 가는 진행(Progress)과는 다릅니다. 막대는 홈이고, 값만큼 시작점부터 평평하게 채워집니다. low · high · optimum을 주면 HTML의 meter처럼 구간에 따라 색이 정해지고(좋음 · 주의 · 나쁨), 그 뜻은 status 문구로도 알려 줍니다. 값은 사용자의 손이 아니라 데이터가 바꾸므로 애니메이션 없이 바로 반영됩니다." />}>
+      en="A value within a fixed range, such as storage, a quota or a score, unlike Progress, where a task moves towards its end. Given low, high and optimum, it takes its colour from the band (good, warning or bad); pass status to say the same in words."
+      ko="저장 공간, 할당량, 점수처럼 정해진 범위 안의 값으로, 작업이 끝을 향해 가는 진행(Progress)과는 다릅니다. low · high · optimum을 주면 구간에 따라 색이 정해지고(좋음 · 주의 · 나쁨), 같은 뜻을 글로도 전하려면 status 옵션을 넘깁니다." />}>
       <div className="grid grid--2">
         <Demo col data-demo="meter">
           <Meter label={storageLabel} value={used} max={50} low={30} high={45} optimum={0} format={(v) => `${v.toFixed(1)} GB / 50 GB`} status={storage} />
@@ -97,8 +97,8 @@ function Lines() {
   const [area, setArea] = useState<'line' | 'area'>('area');
   return (
     <Section title={t({ en: 'Line · area', ko: '선 · 영역' })} intro={<L
-      en="A crosshair and the values of every series follow the pointer. Press a legend entry to hide or show its series (the last one cannot be hidden). The lines draw in at first; when the data changes, the old shape turns into the new one."
-      ko="포인터를 따라 십자선과 모든 계열의 값이 뜹니다. 범례를 누르면 계열을 숨기거나 다시 보일 수 있습니다(마지막 하나는 숨길 수 없습니다). 처음에는 선이 그려지고, 데이터가 바뀌면 이전 모양이 새 모양으로 바뀌어 갑니다." />}>
+      en="A crosshair and the values of every series follow the pointer. Press a legend entry to hide or show its series (the last one cannot be hidden)."
+      ko="포인터를 따라 십자선과 모든 계열의 값이 뜹니다. 범례를 누르면 계열을 숨기거나 다시 보일 수 있습니다(마지막 하나는 숨길 수 없습니다)." />}>
       <Demo col data-demo="line">
         <SegmentedControl size="sm" aria-label={t({ en: 'Line style', ko: '선 모양' })} value={area} onChange={setArea} options={[{ value: 'line', label: t({ en: 'Line', ko: '선' }) }, { value: 'area', label: t({ en: 'Area', ko: '영역' }) }]} style={{ alignSelf: 'flex-start' }} />
         <LineChart aria-label={t({ en: 'Daily visits and return visits', ko: '하루 방문과 재방문' })} data={d.DAYS} x="day" series={[{ key: 'visits', label: t({ en: 'Visits', ko: '방문' }) }, { key: 'returning', label: t({ en: 'Return visits', ko: '재방문' }) }]} area={area === 'area'} height={240} locale={locale}
@@ -120,8 +120,8 @@ function Bars() {
   const channels = [{ key: 'app', label: t({ en: 'App', ko: '앱' }) }, { key: 'web', label: t({ en: 'Web', ko: '웹' }) }, { key: 'store', label: t({ en: 'Store', ko: '매장' }) }];
   return (
     <Section title={t({ en: 'Bars', ko: '막대' })} intro={<L
-      en="Series stand side by side (grouped) or on top of each other (stacked). Bars meet the zero line with square corners and are rounded only at their far end; stacked, only the far end of each stack is rounded, and thin gaps split the segments so they read apart without relying on colour. At first each category grows out of the zero line as one bar, one after another; switching between grouped and stacked moves position, width and height together into the new layout. Values below zero hang below the zero line, and the axis reaches below 0 to show them; stacked, positive values stack upwards and negative ones downwards, each in series order. When a value changes sign, its bar shrinks to nothing and grows out on the other side: grouped, into the zero line and out of it; stacked, in place, then from its place in series order in the other stack."
-      ko="계열을 나란히 놓거나(묶음) 쌓아서(누적) 보여 줍니다. 막대는 0 기준선에 직각으로 붙고 바깥쪽 끝만 둥글며, 누적에서는 누적 막대마다 바깥쪽 끝만 둥글고 조각 사이에 가는 틈이 있어 색에 기대지 않고도 구분됩니다. 처음에는 항목마다 막대 하나로 기준선에서 차례로 자라나고, 묶음과 누적을 바꾸면 위치·폭·높이가 함께 움직여 다시 배치됩니다. 0보다 작은 값은 기준선 아래로 뻗고, 축도 0 아래까지 늘어납니다. 누적에서는 양수가 위로, 음수가 아래로 계열 순서대로 쌓입니다. 값의 부호가 바뀌면 막대가 0까지 줄어들었다가 반대쪽에서 다시 자라납니다. 묶음에서는 기준선으로 줄어들었다가 기준선에서 나오고, 누적에서는 제자리에서 줄어든 뒤 반대쪽 누적 막대에서 계열 순서에 맞는 자리부터 자라납니다." />}>
+      en="Series stand side by side (grouped) or on top of each other (stacked). Values below zero hang below the zero line; stacked, positive values stack upwards and negative ones downwards."
+      ko="계열을 나란히 놓거나(묶음) 쌓아서(누적) 보여 줍니다. 0보다 작은 값은 기준선 아래로 뻗고, 누적에서는 양수가 위로, 음수가 아래로 쌓입니다." />}>
       <Demo col data-demo="bar">
         <SegmentedControl size="sm" aria-label={t({ en: 'Bar layout', ko: '막대 배치' })} value={stacked} onChange={setStacked} options={layoutOptions} style={{ alignSelf: 'flex-start' }} />
         <BarChart aria-label={t({ en: 'Monthly orders by channel', ko: '채널별 월 주문' })} data={d.MONTHS} x="month" stacked={stacked === 'stack'} height={240} locale={locale}
@@ -153,8 +153,8 @@ function Scatter() {
   const top = [...d.PRODUCTS].sort((a, b) => b.sold - a.sold).slice(0, 2).map((p) => p.name);
   return (
     <Section title={t({ en: 'Scatter plot (ScatterChart)', ko: '산점도 (ScatterChart)' })} intro={<L
-      en="Two values of the same thing (price and units sold, quality and cost) as one point. When values span several orders of magnitude, as prices do, a log scale spaces them evenly. Each group has a colour and can be hidden or shown from the legend; points named in highlight are drawn larger and labelled, and the rest fade. The pointer finds the nearest point, and the arrow keys step through the points from the left, reading each aloud. Points appear one by one from the left, and changing the measure or the scale moves the axes and the points together."
-      ko="같은 대상의 두 값(가격과 판매량, 품질과 비용 등)을 점 하나로 나타냅니다. 가격처럼 값이 여러 자릿수에 걸치면 로그 스케일로 간격을 고르게 봅니다. 그룹마다 색이 다르고 범례로 숨기거나 다시 보일 수 있으며, highlight로 지정한 점은 크게 그리고 이름을 붙이며 나머지는 흐려집니다. 포인터를 올리면 가장 가까운 점을 찾고, 방향키로는 왼쪽부터 점을 하나씩 옮겨 가며 값을 읽어 줍니다. 점은 왼쪽부터 차례로 나타나고, 지표나 스케일을 바꾸면 축과 점이 함께 옮겨 갑니다." />}>
+      en="Each point plots two values of the same thing, such as price and units sold, and a log scale spaces out values that span several orders of magnitude. The pointer finds the nearest point, and the arrow keys step through the points from the left."
+      ko="같은 대상의 두 값(가격과 판매량 등)을 점 하나로 나타내며, 값이 여러 자릿수에 걸칠 때는 로그 스케일로 간격을 고르게 펼칩니다. 포인터를 올리면 가장 가까운 점을 찾고, 방향키로는 왼쪽부터 점을 하나씩 옮겨 다닙니다." />}>
       <Demo col data-demo="scatter">
         <Stack direction="row" gap={2} wrap>
           <SegmentedControl size="sm" aria-label={t({ en: 'Vertical axis', ko: '세로축' })} value={y} onChange={setY} options={[{ value: 'sold', label: t({ en: 'Units sold', ko: '판매량' }) }, { value: 'rating', label: t({ en: 'Rating', ko: '평점' }) }]} />

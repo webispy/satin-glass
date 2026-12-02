@@ -101,8 +101,8 @@ export function Evaluation() {
   );
   return (
     <Page title={t({ en: 'Model evaluation', ko: '모델 평가' })} intro={<L
-      en="The flow public leaderboards share — narrow the list, pick a few to compare, check the evidence — built from library components. It uses what 0.6 added: the column chooser (ColumnChooser), a multi-select Combobox, the filter bar (FilterBar), pill tabs and the scatter chart (ScatterChart). All model and vendor names and scores are made up."
-      ko="공개 순위표(리더보드)에서 흔히 보는 흐름, 곧 목록을 좁히고 몇 개를 골라 비교한 뒤 근거를 확인하는 과정을 라이브러리 컴포넌트로 만든 화면입니다. 0.6에서 추가한 열 선택(ColumnChooser), 다중 선택 Combobox, 필터 바(FilterBar), 필 탭, 산점도(ScatterChart)를 씁니다. 모델·공급사 이름과 점수는 모두 지어낸 것입니다." />}>
+      en="The flow public leaderboards share — narrow the list, pick a few to compare, check the evidence — built from library components. All model and vendor names and scores are made up."
+      ko="공개 순위표(리더보드)에서 흔히 보는 흐름, 곧 목록을 좁히고 몇 개를 골라 비교한 뒤 근거를 확인하는 과정을 라이브러리 컴포넌트로 만든 화면입니다. 모델·공급사 이름과 점수는 모두 지어낸 것입니다." />}>
       <div className="dash eval" data-demo="evaluation">
         <header className="dash__head">
           <div className="dash__title">

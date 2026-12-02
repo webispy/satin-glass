@@ -39,8 +39,8 @@ export function Dashboard() {
   const showLow = () => { setLowOnly(true); setSection('products'); };
   return (
     <Page title={t({ en: 'Dashboard', ko: '대시보드' })} intro={<L
-      en="The operations screen of a made-up store, built only from components on the other pages. It shows how tabs, cards, stats, charts, tables, filters, chips, tags, banners, empty states, a sheet and an accordion work together on one screen. All names and numbers are made up."
-      ko="다른 페이지의 컴포넌트만 조합해 만든 가상 스토어의 운영 화면입니다. 탭, 카드, 지표, 차트, 표, 필터, 칩, 태그, 배너, 빈 상태, 시트, 아코디언이 한 화면에서 어떻게 함께 쓰이는지 보여 줍니다. 이름과 숫자는 모두 지어낸 것입니다." />}>
+      en="The operations screen of a made-up store, built only from components on the other pages to show how they work together. All names and numbers are made up."
+      ko="다른 페이지의 컴포넌트만 조합해 만든 가상 스토어 운영 화면으로, 이 컴포넌트들이 어떻게 함께 쓰이는지 보여 줍니다. 이름과 숫자는 모두 지어낸 것입니다." />}>
       <div className="dash" data-demo="dashboard">
         <header className="dash__head">
           <div className="dash__title">

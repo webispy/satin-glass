@@ -38,8 +38,8 @@ export function TablePage() {
   const t = useT();
   return (
     <Page title={t({ en: 'Tables', ko: '표' })} api={['DataTable', 'Column', 'ColumnChooser', 'FilterBar']} intro={<L
-      en="A table for comparing numbers and choosing rows. The same component makes a short list, a comparison with column groups and summary rows, thousands of rows, or a table sorted and paged on a server. Numbers align to the end in tabular figures."
-      ko="숫자를 비교하고 행을 선택하는 표입니다. 몇 줄짜리 목록부터 열 그룹과 요약 행이 있는 비교 표, 수천 행, 서버가 정렬과 페이지네이션을 맡는 표까지 같은 컴포넌트로 만듭니다. 숫자는 끝 쪽으로 정렬하고 고정폭 숫자(tabular-nums)로 씁니다." />}>
+      en="A table for comparing numbers and choosing rows. One component covers a short list, column groups and summary rows, thousands of rows, and a table sorted and paged on a server."
+      ko="숫자를 비교하고 행을 선택하는 표입니다. 짧은 목록부터 열 그룹과 요약 행, 수천 행, 서버가 정렬과 페이지네이션을 맡는 표까지 한 컴포넌트로 만듭니다." />}>
       <Basic />
       <Selection />
       <Filters />
@@ -57,8 +57,8 @@ function Basic() {
   const [density, setDensity] = useState<'regular' | 'compact'>('regular');
   return (
     <Section title={t({ en: 'Sorting', ko: '정렬' })} intro={<L
-      en="Pressing a header sorts ascending, then descending, then not at all. A column read largest first (units sold, the latest time) can start descending (firstSort); empty values always sort last, in either direction."
-      ko="헤더를 누르면 오름차순 → 내림차순 → 정렬 해제 순서로 바뀝니다. 판매량이나 최근 시각처럼 큰 값부터 보는 열은 내림차순부터 시작하게 할 수 있고(firstSort), 빈 값은 방향과 상관없이 늘 맨 뒤에 둡니다." />}>
+      en="Pressing a header sorts ascending, then descending, then not at all. A column read largest first can start descending (firstSort); empty values always sort last."
+      ko="헤더를 누르면 오름차순 → 내림차순 → 정렬 해제 순서로 바뀝니다. 큰 값부터 보는 열은 내림차순부터 시작할 수 있고(firstSort), 빈 값은 늘 맨 뒤에 둡니다." />}>
       <Demo col data-demo="table-basic">
         <SegmentedControl size="sm" aria-label={t({ en: 'Row spacing', ko: '행 간격' })} value={density} onChange={setDensity} options={[{ value: 'regular', label: t({ en: 'Regular', ko: '보통' }) }, { value: 'compact', label: t({ en: 'Compact', ko: '촘촘하게' }) }]} style={{ alignSelf: 'flex-start' }} />
         <DataTable<Product> aria-label={t({ en: 'Products', ko: '상품 목록' })} rows={d.PRODUCTS.slice(0, 8)} rowKey={(p) => p.id} columns={[c.name, c.category, c.price, c.stock, c.sold]} density={density} labels={labels} />
@@ -73,8 +73,8 @@ function Selection() {
   const [sel, setSel] = useState<string[]>(['p2']);
   return (
     <Section title={t({ en: 'Selecting rows', ko: '행 선택' })} intro={<L
-      en="The header checkbox is indeterminate while some rows are selected. Shift-click selects a range. From the keyboard, Space selects a row and Ctrl/Cmd+A selects them all."
-      ko="헤더 체크박스는 일부만 선택했을 때 일부 선택 상태(indeterminate)가 됩니다. Shift를 누른 채 클릭하면 범위를 선택합니다. 키보드로는 Space로 행을 선택하고, Ctrl/Cmd+A로 모두 선택합니다." />}>
+      en="The header checkbox is indeterminate while some rows are selected. Shift-click selects a range; from the keyboard, Space selects a row and Ctrl/Cmd+A selects them all."
+      ko="일부만 선택하면 헤더 체크박스가 일부 선택 상태(indeterminate)가 됩니다. Shift+클릭으로 범위를 선택하고, 키보드로는 Space로 행을, Ctrl/Cmd+A로 모든 행을 선택합니다." />}>
       <Demo col data-demo="table-select">
         <div className="table-bar" data-on={sel.length > 0 || undefined}>
           <Text variant="subhead" as="span">{sel.length ? t({ en: `${sel.length} selected`, ko: `${sel.length}개 선택됨` }) : t({ en: 'Select some products', ko: '상품을 선택해 보세요' })}</Text>
@@ -102,8 +102,8 @@ function Filters() {
   const clear = () => { setQ(''); setCat('all'); setInStock(false); setCheap(false); };
   return (
     <Section title={t({ en: 'Filter bar (FilterBar)', ko: '필터 바 (FilterBar)' })} intro={<L
-      en='Search, filters, the applied count and clear sit in one row above a table or a list. Library controls inside it (a SearchField, filter selects — Select variant="filter" — and toggle chips) form a named group and take one height (32 px). The app keeps the filter state and counts what applies. Each control keeps its own keys, and Tab moves in reading order. A narrow bar wraps. Clear resets every filter in the count, then moves focus to the first control. The bar itself has no animation.'
-      ko='표나 목록 위에 검색, 필터, 적용 개수, 초기화를 한 줄로 놓습니다. 검색란(SearchField), 필터 셀렉트(Select variant="filter"), 토글 칩(Chip) 같은 라이브러리 컨트롤을 넣으면 이름 붙은 그룹으로 묶이고, 안의 컨트롤은 모두 같은 높이(32px)로 맞춰집니다. 필터 상태와 적용 개수는 앱이 계산해 넘깁니다. 각 컨트롤은 자기 키보드 조작을 그대로 쓰고, Tab은 읽는 순서대로 이동합니다. 폭이 좁으면 다음 줄로 넘어갑니다. 초기화를 누르면 개수에 들어간 조건을 모두 되돌린 뒤 첫 컨트롤로 포커스를 옮깁니다. 바 자체에는 애니메이션이 없습니다.' />}>
+      en="Search, filters, the applied count and Clear sit in one row above a table or a list. The app owns the filter state, the count and the reset; after Clear, the bar moves focus to the first control."
+      ko="표나 목록 위에 검색, 필터, 적용 개수, 초기화를 한 줄로 놓습니다. 필터 상태와 적용 개수, 초기화 동작은 앱이 맡고, 초기화를 누르면 바가 첫 컨트롤로 포커스를 옮깁니다." />}>
       <Demo col data-demo="filterbar">
         <FilterBar aria-label={t({ en: 'Product filters', ko: '상품 필터' })} count={count} onClear={clear}
           labels={{ clear: t({ en: 'Clear', ko: '초기화' }), applied: (n) => t({ en: n === 1 ? '1 filter' : `${n} filters`, ko: `필터 ${n}개` }) }}>
@@ -149,8 +149,8 @@ function Groups() {
   ];
   return (
     <Section title={t({ en: 'Column groups · summary rows · frozen columns · choosing columns', ko: '열 그룹 · 요약 행 · 고정 열 · 열 선택' })} intro={<L
-      en="Adjacent columns share a group header. The second header line holds units or periods, and a header with a dotted underline explains itself on hover or focus. Summary rows (a total, an average) stay on top whatever the sort, and the first column stays when the table scrolls sideways. With many columns, a ColumnChooser picks which ones show: checkboxes grouped like the table, where a group's own box shows or hides the whole group. Frozen columns say which row is which, so they cannot be hidden, nor can the last visible column. Hiding the sorted column ends the sort. When many columns are hard to follow across, columnLines draws vertical lines: 'groups' where the group changes, 'all' between every column; hiding a column moves the lines with it."
-      ko="이어진 열은 그룹 헤더를 함께 씁니다. 헤더 둘째 줄에는 단위나 기간을 적고, 점선 밑줄이 있는 헤더에 마우스를 올리거나 포커스하면 설명을 띄웁니다. 합계·평균 같은 요약 행은 정렬과 상관없이 위에 고정되고, 가로로 스크롤해도 첫 열이 남습니다. 열이 많으면 열 선택(ColumnChooser)으로 표시할 열을 정합니다. 체크박스는 표의 그룹대로 묶이고, 그룹 체크박스는 그룹 전체를 켜고 끕니다. 고정 열은 행을 구분해 주므로 숨길 수 없고, 마지막 남은 열도 숨길 수 없습니다. 정렬 중인 열을 숨기면 정렬이 풀립니다. 열이 많아 눈으로 따라가기 어려우면 columnLines로 세로줄을 긋습니다. 'groups'는 그룹이 바뀌는 곳에만, 'all'은 모든 열 사이에 긋고, 열을 숨기면 줄도 따라 옮겨집니다." />}>
+      en="Adjacent columns share a group header, summary rows stay on top whatever the sort, and the first column stays when the table scrolls sideways. A ColumnChooser picks which columns show, though frozen columns (by default) and the last visible one cannot be hidden; columnLines draws vertical lines where the group changes or between every column."
+      ko="이어진 열은 그룹 헤더를 함께 쓰고, 요약 행은 정렬과 상관없이 위에 고정되며, 가로로 스크롤해도 첫 열이 남습니다. 열 선택(ColumnChooser)으로 표시할 열을 고르되 고정 열(기본값)과 마지막 남은 열은 숨길 수 없고, columnLines로 그룹이 바뀌는 곳이나 모든 열 사이에 세로줄을 긋습니다." />}>
       <Demo col data-demo="table-groups">
         <Stack direction="row" gap={2} align="center" wrap>
           <ColumnChooser columns={cols} hidden={hidden} onHiddenChange={setHidden} label={t({ en: 'Columns', ko: '열' })} icon={<Columns3 />} labels={{ panel: t({ en: 'Columns to show', ko: '표시할 열' }), showAll: t({ en: 'Show all', ko: '모두 보기' }) }} />
@@ -177,8 +177,8 @@ function Cells() {
   ];
   return (
     <Section title={t({ en: 'Inside cells', ko: '셀 안의 표시' })} intro={<L
-      en="A short bar beside a number compares sizes, and cell classes add meaning: sg-cell-strong (the best value), sg-cell-warning and sg-cell-danger (values to look at), sg-cell-muted (values that matter less). Weight or a tag's words change with the colour, so the meaning does not rest on colour alone. A paused product's row is dimmed (rowState)."
-      ko="숫자 옆 짧은 막대로 크기를 비교하고, 셀 클래스로 의미를 더합니다. sg-cell-strong(가장 좋은 값), sg-cell-warning·sg-cell-danger(살펴볼 값), sg-cell-muted(덜 중요한 값)를 씁니다. 색만으로 의미를 전하지 않도록 굵기나 태그 글자가 함께 바뀝니다. 판매 중지한 상품의 행은 흐리게 표시합니다(rowState)." />}>
+      en="A short bar beside a number compares sizes, and cell classes mark the best value (sg-cell-strong), values to look at (sg-cell-warning, sg-cell-danger) and values that matter less (sg-cell-muted). Weight or a tag's words change with the colour, so the meaning does not rest on colour alone."
+      ko="숫자 옆 짧은 막대로 크기를 비교하고, 셀 클래스로 가장 좋은 값(sg-cell-strong), 살펴볼 값(sg-cell-warning·sg-cell-danger), 덜 중요한 값(sg-cell-muted)을 표시합니다. 색만으로 의미를 전하지 않도록 굵기나 태그 글자가 함께 바뀝니다." />}>
       <Demo col data-demo="table-cells">
         <DataTable<Product> aria-label={t({ en: 'Units sold and stock status', ko: '판매량과 재고 상태' })} rows={rows} rowKey={(p) => p.id} columns={cols} rowState={(p) => (p.paused ? { muted: true } : undefined)} defaultSort={{ key: 'sold', dir: 'desc' }} labels={labels} />
         <Text variant="footnote" tone="secondary"><L
@@ -197,8 +197,8 @@ function States() {
   const rows = emptyOn ? [] : d.PRODUCTS.slice(0, 5);
   return (
     <Section title={t({ en: 'Loading · empty', ko: '불러오는 중 · 빈 상태' })} intro={<L
-      en="The first load shows row-shaped placeholders (skeletons); reloading rows already there dims them under a progress line. With no rows, the table says what is empty and what can be done."
-      ko="처음 불러올 때는 행 모양의 스켈레톤을 보여 주고, 이미 있는 행을 다시 불러올 때는 행을 흐리게 한 뒤 위쪽에 진행 표시줄을 보여 줍니다. 행이 없으면 무엇이 비었고 무엇을 할 수 있는지 알려 줍니다." />}>
+      en="The first load shows row-shaped placeholders (skeletons); a reload dims the rows already there under a progress line. With no rows, the table says what is empty and what can be done."
+      ko="처음 불러올 때는 행 모양의 스켈레톤을, 다시 불러올 때는 흐려진 행 위에 진행 표시줄을 보여 줍니다. 행이 없으면 무엇이 비었고 무엇을 할 수 있는지 알려 줍니다." />}>
       <Demo col data-demo="table-states">
         <Stack direction="row" gap={3} wrap align="center">
           <Button size="sm" variant="neutral" onClick={() => setLoading(true)} disabled={loading}>{t({ en: 'Reload', ko: '다시 불러오기' })}</Button>
@@ -268,8 +268,8 @@ function Virtual() {
   const cols = useMemo(() => orderColumns.map((c, i) => (i === 0 ? { ...c, sticky: true } : c)), [orderColumns]);
   return (
     <Section title={t({ en: 'Thousands of rows', ko: '수천 행' })} intro={<L
-      en="A table given a maxHeight draws only the rows in view once it has more than 80. As it scrolls, the visible rows update once a frame, in time for the frame that shows them. Flung half its height or more in a frame, the table shows still placeholders until it slows. A key that jumps far (such as Ctrl+End) draws that row first, then moves focus to it."
-      ko="maxHeight로 높이를 정한 표는 80행이 넘으면 화면에 보이는 행만 그립니다. 스크롤할 때는 프레임마다 한 번, 화면이 스크롤되는 바로 그 프레임에 새로 들어오는 행을 그립니다. 한 프레임에 표 높이의 절반 이상 빠르게 스크롤하면, 느려질 때까지 행 대신 움직이지 않는 자리 표시를 보여 줍니다. Ctrl+End처럼 키보드로 먼 행까지 가면 그 행을 그린 뒤 포커스를 옮깁니다." />}>
+      en="A table given a maxHeight draws only the rows in view once it has more than 80, showing still placeholders during a fast fling. A key that jumps far (such as Ctrl+End) draws that row first, then moves focus to it."
+      ko="maxHeight로 높이를 정한 표는 80행이 넘으면 화면에 보이는 행만 그리고, 빠르게 스크롤하는 동안에는 움직이지 않는 플레이스홀더를 보여 줍니다. Ctrl+End처럼 키보드로 먼 행까지 가면 그 행을 그린 뒤 포커스를 옮깁니다." />}>
       <Demo col data-demo="table-virtual">
         <DataTable<Order> aria-label={t({ en: '5,000 orders', ko: '주문 5,000건' })} rows={d.ORDERS} columns={cols} rowKey={(r) => r.id} defaultSort={{ key: 'time', dir: 'desc' }} density="compact" maxHeight={420}
           selectable selected={sel} onSelectedChange={setSel} labels={{ ...labels, selectRow: (o) => t({ en: `Select order ${o.id}`, ko: `주문 ${o.id} 선택` }) }} />
