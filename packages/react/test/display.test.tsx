@@ -4,6 +4,18 @@ import { useState } from 'react';
 import { Breadcrumbs, Skeleton, MediaViewer } from '../src';
 
 describe('Breadcrumbs', () => {
+  it('title: a hover hint on the link, the button, the current page and a folded level’s menu item; none when left out; the label stays the name', () => {
+    const long = 'Find the operating profit for Q3 in the files in the workspace';
+    const { container } = render(<Breadcrumbs maxItems={3} itemsAfterCollapse={3} items={[{ label: 'Home', href: '/', title: 'Home page' }, { label: 'Docs', onClick: () => {}, title: 'All documents' }, { label: <b>Folded</b>, onClick: () => {}, title: 'Folded level' }, { label: 'Plans', onClick: () => {}, title: 'Travel plans' }, { label: 'Untitled', onClick: () => {} }, { label: long, title: long }]} />);
+    expect(container.querySelector('a.sg-crumb__item')!.getAttribute('title')).toBe('Home page');
+    expect(container.querySelector('[aria-current=page]')!.getAttribute('title')).toBe(long);
+    expect(container.querySelector('[aria-current=page]')!.textContent).toBe(long);
+    expect(screen.getByRole('link', { name: 'Home' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Plans' }).getAttribute('title')).toBe('Travel plans');
+    expect(screen.getByRole('button', { name: 'Untitled' }).hasAttribute('title')).toBe(false);
+    fireEvent.click(container.querySelector('.sg-crumb__more')!);
+    expect([...document.querySelectorAll('.sg-menu__item')].map((x) => x.getAttribute('title'))).toEqual(['All documents', 'Folded level']);
+  });
   it('is a navigation landmark; the current page ends it and is not a link', () => {
     render(<Breadcrumbs aria-label="경로" items={[{ label: '홈', href: '/' }, { label: '여행', href: '/trip' }, { label: '서울' }]} />);
     const nav = screen.getByRole('navigation', { name: '경로' });

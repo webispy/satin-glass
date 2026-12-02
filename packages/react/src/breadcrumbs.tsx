@@ -6,7 +6,14 @@ import { ChevronRightIcon } from './icons';
 import { Menu, MenuItem } from './overlays';
 import { useMessages } from './messages';
 
-export type Crumb = { label: ReactNode; href?: string; onClick?: (e: MouseEvent) => void; icon?: ReactNode };
+export type Crumb = {
+  label: ReactNode; href?: string; onClick?: (e: MouseEvent) => void; icon?: ReactNode;
+  /** a hover hint (the native title) on the level, and on its item in the "…" menu when folded, for the full text of a
+      long label that the trail truncates with an ellipsis. Shown whether or not the label is truncated; no title is set
+      when omitted. Screen readers already read the whole label; keyboard and touch cannot trigger a title, so keep
+      essential text visible on the page as well */
+  title?: string;
+};
 export type BreadcrumbsProps = {
   /** the levels, from the top down; the last is the current page (aria-current, not a link) */
   items: Crumb[];
@@ -39,9 +46,9 @@ export function Breadcrumbs({ items, maxItems = 5, itemsBeforeCollapse = 1, item
     return (
       <li key={i} className="sg-crumb">
         {i > 0 && <ChevronRightIcon className="sg-crumb__sep" />}
-        {current ? <span className="sg-crumb__item" aria-current="page">{body}</span>
-          : c.href ? <a className="sg-crumb__item" href={c.href} onClick={c.onClick}>{body}</a>
-          : <button type="button" className="sg-crumb__item" onClick={c.onClick}>{body}</button>}
+        {current ? <span className="sg-crumb__item" aria-current="page" title={c.title}>{body}</span>
+          : c.href ? <a className="sg-crumb__item" href={c.href} onClick={c.onClick} title={c.title}>{body}</a>
+          : <button type="button" className="sg-crumb__item" onClick={c.onClick} title={c.title}>{body}</button>}
       </li>
     );
   };
@@ -60,7 +67,7 @@ export function Breadcrumbs({ items, maxItems = 5, itemsBeforeCollapse = 1, item
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
             </button>
             <Menu open={open} onClose={() => setOpen(false)} anchor={more.current} placement="bottom-start" aria-label={moreLabel}>
-              {hidden.map((c, i) => <MenuItem key={i} icon={c.icon} onSelect={go(c)}>{c.label}</MenuItem>)}
+              {hidden.map((c, i) => <MenuItem key={i} icon={c.icon} onSelect={go(c)} title={c.title}>{c.label}</MenuItem>)}
             </Menu>
           </li>
         )}

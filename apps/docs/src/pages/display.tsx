@@ -72,8 +72,8 @@ export function Display() {
       </Section>
 
       <Section title={t({ en: 'Breadcrumbs', ko: '브레드크럼' })} intro={<L
-        en="The current location comes last and is not a link. With many levels, the middle folds into a … button that opens the hidden levels in a menu; when space is narrow, each level shortens with an ellipsis."
-        ko="현재 위치는 맨 끝에 오고 링크가 아닙니다. 단계가 많으면 가운데를 … 버튼으로 접고 누르면 숨은 단계가 메뉴로 열리며, 폭이 좁으면 각 단계가 말줄임표로 줄어듭니다." />}>
+        en="The current location comes last and is not a link. With many levels, the middle folds into a … button that opens the hidden levels in a menu. Long levels, or levels in narrow space, shorten with an ellipsis; set a level’s title option to its full text to show it on hover. A label wrapped in an inline-block element is clipped without an ellipsis."
+        ko="현재 위치는 맨 끝에 오고 링크가 아닙니다. 단계가 많으면 가운데를 … 버튼으로 접어 두고, 누르면 숨은 단계가 메뉴로 열립니다. 단계가 길거나 폭이 좁으면 말줄임표로 줄어들며, 각 단계의 title 옵션에 전체 텍스트를 넣으면 마우스를 올렸을 때 보입니다. 라벨을 inline-block 요소로 감싸면 말줄임표 없이 잘립니다." />}>
         <Demo col data-demo="breadcrumbs">
           <Breadcrumbs aria-label={t({ en: 'Breadcrumb', ko: '경로' })} items={[{ label: home, href: '#/display', icon: <Home /> }, { label: t({ en: 'Travel', ko: '여행' }), href: '#/display' }, { label: t({ en: 'Seoul walks', ko: '서울 산책' }) }]} />
           <Breadcrumbs aria-label={t({ en: 'Long breadcrumb', ko: '긴 경로' })} moreLabel={t({ en: 'Show hidden levels', ko: '숨은 단계 보기' })} maxItems={4} items={[
@@ -81,7 +81,7 @@ export function Display() {
             { label: '2026', onClick: () => toast({ title: '2026' }) }, { label: plans, onClick: () => toast({ title: plans }) },
             { label: seoul, onClick: () => toast({ title: seoul }) }, { label: t({ en: 'Autumn walking route, final', ko: '가을 산책 코스 최종본' }) }]} />
           <div style={{ width: 260, maxWidth: '100%' }}>
-            <Breadcrumbs aria-label={t({ en: 'Narrow breadcrumb', ko: '좁은 경로' })} items={[{ label: t({ en: 'A parent folder with a very long name', ko: '아주 긴 이름의 상위 폴더' }), href: '#/display' }, { label: t({ en: 'Another long subfolder name', ko: '또 하나의 긴 하위 폴더 이름' }), href: '#/display' }, { label: t({ en: 'The very long title of the last document', ko: '마지막 문서의 아주 긴 제목' }) }]} />
+            <Breadcrumbs aria-label={t({ en: 'Narrow breadcrumb', ko: '좁은 경로' })} items={[{ label: t({ en: 'A parent folder with a very long name', ko: '아주 긴 이름의 상위 폴더' }), href: '#/display' }, { label: t({ en: 'Another long subfolder name', ko: '또 하나의 긴 하위 폴더 이름' }), href: '#/display' }, { label: t({ en: 'The very long title of the last document', ko: '마지막 문서의 아주 긴 제목' }), title: t({ en: 'The very long title of the last document', ko: '마지막 문서의 아주 긴 제목' }) }]} />
           </div>
         </Demo>
       </Section>
