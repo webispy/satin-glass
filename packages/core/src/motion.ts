@@ -1,10 +1,10 @@
 import {
   springs, motions, defaultMotion, reducedMotion, springAt, springDuration, springEasing,
-  type SpringParams, type SpringName, type MotionName, type Motion,
+  type SpringParams, type SpringName, type MotionName, type Motion, type SpringStart,
 } from '@satin-glass/tokens';
 
 export { springs, motions, defaultMotion, reducedMotion, springAt, springDuration, springEasing };
-export type { SpringParams, SpringName, MotionName, Motion };
+export type { SpringParams, SpringName, MotionName, Motion, SpringStart };
 
 /** The motion personality in effect for an element: the nearest [data-sg-motion], else the default. */
 export function motionOf(el?: Element | null): MotionName {
@@ -80,9 +80,18 @@ export function loop(frame: (dt: number) => boolean | void): () => void {
 
 export type SpringTiming = { duration: number; easing: string };
 const cache = new Map<string, SpringTiming>();
-/** Web Animations timing that traces a spring (compositor-driven when only transform/opacity animate). */
-export function springTiming(s: SpringName | SpringParams, el?: Element | null): SpringTiming {
-  const p = params(s, el), key = `${p.response}/${p.damping}`;
+/** Web Animations timing that traces a spring (compositor-driven when only transform/opacity animate).
+    `{ initialVelocity }`: the spring starts already moving, in signed progress per second (see springAt): a drag's
+    release speed over the distance left, so the motion carries on at the hand's speed. Pass the result to `animate`
+    as its options. A seeded timing is computed for that one release and not cached; at rest (0, a non-finite value,
+    or a third argument that is not an object) the cached timing comes back. */
+export function springTiming(s: SpringName | SpringParams, el?: Element | null, options: SpringStart = {}): SpringTiming {
+  /* only an options object counts (as in tokens): a stray number or array is at rest */
+  const o = options !== null && typeof options === 'object' && !Array.isArray(options) ? Number(options.initialVelocity ?? 0) : 0;
+  const p = params(s, el), v0 = Number.isFinite(o) ? o : 0;
+  /* springEasing finds the duration springDuration just worked out (tokens keep the last one), so it is searched once */
+  if (v0) return { duration: springDuration(p, { initialVelocity: v0 }), easing: springEasing(p, { initialVelocity: v0 }) };
+  const key = `${p.response}/${p.damping}`;
   let t = cache.get(key);
   if (!t) { t = { duration: springDuration(p), easing: springEasing(p) }; cache.set(key, t); }
   return t;   /* reduced motion arrives here as the short, non-bouncing reducedMotion springs (see motionFor) */

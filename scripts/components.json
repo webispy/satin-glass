@@ -60,7 +60,7 @@
    ]
   },
   "ActionSheet": {
-   "src": "overlays.tsx:308-360",
+   "src": "overlays.tsx:318-370",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -83,6 +83,8 @@
     "overlay-hooks:exitEdge",
     "overlay-hooks:fades",
     "overlay-hooks:moving",
+    "overlay-hooks:shiftOf",
+    "overlay-hooks:swipeExit",
     "overlay-hooks:takeOver",
     "overlay-hooks:track",
     "overlay-hooks:useOverlayLifecycle",
@@ -1693,7 +1695,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:373-439",
+   "src": "overlays.tsx:383-449",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -2261,7 +2263,7 @@
    ]
   },
   "Drawer": {
-   "src": "drawer.tsx:103-245",
+   "src": "drawer.tsx:103-258",
    "category": "overlays",
    "uses": [
     "CloseIcon",
@@ -2287,14 +2289,19 @@
     "overlay-hooks:exitEdge",
     "overlay-hooks:fades",
     "overlay-hooks:moving",
+    "overlay-hooks:shiftOf",
+    "overlay-hooks:swipeExit",
     "overlay-hooks:takeOver",
     "overlay-hooks:track",
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:useRelease",
+    "overlay-hooks:useSwipeRelease",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:noSubscribe",
+    "utils:releaseSeed",
+    "utils:resisted",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:usePresence",
@@ -2308,6 +2315,7 @@
     "motionFor",
     "prefersReducedMotion",
     "pushLayer",
+    "springTiming",
     "timing",
     "trapFocus"
    ],
@@ -2340,6 +2348,7 @@
     "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
+    "release-velocity.mjs",
     "rtl.mjs",
     "settings.mjs",
     "v05.mjs"
@@ -2924,7 +2933,7 @@
    ]
   },
   "Menu": {
-   "src": "overlays.tsx:251-268",
+   "src": "overlays.tsx:261-278",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -3029,7 +3038,7 @@
    ]
   },
   "MenuItem": {
-   "src": "overlays.tsx:192-205",
+   "src": "overlays.tsx:202-215",
    "category": "overlays",
    "uses": [
     "CheckIcon"
@@ -3086,7 +3095,7 @@
    ]
   },
   "MenuLabel": {
-   "src": "overlays.tsx:207",
+   "src": "overlays.tsx:217",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -3107,7 +3116,7 @@
    ]
   },
   "MenuSeparator": {
-   "src": "overlays.tsx:206",
+   "src": "overlays.tsx:216",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -3426,7 +3435,7 @@
    ]
   },
   "NavigationPage": {
-   "src": "navstack.tsx:236-252",
+   "src": "navstack.tsx:263-279",
    "category": "navigation",
    "uses": [
     "AppBar",
@@ -3460,7 +3469,7 @@
    ]
   },
   "NavigationStack": {
-   "src": "navstack.tsx:51-223",
+   "src": "navstack.tsx:51-250",
    "category": "navigation",
    "uses": [
     "useLocale"
@@ -3484,6 +3493,8 @@
     "navstack:PageCtx",
     "navstack:SHIFT",
     "utils:cx",
+    "utils:releaseSeed",
+    "utils:stackSeeds",
     "utils:useIsoLayoutEffect"
    ],
    "core": [
@@ -3491,6 +3502,7 @@
     "drag",
     "fade",
     "prefersReducedMotion",
+    "springTiming",
     "timing"
    ],
    "classes": [
@@ -3510,6 +3522,7 @@
    ],
    "suites": [
     "pickers.mjs",
+    "release-velocity.mjs",
     "rtl.mjs",
     "touch.mjs"
    ]
@@ -3704,7 +3717,7 @@
    "suites": []
   },
   "Popover": {
-   "src": "overlays.tsx:276-289",
+   "src": "overlays.tsx:286-299",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -4398,7 +4411,7 @@
    ]
   },
   "Sheet": {
-   "src": "overlays.tsx:95-173",
+   "src": "overlays.tsx:95-183",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -4413,14 +4426,19 @@
     "overlay-hooks:exitEdge",
     "overlay-hooks:fades",
     "overlay-hooks:moving",
+    "overlay-hooks:shiftOf",
+    "overlay-hooks:swipeExit",
     "overlay-hooks:takeOver",
     "overlay-hooks:track",
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:useRelease",
+    "overlay-hooks:useSwipeRelease",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:noSubscribe",
+    "utils:releaseSeed",
+    "utils:resisted",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:usePresence",
@@ -4435,6 +4453,7 @@
     "holdScrollLock",
     "prefersReducedMotion",
     "pushLayer",
+    "springTiming",
     "timing",
     "trapFocus"
    ],
@@ -4473,6 +4492,7 @@
     "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
+    "release-velocity.mjs",
     "settings.mjs",
     "touch.mjs"
    ]
@@ -5715,7 +5735,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:447-471",
+   "src": "overlays.tsx:457-481",
    "category": "overlays",
    "uses": [
     "AlertIcon",
@@ -6132,7 +6152,7 @@
    "suites": []
   },
   "useControllable": {
-   "src": "utils.ts:12-24",
+   "src": "utils.ts:48-60",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -6212,7 +6232,7 @@
    "suites": []
   },
   "useImageTint": {
-   "src": "utils.ts:82-106",
+   "src": "utils.ts:118-142",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -6351,7 +6371,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:445",
+   "src": "overlays.tsx:455",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -7654,7 +7674,7 @@
    },
    {
     "name": "Drawer",
-    "lines": "103-245",
+    "lines": "103-258",
     "owners": [
      "Drawer"
     ]
@@ -8855,14 +8875,14 @@
    },
    {
     "name": "NavigationStack",
-    "lines": "51-223",
+    "lines": "51-250",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "NavigationPage",
-    "lines": "236-252",
+    "lines": "263-279",
     "owners": [
      "NavigationPage"
     ]
@@ -9074,8 +9094,8 @@
     ]
    },
    {
-    "name": "exitEdge",
-    "lines": "77-88",
+    "name": "swipeExit",
+    "lines": "80-91",
     "owners": [
      "ActionSheet",
      "Drawer",
@@ -9083,8 +9103,34 @@
     ]
    },
    {
+    "name": "shiftOf",
+    "lines": "92-93",
+    "owners": [
+     "ActionSheet",
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
+    "name": "exitEdge",
+    "lines": "94-121",
+    "owners": [
+     "ActionSheet",
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
+    "name": "useSwipeRelease",
+    "lines": "122-164",
+    "owners": [
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
     "name": "useOverlayLifecycle",
-    "lines": "90-128",
+    "lines": "166-204",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -9102,7 +9148,7 @@
    },
    {
     "name": "boxOf",
-    "lines": "131-143",
+    "lines": "207-219",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9115,7 +9161,7 @@
    },
    {
     "name": "rectOf",
-    "lines": "144",
+    "lines": "220",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9128,7 +9174,7 @@
    },
    {
     "name": "sameRect",
-    "lines": "145",
+    "lines": "221",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9141,7 +9187,7 @@
    },
    {
     "name": "anchorOf",
-    "lines": "147-150",
+    "lines": "223-226",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9155,7 +9201,7 @@
    },
    {
     "name": "openPanels",
-    "lines": "151-152",
+    "lines": "227-228",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9169,14 +9215,14 @@
    },
    {
     "name": "anchorsPanelIn",
-    "lines": "153-158",
+    "lines": "229-234",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "depthOf",
-    "lines": "159-168",
+    "lines": "235-244",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9189,7 +9235,7 @@
    },
    {
     "name": "replacing",
-    "lines": "169",
+    "lines": "245",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9202,7 +9248,7 @@
    },
    {
     "name": "replaceOnReveal",
-    "lines": "170-173",
+    "lines": "246-249",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9215,7 +9261,7 @@
    },
    {
     "name": "AnchorSource",
-    "lines": "175-187",
+    "lines": "251-263",
     "owners": [
      "Combobox",
      "ContextMenu",
@@ -9229,7 +9275,7 @@
    },
    {
     "name": "useAnchored",
-    "lines": "189-472",
+    "lines": "265-548",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9251,14 +9297,14 @@
    },
    {
     "name": "Sheet",
-    "lines": "95-173",
+    "lines": "95-183",
     "owners": [
      "Sheet"
     ]
    },
    {
     "name": "MenuContext",
-    "lines": "177",
+    "lines": "187",
     "owners": [
      "Menu",
      "MenuItem"
@@ -9266,35 +9312,35 @@
    },
    {
     "name": "MenuItem",
-    "lines": "192-205",
+    "lines": "202-215",
     "owners": [
      "MenuItem"
     ]
    },
    {
     "name": "MenuSeparator",
-    "lines": "206",
+    "lines": "216",
     "owners": [
      "MenuSeparator"
     ]
    },
    {
     "name": "MenuLabel",
-    "lines": "207",
+    "lines": "217",
     "owners": [
      "MenuLabel"
     ]
    },
    {
     "name": "menuKeys",
-    "lines": "209-223",
+    "lines": "219-233",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "onTab",
-    "lines": "244-249",
+    "lines": "254-259",
     "owners": [
      "Menu",
      "Popover"
@@ -9302,35 +9348,35 @@
    },
    {
     "name": "Menu",
-    "lines": "251-268",
+    "lines": "261-278",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "Popover",
-    "lines": "276-289",
+    "lines": "286-299",
     "owners": [
      "Popover"
     ]
    },
    {
     "name": "ActionSheet",
-    "lines": "308-360",
+    "lines": "318-370",
     "owners": [
      "ActionSheet"
     ]
    },
    {
     "name": "ContextMenu",
-    "lines": "373-439",
+    "lines": "383-449",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "ToastCtx",
-    "lines": "444",
+    "lines": "454",
     "owners": [
      "Toaster",
      "useToast"
@@ -9338,21 +9384,21 @@
    },
    {
     "name": "useToast",
-    "lines": "445",
+    "lines": "455",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "447-471",
+    "lines": "457-481",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "473-521",
+    "lines": "483-531",
     "owners": [
      "Toaster"
     ]
@@ -9875,15 +9921,39 @@
     ]
    },
    {
+    "name": "releaseSeed",
+    "lines": "12-21",
+    "owners": [
+     "Drawer",
+     "NavigationStack",
+     "Sheet"
+    ]
+   },
+   {
+    "name": "stackSeeds",
+    "lines": "22-42",
+    "owners": [
+     "NavigationStack"
+    ]
+   },
+   {
+    "name": "resisted",
+    "lines": "43-46",
+    "owners": [
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
     "name": "useControllable",
-    "lines": "12-24",
+    "lines": "48-60",
     "owners": [
      "useControllable"
     ]
    },
    {
     "name": "mergeRefs",
-    "lines": "26-33",
+    "lines": "62-69",
     "owners": [
      "ActionSheet",
      "AppBar",
@@ -9919,7 +9989,7 @@
    },
    {
     "name": "relFor",
-    "lines": "35-46",
+    "lines": "71-82",
     "owners": [
      "Link",
      "ListItem"
@@ -9927,7 +9997,7 @@
    },
    {
     "name": "idSafe",
-    "lines": "48-54",
+    "lines": "84-90",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -9964,7 +10034,7 @@
    },
    {
     "name": "useStableId",
-    "lines": "55-57",
+    "lines": "91-93",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -10001,7 +10071,7 @@
    },
    {
     "name": "noSubscribe",
-    "lines": "59",
+    "lines": "95",
     "owners": [
      "ActionSheet",
      "Button",
@@ -10023,7 +10093,7 @@
    },
    {
     "name": "useClient",
-    "lines": "60-66",
+    "lines": "96-102",
     "owners": [
      "ActionSheet",
      "Button",
@@ -10045,7 +10115,7 @@
    },
    {
     "name": "usePresence",
-    "lines": "68-80",
+    "lines": "104-116",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -10064,14 +10134,14 @@
    },
    {
     "name": "useImageTint",
-    "lines": "82-106",
+    "lines": "118-142",
     "owners": [
      "useImageTint"
     ]
    },
    {
     "name": "tabStop",
-    "lines": "108-114",
+    "lines": "144-150",
     "owners": [
      "SegmentedControl",
      "TabBar",
@@ -10080,7 +10150,7 @@
    },
    {
     "name": "popupLabel",
-    "lines": "116-121",
+    "lines": "152-157",
     "owners": [
      "Combobox",
      "Select"
@@ -10088,7 +10158,7 @@
    },
    {
     "name": "pickerName",
-    "lines": "123-148",
+    "lines": "159-184",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -10097,7 +10167,7 @@
    },
    {
     "name": "spoken",
-    "lines": "150-160",
+    "lines": "186-196",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -10106,7 +10176,7 @@
    },
    {
     "name": "useLabelText",
-    "lines": "162-178",
+    "lines": "198-214",
     "owners": [
      "DatePicker",
      "DateRangePicker",

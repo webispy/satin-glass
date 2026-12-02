@@ -2,14 +2,14 @@ import {
   Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
-import { animate, bloomIn, bloomOut, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, tabFrom, trapFocus, type Placement, timing, easing } from '@satin-glass/core';
-import { cx, mergeRefs, useIsoLayoutEffect, usePresence, useStableId } from './utils';
+import { animate, bloomIn, bloomOut, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing } from '@satin-glass/core';
+import { cx, mergeRefs, releaseSeed, resisted, useIsoLayoutEffect, usePresence, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
 import { CheckIcon, InfoIcon, SuccessIcon, AlertIcon } from './icons';
 
-import { AnchorSource, enterEdge, exitEdge, track, useAnchored, useOverlayLifecycle, useRelease, type Anchor, type CloseReason } from './overlay-hooks';
+import { AnchorSource, enterEdge, exitEdge, track, useAnchored, useOverlayLifecycle, useRelease, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
 export type { CloseReason } from './overlay-hooks';
 
@@ -98,6 +98,7 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
   const lightRef = useGlassLight();
   const release = useRelease();
   const swiped = useRef(false);
+  const fling = useSwipeRelease(open);
   const close = useRef(onClose); close.current = onClose;
   /* read during the drag, so a change while open applies at once (as in the drawer) */
   const canSwipe = useRef(dismissible); canSwipe.current = dismissible;
@@ -110,49 +111,58 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
   const { mounted } = useOverlayLifecycle(open, () => {
     const p = panel.current!;
     swiped.current = false;
+    fling.clear();
     scrim.current?.classList.add('is-open');
-    const pop = pushLayer(() => close.current('escape'), true, p);
+    const pop = pushLayer(() => { fling.decline(); close.current('escape'); }, true, p);
     const trap = trapFocus(p);
     /* drag the grabber or header down to dismiss */
     const handle = p.querySelector<HTMLElement>('[data-sg-drag]') ?? p;
-    let y = 0;
+    let y = 0, d = 0, began: Element | null = null;
     const off = drag(handle, {
       axis: 'y', threshold: 4,
+      start: ({ event }) => { began = event.target as Element | null; },
       move: ({ dy }) => {
         /* resists upward; a sheet that will not be dismissed resists downward too, so the refusal is felt */
+        d = dy;
         y = dy > 0 && canSwipe.current ? dy : Math.sign(dy) * Math.sqrt(Math.abs(dy)) * 2;
+        fling.clear();
         p.getAnimations().forEach((a) => a.cancel());
         p.style.transform = `translateY(${y}px)`;
         if (scrim.current) scrim.current.style.opacity = String(Math.max(0, 1 - y / (p.offsetHeight * 1.2)));
       },
-      /* a cancelled gesture (the system took the pointer) springs back: only a release dismisses */
+      /* a cancelled gesture (the system took the pointer) springs back: only a release dismisses. What follows a
+         release goes on at the speed the sheet was drawn moving at (after the resistance): the exit opens at it, the
+         spring back starts with it; a cancelled one, or reduced motion, starts from rest */
       end: ({ vy }, cancelled) => {
-        if (!cancelled && canSwipe.current && (y > p.offsetHeight * 0.3 || vy > 900)) { swiped.current = true; close.current('swipe'); return; }
+        const v = d > 0 && canSwipe.current ? vy : resisted(vy, d);
+        if (!cancelled && canSwipe.current && (y > p.offsetHeight * 0.3 || vy > 900)) { swiped.current = true; fling.arm({ x: 0, y: v }, began, handle); close.current('swipe'); return; }
         p.style.transform = '';
         if (scrim.current) scrim.current.style.opacity = '';
-        track(p, animate(p, [{ transform: `translateY(${y}px)` }, { transform: 'none' }], 'smooth'));
-        y = 0;
+        const seed = releaseSeed(cancelled || prefersReducedMotion(p) ? 0 : v, y, 0);
+        if (seed !== null) track(p, animate(p, [{ transform: `translateY(${y}px)` }, { transform: 'none' }], 'smooth', springTiming('smooth', p, { initialVelocity: seed })));
+        y = 0; d = 0;
       },
     });
     /* hidden mid-drag (#79): the drag is cancelled (its release would land elsewhere) and the sheet shown again at
        rest, not half dismissed */
-    release.set(() => { pop(); trap(); off(); }, { hide: () => { off.cancel(); pop.pause(true); }, show: () => { y = 0; p.style.transform = ''; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); trap.resume(); } });
+    release.set(() => { pop(); trap(); off(); }, { hide: () => { off.cancel(); fling.clear(); pop.pause(true); }, show: () => { y = 0; d = 0; p.style.transform = ''; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); trap.resume(); } });
     if (wide()) { p.style.transform = ''; bloomed.current = p; return bloomIn(p, { x: p.offsetWidth / 2, y: p.offsetHeight / 2 }, 0.94); }
     unbloom(p);
     return enterEdge(p, 'translateY(calc(100% + 24px))', 'gentle');   /* re-opened mid-exit, from where it is (#106); reduced: a fade in place */
   }, () => {
     release.run();
-    const p = panel.current!;
+    const p = panel.current!, swipe = fling.take();
     scrim.current?.classList.remove('is-open');
     if (scrim.current) scrim.current.style.opacity = '';
     if (wide() && !swiped.current) { bloomed.current = p; return bloomOut(p, 0.96); }
     unbloom(p);
-    return exitEdge(p, 'translateY(calc(100% + 24px))', timing.sheetOut);   /* from where it is: a release mid-drag, or closed mid-entrance */
+    /* from where it is: a release mid-drag (at the speed it was let go at), or closed mid-entrance */
+    return exitEdge(p, 'translateY(calc(100% + 24px))', timing.sheetOut, swipe);
   }, release);
   if (!mounted) return null;
   return (
     <Portal>
-      <div ref={scrim} className="sg-scrim" onClick={() => dismissible && onClose('backdrop')} />
+      <div ref={scrim} className="sg-scrim" onClick={() => { if (!dismissible) return; fling.decline(); onClose('backdrop'); }} />
       <div className={cx('sg-sheet-wrap', adaptive && 'sg-sheet-wrap--adaptive')}>
         <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="true" aria-labelledby={title ? `${id}-t` : undefined} aria-label={title ? undefined : ariaLabel} className={cx('sg-sheet', height === 'full' && 'sg-sheet--full', glassClass('strong', false, 'overlay'), className)}>
           <div data-sg-drag>

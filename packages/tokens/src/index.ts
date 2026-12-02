@@ -279,29 +279,112 @@ export const springs: Record<SpringName, SpringParams> = {
 };
 export const SPRING_NAMES: SpringName[] = ['snappy', 'smooth', 'bouncy', 'gentle', 'pop'];
 
-/** Position of a unit spring released from 0 toward 1 at time t (s). */
-export function springAt({ response, damping }: SpringParams, t: number): number {
-  const w = (2 * Math.PI) / response;
-  if (damping >= 1) return 1 - Math.exp(-w * t) * (1 + w * t);
+/* an initial velocity as given, or 0 for a non-finite one (NaN, ±Infinity) */
+const finite = (v: number) => (Number.isFinite(v) ? v : 0);
+/** Options for a spring that starts already moving: springDuration, springEasing (and core's springTiming). */
+export type SpringStart = {
+  /** how fast it is already moving at t = 0, in signed progress per second (see springAt); non-finite counts as 0 */
+  initialVelocity?: number;
+};
+/* the initial velocity in a SpringStart; anything that is not one (a number, an array: what map() and forEach()
+   pass second and third) counts as at rest, so springs.map(springEasing) gives the resting curves it always gave */
+const velocityOf = (o: unknown): number =>
+  o !== null && typeof o === 'object' && !Array.isArray(o) ? finite(Number((o as SpringStart).initialVelocity ?? 0)) : 0;
+
+/** Position of a unit spring released from 0 toward 1 at time t (s). `initialVelocity`: how fast it is already
+    moving at t = 0, in signed progress per second (the distance to the target is 1): a drag's release speed divided
+    by what is left to go, negative while still heading away; a non-finite one counts as 0. p(0) = 0,
+    p′(0) = initialVelocity, and it settles at 1. */
+export function springAt({ response, damping }: SpringParams, t: number, initialVelocity = 0): number {
+  const v0 = finite(initialVelocity), w = (2 * Math.PI) / response;
+  if (damping >= 1) return 1 - Math.exp(-w * t) * (1 + (w - v0) * t);
   const wd = w * Math.sqrt(1 - damping * damping);
-  return 1 - Math.exp(-damping * w * t) * (Math.cos(wd * t) + ((damping * w) / wd) * Math.sin(wd * t));
+  return 1 - Math.exp(-damping * w * t) * (Math.cos(wd * t) + ((damping * w - v0) / wd) * Math.sin(wd * t));
 }
 
-/** Settling time: after this the curve stays within 0.1 % of the target. */
-export function springDuration(s: SpringParams): number {
+/* a time (s) after which the spring's decay envelope keeps it within 0.1 % of the target: past it nothing can go
+   outside, so the settling time is searched for up to there. Underdamped: |1 − p| ≤ A·e^(−ζωt), A = √(1 + B²);
+   critical (and over, which springAt draws as critical): |1 − p| ≤ e^(−ωt)·(1 + |ω − v0|·t), falling after 1/ω.
+   At most 60 s: a spring slower than that to settle is not one a release would ride */
+function horizon({ response, damping }: SpringParams, v0: number): number {
+  const w = (2 * Math.PI) / response;
+  if (damping < 1) {
+    const wd = w * Math.sqrt(1 - damping * damping), B = (damping * w - v0) / wd;
+    return Math.min(60, Math.log(1000 * Math.sqrt(1 + B * B)) / (damping * w));
+  }
+  const c = Math.abs(w - v0);
+  let t = 1 / w;
+  while (t < 60 && Math.exp(-w * t) * (1 + c * t) >= 0.001) t *= 1.1;
+  return Math.min(60, t);
+}
+
+/* the last seeded settling time worked out, so springEasing does not search for it again right after springDuration
+   (what core's springTiming does, once per release); a single entry, keyed by the spring and the velocity */
+let lastSeeded: { response: number; damping: number; v0: number; ms: number } | null = null;
+const seededDuration = (s: SpringParams, v0: number): number => {
+  const m = lastSeeded;
+  if (m && m.response === s.response && m.damping === s.damping && m.v0 === v0) return m.ms;
+  let last = 0;
+  const end = horizon(s, v0) + 0.001;
+  for (let t = 0; t < end; t += 0.001) if (Math.abs(1 - springAt(s, t, v0)) > 0.001) last = t;
+  const ms = Math.ceil((last + 0.001) * 1000);
+  lastSeeded = { response: s.response, damping: s.damping, v0, ms };
+  return ms;
+};
+
+/** As called by map() or forEach(): the index and the array are ignored (the resting duration). */
+export function springDuration(s: SpringParams, index: number, array?: readonly SpringParams[]): number;
+/* (the options form is declared last, so Parameters<typeof springDuration> and ReturnType read it) */
+/** Settling time (ms): after this the curve stays within 0.1 % of the target. At rest the search runs to 3 s, as it
+    always has. With `{ initialVelocity }` (non-finite counts as 0; a second argument that is not an object is
+    ignored, so `.map(springDuration)` keeps giving resting durations) the spring can swing further before it settles, so
+    the search runs to where its decay envelope rules out anything further, but never past 60 s: a custom spring that
+    takes longer than that (very slow, barely damped) is cut there, and its easing jumps to 1 at the end. */
+export function springDuration(s: SpringParams, options?: SpringStart): number;
+export function springDuration(s: SpringParams, options: unknown = {}): number {
+  const v0 = velocityOf(options);
+  if (v0) return seededDuration(s, v0);
   let last = 0;
   for (let t = 0; t < 3; t += 0.001) if (Math.abs(1 - springAt(s, t)) > 0.001) last = t;
   return Math.ceil((last + 0.001) * 1000);
 }
 
-/** CSS linear() easing that traces the spring (points every ~12 ms, deduplicated near the tail). */
-export function springEasing(s: SpringParams): string {
+/** As called by map() or forEach(): the index and the array are ignored (the resting curve). */
+export function springEasing(s: SpringParams, index: number, array?: readonly SpringParams[]): string;
+/* (the options form is declared last, so Parameters<typeof springEasing> and ReturnType read it) */
+/** CSS linear() easing that traces the spring (points every ~12 ms, deduplicated near the tail), over its
+    springDuration. With `{ initialVelocity }` (a drag's release, computed once for it and not cached; non-finite
+    counts as 0; a second argument that is not an object is ignored, so `.map(springEasing)` keeps giving the resting
+    curves), every point has its place given: the first, 1 ms in (sooner on a shorter curve,
+    always strictly inside it), on the curve's tangent at 0 (v0·t, so the curve leaves 0 in the direction and at the
+    speed it was given), then the curve every 4 ms for the first 100 ms, where it bends most, then every ~12 ms;
+    values may go below 0 or past 1 (it can carry on away before turning back). Past the 60 s cap of springDuration the
+    curve is cut and jumps to 1 at its end. */
+export function springEasing(s: SpringParams, options?: SpringStart): string;
+export function springEasing(s: SpringParams, options: unknown = {}): string {
+  const v0 = velocityOf(options);
+  if (v0) return seededEasing(s, v0, seededDuration(s, v0) / 1000);
   const d = springDuration(s) / 1000, n = Math.max(16, Math.round(d / 0.012));
   const pts: string[] = [];
   for (let i = 0; i <= n; i++) {
     const v = i === n ? 1 : springAt(s, (d * i) / n);
     pts.push(String(Math.round(v * 10000) / 10000));
   }
+  return `linear(${pts.join(', ')})`;
+}
+/* a number for CSS with up to `n` decimals, no exponent */
+const num = (v: number, n: number) => { const f = v.toFixed(n).replace(/\.?0+$/, ''); return f === '-0' ? '0' : f; };
+function seededEasing(s: SpringParams, v0: number, d: number): string {
+  const ts = [0, Math.min(0.001, d / 4)];
+  for (let t = 0.004; t < Math.min(0.1, d); t += 0.004) ts.push(t);
+  const from = ts[ts.length - 1], n = Math.max(1, Math.round((d - from) / 0.012));
+  for (let i = 1; i < n; i++) ts.push(from + ((d - from) * i) / n);
+  ts.push(d);
+  const pts = ts.map((t, i) => {
+    if (i === 0) return '0';
+    const v = i === 1 ? num(v0 * t, 9) : i === ts.length - 1 ? '1' : num(springAt(s, t, v0), 6);
+    return `${v} ${i === ts.length - 1 ? '100' : num((t / d) * 100, 6)}%`;
+  });
   return `linear(${pts.join(', ')})`;
 }
 

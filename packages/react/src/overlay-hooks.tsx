@@ -74,17 +74,93 @@ export function enterEdge(p: HTMLElement, offscreen: string, spring: SpringName 
   if (at && from < 1) track(p, p.animate([{ opacity: from }, { opacity: 1 }], { duration: timing.appear, fill: 'backwards' }));
   return done(track(p, animate(p, [{ transform: at ? at.transform : offscreen }, { transform: 'none' }], spring)));
 }
+/** A swipe's release, handed to the exit it asked for: the speed the panel was drawn moving at when it was let go
+    (px/s on screen). Internal. */
+export type SwipeRelease = { velocity: { x: number; y: number } };
+/** The exit's timing after a swipe: `D` px left to go to the offscreen place, along the way out (signed: at or past
+    it, D ≤ 0), the panel let go moving outward at `v` px/s, the ease-in otherwise taking `ms`. It stays an ease-in
+    (exits do not spring), whose opening speed is the hand's: T = min(ms, D / v), and the curve's opening slope
+    m = v·T/D, so it leaves at v and only speeds up from there (0 ≤ m ≤ 1; m = 1 is a straight line at v, for a flick
+    faster than the ease-in would go). Within 1 px of the place or past it, it finishes there (duration 0). Moving
+    inward, or not at all: null, the ordinary exit. */
+export function swipeExit(D: number, v: number, ms: number): { duration: number; easing: string } | null {
+  if (!(D > 1)) return { duration: 0, easing: 'linear' };
+  if (!(v > 0) || !Number.isFinite(v)) return null;
+  const T = Math.min(ms / 1000, D / v), m = Math.min(1, (v * T) / D);
+  return { duration: T * 1000, easing: `cubic-bezier(0.4, ${+(0.4 * m).toFixed(5)}, 1, 1)` };
+}
+/* a transform's translation in px (what getComputedStyle gives: none, matrix() or matrix3d()) */
+const shiftOf = (t: string) => { try { const m = new DOMMatrixReadOnly(t === 'none' || !t ? undefined : t); return { x: m.m41, y: m.m42 }; } catch { return { x: 0, y: 0 }; } };
 /** An edge panel's exit to `offscreen`: a short ease-in from where it is (a release mid-drag, an entrance cut short),
-    holding its end until the panel unmounts; caught part faded, it stays so. Reduced motion: a fade out where it is
-    (a swipe's release point too). */
-export function exitEdge(p: HTMLElement, offscreen: string, ms: number): Promise<void> {
+    holding its end until the panel unmounts; caught part faded, it stays so. After a swipe (`swipe`, the release of
+    the drag that asked for this close), the ease-in opens at the speed the panel was let go at (swipeExit), measured
+    along the way out (rest → offscreen) to the offscreen place itself (its gutter and safe-area inset too); let go
+    there or beyond, it is done there. Reduced motion: a fade out where it is (a swipe's release point too). */
+export function exitEdge(p: HTMLElement, offscreen: string, ms: number, swipe?: SwipeRelease): Promise<void> {
   const at = takeOver(p);
   if (prefersReducedMotion(p)) {
     if (at && at.transform !== 'none') p.style.transform = at.transform;   /* cleared by the next takeover */
     return done(track(p, p.animate([{ opacity: at?.opacity ?? 1 }, { opacity: 0 }], { duration: timing.leave, fill: 'both' })));
   }
   const o = at?.opacity ?? null, held = o !== null && o < 1 ? { opacity: o } : {};
-  return done(track(p, p.animate([{ transform: at ? at.transform : 'none', ...held }, { transform: offscreen, ...held }], { duration: ms, easing: easing.exit, fill: 'both' })));
+  const from = at ? at.transform : 'none';
+  let t: { duration: number; easing: string } | null = null;
+  if (swipe) {
+    /* where offscreen is, in px from rest: set for a moment and read back (once per swipe); the way out is that
+       direction, and what is left is measured along it, signed */
+    p.style.transform = offscreen;
+    const a = shiftOf(from), b = shiftOf(getComputedStyle(p).transform);
+    p.style.transform = '';
+    const len = Math.hypot(b.x, b.y);
+    if (len > 0) {
+      const ux = b.x / len, uy = b.y / len;
+      t = swipeExit((b.x - a.x) * ux + (b.y - a.y) * uy, swipe.velocity.x * ux + swipe.velocity.y * uy, ms);
+    }
+  }
+  return done(track(p, p.animate([{ transform: from, ...held }, { transform: offscreen, ...held }], { duration: t?.duration ?? ms, easing: t?.easing ?? easing.exit, fill: 'both' })));
+}
+/** The release of the swipe that asked an edge panel to close, for that close's exit only. `arm` it as the drag lets
+    go, before onClose('swipe'), with where the drag began (its pointerdown's target). It is captured when the close
+    commits (`open` turns false while it is pending), even a little later (a transition), and the exit `take`s it,
+    once. Until then, anything else that could close the panel drops it: a `decline` (any other close request: a key,
+    the scrim, a close button), or new input on the page (a press, a key, or a click, a programmatic one too, except
+    the browser's own click that ends the drag: trusted, on where it began or what holds that, as a mouse released
+    over the captured handle clicks there). An opening or a new drag `clear`s it, and it lapses 300 ms after the release (its listeners
+    go then too): a panel that stood still longer has no speed of its own left to carry on with.
+    Known limit: `open` turning false says nothing of why. An app that declines the swipe and then closes the panel
+    itself within those 300 ms, with no input in between (a timer, a response), gets the seed. Internal. */
+export function useSwipeRelease(open: boolean) {
+  type Pending = { s: SwipeRelease; at: number; off: () => void };
+  const pending = useRef<Pending | null>(null);
+  const committed = useRef<SwipeRelease | null>(null);
+  const api = useRef({
+    arm(velocity: { x: number; y: number }, began?: Element | null, handle?: Element | null) {
+      api.clear();
+      const drop = (e?: Event) => {
+        /* the click the browser sends at the end of a mouse drag lands where it began, or (pointer capture moved the
+           release) on the handle holding that: the release itself, not a new press. Only a trusted one: a programmatic
+           click() declines, wherever it lands (on the drag's own target too), as does a click anywhere else */
+        if (e?.type === 'click' && e.isTrusted && began && e.target instanceof Node && e.target.contains(began) && (!handle || handle.contains(e.target))) return;
+        if (pending.current === entry) { entry.off(); pending.current = null; }
+      };
+      const kinds = ['pointerdown', 'keydown', 'click'] as const;
+      const lapse = setTimeout(() => drop(), 300);
+      const entry: Pending = { s: { velocity }, at: performance.now(), off: () => { clearTimeout(lapse); kinds.forEach((k) => removeEventListener(k, drop, true)); } };
+      kinds.forEach((k) => addEventListener(k, drop, true));
+      pending.current = entry;
+    },
+    decline() { const p = pending.current; if (p) { p.off(); pending.current = null; } },
+    clear() { api.decline(); committed.current = null; },
+    take(): SwipeRelease | undefined { const s = committed.current; committed.current = null; return s ?? undefined; },
+  }).current;
+  useIsoLayoutEffect(() => {
+    if (open) { api.clear(); return; }
+    const p = pending.current;
+    api.decline();
+    committed.current = p && performance.now() - p.at <= 300 ? p.s : null;
+  }, [open]);
+  useEffect(() => () => api.clear(), []);
+  return api;
 }
 
 /** Shared lifecycle: mount → enter animation → (open) → exit animation → unmount. Hidden while open (Suspense,
