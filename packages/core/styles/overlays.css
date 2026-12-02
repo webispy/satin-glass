@@ -67,6 +67,9 @@
 /* reached by keys, the item also takes the focus ring (inside its corners): the fill alone is what a pointer shows too */
 .sg-menu__item:focus-visible { outline-color: var(--sg-focus-ring); }
 @media (hover: hover) { .sg-menu__item:hover { background: var(--sg-fill-strong); outline: none; } }
+/* a tap answers before the menu folds away (touch has no hover), as the action sheet's actions and list rows */
+.sg-menu__item:active:not([aria-disabled="true"]) { background: var(--sg-fill-strong); }
+@media (forced-colors: active) { .sg-menu__item:active:not([aria-disabled="true"]) { outline: 2px solid Highlight; outline-offset: -2px; } }
 .sg-menu__item[aria-disabled="true"] { color: var(--sg-label-disabled); cursor: default; background: none; }
 .sg-menu__item[data-tone="danger"] { color: var(--sg-danger-text); }
 .sg-menu__item svg { width: 18px; height: 18px; flex: none; }

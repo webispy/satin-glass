@@ -105,13 +105,13 @@ export function FeedbackPage() {
         en="A notice for a whole page or area, taking its own place in the page. Give a banner that appears later the live option, so that screen readers announce it."
         ko="페이지나 영역 전체에 해당하는 알림으로, 페이지 안에 자기 자리를 차지합니다. 나중에 나타나는 배너에는 live 옵션을 주어 스크린 리더에 알립니다." />}>
         <Demo col data-demo="banners">
-          {shown ? (
-            <Banner tone="info" title={t({ en: 'November maintenance', ko: '11월 정기 점검' })} onDismiss={() => setShown(false)} dismissLabel={t({ en: 'Dismiss notice', ko: '알림 닫기' })}>{t({ en: 'Order management will be unavailable for 30 minutes from 2 a.m. on 21 November.', ko: '11월 21일 새벽 2시부터 30분 동안 주문 관리를 잠시 쓸 수 없어요.' })}</Banner>
-          ) : <Button size="sm" variant="neutral" onClick={() => setShown(true)} style={{ alignSelf: 'flex-start' }}>{t({ en: 'Show the banner again', ko: '배너 다시 보기' })}</Button>}
+          {shown && <Banner tone="info" title={t({ en: 'November maintenance', ko: '11월 정기 점검' })} onDismiss={() => setShown(false)} dismissLabel={t({ en: 'Dismiss notice', ko: '알림 닫기' })}>{t({ en: 'Order management will be unavailable for 30 minutes from 2 a.m. on 21 November.', ko: '11월 21일 새벽 2시부터 30분 동안 주문 관리를 잠시 쓸 수 없어요.' })}</Banner>}
           <Banner tone="success" title={t({ en: 'Settlement complete', ko: '정산이 끝났어요' })}>{t({ en: 'The October payout of ₩32,840,000 has been paid into your registered account.', ko: '10월 정산금 3,284만 원이 등록한 계좌로 입금됐어요.' })}</Banner>
           <Banner tone="warning" title={t({ en: '3 products will run out of stock within 7 days', ko: '재고가 7일 안에 바닥나는 상품이 3개 있어요' })} actions={<Button size="sm" variant="tinted">{t({ en: 'View products', ko: '상품 보기' })}</Button>} />
           <Banner tone="danger" title={t({ en: 'Lost connection to the payment provider', ko: '결제 대행사와 연결이 끊겼어요' })} live actions={<Button size="sm">{t({ en: 'Reconnect', ko: '다시 연결' })}</Button>}>{t({ en: 'Payments for new orders are not being approved.', ko: '새 주문의 결제가 승인되지 않아요.' })}</Banner>
           <Banner tone="neutral" icon={<WifiOff />}>{t({ en: 'You’re offline. Changes will be saved once you reconnect.', ko: '오프라인이에요. 연결되면 바뀐 내용을 저장할게요.' })}</Banner>
+          {/* below the banners, there all along: a dismissed banner closes its gap and nothing takes its place */}
+          <Button size="sm" variant="neutral" disabled={shown} onClick={() => setShown(true)} style={{ alignSelf: 'flex-start' }}>{t({ en: 'Show the banner again', ko: '배너 다시 보기' })}</Button>
         </Demo>
         <Usage example={BannerExample} code={bannerSrc} />
       </Section>

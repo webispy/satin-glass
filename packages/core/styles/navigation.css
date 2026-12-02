@@ -276,7 +276,7 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
   transition: color var(--sg-duration-fast) ease, background-color var(--sg-duration-fast) ease, box-shadow var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy);
 }
 @media (hover: hover) { .sg-tabs--pill .sg-tabs__tab:hover:not(:disabled):not([aria-selected="true"]) { background-color: var(--sg-fill-hover); } }
-.sg-tabs--pill .sg-tabs__tab:active:not(:disabled) { transform: scale(0.965); }
+.sg-tabs--pill .sg-tabs__tab:active:not(:disabled) { transform: var(--_rm-none, scale(0.965)); }
 .sg-tabs--pill .sg-tabs__tab[aria-selected="true"] { background-color: var(--sg-depth-raised-bg); background-image: var(--sg-depth-sheen); box-shadow: var(--sg-depth-raised), var(--sg-depth-raised-edge); }
 .sg-tabs--pill .sg-tabs__tab:focus-visible { outline-offset: var(--sg-focus-offset); }
 [data-sg-theme$="-hc"] .sg-tabs--pill .sg-tabs__tab[aria-selected="true"] { box-shadow: var(--sg-selection-outline); }

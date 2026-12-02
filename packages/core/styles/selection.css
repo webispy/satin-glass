@@ -23,7 +23,7 @@
    offsets sit 3 inside the dash (the tick is 13.2 long): the spring's overshoot never opens a gap at its start */
 /* reduced motion: the tick is not drawn, the dot does not grow, nothing presses in; each fades (the fade is worked out
    here, so a duration set nearer than the boundary is followed) */
-.sg-check__tick, .sg-check__dash, .sg-check__dot, .sg-choice__check { --_rm-fade-t: var(--_rm) opacity var(--sg-duration-fast) ease; }
+.sg-check__tick, .sg-check__dash, .sg-check__dot, .sg-choice__check, .sg-option__check { --_rm-fade-t: var(--_rm) opacity var(--sg-duration-fast) ease; }
 .sg-check__tick { stroke-dasharray: 20; stroke-dashoffset: var(--_rm-zero, 23); opacity: 0; transition: var(--_rm-fade-t, opacity var(--sg-duration-fast) ease, stroke-dashoffset 0s linear var(--sg-duration-fast)); }
 .sg-check__dash { opacity: 0; transform: var(--_rm-none, scaleX(0.3)); transform-origin: center; transition: var(--_rm-fade-t, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
 .sg-check__input:checked:not(:indeterminate) + .sg-check__box .sg-check__tick { stroke-dashoffset: var(--_rm-zero, 3); opacity: 1; transition: var(--_rm-fade-t, opacity 0s, stroke-dashoffset var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
@@ -80,14 +80,18 @@
   color: var(--sg-label); font-size: var(--sg-text-item-size); line-height: var(--sg-text-item-line); font-weight: var(--sg-text-item-weight); letter-spacing: var(--sg-text-item-tracking); cursor: pointer; scroll-margin: var(--_nest);
 }
 .sg-option[data-active] { background: var(--sg-fill-strong); }
+/* a tap answers before the list closes (touch has no hover) */
+.sg-option:active:not([aria-disabled="true"]) { background: var(--sg-fill-strong); }
+@media (forced-colors: active) { .sg-option:active:not([aria-disabled="true"]) { outline: 2px solid Highlight; outline-offset: -2px; } }
 .sg-option[aria-disabled="true"] { color: var(--sg-label-disabled); cursor: default; }
 .sg-option svg:not(.sg-option__check) { width: 18px; height: 18px; flex: none; }
 .sg-option__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sg-option__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-option__desc { font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); }
-.sg-option__check { width: 16px; height: 16px; flex: none; color: var(--sg-accent-text); visibility: hidden; }
+/* the check comes and goes as a choice list's: it grows in on snappy (a fade with reduced motion) */
+.sg-option__check { width: 16px; height: 16px; flex: none; color: var(--sg-accent-text); opacity: 0; transform: var(--_rm-none, scale(0.5)); transition: var(--_rm-fade-t, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
 .sg-option[aria-selected="true"] { font-weight: 620; }
-.sg-option[aria-selected="true"] .sg-option__check { visibility: visible; }
+.sg-option[aria-selected="true"] .sg-option__check { opacity: 1; transform: none; }
 .sg-listbox__group { padding: 8px 10px 4px; font-size: 12px; line-height: 16px; font-weight: 650; color: var(--sg-label-tertiary); }
 .sg-listbox__group:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--sg-separator); padding-top: 10px; }
 /* Combobox (0.5): a text field whose suggestions narrow as you type, in Select's panel and rows. The chevron opens

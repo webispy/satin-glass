@@ -253,7 +253,7 @@
 .sg-attachment__meta > svg { flex: none; inline-size: 14px; block-size: 14px; margin-block: 2px; }
 .sg-attachment__meta-text { min-width: 0; overflow-wrap: anywhere; }
 /* a disclosure's chevron at the end of the text, turning to point up while the preview is shown */
-.sg-attachment__chevron { flex: none; inline-size: 16px; block-size: 16px; margin-block-start: 2px; color: var(--sg-label-secondary); transition: transform var(--sg-duration-fast) ease; }
+.sg-attachment__chevron { flex: none; inline-size: 16px; block-size: 16px; margin-block-start: 2px; color: var(--sg-label-secondary); transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }   /* turns as the other chevrons (Combobox, the calendar chip) */
 [aria-expanded="true"] > .sg-attachment__chevron { transform: rotate(180deg); }
 .sg-attachment[data-status="error"] .sg-attachment__meta { color: var(--sg-danger-text); }
 .sg-attachment__actions {

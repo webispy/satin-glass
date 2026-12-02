@@ -439,7 +439,7 @@
    ]
   },
   "Banner": {
-   "src": "feedback.tsx:125-161",
+   "src": "feedback.tsx:128-188",
    "category": "feedback",
    "uses": [
     "AlertIcon",
@@ -452,6 +452,7 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "feedback:CLOSE",
     "feedback:TONE_ICON",
     "messages:en",
     "messages:ko",
@@ -464,6 +465,7 @@
    ],
    "core": [
     "animate",
+    "easing",
     "fade",
     "prefersReducedMotion",
     "timing"
@@ -2346,7 +2348,7 @@
    ]
   },
   "EmptyState": {
-   "src": "feedback.tsx:178-188",
+   "src": "feedback.tsx:205-215",
    "category": "feedback",
    "uses": [],
    "usedBy": [],
@@ -7690,15 +7692,22 @@
     ]
    },
    {
+    "name": "CLOSE",
+    "lines": "125-126",
+    "owners": [
+     "Banner"
+    ]
+   },
+   {
     "name": "Banner",
-    "lines": "125-161",
+    "lines": "128-188",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "EmptyState",
-    "lines": "178-188",
+    "lines": "205-215",
     "owners": [
      "EmptyState"
     ]
