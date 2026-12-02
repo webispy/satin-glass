@@ -3,10 +3,10 @@
 // Meter: role, name, value text, fill, and a tone that follows the value's band. AvatarGroup: named by its head count,
 // +N as a button that opens the rest and gets focus back. Timeline: one current step that follows prev/next however
 // fast they are pressed (every mark ends where its status says, nothing left mid-move); a log that grows and shrinks
-// leaves only its rows, at rest. Drawer: modal, named, focus in and back, Escape and the scrim close it, the start
-// drawer comes from the start edge. Combobox: narrows as you type, ↓ and Enter choose, Escape goes back to the chosen
-// name, nothing found says so. Accordion: opens and closes to rest with no inline styles left; a closed region is inert;
-// a single accordion keeps one open.
+// leaves only its rows, at rest. Drawer: modal, named, focus in and back, a Switch's thumb dragged inside it leaves it
+// where it is, Escape and the scrim close it, the start drawer comes from the start edge. Combobox: narrows as you
+// type, ↓ and Enter choose, Escape goes back to the chosen name, nothing found says so. Accordion: opens and closes to
+// rest with no inline styles left; a closed region is inert; a single accordion keeps one open.
 // usage: node tests/e2e/v05.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173); Q for settings)
 // covers: data, controls, layout, overlays, selection
 import * as pw from './pw.mjs';
@@ -137,6 +137,26 @@ await go('overlays');
   ok('drawer: the page behind is hidden from assistive technology', await opener.evaluate((o) => !!o.closest('[aria-hidden="true"]')));
   const box = await dlg.boundingBox();
   ok('drawer: comes in from the end edge', Math.abs(box.x + box.width - 1280) < 24, `x ${Math.round(box.x)} w ${Math.round(box.width)}`);
+  /* #211: the Switch's thumb (on) dragged towards the drawer's own edge, then across to off and let go there: the
+     drag is the switch's (the thumb follows the pointer and the release turns it off) and the panel stays where it is
+     (its swipe would follow the pointer 1:1 towards the edge), and stays open. Reduced motion: no swipe to start */
+  {
+    const sw = dlg.getByRole('switch'), knob = sw.locator('.sg-switch__knob');
+    const before = await sw.getAttribute('aria-checked'), kb = await knob.boundingBox();
+    const cx = kb.x + kb.width / 2, cy = kb.y + kb.height / 2, xs = [], ks = [];
+    await p.mouse.move(cx, cy); await p.mouse.down();
+    for (const d of [8, 20, 40, 20, 0, -10, -20, -30, -40]) {
+      await p.mouse.move(cx + d, cy); await wait(30);
+      xs.push((await dlg.boundingBox()).x); ks.push((await knob.boundingBox()).x - kb.x);
+    }
+    const tf = await dlg.evaluate((d) => d.style.transform);
+    await p.mouse.up(); await wait(600);
+    const after = await sw.getAttribute('aria-checked');
+    const drift = Math.max(...xs.map((x) => Math.abs(x - box.x))), followed = Math.min(...ks);
+    ok('drawer: dragging a Switch thumb inside it moves the thumb, not the drawer', drift < 0.5 && !tf && await dlg.isVisible(), `drift ${drift.toFixed(1)} px, transform "${tf}"`);
+    ok('drawer: the Switch keeps its drag: the thumb follows the pointer and the release on the other side turns it off', before === 'true' && after === 'false' && followed < -8, `${before} -> ${after}, thumb moved ${followed.toFixed(1)} px`);
+    await sw.press('Space'); await wait(300);   /* back on, as the demo starts (a key's click always toggles) */
+  }
   await p.keyboard.press('Escape'); await wait(900);
   ok('drawer: Escape closes it and focus goes back to its button', !(await dlg.isVisible().catch(() => false)) && await focused() === '필터 열기', await focused());
   const start = p.locator('[data-demo="drawer"] button', { hasText: '메뉴 (start)' });
