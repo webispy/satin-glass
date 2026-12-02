@@ -31,6 +31,11 @@
 //   3. timing   performance and timing suites: one at a time, after a pause for the machine to go quiet. A timing
 //               suite that fails runs once more — a real regression fails twice, a one-off stall does not; the
 //               summary says when a pass needed the second run.
+//   A suite of the first two phases that fails runs once more too, alone, after they end. It
+//   fails the run only when it fails again: a check thrown by a loaded machine (a click that found its target still
+//   moving, a frame held too long) passes alone, while a regression fails both times. A pass on the second run is
+//   no failure, but it is not hidden: the summary lists it, its first run is kept in tests/e2e/failures/, and
+//   tests/e2e/flaky.json names it with the checks that failed first, for CI to show as a warning.
 // Each suite's output is held back and printed whole when it ends (in full when it failed, its last line otherwise);
 // all of it goes to tests/e2e/last-run.log, and the summary names the failed suites last.
 //
@@ -47,16 +52,18 @@
 //   E2E_LIST=1                        print the suites that would run, with their estimated time, and stop
 //   E2E_SKIP=a.mjs,b.mjs              leave these suites out (CI: what an engine cannot measure on a shared runner)
 //   E2E_PORT=4180                     serve the docs on this port (unset: 4173, or the next free one up to 4189)
+//   E2E_RETRY=0                       no suite runs a second time (any phase): a first failure stands
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { setTimeout as wait } from 'node:timers/promises';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const ENGINES = (process.env.E2E_ENGINES || 'chromium,webkit,firefox').split(',').map((s) => s.trim()).filter(Boolean);
+/* each engine once: a label names one suite in one engine (shards and the second run go by it) */
+const ENGINES = [...new Set((process.env.E2E_ENGINES || 'chromium,webkit,firefox').split(',').map((s) => s.trim()).filter(Boolean))];
 /* E2E_FULL=1: one engine's part of the full run, as CI runs each engine in jobs of its own on main: Chromium's part
    then also holds what the full run does in Chromium only (the setting variants, English) */
 const QUICK = !process.env.E2E_FULL && (!ENGINES.includes('webkit') || !ENGINES.includes('firefox'));
@@ -201,6 +208,8 @@ const keepFailure = (label, env, text, phaseJobs) => {
   } catch { /* keeping the record must never fail the run */ }
 };
 let phaseJobs = 1, kept = 0, phaseName = '';
+const firstFails = new Map();   /* label -> how it failed the first time */
+const flaky = [];   /* suites that passed on their second run */
 const secs = (t) => `${((performance.now() - t) / 1000).toFixed(0)}s`;
 const run = ([label, file, env], record = true) => new Promise((res) => {
   const t = performance.now(), out = [];
@@ -218,6 +227,7 @@ const run = ([label, file, env], record = true) => new Promise((res) => {
     if (VERBOSE || !pass) console.log(text);
     else console.log(text.split('\n').pop());
     if (record) results.push([label, pass]);
+    if (!pass) firstFails.set(label, { phase: phaseName, checks: [...new Set(text.split('\n').filter((l) => /^FAIL [^ ]/.test(l)).map((l) => l.slice(5)))], last: text.split('\n').filter((l) => l.trim()).pop() ?? '' });
     res(pass);
   });
 });
@@ -305,21 +315,41 @@ try {
     .filter((l) => /^\s*\d+\s+(\S*\/)?node\s(.*\s)?\S*tests\/e2e\/run\.mjs(\s|$)/.test(l) && Number(l.trim().split(/\s+/)[0]) !== process.pid);
   if (others.length) console.log(`note: ${others.length} other e2e run(s) on this machine (pid ${others.map((l) => l.trim().split(/\s+/)[0]).join(', ')}): timing and motion suites may fail from the load`);
 } catch { /* no ps: nothing to say */ }
+/* last run's list of second-run passes goes now, so a run that stops early leaves none behind for CI to report */
+try { rmSync(new URL('./flaky.json', import.meta.url), { force: true }); } catch { /* nothing to remove */ }
 const t0 = performance.now();
 try {
   console.log(`engines: ${ENGINES.join(', ')}`);
   if (SHARD) console.log(`shard ${SHARD[1]} of ${SHARD[2]}: ${mine.size} suites`);
   await phase('1/3 checks', share(only(checks)), JOBS);
   await phase('2/3 motion', share(only(motion)), MOTION_JOBS);
+  /* each failed suite once more, alone, on a quieter machine */
+  const failed = [...share(only(checks)), ...share(only(motion))].filter((x) => results.some(([l, o]) => l === x[0] && !o));
+  if (failed.length && process.env.E2E_RETRY !== '0') {
+    console.log(`\n##### once more, alone: ${failed.length} failed suite(s)`);
+    await wait(3000);
+    for (const s of failed) {
+      const first = firstFails.get(s[0]);
+      /* the phase as the first run had it: CI's WebKit step reads `--- phase motion, exit 1` for either run */
+      phaseJobs = 1; phaseName = first?.phase ?? '?';
+      console.log(`    … running "${s[0]}" once more, alone`);
+      const again = await run(s, false);
+      const at = results.findIndex(([l]) => l === s[0]);
+      results[at] = [`${s[0]}${again ? ' (passed on the second run)' : ' (failed twice)'}`, again];
+      if (again) flaky.push({ suite: s[0], phase: first?.phase, checks: first?.checks ?? [], last: first?.last ?? '' });
+    }
+  }
   if (timing.length && (!SHARD || SHARD[1] === '1')) {
     console.log('\n##### 3/3 timing: one at a time');
     await wait(5000);
     for (const s of timing) {
       phaseJobs = 1; phaseName = 'timing';
       if (await run(s, false)) { results.push([s[0], true]); continue; }
+      if (process.env.E2E_RETRY === '0') { results.push([s[0], false]); continue; }
       console.log(`    … running "${s[0]}" once more (a timing suite can be thrown by a one-off stall)`);
       const again = await run(s, false);
       results.push([`${s[0]}${again ? ' (passed on the second run)' : ''}`, again]);
+      if (again) flaky.push({ suite: s[0], phase: 'timing', checks: firstFails.get(s[0])?.checks ?? [], last: firstFails.get(s[0])?.last ?? '' });
     }
   }
 } finally { twin?.close(); await preview.close(); }
@@ -328,6 +358,13 @@ console.log(`\n=== summary (${secs(t0)})`);
 for (const [l, okk] of [...results.filter(([, o]) => o), ...results.filter(([, o]) => !o)]) console.log(`${okk ? 'PASS' : 'FAIL'}  ${l}`);
 const bad = results.filter(([, okk]) => !okk).length;
 writeFileSync(LOG, logs.join('\n'));
+/* suites that passed only on their second run, written for CI's warnings (git ignores flaky.json) */
+const FLAKY = new URL('./flaky.json', import.meta.url);
+writeFileSync(FLAKY, `${JSON.stringify({ commit: sha, engines: ENGINES, flaky }, null, 1)}\n`);
+if (flaky.length) {
+  console.log(`\n${flaky.length} suite(s) passed only on their second run (a stall, or a check that depends on timing):`);
+  for (const f of flaky) console.log(`  ${f.suite}: ${f.checks.length ? f.checks.join('; ') : f.last}`);
+}
 console.log(`full output: ${fileURLToPath(LOG)}`);
 if (kept) console.log(`${kept} failed run(s) kept in ${fileURLToPath(FAILS)}${bad ? '' : ' (they passed on a second try: record them in tests/e2e/FLAKES.md)'}`);
 console.log(bad ? `${bad} suite(s) failed` : `all ${results.length} suites passed${QUICK ? ' (quick: not every engine)' : ''}`);

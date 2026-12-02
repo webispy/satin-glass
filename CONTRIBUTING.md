@@ -100,6 +100,12 @@ stylesheet, tokens, core, the docs app, module-level code) falls back to `e2e:ch
 cover every page (render matrix, axe, edge cases, the sweep) wait for the check before a push unless `--broad` is
 given or the suite itself changed.
 
+Every suite of the checks and motion phases that fails runs once more, alone, once both phases have ended
+(a timing suite runs again straight away, as before; `E2E_RETRY=0` turns both off), and fails the run only when
+it fails again: a check thrown by a loaded machine passes alone, while a regression fails both times. A pass on the second run is listed at the end of the summary, its first run kept in `tests/e2e/failures/`,
+and CI shows it as a warning on the run and in the job's summary (`tests/e2e/flaky.json`, read by
+`tests/e2e/flaky-report.mjs`); one that keeps coming back belongs in `tests/e2e/FLAKES.md`.
+
 CI runs the e2e suites without the timing phase. On a pull request it runs Chromium's quick part (no setting
 variants) in four jobs. On `main` it runs the full run, split by engine into jobs that run side by side: Chromium
 with the setting variants and English in six, WebKit and Firefox in five each, one suite at a time (they draw

@@ -70,12 +70,16 @@ jobs:
       - run: pnpm exec playwright install webkit
       - run: pnpm build && pnpm --filter docs build
       - run: node tests/e2e/run.mjs
+      - name: Warn about suites that passed only on their second run
+        if: always()
+        run: node tests/e2e/flaky-report.mjs
       - name: Keep the failures (with engine, settings and load) for FLAKES.md
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: nightly-failures-webkit-${{ matrix.shard }}
           path: tests/e2e/failures/
+          if-no-files-found: ignore
           retention-days: 30
 
   report:
