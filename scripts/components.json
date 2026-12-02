@@ -1490,7 +1490,8 @@
     "sg-colchooser__section"
    ],
    "stylesheets": [
-    "data.css"
+    "data.css",
+    "foundation.css"
    ],
    "pages": [
     "evaluation",
@@ -3322,7 +3323,8 @@
     "sg-messagelist__status"
    ],
    "stylesheets": [
-    "data.css"
+    "data.css",
+    "foundation.css"
    ],
    "pages": [
     "conversation",
@@ -3499,6 +3501,7 @@
     "sg-rtl"
    ],
    "stylesheets": [
+    "foundation.css",
     "navigation.css"
    ],
    "pages": [
@@ -5344,6 +5347,7 @@
    "stylesheets": [
     "controls.css",
     "data.css",
+    "foundation.css",
     "selection.css"
    ],
    "pages": [
