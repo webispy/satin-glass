@@ -41,3 +41,39 @@ test('the runner refuses a suite it does not know', () => {
   const r = spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: 'no-such-suite.mjs' } });
   assert.notEqual(r.status, 0); assert.match(r.stderr, /does not run: no-such-suite\.mjs/);
 });
+
+/* the pages the suites that walk every page walk (E2E_PAGES): only the pages a change reaches, and every page
+   whenever that is not known */
+test('a docs page: the suites that walk every page walk only its routes', () => {
+  assert.deepEqual(pick('apps/docs/src/pages/charts.tsx').pages, ['charts']);
+  /* a module several routes show: every one of them */
+  const p = pick('apps/docs/src/pages/components.tsx');
+  for (const r of ['buttons', 'inputs', 'navigation', 'lists', 'overlays']) assert.ok(p.pages.includes(r), `${r} in ${p.pages}`);
+  /* an example: the pages that show it */
+  assert.deepEqual(pick('apps/docs/src/examples/charts-line.tsx').pages, ['charts']);
+  assert.deepEqual(pick('apps/docs/src/pages/charts.tsx', 'apps/docs/src/pages/table.tsx').pages, ['charts', 'table']);
+  /* an example a page file imports: every route of that file (its module code runs on each), not only its demo's */
+  for (const r of ['buttons', 'inputs', 'navigation', 'lists', 'overlays']) assert.ok(pick('apps/docs/src/examples/buttons-variants.tsx').pages.includes(r), r);
+  /* an A2UI fixture beside a page: the pages that draw the fixtures too */
+  assert.deepEqual(pick('apps/docs/src/pages/charts.tsx', 'packages/a2ui/test/fixtures/v1/chat-message.json').pages, ['a2ui', 'charts', 'lab']);
+});
+test('every page: the docs frame, a stylesheet, a fallback, a suite that walks pages or its helper, --broad', () => {
+  for (const f of ['apps/docs/src/shared.tsx', 'packages/core/styles/controls.css', 'packages/react/src/no-such-file.tsx', 'tests/e2e/matrix.mjs', 'tests/e2e/focus.mjs', 'tests/e2e/corners-scan.mjs']) {
+    const p = pick(f, 'apps/docs/src/pages/charts.tsx');
+    assert.equal(p.pages, null, `${f}: ${p.pages}`);
+  }
+  const r = spawnSync('node', ['tests/e2e/affected.mjs', '--json', '--broad', '--base', 'HEAD', '--files', 'apps/docs/src/pages/charts.tsx'], { encoding: 'utf8' });
+  assert.equal(JSON.parse(r.stdout).pages, null, '--broad');
+});
+test('the runner refuses a page it does not know, and deals the sharded suites by the pages', () => {
+  const list = (pages) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: 'sweep.mjs,matrix.mjs', E2E_PAGES: pages } });
+  const bad = list('charts,no-such-page');
+  assert.notEqual(bad.status, 0); assert.match(bad.stderr, /E2E_PAGES names pages .* does not have: no-such-page/);
+  const one = list('charts'), all = list('');
+  assert.equal(one.status, 0, one.stderr);
+  assert.match(one.stdout, /every control, there and back · chromium 1\/1/);
+  assert.doesNotMatch(one.stdout, /there and back · chromium 2\//);
+  assert.match(all.stdout, /every control, there and back · chromium 6\/6/);
+  const secs = (x) => +/~(\d+)s of suite time/.exec(x.stdout)[1];
+  assert.ok(secs(one) < secs(all) / 3, `${secs(one)}s narrowed, ${secs(all)}s every page`);
+});

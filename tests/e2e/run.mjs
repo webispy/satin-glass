@@ -53,14 +53,19 @@
 //   E2E_SKIP=a.mjs,b.mjs              leave these suites out (CI: what an engine cannot measure on a shared runner)
 //   E2E_PORT=4180                     serve the docs on this port (unset: 4173, or the next free one up to 4189)
 //   E2E_RETRY=0                       no suite runs a second time (any phase): a first failure stands
+//   E2E_PAGES=charts,lab              the suites that walk every docs page walk only these (tests/e2e/pages.mjs; set
+//                                     by `pnpm e2e:affected` and a pull request's CI for a change that reaches only
+//                                     some pages); the sharded ones run in fewer shares then, one page or more each
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { setTimeout as wait } from 'node:timers/promises';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+/* E2E_PAGES is read (and an unknown page refused) here once, before anything starts; the suites inherit it */
+import { PAGES, ALL_PAGES, NARROWED } from './pages.mjs';
 
 /* each engine once: a label names one suite in one engine (shards and the second run go by it) */
 const ENGINES = [...new Set((process.env.E2E_ENGINES || 'chromium,webkit,firefox').split(',').map((s) => s.trim()).filter(Boolean))];
@@ -101,11 +106,13 @@ perEngine(checks, 'settings decide at the nearest boundary', 'settings.mjs');
 perEngine(checks, 'A2UI gallery', 'a2ui.mjs');
 /* every control on every page, there and back: no page error, no hang — by page in shares; phone width once, in Chromium */
 /* six shares at 1280 and four at 390 px, dealt by each page's control count (sweep.mjs), so no share holds the run up */
-for (const b of ENGINES) for (let i = 1; i <= 6; i++) checks.push([`every control, there and back · ${b} ${i}/6`, 'sweep.mjs', { BROWSER: b, SHARD: `${i}/6` }]);
-if (ENGINES.includes('chromium')) for (let i = 1; i <= 4; i++) checks.push([`every control, there and back · chromium 390 px ${i}/4`, 'sweep.mjs', { WIDTH: '390', SHARD: `${i}/4` }]);
+/* with E2E_PAGES, no more shares than pages: a share with none would start a browser to pass empty */
+const sharesOf = (n) => Math.min(n, PAGES.length);
+for (const b of ENGINES) for (let i = 1, n = sharesOf(6); i <= n; i++) checks.push([`every control, there and back · ${b} ${i}/${n}`, 'sweep.mjs', { BROWSER: b, SHARD: `${i}/${n}` }]);
+if (ENGINES.includes('chromium')) for (let i = 1, n = sharesOf(4); i <= n; i++) checks.push([`every control, there and back · chromium 390 px ${i}/${n}`, 'sweep.mjs', { WIDTH: '390', SHARD: `${i}/${n}` }]);
 /* the cascade is the same in every engine: the per-category stylesheet check runs once, in Chromium */
 /* the longest suite, in three parts by page so they can run side by side */
-if (ENGINES.includes('chromium')) for (let i = 1; i <= 3; i++) checks.push([`stylesheets split by category · chromium ${i}/3`, 'css-split.mjs', { E2E_PART: `${i}/3` }]);
+if (ENGINES.includes('chromium')) for (let i = 1, n = sharesOf(3); i <= n; i++) checks.push([`stylesheets split by category · chromium ${i}/${n}`, 'css-split.mjs', { E2E_PART: `${i}/${n}` }]);
 /* nested corners stay concentric (design-language.md 9): a static layout check, once, in Chromium */
 if (ENGINES.includes('chromium')) checks.push(['concentric corners · chromium', 'corners.mjs', {}]);
 /* the docs in both languages (no Korean left in English pages, every option described): content, not rendering — once, in Chromium */
@@ -181,7 +188,21 @@ const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'edge.mjs': 75, 'axe.mjs': 
   'corners.mjs': 51, 'reduce-motion.mjs': 49, 'pickers.mjs': 37, 'wheel-motion.mjs': 33, 'display.mjs': 32, 'selection.mjs': 28,
   'blur-budget.mjs': 23, 'touch.mjs': 23, 'range.mjs': 15, 'v05.mjs': 45, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'parts.mjs': 8, 'code.mjs': 8, 'prose.mjs': 6, 'message.mjs': 6, 'attachment.mjs': 8, 'stream.mjs': 16, 'composer.mjs': 15, 'messagelist.mjs': 40, 'conversation-example.mjs': 20 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
-const est = ([, file, env]) => (EST[env.OVF_PART === 'browse' ? 'overflow.mjs#browse' : file] ?? 60) * ((env.BROWSER ?? 'chromium') === 'chromium' ? 1 : 1.3);
+/* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
+   in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which
+   then holds more of the walk. Never under 5 s: a browser still starts */
+const WALK = { 'matrix.mjs': 1, 'axe.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'i18n.mjs': 0.9, 'corners.mjs': 0.7, 'edge.mjs': 0.1 };
+const FOCUS = JSON.parse((/within\((\[[^\]]*\])\)/.exec(readFileSync(new URL('./focus.mjs', import.meta.url), 'utf8'))?.[1] ?? '[]').replaceAll("'", '"'));
+const FULL_SHARES = { 'sweep.mjs': (env) => (env.WIDTH ? 4 : 6), 'css-split.mjs': () => 3 };
+const scale = (file, env) => {
+  if (!NARROWED) return 1;
+  /* focus.mjs walks the component pages of its own list that are asked for, or all of them when none is (read from it) */
+  if (file === 'focus.mjs') return FOCUS.filter((id) => PAGES.includes(id)).length / FOCUS.length || 1;
+  if (!WALK[file]) return 1;
+  const shares = FULL_SHARES[file] ? FULL_SHARES[file](env) / Number((env.SHARD ?? env.E2E_PART).split('/')[1]) : 1;
+  return 1 - WALK[file] + WALK[file] * (PAGES.length / ALL_PAGES.length) * shares;
+};
+const est = ([, file, env]) => Math.max(5, (EST[env.OVF_PART === 'browse' ? 'overflow.mjs#browse' : file] ?? 60) * scale(file, env)) * ((env.BROWSER ?? 'chromium') === 'chromium' ? 1 : 1.3);
 let mine = null;
 if (SHARD) {
   const k = +SHARD[1], n = +SHARD[2], load = Array(n).fill(0);
@@ -251,6 +272,7 @@ const phase = async (name, list, n) => {
   const unknown = asked.filter((f) => !known.has(f));
   if (unknown.length) { console.error(`E2E_FILES/E2E_BROAD name suites this runner does not run: ${unknown.join(', ')} (register them in tests/e2e/run.mjs)`); process.exit(1); }
 }
+if (NARROWED) console.log(`pages (E2E_PAGES): ${PAGES.join(', ')}, ${PAGES.length} of ${ALL_PAGES.length}, for the suites that walk every page`);
 if (process.env.E2E_LIST) {
   /* E2E_LIST=1: print what would run (with the estimates), start nothing */
   const l = [...share(only(checks)), ...share(only(motion))];

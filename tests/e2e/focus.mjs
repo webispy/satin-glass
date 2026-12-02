@@ -6,10 +6,12 @@
 // usage: node tests/e2e/focus.mjs   (vite preview on :4173 or E2E_PORT; SHARD=k/n for a share of the themes)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
+import { within } from './pages.mjs';
 const b = await pw.chromium.launch();
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const PAGES = ['type', 'buttons', 'inputs', 'selection', 'navigation', 'lists', 'display', 'feedback', 'table', 'charts'];
+/* the component pages; with E2E_PAGES, those of them it names (none of them named: all of them) */
+const PAGES = within(['type', 'buttons', 'inputs', 'selection', 'navigation', 'lists', 'display', 'feedback', 'table', 'charts']);
 const STOPS = 18;
 const MODES = [['light', '?mode=light&rm=1', {}], ['dark', '?mode=dark&rm=1', {}], ['light-hc', '?mode=light&hc=1&rm=1', {}], ['dark-hc', '?mode=dark&hc=1&rm=1', {}], ['forced colours', '?mode=light&rm=1', { forcedColors: 'active' }]];
 

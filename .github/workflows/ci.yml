@@ -63,7 +63,8 @@ jobs:
   # which e2e jobs run (scripts/ci-plan.mjs): on a pull request, in Chromium, only the suites of what it changes,
   # picked by tests/e2e/affected.mjs (the components its changed lines reach, the docs pages it changes; what cannot
   # be traced by component falls back to e2e:changed's categories, or to every suite), in one to four jobs, and none
-  # when no suite looks at what it changes; on main (and when run by hand), the full run split by engine: Chromium with
+  # when no suite looks at what it changes; the suites that walk every docs page walk only the pages it reaches when
+  # that is known (E2E_PAGES); on main (and when run by hand), the full run split by engine: Chromium with
   # the setting variants and English in 6, WebKit and Firefox in 5 each, one suite at a time. The timing phase stays
   # off (shared runners): the full `pnpm e2e` before a release runs it
   plan:
@@ -119,6 +120,7 @@ jobs:
       E2E_FULL: ${{ matrix.full }}
       E2E_FILES: ${{ matrix.files }}
       E2E_BROAD: ${{ matrix.broad }}
+      E2E_PAGES: ${{ matrix.pages }}
       E2E_JOBS: ${{ matrix.jobs }}
       E2E_SKIP: ${{ matrix.skip }}
       E2E_TIMING: '0'

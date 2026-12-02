@@ -4,7 +4,10 @@
 // exports its changed lines reach, and those that render them or read their contexts; what it cannot trace by
 // component falls back to e2e:changed's categories, or to every suite). The suites that cover every page (render
 // matrix, axe, edge cases, the sweep …) are left to main. A pull request that changes nothing the e2e suites look at
-// (docs prose, the CHANGELOG) runs none. The suites picked are split into one to four jobs by their estimated time.
+// (docs prose, the CHANGELOG) runs none. When all it changes reaches only some docs pages (a docs page or example, an
+// export not on every page), the suites that walk every page walk only those (`pages`, E2E_PAGES; affected.mjs says
+// when it cannot narrow). The suites picked are split into one to four jobs by their estimated time, which counts
+// the pages.
 // On main, and when run by hand, the full run split by engine as before: Chromium with the setting variants and
 // English in six jobs, WebKit and Firefox in five each, one suite at a time.
 //
@@ -42,6 +45,8 @@ if (pr) {
   if (r.status !== 0) { console.error(r.stderr || r.stdout); process.exit(1); }
   const pick = JSON.parse(r.stdout);
   console.log(`picked by ${pick.how}${pick.all ? ': every suite' : `: ${pick.files.join(', ') || '(none)'}`}`);
+  if (pick.pages) console.log(`  pages: ${pick.pages.join(', ')} (the suites that walk every page walk only these)`);
+  else if (pick.everyPage) console.log(`  every page: ${pick.everyPage}`);
   for (const w of [...(pick.fallback ?? []), ...(pick.why ?? [])]) console.log(`  ${w}`);
   if (pick.exports?.length) console.log(`  exports: ${pick.exports.join(', ')}`);
   if (!pick.all && !pick.files.length && !pick.broad.length) {
@@ -50,21 +55,21 @@ if (pr) {
     process.exit(0);
   }
   /* one job per ~2.5 minutes of suite time, one to four */
-  const files = pick.all ? '' : pick.files.join(','), broad = pick.all ? '' : pick.broad.join(',');
-  const list = spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: files, E2E_BROAD: broad, E2E_CHANGED: '1' } });
+  const files = pick.all ? '' : pick.files.join(','), broad = pick.all ? '' : pick.broad.join(','), pages = pick.all ? '' : (pick.pages ?? []).join(',');
+  const list = spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: files, E2E_BROAD: broad, E2E_PAGES: pages, E2E_CHANGED: '1' } });
   /* the runner must know every suite picked, and run at least one: a pick it cannot run must not pass as empty */
   const count = /^(\d+) suites, ~(\d+)s of suite time/m.exec(list.stdout);
   if (list.status !== 0 || !count || +count[1] === 0) { console.error(`the runner cannot run this pick: ${(list.stderr || list.stdout).trim()}`); process.exit(1); }
   const secs = +count[2];
   const n = Math.max(1, Math.min(4, Math.ceil(secs / 150)));
   console.log(`~${secs}s of suite time: ${n} job(s)`);
-  include = Array.from({ length: n }, (_, i) => ({ engine: 'chromium', shard: i + 1, of: n, full: '', jobs: '', skip: '', files, broad }));
+  include = Array.from({ length: n }, (_, i) => ({ engine: 'chromium', shard: i + 1, of: n, full: '', jobs: '', skip: '', files, broad, pages }));
 } else {
   /* the input by hand: each engine once, and only ones there are */
   const asked = [...new Set((process.env.ENGINES || 'chromium,webkit,firefox').split(',').map((s) => s.trim()).filter(Boolean))];
   const unknown = asked.filter((e) => !(e in of));
   if (unknown.length || !asked.length) { console.error(`engines: ${unknown.join(', ') || 'none given'}; choose from ${Object.keys(of).join(', ')}`); process.exit(1); }
-  include = asked.flatMap((engine) => Array.from({ length: of[engine] }, (_, i) => ({ engine, shard: i + 1, of: of[engine], full: '1', jobs: jobs[engine] ?? '', skip: skip[engine] ?? '', files: '', broad: '' })));
+  include = asked.flatMap((engine) => Array.from({ length: of[engine] }, (_, i) => ({ engine, shard: i + 1, of: of[engine], full: '1', jobs: jobs[engine] ?? '', skip: skip[engine] ?? '', files: '', broad: '', pages: '' })));
 }
 out('matrix', JSON.stringify({ include })); out('run', '1');
 console.log(include.map((j) => `${j.engine} ${j.shard}/${j.of}`).join('\n'));

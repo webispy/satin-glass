@@ -19,6 +19,15 @@
 // a file this script does not know.
 // Suites that cover every page (render matrix, axe, edge cases, the sweep) are left out unless `--broad` is given or
 // the suite itself changed: they run before a push. Chromium only, without the setting variants.
+//
+// The pages. The suites that walk every docs page (those importing PAGES from pages.mjs; focus.mjs narrows its own
+// list the same way) walk only the pages the
+// change can reach (E2E_PAGES; `pages` in --json, null for every page) when everything picked was traced to pages:
+// a docs page or example changed (the routes that show it, and every route of a page file importing it), an A2UI
+// fixture (the pages that draw the fixtures), and every export reached (each export's `pages` in the
+// manifest, from the one changed to those that render it or read its context). Every page when any export is on
+// every page ('*', the docs frame) or on none, when anything fell back (by category, or everything), with --broad,
+// or when a suite that walks every page was picked for itself (it changed, or a helper it imports did).
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { changedFiles } from '../../scripts/changed-files.mjs';
@@ -37,6 +46,26 @@ const { base, files } = fi >= 0 ? { base: argv.includes('--base') ? argv[argv.in
 const { exports: M, files: DECLS, routeMods: ROUTE_MODS, suiteRoutes: SUITE_ROUTES } = manifest();
 const targets = new Map();   /* export -> why */
 const suites = new Map();    /* suite -> why */
+/* the pages the change reaches (docs pages changed, and the pages of every export reached), and why every page must
+   be walked instead, if it must */
+const reached = new Set();
+let everyPage = null;
+/* the suites E2E_PAGES narrows: those that walk every page, and focus.mjs, which narrows a list of its own */
+const walks = (s) => /from '\.\/pages\.mjs'/.test(read(`tests/e2e/${s}`));
+/* a suite picked for itself: one that E2E_PAGES narrows then walks all its pages */
+const pickWhole = (s, why) => { if (!suites.has(s)) suites.set(s, why); if (walks(s)) everyPage ??= `${s}: ${why}`; };
+/* the routes that show a docs module (apps/docs/src/<mod>), or a module that imports a file `named` matches, in any
+   form (a component, `?raw` source, a JSON fixture, a glob): a module's own code runs on every route of the page
+   file that imports it, not only on the routes whose demo shows it */
+const DOCS_SRC = 'apps/docs/src/';
+const docsMods = (() => {
+  const out = [];
+  const walk = (dir) => { for (const e of readdirSync(new URL(`${DOCS_SRC}${dir}`, ROOT), { withFileTypes: true })) { if (e.isDirectory()) walk(`${dir}${e.name}/`); else if (/\.tsx?$/.test(e.name)) out.push([`${dir}${e.name.replace(/\.tsx?$/, '')}`, read(`${DOCS_SRC}${dir}${e.name}`)]); } };
+  walk('');
+  return out;
+})();
+const routesShowing = (mods) => Object.entries(ROUTE_MODS).filter(([, ms]) => ms.some((x) => mods.includes(x))).map(([id]) => id);
+const importersOf = (named) => docsMods.filter(([, src]) => [...src.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]|import\.meta\.glob[^(]*\(\s*['"]([^'"]+)['"]/g)].some((x) => named.test(x[1] ?? x[2]))).map(([mod]) => mod);
 const fallback = [];         /* [file, reason] */
 const add = (n, why) => { if (!targets.has(n)) targets.set(n, why); };
 /* the packages and the docs, as the suites read them (about 6 s) */
@@ -66,7 +95,13 @@ for (const f of files) {
   let m;
   if (SELECTOR.test(f)) { everything ??= `${f}: the selection, the runner or CI`; continue; }
   /* the A2UI fixtures are test data the docs gallery also draws (apps/docs/src/a2ui/gallery.tsx) */
-  if (/^packages\/a2ui\/test\/fixtures\//.test(f)) { suites.set('a2ui.mjs', 'changed'); log(`  ${f}: the A2UI gallery`); continue; }
+  if (/^packages\/a2ui\/test\/fixtures\//.test(f)) {
+    pickWhole('a2ui.mjs', 'changed');
+    /* the pages that draw them: the gallery (a glob of them all) and Lab (two by name) */
+    const routes = routesShowing(importersOf(/test\/fixtures\//));
+    if (routes.length) routes.forEach((r) => reached.add(r)); else everyPage ??= `${f}: no docs page found drawing it`;
+    log(`  ${f}: the A2UI gallery (${routes.join(', ')})`); continue;
+  }
   if (IGNORE.some((r) => r.test(f))) continue;
   if ((m = f.match(/^packages\/react\/src\/([\w-]+\.tsx?)$/)) && m[1] !== 'index.ts') {
     const file = m[1];
@@ -115,19 +150,21 @@ for (const f of files) {
   } else if ((m = f.match(/^apps\/docs\/src\/((?:pages|examples)\/[\w-]+)\.tsx?$/))) {
     /* a docs page or an example (its words, its demos): the suites that open the pages showing it, and the check of
        both languages. The suites find things by their Korean words, so a sentence changed can break one */
-    const routes = Object.entries(ROUTE_MODS).filter(([, mods]) => mods.includes(m[1])).map(([id]) => id);
+    const stem = m[1].split('/').pop();   /* not `base`: that is the commit compared with */
+    const routes = [...new Set([...routesShowing([m[1]]), ...routesShowing(importersOf(new RegExp(`^\\.\\.?/(.*/)?${stem}(\\.tsx?)?(\\?raw)?$`)))])];
     if (!routes.length || !existsSync(new URL(f, ROOT))) { fallback.push([f, 'a docs page no route shows']); continue; }
     /* the suites of every page ('*') open it too */
     const open = Object.entries(SUITE_ROUTES).filter(([, rs]) => rs.includes('*') || rs.some((r) => routes.includes(r))).map(([s]) => s);
     for (const s of [...open, 'i18n.mjs']) if (!suites.has(s)) suites.set(s, `opens ${routes.join(', ')}`);
+    routes.forEach((r) => reached.add(r));
     log(`  ${f}: the pages ${routes.join(', ')}`);
   } else if ((m = f.match(/^tests\/e2e\/([\w-]+\.mjs)$/))) {
     /* a suite or helper gone (deleted or renamed away): the runner may still name it, so everything */
     if (!existsSync(new URL(f, ROOT))) { everything ??= `${f}: gone`; continue; }
-    if (isSuite(m[1])) suites.set(m[1], 'changed');
+    if (isSuite(m[1])) pickWhole(m[1], 'changed');
     /* a suite that lost its `// covers:` line is out of the selection, though the runner may still run it */
     else if (base && /^\/\/ covers: /m.test(git('show', `${base}:${f}`).stdout ?? '')) everything ??= `${f}: no longer says what it covers`;
-    else for (const s of consumers(m[1])) suites.set(s, `imports ${m[1]}`);
+    else for (const s of consumers(m[1])) pickWhole(s, `imports ${m[1]}`);
   } else fallback.push([f, 'not traced by component']);
 }
 
@@ -144,16 +181,26 @@ if (fallback.length && !everything) {
 }
 if (everything) {
   log(`  ${everything}\n\n-> every suite, in Chromium`);
-  if (JSON_OUT) { console.log(JSON.stringify({ how: 'everything', all: true, files: [], broad: [], why: [everything] })); process.exit(0); }
+  if (JSON_OUT) { console.log(JSON.stringify({ how: 'everything', all: true, files: [], broad: [], pages: null, why: [everything] })); process.exit(0); }
   if (argv.includes('--dry')) process.exit(0);
   build();
-  process.exit(spawnSync('node', ['tests/e2e/run.mjs'], { stdio: 'inherit', cwd: ROOT, env: { ...process.env, E2E_ENGINES: 'chromium', E2E_CHANGED: '1' } }).status ?? 1);
+  process.exit(spawnSync('node', ['tests/e2e/run.mjs'], { stdio: 'inherit', cwd: ROOT, env: { ...process.env, E2E_ENGINES: 'chromium', E2E_CHANGED: '1', E2E_PAGES: '' } }).status ?? 1);
 }
 
 /* what renders them, and what reads a context they provide */
 for (const todo = [...targets.keys()]; todo.length;) {
   const n = todo.pop();
   for (const u of [...M[n].usedBy, ...M[n].consumers]) if (!targets.has(u)) { targets.set(u, `via ${n}`); todo.push(u); }
+}
+
+/* the pages every export reached is shown on: the suites that walk every page look at whatever is on a page (its
+   overflow, contrast, controls, accessible names), not only at the exports they name, so each export counts, picked
+   suite or not */
+for (const n of targets.keys()) {
+  const pg = M[n].pages;
+  if (pg.includes('*')) everyPage ??= `${n} is on every page (the docs frame)`;
+  else if (!pg.length) everyPage ??= `${n} is on no docs page the manifest knows`;
+  else pg.forEach((r) => reached.add(r));
 }
 
 /* suites, and what each covers */
@@ -172,16 +219,19 @@ for (const n of targets.keys()) {
   if (own.length) own.forEach((s) => { if (!suites.has(s)) suites.set(s, `of ${n}`); });
   else {
     unowned.push(n);
-    for (const [s, c] of Object.entries(covers)) if (c.includes(M[n].category) && !suites.has(s)) suites.set(s, `${n}'s category (${M[n].category})`);
+    for (const [s, c] of Object.entries(covers)) if (c.includes(M[n].category)) pickWhole(s, `${n}'s category (${M[n].category})`);
   }
 }
 /* the category pick for the files not traced by component, joined in; its every-page suites run once, in Chromium */
-if (categories) for (const s of categories.files) if (!suites.has(s)) suites.set(s, 'by category');
+if (categories) { everyPage ??= 'a file traced by category'; for (const s of categories.files) if (!suites.has(s)) suites.set(s, 'by category'); }
 const broadPick = (categories?.broad ?? []).filter((s) => !suites.has(s));
 /* every suite picked runs: its own (changed, a docs page it opens, a helper it imports, an export it checks); --broad
    adds every suite of every page */
-if (WANT_BROAD) for (const s of Object.keys(covers)) if (broad(s) && !suites.has(s)) suites.set(s, '--broad');
+if (WANT_BROAD) { everyPage ??= '--broad'; for (const s of Object.keys(covers)) if (broad(s) && !suites.has(s)) suites.set(s, '--broad'); }
 const run = [...suites.keys()].filter((s) => covers[s]).sort();
+/* the pages to walk: null (every page) unless a suite that walks pages runs and all it was picked for is pages */
+const walking = run.filter(walks);
+const pages = walking.length && !everyPage && !broadPick.length && reached.size ? [...reached].sort() : null;
 const skipped = Object.keys(covers).filter((s) => broad(s) && !suites.has(s) && !broadPick.includes(s)).sort();
 
 const list = [...targets.entries()];
@@ -190,13 +240,14 @@ if (unowned.length) log(`-> by category (no suite known to look at them): ${unow
 log(`-> Chromium: ${run.join(', ') || '(none)'}`);
 if (broadPick.length) log(`-> once, every page (by category): ${broadPick.join(', ')}`);
 if (skipped.length) log(`-> left for main (every page; --broad runs them): ${skipped.join(', ')}`);
+if (walking.length) log(pages ? `-> pages (${walking.join(', ')} walk only these): ${pages.join(', ')}` : `-> every page (${walking.join(', ')}): ${everyPage ?? 'nothing narrows them'}`);
 if (JSON_OUT) {
-  console.log(JSON.stringify({ how: categories ? 'components and categories' : 'components', all: false, files: run, broad: broadPick, exports: [...targets.keys()], skipped, ...(categories ? { fallback: fallback.map(([f, why]) => `${f}: ${why}`), why: categories.why } : {}) }));
+  console.log(JSON.stringify({ how: categories ? 'components and categories' : 'components', all: false, files: run, broad: broadPick, pages, ...(walking.length && !pages ? { everyPage: everyPage ?? 'nothing narrows them' } : {}), exports: [...targets.keys()], skipped, ...(categories ? { fallback: fallback.map(([f, why]) => `${f}: ${why}`), why: categories.why } : {}) }));
   process.exit(0);
 }
 if (!run.length && !broadPick.length) { log('\n-> nothing to run'); process.exit(0); }
 if (argv.includes('--dry')) process.exit(0);
 
 build();
-const env = { ...process.env, E2E_ENGINES: 'chromium', E2E_CHANGED: '1', E2E_FILES: run.join(','), E2E_BROAD: broadPick.join(',') };
+const env = { ...process.env, E2E_ENGINES: 'chromium', E2E_CHANGED: '1', E2E_FILES: run.join(','), E2E_BROAD: broadPick.join(','), E2E_PAGES: pages?.join(',') ?? '' };
 process.exit(spawnSync('node', ['tests/e2e/run.mjs'], { stdio: 'inherit', cwd: ROOT, env }).status ?? 1);
