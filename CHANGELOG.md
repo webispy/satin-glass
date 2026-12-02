@@ -5,6 +5,7 @@
 ### Tests and tooling
 - While working on a component, `pnpm e2e:affected` runs only the e2e suites of the exports the changed lines affect, in Chromium: a change inside `NumberField` runs three suites (75 s with the build), where `e2e:changed` schedules 62 runs of 19 suites. It builds the component manifest from the sources with `scripts/components.mjs`: where each export is declared, the exports it uses and those that use it, the exports that read a context it provides, its classes, stylesheets, docs pages and suites. `node scripts/components.mjs` writes it to `scripts/components.json` for people to read, and CI checks that file is current. What it cannot trace by component falls back to `e2e:changed`. Before a push, `pnpm e2e:changed:quick` (Chromium) replaces the local three-engine run; a change that reaches the wheels still runs `wheel-motion` in WebKit.
 - A nightly workflow runs WebKit's part of the full run on a macOS runner each night `main` has changed since the last night that passed, with the wheel's frame-by-frame suite and the motion checks that a Linux runner only reports as warnings (#113); a failed night opens an issue, or comments on the one still open.
+- A new e2e suite, `parts`, checks the small parts no suite looked at: `BadgeAnchor`, `CardHeader`, `IntervalPlot`, `MenuLabel`, `MenuSeparator` and `MotionScope`.
 
 ## 0.7.0 — 2026-12-02
 

@@ -413,6 +413,7 @@
     "data.mjs",
     "edge.mjs",
     "interact.mjs",
+    "parts.mjs",
     "reduce-motion.mjs"
    ]
   },
@@ -433,7 +434,9 @@
    "pages": [
     "lists"
    ],
-   "suites": []
+   "suites": [
+    "parts.mjs"
+   ]
   },
   "Banner": {
    "src": "feedback.tsx:125-161",
@@ -902,6 +905,7 @@
    ],
    "suites": [
     "a2ui.mjs",
+    "parts.mjs",
     "reduce-motion.mjs",
     "settings.mjs"
    ]
@@ -959,7 +963,9 @@
     "evaluation",
     "lists"
    ],
-   "suites": []
+   "suites": [
+    "parts.mjs"
+   ]
   },
   "CardMedia": {
    "src": "controls.tsx:1086",
@@ -2519,7 +2525,9 @@
     "charts",
     "evaluation"
    ],
-   "suites": []
+   "suites": [
+    "parts.mjs"
+   ]
   },
   "KeyValueList": {
    "src": "keyvalue.tsx:62-98",
@@ -3086,7 +3094,9 @@
    "pages": [
     "overlays"
    ],
-   "suites": []
+   "suites": [
+    "parts.mjs"
+   ]
   },
   "MenuSeparator": {
    "src": "overlays.tsx:206",
@@ -3106,7 +3116,9 @@
     "overlays",
     "showcase"
    ],
-   "suites": []
+   "suites": [
+    "parts.mjs"
+   ]
   },
   "Message": {
    "src": "message.tsx:77-171",
@@ -3400,7 +3412,9 @@
    "pages": [
     "motion"
    ],
-   "suites": []
+   "suites": [
+    "parts.mjs"
+   ]
   },
   "NavigationPage": {
    "src": "navstack.tsx:236-252",
@@ -3806,6 +3820,7 @@
     "corners.mjs",
     "edge.mjs",
     "interact.mjs",
+    "parts.mjs",
     "prose.mjs",
     "settings.mjs",
     "v05.mjs"
