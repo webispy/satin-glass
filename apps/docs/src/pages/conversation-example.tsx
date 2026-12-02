@@ -119,8 +119,8 @@ export function ConversationExample() {
   const [sim, setSim] = useState<Sim>('normal');
   return (
     <Page title={t({ en: 'Conversation example', ko: '대화 예제' })} intro={<L
-      en={<>An assistant for a balcony garden, built only from the parts on the <Link href="#/conversation">Conversation</Link> page and a few from the others: suggestions as chips, an answer that thinks and then streams, a usage panel (tokens, cost, context left), and the states an app has to show when it cannot send. Choose a state below to see each. The Full screen button at the top right of the conversation shows it as an app's chat screen: the composer stays at the bottom of the window, above the keyboard on a phone, and grows upwards as you write. Every name, price and number is made up.</>}
-      ko={<><Link href="#/conversation">대화</Link> 페이지의 컴포넌트와 다른 페이지의 몇 가지만으로 만든 베란다 텃밭 어시스턴트입니다. 칩으로 보여 주는 추천 질문, 생각한 뒤 스트리밍되는 답변, 사용량 패널(토큰, 비용, 남은 컨텍스트), 보낼 수 없을 때 앱이 보여 줘야 하는 상태가 들어 있습니다. 아래에서 상태를 골라 하나씩 확인해 보세요. 대화 오른쪽 위의 전체 화면 버튼을 누르면 대화가 앱의 대화 화면처럼 창을 가득 채웁니다. 입력란은 창 아래에 붙어 있고(휴대폰에서는 키보드 바로 위), 여러 줄을 쓰면 위로 늘어납니다. 이름, 가격, 숫자는 모두 지어낸 것입니다.</>} />}>
+      en={<>An assistant for a balcony garden, built from the parts on the <Link href="#/conversation">Conversation</Link> page and a few others: suggestions as chips, an answer that thinks and then streams, a usage panel, and the states an app has to show when it cannot send (choose one below). Full screen, at the top right of the conversation, shows it as an app's chat screen. Every name, price and number is made up.</>}
+      ko={<><Link href="#/conversation">대화</Link> 페이지의 컴포넌트와 다른 페이지의 몇 가지로 만든 베란다 텃밭 어시스턴트입니다. 칩으로 보여 주는 추천 질문, 생각한 뒤 스트리밍되는 답변, 사용량 패널, 보낼 수 없을 때 앱이 보여 줘야 하는 상태(아래에서 고르세요)가 들어 있습니다. 대화 오른쪽 위의 전체 화면 버튼을 누르면 앱의 대화 화면처럼 볼 수 있습니다. 이름, 가격, 숫자는 모두 지어낸 것입니다.</>} />}>
       <div className="cx-sim">
         <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Simulate', ko: '시뮬레이션' })}</Text>
         <SegmentedControl aria-label={t({ en: 'Simulate', ko: '시뮬레이션' })} value={sim} onChange={setSim} size="sm" data-sim="" options={[

@@ -87,11 +87,11 @@ export function A2ui() {
   const c = copy(t);
   return (
     <Page title="A2UI" intro={<L
-      en="Agents describe a user interface in the A2UI protocol; @satin-glass/a2ui draws it with Satin Glass controls, in the app's theme and language. It is experimental and not yet published (issue #62). Below, a recorded agent turn is replayed."
-      ko="에이전트가 A2UI 프로토콜로 사용자 인터페이스를 기술하면, @satin-glass/a2ui는 이를 앱의 테마와 언어에 맞춰 Satin Glass 컨트롤로 그립니다. 아직 실험 단계이며 배포하지 않았습니다(이슈 #62). 아래에서는 기록해 둔 에이전트 응답을 재생합니다." />}>
+      en="Agents describe a user interface in the A2UI protocol; @satin-glass/a2ui draws it with Satin Glass controls, in the app's theme and language. It is experimental and not yet published; below, a recorded agent turn is replayed."
+      ko="에이전트가 A2UI 프로토콜로 사용자 인터페이스를 기술하면, @satin-glass/a2ui가 앱의 테마와 언어에 맞춰 Satin Glass 컨트롤로 그립니다. 아직 실험 단계이며 배포하지 않았습니다. 아래에서는 기록해 둔 에이전트 응답을 재생합니다." />}>
       <Section title={t({ en: 'An agent turn', ko: '에이전트 응답' })} intro={<L
-        en="The name field is bound to the data model and checked; the save button stays disabled, and says why, until the name passes. One line arrives about 1.6 seconds into the replay, after the rest. To check that focus and scrolling come back, press ‘Delete surface in 3 s’, then open the dialog before the 3 seconds are up."
-        ko="이름 필드는 데이터 모델에 바인딩되어 있고 검사를 거칩니다. 이름이 검사를 통과할 때까지 저장 버튼은 비활성이며 그 이유를 함께 보여 줍니다. 한 줄은 재생을 시작하고 약 1.6초 뒤, 나머지보다 늦게 도착합니다. 포커스와 스크롤이 돌아오는지 확인하려면 ‘3초 뒤 서피스 삭제’를 누른 뒤 3초가 지나기 전에 대화상자를 여세요." />}>
+        en="The name field is bound to the data model and checked; the save button stays disabled, and says why, until the name passes. To check that focus and scrolling come back, press ‘Delete surface in 3 s’, then open the dialog before the 3 seconds are up."
+        ko="이름 필드는 데이터 모델에 바인딩되어 검사를 거치며, 통과할 때까지 저장 버튼은 비활성 상태이고 그 이유를 보여 줍니다. 포커스와 스크롤이 돌아오는지 확인하려면 ‘3초 뒤 서피스 삭제’를 누른 뒤 3초가 지나기 전에 대화상자를 여세요." />}>
         <Demo col data-demo="a2ui">
           <Stack direction="row" gap={2} align="center" wrap>
             <SegmentedControl size="sm" aria-label={t({ en: 'Protocol version', ko: '프로토콜 버전' })} value={version} onChange={(v) => setVersion(v as Version)}
@@ -104,8 +104,8 @@ export function A2ui() {
         </Demo>
       </Section>
       <Section title={t({ en: 'Examples from the A2UI project', ko: 'A2UI 프로젝트의 예제' })} intro={<L
-        en={<>The basic catalog examples that the A2UI project publishes, for both protocol versions, are drawn by this package. The same files are replayed by its tests. Where the catalog leaves the look open, they take Satin Glass's: the outermost card is a surface card, an image at the top or bottom of a card fills it from side to side (press a cropped one to see it in full), and a short single choice is a segmented control. Their text is the project's own, in English. Source: <Link href="https://github.com/a2ui-project/a2ui/tree/a23b19c4f2102695c506adb7d1ded1f5f81a7688/catalogs/basic" external target="_blank" rel="noreferrer">a2ui-project/a2ui</Link>, Apache License 2.0.</>}
-        ko={<>A2UI 프로젝트가 공개한 두 프로토콜 버전의 기본 카탈로그 예제를 이 패키지로 그립니다. 패키지 테스트도 같은 파일을 재생합니다. 카탈로그가 모양을 정하지 않은 부분은 Satin Glass를 따릅니다. 가장 바깥 카드는 그림자가 있는 표면 카드로 그리고, 카드 위나 아래에 놓인 이미지는 여백 없이 양옆까지 채웁니다(잘린 이미지를 누르면 전체를 볼 수 있습니다). 선택지가 적은 단일 선택은 세그먼트 컨트롤로 그립니다. 예제의 문구는 프로젝트의 원문(영어) 그대로입니다. 출처: <Link href="https://github.com/a2ui-project/a2ui/tree/a23b19c4f2102695c506adb7d1ded1f5f81a7688/catalogs/basic" external target="_blank" rel="noreferrer">a2ui-project/a2ui</Link>, Apache License 2.0.</>} />}>
+        en={<>The basic catalog examples that the A2UI project publishes, for both protocol versions, are drawn by this package. Where the catalog leaves the look open, they take Satin Glass's (press a cropped image at a card's edge to see it in full); their text is the project's own, in English. Source: <Link href="https://github.com/a2ui-project/a2ui/tree/a23b19c4f2102695c506adb7d1ded1f5f81a7688/catalogs/basic" external target="_blank" rel="noreferrer">a2ui-project/a2ui</Link>, Apache License 2.0.</>}
+        ko={<>A2UI 프로젝트가 공개한 두 프로토콜 버전의 기본 카탈로그 예제를 이 패키지로 그립니다. 카탈로그가 모양을 정하지 않은 부분은 Satin Glass를 따르고(카드 가장자리의 잘린 이미지를 누르면 전체를 볼 수 있습니다), 문구는 프로젝트의 원문(영어) 그대로입니다. 출처: <Link href="https://github.com/a2ui-project/a2ui/tree/a23b19c4f2102695c506adb7d1ded1f5f81a7688/catalogs/basic" external target="_blank" rel="noreferrer">a2ui-project/a2ui</Link>, Apache License 2.0.</>} />}>
         <Demo col data-demo="a2ui-gallery">
           <Gallery />
         </Demo>

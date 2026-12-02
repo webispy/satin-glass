@@ -37,8 +37,8 @@ import '@satin-glass/react/css/data.css';`}</Snippet>
 
       <Section title={t({ en: 'Theme', ko: '테마' })}>
         <div className="guide">
-          <p><L en={<>Wrap the app in <Code>ThemeProvider</Code>. <Code>createTheme</Code> takes the appearance (light, dark or the system's), contrast, reduced transparency and motion, the motion personality, the groove style and the language (<Code>locale</Code>, 'en-US' unless set). Appearance, contrast, reduced transparency and reduced motion follow the system unless set.</>}
-            ko={<>앱을 <Code>ThemeProvider</Code>로 감쌉니다. <Code>createTheme</Code>은 화면 모드(라이트·다크·시스템), 대비, 투명도 줄이기, 동작 줄이기, 모션 성격, 홈 모양, 언어(<Code>locale</Code>, 정하지 않으면 'en-US')를 받습니다. 화면 모드, 대비, 투명도 줄이기, 동작 줄이기는 정하지 않으면 시스템 설정을 따릅니다.</>} /></p>
+          <p><L en={<>Wrap the app in <Code>ThemeProvider</Code>. Appearance, contrast, reduced transparency and reduced motion follow the system unless <Code>createTheme</Code> sets them; the language (<Code>locale</Code>) is 'en-US' unless set.</>}
+            ko={<>앱을 <Code>ThemeProvider</Code>로 감쌉니다. 화면 모드, 대비, 투명도 줄이기, 동작 줄이기는 <Code>createTheme</Code>에서 정하지 않으면 시스템 설정을 따르고, 언어(<Code>locale</Code>)는 정하지 않으면 'en-US'입니다.</>} /></p>
           <Snippet lang="tsx">{`import { ThemeProvider, createTheme, Button } from '@satin-glass/react';
 
 const theme = createTheme({ mode: 'system', motion: 'lively', locale: 'en-US' });
@@ -146,7 +146,7 @@ const theme = createTheme({ reduceMotion: true, reduceTransparency: true, motion
             ko={<>색·반경·간격·그림자·스프링은 모두 <Code>--sg-…</Code> 이름의 CSS 변수입니다. 프로바이더 하나에서만 바꾸려면 <Code>tokens</Code>를 쓰고, 앱 CSS에서는 프로바이더 요소나 <Code>:root</Code>에 지정합니다.</>} /></p>
           <Snippet lang="tsx">{`createTheme({ tokens: { accent: '#0a7a5c', 'on-accent': '#fff' } });`}</Snippet>
           <Banner tone="warning" title={t({ en: 'Check the contrast of colours you bring', ko: '직접 정한 색은 대비를 확인하세요' })}>
-            {t({ en: 'The built-in themes are checked for WCAG contrast when the tokens are built (7:1 body text, 4.5:1 secondary and accent text). A colour set at run time skips that check: keep text on it at 4.5:1 or more, and set it in each theme you use, high contrast included.', ko: '내장 테마는 토큰을 빌드할 때 WCAG 대비를 검사합니다(본문 7:1, 보조·강조 텍스트 4.5:1). 런타임에 지정한 색은 이 검사를 거치지 않으니, 그 위 텍스트의 대비를 4.5:1 이상으로 맞추고, 고대비를 포함해 쓰는 테마마다 지정하세요.' })}
+            {t({ en: 'The built-in themes are checked for WCAG contrast when the tokens are built; a colour set at run time is not. Keep text on it at 4.5:1 or more, and set it in each theme you use, high contrast included.', ko: '내장 테마는 토큰을 빌드할 때 WCAG 대비를 검사하지만, 런타임에 지정한 색은 검사하지 않습니다. 그 위 텍스트의 대비를 4.5:1 이상으로 맞추고, 고대비를 포함해 쓰는 테마마다 지정하세요.' })}
           </Banner>
           <p><L en={<>The <Link href="#/colors">Colour</Link> page lists the palette and the semantic colours, each step with its contrast against white and black text.</>}
             ko={<><Link href="#/colors">색</Link> 페이지에 팔레트와 시맨틱 컬러가 있고, 칸마다 흰·검은 글자와의 대비가 적혀 있습니다.</>} /></p>
@@ -210,7 +210,7 @@ export function Accessibility() {
       <Section title={t({ en: 'Not verified yet', ko: '아직 확인하지 않은 것' })}>
         <div className="guide">
           <Banner tone="info" title={t({ en: 'Checked in desktop browser engines only', ko: '데스크톱 브라우저 엔진에서만 확인했습니다' })}>
-            {t({ en: 'The automated checks (an axe scan of the docs pages, keyboard and focus on every control, touch emulated in Chromium) run in Chromium, WebKit and Firefox. The components have not yet been tried on real iOS and Android devices or with VoiceOver, TalkBack or NVDA. Reports are welcome as GitHub issues.', ko: '자동 검사(문서 페이지의 axe 검사, 모든 컨트롤의 키보드·포커스, Chromium의 터치 에뮬레이션)는 Chromium·WebKit·Firefox에서 실행합니다. 실제 iOS·Android 기기와 VoiceOver·TalkBack·NVDA에서는 아직 써 보지 않았습니다. 발견한 문제는 GitHub 이슈로 알려 주세요.' })}
+            {t({ en: 'The automated checks (axe, keyboard and focus on every control) run in Chromium, WebKit and Firefox, and emulated touch in Chromium. The components have not yet been tried on real iOS and Android devices or with VoiceOver, TalkBack or NVDA. Reports are welcome as GitHub issues.', ko: '자동 검사(axe, 모든 컨트롤의 키보드·포커스)는 Chromium·WebKit·Firefox에서, 터치 에뮬레이션은 Chromium에서 실행합니다. 실제 iOS·Android 기기와 VoiceOver·TalkBack·NVDA에서는 아직 써 보지 않았습니다. 발견한 문제는 GitHub 이슈로 알려 주세요.' })}
           </Banner>
         </div>
       </Section>
