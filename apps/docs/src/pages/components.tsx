@@ -743,8 +743,8 @@ export function Overlays() {
       en="Menus and popovers bloom from their anchor; sheets rise from the bottom and close when dragged down. The background is dimmed, never blurred."
       ko="메뉴와 팝오버는 앵커에서 피어나고, 시트는 아래에서 올라와 끌어내려 닫습니다. 배경은 흐리게 하지 않고 어둡게만 합니다." />}>
       <Section title={t({ en: 'Menu · popover', ko: '메뉴 · 팝오버' })} intro={<L
-        en="Items where only one is chosen, such as a travel mode or a model, go in a MenuRadioGroup: screen readers then announce them as radio buttons in one group, not as separate checkboxes. Outside a group, an item with the checked option stays a checkbox, for settings that are on or off independently."
-        ko="이동 수단이나 모델처럼 하나만 고르는 항목은 MenuRadioGroup으로 묶습니다. 그러면 스크린 리더가 각각의 체크박스가 아니라 한 그룹의 라디오 버튼으로 읽습니다. 그룹 밖에서 checked 옵션을 준 항목은 체크박스로 남으니, 따로따로 켜고 끄는 설정에 씁니다." />}>
+        en="Items where only one is chosen, such as a travel mode or a model, go in a MenuRadioGroup: screen readers then announce them as radio buttons in one group, not as separate checkboxes. Outside a group, an item with the checked option stays a checkbox, for settings that are on or off independently. A popover fits its content, up to 340 px wide; the width option sets its width instead (here 360 px). Either way it stays at least 12 px clear of the screen's edges."
+        ko="이동 수단이나 모델처럼 하나만 고르는 항목은 MenuRadioGroup으로 묶습니다. 그러면 스크린 리더가 각각의 체크박스가 아니라 한 그룹의 라디오 버튼으로 읽습니다. 그룹 밖에서 checked 옵션을 준 항목은 체크박스로 남으니, 따로따로 켜고 끄는 설정에 씁니다. 팝오버는 내용에 맞춰 최대 340px까지 넓어집니다. width 옵션을 주면 그 너비가 됩니다(여기서는 360px). 어느 쪽이든 화면 가장자리와 최소 12px 간격을 둡니다." />}>
         <Demo>
           <Button ref={menuBtn} variant="glass" startIcon={<Footprints />} onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>{t({ en: 'Directions', ko: '길찾기' })}</Button>
           <Menu open={menu} onClose={() => setMenu(false)} anchor={menuBtn.current} aria-label={t({ en: 'Directions', ko: '길찾기' })}>
@@ -757,8 +757,8 @@ export function Overlays() {
             <MenuItem icon={<Copy />} onSelect={() => toast({ title: t({ en: 'Address copied', ko: '주소를 복사했어요' }), tone: 'success' })}>{t({ en: 'Copy address', ko: '주소 복사' })}</MenuItem>
           </Menu>
           <Button ref={popBtn} variant="tinted" startIcon={<Info />} onClick={() => setPop((v) => !v)}>{t({ en: 'Info', ko: '정보' })}</Button>
-          <Popover open={pop} onClose={() => setPop(false)} anchor={popBtn.current} aria-label={t({ en: 'About this place', ko: '장소 정보' })}>
-            <Stack gap={2} style={{ width: 260 }}>
+          <Popover open={pop} onClose={() => setPop(false)} anchor={popBtn.current} width={360} aria-label={t({ en: 'About this place', ko: '장소 정보' })}>
+            <Stack gap={2}>
               <Text variant="headline">{t({ en: 'Heron Point', ko: '헤론 포인트' })}</Text>
               <Text variant="subhead" tone="secondary">{t({ en: 'A lookout at the end of the coastal path. Busiest half an hour before sunset.', ko: '해안 산책로 끝의 전망대. 일몰 30분 전이 가장 붐벼요.' })}</Text>
               <Stack direction="row" gap={2} style={{ marginTop: 8 }}><Button size="sm" variant="filled" onClick={() => setPop(false)}>{t({ en: 'Directions', ko: '길찾기' })}</Button><Button size="sm" variant="plain" onClick={() => setPop(false)}>{t({ en: 'Close', ko: '닫기' })}</Button></Stack>

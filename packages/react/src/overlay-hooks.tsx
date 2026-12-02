@@ -462,13 +462,19 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         const h0 = dir === 'rtl' && a0 !== 'center' ? (a0 === 'start' ? 'end' : 'start') : a0;
         const kx = side === 'left' ? 1 : side === 'right' ? 0 : h0 === 'end' ? 1 : h0 === 'center' ? 0.5 : 0;
         const ky = side === 'top' ? 1 : side === 'bottom' ? 0 : a0 === 'end' ? 1 : a0 === 'center' ? 0.5 : 0;
-        let dx = (w - size.w) * kx, dy = (h - size.h) * ky;
+        const dx = (w - size.w) * kx, dy = (h - size.h) * ky;
         size = { w, h };
-        const a = target ? target.getBoundingClientRect() : null;
-        if (a && a.bottom > 0 && a.right > 0 && a.top < innerHeight && a.left < innerWidth) {
+        if (target) shift(dx, dy); else again(dy);
+      }) : null;
+      /* moves the panel back by (dx, dy), kept inside the view's padding while its anchor is in view. The view's
+         width is place()'s (less a classic scrollbar) */
+      const shift = (dx: number, dy: number) => {
+        const { w, h } = size;
+        const a = target!.getBoundingClientRect(), vw = document.documentElement.clientWidth || innerWidth;
+        if (a.bottom > 0 && a.right > 0 && a.top < innerHeight && a.left < vw) {
           const PAD = 12, x0 = parseFloat(p.style.left) - ox(), y0 = parseFloat(p.style.top) - oy();
           const fit = (v: number, room: number, len: number) => Math.min(Math.max(PAD, v), room - PAD - len);
-          dx = x0 - fit(x0 - dx, innerWidth, w); dy = y0 - fit(y0 - dy, innerHeight, h);
+          dx = x0 - fit(x0 - dx, vw, w); dy = y0 - fit(y0 - dy, innerHeight, h);
         }
         if (dx || dy) {
           pos = { x: pos.x - dx, y: pos.y - dy };
@@ -477,13 +483,33 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
           if (Number.isFinite(gx) && Number.isFinite(gy)) p.style.transformOrigin = `${gx + dx}px ${gy + dy}px`;
         }
         clip();
-      }) : null;
+      };
+      /* A point (or no anchor: the view's centre when it opened) is placed against again, where it was in the
+         document, for the panel's new size or the view's: a popover given a wider `width`, or a view narrowed, near the
+         edge stops at it, and returns to where it opened when it narrows or the view widens again (kept from its last
+         clamped place, it stayed pushed in). While the page has scrolled the point out of view, only across: the
+         panel stays where the page took it, as one against an element does (placed in full, it was pulled back into
+         the view). `dy` keeps the edge that meets the point there when its height changes then */
+      const again = (dy = 0) => {
+        const x0 = ox(), y0 = oy(), a = new DOMRect(base.left - x0, base.top - y0, r.width, r.height);
+        const vw = document.documentElement.clientWidth || innerWidth;
+        const next = place({ width: size.w, height: size.h }, a, `${side}${align}` as Placement, undefined, undefined, dir);
+        const seen = a.bottom >= 0 && a.right >= 0 && a.top <= innerHeight && a.left <= vw;
+        const y = seen ? next.y : parseFloat(p.style.top) - y0 - dy;
+        if (seen) { side = next.side; p.dataset.side = next.side; }
+        pos = { x: next.x + x0, y: y + y0 };
+        p.style.left = `${pos.x}px`; p.style.top = `${pos.y}px`;
+        const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+        p.style.transformOrigin = `${Math.min(Math.max(ax - next.x, 0), size.w)}px ${Math.min(Math.max(ay - y, 0), size.h)}px`;
+      };
       own?.observe(p, { box: 'border-box' });
+      /* an element anchor is placed again on resize (above); a point, against where it was in the document */
+      const refit = () => { size = { w: p.offsetWidth, h: p.offsetHeight }; again(); };
       if (target) {
         ro?.observe(target); if (target.parentElement) ro?.observe(target.parentElement);
         window.addEventListener('scroll', onScroll, { capture: true, passive: true }); addEventListener('resize', replace);
-      }
-      unfollow = () => { cancelAnimationFrame(raf); raf = 0; pending = null; probe?.remove(); probe = null; ro?.disconnect(); own?.disconnect(); window.removeEventListener('scroll', onScroll, true); removeEventListener('resize', replace); };
+      } else addEventListener('resize', refit);
+      unfollow = () => { cancelAnimationFrame(raf); raf = 0; pending = null; probe?.remove(); probe = null; ro?.disconnect(); own?.disconnect(); window.removeEventListener('scroll', onScroll, true); removeEventListener('resize', replace); removeEventListener('resize', refit); };
       anchored.current = { at: to, rect: new DOMRect(r.x, r.y, r.width, r.height), to: follow };   /* a copy: the app may change its DOMRect */
       anchorOf.set(p, el); openPanels.add(p);
       return at;

@@ -80,7 +80,11 @@
 .sg-menu__label { padding: 8px 10px 4px; font-size: 12px; line-height: 16px; font-weight: 650; color: var(--sg-label-tertiary); }
 
 /* ---- Popover ---- */
-.sg-popover { position: absolute; left: 0; top: 0; max-width: min(340px, calc(100vw - 24px)); padding: 16px; --_radius: var(--sg-radius-lg); outline: none; }
+/* 100% is its frame's width: the anchored portal spans the view, and a fixed panel is held by the view itself.
+   Either way that is the view less a classic scrollbar (100vw counts it), the width place() keeps 12 px inside */
+.sg-popover { position: absolute; left: 0; top: 0; max-width: min(340px, calc(100% - 24px)); padding: 16px; --_radius: var(--sg-radius-lg); outline: none; }
+/* `width`: that wide, still 12 px clear of each screen edge (place()'s gutter) */
+.sg-popover--sized { width: var(--_w); max-width: calc(100% - 24px); }
 
 /* ---- Action sheet: one glass panel at the foot of the screen — a heading, the actions as menu rows (leading
    icon, label), and a quiet close row under a hairline. Rows press like menu items and controls ---- */

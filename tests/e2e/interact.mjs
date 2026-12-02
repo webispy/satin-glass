@@ -266,6 +266,25 @@ ok('menu: Enter selects and closes; focus returns to the button', (await p.locat
 await dirBtn.click(); await p.waitForTimeout(400); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
 ok('menu: Esc closes', (await p.locator('.sg-menu').count()) === 0);
 
+/* Popover width (#132): the demo sets 360 px, past the 340 px a popover fitting its content stops at; a screen
+   narrower than that plus the 12 px gutters caps it (at 390 px, one with a classic scrollbar: 375 less 24). Gutters
+   measured against the view less a classic scrollbar */
+{
+  const infoBtn = p.getByRole('button', { name: '정보', exact: true });
+  await infoBtn.click(); await p.waitForTimeout(600);
+  const pop = p.locator('.sg-portal .sg-popover');
+  const measure = async () => ((await pop.count()) === 1 ? pop.evaluate((e) => { const r = e.getBoundingClientRect(), vw = document.documentElement.clientWidth; return { w: e.offsetWidth, l: Math.round(r.left), r: Math.round(vw - r.right), vw }; }) : null);
+  const wide = await measure();
+  await p.setViewportSize({ width: 390, height: 900 }); await p.waitForTimeout(400);
+  const phone = await measure();
+  await p.setViewportSize({ width: 300, height: 900 }); await p.waitForTimeout(400);
+  const narrow = await measure();
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(400);
+  ok('popover: width sets its width, past the 340 px of a content-sized one', wide?.w === 360 && !!phone && phone.w === Math.min(360, phone.vw - 24), `1280: ${JSON.stringify(wide)}, 390: ${JSON.stringify(phone)}`);
+  ok('popover: …never wider than the screen less 12 px each side', narrow && narrow.w === narrow.vw - 24 && narrow.l >= 11 && narrow.r >= 11, JSON.stringify(narrow));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+}
+
 await p.getByRole('button', { name: '장소 삭제…' }).click(); await p.waitForTimeout(600); await shot('dialog');
 ok('dialog: opens modal with focus inside', (await p.locator('[role=alertdialog]').count()) === 1 && await p.evaluate(() => !!document.activeElement?.closest('[role=alertdialog]')));
 await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
@@ -327,6 +346,31 @@ await p.mouse.move(px, py); await p.mouse.down(); await p.waitForTimeout(650); a
 ok('context menu: long press lifts the item and opens the menu', (await p.locator('.sg-lift').count()) === 1 && (await p.locator('.sg-menu').count()) === 1);
 await p.keyboard.press('Escape'); await p.waitForTimeout(500);
 ok('context menu: Esc closes and the lift goes away', (await p.locator('.sg-menu').count()) === 0 && (await p.locator('.sg-lift').count()) === 0);
+
+/* A panel anchored to a point (the context menu) is kept inside the view too (#132): when the view narrows, and when
+   it grows while open near the edge. Without an element there is nothing to place it against again */
+{
+  await photo.scrollIntoViewIfNeeded(); await photo.click({ button: 'right' }); await p.waitForTimeout(700);
+  const menu = p.locator('.sg-portal .sg-menu');
+  const measure = async () => ((await menu.count()) === 1 ? menu.evaluate((e) => { const r = e.getBoundingClientRect(), vw = document.documentElement.clientWidth; return { w: e.offsetWidth, l: Math.round(r.left), r: Math.round(vw - r.right), vw }; }) : null);
+  const at = await measure();
+  /* narrowed so its right edge would be past the view: no narrower than the menu's own width needs */
+  const vw1 = at ? Math.max(300, Math.round(at.l + at.w / 2)) : 300;
+  await p.setViewportSize({ width: vw1, height: 900 }); await p.waitForTimeout(400);
+  const narrowed = await measure();
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(400);
+  ok('point anchor: kept 12 px inside a narrowed view', !!at && at.l + at.w > vw1 - 12 && narrowed && narrowed.l >= 11 && narrowed.r >= 11, `open ${JSON.stringify(at)}, at ${vw1}px ${JSON.stringify(narrowed)}`);
+  const before = await measure();
+  /* placed against its point again, not kept where the narrow view pushed it */
+  ok('point anchor: …back where it opened when the view widens again', !!at && before && before.l === at.l && !!narrowed && narrowed.l < at.l, `open ${JSON.stringify(at)}, back ${JSON.stringify(before)}`);
+  await menu.evaluate((e) => { e.style.maxWidth = 'none'; e.style.width = `${document.documentElement.clientWidth - 40}px`; }); await p.waitForTimeout(300);
+  const grown = await measure();
+  await menu.evaluate((e) => { e.style.maxWidth = ''; e.style.width = ''; }); await p.waitForTimeout(200);
+  const shrunk = await measure();
+  ok('point anchor: …and when it grows while open', !!before && grown && grown.w === grown.vw - 40 && before.l + grown.w > grown.vw - 12 && grown.l >= 11 && grown.r >= 11, `before ${JSON.stringify(before)}, grown ${JSON.stringify(grown)}`);
+  ok('point anchor: …and back at its point when it narrows again', !!before && shrunk && shrunk.l === before.l, `before ${JSON.stringify(before)}, after ${JSON.stringify(shrunk)}`);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+}
 
 await p.getByRole('button', { name: '토스트', exact: true }).click(); await p.waitForTimeout(500); await shot('toast');
 ok('toast: appears as a status message', (await p.locator('.sg-toast[role=status]').count()) >= 1);

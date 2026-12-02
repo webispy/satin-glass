@@ -56,6 +56,14 @@ describe('place', () => {
     expect(place({ width: 200, height: 150 }, a, 'right-start', 8, 12, 'rtl').y).toBe(100);
     expect(place({ width: 200, height: 150 }, a, 'bottom', 8, 12, 'rtl').x).toBe(540 - 100);
   });
+  it('keeps 12 px from a classic scrollbar: the view\'s usable width, not innerWidth', () => {
+    /* a 15 px scrollbar: the content ends at 985 px, where the panel's CSS cap (100% of the view-wide portal) ends */
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, get: () => vw - 15 });
+    try {
+      const r = place({ width: 360, height: 150 }, new DOMRect(960, 100, 30, 40), 'bottom');
+      expect(r.x + 360).toBe(vw - 15 - 12);
+    } finally { delete (document.documentElement as { clientWidth?: number }).clientWidth; }
+  });
   it('sets the transform origin at the point nearest the anchor centre', () => {
     const r = place({ width: 200, height: 150 }, new DOMRect(100, 100, 80, 40), 'bottom-start');
     expect(r.originX).toBe(40); expect(r.originY).toBe(0);

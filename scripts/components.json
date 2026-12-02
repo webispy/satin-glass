@@ -60,7 +60,7 @@
    ]
   },
   "ActionSheet": {
-   "src": "overlays.tsx:377-429",
+   "src": "overlays.tsx:381-433",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -1729,7 +1729,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:442-508",
+   "src": "overlays.tsx:446-512",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -3810,7 +3810,7 @@
    "suites": []
   },
   "Popover": {
-   "src": "overlays.tsx:345-358",
+   "src": "overlays.tsx:348-362",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -3860,6 +3860,7 @@
     "sg-glass--*",
     "sg-glass--overlay",
     "sg-popover",
+    "sg-popover--sized",
     "sg-portal--anchored",
     "sg-portal--passthrough",
     "sg-pressable"
@@ -5869,7 +5870,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:516-540",
+   "src": "overlays.tsx:520-544",
    "category": "overlays",
    "uses": [
     "AlertIcon",
@@ -6506,7 +6507,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:514",
+   "src": "overlays.tsx:518",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -9500,7 +9501,7 @@
    },
    {
     "name": "useAnchored",
-    "lines": "265-548",
+    "lines": "265-574",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9596,28 +9597,28 @@
    },
    {
     "name": "Popover",
-    "lines": "345-358",
+    "lines": "348-362",
     "owners": [
      "Popover"
     ]
    },
    {
     "name": "ActionSheet",
-    "lines": "377-429",
+    "lines": "381-433",
     "owners": [
      "ActionSheet"
     ]
    },
    {
     "name": "ContextMenu",
-    "lines": "442-508",
+    "lines": "446-512",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "ToastCtx",
-    "lines": "513",
+    "lines": "517",
     "owners": [
      "Toaster",
      "useToast"
@@ -9625,21 +9626,21 @@
    },
    {
     "name": "useToast",
-    "lines": "514",
+    "lines": "518",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "516-540",
+    "lines": "520-544",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "542-590",
+    "lines": "546-594",
     "owners": [
      "Toaster"
     ]
