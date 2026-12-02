@@ -14,7 +14,9 @@ export const dirOf = (el: Element | null | undefined): 'ltr' | 'rtl' => (el && g
 /** `start` and `end` are logical: above or below the anchor, they are its left and right edges left to right, and its
     right and left edges right to left (`dir`). Beside it (`left`, `right`), they are its top and bottom either way. */
 export function place(size: { width: number; height: number }, anchor: DOMRect, placement: Placement = 'bottom-start', offset = 8, pad = 12, dir: 'ltr' | 'rtl' = 'ltr'): Placed {
-  const vw = innerWidth, vh = innerHeight;
+  /* the view's usable width: less a classic scrollbar, which innerWidth counts (a panel kept 12 px from it went under
+     it), as a panel's CSS cap counts it (100% of the view-wide portal) */
+  const vw = document.documentElement.clientWidth || innerWidth, vh = innerHeight;
   let [side, align] = placement.split('-') as [Side, Align | undefined];
   align = align ?? 'center';
   if (dir === 'rtl' && (side === 'top' || side === 'bottom') && align !== 'center') align = align === 'start' ? 'end' : 'start';

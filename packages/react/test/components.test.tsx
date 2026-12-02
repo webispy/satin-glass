@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { Suspense, startTransition, use, useRef, useState, type ReactNode } from 'react';
-import { Button, IconButton, Switch, Slider, SegmentedControl, TextField, Dialog, Menu, MenuItem, MenuRadioGroup, MenuSeparator, TabBar, Tab, Stepper, ThemeProvider, createTheme, Chip, Portal, Tabs,
+import { Button, IconButton, Switch, Slider, SegmentedControl, TextField, Dialog, Menu, MenuItem, MenuRadioGroup, MenuSeparator, Popover, TabBar, Tab, Stepper, ThemeProvider, createTheme, Chip, Portal, Tabs,
   Sheet, ActionSheet, Avatar, Badge, Card, useLocale, Toaster, Banner, Meter, Stat, Pagination, WeekdayPicker, DataTable, describeWeekdays,
   Sidebar, SidebarSection, SidebarItem, List, ListItem } from '../src';
 
@@ -421,6 +421,30 @@ describe('Menu', () => {
     expect(within(group).getAllByRole('menuitemradio').map((r) => `${r.textContent}:${r.getAttribute('aria-checked')}`)).toEqual(['도보:false', '자동차:true']);
     await act(async () => root!.unmount());
     host.remove();
+  });
+});
+
+describe('Popover', () => {
+  function T({ width }: { width?: number | string }) {
+    const [a, setA] = useState<HTMLButtonElement | null>(null);
+    return (<><button ref={setA}>열기</button><Popover open onClose={() => {}} anchor={a} width={width} aria-label="설정"><p>내용</p></Popover></>);
+  }
+  it('fits its content when width is left out: no size of its own', async () => {
+    render(<T />);
+    const pop = await screen.findByRole('dialog', { name: '설정' });
+    expect(pop.className).not.toContain('sg-popover--sized');
+    expect(pop.style.getPropertyValue('--_w')).toBe('');
+  });
+  it('takes width as px for a number and as given for a string, and lets it go again', async () => {
+    const { rerender } = render(<T width={360} />);
+    const pop = await screen.findByRole('dialog', { name: '설정' });
+    expect(pop.className).toContain('sg-popover--sized');
+    expect(pop.style.getPropertyValue('--_w')).toBe('360px');
+    rerender(<T width="24rem" />);
+    expect(pop.style.getPropertyValue('--_w')).toBe('24rem');
+    rerender(<T />);
+    expect(pop.className).not.toContain('sg-popover--sized');
+    expect(pop.style.getPropertyValue('--_w')).toBe('');
   });
 });
 

@@ -5389,6 +5389,13 @@
     "required": false,
     "default": null,
     "description": "The id of a heading inside that names the popover (in place of `aria-label`)."
+   },
+   {
+    "name": "width",
+    "type": "string | number",
+    "required": false,
+    "default": null,
+    "description": "How wide it is: a number is px, a string any CSS length; never wider than the screen less 12 px each side. Left out, it fits its content, up to 340 px."
    }
   ],
   "inherits": []

@@ -405,6 +405,33 @@ describe('anchored panel and its anchor', () => {
     expect(panel.style.left).toBe('300px');
     expect(onClose).not.toHaveBeenCalled();
   });
+  it('a DOMRect anchor near the edge: kept in the view as the panel widens or the view narrows, and back where it opened after (#132)', async () => {
+    const vw = Object.getOwnPropertyDescriptor(window, 'innerWidth'), sy = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const setVw = (v: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, value: v });
+    const w = { v: 200 };
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-popover') ? w.v : 0; });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-popover') ? 100 : 0; });
+    try {
+      setVw(400);
+      render(<Popover open onClose={() => {}} anchor={new DOMRect(380, 100, 0, 0)} aria-label="p"><button>in</button></Popover>);
+      const panel = await screen.findByRole('dialog', { name: 'p' });
+      const x = () => parseFloat(panel.style.left);
+      expect(x()).toBe(188);   /* centred on 380, stopped 12 px from the edge */
+      const grow = (v: number) => { w.v = v; resized(panel); };
+      grow(360); expect(x()).toBe(28);
+      grow(200); expect(x()).toBe(188);   /* back where it opened, not 80 px off its point */
+      const view = (v: number) => { setVw(v); act(() => { dispatchEvent(new Event('resize')); }); };
+      view(250); expect(x()).toBe(38);
+      view(400); expect(x()).toBe(188);
+      /* the page scrolled the point out of view: a new width moves it across only, not back into the view */
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 1000 });
+      grow(360); expect(x()).toBe(28); expect(panel.style.top).toBe('108px');
+      grow(200); expect(x()).toBe(188); expect(panel.style.top).toBe('108px');
+    } finally {
+      if (vw) Object.defineProperty(window, 'innerWidth', vw);
+      if (sy) Object.defineProperty(window, 'scrollY', sy); else delete (window as { scrollY?: number }).scrollY;
+    }
+  });
   it('closes with \'anchor\' when the anchor option points somewhere else', async () => {
     const onClose = vi.fn();
     const { rerender } = render(<T onClose={onClose} />);

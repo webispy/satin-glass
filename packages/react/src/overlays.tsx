@@ -1,6 +1,6 @@
 import {
   Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
-  type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
+  type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { animate, bloomIn, bloomOut, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing } from '@satin-glass/core';
 import { cx, mergeRefs, releaseSeed, resisted, useIsoLayoutEffect, usePresence, useStableId } from './utils';
@@ -341,8 +341,11 @@ export type PopoverProps = Omit<MenuProps, 'aria-label' | 'lockScroll'> & {
   'aria-label'?: string;
   /** the id of a heading inside that names the popover (in place of `aria-label`) */
   'aria-labelledby'?: string;
+  /** how wide it is: a number is px, a string any CSS length; never wider than the screen less 12 px each side.
+      Left out, it fits its content, up to 340 px */
+  width?: number | string;
 };
-export function Popover({ open, onClose, anchor, placement = 'bottom', children, className, ...aria }: PopoverProps) {
+export function Popover({ open, onClose, anchor, placement = 'bottom', width, children, className, ...aria }: PopoverProps) {
   const lightRef = useGlassLight();
   /* Tab past the last stop (or Shift+Tab before the first) leaves the popover: its portal sits outside the page's
      order and outside a dialog's focus trap, so the browser's Tab would carry focus off the page */
@@ -350,7 +353,8 @@ export function Popover({ open, onClose, anchor, placement = 'bottom', children,
   if (!mounted) return null;
   return (
     <Portal className="sg-portal--passthrough sg-portal--anchored">
-      <div ref={mergeRefs(panel, lightRef)} role="dialog" tabIndex={-1} className={cx('sg-popover', glassClass('strong'), className)} {...aria} onKeyDown={onTab}>
+      <div ref={mergeRefs(panel, lightRef)} role="dialog" tabIndex={-1} className={cx('sg-popover', width != null && 'sg-popover--sized', glassClass('strong'), className)}
+        style={width != null ? { '--_w': typeof width === 'number' ? `${width}px` : width } as CSSProperties : undefined} {...aria} onKeyDown={onTab}>
         <div data-sg-content>{children}</div>
       </div>
     </Portal>
