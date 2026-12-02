@@ -138,12 +138,14 @@ jobs:
             const log = fs.existsSync(file) ? fs.readFileSync(file, "utf8").replace(/\r\n?/g, "\n") : "";
             /* each failed suite: its phase and how it ended (run.mjs writes them under the heading), its failed checks
                and its last line */
+            /* a suite that passed on its second run (run.mjs runs each failed suite once more) is no failure */
+            const passed = new Set(log.split(/^(?==== )/m).filter((b) => b.startsWith("=== PASS")).map((b) => b.split("\n")[0].slice(8).trim().replace(/\s+\(\d+s\)$/, "")));
             const suites = log.split(/^(?==== )/m).filter((b) => b.startsWith("=== FAIL")).map((b) => {
               const lines = b.split("\n"), how = /^--- phase (\w+), (exit|signal) (\S+)/.exec(lines[1] || "") || [];
               return { name: lines[0].slice(8).trim().replace(/\s+\(\d+s\)$/, ""), phase: how[1], exit: how[2] === "exit" ? how[3] : `signal ${how[3]}`,
                 last: lines.slice(2).filter((l) => l.trim()).pop() || "",
                 checks: [...new Set(lines.filter((l) => /^FAIL [^ ]/.test(l)).map((l) => l.slice(5)))] };
-            });
+            }).filter((s) => !passed.has(s.name));
             /* a warning only for a suite of the motion phase (it measures animation as it happens: #113) that ran to its
                end and failed by its own checks: exit 1, its last line the count of failed checks, and none of them a
                page or console error. Anything else fails the job */
@@ -167,10 +169,14 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join("\n") + "\n");
             process.exitCode = errors.length ? 1 : 0;
           '
+      - name: Warn about suites that passed only on their second run
+        if: always() && steps.e2e.outcome != 'skipped'
+        run: node tests/e2e/flaky-report.mjs
       - name: Keep the failures (with engine, settings and load) for FLAKES.md
-        if: failure() || steps.e2e.outcome == 'failure'
+        if: always() && steps.e2e.outcome != 'skipped'
         uses: actions/upload-artifact@v7
         with:
           name: e2e-failures-${{ matrix.engine }}-${{ matrix.shard }}
           path: tests/e2e/failures/
+          if-no-files-found: ignore
           retention-days: 30

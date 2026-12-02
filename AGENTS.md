@@ -93,7 +93,8 @@ defects these checks would have found.
   night `main` has changed (`.github/workflows/nightly.yml`), which opens an issue when it fails. The `changed` and
   `affected` commands compare uncommitted work on `main`, or a branch with its merge base; after committing on
   `main`, pass `--base origin/main`.
-- A suite that fails and then passes, on a rerun or on the automatic second try of a timing suite, goes into
+- A suite that fails runs once more, alone, and fails the run only when it fails again; a pass on the second run is
+  listed in the summary and shown as a warning in CI. Such a suite, when it repeats, goes into
   [`tests/e2e/FLAKES.md`](tests/e2e/FLAKES.md) (its output and conditions are kept in `tests/e2e/failures/`) and
   is fixed at its cause.
 - Before a release, the full `pnpm e2e` passes.
