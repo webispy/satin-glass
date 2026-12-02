@@ -1,6 +1,6 @@
 // Streaming and thinking states (#15) on the docs "Status and feedback" page ("스트리밍과 생각 중 상태"): the caret takes
 // no room (adding it at an exact wrap, after a hanging space too, moves no character and adds no height, in
-// left-to-right and right-to-left text) and draws a 2 px stroke just after the last character, kept out of selections; Thinking's row is 48 px with the
+// left-to-right and right-to-left text) and draws a 2 px stroke just after the last character, kept out of selections; Thinking's row is 48 px (a 40 px button 4 px in) with the
 // clock between the title and the chevron, outside the button but letting a press through; Enter and Space open and
 // close it, the closed panel is inert and has no height; its clock ticks once a second and stops when thinking ends;
 // 9:59 → 10:00 moves nothing; details that grow while it opens do not make the height jump at the end; the status
@@ -118,7 +118,7 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
     const r = (e) => e?.getBoundingClientRect();
     const head = t.querySelector('.sg-thinking__head'), btn = t.querySelector('button'), clock = t.querySelector('time'), chev = t.querySelector('.sg-thinking__chevron'), title = t.querySelector('.sg-thinking__title');
     return {
-      h: Math.round(r(head).height), full: btn ? Math.round(r(btn).width) === Math.round(r(head).width) && Math.round(r(btn).height) === Math.round(r(head).height) : null,
+      h: Math.round(r(head).height), full: btn ? Math.round(r(btn).width) === Math.round(r(head).width) && Math.round(r(btn).height) === 40 && Math.round(r(btn).top - r(head).top) === 4 : null,
       name: btn?.textContent ?? null, title: title.textContent,
       /* title, then the clock, then the chevron, 12 px apart; nothing overlaps */
       order: clock ? [Math.round(r(clock).left - r(title).right) >= 12, Math.round(r(chev).left - r(clock).right)] : null,
@@ -126,7 +126,15 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
       chevEnd: chev ? Math.round(r(head).right - r(chev).right) : null,
     };
   }));
-  ok('Thinking rows: 48 px, the button the whole row, its name only the title', rows.length === 4 && rows.every((x) => x.h === 48) && rows.slice(0, 3).every((x) => x.full && x.name === x.title) && rows[3].name === null, JSON.stringify(rows));
+  ok('Thinking rows: 48 px, the button a 40 px row across it, 4 px in from the separators, its name only the title', rows.length === 4 && rows.every((x) => x.h === 48) && rows.slice(0, 3).every((x) => x.full && x.name === x.title) && rows[3].name === null, JSON.stringify(rows));
+  /* under the pointer, the button's fill is a rounded row (the control radius), not a square band */
+  {
+    const btn = p.locator('[data-demo="thinking"] .sg-thinking__trigger').first();
+    await btn.hover(); await p.waitForTimeout(250);
+    const look = await btn.evaluate((b) => { const cs = getComputedStyle(b), probe = document.createElement('div'); probe.style.borderRadius = 'var(--sg-radius-md)'; b.parentElement.append(probe); const want = getComputedStyle(probe).borderTopLeftRadius; probe.remove(); return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, want }; });
+    ok('Thinking: under the pointer the button is a filled row with the control radius', !/rgba\(.*,\s*0\)$|transparent/.test(look.bg) && look.radius === look.want && look.want !== '0px', JSON.stringify(look));
+    await p.mouse.move(0, 0);
+  }
   ok('Thinking: the clock between the title and the chevron (12 px), outside the button, letting presses through', rows[0].order?.[0] && rows[0].order[1] === 12 && rows[0].clockOut && rows[0].chevEnd === 12, JSON.stringify(rows[0]));
   ok('Thinking: the headers in Korean', JSON.stringify(rows.map((x) => x.title)) === JSON.stringify(['생각 중…', '1분 5초 동안 생각함', '팀 요금제와 개인 요금제를 비교함', '4초 동안 생각함']), JSON.stringify(rows.map((x) => x.title)));
 
