@@ -14,6 +14,7 @@
 // of an answer cuts it off ("could not finish" said once) and Try again brings it whole, in its place.
 // usage: node tests/e2e/conversation-example.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, controls, overlays, feedback
+// components: MenuItem, MenuRadioGroup   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch();
@@ -85,7 +86,7 @@ const count = (xs, text) => xs.filter((x) => x === text).length;
 
   /* the Thorough model, from the chip menu: a system line says so; then Stop while it thinks */
   await ex.locator('.sg-composer .sg-chip').click();
-  await p.getByRole('menuitemcheckbox', { name: '꼼꼼함' }).click();
+  await p.getByRole('menuitemradio', { name: '꼼꼼함' }).click();
   ok('choosing a model mid-conversation adds a system line', await ex.locator('.sg-message--system').filter({ hasText: '꼼꼼함 모델로 바꿨습니다' }).isVisible());
   await field.fill('물은 얼마나 자주 줘야 하나요?');
   await p.keyboard.press('Enter');

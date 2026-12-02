@@ -15,6 +15,9 @@
 //   MenuLabel and MenuSeparator (Overlays, the 길찾기 menu): the label ("이동 수단", presentation) comes first and the
 //     separator (a thin line across the menu) between the items, neither taking focus; ↓ goes through the items in
 //     order and wraps.
+//   MenuRadioGroup (the same menu): the three travel modes are menuitemradio in a group named by its label, exactly
+//     one checked and showing the check mark, the item after the separator outside it; choosing another (Enter)
+//     closes the menu, and opened again, that one is the checked one.
 //   The docs app: with ?prefetch=1, every page's code is fetched once the first page is up, and a page opened then
 //     draws at once, without the empty page shown while code loads.
 //   MotionScope (Motion): each column carries its personality in a wrapper without a box (display: contents), its
@@ -22,7 +25,7 @@
 //     column is portalled with that personality.
 // usage: node tests/e2e/parts.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: foundation, controls, layout, navigation, overlays, data
-// components: BadgeAnchor, CardHeader, CardMedia, IntervalPlot, MenuLabel, MenuSeparator, MotionScope, ScrollFade   (for `pnpm e2e:affected`)
+// components: BadgeAnchor, CardHeader, CardMedia, IntervalPlot, MenuLabel, MenuRadioGroup, MenuSeparator, MotionScope, ScrollFade   (for `pnpm e2e:affected`)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch();
@@ -179,7 +182,7 @@ for (const width of [1280, 390]) {
   const p = await open('overlays');
   const btn = p.getByRole('button', { name: '길찾기' }).first();
   await btn.click();
-  const menu = p.getByRole('menu', { name: '이동 수단' });
+  const menu = p.getByRole('menu', { name: '길찾기' });
   await menu.waitFor();
   const r = await menu.evaluate((m) => [...m.querySelectorAll('[role]')].filter((e) => ['menuitem', 'menuitemradio', 'menuitemcheckbox', 'separator', 'presentation'].includes(e.getAttribute('role')))
     .map((e) => ({ role: e.getAttribute('role'), text: e.textContent.trim(), h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width, mw: m.getBoundingClientRect().width, tab: e.tabIndex })));
@@ -197,6 +200,24 @@ for (const width of [1280, 390]) {
   const items = r.filter((x) => x.role.startsWith('menuitem')).map((x) => x.text);
   const at = seen.map((s) => items.indexOf(s.slice(s.indexOf(':') + 1)));
   ok('menu: ↓ steps to the next item each time, and wraps', at.every((i, k) => i >= 0 && (k === 0 || i === (at[k - 1] + 1) % items.length)), at.join(','));
+  /* MenuRadioGroup: the single choice is read as radios in one named group (#118) */
+  const radios = async () => menu.evaluate((m) => {
+    const g = m.querySelector('[role="group"]');
+    return { name: g && document.getElementById(g.getAttribute('aria-labelledby') ?? '')?.textContent,
+      radios: [...m.querySelectorAll('[role="menuitemradio"]')].map((e) => ({ text: e.textContent.trim(), on: e.getAttribute('aria-checked'), mark: !!e.querySelector('.sg-menu__check'), inside: !!g?.contains(e) })),
+      outside: [...m.querySelectorAll('[role="menuitem"]')].map((e) => !!g?.contains(e)) };
+  });
+  const g0 = await radios();
+  ok('menu radio group: named by its label "이동 수단"', g0.name === '이동 수단', `${g0.name}`);
+  ok('menu radio group: the three modes are menuitemradio inside it, the action after the separator is not', g0.radios.length === 3 && g0.radios.every((x) => x.inside) && g0.outside.length === 1 && !g0.outside[0], JSON.stringify(g0));
+  ok('menu radio group: exactly one checked, and only it shows the check mark', g0.radios.filter((x) => x.on === 'true').length === 1 && g0.radios.every((x) => x.mark === (x.on === 'true')) && g0.radios.every((x) => x.on === 'true' || x.on === 'false'), g0.radios.map((x) => `${x.text}:${x.on}${x.mark ? '✓' : ''}`).join(' '));
+  const other = g0.radios.find((x) => x.on !== 'true').text;
+  await menu.getByRole('menuitemradio', { name: other }).focus();
+  await p.keyboard.press('Enter');
+  const closed = await menu.waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false);
+  await btn.click(); await menu.waitFor();
+  const g1 = await radios();
+  ok('menu radio group: Enter on another mode closes the menu; opened again, that mode is the checked one', closed && g1.radios.filter((x) => x.on === 'true').map((x) => x.text).join() === other, `${other} → ${g1.radios.map((x) => `${x.text}:${x.on}`).join(' ')}`);
   await p.keyboard.press('Escape');
   await p.close();
 }

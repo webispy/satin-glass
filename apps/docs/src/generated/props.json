@@ -5187,14 +5187,21 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Set (true or false) to make a checkable item (menuitemcheckbox) with a check mark when true."
+    "description": "Set (true or false) to make a checkable item (menuitemcheckbox) with a check mark when true. Inside a `MenuRadioGroup` it is ignored: the item is a radio (menuitemradio), checked when its `value` is the group's."
+   },
+   {
+    "name": "value",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Inside a `MenuRadioGroup`: what the group's `value` is when this item is the chosen one, and what its `onChange` receives when the item is chosen; unique within the group. Outside a group it is ignored."
    },
    {
     "name": "onSelect",
     "type": "(() => void)",
     "required": false,
     "default": null,
-    "description": "Called when the item is chosen, after the menu has asked to close."
+    "description": "Called when the item is chosen, after the menu has asked to close (and after a radio group's `onChange`)."
    }
   ],
   "inherits": [
@@ -5202,6 +5209,49 @@
    "DOMAttributes",
    "HTMLAttributes"
   ]
+ },
+ "MenuRadioGroup": {
+  "kind": "component",
+  "category": "overlays",
+  "description": "Items where only one is chosen (a model, a sort order, a travel mode): a group (role=\"group\") of menuitemradio items, so assistive technology announces them as radios in one set. Controlled only: the menu's content is unmounted while it is closed, so the choice lives with the app.",
+  "props": [
+   {
+    "name": "value",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The chosen item's `value`; that item is checked, and it alone (an item's own `checked` is ignored in a group). Left out (or matching no item), none is. Each item's `value` is unique within the group."
+   },
+   {
+    "name": "onChange",
+    "type": "((value: string) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with an item's `value` when it is chosen and is not already the chosen one, after the menu has asked to close and before the item's `onSelect`."
+   },
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A quiet heading above the items (as `MenuLabel`); it names the group."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The group's accessible name when it has no `label`, or in place of the name the label gives (then it must contain the label's text as a word, WCAG 2.5.3)."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The items, each a `MenuItem` with a `value`."
+   }
+  ],
+  "inherits": []
  },
  "Menu": {
   "kind": "component",
@@ -5481,6 +5531,13 @@
     "default": null,
     "description": "The content.",
     "common": true
+   },
+   {
+    "name": "id",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Lets a group in the menu be named by this label (`aria-labelledby`)."
    }
   ],
   "inherits": []

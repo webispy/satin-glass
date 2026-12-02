@@ -20,6 +20,7 @@
 // layout.
 // usage: node tests/e2e/composer.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, controls, css
+// components: MenuItem, MenuRadioGroup   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch();
@@ -317,7 +318,7 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   ok('a pointer press on a blocked Send released after the block cleared sends nothing', unblocked === null && (await turns()) === n && (await field.inputValue()) === '질문\n', JSON.stringify({ unblocked, turns: await turns() }));
   await demo.getByRole('button', { name: '먼저 계획' }).click();
   await demo.getByRole('button', { name: '빠름' }).click();
-  await p.getByRole('menuitemcheckbox', { name: '표준' }).click();
+  await p.getByRole('menuitemradio', { name: '표준' }).click();
   ok('blocked: choosing another model clears the reason and the button can send', (await reason.count()) === 0 && (await send.getAttribute('aria-disabled')) === null);
   await demo.getByRole('button', { name: '먼저 계획' }).click();
 

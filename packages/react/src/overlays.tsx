@@ -185,6 +185,10 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
 /* ================================================================================================ Menu */
 type MenuCtx = { select: (onSelect?: () => void) => void };
 const MenuContext = /* @__PURE__ */ createContext<MenuCtx>({ select: () => {} });
+/* the radio group an item sits in: its items are menuitemradio, and the one whose value is the group's is checked.
+   Each Menu resets it, so a menu opened from inside a group does not inherit it through its portal */
+type MenuRadioCtx = { value: string | undefined; onChange: ((value: string) => void) | undefined };
+const MenuRadioContext = /* @__PURE__ */ createContext<MenuRadioCtx | null>(null);
 
 export type MenuItemProps = Omit<HTMLAttributes<HTMLButtonElement>, 'onSelect'> & {
   /** an icon before the text */
@@ -194,29 +198,83 @@ export type MenuItemProps = Omit<HTMLAttributes<HTMLButtonElement>, 'onSelect'> 
   /** 'danger' colours a destructive item */
   tone?: 'default' | 'danger';
   disabled?: boolean;
-  /** set (true or false) to make a checkable item (menuitemcheckbox) with a check mark when true */
+  /** set (true or false) to make a checkable item (menuitemcheckbox) with a check mark when true. Inside a
+      `MenuRadioGroup` it is ignored: the item is a radio (menuitemradio), checked when its `value` is the group's */
   checked?: boolean;
-  /** called when the item is chosen, after the menu has asked to close */
+  /** inside a `MenuRadioGroup`: what the group's `value` is when this item is the chosen one, and what its
+      `onChange` receives when the item is chosen; unique within the group. Outside a group it is ignored */
+  value?: string;
+  /** called when the item is chosen, after the menu has asked to close (and after a radio group's `onChange`) */
   onSelect?: () => void;
 };
-export function MenuItem({ icon, hint, tone = 'default', disabled, checked, onSelect, onClick, children, className, ...rest }: MenuItemProps) {
+export function MenuItem({ icon, hint, tone = 'default', disabled, checked: checkedProp, value, onSelect, onClick, children, className, ...rest }: MenuItemProps) {
   const { select } = useContext(MenuContext);
+  const radio = useContext(MenuRadioContext);
+  /* in a group, the group's value alone says which item is checked and whether choosing one changes anything */
+  const on = radio ? value !== undefined && radio.value === value : checkedProp;
+  const role = radio ? 'menuitemradio' : on === undefined ? 'menuitem' : 'menuitemcheckbox';
+  /* choosing a radio item tells its group first (only when it changes the choice), then the item's own onSelect */
+  const choose = radio && value !== undefined && !on ? () => { radio.onChange?.(value); onSelect?.(); } : onSelect;
+  /* in a group, its role and checked state are the group's: a role or aria-checked passed in would announce a
+     choice the check marks do not show */
+  const { role: roleProp, 'aria-checked': ariaChecked, ...attrs } = rest;
+  const own = radio ? attrs : rest;
   return (
-    <button type="button" role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'} aria-checked={checked} aria-disabled={disabled || undefined} tabIndex={-1}
-      data-tone={tone !== 'default' ? tone : undefined} className={cx('sg-menu__item', className)} {...rest}
+    <button type="button" role={role} aria-checked={on} aria-disabled={disabled || undefined} tabIndex={-1}
+      data-tone={tone !== 'default' ? tone : undefined} className={cx('sg-menu__item', className)} {...own}
       /* the app's onClick runs first and can keep the menu open with preventDefault; it no longer replaces choosing */
-      onClick={(e) => { onClick?.(e); if (!disabled && !e.defaultPrevented) select(onSelect); }}>
+      onClick={(e) => { onClick?.(e); if (!disabled && !e.defaultPrevented) select(choose); }}>
       {icon}
       <span className="sg-menu__item-label">{children}</span>
       {hint && <span className="sg-menu__item-hint">{hint}</span>}
-      {checked && <CheckIcon className="sg-menu__check" />}
+      {on && <CheckIcon className="sg-menu__check" />}
     </button>
   );
 }
 export const MenuSeparator = () => <div className="sg-menu__sep" role="separator" />;
-export const MenuLabel = ({ children }: { children: ReactNode }) => <div className="sg-menu__label" role="presentation">{children}</div>;
+export type MenuLabelProps = {
+  children: ReactNode;
+  /** lets a group in the menu be named by this label (`aria-labelledby`) */
+  id?: string;
+};
+export const MenuLabel = ({ children, id }: MenuLabelProps) => <div id={id} className="sg-menu__label" role="presentation">{children}</div>;
+
+export type MenuRadioGroupProps = {
+  /** the chosen item's `value`; that item is checked, and it alone (an item's own `checked` is ignored in a group).
+      Left out (or matching no item), none is. Each item's `value` is unique within the group */
+  value?: string;
+  /** called with an item's `value` when it is chosen and is not already the chosen one, after the menu has asked to
+      close and before the item's `onSelect` */
+  onChange?: (value: string) => void;
+  /** a quiet heading above the items (as `MenuLabel`); it names the group */
+  label?: ReactNode;
+  /** the group's accessible name when it has no `label`, or in place of the name the label gives (then it must
+      contain the label's text as a word, WCAG 2.5.3) */
+  'aria-label'?: string;
+  /** the items, each a `MenuItem` with a `value` */
+  children: ReactNode;
+};
+/** Items where only one is chosen (a model, a sort order, a travel mode): a group (role="group") of menuitemradio
+    items, so assistive technology announces them as radios in one set. Controlled only: the menu's content is
+    unmounted while it is closed, so the choice lives with the app. */
+export function MenuRadioGroup({ value, onChange, label, 'aria-label': ariaLabel, children }: MenuRadioGroupProps) {
+  const id = useStableId('sg-menu-g');
+  /* the callback is part of the context value, so it commits together with the value it belongs to */
+  const ctx = useMemo<MenuRadioCtx>(() => ({ value, onChange }), [value, onChange]);
+  const named = !!ariaLabel?.trim();
+  /* a label of 0 is still a label */
+  const hasLabel = label != null && label !== false && label !== true && label !== '';
+  return (
+    <div role="group" aria-label={named ? ariaLabel : undefined} aria-labelledby={!named && hasLabel ? `${id}-l` : undefined}>
+      {hasLabel && <MenuLabel id={`${id}-l`}>{label}</MenuLabel>}
+      <MenuRadioContext.Provider value={ctx}>{children}</MenuRadioContext.Provider>
+    </div>
+  );
+}
 
 function menuKeys(e: KeyboardEvent<HTMLElement>) {
+  /* not a key from a menu opened inside this one: it bubbles here through its portal, and has moved its own focus */
+  if (!e.currentTarget.contains(e.target as Node)) return;
   const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('.sg-menu__item:not([aria-disabled="true"])'));
   const i = items.indexOf(document.activeElement as HTMLElement);
   let n = -1;
@@ -270,7 +328,8 @@ export function Menu({ open, onClose, anchor, placement = 'bottom-start', childr
       <MenuContext.Provider value={ctx}>
         <div ref={mergeRefs(panel, lightRef)} role="menu" aria-label={label} tabIndex={-1} className={cx('sg-menu', glassClass('strong'), className)}
           onKeyDown={(e) => (e.key === 'Tab' ? onTab(e) : menuKeys(e))}>
-          <div data-sg-content>{children}</div>
+          {/* a menu opened from inside a radio group starts outside any group */}
+          <div data-sg-content><MenuRadioContext.Provider value={null}>{children}</MenuRadioContext.Provider></div>
         </div>
       </MenuContext.Provider>
     </Portal>
