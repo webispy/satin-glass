@@ -5,7 +5,7 @@
 // usage: node tests/e2e/i18n.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
-import { PAGES } from './pages.mjs';
+import { PAGES, NARROWED } from './pages.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch();
 let failed = 0;
@@ -45,7 +45,14 @@ for (const id of PAGES) {
   ok(`${id} (en): no Korean shown`, ko.length === 0, ko.slice(0, 6).join(' | '));
   if (await p.locator('.docs__tabs [role="tab"]', { hasText: 'API' }).count()) apiPages.push(id);
 }
-ok('pages with an API tab found', apiPages.length >= 8, apiPages.join(', '));
+/* every page walked: at least 8 have an API tab, or the tab is no longer found and the API checks below check
+   nothing. Only some (E2E_PAGES) and none of them found with one: the finding is checked on a page known to have
+   one instead. Neither notices one page losing its tab (the full walk did not either) */
+if (!NARROWED) ok('pages with an API tab found', apiPages.length >= 8, apiPages.join(', '));
+else if (!apiPages.length) {
+  await p.goto(U('table', 'en')); await p.waitForSelector('.docs__page header', { timeout: 15000 }); await p.waitForTimeout(500);
+  ok('the API tab is found (on table, a page known to have one)', (await p.locator('.docs__tabs [role="tab"]', { hasText: 'API' }).count()) > 0, `pages asked for: ${PAGES.join(', ')}, none with an API tab`);
+}
 
 for (const id of PAGES) {
   await p.goto(U(id, 'ko')); await p.waitForSelector('.docs__page header', { timeout: 15000 });

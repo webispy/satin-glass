@@ -19,10 +19,12 @@ const CATS = ['foundation', 'controls', 'layout', 'navigation', 'selection', 'ov
 export const DEPS = { controls: [], layout: [], navigation: [], selection: ['controls', 'overlays'], overlays: [], feedback: [], data: ['controls', 'selection', 'overlays', 'layout'] };
 const cat = Object.fromEntries(CATS.map((c) => [c, dist(`css/${c}.css`)]));
 const full = dist('styles.css'), layered = dist('styles.layer.css');
-import { PAGES as ALL_PAGES } from './pages.mjs';
-/* E2E_PART=i/n: every n-th page from the i-th (the runner splits this, the longest suite, into parts) */
+import { PAGES as WALK, NARROWED } from './pages.mjs';
+/* E2E_PART=i/n: every n-th page from the i-th (the runner splits this, the longest suite, into parts). With fewer
+   pages asked for (E2E_PAGES) than parts, a part can have none: it passes saying so */
 const [PART, PARTS] = (process.env.E2E_PART || '1/1').split('/').map(Number);
-const PAGES = ALL_PAGES.filter((_, i) => i % PARTS === PART - 1);
+const PAGES = WALK.filter((_, i) => i % PARTS === PART - 1);
+if (!PAGES.length) console.log(`part ${PART}/${PARTS}: no pages of the ${WALK.length} asked for`);
 const QS = ['?mode=light&rm=1', '?mode=dark&hc=1&rm=1'];
 
 const b = await pw[engine].launch();
@@ -164,6 +166,7 @@ if (process.env.BASELINE) {
     ok(`same as before regrouping · ${page} ${qs}`, r.bad.length === 0, r.bad.length ? `${r.bad.length}/${r.n}: ${r.bad.slice(0, 4).join(' ;; ')}` : '');
   }
 }
+if (!PAGES.length && !NARROWED) ok(`part ${PART}/${PARTS} of every page: holds no page`, false);
 await b.close();
 console.log(failed ? `\n${failed} FAILED` : '\nALL PASSED');
 process.exit(failed ? 1 : 0);

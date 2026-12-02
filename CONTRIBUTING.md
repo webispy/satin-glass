@@ -103,6 +103,18 @@ the docs frame) takes `e2e:changed`'s pick for it, joined with the rest; the sel
 suite gone runs everything. `scripts/selection.test.mjs` checks these picks in CI. The other every-page suites wait
 for `main` unless `--broad` is given.
 
+The suites that walk every page (those that import `PAGES` from `tests/e2e/pages.mjs`) walk only the pages a change
+reaches when everything picked was traced to pages: the routes that show a changed docs page or example (and every
+route of a page file that imports it), the pages that draw a changed A2UI fixture, and the pages each export reached
+is shown on (the manifest's `pages`). They walk every page when an export is on every page
+(the docs frame) or on none, when a file falls back to categories or to everything, with `--broad`, and when such a
+suite was picked for itself (it changed, or a helper it imports did). The runner takes the pages as
+`E2E_PAGES=charts,lab` (unset or empty: every page), and you can set it by hand too; a page the router does not have
+ends the run. Narrowed, the sweep and the stylesheet split run in no more shares than there are pages, `focus` walks
+the pages of its own list that are asked for (all of them when none is), and the checks that count over the whole
+walk (corners compared, pages with an API tab) are left out, since one page may have none; the corner fixtures and
+open panels, each page mounting, and the API tab found on a page known to have one stand for them.
+
 Every suite of the checks and motion phases that fails runs once more, alone, once both phases have ended
 (a timing suite runs again straight away, as before; `E2E_RETRY=0` turns both off), and fails the run only when
 it fails again: a check thrown by a loaded machine passes alone, while a regression fails both times. A pass on the second run is listed at the end of the summary, its first run kept in `tests/e2e/failures/`,
@@ -116,7 +128,9 @@ suites find things by their Korean words, so a changed sentence can break one). 
 core, the docs frame, the build or CI itself) falls back to `e2e:changed`'s categories, or to every suite. A pull
 request that changes nothing the suites look at (Markdown, the CHANGELOG) runs no e2e jobs; the others run in one to
 four jobs by the suites' estimated time. The suites of every page (render matrix, axe, edge cases, the sweep) wait
-for `main`. On `main` it runs the full run, split by engine into jobs that run side by side: Chromium
+for `main` unless the pull request's changes pick them; when what it changes reaches only some pages (a docs page,
+an export not in the docs frame), they walk only those (`E2E_PAGES`, set from the plan's `pages`), and the estimate
+that sizes the jobs counts the pages. On `main` it runs the full run, split by engine into jobs that run side by side: Chromium
 with the setting variants and English in six, WebKit and Firefox in five each, one suite at a time (they draw
 slower on a shared runner). WebKit's jobs leave out the wheel lens's frame-by-frame suite (`wheel-motion`): on the
 runner WebKit stops drawing for 60–200 ms as each turn starts, so it runs in WebKit on macOS only (#113). On the

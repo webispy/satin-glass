@@ -16,7 +16,7 @@
 // usage: node tests/e2e/corners.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
-import { PAGES } from './pages.mjs';
+import { PAGES, NARROWED } from './pages.mjs';
 import { scan, TOL, MIN } from './corners-scan.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch();
@@ -52,12 +52,20 @@ for (const mode of ['light', 'dark']) for (const [w, h] of [[1280, 900], [390, 8
   const p = await b.newPage({ viewport: { width: w, height: h }, colorScheme: mode });
   let seen = 0;
   for (const page of PAGES) {
-    await p.goto(`${pw.ORIGIN}/?mode=${mode}&rm=1#/${page}`); await p.waitForTimeout(600);
+    await p.goto(`${pw.ORIGIN}/?mode=${mode}&rm=1#/${page}`);
+    /* the page in main (it loads lazily into an empty placeholder): a scan of the frame alone compares little */
+    const mounted = await p.waitForFunction(() => document.querySelector('main .docs__page')?.childElementCount > 0, null, { timeout: 10000 }).then(() => true, () => false);
+    if (!mounted) { ok(`concentric corners · ${page} · ${mode} · ${w}: the page mounted in main within 10 s`, false); continue; }
+    await p.waitForTimeout(600);
     const { bad, pairs } = await p.evaluate(scan, { TOL, MIN });
     seen += pairs;
     ok(`concentric corners · ${page} · ${mode} · ${w} (${pairs} compared)`, bad.length === 0, bad.slice(0, 5).join(' ;; ') + (bad.length > 5 ? ` … (+${bad.length - 5})` : ''));
   }
-  ok(`corners were compared · ${mode} · ${w}`, seen > 20, `${seen}`);
+  /* the counts over the whole walk hold only when every page is walked: with E2E_PAGES a single page may have no
+     nested corners in view, and then the fixtures above (the scan catches what it is for), each page mounting, and
+     the open panels below (each must compare some) stand for them */
+  if (!NARROWED) ok(`corners were compared · ${mode} · ${w}`, seen > 20, `${seen}`);
+  else console.log(`(E2E_PAGES: ${PAGES.join(', ')}) ${seen} pairs compared · ${mode} · ${w}`);
   total += seen;
   await p.close();
 }
@@ -77,7 +85,7 @@ for (const mode of ['light', 'dark']) for (const [w, h] of [[1280, 900], [390, 8
   await open('overlays', 'action sheet (an action under the pointer)', async () => { await p.getByRole('button', { name: /공유 옵션/ }).first().click(); await p.waitForTimeout(500); await p.locator('.sg-portal .sg-actionsheet__action').last().hover(); }, '.sg-portal');
   await p.close();
 }
-ok('pairs were compared across the run', total > 100, `${total}`);
+if (!NARROWED) ok('pairs were compared across the run', total > 100, `${total}`);
 
 await b.close();
 console.log(failed ? `\n${failed} FAILED` : '\nALL PASSED');

@@ -7,7 +7,7 @@
 //        starting at the 2nd; vite preview on :4173 or E2E_PORT)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
-import { PAGES } from './pages.mjs';   /* every page; a page missing from WEIGHT counts as 40 */
+import { PAGES, NARROWED } from './pages.mjs';   /* every page (or those E2E_PAGES names); a page missing from WEIGHT counts as 40 */
 const engine = process.env.BROWSER || 'chromium';
 const width = Number(process.env.WIDTH) || 1280;
 /* pages with how many controls each had (2026-11-23): the time goes with the count, so the shares are dealt by it —
@@ -18,6 +18,9 @@ const [k, n] = (process.env.SHARD || '1/1').split('/').map(Number);
 const shares = Array.from({ length: n }, () => ({ w: 0, pages: [] }));
 for (const id of [...PAGES].sort((a, c) => (WEIGHT[c] ?? 40) - (WEIGHT[a] ?? 40))) { const s = shares.reduce((m, x) => (x.w < m.w ? x : m)); s.pages.push(id); s.w += WEIGHT[id] ?? 40; }
 const mine = shares[k - 1].pages;
+/* fewer pages asked for (E2E_PAGES) than there are shares: this share has none, and passes saying so; every page
+   and still none is a share count gone wrong, which fails */
+if (!mine.length) console.log(`share ${k}/${n}: no pages of the ${PAGES.length} asked for`);
 const SEL = ['button:not([disabled])', '[role=tab]', '[role=radio]', '[role=checkbox]', '[role=switch]', '[role=combobox]', '[role=slider]', 'summary'].map((s) => `main ${s}`).join(', ');
 const TOGGLES = new Set(['tab', 'radio', 'checkbox', 'switch']);
 class Hang extends Error {}
@@ -204,5 +207,6 @@ for (const id of mine) {
   await p.close();
 }
 await b.close();
+if (!mine.length && !NARROWED) ok(`share ${k}/${n} of every page: holds no page`, false);
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
 process.exitCode = failed ? 1 : 0;
