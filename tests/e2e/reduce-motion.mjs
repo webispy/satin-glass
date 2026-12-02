@@ -165,8 +165,30 @@ async function check(label, setup) {
   ok(`${label}: tab bar — the icon does not press in`, Math.abs(tis - 1) < 0.005, `scale ${tis}`);
 
   await go('motion');
-  const bdg = await watch(`() => document.querySelector('.grid--3 > *:nth-child(2) [aria-label$="개수"] [aria-label$="늘리기"]').click()`, '.grid--3 > *:nth-child(2) .sg-badge');
-  ok(`${label}: badge — the count changes without a bump`, still(bdg), JSON.stringify(bdg));
+  /* the demo's count starts at 0, with no badge: the first press brings the badge (a fade, no pop), the second changes
+     it (at once). Every frame for 350 ms: whether the badge is there, its text, the lowest and last opacity, and any
+     scale or offset; a sampler that finds no badge must fail, not pass as "still" */
+  const badgeFrames = () => p.evaluate(() => new Promise((res) => {
+    const col = document.querySelector('.grid--3 > *:nth-child(2)');
+    col.querySelector('[aria-label$="개수"] [aria-label$="늘리기"]').click();
+    let frames = 0, found = 0, min = 1, last = null, text = null, scale = 0, move = 0; const t0 = performance.now();
+    const f = () => {
+      frames++;
+      const e = col.querySelector('.sg-badge');
+      if (e) {
+        found++; text = e.textContent;
+        const cs = getComputedStyle(e), m = new DOMMatrix(cs.transform);
+        last = +cs.opacity; min = Math.min(min, last);
+        scale = Math.max(scale, Math.abs(m.a - 1), Math.abs(m.d - 1)); move = Math.max(move, Math.abs(m.e), Math.abs(m.f));
+      }
+      if (performance.now() - t0 < 350) requestAnimationFrame(f); else res({ frames, found, text, min: +min.toFixed(2), last, scale: +scale.toFixed(3), move: +move.toFixed(1) });
+    };
+    requestAnimationFrame(f);
+  }));
+  const arr = await badgeFrames();
+  ok(`${label}: badge — it arrives with a fade (0 → 1), no pop`, arr.found === arr.frames && arr.text === '1' && arr.min < 0.5 && arr.last === 1 && arr.scale < 0.005 && arr.move < 0.5, JSON.stringify(arr));
+  const bdg = await badgeFrames();
+  ok(`${label}: badge — the count changes at once, without a bump or a fade`, bdg.found === bdg.frames && bdg.text === '2' && bdg.min === 1 && bdg.scale < 0.005 && bdg.move < 0.5, JSON.stringify(bdg));
 
   await go('overlays');
   const dlg = await watch(`() => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '장소 삭제…').click()`, '.sg-dialog', 300);

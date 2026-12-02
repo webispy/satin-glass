@@ -3,6 +3,7 @@ import { cx, mergeRefs, relFor, useIsoLayoutEffect, useStableId } from './utils'
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { ChevronRightIcon } from './icons';
+import { BadgeSlotProvider, useSlotHistory } from './badge-slot';
 
 /* ================================================================================================ List */
 export function ListSection({ header, footer, children, className, ...rest }: HTMLAttributes<HTMLElement> & {
@@ -73,6 +74,8 @@ export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
 export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(function ListItem({ title, subtitle, leading, tileColor, plainLeading, trailing, chevron, tone = 'default', onClick, href, disabled, className, target, rel, download, hrefLang, referrerPolicy, ...rest }, ref) {
   const action = Boolean(onClick || href);
   const Inner = (href ? 'a' : 'button') as ElementType;
+  /* the trailing slot's history, kept while it is empty, so a Badge arriving there pops (see Badge's `appear`) */
+  const trailingSlot = useSlotHistory(trailing);
   const content = (
     <>
       {leading && <span className={cx('sg-list-item__leading', plainLeading && 'sg-list-item__leading--plain')} style={tileColor ? ({ '--_tile': tileColor } as CSSProperties) : undefined} aria-hidden="true">{leading}</span>}
@@ -82,7 +85,7 @@ export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(f
       </span>
       {(trailing || chevron) && (
         <span className="sg-list-item__trailing">
-          {trailing}
+          <BadgeSlotProvider value={trailingSlot}>{trailing}</BadgeSlotProvider>
           {chevron && <ChevronRightIcon className="sg-list-item__chevron" />}
         </span>
       )}
@@ -301,6 +304,8 @@ export function SidebarItem({ icon, selected, subtitle, count, href, children, c
   const Comp = (href ? 'a' : 'button') as ElementType;
   const id = useStableId('sg-sidebar-item');
   const hasSub = shown(subtitle);
+  /* the count's history, kept while it is empty, so a Badge arriving there pops (see Badge's `appear`) */
+  const countSlot = useSlotHistory(count, !shown(count));
   /* the name is the visible label and count, from the content (so a voice command naming what shows finds it); the
      subtitle stays out of it, hidden from the name and read as the description */
   const a11y = hasSub ? { 'aria-describedby': cx(`${id}-sub`, rest['aria-describedby']) } : {};
@@ -312,7 +317,7 @@ export function SidebarItem({ icon, selected, subtitle, count, href, children, c
         {hasSub && <span id={`${id}-sub`} className="sg-sidebar__subtitle" aria-hidden="true">{subtitle}</span>}
       </span>
       {/* the space keeps the label and count apart in the name; between flex items it takes no room */}
-      {shown(count) && <>{' '}<span className="sg-sidebar__count">{count}</span></>}
+      {shown(count) && <>{' '}<span className="sg-sidebar__count"><BadgeSlotProvider value={countSlot}>{count}</BadgeSlotProvider></span></>}
     </Comp>
   );
 }

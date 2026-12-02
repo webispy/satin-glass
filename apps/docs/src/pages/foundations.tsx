@@ -269,7 +269,7 @@ function MotionColumn({ motion }: { motion: MotionName }) {
   const [seg, setSeg] = useState('walk');
   const [sw, setSw] = useState(false);
   const [val, setVal] = useState(30);
-  const [n, setN] = useState(2);
+  const [n, setN] = useState(0);
   const [page, setPage] = useState(0);
   const [tab, setTab] = useState('home');
   const [prog, setProg] = useState(30);
@@ -282,7 +282,7 @@ function MotionColumn({ motion }: { motion: MotionName }) {
         <div><Text variant="headline">{t(p.label)}</Text><Text variant="footnote" tone="secondary">{t(p.note)}</Text></div>
         <SegmentedControl size="sm" aria-label={t({ en: `${motion} segments`, ko: `${motion} 세그먼트` })} value={seg} onChange={setSeg} options={[{ value: 'walk', label: t({ en: 'Walk', ko: '도보' }), icon: <Footprints /> }, { value: 'bike', label: t({ en: 'Bike', ko: '자전거' }), icon: <Bike /> }, { value: 'car', label: t({ en: 'Car', ko: '차' }), icon: <Car /> }]} />
         <TabBar showLabels={false} value={tab} onChange={setTab} aria-label={t({ en: `${motion} tabs`, ko: `${motion} 탭` })} style={{ padding: 0 }}>
-          <Tab value="home" label={t({ en: 'Home', ko: '홈' })} icon={<Home />} /><Tab value="map" label={t({ en: 'Map', ko: '지도' })} icon={<Map />} /><Tab value="saved" label={t({ en: 'Saved', ko: '저장' })} icon={<Bookmark />} badge={<Badge>{n}</Badge>} /><Tab value="me" label={t({ en: 'Me', ko: '나' })} icon={<User />} />
+          <Tab value="home" label={t({ en: 'Home', ko: '홈' })} icon={<Home />} /><Tab value="map" label={t({ en: 'Map', ko: '지도' })} icon={<Map />} /><Tab value="saved" label={t({ en: 'Saved', ko: '저장' })} icon={<Bookmark />} badge={n > 0 && <Badge>{n}</Badge>} /><Tab value="me" label={t({ en: 'Me', ko: '나' })} icon={<User />} />
         </TabBar>
         <div className="label-row"><Text variant="subhead">{t({ en: 'Switch', ko: '스위치' })}</Text><Switch checked={sw} onChange={setSw} aria-label={t({ en: `${motion} switch`, ko: `${motion} 스위치` })} /></div>
         <Slider value={val} onChange={setVal} aria-label={t({ en: `${motion} slider`, ko: `${motion} 슬라이더` })} format={(v) => `${v}%`} />
@@ -307,8 +307,8 @@ export function Motion() {
       en="Movement is built from five named springs, in one of three personalities. Change it for the whole app at the top right, or set it for one area by wrapping it in MotionScope."
       ko="움직임은 이름이 붙은 스프링 다섯 가지로 만들고, 그 성격(personality)을 세 가지 중에서 고릅니다. 오른쪽 위 설정에서 앱 전체의 성격을 바꾸거나, MotionScope로 감싼 영역만 따로 정할 수 있습니다." />}>
       <Section title={t({ en: 'Personalities side by side', ko: '성격 비교' })} intro={<L
-        en="The same controls in each of the three personalities. Press the segments and tabs, drag the slider fast, and change the badge number with the stepper."
-        ko="같은 컨트롤을 세 성격으로 나란히 놓았습니다. 세그먼트·탭을 눌러 보고, 슬라이더를 빠르게 끌어 보고, 스테퍼로 배지 숫자를 바꿔 보세요." />}>
+        en="The same controls in each of the three personalities. Press the segments and tabs, drag the slider fast, and raise the stepper from 0: the badge pops in as it arrives, then bumps at each new number. With reduced motion, the badge fades in briefly and the number changes at once."
+        ko="같은 컨트롤을 세 성격으로 나란히 놓았습니다. 세그먼트·탭을 눌러 보고, 슬라이더를 빠르게 끌어 보고, 스테퍼를 0에서 올려 보세요. 배지가 처음 생길 때 튀어나오고, 숫자가 바뀔 때마다 살짝 커졌다 돌아옵니다. 동작 줄이기에서는 배지가 짧게 페이드되어 나타나고 숫자는 바로 바뀝니다." />}>
         <div className="grid grid--3">{PERSONAS.map((p) => <MotionColumn key={p.id} motion={p.id} />)}</div>
       </Section>
       <Section title={t({ en: 'How to use', ko: '쓰는 법' })}>

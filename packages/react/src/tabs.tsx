@@ -11,6 +11,7 @@ import { useDeferredValue, useRef, type CSSProperties, type KeyboardEvent, type 
 import { animate, fade, prefersReducedMotion, timing } from '@satin-glass/core';
 import { cx, tabStop, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { Badge } from './controls';
+import { BadgeSlot } from './badge-slot';
 import { useBridge } from './use-bridge';
 
 export type TabItem<T extends string = string> = { value: T; label: ReactNode; icon?: ReactNode; badge?: ReactNode; disabled?: boolean; content?: ReactNode };
@@ -96,8 +97,9 @@ export function Tabs<T extends string = string>({ items, value, defaultValue, on
             aria-controls={hasPanels ? `${id}-p` : undefined} tabIndex={i === stop ? 0 : -1} disabled={it.disabled}
             className="sg-tabs__tab" onClick={() => setV(it.value)}>
             {it.icon}<span className="sg-tabs__label" data-label={typeof it.label === 'string' ? it.label : undefined}>{it.label}</span>
-            {/* a count or a word becomes the library's neutral Badge (it pops in and bumps on change, as in TabBar); any other node is used as given */}
-            {it.badge !== undefined && (typeof it.badge === 'number' || typeof it.badge === 'string' ? <Badge tone="neutral" className="sg-tabs__badge">{it.badge}</Badge> : it.badge)}
+            {/* a count or a word becomes the library's neutral Badge (it pops in when it arrives on a tab that had none,
+                and bumps on change, as in TabBar); any other node is used as given. The slot stays while empty: its history */}
+            <BadgeSlot content={it.badge}>{typeof it.badge === 'number' || typeof it.badge === 'string' ? <Badge tone="neutral" className="sg-tabs__badge">{it.badge}</Badge> : it.badge}</BadgeSlot>
           </button>
         ))}
       </div>

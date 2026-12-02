@@ -3,7 +3,8 @@ import {
   type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type InputHTMLAttributes,
   type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type RefObject, type TextareaHTMLAttributes,
 } from 'react';
-import { animate, drag, loop, motionFor, prefersReducedMotion, Spring, springTiming } from '@satin-glass/core';
+import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing } from '@satin-glass/core';
+import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
 import { cx, mergeRefs, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -697,7 +698,7 @@ export const TabBar = /* @__PURE__ */ forwardRef<HTMLElement, TabBarProps>(funct
           <span ref={ind} className="sg-tabbar__indicator" aria-hidden="true" />
           {tabs.map((t, i) => (
             <button key={t.value} type="button" role="tab" data-sg-item aria-selected={i === index} tabIndex={i === stop ? 0 : -1} disabled={t.disabled} className={cx('sg-tabbar__item', !t.icon && 'sg-tabbar__item--text')} onClick={() => setV(t.value)}>
-              <span className="sg-tabbar__icon">{t.icon}{t.badge}</span>
+              <span className="sg-tabbar__icon">{t.icon}<BadgeSlot content={t.badge}>{t.badge}</BadgeSlot></span>
               <span className="sg-tabbar__label">{t.label}</span>
             </button>
           ))}
@@ -963,7 +964,25 @@ export const Chip = /* @__PURE__ */ forwardRef<HTMLElement, ChipProps>(function 
   );
 });
 
-export function Badge({ children, tone = 'danger', dot, max = 99, label, className, ...rest }: HTMLAttributes<HTMLSpanElement> & {
+/* the text a badge shows: its text nodes, skipping elements that are not rendered or not visible (hidden, display:
+   none, visibility: hidden), with white space collapsed as the browser shows it. A walk, not innerText, which would
+   lay the page out; a badge holds a few nodes */
+function renderedText(n: Node): string {
+  const walk = (n: Node): string => {
+    let out = '';
+    for (const c of Array.from(n.childNodes)) {
+      if (c.nodeType === 3) { if (getComputedStyle(n as Element).visibility !== 'hidden') out += (c as Text).data; }
+      else if (c.nodeType === 1) {
+        const e = c as HTMLElement;
+        if (e.hidden || getComputedStyle(e).display === 'none') continue;
+        out += walk(e);
+      }
+    }
+    return out;
+  };
+  return walk(n).replace(/\s+/g, ' ').trim();
+}
+export function Badge({ children, tone = 'danger', dot, max = 99, label, appear, className, ...rest }: HTMLAttributes<HTMLSpanElement> & {
   /** the colour */
   tone?: 'danger' | 'accent' | 'neutral';
   /** a small dot without the content; it has no text, so name it with `label` or say what it means elsewhere */
@@ -973,30 +992,73 @@ export function Badge({ children, tone = 'danger', dot, max = 99, label, classNa
   label?: string;
   /** numbers above this show as "99+" */
   max?: number;
+  /** whether the badge pops in when it mounts; read once, on mount, and only for that entrance (a change of the
+      shown value still bumps). Left out, it pops only when it arrives in a slot that held nothing (null, undefined or
+      a boolean, and for a SidebarItem's `count` also ''; 0 is a value) at the host's previous commit: a
+      BadgeAnchor's `badge`, a TabBar tab's or a Tabs item's `badge`, a ListItem's `trailing` or a SidebarItem's
+      `count`. So it stays still when it mounts with the page, a route change or a new row, and pops when it arrives
+      while the user is looking. `true` pops on any mount in the browser (for a standalone badge you know has just
+      arrived); `false` never pops. Server-rendered badges never pop as they hydrate. With reduced motion, that
+      entrance is a short fade and value changes are immediate */
+  appear?: boolean;
 }) {
   const shown = typeof children === 'number' && children > max ? `${max}+` : children;
   const el = useRef<HTMLSpanElement>(null);
-  const prev = useRef<ReactNode>(undefined);
-  const mounted = useRef(false);
-  /* appears: pops in from half size with one overshoot; count changes: a short bump */
-  useEffect(() => {
+  const slot = useBadgeSlot();
+  const client = useClient();
+  const entered = useRef(false);
+  /* what the badge last showed, as read on the page: nothing for a dot, else its rendered text (so 1 and "1", or a
+     new <b>2</b> with the same text, are the same, and hidden text does not count); null until it is first seen, and
+     again while it is hidden */
+  const seen = useRef<string | null>(null);
+  /* arrives: pops in from 0.4× with one overshoot, once, decided on the first commit. Layout effects run inside out,
+     so the host's slot still holds what it committed before this one. The guard keeps StrictMode's replay and a
+     Suspense or Activity reveal (they run the effect again on the same badge) from popping it twice. A badge mounted
+     inside a hidden Activity runs this first when it is shown; its host forgot its history when it was hidden (see
+     useSlotHistory), so with `appear` left out it is shown still */
+  useIsoLayoutEffect(() => {
+    const b = el.current;
+    if (entered.current || !b) return;
+    entered.current = true;
+    if (!client || !(appear ?? slot?.current === true)) return;   /* hydrating, or already there */
+    if (prefersReducedMotion(b)) fade(b, 0, 1, timing.appear);
+    else animate(b, [{ transform: 'scale(0.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], 'bouncy');
+  }, []);
+  /* what shows changes ("99+" to "99+" does not): a short bump, none with reduced motion. Checked after each of
+     the badge's own commits, and when its content changes without it (a stateful child), by a MutationObserver. It
+     reads only refs and the page, so the observer can keep the first render's copy */
+  const check = () => {
     const b = el.current;
     if (!b) return;
-    const reduced = prefersReducedMotion(b);
-    if (!mounted.current) { mounted.current = true; animate(b, reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'scale(0.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], 'bouncy'); }
-    else if (prev.current !== shown && !reduced) animate(b, [{ transform: 'scale(1.28)' }, { transform: 'scale(1)' }], 'bouncy');
-    prev.current = shown;
-  }, [shown]);
+    /* a badge not drawn (display: none on it or above) shows nothing: a change there is not seen */
+    for (let a: Element | null = b; a; a = a.parentElement) if (getComputedStyle(a).display === 'none') return;
+    const now = b.classList.contains('sg-badge--dot') ? '' : renderedText(b);
+    const was = seen.current;
+    seen.current = now;
+    if (was === null || was === now || prefersReducedMotion(b)) return;
+    animate(b, [{ transform: 'scale(1.28)' }, { transform: 'scale(1)' }], 'bouncy');
+  };
+  useIsoLayoutEffect(check);
+  /* hidden (Suspense, Activity) or gone, it stops watching and forgets: what changed meanwhile is not shown changing
+     when it comes back */
+  useIsoLayoutEffect(() => {
+    const b = el.current;
+    const watch = b && typeof MutationObserver !== 'undefined' ? new MutationObserver(check) : null;
+    watch?.observe(b!, { childList: true, characterData: true, subtree: true, attributes: true });   /* any attribute: a child may show or hide text through its own state attribute and a CSS rule */
+    return () => { watch?.disconnect(); seen.current = null; };
+  }, []);
   /* a name needs a role: aria-label on a plain span is ignored */
   const name = label ?? rest['aria-label'];
   return <span ref={el} role={name ? 'img' : undefined} className={cx('sg-badge', tone !== 'danger' && `sg-badge--${tone}`, dot && 'sg-badge--dot', className)} {...rest} aria-label={name}>{dot ? null : shown}</span>;
 }
 export function BadgeAnchor({ badge, children }: {
-  /** a Badge, pinned to the top-right corner of the children */
+  /** a Badge, pinned to the top-right corner of the children; one that arrives here after the anchor showed none
+      pops in (see Badge's `appear`) */
   badge: ReactNode;
   children: ReactNode;
 }) {
-  return <span className="sg-badge-anchor">{children}{badge}</span>;
+  const history = useSlotHistory(badge);
+  return <span className="sg-badge-anchor">{children}<BadgeSlotProvider value={history}>{badge}</BadgeSlotProvider></span>;
 }
 
 const AVATAR_HUES = ['iris', 'azure', 'teal', 'jade', 'amber', 'coral', 'rose', 'orchid'];
