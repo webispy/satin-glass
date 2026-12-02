@@ -229,11 +229,35 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
   /* scroll the disabled segment into view and click its centre with the mouse: click({ force: true }) still checks
      that the target is in the viewport, and on a loaded machine the page could still be scrolling from pressing End
      on the disabled slider above ("outside of the viewport", tests/e2e/FLAKES.md) */
-  const segB = dis.getByRole('radio', { name: 'B' }); await segB.scrollIntoViewIfNeeded(); await settle(p, 100);
-  /* the press must land on B, or a missed press would pass for one ignored */
-  const segHit = await (async () => { const bb = await segB.boundingBox(); const [x, y] = [bb.x + bb.width / 2, bb.y + bb.height / 2];
-    const at = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[role=radio]')?.textContent ?? null, [x, y]);
-    await p.mouse.click(x, y); return at; })();
+  const segB = dis.getByRole('radio', { name: 'B' });
+  /* the press must land on B, or a missed press would pass for one ignored. On a CI runner's Firefox the point once
+     held something else after the scroll (main 90489db): centre B in view (its own scroller too), wait until its box
+     holds still for two frames, and look again before pressing, up to four times; otherwise say what is there */
+  const segHit = await (async () => {
+    let at = null, x = 0, y = 0;
+    /* this B itself at the point (the page has other segments named B), its box still, before and after the press */
+    const look = () => segB.evaluate((el, [x, y]) => {
+      const e = document.elementFromPoint(x, y);
+      if (e && el.contains(e)) return 'B';
+      return `${e ? `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}` : 'nothing'} at ${x.toFixed(0)},${y.toFixed(0)} of ${innerWidth}×${innerHeight}`;
+    }, [x, y]);
+    for (let i = 0; i < 4 && at !== 'B'; i++) {
+      await segB.evaluate((e) => e.scrollIntoView({ block: 'center', inline: 'center' }));
+      /* until its box holds still for two frames, or a second has passed (a page that stops drawing must not hang) */
+      await segB.evaluate((el) => new Promise((done) => {
+        let last = '', still = 0;
+        const give = setTimeout(done, 1000);
+        const step = () => { const r = el.getBoundingClientRect(), k = `${r.x},${r.y}`; still = k === last ? still + 1 : 0; last = k; if (still >= 2) { clearTimeout(give); done(); } else requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      }));
+      const bb = await segB.boundingBox(); [x, y] = [bb.x + bb.width / 2, bb.y + bb.height / 2];
+      at = await look();
+    }
+    if (at !== 'B') return at;   /* no press: the check fails, saying what was there */
+    await p.mouse.click(x, y);
+    const after = await look();
+    return after === 'B' ? 'B' : `B, then ${after} (it moved under the press)`;
+  })();
   ok('disabled: switch, slider (drag and keys) and a disabled segment ignore input', (await dsw.getAttribute('aria-checked')) === 'false' && (await dsl.getAttribute('aria-valuenow')) === '40' && segHit === 'B' && (await segB.getAttribute('aria-checked')) === 'false',
     `switch ${await dsw.getAttribute('aria-checked')}, slider ${await dsl.getAttribute('aria-valuenow')}, pressed on ${segHit}, B ${await segB.getAttribute('aria-checked')}`);
   ok('disabled: not focusable by Tab (slider tabindex -1, native disabled elsewhere)', (await dsl.getAttribute('tabindex')) === '-1' && await dsw.isDisabled());
