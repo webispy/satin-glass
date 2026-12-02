@@ -55,11 +55,11 @@ export function Selection() {
   const otherLocale = t({ en: 'ko-KR', ko: 'en-US' });
   return (
     <Page title={t({ en: 'Selection', ko: '선택' })} api={['Checkbox', 'RadioGroup', 'Radio', 'ChoiceList', 'Select', 'Combobox', 'DatePicker', 'Calendar', 'DateRangePicker', 'RangeCalendar', 'TimePicker', 'TimeWheel', 'WeekdayPicker', 'SelectOption', 'ChoiceOption']} intro={<L
-      en="Checkboxes, radios, choice lists, selects, date, range and time pickers, and comboboxes. Checkboxes and radios are real inputs, so form submission, the keyboard and screen readers work as usual; selects and calendars follow the WAI-ARIA patterns (combobox, date grid)."
-      ko="체크박스, 라디오, 선택 목록, 셀렉트, 날짜·기간·시간 선택기, 콤보박스입니다. 체크박스와 라디오는 실제 input이라 폼 제출·키보드·스크린 리더가 그대로 동작하고, 셀렉트와 달력은 WAI-ARIA 패턴(콤보박스·날짜 그리드)을 따릅니다." />}>
+      en="Checkboxes, radios, choice lists, selects, date, range and time pickers, and comboboxes. Checkboxes and radios are real inputs, so form submission, the keyboard and screen readers work as usual."
+      ko="체크박스, 라디오, 선택 목록, 셀렉트, 날짜·기간·시간 선택기, 콤보박스입니다. 체크박스와 라디오는 실제 input이라 폼 제출·키보드·스크린 리더가 그대로 동작합니다." />}>
       <Section title={t({ en: 'Checkbox', ko: '체크박스' })} intro={<L
-        en="A press draws the check quickly (snappy), and a set that is only partly chosen can show as indeterminate."
-        ko="누르면 체크 표시가 빠르게 그려지고(snappy), 일부만 선택된 상태(indeterminate)도 표시할 수 있습니다." />}>
+        en="A set that is only partly chosen can show as indeterminate."
+        ko="일부만 선택된 상태(indeterminate)도 표시할 수 있습니다." />}>
         <div className="grid grid--2">
           <Demo col>
             <Checkbox label={t({ en: 'All amenities', ko: '편의시설 모두' })} indeterminate={some} checked={all} onChange={(on) => setAm(on ? AMENITIES.map(([k]) => k) : [])} />
@@ -78,8 +78,8 @@ export function Selection() {
       </Section>
 
       <Section title={t({ en: 'Radio', ko: '라디오' })} intro={<L
-        en="Moving focus with the arrow keys chooses at once, and Tab enters the group at the chosen option. When chosen, the centre dot grows to fill."
-        ko="방향키로 포커스를 옮기면 바로 선택되고, Tab으로 그룹에 들어오면 선택된 항목에 포커스가 갑니다. 선택하면 가운데 점이 커지며 원을 채웁니다." />}>
+        en="Moving focus with the arrow keys chooses at once, and Tab enters the group at the chosen option."
+        ko="방향키로 포커스를 옮기면 바로 선택되고, Tab으로 그룹에 들어오면 선택된 항목에 포커스가 갑니다." />}>
         <Demo>
           <RadioGroup label={t({ en: 'Travel mode', ko: '이동 수단' })} value={mode} onChange={setMode}>
             <Radio value="walk" label={t({ en: 'Walk', ko: '도보' })} description={t({ en: 'Includes stairs and slopes', ko: '계단·오르막 포함' })} />
@@ -94,8 +94,8 @@ export function Selection() {
       </Section>
 
       <Section title={t({ en: 'Choice list', ko: '선택 목록' })} intro={<L
-        en="As on a settings screen, the rows of the list are the options. A list takes one choice (radiogroup) or several (a group of checkboxes)."
-        ko="설정 화면처럼 목록의 행이 곧 선택지입니다. 하나만 선택하는 목록(radiogroup)과 여러 개를 선택하는 목록(체크박스 묶음)이 있습니다." />}>
+        en="As on a settings screen, the rows of the list are the options. A list takes one choice, or several with multiple."
+        ko="설정 화면처럼 목록의 행이 곧 선택지입니다. 하나만 선택하거나, multiple을 주면 여러 개를 선택합니다." />}>
         <div className="grid grid--2">
           <ListSection header={t({ en: 'Appearance', ko: '화면 모드' })}>
             <ChoiceList aria-label={t({ en: 'Appearance', ko: '화면 모드' })} value={appearance} onChange={setAppearance} options={[
@@ -116,8 +116,8 @@ export function Selection() {
       </Section>
 
       <Section title={t({ en: 'Select', ko: '셀렉트' })} intro={<L
-        en="Focus stays on the button while ↑↓ move through the options and Enter chooses, and typing jumps to the option that starts with those letters. The list grows out of the button."
-        ko="포커스는 버튼에 둔 채 ↑↓로 항목 사이를 이동하고 Enter로 선택하며, 글자를 입력하면 그 글자로 시작하는 항목으로 이동합니다. 목록은 버튼에서 피어납니다." />}>
+        en="Focus stays on the button while ↑↓ move through the options and Enter chooses, and typing jumps to the option that starts with those letters."
+        ko="포커스는 버튼에 둔 채 ↑↓로 항목 사이를 이동하고 Enter로 선택하며, 글자를 입력하면 그 글자로 시작하는 항목으로 이동합니다." />}>
         <div className="grid grid--2">
           <Demo col>
             <Select label={t({ en: 'Travel mode', ko: '이동 수단' })} value={mode} onChange={setMode} options={[
@@ -147,8 +147,8 @@ export function Selection() {
       </Section>
 
       <Section title={t({ en: 'Filter select', ko: '필터 셀렉트' })} intro={<L
-        en='Small pill selects to line up above a list or a table (variant="filter"). Each shows its name with the current value, as in ‘Category All’, and screen readers read it that way. Choosing works as in a regular select.'
-        ko="목록이나 표 위에 나란히 놓는 작은 필 셀렉트입니다(variant=&quot;filter&quot;). ‘분류 전체’처럼 이름과 현재 값을 함께 보여 주고, 스크린 리더도 그렇게 읽습니다. 선택하는 방식은 일반 셀렉트와 같습니다." />}>
+        en='Small pill selects to line up above a list or a table (variant="filter"). Each shows its name with the current value, as in ‘Category All’, and screen readers read it that way.'
+        ko="목록이나 표 위에 나란히 놓는 작은 필 셀렉트입니다(variant=&quot;filter&quot;). ‘분류 전체’처럼 이름과 현재 값을 함께 보여 주고, 스크린 리더도 그렇게 읽습니다." />}>
         <Demo data-demo="filter-select">
           <Select variant="filter" label={t({ en: 'Category', ko: '분류' })} value={fCat} onChange={setFCat} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, { value: 'wear', label: t({ en: 'Clothing', ko: '의류' }) }, { value: 'home', label: t({ en: 'Home', ko: '생활' }) }, { value: 'kitchen', label: t({ en: 'Kitchen', ko: '주방' }) }, { value: 'digital', label: t({ en: 'Digital', ko: '디지털' }) }]} />
           <Select variant="filter" label={t({ en: 'Delivery', ko: '배송' })} value={fShip} onChange={setFShip} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, { value: 'today', label: t({ en: 'Ships today', ko: '오늘 출발' }) }, { value: 'free', label: t({ en: 'Free delivery', ko: '무료 배송' }) }]} />
@@ -157,8 +157,8 @@ export function Selection() {
       </Section>
 
       <Section title={t({ en: 'Date', ko: '날짜' })} intro={<L
-        en={<>The arrow keys move a day or a week, PageUp/PageDown a month (with Shift, a year). The year and month chips at the top sit in the order the language writes them (‘<span lang="ko">2026년 11월</span>’ in Korean, ‘November 2026’ in English). Pressing a chip opens, in place, a scrolling grid of the twelve months or of every year; in the year grid, typing 1, 9, 8, 0 goes to 1980. Choosing a year leads to its months, and a month to its days. For dates far in the past, such as a date of birth, the field can open on the year (openTo="year") and start at a given month (defaultMonth). Where wheels suit the screen, monthPicker="wheel" opens year and month wheels.</>}
-        ko="방향키로 하루·한 주, PageUp/PageDown으로 한 달(Shift와 함께 누르면 1년)씩 이동합니다. 위쪽의 연도·월 칩은 언어별 표기 순서대로 놓입니다(한국어는 ‘2026년 11월’, 영어는 ‘November 2026’). 칩을 누르면 그 자리에 열두 달, 또는 모든 연도를 담은 스크롤 그리드가 피어나고, 연도 그리드에서 1·9·8·0을 차례로 입력하면 1980년으로 갑니다. 연도를 선택하면 달로, 달을 선택하면 날짜로 이어집니다. 생년월일처럼 주로 먼 과거를 입력하는 칸은 연도부터 열고(openTo=&quot;year&quot;), 처음 보여 줄 달(defaultMonth)을 정할 수 있습니다. 휠이 편한 화면에서는 monthPicker=&quot;wheel&quot;로 연도·월 휠을 엽니다." />}>
+        en='The arrow keys move a day or a week, PageUp/PageDown a month (with Shift, a year). Pressing the year or month at the top opens a grid to choose from; in the year grid, typing 1, 9, 8, 0 goes to 1980.'
+        ko="방향키로 하루·한 주, PageUp/PageDown으로 한 달(Shift와 함께 누르면 1년)씩 이동합니다. 위쪽의 연도나 월을 누르면 고를 수 있는 그리드가 열리고, 연도 그리드에서 1·9·8·0을 차례로 입력하면 1980년으로 갑니다." />}>
         <div className="grid grid--2">
           <Demo col data-demo="date">
             <DatePicker label={t({ en: 'Date of birth', ko: '생년월일' })} locale={locale} value={birth} onChange={setBirth} openTo="year" defaultMonth={new Date(1990, 0, 1)} min={new Date(1920, 0, 1)} max={new Date()} name="birth" helperText={t({ en: 'Year → month → day', ko: '연도 → 월 → 날짜 순서로' })} />
@@ -177,8 +177,8 @@ export function Selection() {
       <Combos />
 
       <Section title={t({ en: 'Date range', ko: '기간' })} intro={<L
-        en="Choose two dates, a start and an end: the first day pressed is the start, the second the end. While the end is being chosen, a faint band in the groove follows on a spring from the start to the day under the pointer (or keyboard focus), and choosing the end fills its mark from the centre. Pressing a day before the start, or one the range cannot reach (beyond the maximum length, or across a day that cannot be chosen), starts again from that day. The line below says what to choose next and how long the range is (‘2 nights’ or ‘3 days’)."
-        ko="시작과 끝, 두 날짜를 선택합니다. 첫 번째로 누른 날이 시작, 두 번째가 끝입니다. 끝을 선택하는 동안에는 시작부터 포인터(또는 키보드 포커스)가 있는 날까지 홈 안의 옅은 띠가 스프링을 타고 따라 흐르고, 끝을 선택하면 끝 날짜의 표시가 가운데에서 차오릅니다. 시작보다 앞선 날이나 기간으로 이을 수 없는 날(최대 길이를 넘거나, 중간에 선택할 수 없는 날이 끼어 있는 경우)을 누르면 그날부터 다시 시작합니다. 아래 줄은 지금 무엇을 선택할 차례인지와 기간의 길이(‘2박 3일’ 또는 ‘3일’)를 알려 줍니다." />}>
+        en="The first day pressed is the start, the second the end; pressing a day before the start, or one the range cannot reach, starts again from that day. The line below says what to choose next and how long the range is."
+        ko="첫 번째로 누른 날이 시작, 두 번째가 끝이고, 시작보다 앞선 날이나 기간으로 이을 수 없는 날을 누르면 그날부터 다시 시작합니다. 아래 줄은 지금 무엇을 선택할 차례인지와 기간의 길이를 알려 줍니다." />}>
         <div className="grid grid--2">
           <Demo col data-demo="range">
             <DateRangePicker label={t({ en: 'Stay', ko: '숙박 일정' })} locale={locale} value={stay} onChange={setStay} unit="nights" labels={{ start: t({ en: 'check-in', ko: '체크인' }), end: t({ en: 'check-out', ko: '체크아웃' }) }} minLength={1} maxLength={14}
@@ -194,23 +194,23 @@ export function Selection() {
             </Stack>
             <Text variant="footnote" tone="secondary">{report
               ? t({ en: `Report: ${report.start.toLocaleDateString(locale)} – ${report.end.toLocaleDateString(locale)}`, ko: `보고서: ${report.start.toLocaleDateString(locale)} – ${report.end.toLocaleDateString(locale)}` })
-              : t({ en: 'No report period', ko: '보고서 기간 없음' })}{t({ en: ' · The value can also change from outside, as the quick buttons do.', ko: ' · 빠른 선택 버튼처럼 바깥에서 값을 바꿀 수도 있습니다.' })}</Text>
+              : t({ en: 'No report period', ko: '보고서 기간 없음' })}</Text>
           </Demo>
           <Demo center data-demo="range-calendar">
             <RangeCalendar aria-label={t({ en: 'Trip dates', ko: '여행 일정' })} locale={locale} unit="nights" labels={{ start: t({ en: 'departure', ko: '가는 날' }), end: t({ en: 'return', ko: '오는 날' }) }} minLength={1} min={new Date()} />
           </Demo>
         </div>
         <Demo center data-demo="range-two" caption={<L
-          en="months={2}: two months side by side, one band across both, the arrow keys crossing from one to the other. The previous and next buttons move one month. Below 584 px, it shows one month."
-          ko="months={2}: 두 달을 나란히 보여 주고, 띠는 두 달에 걸쳐 이어지며, 방향키로 두 달 사이를 오갑니다. 이전·다음 버튼은 한 달씩 넘깁니다. 두 달이 들어갈 폭(584px)보다 좁으면 한 달만 보여 줍니다." />}>
+          en="months={2}: two months side by side, one band across both; when narrow, it shows one month."
+          ko="months={2}: 두 달을 나란히 보여 주고 띠는 두 달에 걸쳐 이어지며, 폭이 좁으면 한 달만 보여 줍니다." />}>
           <RangeCalendar months={2} aria-label={t({ en: 'Booking dates', ko: '예약 일정' })} locale={locale} unit="nights" minLength={1} min={new Date()} />
         </Demo>
         <Usage example={DateRangeExample} code={dateRangeSrc} />
       </Section>
 
       <Section title={t({ en: 'Time and weekdays', ko: '시간과 요일' })} intro={<L
-        en="Times are chosen on wheels. A flick rolls on with momentum and stops on a row; with a mouse, drag, scroll or press a row. From the keyboard, the up and down arrows move one row, PageUp/PageDown several, and typing a number goes to it. AM/PM and where it sits follow the language. The weekday picker is a row of round toggles for choosing several days, shaped like the calendar's days. describeWeekdays puts the chosen days into words, such as ‘Weekdays’, ‘Weekends’ or ‘Mon, Wed, Fri’."
-        ko="시간은 휠로 선택합니다. 손가락으로 튕기면 관성대로 굴러가 한 칸에 멈추고, 마우스로는 끌거나 휠을 스크롤하거나 칸을 누릅니다. 키보드로는 위아래 방향키로 한 칸, PageUp/PageDown으로 여러 칸 이동하고, 숫자를 입력하면 그 값으로 이동합니다. 오전/오후와 그 순서는 언어 설정을 따릅니다. 요일 선택기는 여러 개를 선택하는 둥근 토글로, 달력의 날짜와 같은 모양입니다. describeWeekdays는 선택한 요일을 ‘주중’, ‘주말’, ‘월, 수, 금’처럼 말로 바꿔 줍니다." />}>
+        en="Times are chosen on wheels: flick, drag or scroll a wheel, press a row, or use the up and down arrows or number keys. The weekday picker chooses several days, and describeWeekdays puts them into words, such as ‘Weekdays’ or ‘Mon, Wed, Fri’."
+        ko="시간은 휠을 튕기거나 끌거나 스크롤하거나 칸을 눌러 선택하고, 키보드로는 위아래 방향키나 숫자 입력을 씁니다. 요일 선택기로는 여러 요일을 선택하고, describeWeekdays는 선택한 요일을 ‘주중’, ‘월, 수, 금’처럼 말로 바꿔 줍니다." />}>
         <div className="grid grid--2">
           <Demo col data-demo="time">
             <TimePicker label={t({ en: 'Meeting starts', ko: '회의 시작' })} locale={locale} value={meet} onChange={setMeet} minuteStep={5} name="meet" helperText={t({ en: 'In 5-minute steps', ko: '5분 단위' })} />
@@ -276,8 +276,8 @@ function Combos() {
   const chosen = d.PRODUCTS.find((x) => x.id === product)?.name;
   return (
     <Section title={t({ en: 'Combobox', ko: '콤보박스 (Combobox)' })} intro={<L
-      en='A list that keeps only the options matching what is typed. Focus stays in the field while ↑↓ move through the options and Enter chooses, and the typed part is underlined in each option. Esc, or moving focus away, brings back the name of the value already chosen; leaving the field empty clears the value. While a character is being composed (as in Korean), Enter and the arrows belong to the input method. The list grows from the same panel as a select, and as typing filters it, the panel stays put and only the options change. When a server does the filtering, filter="none" shows the options as they arrive, and a status line outside the list says when it is searching or has found nothing.'
-      ko="입력하면 맞는 항목만 남는 목록입니다. 포커스는 입력란에 둔 채 ↑↓로 항목 사이를 이동하고 Enter로 선택하며, 입력한 부분은 항목에서 밑줄로 표시합니다. Esc를 누르거나 포커스를 밖으로 옮기면 이미 선택한 값의 이름으로 돌아가고, 입력란을 비운 채 벗어나면 값이 지워집니다. 한글처럼 글자를 조합하는 동안에는 Enter와 방향키를 입력기에 맡깁니다. 목록은 셀렉트와 같은 패널에서 피어나고, 입력에 따라 필터링될 때는 패널은 그대로 두고 항목만 바뀝니다. 서버에서 필터링하는 목록은 filter=&quot;none&quot;으로 받은 그대로 보여 주고, 검색 중과 결과 없음은 목록 밖의 상태 줄로 알립니다." />}>
+      en='Typing leaves only the matching options, ↑↓ and Enter choose, and Esc or moving focus away brings back the value already chosen (leaving the field empty clears it). When a server does the filtering, filter="none" shows the options as they arrive.'
+      ko="입력하면 맞는 항목만 남고 ↑↓와 Enter로 선택하며, Esc를 누르거나 포커스를 밖으로 옮기면 이미 선택한 값으로 돌아갑니다(입력란을 비운 채 벗어나면 값이 지워집니다). 서버에서 필터링할 때는 filter=&quot;none&quot;으로 받은 항목을 그대로 보여 줍니다." />}>
       <div className="grid grid--2">
         <Demo col data-demo="combobox">
           <Combobox label={t({ en: 'City', ko: '도시' })} placeholder={t({ en: 'City name', ko: '도시 이름' })} options={CITIES} value={city} onChange={setCity} labels={COMBO_LABELS} helperText={t({ en: 'Mokpo is unavailable right now', ko: '목포는 지금 고를 수 없어요' })} name="city" />
@@ -297,8 +297,8 @@ function Combos() {
           <Combobox multiple label={t({ en: 'Cities to visit', ko: '방문할 도시' })} placeholder={t({ en: 'City name', ko: '도시 이름' })} options={CITIES} value={cities} onChange={setCities} labels={{ ...COMBO_LABELS, remove: (text) => t({ en: `Remove ${text}`, ko: `${text} 제거` }) }} name="cities" />
           <Combobox multiple aria-label={t({ en: 'Filter: city', ko: '필터: 도시' })} placeholder={t({ en: 'City', ko: '도시' })} maxChips={1} options={CITIES} value={teams} onChange={setTeams} labels={{ ...COMBO_LABELS, count: (n) => t({ en: `${n} cities`, ko: `도시 ${n}곳` }) }} style={{ width: 220 }} />
           <Text variant="footnote" tone="secondary"><L
-            en="Multiple selection (multiple): choosing keeps the list open, and chosen values become chips. Backspace in an empty field removes the last chip. Where the field must stay one line high, as in a filter bar, maxChips shows a count instead of chips once more values than that are chosen."
-            ko="다중 선택(multiple): 선택해도 목록이 열린 채로 남고, 선택한 값은 칩이 됩니다. 입력란이 비어 있을 때 Backspace를 누르면 마지막 칩이 지워집니다. 필터 바처럼 높이가 한 줄이어야 하면 maxChips를 주어, 그보다 많이 선택했을 때 칩 대신 개수를 보여 줍니다." /></Text>
+            en="With multiple, chosen values become chips; where the field must stay one line high, as in a filter bar, set maxChips to show a count once more than that number are chosen."
+            ko="multiple을 주면 선택한 값이 칩이 되고, 필터 바처럼 높이가 한 줄이어야 하면 maxChips를 주어 그보다 많이 선택했을 때 칩 대신 개수를 보여 줍니다." /></Text>
         </Demo>
       </div>
       <Usage example={ComboboxExample} code={comboboxSrc} />
