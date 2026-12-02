@@ -90,15 +90,18 @@ so that `e2e:changed` picks it.
 `pnpm e2e:affected` narrows `e2e:changed` from categories to components: it traces each changed line of
 `packages/react/src` to the declarations on it and the exports that reach them (an unexported helper leads to every
 export using it), adds the exports that render or call those or read a context they provide, and runs their suites
-in Chromium. The relations come from `scripts/components.mjs`, which builds the component manifest from the sources
-(the exports, what each uses, its classes, stylesheets, docs pages and suites); `node scripts/components.mjs` writes
-it to `scripts/components.json` for people to read, and CI checks that file is current. A suite counts for a
-component when it looks for one of the component's classes on a page that shows the component, or names the
-component on a `// components:` line; give a suite that line when it finds a component by role or text alone. An
-export no suite is known to look at takes the suites of its category. Anything it cannot trace by component (a
-stylesheet, tokens, core, the docs app, module-level code) falls back to `e2e:changed` in Chromium. The suites that
-cover every page (render matrix, axe, edge cases, the sweep) wait for the check before a push unless `--broad` is
-given or the suite itself changed.
+in Chromium, every-page ones among them when the manifest links them to an export (they hold checks of it). A docs
+page or example picks the suites that open the pages showing it, and the check of both languages; a changed suite
+runs itself, a changed helper every suite that imports it; an A2UI fixture, the gallery. The relations come from
+`scripts/components.mjs`, which builds the component manifest from the sources (the exports, what each uses, its
+classes, stylesheets, docs pages and suites, and the pages each suite opens); `node scripts/components.mjs` writes it
+to `scripts/components.json` for people to read, and CI checks that file is current. A suite counts for a component
+when it looks for one of the component's classes on a page that shows the component, or names the component on a
+`// components:` line; give a suite that line when it finds a component by role or text alone. An export no suite is
+known to look at takes the suites of its category. A file it cannot trace by component (a stylesheet, tokens, core,
+the docs frame) takes `e2e:changed`'s pick for it, joined with the rest; the selection itself, the runner, CI, or a
+suite gone runs everything. `scripts/selection.test.mjs` checks these picks in CI. The other every-page suites wait
+for `main` unless `--broad` is given.
 
 Every suite of the checks and motion phases that fails runs once more, alone, once both phases have ended
 (a timing suite runs again straight away, as before; `E2E_RETRY=0` turns both off), and fails the run only when
@@ -106,8 +109,14 @@ it fails again: a check thrown by a loaded machine passes alone, while a regress
 and CI shows it as a warning on the run and in the job's summary (`tests/e2e/flaky.json`, read by
 `tests/e2e/flaky-report.mjs`); one that keeps coming back belongs in `tests/e2e/FLAKES.md`.
 
-CI runs the e2e suites without the timing phase. On a pull request it runs Chromium's quick part (no setting
-variants) in four jobs. On `main` it runs the full run, split by engine into jobs that run side by side: Chromium
+CI runs the e2e suites without the timing phase. On a pull request it runs, in Chromium, only the suites
+`e2e:affected` picks for the pull request's changes (`scripts/ci-plan.mjs`): those of the components its changed lines
+reach, and for a docs page or example the suites that open the pages showing it and the check of both languages (the
+suites find things by their Korean words, so a changed sentence can break one). What it cannot trace (a stylesheet,
+core, the docs frame, the build or CI itself) falls back to `e2e:changed`'s categories, or to every suite. A pull
+request that changes nothing the suites look at (Markdown, the CHANGELOG) runs no e2e jobs; the others run in one to
+four jobs by the suites' estimated time. The suites of every page (render matrix, axe, edge cases, the sweep) wait
+for `main`. On `main` it runs the full run, split by engine into jobs that run side by side: Chromium
 with the setting variants and English in six, WebKit and Firefox in five each, one suite at a time (they draw
 slower on a shared runner). WebKit's jobs leave out the wheel lens's frame-by-frame suite (`wheel-motion`): on the
 runner WebKit stops drawing for 60–200 ms as each turn starts, so it runs in WebKit on macOS only (#113). On the

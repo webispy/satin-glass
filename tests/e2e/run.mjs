@@ -244,6 +244,13 @@ const phase = async (name, list, n) => {
   console.log(`\n##### ${name} done in ${secs(t)}`);
 };
 
+/* a suite asked for by name (E2E_FILES, E2E_BROAD) must be one this runner knows: one it does not (deleted, renamed,
+   never registered) would run nothing and pass */
+{
+  const known = new Set([...checks, ...motion, ...timing].map(([, file]) => file)), asked = [...(FILES ?? []), ...(BROAD ?? [])];
+  const unknown = asked.filter((f) => !known.has(f));
+  if (unknown.length) { console.error(`E2E_FILES/E2E_BROAD name suites this runner does not run: ${unknown.join(', ')} (register them in tests/e2e/run.mjs)`); process.exit(1); }
+}
 if (process.env.E2E_LIST) {
   /* E2E_LIST=1: print what would run (with the estimates), start nothing */
   const l = [...share(only(checks)), ...share(only(motion))];

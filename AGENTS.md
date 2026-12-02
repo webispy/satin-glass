@@ -85,8 +85,8 @@ defects these checks would have found.
   `e2e:changed` in Chromium). A suite that finds a component by role or text rather than by one of its classes names
   the component on a `// components:` line; otherwise a change to that component may not pick the suite.
 - Before asking to push: `pnpm typecheck`, `node scripts/docs-props.mjs --check`, `node scripts/components.mjs
-  --check`, `LC_ALL=en_US.UTF-8 pnpm test` (CI runs under an English locale) and `pnpm e2e:changed:quick` (Chromium,
-  every suite the change's categories cover). When the change reaches the wheels (`wheel-motion.mjs` in `pnpm
+  --check`, `LC_ALL=en_US.UTF-8 pnpm test` (CI runs under an English locale) and `pnpm e2e:affected` (the same
+  suites a pull request's CI picks; the suites of every page wait for `main`). When the change reaches the wheels (`wheel-motion.mjs` in `pnpm
   e2e:affected --dry`, or a fallback to the full run), also run `E2E_ENGINES=webkit E2E_FILES=wheel-motion.mjs node
   tests/e2e/run.mjs` after a build: no CI runner checks the wheel's lens in WebKit until the nightly run (#113).
   WebKit and Firefox are otherwise left to CI: all three engines on every push to `main`, and WebKit on macOS each
