@@ -956,7 +956,8 @@
    ],
    "pages": [
     "dashboard",
-    "evaluation"
+    "evaluation",
+    "lists"
    ],
    "suites": []
   },
@@ -1284,6 +1285,7 @@
     "dashboard",
     "display",
     "evaluation",
+    "feedback",
     "inputs",
     "lab",
     "lists",
@@ -4162,6 +4164,7 @@
     "dashboard",
     "display",
     "evaluation",
+    "feedback",
     "inputs",
     "lab",
     "navigation",
@@ -4196,6 +4199,7 @@
     "dashboard",
     "display",
     "evaluation",
+    "feedback",
     "inputs",
     "lab",
     "navigation",
@@ -5324,6 +5328,7 @@
     "dashboard",
     "display",
     "evaluation",
+    "feedback",
     "inputs",
     "lab",
     "lists",
