@@ -109,8 +109,12 @@ runner, WebKit still misses one timing check or another in most runs, so the fai
 motion as it happens (the motion phase), when it ran to its end, are reported as warnings on the run and in the
 job's summary without turning the job or the commit red. A WebKit warning on `main` is a lead to check on macOS,
 not a broken build. Any other WebKit failure still turns the job red: a setup or build step, a suite of the checks
-phase, a suite that crashed or stopped part way, a page or console error. So a pull request is still checked in
-three engines locally (`pnpm e2e:changed`), and an engine-only failure shows on `main` after the merge.
+phase, a suite that crashed or stopped part way, a page or console error. WebKit's motion checks count in the
+nightly run instead (`.github/workflows/nightly.yml`): each night `main` has changed since the last night that
+passed, it runs WebKit's part of the full run on a macOS runner, `wheel-motion` included, and a failed motion check
+fails the job. A failed night opens an issue, or comments on the one still open, with the commits since the last
+night that passed. So an engine-only failure shows after the merge: on the push to `main`, or in the next night's
+run.
 
 ## Releases
 

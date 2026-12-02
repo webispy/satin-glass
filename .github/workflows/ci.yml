@@ -85,7 +85,7 @@ jobs:
             const jobs = { webkit: "1", firefox: "1" };
             /* WebKit there stops drawing for 60-200 ms as each wheel turn starts (Chromium and Firefox on the same
                runner draw every 16.7 ms), so the frame-by-frame checks of the wheel lens read its squeeze between frames;
-               they run in WebKit on macOS before every push (#113) */
+               they run in WebKit on macOS in the nightly run (nightly.yml, #113) */
             const skip = { webkit: "wheel-motion.mjs" };
             const include = engines.flatMap((engine) => Array.from({ length: of[engine] }, (_, i) => ({ engine, shard: i + 1, of: of[engine], full: pr ? "" : "1", jobs: jobs[engine] ?? "", skip: skip[engine] ?? "" })));
             require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({ include })}\n`);
@@ -124,9 +124,9 @@ jobs:
       - run: pnpm build && pnpm --filter docs build
       # WebKit on a shared runner misses one timing check or another in most runs (#113): its failed checks are
       # reported as warnings on the run and in the job's summary, and neither the job nor the commit turns red; WebKit
-      # is checked on macOS before every push. Only the suites that measure motion as it happens (run.mjs's motion
-      # phase) are downgraded, and only when one ran to its end and failed by its own checks; anything else (a
-      # setup or build step, another suite, a crash, a page or console error) still turns the job red
+      # is checked on macOS in the nightly run (nightly.yml). Only the suites that measure motion as it happens
+      # (run.mjs's motion phase) are downgraded, and only when one ran to its end and failed by its own checks;
+      # anything else (a setup or build step, another suite, a crash, a page or console error) still turns the job red
       - id: e2e
         run: node tests/e2e/run.mjs
         continue-on-error: ${{ matrix.engine == 'webkit' }}
@@ -152,7 +152,7 @@ jobs:
               : !/^\d+ (CHECKS )?FAILED$/i.test(s.last.trim()) ? "stopped before its end"
               : !s.checks.length ? "failed without a failed check" : s.checks.some((c) => /page error|console error/i.test(c)) ? "a page error" : "";
             const esc = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
-            const md = ["### WebKit on a CI runner: failed checks (#113)", "", "Motion suites only; reported, not failing the job: WebKit is checked on macOS before every push. Every failed check is listed here (the run shows at most 10 as warnings).", ""];
+            const md = ["### WebKit on a CI runner: failed checks (#113)", "", "Motion suites only; reported, not failing the job: WebKit is checked on macOS in the nightly run (nightly.yml). Every failed check is listed here (the run shows at most 10 as warnings).", ""];
             const errors = [];
             for (const s of suites) {
               const w = why(s);
