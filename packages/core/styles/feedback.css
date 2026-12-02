@@ -66,24 +66,27 @@
 .sg-streaming-caret { position: absolute; display: inline; width: 0; height: 1lh; pointer-events: none; -webkit-user-select: none; user-select: none; }
 .sg-streaming-caret::before { content: ''; position: absolute; inset-inline-start: 0.12em; top: calc(50% - 0.5em); height: 1em; border-inline-start: 2px solid currentColor; }
 
-/* Thinking: a flat disclosure with the accordion's row (48 px, start-aligned title, chevron at the end) between
-   separators; two in a row share one. The header's grid has three tracks: the title, the clock, the chevron. The
-   button spans them as a subgrid, so it covers the whole row while the clock sits in the middle track, outside it
+/* Thinking: a flat disclosure with a 48 px row (start-aligned title, chevron at the end) between separators; two in
+   a row share one. The button is a 40 px row 4 px in from the separators, rounded, so its hover reads as a row and not
+   as a band as tall as the line of content under it. The header's grid has three tracks: the title, the clock, the
+   chevron. The button spans them as a subgrid, so it covers the row across while the clock sits in the middle track, outside it
    (outside its name) and letting the pointer through to it; the clock's track keeps room for 10:00, so the title
    does not shift as the minutes go up. The panel's height runs on a spring (script, as the accordion's region) and
    rests at auto when open, none when closed. */
 .sg-thinking { border-block: 1px solid var(--sg-separator); color: var(--sg-label); }
 .sg-thinking + .sg-thinking { border-top: 0; }
-.sg-thinking__head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; }
+/* the head row sits 4 px in from the separators, so its hover fill reads as a row (the control radius) rather than a
+   band as tall as the content under it */
+.sg-thinking__head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; padding-block: 4px; }
 .sg-thinking__line {
-  grid-row: 1; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; box-sizing: border-box; min-height: 48px; padding: 10px 12px;
+  grid-row: 1; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; box-sizing: border-box; min-height: 40px; padding: 8px 12px;
   font-size: 15px; font-weight: 600; line-height: 20px; color: var(--sg-label); text-align: start;
 }
 /* a status line (nothing to open) keeps the chevron's room, so its clock stands where the button's does */
 .sg-thinking__line:not(button)::after { content: ''; grid-column: 3; width: 18px; }
 .sg-thinking__trigger {
   appearance: none; border: 0; margin: 0; width: 100%; background: none; font-family: inherit; cursor: pointer;
-  border-radius: 0;   /* tinted edge to edge between straight separators, as the accordion's rows */
+  border-radius: var(--sg-radius-md);   /* a row inset from the separators above and below, not flush: its own role radius (design language 9, rule 4) */
   transition: background-color var(--sg-duration-instant) ease;
 }
 @media (hover: hover) { .sg-thinking__trigger:hover { background: var(--sg-fill); } }
@@ -100,7 +103,7 @@
 }
 .sg-thinking__panel { height: 0; overflow: hidden; }
 .sg-thinking[data-open] > .sg-thinking__panel { height: auto; }
-.sg-thinking__content { display: flow-root; padding: 0 12px 16px; color: var(--sg-label-secondary); }   /* on the title's text line; flow-root: the details' own margins stay inside, so the height measured for the motion is the height it rests at */
+.sg-thinking__content { display: flow-root; padding: 2px 12px 14px; color: var(--sg-label-secondary); }   /* on the title's text line; flow-root: the details' own margins stay inside, so the height measured for the motion is the height it rests at */
 /* reduced motion: the opening details fade in (the height does not slide) */
 .sg-thinking[data-open] > .sg-thinking__panel > .sg-thinking__content { --_rm-fade-in: var(--_rm) sg-fade-in-plain var(--sg-duration-fast) ease backwards; animation: var(--_rm-fade-in, none); }
 /* no subgrid (Chrome and Edge before 117): the row is a flex line of the title, an empty room as wide as the clock's
@@ -112,7 +115,7 @@
   .sg-thinking > .sg-thinking__head > .sg-thinking__line > .sg-thinking__title { flex: 1; }
   .sg-thinking > .sg-thinking__head > .sg-thinking__line > .sg-thinking__chevron, .sg-thinking > .sg-thinking__head > .sg-thinking__line::after { order: 2; }
   .sg-thinking[data-active] > .sg-thinking__head > .sg-thinking__line::before { content: ''; order: 1; flex: none; width: 5ch; font-size: 13px; }
-  .sg-thinking > .sg-thinking__head > .sg-thinking__clock { position: absolute; inset-inline-end: 42px; top: 50%; transform: translateY(-50%); }
+  .sg-thinking > .sg-thinking__head > .sg-thinking__clock { position: absolute; grid-row: 1 / 2; inset-inline-end: 42px; inset-block: 0; display: flex; align-items: center; justify-content: flex-end; }   /* the row's own area (1 / 2: an open end reaches the padding edge), centred on it */
 }
 @media (forced-colors: active) {
   .sg-thinking { border-color: CanvasText; }

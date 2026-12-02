@@ -2449,7 +2449,8 @@
     "matrix.mjs",
     "messagelist.mjs",
     "reduce-motion.mjs",
-    "settings.mjs"
+    "settings.mjs",
+    "stream.mjs"
    ]
   },
   "IconButton": {
