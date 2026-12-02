@@ -1,7 +1,7 @@
 /* Every docs page once: its hash, its name in both languages, its sidebar group and how to load it. The sidebar,
    the router and the e2e page lists read this; pages load when first opened. Hashes never change (links and tests
    use them); a page that moves keeps its old hash as an alias. */
-import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import { createElement, lazy, type ComponentType } from 'react';
 import {
   Layers, Palette, Type, Waves, Sparkles, MousePointerClick, TextCursorInput, Navigation as NavIcon, List as ListIcon, PanelTop, Smartphone,
   FlaskConical, ListChecks, Bot, MessagesSquare, MessageCircleMore, GalleryVerticalEnd, LayoutDashboard, Gauge, Table2, ChartLine, MessageSquareWarning, Rocket, SwatchBook, Accessibility,
@@ -18,11 +18,37 @@ export const GROUPS: Record<GroupId, Pair> = {
   examples: { en: 'Examples', ko: '예제' },
 };
 
-export type Route = { id: string; label: Pair; group: GroupId; icon: LucideIcon; el: LazyExoticComponent<ComponentType>; aliases?: string[] };
+export type Route = { id: string; label: Pair; group: GroupId; icon: LucideIcon; el: ComponentType; aliases?: string[] };
 
-/* a named export of a page module, loaded on first use */
-const page = <M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) =>
-  lazy(() => load().then((m) => ({ default: m[name] as ComponentType })));
+/* a named export of a page module, loaded on first use (or earlier, by prefetchPages). Once its module is in, the page
+   renders it directly: a lazy component suspends on its first render even when its module is already loaded, and
+   React then holds the page back for at least 300 ms before showing it (its throttle on revealing suspended content),
+   which every page paid on every first visit */
+const loaders = new Set<() => Promise<unknown>>();
+const page = <M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M): ComponentType => {
+  let loaded: ComponentType | null = null;
+  const get = () => load().then((m) => (loaded = m[name] as ComponentType));
+  loaders.add(get);
+  const Lazy = lazy(() => get().then((c) => ({ default: c })));
+  return function Page() { return createElement(loaded ?? Lazy); };
+};
+
+/* Once the first page is drawn and the browser is idle, fetch every other page's code, one module at a time, so that
+   opening a page later shows it at once instead of waiting for its chunks (and the icons they import, each a chunk of
+   its own) over the network. Not on a connection that asks to save data or is slow, and not in a browser driven by
+   tests (the e2e suites hold a page's chunk back to check what happens while it loads) unless ?prefetch=1. */
+let prefetching = false;   /* once per document (StrictMode runs effects twice in development) */
+export function prefetchPages() {
+  if (prefetching) return;
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+  if (nav.connection?.saveData || /(^|-)2g$/.test(nav.connection?.effectiveType ?? '')) return;
+  if (nav.webdriver && new URLSearchParams(location.search).get('prefetch') !== '1') return;
+  prefetching = true;
+  const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
+  const queue = [...loaders];
+  const next = () => { const load = queue.shift(); if (load) idle(() => { load().catch(() => {}).finally(next); }); };
+  idle(next);
+}
 const foundations = () => import('./pages/foundations');
 const components = () => import('./pages/components');
 
