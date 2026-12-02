@@ -7408,7 +7408,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "This is the turn the app shows in detail (its calls in a side panel, say): `aria-current=\"true\"` and a check at the end of the author line (or the line under the content). The app tracks which turn is selected; a button in `actions` (\"Show calls\") opens it from the keyboard. For a request and its answer, set `selected` on the answer (or on the request until the answer arrives)."
+    "description": "This is the turn the app shows in detail (its calls in a side panel, say): `aria-current=\"true\"` and a check at the end of the author line; without an author line, at the end of the line under the content (time, delivery, `meta`); without either, beside the actions (level with a first line of the small buttons Message actions use) on the side away from the aligned edge (after an answer's actions, before the person's), in room kept for it whether selected or not, so selecting moves no button; under the content when there are no actions or they render nothing. The app tracks which turn is selected; a button in `actions` (\"Show calls\") opens it from the keyboard. For a request and its answer, set `selected` on the answer (or on the request until the answer arrives)."
    },
    {
     "name": "speaker",

@@ -1799,6 +1799,7 @@
     "display",
     "feedback",
     "inputs",
+    "lab",
     "lists",
     "material",
     "navigation",
@@ -3230,7 +3231,7 @@
    ]
   },
   "Message": {
-   "src": "message.tsx:77-171",
+   "src": "message.tsx:81-190",
    "category": "data",
    "uses": [
     "AlertIcon",
@@ -3262,6 +3263,8 @@
     "sg-message-name",
     "sg-message-time",
     "sg-message__actions",
+    "sg-message__actions-row",
+    "sg-message__actions-row--mark",
     "sg-message__alert",
     "sg-message__author",
     "sg-message__avatar",
@@ -3286,9 +3289,11 @@
    ],
    "pages": [
     "conversation",
-    "conversation-example"
+    "conversation-example",
+    "lab"
    ],
    "suites": [
+    "a2ui.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "matrix.mjs",
@@ -3297,7 +3302,7 @@
    ]
   },
   "MessageCopyButton": {
-   "src": "message.tsx:185-210",
+   "src": "message.tsx:204-229",
    "category": "data",
    "uses": [
     "CheckIcon",
@@ -3338,9 +3343,11 @@
    ],
    "pages": [
     "conversation",
-    "conversation-example"
+    "conversation-example",
+    "lab"
    ],
    "suites": [
+    "a2ui.mjs",
     "conversation-example.mjs",
     "matrix.mjs"
    ]
@@ -8450,21 +8457,21 @@
   "message.tsx": [
    {
     "name": "ClockGlyph",
-    "lines": "70-75",
+    "lines": "74-79",
     "owners": [
      "Message"
     ]
    },
    {
     "name": "Message",
-    "lines": "77-171",
+    "lines": "81-190",
     "owners": [
      "Message"
     ]
    },
    {
     "name": "MessageCopyButton",
-    "lines": "185-210",
+    "lines": "204-229",
     "owners": [
      "MessageCopyButton"
     ]

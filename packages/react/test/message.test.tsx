@@ -5,7 +5,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { Message, MessageCopyButton, ThemeProvider, createTheme } from '../src';
 
 afterEach(() => { vi.restoreAllMocks(); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }); });
@@ -112,6 +112,122 @@ describe('Message: the turn shown in detail, and the app’s line', () => {
     expect(container.querySelector('.sg-message__meta > .sg-message__check:last-child')).not.toBeNull();
     rerender(<Message speaker="user">x</Message>);
     expect([container.querySelector('article')!.hasAttribute('aria-current'), container.querySelector('.sg-message__check'), container.querySelector('.sg-message__meta')]).toEqual([false, null, null]);
+  });
+  it('selected without an author line or a line under the content: the check goes beside the actions, outside their group (#197)', () => {
+    const acts = <><button type="button">Show calls</button><button type="button">Copy</button></>;
+    const { container, rerender } = render(<Message speaker="assistant" selected actions={acts}>x</Message>);
+    const row = () => container.querySelector('article > .sg-message__actions-row')!;
+    const kids = () => [...row().children].map((c) => c.getAttribute('class'));
+    const group = () => screen.getByRole('group', { name: 'Message actions' });
+    /* the check is the group's sibling in the row, never inside it: the group's line is the same selected or not */
+    expect([container.querySelector('.sg-message__meta'), kids(), [...group().children].map((c) => c.textContent)])
+      .toEqual([null, ['sg-message__actions', 'sg-message__check'], ['Show calls', 'Copy']]);
+    expect([row().classList.contains('sg-message__actions-row--mark'), row().querySelector('.sg-message__check')!.getAttribute('aria-hidden'), group().querySelector('.sg-message__check')]).toEqual([true, 'true', null]);
+    rerender(<Message speaker="user" selected actions={acts}>x</Message>);
+    expect([container.querySelector('.sg-message__meta'), kids(), group().querySelector('.sg-message__check')]).toEqual([null, ['sg-message__actions', 'sg-message__check'], null]);
+    /* a line under the content of its own keeps the check (meta, time, delivery) */
+    rerender(<Message speaker="assistant" selected meta="3 calls" actions={acts}>x</Message>);
+    expect([container.querySelectorAll('.sg-message__check').length, container.querySelector('.sg-message__meta > .sg-message__check:last-child') !== null]).toEqual([1, true]);
+    rerender(<Message speaker="user" status="sending" selected actions={acts}>x</Message>);
+    expect([container.querySelectorAll('.sg-message__check').length, container.querySelector('.sg-message__meta > .sg-message__check:last-child') !== null]).toEqual([1, true]);
+    /* an author line keeps it */
+    rerender(<Message speaker="assistant" author="A" selected actions={acts}>x</Message>);
+    expect([container.querySelectorAll('.sg-message__check').length, container.querySelector('.sg-message__head > .sg-message__check') !== null, container.querySelector('.sg-message__meta')]).toEqual([1, true, null]);
+    /* no actions either: the line under the content, as before */
+    rerender(<Message speaker="assistant" selected>x</Message>);
+    expect(container.querySelector('.sg-message__meta > .sg-message__check:only-child')).not.toBeNull();
+    /* not selected: no check, its room kept all the same (the row does not change when selected) */
+    rerender(<Message speaker="assistant" actions={acts}>x</Message>);
+    expect([container.querySelector('.sg-message__check'), kids(), row().classList.contains('sg-message__actions-row--mark')]).toEqual([null, ['sg-message__actions'], true]);
+    /* no room where the check goes elsewhere */
+    rerender(<Message speaker="assistant" author="A" actions={acts}>x</Message>);
+    expect(row().classList.contains('sg-message__actions-row--mark')).toBe(false);
+    rerender(<Message speaker="user" time="1" actions={acts}>x</Message>);
+    expect(row().classList.contains('sg-message__actions-row--mark')).toBe(false);
+  });
+  it('the app’s actions keep their state when selecting moves the check, and when lines around them come and go', () => {
+    function Counter() { const [n, setN] = useState(0); return <button type="button" onClick={() => setN(n + 1)}>{n}</button>; }
+    const acts = <Counter />;
+    const { rerender } = render(<Message speaker="assistant" actions={acts}>x</Message>);
+    fireEvent.click(screen.getByRole('button'));
+    rerender(<Message speaker="assistant" selected actions={acts}>x</Message>);
+    rerender(<Message speaker="assistant" selected author="A" meta="m" actions={acts}>x</Message>);
+    rerender(<Message speaker="assistant" actions={acts}>x</Message>);
+    expect(screen.getByRole('button').textContent).toBe('1');
+  });
+
+  /* jsdom lays nothing out, but it applies the stylesheet's selectors: the check's place is read from it */
+  const withStyles = async () => {
+    const { readFileSync } = await vi.importActual<{ readFileSync: (path: string, encoding: string) => string }>('node:fs');
+    const css = readFileSync(decodeURIComponent(new URL('../../core/styles/data.css', import.meta.url).pathname.replace(/^\/@fs/, '')), 'utf8');
+    const start = css.indexOf('/* ---------------------------------------------------------------- Message (#13)');
+    const style = document.createElement('style');
+    style.textContent = css.slice(start, css.indexOf('@media (forced-colors: active)', start));
+    document.head.append(style);
+    return () => style.remove();
+  };
+  const place = (root: ParentNode) => {
+    const row = root.querySelector('.sg-message__actions-row'), c = root.querySelector('.sg-message__check');
+    return { row: row ? getComputedStyle(row).display : null, group: getComputedStyle(root.querySelector('.sg-message__actions')!).display, check: c ? getComputedStyle(c).position : null };
+  };
+
+  it('the stylesheet: beside the actions, out of the flow, in the row’s kept room; text actions stay shown; one wide action is not wrapped from it', async () => {
+    const off = await withStyles();
+    try {
+      const { container, rerender } = render(<Message speaker="assistant" selected actions={<button type="button">Show calls</button>}>x</Message>);
+      expect(place(container)).toEqual({ row: 'flex', group: 'flex', check: 'absolute' });
+      const row = container.querySelector<HTMLElement>('.sg-message__actions-row')!;
+      expect([getComputedStyle(row).paddingInlineEnd || getComputedStyle(row).paddingRight, getComputedStyle(row).position]).toEqual(['16px', 'relative']);
+      rerender(<Message speaker="user" selected actions={<button type="button">Show calls</button>}>x</Message>);
+      expect([place(container).check, getComputedStyle(row).paddingInlineStart || getComputedStyle(row).paddingLeft]).toEqual(['absolute', '16px']);
+      /* actions given as text: the group stays shown with its text */
+      rerender(<Message speaker="assistant" selected actions="Preparing actions…">x</Message>);
+      expect([place(container), screen.getByRole('group').textContent]).toEqual([{ row: 'flex', group: 'flex', check: 'absolute' }, 'Preparing actions…']);
+      /* one action wider than the room the check leaves (a 220 px minimum in a narrow message): the check is out of the
+         group's line and out of the flow, so it has nothing to wrap away from */
+      rerender(<Message speaker="assistant" selected actions={<button type="button" style={{ minWidth: 220 }}>Open the calls in the side panel</button>}>x</Message>);
+      expect([place(container), screen.getByRole('group').children.length]).toEqual([{ row: 'flex', group: 'flex', check: 'absolute' }, 1]);
+    } finally { off(); }
+  });
+  it('selected with actions that render nothing: the check on a line of its own under the content, no "Message actions" group, by the stylesheet', async () => {
+    const off = await withStyles();
+    try {
+      const { container, rerender } = render(<Message speaker="assistant" selected actions={<MessageCopyButton copyText="" />}>x</Message>);
+      expect([place(container), container.querySelector('.sg-message__actions')!.childNodes.length, container.querySelectorAll('.sg-message__check').length]).toEqual([{ row: 'flex', group: 'none', check: 'static' }, 0, 1]);
+      /* the text arrives: the copy button renders and the check goes beside it */
+      rerender(<Message speaker="assistant" selected actions={<MessageCopyButton copyText="Done." />}>x</Message>);
+      expect(place(container)).toEqual({ row: 'flex', group: 'flex', check: 'absolute' });
+      /* not selected and nothing rendered: no row either */
+      rerender(<Message speaker="user" actions={<MessageCopyButton copyText="" />}>x</Message>);
+      expect(place(container)).toEqual({ row: 'none', group: 'none', check: null });
+    } finally { off(); }
+  });
+  it('an action that appears or goes through its own state: the check follows without Message drawing again', async () => {
+    const off = await withStyles();
+    let toggle = () => {};
+    function Later() { const [on, setOn] = useState(false); toggle = () => setOn((v) => !v); return on ? <button type="button">Copy</button> : null; }
+    try {
+      const { container } = render(<Message speaker="assistant" selected actions={<Later />}>x</Message>);
+      expect(place(container)).toEqual({ row: 'flex', group: 'none', check: 'static' });
+      act(() => toggle());
+      expect(place(container)).toEqual({ row: 'flex', group: 'flex', check: 'absolute' });
+      act(() => toggle());
+      expect(place(container)).toEqual({ row: 'flex', group: 'none', check: 'static' });
+    } finally { off(); }
+  });
+  it('selected with actions that render nothing, from the server: the check is shown in the server’s HTML, and hydrates without a mismatch', async () => {
+    const off = await withStyles();
+    const el = <Message speaker="assistant" selected actions={<MessageCopyButton copyText="" />}>x</Message>;
+    const host = document.createElement('div');
+    host.innerHTML = renderToString(el);
+    document.body.append(host);
+    try {
+      /* before hydration: the server's markup alone */
+      expect([place(host), host.querySelectorAll('.sg-message__check').length]).toEqual([{ row: 'flex', group: 'none', check: 'static' }, 1]);
+      const errors: unknown[] = [];
+      await act(async () => { hydrateRoot(host, el, { onRecoverableError: (e) => errors.push(e) }); });
+      expect([errors, place(host)]).toEqual([[], { row: 'flex', group: 'none', check: 'static' }]);
+    } finally { host.remove(); off(); }
   });
   it('meta: the app’s line after the content and before the actions, not in the name', () => {
     const { container } = render(<Message speaker="assistant" author="A" meta={<span>3 calls · 12 s</span>} actions={<button type="button">Show calls</button>}>x</Message>);
