@@ -74,7 +74,7 @@
 
 .sg-listbox { position: absolute; left: 0; top: 0; max-width: min(360px, calc(100vw - 24px)); max-height: min(340px, calc(100vh - 24px)); display: flex; flex-direction: column; --_radius: var(--sg-radius-lg); --_nest: 6px; outline: none; }
 /* position: relative → options' offsetTop is measured from this scroller (Select keeps the active one in view) */
-.sg-listbox > [data-sg-content] { position: relative; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--_nest); }
+.sg-listbox > [data-sg-content] { position: relative; min-height: 0; overflow: auto; overscroll-behavior: none contain; padding: var(--_nest); }
 .sg-option {
   display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border-radius: calc(var(--_radius) - var(--_nest));
   color: var(--sg-label); font-size: var(--sg-text-item-size); line-height: var(--sg-text-item-line); font-weight: var(--sg-text-item-weight); letter-spacing: var(--sg-text-item-tracking); cursor: pointer; scroll-margin: var(--_nest);
@@ -268,7 +268,7 @@
 .sg-calendar__caption { height: 28px; flex: none; display: flex; align-items: center; padding: 0 6px; font-size: 12px; line-height: 16px; font-weight: 650; color: var(--sg-label-tertiary); font-variant-numeric: tabular-nums; }
 .sg-calendar__cells { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 6px; padding: 4px; outline: none; }   /* 4: room for a cell's focus outline */
 .sg-calendar__cells--scroll {
-  position: relative; grid-auto-rows: 52px; align-content: start; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 12px;   /* its scrollbar: foundation.css */
+  position: relative; grid-auto-rows: 52px; align-content: start; overflow-y: auto; overscroll-behavior: none contain; scroll-padding-block: 12px;   /* its scrollbar: foundation.css */
   --_ft: #000; --_fb: #000;
   -webkit-mask-image: linear-gradient(var(--_ft), #000 24px, #000 calc(100% - 24px), var(--_fb)); mask-image: linear-gradient(var(--_ft), #000 24px, #000 calc(100% - 24px), var(--_fb));
 }
