@@ -3,7 +3,15 @@
 // { TOL, MIN, root }. The rules are in corners.mjs.
 export const TOL = 2, MIN = 4;   /* ±2 px cannot be told apart */
 
-export const scan = ({ TOL, MIN, root }) => {
+/* { only }: check just the elements matching that selector (a control hovered). { mark: true }: check nothing, but mark
+   each control unpainted at rest (a code block's copy button, a plain icon button) that sits in a corner the rules
+   compare with data-corners-hover="n", for a hover and a check of it alone; returns { marked } */
+export const paints = (cs) => {
+  const bg = cs.backgroundColor, img = cs.backgroundImage;
+  return (bg && !/rgba\(.*,\s*0\)$/.test(bg) && bg !== 'transparent') || (img && img !== 'none') || (cs.boxShadow && cs.boxShadow !== 'none') || parseFloat(cs.borderTopWidth) > 0;
+};
+
+export const scan = ({ TOL, MIN, root, only, mark }) => {
   for (const a of document.getAnimations()) { try { a.finish(); } catch { a.cancel(); } }
   const visible = (el, cs) => {
     if (cs.visibility === 'hidden' || +cs.opacity < 0.05 || cs.display === 'none') return false;
@@ -24,10 +32,13 @@ export const scan = ({ TOL, MIN, root }) => {
   const label = (el) => (el.getAttribute('class') || el.tagName.toLowerCase()).split(/\s+/).filter((c) => c.startsWith('sg-') || c.startsWith('fx-') || !c.includes('-')).slice(0, 2).join('.') || el.tagName.toLowerCase();
   const stage = (n) => n.classList.contains('demo') || n.classList.contains('phone') || n.classList.contains('phone__screen') || n.classList.contains('sg-nav') || n.classList.contains('sg-media');
   const scope = root ? document.querySelectorAll(root) : [document.body];
-  for (const top of scope) for (const el of top.querySelectorAll('*')) {
+  const CONTROL = 'button, [role=button]';
+  let marked = 0;
+  if (mark) for (const x of document.querySelectorAll('[data-corners-hover]')) x.removeAttribute('data-corners-hover');
+  for (const top of scope) for (const el of (only ? document.querySelectorAll(only) : top.querySelectorAll('*'))) {
     if (el.closest('[data-corners-skip], th, td')) continue;
     const cs = getComputedStyle(el);
-    if (!visible(el, cs)) continue;
+    if (mark ? !el.closest('.docs__page, .fx-host') || visible(el, cs) || !el.matches(CONTROL) || el.matches(':disabled, [aria-disabled=true]') || cs.visibility === 'hidden' || cs.display === 'none' : !visible(el, cs)) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) continue;
     /* the nearest painted ancestor with rounded corners; on the way, whether anything clips */
@@ -46,17 +57,20 @@ export const scan = ({ TOL, MIN, root }) => {
       const R = PR[c]; if (R < 6) continue;
       const gx = h === 'left' ? r.left - pr.left : pr.right - r.right, gy = v === 'top' ? r.top - pr.top : pr.bottom - r.bottom;
       if (gx < -0.5 || gy < -0.5 || Math.abs(gx - gy) > TOL || Math.max(gx, gy) >= R) continue;   /* rule 3: its own role */
+      if (mark) { el.setAttribute('data-corners-hover', String(marked++)); break; }
       pairs++;
       const g = (gx + gy) / 2, have = CR[c];
       if (g < 0.5) {   /* rule 1: flush — clipped, or the same curve */
         if (!clipped && Math.abs(have - R) > TOL) out.push(`${label(el)} flush in ${label(p)} @${c}: r ${have.toFixed(1)}, not clipped (want clipping or ${R.toFixed(1)})`);
         continue;
       }
+      /* the exception to rule 2: a round button inside a field (clear, open) stays round */
+      if (p.classList.contains('sg-field__control') && el.matches('button:not([role]), [role=button]') && Math.abs(r.width - r.height) <= 1 && NAMES.every((n) => CR[n] >= r.width / 2 - 0.5)) continue;
       const want = Math.max(MIN, R - g);   /* rule 2 */
       if (Math.abs(have - want) > TOL && !(have >= r.height / 2 - 0.5 && want >= r.height / 2 - 0.5)) {
         out.push(`${label(el)} in ${label(p)} @${c}: r ${have.toFixed(1)} (want ${want.toFixed(1)} = ${R.toFixed(1)} − ${g.toFixed(1)})`);
       }
     }
   }
-  return { bad: [...new Set(out)], pairs };
+  return { bad: [...new Set(out)], pairs, marked };
 };

@@ -351,7 +351,9 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
   const trayKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const t = e.currentTarget;
     if (e.target !== t || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || t.scrollWidth <= t.clientWidth) return;
-    const first = listRef.current?.firstElementChild, step = (first ? first.getBoundingClientRect().width : 240) + 4;
+    /* a card and the gap after it (the composer's inset), both read from the layout */
+    const list = listRef.current, first = list?.firstElementChild;
+    const step = (first ? first.getBoundingClientRect().width : 240) + (list ? parseFloat(getComputedStyle(list).columnGap) || 0 : 0);
     /* through core's glide, as the wheel: presses in quick succession add up, eased (at once with reduced motion). Its
        positions are logical, from 0 at the start towards the end, so right to left the right arrow goes back */
     const g = glide(t), at = g.aim(), right = getComputedStyle(t).direction === 'rtl' ? -step : step;

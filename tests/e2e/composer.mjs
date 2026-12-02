@@ -13,7 +13,7 @@
 // drag shows an outline that goes on leave and drop, and the dropped file becomes a card; the tray is one row of 240 px
 // cards that scrolls sideways past its width: a card added comes into view, the ends fade where more wait, the wheel
 // and the arrow keys scroll it, and it is a named Tab stop exactly while it scrolls; the row's controls are one height
-// (40 px) with the card's 24 px corner around them, and the field has no groove of its own, the card taking its focus
+// (40 px) with the card's 26 px corner around them, and the field has no groove of its own, the card taking its focus
 // ring; at 390 px the row wraps with the button whole at the end and no page scroll, 48 px with a coarse pointer; right
 // to left mirrors the row and keeps the arrow upright; the card's edge in the four themes and by the nearest theme
 // boundary; forced colours; where the browser cannot size the field itself, an answer streaming beside it reads no
@@ -353,7 +353,7 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   const titles = await demo.locator('.sg-composer__tray .sg-attachment__main').evaluateAll((xs) => xs.map((x) => x.getAttribute('title')));
   ok('file drag: an outline while over (through children), gone when it leaves and on drop; the file becomes a card', over[0] && over[1] === 'dashed' && over2[0] && left[0] && !out[0] && !dropped[0] && dropped[2] && titles.includes('dropped-notes.txt'), JSON.stringify({ over, over2, left, out, dropped, titles }));
   const radius = await demo.locator('.sg-composer__tray .sg-attachment').first().evaluate((x) => getComputedStyle(x).borderTopLeftRadius);
-  ok('a card in the tray takes 24 − 4 = 20 px corners', radius === '20px', radius);
+  ok('a card in the tray takes 26 − 6 = 20 px corners', radius === '20px', radius);
 
   /* more cards than fit: one row of 240 px cards that scrolls sideways; the card added last is brought into view */
   const tray = demo.locator('.sg-composer__tray');
@@ -394,15 +394,17 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   await field.focus();
   for (let i = 0; i < 30 && !(await tray.evaluate((t) => document.activeElement === t)); i++) await p.keyboard.press(engine === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
   await tray.evaluate((t) => { t.scrollLeft = 0; });
-  /* a card a press (its 240 px and the 4 px gap), End to the end, Home back to the start */
+  /* a card a press (its 240 px and the gap, the composer's 6 px inset: the distance between two cards' starts), End to
+     the end, Home back to the start */
+  const pitch = await tray.evaluate((t) => { const [a, c] = t.querySelectorAll('.sg-attachment'); return Math.abs(c.getBoundingClientRect().left - a.getBoundingClientRect().left); });
   await p.keyboard.press('ArrowRight');
-  await p.waitForFunction((t) => Math.abs(t.scrollLeft) >= 243, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
+  await p.waitForFunction(([t, pitch]) => Math.abs(t.scrollLeft) >= pitch - 1, [await tray.elementHandle(), pitch], { timeout: 2000 }).catch(() => {});
   const t2 = await tray.evaluate((t) => ({ left: Math.abs(t.scrollLeft), focused: document.activeElement === t, ring: getComputedStyle(t).outlineStyle }));
   /* two quick presses add up: two cards on */
   await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
-  await p.waitForFunction((t) => Math.abs(t.scrollLeft) >= 3 * 244 - 1 || Math.abs(t.scrollLeft) >= t.scrollWidth - t.clientWidth - 1, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
+  await p.waitForFunction(([t, pitch]) => Math.abs(t.scrollLeft) >= 3 * pitch - 1 || Math.abs(t.scrollLeft) >= t.scrollWidth - t.clientWidth - 1, [await tray.elementHandle(), pitch], { timeout: 2000 }).catch(() => {});
   const two = await tray.evaluate((t) => [Math.abs(t.scrollLeft), t.scrollWidth - t.clientWidth]);
-  ok('two quick presses of → move the tray two cards', near(two[0], Math.min(3 * 244, two[1]), 1), JSON.stringify(two));
+  ok('two quick presses of → move the tray two cards', near(two[0], Math.min(3 * pitch, two[1]), 1) && near(pitch, 246, 0.5), JSON.stringify({ two, pitch }));
   await p.keyboard.press('End');
   await p.waitForFunction((t) => Math.abs(t.scrollLeft) >= t.scrollWidth - t.clientWidth - 1, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
   /* the fades follow an IntersectionObserver, which reports after the scroll has settled */
@@ -411,7 +413,7 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   await p.keyboard.press('Home');
   await p.waitForFunction((t) => t.scrollLeft === 0, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
   const home = await tray.evaluate((t) => t.scrollLeft);
-  ok('the tray reached by Shift+Tab, with a ring; → moves it a card, End to the end, Home back', near(t2.left, 244, 1) && t2.focused && t2.ring !== 'none' && near(atEnd[0], atEnd[1], 1) && !atEnd[2] && home === 0, JSON.stringify({ t2, atEnd, home }));
+  ok('the tray reached by Shift+Tab, with a ring; → moves it a card, End to the end, Home back', near(t2.left, pitch, 1) && t2.focused && t2.ring !== 'none' && near(atEnd[0], atEnd[1], 1) && !atEnd[2] && home === 0, JSON.stringify({ t2, atEnd, home }));
   /* across its width by one pixel, both ways: the list held at the tray's width, then one pixel more, then back;
      focused, the stop stays until the focus leaves */
   const across = await tray.evaluate((t) => new Promise((done) => {
@@ -453,11 +455,11 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320]]) {
     return { lines: lines.size, sw: r(s).width, sh: r(s).height, endGap: +(r(c).right - r(s).right).toFixed(2), inside: items.every((x) => x.left >= r(c).left - 0.5 && x.right <= r(c).right + 0.5), last: mid(r(s)) === Math.max(...lines) };
   });
   const page = await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth);
-  ok(`${w} px (${lang}): the row wraps; the button whole (40 × 40) at the end, 4 px in; nothing outside; no page scroll`, m.lines >= 2 && m.sw === 40 && m.sh === 40 && near(m.endGap, 4, 0.5) && m.inside && m.last && page, JSON.stringify({ ...m, page }));
+  ok(`${w} px (${lang}): the row wraps; the button whole (40 × 40) at the end, 6 px in; nothing outside; no page scroll`, m.lines >= 2 && m.sw === 40 && m.sh === 40 && near(m.endGap, 6, 0.5) && m.inside && m.last && page, JSON.stringify({ ...m, page }));
   ok(`${w} px (${lang}): no page errors`, errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
-/* the row: every control one height, the card's corner half of it plus the 4 px inset; the field without a groove,
+/* the row: every control one height, the card's corner half of it plus the 6 px inset; the field without a groove,
    the card taking its focus ring (and not a button's) */
 {
   const { ctx, demo, errs, field, send } = await open('lang=ko');
@@ -467,7 +469,7 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320]]) {
     return { heights: bar.map((e) => e.getBoundingClientRect().height), corner: getComputedStyle(c).borderTopLeftRadius, send: getComputedStyle(c.querySelector('.sg-composer__send')).borderTopLeftRadius,
       groove: [cs.backgroundColor, cs.boxShadow] };
   });
-  ok('the row: every control 40 px (the app\'s chip too), a 24 px card corner, a round button', row.heights.length >= 3 && row.heights.every((h) => near(h, 40, 0.5)) && row.corner === '24px' && row.send === '20px', JSON.stringify(row));
+  ok('the row: every control 40 px (the app\'s chip too), a 26 px card corner, a round button', row.heights.length >= 3 && row.heights.every((h) => near(h, 40, 0.5)) && row.corner === '26px' && row.send === '20px', JSON.stringify(row));
   ok('the field has no groove of its own', row.groove[0] === 'rgba(0, 0, 0, 0)' && row.groove[1] === 'none', JSON.stringify(row.groove));
   const ringOf = () => demo.evaluate((d) => getComputedStyle(d.querySelector('.sg-composer')).boxShadow);
   const rest = await ringOf();
@@ -480,13 +482,13 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320]]) {
   await ctx.close();
 }
 
-/* a coarse pointer (a touch screen): every control in the row is 48 px, and the card's corner 28 px */
+/* a coarse pointer (a touch screen): every control in the row is 48 px, and the card's corner 30 px */
 {
   const { p, ctx, demo, errs } = await open('lang=ko', 390, { hasTouch: true, ...(engine === 'chromium' ? { isMobile: true } : {}) });
   const coarse = await p.evaluate(() => matchMedia('(pointer: coarse)').matches);
   const sizes = await demo.evaluate((d) => ['.sg-composer__send', '.sg-composer__attach'].map((s) => { const r = d.querySelector(s).getBoundingClientRect(); return [r.width, r.height]; }));
   const others = await demo.evaluate((d) => [[...d.querySelector('.sg-composer__bar').children].map((e) => e.getBoundingClientRect().height), getComputedStyle(d.querySelector('.sg-composer')).borderTopLeftRadius]);
-  if (coarse) ok('coarse pointer: the button and Attach are 48 × 48, the chip 48 tall, the card\'s corner 28 px', sizes.every(([w, h]) => w === 48 && h === 48) && others[0].every((h) => near(h, 48, 0.5)) && others[1] === '28px', JSON.stringify({ sizes, others }));
+  if (coarse) ok('coarse pointer: the button and Attach are 48 × 48, the chip 48 tall, the card\'s corner 30 px', sizes.every(([w, h]) => w === 48 && h === 48) && others[0].every((h) => near(h, 48, 0.5)) && others[1] === '30px', JSON.stringify({ sizes, others }));
   else console.log('SKIP coarse pointer: this engine does not emulate (pointer: coarse)');
   ok('coarse pointer: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
@@ -499,7 +501,7 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320]]) {
     d.setAttribute('dir', 'rtl');
     requestAnimationFrame(() => {
       const c = d.querySelector('.sg-composer'), s = c.querySelector('.sg-composer__send'), first = c.querySelector('.sg-composer__bar > *');
-      const res = [Math.abs(s.getBoundingClientRect().left - c.getBoundingClientRect().left - 4) < 0.6, first.getBoundingClientRect().right > s.getBoundingClientRect().right, getComputedStyle(s.querySelector('svg')).transform];
+      const res = [Math.abs(s.getBoundingClientRect().left - c.getBoundingClientRect().left - 6) < 0.6, first.getBoundingClientRect().right > s.getBoundingClientRect().right, getComputedStyle(s.querySelector('svg')).transform];
       d.removeAttribute('dir'); done(res);
     });
   }));
@@ -526,7 +528,7 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
   await field.blur();
   await send.evaluate((x) => Promise.all(x.getAnimations().map((a) => a.finished)));
   const c = await demo.evaluate(look, [q.includes('hc'), null]);
-  ok(`${q}: the card a surface with its hairline (strong in high contrast), the available button the accent, 24 px corners`, c[0] && c[1] && c[2] && c[3] === '24px', JSON.stringify(c));
+  ok(`${q}: the card a surface with its hairline (strong in high contrast), the available button the accent, 26 px corners`, c[0] && c[1] && c[2] && c[3] === '26px', JSON.stringify(c));
   /* a theme inside the page's: the nearest one decides */
   const inner = q.includes('hc') ? (q.includes('dark') ? 'dark' : 'light') : (q.includes('dark') ? 'dark-hc' : 'light-hc');
   const ci = await demo.evaluate(look, [!q.includes('hc'), inner]);
