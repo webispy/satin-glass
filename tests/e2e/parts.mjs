@@ -15,6 +15,8 @@
 //   MenuLabel and MenuSeparator (Overlays, the 길찾기 menu): the label ("이동 수단", presentation) comes first and the
 //     separator (a thin line across the menu) between the items, neither taking focus; ↓ goes through the items in
 //     order and wraps.
+//   The docs app: with ?prefetch=1, every page's code is fetched once the first page is up, and a page opened then
+//     draws at once, without the empty page shown while code loads.
 //   MotionScope (Motion): each column carries its personality in a wrapper without a box (display: contents), its
 //     snappy spring as long as that personality makes it (calm < lively < playful); a menu opened in the playful
 //     column is portalled with that personality.
@@ -217,6 +219,34 @@ for (const width of [1280, 390]) {
   await menu.waitFor();
   const portal = await menu.evaluate((m) => m.closest('.sg-portal')?.getAttribute('data-sg-motion'));
   ok('motion scope: a menu opened inside is portalled with its personality', portal === 'playful', `${portal}`);
+  await p.close();
+}
+
+/* ---- the docs app: with ?prefetch=1 (a test browser skips prefetching otherwise), once every page's code is in,
+   opening another page draws it at once, never the empty page shown while code loads ---- */
+{
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  p.on('pageerror', (e) => errs.push(`prefetch: ${e.message}`));
+  await p.goto(`${pw.ORIGIN}/?lang=ko&rm=1&prefetch=1#/start`);
+  await p.waitForSelector('main .docs__page > *');
+  /* the Tables page's own chunk, fetched before anyone opens it (the queue fetches one module at a time, on idle) */
+  const tableIn = () => p.evaluate(() => performance.getEntriesByType('resource').some((e) => /\/assets\/table-[\w-]+\.js$/.test(e.name)));
+  const t0 = Date.now(); while (!(await tableIn()) && Date.now() - t0 < 20000) await p.waitForTimeout(250);
+  const prefetched = await tableIn();
+  const r = await p.evaluate(() => new Promise((done) => {
+    const before = document.querySelector('main h1')?.textContent, t0 = performance.now();
+    let empty = false;
+    const mo = new MutationObserver(() => {
+      const pg = document.querySelector('main .docs__page');
+      if (pg && !pg.childElementCount) empty = true;
+      const h = document.querySelector('main h1')?.textContent;
+      if (h && h !== before) { mo.disconnect(); done({ empty, ms: performance.now() - t0 }); }
+    });
+    mo.observe(document.querySelector('main'), { subtree: true, childList: true, characterData: true });
+    location.hash = '#/table';
+  }));
+  ok('docs: pages are prefetched once the first is up (the Tables page, before it is opened)', prefetched, `${Date.now() - t0} ms`);
+  ok('docs: a prefetched page opens without the empty page between', !r.empty, `${r.ms.toFixed(0)} ms`);
   await p.close();
 }
 

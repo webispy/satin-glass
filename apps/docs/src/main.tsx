@@ -1,14 +1,14 @@
-import { StrictMode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, StrictMode, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 /* the font is served with the docs, not from a CDN, so that no page load waits on another site (#170) */
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@satin-glass/react/styles.css';
 import './docs.css';
-import { ThemeProvider, createTheme, Sidebar, SidebarItem, SidebarSection, Glass, IconButton, Popover, Toaster, type GrooveStyle, type ThemeMode } from '@satin-glass/react';
+import { Button, ThemeProvider, createTheme, Sidebar, SidebarItem, SidebarSection, Glass, IconButton, Popover, Toaster, type GrooveStyle, type ThemeMode } from '@satin-glass/react';
 import { DisplaySettingsProvider, DisplaySettingsBar, DisplaySettingsList, LanguageSwitch } from './settings';
 import type { MotionName } from '@satin-glass/tokens';
 import { Menu as MenuIcon, SlidersHorizontal, X } from 'lucide-react';
-import { ROUTES, GROUPS, routeFor, type Route } from './routes';
+import { ROUTES, GROUPS, routeFor, prefetchPages, type Route } from './routes';
 import { LangProvider, intlLocale, useLang, useT } from './i18n';
 
 /* the pages in sidebar sections, one per group, in the routes' order */
@@ -32,6 +32,19 @@ function useNarrow(query = '(max-width: 900px)') {
   return m;
 }
 
+/* a page whose code failed to load (a network error while fetching or prefetching it) says so and offers a reload,
+   instead of taking the whole docs app down with it. Another page clears it. Not keyed by the page: a page left while
+   the next one loads stays mounted, hidden, and must come back as it was (edge cases check it) */
+class PageBoundary extends Component<{ page: string; children: ReactNode }, { failed: boolean; page: string }> {
+  state = { failed: false, page: this.props.page };
+  static getDerivedStateFromError() { return { failed: true }; }
+  static getDerivedStateFromProps(p: { page: string }, s: { failed: boolean; page: string }) { return p.page === s.page ? null : { failed: false, page: p.page }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <div className="docs__page" role="alert"><p>Couldn’t load this page. · 이 페이지를 불러오지 못했습니다.</p><Button onClick={() => location.reload()}>Reload · 다시 불러오기</Button></div>;
+  }
+}
+
 function App() {
   const page = useHash();
   const t = useT(), lang = useLang();
@@ -52,6 +65,7 @@ function App() {
   const current = routeFor(page) ?? ROUTES.find((r) => r.id === 'overview')!;
   const Current = current.el;
   useEffect(() => { scrollTo(0, 0); setNavOpen(false); }, [page]);
+  useEffect(() => { prefetchPages(); }, []);
   /* the drawer closes from a tap outside it (scrim), its close button, Escape, or choosing a page — including the
      page already shown; focus goes into it on open and back to the menu button on close */
   const narrow = useNarrow();
@@ -104,7 +118,7 @@ function App() {
               </Popover>
             </div>
             {/* a page loads on first visit; until then its place stays empty (no spinner for a local chunk) */}
-            <Suspense fallback={<div className="docs__page" />}><Current key={lang} /></Suspense>
+            <PageBoundary page={page}><Suspense fallback={<div className="docs__page" />}><Current key={lang} /></Suspense></PageBoundary>
           </main>
         </div>
       </Toaster>
