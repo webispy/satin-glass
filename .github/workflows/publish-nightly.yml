@@ -1,0 +1,279 @@
+name: Publish nightly
+
+# Publishes @satin-glass/tokens, core and react to npm under the `nightly` dist-tag, each night main has changed, from
+# a commit that passed CI on its push and the Nightly (WebKit on macOS) run. Stable releases stay with the owner's own
+# publish (CONTRIBUTING.md, Releases); this never touches `latest`, git tags or commits.
+#   - Version: the next patch's prerelease of the released version, dated by the commit (Seoul) and named by it:
+#     0.7.0 → 0.7.1-nightly.20261203.g0123456789ab. It sorts after 0.7.0 and before 0.7.1, caret ranges do not take
+#     it, and a rerun of the same commit makes the same version. Install with `npm i @satin-glass/react@nightly`.
+#   - Auth: npm trusted publishing (OIDC). No token is stored; each package's npm settings trust this file
+#     (publish-nightly.yml) in the environment `npm-nightly`. Provenance comes with it.
+#   - Jobs: `gate` decides; `build` installs, builds, tests and packs, with no publishing rights; `publish` takes only
+#     the packed tarballs (no checkout, no workspace install, no package scripts) and is the one job that can ask for
+#     an OIDC token.
+#   - A run by hand (workflow_dispatch) on main checks and packs; it publishes only with dry_run unticked.
+#   - Partly published (tokens out, react failed): use "Re-run failed jobs" on that run, while its artifact is kept
+#     (14 days) and its commit is still main's head: the same tarballs go out. A version already on npm with the same
+#     contents is skipped, a different one stops the run; react goes last, so `@nightly` of react never points past a
+#     set that is not all there. ("Re-run all jobs" would pack again and clash with the kept artifact.) A `nightly` tag left elsewhere fails the run with the command to repair it (owner, with 2FA).
+
+on:
+  schedule:
+    - cron: '30 17 * * *'   # 02:30 in Seoul, after the Nightly test run (01:00)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Check and pack only; publish nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-nightly
+  cancel-in-progress: false
+
+env:
+  PACKAGES: tokens core react   # in publishing order; a2ui is private
+
+jobs:
+  gate:
+    name: Is there a new, tested commit to publish?
+    if: github.repository == 'webispy/satin-glass' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      go: ${{ steps.g.outputs.go }}
+      sha: ${{ steps.g.outputs.sha }}
+    steps:
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          LIVE: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
+        run: |
+          set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          short="${SHA:0:12}"
+          # already out (a live run only; a dry run still checks and packs): every package's `nightly` is this commit
+          if [ "$LIVE" = true ]; then
+            same=1
+            for p in $PACKAGES; do
+              v="$(npm view "@satin-glass/$p@nightly" version 2>/dev/null || true)"
+              case "$v" in *".g$short") ;; *) same=0 ;; esac
+            done
+            if [ "$same" = 1 ]; then
+              echo "go=false" >> "$GITHUB_OUTPUT"
+              echo "Already published: $short is the nightly of every package." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          # every GitHub API answer is checked: a failed call stops the run, it never reads as "no evidence"
+          api() { local out; out="$(gh api --paginate "$1" --jq "$2")" || { echo "::error::GitHub API failed: $1" >&2; exit 1; }; printf '%s\n' "$out"; }
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows"
+          # CI: the latest attempt of this commit's push to main has passed
+          ci_state() { api "$runs/ci.yml/runs?branch=main&event=push&head_sha=$SHA&per_page=5" '.workflow_runs[0] | "\(.status) \(.conclusion)"'; }
+          # WebKit on macOS (Nightly): the newest run of this commit whose four WebKit shards ran decides. A run in
+          # progress is waited for; a run whose shards were skipped (a night on an unchanged main) says nothing, so
+          # the next older one is read; all four passed is ok, any other ending fails
+          webkit() {
+            local runs_ jobs id st con
+            # newest first, every page (twenty unchanged nights must not hide an older pass)
+            runs_="$(api "$runs/nightly.yml/runs?head_sha=$SHA&per_page=100" '.workflow_runs[] | "\(.id) \(.status) \(.conclusion)"')"
+            while read -r id st con; do
+              [ -n "$id" ] || continue
+              [ "$st" = completed ] || { echo pending; return; }
+              # only a passed run whose four shards were all skipped (a night on an unchanged main) says nothing;
+              # a failed or cancelled run, or a passed one without its four shards passed, blocks
+              [ "$con" = success ] || { echo failed; return; }
+              jobs="$(api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=50" '[.jobs[] | select(.name | test("^WebKit on macOS [1-4]/4$")) | .conclusion] | sort | join(" ")')"
+              case "$jobs" in
+                "success success success success") echo ok; return ;;
+                "skipped skipped skipped skipped") continue ;;
+                *) echo failed; return ;;
+              esac
+            done <<< "$runs_"
+            echo none
+          }
+          for i in $(seq 1 150); do
+            ci="$(ci_state)"; wk="$(webkit)"
+            case "$ci" in "completed success") ;; "completed "*) break ;; esac
+            # no CI run for this commit's push after 10 minutes: nothing to wait for
+            if [ "$ci" = "null null" ] && [ "$i" -ge 10 ]; then break; fi
+            if [ "$ci" = "completed success" ] && [ "$wk" != pending ]; then break; fi
+            sleep 60
+          done
+          echo "CI on its push: $ci · WebKit on macOS: $wk" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ci" = "completed success" ] && [ "$wk" = ok ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "Not published: $short has not passed both. To publish it sooner, run Nightly on main by hand, then this." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  build:
+    name: Build, test and pack
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # the version: the released one (all three agree, and it is npm's `latest`), its next patch, the commit's day
+      # in Seoul and the commit itself
+      - id: v
+        env:
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
+          base="$(node -p 'require("./packages/react/package.json").version')"
+          for p in $PACKAGES; do
+            [ "$(node -p "require('./packages/$p/package.json').version")" = "$base" ] || { echo "::error::packages disagree on the version"; exit 1; }
+            [ "$(npm view "@satin-glass/$p" dist-tags.latest)" = "$base" ] || { echo "::error::@satin-glass/$p's latest on npm is not $base"; exit 1; }
+          done
+          day="$(TZ=Asia/Seoul git show -s --format=%cd --date=format-local:%Y%m%d "$SHA")"
+          version="$(node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); console.log(`${a}.${b}.${c+1}`)' "$base")-nightly.$day.g${SHA:0:12}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          for p in $PACKAGES; do
+            node -e 'const f=process.argv[1], j=require(f); j.version=process.argv[2]; j.gitHead=process.argv[3]; require("fs").writeFileSync(f, JSON.stringify(j, null, 2) + "\n")' "$PWD/packages/$p/package.json" "$version" "$SHA"
+          done
+      - run: pnpm build
+      - run: pnpm test
+        env:
+          LC_ALL: en_US.UTF-8
+      # pack (workspace:* becomes the exact version), then check every tarball: its name, version, source commit and
+      # that each @satin-glass dependency is that exact version
+      - env:
+          VERSION: ${{ steps.v.outputs.version }}
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
+          mkdir -p "$RUNNER_TEMP/pack"
+          for p in $PACKAGES; do (cd "packages/$p" && pnpm pack --pack-destination "$RUNNER_TEMP/pack" >/dev/null); done
+          cd "$RUNNER_TEMP/pack"
+          : > manifest.txt
+          for p in $PACKAGES; do
+            t="satin-glass-$p-$VERSION.tgz"
+            [ -f "$t" ] || { echo "::error::missing $t"; ls; exit 1; }
+            tar -xzOf "$t" package/package.json > m.json
+            node -e '
+              const m = require("./m.json"), [name, version, sha] = process.argv.slice(1);
+              const bad = [];
+              if (m.name !== name) bad.push(`name ${m.name}`);
+              if (m.version !== version) bad.push(`version ${m.version}`);
+              if (m.gitHead !== sha) bad.push(`gitHead ${m.gitHead}`);
+              for (const k of ["dependencies", "peerDependencies", "optionalDependencies"])
+                for (const [d, r] of Object.entries(m[k] || {})) if (d.startsWith("@satin-glass/") && r !== version) bad.push(`${k} ${d}@${r}`);
+              if (m.private) bad.push("private");
+              if (bad.length) { console.error(`${name}: ${bad.join(", ")}`); process.exit(1); }
+            ' "@satin-glass/$p" "$VERSION" "$SHA"
+            echo "$t $(openssl dgst -sha512 -binary "$t" | openssl base64 -A)" >> manifest.txt
+          done
+          rm m.json
+          cat manifest.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-nightly
+          path: ${{ runner.temp }}/pack/
+          retention-days: 14
+      - run: |
+          {
+            echo "### Packed ${{ steps.v.outputs.version }}"
+            echo "From ${{ needs.gate.outputs.sha }}."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish to npm (nightly)
+    needs: [gate, build]
+    if: needs.gate.outputs.go == 'true' && (github.event_name == 'schedule' || inputs.dry_run == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm-nightly
+    permissions:
+      contents: read
+      id-token: write   # npm trusted publishing; this job runs no project code
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install -g npm@11.21.3 && npm --version
+      - uses: actions/download-artifact@v7
+        with:
+          name: npm-nightly
+          path: pack
+      # an older run must not move `nightly` back: main is still at this commit
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          now="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          [ "$now" = "$SHA" ] || { echo "::error::main has moved on ($now); this run's commit is not its head"; exit 1; }
+      - env:
+          VERSION: ${{ needs.build.outputs.version }}
+        working-directory: pack
+        run: |
+          set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
+          # only the expected tarballs, unchanged since they were packed
+          for p in $PACKAGES; do
+            t="satin-glass-$p-$VERSION.tgz"
+            want="$(awk -v t="$t" '$1 == t { print $2 }' manifest.txt)"
+            got="$(openssl dgst -sha512 -binary "$t" | openssl base64 -A)"
+            [ -n "$want" ] && [ "$want" = "$got" ] || { echo "::error::$t does not match what was packed"; exit 1; }
+          done
+          # what npm has for an exact version: its integrity, "absent" on a confirmed 404, a stop on any other error
+          have() {
+            local out err; err="$(mktemp)"
+            if out="$(npm view "$1" dist.integrity 2>"$err")"; then
+              [ -n "$out" ] || { echo "::error::npm view $1 answered without an integrity"; exit 1; }; printf '%s' "$out"
+            elif grep -q E404 "$err"; then printf absent
+            else cat "$err" >&2; echo "::error::npm view $1 failed"; exit 1; fi
+          }
+          for p in $PACKAGES; do
+            t="satin-glass-$p-$VERSION.tgz"; id="@satin-glass/$p@$VERSION"
+            want="sha512-$(awk -v t="$t" '$1 == t { print $2 }' manifest.txt)"
+            got="$(have "$id")"
+            if [ "$got" = absent ]; then
+              # an error from publish may still have published it: read back before deciding
+              npm publish "$t" --tag nightly --provenance --access public --ignore-scripts || { sleep 20; got="$(have "$id")"; [ "$got" = "$want" ] || { echo "::error::publishing $id failed"; exit 1; }; }
+            elif [ "$got" = "$want" ]; then
+              echo "$id: already published (a rerun after a partial publish)"
+            else
+              echo "::error::$id is on npm with other contents"; exit 1
+            fi
+          done
+          # `nightly` of every package is this version; a tag left elsewhere is reported for the owner to repair
+          bad=""
+          for p in $PACKAGES; do
+            tag="$(npm view "@satin-glass/$p" dist-tags.nightly)" || { echo "::error::npm view @satin-glass/$p failed"; exit 1; }
+            [ "$tag" = "$VERSION" ] || bad="$bad @satin-glass/$p@nightly=$tag"
+          done
+          [ -z "$bad" ] || { echo "::error::nightly tags not on $VERSION:$bad (repair: npm dist-tag add @satin-glass/<p>@$VERSION nightly)"; exit 1; }
+      - env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          {
+            echo "### Published $VERSION under \`nightly\`"
+            for p in $PACKAGES; do echo "- @satin-glass/$p@$VERSION"; done
+            echo
+            echo '```sh'
+            echo "npm i @satin-glass/react@nightly        # the latest nightly"
+            echo "npm i @satin-glass/react@$VERSION   # this one"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
