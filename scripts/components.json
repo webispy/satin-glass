@@ -981,8 +981,12 @@
    "stylesheets": [
     "layout.css"
    ],
-   "pages": [],
-   "suites": []
+   "pages": [
+    "lists"
+   ],
+   "suites": [
+    "parts.mjs"
+   ]
   },
   "CheckIcon": {
    "src": "icons.tsx:9",
@@ -1262,6 +1266,7 @@
     "display.mjs",
     "edge.mjs",
     "interact.mjs",
+    "parts.mjs",
     "rtl.mjs",
     "selection.mjs",
     "settings.mjs"
@@ -2804,6 +2809,7 @@
     "display.mjs",
     "edge.mjs",
     "interact.mjs",
+    "parts.mjs",
     "rtl.mjs"
    ]
   },
@@ -4135,8 +4141,12 @@
    "stylesheets": [
     "navigation.css"
    ],
-   "pages": [],
-   "suites": []
+   "pages": [
+    "navigation"
+   ],
+   "suites": [
+    "parts.mjs"
+   ]
   },
   "SearchField": {
    "src": "controls.tsx:901-923",

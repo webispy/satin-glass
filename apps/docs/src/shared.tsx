@@ -205,4 +205,17 @@ export function Photo({ scene = 0, style, className, children }: { scene?: numbe
     </div>
   );
 }
+/** The same landscape as an image address, for components that take an `src` (CardMedia, MediaViewer) */
+export function photoSrc(scene = 0) {
+  const s = SCENES[scene % SCENES.length];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="1200" height="780" preserveAspectRatio="xMidYMid slice"><defs>`
+    + `<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.sky[0]}"/><stop offset="0.6" stop-color="${s.sky[1]}"/><stop offset="1" stop-color="${s.sky[2]}"/></linearGradient>`
+    + `<radialGradient id="g"><stop offset="0" stop-color="${s.sun}" stop-opacity="0.95"/><stop offset="0.35" stop-color="${s.sun}" stop-opacity="0.5"/><stop offset="1" stop-color="${s.sun}" stop-opacity="0"/></radialGradient>`
+    + `<linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.near}" stop-opacity="0.85"/><stop offset="1" stop-color="${s.near}"/></linearGradient></defs>`
+    + `<rect width="400" height="260" fill="url(#s)"/><circle cx="${400 * s.sx}" cy="${260 * s.sy}" r="120" fill="url(#g)"/><circle cx="${400 * s.sx}" cy="${260 * s.sy}" r="16" fill="${s.sun}"/>`
+    + `<path d="M0 170 L60 128 L105 150 L170 96 L232 140 L290 112 L350 146 L400 124 L400 260 L0 260Z" fill="${s.far}" opacity="0.75"/>`
+    + `<path d="M0 196 L48 170 L118 186 L182 150 L246 184 L318 160 L400 182 L400 260 L0 260Z" fill="${s.mid}"/>`
+    + `<path d="M0 226 C70 206 130 214 200 222 C270 230 330 210 400 214 L400 260 L0 260Z" fill="url(#n)"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
 export const sceneTint = (scene: number) => ['#6f7be0', '#e07a55', '#3fb39a', '#5b3f8f', '#86aee0', '#e0a53a'][scene % 6];
