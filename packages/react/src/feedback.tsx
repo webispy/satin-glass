@@ -3,7 +3,7 @@ import {
   cloneElement, isValidElement, useEffect, useRef, useState,
   type CSSProperties, type ReactElement, type ReactNode, type Ref,
 } from 'react';
-import { animate, dirOf, fade, place, prefersReducedMotion, pushLayer, type Placement, timing } from '@satin-glass/core';
+import { animate, dirOf, easing, fade, place, prefersReducedMotion, pushLayer, type Placement, timing } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, usePresence, useStableId } from './utils';
 import { Portal } from './foundation';
 import { useMessages } from './messages';
@@ -122,6 +122,9 @@ export type BannerProps = {
 
 const TONE_ICON = { info: <InfoIcon />, success: <SuccessIcon />, warning: <AlertIcon />, danger: <AlertIcon />, neutral: <InfoIcon /> };
 
+/* the gap closes on a short critically damped spring: a height must not overshoot */
+const CLOSE = { response: 0.26, damping: 1 };
+
 /** An inline message in the flow of the page. Dismissing folds it away (the content below closes the gap). */
 export function Banner({ tone = 'info', title, children, icon, actions, onDismiss, dismissLabel: dismissProp, live, className, style }: BannerProps) {
   const words = useMessages(), dismissLabel = dismissProp ?? words.dismiss;
@@ -136,10 +139,34 @@ export function Banner({ tone = 'info', title, children, icon, actions, onDismis
     if (!d) { setGone(true); onDismiss?.(); return; }
     const done = () => { setGone(true); onDismiss?.(); };
     if (prefersReducedMotion(d)) { fade(d, 1, 0, timing.leave).then(done); return; }
-    /* fade first, then close the gap (height is the one layout property animated here: one short-lived element) */
-    const h = d.offsetHeight;
-    d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.appear, easing: 'ease-in', fill: 'forwards' }).finished
-      .then(() => animate(d, [{ height: `${h}px`, marginBottom: getComputedStyle(d).marginBottom }, { height: '0px', marginBottom: '0px' }], { response: 0.26, damping: 1 }, { fill: 'forwards' }).finished)   /* the gap closes on a short critically-damped spring: a height must not overshoot */
+    /* fade first, then close the gap (height is the one layout property animated here: one short-lived element). The
+       whole box goes to nothing, its padding too (border-box: a height alone stops at the padding). What is left once
+       it is folded (its parent's gap, sibling margins it keeps apart) is measured, against the layout without it, and
+       taken back by a negative margin on the side it shares with what follows, so nothing moves when it unmounts. A
+       grid's row gap cannot be taken back this way (a track does not shrink below zero) and closes then */
+    /* measured after the fade, just before the fold (the text may have wrapped since the click), in layout pixels (an
+       ancestor's scale divided out); the next box in the flow, past hidden or positioned siblings; scroll positions the
+       probe may clamp are put back */
+    const measure = () => {
+      const cs = getComputedStyle(d), h = d.offsetHeight, scale = d.getBoundingClientRect().height / (h || 1) || 1;
+      let next = d.nextElementSibling;
+      while (next && (() => { const n = getComputedStyle(next); return n.display === 'none' || n.position === 'absolute' || n.position === 'fixed'; })()) next = next.nextElementSibling;
+      const edge = () => next ? next.getBoundingClientRect().top : d.parentElement ? d.parentElement.getBoundingClientRect().bottom : 0;
+      const scrolled: [Element, number][] = [];
+      for (let a = d.parentElement; a; a = a.parentElement) if (a.scrollHeight > a.clientHeight) scrolled.push([a, a.scrollTop]);
+      const root = document.scrollingElement; if (root) scrolled.push([root, root.scrollTop]);
+      const prev = d.getAttribute('style');
+      Object.assign(d.style, folded); const atFold = edge();
+      d.style.display = 'none'; const without = edge();
+      if (prev === null) d.removeAttribute('style'); else d.setAttribute('style', prev);
+      for (const [a, top] of scrolled) if (a.scrollTop !== top) a.scrollTop = top;
+      const left = (atFold - without) / scale, side = next ? 'marginBottom' : 'marginTop';
+      const from = { height: `${h}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginTop: cs.marginTop, marginBottom: cs.marginBottom };
+      return [from, { ...folded, [side]: Math.abs(left) >= 0.5 ? `${-left}px` : '0px' }];
+    };
+    const folded = { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px' };
+    d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.leave, easing: easing.exit, fill: 'forwards' }).finished
+      .then(() => animate(d, measure(), CLOSE, { fill: 'forwards' }).finished)
       .then(done, done);
   };
   if (gone) return null;

@@ -96,16 +96,40 @@ await go('feedback');
 {
   const d = demo('banners'), next = d.locator('.sg-banner--success');
   await d.scrollIntoViewIfNeeded();
-  /* in the demo's own coordinates (the click may scroll the page); the banner gives way to a 32 px "show again" button */
+  /* in the demo's own coordinates (the click may scroll the page); nothing takes the banner's place (the "show again"
+     button waits below the banners), so the content closes the whole of it, its gap to the next included */
   const rel = () => next.evaluate((e) => e.getBoundingClientRect().top - e.closest('[data-demo]').getBoundingClientRect().top);
   const y0 = await rel();
-  /* the banner unmounts only after its 140 ms fade and the spring that closes the gap, which a busy runner can stretch
+  const bh = await d.locator('.sg-banner--info').evaluate((e) => e.getBoundingClientRect().height + parseFloat(getComputedStyle(e.parentElement).rowGap || '0'));
+  /* the content below, every frame, from the click until two frames after the banner unmounts: it moves on smoothly,
+     with no stop part way, and nothing moves when the banner goes */
+  await next.evaluate((e) => { const top = e.closest('[data-demo]'), bn = top.querySelector('.sg-banner--info'); window.__bf = []; let after = 0;
+    const loop = () => { window.__bf.push([performance.now(), e.getBoundingClientRect().top - top.getBoundingClientRect().top, bn.isConnected, bn.isConnected ? bn.getBoundingClientRect().height : 0]); window.__bfDone = after >= 3; if (!bn.isConnected) after++; if (after < 3 && window.__bf.length < 600) requestAnimationFrame(loop); };
+    requestAnimationFrame(loop); });
+  /* the banner unmounts only after its 110 ms fade and the spring that closes the gap, which a busy runner can stretch
      past a fixed wait: wait for it to go, then measure */
   await d.getByRole('button', { name: '알림 닫기' }).click();
   const gone = await d.getByText('11월 정기 점검').waitFor({ state: 'detached', timeout: 3000 })
     .then(() => true, (e) => { if (e.name === 'TimeoutError') return false; throw e; });
   const y1 = await rel();
-  ok('banner: dismissing folds it away and the content below closes the gap', gone && y1 < y0 - 25, `${y0.toFixed(0)} → ${y1.toFixed(0)}${gone ? '' : ', the banner still there after 3 s'}`);
+  ok('banner: dismissing folds it away and the content below closes the whole gap', gone && Math.abs(y0 - y1 - bh) < 1, `${y0.toFixed(0)} → ${y1.toFixed(0)} (banner and gap ${bh.toFixed(0)})${gone ? '' : ', the banner still there after 3 s'}`);
+  await p.waitForFunction(() => window.__bfDone || window.__bf.length >= 600, null, { timeout: 5000 }).catch(() => {});
+  const bf = await p.evaluate(() => window.__bf);
+  /* when it unmounts: the last frame with the banner and the first without it */
+  const gone1 = bf.findIndex((f) => !f[2]), jumpAtUnmount = gone1 > 0 ? Math.abs(bf[gone1][1] - bf[gone1 - 1][1]) : NaN;
+  /* judged only when the last frame with the banner drew it folded (a frame missed under load would add the spring's
+     last travel to the step); with reduced motion it fades in place and the content closes up at once, by design */
+  const foldedAtEnd = gone1 > 0 && bf[gone1 - 1][3] < 0.5;
+  if (!/rm=1/.test(Q)) ok('banner: nothing moves when it unmounts (the gap closed beforehand)', !foldedAtEnd || jumpAtUnmount < 1, `${jumpAtUnmount.toFixed(2)} px${foldedAtEnd ? '' : ' (the last frame before it went was not folded: not judged)'}`);
+  /* with motion: on a spring, at most 20 px for each 16.7 ms of a frame's time (a frame missed under load is not a jump),
+     and no stop over 100 ms once it has started; with reduced motion it fades and then closes at once */
+  const moving = bf.findIndex((f) => Math.abs(f[1] - bf[0][1]) > 0.5);
+  let step = 0, still = 0, since = null;
+  for (let i = Math.max(1, moving); i > 0 && i < gone1; i++) {
+    step = Math.max(step, Math.abs(bf[i][1] - bf[i - 1][1]) / Math.max(1, (bf[i][0] - bf[i - 1][0]) / 16.7));
+    if (Math.abs(bf[i][1] - bf[i - 1][1]) < 0.05 && Math.abs(bf[i][1] - y1) > 0.5) { since ??= bf[i - 1][0]; still = Math.max(still, bf[i][0] - since); } else since = null;
+  }
+  if (!/rm=1/.test(Q)) ok('banner: the content below closes the gap smoothly — no step over 20 px a frame, no stop over 100 ms part way', moving > 0 && step <= 20 && still <= 100, JSON.stringify({ step: +step.toFixed(1), still: Math.round(still), frames: gone1 - moving }));
   ok('banner: a live danger banner is an alert; quiet ones have no role', (await d.locator('.sg-banner--danger').getAttribute('role')) === 'alert' && (await d.locator('.sg-banner--success').getAttribute('role')) === null);
 
   const t = demo('tooltips'), bold = t.getByRole('button', { name: '굵게' });
