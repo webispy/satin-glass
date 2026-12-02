@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, Button, ButtonGroup, Card, CardBody, Chip, ContextMenu, Dialog, Glass,
+  ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, Button, ButtonGroup, Card, CardBody, CardMedia, Chip, ContextMenu, Dialog, Glass,
   ChoiceList, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuLabel, MenuSeparator, NavigationPage, NavigationStack, PageControl, Pagination, Popover, Progress, SearchField,
-  SegmentedControl, Sheet, Sidebar, SidebarItem, SidebarSection, Slider, Spinner, Stack, Stepper, Switch, Tab, TabBar, TabBarAction,
+  ScrollFade, SegmentedControl, Sheet, Sidebar, SidebarItem, SidebarSection, Slider, Spinner, Stack, Stepper, Switch, Tab, TabBar, TabBarAction,
   Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField, KeyValueList, Tag, AttachmentCard, MediaViewer,
 } from '@satin-glass/react';
 import {
   Bell, Bike, Bookmark, Car, ChevronLeft, Copy, Download, Footprints, Heart, Home, Map, MoreHorizontal, Moon, Pencil, Plus, Search,
   Settings, Share, Star, Trash2, User, Wifi, Sun, Monitor, Lock, KeyRound, Smartphone, Laptop, ShieldCheck, Mail, Plane, MapPin, Compass, Info, ShoppingBag, Package, MessageSquare, BarChart3,
 } from 'lucide-react';
-import { Demo, Page, Photo, Section, Usage } from '../shared';
+import { Demo, Page, Photo, Section, Usage, photoSrc } from '../shared';
 import { L, useT } from '../i18n';
 import ButtonsVariants from '../examples/buttons-variants';
 import buttonsVariantsSrc from '../examples/buttons-variants?raw';
@@ -179,6 +179,37 @@ export function Inputs() {
 }
 
 /* ================================================================================================ Navigation */
+/** ScrollFade at both ends of a scrolling list: rows fade as they go under the title and as they leave at the bottom;
+    a switch for each end takes its fade away, to compare */
+function ScrollFadeDemo() {
+  const t = useT();
+  const [top, setTop] = useState(true);
+  const [bottom, setBottom] = useState(true);
+  const places = [['Sunset Hill', '노을 언덕'], ['Seoul Forest', '서울숲'], ['Bukchon', '북촌 한옥마을'], ['Namsan trail', '남산 산책로'], ['Banpo riverside', '한강 반포'],
+    ['Gyeongui Line Forest Park', '경의선 숲길'], ['Seokchon Lake', '석촌호수'], ['Naksan Park', '낙산 공원'], ['Haneul Park', '하늘공원'], ['Seonyudo', '선유도']];
+  const title = t({ en: 'Saved places', ko: '저장한 장소' });
+  const topLabel = t({ en: 'Fade at the top', ko: '위쪽 페이드' }), bottomLabel = t({ en: 'Fade at the bottom', ko: '아래쪽 페이드' });
+  return (
+    <div className="fade-demo-row">
+      <div className="fade-demo" data-demo="scroll-fade">
+        <div className="fade-demo__title"><Text variant="headline" as="h3">{title}</Text></div>
+        {/* a named region that takes the focus, so the keyboard can scroll it */}
+        <div className="fade-demo__screen" data-scroll="scroll-fade" tabIndex={0} role="region" aria-label={title}>
+          {top && <ScrollFade edge="top" />}
+          <div style={{ padding: '28px 16px' }}>
+            <List>{places.map(([en, ko], i) => <ListItem key={en} title={t({ en, ko })} subtitle={`${(i * 0.7 + 0.4).toFixed(1)} km`} leading={<Star />} tileColor={['#6f7be0', '#e07a55', '#3fb39a', '#e0a53a'][i % 4]} />)}</List>
+          </div>
+          {bottom && <ScrollFade edge="bottom" />}
+        </div>
+      </div>
+      <List className="fade-demo-controls">
+        <ListItem title={topLabel} trailing={<Switch checked={top} onChange={setTop} aria-label={topLabel} />} />
+        <ListItem title={bottomLabel} trailing={<Switch checked={bottom} onChange={setBottom} aria-label={bottomLabel} />} />
+      </List>
+    </div>
+  );
+}
+
 export function Navigation() {
   const t = useT();
   const [tab, setTab] = useState('home');
@@ -188,7 +219,7 @@ export function Navigation() {
   const [pg, setPg] = useState(6);
   const pageLabels = { previous: t({ en: 'Previous page', ko: '이전 페이지' }), next: t({ en: 'Next page', ko: '다음 페이지' }), page: (n: number) => t({ en: `Page ${n}`, ko: `${n} 페이지` }) };
   return (
-    <Page title={t({ en: 'Navigation', ko: '내비게이션' })} api={['TabBar', 'TabBarAction', 'Tabs', 'Pagination', 'AppBar', 'Sidebar', 'SidebarItem', 'SidebarSection', 'PageControl']} intro={<L
+    <Page title={t({ en: 'Navigation', ko: '내비게이션' })} api={['TabBar', 'TabBarAction', 'Tabs', 'Pagination', 'AppBar', 'ScrollFade', 'Sidebar', 'SidebarItem', 'SidebarSection', 'PageControl']} intro={<L
       en="Floating glass bars, held 12 px off the screen edge with a fixed 22 px corner radius. Tabs divide a page into sections; pagination divides a long list."
       ko="떠 있는 유리 바입니다. 화면 가장자리에서 12px 띄우고, 모서리는 고정 반경 22px입니다. 페이지 안의 구역은 탭으로, 긴 목록은 페이지네이션으로 나눕니다." />}>
       <Section title={t({ en: 'Tab bar', ko: '탭 바' })} intro={<L
@@ -215,6 +246,11 @@ export function Navigation() {
             <AppBar title={t({ en: 'Favourites', ko: '즐겨찾기' })} leading={<IconButton icon={<ChevronLeft />} label={t({ en: 'Back', ko: '뒤로' })} />} trailing={<><IconButton icon={<Share />} label={t({ en: 'Share', ko: '공유' })} /><IconButton icon={<Plus />} label={t({ en: 'Add', ko: '추가' })} /></>} style={{ position: 'relative' }} />
           </div>
         </Demo>
+      </Section>
+      <Section title={t({ en: 'Scroll fade', ko: '스크롤 페이드' })} intro={<L
+        en='ScrollFade fades scrolling content into the page’s background behind a bar or at the edge of a scrolling area, so it does not cut off sharply. It draws a gradient, not a blur, so it costs little. Put it first in the scrolling area for the top edge (edge="top", the default), or last with edge="bottom" for the bottom edge; omit it where you do not want a fade.'
+        ko='ScrollFade는 스크롤되는 내용이 떠 있는 바 아래나 스크롤 영역의 가장자리에서 뚝 잘리지 않고 페이지 배경색으로 자연스럽게 녹아들게 합니다. 블러가 아니라 그라디언트라 비용이 적습니다. 위쪽 가장자리는 스크롤 영역 맨 앞에(기본값 edge="top"), 아래쪽 가장자리는 edge="bottom"을 주어 맨 끝에 둡니다. 페이드가 필요 없는 가장자리에는 넣지 않으면 됩니다.' />}>
+        <Demo center style={{ padding: 24 }}><ScrollFadeDemo /></Demo>
       </Section>
       <Section title={t({ en: 'Sidebar · page control', ko: '사이드바 · 페이지 컨트롤' })} intro={<L
         en="A sidebar floats as glass, 12 px in from the screen edge (the app places it). On a dense screen it can be attached instead: an opaque panel flush with the edge, as the attached app bar is. Items go in sections, each named by a small heading. The sidebar's header and footer stay in place while the list scrolls; they sit outside the navigation landmark, so a search field or a form there is not read as part of the navigation."
@@ -403,7 +439,7 @@ function AppearancePage({ initial, onChange }: { initial: Mode; onChange: (m: Mo
 export function Lists() {
   const t = useT();
   return (
-    <Page title={t({ en: 'Lists and display', ko: '목록과 표시' })} api={['List', 'ListItem', 'ListSection', 'KeyValueList', 'AttachmentCard', 'NavigationStack', 'NavigationPage', 'Card', 'CardBody', 'Avatar', 'AvatarGroup', 'Badge', 'BadgeAnchor', 'Progress', 'Spinner']} intro={<L
+    <Page title={t({ en: 'Lists and display', ko: '목록과 표시' })} api={['List', 'ListItem', 'ListSection', 'KeyValueList', 'AttachmentCard', 'NavigationStack', 'NavigationPage', 'Card', 'CardMedia', 'CardBody', 'Avatar', 'AvatarGroup', 'Badge', 'BadgeAnchor', 'Progress', 'Spinner']} intro={<L
       en="Grouped lists, key-value lists, attachments, cards, avatars, badges and progress indicators."
       ko="그룹 목록, 키-값 목록, 첨부 파일, 카드, 아바타, 배지, 진행 표시입니다." />}>
       <div className="grid grid--2">
@@ -417,7 +453,7 @@ export function Lists() {
         </Stack>
         <Stack gap={4}>
           <Card interactive>
-            <Photo scene={1} style={{ height: 150 }} />
+            <CardMedia src={photoSrc(1)} />
             <CardBody><Text variant="headline">{t({ en: 'Sunset Hill', ko: '노을 언덕' })}</Text><Text variant="subhead" tone="secondary">{t({ en: '2.4 km · sunset 6:42 pm today', ko: '2.4 km · 오늘 18:42 일몰' })}</Text></CardBody>
           </Card>
           <Demo>

@@ -1,4 +1,10 @@
 // The small parts no other suite checks, each on a docs page that shows it:
+//   CardMedia (Lists, the place card): an image the card's full width at 16:10, its picture loaded, decorative
+//     (alt "") inside a card that is one button.
+//   ScrollFade (Navigation): with the list scrolled, a 28 px fade held across each end of the scrolling area over the
+//     rows, from the page's background to transparent, hidden from assistive technology and letting presses through;
+//     each end's switch removes its fade and brings it back without moving the list; the scrolling area is a named
+//     region that takes focus.
 //   BadgeAnchor (Lists): the badge straddles the top-right corner of what it marks and does not widen it.
 //   CardHeader (Dashboard, the daily chart's card): at 1280 and 390 px, the title is a heading (h3) at the start, the
 //     description under it, and the actions (its metric control, shown) at the end, without covering the title or
@@ -13,8 +19,8 @@
 //     snappy spring as long as that personality makes it (calm < lively < playful); a menu opened in the playful
 //     column is portalled with that personality.
 // usage: node tests/e2e/parts.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
-// covers: foundation, controls, layout, overlays, data
-// components: BadgeAnchor, CardHeader, IntervalPlot, MenuLabel, MenuSeparator, MotionScope   (for `pnpm e2e:affected`)
+// covers: foundation, controls, layout, navigation, overlays, data
+// components: BadgeAnchor, CardHeader, CardMedia, IntervalPlot, MenuLabel, MenuSeparator, MotionScope, ScrollFade   (for `pnpm e2e:affected`)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch();
@@ -29,6 +35,74 @@ const open = async (route, { width = 1280, q = 'rm=1' } = {}) => {
   await p.evaluate(() => document.fonts.ready);
   return p;
 };
+
+/* ---- CardMedia ---- */
+{
+  const p = await open('lists');
+  const img = p.locator('.docs__page .sg-card').filter({ hasText: '노을 언덕' }).locator('.sg-card__media');
+  await img.waitFor();
+  await img.evaluate((i) => i.decode?.().catch(() => {}));
+  const r = await img.evaluate((i) => {
+    const b = i.getBoundingClientRect(), card = i.closest('.sg-card').getBoundingClientRect();
+    return { tag: i.tagName, w: b.width, h: b.height, card: card.width, alt: i.getAttribute('alt'), natural: i.naturalWidth, fit: getComputedStyle(i).objectFit, button: i.closest('.sg-card').matches('button, [role=button]') };
+  });
+  ok('card media: an image', r.tag === 'IMG', r.tag);
+  ok('card media: the card\'s full width', Math.abs(r.w - r.card) < 1, `${r.w.toFixed(1)} of ${r.card.toFixed(1)}`);
+  ok('card media: 16:10, filled (object-fit: cover)', Math.abs(r.w / r.h - 1.6) < 0.02 && r.fit === 'cover', `${(r.w / r.h).toFixed(3)} ${r.fit}`);
+  ok('card media: the picture loaded', r.natural > 0, `${r.natural}`);
+  ok('card media: decorative in a card that is one button (alt "")', r.alt === '' && r.button, `alt "${r.alt}", button ${r.button}`);
+  await p.close();
+}
+
+/* ---- ScrollFade ---- */
+{
+  const p = await open('navigation');
+  const demo = p.locator('[data-demo="scroll-fade"]');
+  await demo.scrollIntoViewIfNeeded();
+  const screen = demo.locator('[data-scroll="scroll-fade"]');
+  await screen.evaluate((e) => { e.scrollTop = 160; });
+  await p.waitForFunction(() => document.querySelector('[data-scroll="scroll-fade"]')?.scrollTop >= 150);
+  /* each fade: where it sits in the scrolling area, its gradient's ends against the page's background, and a row's
+     place (a fade must not move the list) */
+  const read = () => screen.evaluate((e) => {
+    const sb = e.getBoundingClientRect();
+    const probe = document.createElement('span'); probe.style.color = 'var(--sg-bg)'; e.appendChild(probe); const bg = getComputedStyle(probe).color; probe.remove();
+    const fade = (edge) => {
+      const f = e.querySelector(`.sg-scroll-fade--${edge}`); if (!f) return null;
+      const fb = f.getBoundingClientRect(), cs = getComputedStyle(f);
+      const stops = cs.backgroundImage.match(/(rgba?|color)\([^)]*\)/g) ?? [];
+      const rows = [...e.querySelectorAll('.sg-list-item, li')].filter((r) => { const b = r.getBoundingClientRect(); return b.top < fb.bottom && b.bottom > fb.top; });
+      return { off: edge === 'top' ? fb.top - sb.top : sb.bottom - fb.bottom, h: fb.height, w: fb.width - e.clientWidth, first: stops[0], last: stops.at(-1),
+        opacity: +cs.opacity, hidden: f.getAttribute('aria-hidden'), events: cs.pointerEvents, over: rows.length > 0 };
+    };
+    const row = e.querySelector('.sg-list-item, li').getBoundingClientRect().top - sb.top;
+    return { top: fade('top'), bottom: fade('bottom'), bg, scroll: e.scrollTop, row };
+  });
+  const clear = (c) => /rgba\([^)]*,\s*0\)|\/\s*0\)|transparent/.test(c ?? '');
+  const on = await read();
+  for (const edge of ['top', 'bottom']) {
+    const f = on[edge];
+    ok(`scroll fade (${edge}): held at that edge of the scrolling area as it scrolls`, f && Math.abs(f.off) < 1, f && `${f.off.toFixed(1)} px`);
+    ok(`scroll fade (${edge}): across the area, 28 px tall, over the rows`, f && Math.abs(f.w) < 1 && Math.abs(f.h - 28) < 1 && f.over, f && `w ${f.w.toFixed(1)} h ${f.h} over ${f.over}`);
+    ok(`scroll fade (${edge}): from the page's background to clear, shown`, f && f.first === on.bg && clear(f.last) && f.opacity > 0.9, f && `${f.first} → ${f.last} (page ${on.bg}), opacity ${f.opacity}`);
+    ok(`scroll fade (${edge}): hidden from assistive technology, letting presses through`, f && f.hidden === 'true' && f.events === 'none', f && `${f.hidden} ${f.events}`);
+  }
+  ok('scroll fade: the scrolling area takes the focus, named', await screen.evaluate((e) => e.tabIndex === 0 && e.getAttribute('role') === 'region' && !!e.getAttribute('aria-label')));
+  /* each switch takes its own edge's fade away and brings it back, the list where it was */
+  for (const [edge, name] of [['top', '위쪽 페이드'], ['bottom', '아래쪽 페이드']]) {
+    const sw = p.getByRole('switch', { name });
+    await sw.click();
+    await p.waitForFunction((edge) => !document.querySelector(`[data-scroll="scroll-fade"] .sg-scroll-fade--${edge}`), edge);
+    const off = await read();
+    ok(`scroll fade (${edge}): its switch takes it away, and only it`, off[edge] === null && off[edge === 'top' ? 'bottom' : 'top'] !== null && (await sw.getAttribute('aria-checked')) === 'false');
+    ok(`scroll fade (${edge}): the list does not move without it`, off.scroll === on.scroll && Math.abs(off.row - on.row) < 0.5, `scroll ${on.scroll}→${off.scroll}, row ${on.row.toFixed(1)}→${off.row.toFixed(1)}`);
+    await sw.click();
+    await p.waitForFunction((edge) => !!document.querySelector(`[data-scroll="scroll-fade"] .sg-scroll-fade--${edge}`), edge);
+    const back = await read();
+    ok(`scroll fade (${edge}): and brings it back where it was`, back[edge] && Math.abs(back[edge].off) < 1 && Math.abs(back.row - on.row) < 0.5, back[edge] && `${back[edge].off.toFixed(1)} px`);
+  }
+  await p.close();
+}
 
 /* ---- BadgeAnchor ---- */
 {

@@ -119,7 +119,7 @@ perEngine(checks, 'text areas that grow', 'textarea.mjs');
 perEngine(checks, 'number fields', 'number.mjs');
 /* key-value lists: aligned labels, row heights, copying (and a refused copy), a cut value, stacking under 320 px */
 perEngine(checks, 'key-value lists', 'keyvalue.mjs');
-perEngine(checks, 'small parts: badge anchor, card header, interval plot, menu label, motion scope', 'parts.mjs');
+perEngine(checks, 'small parts: card media, scroll fade, badge anchor, card header, interval plot, menu label, motion scope', 'parts.mjs');
 /* code: inline size and colour, the block's head, scrolling, wrapping, copying (and a refused copy) */
 perEngine(checks, 'code', 'code.mjs');
 perEngine(checks, 'prose', 'prose.mjs');
