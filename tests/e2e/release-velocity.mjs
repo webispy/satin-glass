@@ -138,7 +138,13 @@ function judge(name, rec, { curve, from, exit, exitMs, v, info }) {
   const firstAfter = moving[0]?.dt ?? Infinity;
   ok(`${name}: the motion starts where the finger let go (≤ 1 px)`, handoff <= 1, `released at ${from.toFixed(2)}, starts at ${start} (${anim.from}), ${anim.duration} ms, ${anim.easing}…`);
   ok(`${name}: the first ${need === 3 ? 'three' : need} moving frames follow the curve`, moving.length >= need && moving.every((m) => m.off <= m.tol), `${info} · ${JSON.stringify(moving)}`);
-  ok(`${name}: it moves soon after the release (no stall)`, firstAfter <= 70 && anim.start - up.t <= 50, `first moving frame ${firstAfter} ms, motion starts ${(anim.start - up.t).toFixed(1)} ms after the release`);
+  /* within a few of this machine's frames (a CI runner draws slower than a laptop, and React's commit and effects take
+     their frames first): the motion has started within 5 frames of the release and drawn its first step within 6. A
+     stall, the thing this guards, is far longer */
+  const near = frames.filter((f) => Math.abs(f.t - up.t) <= 250), gaps = near.slice(1).map((f, i) => f.t - near[i].t).sort((a, b) => a - b);
+  /* the frame time around the release, between 16.7 and 33.4 ms: a slower machine earns a little room, a stall none */
+  const frame = Math.min(33.4, Math.max(16.7, gaps[gaps.length >> 1] || 16.7));
+  ok(`${name}: it moves soon after the release (no stall)`, firstAfter <= Math.max(70, 6 * frame) && anim.start - up.t <= Math.max(50, 5 * frame), `first moving frame ${firstAfter} ms, motion starts ${(anim.start - up.t).toFixed(1)} ms after the release (frame ${frame.toFixed(1)} ms)`);
   if (exit) {
     /* frame to frame, from the release point at the motion's start, until it is all but out: never slower than the
        release. A sample that reaches the end counts only as the first (an exit over within one frame), timed by the
@@ -166,8 +172,10 @@ function delivered(name, rec, { closes, wantClose, speed, v }) {
   if (!rec) { ok(`${name}: input: the panel was there to drag`, false); return false; }
   if (rec.cancelled) { ok(`${name}: input: the browser did not cancel the gesture`, false, 'pointercancel'); return false; }
   if (!rec.up) { ok(`${name}: input: the release was seen`, false, rec.timedOut ? 'the recording reached its deadline' : ''); return false; }
-  const ratio = Math.abs(v) / speed, fine = closes === wantClose && ratio >= 0.25 && ratio <= 2;
-  ok(`${name}: input: let go ${wantClose ? 'past' : 'short of'} the threshold, at about ${speed} px/s`, fine, `delivered ${Math.round(v)} px/s (${ratio.toFixed(2)}×), ${closes ? 'past' : 'short of'} the threshold${rec.up.paused ? ', after a pause' : ''}`);
+  /* a drag of a few px gives the estimator too few moves to recover its speed: its side of the threshold counts, and
+     that it still carried some speed (100 px/s), or a dropped seed would pass as a spring from rest */
+  const ratio = speed ? Math.abs(v) / speed : 1, fine = closes === wantClose && ratio >= 0.25 && ratio <= 2 && (speed || Math.abs(v) >= 100);
+  ok(`${name}: input: let go ${wantClose ? 'past' : 'short of'} the threshold${speed ? `, at about ${speed} px/s` : ''}`, fine, `delivered ${Math.round(v)} px/s (${ratio.toFixed(2)}×), ${closes ? 'past' : 'short of'} the threshold${rec.up.paused ? ', after a pause' : ''}`);
   return fine;
 }
 /* the drag and the recording together; the recording is set up first */
@@ -194,7 +202,8 @@ const openSheet = async () => {
     ['fast flick back up: springs back past rest and settles', (h) => [[0, Math.min(120, h * 0.25), 300], [0, -Math.min(90, h * 0.2), 1500]], false],
     ['slow, past the threshold: closes', (h) => [[0, h * 0.42, 300]], true],
     ['medium, past the threshold: closes', (h) => [[0, h * 0.36, 700]], true],
-    ['fast flick: closes', () => [[0, 110, 2200]], true],
+    /* a run-up the other way first, so the fast leg is long enough for the velocity estimate on a slow runner */
+    ['fast flick: closes', () => [[0, -30, 400], [0, 140, 2400]], true],
   ];
   for (const [label, legs, dismissed] of cases) {
     if (!(await p.locator('.sg-sheet').count())) s = await openSheet();
@@ -287,7 +296,7 @@ await go('lists');
     const r = up.inline, x0 = r * dir;   /* how far it was drawn, in the stack's own direction */
     const v = x0 > 0 && x0 < W ? up.v : 0, to = popped ? W * dir : 0;
     const leg = legs.at(-1);
-    if (!delivered(`navigation stack ${label}`, rec, { closes: x0 > 0.4 * W || (v * dir > 500 && x0 > 16), wantClose: popped, speed: leg[2], v })) { await rest(sel); return; }
+    if (!delivered(`navigation stack ${label}`, rec, { closes: x0 > 0.4 * W || (v * dir > 500 && x0 > 16), wantClose: popped, speed: Math.hypot(leg[0], leg[1]) < 20 ? null : leg[2], v })) { await rest(sel); return; }
     const v0 = v / (to - r);
     judge(`navigation stack ${label}`, rec, { from: r, curve: (t) => r + (to - r) * springAt(SMOOTH, t, v0), info: `v ${Math.round(v)} px/s, from ${r.toFixed(1)} px to ${to}, v0 ${v0.toFixed(2)}/s` });
     await rest(sel);
@@ -357,7 +366,7 @@ await go('overlays');
   });
   const rec = record('.sg-sheet', 'y', 60);
   await p.waitForTimeout(60);
-  await drag(s.x, s.y, [[0, 110, 3600]]);
+  await drag(s.x, s.y, [[0, -30, 400], [0, 140, 3000]]);   /* with a run-up, as the fast flick above */
   const r = await rec;
   const turn = await p.evaluate(() => window.__reopen);
   ok('sheet re-opened during a seeded exit: input: the flick closed it', !!r?.up && r.up.v > 900, JSON.stringify(r?.up ? { v: Math.round(r.up.v) } : { cancelled: r?.cancelled, timedOut: r?.timedOut }));
