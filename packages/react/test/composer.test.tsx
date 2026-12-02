@@ -647,11 +647,21 @@ describe('Composer: files', () => {
     expect(seen[0][0]).toEqual([folder, a]);
     expect([seen[0][1], seen[0][2] === dt, seen[0][3], over]).toEqual(['drop', true, false, true]);
   });
-  it('drop: no files (an empty list), disabled, or handled inside: onFiles is not called, with or without a DataTransfer', () => {
+  it('drop: an empty files list with file entries in items (a folder, in some browsers) still reaches onFiles, taken', () => {
+    const onFiles = vi.fn();
+    const { container } = render(<Composer onSend={() => {}} onFiles={onFiles} />);
+    const root = container.querySelector('.sg-composer')!;
+    const dt = { types: ['Files'], files: [], items: [{ kind: 'file' }] };
+    expect(fireEvent.drop(root, { dataTransfer: dt })).toBe(false);
+    expect(onFiles.mock.calls).toEqual([[[], 'drop', dt]]);
+  });
+  it('drop: no files (an empty list, no file entries), disabled, or handled inside: onFiles is not called, with or without a DataTransfer', () => {
     const onFiles = vi.fn();
     const { container, rerender } = render(<Composer onSend={() => {}} onFiles={onFiles} />);
     const root = container.querySelector('.sg-composer')!;
-    fireEvent.drop(root, { dataTransfer: { types: ['Files'], files: [] } });
+    /* nothing to hand over: left to the browser (not prevented) */
+    expect(fireEvent.drop(root, { dataTransfer: { types: ['Files'], files: [] } })).toBe(true);
+    expect(fireEvent.drop(root, { dataTransfer: { types: ['Files'], files: [], items: [{ kind: 'string' }] } })).toBe(true);
     rerender(<Composer onSend={() => {}} onFiles={onFiles} disabled />);
     fireEvent.drop(root, { dataTransfer: { types: ['Files'], files: [file('a.png')] } });
     expect(onFiles).not.toHaveBeenCalled();
