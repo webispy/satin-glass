@@ -19,6 +19,8 @@ CATEGORIES.forEach((n, i) => out(`css/${n}.css`, files[i]));
 const all = files.join('\n');
 out('styles.css', all);
 const props = [];
-const body = all.replace(/@property\s+[^{]+\{[^}]*\}\n?/g, (m) => { props.push(m.trim()); return ''; });
+/* registrations that start a line, outside comments: a comment that names @property, or holds an example of one,
+   is left where it is */
+const body = all.replace(/\/\*[\s\S]*?\*\/|^@property\s+--[\w-]+\s*\{[^}]*\}\n?/gm, (m) => { if (m.startsWith('/*')) return m; props.push(m.trim()); return ''; });
 out('styles.layer.css', `${props.join('\n')}\n@layer satin-glass {\n${body}\n}\n`);
 console.log(`styles.css ${(all.length / 1024).toFixed(1)} KB · ${CATEGORIES.map((n, i) => `${n} ${(files[i].length / 1024).toFixed(0)}`).join(' · ')} KB`);

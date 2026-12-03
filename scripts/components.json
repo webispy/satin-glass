@@ -168,7 +168,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:156-198",
+   "src": "layout.tsx:162-204",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -326,11 +326,13 @@
    "pages": [
     "conversation",
     "display",
+    "lab",
     "lists",
     "selection"
    ],
    "suites": [
     "display.mjs",
+    "edge.mjs",
     "v05.mjs"
    ]
   },
@@ -465,6 +467,7 @@
     "controls.css"
    ],
    "pages": [
+    "lab",
     "lists"
    ],
    "suites": [
@@ -1242,7 +1245,7 @@
    ]
   },
   "ChoiceList": {
-   "src": "selection.tsx:148-211",
+   "src": "selection.tsx:149-212",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -2824,7 +2827,7 @@
    ]
   },
   "ListItem": {
-   "src": "layout.tsx:83-135",
+   "src": "layout.tsx:89-141",
    "category": "layout",
    "uses": [
     "CheckIcon",
@@ -4247,7 +4250,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:200-207",
+   "src": "layout.tsx:206-213",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -4605,7 +4608,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:224-285",
+   "src": "layout.tsx:230-291",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -4659,7 +4662,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:320-340",
+   "src": "layout.tsx:326-346",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -4703,7 +4706,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:294-304",
+   "src": "layout.tsx:300-310",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -5389,7 +5392,7 @@
    ]
   },
   "Tag": {
-   "src": "tag.tsx:17-19",
+   "src": "tag.tsx:20-22",
    "category": "feedback",
    "uses": [],
    "usedBy": [],
@@ -8363,28 +8366,28 @@
    },
    {
     "name": "ListItem",
-    "lines": "83-135",
+    "lines": "89-141",
     "owners": [
      "ListItem"
     ]
    },
    {
     "name": "AppBar",
-    "lines": "156-198",
+    "lines": "162-204",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "200-207",
+    "lines": "206-213",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "shown",
-    "lines": "209-211",
+    "lines": "215-217",
     "owners": [
      "Sidebar",
      "SidebarItem",
@@ -8393,21 +8396,21 @@
    },
    {
     "name": "Sidebar",
-    "lines": "224-285",
+    "lines": "230-291",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "294-304",
+    "lines": "300-310",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "320-340",
+    "lines": "326-346",
     "owners": [
      "SidebarItem"
     ]
@@ -9752,14 +9755,14 @@
    },
    {
     "name": "shown",
-    "lines": "145-146",
+    "lines": "146-147",
     "owners": [
      "ChoiceList"
     ]
    },
    {
     "name": "ChoiceList",
-    "lines": "148-211",
+    "lines": "149-212",
     "owners": [
      "ChoiceList"
     ]
@@ -9968,7 +9971,7 @@
   "tag.tsx": [
    {
     "name": "Tag",
-    "lines": "17-19",
+    "lines": "20-22",
     "owners": [
      "Tag"
     ]

@@ -485,3 +485,11 @@ button.a2ui-code__head:focus-visible { outline: var(--sg-focus-outline); outline
 .a2ui-json__s { color: var(--sg-accent-text); }
 .a2ui-json__n, .a2ui-json__b { color: var(--sg-success-text); }
 .a2ui-log { margin: 0; padding: 8px 10px; max-height: 200px; overflow: auto; font-family: var(--sg-font-mono); font-size: 11.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sg-fill); border-radius: var(--sg-radius-sm); color: var(--sg-label-secondary); }
+/* a composed pixel icon (#131): a 16 px folder with an 8 px lock in its corner, two svgs the slot leaves at their own
+   sizes. The wrapper takes the slot's size from the slot's variable; each layer is drawn at a whole multiple of its
+   grid (16 → 16 or 32, 8 → 8 or 16), so both stay sharp */
+.pixel-stack { position: relative; display: block; flex: none; width: var(--_px); height: var(--_px); }
+.sg-tag .pixel-stack { --_px: var(--sg-tag-icon-size); }
+.sg-list-item__leading .pixel-stack { --_px: var(--sg-list-leading-icon-size); }
+.pixel-stack > svg { display: block; width: 100%; height: 100%; }
+.pixel-stack > svg + svg { position: absolute; inset-inline-end: calc(var(--_px) / -8); bottom: calc(var(--_px) / -8); width: 50%; height: 50%; color: var(--sg-label); }

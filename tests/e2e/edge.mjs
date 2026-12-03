@@ -332,6 +332,70 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
   await p.context().close();
 }
 
+/* ================================================================ icon sizes (#131)
+   Tag icons are 12 px and list leading icons 18 px in a 30 px box unless --sg-tag-icon-size or
+   --sg-list-leading-icon-size is set around them. The slots size an svg that is their child or the one svg in a span
+   (wrapped, in a BadgeAnchor); a composed icon (a span of two svgs, 16 and 8 px) keeps its sizes; an svg in a tag's
+   text stays 12 px; an Avatar keeps its 28 px. A leading icon larger than 30 px grows the box, and the separator
+   above a row starts at its text (16 + box + 12), on plain, pressable and link rows alike. Then the docs demos as
+   written. */
+{
+  const p = await newPage();
+  await p.goto(U('lab')); await p.locator('[data-lab="icon-list-32px"]').waitFor(); await settle(p, 300);
+  const measure = (sel) => p.evaluate((sel) => {
+    const box = document.querySelector(sel), out = {};
+    for (const c of box.querySelectorAll('[data-case]')) {
+      const row = c.closest('.sg-list-row'), slot = row ? row.querySelector('.sg-list-item__leading') : c;
+      /* a square's side, or width×height when it is not square */
+      const w = (e) => { if (!e) return null; const b = e.getBoundingClientRect(), x = +b.width.toFixed(1), y = +b.height.toFixed(1); return x === y ? x : `${x}x${y}`; };
+      /* icon: a bare or wrapped svg (not a composed icon's layers, not one in the tag's text); label: an svg in the text;
+         start: where the title starts in the row; sep: where the separator above the row starts, if it has one */
+      const r = { icon: w(slot.querySelector(':scope > svg:not([data-layer]), :scope > span:not(.sg-tag__label) > svg:not([data-layer])')), base: w(slot.querySelector('[data-layer="base"]')),
+        over: w(slot.querySelector('[data-layer="over"]')), label: w(slot.querySelector('.sg-tag__label svg')), avatar: w(slot.querySelector('.sg-avatar')) };
+      if (row) {
+        const rr = row.getBoundingClientRect(), title = row.querySelector('.sg-list-item__title').getBoundingClientRect();
+        const line = getComputedStyle(row, '::before');
+        Object.assign(r, { box: w(slot), start: +(title.left - rr.left).toFixed(1), sep: line.content !== 'none' ? parseFloat(line.left) : null,
+          tile: getComputedStyle(slot).backgroundColor !== 'rgba(0, 0, 0, 0)' });
+      }
+      out[c.dataset.case] = Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null).sort(([a], [b]) => a.localeCompare(b)));
+    }
+    return out;
+  }, sel);
+  const tags = await measure('[data-lab="icon-tags-default"]'), tags16 = await measure('[data-lab="icon-tags-16px"]');
+  /* keys in alphabetical order, as measured */
+  const tagWant = (n) => ({ bare: { icon: n }, wrapped: { icon: n }, badge: { icon: n }, composed: { base: 16, over: 8 }, text: { label: 12 } });
+  ok('tag icons: 12 px bare, wrapped and in a BadgeAnchor; a composed icon keeps 16 and 8; an svg in the text 12', JSON.stringify(tags) === JSON.stringify(tagWant(12)), JSON.stringify(tags));
+  ok('tag icons with --sg-tag-icon-size: 16px around them: 16 px; the composed icon and the text\'s svg unchanged', JSON.stringify(tags16) === JSON.stringify(tagWant(16)), JSON.stringify(tags16));
+  const list = await measure('[data-lab="icon-list-default"]'), list32 = await measure('[data-lab="icon-list-32px"]');
+  /* tiled: every row of the default list but the Avatar's, and the first row of the 32 px one */
+  const listWant = (n, b, plain) => ({ bare: { box: b, icon: n, start: 28 + b, tile: true }, wrapped: { box: b, icon: n, sep: 28 + b, start: 28 + b, tile: !plain },
+    composed: { base: 16, box: b, over: 8, sep: 28 + b, start: 28 + b, tile: !plain }, avatar: { avatar: 28, box: b, sep: 28 + b, start: 28 + b, tile: false } });
+  ok('list leading: 18 px icons in a 30 px box, a composed icon and an Avatar keep their sizes, separators from 58 px', JSON.stringify(list) === JSON.stringify(listWant(18, 30, false)), JSON.stringify(list));
+  ok('list leading with --sg-list-leading-icon-size: 32px on a container: 32 px icons in a 32 px box (a tile too), separators from 60 px (plain, button and link rows)', JSON.stringify(list32) === JSON.stringify(listWant(32, 32, true)), JSON.stringify(list32));
+  /* the docs demos as written: 16 px pixel tags on the feedback page, 32 px pixel icons on the lists page; the
+     composed icon's folder takes the slot's size and its lock half of it */
+  await p.goto(U('feedback')); await p.locator('[data-demo="tags-icon-size"]').waitFor(); await settle(p, 300);
+  /* the pixel icons' own size is 24 px, so these fail if the slot stops sizing them; a side, or width×height when not square */
+  const docTags = await p.evaluate(() => {
+    const side = (e) => { const b = e.getBoundingClientRect(), x = +b.width.toFixed(1), y = +b.height.toFixed(1); return x === y ? x : `${x}x${y}`; };
+    return [...document.querySelectorAll('[data-demo="tags-icon-size"] .sg-tag')].map((t) => [...t.querySelectorAll('svg')].map(side));
+  });
+  ok('docs: pixel tags at 16 px, the composed one 16 and 8', JSON.stringify(docTags) === JSON.stringify([[16], [16], [16, 8]]), JSON.stringify(docTags));
+  await p.goto(U('lists')); await p.locator('[data-demo="list-icon-size"]').waitFor(); await settle(p, 300);
+  const docList = await p.evaluate(() => [...document.querySelectorAll('[data-demo="list-icon-size"] .sg-list-row')].map((row) => {
+    const side = (e) => { const b = e.getBoundingClientRect(), x = +b.width.toFixed(1), y = +b.height.toFixed(1); return x === y ? x : `${x}x${y}`; };
+    const rr = row.getBoundingClientRect(), lead = row.querySelector('.sg-list-item__leading');
+    return { svgs: [...lead.querySelectorAll('svg')].map(side), box: side(lead),
+      text: +(row.querySelector('.sg-list-item__title').getBoundingClientRect().left - rr.left).toFixed(1), sep: getComputedStyle(row, '::before').content !== 'none' ? parseFloat(getComputedStyle(row, '::before').left) : null };
+  }));
+  ok('docs: pixel list icons at 32 px in a 32 px box, the composed one 32 and 16, separators at the text (60 px)',
+    JSON.stringify(docList) === JSON.stringify([{ svgs: [32], box: 32, text: 60, sep: null }, { svgs: [32], box: 32, text: 60, sep: 60 }, { svgs: [32, 16], box: 32, text: 60, sep: 60 }]), JSON.stringify(docList));
+  const docDefault = await p.evaluate(() => [...document.querySelectorAll('[data-demo="list-icon-default"] .sg-list-item__leading > svg')].map((e) => { const b = e.getBoundingClientRect(); return b.width === b.height ? +b.width.toFixed(1) : `${b.width}x${b.height}`; }));
+  ok('docs: the default list beside it keeps 18 px icons', JSON.stringify(docDefault) === JSON.stringify([18, 18, 18]), JSON.stringify(docDefault));
+  await p.context().close();
+}
+
 /* ================================================================ selection components */
 {
   const p = await newPage();

@@ -38,13 +38,26 @@
    first visible row has no separator above it */
 .sg-list-row[hidden] { display: none; }
 .sg-list-row:nth-child(1 of .sg-list-row:not([hidden]))::before { content: none; }
-.sg-list-row[data-has-leading="true"] { --_inset: 58px; }
+/* a row with a leading icon starts its separator at the text: 16 px padding, the leading box, 12 px gap (58 px with the
+   default 30 px box). The box grows with a leading icon set larger than 30 px (--sg-list-leading-icon-size, below);
+   read here on the row, so a size set on the List, the row or a container moves the separator too */
+.sg-list-row[data-has-leading="true"] { --_inset: calc(28px + max(30px, var(--sg-list-leading-icon-size, 18px))); }
 .sg-list-item--action { width: 100%; appearance: none; border: 0; margin: 0; font: inherit; text-align: left; background: none; cursor: pointer; transition: background-color var(--sg-duration-instant) ease; }
 @media (hover: hover) { .sg-list-item--action:hover { background: var(--sg-fill); } }
 .sg-list-item--action:active { background: var(--sg-fill-strong); }
 .sg-list-item--action:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
-.sg-list-item__leading { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--sg-radius-sm); color: #fff; background: var(--_tile, var(--sg-accent)); }
-.sg-list-item__leading svg { width: 18px; height: 18px; }
+.sg-list-item__leading { --_lead-icon: var(--sg-list-leading-icon-size, 18px); flex: none; display: grid; place-items: center; width: max(30px, var(--_lead-icon)); height: max(30px, var(--_lead-icon)); border-radius: var(--sg-radius-sm); color: #fff; background: var(--_tile, var(--sg-accent)); }
+/* the leading icon's size (#131) is --sg-list-leading-icon-size (default 18 px), set on the List, a row or any element
+   around them: read here and never declared, so it inherits (ListItem and ChoiceList rows alike). A length above zero
+   in px or rem (not em: where the registration is missing, Firefox before 128, an em resolves at each element that
+   reads it, the separator, the box and the svg, not where it was set). The box is 30 px, or the icon's size when that
+   is larger; the tile is the box and adds no padding of its own (from 30 px the icon fills it), so an icon larger than
+   18 px reads best without one (plainLeading). Sized: an svg that is the box's child, or the one svg in a span that
+   is (a wrapped icon, an icon in a BadgeAnchor); a span holding several svgs is a composed icon and keeps its own
+   sizes, as does an svg nested deeper or in another element. An Avatar or an img keeps its own size. Each selector
+   weighs (0,1,1), as the descendant rule it replaced did */
+@property --sg-list-leading-icon-size { syntax: "<length>"; inherits: true; initial-value: 18px; }
+.sg-list-item__leading > svg, .sg-list-item__leading > :where(span) > svg:where(:only-of-type) { width: var(--_lead-icon); height: var(--_lead-icon); }
 .sg-list-item__leading--plain { background: none; color: var(--sg-accent-text); }
 .sg-list-item__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sg-list-item__title { font-size: var(--_list-title, 16px); line-height: var(--_list-title-line, 22px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

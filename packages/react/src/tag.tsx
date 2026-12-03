@@ -11,7 +11,10 @@ export type TagProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
   tone?: Tone;
   /** soft fill (default) or a hairline outline (quieter, for many tags side by side) */
   variant?: 'soft' | 'outline';
-  /** a small icon before the text */
+  /** a small icon before the text, 12 px unless the CSS variable `--sg-tag-icon-size` is set on the tag or around it
+      (it inherits; a length above zero in px or rem; at most 16 px is advised, which leaves 3 px above and below it in
+      the 22 px tag). An SVG is sized when it is the icon itself or the one SVG in a span; a composed icon (a span
+      holding several SVGs) keeps its layers' own sizes */
   icon?: ReactNode;
 };
 export function Tag({ children, tone = 'neutral', variant = 'soft', icon, className, ...rest }: TagProps) {

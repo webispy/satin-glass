@@ -45,7 +45,18 @@
 .sg-tag[data-tone="danger"] { --_fg: var(--sg-danger-on-soft); --_bg: var(--sg-danger-soft); }
 .sg-tag[data-tone="info"] { --_fg: var(--sg-info-text); --_bg: var(--sg-info-soft); }
 .sg-tag--outline { background: none; box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
-.sg-tag svg { width: 12px; height: 12px; flex: none; }
+/* the icon's size (#131) is --sg-tag-icon-size (default 12 px), set on the tag or on any element around it: it is
+   read here and never declared, so it inherits. It takes a length above zero in px or rem (not em: where the
+   registration is missing, Firefox before 128, an em resolves against the tag's own 12 px type). The tag stays 22 px
+   tall: at most 16 px is advised, which leaves 3 px above and below the icon. The tag sizes an svg that is its child,
+   or the one svg in a span that is (a wrapped icon, an icon in a BadgeAnchor); a span holding several svgs is a
+   composed icon and keeps its own sizes, as does an svg nested deeper or in another element. An svg in the text keeps
+   the 12 px it always had, whatever the icon's size. Each selector weighs (0,1,1), as the descendant rule it replaced
+   did */
+@property --sg-tag-icon-size { syntax: "<length>"; inherits: true; initial-value: 12px; }
+.sg-tag { --_tag-icon: var(--sg-tag-icon-size, 12px); }
+.sg-tag > svg, .sg-tag > :where(span:not(.sg-tag__label)) > svg:where(:only-of-type) { width: var(--_tag-icon); height: var(--_tag-icon); flex: none; }
+.sg-tag > :where(.sg-tag__label) svg { width: 12px; height: 12px; flex: none; }
 /* a long tag stays within its container and its text ends in an ellipsis (as in a chip), the icon keeping its size;
    min-width: 0 lets the tag shrink in a flex row beside other items too. The label's 16 px line height leaves room
    above and below the 12 px type, so its overflow: hidden does not clip accents or descenders */

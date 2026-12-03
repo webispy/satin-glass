@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Banner, Button, Code, CodeBlock, EmptyState, IconButton, Stack, StreamingCaret, StreamStatus, Tag, Text, Thinking, Tooltip, type StreamState } from '@satin-glass/react';
 import { Bold, Check, Clock, Inbox, Italic, Link2, PackageSearch, Truck, Underline, WifiOff } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
+import { PixelFolder, PixelHeart, PixelKey, PixelLockBadge } from '../pixel-icons';
 import { L, useT } from '../i18n';
 import BannerExample from '../examples/feedback-banner';
 import bannerSrc from '../examples/feedback-banner?raw';
@@ -90,13 +91,21 @@ export function FeedbackPage() {
       en="Elements that report status within the page: tags, banners, empty states, tooltips, and streaming components for an answer still being written. Toasts are on the Overlays page."
       ko="페이지 안에서 상태를 알려 주는 태그, 배너, 빈 상태, 툴팁, 아직 작성 중인 답변을 위한 스트리밍 컴포넌트입니다. 토스트는 오버레이 페이지에 있습니다." />}>
       <Section title={t({ en: 'Tag', ko: '태그' })} intro={<L
-        en="A short status on a table cell or a card; it cannot be pressed (use a chip for that). Colour only reinforces the meaning, so the words alone must convey the status."
-        ko="표의 셀이나 카드에 붙는 짧은 상태로, 누를 수 없습니다(누르는 요소에는 칩을 씁니다). 색은 의미를 거들 뿐이므로 글자만으로도 상태를 알 수 있어야 합니다." />}>
+        en="A short status on a table cell or a card; it cannot be pressed (use a chip for that). Colour only reinforces the meaning, so the words alone must convey the status. The icon is 12 px; the CSS variable --sg-tag-icon-size, set on the tag or any element around it, changes that. Up to 16 px is advised, which leaves 3 px above and below the icon in the 22 px tag."
+        ko="표의 셀이나 카드에 붙는 짧은 상태로, 누를 수 없습니다(누르는 요소에는 칩을 씁니다). 색은 의미를 거들 뿐이므로 글자만으로도 상태를 알 수 있어야 합니다. 아이콘은 12px이고, 태그나 그 바깥 요소에 CSS 변수 --sg-tag-icon-size를 주면 크기가 바뀝니다. 22px 높이의 태그에서 아이콘 위아래에 3px씩 여백이 남도록 16px 이하를 권장합니다." />}>
         <Demo col data-demo="tags">
           <Stack direction="row" gap={2} wrap>{TONES.map(([tone, l]) => <Tag key={tone} tone={tone}>{l}</Tag>)}</Stack>
           <Stack direction="row" gap={2} wrap>{TONES.map(([tone, l]) => <Tag key={tone} tone={tone} variant="outline">{l}</Tag>)}</Stack>
           <Stack direction="row" gap={2} wrap>
             <Tag tone="info" icon={<Truck />}>{t({ en: 'Arrives tomorrow', ko: '내일 도착' })}</Tag><Tag tone="success" icon={<Check />}>{t({ en: 'Inspected', ko: '검수 완료' })}</Tag><Tag icon={<Clock />}>{t({ en: 'Pre-order', ko: '예약 판매' })}</Tag>
+          </Stack>
+        </Demo>
+        <Demo col data-demo="tags-icon-size">
+          <Text variant="subhead" tone="secondary">{t({ en: 'Pixel icons drawn on a 16 px grid, with --sg-tag-icon-size: 16px on the row so they stay sharp; the last one is composed of two SVGs, which keep their own sizes', ko: '16px 격자에 그린 픽셀 아이콘으로, 이 줄에 --sg-tag-icon-size: 16px을 주어 선명하게 보입니다. 마지막 아이콘은 SVG 두 개를 겹친 것으로, 각자 크기를 유지합니다.' })}</Text>
+          <Stack direction="row" gap={2} wrap style={{ ['--sg-tag-icon-size' as string]: '16px' }}>
+            <Tag tone="danger" icon={<PixelHeart />}>{t({ en: 'Favourite', ko: '즐겨찾기' })}</Tag>
+            <Tag tone="warning" icon={<PixelKey />}>{t({ en: 'Key found', ko: '열쇠 획득' })}</Tag>
+            <Tag icon={<span className="pixel-stack" aria-hidden="true"><PixelFolder /><PixelLockBadge /></span>}>{t({ en: 'Private', ko: '비공개' })}</Tag>
           </Stack>
         </Demo>
       </Section>
