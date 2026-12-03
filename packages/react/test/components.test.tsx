@@ -762,6 +762,96 @@ describe('ListItem', () => {
   });
 });
 
+describe('List density, separators and a selected row (#124)', () => {
+  it('a List with nothing set renders as before; density and separators add their classes', () => {
+    const { container, rerender } = render(<List><ListItem title="A" /><ListItem title="B" onClick={() => {}} /></List>);
+    const ul = container.querySelector('ul')!;
+    expect(ul.className).toBe('sg-list');
+    expect(container.querySelector('.sg-list-item__check, [aria-current], .sg-list-item__trailing')).toBeNull();
+    rerender(<List density="compact" separators={false}><ListItem title="A" /></List>);
+    expect(ul.className).toBe('sg-list sg-list--compact sg-list--no-separators');
+    rerender(<List density="regular" separators><ListItem title="A" /></List>);
+    expect(ul.className).toBe('sg-list');
+  });
+  it.each([
+    ['button', { onClick: () => {} }],
+    ['link', { href: '#a' }],
+  ] as const)('selected on a %s row: aria-current="true" and the check on the control; the other rows keep the check\'s room', (role, action) => {
+    const { container } = render(
+      <List><ListItem title="A" subtitle="1.2 s" {...action} selected /><ListItem title="B" {...action} selected={false} /></List>,
+    );
+    const a = screen.getByRole(role, { name: /^A/, current: true });
+    expect(a.getAttribute('aria-current')).toBe('true');
+    expect(a.parentElement!.hasAttribute('aria-current')).toBe(false);
+    const b = screen.getByRole(role, { name: 'B', current: false });
+    expect(b.hasAttribute('aria-current')).toBe(false);
+    /* both keep a check, hidden from assistive technology; only the selected one is marked to show (by CSS) */
+    const checks = container.querySelectorAll('.sg-list-item__check');
+    expect(checks).toHaveLength(2);
+    checks.forEach((c) => expect(c.getAttribute('aria-hidden')).toBe('true'));
+    expect([...checks].map((c) => c.hasAttribute('data-on'))).toEqual([true, false]);
+    expect(a.contains(checks[0])).toBe(true);
+  });
+  it('selected on a plain row puts aria-current on the li, which stays out of the tab order', () => {
+    const { container } = render(<List><ListItem title="Step 2" selected /></List>);
+    const li = container.querySelector('li')!;
+    expect(li.getAttribute('aria-current')).toBe('true');
+    expect(li.hasAttribute('tabindex')).toBe(false);
+    expect(li.querySelector('.sg-list-item__check')!.hasAttribute('data-on')).toBe(true);
+  });
+  it('selected keeps a row\'s own aria-current token, and overrides a false; not selected, the caller\'s value goes through', () => {
+    render(
+      <List>
+        <ListItem title="Page" href="/p" selected aria-current="page" />
+        <ListItem title="Step" onClick={() => {}} selected aria-current="step" />
+        <ListItem title="Off" onClick={() => {}} selected aria-current={false} />
+        <ListItem title="OffStr" onClick={() => {}} selected aria-current="false" />
+        <ListItem title="Own" onClick={() => {}} aria-current="location" />
+        <ListItem title="Unset" onClick={() => {}} selected={false} aria-current="date" />
+      </List>,
+    );
+    expect(screen.getByRole('link', { name: 'Page' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('button', { name: 'Step' }).getAttribute('aria-current')).toBe('step');
+    expect(screen.getByRole('button', { name: 'Off' }).getAttribute('aria-current')).toBe('true');
+    expect(screen.getByRole('button', { name: 'OffStr' }).getAttribute('aria-current')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Own' }).getAttribute('aria-current')).toBe('location');
+    const unset = screen.getByRole('button', { name: 'Unset' });
+    expect(unset.getAttribute('aria-current')).toBe('date');
+    expect(unset.querySelector('.sg-list-item__check')!.hasAttribute('data-on')).toBe(false);
+  });
+  it('a row\'s own data-selected goes through, with selected or without', () => {
+    const { container } = render(
+      <List><ListItem title="A" data-selected="mine" /><ListItem title="B" onClick={() => {}} data-selected="mine" selected /><ListItem title="C" href="/c" data-selected="mine" selected={false} /></List>,
+    );
+    const [a, b, c] = container.querySelectorAll('li');
+    expect(a.dataset.selected).toBe('mine');
+    expect((b.firstElementChild as HTMLElement).dataset.selected).toBe('mine');
+    expect((c.firstElementChild as HTMLElement).dataset.selected).toBe('mine');
+  });
+  it('server markup matches the client\'s, so a selected row hydrates without a mismatch', async () => {
+    const tree = <List density="compact" separators={false}><ListItem title="A" selected onClick={() => {}} /><ListItem title="B" selected={false} href="/b" /><ListItem title="C" selected /></List>;
+    const host = document.createElement('div');
+    host.innerHTML = renderToString(tree);
+    document.body.appendChild(host);
+    const server = host.querySelector('button')!;
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const recoverable = vi.fn();
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+      await act(async () => { root = hydrateRoot(host, tree, { onRecoverableError: recoverable }); });
+      expect(recoverable).not.toHaveBeenCalled();
+      expect(err).not.toHaveBeenCalled();
+      /* React kept the server's nodes */
+      expect(host.querySelector('button')).toBe(server);
+      expect(host.querySelectorAll('[aria-current="true"]')).toHaveLength(2);
+    } finally {
+      act(() => root?.unmount());
+      err.mockRestore();
+      host.remove();
+    }
+  });
+});
+
 describe('Disabled slider', () => {
   it('ignores the keyboard', () => {
     render(<Slider aria-label="d" disabled defaultValue={40} />);

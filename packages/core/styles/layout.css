@@ -27,9 +27,9 @@
 .sg-list-section { display: flex; flex-direction: column; gap: 6px; }
 .sg-list-section__header { margin: 0; padding: 0 16px; font-size: 13px; line-height: 18px; font-weight: 620; color: var(--sg-label-secondary); }
 .sg-list-section__footer { margin: 0; padding: 0 16px; font-size: 12px; line-height: 16px; color: var(--sg-label-secondary); }
-.sg-list { margin: 0; padding: 0; list-style: none; border-radius: var(--sg-radius-lg); background: var(--sg-surface); box-shadow: var(--sg-surface-outline), var(--sg-lit-edge); overflow: hidden; }
+.sg-list { --_list-row: initial; --_list-pad: 8px; --_list-title: 16px; --_list-title-line: 22px; margin: 0; padding: 0; list-style: none; border-radius: var(--sg-radius-lg); background: var(--sg-surface); box-shadow: var(--sg-surface-outline), var(--sg-lit-edge); overflow: hidden; }
 .sg-list--plain { background: none; border-radius: 0; box-shadow: none; }
-.sg-list-item { position: relative; display: flex; align-items: center; gap: 12px; min-height: var(--sg-size-row); padding: 8px 16px; color: var(--sg-label); }
+.sg-list-item { position: relative; display: flex; align-items: center; gap: 12px; min-height: var(--_list-row, var(--sg-size-row)); padding: var(--_list-pad, 8px) 16px; color: var(--sg-label); }
 /* every row is an li.sg-list-row; separators hang off the li so they work for plain and pressable rows alike */
 .sg-list-row { position: relative; }
 .sg-list-row:not(.sg-list-item) { display: block; }
@@ -47,12 +47,27 @@
 .sg-list-item__leading svg { width: 18px; height: 18px; }
 .sg-list-item__leading--plain { background: none; color: var(--sg-accent-text); }
 .sg-list-item__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.sg-list-item__title { font-size: 16px; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-list-item__title { font-size: var(--_list-title, 16px); line-height: var(--_list-title-line, 22px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-list-item__subtitle { font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-list-item__trailing { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--sg-label-secondary); font-size: 15px; }
 .sg-list-item__chevron { width: 16px; height: 16px; color: var(--sg-label-tertiary); }
 .sg-list-item[data-tone="danger"] .sg-list-item__title { color: var(--sg-danger-text); }
 .sg-list-item[data-tone="accent"] .sg-list-item__title { color: var(--sg-accent-text); }
+/* compact (#124): 36 px rows, as in DataTable and KeyValueList, for a dense side panel; the title takes
+   the item text role (15/20, as a sidebar item). These are minimums: a title-only row is 36, one with the 30 px tile
+   42, one with a subtitle 6 + 20 + 18 + 6 = 50. Every List sets the values above, so a list inside a compact one
+   keeps its own density; a regular row reads --sg-size-row where it sits (--_list-row is initial there), so a row
+   that sets the token keeps it */
+.sg-list--compact { --_list-row: 36px; --_list-pad: 6px; --_list-title: var(--sg-text-item-size); --_list-title-line: var(--sg-text-item-line); }
+/* no hairlines between the rows (#124): the rows stand apart by their height alone, as a sidebar's items; only this
+   list's own rows, not those of a list inside it */
+.sg-list--no-separators > .sg-list-row::before { content: none; }
+/* the row the app shows now (#124): a check at the end, as a chosen item in a list is shown (design language §8.2),
+   in the accent text colour (checked for contrast in every theme, high contrast included). Every row that can be
+   selected keeps room for it, so the text and the trailing detail do not move when the selection does; it grows
+   from half size like ChoiceList's check (snappy), and only fades with reduced motion */
+.sg-list-item__check { --_rm-fade-t: var(--_rm) opacity var(--sg-duration-fast) ease; flex: none; width: 16px; height: 16px; color: var(--sg-accent-text); opacity: 0; transform: var(--_rm-none, scale(0.5)); transition: var(--_rm-fade-t, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
+.sg-list-item__check[data-on] { opacity: 1; transform: none; }
 
 /* ============================================================================================
    Skeleton: placeholders in the fill colour; one band of light sweeps them together (transform only).

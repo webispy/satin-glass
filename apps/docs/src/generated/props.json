@@ -1946,6 +1946,20 @@
     "required": false,
     "default": null,
     "description": "Rows without the grouped background, corners and shadow, for a list inside a card or a panel."
+   },
+   {
+    "name": "density",
+    "type": "\"regular\" | \"compact\"",
+    "required": false,
+    "default": "'regular'",
+    "description": "The rows' minimum height: regular (the default; 52 px, a settings row) or compact (36 px, as DataTable's and KeyValueList's compact rows), for a dense side panel; a row with a subtitle or a tile grows to fit it."
+   },
+   {
+    "name": "separators",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "description": "Hairlines between the rows (default true); false omits them, so only the rows' own height sets them apart."
    }
   ],
   "inherits": [
@@ -2072,6 +2086,13 @@
     "required": false,
     "default": null,
     "description": "With `onClick` (ignored when `href` is set): cannot be pressed, and says so to assistive technology."
+   },
+   {
+    "name": "selected",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The row the app shows now (its details in a panel, say): a check at the end and `aria-current=\"true\"` on the element that takes focus (the button or link; the list item on a plain row). Set it on every row that can be selected (true on the current row, false on the others): each keeps room for the check, so nothing shifts when the selection changes; a row without it keeps no such room. When selected, a row's own `aria-current` token (\"page\", \"step\") is kept and a false gives way to \"true\"; when not, the row's own `aria-current` goes through as it is."
    }
   ],
   "inherits": [
