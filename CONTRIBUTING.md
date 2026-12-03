@@ -168,7 +168,8 @@ never moves `latest`. It publishes through npm trusted publishing (no token). Se
 for each of the three packages, Settings → Trusted publishing → GitHub Actions with owner `webispy`, repository
 `satin-glass`, workflow `publish-nightly.yml` and environment `npm-nightly`, with "Allow npm publish" on. A new
 binding lapses unless a publish through it succeeds within two days, and a dry run does not exercise it. Run the
-workflow by hand from the Actions tab to check and pack (`dry_run`, the default) or, with `dry_run` unticked, to
-publish the current `main` once its checks have passed. If a publish stops part way, "Re-run failed jobs" on that run
+workflow by hand from the Actions tab to publish the current `main` straight away, to try the latest code: it waits
+for CI on the commit's push to pass, but not for the Nightly WebKit run (a WebKit run that failed on that commit still
+blocks it). Tick `dry_run` to check and pack only. If a publish stops part way, "Re-run failed jobs" on that run
 sends the same tarballs while `main` is still on that commit (within the 14-day artifact retention); versions already
 out are skipped. A nightly is a preview, not a release: the full `pnpm e2e` above is still what a release needs.
