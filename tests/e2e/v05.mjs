@@ -97,10 +97,17 @@ await go('display');
   const rows = () => list.evaluate((ol) => [...ol.querySelectorAll(':scope > li.sg-timeline__item')].map((li) => ({ t: li.querySelector('.sg-timeline__title')?.textContent, phase: li.dataset.phase, h: li.style.height, pb: li.style.paddingBottom })));
   await list.scrollIntoViewIfNeeded();
   const n0 = (await rows()).length;
-  await demo.getByRole('button', { name: '다음', exact: true }).first().click(); await wait(1200);
+  /* at rest: the entering or leaving rows' inline height and padding are cleared when their motion ends; on a slow
+     runner that is later than a fixed wait, so wait for it (up to 5 s) */
+  const atRest = (n, first) => p.waitForFunction(([n, first]) => {
+    const it = [...document.querySelectorAll('[aria-label="문서 활동"] > li.sg-timeline__item')];
+    return it.length === n && (first == null || it[0]?.querySelector('.sg-timeline__title')?.textContent === first)
+      && it.every((li) => !li.style.height && !li.style.paddingBottom && li.dataset.phase !== 'leave');
+  }, [n, first], { timeout: 5000 }).catch(() => {});
+  await demo.getByRole('button', { name: '다음', exact: true }).first().click(); await atRest(n0 + 1, '검토 승인');
   let r = await rows();
   ok('timeline log: next adds the newest row at the top, at rest', r.length === n0 + 1 && r[0].t === '검토 승인' && r.every((x) => !x.h && !x.pb && x.phase !== 'leave'), JSON.stringify(r[0]));
-  await demo.getByRole('button', { name: '이전', exact: true }).first().click(); await demo.getByRole('button', { name: '이전', exact: true }).first().click(); await wait(1400);
+  await demo.getByRole('button', { name: '이전', exact: true }).first().click(); await demo.getByRole('button', { name: '이전', exact: true }).first().click(); await atRest(n0 - 1, null);
   r = await rows();
   ok('timeline log: prev removes rows completely (no leaving rows left behind)', r.length === n0 - 1 && r.every((x) => !x.h && !x.pb && x.phase !== 'leave'), `${r.length} rows`);
 }
