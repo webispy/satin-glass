@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-library/react';
 import { StrictMode, Suspense, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { flushSync } from 'react-dom';
 import { topLayerCount } from '@satin-glass/core';
 import { Button, Dialog, Menu, MenuItem, Popover, ActionSheet, Sheet, Drawer, ContextMenu, Toaster, useToast, ThemeProvider, createTheme, MediaViewer, Switch, SegmentedControl, TabBar, Tab, TabBarAction, PageControl } from '../src';
 
@@ -441,6 +442,597 @@ describe('anchored panel and its anchor', () => {
     expect(onClose).not.toHaveBeenCalled();
     rerender(<T onClose={onClose} other />);
     expect(onClose).toHaveBeenCalledWith('anchor');
+  });
+});
+
+describe('an anchored panel in the visual viewport (#191)', () => {
+  /* a stand-in for window.visualViewport (jsdom has none): a box in the window (1024 × 768), events to send */
+  type Box = { offsetLeft: number; offsetTop: number; width: number; height: number; scale: number };
+  type View = EventTarget & Box & { pageLeft: number; pageTop: number };
+  let vv: View;
+  const set = (v: Partial<Box>, ...events: ('resize' | 'scroll')[]) => {
+    Object.assign(vv, v); vv.pageLeft = vv.offsetLeft; vv.pageTop = vv.offsetTop;
+    for (const e of events) vv.dispatchEvent(new Event(e));
+  };
+  const frame = () => act(async () => { await new Promise((r) => requestAnimationFrame(() => r(undefined))); });
+  beforeEach(() => {
+    const box = { offsetLeft: 0, offsetTop: 0, pageLeft: 0, pageTop: 0, scale: 1 };
+    vv = Object.assign(new EventTarget(), box, { width: innerWidth, height: innerHeight });
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: vv });
+    /* a 200 × 100 popover */
+    const sized = (n: number) => function (this: HTMLElement) { return this.classList.contains('sg-popover') ? n : 0; };
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(sized(200));
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(sized(100));
+  });
+  afterEach(() => { delete (window as { visualViewport?: unknown }).visualViewport; });
+  async function opened(y = 250) {
+    function R() {
+      const a = useRef<HTMLButtonElement>(null); const [open, setOpen] = useState(false);
+      return (<><button ref={a} onClick={() => setOpen((o) => !o)}>field</button>
+        <Popover open={open} onClose={() => setOpen(false)} anchor={a.current} aria-label="p" placement="bottom-start">
+          <button>in</button>
+        </Popover></>);
+    }
+    render(<R />);
+    const anchor = screen.getByText('field');
+    anchor.getBoundingClientRect = () => new DOMRect(16, y, 200, 40);
+    fireEvent.click(anchor);
+    return { anchor, panel: await screen.findByRole('dialog', { name: 'p' }) };
+  }
+  it('a keyboard coming up places it again, above its field, in the frame after', async () => {
+    const { panel } = await opened();
+    expect(panel.style.top).toBe('298px'); expect(panel.dataset.side).toBe('bottom');
+    expect(panel.style.getPropertyValue('--_view-h')).toBe('768px');
+    /* 400 px left above the keyboard: 250 + 40 + 8 + 100 is past 400 - 12 */
+    set({ height: 400 }, 'resize');
+    expect(panel.style.top).toBe('298px');   /* not in the event... */
+    await frame();
+    expect(panel.style.top).toBe('142px'); expect(panel.dataset.side).toBe('top');   /* ...but in the frame after it */
+    expect(panel.style.getPropertyValue('--_view-h')).toBe('400px');   /* a list is no taller than that */
+    /* the keyboard down: placed again on the side it is on, as on a window resize (it does not jump back) */
+    set({ height: innerHeight }, 'resize'); await frame();
+    expect(panel.style.top).toBe('142px'); expect(panel.style.getPropertyValue('--_view-h')).toBe('768px');
+  });
+  it('a pinch zoom or a pan keeps it on its anchor: not placed again, nothing pulled into the view', async () => {
+    const { panel } = await opened();
+    /* zoomed in twice towards the bottom right: the anchor is out of the part shown, the size on screen is the same.
+       Placed again, the panel would be pulled 12 px inside it (left 412) */
+    set({ width: 512, height: 384, scale: 2, offsetLeft: 400, offsetTop: 300 }, 'resize', 'scroll');
+    await frame();
+    expect(panel.style.left).toBe('16px'); expect(panel.style.top).toBe('298px');
+    expect(panel.style.getPropertyValue('--_view-h')).toBe('768px');
+    set({ offsetLeft: 0, offsetTop: 0 }, 'scroll'); await frame();
+    expect(panel.style.left).toBe('16px'); expect(panel.style.top).toBe('298px');
+  });
+  it('a pan where client boxes are measured from the visual viewport (WebKit) leaves it in the document', async () => {
+    const { anchor, panel } = await opened();
+    const sy = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    try {
+      /* panned 100 px down: the anchor's client box moves up by as much as the page's scroll moves down */
+      anchor.getBoundingClientRect = () => new DOMRect(16, 150, 200, 40);
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 100 });
+      set({ offsetTop: 100 }); vv.pageTop = 100; vv.dispatchEvent(new Event('scroll'));
+      await frame();
+      expect(panel.style.top).toBe('298px'); expect(panel.dataset.side).toBe('bottom');
+    } finally {
+      if (sy) Object.defineProperty(window, 'scrollY', sy); else delete (window as { scrollY?: number }).scrollY;
+    }
+  });
+  it('an anchor that an inner scroll moves while a placement is queued is followed', async () => {
+    const { anchor, panel } = await opened();
+    set({ height: 400 });
+    act(() => { dispatchEvent(new Event('resize')); });   /* placed in the new view at once */
+    vv.dispatchEvent(new Event('resize'));   /* queued: the frame finds it placed already */
+    anchor.getBoundingClientRect = () => new DOMRect(16, 230, 200, 40);   /* then an inner area scrolls 20 px */
+    fireEvent.scroll(document);
+    await frame();
+    expect(panel.style.top).toBe('122px');
+  });
+  it('a window resize that came with it has placed it already: not placed twice', async () => {
+    const { panel } = await opened();
+    set({ height: 400 });
+    act(() => { dispatchEvent(new Event('resize')); });
+    expect(panel.style.top).toBe('142px');
+    panel.dataset.side = 'mark';   /* placed again, it would be set afresh */
+    vv.dispatchEvent(new Event('resize')); await frame();
+    expect(panel.dataset.side).toBe('mark'); expect(panel.style.top).toBe('142px');
+  });
+  it('opens in the part shown, and listens to the visual viewport only while open', async () => {
+    const add = vi.spyOn(vv, 'addEventListener'), remove = vi.spyOn(vv, 'removeEventListener');
+    set({ width: 512, height: 384, scale: 2, offsetLeft: 0, offsetTop: 0 });
+    const { anchor, panel } = await opened(330);
+    /* 330 + 40 + 8 + 100 is past 384 - 12 (the window has room below): above */
+    expect(panel.dataset.side).toBe('top'); expect(panel.style.top).toBe('222px');
+    expect(add.mock.calls.map((c) => c[0]).sort()).toEqual(['resize', 'scroll']);
+    fireEvent.click(anchor);   /* closes */
+    await waitFor(() => expect(remove.mock.calls.map((c) => c[0]).sort()).toEqual(['resize', 'scroll']));
+  });
+  it('small steps of the view add up: placed again once they pass 1 px', async () => {
+    const { panel } = await opened();
+    for (let k = 1; k <= 5; k++) { set({ height: 768 - 0.8 * k }, 'resize'); await frame(); }
+    expect(Math.abs(parseFloat(panel.style.getPropertyValue('--_view-h')) - 764)).toBeLessThanOrEqual(1);
+  });
+  it('a menu opened from a popover is placed after the popover when the view changes (#191)', async () => {
+    function T() {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null);
+      const [, force] = useState(0); const [menu, setMenu] = useState(false);
+      return (<>
+        <button ref={a} onClick={() => force(1)}>anchor</button>
+        <Popover open onClose={() => {}} anchor={a.current} aria-label="filters" placement="bottom-start">
+          <button ref={b} onClick={() => setMenu(true)}>sort</button>
+          <Menu open={menu} onClose={() => setMenu(false)} anchor={b.current} aria-label="sort by">
+            <MenuItem onSelect={() => {}}>name</MenuItem>
+          </Menu>
+        </Popover>
+      </>);
+    }
+    render(<T />);
+    const anchor = screen.getByText('anchor');
+    anchor.getBoundingClientRect = () => new DOMRect(16, 250, 200, 40);
+    fireEvent.click(anchor);
+    const pop = await screen.findByRole('dialog', { name: 'filters' });
+    const sort = await screen.findByText('sort');
+    /* the button is where the popover is drawn */
+    const at = (k: 'left' | 'top') => parseFloat(pop.style[k]) + 8;
+    sort.getBoundingClientRect = () => new DOMRect(at('left'), at('top'), 80, 30);
+    fireEvent.click(sort);
+    const menu = await screen.findByRole('menu', { name: 'sort by' });
+    const gap = () => parseFloat(menu.style.top) - parseFloat(pop.style.top);
+    const g0 = gap();
+    /* a scroll inside the popover asks for the menu's frame first; then a keyboard flips the popover above its
+       anchor */
+    fireEvent.scroll(pop);
+    set({ height: 330 }, 'resize');
+    await frame();
+    expect(pop.dataset.side).toBe('top');
+    expect(gap()).toBe(g0);
+  });
+  it('…also when only the popover takes the change as a new view (steps under 1 px for the menu)', async () => {
+    function T() {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null);
+      const [, force] = useState(0); const [menu, setMenu] = useState(false);
+      return (<>
+        <button ref={a} onClick={() => force(1)}>anchor</button>
+        <Popover open onClose={() => {}} anchor={a.current} aria-label="filters" placement="bottom-start">
+          <button ref={b} onClick={() => setMenu(true)}>sort</button>
+          <Menu open={menu} onClose={() => setMenu(false)} anchor={b.current} aria-label="sort by">
+            <MenuItem onSelect={() => {}}>name</MenuItem>
+          </Menu>
+        </Popover>
+      </>);
+    }
+    render(<T />);
+    const anchor = screen.getByText('anchor');
+    /* 607 + 40 + 8 + 100 fits a 768 px view less 12, not a 766.4 px one */
+    anchor.getBoundingClientRect = () => new DOMRect(16, 607, 200, 40);
+    fireEvent.click(anchor);
+    const pop = await screen.findByRole('dialog', { name: 'filters' });
+    expect(pop.dataset.side).toBe('bottom');
+    set({ height: 767.2 }, 'resize'); await frame();   /* under 1 px: the popover keeps 768 as its view */
+    const sort = await screen.findByText('sort');
+    const at = (k: 'left' | 'top') => parseFloat(pop.style[k]) + 8;
+    sort.getBoundingClientRect = () => new DOMRect(at('left'), at('top'), 80, 30);
+    fireEvent.click(sort);   /* the menu opens with 767.2 as its view */
+    const menu = await screen.findByRole('menu', { name: 'sort by' });
+    const gap = () => parseFloat(menu.style.top) - parseFloat(pop.style.top);
+    const g0 = gap();
+    fireEvent.scroll(pop);   /* the menu asks for its frame first */
+    set({ height: 766.4 }, 'resize');   /* a new view for the popover (1.6 px), not for the menu (0.8 px) */
+    await frame();
+    expect(pop.dataset.side).toBe('top');
+    expect(gap()).toBe(g0);
+  });
+  it('one panel whose onClose throws in the frame stops no other panel\'s placement', async () => {
+    function T() {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null); const [, force] = useState(0);
+      return (<>
+        <button ref={a} onClick={() => force(1)}>first</button><button ref={b} onClick={() => force(2)}>second</button>
+        <Popover open onClose={(r) => { if (r === 'anchor') throw new Error('app'); }} anchor={a.current}
+          aria-label="a">
+          <button>in</button>
+        </Popover>
+        <Popover open onClose={() => {}} anchor={b.current} aria-label="b"><button>in</button></Popover>
+      </>);
+    }
+    render(<T />);
+    const first = screen.getByText('first'), second = screen.getByText('second');
+    first.getBoundingClientRect = () => new DOMRect(16, 100, 200, 40);
+    second.getBoundingClientRect = () => new DOMRect(16, 250, 200, 40);
+    fireEvent.click(first); fireEvent.click(second);
+    const b = await screen.findByRole('dialog', { name: 'b' });
+    expect(b.dataset.side).toBe('bottom');
+    set({ height: 330 }, 'resize');   /* both are to be placed again in the next frame */
+    first.style.display = 'none';   /* the first's anchor leaves before it: its onClose throws there */
+    const errors: unknown[] = [];
+    const micro = vi.spyOn(globalThis, 'queueMicrotask')
+      .mockImplementation((cb) => { try { cb(); } catch (e) { errors.push(e); } });
+    await frame();
+    micro.mockRestore();
+    expect(b.dataset.side).toBe('top');   /* placed all the same */
+    expect(errors).toHaveLength(1); expect((errors[0] as Error).message).toBe('app');   /* and the error reported */
+  });
+  it('asks once to close when one viewport event finds the anchor gone', async () => {
+    const onClose = vi.fn();
+    function R() {
+      const a = useRef<HTMLButtonElement>(null); const [, force] = useState(0);
+      return (<><button ref={a} onClick={() => force(1)}>field</button>
+        <Popover open onClose={onClose} anchor={a.current} aria-label="p"><button>in</button></Popover></>);
+    }
+    render(<R />);
+    const anchor = screen.getByText('field');
+    anchor.getBoundingClientRect = () => new DOMRect(16, 250, 200, 40);
+    fireEvent.click(anchor);
+    await screen.findByRole('dialog', { name: 'p' });
+    anchor.style.display = 'none';
+    set({ height: 330 }, 'resize'); await frame();
+    expect(onClose.mock.calls).toEqual([['anchor']]);
+  });
+  it('a window resize places a popover pointed at its anchor late before the menu opened from it', async () => {
+    function T() {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null);
+      const [ready, setReady] = useState(false); const [menu, setMenu] = useState(false);
+      return (<>
+        <button ref={a} onClick={() => setReady(true)}>anchor</button>
+        <Popover open onClose={() => {}} anchor={ready ? a.current : null} aria-label="filters"
+          placement="bottom-start">
+          <button ref={b} onClick={() => setMenu(true)}>sort</button>
+          <Menu open={menu} onClose={() => setMenu(false)} anchor={b.current} aria-label="sort by">
+            <MenuItem onSelect={() => {}}>name</MenuItem>
+          </Menu>
+        </Popover>
+      </>);
+    }
+    render(<T />);
+    const pop = await screen.findByRole('dialog', { name: 'filters' });
+    const sort = screen.getByText('sort');
+    const at = (k: 'left' | 'top') => parseFloat(pop.style[k]) + 8;
+    sort.getBoundingClientRect = () => new DOMRect(at('left'), at('top'), 80, 30);
+    fireEvent.click(sort);
+    const menu = await screen.findByRole('menu', { name: 'sort by' });
+    const gap = () => parseFloat(menu.style.top) - parseFloat(pop.style.top);
+    const g0 = gap();
+    const anchor = screen.getByText('anchor');
+    let y = 100;
+    anchor.getBoundingClientRect = () => new DOMRect(16, y, 200, 40);
+    fireEvent.click(anchor);   /* the popover now follows the element: it began to follow after the menu */
+    y = 300;   /* the layout moved it */
+    act(() => { dispatchEvent(new Event('resize')); });
+    expect(pop.style.top).toBe('348px');
+    expect(gap()).toBe(g0);   /* the menu placed against where the popover is now */
+  });
+  it('zoomed in: a point a pan had taken out of view stays there when a keyboard comes up', async () => {
+    set({ width: 512, height: 384, scale: 2 });
+    render(<Popover open onClose={() => {}} anchor={new DOMRect(100, 300, 0, 0)} aria-label="p">in</Popover>);
+    const panel = await screen.findByRole('dialog', { name: 'p' });
+    expect(panel.style.top).toBe('192px'); expect(panel.dataset.side).toBe('top');   /* no room below in 384 px */
+    set({ offsetTop: 384 }, 'scroll');   /* panned down: the point is above what is shown, still in the window */
+    /* placed in full it would go below the point, pulled 12 px into what is shown (396) */
+    set({ height: 234 }, 'resize'); await frame();
+    expect(panel.style.top).toBe('192px'); expect(panel.dataset.side).toBe('top');
+  });
+  it('a point panel another\'s onClose moves during a window resize ends at its new point', async () => {
+    function T() {
+      const a = useRef<HTMLButtonElement>(null);
+      const [, force] = useState(0); const [point, setPoint] = useState(() => new DOMRect(500, 100, 0, 0));
+      return (<>
+        <button ref={a} onClick={() => force(1)}>first</button>
+        <Popover open onClose={() => flushSync(() => setPoint(new DOMRect(500, 400, 0, 0)))} anchor={a.current}
+          aria-label="a">in</Popover>
+        <Popover open onClose={() => {}} anchor={point} aria-label="b">in</Popover>
+      </>);
+    }
+    render(<T />);
+    const first = screen.getByText('first');
+    first.getBoundingClientRect = () => new DOMRect(16, 100, 200, 40);
+    fireEvent.click(first);
+    const b = await screen.findByRole('dialog', { name: 'b' });
+    expect(b.style.top).toBe('108px');
+    first.style.display = 'none';   /* the first closes in the resize, and its onClose moves the second's point */
+    act(() => { dispatchEvent(new Event('resize')); });
+    expect(b.style.top).toBe('408px');   /* not placed again against the point it had */
+  });
+  it('every error from a batch is reported, each on its own', async () => {
+    const fail = (n: string) => (r: string) => { if (r === 'anchor') throw new Error(n); };
+    function T() {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null); const [, force] = useState(0);
+      return (<>
+        <button ref={a} onClick={() => force(1)}>first</button><button ref={b} onClick={() => force(2)}>second</button>
+        <Popover open onClose={fail('one')} anchor={a.current} aria-label="a">in</Popover>
+        <Popover open onClose={fail('two')} anchor={b.current} aria-label="b">in</Popover>
+      </>);
+    }
+    render(<T />);
+    const first = screen.getByText('first'), second = screen.getByText('second');
+    fireEvent.click(first); fireEvent.click(second);
+    await screen.findByRole('dialog', { name: 'b' });
+    first.style.display = 'none'; second.style.display = 'none';
+    const errors: unknown[] = [];
+    const micro = vi.spyOn(globalThis, 'queueMicrotask')
+      .mockImplementation((cb) => { try { cb(); } catch (e) { errors.push(e); } });
+    act(() => { dispatchEvent(new Event('resize')); });
+    micro.mockRestore();
+    expect(errors.map((e) => (e as Error).message)).toEqual(['one', 'two']);
+  });
+  it('an anchor option pointed elsewhere after its anchor was found gone is a new request to close', async () => {
+    const onClose = vi.fn();
+    function R({ other }: { other?: boolean }) {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null); const [, force] = useState(0);
+      return (<><button ref={a} onClick={() => force(1)}>field</button><button ref={b}>other</button>
+        <Popover open onClose={onClose} anchor={other ? b.current : a.current} aria-label="p">in</Popover></>);
+    }
+    const { rerender } = render(<R />);
+    const anchor = screen.getByText('field');
+    fireEvent.click(anchor);
+    await screen.findByRole('dialog', { name: 'p' });
+    anchor.style.display = 'none';
+    act(() => { dispatchEvent(new Event('resize')); });   /* found gone: the app keeps it open */
+    rerender(<R other />);   /* a new request, not another sight of the same loss */
+    expect(onClose.mock.calls).toEqual([['anchor'], ['anchor']]);
+  });
+  it('a menu opened from a popover during a window resize is placed after the popover moved', async () => {
+    function T() {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null);
+      const c = useRef<HTMLButtonElement>(null);
+      const [, force] = useState(0); const [menu, setMenu] = useState(false);
+      return (<>
+        <button ref={a} onClick={() => force(1)}>first</button><button ref={b} onClick={() => force(2)}>anchor</button>
+        <Popover open onClose={() => flushSync(() => setMenu(true))} anchor={a.current} aria-label="a">in</Popover>
+        <Popover open onClose={() => {}} anchor={b.current} aria-label="filters" placement="bottom-start">
+          <button ref={c}>sort</button>
+          <Menu open={menu} onClose={() => setMenu(false)} anchor={c.current} aria-label="sort by">
+            <MenuItem onSelect={() => {}}>name</MenuItem>
+          </Menu>
+        </Popover>
+      </>);
+    }
+    render(<T />);
+    const first = screen.getByText('first'), anchor = screen.getByText('anchor');
+    let y = 100;
+    first.getBoundingClientRect = () => new DOMRect(16, 100, 200, 40);
+    anchor.getBoundingClientRect = () => new DOMRect(300, y, 200, 40);
+    fireEvent.click(first); fireEvent.click(anchor);
+    const pop = await screen.findByRole('dialog', { name: 'filters' });
+    const sort = screen.getByText('sort');
+    const at = (k: 'left' | 'top') => parseFloat(pop.style[k]) + 8;
+    sort.getBoundingClientRect = () => new DOMRect(at('left'), at('top'), 80, 30);
+    first.style.display = 'none';   /* the first closes in the resize; its onClose opens the menu at once */
+    y = 300;   /* and the layout moved the popover's anchor */
+    act(() => { dispatchEvent(new Event('resize')); });
+    const menu = screen.getByRole('menu', { name: 'sort by' });
+    expect(pop.style.top).toBe('348px');
+    expect(parseFloat(menu.style.top) - parseFloat(pop.style.top)).toBe(8 + 30 + 8);
+  });
+  it('a menu opened from a popover in a visual viewport frame is placed after the popover moved', async () => {
+    function T() {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null);
+      const c = useRef<HTMLButtonElement>(null);
+      const [, force] = useState(0); const [menu, setMenu] = useState(false);
+      return (<>
+        <button ref={a} onClick={() => force(1)}>first</button><button ref={b} onClick={() => force(2)}>anchor</button>
+        <Popover open onClose={() => flushSync(() => setMenu(true))} anchor={a.current} aria-label="a">in</Popover>
+        <Popover open onClose={() => {}} anchor={b.current} aria-label="filters" placement="bottom-start">
+          <button ref={c}>sort</button>
+          <Menu open={menu} onClose={() => setMenu(false)} anchor={c.current} aria-label="sort by">
+            <MenuItem onSelect={() => {}}>name</MenuItem>
+          </Menu>
+        </Popover>
+      </>);
+    }
+    render(<T />);
+    const first = screen.getByText('first'), anchor = screen.getByText('anchor');
+    let y = 100;
+    first.getBoundingClientRect = () => new DOMRect(16, 100, 200, 40);
+    anchor.getBoundingClientRect = () => new DOMRect(300, y, 200, 40);
+    fireEvent.click(first); fireEvent.click(anchor);
+    const pop = await screen.findByRole('dialog', { name: 'filters' });
+    const sort = screen.getByText('sort');
+    const at = (k: 'left' | 'top') => parseFloat(pop.style[k]) + 8;
+    sort.getBoundingClientRect = () => new DOMRect(at('left'), at('top'), 80, 30);
+    set({ height: 700 }, 'resize');   /* both are to be placed in the next frame */
+    first.style.display = 'none';   /* the first closes there; its onClose opens the menu at once */
+    y = 300;   /* and the layout moved the popover's anchor */
+    await frame();
+    const menu = screen.getByRole('menu', { name: 'sort by' });
+    expect(pop.style.top).toBe('348px');
+    expect(parseFloat(menu.style.top) - parseFloat(pop.style.top)).toBe(8 + 30 + 8);
+  });
+  it('a menu an onClose opens in the viewport event is placed, as it asked, after its popover moved', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('sg-popover') ? 100 : this.classList.contains('sg-menu') ? 150 : 0;
+    });
+    function T() {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null);
+      const c = useRef<HTMLButtonElement>(null);
+      const [, force] = useState(0); const [menu, setMenu] = useState(false);
+      return (<>
+        <button ref={a} onClick={() => force(1)}>first</button><button ref={b} onClick={() => force(2)}>anchor</button>
+        <Popover open onClose={() => flushSync(() => setMenu(true))} anchor={a.current} aria-label="a">in</Popover>
+        <Popover open onClose={() => {}} anchor={b.current} aria-label="filters" placement="bottom-start">
+          <button ref={c}>sort</button>
+          <Menu open={menu} onClose={() => setMenu(false)} anchor={c.current} aria-label="sort by">
+            <MenuItem onSelect={() => {}}>name</MenuItem>
+          </Menu>
+        </Popover>
+      </>);
+    }
+    render(<T />);
+    const first = screen.getByText('first'), anchor = screen.getByText('anchor');
+    let y = 550;
+    first.getBoundingClientRect = () => new DOMRect(16, 100, 200, 40);
+    anchor.getBoundingClientRect = () => new DOMRect(300, y, 200, 40);
+    fireEvent.click(first); fireEvent.click(anchor);
+    const pop = await screen.findByRole('dialog', { name: 'filters' });
+    const sort = screen.getByText('sort');
+    const at = (k: 'left' | 'top') => parseFloat(pop.style[k]) + 8;
+    sort.getBoundingClientRect = () => new DOMRect(at('left'), at('top'), 80, 30);
+    /* the first's anchor is gone by the event: its onClose opens the menu there, below its button near the bottom
+       (it flips above for now); the layout moved the popover's anchor up, to be placed in the frame */
+    first.style.display = 'none'; y = 250;
+    set({ height: 700 }, 'resize');
+    await frame();
+    const menu = screen.getByRole('menu', { name: 'sort by' });
+    expect(pop.style.top).toBe('298px');
+    expect(menu.dataset.side).toBe('bottom');   /* the side it asked for: there is room now */
+    expect(parseFloat(menu.style.top) - parseFloat(pop.style.top)).toBe(8 + 30 + 8);
+  });
+  it('a resize an onClose sends while panels are placed starts the round again, outermost first', async () => {
+    function T() {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null);
+      const c = useRef<HTMLButtonElement>(null);
+      const [, force] = useState(0); const [menu, setMenu] = useState(false);
+      return (<>
+        <button ref={b} onClick={() => force(2)}>anchor</button><button ref={a} onClick={() => force(1)}>first</button>
+        <Popover open onClose={() => {}} anchor={b.current} aria-label="filters" placement="bottom-start">
+          <button ref={c} onClick={() => setMenu(true)}>sort</button>
+          <Menu open={menu} onClose={() => setMenu(false)} anchor={c.current} aria-label="sort by">
+            <MenuItem onSelect={() => {}}>name</MenuItem>
+          </Menu>
+        </Popover>
+        <Popover open onClose={() => { y = 300; dispatchEvent(new Event('resize')); }} anchor={a.current}
+          aria-label="a">in</Popover>
+      </>);
+    }
+    let y = 100;
+    render(<T />);
+    const first = screen.getByText('first'), anchor = screen.getByText('anchor');
+    first.getBoundingClientRect = () => new DOMRect(16, 500, 200, 40);
+    anchor.getBoundingClientRect = () => new DOMRect(300, y, 200, 40);
+    fireEvent.click(anchor);
+    const pop = await screen.findByRole('dialog', { name: 'filters' });
+    const sort = screen.getByText('sort');
+    const at = (k: 'left' | 'top') => parseFloat(pop.style[k]) + 8;
+    sort.getBoundingClientRect = () => new DOMRect(at('left'), at('top'), 80, 30);
+    fireEvent.click(sort);
+    const menu = await screen.findByRole('menu', { name: 'sort by' });
+    fireEvent.click(first);
+    await screen.findByRole('dialog', { name: 'a' });
+    /* the popover is placed first; then the other's anchor is found gone, and its onClose moves the popover's anchor
+       and sends a resize; the menu, inside the popover, must be placed after the popover's second placement */
+    first.style.display = 'none';
+    act(() => { dispatchEvent(new Event('resize')); });
+    expect(pop.style.top).toBe('348px');
+    expect(parseFloat(menu.style.top) - parseFloat(pop.style.top)).toBe(8 + 30 + 8);
+  });
+  it('a point still in what is shown after a keyboard comes up is placed in what is left', async () => {
+    render(<Popover open onClose={() => {}} anchor={new DOMRect(100, 150, 0, 0)} aria-label="p">in</Popover>);
+    const panel = await screen.findByRole('dialog', { name: 'p' });
+    expect(panel.style.top).toBe('158px'); expect(panel.dataset.side).toBe('bottom');
+    set({ height: 250 }, 'resize'); await frame();   /* 150 + 8 + 100 is past 250 - 12: above it now */
+    expect(panel.dataset.side).toBe('top'); expect(panel.style.top).toBe(`${150 - 8 - 100}px`);
+  });
+  it('known limit: a point the keyboard covers after the panel opened moves across only', async () => {
+    render(<Popover open onClose={() => {}} anchor={new DOMRect(100, 400, 0, 0)} aria-label="p">in</Popover>);
+    const panel = await screen.findByRole('dialog', { name: 'p' });
+    expect(panel.style.top).toBe('408px');
+    set({ height: 300 }, 'resize'); await frame();   /* the point is under the keyboard: not in view any more */
+    expect(panel.style.top).toBe('408px');
+  });
+  it('asks again when an anchor that came back is lost a second time', async () => {
+    const onClose = vi.fn();
+    function R() {
+      const a = useRef<HTMLButtonElement>(null); const [, force] = useState(0);
+      return (<><button ref={a} onClick={() => force(1)}>field</button>
+        <Popover open onClose={onClose} anchor={a.current} aria-label="p"><button>in</button></Popover></>);
+    }
+    render(<R />);
+    const anchor = screen.getByText('field');
+    anchor.getBoundingClientRect = () => new DOMRect(16, 250, 200, 40);
+    fireEvent.click(anchor);
+    await screen.findByRole('dialog', { name: 'p' });
+    anchor.style.display = 'none'; act(() => { dispatchEvent(new Event('resize')); });   /* the app keeps it open */
+    anchor.style.display = ''; resized(anchor);   /* back at a breakpoint */
+    anchor.style.display = 'none'; act(() => { dispatchEvent(new Event('resize')); });
+    expect(onClose.mock.calls).toEqual([['anchor'], ['anchor']]);
+  });
+  it('a classic scrollbar coming or going is not a change of the view', async () => {
+    const { panel } = await opened();
+    panel.dataset.side = 'mark';   /* placed again, it would be set afresh */
+    const cw = Object.getOwnPropertyDescriptor(document.documentElement, 'clientWidth');
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: innerWidth - 15 });
+    try {
+      set({ width: innerWidth - 15 }, 'resize'); await frame();   /* a scrollbar came: the gutter took 15 px */
+      expect(panel.dataset.side).toBe('mark');
+    } finally {
+      if (cw) Object.defineProperty(document.documentElement, 'clientWidth', cw);
+      else delete (document.documentElement as { clientWidth?: number }).clientWidth;
+    }
+  });
+  it('…but a narrower view with no scrollbar\'s change is one', async () => {
+    const { panel } = await opened();
+    panel.dataset.side = 'mark';
+    set({ width: innerWidth - 15 }, 'resize'); await frame();   /* the gutter as it was */
+    expect(panel.dataset.side).toBe('bottom');
+  });
+  it('a height cap that grows back after a zoom keeps a point\'s panel on its side', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      const room = parseFloat(this.style.getPropertyValue('--_view-h')) || 999;
+      return this.classList.contains('sg-popover') ? Math.min(350, room - 24) : 0;
+    });
+    set({ width: 1024 / 3, height: 256, scale: 3 });
+    render(<Popover open onClose={() => {}} anchor={new DOMRect(100, 200, 0, 0)} aria-label="p">in</Popover>);
+    const panel = await screen.findByRole('dialog', { name: 'p' });
+    expect(panel.dataset.side).toBe('top');   /* 232 px high: no room below 200 in 256 */
+    set({ width: 1024, height: 768, scale: 1 }, 'resize'); await frame();
+    expect(panel.style.getPropertyValue('--_view-h')).toBe('768px');
+    resized(panel);   /* 350 px high now: below would fit, it stays above */
+    expect(panel.dataset.side).toBe('top'); expect(panel.style.top).toBe('12px');
+  });
+  it('a cap that was to grow is not written if the view shrank again before the frame', async () => {
+    set({ width: 1024 / 3, height: 256, scale: 3 });
+    const { panel } = await opened(100);
+    set({ width: 1024 / 2, height: 384, scale: 2 }, 'scroll');   /* zooming out: to grow in the frame... */
+    set({ width: 1024 / 4, height: 192, scale: 4 }, 'scroll');   /* ...but zoomed in again before it */
+    await frame();
+    expect(panel.style.getPropertyValue('--_view-h')).toBe('256px');
+  });
+  it('the height cap taken zoomed in grows back when zoomed out', async () => {
+    set({ width: 1024 / 3, height: 256, scale: 3 });
+    const { panel } = await opened(100);
+    expect(panel.style.getPropertyValue('--_view-h')).toBe('256px');
+    set({ width: 1024, height: 768, scale: 1 }, 'resize'); await frame();   /* the same size on the screen */
+    expect(panel.style.getPropertyValue('--_view-h')).toBe('768px');
+  });
+  it('a frame asked for by a panel that then closes is given up', async () => {
+    const { anchor } = await opened();
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+    anchor.getBoundingClientRect = () => new DOMRect(16, 240, 200, 40);
+    fireEvent.scroll(document);   /* a frame asked for */
+    fireEvent.click(anchor);   /* closes before it */
+    await waitFor(() => expect(cancel).toHaveBeenCalled());
+  });
+  it('a point scrolled out of view keeps the edge that meets it when a keyboard caps its height', async () => {
+    /* a popover as tall as the room lets it be, up to 300 px */
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      const room = parseFloat(this.style.getPropertyValue('--_view-h')) || 999;
+      return this.classList.contains('sg-popover') ? Math.min(300, room - 24) : 0;
+    });
+    const sy = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    try {
+      const point = new DOMRect(500, 400, 0, 0);
+      render(<Popover open onClose={() => {}} anchor={point} placement="top" aria-label="p">in</Popover>);
+      const panel = await screen.findByRole('dialog', { name: 'p' });
+      expect(panel.style.top).toBe('92px');   /* its bottom 8 px above the point */
+      /* the page scrolled the point out of view, then a keyboard leaves 200 px: 176 px high now, its bottom stays */
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 1000 });
+      vv.pageTop = 1000; fireEvent.scroll(window);
+      set({ height: 200 }); vv.pageTop = 1000; vv.dispatchEvent(new Event('resize'));
+      await frame();
+      expect(panel.style.getPropertyValue('--_view-h')).toBe('200px');
+      expect(panel.style.top).toBe(`${392 - 176}px`);
+    } finally {
+      if (sy) Object.defineProperty(window, 'scrollY', sy); else delete (window as { scrollY?: number }).scrollY;
+    }
+  });
+  it('no anchor: the middle of the part shown; placed again when the room changes, kept through a pan', async () => {
+    set({ width: 512, height: 384, scale: 2, offsetLeft: 100, offsetTop: 50 });
+    render(<Popover open onClose={() => {}} anchor={null} aria-label="p"><button>in</button></Popover>);
+    const panel = await screen.findByRole('dialog', { name: 'p' });
+    expect(panel.style.left).toBe(`${100 + 256 - 100}px`); expect(panel.style.top).toBe(`${50 + 192 + 8}px`);
+    set({ offsetLeft: 0, offsetTop: 0 }, 'scroll'); await frame();   /* a pan: it stays */
+    expect(panel.style.left).toBe('256px');
+    /* a keyboard: 150 px high on the screen, 75 here; the point is still shown, the panel no longer fits below */
+    set({ height: 384 - 75 }, 'resize'); await frame();
+    expect(panel.dataset.side).toBe('top'); expect(panel.style.top).toBe(`${50 + 192 - 8 - 100}px`);
   });
 });
 

@@ -285,6 +285,76 @@ ok('menu: Esc closes', (await p.locator('.sg-menu').count()) === 0);
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
 }
 
+/* The visual viewport (#191), Chromium only (no other engine takes a page scale here): zoomed to 2× and panned
+   (a wheel over a zoomed page moves the visual viewport inside the window first; else a pinch about a point does),
+   then the page scrolled so that the menu's button is 48 px above the bottom of the part shown. The window has room
+   below the button, the part shown does not: the menu opens above it, inside the part shown and on its button. A pan
+   and a zoom while it is open neither place it again nor take it off its button (Chromium measures client boxes from
+   the window, so neither moves the button in the menu's frame: following a moving anchor is left to the unit tests).
+   The fixture is checked first (a zoom with no pan, or no page scroll, would not tell the origins apart); a spacer
+   above the page gives the page room to scroll */
+if ((process.env.BROWSER || 'chromium') === 'chromium') {
+  const cdp = await p.context().newCDPSession(p);
+  const frames = () => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const zoom = async (s) => {
+    await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: s });
+    const got = await p.waitForFunction((k) => Math.abs(visualViewport.scale - k) < 0.05, s, { timeout: 3000 })
+      .then(() => true, () => false);
+    await frames();
+    return got;
+  };
+  const read = () => dirBtn.evaluate((b) => {
+    const m = document.querySelector('.sg-portal .sg-menu'), r = b.getBoundingClientRect(), v = visualViewport;
+    const box = m?.getBoundingClientRect();
+    return {
+      a: { top: r.top, bottom: r.bottom }, scrollY, ih: innerHeight,
+      v: { l: v.offsetLeft, t: v.offsetTop, r: v.offsetLeft + v.width, b: v.offsetTop + v.height, s: v.scale },
+      m: box ? { l: box.left, t: box.top, r: box.right, b: box.bottom, side: m.dataset.side } : null,
+    };
+  });
+  const h = menuBox.height;
+  await p.evaluate(() => {
+    const d = document.createElement('div'); d.dataset.e2eSpacer = ''; d.style.height = '1200px';
+    document.body.prepend(d);
+  });
+  await dirBtn.scrollIntoViewIfNeeded();
+  let zoomed2 = await zoom(2);
+  await p.mouse.move(40, 40); await p.mouse.wheel(0, 200); await p.waitForTimeout(400); await frames();
+  if (await p.evaluate(() => visualViewport.offsetTop < 1)) {
+    await zoom(1);
+    const pinch = { x: 640, y: 300, scaleFactor: 2, gestureSourceType: 'mouse' };
+    await cdp.send('Input.synthesizePinchGesture', pinch).catch(() => {});
+    zoomed2 = await p.waitForFunction(() => visualViewport.scale > 1.9, null, { timeout: 3000 })
+      .then(() => true, () => false);
+    await frames();
+  }
+  /* the button 48 px above the bottom of the part shown, by the page's own scroll */
+  const v0 = await read();
+  await p.evaluate((dy) => scrollBy(0, dy), v0.a.bottom - (v0.v.b - 48)); await p.waitForTimeout(200); await frames();
+  const f = await read();
+  const fixture = zoomed2 && f.v.t > 0 && f.scrollY > 0 && Math.abs(f.v.b - f.a.bottom - 48) < 3
+    && f.ih - f.a.bottom > h + 20;
+  await dirBtn.evaluate((b) => b.click()); await p.waitForTimeout(600);
+  const o = await read();
+  const inside = (q) => !!q.m && q.m.l >= q.v.l + 11 && q.m.r <= q.v.r - 11
+    && q.m.t >= q.v.t + 11 && q.m.b <= q.v.b - 11;
+  const onIt = (q) => !!q.m && q.m.side === 'top' && Math.abs(q.m.b - (q.a.top - 8)) < 1;
+  ok('menu, zoomed in and panned: opens above its button, inside the part shown (the window had room below)',
+    fixture && inside(o) && onIt(o), JSON.stringify({ fixture: f, open: o }));
+  await p.mouse.move(40, 40); await p.mouse.wheel(0, -60); await p.waitForTimeout(300); await frames();
+  const panned = await read();
+  const zoomed15 = await zoom(1.5);
+  const zoomed = await read();
+  const moved = panned.v.t !== o.v.t || panned.scrollY !== o.scrollY;
+  /* the wheel may not pan while the open menu locks the page's scroll; whether it moved is reported, not required
+     (following a pan is covered by the unit tests: Chromium does not move a document anchor in the panel's frame) */
+  ok('menu, zoomed in: a pan and a zoom while it is open leave it above its button',
+    zoomed15 && onIt(panned) && onIt(zoomed), JSON.stringify({ moved, panned, zoomed }));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  await zoom(1); await cdp.detach();
+  await p.evaluate(() => { document.querySelector('[data-e2e-spacer]')?.remove(); scrollTo(0, 0); });
+}
+
 await p.getByRole('button', { name: '장소 삭제…' }).click(); await p.waitForTimeout(600); await shot('dialog');
 ok('dialog: opens modal with focus inside', (await p.locator('[role=alertdialog]').count()) === 1 && await p.evaluate(() => !!document.activeElement?.closest('[role=alertdialog]')));
 await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');

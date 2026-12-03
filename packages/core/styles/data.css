@@ -662,7 +662,10 @@
 
 /* ---- ColumnChooser (0.6): a popover of checkboxes in the table's header groups; scrolls when the list is long ---- */
 .sg-colchooser__count { margin-inline-start: 6px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); font-weight: 560; }
-.sg-popover.sg-colchooser { display: flex; flex-direction: column; min-width: 220px; max-height: min(480px, calc(100vh - 24px)); padding: 0; }
+.sg-popover.sg-colchooser {
+  display: flex; flex-direction: column; min-width: 220px; max-height: min(480px, calc(var(--_view-h, 100vh) - 24px));
+  padding: 0;
+}
 .sg-colchooser > [data-sg-content] { min-height: 0; overflow: auto; overscroll-behavior: none contain; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
 .sg-colchooser__section { display: flex; flex-direction: column; gap: 2px; }
 .sg-colchooser__section + .sg-colchooser__section { padding-top: 8px; border-top: 1px solid var(--sg-separator); }

@@ -54,7 +54,9 @@
 
 /* ---- Menu ---- */
 .sg-menu {
-  position: absolute; left: 0; top: 0; min-width: 220px; max-width: min(320px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
+  position: absolute; left: 0; top: 0; min-width: 220px; max-width: min(320px, calc(100vw - 24px));
+  /* no taller than what the reader sees (a phone's keyboard leaves less): --_view-h, set by useAnchored */
+  max-height: calc(var(--_view-h, 100vh) - 24px);
   display: flex; flex-direction: column; --_radius: var(--sg-radius-lg); --_nest: 6px; outline: none;
 }
 .sg-menu > [data-sg-content] { min-height: 0; overflow: auto; overscroll-behavior: none contain; padding: var(--_nest); }
