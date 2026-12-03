@@ -116,7 +116,8 @@ export type ChoiceOption<T extends string = string> = {
   label: ReactNode;
   /** a second, smaller line under the title, read as the option's description */
   description?: ReactNode;
-  /** an icon in a coloured tile at the start of the row, or plain with `plainIcon` */
+  /** an icon in a coloured tile at the start of the row, or plain with `plainIcon`; 18 px unless the CSS variable
+      `--sg-list-leading-icon-size` is set on the list or around it, as for ListItem's `leading` */
   icon?: ReactNode;
   /** the icon tile's colour, any CSS colour (default: the accent) */
   tileColor?: string;

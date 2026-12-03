@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Demo, Page, Photo, Section, Usage, photoSrc } from '../shared';
 import { L, useT } from '../i18n';
+import { PixelFolder, PixelHeart, PixelKey, PixelLockBadge } from '../pixel-icons';
 import ButtonsVariants from '../examples/buttons-variants';
 import buttonsVariantsSrc from '../examples/buttons-variants?raw';
 import ButtonsIcon from '../examples/buttons-icon';
@@ -474,6 +475,7 @@ export function Lists() {
       <Usage title={t({ en: 'Usage: a settings stack with grouped lists', ko: '사용법: 그룹 목록으로 만든 설정 스택' })} example={ListsSettings} code={listsSettingsSrc} />
       <Usage title={t({ en: 'Usage: cards', ko: '사용법: 카드' })} example={ListsCard} code={listsCardSrc} />
       <CompactLists />
+      <ListIconSizes />
       <KeyValues />
       <Attachments />
       <AvatarGroups />
@@ -743,6 +745,36 @@ function Attachments() {
       <MediaViewer open={viewer} onClose={() => setViewer(false)} getOrigin={() => tile.current} aria-label={t({ en: 'Photo viewer', ko: '사진 뷰어' })}
         items={[{ src: SUNRISE, alt: t({ en: 'The sun rising behind the hills', ko: '언덕 뒤로 떠오르는 해' }), caption: photoName, width: 1200, height: 900 }]} />
       <Usage example={ListsAttachment} code={listsAttachmentSrc} />
+    </Section>
+  );
+}
+
+/** the leading icon's size (#131): 18 px in a 30 px tile by default; pixel icons drawn on a 16 px grid at 32 px with
+    the variable set on the List, one of them composed of two svgs whose sizes the slot leaves alone */
+function ListIconSizes() {
+  const t = useT();
+  return (
+    <Section title={t({ en: 'Leading icon size', ko: '앞 아이콘 크기' })} intro={<L
+      en="A list row's leading icon is 18 px in a 30 px box. The CSS variable --sg-list-leading-icon-size, set on the List or any element around it, changes that: an icon larger than 30 px grows the box, and the separator still starts at the text. Icons drawn on a 16 px grid stay sharp at 16 or 32 px; a larger icon reads best without a tile (plainLeading)."
+      ko="목록 행의 앞 아이콘은 30px 상자 안에서 18px입니다. List나 그 바깥 요소에 CSS 변수 --sg-list-leading-icon-size를 주면 크기가 바뀝니다. 아이콘이 30px보다 크면 상자도 커지고, 구분선은 그대로 글자에서 시작합니다. 16px 격자에 그린 아이콘은 16px이나 32px에서 선명하고, 큰 아이콘은 타일 없이(plainLeading) 두는 편이 낫습니다." />}>
+      <div className="grid grid--2">
+        <Demo col data-demo="list-icon-default">
+          <Text variant="subhead" tone="secondary">{t({ en: 'Default: 18 px icons in tiles', ko: '기본: 타일 안의 18px 아이콘' })}</Text>
+          <List>
+            <ListItem leading={<Heart />} tileColor="var(--sg-rose-500)" title={t({ en: 'Favourites', ko: '즐겨찾기' })} chevron onClick={() => {}} />
+            <ListItem leading={<KeyRound />} tileColor="var(--sg-amber-500)" title={t({ en: 'Keys', ko: '열쇠' })} chevron onClick={() => {}} />
+            <ListItem leading={<Lock />} tileColor="var(--sg-slate-500)" title={t({ en: 'Private folder', ko: '비공개 폴더' })} chevron onClick={() => {}} />
+          </List>
+        </Demo>
+        <Demo col data-demo="list-icon-size">
+          <Text variant="subhead" tone="secondary">{t({ en: '--sg-list-leading-icon-size: 32px on the List, pixel icons without tiles', ko: 'List에 --sg-list-leading-icon-size: 32px, 타일 없는 픽셀 아이콘' })}</Text>
+          <List style={{ ['--sg-list-leading-icon-size' as string]: '32px' }}>
+            <ListItem leading={<PixelHeart />} plainLeading title={t({ en: 'Favourites', ko: '즐겨찾기' })} chevron onClick={() => {}} />
+            <ListItem leading={<PixelKey />} plainLeading title={t({ en: 'Keys', ko: '열쇠' })} chevron onClick={() => {}} />
+            <ListItem leading={<span className="pixel-stack"><PixelFolder /><PixelLockBadge /></span>} plainLeading title={t({ en: 'Private folder', ko: '비공개 폴더' })} chevron onClick={() => {}} />
+          </List>
+        </Demo>
+      </div>
     </Section>
   );
 }

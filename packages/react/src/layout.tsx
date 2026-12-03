@@ -38,7 +38,13 @@ export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
   title: ReactNode;
   /** a second, smaller line under the title */
   subtitle?: ReactNode;
-  /** an icon in a coloured tile (tileColor) or plain */
+  /** an icon in a coloured tile (tileColor) or plain. It is 18 px in a 30 px box unless the CSS variable
+      `--sg-list-leading-icon-size` is set on the List or around it (it inherits; a length above zero in px or rem); an
+      icon larger than 30 px grows the box and moves the separator with it. The tile is the box and adds no padding of
+      its own (from 30 px the icon fills it), so an icon larger than 18 px reads best without one (`plainLeading`). Set
+      on one row, the variable reaches the separator only on a row without `onClick` or `href`, whose `style` is on the
+      list item. An SVG is sized when it is the icon itself or the one SVG in a span; a composed icon (a span holding
+      several SVGs) keeps its layers' own sizes, and an Avatar its own */
   leading?: ReactNode;
   /** the tile's colour, any CSS colour (default: the accent) */
   tileColor?: string;

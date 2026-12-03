@@ -7,10 +7,10 @@ import contactCard from '../../../../packages/a2ui/test/fixtures/v1/contact-card
 import { A2UI_ICONS } from '../a2ui/icons';
 import {
   Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
-  PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge,
+  PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
   Message, MessageCopyButton,
 } from '@satin-glass/react';
-import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download, SquareCheck } from 'lucide-react';
+import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download, SquareCheck, Star } from 'lucide-react';
 import { Demo, Page, Section } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 
@@ -146,6 +146,32 @@ export function Lab() {
             <Tag tone="info" icon={<Bell />}>run 20261125-052849-1ff2 · #3</Tag><Tag variant="outline">{LONG}</Tag>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, alignSelf: 'stretch' }}><span aria-hidden style={{ flex: 'none', width: 32, height: 22, borderRadius: 6, background: 'var(--sg-fill)' }} /><Tag tone="success">{LONG}</Tag></div>
           </div>
+        </Demo>
+      </Section>
+
+      <Section title={t({ en: 'Icon sizes', ko: '아이콘 크기' })} intro={<L
+        en="Tag and list icons at their default sizes and with the size variables set (#131): a bare icon, one wrapped in a span, one in a BadgeAnchor, a composed icon of two SVGs (16 and 8 px, which keep their sizes), an icon inside a tag's text, and an Avatar."
+        ko="태그와 목록 아이콘의 기본 크기와 크기 변수를 준 경우입니다(#131). 감싸지 않은 아이콘, span으로 감싼 아이콘, BadgeAnchor 안의 아이콘, SVG 두 개(16px, 8px)를 겹친 아이콘(각자 크기 유지), 태그 글자 속 아이콘, 아바타를 보여 줍니다." />}>
+        <Demo col>
+          {(['default', '16px'] as const).map((size) => (
+            <div key={size} data-lab={`icon-tags-${size}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, ...(size === 'default' ? {} : { ['--sg-tag-icon-size' as string]: size }) }}>
+              <Tag icon={<Bell />} data-case="bare">{t({ en: 'Bare', ko: '그대로' })}</Tag>
+              <Tag icon={<span><Bell /></span>} data-case="wrapped">{t({ en: 'Wrapped', ko: '감쌈' })}</Tag>
+              <Tag icon={<BadgeAnchor badge={<Badge dot />}><Bell /></BadgeAnchor>} data-case="badge">{t({ en: 'Badge', ko: '배지' })}</Tag>
+              <Tag icon={<span style={{ position: 'relative', display: 'block', width: 16, height: 16 }}><svg aria-hidden="true" data-layer="base" width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" /></svg><svg aria-hidden="true" data-layer="over" width="8" height="8" viewBox="0 0 8 8" style={{ position: 'absolute', right: 0, bottom: 0 }}><rect width="8" height="8" /></svg></span>} data-case="composed">{t({ en: 'Composed', ko: '겹침' })}</Tag>
+              <Tag data-case="text">{t({ en: 'Rated', ko: '평점' })} <Star /> 4.5</Tag>
+            </div>
+          ))}
+          {(['default', '32px'] as const).map((size) => (
+            <div key={size} data-lab={`icon-list-${size}`} style={{ maxWidth: 360, ...(size === 'default' ? {} : { ['--sg-list-leading-icon-size' as string]: size }) }}>
+              <List>
+                <ListItem data-case="bare" leading={<Heart />} title={t({ en: 'Bare', ko: '그대로' })} />
+                <ListItem data-case="wrapped" leading={<span><Heart /></span>} plainLeading={size !== 'default'} title={t({ en: 'Wrapped, pressable', ko: '감쌈, 누를 수 있음' })} onClick={() => {}} />
+                <ListItem data-case="composed" leading={<span style={{ position: 'relative', display: 'block', width: 16, height: 16 }}><svg aria-hidden="true" data-layer="base" width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" /></svg><svg aria-hidden="true" data-layer="over" width="8" height="8" viewBox="0 0 8 8" style={{ position: 'absolute', right: 0, bottom: 0 }}><rect width="8" height="8" /></svg></span>} plainLeading={size !== 'default'} title={t({ en: 'Composed, a link', ko: '겹침, 링크' })} href="#/lab" />
+                <ListItem data-case="avatar" leading={<Avatar name="Kim Minji" size={28} />} plainLeading title={t({ en: 'Avatar', ko: '아바타' })} />
+              </List>
+            </div>
+          ))}
         </Demo>
       </Section>
 

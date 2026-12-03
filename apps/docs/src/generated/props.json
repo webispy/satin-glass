@@ -2008,7 +2008,7 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "An icon in a coloured tile (tileColor) or plain."
+    "description": "An icon in a coloured tile (tileColor) or plain. It is 18 px in a 30 px box unless the CSS variable `--sg-list-leading-icon-size` is set on the List or around it (it inherits; a length above zero in px or rem); an icon larger than 30 px grows the box and moves the separator with it. The tile is the box and adds no padding of its own (from 30 px the icon fills it), so an icon larger than 18 px reads best without one (`plainLeading`). Set on one row, the variable reaches the separator only on a row without `onClick` or `href`, whose `style` is on the list item. An SVG is sized when it is the icon itself or the one SVG in a span; a composed icon (a span holding several SVGs) keeps its layers' own sizes, and an Avatar its own."
    },
    {
     "name": "tileColor",
@@ -3370,7 +3370,7 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "An icon in a coloured tile at the start of the row, or plain with `plainIcon`."
+    "description": "An icon in a coloured tile at the start of the row, or plain with `plainIcon`; 18 px unless the CSS variable `--sg-list-leading-icon-size` is set on the list or around it, as for ListItem's `leading`."
    },
    {
     "name": "tileColor",
@@ -5896,7 +5896,7 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "A small icon before the text."
+    "description": "A small icon before the text, 12 px unless the CSS variable `--sg-tag-icon-size` is set on the tag or around it (it inherits; a length above zero in px or rem; at most 16 px is advised, which leaves 3 px above and below it in the 22 px tag). An SVG is sized when it is the icon itself or the one SVG in a span; a composed icon (a span holding several SVGs) keeps its layers' own sizes."
    }
   ],
   "inherits": [
