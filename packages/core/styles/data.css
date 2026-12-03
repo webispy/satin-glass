@@ -496,17 +496,21 @@
    12 px from the sides (the floating bars' inset, design language §1), --sg-composer-dock-bottom-inset (default 12 px)
    from the bottom and at most --sg-composer-dock-max-width (default 768 px) wide, centred. The app's content above the
    card (follow-up chips) is 12 px over it and the app's line under it (a notice) 8 px below it. One grid cell holds the
-   content, a fade of the background behind the floating column (solid from the bottom edge to the card's middle, clear
-   28 px above the column; solid up to the column's top under reduced transparency and in forced colours, where a
-   see-through band would wash over the text) and the column, in that order (z 1 and 3; Jump to latest, the list's own,
-   is z 2 between them; the list's rows are isolated, so a sticky header inside a message stays under the fade). The CSS
-   variables --sg-composer-dock-bottom-inset, --sg-composer-dock-max-width and --sg-composer-dock-fade (the fade's
-   colour, default --sg-bg) are read and never declared, so they inherit; the React options write the first two on the
-   dock. The first two are registered (a length; a length or percentage), so a bare 0 works where @property does. The
-   dock measures the column (its height, and from its bottom to the card's top and middle) into private variables, and
-   the room the list keeps at its end is that height and the bottom inset, live in CSS, so a change of the inset alone
-   (a safe area) needs no measuring. The column lets the pointer through between its controls (a wheel there scrolls the
-   list). The content above the card hides while the list shows Jump to latest (it belongs to the latest answer; the
+   content, which ends at the column's bottom (nothing of the list under it: the frame around the dock keeps its edge
+   and corners, and the list's scrollbar ends there; 1 px over the area's bottom at least, a hairline's width, so a
+   column on the edge (a bottom inset of 0) leaves the frame's bottom edge beside the card), and the column. Behind the column the list fades its messages
+   into the background (solid from the list's bottom to the card's middle, clear 28 px above the column; solid up to
+   the column's top under reduced transparency and in forced colours, where a see-through band would wash over the
+   text): a box drawn by the list's scroller (below), so it is under the list's scrollbar, never over it, and 12 px in
+   from the sides, as the column is. The fade, Jump to latest (the list's own) and the column are z 1, 2 and 3; the
+   list's rows are isolated, so a sticky header inside a message stays under the fade. The CSS variables
+   --sg-composer-dock-bottom-inset, --sg-composer-dock-max-width and --sg-composer-dock-fade (the fade's colour,
+   default --sg-bg) are read and never declared, so they inherit; the React options write the first two on the dock.
+   The first two are registered (a length; a length or percentage), so a bare 0 works where @property does. The dock
+   measures the column (its height, and from its bottom to the card's top and middle) into private variables, and the
+   room the list keeps at its end is that height; the bottom inset is the content's end padding, live in CSS, so a
+   change of the inset alone (a safe area) needs no measuring. The column lets the pointer through between its
+   controls (a wheel there scrolls the list). The content above the card hides while the list shows Jump to latest (it belongs to the latest answer; the
    button takes its place, 12 px above the card), unless it is held: the focus is in it, or a menu it opened is open
    (read here; the dock adds data-sg-above-held only for a press that starts while it is held and would end that, so
    Jump to latest does not move under the pointer pressing it; held, Jump to latest sits above the whole column). Hidden, it
@@ -520,7 +524,7 @@
 @property --sg-composer-dock-bottom-inset { syntax: "<length>"; inherits: true; initial-value: 12px; }
 @property --sg-composer-dock-max-width { syntax: "<length-percentage>"; inherits: true; initial-value: 768px; }
 .sg-composer-dock {
-  --sg-messagelist-end-inset: calc(var(--_dock-h, 0px) + var(--sg-composer-dock-bottom-inset, 12px));
+  --sg-messagelist-end-inset: var(--_dock-h, 0px);
   position: relative; isolation: isolate; display: grid; grid-template: 1fr / minmax(0, 1fr); min-inline-size: 0;
 }
 /* the content takes the area and gives it no size of its own (size containment): the dock's height is the app's, or
@@ -529,6 +533,7 @@
    ResizeObserver loop) */
 .sg-composer-dock__content {
   grid-area: 1 / 1; display: flex; flex-direction: column; min-block-size: 0; min-inline-size: 0; contain: size;
+  box-sizing: border-box; padding-block-end: max(1px, var(--sg-composer-dock-bottom-inset, 12px));
 }
 .sg-composer-dock__content > .sg-messagelist { flex: 1 1 0; }
 .sg-composer-dock .sg-messagelist__list { isolation: isolate; }
@@ -536,17 +541,24 @@
 .sg-composer-dock .sg-messagelist:not([data-jump]) {
   scroll-padding-block-end: calc(var(--sg-messagelist-end-inset, 0px) + 28px);
 }
-.sg-composer-dock__fade {
+/* the fade: the list's own, last in its scroller, sticky to the view's bottom from both sides (a short list's too),
+   taking no room (its negative margin is its height). In the scroller, it stays off its scrollbar: a classic one's
+   gutter is outside the scroller's padding box, which clips it, and an overlay one is drawn over the scroller's
+   content; and 12 px in from the sides (the column's inset), so it never reaches an overlay bar nor the frame around
+   the dock (a hairline drawn as an inset shadow, a card's 16 px corner; a larger corner with the column on the edge,
+   a bottom inset of 0, can meet it) */
+.sg-composer-dock > .sg-composer-dock__content .sg-messagelist::after {
   --_dock-c: var(--sg-composer-dock-fade, var(--sg-bg));
-  --_dock-solid: calc(var(--sg-composer-dock-bottom-inset, 12px) + var(--_dock-mid, 0px));
+  /* sized from the measured column, not the end inset: an app's own inset on the list changes the list's room only */
+  --_dock-fade-h: calc(var(--_dock-h, 0px) + 28px);
   /* the solid band (reduced transparency, forced colours): up to the visible column's top (the card's, while the
      content above is hidden), so a focus clear of Jump to latest is clear of the band too */
-  --_dock-band: var(--_dock-band-at, var(--sg-messagelist-end-inset));
+  --_dock-band: var(--_dock-band-at, var(--_dock-h, 0px));
   --_dock-rt-fade: var(--_rt) linear-gradient(0deg, var(--_dock-c) var(--_dock-band), transparent 0);
-  position: absolute; z-index: 1; inset-inline: 0; inset-block-end: 0;
-  block-size: calc(var(--sg-messagelist-end-inset) + 28px); pointer-events: none;
+  content: ""; display: block; position: sticky; z-index: 1; inset-block: calc(100% - var(--_dock-fade-h)) 0;
+  block-size: var(--_dock-fade-h); margin: calc(-1 * var(--_dock-fade-h)) 12px 0; pointer-events: none;
   background: var(--_dock-rt-fade,
-    linear-gradient(0deg, var(--_dock-c) var(--_dock-solid), color-mix(in srgb, var(--_dock-c) 0%, transparent)));
+    linear-gradient(0deg, var(--_dock-c) var(--_dock-mid, 0px), color-mix(in srgb, var(--_dock-c) 0%, transparent)));
 }
 .sg-composer-dock__float {
   grid-area: 1 / 1; z-index: 3; align-self: end; justify-self: center; display: flex; flex-direction: column;
@@ -573,13 +585,13 @@
    held, and by default): the room under the button, which MessageList reads (--_sg-ml-jump-at) */
 .sg-composer-dock:not([data-sg-above-held], :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
   :has(> .sg-composer-dock__float > .sg-composer-dock__above [aria-expanded="true"])) {
-  --_sg-ml-jump-at: calc(var(--sg-composer-dock-bottom-inset, 12px) + var(--_dock-card, var(--_dock-h, 0px)));
+  --_sg-ml-jump-at: var(--_dock-card, var(--_dock-h, 0px));
 }
 /* the content above hidden: the solid band stops at the card (the hidden content's room is still kept at the end) */
 .sg-composer-dock:not([data-sg-above-held], :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
   :has(> .sg-composer-dock__float > .sg-composer-dock__above [aria-expanded="true"])
   ):has(> .sg-composer-dock__content .sg-messagelist[data-jump]) {
-  --_dock-band-at: calc(var(--sg-composer-dock-bottom-inset, 12px) + var(--_dock-card, var(--_dock-h, 0px)));
+  --_dock-band-at: var(--_dock-card, var(--_dock-h, 0px));
 }
 .sg-composer-dock__main > .sg-composer {
   box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-lit-edge), var(--sg-shadow-md);
@@ -604,7 +616,7 @@
   opacity: 1; color: color-mix(in srgb, var(--sg-label) 42%, var(--sg-bg-elevated));
 }
 @media (forced-colors: active) {
-  .sg-composer-dock__fade {
+  .sg-composer-dock > .sg-composer-dock__content .sg-messagelist::after {
     forced-color-adjust: none;
     background: linear-gradient(0deg, Canvas var(--_dock-band), transparent 0);
   }

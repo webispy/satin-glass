@@ -1759,7 +1759,7 @@
    ]
   },
   "ComposerDock": {
-   "src": "composerdock.tsx:44-147",
+   "src": "composerdock.tsx:49-153",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -1781,7 +1781,6 @@
     "sg-composer-dock__above",
     "sg-composer-dock__below",
     "sg-composer-dock__content",
-    "sg-composer-dock__fade",
     "sg-composer-dock__float",
     "sg-composer-dock__main"
    ],
@@ -7536,28 +7535,28 @@
   "composerdock.tsx": [
    {
     "name": "length",
-    "lines": "35-39",
+    "lines": "40-44",
     "owners": [
      "ComposerDock"
     ]
    },
    {
     "name": "present",
-    "lines": "40-41",
+    "lines": "45-46",
     "owners": [
      "ComposerDock"
     ]
    },
    {
     "name": "MEASURED",
-    "lines": "42",
+    "lines": "47",
     "owners": [
      "ComposerDock"
     ]
    },
    {
     "name": "ComposerDock",
-    "lines": "44-147",
+    "lines": "49-153",
     "owners": [
      "ComposerDock"
     ]

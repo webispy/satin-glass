@@ -1,4 +1,4 @@
-/* ComposerDock (#16): the call with nothing set (the content, the fade, the floating column with the card; no slot
+/* ComposerDock (#16): the call with nothing set (the content and the floating column with the card; no slot
    that is not given, nothing measured in the server's HTML), hydration without a mismatch, the options as CSS
    variables over the same ones in `style` (numbers as pixels, a blank or not finite one left out, a negative one 0),
    the slots in the order Tab takes them (the content, then above, the card, below), the column measured into the
@@ -42,15 +42,14 @@ function offsets(box: Record<string, { top: number; h: number }>) {
 const vars = (el: HTMLElement) => ['--_dock-h', '--_dock-card', '--_dock-mid'].map((k) => el.style.getPropertyValue(k));
 
 describe('ComposerDock: the call with nothing set', () => {
-  it('the content, a hidden fade and the floating column holding the card; no other slot, nothing measured on the server', () => {
+  it('the content and the floating column holding the card (the fade is the list\'s, in CSS); no other slot, nothing measured on the server', () => {
     const html = renderToString(<ComposerDock composer={<Composer onSend={() => {}} />}><p>content</p></ComposerDock>);
     const host = document.createElement('div');
     host.innerHTML = html;
     const root = host.firstElementChild as HTMLElement;
     expect(root.className).toBe('sg-composer-dock');
-    expect([...root.children].map((x) => x.className)).toEqual(['sg-composer-dock__content', 'sg-composer-dock__fade', 'sg-composer-dock__float']);
+    expect([...root.children].map((x) => x.className)).toEqual(['sg-composer-dock__content', 'sg-composer-dock__float']);
     expect(root.querySelector('.sg-composer-dock__content')!.textContent).toBe('content');
-    expect(root.querySelector('.sg-composer-dock__fade')!.getAttribute('aria-hidden')).toBe('true');
     expect([...root.querySelector('.sg-composer-dock__float')!.children].map((x) => x.className)).toEqual(['sg-composer-dock__main']);
     expect(root.querySelector('.sg-composer-dock__main > .sg-composer')).not.toBeNull();
     expect(root.getAttribute('style')).toBeNull();

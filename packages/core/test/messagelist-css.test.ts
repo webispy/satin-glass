@@ -45,15 +45,48 @@ describe('MessageList: Jump to latest is not in its own scroller\'s padding', ()
   });
 });
 
+const FADE = '.sg-composer-dock > .sg-composer-dock__content .sg-messagelist::after';
 describe('ComposerDock: what the room written on the dock may not feed back into', () => {
   it('the content gives the dock no size of its own (size containment), so the dock\'s measure never resizes the dock', () => {
     expect(decl(rule('.sg-composer-dock__content'), 'contain')).toBe('size');
   });
   it('the solid band (reduced transparency, forced colours) stops at the card while the content above is hidden', () => {
-    const fade = rule('.sg-composer-dock__fade');
-    expect(decl(fade, '--_dock-band')).toBe('var(--_dock-band-at, var(--sg-messagelist-end-inset))');
+    const fade = rule(FADE);
+    expect(decl(fade, '--_dock-band')).toBe('var(--_dock-band-at, var(--_dock-h, 0px))');
     expect(decl(fade, '--_dock-rt-fade')).toBe('var(--_rt) linear-gradient(0deg, var(--_dock-c) var(--_dock-band), transparent 0)');
     const band = rules.find((r) => r.selector.endsWith(':has(> .sg-composer-dock__content .sg-messagelist[data-jump])') && decl(r.body, '--_dock-band-at'));
     expect(band?.selector.startsWith('.sg-composer-dock:not([data-sg-above-held]')).toBe(true);
+  });
+});
+
+/* the owner saw the fade cover the frame around the dock (its hairline, an inset shadow, and its rounded corners) and,
+   scrolling to the end, the list's scrollbar fade under it: the fade is the list's, drawn in its scroller, and the list
+   ends at the column's bottom. Painted results: tests/e2e/composer-dock.mjs (classic scrollbars in Chromium) */
+describe('ComposerDock: the fade stays inside the frame and off the scrollbar', () => {
+  it('the content ends at the column\'s bottom (the bottom inset is its end padding), so the room is the column alone', () => {
+    const content = rule('.sg-composer-dock__content');
+    /* 1 px at least: a column on the edge (an inset of 0) still leaves the frame's bottom hairline beside the card */
+    expect([decl(content, 'box-sizing'), decl(content, 'padding-block-end')]).toEqual(['border-box', 'max(1px, var(--sg-composer-dock-bottom-inset, 12px))']);
+    expect(decl(rule('.sg-composer-dock'), '--sg-messagelist-end-inset')).toBe('var(--_dock-h, 0px)');
+    /* the room under Jump to latest and the solid band's top, from the list's bottom: no bottom inset in either */
+    const held = rules.filter((r) => r.selector.startsWith('.sg-composer-dock:not([data-sg-above-held]') && (decl(r.body, '--_sg-ml-jump-at') || decl(r.body, '--_dock-band-at')));
+    expect(held.map((r) => decl(r.body, '--_sg-ml-jump-at') ?? decl(r.body, '--_dock-band-at'))).toEqual(['var(--_dock-card, var(--_dock-h, 0px))', 'var(--_dock-card, var(--_dock-h, 0px))']);
+    expect(css).not.toMatch(/--sg-composer-dock-bottom-inset[^;]*\+|\+[^;]*--sg-composer-dock-bottom-inset/);
+  });
+  it('the fade is the list\'s last box, sticky to the view\'s bottom from both sides, taking no room, 12 px in from the sides', () => {
+    const f = rules.find((r) => r.selector === FADE)?.body ?? '';   /* the first: the forced colours' one follows */
+    expect([decl(f, 'content'), decl(f, 'display'), decl(f, 'position'), decl(f, 'z-index'), decl(f, 'pointer-events')]).toEqual(['""', 'block', 'sticky', '1', 'none']);
+    /* from the measured column: an app's own end inset on the list changes the list's room, not the dock's fade */
+    expect(decl(f, '--_dock-fade-h')).toBe('calc(var(--_dock-h, 0px) + 28px)');
+    expect(decl(f, 'inset-block')).toBe('calc(100% - var(--_dock-fade-h)) 0');
+    expect(decl(f, 'block-size')).toBe('var(--_dock-fade-h)');
+    expect(decl(f, 'margin')).toBe('calc(-1 * var(--_dock-fade-h)) 12px 0');
+    /* solid from the list's bottom to the card's middle, then clear at the top */
+    expect(decl(f, 'background')).toBe('var(--_dock-rt-fade, linear-gradient(0deg, var(--_dock-c) var(--_dock-mid, 0px), color-mix(in srgb, var(--_dock-c) 0%, transparent)))');
+  });
+  it('no fade of the dock\'s own over the content (it covered the scrollbar and the frame), in forced colours either', () => {
+    expect(rules.filter((r) => r.selector.includes('sg-composer-dock__fade'))).toEqual([]);
+    const forced = css.match(/@media \(forced-colors: active\) \{\s*\.sg-composer-dock > \.sg-composer-dock__content \.sg-messagelist::after \{([^}]*)\}/)?.[1] ?? '';
+    expect(decl(forced, 'background')).toBe('linear-gradient(0deg, Canvas var(--_dock-band), transparent 0)');
   });
 });
