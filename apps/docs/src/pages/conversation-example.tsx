@@ -2,11 +2,12 @@
    (MessageList, Message, Thinking, StreamingCaret, StreamStatus, Composer, AttachmentCard, Chip, Meter,
    KeyValueList, Banner, Sheet, toasts). Nothing here is conversation-specific code beyond the app's own state: it
    shows how the parts fit, and the states an app has to show (offline, a usage limit, a message that was not sent).
-   A switch above the example sets the simulated state. Answers are canned and arrive a word at a time on a timer;
+   A switch above the example sets the simulated state, and another where the composer sits: in flow under the
+   list, or floating over its bottom (ComposerDock). Answers are canned and arrive a word at a time on a timer;
    every name, price and number is made up. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  AttachmentCard, Banner, Button, Chip, Composer, EmptyState, IconButton, KeyValueList, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton,
+  AttachmentCard, Banner, Button, Chip, Composer, ComposerDock, EmptyState, IconButton, KeyValueList, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton,
   MessageList, Meter, Prose, SegmentedControl, Sheet, StreamingCaret, StreamStatus, Text, Thinking, useToast, type StreamState,
 } from '@satin-glass/react';
 import { Cpu, Gauge, Link2, Maximize2, Minimize2, RotateCcw, SquarePen, Sprout } from 'lucide-react';
@@ -113,10 +114,16 @@ type Turn = UserTurn | AnswerTurn | SystemTurn;
 
 const streamState = (s: AnswerState): StreamState => (s === 'thinking' ? 'streaming' : s);
 
+/* where the composer sits: in flow under the list (the default), or floating over the list's bottom (ComposerDock);
+   ?layout=float starts with the second */
+type Layout = 'flow' | 'float';
+const readLayout = (): Layout => (new URLSearchParams(location.search).get('layout') === 'float' ? 'float' : 'flow');
+
 /* ---------------------------------------------------------------- the page */
 export function ConversationExample() {
   const t = useT();
   const [sim, setSim] = useState<Sim>('normal');
+  const [layout, setLayout] = useState<Layout>(readLayout);
   return (
     <Page title={t({ en: 'Conversation example', ko: '대화 예제' })} intro={<L
       en={<>An assistant for a balcony garden, built from the parts on the <Link href="#/conversation">Conversation</Link> page and a few others: suggestions as chips, an answer that thinks and then streams, a usage panel, and the states an app has to show when it cannot send (choose one below). Full screen, at the top right of the conversation, shows it as an app's chat screen. Every name, price and number is made up.</>}
@@ -134,12 +141,23 @@ export function ConversationExample() {
         <L en="Limit: the hourly message limit is reached. Offline: the connection is lost. Send fails: each new message fails once, and Retry sends it."
           ko="한도 도달: 시간당 메시지 한도에 도달한 상태입니다. 오프라인: 연결이 끊긴 상태입니다. 전송 실패: 새 메시지는 한 번 실패하고, 다시 시도를 누르면 보내집니다." />
       </Text>
-      <Assistant sim={sim} setSim={setSim} />
+      <div className="cx-sim cx-layout">
+        <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Composer', ko: '입력란' })}</Text>
+        <SegmentedControl aria-label={t({ en: 'Composer', ko: '입력란' })} value={layout} onChange={setLayout} size="sm" data-layout="" options={[
+          { value: 'flow', label: t({ en: 'Under the list', ko: '목록 아래' }) },
+          { value: 'float', label: t({ en: 'Floating', ko: '떠 있음' }) },
+        ]} />
+      </div>
+      <Text variant="footnote" tone="secondary" className="cx-sim__note">
+        <L en="Under the list: the composer takes its own room below the messages. Floating: the messages fill the conversation and the composer floats over their bottom (ComposerDock), with a notice under the card."
+          ko="목록 아래: 입력란이 메시지 아래에 따로 자리를 차지합니다. 떠 있음: 메시지가 대화 영역을 채우고 입력란이 그 아래쪽에 겹쳐 떠 있습니다(ComposerDock). 입력란 아래에는 안내 문구가 붙습니다." />
+      </Text>
+      <Assistant sim={sim} setSim={setSim} floating={layout === 'float'} />
     </Page>
   );
 }
 
-function Assistant({ sim, setSim }: { sim: Sim; setSim: (s: Sim) => void }) {
+function Assistant({ sim, setSim, floating }: { sim: Sim; setSim: (s: Sim) => void; floating: boolean }) {
   const t = useT(), lang = useLang(), locale = useLocale();
   const toast = useToast();
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -429,6 +447,52 @@ function Assistant({ sim, setSim }: { sim: Sim; setSim: (s: Sim) => void }) {
     <Chip key={k} onClick={() => suggest(k)}>{QUESTIONS[k][lang]}</Chip>
   ));
 
+  /* the parts, placed in flow (the composer under the list) or floating over the list's bottom (ComposerDock) */
+  const content = turns.length === 0 ? (
+    <div className="cx__empty">
+      <EmptyState icon={<Sprout />} title={t({ en: 'Ask about your balcony garden', ko: '베란다 텃밭에 대해 물어보세요' })}
+        description={blocked ? undefined : t({ en: 'Start with a suggestion, or write your own question.', ko: '추천 질문으로 시작하거나 직접 질문을 써 보세요.' })}
+        actions={blocked ? undefined : <div className="cx__chips" role="group" aria-label={t({ en: 'Suggestions', ko: '추천 질문' })} data-suggestions="">{chips(FIRST as Exclude<Topic, 'other'>[])}</div>} />
+    </div>
+  ) : (
+    <MessageList className="cx__list" items={turns} itemKey={(x) => x.id} renderItem={renderItem}
+      aria-label={t({ en: 'Balcony garden conversation', ko: '베란다 텃밭 대화' })} />
+  );
+  const nextChips = next.length > 0 && (
+    <div className="cx__chips cx__chips--next" role="group" aria-label={t({ en: 'Follow-up suggestions', ko: '이어서 물어볼 질문' })} data-suggestions="next">
+      {chips(next as Exclude<Topic, 'other'>[])}
+    </div>
+  );
+  const dockNotice = (
+    <Text variant="footnote" tone="secondary" className="cx__dock-note">
+      {t({ en: 'The assistant can be wrong. Check before you spray or feed.', ko: '어시스턴트도 틀릴 수 있습니다. 약을 치거나 비료를 주기 전에 확인하세요.' })}
+    </Text>
+  );
+  const composer = (
+    <Composer ref={field}
+      placeholder={t({ en: 'Ask about your plants', ko: '작물에 대해 물어보세요' })}
+      status={handing ? 'sending' : answering ? 'streaming' : 'idle'}
+      onStop={() => stop()}
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onSend={(text) => send(text)}
+      blockedReason={reason}
+      onAttach={() => { attach([SAMPLES[sample.current % SAMPLES.length]]); sample.current++; }}
+      onFiles={(files) => attach(files.map((f) => ({ name: f.name, bytes: f.size, mimeType: f.type, tokens: Math.ceil(f.size / 400) })))}
+      hasSendableAttachments={uploads.some((u) => !u.failed && u.progress >= 1) && !uploading}
+      attachments={uploads.length > 0 && uploads.map((u) => (
+        <AttachmentCard key={u.id} name={u.name} bytes={u.bytes} mimeType={u.mimeType}
+          status={u.failed ? 'error' : u.progress < 1 ? 'uploading' : 'done'} progress={u.progress}
+          error={u.failed ? t({ en: 'Upload failed: offline', ko: '업로드 실패: 오프라인' }) : undefined}
+          onCancel={() => dropUpload(u.id)} onRemove={() => dropUpload(u.id)} onRetry={() => retryUpload(u.id)} />
+      ))}
+      leading={
+        <Chip ref={setModelChip} icon={<Cpu />} aria-haspopup="menu" aria-expanded={modelOpen} onClick={() => setModelOpen((v) => !v)}>
+          {MODELS[model].name[lang]}
+        </Chip>
+      } />
+  );
+
   const usagePanel = <UsagePanel usage={usage} model={model} limited={sim === 'limited'} inMinutes={inMinutes} />;
   return (
     <div className="cx" ref={root} data-demo="conversation-example" data-wide={wide ? '' : undefined}>
@@ -463,54 +527,26 @@ function Assistant({ sim, setSim }: { sim: Sim; setSim: (s: Sim) => void }) {
             {t({ en: `You have sent ${HOURLY} messages this hour. You can send again ${inMinutes}, at ${resetClock}.`, ko: `최근 1시간 동안 메시지를 ${HOURLY}개 보냈습니다. ${inMinutes}(${resetClock})에 다시 보낼 수 있습니다.` })}
           </Banner></div>
         )}
-        {turns.length === 0 ? (
-          <div className="cx__empty">
-            <EmptyState icon={<Sprout />} title={t({ en: 'Ask about your balcony garden', ko: '베란다 텃밭에 대해 물어보세요' })}
-              description={blocked ? undefined : t({ en: 'Start with a suggestion, or write your own question.', ko: '추천 질문으로 시작하거나 직접 질문을 써 보세요.' })}
-              actions={blocked ? undefined : <div className="cx__chips" role="group" aria-label={t({ en: 'Suggestions', ko: '추천 질문' })} data-suggestions="">{chips(FIRST as Exclude<Topic, 'other'>[])}</div>} />
+        {floating ? (
+          <ComposerDock className="cx__dock" composer={composer} above={nextChips} below={dockNotice}>
+            {content}
+          </ComposerDock>
+        ) : (<>
+          {content}
+          <div className="cx__foot">
+            {nextChips}
+            {composer}
           </div>
-        ) : (
-          <MessageList className="cx__list" items={turns} itemKey={(x) => x.id} renderItem={renderItem}
-            aria-label={t({ en: 'Balcony garden conversation', ko: '베란다 텃밭 대화' })} />
-        )}
-        <div className="cx__foot">
-          {next.length > 0 && (
-            <div className="cx__chips cx__chips--next" role="group" aria-label={t({ en: 'Follow-up suggestions', ko: '이어서 물어볼 질문' })} data-suggestions="next">
-              {chips(next as Exclude<Topic, 'other'>[])}
-            </div>
-          )}
-          <Composer ref={field}
-            placeholder={t({ en: 'Ask about your plants', ko: '작물에 대해 물어보세요' })}
-            status={handing ? 'sending' : answering ? 'streaming' : 'idle'}
-            onStop={() => stop()}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onSend={(text) => send(text)}
-            blockedReason={reason}
-            onAttach={() => { attach([SAMPLES[sample.current % SAMPLES.length]]); sample.current++; }}
-            onFiles={(files) => attach(files.map((f) => ({ name: f.name, bytes: f.size, mimeType: f.type, tokens: Math.ceil(f.size / 400) })))}
-            hasSendableAttachments={uploads.some((u) => !u.failed && u.progress >= 1) && !uploading}
-            attachments={uploads.length > 0 && uploads.map((u) => (
-              <AttachmentCard key={u.id} name={u.name} bytes={u.bytes} mimeType={u.mimeType}
-                status={u.failed ? 'error' : u.progress < 1 ? 'uploading' : 'done'} progress={u.progress}
-                error={u.failed ? t({ en: 'Upload failed: offline', ko: '업로드 실패: 오프라인' }) : undefined}
-                onCancel={() => dropUpload(u.id)} onRemove={() => dropUpload(u.id)} onRetry={() => retryUpload(u.id)} />
-            ))}
-            leading={
-              <Chip ref={setModelChip} icon={<Cpu />} aria-haspopup="menu" aria-expanded={modelOpen} onClick={() => setModelOpen((v) => !v)}>
-                {MODELS[model].name[lang]}
-              </Chip>
-            } />
-          <Menu open={modelOpen} onClose={() => setModelOpen(false)} anchor={modelChip} aria-label={t({ en: 'Model', ko: '모델' })}>
-            <MenuRadioGroup value={model} onChange={(v) => {
-              const m = v as Model;
-              if (turns.length > 0) setTurns((xs) => [...xs, { id: `s${n.current++}`, speaker: 'system', text: { en: `Switched to the ${MODELS[m].name.en} model`, ko: `${MODELS[m].name.ko} 모델로 바꿨습니다` } }]);
-              setModel(m);
-            }}>
-              {(Object.keys(MODELS) as Model[]).map((m) => <MenuItem key={m} value={m}>{MODELS[m].name[lang]}</MenuItem>)}
-            </MenuRadioGroup>
-          </Menu>
-        </div>
+        </>)}
+        <Menu open={modelOpen} onClose={() => setModelOpen(false)} anchor={modelChip} aria-label={t({ en: 'Model', ko: '모델' })}>
+          <MenuRadioGroup value={model} onChange={(v) => {
+            const m = v as Model;
+            if (turns.length > 0) setTurns((xs) => [...xs, { id: `s${n.current++}`, speaker: 'system', text: { en: `Switched to the ${MODELS[m].name.en} model`, ko: `${MODELS[m].name.ko} 모델로 바꿨습니다` } }]);
+            setModel(m);
+          }}>
+            {(Object.keys(MODELS) as Model[]).map((m) => <MenuItem key={m} value={m}>{MODELS[m].name[lang]}</MenuItem>)}
+          </MenuRadioGroup>
+        </Menu>
       </div>
       {wide ? (
         <aside className="cx__usage" aria-labelledby="cx-usage-title" data-usage="">

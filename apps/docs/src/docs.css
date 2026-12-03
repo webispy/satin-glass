@@ -54,6 +54,10 @@ body { background: var(--sg-bg); }
 .docs-chat__follow { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--sg-separator); font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label-secondary); }
 .docs-chat__composer { display: flex; align-items: center; gap: 8px; padding: 16px; border-top: 1px solid var(--sg-separator); }
 .docs-chat__field { flex: 1; min-width: 0; }
+/* the floating composer's demo: a box of bounded height on the page's background, as a conversation */
+.docs-dock { display: flex; flex-direction: column; height: 460px; border-radius: var(--sg-radius-lg); background: var(--sg-bg); box-shadow: inset 0 0 0 1px var(--sg-separator); overflow: hidden; }
+.docs-dock > .sg-composer-dock { flex: 1 1 0; }
+.docs-dock__note { margin: 0; text-align: center; }
 .grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -335,6 +339,12 @@ body { background: var(--sg-bg); }
 .cx__chips .sg-chip { max-width: 100%; }
 .cx__chips--next { justify-content: flex-start; }
 .cx__foot { display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; }
+/* floating (ComposerDock): the dock takes the list's place and room; an empty state keeps the floating composer's room
+   at its end, as the list does. The notice under the card is centred */
+/* its default min-block-size kept: a composer taller than the room grows the box rather than being cut off */
+.cx__dock { flex: 1 1 0; }
+.cx__dock .cx__empty { padding-block-end: var(--sg-messagelist-end-inset, 0px); }
+.cx__dock-note { margin: 0; text-align: center; }
 /* full screen: the visible part of the window (down to the keyboard on a phone), over the docs' bars and under the
    overlays (70); the safe areas kept, the bottom one only while no keyboard covers it. A window too short for the
    banner and a tall draft scrolls the whole screen rather than cutting the composer off */
@@ -350,6 +360,9 @@ body { background: var(--sg-bg); }
 .cx__chat[data-full] .cx__list { scrollbar-gutter: stable both-edges; }
 .cx__chat[data-full] .cx__foot { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 .cx__chat[data-full][data-keyboard] .cx__foot { padding-bottom: 16px; }
+/* floating, full screen: the home indicator's inset kept under the composer, but not above a keyboard */
+.cx__chat[data-full] .cx__dock { --sg-composer-dock-bottom-inset: max(12px, env(safe-area-inset-bottom)); }
+.cx__chat[data-full][data-keyboard] .cx__dock { --sg-composer-dock-bottom-inset: 12px; }
 /* on a wide screen, the messages and the composer in one column of a readable width; the list still scrolls at the
    window's edge */
 .cx__chat[data-full] .sg-messagelist__list, .cx__chat[data-full] .cx__foot { box-sizing: border-box; inline-size: 100%; max-inline-size: 800px; margin-inline: auto; }

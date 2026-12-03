@@ -178,6 +178,19 @@ const DownGlyph = () => (
   </svg>
 );
 
+/* paging (MessageList's `page`): what types or edits, widgets with keys of their own, and controls Space presses */
+const EDITS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+const WIDGETS = '[role="listbox"], [role="grid"], [role="treegrid"], [role="tree"], [role="slider"], [role="spinbutton"], [role="combobox"], [role="menu"], [role="menubar"], [role="tablist"], [role="radiogroup"]';
+/* not links: Enter follows a link, and Space on one pages, as it does in the browser */
+const PRESSED = 'button, summary, [role="button"], [role="checkbox"], [role="switch"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"]';
+/* reduced motion: the nearest theme boundary's setting, else the system's */
+const reducesMotion = (el: Element) => {
+  const v = el.closest('[data-sg-reduce-motion]')?.getAttribute('data-sg-reduce-motion');
+  if (v === 'true') return true;
+  if (v === 'false') return false;
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+};
+
 /* the first i in [0, n) whose row ends after y (o: cumulative tops, n + 1 long) */
 const rowAt = (o: Float64Array, n: number, y: number) => {
   let lo = 0, hi = n - 1;
@@ -247,7 +260,9 @@ type Range = { start: number; end: number; pins: number[] };
     stays put once the reader scrolls up (with Jump to latest and a count of messages since), loads earlier messages
     near the top without the view moving, labels each day, and mounts only the messages around the view in a long
     history. Give it a bounded height (a height, or a flex child with `min-block-size: 0`); `key` it by conversation
-    so switching conversations starts afresh. */
+    so switching conversations starts afresh. Something floating over its bottom (a ComposerDock sets this) is kept
+    clear with the CSS variable `--sg-messagelist-end-inset`: room at the end, under the last message, followed as it
+    changes. */
 export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   items, itemKey, renderItem, follow: followProp, defaultFollow = true, onFollowChange, hasOlder = false, onLoadOlder,
   loadingOlder = false, dateOf, timeZone = 'UTC', virtualize, labels = {}, locale, className, style,
@@ -801,6 +816,64 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   /* Tab from a message: the messages ahead are mounted until one has something to take the focus (drawn before the
      browser moves it), so a run of messages without actions never sends the focus out of the list; with none within
      reach, the furthest message mounted takes the focus, and Tab goes on from there */
+  /* Page Up / Page Down / Space / Shift+Space, as the browser would page the list, but by the part of the view that can
+     be read: the browser sizes its step by the scroll padding, which stops at Jump to latest's edge (so the button is
+     not scrolled into view when it takes the focus), and would page text into the room covered by the button and by
+     what floats over the list's end (a ComposerDock). The step is that part less an eighth, the browser's own overlap;
+     smooth unless motion is reduced (the nearest theme boundary, else the system). Left to the browser: other keys
+     (Home, End, arrows), a key a message's own handler took, keys typed into a field or an editor, a widget's own keys
+     (a listbox, a slider, a grid), Space on a control it presses, and a scroller inside a message that can still move
+     that way */
+  /* where a page key's smooth scroll is going, so a key pressed again (or held) before it arrives goes a page on from
+     there, not from where the scroll has got to */
+  const paging = useRef<{ to: number; until: number } | null>(null);
+  const page = (e: ReactKeyboardEvent<HTMLElement>) => {
+    const el = scroller.current, t = e.target as HTMLElement;
+    if (!el || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;   /* an IME's keys */
+    const space = e.key === ' ' || e.key === 'Spacebar';
+    if (!(space || ((e.key === 'PageDown' || e.key === 'PageUp') && !e.shiftKey))) return;
+    /* only what is inside the list in the page (not a dialog or menu a message opened in a portal, whose events React
+       still bubbles here), and not inside a dialog in a message */
+    if (!el.contains(t)) return;
+    if (t !== el) {
+      if (t.isContentEditable || t.closest(EDITS)) return;
+      if (t.closest(WIDGETS)) return;
+      if (space && t.closest(PRESSED)) return;
+      const d = t.closest('dialog, [role="dialog"], [role="alertdialog"]');
+      if (d && el.contains(d)) return;
+    }
+    const down = space ? !e.shiftKey : e.key === 'PageDown';
+    for (let x: HTMLElement | null = t; x && x !== el; x = x.parentElement) {
+      if (x.scrollHeight <= x.clientHeight + 1) continue;
+      const oy = getComputedStyle(x).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && (down ? x.scrollTop < x.scrollHeight - x.clientHeight - 1 : x.scrollTop > 0)) return;
+    }
+    const cs = getComputedStyle(el), h = el.clientHeight;
+    /* the list pages along its block axis only where that is the vertical (as the window does) */
+    if (cs.writingMode && !cs.writingMode.startsWith('horizontal')) return;
+    /* a scroll padding in px or a percentage of the view; anything else (a calc() left unresolved) stays the browser's */
+    const len = (v: string) => (v === '' || v === 'auto' ? 0 : /^-?[\d.]+px$/.test(v) ? parseFloat(v) : /^-?[\d.]+%$/.test(v) ? (parseFloat(v) / 100) * h : NaN);
+    const start = len(cs.scrollPaddingBlockStart), end = len(cs.scrollPaddingBlockEnd);
+    if (Number.isNaN(start) || Number.isNaN(end)) return;
+    /* covered at the end: the scroll padding there, and the room kept clear of Jump to latest while it shows. Paging up
+       from the end brings the button in over the page it lands on: that page is sized for it (the room it will keep,
+       over the room the list keeps at its end) */
+    const shownNow = el.hasAttribute('data-jump');
+    let below = end + (shownNow ? parseFloat(cs.getPropertyValue('--sg-messagelist-focus-clearance')) || 0 : 0);
+    if (!down && !shownNow) below = Math.max(below, (parseFloat(cs.getPropertyValue('--sg-messagelist-end-inset')) || 0) + clear);
+    const seen = h - start - below;
+    if (!(seen >= 1)) return;
+    const step = seen * 0.875;
+    e.preventDefault();
+    if (!down && followRef.current) holdWrites(GESTURE_MS, true);
+    const now = performance.now(), max = el.scrollHeight - h, p = paging.current;
+    const from = p && now < p.until && Math.abs(el.scrollTop - p.to) > 1 ? p.to : el.scrollTop;
+    const to = Math.max(0, Math.min(max, from + (down ? step : -step)));
+    paging.current = { to, until: now + 700 };
+    if (typeof el.scrollTo === 'function') el.scrollTo({ top: to, behavior: reducesMotion(el) ? 'instant' as ScrollBehavior : 'smooth' });
+    else el.scrollTop = to;
+  };
   const tabAcross = (e: { shiftKey: boolean; preventDefault(): void }) => {
     const c = committed.current, m = c.model, el = scroller.current;
     if (!c.windowed || !m || !el) return;
@@ -842,10 +915,13 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     setInstalled(true);
     const o = observer();
     /* everything observed, the history controls and the jump button too (React 18's Strict Mode replays this effect
-       without attaching their refs again) */
+       without attaching their refs again). The list by its border box: room kept at its end for something floating
+       over the scroller's bottom (--sg-messagelist-end-inset, its end padding) changes no row, and a change of it is
+       settled as any resize is: followed to the end, or the messages in view kept in place */
     if (o) {
       o.observe(el);
-      for (const x of [list.current, headEl.current, jumpEl.current]) if (x) o.observe(x);
+      if (list.current) o.observe(list.current, { box: 'border-box' });
+      for (const x of [headEl.current, jumpEl.current]) if (x) o.observe(x);
       for (const li of rowEl.current.values()) o.observe(li);
     }
     /* a nested scroller (a code block) that can take an upward move takes it: not the list's to wait for */
@@ -974,6 +1050,26 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     Promise.resolve(a.finished).then(() => { if (live) setJumpMounted(false); }, () => {});
     return () => { live = false; a.cancel?.(); };
   }, [shown, jumpMounted]);
+  /* the button out of the scroller's view: where little of the list is left to see (a floating composer taller than
+     the room above it), the room under the button puts it above the view's top. It is hidden then (out of the Tab
+     order, not read), and shown again once it fits, rather than taking the focus with its ring cut off; the focus it
+     had goes to the scroller, and the list no longer says it shows (data-jump): no room kept clear of it, and a
+     ComposerDock keeps its content above the card. Watched by its place, not its size: the room under it changes
+     without either resizing */
+  const [cramped, setCramped] = useState(false);
+  useIsoLayoutEffect(() => {
+    const b = jumpEl.current, el = scroller.current;
+    if (!jumpMounted || !b || !el || typeof IntersectionObserver === 'undefined') { setCramped(false); return; }
+    const io = new IntersectionObserver((entries) => {
+      /* the root's bounds already 4 px in from the view's top (the focus ring's room) */
+      const e = entries[entries.length - 1], top = e.rootBounds?.top;
+      const out = top !== undefined && e.boundingClientRect.top < top;
+      if (out && b.contains(b.ownerDocument.activeElement)) el.focus({ preventScroll: true });
+      setCramped(out);
+    }, { root: el, threshold: [0, 1], rootMargin: '-4px 0px 0px 0px' });
+    io.observe(b);
+    return () => io.disconnect();
+  }, [jumpMounted]);
 
   /* ---- buttons that go while they hold the focus hand it to the scroller (the last page loaded, Show all pressed) */
   const lostFocus = useRef(false);
@@ -1035,13 +1131,13 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
       tabIndex={0}
       className={cx('sg-messagelist', className)}
       style={style}
-      data-jump={shown || undefined}
+      data-jump={(shown && !cramped) || undefined}
       {...rest}
       {...own}
       onFocus={(e) => { const li = (e.target as Element).closest?.('.sg-messagelist__row'); const k = li && keyOfEl.current.get(li); focused.current = k ?? null; onFocus?.(e); }}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focused.current = null; onBlur?.(e); }}
       /* Tab, after the message's own handlers (an editor that keeps Shift+Tab keeps it) */
-      onKeyDown={(e: ReactKeyboardEvent<HTMLElement>) => { onKeyDown?.(e); if (e.key === 'Tab' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey) tabAcross(e); }}
+      onKeyDown={(e: ReactKeyboardEvent<HTMLElement>) => { onKeyDown?.(e); if (e.key === 'Tab' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey) tabAcross(e); else page(e); }}
     >
       {(onLoadOlder || showAllShown) && (
         <div ref={headRef} className="sg-messagelist__head">
@@ -1070,7 +1166,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
       {/* room at the end while the button shows, so the last message's actions scroll clear of it */}
       {shown && <div className="sg-messagelist__clear" aria-hidden="true" style={{ blockSize: `${clear}px` }} />}
       {(shown || jumpMounted) && (
-        <div className="sg-messagelist__jump" data-leaving={shown ? undefined : ''}>
+        <div className="sg-messagelist__jump" data-leaving={shown ? undefined : ''} data-cramped={cramped || undefined}>
           <Button ref={jumpRef} variant="glass" className="sg-messagelist__jump-button" startIcon={<DownGlyph />}
             tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true} onClick={jump}>
             {jumpText}{countText && <>{' '}<span className="sg-messagelist__dot" aria-hidden="true">·</span>{' '}<span className="sg-messagelist__count">{countText}</span></>}

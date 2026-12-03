@@ -1238,6 +1238,7 @@
    ],
    "suites": [
     "a2ui.mjs",
+    "composer-dock.mjs",
     "conversation-example.mjs",
     "edge.mjs",
     "interact.mjs",
@@ -1749,9 +1750,48 @@
    ],
    "suites": [
     "attachment.mjs",
+    "composer-dock.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "matrix.mjs"
+   ]
+  },
+  "ComposerDock": {
+   "src": "composerdock.tsx:44-147",
+   "category": "data",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "composerdock:MEASURED",
+    "composerdock:length",
+    "composerdock:present",
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [],
+   "classes": [
+    "sg-above-held",
+    "sg-composer-dock",
+    "sg-composer-dock-bottom-inset",
+    "sg-composer-dock-max-width",
+    "sg-composer-dock__above",
+    "sg-composer-dock__below",
+    "sg-composer-dock__content",
+    "sg-composer-dock__fade",
+    "sg-composer-dock__float",
+    "sg-composer-dock__main"
+   ],
+   "stylesheets": [
+    "data.css"
+   ],
+   "pages": [
+    "conversation",
+    "conversation-example"
+   ],
+   "suites": [
+    "composer-dock.mjs"
    ]
   },
   "ContextMenu": {
@@ -3396,6 +3436,7 @@
    ],
    "suites": [
     "a2ui.mjs",
+    "composer-dock.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "matrix.mjs",
@@ -3455,7 +3496,7 @@
    ]
   },
   "MessageList": {
-   "src": "messagelist.tsx:246-1083",
+   "src": "messagelist.tsx:259-1179",
    "category": "data",
    "uses": [
     "AlertIcon",
@@ -3469,15 +3510,18 @@
     "messagelist:ALL_UP_TO",
     "messagelist:Content",
     "messagelist:DownGlyph",
+    "messagelist:EDITS",
     "messagelist:END_ZONE",
     "messagelist:EST0",
     "messagelist:FIRST_SLICE",
     "messagelist:GESTURE_MS",
     "messagelist:Keeper",
     "messagelist:MAX_ROWS",
+    "messagelist:PRESSED",
     "messagelist:Row",
     "messagelist:TABBABLE",
     "messagelist:TAB_STEP",
+    "messagelist:WIDGETS",
     "messagelist:civil",
     "messagelist:dayBefore",
     "messagelist:dayOf",
@@ -3489,6 +3533,7 @@
     "messagelist:nextDay",
     "messagelist:offsetsOf",
     "messagelist:pad",
+    "messagelist:reducesMotion",
     "messagelist:rowAt",
     "messagelist:tabbables",
     "messagelist:timeOf",
@@ -3514,6 +3559,8 @@
    ],
    "classes": [
     "sg-messagelist",
+    "sg-messagelist-end-inset",
+    "sg-messagelist-focus-clearance",
     "sg-messagelist__alert",
     "sg-messagelist__all",
     "sg-messagelist__arrow",
@@ -3531,7 +3578,8 @@
     "sg-messagelist__row",
     "sg-messagelist__spacer",
     "sg-messagelist__spinner",
-    "sg-messagelist__status"
+    "sg-messagelist__status",
+    "sg-reduce-motion"
    ],
    "stylesheets": [
     "data.css",
@@ -3542,6 +3590,7 @@
     "conversation-example"
    ],
    "suites": [
+    "composer-dock.mjs",
     "conversation-example.mjs",
     "messagelist.mjs"
    ]
@@ -7452,6 +7501,36 @@
     ]
    }
   ],
+  "composerdock.tsx": [
+   {
+    "name": "length",
+    "lines": "35-39",
+    "owners": [
+     "ComposerDock"
+    ]
+   },
+   {
+    "name": "present",
+    "lines": "40-41",
+    "owners": [
+     "ComposerDock"
+    ]
+   },
+   {
+    "name": "MEASURED",
+    "lines": "42",
+    "owners": [
+     "ComposerDock"
+    ]
+   },
+   {
+    "name": "ComposerDock",
+    "lines": "44-147",
+    "owners": [
+     "ComposerDock"
+    ]
+   }
+  ],
   "controls.tsx": [
    {
     "name": "Spinner",
@@ -8817,64 +8896,92 @@
     ]
    },
    {
+    "name": "EDITS",
+    "lines": "181-182",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "WIDGETS",
+    "lines": "183",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "PRESSED",
+    "lines": "184-185",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
+    "name": "reducesMotion",
+    "lines": "186-192",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
     "name": "rowAt",
-    "lines": "181-186",
+    "lines": "194-199",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "watchFocus",
-    "lines": "188-196",
+    "lines": "201-209",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "TABBABLE",
-    "lines": "198",
+    "lines": "211",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "drawn",
-    "lines": "199-204",
+    "lines": "212-217",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "tabbables",
-    "lines": "205",
+    "lines": "218",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "derive",
-    "lines": "211-221",
+    "lines": "224-234",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "offsetsOf",
-    "lines": "222-228",
+    "lines": "235-241",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "Keeper",
-    "lines": "235-240",
+    "lines": "248-253",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "MessageList",
-    "lines": "246-1083",
+    "lines": "259-1179",
     "owners": [
      "MessageList"
     ]
@@ -10504,6 +10611,7 @@
      "CodeBlock",
      "Combobox",
      "Composer",
+     "ComposerDock",
      "ContextMenu",
      "DataTable",
      "DatePicker",
@@ -10574,6 +10682,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerDock",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -10692,6 +10801,7 @@
      "Checkbox",
      "Combobox",
      "Composer",
+     "ComposerDock",
      "DatePicker",
      "DateRangePicker",
      "Dialog",

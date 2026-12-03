@@ -7485,7 +7485,7 @@
  "MessageList": {
   "kind": "component",
   "category": "data",
-  "description": "A conversation's messages in a scroller that follows new ones: it stays at the latest message as messages arrive, stays put once the reader scrolls up (with Jump to latest and a count of messages since), loads earlier messages near the top without the view moving, labels each day, and mounts only the messages around the view in a long history. Give it a bounded height (a height, or a flex child with `min-block-size: 0`); `key` it by conversation so switching conversations starts afresh.",
+  "description": "A conversation's messages in a scroller that follows new ones: it stays at the latest message as messages arrive, stays put once the reader scrolls up (with Jump to latest and a count of messages since), loads earlier messages near the top without the view moving, labels each day, and mounts only the messages around the view in a long history. Give it a bounded height (a height, or a flex child with `min-block-size: 0`); `key` it by conversation so switching conversations starts afresh. Something floating over its bottom (a ComposerDock sets this) is kept clear with the CSS variable `--sg-messagelist-end-inset`: room at the end, under the last message, followed as it changes.",
   "props": [
    {
     "name": "items",
@@ -7894,6 +7894,62 @@
    "HTMLAttributes",
    "RefAttributes",
    "TextareaHTMLAttributes"
+  ]
+ },
+ "ComposerDock": {
+  "kind": "component",
+  "category": "data",
+  "description": "A conversation's layout with the composer floating over the bottom of the messages: the content (a MessageList) fills the area, and the floating column (the composer's card, with the app's content above and under it) sits 12 px from the sides and bottom, at most 768 px wide; the list keeps room at its end for all of it and follows its end as the composer grows. Give the dock a bounded height, as a MessageList needs; as a flex child, keep its default min-block-size, so a column taller than the room grows the dock instead of being cut off.",
+  "props": [
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The conversation behind the floating composer: a MessageList, or what stands in for it (an empty state). It fills the area, in a flex column (a MessageList placed directly takes the room left); one MessageList at most."
+   },
+   {
+    "name": "composer",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "What floats: a Composer (it keeps its own card, hairline and corner, and gains the floating shadow)."
+   },
+   {
+    "name": "above",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The app's content 12 px above the card (follow-up suggestions). While the list is scrolled up and shows Jump to latest, this content is hidden and the button takes its place, unless the focus is inside it or a menu it opened is open. A Chip in it gets an opaque fill, a hairline and a shadow, as it floats over the messages. Its room stays at the list's end while it is hidden."
+   },
+   {
+    "name": "below",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The app's content 8 px under the card, always shown (a one-line notice: \"Answers can be wrong.\")."
+   },
+   {
+    "name": "bottomInset",
+    "type": "string | number",
+    "required": false,
+    "default": null,
+    "description": "The room under the floating content, from the area's bottom edge: a number of pixels, or a CSS length (in a full-screen chat, `\"max(12px, env(safe-area-inset-bottom))\"`, which the app drops while an on-screen keyboard is up). Default: the CSS variable `--sg-composer-dock-bottom-inset` from the dock or around it, else 12 px."
+   },
+   {
+    "name": "maxWidth",
+    "type": "string | number",
+    "required": false,
+    "default": null,
+    "description": "The widest the floating content gets on a wide area (it is always at least 12 px inside each side): a number of pixels, or a CSS length or percentage of the area. Default: the CSS variable `--sg-composer-dock-max-width` from the dock or around it, else 768 px."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
   ]
  },
  "Meter": {

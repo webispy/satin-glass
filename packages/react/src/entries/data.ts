@@ -1,4 +1,4 @@
-// @satin-glass/react/data — data table, charts, stat, key-value list, code block, message, message list, attachment card, composer, meter; pairs with css/data.css
+// @satin-glass/react/data — data table, charts, stat, key-value list, code block, message, message list, attachment card, composer, composer dock, meter; pairs with css/data.css
 export * from '../table';
 export * from '../charts';
 export * from '../stat';
@@ -8,4 +8,5 @@ export * from '../message';
 export * from '../messagelist';
 export * from '../attachment';
 export * from '../composer';
+export * from '../composerdock';
 export * from '../meter';

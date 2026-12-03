@@ -1,0 +1,147 @@
+/* ComposerDock (#16): an opt-in layout for a conversation. The content (a MessageList, or an empty state in its
+   place) fills the area, and the composer floats over its bottom as its own opaque card with the floating shadow, the
+   app's content above it (follow-up chips) and under it (a notice). The column is placed by CSS alone, the same on
+   the server and in the browser; the dock measures it (a layout effect, then a ResizeObserver) into variables on its
+   root, imperatively (no render per keystroke as the draft grows), and the stylesheet turns them into the room the
+   list keeps at its end (--sg-messagelist-end-inset), which MessageList follows. The in-flow layout, the composer
+   under the list, stays the default: nothing changes for an app that does not use this. */
+import { forwardRef, useEffect, useMemo, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { cx, mergeRefs, useIsoLayoutEffect } from './utils';
+
+export type ComposerDockProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
+  /** the conversation behind the floating composer: a MessageList, or what stands in for it (an empty state). It
+      fills the area, in a flex column (a MessageList placed directly takes the room left); one MessageList at most */
+  children?: ReactNode;
+  /** what floats: a Composer (it keeps its own card, hairline and corner, and gains the floating shadow) */
+  composer: ReactNode;
+  /** the app's content 12 px above the card (follow-up suggestions). While the list is scrolled up and shows Jump to
+      latest, this content is hidden and the button takes its place, unless the focus is inside it or a menu it
+      opened is open. A Chip in it gets an opaque fill, a hairline and a shadow, as it floats over the messages. Its
+      room stays at the list's end while it is hidden */
+  above?: ReactNode;
+  /** the app's content 8 px under the card, always shown (a one-line notice: "Answers can be wrong.") */
+  below?: ReactNode;
+  /** the room under the floating content, from the area's bottom edge: a number of pixels, or a CSS length (in a
+      full-screen chat, `"max(12px, env(safe-area-inset-bottom))"`, which the app drops while an on-screen keyboard
+      is up).
+      Default: the CSS variable `--sg-composer-dock-bottom-inset` from the dock or around it, else 12 px */
+  bottomInset?: number | string;
+  /** the widest the floating content gets on a wide area (it is always at least 12 px inside each side): a number
+      of pixels, or a CSS length or percentage of the area. Default: the CSS variable `--sg-composer-dock-max-width`
+      from the dock or around it, else 768 px */
+  maxWidth?: number | string;
+};
+
+/* a number is pixels (at least 0); a bare zero written as text is 0px (CSS takes it as a number, not a length, in the
+   calc() that adds the inset where @property is missing); a blank string or a number that is not finite is no value */
+const length = (v: number | string | undefined) => (typeof v === 'number'
+  ? (Number.isFinite(v) ? `${Math.max(0, v)}px` : undefined)
+  : !v?.trim() ? undefined : /^\s*[-+]?0*\.?0+\s*$/.test(v) ? '0px' : v);
+/* a slot is shown when it has something to show (as React renders nothing for these) */
+const present = (n: ReactNode) => n !== undefined && n !== null && n !== false && n !== true && n !== '';
+const MEASURED = ['--_dock-h', '--_dock-card', '--_dock-mid'] as const;
+
+/** A conversation's layout with the composer floating over the bottom of the messages: the content (a MessageList)
+    fills the area, and the floating column (the composer's card, with the app's content above and under it) sits
+    12 px from the sides and bottom, at most 768 px wide; the list keeps room at its end for all of it and follows its
+    end as the composer grows. Give the dock a bounded height, as a MessageList needs; as a flex child, keep its
+    default min-block-size, so a column taller than the room grows the dock instead of being cut off. */
+export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerDockProps>(function ComposerDock(
+  { children, composer, above, below, bottomInset, maxWidth, className, style, ...rest }, ref,
+) {
+  const root = useRef<HTMLDivElement | null>(null);
+  const column = useRef<HTMLDivElement>(null), card = useRef<HTMLDivElement>(null);
+  const merged = useMemo(() => mergeRefs(root, ref), [ref]);
+  const hasAbove = present(above), hasBelow = present(below);
+
+  /* the column's height, and from its bottom to the card's top and middle, in layout pixels (offsets: a transform
+     around the dock, a sheet scaling in, does not change them); written only when they change */
+  useIsoLayoutEffect(() => {
+    const el = root.current, col = column.current, main = card.current;
+    if (!el || !col || !main) return;
+    let last = '';
+    const fit = () => {
+      const h = col.offsetHeight, top = main.offsetTop - col.offsetTop;
+      const values = [h, h - top, Math.round(h - top - main.offsetHeight / 2)];
+      const key = values.join(' ');
+      if (key === last) return;
+      last = key;
+      MEASURED.forEach((k, i) => el.style.setProperty(k, `${Math.max(0, values[i])}px`));
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    /* the column, and each slot: a card that moves inside a column of the same height (the chips grow as the notice
+       shrinks) */
+    const ro = new ResizeObserver(fit);
+    ro.observe(col);
+    for (const x of Array.from(col.children)) ro.observe(x);
+    return () => ro.disconnect();
+  }, [hasAbove, hasBelow]);
+  /* the values stay while a slot comes or goes (measured again at once): taken away between, the room at the list's
+     end would drop to the inset alone for a layout, and the browser would pull the list's position up to it, which
+     the list would take for the reader leaving its end. Gone only with the dock */
+  useIsoLayoutEffect(() => {
+    const el = root.current;
+    return () => { for (const k of MEASURED) el?.style.removeProperty(k); };
+  }, []);
+
+  /* the content above held through a press (data-sg-above-held) that starts while it is held by CSS (the focus in it,
+     or a menu it opened still open) and would end that: pressing Jump to latest moves the focus to it (or closes the
+     menu), and the button, above the whole column while the content is held, would drop to the card under the pointer
+     and miss the click. Only the press is the dock's to track: the focus and the menu are read by CSS (:focus-within,
+     [aria-expanded]), so a menu closed by a press outside the dock leaves nothing behind */
+  useEffect(() => {
+    const el = root.current;
+    if (!el || !hasAbove) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const held = () => {
+      const slot = el.querySelector('.sg-composer-dock__above');
+      return !!slot && (slot.contains(el.ownerDocument.activeElement) || !!slot.querySelector('[aria-expanded="true"]'));
+    };
+    const win = el.ownerDocument.defaultView;
+    /* the press's own pointer (a second finger lifting is not its end), heard as the event starts (a control that
+       stops the event's propagation cannot hide it); let go once its click has run */
+    let id: number | null = null;
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      win?.removeEventListener('pointerup', up, true);
+      win?.removeEventListener('pointercancel', up, true);
+      clearTimeout(timer);
+      timer = setTimeout(() => el.removeAttribute('data-sg-above-held'), 0);
+    };
+    const down = (e: PointerEvent) => {
+      if (id !== null || !held()) return;
+      id = e.pointerId;
+      clearTimeout(timer);
+      el.setAttribute('data-sg-above-held', '');
+      win?.addEventListener('pointerup', up, true);
+      win?.addEventListener('pointercancel', up, true);
+    };
+    el.addEventListener('pointerdown', down);
+    return () => {
+      clearTimeout(timer);
+      el.removeEventListener('pointerdown', down);
+      win?.removeEventListener('pointerup', up, true);
+      win?.removeEventListener('pointercancel', up, true);
+      el.removeAttribute('data-sg-above-held');
+    };
+  }, [hasAbove]);
+
+  /* the options over the same variables in `style`, which win over the cascade around the dock */
+  const vars = { ...style } as CSSProperties & Record<string, string | undefined>;
+  const inset = length(bottomInset), width = length(maxWidth);
+  if (inset !== undefined) vars['--sg-composer-dock-bottom-inset'] = inset;
+  if (width !== undefined) vars['--sg-composer-dock-max-width'] = width;
+  return (
+    <div ref={merged} className={cx('sg-composer-dock', className)} style={vars} {...rest}>
+      <div className="sg-composer-dock__content">{children}</div>
+      <div className="sg-composer-dock__fade" aria-hidden="true" />
+      <div ref={column} className="sg-composer-dock__float">
+        {hasAbove && <div className="sg-composer-dock__above">{above}</div>}
+        <div ref={card} className="sg-composer-dock__main">{composer}</div>
+        {hasBelow && <div className="sg-composer-dock__below">{below}</div>}
+      </div>
+    </div>
+  );
+});
