@@ -6,7 +6,8 @@ import { animate, motionFor, prefersReducedMotion, type SpringName } from './mot
 export type Side = 'top' | 'bottom' | 'left' | 'right';
 export type Align = 'start' | 'center' | 'end';
 export type Placement = Side | `${Side}-${Align}`;
-export type Placed = { x: number; y: number; side: Side; originX: number; originY: number };
+/** `maxHeight`: with `shrink`, above or below the anchor, the height the panel is capped to (the room on its side) */
+export type Placed = { x: number; y: number; side: Side; originX: number; originY: number; maxHeight?: number };
 
 /** The writing direction an element is laid out in: placements' start and end follow it. */
 export const dirOf = (el: Element | null | undefined): 'ltr' | 'rtl' => (el && getComputedStyle(el).direction === 'rtl' ? 'rtl' : 'ltr');
@@ -32,6 +33,15 @@ export function viewRect(): { left: number; top: number; right: number; bottom: 
   return right - left >= 1 && bottom - top >= 1 ? { left, top, right, bottom } : layout;
 }
 
+/* the height cap place() gives a panel that shrinks, for `room` (the room on its side less the offset and `pad`) in a
+   view `viewH` high; undefined when it cannot shrink or there is no room at all. The anchored hook (react) keeps a
+   copy, for the side a panel is on */
+function sideCap(room: number, pad: number, viewH: number, minHeight: number | undefined): number | undefined {
+  if (minHeight === undefined || !(minHeight >= 0)) return undefined;
+  const h = Math.min(viewH - 2 * pad, room >= minHeight ? room : Math.min(minHeight, room + pad));
+  return h >= 1 ? h : undefined;
+}
+
 /* a box `len` long starting at `v`, moved into [lo + pad, hi - pad]; longer than that, its start edge is kept inside:
    its low edge at lo + pad, or with `fromHigh` (a right-to-left start) its high edge at hi - pad */
 const fitIn = (v: number, len: number, lo: number, hi: number, pad: number, fromHigh = false) => (fromHigh
@@ -42,8 +52,17 @@ const fitIn = (v: number, len: number, lo: number, hi: number, pad: number, from
     right and left edges right to left (`dir`). Beside it (`left`, `right`), they are its top and bottom either way.
     The room is the part of the page the reader sees (`viewRect()`: a phone's keyboard and a pinch zoom leave less),
     less `pad` on each side. A panel larger than that keeps its start in view: its top, and its left edge left to
-    right or its right edge right to left. */
-export function place(size: { width: number; height: number }, anchor: DOMRect, placement: Placement = 'bottom-start', offset = 8, pad = 12, dir: 'ltr' | 'rtl' = 'ltr'): Placed {
+    right or its right edge right to left.
+    `shrink`: the panel scrolls its content and can be made shorter (a menu, a list); `minHeight` (CSS px) is the
+    least height worth showing. Above or below the anchor, the panel is then not moved over the anchor: the side is
+    chosen from its height as without `shrink` (the side asked for if it fits, else the opposite one if that has more
+    room), and `maxHeight` (CSS px) is the space on that side less `offset` and `pad`, and no more than the view's
+    height less `pad` on each side. Where that is less than `minHeight`, `pad` is used as well, up to `minHeight`
+    but never past the edge of the view, so everything in the panel can still be scrolled into view. The panel is
+    placed against the anchor at its capped height. Beside the anchor, or when neither side has 1 px left past
+    `offset` (an anchor that fills the view or is taller), there is no `maxHeight` and the result is as without
+    `shrink`. */
+export function place(size: { width: number; height: number }, anchor: DOMRect, placement: Placement = 'bottom-start', offset = 8, pad = 12, dir: 'ltr' | 'rtl' = 'ltr', shrink?: { minHeight: number }): Placed {
   const view = viewRect();
   let [side, align] = placement.split('-') as [Side, Align | undefined];
   align = align ?? 'center';
@@ -55,20 +74,23 @@ export function place(size: { width: number; height: number }, anchor: DOMRect, 
   const need = side === 'top' || side === 'bottom' ? size.height + offset : size.width + offset;
   const opposite: Record<Side, Side> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
   if (room[side] < need && room[opposite[side]] > room[side]) side = opposite[side];
-  let x: number, y: number;
+  let x: number, y: number, h = size.height, maxHeight: number | undefined, fits = true;
   if (side === 'top' || side === 'bottom') {
-    y = side === 'bottom' ? anchor.bottom + offset : anchor.top - offset - size.height;
+    const r = room[side] - offset, cap = sideCap(r, pad, view.bottom - view.top, shrink?.minHeight);
+    if (cap !== undefined) { maxHeight = cap; h = Math.min(h, cap); fits = h <= r; }
+    y = side === 'bottom' ? anchor.bottom + offset : anchor.top - offset - h;
     x = align === 'start' ? anchor.left : align === 'end' ? anchor.right - size.width : anchor.left + anchor.width / 2 - size.width / 2;
   } else {
     x = side === 'right' ? anchor.right + offset : anchor.left - offset - size.width;
     y = align === 'start' ? anchor.top : align === 'end' ? anchor.bottom - size.height : anchor.top + anchor.height / 2 - size.height / 2;
   }
   x = fitIn(x, size.width, view.left, view.right, pad, dir === 'rtl');
-  y = fitIn(y, size.height, view.top, view.bottom, pad);
+  /* a list given the padding on its side too (less room than `minHeight`) stays against its anchor, not over it */
+  if (fits) y = fitIn(y, h, view.top, view.bottom, pad);
   /* transform origin: the point of the panel closest to the anchor's centre, so it grows out of the anchor */
   const ax = anchor.left + anchor.width / 2, ay = anchor.top + anchor.height / 2;
-  const originX = Math.min(Math.max(ax - x, 0), size.width), originY = Math.min(Math.max(ay - y, 0), size.height);
-  return { x, y, side, originX, originY };
+  const originX = Math.min(Math.max(ax - x, 0), size.width), originY = Math.min(Math.max(ay - y, 0), h);
+  return maxHeight === undefined ? { x, y, side, originX, originY } : { x, y, side, originX, originY, maxHeight };
 }
 
 /* ---------------------------------------------------------------- bloom (compositor-only: transform + opacity) */

@@ -74,7 +74,9 @@
 
 .sg-listbox {
   position: absolute; left: 0; top: 0; max-width: min(360px, calc(100vw - 24px));
-  max-height: min(340px, calc(var(--_view-h, 100vh) - 24px));   /* --_view-h: what the reader sees (useAnchored) */
+  /* --_view-h: what the reader sees; --_room-h: the room on its side, down to one row (--_min-room), so it scrolls
+     rather than covering its field (useAnchored, #240) */
+  max-height: min(340px, calc(var(--_view-h, 100vh) - 24px), var(--_room-h, 100vh)); --_min-room: 52px;
   display: flex; flex-direction: column; --_radius: var(--sg-radius-lg); --_nest: 6px; outline: none;
 }
 /* position: relative → options' offsetTop is measured from this scroller (Select keeps the active one in view) */
