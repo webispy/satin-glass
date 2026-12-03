@@ -79,7 +79,14 @@ const atJump = (p, sel) => p.evaluate((sel) => {
   for (let i = 0; i < 6; i++) {
     await p.keyboard.press('Shift+Enter');
     await p.keyboard.type(`줄 ${i + 2}`);
-    await p.waitForTimeout(60);
+    /* the room follows the column through a ResizeObserver: on a slow runner that lands after a fixed short wait, so
+       wait (up to 2 s) until the room is the column and the inset, then read */
+    await p.waitForFunction((sel) => {
+      const root = document.querySelector(sel)?.querySelector('.sg-composer-dock'), col = root?.querySelector('.sg-composer-dock__float');
+      if (!root || !col) return false;
+      const inset = parseFloat(getComputedStyle(root).getPropertyValue('--sg-messagelist-end-inset'));
+      return Math.abs(inset - (col.getBoundingClientRect().height + 16)) <= 1;
+    }, DEMO, { timeout: 2000 }).catch(() => {});
     const k = await measure(p, DEMO);
     grew.push({ h: Math.round(k.col.height), inset: Math.round(k.inset), atEnd: Math.round(k.atEnd), clear: Math.round(k.col.top - k.last.bottom) });
   }
