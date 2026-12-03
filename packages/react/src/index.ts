@@ -34,6 +34,7 @@ export * from './message';
 export * from './messagelist';
 export * from './attachment';
 export * from './composer';
+export * from './composerdock';
 export * from './wheel';
 export * from './weekday';
 export * from './navstack';

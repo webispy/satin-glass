@@ -145,8 +145,11 @@ if (!PERF) {
   await p.waitForTimeout(150);
   /* WebKit sometimes drops a key's smooth scroll (content changing under it): PageUp then, up to twice more */
   for (let tries = 0; tries < 3; tries++) {
+    /* the position before the keys: a step the list takes at once (Page Up under reduced motion, which the list pages
+       itself) has moved it by the time the keys are pressed */
+    const top0 = await s.evaluate((el) => el.scrollTop);
     await p.keyboard.press(tries ? 'PageUp' : 'ArrowUp'); if (!tries) await p.keyboard.press('ArrowUp');
-    const moved = await s.evaluate((el) => new Promise((done) => { const t0 = performance.now(), top0 = el.scrollTop; const tick = () => (el.scrollTop < top0 - 1 ? done(true) : performance.now() - t0 > 1500 ? done(false) : requestAnimationFrame(tick)); tick(); }));
+    const moved = await s.evaluate((el, top0) => new Promise((done) => { const t0 = performance.now(); const tick = () => (el.scrollTop < top0 - 1 ? done(true) : performance.now() - t0 > 1500 ? done(false) : requestAnimationFrame(tick)); tick(); }), top0);
     if (moved) break;
   }
   await frames(p, 4);

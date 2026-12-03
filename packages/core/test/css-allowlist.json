@@ -7,7 +7,8 @@
     { "selector": ".sg-pagecontrol__dot", "property": "width", "reason": "the current dot widens; a few 8 px dots, once per page turn" },
     { "selector": ".sg-appbar__bar", "property": "--sg-bar-depth", "reason": "the bar's depth gradient fades in as content scrolls under it; a registered colour, paint only" },
     { "selector": ".sg-appbar__bar", "property": "-webkit-backdrop-filter", "reason": "the bar turns to glass once as the page leaves its top (320 ms); perf.mjs scrolls under glass bars at CPU x4" },
-    { "selector": ".sg-appbar__bar", "property": "backdrop-filter", "reason": "as -webkit-backdrop-filter" }
+    { "selector": ".sg-appbar__bar", "property": "backdrop-filter", "reason": "as -webkit-backdrop-filter" },
+    { "selector": ".sg-composer-dock__above", "property": "visibility", "reason": "a discrete switch, not drawn between: the content above the floating composer leaves the Tab order once its opacity fade ends, and is back at once as it returns" }
   ],
   "radius": [],
   "shadow": [],

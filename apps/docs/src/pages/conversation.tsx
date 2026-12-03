@@ -1,6 +1,6 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { AttachmentCard, Avatar, Button, Chip, Code, Composer, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text, TextField } from '@satin-glass/react';
+import { AttachmentCard, Avatar, Button, Chip, Code, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text, TextField } from '@satin-glass/react';
 import { Cpu, ListChecks, ListTree, Pencil, SquareCheck, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -10,6 +10,8 @@ import ConversationComposer from '../examples/conversation-composer';
 import conversationComposerSrc from '../examples/conversation-composer?raw';
 import ConversationMessageList from '../examples/conversation-message-list';
 import conversationMessageListSrc from '../examples/conversation-message-list?raw';
+import ConversationComposerDock from '../examples/conversation-composer-dock';
+import conversationComposerDockSrc from '../examples/conversation-composer-dock?raw';
 
 function Messages() {
   const t = useT();
@@ -460,15 +462,65 @@ function MessageLists() {
   );
 }
 
+/* ---- ComposerDock: the composer floating over the bottom of the messages */
+type DockTurn = { id: number; speaker: 'user' | 'assistant'; text: string };
+function ComposerDocks() {
+  const t = useT();
+  const seed = useMemo<DockTurn[]>(() => [
+    t({ en: 'Which herbs grow well on a shaded balcony?', ko: '그늘진 베란다에서 잘 자라는 허브가 있나요?' }),
+    t({ en: 'Mint, parsley and chives manage with three or four hours of light. Basil and rosemary want more sun.', ko: '민트, 파슬리, 차이브는 하루 서너 시간의 빛으로도 자랍니다. 바질과 로즈메리는 햇빛이 더 필요합니다.' }),
+    t({ en: 'How often should I water them?', ko: '물은 얼마나 자주 줘야 하나요?' }),
+    t({ en: 'When the top two centimetres of soil are dry: every two or three days in summer, less in winter.', ko: '겉흙 2cm가 말랐을 때 주세요. 여름에는 2~3일마다, 겨울에는 그보다 드물게 줍니다.' }),
+    t({ en: 'And the mint keeps spreading.', ko: '민트가 자꾸 번져요.' }),
+    t({ en: 'Give it a pot of its own: its roots run sideways and crowd out whatever shares the box.', ko: '화분을 따로 주세요. 뿌리가 옆으로 뻗어 같은 상자의 다른 작물을 밀어냅니다.' }),
+    t({ en: 'Do the herbs need feeding?', ko: '허브에 비료를 줘야 하나요?' }),
+    t({ en: 'A little, once a month from spring to late summer. Too much makes the leaves soft and the taste weak.', ko: '봄부터 늦여름까지 한 달에 한 번, 조금만 주세요. 너무 많이 주면 잎이 무르고 맛이 약해집니다.' }),
+    t({ en: 'When should I pick the leaves?', ko: '잎은 언제 따야 하나요?' }),
+    t({ en: 'In the morning, once the dew has dried. Take the tips first: the plant branches out and grows bushier.', ko: '이슬이 마른 아침에 따세요. 끝부분부터 따면 곁가지가 나와 더 풍성하게 자랍니다.' }),
+    t({ en: 'Can they stay out over winter?', ko: '겨울에도 밖에 둬도 되나요?' }),
+    t({ en: 'Chives and mint come back in spring. Bring parsley in, or sow it again in March.', ko: '차이브와 민트는 봄에 다시 올라옵니다. 파슬리는 안으로 들이거나 3월에 다시 씨를 뿌리세요.' }),
+  ].map((text, i) => ({ id: i + 1, speaker: i % 2 ? 'assistant' : 'user', text })), [t]);
+  const [turns, setTurns] = useState<DockTurn[] | null>(null);
+  const items = turns ?? seed;
+  const send = (text: string) => setTurns([...items, { id: items.length + 1, speaker: 'user', text },
+    { id: items.length + 2, speaker: 'assistant', text: t({ en: 'A made-up answer: this demo has no assistant behind it.', ko: '지어낸 답변입니다. 이 데모 뒤에는 어시스턴트가 없습니다.' }) }]);
+  /* an answer's copy button: something in the messages for Tab to reach, clear of the floating composer */
+  const renderItem = useCallback((m: DockTurn) => (
+    <Message speaker={m.speaker} actions={m.speaker === 'assistant' ? <MessageCopyButton copyText={m.text} /> : undefined}>{m.text}</Message>
+  ), []);
+  const follow = t({ en: 'What about tomatoes?', ko: '토마토는 어때요?' });
+  return (
+    <Section title={t({ en: 'Floating composer', ko: '떠 있는 입력란' })} intro={<L
+      en={<><Code>ComposerDock</Code> lets the messages fill the conversation and floats the composer over their bottom: the composer's own card with a shadow, 12 px from the sides and the bottom, and at most 768 px wide (<Code>bottomInset</Code> and <Code>maxWidth</Code>, or the CSS variables <Code>--sg-composer-dock-bottom-inset</Code> and <Code>--sg-composer-dock-max-width</Code> on the dock or around it). The app's content can go above the card (<Code>above</Code>, follow-up suggestions: hidden while the list is scrolled up, where Jump to latest takes their place) and under it (<Code>below</Code>, a one-line notice). The list keeps room at its end for all of it, so its last message scrolls clear, and stays at its end as the composer grows. Give the dock a bounded height, as the list needs. Without <Code>ComposerDock</Code>, the composer sits under the list, as above: that stays the default.</>}
+      ko={<><Code>ComposerDock</Code>을 쓰면 메시지가 대화 영역을 채우고, 입력란은 메시지 아래쪽에 겹쳐 떠 있습니다. 입력란은 제 카드에 그림자를 더한 모습이고, 양옆과 아래에서 12px 떨어지며 폭은 최대 768px입니다(<Code>bottomInset</Code>과 <Code>maxWidth</Code>, 또는 <Code>ComposerDock</Code>이나 그 바깥에 준 CSS 변수 <Code>--sg-composer-dock-bottom-inset</Code>, <Code>--sg-composer-dock-max-width</Code>). 카드 위에는 앱의 내용(<Code>above</Code>, 이어서 물어볼 질문)을 둘 수 있습니다. 목록을 위로 스크롤하면 이 내용이 숨고 그 자리에 최신 메시지로 이동 버튼이 뜹니다. 카드 아래에는 한 줄 안내(<Code>below</Code>)를 둘 수 있습니다. 목록은 이 모두의 높이만큼 끝에 자리를 두어 마지막 메시지가 가려지지 않고, 입력란이 커져도 끝을 따라갑니다. 목록처럼 <Code>ComposerDock</Code>도 높이가 정해진 곳에 두세요. <Code>ComposerDock</Code>을 쓰지 않으면 입력란은 위처럼 목록 아래에 놓이며, 이것이 기본입니다.</>} />}>
+      <Demo col data-demo="composer-dock" caption={<L
+        en="The floating composer is at most 560 px wide (maxWidth), with a notice under the card and 16 px below it (bottomInset). Scroll up: the suggestion goes and Jump to latest takes its place. Write a few lines: the list stays at its end."
+        ko="떠 있는 입력란의 폭은 최대 560px(maxWidth)이고, 카드 아래에 안내 문구와 16px 간격(bottomInset)을 두었습니다. 위로 스크롤하면 이어서 물어볼 질문이 사라지고 그 자리에 최신 메시지로 이동 버튼이 뜹니다. 여러 줄을 쓰면 목록이 끝을 따라갑니다." />}>
+        <div className="docs-dock">
+          <ComposerDock bottomInset={16} maxWidth={560}
+            above={<div role="group" aria-label={t({ en: 'Follow-up suggestions', ko: '이어서 물어볼 질문' })}><Chip onClick={() => send(follow)}>{follow}</Chip></div>}
+            composer={<Composer onSend={send} placeholder={t({ en: 'Ask about your plants', ko: '작물에 대해 물어보세요' })} />}
+            below={<Text variant="footnote" tone="secondary" className="docs-dock__note">{t({ en: 'Answers can be wrong. Check before you rely on them.', ko: '답변이 틀릴 수 있으니 확인하고 쓰세요.' })}</Text>}>
+            <MessageList items={items} itemKey={(m) => m.id} renderItem={renderItem}
+              aria-label={t({ en: 'Herb conversation', ko: '허브 대화' })} />
+          </ComposerDock>
+        </div>
+      </Demo>
+      <Usage example={ConversationComposerDock} code={conversationComposerDockSrc} />
+    </Section>
+  );
+}
+
 export function Conversation() {
   const t = useT();
   return (
-    <Page title={t({ en: 'Conversation', ko: '대화' })} api={['Message', 'MessageCopyButton', 'MessageList', 'Composer']} intro={<L
+    <Page title={t({ en: 'Conversation', ko: '대화' })} api={['Message', 'MessageCopyButton', 'MessageList', 'Composer', 'ComposerDock']} intro={<L
       en={<>Components for a conversation with a person or an assistant: messages, the list that holds them, and the composer. The text inside an answer is the app's, styled with Prose; the <Link href="#/conversation-example">Conversation example</Link> puts them together on one screen.</>}
       ko={<>사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 메시지, 메시지를 담는 목록, 입력란이 있습니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입히며, <Link href="#/conversation-example">대화 예제</Link>에서 한 화면에 조합한 모습을 볼 수 있습니다.</>} />}>
       <Messages />
       <MessageLists />
       <Composers />
+      <ComposerDocks />
     </Page>
   );
 }

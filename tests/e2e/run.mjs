@@ -140,6 +140,9 @@ perEngine(checks, 'streaming and thinking', 'stream.mjs');
    the row at phone width, a file drag, right to left, the themes */
 perEngine(checks, 'composer', 'composer.mjs');
 perEngine(checks, 'message lists', 'messagelist.mjs');
+/* the floating composer: its place and width, the room the list keeps at its end and the end kept as the card grows,
+   the suggestions above it giving way to Jump to latest, 390 px and right to left */
+perEngine(checks, 'composer dock', 'composer-dock.mjs');
 /* the conversation example: both languages, 390 and 320 px with the usage sheet, send → stream → Stop, offline,
    the limit, a failed send and Retry */
 perEngine(checks, 'conversation example', 'conversation-example.mjs');
@@ -190,7 +193,7 @@ const only = (l) => l.filter(([label, file, env]) => {
    engines a third longer); every runner computes the same split */
 const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'edge.mjs': 75, 'axe.mjs': 30, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'interact.mjs': 59, 'data.mjs': 57,
   'corners.mjs': 51, 'reduce-motion.mjs': 49, 'pickers.mjs': 37, 'wheel-motion.mjs': 33, 'display.mjs': 32, 'selection.mjs': 28,
-  'blur-budget.mjs': 23, 'touch.mjs': 23, 'release-velocity.mjs': 30, 'range.mjs': 15, 'v05.mjs': 45, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'parts.mjs': 8, 'code.mjs': 8, 'prose.mjs': 6, 'message.mjs': 6, 'attachment.mjs': 8, 'stream.mjs': 16, 'composer.mjs': 15, 'messagelist.mjs': 40, 'conversation-example.mjs': 20 };
+  'blur-budget.mjs': 23, 'touch.mjs': 23, 'release-velocity.mjs': 30, 'range.mjs': 15, 'v05.mjs': 45, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'parts.mjs': 8, 'code.mjs': 8, 'prose.mjs': 6, 'message.mjs': 6, 'attachment.mjs': 8, 'stream.mjs': 16, 'composer.mjs': 15, 'composer-dock.mjs': 20, 'messagelist.mjs': 40, 'conversation-example.mjs': 20 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
    in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which

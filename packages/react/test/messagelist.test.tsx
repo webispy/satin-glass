@@ -8,7 +8,8 @@
    range of its own, and so is a row an open popover points at. Scrolling, measuring and anchoring are measured in
    tests/e2e/messagelist.mjs. */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
 import { Suspense, createRef, startTransition, useState } from 'react';
@@ -394,6 +395,30 @@ describe('MessageList: following', () => {
     expect([onFollowChange.mock.calls.length, jump()?.textContent]).toEqual([1, 'Jump to latest']);
     scrollTo(s, g, 680);
     expect([onFollowChange.mock.calls, jump()]).toEqual([[[false], [true]], null]);
+  });
+  it('no room for Jump to latest above the view\'s top: hidden (out of the Tab order), its focus to the scroller; shown again once it fits', () => {
+    type IO = { cb: IntersectionObserverCallback; el?: Element };
+    const made: IO[] = [];
+    const Real = (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
+    (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = class {
+      cb: IntersectionObserverCallback; el?: Element;
+      constructor(cb: IntersectionObserverCallback) { this.cb = cb; made.push(this); }
+      observe(el: Element) { this.el = el; } disconnect() {} unobserve() {} takeRecords() { return []; }
+    };
+    try {
+      const { s, g } = setup();
+      scrollTo(s, g, 400);
+      const b = jump()!;
+      const at = (top: number) => act(() => { for (const o of made) if (o.el === b) o.cb([{ rootBounds: { top: 100 } as DOMRectReadOnly, boundingClientRect: { top } as DOMRectReadOnly } as IntersectionObserverEntry], o as unknown as IntersectionObserver); });
+      act(() => b.focus());
+      at(90);
+      const wrap = s.querySelector('.sg-messagelist__jump')!;
+      /* hidden, and no longer said to show: no room kept clear of it */
+      expect([wrap.hasAttribute('data-cramped'), document.activeElement === s, s.hasAttribute('data-jump')]).toEqual([true, true, false]);
+      /* the root's bounds are already the view's top less the ring's room: a button 2 px under them fits */
+      at(102);
+      expect([wrap.hasAttribute('data-cramped'), s.hasAttribute('data-jump')]).toEqual([false, true]);
+    } finally { (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = Real; }
   });
   it('a shrinking end (the browser clamping) is not a move up', () => {
     const { s, g, onFollowChange } = setup();
@@ -1343,5 +1368,126 @@ describe('MessageList: a conversation switched by key starts afresh', () => {
     expect(screen.getByRole('button', { name: 'Loading earlier messages…' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'switch' }));
     expect(screen.getByRole('button', { name: 'Load earlier messages' })).toBeTruthy();
+  });
+});
+
+describe('MessageList: paging by the part of the view that can be read', () => {
+  type P = { id: string; kind: string };
+  const kinds = ['button', 'input', 'textarea', 'editable', 'inner', 'listbox', 'link', 'dialog', 'portal', 'plain'];
+  const draw = (m: P) => {
+    switch (m.kind) {
+      case 'button': return <button type="button" data-k="button">b</button>;
+      case 'input': return <input data-k="input" />;
+      case 'textarea': return <textarea data-k="textarea" />;
+      case 'editable': return <div contentEditable suppressContentEditableWarning data-k="editable">e</div>;
+      case 'inner': return <div data-k="inner" style={{ overflowY: 'auto' }}><button type="button" data-k="inner-button">i</button></div>;
+      case 'listbox': return <div role="listbox" tabIndex={0} data-k="listbox">l</div>;
+      case 'link': return <a href="#x" data-k="link">a</a>;
+      case 'dialog': return <div role="dialog" aria-label="d"><button type="button" data-k="dialog-button">d</button></div>;
+      case 'portal': return createPortal(<button type="button" data-k="portal">p</button>, document.body);
+      default: return <p tabIndex={-1} data-k="plain">p</p>;
+    }
+  };
+  const mount = (styles: Record<string, string> = {}) => {
+    const items = kinds.map((kind) => ({ id: kind, kind }));
+    const utils = render(<MessageList<P> items={items} itemKey={(m) => m.id} renderItem={draw} />);
+    const s = utils.container.querySelector('section')!;
+    const g = { top: 600 };
+    Object.defineProperty(s, 'clientHeight', { configurable: true, get: () => 300 });
+    Object.defineProperty(s, 'scrollHeight', { configurable: true, get: () => 2000 });
+    Object.defineProperty(s, 'scrollTop', { configurable: true, get: () => g.top, set: () => {} });
+    const to = vi.fn();
+    (s as unknown as { scrollTo: typeof to }).scrollTo = to;
+    /* the stylesheet's values on the scroller (jsdom loads none) */
+    const real = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, pseudo?: string | null) => {
+      const cs = real.call(window, el, pseudo);
+      if (el !== s) return cs;
+      const vars: Record<string, string> = { '--sg-messagelist-focus-clearance': styles.clearance ?? '0px', '--sg-messagelist-end-inset': styles.inset ?? '0px' };
+      return { ...cs, writingMode: 'horizontal-tb', scrollPaddingBlockStart: styles.start ?? '0px', scrollPaddingBlockEnd: styles.end ?? '0px', overflowY: 'auto', getPropertyValue: (k: string) => vars[k] ?? cs.getPropertyValue(k) } as CSSStyleDeclaration;
+    });
+    const tops = () => to.mock.calls.map((c) => c[0].top);
+    return { ...utils, s, g, to, tops, k: (name: string) => document.querySelector<HTMLElement>(`[data-k="${name}"]`)! };
+  };
+  const key = (el: Element, k: string, init: KeyboardEventInit = {}) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }); act(() => { el.dispatchEvent(e); }); return e.defaultPrevented; };
+  it('Page Down and Space on the scroller: a page less an eighth of the part not covered, smooth', () => {
+    const { s, g, to, tops } = mount({ end: '100px' });
+    expect(key(s, 'PageDown')).toBe(true);
+    clock += 1000;
+    g.top = 775;
+    expect(key(s, ' ')).toBe(true);
+    expect([tops(), to.mock.calls[0][0].behavior]).toEqual([[775, 950], 'smooth']);
+  });
+  it('pressed again before the smooth scroll arrives (or held): a page on from where it is going', () => {
+    const { s, tops } = mount({ end: '100px' });
+    key(s, 'PageDown'); key(s, 'PageDown'); key(s, 'PageUp', {}); key(s, ' ', { shiftKey: true });
+    expect(tops()).toEqual([775, 950, 775, 600]);
+  });
+  it('while Jump to latest shows, the room kept clear of it is covered too', () => {
+    const { s, tops } = mount({ end: '60px', clearance: '64px' });
+    s.setAttribute('data-jump', '');
+    key(s, 'PageDown');
+    expect(tops()).toEqual([600 + (300 - 60 - 64) * 0.875]);
+  });
+  it('paging up while Jump to latest is hidden sizes the page for the button that will show over it', () => {
+    const { s, tops } = mount({ end: '20px', inset: '20px' });
+    key(s, 'PageUp');
+    /* the room at the end (20) and the button's room (its 40 px and 24 px, before it is measured) */
+    expect(tops()).toEqual([600 - (300 - 84) * 0.875]);
+  });
+  it('a scroll padding in percent is of the view; one left as calc() leaves the key to the browser', () => {
+    const a = mount({ start: '10%' });
+    key(a.s, 'PageDown');
+    expect(a.tops()).toEqual([600 + 270 * 0.875]);
+    cleanup(); vi.restoreAllMocks();
+    const b = mount({ end: 'calc(10% + 4px)' });
+    expect([key(b.s, 'PageDown'), b.to.mock.calls.length]).toEqual([false, 0]);
+  });
+  it('reduced motion (the nearest theme boundary): an instant step', () => {
+    const host = document.createElement('div');
+    host.setAttribute('data-sg-reduce-motion', 'true');
+    document.body.appendChild(host);
+    const { container } = render(<MessageList<P> items={[{ id: 'a', kind: 'plain' }]} itemKey={(m) => m.id} renderItem={draw} />, { container: host });
+    const s = container.querySelector('section')!;
+    Object.defineProperty(s, 'clientHeight', { configurable: true, get: () => 300 });
+    Object.defineProperty(s, 'scrollHeight', { configurable: true, get: () => 2000 });
+    const to = vi.fn();
+    (s as unknown as { scrollTo: typeof to }).scrollTo = to;
+    key(s, 'PageDown');
+    expect(to.mock.calls[0][0].behavior).toBe('instant');
+    host.remove();
+  });
+  it('left to the browser: Home, End, arrows, modifiers, an IME\'s keys, and a key a message\'s own handler took', () => {
+    const { s, to, k } = mount();
+    for (const kk of ['Home', 'ArrowDown', 'ArrowUp']) key(s, kk);
+    key(s, 'PageDown', { ctrlKey: true }); key(s, 'PageDown', { shiftKey: true }); key(s, ' ', { isComposing: true });
+    k('plain').addEventListener('keydown', (e) => e.preventDefault());
+    key(k('plain'), 'PageDown');
+    expect(to).not.toHaveBeenCalled();
+  });
+  it('never from a field, a textarea, an editor, a widget with keys of its own, a dialog in a message, or a portal', () => {
+    const { to, k } = mount();
+    for (const n of ['input', 'textarea', 'editable', 'listbox', 'dialog-button', 'portal']) { expect(key(k(n), 'PageDown')).toBe(false); expect(key(k(n), ' ')).toBe(false); }
+    expect(to).not.toHaveBeenCalled();
+  });
+  it('Space on a button presses it; Page Down from it pages the list; Space on a link pages (Enter follows it)', () => {
+    const { to, k } = mount();
+    expect(key(k('button'), ' ')).toBe(false);
+    expect(key(k('button'), 'PageDown')).toBe(true);
+    expect(key(k('link'), ' ')).toBe(true);
+    expect(to).toHaveBeenCalledTimes(2);
+  });
+  it('a scroller inside a message that can still move that way keeps the key; at its end, the list pages', () => {
+    const { to, k } = mount();
+    const inner = k('inner');
+    const g = { top: 0 };
+    Object.defineProperty(inner, 'scrollHeight', { configurable: true, get: () => 400 });
+    Object.defineProperty(inner, 'clientHeight', { configurable: true, get: () => 100 });
+    Object.defineProperty(inner, 'scrollTop', { configurable: true, get: () => g.top });
+    expect(key(k('inner-button'), 'PageDown')).toBe(false);
+    expect(key(k('inner-button'), 'PageUp')).toBe(true);   /* at its top: up is the list's */
+    g.top = 300;
+    expect(key(k('inner-button'), 'PageDown')).toBe(true);
+    expect(to).toHaveBeenCalledTimes(2);
   });
 });
