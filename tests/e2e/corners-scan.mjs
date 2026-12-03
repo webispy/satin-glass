@@ -30,7 +30,7 @@ export const scan = ({ TOL, MIN, root, only, mark }) => {
   const corners = [['TopLeft', 'left', 'top'], ['TopRight', 'right', 'top'], ['BottomLeft', 'left', 'bottom'], ['BottomRight', 'right', 'bottom']];
   const out = []; let pairs = 0;
   const label = (el) => (el.getAttribute('class') || el.tagName.toLowerCase()).split(/\s+/).filter((c) => c.startsWith('sg-') || c.startsWith('fx-') || !c.includes('-')).slice(0, 2).join('.') || el.tagName.toLowerCase();
-  const stage = (n) => n.classList.contains('demo') || n.classList.contains('phone') || n.classList.contains('phone__screen') || n.classList.contains('sg-nav') || n.classList.contains('sg-media');
+  const stage = (n) => n.classList.contains('demo') || n.classList.contains('phone') || n.classList.contains('phone__screen') || n.classList.contains('fade-demo') || n.classList.contains('sg-nav') || n.classList.contains('sg-media');
   const scope = root ? document.querySelectorAll(root) : [document.body];
   const CONTROL = 'button, [role=button]';
   let marked = 0;

@@ -44,10 +44,26 @@
   opacity: clamp(0, calc(1 - var(--_p, 0) * 1.6), 1);   /* gone by the time the small title is half in: no double title */
 }
 
-/* scroll edge: a cheap colour fade (no blur) under floating bars, so content never fights with the glass */
-.sg-scroll-fade { position: sticky; z-index: calc(var(--sg-z-bar) - 1); left: 0; right: 0; height: 28px; pointer-events: none; background: linear-gradient(var(--_dir, 180deg), var(--sg-bg), color-mix(in srgb, var(--sg-bg) 0%, transparent)); opacity: var(--_o, 1); transition: opacity var(--sg-duration-base) ease; }
-.sg-scroll-fade--top { top: 0; margin-bottom: -28px; }
-.sg-scroll-fade--bottom { bottom: 0; margin-top: -28px; --_dir: 0deg; }
+/* scroll edge: a cheap colour fade (no blur) under floating bars, so content never fights with the glass.
+   Its height is --sg-scroll-fade-size (28 px unless set), a length from the edge of the scrolling area: set on the
+   fade or on any element around it (the stylesheet only reads it, so the nearest value wins). Under a floating bar
+   the app sets it to cover the bar's distance from the edge, the bar and about 40 px past it (design-language.md
+   8.4). It takes no room either way: its negative margin is its own height.
+   --sg-scroll-fade-solid (0 unless set, clamped between 0 and the size) keeps the background solid that far from the
+   edge before it fades: under a floating bar, the bar's distance from the edge plus its height, so nothing shows
+   behind the bar. */
+@property --sg-scroll-fade-size { syntax: "<length>"; inherits: true; initial-value: 28px; }
+@property --sg-scroll-fade-solid { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.sg-scroll-fade {
+  --_size: max(0px, var(--sg-scroll-fade-size, 28px));   /* a negative length is no fade, not a gap */
+  --_solid: clamp(0px, var(--sg-scroll-fade-solid, 0px), var(--_size));
+  position: sticky; z-index: calc(var(--sg-z-bar) - 1); left: 0; right: 0; height: var(--_size); pointer-events: none;
+  background: linear-gradient(var(--_dir, 180deg), var(--sg-bg) var(--_solid),
+    color-mix(in srgb, var(--sg-bg) 0%, transparent));
+  opacity: var(--_o, 1); transition: opacity var(--sg-duration-base) ease;
+}
+.sg-scroll-fade--top { top: 0; margin-bottom: calc(-1 * var(--_size)); }
+.sg-scroll-fade--bottom { bottom: 0; margin-top: calc(-1 * var(--_size)); --_dir: 0deg; }
 
 /* ============================================================================================
    Tab bar: a floating glass bar with fixed corner radius; the selection is a soft accent fill that travels

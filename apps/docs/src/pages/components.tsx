@@ -182,16 +182,20 @@ export function Inputs() {
 }
 
 /* ================================================================================================ Navigation */
-/** ScrollFade at both ends of a scrolling list: rows fade as they go under the title and as they leave at the bottom;
-    a switch for each end takes its fade away, to compare */
+/** ScrollFade at both ends of a scrolling list: rows fade as they go under the title, and at the bottom as they pass
+    under a floating tab bar, the fade reaching past the bar (--sg-scroll-fade-size); a switch for each end takes its
+    fade away, to compare */
 function ScrollFadeDemo() {
   const t = useT();
   const [top, setTop] = useState(true);
   const [bottom, setBottom] = useState(true);
+  const [solid, setSolid] = useState(false);
+  const [tab, setTab] = useState('saved');
   const places = [['Sunset Hill', '노을 언덕'], ['Seoul Forest', '서울숲'], ['Bukchon', '북촌 한옥마을'], ['Namsan trail', '남산 산책로'], ['Banpo riverside', '한강 반포'],
     ['Gyeongui Line Forest Park', '경의선 숲길'], ['Seokchon Lake', '석촌호수'], ['Naksan Park', '낙산 공원'], ['Haneul Park', '하늘공원'], ['Seonyudo', '선유도']];
   const title = t({ en: 'Saved places', ko: '저장한 장소' });
   const topLabel = t({ en: 'Fade at the top', ko: '위쪽 페이드' }), bottomLabel = t({ en: 'Fade at the bottom', ko: '아래쪽 페이드' });
+  const solidLabel = t({ en: 'Solid behind the bar', ko: '바 뒤 채우기' });
   return (
     <div className="fade-demo-row">
       <div className="fade-demo" data-demo="scroll-fade">
@@ -199,15 +203,24 @@ function ScrollFadeDemo() {
         {/* a named region that takes the focus, so the keyboard can scroll it */}
         <div className="fade-demo__screen" data-scroll="scroll-fade" tabIndex={0} role="region" aria-label={title}>
           {top && <ScrollFade edge="top" />}
-          <div style={{ padding: '28px 16px' }}>
+          {/* the bottom fade's size and the list's end padding: docs.css (.fade-demo) */}
+          <div className="fade-demo__list">
             <List>{places.map(([en, ko], i) => <ListItem key={en} title={t({ en, ko })} subtitle={`${(i * 0.7 + 0.4).toFixed(1)} km`} leading={<Star />} tileColor={['#6f7be0', '#e07a55', '#3fb39a', '#e0a53a'][i % 4]} />)}</List>
           </div>
-          {bottom && <ScrollFade edge="bottom" />}
+          {bottom && <ScrollFade edge="bottom" className={solid ? 'fade-demo__fade fade-demo__fade--solid' : 'fade-demo__fade'} />}
+        </div>
+        <div className="fade-demo__bar">
+          <TabBar value={tab} onChange={setTab} aria-label={t({ en: 'Place lists', ko: '장소 목록' })}>
+            <Tab value="explore" label={t({ en: 'Explore', ko: '둘러보기' })} icon={<Compass />} />
+            <Tab value="saved" label={t({ en: 'Saved', ko: '저장' })} icon={<Bookmark />} />
+            <Tab value="me" label={t({ en: 'Me', ko: '나' })} icon={<User />} />
+          </TabBar>
         </div>
       </div>
       <List className="fade-demo-controls">
         <ListItem title={topLabel} trailing={<Switch checked={top} onChange={setTop} aria-label={topLabel} />} />
         <ListItem title={bottomLabel} trailing={<Switch checked={bottom} onChange={setBottom} aria-label={bottomLabel} />} />
+        <ListItem title={solidLabel} trailing={<Switch checked={solid} onChange={setSolid} disabled={!bottom} aria-label={solidLabel} />} />
       </List>
     </div>
   );
@@ -251,8 +264,8 @@ export function Navigation() {
         </Demo>
       </Section>
       <Section title={t({ en: 'Scroll fade', ko: '스크롤 페이드' })} intro={<L
-        en='ScrollFade fades scrolling content into the page’s background behind a bar or at the edge of a scrolling area, so it does not cut off sharply. Put it first in the scrolling area for the top edge (the default), or last with edge="bottom" for the bottom edge.'
-        ko='ScrollFade는 스크롤되는 내용이 떠 있는 바 아래나 스크롤 영역의 가장자리에서 뚝 잘리지 않고 페이지 배경색으로 녹아들게 합니다. 위쪽 가장자리는 스크롤 영역 맨 앞에(기본값), 아래쪽 가장자리는 edge="bottom"을 주어 맨 끝에 둡니다.' />}>
+        en='ScrollFade fades scrolling content into the page’s background behind a bar or at the edge of a scrolling area, so it does not cut off sharply. Put it first in the scrolling area for the top edge (the default), or last with edge="bottom" for the bottom edge. It is 28 px tall unless the CSS variable --sg-scroll-fade-size is set. Under a floating bar, as under the tab bar here, set the variable to the sum of the bar’s distance from the edge, its height and about 40 px, so the fade reaches past the bar. Left at 0, --sg-scroll-fade-solid lets content show faintly through a translucent bar; set to the bar’s distance from the edge plus its height, it keeps the background solid behind the bar (the third switch).'
+        ko='ScrollFade는 스크롤되는 내용이 떠 있는 바 아래나 스크롤 영역의 가장자리에서 뚝 잘리지 않고 페이지 배경색으로 녹아들게 합니다. 위쪽 가장자리(기본값)는 스크롤 영역 맨 앞에, 아래쪽 가장자리는 edge="bottom"을 주어 맨 끝에 둡니다. 높이는 CSS 변수 --sg-scroll-fade-size로 정하며 기본은 28px입니다. 이 예시의 탭 바처럼 떠 있는 바 아래에서는 바와 가장자리 사이의 거리, 바의 높이, 40px 정도를 더한 값으로 정해 페이드가 바 너머까지 이어지게 합니다. CSS 변수 --sg-scroll-fade-solid가 기본값 0이면 반투명한 바 뒤로 내용이 옅게 비치고, 바와 가장자리 사이의 거리와 바의 높이를 더한 값을 주면 바 뒤는 배경색으로 채워집니다(세 번째 스위치).' />}>
         <Demo center style={{ padding: 24 }}><ScrollFadeDemo /></Demo>
       </Section>
       <Section title={t({ en: 'Sidebar · page control', ko: '사이드바 · 페이지 컨트롤' })} intro={<L
