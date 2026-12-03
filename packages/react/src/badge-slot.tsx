@@ -3,10 +3,10 @@ import { useIsoLayoutEffect } from './utils';
 
 /* A badge slot's history, so a Badge can tell arriving from being there (design language §5: a badge pops when it
    arrives while the user is looking, not with the page). A host that shows a badge (BadgeAnchor, a TabBar tab, a Tabs
-   item, ListItem's trailing slot, SidebarItem's count) keeps whether its slot was empty at its last commit, and keeps
-   it while the slot is empty. A Badge reads it on its own first commit: its layout effects run before its host's, so
-   the host still holds the previous commit's answer. `undefined` is a host that has not committed yet (it arrives
-   with its badge, as on a page load or a route change). */
+   item, a ListItem's or a ChoiceOption's trailing slot, SidebarItem's count) keeps whether its slot was empty at its
+   last commit, and keeps it while the slot is empty. A Badge reads it on its own first commit: its layout effects run
+   before its host's, so the host still holds the previous commit's answer. `undefined` is a host that has not committed
+   yet (it arrives with its badge, as on a page load or a route change). */
 type SlotHistory = RefObject<boolean | undefined>;
 const BadgeSlotContext = /* @__PURE__ */ createContext<SlotHistory | null>(null);
 

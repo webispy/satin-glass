@@ -1347,7 +1347,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Whether the badge pops in when it mounts; read once, on mount, and only for that entrance (a change of the shown value still bumps). Left out, it pops only when it arrives in a slot that held nothing (null, undefined or a boolean, and for a SidebarItem's `count` also ''; 0 is a value) at the host's previous commit: a BadgeAnchor's `badge`, a TabBar tab's or a Tabs item's `badge`, a ListItem's `trailing` or a SidebarItem's `count`. So it stays still when it mounts with the page, a route change or a new row, and pops when it arrives while the user is looking. `true` pops on any mount in the browser (for a standalone badge you know has just arrived); `false` never pops. Server-rendered badges never pop as they hydrate. With reduced motion, that entrance is a short fade and value changes are immediate."
+    "description": "Whether the badge pops in when it mounts; read once, on mount, and only for that entrance (a change of the shown value still bumps). Left out, it pops only when it arrives in a slot that held nothing (null, undefined or a boolean, and for a SidebarItem's `count` or a ChoiceOption's `trailing` also ''; 0 is a value) at the host's previous commit: a BadgeAnchor's `badge`, a TabBar tab's or a Tabs item's `badge`, a ListItem's or a ChoiceOption's `trailing`, or a SidebarItem's `count`. So it stays still when it mounts with the page, a route change or a new row, and pops when it arrives while the user is looking. `true` pops on any mount in the browser (for a standalone badge you know has just arrived); `false` never pops. Server-rendered badges never pop as they hydrate. With reduced motion, that entrance is a short fade and value changes are immediate."
    }
   ],
   "inherits": [
@@ -3335,21 +3335,21 @@
     "type": "ReactNode",
     "required": true,
     "default": null,
-    "description": "The row's title."
+    "description": "The row's title; it alone names the option."
    },
    {
     "name": "description",
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "A second, smaller line under the title."
+    "description": "A second, smaller line under the title, read as the option's description."
    },
    {
     "name": "icon",
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "An icon in a coloured tile at the start of the row."
+    "description": "An icon in a coloured tile at the start of the row, or plain with `plainIcon`."
    },
    {
     "name": "tileColor",
@@ -3357,6 +3357,20 @@
     "required": false,
     "default": null,
     "description": "The icon tile's colour, any CSS colour (default: the accent)."
+   },
+   {
+    "name": "plainIcon",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The icon without a tile, in the accent colour (`tileColor` is then ignored)."
+   },
+   {
+    "name": "trailing",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "Short detail text or a Badge at the end of the row, before the check mark (\"12 min\", \"Coming soon\"); read after `description` as the option's description, not its name. It keeps its width while the title and the description truncate, so keep it short in every language. It sits inside the option's button, so it must not contain a control."
    },
    {
     "name": "disabled",

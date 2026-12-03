@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { Activity, useState } from 'react';
-import { Checkbox, RadioGroup, Radio, ChoiceList, Select, Calendar, DatePicker, Combobox, ColumnChooser, RangeCalendar, ThemeProvider, createTheme, type Column } from '../src';
+import { Badge, Checkbox, RadioGroup, Radio, ChoiceList, Select, Calendar, DatePicker, Combobox, ColumnChooser, RangeCalendar, ThemeProvider, createTheme, type Column } from '../src';
 
 describe('Checkbox', () => {
   it('is a real checkbox with a label; toggles and reports', () => {
@@ -52,6 +52,55 @@ describe('ChoiceList', () => {
     expect(on).toHaveBeenLastCalledWith(['a', 'b']);
     fireEvent.click(boxes[0]);
     expect(on).toHaveBeenLastCalledWith(['b']);
+  });
+  it('the title names an option; the description and the trailing slot describe it, in that order (#125)', () => {
+    render(<ChoiceList aria-label="경로" defaultValue="a" options={[
+      { value: 'a', label: '도보', description: '계단 포함', trailing: '48분' },
+      { value: 'b', label: '자전거', trailing: 0 },
+      { value: 'c', label: '배', trailing: '준비 중', disabled: true },
+      { value: 'd', label: '버스', description: '', trailing: '' },
+      { value: 'e', label: '택시', description: 0, trailing: <Badge dot label="준비 중" /> },
+    ]} />);
+    const [a, b, c, d] = screen.getAllByRole('radio');
+    expect(screen.getByRole('radio', { name: '도보' })).toBe(a);
+    const desc = (el: HTMLElement) => el.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)!.textContent);
+    expect(desc(a)).toEqual(['계단 포함', '48분']);
+    expect(desc(b)).toEqual(['0']);   /* a visible 0 is content */
+    expect(screen.getByRole('radio', { name: '배' })).toBe(c);
+    expect(desc(c)).toEqual(['준비 중']);
+    expect(d.hasAttribute('aria-describedby')).toBe(false);
+    expect(d.querySelector('.sg-list-item__trailing')).toBeNull();
+    /* the computed description: a visible 0 counts. A dot Badge is referenced as an image named by its label (the
+       browser reads that label; jsdom's description computation leaves an aria-label in a referenced subtree out) */
+    expect(screen.getByRole('radio', { name: '도보', description: '계단 포함 48분' })).toBe(a);
+    const [zero, dot] = screen.getByRole('radio', { name: '택시' }).getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)!);
+    expect(zero.textContent).toBe('0');
+    expect(dot.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe('준비 중');
+    /* trailing comes after the text and before the check */
+    expect([...a.children].map((e) => e.getAttribute('class'))).toEqual(['sg-list-item__text', 'sg-list-item__trailing', 'sg-choice__check']);
+  });
+  it('arrow keys still move and select across rows with trailing content', () => {
+    render(<ChoiceList aria-label="경로" defaultValue="a" options={[{ value: 'a', label: 'A', trailing: '1' }, { value: 'b', label: 'B', trailing: '2', disabled: true }, { value: 'c', label: 'C', trailing: '3' }]} />);
+    const radios = screen.getAllByRole('radio');
+    radios[0].focus();
+    fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(radios[2]);
+    expect(radios[2].getAttribute('aria-checked')).toBe('true');
+  });
+  it('plainIcon draws the icon without a tile and ignores tileColor; the default keeps the tile', () => {
+    render(<ChoiceList multiple aria-label="아이콘" options={[
+      { value: 'a', label: 'A', icon: <svg />, plainIcon: true, tileColor: 'red' },
+      { value: 'b', label: 'B', icon: <svg />, tileColor: 'red' },
+      { value: 'c', label: 'C', plainIcon: true },
+    ]} />);
+    const [a, b, c] = screen.getAllByRole('checkbox');
+    const lead = (el: HTMLElement) => el.querySelector<HTMLElement>('.sg-list-item__leading');
+    expect(lead(a)!.className).toBe('sg-list-item__leading sg-list-item__leading--plain');
+    expect(lead(a)!.style.getPropertyValue('--_tile')).toBe('');
+    expect(lead(b)!.className).toBe('sg-list-item__leading');
+    expect(lead(b)!.style.getPropertyValue('--_tile')).toBe('red');
+    expect(lead(c)).toBeNull();   /* plainIcon without an icon draws nothing */
+    expect(a.closest('.sg-list-row')!.getAttribute('data-has-leading')).toBe('true');
   });
 });
 

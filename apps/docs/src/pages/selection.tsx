@@ -3,7 +3,7 @@ import {
   Avatar, Button, Calendar, Checkbox, ChoiceList, Combobox, DatePicker, DateRangePicker, RangeCalendar, type DateRange, List, ListItem, ListSection, Radio, RadioGroup, Select, Stack, Switch, Text, TimePicker, TimeWheel,
   WeekdayPicker, describeWeekdays, useToast,
 } from '@satin-glass/react';
-import { Bike, Car, Footprints, Train, Moon, Sun, Monitor, Wifi, Bell, MapPin } from 'lucide-react';
+import { Bike, Car, Footprints, Train, Ship, Moon, Sun, Monitor, Wifi, Bell, MapPin } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 import { useData } from '../data';
@@ -38,6 +38,7 @@ export function Selection() {
   const [cal, setCal] = useState<Date | null>(new Date());
   const [notif, setNotif] = useState<string[]>(['sunset']);
   const [appearance, setAppearance] = useState('system');
+  const [route, setRoute] = useState('bike');
   const [birth, setBirth] = useState<Date | null>(null);
   const [meet, setMeet] = useState<string | null>(null);
   const [al, setAl] = useState({ time: '07:30', days: [1, 2, 3, 4, 5], on: true });
@@ -94,8 +95,8 @@ export function Selection() {
       </Section>
 
       <Section title={t({ en: 'Choice list', ko: '선택 목록' })} intro={<L
-        en="As on a settings screen, the rows of the list are the options. A list takes one choice, or several with multiple."
-        ko="설정 화면처럼 목록의 행이 곧 선택지입니다. 하나만 선택하거나, multiple을 주면 여러 개를 선택합니다." />}>
+        en="As on a settings screen, the rows of the list are the options. A list takes one choice, or several with multiple. The title alone names an option; the line under it and the trailing slot are read as its description."
+        ko="설정 화면처럼 목록의 행이 곧 선택지입니다. 하나만 선택하거나, multiple을 주면 여러 개를 선택합니다. 선택지의 이름은 제목뿐이고, 아래 줄과 행 끝의 내용(trailing)은 설명으로 읽힙니다." />}>
         <div className="grid grid--2">
           <ListSection header={t({ en: 'Appearance', ko: '화면 모드' })}>
             <ChoiceList aria-label={t({ en: 'Appearance', ko: '화면 모드' })} value={appearance} onChange={setAppearance} options={[
@@ -110,6 +111,14 @@ export function Selection() {
               { value: 'weather', label: t({ en: 'Weather alerts', ko: '날씨 경보' }) },
               { value: 'nearby', label: t({ en: 'New places nearby', ko: '가까운 새 장소' }) },
               { value: 'beta', label: t({ en: 'Beta features', ko: '베타 기능' }), description: t({ en: 'Coming soon', ko: '준비 중' }), disabled: true },
+            ]} />
+          </ListSection>
+          <ListSection header={t({ en: 'Route to the trailhead', ko: '등산로 입구까지' })} footer={t({ en: 'Plain icons without a tile, and the time each route takes at the end of the row.', ko: '타일 없는 아이콘을 쓰고, 행 끝에 걸리는 시간을 보여 줍니다.' })}>
+            <ChoiceList aria-label={t({ en: 'Route to the trailhead', ko: '등산로 입구까지' })} value={route} onChange={setRoute} options={[
+              { value: 'walk', label: t({ en: 'Walk', ko: '도보' }), icon: <Footprints />, plainIcon: true, trailing: t({ en: '48 min', ko: '48분' }) },
+              { value: 'bike', label: t({ en: 'Bike', ko: '자전거' }), description: t({ en: 'Shared bikes at the station', ko: '역 앞 공유 자전거' }), icon: <Bike />, plainIcon: true, trailing: t({ en: '17 min', ko: '17분' }) },
+              { value: 'bus', label: t({ en: 'Train and bus', ko: '기차와 버스' }), icon: <Train />, plainIcon: true, trailing: t({ en: '26 min', ko: '26분' }) },
+              { value: 'ferry', label: t({ en: 'Ferry', ko: '배' }), icon: <Ship />, plainIcon: true, trailing: t({ en: 'Coming soon', ko: '준비 중' }), disabled: true },
             ]} />
           </ListSection>
         </div>

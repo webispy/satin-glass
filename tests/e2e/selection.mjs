@@ -1,7 +1,7 @@
 // Selection & input components in a real browser: checkbox, radio, choice list, select, calendar, date picker.
 // usage: node tests/e2e/selection.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT; Q for settings)
 // covers: selection   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-// components: RadioGroup   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: RadioGroup, ChoiceList   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium', Q = process.env.Q || '';
 const b = await pw[engine].launch();
@@ -42,7 +42,7 @@ await go('selection');
 }
 /* ---------------- radio */
 {
-  const bike = p.getByRole('radio', { name: '자전거' });
+  const bike = p.getByRole('group', { name: '이동 수단' }).getByRole('radio', { name: '자전거' });   /* the choice list below has one too */
   const dot = await frames(`() => document.querySelectorAll('.sg-check--radio .sg-check__input')[1].click()`, `() => new DOMMatrix(getComputedStyle(document.querySelectorAll('.sg-check--radio .sg-check__dot')[1]).transform).a`);
   ok('radio: click selects; the dot grows over several frames', await bike.isChecked() && (reduced || between(dot, 0, 1) >= 2), `growing frames ${between(dot, 0, 1)}`);
   await bike.focus(); await p.keyboard.press('ArrowDown');
@@ -55,8 +55,25 @@ await go('selection');
   const dark = page.getByRole('radio', { name: '다크' });
   await dark.click(); await p.waitForTimeout(400);
   ok('choice list: clicking a row chooses it (checkmark shows)', (await dark.getAttribute('aria-checked')) === 'true' && await dark.locator('.sg-choice__check').evaluate((e) => +getComputedStyle(e).opacity > 0.5));
-  await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150);
+  await dark.focus(); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150);   /* WebKit does not focus a clicked button */
   ok('choice list: ↓ moves focus and selection to the next row', (await page.getByRole('radio', { name: /시스템 설정/ }).getAttribute('aria-checked')) === 'true');
+  /* #125: the title alone names an option; the line under it and the trailing slot describe it */
+  const described = (l) => l.evaluate((e) => (e.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map((id) => document.getElementById(id)?.textContent).join(' | '));
+  const system = page.getByRole('radio', { name: '시스템 설정', exact: true });
+  ok('choice list: the description line is read as the description, not the name', (await system.count()) === 1 && await described(system) === '기기 설정을 따라요', await described(system));
+  const route = page.getByRole('radiogroup', { name: '등산로 입구까지' });
+  const bike = route.getByRole('radio', { name: '자전거', exact: true }), ferry = route.getByRole('radio', { name: '배', exact: true });
+  ok('choice list (trailing): the time at the end is read after the description; a disabled row still says it is coming', await described(bike) === '역 앞 공유 자전거 | 17분' && await described(ferry) === '준비 중' && (await ferry.getAttribute('aria-disabled')) === 'true', `${await described(bike)} / ${await described(ferry)}`);
+  const row = await bike.evaluate((b) => {
+    const r = (sel) => b.querySelector(sel).getBoundingClientRect(), lead = b.querySelector('.sg-list-item__leading');
+    const t = r('.sg-list-item__text'), tr = r('.sg-list-item__trailing'), ch = r('.sg-choice__check'), bb = b.getBoundingClientRect();
+    return { tile: getComputedStyle(lead).backgroundColor, lead: r('.sg-list-item__leading').width, order: t.right <= tr.left + 0.5 && tr.right <= ch.left + 0.5, end: +(bb.right - ch.right).toFixed(1) };
+  });
+  ok('choice list (plainIcon, trailing): the icon has no tile in the same 30 px box; text, trailing and check in that order, the check 16 px from the end', /rgba\(0, 0, 0, 0\)|transparent/.test(row.tile) && row.lead === 30 && row.order && row.end === 16, JSON.stringify(row));
+  /* focused first: WebKit does not focus a clicked button */
+  const bus = route.getByRole('radio', { name: '기차와 버스' });
+  await bus.click(); await bus.focus(); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150);
+  ok('choice list (trailing): ↓ from the last enabled row skips the disabled one and wraps to the first', (await route.getByRole('radio', { name: '도보' }).getAttribute('aria-checked')) === 'true' && (await route.getByRole('radio', { name: '도보' }).evaluate((e) => e === document.activeElement)));
   const weather = p.getByRole('checkbox', { name: '날씨 경보' });
   await weather.click(); await weather.press('Space');
   ok('choice list (multiple): click and Space toggle independently', (await weather.getAttribute('aria-checked')) === 'false');

@@ -444,6 +444,7 @@
    "usedBy": [],
    "consumers": [
     "Badge",
+    "ChoiceList",
     "ListItem",
     "SidebarItem",
     "TabBar",
@@ -1077,7 +1078,7 @@
    "suites": []
   },
   "Checkbox": {
-   "src": "selection.tsx:23-46",
+   "src": "selection.tsx:24-47",
    "category": "selection",
    "uses": [
     "useControllable"
@@ -1264,16 +1265,32 @@
    ]
   },
   "ChoiceList": {
-   "src": "selection.tsx:137-186",
+   "src": "selection.tsx:148-211",
    "category": "selection",
    "uses": [
     "CheckIcon",
     "useControllable"
    ],
    "usedBy": [],
-   "consumers": [],
+   "consumers": [
+    "Badge",
+    "BadgeAnchor",
+    "ListItem",
+    "SidebarItem",
+    "TabBar",
+    "Tabs"
+   ],
    "internals": [
-    "utils:cx"
+    "badge-slot:BadgeSlot",
+    "badge-slot:BadgeSlotContext",
+    "badge-slot:BadgeSlotProvider",
+    "badge-slot:emptySlot",
+    "badge-slot:useSlotHistory",
+    "selection:shown",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
    ],
    "core": [],
    "classes": [
@@ -1283,9 +1300,11 @@
     "sg-list-item",
     "sg-list-item--action",
     "sg-list-item__leading",
+    "sg-list-item__leading--plain",
     "sg-list-item__subtitle",
     "sg-list-item__text",
     "sg-list-item__title",
+    "sg-list-item__trailing",
     "sg-list-row"
    ],
    "stylesheets": [
@@ -2835,6 +2854,7 @@
    "consumers": [
     "Badge",
     "BadgeAnchor",
+    "ChoiceList",
     "SidebarItem",
     "TabBar",
     "Tabs"
@@ -2872,7 +2892,8 @@
     "edge.mjs",
     "interact.mjs",
     "parts.mjs",
-    "rtl.mjs"
+    "rtl.mjs",
+    "selection.mjs"
    ]
   },
   "ListSection": {
@@ -4021,7 +4042,7 @@
    ]
   },
   "Radio": {
-   "src": "selection.tsx:89-108",
+   "src": "selection.tsx:90-109",
    "category": "selection",
    "uses": [],
    "usedBy": [],
@@ -4059,7 +4080,7 @@
    ]
   },
   "RadioGroup": {
-   "src": "selection.tsx:67-79",
+   "src": "selection.tsx:68-80",
    "category": "selection",
    "uses": [
     "useControllable"
@@ -4664,6 +4685,7 @@
    "consumers": [
     "Badge",
     "BadgeAnchor",
+    "ChoiceList",
     "ListItem",
     "TabBar",
     "Tabs"
@@ -5199,6 +5221,7 @@
    "consumers": [
     "Badge",
     "BadgeAnchor",
+    "ChoiceList",
     "ListItem",
     "SidebarItem",
     "Tabs"
@@ -5307,6 +5330,7 @@
    "consumers": [
     "Badge",
     "BadgeAnchor",
+    "ChoiceList",
     "ListItem",
     "SidebarItem",
     "TabBar"
@@ -6663,6 +6687,7 @@
     "owners": [
      "Badge",
      "BadgeAnchor",
+     "ChoiceList",
      "ListItem",
      "SidebarItem",
      "TabBar",
@@ -6674,6 +6699,7 @@
     "lines": "13-15",
     "owners": [
      "BadgeAnchor",
+     "ChoiceList",
      "ListItem",
      "SidebarItem",
      "TabBar",
@@ -6685,6 +6711,7 @@
     "lines": "17-29",
     "owners": [
      "BadgeAnchor",
+     "ChoiceList",
      "ListItem",
      "SidebarItem",
      "TabBar",
@@ -6696,6 +6723,7 @@
     "lines": "30",
     "owners": [
      "BadgeAnchor",
+     "ChoiceList",
      "ListItem",
      "SidebarItem",
      "TabBar",
@@ -6706,6 +6734,7 @@
     "name": "BadgeSlot",
     "lines": "32-35",
     "owners": [
+     "ChoiceList",
      "TabBar",
      "Tabs"
     ]
@@ -9713,14 +9742,14 @@
   "selection.tsx": [
    {
     "name": "Checkbox",
-    "lines": "23-46",
+    "lines": "24-47",
     "owners": [
      "Checkbox"
     ]
    },
    {
     "name": "RadioContext",
-    "lines": "50",
+    "lines": "51",
     "owners": [
      "Radio",
      "RadioGroup"
@@ -9728,21 +9757,28 @@
    },
    {
     "name": "RadioGroup",
-    "lines": "67-79",
+    "lines": "68-80",
     "owners": [
      "RadioGroup"
     ]
    },
    {
     "name": "Radio",
-    "lines": "89-108",
+    "lines": "90-109",
     "owners": [
      "Radio"
     ]
    },
    {
+    "name": "shown",
+    "lines": "145-146",
+    "owners": [
+     "ChoiceList"
+    ]
+   },
+   {
     "name": "ChoiceList",
-    "lines": "137-186",
+    "lines": "148-211",
     "owners": [
      "ChoiceList"
     ]
@@ -10038,6 +10074,7 @@
      "BadgeAnchor",
      "BarChart",
      "Calendar",
+     "ChoiceList",
      "CodeBlock",
      "Combobox",
      "Composer",
@@ -10269,6 +10306,7 @@
      "AttachmentCard",
      "Calendar",
      "Checkbox",
+     "ChoiceList",
      "CodeBlock",
      "Combobox",
      "Composer",
@@ -10307,6 +10345,7 @@
      "AttachmentCard",
      "Calendar",
      "Checkbox",
+     "ChoiceList",
      "CodeBlock",
      "Combobox",
      "Composer",

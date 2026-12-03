@@ -6,7 +6,7 @@ import { render, act, cleanup, fireEvent } from '@testing-library/react';
 import { Activity, StrictMode, Suspense, createElement, lazy, startTransition, useEffect, useState, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
-import { Badge, BadgeAnchor, ListItem, List, SidebarItem, Tab, TabBar, Tabs, ThemeProvider, createTheme } from '../src';
+import { Badge, BadgeAnchor, ChoiceList, ListItem, List, SidebarItem, Tab, TabBar, Tabs, ThemeProvider, createTheme } from '../src';
 
 let spy: { mock: { contexts: unknown[]; calls: unknown[][] }; mockRestore: () => void };
 beforeEach(() => { spy = vi.spyOn(Element.prototype, 'animate'); });
@@ -87,6 +87,16 @@ describe('Badge: the hosts keep their slot history', () => {
     const r = render(<Rows n={0} />);
     r.rerender(<Rows n={1} />);
     expect(pops()).toBe(2);
+  });
+  it('ChoiceList: a badge arriving in an option\'s trailing slot pops, after nothing or \'\' but not after 0', () => {
+    const Rows = ({ a, b, c }: { a?: ReactNode; b?: ReactNode; c?: ReactNode }) => (
+      <ChoiceList aria-label="Route" options={[{ value: 'a', label: 'A', trailing: a }, { value: 'b', label: 'B', trailing: b }, { value: 'c', label: 'C', trailing: c }]} />
+    );
+    const r = render(<Rows b="" c={0} />);
+    expect(pops()).toBe(0);
+    r.rerender(<Rows a={<Badge>1</Badge>} b={<Badge>2</Badge>} c={<Badge>3</Badge>} />);
+    const popped = spy.mock.contexts.filter((el: unknown, i: number) => (el as Element).classList?.contains('sg-badge') && (spy.mock.calls[i][0] as Keyframe[])[0].transform === 'scale(0.4)');
+    expect(popped.map((el) => (el as Element).textContent)).toEqual(['1', '2']);
   });
   it('SidebarItem: a Badge arriving as the count pops; a plain number is left as it is', () => {
     const r = render(<SidebarItem>Inbox</SidebarItem>);
