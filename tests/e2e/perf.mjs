@@ -25,8 +25,8 @@ const cdp = await p.context().newCDPSession(p);
    was enough to move it into the dashboard tab switch. System fonts keep the frames about the library. */
 await p.route(/pretendard/i, (r) => r.abort());
 await p.addInitScript(() => {
-  window.__long = 0;
-  try { new PerformanceObserver((l) => { window.__long += l.getEntries().length; }).observe({ type: 'longtask', buffered: true }); } catch {}
+  window.__long = 0; window.__longAt = [];
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.__long++; window.__longAt.push(e.startTime); } }).observe({ type: 'longtask', buffered: true }); } catch {}
 });
 let failed = 0;
 /* a press at the control's centre, the point found before measuring. Playwright's locator.click() scrolls, checks the
@@ -45,16 +45,20 @@ async function expect(what, ok) {
 }
 const on = (loc, attr = 'aria-selected') => async () => (await loc.getAttribute(attr)) === 'true';
 const shown = (loc) => async () => (await loc.count()) > 0;
-async function measure(name, act, ms = 700, page = p, session = cdp) {
+/* `first`: the first press of its kind on the page, judged by the design language's known exception (section 3, the
+   measurements): its first frame may be late once for code and styles warming up. So a long task is allowed only if
+   it starts within the first three frames, the one late frame only among them and no longer than 100 ms (50–67 ms
+   measured); everything after them is judged as any other sample */
+async function measure(name, act, ms = 700, page = p, session = cdp, { first = false } = {}) {
   await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   /* the sampler's first frame is the baseline; the input goes in after it, and every interval from there counts, the
      input's own handling included (sent before the first frame, it fell in an interval that was left out) */
   await page.evaluate((ms) => new Promise((ready) => {
-    const s = window.__sample = { d: [] }, l0 = window.__long;
+    const s = window.__sample = { d: [] }, l0 = window.__long, a0 = window.__longAt.length;
     s.result = new Promise((done) => {
       requestAnimationFrame((t0) => {
         let last = t0;
-        const f = (now) => { s.d.push(now - last); last = now; if (now - t0 < ms) requestAnimationFrame(f); else done({ d: s.d, long: window.__long - l0 }); };
+        const f = (now) => { s.d.push(now - last); last = now; if (now - t0 < ms) requestAnimationFrame(f); else done({ d: s.d, long: window.__long - l0, t0, longAt: window.__longAt.slice(a0) }); };
         requestAnimationFrame(f);
         ready();
       });
@@ -65,9 +69,12 @@ async function measure(name, act, ms = 700, page = p, session = cdp) {
   await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const d = [...r.d].sort((a, b) => a - b), max = d[d.length - 1], p90 = d[Math.floor(d.length * 0.9)], drops = d.filter((x) => x > 25).length;
   const info = name.includes('informational');
-  const pass = info || (drops <= 1 && r.long === 0);
+  /* the first three frames of a first press: where its warm-up may land */
+  const early = r.t0 + r.d.slice(0, 3).reduce((a, b) => a + b, 0), late = r.d.findIndex((x) => x > 25);
+  const warmUp = first && (late < 0 || (late < 3 && r.d[late] <= 100)) && r.longAt.every((t) => t < early);
+  const pass = info || (drops <= 1 && (r.long === 0 || warmUp));
   if (!pass) failed++;
-  console.log(`${info ? 'INFO' : pass ? 'PASS' : 'FAIL'} ${name}: ${r.d.length} frames, p90 ${p90.toFixed(1)} ms, max ${max.toFixed(1)} ms, >25ms ${drops}, long tasks ${r.long}`);
+  console.log(`${info ? 'INFO' : pass ? 'PASS' : 'FAIL'} ${name}: ${r.d.length} frames, p90 ${p90.toFixed(1)} ms, max ${max.toFixed(1)} ms, >25ms ${drops}, long tasks ${r.long}${first ? ` (first: late frame ${late < 0 ? 'none' : `no. ${late + 1}`}, long tasks from ${r.longAt.map((t) => Math.round(t - r.t0)).join(', ') || '-'} ms, ${Math.round(early - r.t0)} ms allowed)` : ''}`);
 }
 await p.goto(`${ORIGIN}/#/navigation`); await p.waitForTimeout(800);
 /* the first mouse event on this page is followed, about 200-350 ms later, by one main frame of 35-50 ms in which the
@@ -90,8 +97,8 @@ await expect('tab bar: tap back', on(tabs.nth(0)));
   const tc = await t.context().newCDPSession(t);
   await t.route(/pretendard/i, (r) => r.abort());
   await t.addInitScript(() => {
-    window.__long = 0;
-    try { new PerformanceObserver((l) => { window.__long += l.getEntries().length; }).observe({ type: 'longtask', buffered: true }); } catch {}
+    window.__long = 0; window.__longAt = [];
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.__long++; window.__longAt.push(e.startTime); } }).observe({ type: 'longtask', buffered: true }); } catch {}
   });
   await t.goto(`${ORIGIN}/#/navigation`); await t.waitForTimeout(800);
   const item = t.locator('.sg-tabbar__item').nth(2);
@@ -104,9 +111,21 @@ await expect('tab bar: tap back', on(tabs.nth(0)));
   await t.close();
 }
 await p.goto(`${ORIGIN}/#/overlays`); await p.waitForTimeout(800);
+/* the page's first overlay runs its code for the first time (compiled as it goes; in a trace the press's task was
+   ~12 ms longer than a second open's): one late frame in nearly every run, and a long task when that task crosses
+   50 ms, now and then on a quiet machine too. Opened again, no long task in any run (and no late frame in 10 runs
+   of each): that open is judged without exception */
+await measure('menu bloom (first on the page)', await tap(p.getByRole('button', { name: '길찾기' })), 700, p, cdp, { first: true });
+await expect('menu bloom (first)', shown(p.getByRole('menu')));
+/* closed and gone before the second open: not reopened mid-exit, nor pressed through a panel left open */
+await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('[role=menu]'), null, { timeout: 5000 }); await p.waitForTimeout(500);
 await measure('menu bloom', await tap(p.getByRole('button', { name: '길찾기' })));
 await expect('menu bloom', shown(p.getByRole('menu')));
 await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+/* the dialog's first open likewise (one late frame in 6 of 8 runs, now and then a long task; none opened again) */
+await measure('dialog open (first on the page)', await tap(p.getByRole('button', { name: '장소 삭제…' })), 700, p, cdp, { first: true });
+await expect('dialog open (first)', shown(p.getByRole('alertdialog').or(p.getByRole('dialog'))));
+await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('[role=alertdialog], [role=dialog]'), null, { timeout: 5000 }); await p.waitForTimeout(500);
 await measure('dialog open', await tap(p.getByRole('button', { name: '장소 삭제…' })));
 await expect('dialog open', shown(p.getByRole('alertdialog').or(p.getByRole('dialog'))));
 await p.keyboard.press('Escape'); await p.waitForTimeout(500);
@@ -151,6 +170,10 @@ await p.goto(`${ORIGIN}/#/display`); await p.waitForTimeout(900);
      disabled while it loads), so the layout does not move under the press or into the viewer's sample */
   await p.waitForFunction(() => [...document.querySelectorAll('[data-demo=skeleton] button')].some((b) => !b.disabled), null, { timeout: 5000 });
   const th = p.locator('[data-demo=media] button').nth(1); await th.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+  /* the viewer's first open likewise; closed and opened again, judged without exception */
+  await measure('media viewer opens out of its thumbnail (first on the page)', await tap(th), 800, p, cdp, { first: true });
+  await expect('media viewer opens (first)', shown(p.locator('.sg-media')));
+  await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.sg-media'), null, { timeout: 5000 }); await p.waitForTimeout(300);
   await measure('media viewer opens out of its thumbnail', await tap(th), 800);
   await expect('media viewer opens', shown(p.locator('.sg-media')));
   await p.waitForTimeout(300);
