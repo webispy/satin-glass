@@ -208,8 +208,73 @@ function Composers() {
           <Text variant="footnote" tone="secondary" data-last="" data-sent={sent}>{last === null ? t({ en: 'Nothing sent yet.', ko: '아직 보낸 메시지가 없습니다.' }) : t({ en: `Sent: ${last}`, ko: `보낸 메시지: ${last}` })}</Text>
         </Stack>
       </Demo>
+      <QueuedComposer />
       <Usage example={ConversationComposer} code={conversationComposerSrc} />
     </Section>
+  );
+}
+
+/* files that upload only when the message is sent: picked files wait as queued cards, the app's summary counts them
+   above the tray, and Send uploads them (a quarter every 300 ms) before the message goes */
+type Queued = (typeof SAMPLES)[number] & { id: number; status: 'queued' | 'uploading' | 'done'; progress: number };
+function QueuedComposer() {
+  const t = useT(), locale = useLocale();
+  const next = useRef(2), sample = useRef(2);
+  const [files, setFiles] = useState<Queued[]>(() => [SAMPLES[0], SAMPLES[2]].map((f, id) => ({ ...f, id, status: 'queued', progress: 0 })));
+  const [sending, setSending] = useState<string | null>(null);
+  /* what was sent last (the words are written in the render, in the page's language) */
+  const [last, setLast] = useState<{ text: string; files: number } | null>(null);
+  /* the upload, while sending: each file a quarter further every 300 ms; when all are done, the message goes */
+  useEffect(() => {
+    if (sending === null) return;
+    const id = setTimeout(() => {
+      if (files.every((f) => f.status === 'done')) {
+        setLast({ text: sending, files: files.length });
+        setFiles([]); setSending(null);
+        return;
+      }
+      setFiles((now) => now.map((f) => {
+        const p = Math.min(1, f.progress + 0.25);
+        return { ...f, progress: p, status: p >= 1 ? 'done' : 'uploading' };
+      }));
+    }, 300);
+    return () => clearTimeout(id);
+  }, [sending, files]);
+  /* decimal units, as the cards write sizes */
+  const total = files.reduce((n, f) => n + f.bytes, 0);
+  const size = new Intl.NumberFormat(locale, { style: 'unit', unit: total < 1e6 ? 'kilobyte' : 'megabyte', unitDisplay: 'short', maximumSignificantDigits: 3 })
+    .format(total < 1e6 ? total / 1e3 : total / 1e6);
+  const busy = files.filter((f) => f.status === 'uploading').length;
+  const summary = t({
+    en: `${files.length} ${files.length === 1 ? 'file' : 'files'} · ${size}${busy ? ` · ${busy} uploading` : ''}`,
+    ko: `파일 ${files.length}개 · ${size}${busy ? ` · ${busy}개 업로드 중` : ''}`,
+  });
+  return (
+    <Demo col data-demo="composer-queued" caption={<L
+      en={<>Files that upload when the message is sent: the cards show that with <Code>status="queued"</Code>, and <Code>attachmentsSummary</Code> places the app’s summary above the tray. Send uploads them, then the message goes.</>}
+      ko={<>메시지를 보낼 때 업로드되는 파일: 카드는 <Code>status="queued"</Code>로 상태를 표시하고, <Code>attachmentsSummary</Code>는 트레이 위에 앱이 만든 요약을 보여 줍니다. 보내기를 누르면 파일을 업로드한 뒤 메시지가 보내집니다.</>} />}>
+      <Stack gap={2} style={{ width: '100%' }}>
+        <Composer
+          placeholder={t({ en: 'Ask about your files', ko: '파일에 대해 물어보세요' })}
+          status={sending === null ? 'idle' : 'sending'}
+          onSend={(text) => {
+            setSending(text);
+            setFiles((now) => now.map((f) => ({ ...f, status: 'uploading', progress: 0 })));
+          }}
+          /* the batch is fixed once sent: nothing is added while it uploads */
+          onAttach={sending !== null ? undefined : () => { const f = SAMPLES[sample.current++ % SAMPLES.length]; setFiles((now) => [...now, { ...f, id: next.current++, status: 'queued', progress: 0 }]); }}
+          hasSendableAttachments={files.length > 0}
+          attachmentsSummary={files.length > 0 ? summary : undefined}
+          attachments={files.length > 0 && files.map((f) => (
+            <AttachmentCard key={f.id} data-card={f.status === 'queued' ? 'queued' : undefined} name={f.name} bytes={f.bytes} mimeType={f.mimeType}
+              status={f.status} progress={f.progress}
+              onRemove={sending !== null ? undefined : () => setFiles((now) => now.filter((x) => x.id !== f.id))} />
+          ))}
+        />
+        <Text variant="footnote" tone="secondary" data-last="">{last === null ? t({ en: 'Nothing sent yet.', ko: '아직 보낸 메시지가 없습니다.' })
+          : t({ en: `Sent with ${last.files} ${last.files === 1 ? 'file' : 'files'}: ${last.text}`, ko: `파일 ${last.files}개와 함께 보냄: ${last.text}` })}</Text>
+      </Stack>
+    </Demo>
   );
 }
 

@@ -320,7 +320,8 @@
    The message input: an in-flow card on a surface (1) with a hairline, as CodeBlock and KeyValueList (the conversation
    places it under its list; it never scrolls the list). Inside, 6 px in (as a menu or an action sheet): the app's attachments in a tray (one row of
    240 px cards that scrolls sideways, with the faded ends and the wheel of core/overflow.ts, so the composer grows by
-   only one card however many files there are), the multi-line TextField with no groove of its own (the text is set
+   only one card however many files there are; the app's one-line summary of them above it, in the reason's look,
+   when given), the multi-line TextField with no groove of its own (the text is set
    directly on the card, and the card takes the field's focus ring), and a row of the app's controls with one button
    at the inline end. The composer's buttons and any Chip or Button placed directly in the slots share one height
    (40 px; 48 px where the pointer is coarse). The card's corner is half of that plus the 6 px inset, 26 px (30 px), so
@@ -381,6 +382,11 @@
 .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled) {
   --_dim: color-mix(in srgb, var(--sg-accent) 42%, var(--sg-surface));
   opacity: 1; background: var(--_dim); color: color-mix(in srgb, var(--sg-on-accent) 42%, var(--_dim));
+}
+/* the app's summary of its attachments, above the tray: the reason's look, its inset mirrored */
+.sg-composer__summary {
+  padding: 4px 8px 0; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line);
+  color: var(--_composer-reason, var(--sg-label-secondary)); overflow-wrap: anywhere;
 }
 .sg-composer__reason { margin: 0; padding: 0 8px 4px; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--_composer-reason, var(--sg-label-secondary)); overflow-wrap: anywhere; }
 @media (forced-colors: active) {

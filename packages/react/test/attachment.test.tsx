@@ -1,6 +1,6 @@
 /* AttachmentCard (#17): the call with nothing set, the size in decimal units in the locale (promoted when it rounds to
    1000), the type word from the MIME type or the extension, the name split into a stem and its extension, the buttons
-   each status shows, their names in each language and the card's own words, what is said when an upload ends (once,
+   each status shows (queued included), their names in each language and the card's own words, what is said when an upload ends (once,
    and nothing on mounting), the progress bar's amount (clamped, or none), a link or a button as the primary action,
    the thumbnail and its fallback, and server rendering. Layout, right-to-left fills and the themes are measured in the
    browser in tests/e2e/attachment.mjs. */
@@ -170,6 +170,11 @@ describe('AttachmentCard: status and buttons', () => {
     expect(names()).toEqual([]);
     rerender(<AttachmentCard name="r.pdf" onCancel={all.onCancel} onRetry={all.onRetry} />);
     expect(names()).toEqual([]);
+    /* queued: Remove alone (nothing is being sent, nothing has failed), and only with its callback */
+    rerender(<AttachmentCard name="r.pdf" status="queued" {...all} />);
+    expect(names()).toEqual(['Remove r.pdf']);
+    rerender(<AttachmentCard name="r.pdf" status="queued" onCancel={all.onCancel} onRetry={all.onRetry} />);
+    expect(names()).toEqual([]);
   });
   it('each button calls its own callback', () => {
     const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" {...all} />);
@@ -189,6 +194,14 @@ describe('AttachmentCard: status and buttons', () => {
     /* no button in the new status: the primary action */
     rerender(<AttachmentCard name="r.pdf" status="uploading" onRemove={all.onRemove} onOpen={() => {}} />);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /^r\.pdf / }));
+  });
+  it('queued → uploading → queued: a focused Remove hands the focus to Cancel, and Cancel back to Remove', () => {
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="queued" {...all} />);
+    screen.getByRole('button', { name: 'Remove r.pdf' }).focus();
+    rerender(<AttachmentCard name="r.pdf" status="uploading" {...all} />);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel upload of r.pdf' }));
+    rerender(<AttachmentCard name="r.pdf" status="queued" {...all} />);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove r.pdf' }));
   });
   it('a button the focus had left is not focused again when its status goes', async () => {
     const { rerender } = render(<><button>elsewhere</button><AttachmentCard name="r.pdf" status="error" {...all} /></>);
@@ -243,6 +256,12 @@ describe('AttachmentCard: status and buttons', () => {
     expect([meta(), container.querySelector('.sg-attachment__meta svg')?.getAttribute('aria-hidden'), screen.queryByRole('progressbar')]).toEqual(['Upload failed', 'true', null]);
     rerender(<AttachmentCard name="r.pdf" status="error" error="The file is larger than 25 MB." />);
     expect(meta()).toBe('The file is larger than 25 MB.');
+    /* queued: the words, then the size; the words alone with no size; no bar, no icon, progress and error ignored */
+    rerender(<AttachmentCard name="r.pdf" bytes={482_133} status="queued" progress={0.4} error="ignored" />);
+    expect([meta(), container.firstElementChild!.getAttribute('data-status'), screen.queryByRole('progressbar'), container.querySelector('.sg-attachment__meta svg')])
+      .toEqual(['Uploads when sent · 482 kB', 'queued', null, null]);
+    rerender(<AttachmentCard name="r.pdf" status="queued" />);
+    expect(meta()).toBe('Uploads when sent');
     /* error is for a failure only */
     rerender(<AttachmentCard name="r.pdf" error="ignored" bytes={2000} />);
     expect([meta(), container.querySelector('.sg-attachment__meta svg')]).toEqual(['PDF · 2 kB', null]);
@@ -261,6 +280,14 @@ describe('AttachmentCard: status and buttons', () => {
     expect([names(), meta()]).toEqual([['Again r.pdf', 'Drop r.pdf'], 'Did not send']);
     rerender(<ThemeProvider theme={ko}><AttachmentCard name="r.pdf" status="uploading" labels={{ uploading: 'Sending' }} /></ThemeProvider>);
     expect(meta()).toBe('Sending');
+    rerender(<ThemeProvider theme={ko}><AttachmentCard name="r.pdf" status="queued" bytes={482_133} onRemove={() => {}} /></ThemeProvider>);
+    expect([names(), meta()]).toEqual([['r.pdf 제거'], '보낼 때 업로드 · 482kB']);
+    rerender(<ThemeProvider theme={ko}><AttachmentCard name="r.pdf" status="queued" bytes={482_133} labels={{ queued: 'Sent with the message' }} /></ThemeProvider>);
+    expect(meta()).toBe('Sent with the message · 482kB');
+  });
+  it('queued: an actionable card’s name has the file name and the queued words (all it shows)', () => {
+    render(<AttachmentCard name="r.pdf" bytes={2000} status="queued" onOpen={() => {}} />);
+    expect(screen.getByRole('button', { name: 'r.pdf Uploads when sent · 2 kB' })).toBeTruthy();
   });
 });
 
@@ -428,6 +455,44 @@ describe('AttachmentCard: the bar’s motion', () => {
     expect(track()).toBeNull();
   });
 
+  it('put back in the queue mid-flight: the bar stops where it was drawn and fades there, as after a failure', async () => {
+    const { step } = clock();
+    const calls = fades();
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" progress={0.2} />);
+    rerender(<AttachmentCard name="r.pdf" status="uploading" progress={0.8} />);
+    for (let f = 0; f < 4; f++) step();
+    const at = amountIn();
+    expect(at).toBeGreaterThan(0.2);
+    expect(at).toBeLessThan(0.75);
+    rerender(<AttachmentCard name="r.pdf" status="queued" />);
+    expect([screen.queryByRole('progressbar'), track()?.getAttribute('data-leaving'), track()?.getAttribute('aria-hidden')]).toEqual([null, 'queued', 'true']);
+    const xs: number[] = [];
+    for (let f = 0; f < 10; f++) { step(); xs.push(amountIn()); }
+    expect([calls.length, calls[0].drawn, new Set(xs).size, xs[0]]).toEqual([1, at, 1, at]);
+    await act(async () => { calls[0].finish(); await Promise.resolve(); });
+    expect(track()).toBeNull();
+    /* queued again while it fades, then uploading: the old fade ending leaves the new bar alone */
+    rerender(<AttachmentCard name="r.pdf" status="uploading" progress={0.5} />);
+    rerender(<AttachmentCard name="r.pdf" status="queued" />);
+    rerender(<AttachmentCard name="r.pdf" status="uploading" progress={0.1} />);
+    await act(async () => { calls[1].finish(); await Promise.resolve(); });
+    expect([screen.getByRole('progressbar').getAttribute('aria-valuenow'), amountIn()]).toEqual(['10', 0.1]);
+  });
+
+  it('queued: no bar; a queued file that starts uploading gets one from its first amount; one that is done or fails at once, none', () => {
+    clock();
+    const calls = fades();
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="queued" progress={0.5} />);
+    expect(track()).toBeNull();
+    rerender(<AttachmentCard name="r.pdf" status="uploading" progress={0.1} />);
+    expect([screen.getByRole('progressbar').getAttribute('aria-valuenow'), amountIn()]).toEqual(['10', 0.1]);
+    const other = render(<AttachmentCard name="s.pdf" status="queued" />);
+    other.rerender(<AttachmentCard name="s.pdf" status="done" />);
+    other.rerender(<AttachmentCard name="s.pdf" status="queued" />);
+    other.rerender(<AttachmentCard name="s.pdf" status="error" />);
+    expect([other.container.querySelector('.sg-attachment__track'), calls.length]).toEqual([null, 0]);
+  });
+
   it('how the upload ended is fixed as it leaves: error, then done during the fade, does not fill', () => {
     const { step } = clock();
     const calls = fades();
@@ -544,7 +609,7 @@ describe('AttachmentCard: the bar’s motion', () => {
 describe('AttachmentCard: what is said', () => {
   const said = () => status().textContent;
   it('mounting in any state is silent', () => {
-    for (const s of ['done', 'uploading', 'error'] as const) {
+    for (const s of ['done', 'queued', 'uploading', 'error'] as const) {
       const { unmount } = render(<AttachmentCard name="r.pdf" status={s} />);
       expect(said()).toBe('');
       unmount();
@@ -566,6 +631,22 @@ describe('AttachmentCard: what is said', () => {
     expect(said()).toBe('Uploaded r.pdf');
     rerender(<AttachmentCard name="r.pdf" status="done" bytes={10} />);
     expect(said()).toBe('Uploaded r.pdf');
+  });
+  it('queued → done and queued → error (the upload ended without an uploading state) are said once', () => {
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="queued" />);
+    rerender(<AttachmentCard name="r.pdf" status="done" />);
+    expect(said()).toBe('Uploaded r.pdf');
+    rerender(<AttachmentCard name="r.pdf" status="queued" />);
+    expect(said()).toBe('');
+    rerender(<AttachmentCard name="r.pdf" status="error" />);
+    expect(said()).toBe('Upload failed for r.pdf');
+  });
+  it('a file queued (again) says nothing: from uploading, after a failure, after done; nor does it starting to upload', () => {
+    const { rerender } = render(<AttachmentCard name="r.pdf" status="uploading" />);
+    for (const s of ['queued', 'error', 'queued', 'done', 'queued', 'uploading'] as const) {
+      rerender(<AttachmentCard name="r.pdf" status={s} />);
+      if (s !== 'error' && s !== 'done') expect([s, said()]).toEqual([s, '']);
+    }
   });
   it('done → error or error → done (no upload in between) says nothing', () => {
     const { rerender } = render(<AttachmentCard name="r.pdf" />);
@@ -715,6 +796,20 @@ describe('AttachmentCard: server rendering', () => {
     let root: ReturnType<typeof hydrateRoot> | undefined;
     await act(async () => { root = hydrateRoot(host, el, { onRecoverableError: (e) => errors.push(e) }); });
     expect([errors, host.querySelector('[role=status]')!.textContent, host.querySelector<HTMLElement>('.sg-attachment__fill')!.style.getPropertyValue('--_p')]).toEqual([[], '', '0.4200']);
+    await act(async () => root!.unmount());
+    host.remove();
+  });
+  it('queued: the words and the size in the markup, no bar; it hydrates without a mismatch, saying nothing', async () => {
+    const el = <AttachmentCard name="photo.jpg" bytes={2_400_000} status="queued" onRemove={() => {}} />;
+    const html = renderToString(el);
+    expect(html).toContain('data-status="queued"');
+    expect(html).toContain('Uploads when sent · 2.4 MB');
+    expect(html).not.toContain('sg-attachment__track');
+    const host = document.createElement('div'); host.innerHTML = html; document.body.append(host);
+    const errors: unknown[] = [];
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    await act(async () => { root = hydrateRoot(host, el, { onRecoverableError: (e) => errors.push(e) }); });
+    expect([errors, host.querySelector('[role=status]')!.textContent]).toEqual([[], '']);
     await act(async () => root!.unmount());
     host.remove();
   });

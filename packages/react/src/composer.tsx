@@ -1,7 +1,8 @@
 /* Composer (#16): the message input of a conversation. An in-flow card (a surface with a hairline, as CodeBlock
-   and KeyValueList): the app's attachments in a tray above, the multi-line TextField that grows with its text (one row
-   to eight by default), and a row under it with the app's controls (`leading`, an Attach button, `trailing`) and one
-   button at the inline end that sends, shows that a send is going, stops the answer, or shows that it is stopping.
+   and KeyValueList): the app's attachments in a tray above (with the app's one-line summary of them over it), the
+   multi-line TextField that grows with its text (one row to eight by default), and a row under it with the app's
+   controls (`leading`, an Attach button, `trailing`) and one button at the inline end that sends, shows that a send
+   is going, stops the answer, or shows that it is stopping.
    That button is the same element in every state: its name and glyph change in the same render (no travelling icon),
    and it stays focusable while it cannot be used (aria-disabled, guarded), so the keyboard keeps its place when it
    turns from Send to Stop, to Stopping and back. Enter sends and Shift+Enter adds a line (`sendKey="mod+enter"`: Ctrl
@@ -58,7 +59,13 @@ export type ComposerProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'v
       scrolls sideways when they do not fit, its ends faded where more wait; a card appended to a tray already shown is
       brought into view (unless the keyboard is on another card). The composer never reads, counts or clears them */
   attachments?: ReactNode;
-  /** at least one attachment is ready to send, so an empty draft can be sent with it (default false) */
+  /** one line of the app's words about its attachments ("3 files · 1.2 MB · 1 uploading"), above the tray and only
+      when the tray is shown; the app counts the files and writes the line (the composer reads no card). Static text,
+      not announced; it wraps where it does not fit, and describes the tray when the tray is a Tab stop. Left out or
+      blank, no line */
+  attachmentsSummary?: ReactNode;
+  /** at least one attachment is ready to send, so an empty draft can be sent with it (default false); a queued file
+      that uploads on send counts */
   hasSendableAttachments?: boolean;
   /** shows an Attach files button (a paperclip) at the start of the row, called when it is pressed: open the app's
       picker. For a menu of its own ("Choose files", "Choose folder"), leave this out and put the app's IconButton in
@@ -132,7 +139,8 @@ const carriesFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).i
     one button that sends, or stops the answer while it streams. */
 export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, ComposerProps>(function Composer(
   {
-    value, defaultValue, onChange, onSend, sendKey = 'enter', status: statusProp = 'idle', onStop, blockedReason, attachments, hasSendableAttachments = false,
+    value, defaultValue, onChange, onSend, sendKey = 'enter', status: statusProp = 'idle', onStop, blockedReason,
+    attachments, attachmentsSummary, hasSendableAttachments = false,
     onAttach, onFiles, leading, trailing, label, minRows = 1, maxRows = 8, labels = {}, locale: localeProp, className, style,
     disabled = false, readOnly = false, onKeyDown, onKeyUp, onBlur, onPaste, onCompositionStart, onCompositionEnd,
     'aria-describedby': describedBy, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest
@@ -314,6 +322,9 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
      cards wait, and a mouse wheel scrolls it). When it scrolls it is a named stop in the Tab order, so it can be
      scrolled from the keyboard (Safari scrolls no area that holds nothing focusable) ---- */
   const hasTray = attachments != null && attachments !== false;
+  /* the summary, with the tray only; a blank string or a boolean is none */
+  const hasSummary = hasTray && attachmentsSummary != null && typeof attachmentsSummary !== 'boolean'
+    && (typeof attachmentsSummary !== 'string' || attachmentsSummary.trim() !== '');
   const trayRef = useRef<HTMLDivElement>(null), listRef = useRef<HTMLDivElement>(null), strip = useRef<OverflowStrip | null>(null);
   const [trayScrolls, setTrayScrolls] = useState(false);
   /* a tray that stops scrolling while it has the focus keeps its stop until the focus leaves (so the keyboard keeps its
@@ -395,6 +406,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
 
   const ids = {
     name: useStableId('sg-composer-name'), group: useStableId('sg-composer-group'), tray: useStableId('sg-composer-tray'),
+    summary: useStableId('sg-composer-summary'),
     hint: useStableId('sg-composer-hint'), reason: useStableId('sg-composer-reason'), empty: useStableId('sg-composer-empty'),
   };
   /* an idle button with nothing to send says why, briefly; a blocked one reads the reason */
@@ -451,8 +463,15 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
 
   return (
     <div className={cx('sg-composer', className)} style={style} data-dropping={(over && takesFiles) || undefined} data-disabled={disabled || undefined} {...drag}>
+      {hasSummary && <div id={ids.summary} className="sg-composer__summary">{attachmentsSummary}</div>}
       {hasTray && (
-        <div ref={trayRef} className="sg-composer__tray" {...(trayScrolls || trayFocus ? { role: 'group', tabIndex: 0, 'aria-labelledby': ids.tray } : {})}
+        <div ref={trayRef} className="sg-composer__tray"
+          {...(trayScrolls || trayFocus
+            ? {
+              role: 'group', tabIndex: 0, 'aria-labelledby': ids.tray,
+              'aria-describedby': hasSummary ? ids.summary : undefined,
+            }
+            : {})}
           onFocus={(e) => {
             if (e.target === e.currentTarget) setTrayFocus(true);
             /* a card's control reached by the keyboard: the card is brought into view, clear of the edge */

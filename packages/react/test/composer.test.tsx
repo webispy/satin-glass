@@ -698,6 +698,42 @@ describe('Composer: slots, attachments, names', () => {
     const tray = container.querySelector('.sg-composer__tray')!;
     expect([tray.querySelector('[data-testid="card"]') !== null, tray.compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING]).toEqual([true, Node.DOCUMENT_POSITION_FOLLOWING]);
   });
+  it('attachmentsSummary: one line of the app’s words above the tray, only with it; left out, blank or a boolean, none; not live', () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={<div />} attachmentsSummary="3 files · 1.2 MB · 1 uploading" />);
+    const summary = () => container.querySelector('.sg-composer__summary');
+    const tray = container.querySelector('.sg-composer__tray')!;
+    expect([summary()?.textContent, summary()!.nextElementSibling === tray, summary()!.closest('[aria-live], [role="status"]'), summary()!.hasAttribute('role')])
+      .toEqual(['3 files · 1.2 MB · 1 uploading', true, null, false]);
+    /* not a Tab stop (the tray does not scroll here): it describes nothing */
+    expect(tray.hasAttribute('aria-describedby')).toBe(false);
+    for (const none of [undefined, '', '   ', false, true, null]) {
+      rerender(<Composer onSend={() => {}} attachments={<div />} attachmentsSummary={none} />);
+      expect(summary()).toBeNull();
+    }
+    rerender(<Composer onSend={() => {}} attachmentsSummary="2 files" />);
+    expect(summary()).toBeNull();
+    rerender(<Composer onSend={() => {}} attachments={<div />} attachmentsSummary={<><b>2</b> files</>} />);
+    expect(summary()?.innerHTML).toBe('<b>2</b> files');
+  });
+  it('a tray that is a Tab stop is described by the summary, while it keeps the stop', () => {
+    let fire: () => void = () => {};
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { fire = cb; } observe() {} disconnect() {} });
+    const wide = { scrollWidth: 900, clientWidth: 480 };
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__tray') ? wide.scrollWidth : 0; });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__tray') ? wide.clientWidth : 0; });
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={<div />} attachmentsSummary="3 files" />);
+    const tray = container.querySelector('.sg-composer__tray')!;
+    act(() => fire());
+    const desc = () => document.getElementById(tray.getAttribute('aria-describedby') ?? '')?.textContent;
+    expect([tray.getAttribute('role'), desc()]).toEqual(['group', '3 files']);
+    /* focused, it keeps the stop (and the description) after it stops scrolling */
+    act(() => (tray as HTMLElement).focus());
+    wide.scrollWidth = 480; act(() => fire());
+    expect(desc()).toBe('3 files');
+    rerender(<Composer onSend={() => {}} attachments={<div />} />);
+    expect([tray.getAttribute('role'), tray.hasAttribute('aria-describedby')]).toEqual(['group', false]);
+    vi.unstubAllGlobals();
+  });
   it('a tray that scrolls sideways is a named stop in the Tab order ("Attachments"); one that does not is neither', () => {
     let fire: () => void = () => {};
     vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { fire = cb; } observe() {} disconnect() {} });
@@ -1040,8 +1076,20 @@ describe('Composer: server rendering', () => {
     /* both as the DOM writes them (attribute case, style text) */
     const { container } = render(el);
     const server = document.createElement('div'); server.innerHTML = html;
-    const ids = (h: string) => h.replace(/sg-(composer-(name|group|tray|hint|reason|empty)|field)-[^" ]+/g, '$1').replace(/style="[^"]*"/g, (m) => m.replace(/[\s;]/g, ''));
+    const ids = (h: string) => h.replace(/sg-(composer-(name|group|tray|summary|hint|reason|empty)|field)-[^" ]+/g, '$1').replace(/style="[^"]*"/g, (m) => m.replace(/[\s;]/g, ''));
     expect(ids(container.innerHTML)).toBe(ids(server.innerHTML));
+  });
+  it('a summary renders on the server and hydrates without a mismatch', async () => {
+    const el = <Composer onSend={() => {}} attachments={<div />} attachmentsSummary="3 files · 1.2 MB" />;
+    const html = renderToString(el);
+    expect(html).toContain('3 files · 1.2 MB');
+    const host = document.createElement('div'); host.innerHTML = html; document.body.append(host);
+    const errors: unknown[] = [];
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    await act(async () => { root = hydrateRoot(host, el, { onRecoverableError: (e) => errors.push(e) }); });
+    expect([errors, host.querySelector('.sg-composer__summary')?.textContent]).toEqual([[], '3 files · 1.2 MB']);
+    await act(async () => { root?.unmount(); });
+    host.remove();
   });
   it('stopping renders from its props on the server and hydrates without a mismatch, announcing nothing', async () => {
     const el = <ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><Composer onSend={() => {}} status="stopping" onStop={() => {}} defaultValue="draft" /></ThemeProvider>;
@@ -1059,7 +1107,7 @@ describe('Composer: server rendering', () => {
        unnoticed); the theme's root settles its system settings after mounting, so it is left out */
     const { container } = render(el);
     const server = document.createElement('div'); server.innerHTML = html;
-    const ids = (h: string) => h.replace(/sg-(composer-(name|group|tray|hint|reason|empty)|field)-[^" ]+/g, '$1').replace(/style="[^"]*"/g, (m) => m.replace(/[\s;]/g, ''));
+    const ids = (h: string) => h.replace(/sg-(composer-(name|group|tray|summary|hint|reason|empty)|field)-[^" ]+/g, '$1').replace(/style="[^"]*"/g, (m) => m.replace(/[\s;]/g, ''));
     const card = (root: Element) => ids(root.querySelector('.sg-composer')!.outerHTML);
     expect(card(container)).toBe(card(server));
   });

@@ -15,8 +15,8 @@ export default function Example() {
       {/* the least to set: Enter sends (Shift+Enter adds a line), one row growing to eight, named "Message" */}
       <Composer onSend={(text) => console.log('send', text)} />
 
-      {/* two rows, Ctrl/Command+Enter sends; a model chip before the button; pasted or dropped files as cards; while
-          the answer streams the button is Stop */}
+      {/* two rows, Ctrl/Command+Enter sends; a model chip before the button; pasted or dropped files as cards that
+          upload when the message is sent (queued), with their count above the tray; while the answer streams the button is Stop */}
       <Composer
         minRows={2}
         sendKey="mod+enter"
@@ -26,8 +26,10 @@ export default function Example() {
         onSend={(text) => { console.log('send', text, files); setFiles([]); setAnswering(true); }}
         onFiles={(added) => setFiles((now) => [...now, ...added])}
         hasSendableAttachments={files.length > 0}
+        attachmentsSummary={files.length > 0 && `${files.length} ${files.length === 1 ? 'file' : 'files'}`}
         attachments={files.length > 0 && files.map((f, i) => (
-          <AttachmentCard key={i} name={f.name} bytes={f.size} mimeType={f.type} onRemove={() => setFiles((now) => now.filter((x) => x !== f))} />
+          <AttachmentCard key={i} name={f.name} bytes={f.size} mimeType={f.type} status="queued"
+            onRemove={() => setFiles((now) => now.filter((x) => x !== f))} />
         ))}
         leading={
           <Chip ref={setChip} icon={<Cpu />} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
