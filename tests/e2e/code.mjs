@@ -1,7 +1,8 @@
 // Code and CodeBlock (#10) on the docs "Typography" page ("코드"): inline code is 0.9 of the text around it and in its
 // colour; a labelled block's head is 36 px with its buttons in it, never over the code, and a long label wraps clear of
 // them; with no label there is no head and the button stands beside the code, level with its first line;
-// the code area keeps to maxHeight, scrolls by keyboard, and its last line clears the scrollbar; the wrap toggle wraps
+// the code area keeps to maxHeight, scrolls by keyboard, and its last line clears the scrollbar; it stops short of
+// the figure's rounded corners, so the curve cuts no scrollbar's thumb (#250); the wrap toggle wraps
 // long lines (no sideways scroll) and back; the copy button copies the code exactly and says so (or, refused, selects
 // the code where it is); at 390 px nothing runs out of the card; the edge and the head's line in the four themes and
 // with forced colours.
@@ -35,7 +36,7 @@ const open = async (q = '', width = 1280) => {
   }));
   ok('inline code: 0.9 of the text around it, in its colour', ic.length >= 3 && ic.every(([r, c]) => Math.abs(r - 0.9) < 0.01 && c), JSON.stringify(ic));
 
-  /* the head: 36 px, the label and both buttons in it, nothing over the code */
+  /* the head: 36 px and its 1 px line (the label's, #250), the label and both buttons in it, nothing over the code */
   const head = await block.evaluate((f) => {
     const r = (e) => e.getBoundingClientRect(), pre = f.querySelector('pre'), cap = f.querySelector('figcaption');
     const buttons = [...f.querySelectorAll('button')];
@@ -47,7 +48,7 @@ const open = async (q = '', width = 1280) => {
       names: buttons.map((x) => x.getAttribute('aria-label')),
     };
   });
-  ok('head: 36 px (and its line), label and buttons in it, none over the code', head.head === 36 && head.inRow && head.beside && head.names.join('|') === '줄바꿈|코드 복사', JSON.stringify(head));
+  ok('head: 36 px (and its line), label and buttons in it, none over the code', head.head === 37 && head.inRow && head.beside && head.names.join('|') === '줄바꿈|코드 복사', JSON.stringify(head));
   /* a long label wraps in the room the buttons leave, and the head grows with it */
   const long = await block.evaluate((f) => new Promise((done) => {
     const cap = f.querySelector('figcaption'), text = cap.lastChild, was = text.textContent;
@@ -63,8 +64,9 @@ const open = async (q = '', width = 1280) => {
 
   /* the code area: within maxHeight (260), scrolls both ways, by keyboard too */
   const pre = block.locator('pre');
-  const box = await pre.evaluate((x) => [x.getBoundingClientRect().height, x.scrollHeight > x.clientHeight, x.scrollWidth > x.clientWidth, x.getAttribute('aria-labelledby') && document.getElementById(x.getAttribute('aria-labelledby')).textContent]);
-  ok('code area: 260 px at most, scrolls down and sideways, named by the label', box[0] <= 260 && box[1] && box[2] && box[3] === '요청 본문', JSON.stringify(box));
+  /* the code area, with its rims and the head's line (#250): the figure less the head, 260 px when capped */
+  const box = await pre.evaluate((x) => { const f = x.closest('figure'); return [f.getBoundingClientRect().height - f.querySelector('figcaption').clientHeight, x.scrollHeight > x.clientHeight, x.scrollWidth > x.clientWidth, x.getAttribute('aria-labelledby') && document.getElementById(x.getAttribute('aria-labelledby')).textContent]; });
+  ok('code area: 260 px when capped (the rims and the head\'s line included), scrolls down and sideways, named by the label', Math.abs(box[0] - 260) <= 0.5 && box[1] && box[2] && box[3] === '요청 본문', JSON.stringify(box));
   await pre.focus();
   for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowDown');
   await p.keyboard.press('End');
@@ -121,7 +123,7 @@ const open = async (q = '', width = 1280) => {
     const range = document.createRange(); range.selectNodeContents(pre.firstChild); const line = range.getClientRects()[0];
     return [f.querySelector('figcaption'), Math.round(r(pre).top - r(f).top), r(btn).left >= r(pre).right - 0.5, r(btn).right <= r(f).right, Math.abs((r(btn).top + r(btn).bottom) / 2 - (line.top + line.bottom) / 2) <= 1, Math.round(r(f).height)];
   });
-  ok('nothing set: no head, the copy button beside the code at its first line', bare[0] === null && bare[1] === 0 && bare[2] && bare[3] && bare[4] && bare[5] === 46, JSON.stringify(bare));
+  ok('nothing set: no head, the copy button beside the code at its first line', bare[0] === null && bare[1] === 6 && bare[2] && bare[3] && bare[4] && bare[5] === 46, JSON.stringify(bare));
   /* a larger small-control size (a theme token): the head grows with the buttons; with no head, the block grows to
      hold them; no button over the code either way */
   const big = await p.evaluate(() => [...document.querySelectorAll('[data-demo^="code"] figure')].map((f) => {
@@ -182,7 +184,7 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
       const check = () => {
         const filled = toggle.getAttribute('aria-pressed') === 'true' && idle !== getComputedStyle(toggle).backgroundColor;
         if (!filled && performance.now() - start < 1000) { requestAnimationFrame(check); return; }
-        const res = [getComputedStyle(f).boxShadow.includes(want), getComputedStyle(f.querySelector('pre')).borderTopColor === want, filled];
+        const res = [getComputedStyle(f).boxShadow.includes(want), getComputedStyle(f.querySelector('figcaption')).borderBottomColor === want, filled];
         toggle.click(); r(res);
       };
       requestAnimationFrame(check);
@@ -222,7 +224,7 @@ if (engine === 'chromium') {
   await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko#/type`);
   const f = p.locator('[data-demo="code-block"] figure');
   await f.waitFor();
-  const fc = await f.evaluate((x) => [getComputedStyle(x).outlineWidth, getComputedStyle(x.querySelector('pre')).borderTopColor, getComputedStyle(x).color]);
+  const fc = await f.evaluate((x) => [getComputedStyle(x).outlineWidth, getComputedStyle(x.querySelector('figcaption')).borderBottomColor, getComputedStyle(x).color]);
   ok('forced colours: the block outlined, the head’s line in the text colour', fc[0] === '1px' && fc[1] === fc[2], JSON.stringify(fc));
   /* the pressed toggle in the system's selection colours, and its focus ring still a ring over them */
   const tg = f.getByRole('button', { name: '줄바꿈' });
@@ -265,9 +267,80 @@ if (engine === 'chromium') {
   await block.getByRole('button', { name: '줄바꿈' }).click();
   const after = await measure();
   ok('no label, two buttons, 320 px: inside the figure, beside the code at its first line, before and after wrapping',
-    [before, after].every((m) => m.inside && m.beside && m.level && m.preTop === 0 && m.scrolls && m.width === 320) && !before.wrap && after.wrap, JSON.stringify({ before, after }));
+    [before, after].every((m) => m.inside && m.beside && m.level && m.preTop === 6 && m.scrolls && m.width === 320) && !before.wrap && after.wrap, JSON.stringify({ before, after }));
   ok('no label at 320 px: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
+}
+
+/* The code area inside the figure's rounded corners (#250): it stops short of them (the rim, 4 px from the sides, 6 px
+   from the rounded ends), so its square corners lie inside the curve, with and without a head, left to right and right
+   to left; the code where it was (its box 16 px in and, with a head, 49 px down: 36, the line, 12; with none, 12 px
+   down and 20 px from the buttons right to left, their own 4 px and the area's 16). Then, with scrollbars in their own
+   gutter (Chromium), the sideways thumb read at the start and at the end: its first columns as tall as its last,
+   mirrored (the curve cut the start's cap by 5 px of its middle before), judged on macOS only as composer-dock.mjs
+   does. */
+const figRoom = (f, s) => {
+  const fr = f.getBoundingClientRect(), r = s.getBoundingClientRect(), cs = getComputedStyle(f);
+  const one = (rad, dx, dy) => { const R = parseFloat(rad) || 0; return dx >= R || dy >= R ? R : R - Math.hypot(R - dx, R - dy); };
+  return Math.min(one(cs.borderTopLeftRadius, r.left - fr.left, r.top - fr.top), one(cs.borderTopRightRadius, fr.right - r.right, r.top - fr.top),
+    one(cs.borderBottomLeftRadius, r.left - fr.left, fr.bottom - r.bottom), one(cs.borderBottomRightRadius, fr.right - r.right, fr.bottom - r.bottom));
+};
+for (const dir of ['ltr', 'rtl']) {
+  const { p, ctx, errs } = await open('lang=ko');
+  await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  const g = await p.evaluate((room) => {
+    const roomF = eval(room);
+    return [...document.querySelectorAll('[data-demo="code-block"] figure, [data-demo="code"] figure')].map((f) => {
+      /* the code's box: the area's content edge (not a glyph's bounds, which follow the platform's monospace font) */
+      const pre = f.querySelector('pre'), fr = f.getBoundingClientRect(), pr = pre.getBoundingClientRect(), cs = getComputedStyle(pre);
+      const line = { top: pr.top + pre.clientTop + parseFloat(cs.paddingTop), left: pr.left + pre.clientLeft + parseFloat(cs.paddingLeft) }, btn = f.querySelector('button')?.getBoundingClientRect();
+      return { head: !!f.querySelector('figcaption'), room: Math.round(roomF(f, pre) * 100) / 100, top: Math.round(line.top - fr.top), left: Math.round(line.left - fr.left),
+        fromButtons: btn && !f.querySelector('figcaption') && getComputedStyle(f).direction === 'rtl' ? Math.round(line.left - btn.right) : null };
+    });
+  }, String(figRoom));
+  ok(`code area (${dir}): inside the figure's rounded corners, the code where it was`, g.length >= 2 && g.some((x) => x.head) && g.some((x) => !x.head)
+    && g.every((x) => x.room > 0 && (x.head ? x.top === 49 && x.left === 16 : x.top === 12 && (dir === 'rtl' ? x.fromButtons === 20 : x.left === 16))), JSON.stringify(g));
+  ok(`code area (${dir}): no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+if (engine === 'chromium') {
+  const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  const ctx = await sb.newContext({ viewport: { width: 390, height: 900 } }), p = await ctx.newPage();
+  await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko#/type`);
+  const pre = p.locator('[data-demo="code-block"] figure pre');
+  await pre.waitFor(); await p.evaluate(() => document.fonts.ready);
+  await pre.scrollIntoViewIfNeeded();
+  for (const end of ['start', 'end']) {
+    const k = await pre.evaluate((x, end) => {
+      /* at the bottom too, so the bottom padding (the background read) shows above the bar, not a line of code */
+      x.scrollLeft = end === 'start' ? 0 : x.scrollWidth; x.scrollTop = x.scrollHeight;
+      const r = x.getBoundingClientRect(), h = x.offsetHeight - x.clientHeight - x.clientTop;
+      return { x: r.left, y: r.bottom - h, w: r.width, h };
+    }, end);
+    if (!k.h) { console.log(`SKIP code area, scrolled to the ${end}: no gutter (overlay scrollbars here)`); continue; }
+    await p.mouse.move(k.x + k.w / 2, k.y - 20); await p.waitForTimeout(300);
+    const png = await p.screenshot({ clip: { x: k.x, y: k.y - 2, width: k.w, height: k.h + 2 } });
+    /* per column of the gutter, how many pixels differ from the code area's background (2 px above the bar, in its
+       bottom padding) by 20 or more */
+    const cols = await p.evaluate(async (b64) => {
+      const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+      const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d');
+      c.drawImage(bmp, 0, 0);
+      const d = c.getImageData(0, 0, bmp.width, bmp.height).data, luma = (x, y) => { const i = (y * bmp.width + x) * 4; return 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; };
+      const bg = luma(Math.floor(bmp.width / 2), 0), out = [];
+      /* not the outermost column and row: the figure's hairline, where the area reached its edge */
+      for (let x = 1; x < bmp.width - 1; x++) { let n = 0; for (let y = 2; y < bmp.height - 1; y++) if (Math.abs(luma(x, y) - bg) >= 20) n++; out.push(n); }
+      return out;
+    }, png.toString('base64'));
+    /* the hairline's own pixels at the curve read as one or two per column: the thumb is where 3 or more are */
+    const thumb = cols.map((n) => (n >= 3 ? n : 0));
+    const first = thumb.findIndex((n) => n > 0), last = thumb.length - 1 - [...thumb].reverse().findIndex((n) => n > 0);
+    const head = thumb.slice(first, first + 5), tail = thumb.slice(Math.max(first, last - 4), last + 1).reverse();
+    const whole = k.h > 0 && first >= 0 && last - first >= 12 && head.every((n, i) => Math.abs(n - tail[i]) <= 1);
+    if (process.platform !== 'darwin') console.log(`INFO code area, scrolled to the ${end}: the thumb's ends are judged on macOS only (here: ${process.platform}) — ${JSON.stringify({ first, last, head, tail })}`);
+    else ok(`code area, scrolled to the ${end}: the sideways thumb's two ends alike (the figure's curve cuts neither)`, whole, JSON.stringify({ first, last, head, tail, bar: k.h }));
+  }
+  await ctx.close(); await sb.close();
 }
 
 await b.close();

@@ -262,7 +262,11 @@ type Range = { start: number; end: number; pins: number[] };
     history. Give it a bounded height (a height, or a flex child with `min-block-size: 0`); `key` it by conversation
     so switching conversations starts afresh. Something floating over its bottom (a ComposerDock sets this) is kept
     clear with the CSS variable `--sg-messagelist-end-inset`: room at the end, under the last message, followed as it
-    changes. */
+    changes. In a frame with rounded corners that the list meets (`overflow: hidden`), set their radius as the CSS
+    variable `--sg-messagelist-frame-radius` on the frame: the list then keeps off those corners (3/8 of that radius
+    from the sides, 1/4 from the top and bottom, as its margin), so they never cut its scrollbar, and its messages
+    stay where they were. Let it fill the frame as a flex or grid child (a height of 100% and the margin run past the
+    frame), put layout margins on the frame, and give a list inside it that meets no corner `0px`. */
 export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   items, itemKey, renderItem, follow: followProp, defaultFollow = true, onFollowChange, hasOlder = false, onLoadOlder,
   loadingOlder = false, dateOf, timeZone = 'UTC', virtualize, labels = {}, locale, className, style,

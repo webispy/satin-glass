@@ -63,11 +63,27 @@ describe('CodeBlock: the call with nothing set', () => {
     rerender(<CodeBlock code="" label="Log" />);
     expect([container.querySelector('figure')!.className, screen.queryAllByRole('button')]).toEqual(['sg-codeblock sg-codeblock--head', []]);
   });
+  /* written as a variable the stylesheet takes the rims (and the head's line) from, so the code area, rims included,
+     is as tall as maxHeight (packages/core/test/codeblock-rim-css.test.ts) */
   it('maxHeight: a number is px, a string is as given', () => {
     const { rerender } = render(<CodeBlock code="x" maxHeight={240} />);
-    expect(screen.getByRole('group').style.maxHeight).toBe('240px');
+    expect(screen.getByRole('group').style.getPropertyValue('--_max-h')).toBe('240px');
     rerender(<CodeBlock code="x" maxHeight="50vh" />);
-    expect(screen.getByRole('group').style.maxHeight).toBe('50vh');
+    expect(screen.getByRole('group').style.getPropertyValue('--_max-h')).toBe('50vh');
+    /* a keyword cannot take the rims off: given as max-height itself */
+    rerender(<CodeBlock code="x" maxHeight="inherit" />);
+    expect([screen.getByRole('group').style.maxHeight, screen.getByRole('group').style.getPropertyValue('--_max-h')]).toEqual(['inherit', '']);
+    /* nor a var(), whose value may be one; a bare zero is a length */
+    rerender(<CodeBlock code="x" maxHeight="var(--cap, 0)" />);
+    expect([screen.getByRole('group').style.maxHeight, screen.getByRole('group').style.getPropertyValue('--_max-h')]).toEqual(['var(--cap, 0)', '']);
+    rerender(<CodeBlock code="x" maxHeight="0" />);
+    expect(screen.getByRole('group').style.getPropertyValue('--_max-h')).toBe('0px');
+    rerender(<CodeBlock code="x" maxHeight="0e0" />);
+    expect(screen.getByRole('group').style.getPropertyValue('--_max-h')).toBe('0px');
+    rerender(<CodeBlock code="x" maxHeight="min(50vh, 30rem)" />);
+    expect(screen.getByRole('group').style.getPropertyValue('--_max-h')).toBe('min(50vh, 30rem)');
+    rerender(<CodeBlock code="x" maxHeight="calc-size(max-content, min(size, 200px))" />);
+    expect(screen.getByRole('group').style.getPropertyValue('--_max-h')).toBe('');
   });
   it('highlighted: the app’s markup inside the block’s own code element; the copy still writes code', async () => {
     const writeText = vi.fn(() => Promise.resolve());

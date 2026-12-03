@@ -1422,7 +1422,7 @@
    ]
   },
   "CodeBlock": {
-   "src": "codeblock.tsx:50-123",
+   "src": "codeblock.tsx:62-135",
    "category": "data",
    "uses": [
     "CheckIcon",
@@ -1434,7 +1434,9 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "codeblock:LENGTH",
     "codeblock:WrapGlyph",
+    "codeblock:capStyle",
     "copy:CopyGlyph",
     "copy:CopyStatus",
     "copy:focusIn",
@@ -1759,7 +1761,7 @@
    ]
   },
   "ComposerDock": {
-   "src": "composerdock.tsx:49-153",
+   "src": "composerdock.tsx:49-156",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -3516,7 +3518,7 @@
    ]
   },
   "MessageList": {
-   "src": "messagelist.tsx:259-1179",
+   "src": "messagelist.tsx:259-1183",
    "category": "data",
    "uses": [
     "AlertIcon",
@@ -4128,6 +4130,7 @@
     "sg-root"
    ],
    "stylesheets": [
+    "data.css",
     "foundation.css",
     "overlays.css"
    ],
@@ -5804,6 +5807,7 @@
     "sg-root"
    ],
    "stylesheets": [
+    "data.css",
     "foundation.css",
     "overlays.css"
    ],
@@ -7423,8 +7427,22 @@
     ]
    },
    {
+    "name": "LENGTH",
+    "lines": "50-54",
+    "owners": [
+     "CodeBlock"
+    ]
+   },
+   {
+    "name": "capStyle",
+    "lines": "55-60",
+    "owners": [
+     "CodeBlock"
+    ]
+   },
+   {
     "name": "CodeBlock",
-    "lines": "50-123",
+    "lines": "62-135",
     "owners": [
      "CodeBlock"
     ]
@@ -7556,7 +7574,7 @@
    },
    {
     "name": "ComposerDock",
-    "lines": "49-153",
+    "lines": "49-156",
     "owners": [
      "ComposerDock"
     ]
@@ -9012,7 +9030,7 @@
    },
    {
     "name": "MessageList",
-    "lines": "259-1179",
+    "lines": "259-1183",
     "owners": [
      "MessageList"
     ]

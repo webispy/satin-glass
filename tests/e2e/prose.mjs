@@ -3,7 +3,7 @@
 // CodeBlock looks, links in the Link look, quotes, task lists, tables (header words whole in Korean; a wide one
 // scrolls inside its wrapper, which takes a visible focus ring), a library component inside the text left alone, an
 // app's own class winning over every rule (zero specificity), the same styles outside a .sg-root, right to left, 390 px,
-// the four themes and forced colours.
+// the four themes and forced colours; a code block's scrollbars inside its rounded corners (#250).
 // usage: node tests/e2e/prose.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: foundation, css
 import * as pw from './pw.mjs';
@@ -174,7 +174,9 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
   const c = await md.evaluate((r, hc) => {
     const probe = document.createElement('span'); probe.style.color = `var(${hc ? '--sg-separator-strong' : '--sg-separator'})`; r.append(probe);
     const want = getComputedStyle(probe).color; probe.remove();
-    return [getComputedStyle(r.querySelector('pre')).boxShadow.includes(want), getComputedStyle(r.querySelector('td')).borderBottomColor === want, want];
+    /* the code block's edge: an outline 1 px in (#250: an inset shadow would be drawn inside its rim, a border) */
+    const pre = getComputedStyle(r.querySelector('pre'));
+    return [pre.outlineColor === want && pre.outlineWidth === '1px' && pre.outlineOffset === '-1px', getComputedStyle(r.querySelector('td')).borderBottomColor === want, want];
   }, q.includes('hc'));
   ok(`${q}: code block edge and table lines in the ${q.includes('hc') ? 'strong ' : ''}separator colour`, c[0] && c[1], JSON.stringify(c));
   ok(`${q}: no page errors`, errs.length === 0, errs.join(' | '));
@@ -183,10 +185,70 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
 
 if (engine === 'chromium') {
   const { ctx, md, errs } = await open('lang=ko', 1280, { forcedColors: 'active' });
-  const fc = await md.evaluate((r) => [getComputedStyle(r.querySelector('pre')).outlineWidth, getComputedStyle(r.querySelector('pre')).outlineStyle]);
-  ok('forced colours: a code block keeps an outline', fc[0] === '1px' && fc[1] === 'solid', JSON.stringify(fc));
+  const fc = await md.evaluate((r) => { const s = getComputedStyle(r.querySelector('pre')); return [s.outlineWidth, s.outlineStyle, s.borderTopColor, s.backgroundColor, s.borderTopWidth]; });
+  /* its rim (a border) kept, in the page's colour, not drawn as a frame of the text's */
+  ok('forced colours: a code block keeps an outline, and its rim in the page\'s colour', fc[0] === '1px' && fc[1] === 'solid' && fc[2] === fc[3] && fc[4] === '6px', JSON.stringify(fc));
   ok('forced colours: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
+}
+
+/* A code block's own scrollbars inside its own rounded corners (#250): its radius does not clip them, so a classic bar
+   was drawn square past the curve, over the hairline. A transparent border (6 px at the top and bottom, 4 at the
+   sides) is the rim: the padding box, where the bars are drawn, lies inside the curve, and the code is where it was
+   (its box 16 px in and 12 px down), left to right and right to left, at 390 px where it scrolls sideways. Then,
+   with scrollbars in their own gutter (Chromium), the thumb read at the start and the end: its first columns as tall
+   as its last, mirrored, and none of it outside the curve; judged on macOS only, as composer-dock.mjs does. */
+for (const dir of ['ltr', 'rtl']) {
+  const { p, ctx, md, errs } = await open('lang=ko', 390);
+  await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  const g = await md.evaluate((r) => {
+    const pre = r.querySelector('pre'), cs = getComputedStyle(pre), b = pre.getBoundingClientRect(), R = parseFloat(cs.borderBottomLeftRadius);
+    const bt = parseFloat(cs.borderTopWidth), bs = parseFloat(cs.borderLeftWidth);
+    const room = R - Math.hypot(R - bs, R - bt);   /* the padding box's corner against the curve (the four alike) */
+    /* the code's box: the content edge (not a glyph's bounds, which follow the platform's monospace font) */
+    const line = [bs + parseFloat(cs.paddingLeft), bt + parseFloat(cs.paddingTop)];
+    return { room: Math.round(room * 100) / 100, borders: cs.borderWidth, scrolls: pre.scrollWidth > pre.clientWidth, line };
+  });
+  ok(`code block (${dir}, 390 px): its scrollbars' box inside its rounded corners, the code where it was`, g.room > 0 && g.scrolls && g.line[0] === 16 && g.line[1] === 12, JSON.stringify(g));
+  ok(`code block (${dir}): no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+if (engine === 'chromium') {
+  const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  const ctx = await sb.newContext({ viewport: { width: 390, height: 900 } }), p = await ctx.newPage();
+  await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko#/type`);
+  const pre = p.locator('[data-demo="prose"] .sg-prose > pre');
+  await pre.waitFor(); await p.evaluate(() => document.fonts.ready);
+  await pre.scrollIntoViewIfNeeded();
+  for (const end of ['start', 'end']) {
+    const k = await pre.evaluate((x, end) => {
+      x.scrollLeft = end === 'start' ? 0 : x.scrollWidth;
+      const r = x.getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height, bar: x.offsetHeight - x.clientHeight - x.clientTop * 2 };
+    }, end);
+    if (!k.bar) { console.log(`SKIP code block, scrolled to the ${end}: no gutter (overlay scrollbars here)`); continue; }
+    await p.mouse.move(k.x + k.w / 2, k.y + 8); await p.waitForTimeout(300);
+    /* the block's bottom 18 px, its rim included: per column, the pixels that differ from its surface by 20 or more
+       below the code's padding (the thumb; the hairline excluded: the outermost row and columns) */
+    const png = await p.screenshot({ clip: { x: k.x, y: k.y + k.h - 18, width: k.w, height: 18 } });
+    const cols = await p.evaluate(async (b64) => {
+      const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+      const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d');
+      c.drawImage(bmp, 0, 0);
+      const d = c.getImageData(0, 0, bmp.width, bmp.height).data, luma = (x, y) => { const i = (y * bmp.width + x) * 4; return 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; };
+      const bg = luma(Math.floor(bmp.width / 2), 0), out = [];
+      for (let x = 1; x < bmp.width - 1; x++) { let n = 0; for (let y = 0; y < bmp.height - 1; y++) if (Math.abs(luma(x, y) - bg) >= 20) n++; out.push(n); }
+      return out;
+    }, png.toString('base64'));
+    /* the hairline's own columns at the curve read as a few pixels each: the thumb is where 3 or more are */
+    const thumb = cols.map((n) => (n >= 3 ? n : 0));
+    const first = thumb.findIndex((n) => n > 0), last = thumb.length - 1 - [...thumb].reverse().findIndex((n) => n > 0);
+    const head = thumb.slice(first, first + 5), tail = thumb.slice(Math.max(first, last - 4), last + 1).reverse();
+    const whole = k.bar > 0 && first >= 3 && last <= thumb.length - 4 && last - first >= 12 && head.every((n, i) => Math.abs(n - tail[i]) <= 1);
+    if (process.platform !== 'darwin') console.log(`INFO code block, scrolled to the ${end}: the thumb's ends are judged on macOS only (here: ${process.platform}) — ${JSON.stringify({ first, last, head, tail })}`);
+    else ok(`code block, scrolled to the ${end}: the sideways thumb's two ends alike, inside the corners`, whole, JSON.stringify({ first, last, head, tail, bar: k.bar, width: thumb.length }));
+  }
+  await ctx.close(); await sb.close();
 }
 
 await b.close();
