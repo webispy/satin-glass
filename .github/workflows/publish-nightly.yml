@@ -11,7 +11,10 @@ name: Publish nightly
 #   - Jobs: `gate` decides; `build` installs, builds, tests and packs, with no publishing rights; `publish` takes only
 #     the packed tarballs (no checkout, no workspace install, no package scripts) and is the one job that can ask for
 #     an OIDC token.
-#   - A run by hand (workflow_dispatch) on main checks and packs; it publishes only with dry_run unticked.
+#   - A run by hand (workflow_dispatch) on main publishes main's head as soon as CI on its push has passed, to try the
+#     latest code without waiting for the night: it does not wait for the Nightly WebKit run, and goes ahead when
+#     there is none for the commit, but a WebKit run that failed on it still blocks. Tick dry_run to check and pack
+#     only.
 #   - Partly published (tokens out, react failed): use "Re-run failed jobs" on that run, while its artifact is kept
 #     (14 days) and its commit is still main's head: the same tarballs go out. A version already on npm with the same
 #     contents is skipped, a different one stops the run; react goes last, so `@nightly` of react never points past a
@@ -25,7 +28,7 @@ on:
       dry_run:
         description: Check and pack only; publish nothing
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -55,6 +58,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
           LIVE: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
+          # by hand: CI on the push is enough; the Nightly WebKit run is not waited for, only a failed one blocks
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
@@ -78,15 +83,16 @@ jobs:
           # CI: the latest attempt of this commit's push to main has passed
           ci_state() { api "$runs/ci.yml/runs?branch=main&event=push&head_sha=$SHA&per_page=5" '.workflow_runs[0] | "\(.status) \(.conclusion)"'; }
           # WebKit on macOS (Nightly): the newest run of this commit whose four WebKit shards ran decides. A run in
-          # progress is waited for; a run whose shards were skipped (a night on an unchanged main) says nothing, so
-          # the next older one is read; all four passed is ok, any other ending fails
+          # progress is waited for (by hand it is passed over, so an older failure on the commit still blocks); a run
+          # whose shards were skipped (a night on an unchanged main) says nothing, so the next older one is read; all
+          # four passed is ok, any other ending fails
           webkit() {
             local runs_ jobs id st con
             # newest first, every page (twenty unchanged nights must not hide an older pass)
             runs_="$(api "$runs/nightly.yml/runs?head_sha=$SHA&per_page=100" '.workflow_runs[] | "\(.id) \(.status) \(.conclusion)"')"
             while read -r id st con; do
               [ -n "$id" ] || continue
-              [ "$st" = completed ] || { echo pending; return; }
+              if [ "$st" != completed ]; then [ "$MANUAL" = true ] && continue; echo pending; return; fi
               # only a passed run whose four shards were all skipped (a night on an unchanged main) says nothing;
               # a failed or cancelled run, or a passed one without its four shards passed, blocks
               [ "$con" = success ] || { echo failed; return; }
@@ -104,15 +110,20 @@ jobs:
             case "$ci" in "completed success") ;; "completed "*) break ;; esac
             # no CI run for this commit's push after 10 minutes: nothing to wait for
             if [ "$ci" = "null null" ] && [ "$i" -ge 10 ]; then break; fi
-            if [ "$ci" = "completed success" ] && [ "$wk" != pending ]; then break; fi
+            if [ "$ci" = "completed success" ] && { [ "$wk" != pending ] || [ "$MANUAL" = true ]; }; then break; fi
             sleep 60
           done
           echo "CI on its push: $ci · WebKit on macOS: $wk" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$ci" = "completed success" ] && [ "$wk" = ok ]; then
+          if [ "$ci" = "completed success" ] && { [ "$wk" = ok ] || { [ "$MANUAL" = true ] && [ "$wk" != failed ]; }; }; then
             echo "go=true" >> "$GITHUB_OUTPUT"
+            [ "$wk" = ok ] || echo "Run by hand: going ahead without a passed WebKit run on macOS ($wk)." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "go=false" >> "$GITHUB_OUTPUT"
-            echo "Not published: $short has not passed both. To publish it sooner, run Nightly on main by hand, then this." >> "$GITHUB_STEP_SUMMARY"
+            if [ "$MANUAL" = true ]; then
+              echo "Not published: $short has not passed CI on its push, or its WebKit run on macOS failed." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "Not published: $short has not passed both. Once CI on its push has passed, running this workflow by hand publishes it without waiting for WebKit." >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
 
   build:
