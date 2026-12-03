@@ -313,6 +313,7 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
   const { p, ctx, errs } = await open();
   const demo = p.locator('[data-demo="thinking-plain"]');
   await demo.scrollIntoViewIfNeeded();
+  await p.waitForSelector('[data-demo="thinking-plain"] [data-case="running"] time[datetime]');   /* the plain clock shows once it has a time */
   const look = (dir) => demo.evaluate((d, dir) => {
     d.dir = dir;
     const r = (e) => e.getBoundingClientRect();
@@ -373,6 +374,7 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
    that order, the clock over the room kept for it, in both directions ---- */
 for (const dir of ['ltr', 'rtl']) {
   const { p, ctx, errs } = await open('rm=1&lang=ko');
+  await p.waitForSelector('[data-demo="thinking-plain"] [data-case="running"] time[datetime]');   /* the plain clock shows once it has a time */
   const res = await p.evaluate((dir) => {
     /* the fallback's rules put where the block stands, so the rules after it (the plain line's) still come later */
     const rules = [];
@@ -401,6 +403,7 @@ for (const dir of ['ltr', 'rtl']) {
 /* ---- 390 px ---- */
 {
   const { p, ctx, errs } = await open('rm=1&lang=ko', 390);
+  await p.waitForSelector('[data-demo="thinking-plain"] [data-case="running"] time[datetime]');   /* the plain clock shows once it has a time */
   const fit = await p.evaluate(() => ['stream', 'thinking', 'thinking-plain', 'stream-caret'].map((k) => {
     const d = document.querySelector(`[data-demo="${k}"]`), card = d.getBoundingClientRect();
     return [...d.querySelectorAll('.sg-thinking, .sg-thinking__clock, .sg-thinking__chevron, p, li')].every((x) => { const r = x.getBoundingClientRect(); return r.left >= card.left - 0.5 && r.right <= card.right + 0.5; });
