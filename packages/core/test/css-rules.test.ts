@@ -105,3 +105,26 @@ describe('right to left does not depend on :dir()', () => {
   }
   it('no selector uses :dir()', () => expect(offenders).toEqual([]));
 });
+
+/* Prose's rules (foundation.css) are zero specificity, each inside one :where(). In `:where(.sg-prose … X)` alone,
+   the root is part of the subject's own compound, where Chromium's ancestor filter does not read it, and a rule
+   whose subject has no tag or class of its own (`:first-child:not(…)`) is tried on nearly every element of a page,
+   Prose or not: on the docs' conversation page the Prose rules were about half of a full-page style recalculation
+   (#253). Each rule that reaches into a Prose names the root again in an ancestor compound, `:where(.sg-prose)
+   :where(.sg-prose …)`, which the filter does read, so an element with no Prose around it skips the rule at once. */
+describe('a rule that reaches into a Prose names its root where the browser can skip it', () => {
+  const split = (sel: string) => { const out: string[] = []; let depth = 0, cur = ''; for (const ch of sel) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && !depth) { out.push(cur.trim()); cur = ''; } else cur += ch; } return [...out, cur.trim()]; };
+  const unfiltered: string[] = [];
+  let filtered = 0;
+  for (const file of readdirSync(DIR).filter((f) => f.endsWith('.css'))) {
+    const css = readFileSync(new URL(file, DIR), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, sel] of css.matchAll(/([^{}]+)\{[^{}]*\}/g))
+      for (const c of split(sel.trim().replace(/\s+/g, ' '))) {
+        /* a descendant or child of the root (siblings of the root are not inside it, and stay as they are) */
+        if (/^:where\(\.sg-prose\) :where\(\.sg-prose\s*[> ]/.test(c)) filtered++;
+        else if (/^:where\(\.sg-prose[\w.-]*\s*[> ]/.test(c) || (c.startsWith(':where(.sg-prose)') && c !== ':where(.sg-prose)')) unfiltered.push(`${file}: ${c.slice(0, 80)}`);
+      }
+  }
+  it('every :where(.sg-prose …) rule starts with :where(.sg-prose)', () => expect(unfiltered).toEqual([]));
+  it('the check has rules to look at', () => expect(filtered).toBeGreaterThan(50));
+});

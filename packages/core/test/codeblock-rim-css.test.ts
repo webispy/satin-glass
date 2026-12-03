@@ -71,7 +71,7 @@ describe('CodeBlock: the code area stops short of the figure\'s rounded corners'
 });
 
 describe('Prose pre: its scrollbars stay inside its own rounded corners', () => {
-  const pre = foundation.find((r) => r.selector.startsWith(':where(.sg-prose pre:not(') && decl(r.body, 'white-space') === 'pre')!.body;
+  const pre = foundation.find((r) => r.selector.startsWith(':where(.sg-prose) :where(.sg-prose pre:not(') && decl(r.body, 'white-space') === 'pre')!.body;
   const R = px(radius[decl(pre, 'border-radius')!.replace(/^var\(--sg-radius-|\)$/g, '') as keyof typeof radius]);
   it('a transparent border is the rim: inside the curve, and the padding gives it back (12 16 14)', () => {
     const w = sides(decl(pre, 'border-width')!), p = sides(decl(pre, 'padding')!);
@@ -85,9 +85,9 @@ describe('Prose pre: its scrollbars stay inside its own rounded corners', () => 
     expect([decl(pre, 'outline'), decl(pre, 'outline-offset'), decl(pre, 'box-shadow')]).toEqual(['1px solid var(--_pr-rule)', '-1px', undefined]);
   });
   it('in forced colours, the rim stays, in the page\'s colour', () => {
-    const forced = sheet('foundation.css').slice(sheet('foundation.css').lastIndexOf('@media (forced-colors: active) {\n  :where(.sg-prose pre'));
+    const forced = sheet('foundation.css').slice(sheet('foundation.css').lastIndexOf('@media (forced-colors: active) {\n  :where(.sg-prose) :where(.sg-prose pre'));
     const r = rulesOf(forced).find((x) => decl(x.body, 'border-color'));
-    expect(r?.selector.startsWith(':where(.sg-prose pre:not(')).toBe(true);
+    expect(r?.selector.startsWith(':where(.sg-prose) :where(.sg-prose pre:not(')).toBe(true);
     expect(r?.selector.includes('kbd')).toBe(false);
     expect(decl(r!.body, 'border-color')).toBe('Canvas');
   });
