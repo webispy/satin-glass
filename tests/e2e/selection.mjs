@@ -305,6 +305,50 @@ for (const lang of ['en', 'ko']) {
   }
 }
 
+/* ---------------- a list that fits neither above nor below its field (#240): a short window, the 담당자 field 170 px
+   down, so 150 px are left above it and 66 below (less the gap and the gutter), and its five people need more than
+   either. The list opens on the larger side, against the field and not over it, capped to that side's room (12 px
+   from the window's edge), and scrolls: its last person can be scrolled into sight. Then the window grows back: it is
+   placed again, below now (it fits there), at its full height */
+{
+  await go('selection');
+  await p.setViewportSize({ width: 1280, height: 300 }); await p.waitForTimeout(300);
+  const owner = p.getByRole('combobox', { name: /담당자/ });
+  await owner.evaluate((el) => { scrollBy(0, el.closest('.sg-field__control').getBoundingClientRect().top - 170); });
+  await p.waitForTimeout(200);
+  await owner.click(); await p.waitForTimeout(700);
+  const read = () => owner.evaluate((el) => {
+    const c = el.closest('.sg-field__control').getBoundingClientRect();
+    const list = document.getElementById(el.getAttribute('aria-controls') ?? '')?.closest('.sg-listbox');
+    const sc = list?.querySelector('[data-sg-content]'), l = list?.getBoundingClientRect();
+    return {
+      c: { t: c.top, b: c.bottom }, ih: innerHeight,
+      l: l ? { t: l.top, b: l.bottom, side: list.dataset.side } : null,
+      scrolls: !!sc && sc.scrollHeight > sc.clientHeight + 1, natural: sc?.scrollHeight ?? 0,
+    };
+  });
+  const o = await read();
+  const clear = (q) => !!q.l && (q.l.b <= q.c.t + 0.5 || q.l.t >= q.c.b - 0.5);
+  const fixture = Math.abs(o.c.t - 170) < 2 && o.natural > o.c.t - 20 && o.natural > o.ih - o.c.b - 20;
+  ok('combobox, a list that fits neither side: above (more room there), against its field and not over it',
+    fixture && clear(o) && o.l.side === 'top' && Math.abs(o.l.b - (o.c.t - 8)) < 1, JSON.stringify(o));
+  ok('combobox, …capped to the room above, 12 px from the window\'s edge, and it scrolls',
+    !!o.l && Math.abs(o.l.t - 12) < 1 && o.scrolls, JSON.stringify(o));
+  const last = await owner.evaluate((el) => {
+    const list = document.getElementById(el.getAttribute('aria-controls') ?? '').closest('.sg-listbox');
+    const sc = list.querySelector('[data-sg-content]');
+    sc.scrollTop = sc.scrollHeight;
+    const opts = list.querySelectorAll('[role=option]'), r = opts[opts.length - 1].getBoundingClientRect(), b = sc.getBoundingClientRect();
+    return { r: r.bottom, b: b.bottom, t: r.top, top: b.top };
+  });
+  ok('combobox, …its last option can be scrolled into sight', last.r <= last.b + 1 && last.t >= last.top - 1, JSON.stringify(last));
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(500);
+  const g = await read();
+  ok('combobox, …the window taller: placed again below, where it fits, against its field and no longer capped',
+    clear(g) && g.l.side === 'bottom' && Math.abs(g.l.t - (g.c.b + 8)) < 1 && !g.scrolls, JSON.stringify(g));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+}
+
 ok('no page or console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
 await b.close();

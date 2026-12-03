@@ -3,20 +3,21 @@ import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-libra
 import { StrictMode, Suspense, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { topLayerCount } from '@satin-glass/core';
-import { Button, Dialog, Menu, MenuItem, Popover, ActionSheet, Sheet, Drawer, ContextMenu, Toaster, useToast, ThemeProvider, createTheme, MediaViewer, Switch, SegmentedControl, TabBar, Tab, TabBarAction, PageControl } from '../src';
+import { Button, Combobox, Dialog, Menu, MenuItem, Popover, ActionSheet, Sheet, Drawer, ContextMenu, Toaster, useToast, ThemeProvider, createTheme, MediaViewer, Switch, SegmentedControl, TabBar, Tab, TabBarAction, PageControl } from '../src';
 
 /* jsdom lays nothing out: offsetParent is always null and getClientRects empty. Stand in for layout so focus traps
    see their stops and anchors count as shown; an element under display: none has neither. */
 const hidden = (el: Element) => { for (let e: Element | null = el; e; e = e.parentElement) if ((e as HTMLElement).style?.display === 'none') return true; return !el.isConnected; };
 const saved = { op: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent'), rects: Element.prototype.getClientRects, ro: globalThis.ResizeObserver };
 const observers: { cb: ResizeObserverCallback; els: Element[] }[] = [];
+const observedBox = new WeakMap<Element, string | undefined>();   /* the box each element is observed by */
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', { configurable: true, get(this: HTMLElement) { return hidden(this) ? null : this.parentElement; } });
   Element.prototype.getClientRects = function (this: Element) { return (hidden(this) ? [] : [new DOMRect(0, 0, 10, 10)]) as unknown as DOMRectList; };
   globalThis.ResizeObserver = class {
     o: { cb: ResizeObserverCallback; els: Element[] };
     constructor(cb: ResizeObserverCallback) { this.o = { cb, els: [] }; observers.push(this.o); }
-    observe(el: Element) { this.o.els.push(el); }
+    observe(el: Element, opts?: ResizeObserverOptions) { this.o.els.push(el); observedBox.set(el, opts?.box); }
     unobserve() {}
     disconnect() { this.o.els = []; }
   } as unknown as typeof ResizeObserver;
@@ -1033,6 +1034,205 @@ describe('an anchored panel in the visual viewport (#191)', () => {
     /* a keyboard: 150 px high on the screen, 75 here; the point is still shown, the panel no longer fits below */
     set({ height: 384 - 75 }, 'resize'); await frame();
     expect(panel.dataset.side).toBe('top'); expect(panel.style.top).toBe(`${50 + 192 - 8 - 100}px`);
+  });
+  describe('a list never covers its anchor (#240)', () => {
+    /* the stylesheets' declaration that a list can shrink; a list `natural` px high, capped by --_room-h and --_view-h
+       as its max-height would; a 200 × 100 popover */
+    let natural = 300, wide = 300, scrolled = 0, style: HTMLStyleElement;
+    const list = (el: HTMLElement) => el.classList.contains('sg-listbox') || el.classList.contains('sg-menu');
+    beforeEach(() => {
+      natural = 300; wide = 300; scrolled = 0;
+      style = document.createElement('style');
+      style.textContent = '.sg-menu, .sg-listbox { --_min-room: 52px; }';
+      document.head.appendChild(style);
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return list(this) ? wide : this.classList.contains('sg-popover') ? 200 : 0; });
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('sg-popover')) return 100;
+        if (!list(this)) return 0;
+        const room = parseFloat(this.style.getPropertyValue('--_room-h')), view = parseFloat(this.style.getPropertyValue('--_view-h'));
+        const h = Math.min(natural, room >= 0 ? room : Infinity, view >= 0 ? view - 24 : Infinity);
+        /* laid out taller, its list can scroll less: the browser takes the scroll back to what is left, for good */
+        scrolled = Math.min(scrolled, natural - h);
+        return h;
+      });
+    });
+    afterEach(() => { style.remove(); });
+    const opts = ['박지민', 'Lee Sora', '김하늘', 'Choi Yuna', '정다온', 'Han Mira', '오세훈', 'Kang Jun'].map((l, i) => ({ value: `p${i}`, label: l }));
+    /* a Combobox whose field (its control) is at `y`, 40 px high; opened by a tap on the field, as on a phone */
+    async function combo(y: number, multiple = false, high = 40) {
+      const { container } = render(multiple ? <Combobox multiple label="담당자" options={opts} defaultValue={[]} /> : <Combobox label="담당자" options={opts} />);
+      const control = container.querySelector<HTMLElement>('.sg-field__control')!;
+      let box = new DOMRect(16, y, 300, high);
+      control.getBoundingClientRect = () => box;
+      fireEvent.click(screen.getByRole('combobox'));
+      const panel = document.querySelector<HTMLElement>('.sg-listbox')!;
+      return { control, panel, grow: (h: number) => { box = new DOMRect(16, y, 300, h); } };
+    }
+    const top = (p: HTMLElement) => parseFloat(p.style.top);
+    const covers = (p: HTMLElement, a: DOMRect) => top(p) < a.bottom && top(p) + p.offsetHeight > a.top;
+    it('a list that fits neither side over a keyboard takes the larger one, capped to it, clear of its field', async () => {
+      set({ height: 400 });   /* the keyboard is up: 210 px above the field at 230, 110 below */
+      const { control, panel } = await combo(230);
+      expect(panel.dataset.side).toBe('top');
+      expect(panel.style.getPropertyValue('--_room-h')).toBe('210px');
+      expect(panel.offsetHeight).toBe(210);
+      expect(top(panel)).toBe(230 - 8 - 210);
+      expect(covers(panel, control.getBoundingClientRect())).toBe(false);
+    });
+    it('the cap follows the keyboard as it rises in steps, and grows back as it goes down', async () => {
+      const { control, panel } = await combo(100);   /* 80 px above the field: below is the larger side */
+      expect(panel.dataset.side).toBe('bottom'); expect(top(panel)).toBe(148);
+      expect(panel.offsetHeight).toBe(300);
+      set({ height: 500 }, 'resize'); await frame();   /* 340 below: still fits */
+      expect(panel.style.getPropertyValue('--_room-h')).toBe('340px'); expect(panel.offsetHeight).toBe(300);
+      set({ height: 400 }, 'resize'); await frame();   /* 240 below: capped, on the same side */
+      expect(panel.dataset.side).toBe('bottom'); expect(top(panel)).toBe(148);
+      expect(panel.style.getPropertyValue('--_room-h')).toBe('240px'); expect(panel.offsetHeight).toBe(240);
+      expect(covers(panel, control.getBoundingClientRect())).toBe(false);
+      set({ height: innerHeight }, 'resize'); await frame();
+      expect(panel.style.getPropertyValue('--_room-h')).toBe(`${innerHeight - 140 - 20}px`); expect(panel.offsetHeight).toBe(300);
+    });
+    it('its own resizes do not place it again: no flip, no move, the cap unchanged', async () => {
+      set({ height: 400 });
+      const { panel } = await combo(230);
+      const was = { top: panel.style.top, side: panel.dataset.side, room: panel.style.getPropertyValue('--_room-h') };
+      for (let i = 0; i < 3; i++) resized(panel);   /* the cap applied, observed */
+      natural = 500; resized(panel);   /* filtered to more rows: still capped */
+      natural = 120; resized(panel);   /* fewer: shorter, its bottom still against the field */
+      expect(panel.dataset.side).toBe(was.side); expect(panel.style.getPropertyValue('--_room-h')).toBe(was.room);
+      expect(top(panel) + 120).toBe(230 - 8);
+      natural = 300; resized(panel);
+      expect(panel.style.top).toBe(was.top);
+    });
+    it('a field that takes another line of chips: the list is placed against its new edge', async () => {
+      const { control, panel, grow } = await combo(100, true);
+      expect(top(panel)).toBe(148);
+      expect(observedBox.get(control)).toBe('border-box');   /* its border box: what it is placed against */
+      grow(72); resized(control); await frame();
+      expect(top(panel)).toBe(100 + 72 + 8);
+      expect(covers(panel, control.getBoundingClientRect())).toBe(false);
+    });
+    it('where the list was scrolled to is kept when it is placed again', async () => {
+      const { panel } = await combo(100);
+      set({ height: 400 }, 'resize'); await frame();
+      const sc = panel.querySelector<HTMLElement>('[data-sg-content]')!;
+      Object.defineProperty(sc, 'scrollTop', { configurable: true, get: () => scrolled, set: (v: number) => { scrolled = Math.max(0, Math.min(v, natural - panel.offsetHeight)); } });
+      sc.scrollTop = 120;
+      expect(sc.scrollTop).toBe(60);   /* 300 px of rows in 240: 60 px to scroll */
+      natural = 340; sc.scrollTop = 100;
+      set({ height: 380 }, 'resize'); await frame();
+      expect(panel.style.getPropertyValue('--_room-h')).toBe('220px');
+      expect(sc.scrollTop).toBe(100);   /* the cap taken off to measure, the list fits the view: back to 0; put back */
+    });
+    it('a point\'s menu keeps its side and stays against the point when it changes size after a pan', async () => {
+      /* zoomed so the view is 100–500 in the window; the point at 300: 180 px either side, below as asked */
+      set({ width: 512, height: 400, scale: 2, offsetTop: 100 });
+      render(<Menu open onClose={() => {}} anchor={new DOMRect(100, 300, 0, 0)} aria-label="m"><MenuItem>a</MenuItem></Menu>);
+      const panel = await screen.findByRole('menu', { name: 'm' });
+      expect(panel.dataset.side).toBe('bottom'); expect(top(panel)).toBe(308);
+      expect(panel.style.getPropertyValue('--_room-h')).toBe('180px');
+      /* a pan up: 88 px left below the point. Not placed again; its own resize keeps it below, against the point */
+      set({ offsetTop: 0 }, 'scroll'); await frame();
+      wide = 320; resized(panel);   /* wider (and taller, but capped) */
+      expect(panel.dataset.side).toBe('bottom'); expect(top(panel)).toBe(308);
+    });
+    it('zoomed back out, the room on its side grows back with the view, on the same side', async () => {
+      set({ width: 1024 / 3, height: 256, scale: 3 });   /* zoomed in: 96 px below the field at 100, 80 above */
+      const { panel } = await combo(100);
+      expect(panel.dataset.side).toBe('bottom'); expect(panel.style.getPropertyValue('--_room-h')).toBe('96px');
+      set({ width: 1024, height: 768, scale: 1 }, 'resize'); await frame();   /* the same size on the screen */
+      expect(panel.style.getPropertyValue('--_room-h')).toBe(`${768 - 140 - 20}px`);
+      expect(panel.offsetHeight).toBe(300); expect(panel.dataset.side).toBe('bottom'); expect(top(panel)).toBe(148);
+    });
+    it('zoomed back out, a list above its field grows upwards, its bottom still against the field', async () => {
+      /* zoomed in three times, the part shown 100–356: the field at 280 has 160 px above, 16 below */
+      set({ width: 1024 / 3, height: 256, scale: 3, offsetTop: 100 });
+      const { control, panel } = await combo(280);
+      expect(panel.dataset.side).toBe('top'); expect(panel.offsetHeight).toBe(160); expect(top(panel)).toBe(112);
+      /* zoomed out (the same size on the screen): 260 px above now; the event's scroll place is read before it */
+      set({ width: 1024, height: 768, scale: 1, offsetTop: 0 }, 'resize'); await frame();
+      expect(panel.style.getPropertyValue('--_room-h')).toBe('260px');
+      expect(panel.dataset.side).toBe('top'); expect(top(panel)).toBe(12); expect(top(panel) + panel.offsetHeight).toBe(280 - 8);
+      expect(covers(panel, control.getBoundingClientRect())).toBe(false);
+    });
+    it('a keyboard rising keeps the active row in sight, as it was before the view shrank', async () => {
+      const { panel } = await combo(100);   /* below, 300 px: all eight 36 px rows in sight */
+      const sc = panel.querySelector<HTMLElement>('[data-sg-content]')!;
+      Object.defineProperty(sc, 'scrollTop', { configurable: true, get: () => scrolled, set: (v: number) => { scrolled = Math.max(0, Math.min(v, natural - panel.offsetHeight)); } });
+      /* layout offsets (not boxes: they would be scaled while it blooms): 36 px rows from 6 px down the list */
+      Object.defineProperty(sc, 'clientHeight', { configurable: true, get: () => panel.offsetHeight });
+      const rows = [...panel.querySelectorAll<HTMLElement>('[role=option]')];
+      rows.forEach((o, i) => {
+        Object.defineProperty(o, 'offsetTop', { configurable: true, get: () => 6 + i * 36 });
+        Object.defineProperty(o, 'offsetHeight', { configurable: true, get: () => 36 });
+        Object.defineProperty(o, 'offsetParent', { configurable: true, get: () => sc });
+      });
+      /* the last row active */
+      for (let i = 0; i < 7; i++) fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+      const act = panel.querySelector<HTMLElement>('[data-active]');
+      expect(act).toBe(rows[rows.length - 1]);
+      set({ height: 250 }, 'resize'); await frame();   /* 90 px below the field now */
+      expect(panel.offsetHeight).toBe(90);
+      expect(sc.scrollTop).toBe(6 + 7 * 36 + 36 - 90);   /* its bottom at the list's */
+    });
+    it('a popover whose anchor grows is placed again, and a menu opened from inside it with it', async () => {
+      function T() {
+        const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null);
+        const [, force] = useState(0); const [menu, setMenu] = useState(false);
+        return (<>
+          <button ref={a} onClick={() => force(1)}>anchor</button>
+          <Popover open onClose={() => {}} anchor={a.current} aria-label="filters" placement="bottom-start">
+            <button ref={b} onClick={() => setMenu(true)}>sort</button>
+            <Menu open={menu} onClose={() => setMenu(false)} anchor={b.current} aria-label="sort by"><MenuItem onSelect={() => {}}>name</MenuItem></Menu>
+          </Popover>
+        </>);
+      }
+      render(<T />);
+      const anchor = screen.getByText('anchor');
+      let h = 40;
+      anchor.getBoundingClientRect = () => new DOMRect(16, 100, 200, h);
+      fireEvent.click(anchor);
+      const pop = await screen.findByRole('dialog', { name: 'filters' });
+      const sort = await screen.findByText('sort');
+      sort.getBoundingClientRect = () => new DOMRect(parseFloat(pop.style.left) + 8, parseFloat(pop.style.top) + 8, 80, 30);
+      fireEvent.click(sort);
+      const menu = await screen.findByRole('menu', { name: 'sort by' });
+      expect(parseFloat(pop.style.top)).toBe(148); expect(parseFloat(menu.style.top)).toBe(148 + 8 + 30 + 8);
+      h = 72; resized(anchor); await frame();   /* only the outer anchor grows */
+      expect(parseFloat(pop.style.top)).toBe(180); expect(parseFloat(menu.style.top)).toBe(180 + 8 + 30 + 8);
+    });
+    it('an anchor that grows does not place a panel it has nothing to do with again', async () => {
+      const { control, grow } = await combo(100, true);
+      render(<Popover open onClose={() => {}} anchor={new DOMRect(500, 400, 0, 0)} aria-label="other"><button>in</button></Popover>);
+      const other = await screen.findByRole('dialog', { name: 'other' });
+      set({ width: 512, height: 384, scale: 2, offsetTop: 50 }, 'resize', 'scroll'); await frame();   /* zoomed in, then */
+      set({ offsetTop: 80 }, 'scroll'); await frame();   /* a pan: neither is placed again */
+      other.dataset.side = 'mark';   /* placed again, it would be set back */
+      grow(72); resized(control); await frame();
+      expect(other.dataset.side).toBe('mark');
+    });
+    it('zoomed back out, a list that had no room beside a field taller than the part shown is placed again', async () => {
+      /* the part shown 100–356, the field 102–354: no room either side, kept in view over it as a popover would be */
+      set({ width: 1024 / 3, height: 256, scale: 3, offsetTop: 100 });
+      const { control, panel } = await combo(102, false, 252);
+      expect(panel.style.getPropertyValue('--_room-h')).toBe('');
+      set({ width: 1024, height: 768, scale: 1, offsetTop: 0 }, 'resize'); await frame();
+      expect(panel.dataset.side).toBe('bottom'); expect(top(panel)).toBe(354 + 8);
+      expect(covers(panel, control.getBoundingClientRect())).toBe(false);
+    });
+    it('…also when the room it gets is on the other side', async () => {
+      set({ width: 1024 / 3, height: 256, scale: 3, offsetTop: 512 });   /* the part shown 512–768, the field 514–766 */
+      const { control, panel } = await combo(514, false, 252);
+      set({ width: 1024, height: 768, scale: 1, offsetTop: 0 }, 'resize'); await frame();
+      expect(panel.dataset.side).toBe('top'); expect(top(panel) + panel.offsetHeight).toBe(514 - 8);
+      expect(covers(panel, control.getBoundingClientRect())).toBe(false);
+    });
+    it('a popover cannot shrink: no cap of its own, kept in the view as before (over its anchor if it must)', async () => {
+      set({ height: 200 });   /* 78 px above the field at 90, 58 below: a 100 px popover fits neither */
+      const { panel } = await opened(90);
+      expect(panel.style.getPropertyValue('--_room-h')).toBe('');
+      expect(panel.dataset.side).toBe('top'); expect(top(panel)).toBe(12);
+    });
   });
 });
 

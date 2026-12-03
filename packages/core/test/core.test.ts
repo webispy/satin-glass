@@ -80,6 +80,84 @@ describe('place', () => {
   });
 });
 
+describe('place: a panel that shrinks (#240)', () => {
+  /* a 1000 × 800 view (the window); a list that may shrink to 52 px */
+  const S = { minHeight: 52 };
+  const clear = (r: { y: number; maxHeight?: number; side: string }, h: number, a: DOMRect) => {
+    const bottom = r.y + Math.min(h, r.maxHeight ?? h);
+    return bottom <= a.top || r.y >= a.bottom;
+  };
+  it('fits below: as without, with the room below as its cap', () => {
+    const a = new DOMRect(100, 100, 80, 40);
+    const r = place({ width: 200, height: 150 }, a, 'bottom-start', 8, 12, 'ltr', S);
+    expect(r).toMatchObject({ x: 100, y: 148, side: 'bottom', maxHeight: 800 - 12 - 140 - 8 });
+    const { maxHeight: _, ...same } = r;
+    expect(same).toEqual(place({ width: 200, height: 150 }, a, 'bottom-start'));
+  });
+  it('fits above only: flips, against the anchor, capped to the room above', () => {
+    const a = new DOMRect(100, 700, 80, 40);
+    const r = place({ width: 200, height: 300 }, a, 'bottom-start', 8, 12, 'ltr', S);
+    expect(r).toMatchObject({ side: 'top', y: 700 - 8 - 300, maxHeight: 700 - 12 - 8 });
+  });
+  it('fits neither: the side with more room, capped to it, against the anchor and not over it', () => {
+    /* 400 px high view (a keyboard), the field at 230–270: 210 px above, 118 below, less the gap and the gutter */
+    globalThis.innerHeight = 400;
+    try {
+      const a = new DOMRect(16, 230, 300, 40);
+      const r = place({ width: 300, height: 340 }, a, 'bottom-start', 8, 12, 'ltr', S);
+      expect(r.side).toBe('top');
+      expect(r.maxHeight).toBe(230 - 12 - 8);
+      expect(r.y).toBe(12);   /* 230 - 8 - 210 */
+      expect(r.originY).toBe(210);   /* its bottom edge, against the anchor */
+      expect(clear(r, 340, a)).toBe(true);
+      /* without shrink: clamped into the view, over the field (#240) */
+      const old = place({ width: 300, height: 340 }, a, 'bottom-start');
+      expect(old.y + 340).toBeGreaterThan(a.top);
+      /* the larger side below: below */
+      const b = new DOMRect(16, 120, 300, 40);
+      const s = place({ width: 300, height: 340 }, b, 'top-start', 8, 12, 'ltr', S);
+      expect(s).toMatchObject({ side: 'bottom', y: 168, maxHeight: 400 - 160 - 12 - 8 });
+    } finally { globalThis.innerHeight = 800; }
+  });
+  it('less room than its minimum on either side: the gutter too, up to the view\'s edge, never over the anchor', () => {
+    /* 120 px high (a landscape phone with a keyboard), the field at 40–80: 20 px either side past gap and gutter */
+    globalThis.innerHeight = 120;
+    try {
+      const a = new DOMRect(16, 40, 300, 40);
+      const r = place({ width: 300, height: 200 }, a, 'bottom-start', 8, 12, 'ltr', S);
+      expect(r.side).toBe('bottom');   /* as asked: the other side has no more */
+      expect(r.maxHeight).toBe(32);   /* 20 + the 12 px gutter: to the edge, no further */
+      expect(r.y).toBe(88);
+      expect(r.y + r.maxHeight!).toBe(120);
+      expect(clear(r, 200, a)).toBe(true);
+      /* a short list that fits is not stretched: 20 px, placed as without */
+      expect(place({ width: 300, height: 20 }, a, 'bottom-start', 8, 12, 'ltr', S).y).toBe(88);
+    } finally { globalThis.innerHeight = 800; }
+  });
+  it('an anchor taller than the view leaves no room: placed as without', () => {
+    globalThis.innerHeight = 300;
+    try {
+      const a = new DOMRect(16, -50, 300, 400);
+      const r = place({ width: 300, height: 200 }, a, 'bottom-start', 8, 12, 'ltr', S);
+      expect(r.maxHeight).toBeUndefined();
+      expect(r).toEqual(place({ width: 300, height: 200 }, a, 'bottom-start'));
+    } finally { globalThis.innerHeight = 800; }
+  });
+  it('an anchor out of view is still placed in the view, at most the view high', () => {
+    const a = new DOMRect(100, 900, 80, 40);   /* below the view */
+    const r = place({ width: 200, height: 300 }, a, 'bottom-start', 8, 12, 'ltr', S);
+    expect(r.side).toBe('top'); expect(r.maxHeight).toBe(800 - 24);
+    expect(r.y).toBe(800 - 12 - 300);
+  });
+  it('beside its anchor, and across, as without; right to left too', () => {
+    const a = new DOMRect(500, 100, 80, 40);
+    expect(place({ width: 200, height: 150 }, a, 'right-start', 8, 12, 'ltr', S)).toEqual(place({ width: 200, height: 150 }, a, 'right-start'));
+    const rtl = place({ width: 200, height: 150 }, a, 'bottom-start', 8, 12, 'rtl', S);
+    expect(rtl.x).toBe(580 - 200);
+    expect(rtl.maxHeight).toBe(800 - 12 - 140 - 8);
+  });
+});
+
 describe('the visual viewport (#191)', () => {
   /* a stand-in for window.visualViewport: its box in the document, and the page's scroll */
   /* left, top: its offset in the window; its place in the document is that plus the scroll (Chromium), or `page` */
