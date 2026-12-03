@@ -137,14 +137,19 @@ const open = async (q = '', width = 1280) => {
   await block.getByRole('button', { name: '코드 복사' }).focus(); await p.keyboard.press('Shift+Tab');
   const toggleRing = await block.getByRole('button', { name: '줄바꿈' }).evaluate((x) => { if (document.activeElement !== x) x.focus(); const s = getComputedStyle(x); return [x.matches(':focus-visible'), s.outlineStyle, parseFloat(s.outlineOffset), parseFloat(s.outlineWidth)]; });
   ok('head buttons: the focus ring inside the button', toggleRing[0] && toggleRing[1] === 'solid' && toggleRing[2] === -toggleRing[3], JSON.stringify(toggleRing));
-  /* pressed and not differ under the pointer too */
+  /* pressed and not differ under the pointer too: each fill read once the button's transitions end (the hover fill
+     eases in from the idle one, and the pressed fill from the hover one: read straight after the click, a busy
+     machine still showed the hover fill) */
   const tg = block.getByRole('button', { name: '줄바꿈' });
+  /* (2 s at most: one still running then is reported, not waited on) */
+  const fill = (x) => Promise.race([Promise.all(x.getAnimations().map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))])
+    .then(() => [getComputedStyle(x).backgroundColor, x.getAttribute('aria-pressed'), x.getAnimations().length === 0]);
   await tg.hover();
-  const hoverOff = await tg.evaluate((x) => getComputedStyle(x).backgroundColor);
+  const hoverOff = await tg.evaluate(fill);
   await tg.click(); await tg.hover();
-  const hoverOn = await tg.evaluate((x) => [getComputedStyle(x).backgroundColor, x.getAttribute('aria-pressed')]);
+  const hoverOn = await tg.evaluate(fill);
   await tg.click();
-  ok('wrap toggle: pressed and not differ under the pointer', hoverOn[1] === 'true' && hoverOn[0] !== hoverOff, JSON.stringify([hoverOff, hoverOn]));
+  ok('wrap toggle: pressed and not differ under the pointer', hoverOff[1] === 'false' && hoverOn[1] === 'true' && hoverOff[2] && hoverOn[2] && hoverOn[0] !== hoverOff[0], JSON.stringify([hoverOff, hoverOn]));
   ok('no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
