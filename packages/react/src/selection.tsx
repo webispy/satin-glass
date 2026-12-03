@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { cx, mergeRefs, useControllable, useStableId } from './utils';
 import { CheckIcon } from './icons';
+import { BadgeSlot, emptySlot } from './badge-slot';
 
 /* ================================================================================================ Checkbox */
 export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size' | 'onChange' | 'checked' | 'defaultChecked'> & {
@@ -111,14 +112,21 @@ export const Radio = /* @__PURE__ */ forwardRef<HTMLInputElement, RadioProps>(fu
 export type ChoiceOption<T extends string = string> = {
   /** the value this option stands for: what `value` and `onChange` carry when it is chosen */
   value: T;
-  /** the row's title */
+  /** the row's title; it alone names the option */
   label: ReactNode;
-  /** a second, smaller line under the title */
+  /** a second, smaller line under the title, read as the option's description */
   description?: ReactNode;
-  /** an icon in a coloured tile at the start of the row */
+  /** an icon in a coloured tile at the start of the row, or plain with `plainIcon` */
   icon?: ReactNode;
   /** the icon tile's colour, any CSS colour (default: the accent) */
   tileColor?: string;
+  /** the icon without a tile, in the accent colour (`tileColor` is then ignored) */
+  plainIcon?: boolean;
+  /** short detail text or a Badge at the end of the row, before the check mark ("12 min", "Coming soon"); read
+      after `description` as the option's description, not its name. It keeps its width while the title and the
+      description truncate, so keep it short in every language. It sits inside the option's button, so it must not
+      contain a control */
+  trailing?: ReactNode;
   disabled?: boolean;
 };
 type ChoiceBase<T extends string> = {
@@ -133,6 +141,9 @@ export type ChoiceListProps<T extends string = string> =
   | (ChoiceBase<T> & {
       /** several can be chosen (checkboxes, and the value is an array); otherwise one (a radiogroup) */
       multiple: true; value?: T[]; defaultValue?: T[]; onChange?: (value: T[]) => void });
+
+/* a slot shows what React would draw: not null, undefined, a boolean or '' (a visible 0 is content) */
+const shown = (n: ReactNode) => !emptySlot(n) && n !== '';
 
 /** Rows of a grouped list are the options; a check mark marks the chosen ones (settings-style). Single choice is a
     radiogroup (arrow keys move and select), multiple choice a group of checkboxes (arrow keys move, Space toggles). */
@@ -165,22 +176,36 @@ export function ChoiceList<T extends string = string>(props: ChoiceListProps<T>)
     rows[next]?.focus();
     if (!multiple) pick(options[next]);   /* radio semantics: moving selects */
   };
+  /* the title alone names an option; the description line and the trailing slot describe it, so a figure or a
+     "coming soon" at the end is not repeated as part of the name on every arrow-key move. Ids from useId (the
+     same on the server and in the hydrating browser) and the row's place */
+  const ids = useStableId('sg-choice');
   return (
     <div role={multiple ? 'group' : 'radiogroup'} aria-label={label} className={cx('sg-list', className)} style={style} onKeyDown={onKey}>
-      {options.map((o, i) => (
-        <div key={o.value} className="sg-list-row" data-has-leading={o.icon ? true : undefined}>
-          <button type="button" data-sg-choice role={multiple ? 'checkbox' : 'radio'} aria-checked={isOn(o.value)} aria-disabled={o.disabled || undefined}
-            tabIndex={multiple ? (o.disabled ? -1 : 0) : i === tabStop ? 0 : -1}
-            className="sg-list-item sg-list-item--action sg-choice" onClick={() => pick(o)}>
-            {o.icon && <span className="sg-list-item__leading" style={o.tileColor ? ({ '--_tile': o.tileColor } as CSSProperties) : undefined} aria-hidden="true">{o.icon}</span>}
-            <span className="sg-list-item__text">
-              <span className="sg-list-item__title">{o.label}</span>
-              {o.description && <span className="sg-list-item__subtitle">{o.description}</span>}
-            </span>
-            <CheckIcon className="sg-choice__check" />
-          </button>
-        </div>
-      ))}
+      {options.map((o, i) => {
+        const id = `${ids}-${i}`;
+        const hasDescription = shown(o.description), hasTrailing = shown(o.trailing);
+        const described = [hasDescription && `${id}-d`, hasTrailing && `${id}-t`].filter(Boolean).join(' ') || undefined;
+        return (
+          <div key={o.value} className="sg-list-row" data-has-leading={o.icon ? true : undefined}>
+            <button type="button" data-sg-choice role={multiple ? 'checkbox' : 'radio'} aria-checked={isOn(o.value)} aria-disabled={o.disabled || undefined}
+              aria-labelledby={`${id}-l`} aria-describedby={described}
+              tabIndex={multiple ? (o.disabled ? -1 : 0) : i === tabStop ? 0 : -1}
+              className="sg-list-item sg-list-item--action sg-choice" onClick={() => pick(o)}>
+              {o.icon && <span className={cx('sg-list-item__leading', o.plainIcon && 'sg-list-item__leading--plain')} style={o.tileColor && !o.plainIcon ? ({ '--_tile': o.tileColor } as CSSProperties) : undefined} aria-hidden="true">{o.icon}</span>}
+              <span className="sg-list-item__text">
+                <span id={`${id}-l`} className="sg-list-item__title">{o.label}</span>
+                {hasDescription && <span id={`${id}-d`} className="sg-list-item__subtitle">{o.description}</span>}
+              </span>
+              {/* the slot's history is kept for every row, so a Badge arriving in an empty slot pops */}
+              <BadgeSlot content={hasTrailing ? o.trailing : null}>
+                {hasTrailing && <span id={`${id}-t`} className="sg-list-item__trailing">{o.trailing}</span>}
+              </BadgeSlot>
+              <CheckIcon className="sg-choice__check" />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -993,14 +993,14 @@ export function Badge({ children, tone = 'danger', dot, max = 99, label, appear,
   label?: string;
   /** numbers above this show as "99+" */
   max?: number;
-  /** whether the badge pops in when it mounts; read once, on mount, and only for that entrance (a change of the
-      shown value still bumps). Left out, it pops only when it arrives in a slot that held nothing (null, undefined or
-      a boolean, and for a SidebarItem's `count` also ''; 0 is a value) at the host's previous commit: a
-      BadgeAnchor's `badge`, a TabBar tab's or a Tabs item's `badge`, a ListItem's `trailing` or a SidebarItem's
-      `count`. So it stays still when it mounts with the page, a route change or a new row, and pops when it arrives
-      while the user is looking. `true` pops on any mount in the browser (for a standalone badge you know has just
-      arrived); `false` never pops. Server-rendered badges never pop as they hydrate. With reduced motion, that
-      entrance is a short fade and value changes are immediate */
+  /** whether the badge pops in when it mounts; read once, on mount, and only for that entrance (a change of the shown
+      value still bumps). Left out, it pops only when it arrives in a slot that held nothing (null, undefined or a
+      boolean, and for a SidebarItem's `count` or a ChoiceOption's `trailing` also ''; 0 is a value) at the host's
+      previous commit: a BadgeAnchor's `badge`, a TabBar tab's or a Tabs item's `badge`, a ListItem's or a
+      ChoiceOption's `trailing`, or a SidebarItem's `count`. So it stays still when it mounts with the page, a route
+      change or a new row, and pops when it arrives while the user is looking. `true` pops on any mount in the browser
+      (for a standalone badge you know has just arrived); `false` never pops. Server-rendered badges never pop as they
+      hydrate. With reduced motion, that entrance is a short fade and value changes are immediate */
   appear?: boolean;
 }) {
   const shown = typeof children === 'number' && children > max ? `${max}+` : children;

@@ -6,7 +6,7 @@ import chatMessage from '../../../../packages/a2ui/test/fixtures/v1/chat-message
 import contactCard from '../../../../packages/a2ui/test/fixtures/v1/contact-card.json';
 import { A2UI_ICONS } from '../a2ui/icons';
 import {
-  Button, ButtonGroup, Checkbox, Chip, Combobox, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
+  Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge,
   Message, MessageCopyButton,
 } from '@satin-glass/react';
@@ -126,6 +126,15 @@ export function Lab() {
               <ListItem title={LONG} subtitle={LONG} trailing={LONG.slice(0, 20)} chevron onClick={() => {}} leading={<Heart />} />
               <ListItem title={LONG} trailing={<Switch aria-label={t({ en: 'Long list switch', ko: '긴 목록 스위치' })} />} />
             </List>
+          </div>
+          {/* choice rows with a trailing slot (#125): a plain icon, a tile, none; the title and description truncate
+              while the trailing text, a Badge and the check keep their width */}
+          <div data-lab="long-choice" style={{ maxWidth: 360 }}>
+            <ChoiceList aria-label={t({ en: 'Long choices', ko: '긴 선택지' })} defaultValue="a" options={[
+              { value: 'a', label: `A · ${LONG}`, description: LONG, icon: <Heart />, plainIcon: true, trailing: t({ en: '12 min', ko: '12분' }) },
+              { value: 'b', label: `B · ${LONG}`, icon: <Bell />, trailing: <Badge>{1234}</Badge> },
+              { value: 'c', label: `C · ${LONG}`, trailing: t({ en: 'Coming soon', ko: '준비 중' }), disabled: true },
+            ]} />
           </div>
           <div data-lab="long-field" style={{ maxWidth: 360 }}>
             <TextField label={LONG} defaultValue={LONG} helperText={LONG} clearable />
