@@ -215,7 +215,7 @@ jobs:
     needs: [gate, build]
     if: needs.gate.outputs.go == 'true' && (github.event_name == 'schedule' || inputs.dry_run == false)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     environment: npm-nightly
     permissions:
       contents: read
@@ -262,18 +262,30 @@ jobs:
             got="$(have "$id")"
             if [ "$got" = absent ]; then
               # an error from publish may still have published it: read back before deciding
-              npm publish "$t" --tag nightly --provenance --access public --ignore-scripts || { sleep 20; got="$(have "$id")"; [ "$got" = "$want" ] || { echo "::error::publishing $id failed"; exit 1; }; }
+              # npm may show a new version only minutes later: wait while it is absent (up to 5 minutes), then it must
+              # be the packed tarball
+              if ! npm publish "$t" --tag nightly --provenance --access public --ignore-scripts; then
+                for ((k = 0; k < 10; k++)); do sleep 30; got="$(have "$id")"; [ "$got" = absent ] || break; done
+                [ "$got" = "$want" ] || { echo "::error::publishing $id failed"; exit 1; }
+              fi
             elif [ "$got" = "$want" ]; then
               echo "$id: already published (a rerun after a partial publish)"
             else
               echo "::error::$id is on npm with other contents"; exit 1
             fi
           done
-          # `nightly` of every package is this version; a tag left elsewhere is reported for the owner to repair
+          # `nightly` of every package is this version; a tag left elsewhere is reported for the owner to repair. npm
+          # answers a read with the old tags for a few minutes after a publish ("being processed"; three minutes on the
+          # first run), so it is read again every 30 s for up to 10 minutes before it counts as wrong
           bad=""
-          for p in $PACKAGES; do
-            tag="$(npm view "@satin-glass/$p" dist-tags.nightly)" || { echo "::error::npm view @satin-glass/$p failed"; exit 1; }
-            [ "$tag" = "$VERSION" ] || bad="$bad @satin-glass/$p@nightly=$tag"
+          for ((i = 1; i <= 21; i++)); do
+            bad=""
+            for p in $PACKAGES; do
+              tag="$(npm view "@satin-glass/$p" dist-tags.nightly)" || { echo "::error::npm view @satin-glass/$p failed"; exit 1; }
+              [ "$tag" = "$VERSION" ] || bad="$bad @satin-glass/$p@nightly=$tag"
+            done
+            [ -n "$bad" ] && ((i < 21)) || break
+            echo "waiting for npm to show the tags:$bad"; sleep 30
           done
           [ -z "$bad" ] || { echo "::error::nightly tags not on $VERSION:$bad (repair: npm dist-tag add @satin-glass/<p>@$VERSION nightly)"; exit 1; }
       - env:
