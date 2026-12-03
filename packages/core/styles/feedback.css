@@ -85,7 +85,7 @@
    does not shift as the minutes go up. The panel's height runs on a spring (script, as the accordion's region) and
    rests at auto when open, none when closed. */
 .sg-thinking { border-block: 1px solid var(--sg-separator); color: var(--sg-label); }
-.sg-thinking + .sg-thinking { border-top: 0; }
+.sg-thinking:where(:not(.sg-thinking--plain)) + .sg-thinking { border-top: 0; }   /* a row after a plain line keeps its own */
 /* the head row sits 4 px in from the separators, so its hover fill reads as a row (the control radius) rather than a
    band as tall as the content under it */
 .sg-thinking__head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; padding-block: 4px; }
@@ -128,6 +128,33 @@
   .sg-thinking[data-active] > .sg-thinking__head > .sg-thinking__line::before { content: ''; order: 1; flex: none; width: 5ch; font-size: 13px; }
   .sg-thinking > .sg-thinking__head > .sg-thinking__clock { position: absolute; grid-row: 1 / 2; inset-inline-end: 42px; inset-block: 0; display: flex; align-items: center; justify-content: flex-end; }   /* the row's own area (1 / 2: an open end reaches the padding edge), centred on it */
 }
+/* plain (#193): a status line in the run of the text, for a Thinking without details (a turn's step and its clock
+   in a message) — no separators, no row, no room for a chevron. The words in body type and the secondary colour
+   (status about the turn, not the answer); the clock right after them in the same type, 8 px apart (the gap of a
+   message's meta line), its digits kept together (it may go to the next line on its own), and taking no room until
+   it has a time (the server, the hydration render, no `startedAt`). The words and the clock are the two items of a
+   wrapping flex row, 8 px apart as columns: the gap is there only while they share a line, so a clock that wraps
+   starts at the line's start (a margin would follow it there, and a space after the words is not dropped alike in
+   every engine). Nothing follows it on its line, so it keeps no
+   room for 10:00. After the fallback above, whose rules these override at the same weight */
+.sg-thinking--plain { border-block: 0; }
+.sg-thinking--plain > .sg-thinking__head {
+  display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; padding-block: 0;
+  color: var(--sg-label-secondary);
+  font-size: var(--sg-text-body-size); line-height: var(--sg-text-body-line);
+  font-weight: var(--sg-text-body-weight); letter-spacing: var(--sg-text-body-tracking);
+}
+.sg-thinking--plain > .sg-thinking__head > .sg-thinking__line {
+  display: block; min-width: 0; min-height: 0; padding: 0; color: inherit;
+  font-size: inherit; line-height: inherit; font-weight: inherit; letter-spacing: inherit;
+}
+.sg-thinking--plain > .sg-thinking__head > .sg-thinking__line::after,
+.sg-thinking--plain[data-active] > .sg-thinking__head > .sg-thinking__line::before { content: none; }
+.sg-thinking--plain > .sg-thinking__head > .sg-thinking__clock {
+  position: static; display: inline-block; min-width: 0; margin: 0; white-space: nowrap; color: inherit;
+  font-size: inherit; line-height: inherit; font-weight: inherit;
+}
+.sg-thinking--plain > .sg-thinking__head > .sg-thinking__clock:not([datetime]) { display: none; }
 @media (forced-colors: active) {
   .sg-thinking { border-color: CanvasText; }
   .sg-thinking__chevron { color: CanvasText; }

@@ -4,8 +4,9 @@
 // clock between the title and the chevron, outside the button but letting a press through; Enter and Space open and
 // close it, the closed panel is inert and has no height; its clock ticks once a second and stops when thinking ends;
 // 9:59 → 10:00 moves nothing; details that grow while it opens do not make the height jump at the end; the status
-// region says the start and the end once each; at 390 px nothing runs out of the card; the four themes and forced
-// colours.
+// region says the start and the end once each; Thinking plain (#193) is one line of body text with the clock 8 px
+// after the words, no separators, also without subgrid and right to left, and a row after it keeps its separator;
+// at 390 px nothing runs out of the card; the four themes and forced colours.
 // usage: node tests/e2e/stream.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: feedback, foundation, css
 import * as pw from './pw.mjs';
@@ -307,24 +308,91 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
   await ctx.close();
 }
 
+/* ---- Thinking plain (#193): a turn's status line in the run of the text, in both directions ---- */
+{
+  const { p, ctx, errs } = await open();
+  const demo = p.locator('[data-demo="thinking-plain"]');
+  await demo.scrollIntoViewIfNeeded();
+  const look = (dir) => demo.evaluate((d, dir) => {
+    d.dir = dir;
+    const r = (e) => e.getBoundingClientRect();
+    const t = d.querySelector('[data-case="running"] .sg-thinking'), title = t.querySelector('.sg-thinking__title'), clock = t.querySelector('time'), digits = clock.querySelector('bdi');
+    const cs = getComputedStyle(t), hs = getComputedStyle(t.querySelector('.sg-thinking__head')), probe = document.createElement('span');
+    probe.style.cssText = 'color: var(--sg-label-secondary); font-size: var(--sg-text-body-size)'; d.append(probe);
+    const want = getComputedStyle(probe); const out = {
+      cls: t.className, button: t.querySelector('button') !== null, chevron: t.querySelector('.sg-thinking__chevron') !== null,
+      sep: [cs.borderTopWidth, cs.borderBottomWidth], h: Math.round(r(t).height), line: parseFloat(hs.lineHeight),
+      size: [getComputedStyle(title).fontSize, getComputedStyle(clock).fontSize, want.fontSize],
+      colour: [getComputedStyle(title).color, getComputedStyle(clock).color, want.color],
+      weight: getComputedStyle(title).fontWeight, tabular: getComputedStyle(clock).fontVariantNumeric.includes('tabular-nums'),
+      gap: Math.round(dir === 'ltr' ? r(digits).left - r(title).right : r(title).left - r(digits).right),
+      sameLine: r(digits).top < r(title).bottom && r(title).top < r(digits).bottom, title: title.textContent, clock: clock.textContent,
+    };
+    probe.remove(); d.dir = ''; return out;
+  }, dir);
+  for (const dir of ['ltr', 'rtl']) {
+    const x = await look(dir);
+    ok(`plain, ${dir}: no separators, no button or chevron, one line of body text in the secondary colour`, x.cls.includes('sg-thinking--plain') && !x.button && !x.chevron && x.sep.every((w) => w === '0px') && x.h === Math.round(x.line) && x.size.every((v) => v === x.size[2]) && x.colour.every((c) => c === x.colour[2]) && x.weight !== '600', JSON.stringify(x));
+    ok(`plain, ${dir}: the clock right after the words, 8 px apart, on their line, tabular`, x.gap === 8 && x.sameLine && x.tabular && /^\d+:\d\d$/.test(x.clock), JSON.stringify(x));
+  }
+  /* the step changes in place (every 4 s in the demo): the same clock, still 8 px after the new words */
+  const before = await look('ltr');
+  const clockEl = await demo.locator('[data-case="running"] time').elementHandle();
+  await p.waitForFunction((t0) => document.querySelector('[data-demo="thinking-plain"] [data-case="running"] .sg-thinking__title').textContent !== t0, before.title, { timeout: 6000 });
+  const after = await look('ltr');
+  const same = await clockEl.evaluate((c) => c.isConnected);
+  ok('plain: a new step changes the words in place, the clock stays and follows them', after.title !== before.title && same && after.gap === 8 && after.sameLine, JSON.stringify({ before: before.title, after: after.title, gap: after.gap, same }));
+  /* no room left after the words: the clock goes to the next line whole, at its start */
+  const wrap = await demo.evaluate((d) => {
+    const t = d.querySelector('[data-case="running"] .sg-thinking'), title = t.querySelector('.sg-thinking__title'), digits = t.querySelector('time bdi');
+    t.style.width = `${Math.ceil(title.getBoundingClientRect().width) + 4}px`;
+    const tr = title.getBoundingClientRect(), dr = digits.getBoundingClientRect(), lines = digits.getClientRects().length, head = t.getBoundingClientRect();
+    const out = { lines, below: dr.top >= tr.bottom - 0.5, start: Math.round(dr.left - head.left), h: Math.round(head.height) };
+    t.style.width = ''; return out;
+  });
+  ok('plain: with no room after the words, the clock wraps whole to the next line\'s start', wrap.lines === 1 && wrap.below && wrap.start === 0 && wrap.h === 48, JSON.stringify(wrap));
+  /* a clock without a time yet (the server, hydration, no startedAt: no datetime) takes no room */
+  const empty = await demo.evaluate((d) => { const c = d.querySelector('[data-case="running"] time'), v = c.getAttribute('datetime'); c.removeAttribute('datetime'); const n = c.getClientRects().length; c.setAttribute('datetime', v); return [n, c.getClientRects().length]; });
+  ok('plain: a clock with no time yet takes no room', empty[0] === 0 && empty[1] > 0, JSON.stringify(empty));
+  /* done: no clock, how long the turn took in the app's words */
+  const done = await demo.evaluate((d) => { const t = d.querySelector('[data-case="done"] .sg-thinking'); return [t.querySelector('time'), t.textContent, t.className]; });
+  ok('plain, done: no clock, "42초 동안 작업함"', done[0] === null && done[1] === '42초 동안 작업함' && done[2].includes('sg-thinking--plain'), JSON.stringify(done));
+  /* a row right after a plain line keeps its top separator (two rows in a row still share one) */
+  const pair = await demo.evaluate((d) => {
+    const plain = d.querySelector('[data-case="running"] .sg-thinking'), row = document.querySelector('[data-demo="thinking"] .sg-thinking:last-child').cloneNode(true);
+    plain.after(row); const w = getComputedStyle(row).borderTopWidth; row.remove();
+    const rows = document.querySelectorAll('[data-demo="thinking"] .sg-thinking');
+    return [w, getComputedStyle(rows[1]).borderTopWidth];
+  });
+  ok('a row after a plain line keeps its top separator; a row after a row shares one', pair[0] === '1px' && pair[1] === '0px', JSON.stringify(pair));
+  ok('plain: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
 /* ---- no subgrid (Chrome and Edge before 117), forced by applying the fallback's rules: title, clock, chevron in
    that order, the clock over the room kept for it, in both directions ---- */
 for (const dir of ['ltr', 'rtl']) {
   const { p, ctx, errs } = await open('rm=1&lang=ko');
   const res = await p.evaluate((dir) => {
+    /* the fallback's rules put where the block stands, so the rules after it (the plain line's) still come later */
     const rules = [];
-    const walk = (list) => { for (const r of list) { if (r.conditionText && /not\s*\(grid-template-columns:\s*subgrid\)/.test(r.conditionText)) for (const x of r.cssRules) rules.push(x.cssText); else if (r.cssRules) walk(r.cssRules); } };
-    for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch {} }
-    const st = document.createElement('style'); st.textContent = rules.join('\n'); document.head.append(st);
+    const walk = (owner) => { const list = owner.cssRules; for (let i = 0; i < list.length; i++) { const r = list[i]; if (r.conditionText && /not\s*\(grid-template-columns:\s*subgrid\)/.test(r.conditionText)) { const inner = [...r.cssRules].map((x) => x.cssText); rules.push(...inner); inner.forEach((x, k) => owner.insertRule(x, i + 1 + k)); i += inner.length; } else if (r.cssRules) walk(r); } };
+    for (const sh of document.styleSheets) { try { walk(sh); } catch {} }
     const demo = document.querySelector('[data-demo="thinking"]'); demo.dir = dir;
     const t = demo.querySelector('.sg-thinking'), r = (e) => e.getBoundingClientRect();
     const title = r(t.querySelector('.sg-thinking__title')), clock = r(t.querySelector('time')), chev = r(t.querySelector('.sg-thinking__chevron')), head = r(t.querySelector('.sg-thinking__head'));
     const line = getComputedStyle(t.querySelector('.sg-thinking__line')).display;
-    return { rules: rules.length, line, h: Math.round(head.height),
+    const pl = document.querySelector('[data-demo="thinking-plain"] [data-case="running"] .sg-thinking'); pl.closest('[data-demo]').dir = dir;
+    const pt = r(pl.querySelector('.sg-thinking__title')), pc = r(pl.querySelector('time bdi'));
+    const plain = { display: getComputedStyle(pl.querySelector('.sg-thinking__line')).display, before: getComputedStyle(pl.querySelector('.sg-thinking__line'), '::before').content, pos: getComputedStyle(pl.querySelector('time')).position,
+      gap: Math.round(dir === 'ltr' ? pc.left - pt.right : pt.left - pc.right), sameLine: pc.top < pt.bottom && pt.top < pc.bottom,
+      h: Math.round(r(pl).height), lineHeight: Math.round(parseFloat(getComputedStyle(pl.querySelector('.sg-thinking__head')).lineHeight)) };
+    return { rules: rules.length, line, h: Math.round(head.height), plain,
       order: dir === 'ltr' ? [title.right <= clock.left + 0.5, clock.right <= chev.left + 0.5] : [title.left >= clock.right - 0.5, clock.left >= chev.right - 0.5],
       gaps: dir === 'ltr' ? [Math.round(chev.left - clock.right), Math.round(head.right - chev.right)] : [Math.round(clock.left - chev.right), Math.round(chev.left - head.left)],
       middle: Math.abs((clock.top + clock.bottom) / 2 - (head.top + head.bottom) / 2) < 1 };
   }, dir);
+  ok(`no subgrid, ${dir}: the plain line stays a line, its clock 8 px after the words`, res.plain.display === 'block' && res.plain.before === 'none' && res.plain.pos === 'static' && res.plain.gap === 8 && res.plain.sameLine && res.plain.h === res.plain.lineHeight, JSON.stringify(res.plain));
   ok(`no subgrid, ${dir}: title, clock, chevron in order, 12 px apart, the chevron at the row's end, the clock centred`, res.rules >= 5 && res.line === 'flex' && res.h === 48 && res.order.every(Boolean) && res.gaps[0] === 12 && res.gaps[1] === 12 && res.middle, JSON.stringify(res));
   ok(`no subgrid, ${dir}: no page errors`, errs.length === 0, errs.join(' | '));
   await ctx.close();
@@ -333,7 +401,7 @@ for (const dir of ['ltr', 'rtl']) {
 /* ---- 390 px ---- */
 {
   const { p, ctx, errs } = await open('rm=1&lang=ko', 390);
-  const fit = await p.evaluate(() => ['stream', 'thinking', 'stream-caret'].map((k) => {
+  const fit = await p.evaluate(() => ['stream', 'thinking', 'thinking-plain', 'stream-caret'].map((k) => {
     const d = document.querySelector(`[data-demo="${k}"]`), card = d.getBoundingClientRect();
     return [...d.querySelectorAll('.sg-thinking, .sg-thinking__clock, .sg-thinking__chevron, p, li')].every((x) => { const r = x.getBoundingClientRect(); return r.left >= card.left - 0.5 && r.right <= card.right + 0.5; });
   }));
@@ -356,10 +424,13 @@ for (const dir of ['ltr', 'rtl']) {
       const ratio = (e) => { const f = rgb(getComputedStyle(e).color), bg = bgOf(e); const mix = f.map((v, i) => (i < 3 ? v * f[3] + bg[i] * (1 - f[3]) : 1)); const [a, z] = [lum(mix), lum(bg)].sort((x, y) => y - x); return +((a + 0.05) / (z + 0.05)).toFixed(2); };
       const t = document.querySelector('[data-demo="thinking"] .sg-thinking');
       const s = getComputedStyle(t);
-      return { title: ratio(t.querySelector('.sg-thinking__title')), clock: ratio(t.querySelector('time')), sep: [s.borderTopWidth, s.borderBottomWidth, rgb(s.borderTopColor)[3] > 0] };
+      const pl = document.querySelector('[data-demo="thinking-plain"] [data-case="running"] .sg-thinking');
+      return { title: ratio(t.querySelector('.sg-thinking__title')), clock: ratio(t.querySelector('time')), sep: [s.borderTopWidth, s.borderBottomWidth, rgb(s.borderTopColor)[3] > 0],
+        plain: [ratio(pl.querySelector('.sg-thinking__title')), ratio(pl.querySelector('time'))] };
     });
     const hc = mode.includes('hc');
     ok(`${mode}: the title ${hc ? '7' : '7'}:1, the clock ${hc ? '7' : '4.5'}:1, the separators drawn`, res.title >= 7 && res.clock >= (hc ? 7 : 4.5) && res.sep[0] === '1px' && res.sep[1] === '1px' && res.sep[2], JSON.stringify(res));
+    ok(`${mode}: the plain line's words and clock ${hc ? '7' : '4.5'}:1`, res.plain.every((v) => v >= (hc ? 7 : 4.5)), JSON.stringify(res.plain));
     ok(`${mode}: no page errors`, errs.length === 0, errs.join(' | '));
     await ctx.close();
   }

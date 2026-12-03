@@ -5969,28 +5969,28 @@
  "Thinking": {
   "kind": "component",
   "category": "feedback",
-  "description": "A model's reasoning, folded under a header: \"Thinking…\" with a clock while it thinks, then how long it thought (or the app's `summary`). Closed by default, even while thinking; finishing changes the header in place and does not close a panel the reader opened. Without details, it is a plain status line.",
+  "description": "A model's reasoning, folded under a header: \"Thinking…\" with a clock while it thinks, then how long it thought (or the app's `summary`). Closed by default, even while thinking; finishing changes the header in place and does not close a panel the reader opened. Without details, it is a status line that cannot be opened: a row, or with `plain` a line in the run of the text (for a turn's step, with `labels.thinking`).",
   "props": [
    {
     "name": "active",
     "type": "boolean",
     "required": false,
     "default": "false",
-    "description": "The model is thinking now: the header says so, with a clock from `startedAt` (default false)."
+    "description": "The model is thinking now (for a turn's status line: the turn is running): the header says so, with a clock from `startedAt` (default false)."
    },
    {
     "name": "startedAt",
     "type": "number",
     "required": false,
     "default": null,
-    "description": "When thinking started, in Unix epoch milliseconds (`Date.now()`), from the same clock as `endedAt`."
+    "description": "When thinking (or the turn) started, in Unix epoch milliseconds (`Date.now()`), from the same clock as `endedAt`."
    },
    {
     "name": "endedAt",
     "type": "number",
     "required": false,
     "default": null,
-    "description": "When thinking ended, in Unix epoch milliseconds; with `startedAt`, the finished header says how long it took."
+    "description": "When thinking (or the turn) ended, in Unix epoch milliseconds; with `startedAt`, the finished header says how long it took."
    },
    {
     "name": "summary",
@@ -6025,7 +6025,14 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The reasoning to show under the header (app content, such as text); without it, the header is a plain status line that cannot be opened."
+    "description": "The reasoning to show under the header (app content, such as text); without it, the header is a status line that cannot be opened, drawn as a row like the others (see `plain`)."
+   },
+   {
+    "name": "plain",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Without details, a status line in the run of the text (a turn's current step and its clock, in a message) rather than a row: no separators, body text in the secondary colour, and while `active` the clock right after the words, shown once it has a time (after hydration, with a usable `startedAt`); done, the words are the finished header's, as in a row (default false). It has no effect while there are details: a Thinking with them is a row, so details that start arriving later turn the line into a row."
    },
    {
     "name": "labels",

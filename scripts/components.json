@@ -3296,6 +3296,7 @@
    "pages": [
     "conversation",
     "conversation-example",
+    "feedback",
     "lab"
    ],
    "suites": [
@@ -5045,7 +5046,7 @@
    ]
   },
   "StreamStatus": {
-   "src": "stream.tsx:70-117",
+   "src": "stream.tsx:71-118",
    "category": "feedback",
    "uses": [
     "useLocale"
@@ -5077,7 +5078,7 @@
    ]
   },
   "StreamingCaret": {
-   "src": "stream.tsx:41-49",
+   "src": "stream.tsx:42-50",
    "category": "feedback",
    "uses": [],
    "usedBy": [],
@@ -5595,7 +5596,7 @@
    ]
   },
   "Thinking": {
-   "src": "stream.tsx:192-297",
+   "src": "stream.tsx:202-308",
    "category": "feedback",
    "uses": [
     "ChevronDownIcon",
@@ -5634,6 +5635,7 @@
    ],
    "classes": [
     "sg-thinking",
+    "sg-thinking--plain",
     "sg-thinking__chevron",
     "sg-thinking__clock",
     "sg-thinking__content",
@@ -9810,7 +9812,7 @@
   "stream.tsx": [
    {
     "name": "wordsLocale",
-    "lines": "19-20",
+    "lines": "20-21",
     "owners": [
      "StreamStatus",
      "Thinking"
@@ -9818,63 +9820,63 @@
    },
    {
     "name": "activeIn",
-    "lines": "23-28",
+    "lines": "24-29",
     "owners": [
      "Thinking"
     ]
    },
    {
     "name": "MAX_DELAY",
-    "lines": "30-31",
+    "lines": "31-32",
     "owners": [
      "Thinking"
     ]
    },
    {
     "name": "StreamingCaret",
-    "lines": "41-49",
+    "lines": "42-50",
     "owners": [
      "StreamingCaret"
     ]
    },
    {
     "name": "StreamStatus",
-    "lines": "70-117",
+    "lines": "71-118",
     "owners": [
      "StreamStatus"
     ]
    },
    {
     "name": "usable",
-    "lines": "145",
+    "lines": "155",
     "owners": [
      "Thinking"
     ]
    },
    {
     "name": "formatDuration",
-    "lines": "147-154",
+    "lines": "157-164",
     "owners": [
      "Thinking"
     ]
    },
    {
     "name": "ThinkingClock",
-    "lines": "156-181",
+    "lines": "166-191",
     "owners": [
      "Thinking"
     ]
    },
    {
     "name": "settle",
-    "lines": "185-190",
+    "lines": "195-200",
     "owners": [
      "Thinking"
     ]
    },
    {
     "name": "Thinking",
-    "lines": "192-297",
+    "lines": "202-308",
     "owners": [
      "Thinking"
     ]

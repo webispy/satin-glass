@@ -8,7 +8,8 @@
    - Thinking: a disclosure for a model's reasoning, closed unless the reader opens it, also while it thinks. Its
      header says "Thinking…" with a clock beside it (outside the button's name, so the name does not change every
      second), then how long it thought (or the app's summary), changing in place; it never closes a panel the reader
-     opened. It opens and closes with the accordion's motion. */
+     opened. It opens and closes with the accordion's motion. Without details it cannot be opened: a row by default,
+     so details that arrive later keep its geometry, or with `plain` a status line in the run of the text (#193). */
 import { Children, forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { cx, mergeRefs, useControllable, useIsoLayoutEffect, useStableId } from './utils';
@@ -118,11 +119,14 @@ export function StreamStatus({ state = 'idle', answerId, labels = {}, locale }: 
 
 /* ================================================================================================ Thinking */
 export type ThinkingProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-  /** the model is thinking now: the header says so, with a clock from `startedAt` (default false) */
+  /** the model is thinking now (for a turn's status line: the turn is running): the header says so, with a clock
+      from `startedAt` (default false) */
   active?: boolean;
-  /** when thinking started, in Unix epoch milliseconds (`Date.now()`), from the same clock as `endedAt` */
+  /** when thinking (or the turn) started, in Unix epoch milliseconds (`Date.now()`), from the same clock as
+      `endedAt` */
   startedAt?: number;
-  /** when thinking ended, in Unix epoch milliseconds; with `startedAt`, the finished header says how long it took */
+  /** when thinking (or the turn) ended, in Unix epoch milliseconds; with `startedAt`, the finished header says how
+      long it took */
   endedAt?: number;
   /** the finished header's words, in place of how long it thought */
   summary?: string;
@@ -132,9 +136,15 @@ export type ThinkingProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   defaultOpen?: boolean;
   /** called with the new value when the header is pressed */
   onOpenChange?: (open: boolean) => void;
-  /** the reasoning to show under the header (app content, such as text); without it, the header is a plain status
-      line that cannot be opened */
+  /** the reasoning to show under the header (app content, such as text); without it, the header is a status line
+      that cannot be opened, drawn as a row like the others (see `plain`) */
   children?: ReactNode;
+  /** without details, a status line in the run of the text (a turn's current step and its clock, in a message)
+      rather than a row: no separators, body text in the secondary colour, and while `active` the clock right after
+      the words, shown once it has a time (after hydration, with a usable `startedAt`); done, the words are the
+      finished header's, as in a row (default false). It has no effect while there are details: a Thinking with them
+      is a row, so details that start arriving later turn the line into a row */
+  plain?: boolean;
   /** words of its own, over the locale's: the header while thinking, after it when there is no duration to give,
       and the finished header around a formatted duration ("Thought for 12 seconds") */
   labels?: { thinking?: string; complete?: string; thoughtFor?: (duration: string) => string };
@@ -191,9 +201,10 @@ function settle(r: Run) {
 
 /** A model's reasoning, folded under a header: "Thinking…" with a clock while it thinks, then how long it thought
     (or the app's `summary`). Closed by default, even while thinking; finishing changes the header in place and does not
-    close a panel the reader opened. Without details, it is a plain status line. */
+    close a panel the reader opened. Without details, it is a status line that cannot be opened: a row, or with
+    `plain` a line in the run of the text (for a turn's step, with `labels.thinking`). */
 export const Thinking = /* @__PURE__ */ forwardRef<HTMLDivElement, ThinkingProps>(function Thinking(
-  { active = false, startedAt, endedAt, summary, open: openProp, defaultOpen = false, onOpenChange, children, labels = {}, locale, className, ...rest }, ref,
+  { active = false, startedAt, endedAt, summary, open: openProp, defaultOpen = false, onOpenChange, children, plain = false, labels = {}, locale, className, ...rest }, ref,
 ) {
   const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
   const words = messagesFor(loc).thinking;
@@ -275,7 +286,7 @@ export const Thinking = /* @__PURE__ */ forwardRef<HTMLDivElement, ThinkingProps
   useIsoLayoutEffect(() => () => { if (run.current) settle(run.current); }, []);
 
   return (
-    <div ref={mergeRefs(root, ref)} className={cx('sg-thinking', className)} data-open={(hasDetails && open) || undefined} data-active={active || undefined} {...rest}>
+    <div ref={mergeRefs(root, ref)} className={cx('sg-thinking', plain && !hasDetails && 'sg-thinking--plain', className)} data-open={(hasDetails && open) || undefined} data-active={active || undefined} {...rest}>
       <div className="sg-thinking__head">
         {hasDetails ? (
           <button ref={trigger} type="button" id={`${id}-b`} className="sg-thinking__line sg-thinking__trigger" aria-expanded={open} aria-controls={`${id}-p`} onClick={() => setOpen(!open)}>
