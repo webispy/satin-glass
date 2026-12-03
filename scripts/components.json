@@ -221,7 +221,7 @@
    ]
   },
   "AttachmentCard": {
-   "src": "attachment.tsx:216-384",
+   "src": "attachment.tsx:226-398",
    "category": "data",
    "uses": [
     "AlertIcon",
@@ -1408,6 +1408,7 @@
     "colors",
     "conversation",
     "feedback",
+    "lists",
     "material",
     "motion",
     "overview",
@@ -1660,7 +1661,7 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:131-573",
+   "src": "composer.tsx:138-592",
    "category": "data",
    "uses": [
     "Button",
@@ -1703,12 +1704,14 @@
     "sg-composer-hint",
     "sg-composer-name",
     "sg-composer-reason",
+    "sg-composer-summary",
     "sg-composer-tray",
     "sg-composer__attach",
     "sg-composer__bar",
     "sg-composer__field",
     "sg-composer__reason",
     "sg-composer__send",
+    "sg-composer__summary",
     "sg-composer__tray",
     "sg-composer__tray-list",
     "sg-visually-hidden"
@@ -1723,6 +1726,7 @@
     "conversation-example"
    ],
    "suites": [
+    "attachment.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "matrix.mjs"
@@ -6562,105 +6566,105 @@
   "attachment.tsx": [
    {
     "name": "splitName",
-    "lines": "88-94",
+    "lines": "94-100",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "set",
-    "lines": "95",
+    "lines": "101",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "BY_EXT",
-    "lines": "96-110",
+    "lines": "102-116",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "SHEETS",
-    "lines": "111",
+    "lines": "117",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "ARCHIVES",
-    "lines": "112",
+    "lines": "118",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "TEXTS",
-    "lines": "113",
+    "lines": "119",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "byMime",
-    "lines": "114-116",
+    "lines": "120-122",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "kindOf",
-    "lines": "117-121",
+    "lines": "123-127",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "UNITS",
-    "lines": "123-124",
+    "lines": "129-130",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "formatBytes",
-    "lines": "125-136",
+    "lines": "131-142",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "DocGlyph",
-    "lines": "138-144",
+    "lines": "144-150",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "RetryGlyph",
-    "lines": "145-150",
+    "lines": "151-156",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "FULL",
-    "lines": "152-168",
+    "lines": "158-176",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "UploadBar",
-    "lines": "169-214",
+    "lines": "179-224",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "AttachmentCard",
-    "lines": "216-384",
+    "lines": "226-398",
     "owners": [
      "AttachmentCard"
     ]
@@ -7237,49 +7241,49 @@
   "composer.tsx": [
    {
     "name": "SendGlyph",
-    "lines": "102-107",
+    "lines": "109-114",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "StopGlyph",
-    "lines": "108-110",
+    "lines": "115-117",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "AttachGlyph",
-    "lines": "111-115",
+    "lines": "118-122",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "ComposerField",
-    "lines": "117-123",
+    "lines": "124-130",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "isEnter",
-    "lines": "125-126",
+    "lines": "132-133",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "carriesFiles",
-    "lines": "128-129",
+    "lines": "135-136",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "Composer",
-    "lines": "131-573",
+    "lines": "138-592",
     "owners": [
      "Composer"
     ]
@@ -8822,7 +8826,7 @@
    },
    {
     "name": "en",
-    "lines": "11-92",
+    "lines": "11-93",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -8875,7 +8879,7 @@
    },
    {
     "name": "ko",
-    "lines": "95-153",
+    "lines": "96-155",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -8928,7 +8932,7 @@
    },
    {
     "name": "messagesFor",
-    "lines": "155-156",
+    "lines": "157-158",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -8981,7 +8985,7 @@
    },
    {
     "name": "useLocaleOf",
-    "lines": "158-162",
+    "lines": "160-164",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9034,7 +9038,7 @@
    },
    {
     "name": "useMessages",
-    "lines": "164-165",
+    "lines": "166-167",
     "owners": [
      "ActionSheet",
      "AvatarGroup",

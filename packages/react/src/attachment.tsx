@@ -1,11 +1,11 @@
-/* AttachmentCard (#17): a file attached to a message or a form, as a two-line card: a tile (a document glyph or
-   the file's thumbnail), the file name on the first line and what it is on the second (its type and size, the upload's
-   progress, or why it failed), and its own buttons at the end (Cancel while uploading, Retry and Remove after a
-   failure, Remove when done). The name keeps its extension in sight: the stem is cut with an ellipsis, never the
-   ".pdf". The tile and the name are one target, a link (`href`) or a button (`onOpen`) that opens the file; a picture
-   viewer is the app's (MediaViewer, with `thumbnailRef` as the place it opens out of). It is a card, not a capsule:
-   capsules are for chips, toggles and badges (design language §1, §9), and this holds two lines and several
-   controls. */
+/* AttachmentCard (#17): a file attached to a message or a form, as a two-line card: a tile (a document glyph or the
+   file's thumbnail), the file name on the first line and what it is on the second (its type and size, that it uploads
+   when sent, the upload's progress, or why it failed), and its own buttons at the end (Cancel while uploading, Retry
+   and Remove after a failure, Remove when done or queued). The name keeps its extension in sight: the stem is cut with
+   an ellipsis, never the ".pdf". The tile and the name are one target, a link (`href`) or a button (`onOpen`) that
+   opens the file; a picture viewer is the app's (MediaViewer, with `thumbnailRef` as the place it opens out of). It is
+   a card, not a capsule: capsules are for chips, toggles and badges (design language §1, §9), and this holds two lines
+   and several controls. */
 import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { IconButton } from './controls';
@@ -15,6 +15,7 @@ import { focusIn } from './copy';
 import { useSpringFollow } from './use-spring-follow';
 import { easing, timing } from '@satin-glass/core';
 
+type Status = 'done' | 'queued' | 'uploading' | 'error';
 type Kind = 'file' | 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'archive' | 'spreadsheet';
 
 type AttachmentOwn = {
@@ -34,27 +35,32 @@ type AttachmentOwn = {
   /** a ref to the tile, for a MediaViewer opening the picture to grow out of and close back into (pass it to
       `getOrigin`) */
   thumbnailRef?: Ref<HTMLElement>;
-  /** 'done' (default): the type and size; 'uploading': the progress, with a bar along the bottom edge; 'error': the
-      failure, with a danger icon and edge */
-  status?: 'done' | 'uploading' | 'error';
+  /** 'done' (default): the type and size; 'queued': "Uploads when sent" and the size, for a file waiting to upload
+      (when the message is sent, or put back after a failure); 'uploading': the progress, with a bar along the bottom
+      edge; 'error': the failure, with a danger icon and edge */
+  status?: Status;
   /** how much of the upload is done, from 0 to 1 (clamped); left out or not finite, the bar shows activity without an
       amount. Only while uploading. When an amount is given, the bar follows it on the smooth spring, keeping its speed
-      from one value to the next; on 'done' it fills to the end before fading out, and on 'error' (or without an
-      amount) it fades out where it is */
+      from one value to the next; on 'done' it fills to the end before fading out, and on 'error' or 'queued' (or
+      without an amount) it fades out where it is */
   progress?: number;
   /** why the upload failed, on the second line (default "Upload failed"). Only with status 'error' */
   error?: string;
-  /** called when the Cancel button is pressed; while uploading, the button is shown only when this is set */
+  /** called when the Cancel button is pressed; while uploading, the button is shown only when this is set. A focused
+      Remove or Retry that goes as an upload starts hands the focus to Cancel (else to `href` or `onOpen`); with none
+      of them, the focus is left to the app */
   onCancel?: () => void;
   /** called when the Retry button is pressed; after a failure, the button is shown only when this is set */
   onRetry?: () => void;
-  /** called when the Remove button is pressed; when done or failed, the button is shown only when this is set */
+  /** called when the Remove button is pressed; when done, queued or failed, the button is shown only when this is
+      set */
   onRemove?: () => void;
-  /** words of the card's own, over the locale's: the buttons' names, the second line while uploading and after a
-      failure, the progress bar's name, what is said when an upload ends, and the type words */
+  /** words of the card's own, over the locale's: the buttons' names, the second line while queued, while uploading
+      and after a failure, the progress bar's name, what is said when an upload ends, and the type words */
   labels?: {
     remove?: (name: string) => string; cancel?: (name: string) => string; retry?: (name: string) => string;
-    uploading?: string; uploadingPercent?: (percent: string) => string; progressName?: (name: string) => string;
+    queued?: string; uploading?: string; uploadingPercent?: (percent: string) => string;
+    progressName?: (name: string) => string;
     failed?: string; announceDone?: (name: string) => string; announceFailed?: (name: string) => string;
     types?: { file?: string; image?: string; video?: string; audio?: string; pdf?: string; text?: string; archive?: string; spreadsheet?: string };
   };
@@ -159,15 +165,19 @@ const RetryGlyph = () => (
      longer a progressbar from that render on (hidden; the end is said by the card's status region):
      - 'done': it first runs on to the end along the same spring, and fades once it is full (at once if it already
        is, or if it had no amount);
-     - 'error': it stops where it was drawn and fades there (not to the end: the upload did not get there);
-     - how it ended is fixed as it leaves 'uploading': a later change between 'done' and 'error' does not change it;
+     - 'error', or 'queued' (put back to upload later): it stops where it was drawn and fades there (not to the end:
+       the upload did not get there);
+     - how it ended is fixed as it leaves 'uploading': a later change between 'done', 'queued' and 'error' does not
+       change it;
      - it goes when the fade ends, or when the fade is cancelled;
    - a new upload while it leaves: it goes at once, and the new upload's bar starts from its own amount;
    - it is out of the flow (absolute, at the bottom edge), so nothing moves when it goes. */
 /* full enough to fade: 0.2 % short, under a pixel on the widest card (280 px) */
 const FULL = 0.998;
+/* how an upload left 'uploading': only 'done' reached the end */
+type Ended = Exclude<Status, 'uploading'>;
 function UploadBar({ amount, whole, label, end, onGone }: {
-  amount: number | undefined; whole: number | undefined; label: string; end: 'done' | 'error' | null; onGone: () => void;
+  amount: number | undefined; whole: number | undefined; label: string; end: Ended | null; onGone: () => void;
 }) {
   const track = useRef<HTMLDivElement>(null), fill = useRef<HTMLSpanElement>(null);
   /* the amount at mounting, in the markup; later ones are drawn by the spring, which React does not overwrite */
@@ -222,7 +232,8 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
 ) {
   const locale = useLocaleOf(localeProp);
   const w = messagesFor(locale).attachment;
-  const status = statusProp === 'uploading' || statusProp === 'error' ? statusProp : 'done';
+  const status: Status = statusProp === 'uploading' || statusProp === 'error' || statusProp === 'queued'
+    ? statusProp : 'done';
   const [stem, ext] = splitName(name);
   const kind = kindOf(mimeType, ext);
   const typeWord = labels.types?.[kind] ?? w.types[kind];
@@ -240,7 +251,9 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
   const meta = status === 'uploading'
     ? percent === undefined ? labels.uploading ?? w.uploading : (labels.uploadingPercent ?? w.uploadingPercent)(percent)
     : status === 'error' ? error || (labels.failed ?? w.failed)
-      : size ? `${typeWord} · ${size}` : typeWord;
+      /* queued: the state first (the type is in the name's extension), then the size */
+      : status === 'queued' ? size ? `${labels.queued ?? w.queued} · ${size}` : labels.queued ?? w.queued
+        : size ? `${typeWord} · ${size}` : typeWord;
 
   /* the thumbnail, until it fails to load (an error before hydration is found by decoding it once mounted). The failure
      belongs to the source that failed: a new source is tried afresh (the old one too, when it comes back), and a late
@@ -259,8 +272,8 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
     el.decode().catch(() => { if (img.current === el) fail(src); });
   }, [thumbnailSrc, fail]);
 
-  /* an upload that ends is said once, done or failed (a retry that ends is said again); mounting in any state is
-     silent, and so are the progress ticks */
+  /* an upload that ends is said once, done or failed (a retry that ends is said again), from uploading or straight
+     from queued; mounting in any state is silent, and so are the progress ticks and a file queued again */
   /* the words are fixed when the upload ends: a later name, locale or labels do not rewrite them */
   const [said, setSaid] = useState<{ text: string; n: number } | null>(null);
   const was = useRef(status);
@@ -268,7 +281,7 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
     const before = was.current;
     was.current = status;
     if (before === status) return;
-    const text = before !== 'uploading' ? null
+    const text = before !== 'uploading' && before !== 'queued' ? null
       : status === 'done' ? (labels.announceDone ?? w.announceDone)(label) : status === 'error' ? (labels.announceFailed ?? w.announceFailed)(label) : null;
     setSaid((s) => (text === null ? null : { text, n: (s?.n ?? 0) + 1 }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- said at the transition only, in the words of that render
@@ -305,7 +318,8 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
 
   /* the upload's bar: one run per upload (a new one starts afresh); when the upload ends, the run is kept, marked with
      how it ended, until the bar has left */
-  const [run, setRun] = useState<{ n: number; end: 'done' | 'error' | null } | null>(() => (status === 'uploading' ? { n: 0, end: null } : null));
+  const [run, setRun] = useState<{ n: number; end: Ended | null } | null>(
+    () => (status === 'uploading' ? { n: 0, end: null } : null));
   const [runFor, setRunFor] = useState(status);
   /* every run its own number, so a bar that has gone cannot end a later one */
   const runs = useRef(0);
@@ -313,7 +327,7 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
     setRunFor(status);
     if (status === 'uploading') setRun({ n: ++runs.current, end: null });
     /* how the upload ended is recorded once, as it leaves 'uploading': done → error (or back) while the bar leaves
-       does not change how it leaves */
+       does not change how it leaves; put back in the queue, it stopped short, as a failure */
     else if (run && runFor === 'uploading') setRun({ n: run.n, end: status });
   }
   const runGone = useCallback((n: number) => setRun((r) => (r?.n === n ? null : r)), []);

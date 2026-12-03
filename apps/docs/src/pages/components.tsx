@@ -3,7 +3,7 @@ import {
   ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, Button, ButtonGroup, Card, CardBody, CardMedia, Chip, ContextMenu, Dialog, Glass,
   ChoiceList, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuRadioGroup, MenuSeparator, NavigationPage, NavigationStack, PageControl, Pagination, Popover, Progress, SearchField,
   ScrollFade, SegmentedControl, Sheet, Sidebar, SidebarItem, SidebarSection, Slider, Spinner, Stack, Stepper, Switch, Tab, TabBar, TabBarAction,
-  Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField, KeyValueList, Tag, AttachmentCard, MediaViewer,
+  Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField, KeyValueList, Tag, AttachmentCard, MediaViewer, Code,
 } from '@satin-glass/react';
 import {
   Bell, Bike, Bookmark, Car, ChevronLeft, Copy, Download, Footprints, Heart, Home, Map, MoreHorizontal, Moon, Pencil, Plus, Search,
@@ -700,7 +700,7 @@ function KeyValues() {
 
 /* the demo's picture: a small one for the tile, the same drawing full size in the viewer */
 const SUNRISE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 120 90"><defs><linearGradient id="s" x2="0" y2="1"><stop offset="0" stop-color="#ffb37a"/><stop offset="1" stop-color="#6f5bbf"/></linearGradient></defs><rect width="120" height="90" fill="url(#s)"/><circle cx="80" cy="38" r="10" fill="#ffe7b0"/><path d="M0 66 30 48 54 60 84 42 120 56V90H0z" fill="#2c2350"/></svg>')}`;
-type Upload = { status: 'done' | 'uploading' | 'error'; progress?: number };
+type Upload = { status: 'done' | 'queued' | 'uploading' | 'error'; progress?: number };
 function Attachments() {
   const t = useT();
   const [gone, setGone] = useState<string[]>([]);
@@ -721,8 +721,8 @@ function Attachments() {
   const photoName = t({ en: 'Sunrise over Seongsan Ilchulbong, Jeju, summer 2026.jpg', ko: '제주 성산일출봉 해돋이, 2026년 여름 여행.jpg' });
   return (
     <Section title={t({ en: 'Attachment card', ko: '첨부 파일 카드' })} intro={<L
-      en="A file attached to a message or a form, as a two-line card: the file name, and below it its type and size, how far its upload has gone, or why it failed. Cancel, Retry and Remove appear only when their callbacks are set."
-      ko="메시지나 폼에 첨부한 파일을 두 줄 카드로 보여 줍니다. 파일 이름 아래에 종류와 크기, 업로드 진행률이나 실패 이유가 나오고, 취소, 다시 시도, 제거 버튼은 해당 콜백을 준 것만 보입니다." />}>
+      en={<>A file attached to a message or a form, as a two-line card: the file name, and below it its type and size, how far its upload has gone, or why it failed. A file that uploads only when the message is sent uses <Code>status="queued"</Code>: it says so, with its size. Cancel, Retry and Remove appear only when their callbacks are set.</>}
+      ko={<>메시지나 폼에 첨부한 파일을 두 줄 카드로 보여 줍니다. 파일 이름 아래에 종류와 크기, 업로드 진행률이나 실패 이유가 나옵니다. 메시지를 보낼 때 업로드되는 파일에는 <Code>status="queued"</Code>를 쓰며, 크기와 함께 ‘보낼 때 업로드’로 표시됩니다. 취소, 다시 시도, 제거 버튼은 해당 콜백을 준 것만 보입니다.</>} />}>
       <Demo col data-demo="attachment" caption={<L
         en="Retry sends the failed file again; Remove and Cancel take a card away."
         ko="다시 시도를 누르면 실패한 파일을 다시 보내고, 제거와 취소는 카드를 없앱니다." />}>
@@ -734,6 +734,9 @@ function Attachments() {
           {shown('pdf') && <AttachmentCard data-card="pdf" name={t({ en: 'Q3 report.pdf', ko: '3분기 보고서.pdf' })} mimeType="application/pdf" bytes={482_133} onRemove={remove('pdf')} />}
           {shown('photo') && <AttachmentCard data-card="photo" name={photoName} mimeType="image/jpeg" bytes={2_400_000} thumbnailSrc={SUNRISE} thumbnailRef={tile}
             onOpen={() => setViewer(true)} onRemove={remove('photo')} />}
+          {/* picked, to upload when the message is sent */}
+          {shown('plan') && <AttachmentCard data-card="queued" name={t({ en: 'floor-plan.pdf', ko: '평면도.pdf' })} mimeType="application/pdf" bytes={1_240_000} status="queued"
+            onRemove={remove('plan')} />}
           {shown('video') && <AttachmentCard data-card="uploading" name={t({ en: 'site-survey.mp4', ko: '현장 답사 영상.mp4' })} bytes={48_200_000} status="uploading" progress={0.42} onCancel={remove('video')} />}
           {shown('sheet') && <AttachmentCard data-card="error" name={t({ en: 'budget-2027.xlsx', ko: '2027 예산안.xlsx' })} bytes={86_400} status={retry.status} progress={retry.progress}
             error={t({ en: 'The connection was lost.', ko: '연결이 끊겼습니다.' })} onRetry={() => setRetry({ status: 'uploading', progress: 0 })} onCancel={remove('sheet')} onRemove={remove('sheet')} />}

@@ -8,7 +8,9 @@
 // upload is done, and nothing moves as it goes; the picture opens the app's viewer; focus rings are inside the card; hover fills
 // only an actionable card; in a slot too narrow for the name beside the buttons (or with larger small controls), the
 // buttons go to a row of their own; the edges in the four themes, a high-contrast fill that stands apart from its
-// track, and forced colours.
+// track, and forced colours. A queued file (#194) shows "보낼 때 업로드" and its size, Remove alone and no bar; on the
+// "Conversation" page, queued cards in a composer with the app's summary above the tray upload when sent, each said
+// once when done, and leave with the message.
 // usage: node tests/e2e/attachment.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, foundation, css
 import * as pw from './pw.mjs';
@@ -62,23 +64,32 @@ const geometry = (c) => {
 
 {
   const { p, ctx, demo, card, errs } = await open('rm=1&lang=ko');
-  const g = Object.fromEntries(await Promise.all(['pdf', 'photo', 'uploading', 'error', 'bare'].map(async (k) => [k, await card(k).evaluate(geometry)])));
-  const one = ['pdf', 'photo', 'uploading', 'bare'];
+  const g = Object.fromEntries(await Promise.all(['pdf', 'photo', 'queued', 'uploading', 'error', 'bare'].map(async (k) => [k, await card(k).evaluate(geometry)])));
+  const one = ['pdf', 'photo', 'queued', 'uploading', 'bare'];
   ok('one-line cards: 52 px high, at most 280 px wide', one.every((k) => g[k].h === 52 && g[k].w <= 280) && g.error.h >= 52 && g.error.w <= 280, JSON.stringify(Object.fromEntries(Object.entries(g).map(([k, v]) => [k, [v.w, v.h]]))));
   ok('tile: 36 px, 8 px in from the start and the top, corners 16 − 8', Object.values(g).every((v) => v.tile.join() === '36,36,8,8,8'), JSON.stringify(Object.values(g).map((v) => v.tile)));
   ok('name and second line end before the buttons, all inside the card', Object.values(g).every((v) => v.clear && v.inside), JSON.stringify(Object.values(g).map((v) => [v.clear, v.inside])));
   ok('buttons: level with a one-line card’s middle', one.every((k) => g[k].level) && g.error.level, JSON.stringify(Object.values(g).map((v) => v.level)));
   ok('a long name: the stem cut, the extension whole', g.photo.stemCut && g.photo.extWhole && Object.values(g).every((v) => v.extWhole), JSON.stringify(g.photo));
   const exts = Object.values(g).map((v) => v.ext).join('|');
-  ok('the extensions shown: .pdf, .jpg, .mp4, .xlsx, .pdf', exts === '.pdf|.jpg|.mp4|.xlsx|.pdf', exts);
-  ok('at 280 px the buttons stand beside the text', ['pdf', 'photo', 'uploading', 'error'].every((k) => g[k].beside === true) && g.bare.beside === null, JSON.stringify(Object.values(g).map((v) => v.beside)));
+  ok('the extensions shown: .pdf, .jpg, .pdf, .mp4, .xlsx, .pdf', exts === '.pdf|.jpg|.pdf|.mp4|.xlsx|.pdf', exts);
+  ok('at 280 px the buttons stand beside the text', ['pdf', 'photo', 'queued', 'uploading', 'error'].every((k) => g[k].beside === true) && g.bare.beside === null, JSON.stringify(Object.values(g).map((v) => v.beside)));
   /* the call with nothing set: no tab stop, no buttons, "PDF" below */
   const bare = await card('bare').evaluate((c) => [c.querySelectorAll('a, button, [tabindex]').length, c.querySelector('.sg-attachment__meta').textContent]);
   const named = await demo.getByRole('group', { name: 'report.pdf', exact: true }).getAttribute('data-card');
   ok('nothing set: static, "PDF", a group named by the file name', bare[0] === 0 && bare[1] === 'PDF' && named === 'bare', JSON.stringify([...bare, named]));
   /* sizes in the locale (ko-KR writes no space before the unit) */
-  const metas = await Promise.all(['pdf', 'photo', 'uploading'].map((k) => card(k).locator('.sg-attachment__meta').textContent()));
-  ok('second lines: type and size, uploading with the percent', metas.join('|') === 'PDF · 482kB|이미지 · 2.4MB|업로드 중 42%', metas.join('|'));
+  const metas = await Promise.all(['pdf', 'photo', 'queued', 'uploading'].map((k) => card(k).locator('.sg-attachment__meta').textContent()));
+  ok('second lines: type and size, queued with the size, uploading with the percent', metas.join('|') === 'PDF · 482kB|이미지 · 2.4MB|보낼 때 업로드 · 1.24MB|업로드 중 42%', metas.join('|'));
+  /* queued: no bar, Remove alone, nothing said, the done card's look (the separator edge, the secondary words, no icon) */
+  const queued = await card('queued').evaluate((c) => {
+    const done = document.querySelector('[data-card="pdf"]'), cs = (e) => getComputedStyle(e);
+    return [c.dataset.status, c.querySelector('.sg-attachment__track'), [...c.querySelectorAll('.sg-attachment__actions button')].map((b) => b.getAttribute('aria-label')).join('|'),
+      c.querySelector('[role=status]').textContent, cs(c).boxShadow === cs(done).boxShadow, cs(c.querySelector('.sg-attachment__meta')).color === cs(done.querySelector('.sg-attachment__meta')).color,
+      c.querySelector('.sg-attachment__meta svg')];
+  });
+  ok('queued: no bar, Remove alone, nothing said, the edge and the words as a done card’s, no icon',
+    JSON.stringify(queued) === JSON.stringify(['queued', null, '평면도.pdf 제거', '', true, true, null]), JSON.stringify(queued));
   /* a long Korean name and a right-to-left one, set in place: the extension whole, clear of the buttons */
   const names = await card('error').evaluate((c, g) => {
     const stem = c.querySelector('.sg-attachment__stem'), was = stem.textContent, out = [];
@@ -287,7 +298,7 @@ const geometry = (c) => {
 {
   const { p, ctx, demo, errs } = await open('rm=1&lang=ko', 390);
   const at390 = await demo.evaluate((d, g) => { const fn = new Function(`return (${g})`)(), box = d.getBoundingClientRect(); return [...d.querySelectorAll('.sg-attachment')].map((c) => { const r = c.getBoundingClientRect(), v = fn(c); return r.left >= box.left && r.right <= box.right && v.clear && v.inside && v.extWhole; }); }, geometry.toString());
-  ok('390 px: every card inside the demo, its name clear of the buttons, the extension whole', at390.length === 6 && at390.every(Boolean), JSON.stringify(at390));
+  ok('390 px: every card inside the demo, its name clear of the buttons, the extension whole', at390.length === 7 && at390.every(Boolean), JSON.stringify(at390));
   ok('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
   const slot = await demo.evaluate((d, g) => {
     const fn = new Function(`return (${g})`)(), stack = d.querySelector('.sg-attachment').parentElement, res = {};
@@ -369,6 +380,66 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
   });
   if (q.includes('hc')) ok(`${q}: the fill stands apart from the track (3:1 or more), the track outlined`, bar.ratio >= 3 && bar.outlined, JSON.stringify(bar));
   ok(`${q}: no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* files that upload on send, on the "Conversation" page: the queued cards and the app's summary above the tray (one
+   line, 8 px in, the reason's look, not live); Send uploads them (queued → uploading, each said once when done, nothing
+   said as they start), then the message goes and the tray and the summary with it */
+for (const lang of ['ko', 'en']) {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.ORIGIN}/?rm=1&lang=${lang}#/conversation`);
+  const demo = p.locator('[data-demo="composer-queued"]');
+  await demo.locator('.sg-attachment').first().waitFor();
+  await p.evaluate(() => document.fonts.ready);
+  await demo.scrollIntoViewIfNeeded();
+  const before = await demo.evaluate((d) => {
+    const s = d.querySelector('.sg-composer__summary'), tray = d.querySelector('.sg-composer__tray'), first = tray.querySelector('.sg-attachment');
+    const r = (e) => e.getBoundingClientRect(), cs = getComputedStyle(s);
+    return {
+      summary: s.textContent,
+      lines: Math.round((r(s).height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / parseFloat(cs.lineHeight) * 10) / 10, above: r(s).bottom <= r(tray).top + 0.5,
+      inset: Math.round(r(s).left + parseFloat(cs.paddingLeft) - r(first).left), live: Boolean(s.closest('[aria-live], [role=status], [role=alert]')),
+      cards: [...tray.querySelectorAll('.sg-attachment')].map((c) => [c.dataset.status, c.querySelector('.sg-attachment__meta').textContent]),
+    };
+  });
+  const want = lang === 'ko'
+    ? { summary: '파일 2개 · 1.73MB', cards: [['queued', '보낼 때 업로드 · 482kB'], ['queued', '보낼 때 업로드 · 1.25MB']] }
+    : { summary: '2 files · 1.73 MB', cards: [['queued', 'Uploads when sent · 482 kB'], ['queued', 'Uploads when sent · 1.25 MB']] };
+  ok(`${lang}: queued cards in the tray, the summary one line above it, 8 px in from the cards' edge, not live`,
+    before.summary === want.summary && JSON.stringify(before.cards) === JSON.stringify(want.cards) && before.lines === 1 && before.above && before.inset === 8 && !before.live, JSON.stringify(before));
+  /* a narrow composer: the summary wraps, whole, inside the card (no ellipsis, nothing cut) */
+  const narrow = await demo.evaluate((d) => {
+    const c = d.querySelector('.sg-composer'), s = d.querySelector('.sg-composer__summary'), cs = getComputedStyle(s);
+    c.style.width = '100px';
+    const r = s.getBoundingClientRect(), box = c.getBoundingClientRect();
+    const res = [Math.round((r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / parseFloat(cs.lineHeight)), cs.textOverflow, s.scrollWidth <= s.clientWidth + 0.5 && s.scrollHeight <= s.clientHeight + 1,
+      r.left >= box.left - 0.5 && r.right <= box.right + 0.5];
+    c.style.width = '';
+    return res;
+  });
+  ok(`${lang}: a narrow composer: the summary wraps to two lines or more, whole and inside the card`, narrow[0] >= 2 && narrow[1] !== 'ellipsis' && narrow[2] && narrow[3], JSON.stringify(narrow));
+  /* every change to the cards' status regions, and the statuses seen, from Send until the message has gone */
+  await demo.evaluate((d) => {
+    const log = window.__q = { said: [], seen: new Set(), summaries: new Set() };
+    new MutationObserver(() => {
+      for (const c of d.querySelectorAll('.sg-attachment')) log.seen.add(c.dataset.status);
+      const s = d.querySelector('.sg-composer__summary'); if (s) log.summaries.add(s.textContent);
+    }).observe(d, { subtree: true, childList: true, attributes: true, characterData: true });
+    for (const r of d.querySelectorAll('.sg-attachment [role=status]')) new MutationObserver(() => { if (r.textContent) log.said.push(r.textContent); }).observe(r, { childList: true, subtree: true, characterData: true });
+  });
+  await demo.locator('textarea:not([aria-hidden])').fill(lang === 'ko' ? '요약해 주세요' : 'Summarise these');
+  await demo.locator('.sg-composer__send').click();
+  await p.waitForFunction(() => !document.querySelector('[data-demo="composer-queued"] .sg-composer__tray'), null, { timeout: 8000 });
+  const after = await demo.evaluate((d) => ({ said: window.__q.said, seen: [...window.__q.seen].sort(), summaries: [...window.__q.summaries], summary: d.querySelector('.sg-composer__summary'), last: d.querySelector('[data-last]').textContent }));
+  const done = lang === 'ko' ? ['interview-notes.pdf 업로드를 완료했습니다', 'whiteboard.png 업로드를 완료했습니다'] : ['Uploaded interview-notes.pdf', 'Uploaded whiteboard.png'];
+  ok(`${lang}: Send uploads the queued files (each done said once, nothing as they start), then the message goes with the tray and the summary`,
+    JSON.stringify([...after.said].sort()) === JSON.stringify(done) && after.seen.includes('uploading') && after.summaries.some((x) => x.includes(lang === 'ko' ? '2개 업로드 중' : '2 uploading')) && after.summary === null
+      && after.last === (lang === 'ko' ? '파일 2개와 함께 보냄: 요약해 주세요' : 'Sent with 2 files: Summarise these'), JSON.stringify(after));
+  ok(`${lang}: files that upload on send, no page errors`, errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 

@@ -7636,17 +7636,17 @@
    },
    {
     "name": "status",
-    "type": "\"error\" | \"done\" | \"uploading\"",
+    "type": "Status",
     "required": false,
     "default": "'done'",
-    "description": "'done' (default): the type and size; 'uploading': the progress, with a bar along the bottom edge; 'error': the failure, with a danger icon and edge."
+    "description": "'done' (default): the type and size; 'queued': \"Uploads when sent\" and the size, for a file waiting to upload (when the message is sent, or put back after a failure); 'uploading': the progress, with a bar along the bottom edge; 'error': the failure, with a danger icon and edge."
    },
    {
     "name": "progress",
     "type": "number",
     "required": false,
     "default": null,
-    "description": "How much of the upload is done, from 0 to 1 (clamped); left out or not finite, the bar shows activity without an amount. Only while uploading. When an amount is given, the bar follows it on the smooth spring, keeping its speed from one value to the next; on 'done' it fills to the end before fading out, and on 'error' (or without an amount) it fades out where it is."
+    "description": "How much of the upload is done, from 0 to 1 (clamped); left out or not finite, the bar shows activity without an amount. Only while uploading. When an amount is given, the bar follows it on the smooth spring, keeping its speed from one value to the next; on 'done' it fills to the end before fading out, and on 'error' or 'queued' (or without an amount) it fades out where it is."
    },
    {
     "name": "error",
@@ -7660,7 +7660,7 @@
     "type": "(() => void)",
     "required": false,
     "default": null,
-    "description": "Called when the Cancel button is pressed; while uploading, the button is shown only when this is set."
+    "description": "Called when the Cancel button is pressed; while uploading, the button is shown only when this is set. A focused Remove or Retry that goes as an upload starts hands the focus to Cancel (else to `href` or `onOpen`); with none of them, the focus is left to the app."
    },
    {
     "name": "onRetry",
@@ -7674,14 +7674,14 @@
     "type": "(() => void)",
     "required": false,
     "default": null,
-    "description": "Called when the Remove button is pressed; when done or failed, the button is shown only when this is set."
+    "description": "Called when the Remove button is pressed; when done, queued or failed, the button is shown only when this is set."
    },
    {
     "name": "labels",
-    "type": "{ remove?: (name: string) => string; cancel?: (name: string) => string; retry?: (name: string) => string; uploading?: string; uploadingPercent?: (percent: string) => string; progressName?: (name: string) => string; failed?: string; announceDone?: (name: string) => string; announceFailed?: (name: string) => string; types?: { file?: string; image?: string; video?: string; audio?: string; pdf?: string; text?: string; archive?: string; spreadsheet?: string; }; }",
+    "type": "{ remove?: (name: string) => string; cancel?: (name: string) => string; retry?: (name: string) => string; queued?: string; uploading?: string; uploadingPercent?: (percent: string) => string; progressName?: (name: string) => string; failed?: string; announceDone?: (name: string) => string; announceFailed?: (name: string) => string; types?: { file?: string; image?: string; video?: string; audio?: string; pdf?: string; text?: string; archive?: string; spreadsheet?: string; }; }",
     "required": false,
     "default": "{}",
-    "description": "Words of the card's own, over the locale's: the buttons' names, the second line while uploading and after a failure, the progress bar's name, what is said when an upload ends, and the type words."
+    "description": "Words of the card's own, over the locale's: the buttons' names, the second line while queued, while uploading and after a failure, the progress bar's name, what is said when an upload ends, and the type words."
    },
    {
     "name": "locale",
@@ -7810,11 +7810,18 @@
     "description": "The app's attachments (AttachmentCard), in a tray above the field: one row of 240 px cards in reading order that scrolls sideways when they do not fit, its ends faded where more wait; a card appended to a tray already shown is brought into view (unless the keyboard is on another card). The composer never reads, counts or clears them."
    },
    {
+    "name": "attachmentsSummary",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "One line of the app's words about its attachments (\"3 files · 1.2 MB · 1 uploading\"), above the tray and only when the tray is shown; the app counts the files and writes the line (the composer reads no card). Static text, not announced; it wraps where it does not fit, and describes the tray when the tray is a Tab stop. Left out or blank, no line."
+   },
+   {
     "name": "hasSendableAttachments",
     "type": "boolean",
     "required": false,
     "default": "false",
-    "description": "At least one attachment is ready to send, so an empty draft can be sent with it (default false)."
+    "description": "At least one attachment is ready to send, so an empty draft can be sent with it (default false); a queued file that uploads on send counts."
    },
    {
     "name": "onAttach",

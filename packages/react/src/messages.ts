@@ -45,10 +45,11 @@ const en = {
     you: 'You', assistant: 'Assistant', system: 'System', sending: 'Sending', notSent: 'Not sent', retry: 'Retry', actions: 'Message actions',
     copy: 'Copy message', copyFailed: 'Could not copy. Select the text below to copy it.', copyField: 'Message text to copy',
   },
-  /** AttachmentCard: its buttons' names, its second line while uploading and after a failure, the progress bar's name,
-      what is said when an upload ends, and the type words on its second line */
+  /** AttachmentCard: its buttons' names, its second line while queued (before the size), while uploading and after a
+      failure, the progress bar's name, what is said when an upload ends, and the type words on its second line */
   attachment: {
     remove: (name: string) => `Remove ${name}`, cancel: (name: string) => `Cancel upload of ${name}`, retry: (name: string) => `Retry upload of ${name}`,
+    queued: 'Uploads when sent',
     uploading: 'Uploading', uploadingPercent: (percent: string) => `Uploading ${percent}`, progressName: (name: string) => `Uploading ${name}`,
     failed: 'Upload failed', announceDone: (name: string) => `Uploaded ${name}`, announceFailed: (name: string) => `Upload failed for ${name}`,
     types: { file: 'File', image: 'Image', video: 'Video', audio: 'Audio', pdf: 'PDF', text: 'Text', archive: 'Archive', spreadsheet: 'Spreadsheet' },
@@ -123,6 +124,7 @@ const ko: Messages = {
   },
   attachment: {
     remove: (name) => `${name} 제거`, cancel: (name) => `${name} 업로드 취소`, retry: (name) => `${name} 업로드 다시 시도`,
+    queued: '보낼 때 업로드',
     uploading: '업로드 중', uploadingPercent: (percent) => `업로드 중 ${percent}`, progressName: (name) => `${name} 업로드 중`,
     failed: '업로드 실패', announceDone: (name) => `${name} 업로드를 완료했습니다`, announceFailed: (name) => `${name} 업로드에 실패했습니다`,
     types: { file: '파일', image: '이미지', video: '동영상', audio: '오디오', pdf: 'PDF', text: '텍스트', archive: '압축 파일', spreadsheet: '스프레드시트' },
