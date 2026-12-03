@@ -112,12 +112,14 @@ type AnswerTurn = { id: string; speaker: 'assistant'; topic: Topic; model: Model
 type SystemTurn = { id: string; speaker: 'system'; text: Pair };
 type Turn = UserTurn | AnswerTurn | SystemTurn;
 
+/* this plan allows 10 MB of photos and notes per message */
+const LIMIT = 10_000_000;
 const streamState = (s: AnswerState): StreamState => (s === 'thinking' ? 'streaming' : s);
 
-/* where the composer sits: in flow under the list (the default), or floating over the list's bottom (ComposerDock);
-   ?layout=float starts with the second */
-type Layout = 'flow' | 'float';
-const readLayout = (): Layout => (new URLSearchParams(location.search).get('layout') === 'float' ? 'float' : 'flow');
+/* where the composer sits: in flow under the list (the default), or floating over the list's bottom (ComposerDock),
+   stacked or on one line (layout="inline"); ?layout=float or ?layout=float-line starts with one of those */
+type Layout = 'flow' | 'float' | 'float-line';
+const readLayout = (): Layout => { const l = new URLSearchParams(location.search).get('layout'); return l === 'float' || l === 'float-line' ? l : 'flow'; };
 
 /* ---------------------------------------------------------------- the page */
 export function ConversationExample() {
@@ -146,18 +148,19 @@ export function ConversationExample() {
         <SegmentedControl aria-label={t({ en: 'Composer', ko: '입력란' })} value={layout} onChange={setLayout} size="sm" data-layout="" options={[
           { value: 'flow', label: t({ en: 'Under the list', ko: '목록 아래' }) },
           { value: 'float', label: t({ en: 'Floating', ko: '떠 있음' }) },
+          { value: 'float-line', label: t({ en: 'Floating, one line', ko: '떠 있음, 한 줄' }) },
         ]} />
       </div>
       <Text variant="footnote" tone="secondary" className="cx-sim__note">
-        <L en="Under the list: the composer takes its own room below the messages. Floating: the messages fill the conversation and the composer floats over their bottom (ComposerDock), with a notice under the card."
-          ko="목록 아래: 입력란이 메시지 아래에 따로 자리를 차지합니다. 떠 있음: 메시지가 대화 영역을 채우고 입력란이 그 아래쪽에 겹쳐 떠 있습니다(ComposerDock). 입력란 아래에는 안내 문구가 붙습니다." />
+        <L en="Under the list: the composer takes its own room below the messages. Floating: the messages fill the conversation and the composer floats over their bottom (ComposerDock), with a notice under the card. Floating, one line: as floating, with the controls and the field on one line."
+          ko="목록 아래: 입력란이 메시지 아래에 따로 자리를 차지합니다. 떠 있음: 메시지가 대화 영역을 채우고 입력란이 그 아래쪽에 겹쳐 떠 있습니다(ComposerDock). 입력란 아래에는 안내 문구가 붙습니다. 떠 있음, 한 줄: 떠 있으면서 컨트롤과 필드가 한 줄에 놓입니다." />
       </Text>
-      <Assistant sim={sim} setSim={setSim} floating={layout === 'float'} />
+      <Assistant sim={sim} setSim={setSim} floating={layout !== 'flow'} inline={layout === 'float-line'} />
     </Page>
   );
 }
 
-function Assistant({ sim, setSim, floating }: { sim: Sim; setSim: (s: Sim) => void; floating: boolean }) {
+function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Sim) => void; floating: boolean; inline: boolean }) {
   const t = useT(), lang = useLang(), locale = useLocale();
   const toast = useToast();
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -408,10 +411,13 @@ function Assistant({ sim, setSim, floating }: { sim: Sim; setSim: (s: Sim) => vo
   /* one request at a time: Retry and Try again are offered only when nothing is on its way and sending is possible */
   const canRequest = !blocked && !answering && !handing;
   const uploading = uploads.some((u) => !u.failed && u.progress < 1);
+  /* the 10 MB a message may carry: shown on the ledge, kept to with the reason */
+  const attached = uploads.filter((u) => !u.failed).reduce((n, u) => n + u.bytes, 0);
   const reason = sim === 'offline'
     ? t({ en: 'You are offline. You can send once the connection is back.', ko: '오프라인 상태입니다. 다시 연결되면 보낼 수 있습니다.' })
     : sim === 'limited'
       ? t({ en: `You have reached the hourly message limit. You can send again ${inMinutes}, at ${resetClock}.`, ko: `시간당 메시지 한도에 도달했습니다. ${inMinutes}(${resetClock})에 다시 보낼 수 있습니다.` })
+      : attached > LIMIT ? t({ en: 'The files are over the 10 MB a message can carry. Remove one to send.', ko: '파일이 메시지 하나에 담을 수 있는 10MB를 넘었습니다. 하나를 빼야 보낼 수 있습니다.' })
       : uploading ? t({ en: 'Wait for the files to finish uploading.', ko: '파일 업로드가 끝날 때까지 기다려 주세요.' }) : undefined;
 
   /* ---- usage, worked out from the conversation */
@@ -469,7 +475,7 @@ function Assistant({ sim, setSim, floating }: { sim: Sim; setSim: (s: Sim) => vo
     </Text>
   );
   const composer = (
-    <Composer ref={field}
+    <Composer ref={field} layout={inline ? 'inline' : 'stacked'}
       placeholder={t({ en: 'Ask about your plants', ko: '작물에 대해 물어보세요' })}
       status={handing ? 'sending' : answering ? 'streaming' : 'idle'}
       onStop={() => stop()}
@@ -480,6 +486,7 @@ function Assistant({ sim, setSim, floating }: { sim: Sim; setSim: (s: Sim) => vo
       onAttach={() => { attach([SAMPLES[sample.current % SAMPLES.length]]); sample.current++; }}
       onFiles={(files) => attach(files.map((f) => ({ name: f.name, bytes: f.size, mimeType: f.type, tokens: Math.ceil(f.size / 400) })))}
       hasSendableAttachments={uploads.some((u) => !u.failed && u.progress >= 1) && !uploading}
+      attachmentsLimit={{ used: attached, max: LIMIT }}
       attachments={uploads.length > 0 && uploads.map((u) => (
         <AttachmentCard key={u.id} name={u.name} bytes={u.bytes} mimeType={u.mimeType}
           status={u.failed ? 'error' : u.progress < 1 ? 'uploading' : 'done'} progress={u.progress}

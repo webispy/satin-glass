@@ -153,8 +153,8 @@ function Composers() {
   const [last, setLast] = useState<string | null>(null), [sent, setSent] = useState(0);
   return (
     <Section title={t({ en: 'Composer', ko: '입력란' })} intro={<L
-      en={<>The message input: it grows with its text, then scrolls. Enter sends and Shift+Enter adds a line (with <Code>sendKey="mod+enter"</Code>, Ctrl+Enter or Command+Enter sends), and nothing is sent while an IME is composing. One button sends and becomes Stop while an answer streams (<Code>status="streaming"</Code> with <Code>onStop</Code>); after Stop, set <Code>"stopping"</Code> until the request settles. When the app cannot send, <Code>blockedReason</Code> says why. On a chat screen, put the list and the composer in a flex column as tall as the visible part of the window, the list with <Code>flex: 1</Code> and <Code>min-block-size: 0</Code>, so the composer grows upwards and the list stays at the latest message, as in the <Link href="#/conversation-example">Conversation example</Link>. The composer announces nothing: the conversation does.</>}
-      ko={<>메시지를 입력하는 곳입니다. 글에 맞춰 늘어나다가 스크롤됩니다. Enter로 보내고 Shift+Enter로 줄을 바꾸며(<Code>sendKey="mod+enter"</Code>를 주면 Ctrl+Enter나 Command+Enter로 보냅니다), IME로 조합하는 동안에는 보내지 않습니다. 버튼 하나가 보내기를 맡고 답변이 스트리밍되는 동안(<Code>onStop</Code>을 준 <Code>status="streaming"</Code>)에는 중지 버튼이 됩니다. 중지를 누른 뒤에는 요청이 끝날 때까지 <Code>"stopping"</Code>을 주세요. 앱이 보낼 수 없을 때는 <Code>blockedReason</Code>으로 이유를 알립니다. 대화 화면에서는 목록과 입력란을 창에서 보이는 영역 높이의 세로 flex 컨테이너에 넣고, 목록에 <Code>flex: 1</Code>과 <Code>min-block-size: 0</Code>을 주세요. 그러면 입력란은 위로 늘어나고 목록은 최신 메시지에 머뭅니다(<Link href="#/conversation-example">대화 예제</Link> 참고). 입력란은 스크린 리더에 아무것도 알리지 않으며, 알림은 대화가 맡습니다.</>} />}>
+      en={<>The message input: it grows with its text, then scrolls. Enter sends and Shift+Enter adds a line (with <Code>sendKey="mod+enter"</Code>, Ctrl+Enter or Command+Enter sends), and nothing is sent while an IME is composing. One button sends and becomes Stop while an answer streams (<Code>status="streaming"</Code> with <Code>onStop</Code>); after Stop, set <Code>"stopping"</Code> until the request settles. Above the card, a ledge is the composer's notice area: why the app cannot send (<Code>blockedReason</Code>), followed by the app's note on its attachments (<Code>attachmentsSummary</Code>) and how much of its limit on them is used (<Code>attachmentsLimit</Code>, once something is attached). Attach stays at the start of the row under the field and Send at its end; the app's controls (<Code>leading</Code>, <Code>trailing</Code>) sit between them in one line that scrolls sideways when they do not fit (<Code>controlsOverflow="wrap"</Code> wraps them instead; a theme sets it for the app with <Code>{"createTheme({ composerControlsOverflow: 'wrap' })"}</Code>). <Code>layout="inline"</Code> puts the controls and the field on one line. On a chat screen, put the list and the composer in a flex column as tall as the visible part of the window, the list with <Code>flex: 1</Code> and <Code>min-block-size: 0</Code>, so the composer grows upwards and the list stays at the latest message, as in the <Link href="#/conversation-example">Conversation example</Link>. The composer announces nothing: the conversation does.</>}
+      ko={<>메시지를 입력하는 곳입니다. 글에 맞춰 늘어나다가 스크롤됩니다. Enter로 보내고 Shift+Enter로 줄을 바꾸며(<Code>sendKey="mod+enter"</Code>를 주면 Ctrl+Enter나 Command+Enter로 보냅니다), IME로 조합하는 동안에는 보내지 않습니다. 버튼 하나가 보내기를 맡고 답변이 스트리밍되는 동안(<Code>onStop</Code>을 준 <Code>status="streaming"</Code>)에는 중지 버튼이 됩니다. 중지를 누른 뒤에는 요청이 끝날 때까지 <Code>"stopping"</Code>을 주세요. 카드 위쪽 띠는 입력란의 알림 영역입니다. 보낼 수 없는 이유(<Code>blockedReason</Code>)를 맨 앞에 보여 주고, 그 뒤에 첨부 파일에 대한 앱의 메모(<Code>attachmentsSummary</Code>)와 첨부 파일 한도를 얼마나 썼는지(<Code>attachmentsLimit</Code>, 파일을 첨부했을 때)가 이어집니다. 파일 첨부 버튼은 필드 아래 줄의 시작에, 보내기 버튼은 끝에 고정되고, 앱의 컨트롤(<Code>leading</Code>, <Code>trailing</Code>)은 그 사이에 한 줄로 놓여 다 들어가지 않으면 가로로 스크롤됩니다(<Code>controlsOverflow="wrap"</Code>를 주면 다음 줄로 넘어가며, <Code>{"createTheme({ composerControlsOverflow: 'wrap' })"}</Code>로 앱 전체에 정할 수 있습니다). <Code>layout="inline"</Code>을 주면 컨트롤과 필드가 한 줄에 놓입니다. 대화 화면에서는 목록과 입력란을 창에서 보이는 영역 높이의 세로 flex 컨테이너에 넣고, 목록에 <Code>flex: 1</Code>과 <Code>min-block-size: 0</Code>을 주세요. 그러면 입력란은 위로 늘어나고 목록은 최신 메시지에 머뭅니다(<Link href="#/conversation-example">대화 예제</Link> 참고). 입력란은 스크린 리더에 아무것도 알리지 않으며, 알림은 대화가 맡습니다.</>} />}>
       <Demo col data-demo="composer" caption={<L
         en="Ctrl+Enter or Command+Enter sends. Attach files simulates an upload, and sending waits until it finishes. Turn on Plan first with the Fast model to see why sending is blocked; Stop ends the made-up answer where it is."
         ko="Ctrl+Enter나 Command+Enter로 보냅니다. 파일 첨부 버튼은 업로드를 시뮬레이션하며, 업로드가 끝나야 보낼 수 있습니다. 빠름 모델에서 먼저 계획을 켜면 보낼 수 없는 이유가 보이고, 중지를 누르면 예시 답변이 그 자리에서 멈춥니다." />}>
@@ -211,13 +211,15 @@ function Composers() {
         </Stack>
       </Demo>
       <QueuedComposer />
+      <InlineComposers />
       <Usage example={ConversationComposer} code={conversationComposerSrc} />
     </Section>
   );
 }
 
-/* files that upload only when the message is sent: picked files wait as queued cards, the app's summary counts them
-   above the tray, and Send uploads them (a quarter every 300 ms) before the message goes */
+/* files that upload only when the message is sent: attached files wait as queued cards; on the ledge, the summary says
+   how much of the context they use and the limit how much of the app's 20 MB they take; Send uploads them (a quarter
+   every 300 ms) before the message goes */
 type Queued = (typeof SAMPLES)[number] & { id: number; status: 'queued' | 'uploading' | 'done'; progress: number };
 function QueuedComposer() {
   const t = useT(), locale = useLocale();
@@ -242,19 +244,16 @@ function QueuedComposer() {
     }, 300);
     return () => clearTimeout(id);
   }, [sending, files]);
-  /* decimal units, as the cards write sizes */
+  /* the limit: what the files take of the 20 MB a message may carry (the composer writes the sizes) */
   const total = files.reduce((n, f) => n + f.bytes, 0);
-  const size = new Intl.NumberFormat(locale, { style: 'unit', unit: total < 1e6 ? 'kilobyte' : 'megabyte', unitDisplay: 'short', maximumSignificantDigits: 3 })
-    .format(total < 1e6 ? total / 1e3 : total / 1e6);
-  const busy = files.filter((f) => f.status === 'uploading').length;
-  const summary = t({
-    en: `${files.length} ${files.length === 1 ? 'file' : 'files'} · ${size}${busy ? ` · ${busy} uploading` : ''}`,
-    ko: `파일 ${files.length}개 · ${size}${busy ? ` · ${busy}개 업로드 중` : ''}`,
-  });
+  /* a fact only the app knows, for the summary: what the files take of the model's context (made up: a token for
+     every 400 bytes, a 200,000-token context) */
+  const share = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(Math.max(0.01, total / 400 / 200_000));
+  const summary = t({ en: `Uses ${share} of the context`, ko: `컨텍스트의 ${share} 사용` });
   return (
     <Demo col data-demo="composer-queued" caption={<L
-      en={<>Files that upload when the message is sent: the cards show that with <Code>status="queued"</Code>, and <Code>attachmentsSummary</Code> places the app’s summary above the tray. Send uploads them, then the message goes.</>}
-      ko={<>메시지를 보낼 때 업로드되는 파일: 카드는 <Code>status="queued"</Code>로 상태를 표시하고, <Code>attachmentsSummary</Code>는 트레이 위에 앱이 만든 요약을 보여 줍니다. 보내기를 누르면 파일을 업로드한 뒤 메시지가 보내집니다.</>} />}>
+      en={<>Files that upload when the message is sent: the cards show that with <Code>status="queued"</Code>. On the ledge above the composer, <Code>attachmentsSummary</Code> says something only the app knows (here, how much of the model's context they use) and <Code>attachmentsLimit</Code> how much of the app's limit the files take. Past the limit, the app blocks Send with <Code>blockedReason</Code>, which comes first on the ledge. Send uploads the files, then the message goes.</>}
+      ko={<>메시지를 보낼 때 업로드되는 파일: 첨부 파일 카드는 <Code>status="queued"</Code>로 상태를 표시합니다. 입력란 위쪽 띠에는 <Code>attachmentsSummary</Code>가 앱만 아는 정보(여기서는 파일이 모델의 컨텍스트를 얼마나 쓰는지)를, <Code>attachmentsLimit</Code>가 파일이 앱의 한도 중 얼마나 차지하는지 보여 줍니다. 한도를 넘으면 앱이 <Code>blockedReason</Code>으로 보내기를 막고, 그 이유가 띠의 맨 앞에 옵니다. 보내기를 누르면 파일을 업로드한 뒤 메시지를 보냅니다.</>} />}>
       <Stack gap={2} style={{ width: '100%' }}>
         <Composer
           placeholder={t({ en: 'Ask about your files', ko: '파일에 대해 물어보세요' })}
@@ -266,6 +265,9 @@ function QueuedComposer() {
           /* the batch is fixed once sent: nothing is added while it uploads */
           onAttach={sending !== null ? undefined : () => { const f = SAMPLES[sample.current++ % SAMPLES.length]; setFiles((now) => [...now, { ...f, id: next.current++, status: 'queued', progress: 0 }]); }}
           hasSendableAttachments={files.length > 0}
+          attachmentsLimit={{ used: total, max: 20_000_000 }}
+          /* the limit is the app's to keep: over it, Send is blocked and says why */
+          blockedReason={total > 20_000_000 ? t({ en: 'The files are over the 20 MB a message can carry. Remove one to send.', ko: '파일이 메시지 하나에 담을 수 있는 20MB를 넘었습니다. 하나를 빼야 보낼 수 있습니다.' }) : undefined}
           attachmentsSummary={files.length > 0 ? summary : undefined}
           attachments={files.length > 0 && files.map((f) => (
             <AttachmentCard key={f.id} data-card={f.status === 'queued' ? 'queued' : undefined} name={f.name} bytes={f.bytes} mimeType={f.mimeType}
@@ -278,6 +280,29 @@ function QueuedComposer() {
       </Stack>
     </Demo>
   );
+}
+
+/* one line: the field between the start controls and the end ones, the buttons on its last line as it grows; and a
+   composer that cannot send, its reason on the ledge above the card */
+function InlineComposers() {
+  const t = useT();
+  const [last, setLast] = useState<string | null>(null);
+  return (<>
+    <Demo col data-demo="composer-inline" caption={<L
+      en={<>One line, with <Code>layout="inline"</Code>: the buttons stay centred on the field’s last line as it grows. Where the field would be narrower than ten of its characters (on a narrow screen, or when the app’s controls take the room), the composer is stacked.</>}
+      ko={<><Code>layout="inline"</Code>으로 한 줄에 놓습니다. 필드가 늘어나도 버튼은 마지막 줄의 가운데에 맞춰집니다. 화면이 좁거나 앱의 컨트롤이 자리를 차지해 필드가 글자 열 개보다 좁아지면 입력란은 위아래 배치로 돌아갑니다.</>} />}>
+      <Stack gap={2} style={{ width: '100%' }}>
+        <Composer layout="inline" placeholder={t({ en: 'Message', ko: '메시지' })} onAttach={() => {}} onSend={(text) => setLast(text)} />
+        <Text variant="footnote" tone="secondary" data-last="">{last === null ? t({ en: 'Nothing sent yet.', ko: '아직 보낸 메시지가 없습니다.' }) : t({ en: `Sent: ${last}`, ko: `보낸 메시지: ${last}` })}</Text>
+      </Stack>
+    </Demo>
+    <Demo col data-demo="composer-blocked" caption={<L
+      en={<>Offline: <Code>blockedReason</Code> shows on a ledge above the card and is read with the field and the button, which stays focusable but does not send.</>}
+      ko={<>오프라인: <Code>blockedReason</Code>은 카드 위쪽 띠에 보이고 필드와 버튼의 설명으로 읽힙니다. 버튼은 포커스할 수 있지만 보내지 않습니다.</>} />}>
+      <Composer onSend={() => {}} onAttach={() => {}} placeholder={t({ en: 'Message', ko: '메시지' })}
+        blockedReason={t({ en: 'You are offline. You can send once the connection is back.', ko: '오프라인 상태입니다. 다시 연결되면 보낼 수 있습니다.' })} />
+    </Demo>
+  </>);
 }
 
 /* ---- MessageList: a live conversation, and a long history */

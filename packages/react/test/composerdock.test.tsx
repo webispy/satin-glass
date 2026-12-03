@@ -128,6 +128,15 @@ describe('ComposerDock: measuring', () => {
       expect(vars(root)).toEqual(['', '', '']);
     } finally { ro.restore(); }
   });
+  it('the middle is the composer card\'s own, not its slot\'s: a reason\'s ledge above the card is in the room (the card\'s top), not the middle', () => {
+    const ro = fakeObserver();
+    try {
+      /* the slot holds a 34 px ledge above a 100 px card: the column 134, the slot from its top, the card 34 below */
+      offsets({ 'sg-composer-dock__float': { top: 400, h: 134 }, 'sg-composer-dock__main': { top: 400, h: 134 }, 'sg-composer': { top: 434, h: 100 } });
+      const { container } = render(<ComposerDock composer={<div className="sg-composer">card</div>}><p>content</p></ComposerDock>);
+      expect(vars(container.firstElementChild as HTMLElement)).toEqual(['134px', '134px', '50px']);
+    } finally { ro.restore(); }
+  });
   it('a slot added later is observed too', () => {
     const ro = fakeObserver();
     try {

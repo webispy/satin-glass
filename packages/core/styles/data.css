@@ -337,14 +337,19 @@
    The message input: an in-flow card on a surface (1) with a hairline, as CodeBlock and KeyValueList (the conversation
    places it under its list; it never scrolls the list). Inside, 6 px in (as a menu or an action sheet): the app's attachments in a tray (one row of
    240 px cards that scrolls sideways, with the faded ends and the wheel of core/overflow.ts, so the composer grows by
-   only one card however many files there are; the app's one-line summary of them above it, in the reason's look,
-   when given), the multi-line TextField with no groove of its own (the text is set
-   directly on the card, and the card takes the field's focus ring), and a row of the app's controls with one button
-   at the inline end. The composer's buttons and any Chip or Button placed directly in the slots share one height
+   only one card however many files there are), the multi-line TextField with no groove of its
+   own (the text is set directly on the card, and the card takes the field's focus ring), and a row under it: Attach
+   at the start, the app's controls in one line that scrolls sideways as the tray does (or wraps), and one button at
+   the inline end. On one line (data-sg-layout="inline"), the field sits between the start controls and the end ones,
+   its padding above and below a line half of what the buttons' height leaves of it, so the buttons stay centred on
+   its last line. The notice area (why the app cannot send, its note on the attachments, their limit) is a ledge
+   above the card: a layer below it with the card's hairline and a 16 px top corner, the card's top edge 26 px (30 px) over it, so its corners sit on it; the card keeps its
+   room as its top margin. The composer's buttons and any Chip or Button placed directly in the slots share one height
    (40 px; 48 px where the pointer is coarse). The card's corner is half of that plus the 6 px inset, 26 px (30 px), so
    the round buttons and capsule chips nest in its corners, and everything 6 px in takes its curve less the gap (design
-   language §9): attachment cards in the tray are 26 − 6 = 20 px (24 px), and their tiles follow (12 px, 16 px). The
-   row wraps in its own order at a narrow width; the button never shrinks and stays at the end of its line. Send and
+   language §9): attachment cards in the tray are 26 − 6 = 20 px (24 px), and their tiles follow (12 px, 16 px). A
+   wrapping row wraps in its own order at a narrow width; the button never shrinks and stays at the end of the last
+   line. Send and
    Stop are the filled accent icon button; its glyph and name change at once, with no travelling icon (design language
    §5), and Sending shows the button's loading look. A file drag over the composer draws an outline inside its edge, a
    real outline, so forced colours keep it. An unavailable button is dimmed by its colours, not by opacity, so its
@@ -353,6 +358,12 @@
    hairline and the reason in the text colour; forced colours: system outlines on the card and the button, and the
    system's focus colour around the card while the field has the focus. */
 :where(:root, [data-sg-theme]) { --_composer-edge: var(--sg-separator); --_composer-reason: var(--sg-label-secondary); }
+/* the ledge, a layer behind the card (below it, above the page): in light the fill's tint over the surface, a shade
+   darker than the card; in dark, where height is told by light, between the page and the card, darker than the card
+   (the fill over the surface would be lighter: a layer above it) */
+:where(:root, [data-sg-theme]) { --_composer-ledge-bg: linear-gradient(var(--sg-fill), var(--sg-fill)) var(--sg-surface); }
+:where([data-sg-theme^="dark"]) { --_composer-ledge-bg: linear-gradient(color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)), color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg))); }
+@media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme])) { --_composer-ledge-bg: linear-gradient(color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)), color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg))); } }
 :where([data-sg-theme$="-hc"]) { --_composer-edge: var(--sg-separator-strong); --_composer-reason: var(--sg-label); }
 @media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_composer-edge: var(--sg-separator-strong); --_composer-reason: var(--sg-label); } }
 .sg-composer {
@@ -386,11 +397,73 @@
 .sg-composer__field .sg-field__control { border-radius: var(--_sg-composer-inner); }
 .sg-composer__field .sg-field__control, .sg-composer__field .sg-field__control:focus-within { background: none; box-shadow: none; outline: none; }
 @media (hover: hover) { :where(.sg-field:not([data-disabled="true"])).sg-composer__field .sg-field__control:hover { background: none; } }
+/* the field over the row of controls, Send at the end of the row's last line */
+.sg-composer__body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--_nest); min-width: 0; }
+.sg-composer__body > .sg-composer__field { grid-column: 1 / -1; }
+.sg-composer__body > .sg-composer__bar { grid-column: 1; }
+.sg-composer__body > .sg-composer__send { grid-column: 2; align-self: end; }
 .sg-composer__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_nest); min-width: 0; }
+.sg-composer__bar:empty { display: none; }
+/* 'wrap': the controls and Send wrap together in their order, Send at the end of the last line (its auto margin) */
+.sg-composer[data-sg-controls="wrap"] .sg-composer__body { display: flex; flex-wrap: wrap; align-items: center; }
+.sg-composer[data-sg-controls="wrap"] .sg-composer__body > .sg-composer__field { flex: 1 0 100%; }
+.sg-composer[data-sg-controls="wrap"] .sg-composer__body > .sg-composer__bar { display: contents; }
 /* any Chip or Button placed directly in the slots takes the row's height, as the composer's own buttons do */
-.sg-composer__bar > .sg-chip { height: var(--_sg-composer-h); }
-.sg-composer__bar > .sg-button { --_h: var(--_sg-composer-h); }
-.sg-composer__bar > .sg-button--icon { border-radius: var(--_sg-composer-inner); }
+:is(.sg-composer__bar, .sg-composer__controls-list) > .sg-chip { height: var(--_sg-composer-h); }
+:is(.sg-composer__bar, .sg-composer__controls-list) > .sg-button { --_h: var(--_sg-composer-h); }
+:is(.sg-composer__bar, .sg-composer__controls-list) > .sg-button--icon { border-radius: var(--_sg-composer-inner); }
+/* the attachments limit, in the ledge: the amount in its footnote type, then a short 4 px track drawn as Meter's (the
+   groove and its depth inset, so high contrast outlines it) centred on the text line, filled to the share used;
+   neutral (the accent's fill) up to the limit, the danger colour's past it, where (with no reason of the app's) the
+   words say so before the amount */
+.sg-composer__limit, .sg-composer__limit-meter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-inline-size: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* an amount too long for the line (a narrow card, whole bytes): it wraps between the sizes, the track after it */
+.sg-composer__limit-text { min-inline-size: 0; white-space: normal; }
+.sg-composer__limit-text bdi, .sg-composer__limit-text[data-unit="files"] { white-space: nowrap; }   /* a size and its unit together; a file count is short, whole */
+.sg-composer__limit-words { white-space: normal; }
+.sg-composer__limit-words::after { content: "·"; margin-inline-start: 6px; }
+.sg-composer__limit-track { position: relative; display: block; flex: none; block-size: 4px; inline-size: 40px; margin-inline-start: 2px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
+.sg-composer__limit-fill { display: block; block-size: 100%; border-radius: inherit; background: var(--sg-accent); }
+.sg-composer__limit[data-state="over"] { color: var(--sg-danger-text); }
+.sg-composer__limit[data-state="over"] .sg-composer__limit-fill { background: var(--sg-danger); }
+/* 'scroll': Attach at the start; the app's controls in one line that scrolls sideways (core's overflow strip: the
+   wheel, faded ends where more wait, as the tray), with 4 px of room inside for the focus rings (the outline's 2 px
+   offset and 2 px width), given back by a negative margin so the controls sit where they would; the fades are off
+   while the keyboard is in the row */
+.sg-composer[data-sg-controls="scroll"] .sg-composer__bar { flex-wrap: nowrap; }
+.sg-composer__controls {
+  --_fade-s: 0px; --_fade-e: 0px; flex: 1 1 0; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scrollbar-width: none; padding: 4px; margin: -4px;
+}
+.sg-composer__controls::-webkit-scrollbar { display: none; }
+/* holding a control: room for one at least (with its ring's 4 px each side) */
+.sg-composer__controls:has(> .sg-composer__controls-list > :not(.sg-composer__split)) { min-width: min(100%, calc(var(--_sg-composer-h) + 8px)); }
+.sg-composer__controls-list { display: flex; align-items: center; gap: var(--_nest); inline-size: max-content; min-inline-size: 100%; }
+.sg-composer__controls-list > * { flex: none; }
+.sg-composer__controls:is([data-sg-more-start], [data-sg-more-end]):not(:focus-visible, :has(:focus-visible)) {
+  -webkit-mask-image: linear-gradient(var(--_fade-to, to right), transparent, #000 var(--_fade-s), #000 calc(100% - var(--_fade-e)), transparent);
+  mask-image: linear-gradient(var(--_fade-to, to right), transparent, #000 var(--_fade-s), #000 calc(100% - var(--_fade-e)), transparent);
+}
+.sg-composer__controls[data-sg-more-start] { --_fade-s: 24px; }
+.sg-composer__controls[data-sg-more-end] { --_fade-e: 24px; }
+.sg-composer__controls[data-sg-rtl] { --_fade-to: to left; }
+.sg-composer__controls:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* one line: the start controls, the field, the end ones and Send, aligned to the row's end. The field's padding above
+   and below a line is half of what the buttons' height leaves of it ((40 − 24) / 2 = 8, 12 where the pointer is
+   coarse), so one line is as tall as the buttons and, as the field grows, the buttons stay centred on its last line.
+   The text starts 12 px from Attach's 18 px glyph (the room inside its 40 px box counts: 1 px past the box; where
+   coarse, 15 px, at the box's edge), 12 px from a chip's edge, and ends 12 px before the end controls */
+/* (until the script has measured whether one line leaves the field ten of its characters: the end controls wrap
+   under a field that would be narrower, Send at the end) */
+.sg-composer[data-sg-layout="inline"] .sg-composer__body { display: flex; flex-wrap: wrap; align-items: flex-end; }
+.sg-composer[data-sg-layout="inline"] .sg-composer__body > .sg-composer__field { flex: 1 1 0; min-width: min(10em, 100%); --_area-pad: calc((var(--_sg-composer-h) - 1lh) / 2); }
+.sg-composer[data-sg-layout="inline"] .sg-composer__body > .sg-composer__bar { flex: none; max-inline-size: 100%; }
+.sg-composer[data-sg-layout="inline"] .sg-composer__field .sg-field__control { padding-inline-end: 6px; }
+.sg-composer[data-sg-layout="inline"] .sg-composer__bar--start:not(:empty) + .sg-composer__field .sg-field__control { padding-inline-start: 6px; }
+.sg-composer[data-sg-layout="inline"] .sg-composer__bar--start[data-sg-attach] + .sg-composer__field { margin-inline-start: calc(-1 * var(--_nest)); }
+.sg-composer[data-sg-layout="inline"] .sg-composer__bar--start[data-sg-attach] + .sg-composer__field .sg-field__control {
+  padding-inline-start: max(0px, 12px - (var(--_sg-composer-h) - 18px) / 2);
+}
 .sg-button.sg-composer__send, .sg-button.sg-composer__attach { --_h: var(--_sg-composer-h); flex: none; border-radius: var(--_sg-composer-inner); }
 .sg-button.sg-composer__send { margin-inline-start: auto; }
 .sg-button.sg-composer__attach { color: var(--sg-label-secondary); }
@@ -400,12 +473,75 @@
   --_dim: color-mix(in srgb, var(--sg-accent) 42%, var(--sg-surface));
   opacity: 1; background: var(--_dim); color: color-mix(in srgb, var(--sg-on-accent) 42%, var(--_dim));
 }
-/* the app's summary of its attachments, above the tray: the reason's look, its inset mirrored */
-.sg-composer__summary {
-  padding: 4px 8px 0; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line);
-  color: var(--_composer-reason, var(--sg-label-secondary)); overflow-wrap: anywhere;
+/* the notice area: a ledge above the card, outside its box (the card keeps the room as its top margin, as tall as
+   the ledge shows, measured: data-sg-fit). Its text 8 px above and below, 18 px in (the field's text start);
+   its fill and hairline reach 26 px (30 px) down behind the card, painted only outside the card's rounded corners,
+   so the card's corners sit on it and nothing of the card is covered (and the part behind the card takes no pointer).
+   It holds the reason, then the facts (the app's note, the limit) at the line's end, wrapping to a line of their own
+   where they do not fit beside it */
+.sg-composer:has(> .sg-composer__ledge[data-sg-fit]) { margin-block-start: var(--_sg-composer-ledge, calc(var(--sg-text-footnote-line) + 16px)); }
+.sg-composer__ledge {
+  position: absolute; z-index: 0; inset-inline: 0; inset-block-end: 100%; box-sizing: border-box; margin: 0; padding: 8px 18px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 16px; row-gap: 2px;
+  font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--_composer-reason, var(--sg-label-secondary)); overflow-wrap: anywhere;
 }
-.sg-composer__reason { margin: 0; padding: 0 8px 4px; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--_composer-reason, var(--sg-label-secondary)); overflow-wrap: anywhere; }
+/* until it is measured (the server's markup, before hydration; no script at all): in the card's flow, its first item,
+   pulled up and out over the card's padding, so it takes the room it will take outside the card: the card's content
+   and what follows are where they will be, however many lines the ledge has, and nothing moves when it is measured.
+   Only the card's top edge is drawn above it meanwhile; its fill stops at its own box */
+.sg-composer__ledge:not([data-sg-fit]) { position: relative; inset: auto; flex: none; margin: calc(-1 * var(--_nest)) calc(-1 * var(--_nest)) 0; }
+.sg-composer__ledge:not([data-sg-fit])::before, .sg-composer__ledge:not([data-sg-fit])::after { inset: 0; -webkit-mask: none; mask: none; }
+.sg-composer__ledge:not([data-sg-fit])::before { --_ledge-shade: linear-gradient(transparent, transparent); }   /* the card's shade is drawn below the ledge's box */
+.sg-composer__ledge:not([data-sg-fit]) > .sg-composer__ledge-shadow { display: none; }
+/* after a reason, the facts sit at the line's end where both fit; on a line of their own (wrapped), at the text start
+   (the ledge's space-between leaves a line's one item at its start) */
+.sg-composer__reason { flex: 0 1 auto; min-inline-size: 0; margin: 0; }
+.sg-composer__facts { flex: 0 1 auto; display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 6px; min-inline-size: 0; }
+/* the app's note (its parts with " · " between them; a long one wraps at spaces), then the limit, a middle dot after
+   the note (so a limit wrapped to a line of its own does not start with one) */
+.sg-composer__summary { min-inline-size: 0; }
+.sg-composer__summary-sep { white-space: pre; }
+.sg-composer__summary:has(+ .sg-composer__limit)::after { content: "·"; margin-inline-start: 6px; }
+.sg-composer__ledge::before, .sg-composer__ledge::after {
+  content: ""; position: absolute; z-index: -1; inset: 0 0 calc(-1 * var(--_radius)); pointer-events: none;
+  border-radius: var(--sg-radius-lg) var(--sg-radius-lg) 0 0;
+  -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - var(--_radius)) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--_radius) - 0.5px), #000 var(--_radius)) left bottom / var(--_radius) var(--_radius) no-repeat,
+    radial-gradient(circle at 0 100%, transparent calc(var(--_radius) - 0.5px), #000 var(--_radius)) right bottom / var(--_radius) var(--_radius) no-repeat;
+  mask: linear-gradient(#000, #000) top / 100% calc(100% - var(--_radius)) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--_radius) - 0.5px), #000 var(--_radius)) left bottom / var(--_radius) var(--_radius) no-repeat,
+    radial-gradient(circle at 0 100%, transparent calc(var(--_radius) - 0.5px), #000 var(--_radius)) right bottom / var(--_radius) var(--_radius) no-repeat;
+}
+/* the card, a surface (level 1) over the ledge, shades it as its ambient shadow would (--sg-shadow-sm's 8 px
+   blur): along its top edge and around its top corners, fading out 8 px from the edge. The ledge paints over the
+   card's own shadow, so the shade is drawn on the ledge */
+.sg-composer__ledge::before {
+  --_shade: rgba(var(--sg-shadow-color), calc(0.1 * var(--sg-shadow-strength)));
+  --_shade-0: rgba(var(--sg-shadow-color), 0);
+  --_ledge-shade:
+    linear-gradient(to top, var(--_shade), var(--_shade-0)) 50% calc(100% - var(--_radius)) / calc(100% - 2 * var(--_radius)) 8px no-repeat,
+    radial-gradient(circle at 100% 100%, var(--_shade) var(--_radius), var(--_shade-0) calc(var(--_radius) + 8px)) left bottom / var(--_radius) calc(var(--_radius) + 8px) no-repeat,
+    radial-gradient(circle at 0 100%, var(--_shade) var(--_radius), var(--_shade-0) calc(var(--_radius) + 8px)) right bottom / var(--_radius) calc(var(--_radius) + 8px) no-repeat;
+  background: var(--_ledge-shade), var(--_composer-ledge-bg, linear-gradient(var(--sg-fill), var(--sg-fill)) var(--sg-surface));
+}
+/* the card's focus halo (4 px of the accent's soft tint outside its edge) drawn over the ledge too, where the ledge
+   covers it: along the card's straight top edge and around its top corners */
+.sg-composer:not([data-dropping]):has(.sg-composer__field .sg-field__control:focus-within) > .sg-composer__ledge::before {
+  background:
+    linear-gradient(var(--sg-accent-soft), var(--sg-accent-soft)) 50% calc(100% - var(--_radius)) / calc(100% - 2 * var(--_radius)) 4px no-repeat,
+    radial-gradient(circle at 100% 100%, transparent var(--_radius), var(--sg-accent-soft) var(--_radius), var(--sg-accent-soft) calc(var(--_radius) + 4px), transparent calc(var(--_radius) + 4px)) left bottom / var(--_radius) calc(var(--_radius) + 4px) no-repeat,
+    radial-gradient(circle at 0 100%, transparent var(--_radius), var(--sg-accent-soft) var(--_radius), var(--sg-accent-soft) calc(var(--_radius) + 4px), transparent calc(var(--_radius) + 4px)) right bottom / var(--_radius) calc(var(--_radius) + 4px) no-repeat,
+    var(--_ledge-shade), var(--_composer-ledge-bg, linear-gradient(var(--sg-fill), var(--sg-fill)) var(--sg-surface));
+}
+/* the hairline on its top and sides (down to where the card's sides meet them), none across the card */
+.sg-composer__ledge::after {
+  box-shadow: inset 1px 0 var(--_composer-edge, var(--sg-separator)), inset -1px 0 var(--_composer-edge, var(--sg-separator)), inset 0 1px var(--_composer-edge, var(--sg-separator));
+}
+/* floating in a dock: the ledge takes the floating shadow too, kept off the card: cast by a layer of its own under
+   the fill (the masked layers cannot cast one), as tall as the part above the card and clipped at the card's top
+   edge */
+.sg-composer__ledge-shadow { position: absolute; z-index: -2; inset: 0; pointer-events: none; border-radius: var(--sg-radius-lg) var(--sg-radius-lg) 0 0; }
+.sg-composer-dock__main > .sg-composer > .sg-composer__ledge > .sg-composer__ledge-shadow { box-shadow: var(--sg-shadow-md); clip-path: inset(-48px -48px 0 -48px); }
 @media (forced-colors: active) {
   .sg-composer { outline: 1px solid CanvasText; outline-offset: -1px; }
   .sg-composer[data-dropping] { outline: 2px dashed Highlight; outline-offset: -2px; }
@@ -414,6 +550,19 @@
   /* unavailable: a grey glyph and edge; the focus ring keeps the system's focus colour */
   .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled) { color: GrayText; }
   .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled):not(:focus-visible) { outline-color: GrayText; }
+  /* the ledge's edge in the system's text colour; the tray and the row of controls unfaded, with the system's
+     scrollbar to say that more wait (a fade would erase cards and controls there) */
+  .sg-composer__ledge::after { border: 1px solid CanvasText; border-block-end: 0; }
+  .sg-composer__tray, .sg-composer__controls { -webkit-mask-image: none !important; mask-image: none !important; scrollbar-width: auto; }
+  :is(.sg-composer__tray, .sg-composer__controls)::-webkit-scrollbar { display: block; }
+  /* the limit: the track's edge in the text colour, its fill the system's highlight (Mark past the limit) */
+  .sg-composer__limit-track { border: 1px solid CanvasText; box-sizing: border-box; block-size: 6px; }
+  .sg-composer__limit-fill { forced-color-adjust: none; background: Highlight; }
+  .sg-composer__limit[data-state="over"] .sg-composer__limit-fill { background: Mark; }
+  /* a scrollbar that takes room makes the row taller under its controls: Attach, the controls and Send line up at
+     the top, so their centres stay together */
+  .sg-composer[data-sg-controls="scroll"] .sg-composer__bar, .sg-composer[data-sg-controls="scroll"] .sg-composer__controls-list { align-items: flex-start; }
+  .sg-composer[data-sg-controls="scroll"] .sg-composer__body > .sg-composer__send { align-self: start; }
 }
 
 /* ---------------------------------------------------------------- MessageList (#12)

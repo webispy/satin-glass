@@ -1,28 +1,33 @@
 /* Composer (#16): the message input of a conversation. An in-flow card (a surface with a hairline, as CodeBlock
-   and KeyValueList): the app's attachments in a tray above (with the app's one-line summary of them over it), the
-   multi-line TextField that grows with its text (one row to eight by default), and a row under it with the app's
-   controls (`leading`, an Attach button, `trailing`) and one button at the inline end that sends, shows that a send
-   is going, stops the answer, or shows that it is stopping.
+   and KeyValueList): a ledge above it, the composer's notice area (why it cannot send, the app's note on its
+   attachments, how much of their limit they use), the app's attachments in a tray, the
+   multi-line TextField that grows with its text (one row to eight by default), and a row under it with an Attach
+   button at the start, the app's controls (`leading`, `trailing`; one line that scrolls sideways, or wraps) and one
+   button at the inline end that sends, shows that a send is going, stops the answer, or shows that it is stopping.
+   `layout="inline"` puts them on one line with the field.
    That button is the same element in every state: its name and glyph change in the same render (no travelling icon),
    and it stays focusable while it cannot be used (aria-disabled, guarded), so the keyboard keeps its place when it
    turns from Send to Stop, to Stopping and back. Enter sends and Shift+Enter adds a line (`sendKey="mod+enter"`: Ctrl
    or Command with Enter sends, Enter adds a line); nothing is sent while an IME is composing. When the app cannot send
-   (`blockedReason`), the reason is shown under the row and read as the button's and the field's description. The
-   composer announces nothing: the conversation (StreamStatus, the messages) does. Files are the app's: the tray shows
+   (`blockedReason`), the reason is shown on the ledge and read as Send's and the field's description. The composer announces nothing: the conversation (StreamStatus, the messages) does. Files are the app's: the tray shows
    what it renders, and pasted or dropped files are handed to `onFiles` (a drop with its DataTransfer, for the folders
    in it). */
 import {
-  forwardRef, memo, useEffect, useMemo, useRef, useState,
+  Fragment, forwardRef, memo, useEffect, useMemo, useRef, useState,
   type ChangeEvent, type ClipboardEvent, type CompositionEvent, type CSSProperties, type DragEvent, type FocusEvent, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
-import { createOverflowStrip, glide, type OverflowStrip } from '@satin-glass/core';
+import { createOverflowStrip, easing, glide, prefersReducedMotion, springTiming, timing, type OverflowStrip } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { Button, IconButton, Spinner, TextField, type TextAreaFieldProps } from './controls';
 import { messagesFor, useLocaleOf } from './messages';
+import { formatBytes } from './number-format';
+import { useTheme } from './foundation';
+import { anchorsPanelIn } from './overlay-hooks';
 
 type ComposerWords = {
   field?: string; send?: string; stop?: string; sending?: string; answering?: string; stopping?: string; attach?: string;
-  hintEnter?: string; hintMod?: string; empty?: string; group?: string; attachments?: string;
+  hintEnter?: string; hintMod?: string; empty?: string; group?: string; attachments?: string; limit?: string;
+  limitOver?: string; limitOverNotice?: string;
 };
 
 export type ComposerProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'defaultValue' | 'rows' | 'children'> & {
@@ -51,25 +56,45 @@ export type ComposerProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'v
   /** called when the Stop button is pressed while `status` is 'streaming' (Enter in the field never stops); not while
       it is 'stopping' */
   onStop?: () => void;
-  /** why the app cannot send now (the chosen configuration cannot run, files still uploading): shown under the row and
-      read as the button's and the field's description; the button stays focusable but does not send. Stop is not
-      affected */
+  /** why the app cannot send now (the chosen configuration cannot run, files still uploading, offline, attachments
+      over the limit): shown first on the ledge above the card (the composer's notice area, the card's top edge over
+      it), and read as the field's description and Send's; the button stays focusable but does not send. Stop is not
+      affected, nor described by it. The ledge sits outside the card's box; the card reserves room for it with its top
+      margin, measured (until then, on the server and before hydration, the ledge takes the same room inside the card's
+      flow). In a flex or grid column, as a chat screen lays the composer out, nothing moves when it is measured; in
+      block flow the margin collapses with a margin above it. A top margin the app sets on the card inline (`style`)
+      replaces the room at rest; a card that clips its overflow hides the ledge */
   blockedReason?: string;
   /** the app's attachments (AttachmentCard), in a tray above the field: one row of 240 px cards in reading order that
       scrolls sideways when they do not fit, its ends faded where more wait; a card appended to a tray already shown is
       brought into view (unless the keyboard is on another card). The composer never reads, counts or clears them */
   attachments?: ReactNode;
-  /** one line of the app's words about its attachments ("3 files · 1.2 MB · 1 uploading"), above the tray and only
-      when the tray is shown; the app counts the files and writes the line (the composer reads no card). Static text,
-      not announced; it wraps where it does not fit, and describes the tray when the tray is a Tab stop. Left out or
-      blank, no line */
+  /** the app's words about its attachments that the composer cannot show itself (what they take of the context, how
+      long they take to read), only when the tray is shown — not their count (the cards and the tray's faded end say
+      there are more), nor their size against a limit (`attachmentsLimit`). Shown on the ledge above the card, after
+      the reason (at the line's end where both fit, on a line of their own from the text start where not) and before
+      the limit. Pass its parts as an array (`['Uses 12% of the context', 'About 2 min to read']`), shown with " · "
+      between them, or a string or another node as one part; a long one wraps. Static text, not announced; it describes the tray when the
+      tray is a Tab stop. Left out, blank or an empty array, nothing */
   attachmentsSummary?: ReactNode;
+  /** the app's limit on attachments, shown on the ledge above the card (the composer's notice area) while `used` is
+      above 0 (with nothing attached there is nothing to say): how much of the limit is used, in whole bytes (default;
+      written as AttachmentCard writes sizes, "16.4 MB / 20 MB", with more digits where two different sizes would read
+      the same) or whole files ("3 / 10 files"), and a short bar; after the reason and the summary. Neutral up to the
+      limit; past it in the danger colour, after words that say so: "Over the attachment limit" with no `blockedReason`,
+      "Over the limit" beside one (the reason may be about something else). A meter for a screen reader,
+      named "Attachment limit", its amount in words, adding "limit reached" or "over the limit" at or past it; not
+      announced. It only shows the limit: keeping to it is up to the app, which may compress, split or refuse (block Send
+      with `blockedReason`, saying why). Left out, or with a `used` or `max` that is not a whole number, a `used`
+      below 0 or a `max` not above 0, nothing */
+  attachmentsLimit?: { used: number; max: number; unit?: 'bytes' | 'files' };
   /** at least one attachment is ready to send, so an empty draft can be sent with it (default false); a queued file
       that uploads on send counts */
   hasSendableAttachments?: boolean;
-  /** shows an Attach files button (a paperclip) at the start of the row, called when it is pressed: open the app's
-      picker. For a menu of its own ("Choose files", "Choose folder"), leave this out and put the app's IconButton in
-      `trailing` as the menu's anchor, with aria-haspopup="menu" and aria-expanded */
+  /** shows an Attach files button (a paperclip), called when it is pressed: open the app's picker. It is at the start
+      of the scrolling row, after `leading` in a wrapping row and on one line. For a menu of its own ("Choose files",
+      "Choose folder"), leave this out and put the app's IconButton first in `leading` as the menu's anchor, with
+      aria-haspopup="menu" and aria-expanded */
   onAttach?: () => void;
   /** takes files pasted into the field or dropped on the composer, in order, once per paste or drop; a drop outline
       shows while files are dragged over it. Text pasted or dropped is left to the field (with files and text on the
@@ -80,12 +105,26 @@ export type ComposerProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'v
       `files` (so a handler must accept `[]`): read what it can from the entries, which may be `null`. A drop with
       neither is left to the browser. Tell a folder by its entry (`isDirectory`), not by its size (a file can be empty) */
   onFiles?: (files: File[], source: 'paste' | 'drop', dataTransfer?: DataTransfer) => void;
-  /** the app's controls at the start of the row (a configuration chip, a model picker), before Attach; a Chip or
-      Button placed here directly takes the row's height (40 px, 48 px where the pointer is coarse) */
+  /** the app's controls (a configuration chip, a model picker). In the scrolling row under the field (the default),
+      after Attach and before `trailing`; in a wrapping row (`controlsOverflow="wrap"`) and on one line
+      (`layout="inline"`), before Attach. A Chip or Button placed here directly takes the row's height (40 px, 48 px
+      where the pointer is coarse) */
   leading?: ReactNode;
-  /** the app's controls after Attach, before the send button; a Chip or Button placed here directly takes the row's
-      height */
+  /** the app's controls after `leading` and Attach, before the send button (on one line: after the field); a Chip or
+      Button placed here directly takes the row's height */
   trailing?: ReactNode;
+  /** how the controls sit: 'stacked' (default), the field with the row of controls under it; 'inline', one line:
+      `leading` and Attach, the field, `trailing` and Send, the buttons centred on the field's last line as it grows.
+      Where the field would be narrower than ten of its characters (a narrow screen, many controls), it is stacked.
+      The field and Send stay the same elements when it switches (the draft, the selection and the focus stay); the
+      app's controls and Attach are mounted again in their new places, so the switch waits while one of them has
+      the focus or a menu open, and state an uncontrolled control of the app's keeps is lost */
+  layout?: 'stacked' | 'inline';
+  /** in the stacked layout, when the app's controls do not fit on one line: 'scroll' pins Attach at the start and
+      Send at the end while `leading` and `trailing` between them scroll sideways, their ends faded where more wait;
+      'wrap' lays out `leading`, Attach and `trailing` across further lines, with Send at the end of the last.
+      Default: the nearest ThemeProvider's `composerControlsOverflow`, else 'scroll' */
+  controlsOverflow?: 'scroll' | 'wrap';
   /** a visible label above the field, tied to it with htmlFor (a number is shown as text; an empty or blank string, or
       a boolean, counts as none); without one, or an `aria-label` / `aria-labelledby` (both are passed on), the field
       is named "Message" */
@@ -96,7 +135,9 @@ export type ComposerProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'v
   maxRows?: number;
   /** words of its own, over the locale's: the field's name, the button's names ("Send", "Stop answering", "Sending",
       "Answering", "Stopping"), the Attach button's, the shortcut hints read with the field, the description of an
-      empty draft's button, the row's group name, and the name of the attachment tray (given when it scrolls) */
+      empty draft's button, the row's group name, the name of the attachment tray (given when it scrolls), the name of
+      the attachment limit, and the words shown past it: `limitOverNotice` with no `blockedReason` ("Over the
+      attachment limit"), `limitOver` beside one ("Over the limit") */
   labels?: ComposerWords;
   /** the locale of the built-in words (default: the theme's, else 'en-US') */
   locale?: string;
@@ -129,6 +170,16 @@ const ComposerField = /* @__PURE__ */ memo(/* @__PURE__ */ forwardRef<HTMLTextAr
   return <TextField ref={ref} multiline {...props} />;
 }));
 
+/* the field on one line at least this many of its characters wide */
+const MIN_FIELD = 10;
+/* the summary's parts: an array's items (the blank ones left out), with a " · " between them; anything else is one
+   part */
+const isPart = (x: ReactNode) => x != null && typeof x !== 'boolean' && (typeof x !== 'string' || x.trim() !== '');
+const summaryList = (s: ReactNode): ReactNode[] => (Array.isArray(s) ? s.filter(isPart) : isPart(s) ? [s] : []);
+const summaryParts = (parts: ReactNode[]): ReactNode => parts.map((part, i) => (
+  <Fragment key={i}>{i > 0 && <span className="sg-composer__summary-sep">{' \u00b7 '}</span>}<span className="sg-composer__summary-part">{part}</span></Fragment>
+));
+
 /* the physical Enter keys: an IME may report the key as "Process" (keyCode 229), its code is still Enter */
 const isEnter = (e: KeyboardEvent) => e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter';
 
@@ -140,8 +191,8 @@ const carriesFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).i
 export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, ComposerProps>(function Composer(
   {
     value, defaultValue, onChange, onSend, sendKey = 'enter', status: statusProp = 'idle', onStop, blockedReason,
-    attachments, attachmentsSummary, hasSendableAttachments = false,
-    onAttach, onFiles, leading, trailing, label, minRows = 1, maxRows = 8, labels = {}, locale: localeProp, className, style,
+    attachments, attachmentsSummary, attachmentsLimit, hasSendableAttachments = false,
+    onAttach, onFiles, leading, trailing, layout: layoutProp, controlsOverflow: controlsOverflowProp, label, minRows = 1, maxRows = 8, labels = {}, locale: localeProp, className, style,
     disabled = false, readOnly = false, onKeyDown, onKeyUp, onBlur, onPaste, onCompositionStart, onCompositionEnd,
     'aria-describedby': describedBy, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest
   }, ref,
@@ -323,8 +374,14 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
      scrolled from the keyboard (Safari scrolls no area that holds nothing focusable) ---- */
   const hasTray = attachments != null && attachments !== false;
   /* the summary, with the tray only; a blank string or a boolean is none */
-  const hasSummary = hasTray && attachmentsSummary != null && typeof attachmentsSummary !== 'boolean'
-    && (typeof attachmentsSummary !== 'string' || attachmentsSummary.trim() !== '');
+  const parts = summaryList(attachmentsSummary);
+  const hasSummary = hasTray && parts.length > 0;
+  /* ---- the notice area: the ledge above the card holds what the app tells about sending — why it cannot (the
+     reason), how much of its limit the attachments use (shown once something is attached: with nothing attached there
+     is nothing to say), and its own note about them (the summary) ---- */
+  const limitValid = !!attachmentsLimit && Number.isInteger(attachmentsLimit.used) && Number.isInteger(attachmentsLimit.max) && attachmentsLimit.used >= 0 && attachmentsLimit.max > 0;
+  const limitShown = limitValid && attachmentsLimit!.used > 0;
+  const hasNotice = !!reason || limitShown || hasSummary;
   const trayRef = useRef<HTMLDivElement>(null), listRef = useRef<HTMLDivElement>(null), strip = useRef<OverflowStrip | null>(null);
   const [trayScrolls, setTrayScrolls] = useState(false);
   /* a tray that stops scrolling while it has the focus keeps its stop until the focus leaves (so the keyboard keeps its
@@ -360,14 +417,15 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     return () => { ro?.disconnect(); mo?.disconnect(); s.destroy(); strip.current = null; };
   }, [hasTray]);
   useEffect(() => { shown.current = true; }, []);
-  /* the tray focused: the arrow keys move it a card at a time, Home and End to its ends. WebKit does not scroll a
+  /* the tray focused (or the row of controls, when it is a stop itself): the arrow keys move it an item at a time, Home
+     and End to its ends. WebKit does not scroll a
      focused element sideways from the keyboard at all, and the others move it 40 px a press; the left and right
      arrows move it left and right in either direction, Home and End to the start and the end */
-  const trayKey = (e: KeyboardEvent<HTMLDivElement>) => {
+  const stripKey = (e: KeyboardEvent<HTMLDivElement>, list: HTMLElement | null) => {
     const t = e.currentTarget;
     if (e.target !== t || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || t.scrollWidth <= t.clientWidth) return;
-    /* a card and the gap after it (the composer's inset), both read from the layout */
-    const list = listRef.current, first = list?.firstElementChild;
+    /* an item and the gap after it (the composer's inset), both read from the layout */
+    const first = list && Array.from(list.children).find((c) => !(c as HTMLElement).hidden && c.getClientRects().length > 0);
     const step = (first ? first.getBoundingClientRect().width : 240) + (list ? parseFloat(getComputedStyle(list).columnGap) || 0 : 0);
     /* through core's glide, as the wheel: presses in quick succession add up, eased (at once with reduced motion). Its
        positions are logical, from 0 at the start towards the end, so right to left the right arrow goes back */
@@ -377,6 +435,317 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     if (to === null) return;
     e.preventDefault();
     g.by(to - at);
+  };
+  const trayKey = (e: KeyboardEvent<HTMLDivElement>) => stripKey(e, listRef.current);
+
+
+  /* ---- the layout: the option, else stacked; the controls' overflow: the option, the nearest theme's, else scroll.
+     One line falls back to the stacked layout while the field would be narrower than ten of its characters (measured
+     after hydration: the room the card leaves past its controls, which are the same controls at the same widths in
+     either layout, so it does not flip back and forth; before that, CSS lets the end controls wrap under a field that
+     would be narrower). The field and Send are the same elements in either layout; the app's controls and Attach are
+     mounted again in their new places, so the switch waits while the focus is on one of them or a menu of theirs is
+     open ---- */
+  const theme = useTheme();
+  const overflow: 'scroll' | 'wrap' = (controlsOverflowProp ?? theme.composerControlsOverflow) === 'wrap' ? 'wrap' : 'scroll';
+  const wantsInline = layoutProp === 'inline';
+  const [narrow, setNarrow] = useState(false);
+  const inline = wantsInline && !narrow;
+  const cardRef = useRef<HTMLDivElement>(null), bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!wantsInline || !body) { setNarrow(false); return; }
+    const fit = () => {
+      if (!body.clientWidth) return;   /* not laid out (hidden): as it was */
+      const field = body.querySelector<HTMLElement>(':scope > .sg-composer__field'), send = body.querySelector<HTMLElement>(':scope > .sg-composer__send');
+      if (!field || !send) return;
+      const gap = parseFloat(getComputedStyle(body).columnGap) || 0;
+      const k = body.offsetWidth ? body.getBoundingClientRect().width / body.offsetWidth || 1 : 1;
+      /* an item's width with its margins (an element) or its text's (bare text in a slot, a flex item of its own), in
+         layout pixels; hidden ones (the split marker) and blank text take no room */
+      const range = body.ownerDocument.createRange();
+      const outer = (x: Node) => {
+        if (!(x instanceof Element)) { range.selectNodeContents(x); return Array.from(range.getClientRects()).reduce((n, r) => n + r.width, 0) / k; }
+        const cs = getComputedStyle(x);
+        return x.getBoundingClientRect().width / k + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0);
+      };
+      const shown = (x: Node) => (x instanceof Element ? !(x as HTMLElement).hidden && x.getClientRects().length > 0 : x.nodeType === 3 && !!x.textContent?.trim());
+      /* the app's start and end controls and Attach, wherever this layout put them (`leading` and `trailing` are
+         split by a hidden marker where they share a parent) */
+      const attach = body.querySelector('.sg-composer__attach');
+      let lead: Node[], trail: Node[];
+      const start = body.querySelector(':scope > .sg-composer__bar--start');
+      if (start) { lead = Array.from(start.childNodes); trail = Array.from(body.querySelector(':scope > .sg-composer__bar--end')?.childNodes ?? []); }
+      else {
+        const box = body.querySelector('.sg-composer__controls-list') ?? body.querySelector(':scope > .sg-composer__bar');
+        const all = Array.from(box?.childNodes ?? []), at = all.findIndex((x) => x instanceof Element && x.classList.contains('sg-composer__split'));
+        lead = at < 0 ? all : all.slice(0, at); trail = at < 0 ? [] : all.slice(at + 1);
+      }
+      lead = lead.filter((x) => x !== attach && shown(x)); trail = trail.filter(shown);
+      const run = (xs: Node[]) => (xs.length ? xs.reduce((n, x) => n + outer(x), 0) + gap * (xs.length - 1) : 0);
+      /* one line: [leading, Attach] (the field meets Attach with no gap: its own room is the gap), the field, then
+         [trailing] and Send, a gap between each. Send by its own box: its auto margin (the end of its line) is room,
+         not its width */
+      const head = attach ? [...lead, attach] : lead;
+      const need = (head.length ? run(head) + (attach ? 0 : gap) : 0) + gap + (trail.length ? run(trail) + gap : 0) + send.getBoundingClientRect().width / k;
+      /* ten of the field's characters: the same 10em the stylesheet keeps for it before this has measured */
+      const min = MIN_FIELD * (parseFloat(getComputedStyle(field).fontSize) || 17);
+      /* a control that would move (any but the field and Send), focused or with a panel of the library's open from it,
+         or an expanded control of the app's, keeps its place until it is let go */
+      const root = body.getRootNode() as Document | ShadowRoot, a = root.activeElement;
+      const moving = (x: Element | null) => !!x && body.contains(x) && !field.contains(x) && !send.contains(x);
+      const bars = Array.from(body.querySelectorAll(':scope > .sg-composer__bar'));
+      const busy = moving(a) || bars.some((b) => anchorsPanelIn(b) || !!b.querySelector('[aria-expanded="true"]'));
+      clearTimeout(again);
+      /* deferred: looked at again shortly (a panel can close with nothing here to hear it) */
+      if (busy) again = setTimeout(fit, 500);
+      else setNarrow(body.clientWidth - need < min);
+    };
+    let again: ReturnType<typeof setTimeout> | undefined;
+    fit();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    const watch = () => {
+      if (!ro) return;
+      ro.disconnect(); ro.observe(body);
+      for (const b of body.querySelectorAll(':scope > .sg-composer__bar, .sg-composer__controls-list, :scope > .sg-composer__bar > *, .sg-composer__controls-list > *')) ro.observe(b);
+    };
+    watch();
+    /* the controls rendered again (the layout changed, one added), or a menu closed: watched and measured again */
+    const mo = typeof MutationObserver === 'function' ? new MutationObserver((records) => { if (records.some((r) => r.type === 'childList')) watch(); fit(); }) : null;
+    mo?.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-expanded'] });
+    /* the focus let go of a control: measured again once it has landed */
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const out = () => { clearTimeout(t); t = setTimeout(fit); };
+    body.addEventListener('focusout', out);
+    return () => { ro?.disconnect(); mo?.disconnect(); body.removeEventListener('focusout', out); clearTimeout(t); clearTimeout(again); };
+  }, [wantsInline]);
+
+  /* ---- the reason's ledge: above the card's box, so the card keeps its room as its top margin, as tall as the ledge
+     shows (CSS: one line until measured). It comes out from behind the card's top edge as the room opens, one
+     movement on the smooth spring: the room (the card's top margin) grows from none to the ledge's height while the
+     ledge, clipped at the card's edge, slides up by as much, its opacity rising with it, so the card never jumps
+     (in a dock the column grows upward with it). It goes back behind the card the same way, on a short ease-in
+     (things leave without a spring), and is kept on the page until it has. New words while it shows change in
+     place, the room easing to their height. Reduced motion: the room at once, a short fade. Shown with the first
+     render (the server's, a hydration): no motion ---- */
+  const ledgeRef = useRef<HTMLDivElement>(null);
+  /* what the ledge shows while it goes: what it last said (drawn again without the ids its words were read by) */
+  const lastLedge = useRef<{ reason?: string; parts: ReactNode[]; limit?: ComposerProps['attachmentsLimit'] }>({ parts: [] });
+  const [ledgeLeaving, setLedgeLeaving] = useState(false);
+  const [hadNotice, setHadNotice] = useState(hasNotice);
+  /* nothing left to say this render: the ledge stays until it has gone back behind the card; something back stops that */
+  if (hadNotice !== hasNotice) { setHadNotice(hasNotice); setLedgeLeaving(!hasNotice); }
+  const ledgeShown = hasNotice || ledgeLeaving;
+  const ledgeMounted = useRef(false);
+  /* its words as last fitted: a new height eases only when what it says has changed since (the app said something
+     else, whatever prop carried it). A height change of no one's doing (a web font arriving, the width wrapping the
+     words again) is taken at once: motion answers what someone did. New words at the same height are taken as
+     fitted when they render, so a later font or width change is not mistaken for them */
+  const ledgeText = useRef<string | null>(null);
+  useIsoLayoutEffect(() => {
+    const p = ledgeRef.current;
+    if (!p || !hasNotice || ledgeText.current === null) return;
+    const t = p.textContent ?? '';
+    if (t !== ledgeText.current && p.offsetHeight === ledgeH.current) ledgeText.current = t;
+  });
+  /* the ledge's height at rest, its running animations, and where it was when an animation was cut short */
+  const ledgeH = useRef(0);
+  const ledgeAnims = useRef<Animation[]>([]);
+  const ledgeFrozen = useRef<{ room: number; d: number; op: number } | null>(null);
+  /* where it is as painted: the room (the card's top margin), how far down behind the card, its opacity */
+  const ledgePainted = (c: HTMLElement, p: HTMLElement) => {
+    const cs = getComputedStyle(p), tf = cs.transform;
+    return { room: parseFloat(getComputedStyle(c).marginTop) || 0, d: tf && tf !== 'none' ? new DOMMatrix(tf).m42 : 0, op: Number(cs.opacity) };
+  };
+  const ledgeStop = () => { for (const a of ledgeAnims.current) a.cancel(); ledgeAnims.current = []; };
+  /* what of the ledge shows when it is `d` down behind the card: what is above the card's top edge and, below it,
+     what is outside the card's rounded top corners (the corner cut-outs its fill reaches into), in the ledge's own
+     box (w wide, h tall; the card's corner radius r). At d = 0 that is all of it, as at rest */
+  const ledgeClip = (w: number, h: number, d: number, r: number) => {
+    const y = (h - d).toFixed(2), yr = (h - d + r).toFixed(2);
+    return `path('M -48 -48 L ${w + 48} -48 L ${w + 48} ${yr} L ${w} ${yr} A ${r} ${r} 0 0 0 ${w - r} ${y} L ${r} ${y} A ${r} ${r} 0 0 0 0 ${yr} L -48 ${yr} Z')`;
+  };
+  /* the ledge's keyframes for a movement, at its size now */
+  type LedgeAt = { room: number; d: number; op: number };
+  const ledgeKeys = useRef<[LedgeAt, LedgeAt] | null>(null);
+  const ledgeFrames = (c: HTMLElement, p: HTMLElement, from: LedgeAt, to: LedgeAt) => {
+    const w = p.offsetWidth, h = p.offsetHeight, r = parseFloat(getComputedStyle(c).borderTopLeftRadius) || 0;
+    return [
+      { transform: `translateY(${from.d}px)`, clipPath: ledgeClip(w, h, from.d, r), opacity: from.op },
+      { transform: `translateY(${to.d}px)`, clipPath: ledgeClip(w, h, to.d, r), opacity: to.op },
+    ];
+  };
+  /* one movement of the room and the ledge together, from `from` to `to`, on `t` (held at its end) */
+  const ledgeMove = (c: HTMLElement, p: HTMLElement, from: LedgeAt, to: LedgeAt, t: KeyframeAnimationOptions) => {
+    ledgeStop();
+    const o = { ...t, fill: 'forwards' as const };
+    ledgeKeys.current = [from, to];
+    ledgeAnims.current = [
+      c.animate([{ marginTop: `${from.room}px` }, { marginTop: `${to.room}px` }], o),
+      p.animate(ledgeFrames(c, p, from, to), o),
+    ];
+    return ledgeAnims.current;
+  };
+  /* the ledge resized sideways while it moves: its clip, drawn in pixels, is drawn again at the new width, on the
+     same timing (a width change alone is not a movement) */
+  const ledgeReclip = (c: HTMLElement, p: HTMLElement) => {
+    const e = ledgeAnims.current[1]?.effect, k = ledgeKeys.current;
+    if (k && e && 'setKeyframes' in e) (e as KeyframeEffect).setKeyframes(ledgeFrames(c, p, k[0], k[1]));
+  };
+  /* watches the ledge's width for that (and calls `also` on any resize) */
+  const ledgeWidth = (c: HTMLElement, p: HTMLElement, also?: () => void) => {
+    if (typeof ResizeObserver !== 'function') return () => {};
+    let w = p.offsetWidth;
+    const ro = new ResizeObserver(() => { if (p.offsetWidth !== w) { w = p.offsetWidth; ledgeReclip(c, p); } also?.(); });
+    ro.observe(p);
+    return () => ro.disconnect();
+  };
+  useIsoLayoutEffect(() => {
+    const p = ledgeRef.current, c = cardRef.current;
+    if (!c || !hasNotice || !p) return;
+    const reduced = () => prefersReducedMotion(c);
+    /* measured from here on: out of the card's flow, above it (the server's markup has it in the flow until now) */
+    p.setAttribute('data-sg-fit', '');
+    /* not laid out (hidden, or no layout at all): the CSS default stands */
+    const fit = (first: boolean) => {
+      const h = p.offsetHeight, old = ledgeH.current;
+      if (!(h > 0) || h === old) return;
+      const text = p.textContent ?? '', said = text !== ledgeText.current;
+      ledgeText.current = text;
+      /* where it starts: where a cut-short movement left it, else where it is painted (none for a new ledge) */
+      const at = ledgeFrozen.current ?? (old ? ledgePainted(c, p) : { room: 0, d: h, op: 0 });
+      ledgeFrozen.current = null;
+      ledgeH.current = h;
+      c.style.setProperty('--_sg-composer-ledge', `${h}px`);
+      /* there with the first render (the server's, a hydration): still */
+      if (first && !ledgeMounted.current) return;
+      /* resized while shown with the same words: at once (a movement under way ends where it was going) */
+      if (!first && !said) { ledgeStop(); return; }
+      if (reduced()) {
+        ledgeStop();
+        if (at.op < 1) ledgeAnims.current = [p.animate([{ opacity: at.op }, { opacity: 1 }], { duration: timing.appear, easing: easing.settle })];
+        return;
+      }
+      /* taller words while shown: it starts as far down as the room is short of it, so it never covers what is above */
+      const run = ledgeMove(c, p, { ...at, d: Math.max(at.d, h - at.room) }, { room: h, d: 0, op: 1 }, springTiming('smooth', c));
+      Promise.all(run.map((a) => a.finished)).then(() => { if (ledgeAnims.current === run) ledgeStop(); }, () => {});
+    };
+    fit(true);
+    return ledgeWidth(c, p, () => fit(false));
+  }, [hasNotice]);
+  /* going: back behind the card as the room closes (an exit: a short ease-in), then off the page */
+  useIsoLayoutEffect(() => {
+    const p = ledgeRef.current, c = cardRef.current;
+    if (!ledgeLeaving || !p || !c) return;
+    const h = ledgeH.current;
+    ledgeH.current = 0;
+    /* gone: no room until the ledge is off the page (the stylesheet's one-line default would show for a frame) */
+    let ended = false;
+    const done = () => { ended = true; c.style.setProperty('--_sg-composer-ledge', '0px'); setLedgeLeaving(false); };
+    /* nothing in it can be reached while it goes (the app's note may hold a link); the focus in it goes to the field
+       first (its root's: the document's, or a shadow root's) */
+    if (p.contains((p.getRootNode() as Document | ShadowRoot).activeElement)) area.current?.focus({ preventScroll: true });
+    p.inert = true;
+    if (!h) { done(); return () => { p.inert = false; }; }
+    const reduced = prefersReducedMotion(c);
+    let alive = true, hNow = h;
+    /* from where it is to no room, the ledge as far down as it is tall, in `duration`; held at the end until the commit
+       that takes the ledge off the page */
+    const go = (from: LedgeAt, duration: number) => {
+      const run = reduced
+        ? (ledgeStop(), ledgeAnims.current = [p.animate([{ opacity: from.op }, { opacity: 0 }], { duration, easing: easing.exit, fill: 'forwards' })])
+        : ledgeMove(c, p, { ...from, d: Math.max(from.d, hNow - from.room) }, { room: 0, d: hNow, op: 0 }, { duration, easing: easing.exit });
+      Promise.all(run.map((a) => a.finished)).then(() => { if (alive && ledgeAnims.current === run) done(); }, () => {});
+    };
+    /* reduced motion: it fades where it is, then its room closes */
+    const ends = performance.now() + (reduced ? timing.leave : timing.fold);
+    go(ledgePainted(c, p), ends - performance.now());
+    /* resized so that its words wrap again while it goes: it never stands above its room — the rest of the way from
+       where it is, at its new height, by the same end; fading where it is, its room as tall as it is now */
+    const unwatch = ledgeWidth(c, p, () => {
+      const hh = p.offsetHeight;
+      /* gone already (the room closed, the commit that takes it off the page to come): nothing to follow */
+      if (ended || !(hh > 0) || hh === hNow) return;
+      hNow = hh;
+      if (reduced) { c.style.setProperty('--_sg-composer-ledge', `${hh}px`); return; }
+      go(ledgePainted(c, p), Math.max(0, ends - performance.now()));
+    });
+    return () => {
+      alive = false;
+      p.inert = false;
+      unwatch();
+      /* a reason back before it has gone: it comes out again from where it is */
+      if (p.isConnected) ledgeFrozen.current = ledgePainted(c, p);
+      ledgeStop();
+    };
+  }, [ledgeLeaving]);
+  useIsoLayoutEffect(() => { if (!ledgeShown) { cardRef.current?.style.removeProperty('--_sg-composer-ledge'); ledgeFrozen.current = null; } }, [ledgeShown]);
+  useEffect(() => { ledgeMounted.current = true; return () => ledgeStop(); }, []);
+
+  /* ---- the row of the app's controls (stacked, 'scroll'): between Attach and Send, one line that scrolls sideways as
+     the tray does (core's overflow strip: the wheel, faded ends where more wait). What it brings into view, one
+     measured scroll each time: a control that takes the focus (not one the focus comes back to from an overlay: a
+     menu closed because its control was scrolled away leaves the row where it is); on a size change the control with
+     the focus, else one whose menu or popup is open; a control appended at the end, unless the keyboard is on another
+     one or a menu is open. A menu whose control is scrolled out of the row closes (useAnchored, asked by the row's
+     data-sg-closes-anchored); the focus it gives back goes to the field, not to the control out of sight. A row that
+     scrolls with nothing in it to focus is a Tab stop itself, as the tray, so it can be scrolled from the keyboard ---- */
+  const rowShown = !inline && overflow === 'scroll';
+  const rowRef = useRef<HTMLDivElement>(null), rowList = useRef<HTMLDivElement>(null), rowStrip = useRef<OverflowStrip | null>(null);
+  /* the row's items: its children but hidden ones (the marker between `leading` and `trailing`, an app's) */
+  const rowItems = (l: HTMLElement) => Array.from(l.children).filter((c) => !(c as HTMLElement).hidden) as HTMLElement[];
+  useEffect(() => {
+    const r = rowRef.current, l = rowList.current;
+    if (!rowShown || !r || !l) return;
+    const s = rowStrip.current = createOverflowStrip(r, () => rowItems(l));
+    /* the control itself (a slot's wrapper can hold several, wider than the row), not the row's item */
+    const focused = () => { const a = l.ownerDocument.activeElement; return a instanceof HTMLElement && a !== l && l.contains(a) ? a : undefined; };
+    const open = () => l.querySelector<HTMLElement>('[aria-expanded="true"]') ?? undefined;
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { s.refresh(); s.reveal(focused() ?? open(), false); }) : null;
+    ro?.observe(r); ro?.observe(l);
+    const mo = typeof MutationObserver === 'function' ? new MutationObserver((records) => {
+      s.refresh();
+      const removed = new Set(records.flatMap((x) => Array.from(x.removedNodes)));
+      const added = records.flatMap((x) => Array.from(x.addedNodes)).filter((n) => !removed.has(n) && n.parentNode === l);
+      const items = rowItems(l), last = items[items.length - 1];
+      if (last && added.includes(last) && !focused() && !open()) s.reveal(last);
+    }) : null;
+    mo?.observe(l, { childList: true });
+    /* a panel closed because the row scrolled its control out of sight (useAnchored): the focus to the field, in
+       view, not to the control; the row stays where it was scrolled */
+    const out = (e: Event) => {
+      const f = area.current;
+      f?.focus({ preventScroll: true });
+      /* claimed only once the focus is there (a disabled field takes none: the anchor gets it back) */
+      if (f && (f.getRootNode() as Document | ShadowRoot).activeElement === f) e.preventDefault();
+    };
+    r.addEventListener('sg-anchor-out', out);
+    return () => { ro?.disconnect(); mo?.disconnect(); s.destroy(); rowStrip.current = null; r.removeEventListener('sg-anchor-out', out); };
+  }, [rowShown]);
+  const [rowStop, setRowStop] = useState(false), [rowOver, setRowOver] = useState(false);
+  useEffect(() => {
+    const r = rowRef.current, l = rowList.current;
+    if (!rowShown || !r || !l) { setRowStop(false); setRowOver(false); return; }
+    /* something in it Tab stops on (a control, a link): not disabled, inert or hidden, and shown where the browser
+       can tell (checkVisibility) */
+    const any = () => Array.from(l.querySelectorAll<HTMLElement>('*')).some((x) => x.tabIndex >= 0 && !x.matches(':disabled') && !x.closest('[inert], [hidden]')
+      && (typeof x.checkVisibility !== 'function' || x.checkVisibility({ visibilityProperty: true })));
+    const fit = () => { const over = r.scrollWidth > r.clientWidth + 1; setRowOver(over); setRowStop(over && !any()); };
+    fit();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    ro?.observe(r); ro?.observe(l);
+    /* a control disabled, hidden or taken out of the order without changing size */
+    const mo = typeof MutationObserver === 'function' ? new MutationObserver(fit) : null;
+    mo?.observe(l, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'tabindex', 'inert', 'hidden', 'href'] });
+    return () => { ro?.disconnect(); mo?.disconnect(); };
+  }, [rowShown]);
+  const rowFocus = (e: FocusEvent<HTMLDivElement>) => {
+    if (e.target === e.currentTarget) return;
+    const from = e.relatedTarget;
+    /* given back by a menu or popover that closed (its control is in view, or the focus went to the field), or the
+       window given the focus again: the row stays where it is */
+    if (!from || (from instanceof Element && from.closest('.sg-portal'))) return;
+    rowStrip.current?.reveal(e.target as HTMLElement);
   };
 
   /* ---- the one button ---- */
@@ -406,7 +775,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
 
   const ids = {
     name: useStableId('sg-composer-name'), group: useStableId('sg-composer-group'), tray: useStableId('sg-composer-tray'),
-    summary: useStableId('sg-composer-summary'),
+    summary: useStableId('sg-composer-summary'), limit: useStableId('sg-composer-limit'),
     hint: useStableId('sg-composer-hint'), reason: useStableId('sg-composer-reason'), empty: useStableId('sg-composer-empty'),
   };
   /* an idle button with nothing to send says why, briefly; a blocked one reads the reason */
@@ -461,9 +830,178 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
   const cardKey = `${className ?? ''}\u0000${style ? JSON.stringify(style) : ''}`;
   const name = word(kind);
 
+  const fieldEl = (
+    <ComposerField
+      ref={fieldRef}
+      draft={draft}
+      card={cardKey}
+      label={shownLabel}
+      fieldClassName="sg-composer__field"
+      minRows={minRows}
+      maxRows={maxRows}
+      dir="auto"
+      enterKeyHint={sendKey === 'enter' ? 'send' : 'enter'}
+      {...rest}
+      /* the built-in name: the language-marked text by reference, and the same word as aria-label, which checkers
+         that count only rendered label text (axe's label-title-only) read; a browser takes the reference */
+      aria-label={appLabel ?? (builtInName ? word('field') : undefined)}
+      aria-labelledby={appLabelledBy ?? (builtInName ? ids.name : undefined)}
+      aria-describedby={fieldDescribed}
+      value={value}
+      defaultValue={value === undefined ? defaultValue : undefined}
+      disabled={disabled}
+      readOnly={readOnly}
+      {...handlers}
+    />
+  );
+  const sendButton = (
+    <Button
+      variant="filled"
+      className="sg-button--icon sg-composer__send"
+      /* explicit: WebKit gives a clicked button the focus only when it has a tabindex */
+      tabIndex={0}
+      aria-label={name}
+      title={name}
+      lang={langOf(kind)}
+      data-kind={kind}
+      disabled={disabled && !buttonFocus}
+      aria-disabled={!usable || undefined}
+      aria-busy={busy || undefined}
+      data-loading={busy || undefined}
+      /* the reason is why it cannot send: Send's description, not Stop's (Stop works) nor a busy button's */
+      aria-describedby={kind === 'send' && reason ? ids.reason : emptyNote ? ids.empty : undefined}
+      startIcon={kind === 'stop' || kind === 'stopping' ? <StopGlyph /> : <SendGlyph />}
+      endIcon={busy ? <span className="sg-button__spinner" aria-hidden="true"><Spinner size={18} /></span> : undefined}
+      onFocus={() => setButtonFocus(true)}
+      onBlur={() => { setButtonFocus(false); spacePress.current = null; }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.repeat) { e.preventDefault(); return; }
+        /* Enter clicks on its keydown: unusable now, no click at all (an ancestor's keydown handler could commit a
+           usable state before that click is dispatched) */
+        if (e.key === 'Enter' && !usable) e.preventDefault();
+        /* a new press: a release held back before is over */
+        holdClick.current = false;
+        if (e.key === ' ') spacePress.current = { kind, usable };
+      }}
+      onKeyUp={(e) => {
+        if (e.key !== ' ') return;
+        const was = spacePress.current;
+        spacePress.current = null;
+        /* the click this release makes (it follows at once) acts only on the action pressed, still usable */
+        if (was && (was.kind !== kind || !was.usable || !usable)) {
+          e.preventDefault();
+          holdClick.current = true;
+          setTimeout(() => { holdClick.current = false; });
+        }
+      }}
+      onPointerDown={(e) => {
+        /* only the primary pointer's main button presses; another finger or button leaves the press as it is (it
+           must not wipe the record of a press begun while the button could not be used) */
+        if (e.button !== 0 || e.isPrimary === false) return;
+        const press = { kind, usable, id: e.pointerId };
+        pointerPress.current = press;
+        releasedOn.current = null;
+        /* the same pointer released elsewhere: there is no click to judge, the press is over. Whether it was released
+           on the button is known from the button's own pointerup, which comes first (this listens as the event
+           bubbles to the window), so a button in a shadow root, where the window sees only the host, is judged
+           right; another pointer's release changes nothing */
+        const up = (ev: PointerEvent) => {
+          if (ev.pointerId !== press.id) return;
+          window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+          if (releasedOn.current !== press.id && pointerPress.current === press) pointerPress.current = null;
+        };
+        window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+      }}
+      onPointerUp={(e) => { releasedOn.current = e.pointerId; }}
+      onPointerCancel={(e) => { if (pointerPress.current?.id === e.pointerId) pointerPress.current = null; }}
+      onClick={(e) => {
+        const held = holdClick.current && e.detail === 0;
+        holdClick.current = false;
+        /* a pointer click consumes the press; a keyboard click (the mouse perhaps still held) leaves it */
+        const byPointer = e.detail > 0 ? pointerPress.current : null;
+        if (e.detail > 0) pointerPress.current = null;
+        if (!usable || held || (byPointer && (byPointer.kind !== kind || !byPointer.usable))) { e.preventDefault(); return; }
+        press();
+      }}
+    />
+  );
+  /* the attachments limit: a meter, not focusable, its amount in the locale (sizes as AttachmentCard writes them; two
+     sizes that would read the same though they differ get more digits, so the numbers show where the limit is); not
+     `live` while the ledge goes (nothing names it then) */
+  const limitOf = (lim: ComposerProps['attachmentsLimit'], reason: string | undefined, live: boolean): ReactNode => {
+    if (!lim) return null;
+    const files = lim.unit === 'files', u = lim.used + 0, m = lim.max;   /* + 0: -0 is 0 */
+    /* the two amounts in a locale: sizes with as many digits as tell them apart, else in whole bytes */
+    const amounts = (loc: string): [string, string] => {
+      if (files) { const f = new Intl.NumberFormat(loc); return [f.format(u), f.format(m)]; }
+      for (let d = 3; d <= 12; d++) {
+        const a = formatBytes(u, loc, d) ?? '', b = formatBytes(m, loc, d) ?? '';
+        if (a !== b || u === m) return [a, b];
+      }
+      const whole = new Intl.NumberFormat(loc, { style: 'unit', unit: 'byte', unitDisplay: 'long' });
+      return [whole.format(u), whole.format(m)];
+    };
+    const [used, max] = amounts(locale);
+    /* each size isolated, so a right-to-left page cannot pull a number away from its unit */
+    const shown = files ? w.limitFiles(used, max, m) : <><bdi>{used}</bdi> / <bdi>{max}</bdi></>;
+    const state = u > m ? 'over' : u === m ? 'reached' : undefined;
+    /* what a screen reader hears: the built-in words' language throughout (the sizes too, not the page locale's units
+       inside English words) */
+    const [sUsed, sMax] = wordsLang === locale ? [used, max] : amounts(wordsLang);
+    const said = (files ? w.limitFilesOf(sUsed, sMax, m) : w.limitOf(sUsed, sMax)) + (state === 'over' ? `, ${w.limitOver}` : state === 'reached' ? `, ${w.limitReached}` : '');
+    /* named by a word of its own (its language marked there); what it reads in the built-in words' language; the
+       amount written left to right whatever the page's direction. Past the limit, words say so before the amount: a
+       sentence with no reason of the app's, a short phrase beside one (the reason may be about something else —
+       offline, say — and the colour alone is not enough) */
+    const overKey = reason ? 'limitOver' : 'limitOverNotice';
+    return (
+      <span className="sg-composer__limit" data-state={state}>
+        {state === 'over' && <span className="sg-composer__limit-words" aria-hidden="true" lang={labels[overKey]?.trim() ? undefined : wordsLang}>{labels[overKey]?.trim() ? labels[overKey] : reason ? w.limitOverShort : w.limitOverNotice}</span>}
+        <span className="sg-composer__limit-meter" role="meter" aria-labelledby={live ? ids.limit : undefined} lang={wordsLang}
+          aria-valuemin={0} aria-valuemax={m} aria-valuenow={Math.min(u, m)} aria-valuetext={said}>
+          {/* a size is written in the locale's units (so in its language); a file count in the built-in words */}
+          <span className="sg-composer__limit-text" aria-hidden="true" dir="ltr" lang={files ? undefined : locale} data-unit={files ? 'files' : undefined}>{shown}</span>
+          <span className="sg-composer__limit-track" aria-hidden="true"><span className="sg-composer__limit-fill" style={{ inlineSize: `${Math.min(1, u / m) * 100}%` }} /></span>
+        </span>
+      </span>
+    );
+  };
+  const attachButton = onAttach && (
+    <IconButton className="sg-composer__attach" label={word('attach')} icon={<AttachGlyph />} lang={langOf('attach')} disabled={disabled} onClick={() => onAttach()} />
+  );
+
+  /* the ledge's content: the reason (what the field and Send are described by), then the facts — the app's note and
+     the limit — at the line's end, on a line of their own where they do not fit beside it */
+  const ledgeOf = (o: { reason?: string; parts: ReactNode[]; limit?: ComposerProps['attachmentsLimit'] }, live: boolean) => {
+    const lim = limitOf(o.limit, o.reason, live);
+    return (<>
+      {o.reason && <p id={live ? ids.reason : undefined} className="sg-composer__reason">{o.reason}</p>}
+      {(o.parts.length > 0 || lim) && (
+        <span className="sg-composer__facts">
+          {o.parts.length > 0 && <span id={live ? ids.summary : undefined} className="sg-composer__summary">{summaryParts(o.parts)}</span>}
+          {lim}
+        </span>
+      )}
+    </>);
+  };
+  const notice = { reason, parts: hasSummary ? parts : [], limit: limitShown ? attachmentsLimit : undefined };
+  useIsoLayoutEffect(() => { if (hasNotice) lastLedge.current = notice; });
+  /* the controls' group: the part of the card that holds the field and the controls, in either layout */
+  const group = { role: 'group', 'aria-labelledby': ids.group } as const;
+  /* where `leading` ends and `trailing` begins, where they share a parent (for measuring the one-line layout) */
+  const split = <span className="sg-composer__split" hidden />;
   return (
-    <div className={cx('sg-composer', className)} style={style} data-dropping={(over && takesFiles) || undefined} data-disabled={disabled || undefined} {...drag}>
-      {hasSummary && <div id={ids.summary} className="sg-composer__summary">{attachmentsSummary}</div>}
+    <div ref={cardRef} className={cx('sg-composer', className)} style={style} data-sg-layout={inline ? 'inline' : 'stacked'}
+      data-sg-controls={inline ? undefined : overflow} data-sg-ledge={ledgeShown ? '' : undefined}
+      data-dropping={(over && takesFiles) || undefined} data-disabled={disabled || undefined} {...drag}>
+      {/* the notice area first: the ledge above the card (the reason, then the app's note and the limit) */}
+      {ledgeShown && (
+        <div ref={ledgeRef} className="sg-composer__ledge" aria-hidden={hasNotice ? undefined : true}>
+          {ledgeOf(hasNotice ? notice : lastLedge.current, hasNotice)}
+          <span className="sg-composer__ledge-shadow" aria-hidden="true" />
+        </div>
+      )}
       {hasTray && (
         <div ref={trayRef} className="sg-composer__tray"
           {...(trayScrolls || trayFocus
@@ -481,110 +1019,31 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
           <div ref={listRef} className="sg-composer__tray-list">{attachments}</div>
         </div>
       )}
-      <ComposerField
-        ref={fieldRef}
-        draft={draft}
-        card={cardKey}
-        label={shownLabel}
-        fieldClassName="sg-composer__field"
-        minRows={minRows}
-        maxRows={maxRows}
-        dir="auto"
-        enterKeyHint={sendKey === 'enter' ? 'send' : 'enter'}
-        {...rest}
-        /* the built-in name: the language-marked text by reference, and the same word as aria-label, which checkers
-           that count only rendered label text (axe's label-title-only) read; a browser takes the reference */
-        aria-label={appLabel ?? (builtInName ? word('field') : undefined)}
-        aria-labelledby={appLabelledBy ?? (builtInName ? ids.name : undefined)}
-        aria-describedby={fieldDescribed}
-        value={value}
-        defaultValue={value === undefined ? defaultValue : undefined}
-        disabled={disabled}
-        readOnly={readOnly}
-        {...handlers}
-      />
-      <div className="sg-composer__bar" role="group" aria-labelledby={ids.group}>
-        {leading}
-        {onAttach && (
-          <IconButton className="sg-composer__attach" label={word('attach')} icon={<AttachGlyph />} lang={langOf('attach')} disabled={disabled} onClick={() => onAttach()} />
-        )}
-        {trailing}
-        <Button
-          variant="filled"
-          className="sg-button--icon sg-composer__send"
-          /* explicit: WebKit gives a clicked button the focus only when it has a tabindex */
-          tabIndex={0}
-          aria-label={name}
-          title={name}
-          lang={langOf(kind)}
-          data-kind={kind}
-          disabled={disabled && !buttonFocus}
-          aria-disabled={!usable || undefined}
-          aria-busy={busy || undefined}
-          data-loading={busy || undefined}
-          aria-describedby={reason ? ids.reason : emptyNote ? ids.empty : undefined}
-          startIcon={kind === 'stop' || kind === 'stopping' ? <StopGlyph /> : <SendGlyph />}
-          endIcon={busy ? <span className="sg-button__spinner" aria-hidden="true"><Spinner size={18} /></span> : undefined}
-          onFocus={() => setButtonFocus(true)}
-          onBlur={() => { setButtonFocus(false); spacePress.current = null; }}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            if (e.repeat) { e.preventDefault(); return; }
-            /* Enter clicks on its keydown: unusable now, no click at all (an ancestor's keydown handler could commit a
-               usable state before that click is dispatched) */
-            if (e.key === 'Enter' && !usable) e.preventDefault();
-            /* a new press: a release held back before is over */
-            holdClick.current = false;
-            if (e.key === ' ') spacePress.current = { kind, usable };
-          }}
-          onKeyUp={(e) => {
-            if (e.key !== ' ') return;
-            const was = spacePress.current;
-            spacePress.current = null;
-            /* the click this release makes (it follows at once) acts only on the action pressed, still usable */
-            if (was && (was.kind !== kind || !was.usable || !usable)) {
-              e.preventDefault();
-              holdClick.current = true;
-              setTimeout(() => { holdClick.current = false; });
-            }
-          }}
-          onPointerDown={(e) => {
-            /* only the primary pointer's main button presses; another finger or button leaves the press as it is (it
-               must not wipe the record of a press begun while the button could not be used) */
-            if (e.button !== 0 || e.isPrimary === false) return;
-            const press = { kind, usable, id: e.pointerId };
-            pointerPress.current = press;
-            releasedOn.current = null;
-            /* the same pointer released elsewhere: there is no click to judge, the press is over. Whether it was released
-               on the button is known from the button's own pointerup, which comes first (this listens as the event
-               bubbles to the window), so a button in a shadow root, where the window sees only the host, is judged
-               right; another pointer's release changes nothing */
-            const up = (ev: PointerEvent) => {
-              if (ev.pointerId !== press.id) return;
-              window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-              if (releasedOn.current !== press.id && pointerPress.current === press) pointerPress.current = null;
-            };
-            window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-          }}
-          onPointerUp={(e) => { releasedOn.current = e.pointerId; }}
-          onPointerCancel={(e) => { if (pointerPress.current?.id === e.pointerId) pointerPress.current = null; }}
-          onClick={(e) => {
-            const held = holdClick.current && e.detail === 0;
-            holdClick.current = false;
-            /* a pointer click consumes the press; a keyboard click (the mouse perhaps still held) leaves it */
-            const byPointer = e.detail > 0 ? pointerPress.current : null;
-            if (e.detail > 0) pointerPress.current = null;
-            if (!usable || held || (byPointer && (byPointer.kind !== kind || !byPointer.usable))) { e.preventDefault(); return; }
-            press();
-          }}
-        />
+      {/* the field is always this row's second child, so a change of layout never mounts it again (the draft, the
+          selection and the focus stay); Send is always its last */}
+      <div ref={bodyRef} className="sg-composer__body" {...group}>
+        {inline ? <div className="sg-composer__bar sg-composer__bar--start" data-sg-attach={attachButton ? '' : undefined}>{leading}{attachButton}</div> : null}
+        {fieldEl}
+        {inline ? <div className="sg-composer__bar sg-composer__bar--end">{trailing}</div>
+          : overflow === 'scroll' ? (
+            <div className="sg-composer__bar">
+              {attachButton}
+              <div ref={rowRef} className="sg-composer__controls" data-sg-closes-anchored="" onFocus={rowFocus} onKeyDown={(e) => stripKey(e, rowList.current)}
+                /* a stop of its own only when nothing in it is; scrolling with controls in it, -1 (Firefox puts a container
+                     that scrolls in the Tab order, before the controls in it) */
+                {...(rowStop ? { tabIndex: 0, role: 'group', 'aria-labelledby': ids.group } : rowOver ? { tabIndex: -1 } : {})}>
+                <div ref={rowList} className="sg-composer__controls-list">{leading}{split}{trailing}</div>
+              </div>
+            </div>
+          ) : <div className="sg-composer__bar">{leading}{attachButton}{split}{trailing}</div>}
+        {sendButton}
       </div>
-      {reason && <p id={ids.reason} className="sg-composer__reason">{reason}</p>}
       {/* the built-in names and descriptions, read through the references above, each marked with its language */}
       {/* the names: visually hidden and kept out of reading on their own (aria-hidden; a reference still reads them) */}
       {builtInName && <span id={ids.name} className="sg-visually-hidden" aria-hidden="true" lang={langOf('field')}>{word('field')}</span>}
       <span id={ids.group} className="sg-visually-hidden" aria-hidden="true" lang={langOf('group')}>{word('group')}</span>
       {hasTray && <span id={ids.tray} className="sg-visually-hidden" aria-hidden="true" lang={langOf('attachments')}>{word('attachments')}</span>}
+      {limitShown && <span id={ids.limit} className="sg-visually-hidden" aria-hidden="true" lang={labels.limit?.trim() ? undefined : wordsLang}>{labels.limit?.trim() ? labels.limit : w.limit}</span>}
       <span id={ids.hint} hidden lang={langOf(hintKey)}>{word(hintKey)}</span>
       {emptyNote && <span id={ids.empty} hidden lang={langOf('empty')}>{word('empty')}</span>}
     </div>

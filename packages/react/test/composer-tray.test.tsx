@@ -56,7 +56,7 @@ describe('Composer tray', () => {
   });
   it('a tray removed while it had the focus leaves no Tab stop on the next one', () => {
     let fire: () => void = () => {};
-    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { fire = cb; } observe() {} disconnect() {} });
+    { const cbs: (() => void)[] = []; fire = () => cbs.forEach((f) => f()); vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { cbs.push(cb); } observe() {} disconnect() {} }); }
     const wide = { scrollWidth: 900 };
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__tray') ? wide.scrollWidth : 0; });
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__tray') ? 480 : 0; });
@@ -71,6 +71,75 @@ describe('Composer tray', () => {
     rerender(<Composer onSend={() => {}} attachments={[card('c')]} />);
     act(() => fire());
     expect([tray()!.hasAttribute('tabindex'), tray()!.hasAttribute('role')]).toEqual([false, false]);
+    vi.restoreAllMocks();
+  });
+});
+
+/* the row of the app's controls (stacked, 'scroll'): the same strip, asked by the composer what to bring into view */
+describe('Composer row of controls', () => {
+  const chip = (n: string, open = false) => <button key={n} type="button" data-chip={n} aria-expanded={open}>{n}</button>;
+  const row = (names: string[], open?: string) => <Composer onSend={() => {}} onAttach={() => {}} leading={<>{names.map((n) => chip(n, n === open))}</>} />;
+  const el = (c: HTMLElement, n: string) => c.querySelector(`[data-chip="${n}"]`) as HTMLElement;
+  it('a control reached by the keyboard is brought into view; one the focus comes back to from a menu is not', () => {
+    const { container } = render(row(['a', 'b']));
+    act(() => el(container, 'a').focus());
+    act(() => el(container, 'b').focus());
+    expect(reveal).toHaveBeenLastCalledWith(el(container, 'b'));
+    reveal.mockClear();
+    /* given back from a panel in a portal */
+    const portal = document.createElement('div'); portal.className = 'sg-portal';
+    const item = document.createElement('button'); portal.append(item); document.body.append(portal);
+    act(() => item.focus());
+    act(() => el(container, 'a').focus());
+    expect(reveal).not.toHaveBeenCalled();
+    portal.remove();
+  });
+  it('a control appended at the end is brought into view, not while the keyboard is on another one or a menu is open', async () => {
+    const { container, rerender } = render(row(['a', 'b']));
+    await settle();
+    expect(reveal).not.toHaveBeenCalled();
+    rerender(row(['a', 'b', 'c']));
+    await settle();
+    expect(reveal).toHaveBeenLastCalledWith(el(container, 'c'));
+    reveal.mockClear();
+    act(() => el(container, 'a').focus());
+    reveal.mockClear();
+    rerender(row(['a', 'b', 'c', 'd']));
+    await settle();
+    expect(reveal).not.toHaveBeenCalled();
+    act(() => (document.activeElement as HTMLElement).blur());
+    rerender(row(['a', 'b', 'c', 'd', 'e'], 'b'));
+    await settle();
+    expect(reveal).not.toHaveBeenCalled();
+  });
+  it('on a size change it keeps the focused control in view, else the one whose menu is open', () => {
+    let fire: () => void = () => {};
+    { const cbs: (() => void)[] = []; fire = () => cbs.forEach((f) => f()); vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { cbs.push(cb); } observe() {} disconnect() {} }); }
+    const { container, rerender } = render(row(['a', 'b', 'c'], 'c'));
+    act(() => fire());
+    expect(reveal).toHaveBeenLastCalledWith(el(container, 'c'), false);
+    act(() => el(container, 'a').focus());
+    act(() => fire());
+    expect(reveal).toHaveBeenLastCalledWith(el(container, 'a'), false);
+    act(() => el(container, 'a').blur());
+    rerender(row(['a', 'b', 'c']));
+    reveal.mockClear();
+    act(() => fire());
+    expect(reveal).toHaveBeenLastCalledWith(undefined, false);
+  });
+  it('a row that scrolls with nothing to focus in it is a named Tab stop itself', () => {
+    let fire: () => void = () => {};
+    { const cbs: (() => void)[] = []; fire = () => cbs.forEach((f) => f()); vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { cbs.push(cb); } observe() {} disconnect() {} }); }
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__controls') ? 600 : 0; });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__controls') ? 200 : 0; });
+    const { container, rerender } = render(<Composer onSend={() => {}} leading={<span>static words</span>} />);
+    act(() => fire());
+    const r = container.querySelector('.sg-composer__controls')!;
+    expect([r.getAttribute('tabindex'), r.getAttribute('role'), document.getElementById(r.getAttribute('aria-labelledby')!)?.textContent]).toEqual(['0', 'group', 'Message options']);
+    rerender(<Composer onSend={() => {}} leading={<button type="button">b</button>} />);
+    act(() => fire());
+    /* not a stop of its own once it holds a control (-1: out of Firefox's Tab order, where every scroller is a stop) */
+    expect([r.getAttribute('tabindex'), r.hasAttribute('role')]).toEqual(['-1', false]);
     vi.restoreAllMocks();
   });
 });

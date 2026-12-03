@@ -15,8 +15,10 @@ export default function Example() {
       {/* the least to set: Enter sends (Shift+Enter adds a line), one row growing to eight, named "Message" */}
       <Composer onSend={(text) => console.log('send', text)} />
 
-      {/* two rows, Ctrl/Command+Enter sends; a model chip before the button; pasted or dropped files as cards that
-          upload when the message is sent (queued), with their count above the tray; while the answer streams the button is Stop */}
+      {/* two rows, Ctrl/Command+Enter sends; a model chip in the row under the field (the app's controls scroll sideways when
+          they do not fit); pasted or dropped files as cards that
+          upload when the message is sent (queued), with the app's limit of ten files on the ledge above the card once
+          a file is attached; while the answer streams the button is Stop */}
       <Composer
         minRows={2}
         sendKey="mod+enter"
@@ -26,7 +28,8 @@ export default function Example() {
         onSend={(text) => { console.log('send', text, files); setFiles([]); setAnswering(true); }}
         onFiles={(added) => setFiles((now) => [...now, ...added])}
         hasSendableAttachments={files.length > 0}
-        attachmentsSummary={files.length > 0 && `${files.length} ${files.length === 1 ? 'file' : 'files'}`}
+        attachmentsLimit={{ used: files.length, max: 10, unit: 'files' }}
+        blockedReason={files.length > 10 ? 'A message can carry ten files. Remove one to send.' : undefined}
         attachments={files.length > 0 && files.map((f, i) => (
           <AttachmentCard key={i} name={f.name} bytes={f.size} mimeType={f.type} status="queued"
             onRemove={() => setFiles((now) => now.filter((x) => x !== f))} />

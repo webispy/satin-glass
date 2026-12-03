@@ -14,6 +14,7 @@ import { messagesFor, useLocaleOf } from './messages';
 import { focusIn } from './copy';
 import { useSpringFollow } from './use-spring-follow';
 import { easing, timing } from '@satin-glass/core';
+import { formatBytes } from './number-format';
 
 type Status = 'done' | 'queued' | 'uploading' | 'error';
 type Kind = 'file' | 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'archive' | 'spreadsheet';
@@ -124,21 +125,6 @@ const byMime = (m: string): Kind | undefined =>
 const kindOf = (mimeType: string | undefined, ext: string): Kind => {
   const m = mimeType?.split(';')[0].trim().toLowerCase();
   return (m && m !== 'application/octet-stream' ? byMime(m) : undefined) ?? BY_EXT.get(ext.slice(1).toLowerCase()) ?? 'file';
-};
-
-/* ---- numbers in the locale ---- */
-const UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
-/* decimal units (1 kB = 1000 bytes), three significant digits, promoted when the rounding reaches 1000 (999,500 bytes
-   is "1 MB", not "1,000 kB"); whole bytes below 1000; nothing for a size that is not a whole number of bytes */
-const formatBytes = (bytes: number | undefined, locale: string): string | undefined => {
-  if (typeof bytes !== 'number' || !Number.isInteger(bytes) || bytes < 0) return undefined;
-  bytes += 0;   /* -0 is 0 ("0 bytes", not "-0 bytes") */
-  /* bytes in full ("999 bytes", "999바이트"): the short form is "byte" in English */
-  if (bytes < 1000) return new Intl.NumberFormat(locale, { style: 'unit', unit: 'byte', unitDisplay: 'long' }).format(bytes);
-  let i = 0, v = bytes;
-  while (v >= 1000 && i < UNITS.length - 1) { v /= 1000; i++; }
-  if (i < UNITS.length - 1 && Number(v.toPrecision(3)) >= 1000) { v /= 1000; i++; }
-  return new Intl.NumberFormat(locale, { style: 'unit', unit: UNITS[i], unitDisplay: 'short', maximumSignificantDigits: 3 }).format(v);
 };
 
 /* ---- glyphs (decorative) ---- */

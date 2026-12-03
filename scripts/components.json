@@ -221,7 +221,7 @@
    ]
   },
   "AttachmentCard": {
-   "src": "attachment.tsx:226-398",
+   "src": "attachment.tsx:212-384",
    "category": "data",
    "uses": [
     "AlertIcon",
@@ -240,10 +240,8 @@
     "attachment:RetryGlyph",
     "attachment:SHEETS",
     "attachment:TEXTS",
-    "attachment:UNITS",
     "attachment:UploadBar",
     "attachment:byMime",
-    "attachment:formatBytes",
     "attachment:kindOf",
     "attachment:set",
     "attachment:splitName",
@@ -255,6 +253,8 @@
     "messages:objectParticle",
     "messages:plural",
     "messages:useLocaleOf",
+    "number-format:UNITS",
+    "number-format:formatBytes",
     "use-spring-follow:useSpringFollow",
     "utils:cx",
     "utils:idSafe",
@@ -1239,6 +1239,7 @@
    "suites": [
     "a2ui.mjs",
     "composer-dock.mjs",
+    "composer.mjs",
     "conversation-example.mjs",
     "edge.mjs",
     "interact.mjs",
@@ -1631,6 +1632,8 @@
     "viewRect"
    ],
    "classes": [
+    "sg-anchor-out",
+    "sg-closes-anchored",
     "sg-combo",
     "sg-combobox",
     "sg-combobox--multi",
@@ -1688,30 +1691,40 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:138-592",
+   "src": "composer.tsx:189-1051",
    "category": "data",
    "uses": [
     "Button",
     "IconButton",
     "Spinner",
     "TextField",
-    "useLocale"
+    "useLocale",
+    "useTheme"
    ],
    "usedBy": [],
    "consumers": [],
    "internals": [
     "composer:AttachGlyph",
     "composer:ComposerField",
+    "composer:MIN_FIELD",
     "composer:SendGlyph",
     "composer:StopGlyph",
     "composer:carriesFiles",
     "composer:isEnter",
+    "composer:isPart",
+    "composer:summaryList",
+    "composer:summaryParts",
     "messages:en",
     "messages:ko",
     "messages:messagesFor",
     "messages:objectParticle",
     "messages:plural",
     "messages:useLocaleOf",
+    "number-format:UNITS",
+    "number-format:formatBytes",
+    "overlay-hooks:anchorOf",
+    "overlay-hooks:anchorsPanelIn",
+    "overlay-hooks:openPanels",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -1720,33 +1733,60 @@
    ],
    "core": [
     "createOverflowStrip",
-    "glide"
+    "easing",
+    "glide",
+    "prefersReducedMotion",
+    "springTiming",
+    "timing"
    ],
    "classes": [
+    "sg-anchor-out",
     "sg-button--icon",
     "sg-button__spinner",
     "sg-composer",
     "sg-composer-empty",
     "sg-composer-group",
     "sg-composer-hint",
+    "sg-composer-ledge",
+    "sg-composer-limit",
     "sg-composer-name",
     "sg-composer-reason",
     "sg-composer-summary",
     "sg-composer-tray",
     "sg-composer__attach",
     "sg-composer__bar",
+    "sg-composer__bar--end",
+    "sg-composer__bar--start",
+    "sg-composer__body",
+    "sg-composer__controls",
+    "sg-composer__controls-list",
+    "sg-composer__facts",
     "sg-composer__field",
+    "sg-composer__ledge",
+    "sg-composer__ledge-shadow",
+    "sg-composer__limit",
+    "sg-composer__limit-fill",
+    "sg-composer__limit-meter",
+    "sg-composer__limit-text",
+    "sg-composer__limit-track",
+    "sg-composer__limit-words",
     "sg-composer__reason",
     "sg-composer__send",
+    "sg-composer__split",
     "sg-composer__summary",
+    "sg-composer__summary-part",
+    "sg-composer__summary-sep",
     "sg-composer__tray",
     "sg-composer__tray-list",
+    "sg-fit",
+    "sg-portal",
     "sg-visually-hidden"
    ],
    "stylesheets": [
     "controls.css",
     "data.css",
-    "foundation.css"
+    "foundation.css",
+    "overlays.css"
    ],
    "pages": [
     "conversation",
@@ -1757,11 +1797,13 @@
     "composer-dock.mjs",
     "composer.mjs",
     "conversation-example.mjs",
+    "corners.mjs",
+    "edge.mjs",
     "matrix.mjs"
    ]
   },
   "ComposerDock": {
-   "src": "composerdock.tsx:49-156",
+   "src": "composerdock.tsx:49-161",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -1777,6 +1819,7 @@
    "core": [],
    "classes": [
     "sg-above-held",
+    "sg-composer",
     "sg-composer-dock",
     "sg-composer-dock-bottom-inset",
     "sg-composer-dock-max-width",
@@ -1794,7 +1837,10 @@
     "conversation-example"
    ],
    "suites": [
-    "composer-dock.mjs"
+    "attachment.mjs",
+    "composer-dock.mjs",
+    "composer.mjs",
+    "conversation-example.mjs"
    ]
   },
   "ContextMenu": {
@@ -2062,7 +2108,9 @@
     "viewRect"
    ],
    "classes": [
+    "sg-anchor-out",
     "sg-calendar__cell",
+    "sg-closes-anchored",
     "sg-content",
     "sg-date",
     "sg-datepicker-panel",
@@ -2212,7 +2260,9 @@
     "viewRect"
    ],
    "classes": [
+    "sg-anchor-out",
     "sg-calendar__cell",
+    "sg-closes-anchored",
     "sg-content",
     "sg-datepicker-panel",
     "sg-day",
@@ -2330,7 +2380,7 @@
    ]
   },
   "Divider": {
-   "src": "foundation.tsx:289-294",
+   "src": "foundation.tsx:294-299",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -2592,7 +2642,7 @@
    ]
   },
   "Glass": {
-   "src": "foundation.tsx:217-236",
+   "src": "foundation.tsx:222-241",
    "category": "foundation",
    "uses": [
     "useGlassLight"
@@ -3196,6 +3246,8 @@
     "viewRect"
    ],
    "classes": [
+    "sg-anchor-out",
+    "sg-closes-anchored",
     "sg-content",
     "sg-glass",
     "sg-glass--*",
@@ -3241,6 +3293,7 @@
    ],
    "suites": [
     "blur-budget.mjs",
+    "composer.mjs",
     "corners.mjs",
     "edge.mjs",
     "interact.mjs",
@@ -3613,6 +3666,7 @@
    ],
    "suites": [
     "composer-dock.mjs",
+    "composer.mjs",
     "conversation-example.mjs",
     "messagelist.mjs"
    ]
@@ -3685,7 +3739,7 @@
    "suites": []
   },
   "MotionScope": {
-   "src": "foundation.tsx:67-79",
+   "src": "foundation.tsx:71-83",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -4059,6 +4113,8 @@
     "viewRect"
    ],
    "classes": [
+    "sg-anchor-out",
+    "sg-closes-anchored",
     "sg-content",
     "sg-glass",
     "sg-glass--*",
@@ -4080,6 +4136,7 @@
    ],
    "suites": [
     "blur-budget.mjs",
+    "composer.mjs",
     "edge.mjs",
     "interact.mjs",
     "matrix.mjs",
@@ -4091,7 +4148,7 @@
    ]
   },
   "Portal": {
-   "src": "foundation.tsx:154-173",
+   "src": "foundation.tsx:159-178",
    "category": "foundation",
    "uses": [
     "useMotion",
@@ -4139,6 +4196,7 @@
    ],
    "suites": [
     "blur-budget.mjs",
+    "composer.mjs",
     "corners.mjs",
     "edge.mjs",
     "interact.mjs",
@@ -4683,6 +4741,8 @@
     "viewRect"
    ],
    "classes": [
+    "sg-anchor-out",
+    "sg-closes-anchored",
     "sg-content",
     "sg-field",
     "sg-field__help",
@@ -5142,7 +5202,7 @@
    ]
   },
   "Stack": {
-   "src": "foundation.tsx:284-287",
+   "src": "foundation.tsx:289-292",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -5647,7 +5707,7 @@
    ]
   },
   "Text": {
-   "src": "foundation.tsx:255-260",
+   "src": "foundation.tsx:260-265",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -5776,7 +5836,7 @@
    ]
   },
   "ThemeProvider": {
-   "src": "foundation.tsx:105-152",
+   "src": "foundation.tsx:109-157",
    "category": "foundation",
    "uses": [
     "createTheme"
@@ -5969,6 +6029,8 @@
     "viewRect"
    ],
    "classes": [
+    "sg-anchor-out",
+    "sg-closes-anchored",
     "sg-content",
     "sg-field",
     "sg-field__help",
@@ -6264,7 +6326,7 @@
    ]
   },
   "VisuallyHidden": {
-   "src": "foundation.tsx:296-298",
+   "src": "foundation.tsx:301-303",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -6409,7 +6471,7 @@
    ]
   },
   "createTheme": {
-   "src": "foundation.tsx:44-46",
+   "src": "foundation.tsx:48-50",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -6599,7 +6661,7 @@
    "suites": []
   },
   "useGlassLight": {
-   "src": "foundation.tsx:199-208",
+   "src": "foundation.tsx:204-213",
    "category": "foundation",
    "uses": [
     "useTheme"
@@ -6651,7 +6713,7 @@
    "suites": []
   },
   "useLocale": {
-   "src": "foundation.tsx:52-54",
+   "src": "foundation.tsx:56-58",
    "category": "foundation",
    "uses": [
     "createTheme"
@@ -6718,7 +6780,7 @@
    "suites": []
   },
   "useMotion": {
-   "src": "foundation.tsx:60",
+   "src": "foundation.tsx:64",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -6754,12 +6816,13 @@
    "suites": []
   },
   "useTheme": {
-   "src": "foundation.tsx:49",
+   "src": "foundation.tsx:53",
    "category": "foundation",
    "uses": [
     "createTheme"
    ],
    "usedBy": [
+    "Composer",
     "MediaViewer",
     "Portal",
     "useGlassLight"
@@ -6813,105 +6876,91 @@
   "attachment.tsx": [
    {
     "name": "splitName",
-    "lines": "94-100",
+    "lines": "95-101",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "set",
-    "lines": "101",
+    "lines": "102",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "BY_EXT",
-    "lines": "102-116",
+    "lines": "103-117",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "SHEETS",
-    "lines": "117",
-    "owners": [
-     "AttachmentCard"
-    ]
-   },
-   {
-    "name": "ARCHIVES",
     "lines": "118",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
-    "name": "TEXTS",
+    "name": "ARCHIVES",
     "lines": "119",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
+    "name": "TEXTS",
+    "lines": "120",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
     "name": "byMime",
-    "lines": "120-122",
+    "lines": "121-123",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "kindOf",
-    "lines": "123-127",
-    "owners": [
-     "AttachmentCard"
-    ]
-   },
-   {
-    "name": "UNITS",
-    "lines": "129-130",
-    "owners": [
-     "AttachmentCard"
-    ]
-   },
-   {
-    "name": "formatBytes",
-    "lines": "131-142",
+    "lines": "124-128",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "DocGlyph",
-    "lines": "144-150",
+    "lines": "130-136",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "RetryGlyph",
-    "lines": "151-156",
+    "lines": "137-142",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "FULL",
-    "lines": "158-176",
+    "lines": "144-162",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "UploadBar",
-    "lines": "179-224",
+    "lines": "165-210",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "AttachmentCard",
-    "lines": "226-398",
+    "lines": "212-384",
     "owners": [
      "AttachmentCard"
     ]
@@ -7502,49 +7551,77 @@
   "composer.tsx": [
    {
     "name": "SendGlyph",
-    "lines": "109-114",
+    "lines": "150-155",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "StopGlyph",
-    "lines": "115-117",
+    "lines": "156-158",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "AttachGlyph",
-    "lines": "118-122",
+    "lines": "159-163",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "ComposerField",
-    "lines": "124-130",
+    "lines": "165-171",
+    "owners": [
+     "Composer"
+    ]
+   },
+   {
+    "name": "MIN_FIELD",
+    "lines": "173-174",
+    "owners": [
+     "Composer"
+    ]
+   },
+   {
+    "name": "isPart",
+    "lines": "175-177",
+    "owners": [
+     "Composer"
+    ]
+   },
+   {
+    "name": "summaryList",
+    "lines": "178",
+    "owners": [
+     "Composer"
+    ]
+   },
+   {
+    "name": "summaryParts",
+    "lines": "179-181",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "isEnter",
-    "lines": "132-133",
+    "lines": "183-184",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "carriesFiles",
-    "lines": "135-136",
+    "lines": "186-187",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "Composer",
-    "lines": "138-592",
+    "lines": "189-1051",
     "owners": [
      "Composer"
     ]
@@ -7574,7 +7651,7 @@
    },
    {
     "name": "ComposerDock",
-    "lines": "49-156",
+    "lines": "49-161",
     "owners": [
      "ComposerDock"
     ]
@@ -8281,14 +8358,14 @@
   "foundation.tsx": [
    {
     "name": "createTheme",
-    "lines": "44-46",
+    "lines": "48-50",
     "owners": [
      "createTheme"
     ]
    },
    {
     "name": "ThemeCtx",
-    "lines": "48",
+    "lines": "52",
     "owners": [
      "ThemeProvider",
      "useLocale",
@@ -8297,14 +8374,14 @@
    },
    {
     "name": "useTheme",
-    "lines": "49",
+    "lines": "53",
     "owners": [
      "useTheme"
     ]
    },
    {
     "name": "LangCtx",
-    "lines": "50-51",
+    "lines": "54-55",
     "owners": [
      "Portal",
      "ThemeProvider"
@@ -8312,14 +8389,14 @@
    },
    {
     "name": "useLocale",
-    "lines": "52-54",
+    "lines": "56-58",
     "owners": [
      "useLocale"
     ]
    },
    {
     "name": "ProvidedCtx",
-    "lines": "55-56",
+    "lines": "59-60",
     "owners": [
      "Portal",
      "ThemeProvider"
@@ -8327,7 +8404,7 @@
    },
    {
     "name": "MotionCtx",
-    "lines": "58-59",
+    "lines": "62-63",
     "owners": [
      "MotionScope",
      "ThemeProvider",
@@ -8336,35 +8413,35 @@
    },
    {
     "name": "useMotion",
-    "lines": "60",
+    "lines": "64",
     "owners": [
      "useMotion"
     ]
    },
    {
     "name": "MotionScope",
-    "lines": "67-79",
+    "lines": "71-83",
     "owners": [
      "MotionScope"
     ]
    },
    {
     "name": "noMedia",
-    "lines": "81-88",
+    "lines": "85-92",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "useMedia",
-    "lines": "89-93",
+    "lines": "93-97",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "tokenStyle",
-    "lines": "95-96",
+    "lines": "99-100",
     "owners": [
      "Portal",
      "ThemeProvider"
@@ -8372,77 +8449,77 @@
    },
    {
     "name": "ThemeProvider",
-    "lines": "105-152",
+    "lines": "109-157",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "Portal",
-    "lines": "154-173",
+    "lines": "159-178",
     "owners": [
      "Portal"
     ]
    },
    {
     "name": "useGlassLight",
-    "lines": "199-208",
+    "lines": "204-213",
     "owners": [
      "useGlassLight"
     ]
    },
    {
     "name": "Glass",
-    "lines": "217-236",
+    "lines": "222-241",
     "owners": [
      "Glass"
     ]
    },
    {
     "name": "defaultTag",
-    "lines": "253",
+    "lines": "258",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Text",
-    "lines": "255-260",
+    "lines": "260-265",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "SPACE_STEPS",
-    "lines": "262-264",
+    "lines": "267-269",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "space",
-    "lines": "265-266",
+    "lines": "270-271",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Stack",
-    "lines": "284-287",
+    "lines": "289-292",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Divider",
-    "lines": "289-294",
+    "lines": "294-299",
     "owners": [
      "Divider"
     ]
    },
    {
     "name": "VisuallyHidden",
-    "lines": "296-298",
+    "lines": "301-303",
     "owners": [
      "VisuallyHidden"
     ]
@@ -9145,7 +9222,7 @@
    },
    {
     "name": "en",
-    "lines": "11-93",
+    "lines": "11-101",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9198,7 +9275,7 @@
    },
    {
     "name": "ko",
-    "lines": "96-155",
+    "lines": "104-169",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9251,7 +9328,7 @@
    },
    {
     "name": "messagesFor",
-    "lines": "157-158",
+    "lines": "171-172",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9304,7 +9381,7 @@
    },
    {
     "name": "useLocaleOf",
-    "lines": "160-164",
+    "lines": "174-178",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9357,7 +9434,7 @@
    },
    {
     "name": "useMessages",
-    "lines": "166-167",
+    "lines": "180-181",
     "owners": [
      "ActionSheet",
      "AvatarGroup",
@@ -9559,6 +9636,22 @@
     "owners": [
      "NumberField"
     ]
+   },
+   {
+    "name": "UNITS",
+    "lines": "197-198",
+    "owners": [
+     "AttachmentCard",
+     "Composer"
+    ]
+   },
+   {
+    "name": "formatBytes",
+    "lines": "199-210",
+    "owners": [
+     "AttachmentCard",
+     "Composer"
+    ]
    }
   ],
   "number.tsx": [
@@ -9587,7 +9680,7 @@
   "overlay-hooks.tsx": [
    {
     "name": "useRelease",
-    "lines": "19-38",
+    "lines": "20-39",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -9605,7 +9698,7 @@
    },
    {
     "name": "moving",
-    "lines": "40-43",
+    "lines": "41-44",
     "owners": [
      "ActionSheet",
      "Drawer",
@@ -9614,7 +9707,7 @@
    },
    {
     "name": "track",
-    "lines": "44-53",
+    "lines": "45-54",
     "owners": [
      "ActionSheet",
      "Drawer",
@@ -9623,7 +9716,7 @@
    },
    {
     "name": "fades",
-    "lines": "56",
+    "lines": "57",
     "owners": [
      "ActionSheet",
      "Drawer",
@@ -9632,7 +9725,7 @@
    },
    {
     "name": "takeOver",
-    "lines": "57-70",
+    "lines": "58-71",
     "owners": [
      "ActionSheet",
      "Drawer",
@@ -9641,7 +9734,7 @@
    },
    {
     "name": "done",
-    "lines": "71",
+    "lines": "72",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -9659,7 +9752,7 @@
    },
    {
     "name": "enterEdge",
-    "lines": "72-79",
+    "lines": "73-80",
     "owners": [
      "ActionSheet",
      "Drawer",
@@ -9668,7 +9761,7 @@
    },
    {
     "name": "swipeExit",
-    "lines": "83-94",
+    "lines": "84-95",
     "owners": [
      "ActionSheet",
      "Drawer",
@@ -9677,7 +9770,7 @@
    },
    {
     "name": "shiftOf",
-    "lines": "95-96",
+    "lines": "96-97",
     "owners": [
      "ActionSheet",
      "Drawer",
@@ -9686,7 +9779,7 @@
    },
    {
     "name": "exitEdge",
-    "lines": "97-124",
+    "lines": "98-125",
     "owners": [
      "ActionSheet",
      "Drawer",
@@ -9695,7 +9788,7 @@
    },
    {
     "name": "useSwipeRelease",
-    "lines": "125-167",
+    "lines": "126-168",
     "owners": [
      "Drawer",
      "Sheet"
@@ -9703,7 +9796,7 @@
    },
    {
     "name": "usePanelScroll",
-    "lines": "169-198",
+    "lines": "170-199",
     "owners": [
      "Dialog",
      "Drawer",
@@ -9712,7 +9805,7 @@
    },
    {
     "name": "revealFocus",
-    "lines": "200-241",
+    "lines": "201-242",
     "owners": [
      "Dialog",
      "Drawer",
@@ -9721,7 +9814,7 @@
    },
    {
     "name": "left",
-    "lines": "243",
+    "lines": "244",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9737,7 +9830,7 @@
    },
    {
     "name": "watchPanelScroll",
-    "lines": "245-266",
+    "lines": "246-267",
     "owners": [
      "Dialog",
      "Drawer",
@@ -9746,7 +9839,7 @@
    },
    {
     "name": "useOverlayLifecycle",
-    "lines": "268-306",
+    "lines": "269-307",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -9764,7 +9857,7 @@
    },
    {
     "name": "boxOf",
-    "lines": "309-321",
+    "lines": "310-322",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9777,7 +9870,7 @@
    },
    {
     "name": "midView",
-    "lines": "322-326",
+    "lines": "323-327",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9790,7 +9883,7 @@
    },
    {
     "name": "rectOf",
-    "lines": "327",
+    "lines": "328",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9803,7 +9896,7 @@
    },
    {
     "name": "sameView",
-    "lines": "328-329",
+    "lines": "329-330",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9816,7 +9909,7 @@
    },
    {
     "name": "fitIn",
-    "lines": "330-334",
+    "lines": "331-335",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9829,7 +9922,7 @@
    },
    {
     "name": "sameRect",
-    "lines": "335",
+    "lines": "336",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9842,9 +9935,10 @@
    },
    {
     "name": "anchorOf",
-    "lines": "337-340",
+    "lines": "338-341",
     "owners": [
      "Combobox",
+     "Composer",
      "DatePicker",
      "DateRangePicker",
      "Menu",
@@ -9856,9 +9950,10 @@
    },
    {
     "name": "openPanels",
-    "lines": "341-342",
+    "lines": "342-343",
     "owners": [
      "Combobox",
+     "Composer",
      "DatePicker",
      "DateRangePicker",
      "Menu",
@@ -9870,14 +9965,15 @@
    },
    {
     "name": "anchorsPanelIn",
-    "lines": "343-348",
+    "lines": "344-349",
     "owners": [
+     "Composer",
      "MessageList"
     ]
    },
    {
     "name": "depthOf",
-    "lines": "349-358",
+    "lines": "350-359",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9890,7 +9986,7 @@
    },
    {
     "name": "inOrder",
-    "lines": "359-367",
+    "lines": "360-368",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9903,7 +9999,7 @@
    },
    {
     "name": "replacing",
-    "lines": "368",
+    "lines": "369",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9916,7 +10012,7 @@
    },
    {
     "name": "replaceOnReveal",
-    "lines": "369-372",
+    "lines": "370-373",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9929,19 +10025,6 @@
    },
    {
     "name": "followers",
-    "lines": "387",
-    "owners": [
-     "Combobox",
-     "DatePicker",
-     "DateRangePicker",
-     "Menu",
-     "Popover",
-     "Select",
-     "TimePicker"
-    ]
-   },
-   {
-    "name": "gen,settled,settling,frameId",
     "lines": "388",
     "owners": [
      "Combobox",
@@ -9954,8 +10037,8 @@
     ]
    },
    {
-    "name": "framed",
-    "lines": "390",
+    "name": "gen,settled,settling,frameId",
+    "lines": "389",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9967,7 +10050,7 @@
     ]
    },
    {
-    "name": "stale",
+    "name": "framed",
     "lines": "391",
     "owners": [
      "Combobox",
@@ -9980,8 +10063,21 @@
     ]
    },
    {
+    "name": "stale",
+    "lines": "392",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Menu",
+     "Popover",
+     "Select",
+     "TimePicker"
+    ]
+   },
+   {
     "name": "settle",
-    "lines": "392-421",
+    "lines": "393-422",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9994,7 +10090,7 @@
    },
    {
     "name": "toFrame",
-    "lines": "422-424",
+    "lines": "423-425",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10007,7 +10103,7 @@
    },
    {
     "name": "inFrame",
-    "lines": "425-428",
+    "lines": "426-429",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10020,7 +10116,7 @@
    },
    {
     "name": "dropFrames",
-    "lines": "429-432",
+    "lines": "430-433",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10033,7 +10129,7 @@
    },
    {
     "name": "placeTree",
-    "lines": "433-444",
+    "lines": "434-445",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10046,7 +10142,7 @@
    },
    {
     "name": "vvState",
-    "lines": "445-448",
+    "lines": "446-449",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10059,7 +10155,7 @@
    },
    {
     "name": "gutterOf",
-    "lines": "449",
+    "lines": "450",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10072,7 +10168,7 @@
    },
    {
     "name": "classify",
-    "lines": "450-464",
+    "lines": "451-465",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10085,7 +10181,7 @@
    },
    {
     "name": "sampleView",
-    "lines": "465-472",
+    "lines": "466-473",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10098,7 +10194,7 @@
    },
    {
     "name": "counted",
-    "lines": "473-474",
+    "lines": "474-475",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10111,7 +10207,7 @@
    },
    {
     "name": "viewChanged",
-    "lines": "475-479",
+    "lines": "476-480",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10124,7 +10220,7 @@
    },
    {
     "name": "onWindowResize",
-    "lines": "480",
+    "lines": "481",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10137,7 +10233,7 @@
    },
    {
     "name": "onFollow",
-    "lines": "481-489",
+    "lines": "482-490",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10150,7 +10246,7 @@
    },
    {
     "name": "AnchorSource",
-    "lines": "491-503",
+    "lines": "492-504",
     "owners": [
      "Combobox",
      "ContextMenu",
@@ -10164,7 +10260,7 @@
    },
    {
     "name": "useAnchored",
-    "lines": "505-1020",
+    "lines": "506-1058",
     "owners": [
      "Combobox",
      "DatePicker",

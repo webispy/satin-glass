@@ -362,6 +362,37 @@ describe('anchored panel and its anchor', () => {
     resized(anchor);
     expect(onClose).toHaveBeenCalledWith('anchor');
   });
+  it('closes with \'anchor\' when a strip that asks for it (data-sg-closes-anchored) scrolls the anchor wholly out; a plain scroll area does not', async () => {
+    for (const asks of [true, false]) {
+      const onClose = vi.fn();
+      function S() {
+        const a = useRef<HTMLButtonElement>(null); const [open, setOpen] = useState(false);
+        return (<div data-testid="strip" style={{ overflowX: 'auto' }} {...(asks ? { 'data-sg-closes-anchored': '' } : {})}>
+          <button ref={a} onClick={() => setOpen(true)}>chip</button>
+          <Menu open={open} onClose={onClose} anchor={a.current} aria-label="m"><MenuItem>x</MenuItem></Menu></div>);
+      }
+      const { unmount } = render(<S />);
+      const strip = screen.getByTestId('strip'), chip = screen.getByText('chip');
+      strip.getBoundingClientRect = () => new DOMRect(100, 500, 200, 40);
+      Object.defineProperty(strip, 'clientWidth', { configurable: true, value: 200 });
+      let x = 150;
+      chip.getBoundingClientRect = () => new DOMRect(x, 505, 80, 30);
+      fireEvent.click(chip);
+      await screen.findByRole('menu');
+      /* partly out: it follows */
+      x = 40; act(() => { strip.dispatchEvent(new Event('scroll')); });
+      expect(onClose).not.toHaveBeenCalled();
+      /* wholly out at the start */
+      x = 20; act(() => { strip.dispatchEvent(new Event('scroll')); });
+      expect(onClose.mock.calls).toEqual(asks ? [['anchor']] : []);
+      /* the app kept it open: still out, no second request; back in view and out again, it asks again */
+      x = 10; act(() => { strip.dispatchEvent(new Event('scroll')); });
+      x = 150; act(() => { strip.dispatchEvent(new Event('scroll')); });
+      x = 320; act(() => { strip.dispatchEvent(new Event('scroll')); });
+      expect(onClose.mock.calls).toEqual(asks ? [['anchor'], ['anchor']] : []);
+      unmount();
+    }
+  });
   it('closes with \'anchor\' when the anchor is removed while the anchor option stays the same', async () => {
     const onClose = vi.fn();
     function R({ show }: { show: boolean }) {
