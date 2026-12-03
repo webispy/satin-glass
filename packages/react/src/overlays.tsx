@@ -9,7 +9,7 @@ import { glassClass } from './glass-class';
 import { Button } from './controls';
 import { CheckIcon, InfoIcon, SuccessIcon, AlertIcon } from './icons';
 
-import { AnchorSource, enterEdge, exitEdge, track, useAnchored, useOverlayLifecycle, useRelease, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
+import { AnchorSource, enterEdge, exitEdge, track, useAnchored, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
 export type { CloseReason } from './overlay-hooks';
 
@@ -37,6 +37,7 @@ export function Dialog({ open, onClose, title, children, icon, tone = 'accent', 
   const panel = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const id = useStableId('sg-dialog');
   const lightRef = useGlassLight();
+  const scroller = usePanelScroll();
   const release = useRelease();
   /* Escape calls the latest onClose, not the one from the render the dialog opened in */
   const close = useRef(onClose); close.current = onClose;
@@ -44,8 +45,8 @@ export function Dialog({ open, onClose, title, children, icon, tone = 'accent', 
     const p = panel.current!;
     scrim.current?.classList.add('is-open');
     const pop = pushLayer(() => close.current('escape'), true, p);
-    const trap = trapFocus(p);
-    release.set(() => { pop(); trap(); }, { hide: () => pop.pause(true), show: () => { pop.pause(false); trap.resume(); } });
+    const trap = trapFocus(p); scroller.reveal(trap.first, true);
+    release.set(() => { pop(); trap(); }, { hide: () => pop.pause(true), show: () => { pop.pause(false); scroller.reveal(trap.resume()); } });
     return bloomIn(p, { x: p.offsetWidth / 2, y: p.offsetHeight / 2 }, 0.9);
   }, () => {
     release.run();
@@ -59,7 +60,7 @@ export function Dialog({ open, onClose, title, children, icon, tone = 'accent', 
       <div ref={scrim} className="sg-scrim" onClick={() => dismissible && onClose('backdrop')} />
       <div className="sg-dialog-wrap">
         <div ref={mergeRefs(panel, lightRef)} role={role} aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={children ? `${id}-b` : undefined} className={cx('sg-dialog', glassClass('strong', false, 'overlay'), className)}>
-          <div className="sg-dialog__scroll">
+          <div ref={scroller.ref} className="sg-dialog__scroll">
             {icon && <div className="sg-dialog__icon" data-tone={tone}>{icon}</div>}
             <h2 id={`${id}-t`} className="sg-dialog__title">{title}</h2>
             {children && <div id={`${id}-b`} className="sg-dialog__body">{children}</div>}
@@ -96,6 +97,7 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
   const panel = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const id = useStableId('sg-sheet');
   const lightRef = useGlassLight();
+  const scroller = usePanelScroll();
   const release = useRelease();
   const swiped = useRef(false);
   const fling = useSwipeRelease(open);
@@ -114,7 +116,7 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
     fling.clear();
     scrim.current?.classList.add('is-open');
     const pop = pushLayer(() => { fling.decline(); close.current('escape'); }, true, p);
-    const trap = trapFocus(p);
+    const trap = trapFocus(p); scroller.reveal(trap.first, true);
     /* drag the grabber or header down to dismiss */
     const handle = p.querySelector<HTMLElement>('[data-sg-drag]') ?? p;
     let y = 0, d = 0, began: Element | null = null;
@@ -145,7 +147,7 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
     });
     /* hidden mid-drag (#79): the drag is cancelled (its release would land elsewhere) and the sheet shown again at
        rest, not half dismissed */
-    release.set(() => { pop(); trap(); off(); }, { hide: () => { off.cancel(); fling.clear(); pop.pause(true); }, show: () => { y = 0; d = 0; p.style.transform = ''; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); trap.resume(); } });
+    release.set(() => { pop(); trap(); off(); }, { hide: () => { off.cancel(); fling.clear(); pop.pause(true); }, show: () => { y = 0; d = 0; p.style.transform = ''; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
     if (wide()) { p.style.transform = ''; bloomed.current = p; return bloomIn(p, { x: p.offsetWidth / 2, y: p.offsetHeight / 2 }, 0.94); }
     unbloom(p);
     return enterEdge(p, 'translateY(calc(100% + 24px))', 'gentle');   /* re-opened mid-exit, from where it is (#106); reduced: a fade in place */
@@ -175,7 +177,7 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
               </div>
             )}
           </div>
-          <div className="sg-sheet__body">{children}</div>
+          <div ref={scroller.ref} className="sg-sheet__body">{children}</div>
         </div>
       </div>
     </Portal>

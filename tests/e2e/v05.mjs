@@ -6,7 +6,9 @@
 // leaves only its rows, at rest. Drawer: modal, named, focus in and back, a Switch's thumb dragged inside it leaves it
 // where it is, Escape and the scrim close it, the start drawer comes from the start edge. Combobox: narrows as you
 // type, ↓ and Enter choose, Escape goes back to the chosen name, nothing found says so. Accordion: opens and closes to
-// rest with no inline styles left; a closed region is inert; a single accordion keeps one open.
+// rest with no inline styles left; a closed region is inert; a single accordion keeps one open. Panel scroll areas
+// (#242), with classic scrollbars: a drawer's text keeps its width as its body starts to overflow; the scrollers in
+// the drawer, sheet, dialog, menu and combobox list stay inside their panels' rounded corners.
 // usage: node tests/e2e/v05.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173); Q for settings)
 // covers: data, controls, layout, overlays, selection
 import * as pw from './pw.mjs';
@@ -228,6 +230,132 @@ await go('selection');
   await p.keyboard.press('Escape'); await wait(500);
   if (await cb.getAttribute('aria-expanded') === 'true') { await p.keyboard.press('Escape'); await wait(400); }
   ok('combobox: Escape goes back to the chosen name', await cb.inputValue() === want, await cb.inputValue());
+}
+
+/* ================================================================ panel scroll areas, classic scrollbars (#242) */
+/* A modal panel keeps its scrollbar's room and gives it back from the end padding, so its text does not rewrap when
+   the content starts to overflow. Every panel's scroller stops short of the rounded corners it meets (the rim): its
+   corners lie inside the panel's curve, so the curve cannot cut its thumb. Headless Chromium hides scrollbars unless
+   told not to, and an element screenshot would switch it to overlay scrollbars, so this reads geometry, not pixels.
+   A probe of its own, not the panels, tells whether the engine draws classic scrollbars here: the drawer's width
+   check needs them; the other checks run either way, a gutter expected as wide as the probe's (0 for overlay
+   scrollbars). */
+{
+  const cb = await pw[engine].launch(engine === 'chromium' ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {});
+  const q = await cb.newPage({ viewport: { width: 1280, height: 900 } });
+  q.on('pageerror', (e) => errs.push(e.message));
+  const open = async (route, h = 900) => { await q.setViewportSize({ width: 1280, height: h }); await q.goto(`${pw.ORIGIN}/${Q}#/${route}`); await q.waitForTimeout(900); };
+  /* the scroller's corners against the panel's rounded rect: the least radial room left at any of them (negative:
+     outside the curve), its gutter, and whether it scrolls */
+  const rim = (panel, sc) => q.evaluate(([ps, ss]) => {
+    const p = document.querySelector(ps), s = document.querySelector(ss), pr = p.getBoundingClientRect(), r = s.getBoundingClientRect(), cs = getComputedStyle(p);
+    const room = (rad, dx, dy) => { const R = parseFloat(rad) || 0; return dx >= R || dy >= R ? R : R - Math.hypot(R - dx, R - dy); };
+    return { gutter: s.offsetWidth - s.clientWidth, overflow: s.scrollHeight > s.clientHeight + 1, room: Math.min(room(cs.borderTopLeftRadius, r.left - pr.left, r.top - pr.top), room(cs.borderTopRightRadius, pr.right - r.right, r.top - pr.top),
+      room(cs.borderBottomLeftRadius, r.left - pr.left, pr.bottom - r.bottom), room(cs.borderBottomRightRadius, pr.right - r.right, pr.bottom - r.bottom)) };
+  }, [panel, sc]);
+  /* the focused control's ring (2 px wide, 2 px out) against its scroller's client area (a horizontal bar excluded);
+     `ring`: whether it shows one (Firefox shows none for a focus made by script after pointer use) */
+  const ringIn = (ss) => q.evaluate((ss) => { const a = document.activeElement, sc = a.closest(ss), s = sc.getBoundingClientRect(), r = a.getBoundingClientRect(), top = s.top + sc.clientTop;
+    return { name: (a.textContent || '').trim().slice(0, 12), ring: a.matches(':focus-visible'), scrolled: `${sc.scrollTop}/${sc.scrollHeight - sc.clientHeight}`, below: Math.round((top + sc.clientHeight - r.bottom - 4) * 10) / 10, above: Math.round((r.top - 4 - top) * 10) / 10 }; }, ss);
+  await open('overlays');
+  /* the panels' bar: thin, the system's own in forced colours */
+  const classic = await q.evaluate(() => { const d = document.createElement('div'); d.style.cssText = `position:absolute;width:100px;height:100px;overflow:scroll;scrollbar-width:${matchMedia('(forced-colors: active)').matches ? 'auto' : 'thin'}`; document.body.append(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; });
+  if (!classic) console.log(`SKIP panel scroll areas, the gutter checks: ${engine} headless draws overlay scrollbars here`);
+  await q.locator('[data-demo="drawer"] button', { hasText: '필터 열기' }).click(); await q.waitForTimeout(900);
+  /* the text box and its gaps to the panel's inner edges, before and after the body starts to overflow */
+  const text = () => q.evaluate(() => { const b = document.querySelector('.sg-drawer__body'), t = b.firstElementChild.getBoundingClientRect(), pr = b.parentElement.getBoundingClientRect(), pc = getComputedStyle(b.parentElement);
+    return { width: t.width, start: t.left - pr.left - parseFloat(pc.borderLeftWidth), end: pr.right - t.right - parseFloat(pc.borderRightWidth), overflow: b.scrollHeight > b.clientHeight, gutter: b.offsetWidth - b.clientWidth }; });
+  const before = await text();
+  await q.evaluate(() => { const d = document.createElement('div'); d.style.height = '2000px'; document.querySelector('.sg-drawer__body').append(d); });
+  await q.waitForTimeout(200);
+  const after = await text();
+  if (classic) ok(`panel scroll areas — drawer: its ${classic} px gutter is kept before the body overflows, and its text keeps its width when it does, 20 px from the start and max(20, 8 + gutter) from the end`,
+    !before.overflow && after.overflow && before.gutter === classic && after.gutter === classic && Math.abs(after.width - before.width) < 0.5 && Math.abs(after.start - 20) < 0.5 && Math.abs(after.end - Math.max(20, 8 + classic)) < 0.5,
+    JSON.stringify({ before, after }));
+  await q.evaluate(() => { const b = document.querySelector('.sg-drawer__body'); b.scrollTop = b.scrollHeight; });
+  const end = await rim('.sg-drawer', '.sg-drawer__body');
+  ok('panel scroll areas — drawer: its scroller stops short of the rounded corners (the thumb is not cut)', end.room > 0, `room ${end.room.toFixed(2)} px`);
+  await q.keyboard.press('Escape'); await q.waitForTimeout(800);
+  /* the resizable bottom drawer at its least height: inside the curve, and it still scrolls */
+  await q.locator('[data-demo="drawer"] button', { hasText: '로그 보기' }).click(); await q.waitForTimeout(900);
+  await q.locator('.sg-drawer__grip').focus(); await q.keyboard.press('Home'); await q.waitForTimeout(400);
+  const low = await rim('.sg-drawer', '.sg-drawer__body'), lowH = await q.locator('.sg-drawer').evaluate((d) => d.offsetHeight);
+  const moved = await q.locator('.sg-drawer__body').evaluate((b) => { b.scrollTop = 40; return b.scrollTop; });
+  ok('panel scroll areas — the resizable drawer at its least height: inside the curve, and it scrolls', low.room > 0 && low.overflow && moved > 0 && lowH < 200, `room ${low.room.toFixed(2)} px, height ${lowH}, scrolled to ${moved}`);
+  await q.keyboard.press('Escape'); await q.waitForTimeout(800);
+  /* the sheet; the dialog in a short window, so it scrolls (its first focus, and each action reached by keys, show
+     their whole rings); a menu held short; the combobox's list */
+  await open('overlays', 420);
+  await q.getByRole('button', { name: '장소 편집' }).click(); await q.waitForTimeout(900);
+  const sh = await rim('.sg-sheet', '.sg-sheet__body');
+  ok('panel scroll areas — sheet: stops short of the corners, its gutter kept', sh.room > 0 && sh.gutter === classic, JSON.stringify(sh));
+  await q.keyboard.press('Escape'); await q.waitForTimeout(800);
+  /* the dialog keeps its gutter with nothing to scroll, too (it fits this window) */
+  await q.getByRole('button', { name: '장소 삭제…' }).click(); await q.waitForTimeout(900);
+  const roomy = await rim('.sg-dialog', '.sg-dialog__scroll');
+  await q.keyboard.press('Escape'); await q.waitForTimeout(800);
+  await open('overlays', 230);
+  /* the page where it was once the opener has the focus (focusing it scrolls the page to it) */
+  await q.getByRole('button', { name: '장소 삭제…' }).focus(); const y0 = await q.evaluate(() => scrollY);
+  await q.keyboard.press('Enter'); await q.waitForTimeout(900);
+  const dl = await rim('.sg-dialog', '.sg-dialog__scroll');
+  /* its first focus (made without scrolling, then brought into view by the scroller: whole, and its ring whole when
+     it shows one), then the actions reached by Shift+Tab: each one's ring whole, the page where it was */
+  const rings = [await ringIn('.sg-dialog__scroll')];
+  for (let k = 0; k < 2; k++) { await q.keyboard.press('Shift+Tab'); await q.waitForTimeout(300); rings.push(await ringIn('.sg-dialog__scroll')); }
+  ok('panel scroll areas — dialog: keeps its gutter, stops short of all four corners; its first focus and the actions reached by keys show their whole rings',
+    !roomy.overflow && roomy.gutter === classic && dl.room > 0 && dl.overflow && dl.gutter === classic && rings.every((r) => r.below >= (r.ring ? -0.5 : -4.5) && r.above >= (r.ring ? -0.5 : -4.5)) && rings.slice(1).every((r) => r.ring)
+      && rings.map((r) => r.name).join() === '취소,삭제,취소' && await q.evaluate(() => scrollY) === y0, `${JSON.stringify({ roomy, dl })} rings ${JSON.stringify(rings)}`);
+  await q.keyboard.press('Escape'); await q.waitForTimeout(800);
+  await open('overlays');
+  await q.addStyleTag({ content: '.sg-menu { max-height: 150px; }' });
+  await q.getByRole('button', { name: '길찾기' }).click(); await q.waitForTimeout(700);
+  const mn = await rim('.sg-menu', '.sg-menu > [data-sg-content]');
+  /* from the glass's inner edges (forced colours give it a 1 px border) */
+  const row = await q.evaluate(() => { const g = document.querySelector('.sg-menu'), m = g.getBoundingClientRect(), cs = getComputedStyle(g), i = g.querySelector('.sg-menu__item').getBoundingClientRect(); return [i.left - m.left - parseFloat(cs.borderLeftWidth), m.right - i.right - parseFloat(cs.borderRightWidth)]; });
+  ok('panel scroll areas — menu: stops short of the corners, its rows still 6 px in from the start (and the bar, then 6 px, from the end)', mn.room > 0 && mn.overflow && Math.abs(row[0] - 6) < 0.5 && Math.abs(row[1] - 6 - mn.gutter) < 0.5, `${JSON.stringify(mn)} row ${row}`);
+  await q.keyboard.press('Escape'); await q.waitForTimeout(500);
+  await open('selection');
+  const city = q.getByRole('combobox', { name: '도시', exact: true });
+  await city.scrollIntoViewIfNeeded(); await city.click(); await q.waitForTimeout(700);
+  const lb = await rim('.sg-combobox__panel', '.sg-combobox__panel > [data-sg-content]');
+  /* ↓ to a row past the fold: the list scrolls, and the row lands whole at the list's edge, as far in from the glass
+     as the first row rests (a scroll margin left over would stop it 6 px short) */
+  await q.evaluate(() => { document.querySelector('.sg-combobox__panel > [data-sg-content]').scrollTop = 0; });
+  let act = null;
+  for (let k = 0; k < 30 && !(act && act.scrolled); k++) {
+    await q.keyboard.press('ArrowDown'); await q.waitForTimeout(80);
+    act = await q.evaluate(() => { const id = document.activeElement.getAttribute('aria-activedescendant'), o = id && document.getElementById(id), sc = o?.closest('[data-sg-content]'); if (!o) return null;
+      const s = sc.getBoundingClientRect(), r = o.getBoundingClientRect(); return { id, active: o.hasAttribute('data-active'), scrolled: sc.scrollTop > 0, bottom: Math.round((s.bottom - r.bottom) * 10) / 10, top: r.top - s.top }; });
+  }
+  ok('panel scroll areas — combobox list: stops short of the corners; a row reached by keys past the fold lands whole at the list\'s edge',
+    lb.room > 0 && lb.overflow && !!act && act.active && act.scrolled && Math.abs(act.bottom) < 0.5 && act.top > 0, `${JSON.stringify(lb)} active ${JSON.stringify(act)}`);
+  await q.keyboard.press('Escape'); await q.waitForTimeout(400);
+  /* forced colours (Chromium): the system's own, wider bar and the glass's 1 px border */
+  if (engine === 'chromium') {
+    const f = await cb.newPage({ viewport: { width: 1280, height: 900 }, forcedColors: 'active' });
+    f.on('pageerror', (e) => errs.push(e.message));
+    await f.goto(`${pw.ORIGIN}/${Q}#/overlays`); await f.waitForTimeout(900);
+    const sys = await f.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:100px;height:100px;overflow:scroll'; document.body.append(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; });
+    await f.locator('[data-demo="drawer"] button', { hasText: '필터 열기' }).click(); await f.waitForTimeout(900);
+    const fd = await f.evaluate(() => { const b = document.querySelector('.sg-drawer__body'), t = b.firstElementChild.getBoundingClientRect(), pr = b.parentElement.getBoundingClientRect(), pc = getComputedStyle(b.parentElement);
+      return { gutter: b.offsetWidth - b.clientWidth, start: t.left - pr.left - parseFloat(pc.borderLeftWidth), end: pr.right - t.right - parseFloat(pc.borderRightWidth) }; });
+    await f.keyboard.press('Escape'); await f.waitForTimeout(800);
+    /* a list held to its least height (the window short, the field in the middle): one 40 px row, seen whole */
+    await f.goto(`${pw.ORIGIN}/${Q}#/selection`); await f.waitForTimeout(900);
+    const fcity = f.getByRole('combobox', { name: '도시', exact: true });
+    await f.setViewportSize({ width: 1280, height: 180 });
+    await fcity.evaluate((el) => { const r = el.getBoundingClientRect(); scrollBy(0, r.top + r.height / 2 - innerHeight / 2); }); await f.waitForTimeout(300);
+    await fcity.click(); await f.waitForTimeout(700);
+    for (let k = 0; k < 4; k++) { await f.keyboard.press('ArrowDown'); await f.waitForTimeout(100); }
+    const least = await f.evaluate(() => { const pa = document.querySelector('.sg-combobox__panel'), sc = pa.querySelector('[data-sg-content]'), o = document.getElementById(document.activeElement.getAttribute('aria-activedescendant')), s = sc.getBoundingClientRect(), r = o.getBoundingClientRect(), top = s.top + sc.clientTop;
+      return { panel: pa.getBoundingClientRect().height, scrollport: sc.clientHeight, row: r.height, above: r.top - top, below: top + sc.clientHeight - r.bottom }; });
+    ok(`panel scroll areas, forced colours — the drawer gives the system's ${sys} px bar back down to the 4 px floor; a list at its least height shows a row whole`,
+      sys > 0 && fd.gutter === sys && Math.abs(fd.start - 20) < 0.5 && Math.abs(fd.end - Math.max(20, 8 + sys)) < 0.5 && least.panel >= 54 - 0.5 && least.scrollport >= least.row && least.above >= -0.5 && least.below >= -0.5,
+      JSON.stringify({ sys, fd, least }));
+    await f.close();
+  }
+  await cb.close();
 }
 
 ok('no page errors', errs.length === 0, errs.join(' | ').slice(0, 200));

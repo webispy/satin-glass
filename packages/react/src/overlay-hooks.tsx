@@ -1,5 +1,5 @@
 /* Internal overlay plumbing shared by the overlay components (not part of the public API). */
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef } from 'react';
 import {
   animate, bloomIn, bloomOut, canFocus, easing, prefersReducedMotion, timing, type SpringName, type SpringParams, dirOf,
   focusables, holdScrollLock, inLayerAbove, place, pushLayer, tabFrom, type Placement, viewRect,
@@ -164,6 +164,105 @@ export function useSwipeRelease(open: boolean) {
   }, [open]);
   useEffect(() => () => api.clear(), []);
   return api;
+}
+
+/** A modal panel's scroll area (Drawer, Sheet, Dialog; #242). Its stylesheet keeps the scrollbar's room
+    (scrollbar-gutter: stable), so content that grows while the panel is open never rewraps, and gives that room back
+    from the end padding by the gutter's width, which only the browser knows: this reads it (0 for an overlay
+    scrollbar) and writes it on the scroller as --_bar, and marks a bar drawn at the inline start (data-sg-bar-start),
+    so the padding is taken from the side the bar is on.
+    A callback ref: it reads as the scroller is attached, in the commit that mounts the panel (before the panel's own
+    layout effects: its opening animation; before the first paint), then again a frame after the scroller's content
+    box changes (the zoom, forced colours drawing the system's wider bar, the panel resized), and writes only what
+    changed: its own padding write changes that box, and the read after it finds the same width. Not while it has no
+    box (a hidden panel): the last width stays until it is shown again. A bar the browser keeps on one physical side
+    (no engine does in horizontal writing; the check is a safety net) is found again on the next resize after a
+    change of direction.
+    Where the browser has no scrollbar-gutter (Safari before 18.2) a classic bar still comes and goes with the
+    overflow: the read after it gives its width back from the padding, so the text is narrower for a frame (and stays
+    narrower by what the 4 px floor keeps: 3 px in a Sheet with an 11 px bar).
+    It also hands back reveal(el), which the panel calls each time its focus trap places the focus: each opening (a
+    reopening during the exit included: the same scroller, perhaps scrolled away) and a reveal after being hidden,
+    when the trap moved the focus (trap.first, trap.resume()'s element). The trap focuses without scrolling, and the
+    rim ends the scroller above the panel's bottom padding, so that control can be cut. A reader's scroll is never
+    undone: once the scroller is somewhere other than where its opening (or its last reveal) left it, only the next
+    opening reveals again, and a reveal waiting for its microtask is dropped if the scroller moved meanwhile. By
+    position, not scroll events, which come later and may be missed while the panel is hidden. */
+export function usePanelScroll(): { ref: (n: HTMLElement | null) => void; reveal: (el: Element | null, opening?: boolean) => void } {
+  const off = useRef<(() => void) | null>(null), node = useRef<HTMLElement | null>(null);
+  const ref = useCallback((n: HTMLElement | null) => {
+    off.current?.(); off.current = n ? watchPanelScroll(n) : null; node.current = n;
+  }, []);
+  const reveal = useCallback((el: Element | null, opening = false) => { if (node.current) revealFocus(node.current, el, opening); }, []);
+  return { ref, reveal };
+}
+
+/** The control the focus trap just focused (without scrolling; null: none), brought whole into view by `n` alone, with room
+    for its ring (4 px: its width and offset) when it shows one or has to be moved anyway. Once the commit that opened the panel is over (a microtask:
+    the app's own layout effects have run), and only if that control still has the focus: an app that moved it
+    elsewhere keeps its choice. Not a control inside a scroll area of its own between it and `n` (one with a scroll
+    range: the app's); a clipping box with nothing to scroll (a card) is no reason to stop. Instant, whatever
+    scroll-behavior an app gives the scroller, so it lands before the first paint. */
+export function revealFocus(n: HTMLElement, el: Element | null, opening = false): void {
+  /* where the opening (or the last reveal) left the scroller: kept per scroller, across a ref taken off and put back */
+  let st = left.get(n);
+  if (opening || !st) { st = { at: n.scrollTop }; left.set(n, st); }
+  else if (Math.abs(n.scrollTop - st.at) >= 1) return;   /* scrolled since: the reader's place stays */
+  const t = el as HTMLElement | null;
+  if (!t || t === n || !n.contains(t)) return;
+  const at = n.scrollTop, mark = st;
+  queueMicrotask(() => {
+    /* a newer opening of the same scroller (StrictMode's replay, a quick reopen) owns its baseline: an older queued
+       reveal leaves it alone */
+    if (left.get(n) !== mark) return;
+    if (document.activeElement !== t || !n.isConnected || !n.contains(t) || n.scrollTop !== at) return;
+    for (let e = t.parentElement; e && e !== n; e = e.parentElement) {
+      const o = getComputedStyle(e).overflowY;
+      if ((o === 'auto' || o === 'scroll' || o === 'hidden') && e.scrollHeight > e.clientHeight) return;
+    }
+    let shown = false;
+    try { shown = t.matches(':focus-visible'); } catch { /* a browser without :focus-visible */ }
+    /* layout pixels: the panel may be scaled as it opens */
+    const s = n.getBoundingClientRect(), r = t.getBoundingClientRect(), k = s.height / n.offsetHeight || 1;
+    const top = (r.top - s.top) / k - n.clientTop, bottom = (r.bottom - s.top) / k - n.clientTop;
+    const by = (ring: number) => (bottom + ring > n.clientHeight && top - ring > 0 ? Math.min(bottom + ring - n.clientHeight, top - ring) : top - ring < 0 ? top - ring : 0);
+    /* the scrolls that keep the control itself whole: from lo (its bottom at the edge) to hi (its top at the edge) */
+    const lo = bottom - n.clientHeight, hi = top;
+    /* the ring's room too when it shows, or when the control is cut and has to be moved anyway: a ring shown later
+       (Tab back to it) then fits, since a browser leaves a control it sees whole where it is (Firefox does, whatever
+       the scroll-padding). Never at the cost of the control itself: within lo..hi; one taller than the scroller is
+       shown from its top */
+    const d = lo > hi ? by(0) : !shown && lo <= 0 && hi >= 0 ? 0 : Math.min(Math.max(by(4), lo), hi);
+    if (!d) return;
+    if (typeof n.scrollTo === 'function') n.scrollTo({ top: n.scrollTop + d, behavior: 'instant' });
+    else n.scrollTop += d;
+    mark.at = n.scrollTop;
+  });
+}
+
+const left = new WeakMap<HTMLElement, { at: number }>();
+
+/** usePanelScroll's work on one scroller; returns what undoes it */
+export function watchPanelScroll(n: HTMLElement): () => void {
+  let bar = -1, atStart = false, raf = 0;
+  const read = () => {
+    raf = 0;
+    if (!n.offsetWidth) return;
+    const cs = getComputedStyle(n), bl = parseFloat(cs.borderLeftWidth) || 0;
+    const w = Math.max(0, n.offsetWidth - n.clientWidth - bl - (parseFloat(cs.borderRightWidth) || 0));
+    /* clientLeft counts a gutter drawn on the left, even one with nothing to scroll yet; the inline end is the left
+       in right-to-left, where Chromium, Firefox and WebKit draw it: a bar elsewhere is at the inline start */
+    const s = w > 0 && (n.clientLeft - bl > 0.5) !== (cs.direction === 'rtl');
+    if (w !== bar) { bar = w; n.style.setProperty('--_bar', `${w}px`); }
+    if (s !== atStart) { atStart = s; n.toggleAttribute('data-sg-bar-start', s); }
+  };
+  read();
+  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(read); });
+  ro?.observe(n);
+  return () => {
+    cancelAnimationFrame(raf); ro?.disconnect();
+    n.style.removeProperty('--_bar'); n.removeAttribute('data-sg-bar-start');
+  };
 }
 
 /** Shared lifecycle: mount → enter animation → (open) → exit animation → unmount. Hidden while open (Suspense,

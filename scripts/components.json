@@ -60,7 +60,7 @@
    ]
   },
   "ActionSheet": {
-   "src": "overlays.tsx:381-433",
+   "src": "overlays.tsx:383-435",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -1585,6 +1585,7 @@
     "overlay-hooks:gutterOf",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
+    "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
     "overlay-hooks:onWindowResize",
@@ -1680,6 +1681,7 @@
     "matrix.mjs",
     "reduce-motion.mjs",
     "selection.mjs",
+    "v05.mjs",
     "v06.mjs"
    ]
   },
@@ -1795,7 +1797,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:446-512",
+   "src": "overlays.tsx:448-514",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -2013,6 +2015,7 @@
     "overlay-hooks:gutterOf",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
+    "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
     "overlay-hooks:onWindowResize",
@@ -2101,6 +2104,7 @@
     "reduce-motion.mjs",
     "selection.mjs",
     "touch.mjs",
+    "v05.mjs",
     "wheel-motion.mjs"
    ]
   },
@@ -2160,6 +2164,7 @@
     "overlay-hooks:gutterOf",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
+    "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
     "overlay-hooks:onWindowResize",
@@ -2249,11 +2254,12 @@
     "reduce-motion.mjs",
     "selection.mjs",
     "touch.mjs",
+    "v05.mjs",
     "wheel-motion.mjs"
    ]
   },
   "Dialog": {
-   "src": "overlays.tsx:36-72",
+   "src": "overlays.tsx:36-73",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -2264,8 +2270,12 @@
    "internals": [
     "glass-class:glassClass",
     "overlay-hooks:done",
+    "overlay-hooks:left",
+    "overlay-hooks:revealFocus",
     "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:usePanelScroll",
     "overlay-hooks:useRelease",
+    "overlay-hooks:watchPanelScroll",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -2283,6 +2293,7 @@
     "trapFocus"
    ],
    "classes": [
+    "sg-bar-start",
     "sg-dialog",
     "sg-dialog-wrap",
     "sg-dialog__actions",
@@ -2313,7 +2324,8 @@
     "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
-    "settings.mjs"
+    "settings.mjs",
+    "v05.mjs"
    ]
   },
   "Divider": {
@@ -2411,7 +2423,7 @@
    ]
   },
   "Drawer": {
-   "src": "drawer.tsx:103-258",
+   "src": "drawer.tsx:103-259",
    "category": "overlays",
    "uses": [
     "CloseIcon",
@@ -2436,14 +2448,18 @@
     "overlay-hooks:enterEdge",
     "overlay-hooks:exitEdge",
     "overlay-hooks:fades",
+    "overlay-hooks:left",
     "overlay-hooks:moving",
+    "overlay-hooks:revealFocus",
     "overlay-hooks:shiftOf",
     "overlay-hooks:swipeExit",
     "overlay-hooks:takeOver",
     "overlay-hooks:track",
     "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:usePanelScroll",
     "overlay-hooks:useRelease",
     "overlay-hooks:useSwipeRelease",
+    "overlay-hooks:watchPanelScroll",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -2468,6 +2484,7 @@
     "trapFocus"
    ],
    "classes": [
+    "sg-bar-start",
     "sg-drawer",
     "sg-drawer-wrap",
     "sg-drawer__body",
@@ -2485,7 +2502,8 @@
     "controls.css",
     "data.css",
     "foundation.css",
-    "overlays.css"
+    "overlays.css",
+    "selection.css"
    ],
    "pages": [
     "evaluation",
@@ -3101,7 +3119,7 @@
    ]
   },
   "Menu": {
-   "src": "overlays.tsx:319-337",
+   "src": "overlays.tsx:321-339",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -3132,6 +3150,7 @@
     "overlay-hooks:gutterOf",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
+    "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
     "overlay-hooks:onWindowResize",
@@ -3228,11 +3247,12 @@
     "messagelist.mjs",
     "reduce-motion.mjs",
     "selection.mjs",
-    "settings.mjs"
+    "settings.mjs",
+    "v05.mjs"
    ]
   },
   "MenuItem": {
-   "src": "overlays.tsx:210-233",
+   "src": "overlays.tsx:212-235",
    "category": "overlays",
    "uses": [
     "CheckIcon"
@@ -3289,11 +3309,12 @@
     "corners.mjs",
     "edge.mjs",
     "interact.mjs",
-    "parts.mjs"
+    "parts.mjs",
+    "v05.mjs"
    ]
   },
   "MenuLabel": {
-   "src": "overlays.tsx:240",
+   "src": "overlays.tsx:242",
    "category": "overlays",
    "uses": [],
    "usedBy": [
@@ -3318,7 +3339,7 @@
    ]
   },
   "MenuRadioGroup": {
-   "src": "overlays.tsx:257-273",
+   "src": "overlays.tsx:259-275",
    "category": "overlays",
    "uses": [
     "MenuLabel"
@@ -3350,7 +3371,7 @@
    ]
   },
   "MenuSeparator": {
-   "src": "overlays.tsx:234",
+   "src": "overlays.tsx:236",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -3968,7 +3989,7 @@
    "suites": []
   },
   "Popover": {
-   "src": "overlays.tsx:348-362",
+   "src": "overlays.tsx:350-364",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -3995,6 +4016,7 @@
     "overlay-hooks:gutterOf",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
+    "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
     "overlay-hooks:onWindowResize",
@@ -4612,6 +4634,7 @@
     "overlay-hooks:gutterOf",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
+    "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
     "overlay-hooks:onWindowResize",
@@ -4707,11 +4730,12 @@
     "reduce-motion.mjs",
     "selection.mjs",
     "settings.mjs",
-    "textarea.mjs"
+    "textarea.mjs",
+    "v05.mjs"
    ]
   },
   "Sheet": {
-   "src": "overlays.tsx:95-183",
+   "src": "overlays.tsx:96-185",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -4725,14 +4749,18 @@
     "overlay-hooks:enterEdge",
     "overlay-hooks:exitEdge",
     "overlay-hooks:fades",
+    "overlay-hooks:left",
     "overlay-hooks:moving",
+    "overlay-hooks:revealFocus",
     "overlay-hooks:shiftOf",
     "overlay-hooks:swipeExit",
     "overlay-hooks:takeOver",
     "overlay-hooks:track",
     "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:usePanelScroll",
     "overlay-hooks:useRelease",
     "overlay-hooks:useSwipeRelease",
+    "overlay-hooks:watchPanelScroll",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -4758,6 +4786,7 @@
     "trapFocus"
    ],
    "classes": [
+    "sg-bar-start",
     "sg-drag",
     "sg-glass",
     "sg-glass--*",
@@ -4795,7 +4824,8 @@
     "reduce-motion.mjs",
     "release-velocity.mjs",
     "settings.mjs",
-    "touch.mjs"
+    "touch.mjs",
+    "v05.mjs"
    ]
   },
   "Sidebar": {
@@ -5887,6 +5917,7 @@
     "overlay-hooks:gutterOf",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
+    "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
     "overlay-hooks:onWindowResize",
@@ -5973,7 +6004,8 @@
     "matrix.mjs",
     "pickers.mjs",
     "reduce-motion.mjs",
-    "selection.mjs"
+    "selection.mjs",
+    "v05.mjs"
    ]
   },
   "TimeWheel": {
@@ -6105,7 +6137,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:520-544",
+   "src": "overlays.tsx:522-546",
    "category": "overlays",
    "uses": [
     "AlertIcon",
@@ -6742,7 +6774,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:518",
+   "src": "overlays.tsx:520",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -8163,7 +8195,7 @@
    },
    {
     "name": "Drawer",
-    "lines": "103-258",
+    "lines": "103-259",
     "owners": [
      "Drawer"
     ]
@@ -9653,8 +9685,51 @@
     ]
    },
    {
+    "name": "usePanelScroll",
+    "lines": "169-198",
+    "owners": [
+     "Dialog",
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
+    "name": "revealFocus",
+    "lines": "200-241",
+    "owners": [
+     "Dialog",
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
+    "name": "left",
+    "lines": "243",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "Menu",
+     "Popover",
+     "Select",
+     "Sheet",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "watchPanelScroll",
+    "lines": "245-266",
+    "owners": [
+     "Dialog",
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
     "name": "useOverlayLifecycle",
-    "lines": "169-207",
+    "lines": "268-306",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -9672,7 +9747,7 @@
    },
    {
     "name": "boxOf",
-    "lines": "210-222",
+    "lines": "309-321",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9685,7 +9760,7 @@
    },
    {
     "name": "midView",
-    "lines": "223-227",
+    "lines": "322-326",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9698,7 +9773,7 @@
    },
    {
     "name": "rectOf",
-    "lines": "228",
+    "lines": "327",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9711,7 +9786,7 @@
    },
    {
     "name": "sameView",
-    "lines": "229-230",
+    "lines": "328-329",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9724,7 +9799,7 @@
    },
    {
     "name": "fitIn",
-    "lines": "231-235",
+    "lines": "330-334",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9737,7 +9812,7 @@
    },
    {
     "name": "sameRect",
-    "lines": "236",
+    "lines": "335",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9750,7 +9825,7 @@
    },
    {
     "name": "anchorOf",
-    "lines": "238-241",
+    "lines": "337-340",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9764,7 +9839,7 @@
    },
    {
     "name": "openPanels",
-    "lines": "242-243",
+    "lines": "341-342",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9778,14 +9853,14 @@
    },
    {
     "name": "anchorsPanelIn",
-    "lines": "244-249",
+    "lines": "343-348",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "depthOf",
-    "lines": "250-259",
+    "lines": "349-358",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9798,7 +9873,7 @@
    },
    {
     "name": "inOrder",
-    "lines": "260-268",
+    "lines": "359-367",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9811,7 +9886,7 @@
    },
    {
     "name": "replacing",
-    "lines": "269",
+    "lines": "368",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9824,7 +9899,7 @@
    },
    {
     "name": "replaceOnReveal",
-    "lines": "270-273",
+    "lines": "369-372",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9837,7 +9912,7 @@
    },
    {
     "name": "followers",
-    "lines": "288",
+    "lines": "387",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9850,7 +9925,7 @@
    },
    {
     "name": "gen,settled,settling,frameId",
-    "lines": "289",
+    "lines": "388",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9863,7 +9938,7 @@
    },
    {
     "name": "framed",
-    "lines": "291",
+    "lines": "390",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9876,7 +9951,7 @@
    },
    {
     "name": "stale",
-    "lines": "292",
+    "lines": "391",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9889,7 +9964,7 @@
    },
    {
     "name": "settle",
-    "lines": "293-322",
+    "lines": "392-421",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9902,7 +9977,7 @@
    },
    {
     "name": "toFrame",
-    "lines": "323-325",
+    "lines": "422-424",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9915,7 +9990,7 @@
    },
    {
     "name": "inFrame",
-    "lines": "326-329",
+    "lines": "425-428",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9928,7 +10003,7 @@
    },
    {
     "name": "dropFrames",
-    "lines": "330-333",
+    "lines": "429-432",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9941,7 +10016,7 @@
    },
    {
     "name": "placeTree",
-    "lines": "334-345",
+    "lines": "433-444",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9954,7 +10029,7 @@
    },
    {
     "name": "vvState",
-    "lines": "346-349",
+    "lines": "445-448",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9967,7 +10042,7 @@
    },
    {
     "name": "gutterOf",
-    "lines": "350",
+    "lines": "449",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9980,7 +10055,7 @@
    },
    {
     "name": "classify",
-    "lines": "351-365",
+    "lines": "450-464",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -9993,7 +10068,7 @@
    },
    {
     "name": "sampleView",
-    "lines": "366-373",
+    "lines": "465-472",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10006,7 +10081,7 @@
    },
    {
     "name": "counted",
-    "lines": "374-375",
+    "lines": "473-474",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10019,7 +10094,7 @@
    },
    {
     "name": "viewChanged",
-    "lines": "376-380",
+    "lines": "475-479",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10032,7 +10107,7 @@
    },
    {
     "name": "onWindowResize",
-    "lines": "381",
+    "lines": "480",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10045,7 +10120,7 @@
    },
    {
     "name": "onFollow",
-    "lines": "382-390",
+    "lines": "481-489",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10058,7 +10133,7 @@
    },
    {
     "name": "AnchorSource",
-    "lines": "392-404",
+    "lines": "491-503",
     "owners": [
      "Combobox",
      "ContextMenu",
@@ -10072,7 +10147,7 @@
    },
    {
     "name": "useAnchored",
-    "lines": "406-921",
+    "lines": "505-1020",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10087,21 +10162,21 @@
   "overlays.tsx": [
    {
     "name": "Dialog",
-    "lines": "36-72",
+    "lines": "36-73",
     "owners": [
      "Dialog"
     ]
    },
    {
     "name": "Sheet",
-    "lines": "95-183",
+    "lines": "96-185",
     "owners": [
      "Sheet"
     ]
    },
    {
     "name": "MenuContext",
-    "lines": "187",
+    "lines": "189",
     "owners": [
      "Menu",
      "MenuItem"
@@ -10109,7 +10184,7 @@
    },
    {
     "name": "MenuRadioContext",
-    "lines": "191",
+    "lines": "193",
     "owners": [
      "Menu",
      "MenuItem",
@@ -10118,42 +10193,42 @@
    },
    {
     "name": "MenuItem",
-    "lines": "210-233",
+    "lines": "212-235",
     "owners": [
      "MenuItem"
     ]
    },
    {
     "name": "MenuSeparator",
-    "lines": "234",
+    "lines": "236",
     "owners": [
      "MenuSeparator"
     ]
    },
    {
     "name": "MenuLabel",
-    "lines": "240",
+    "lines": "242",
     "owners": [
      "MenuLabel"
     ]
    },
    {
     "name": "MenuRadioGroup",
-    "lines": "257-273",
+    "lines": "259-275",
     "owners": [
      "MenuRadioGroup"
     ]
    },
    {
     "name": "menuKeys",
-    "lines": "275-291",
+    "lines": "277-293",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "onTab",
-    "lines": "312-317",
+    "lines": "314-319",
     "owners": [
      "Menu",
      "Popover"
@@ -10161,35 +10236,35 @@
    },
    {
     "name": "Menu",
-    "lines": "319-337",
+    "lines": "321-339",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "Popover",
-    "lines": "348-362",
+    "lines": "350-364",
     "owners": [
      "Popover"
     ]
    },
    {
     "name": "ActionSheet",
-    "lines": "381-433",
+    "lines": "383-435",
     "owners": [
      "ActionSheet"
     ]
    },
    {
     "name": "ContextMenu",
-    "lines": "446-512",
+    "lines": "448-514",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "ToastCtx",
-    "lines": "517",
+    "lines": "519",
     "owners": [
      "Toaster",
      "useToast"
@@ -10197,21 +10272,21 @@
    },
    {
     "name": "useToast",
-    "lines": "518",
+    "lines": "520",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "520-544",
+    "lines": "522-546",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "546-594",
+    "lines": "548-596",
     "owners": [
      "Toaster"
     ]
