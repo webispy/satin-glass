@@ -1,7 +1,7 @@
 /* Status and feedback inside the page: tags, banners, empty states, tooltips, and the states of an answer that is
    still being written. (Toasts and dialogs, which float above the page, are on the overlays page.) */
 import { useEffect, useRef, useState } from 'react';
-import { Banner, Button, Code, CodeBlock, EmptyState, IconButton, Stack, StreamingCaret, StreamStatus, Tag, Text, Thinking, Tooltip, type StreamState } from '@satin-glass/react';
+import { Banner, Button, Code, CodeBlock, EmptyState, IconButton, Message, Stack, StreamingCaret, StreamStatus, Tag, Text, Thinking, Tooltip, type StreamState } from '@satin-glass/react';
 import { Bold, Check, Clock, Inbox, Italic, Link2, PackageSearch, Truck, Underline, WifiOff } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { PixelFolder, PixelHeart, PixelKey, PixelLockBadge } from '../pixel-icons';
@@ -76,6 +76,35 @@ function StreamDemo() {
         <Text data-answer="" style={{ minHeight: '1lh' }}>{shown}{state === 'streaming' && <StreamingCaret />}</Text>
       )}
       {state === 'stopped' && <Text variant="footnote" tone="tertiary">{t({ en: 'Stopped.', ko: '중지했습니다.' })}</Text>}
+    </Demo>
+  );
+}
+
+/* a turn's status line (#193): an agent's current step and how long the turn has run, nothing to open (the details
+   would be in a side panel). The running turn goes through its steps every four seconds, its clock from when the
+   page opened; the finished one says how long it worked */
+function StatusLineDemo({ startedAt }: { startedAt: number }) {
+  const t = useT();
+  const steps = [
+    t({ en: 'Waiting for the model', ko: '모델 응답을 기다리는 중' }),
+    t({ en: 'Running write_file', ko: 'write_file 실행 중' }),
+    t({ en: 'Writing the answer', ko: '답변을 작성하는 중' }),
+  ];
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setStep((n) => (n + 1) % 3), 4000);
+    return () => clearInterval(id);
+  }, []);
+  const author = t({ en: 'Assistant', ko: '어시스턴트' });
+  return (
+    <Demo col data-demo="thinking-plain">
+      <Message speaker="assistant" author={author} data-case="running">
+        <Thinking plain active startedAt={startedAt} labels={{ thinking: steps[step] }} />
+      </Message>
+      <Message speaker="assistant" author={author} data-case="done">
+        <Thinking plain startedAt={0} endedAt={42_000} labels={{ thoughtFor: (d) => t({ en: `Worked for ${d}`, ko: `${d} 동안 작업함` }) }} />
+        <Text>{t({ en: 'Saved the comparison of the two plans to plans/team.md.', ko: '두 요금제를 비교한 내용을 plans/team.md에 저장했습니다.' })}</Text>
+      </Message>
     </Demo>
   );
 }
@@ -158,8 +187,8 @@ export function FeedbackPage() {
       </Section>
 
       <Section title={t({ en: 'Streaming and thinking', ko: '스트리밍과 생각 영역' })} intro={<L
-        en={<>For an answer that arrives a piece at a time, such as a language model's. Thinking folds the model's reasoning under a header that shows a clock while it thinks, then how long it took or a summary; a status line for the whole turn belongs in the app's own text, with any ticking clock kept out of live regions. The streaming caret marks the end of what has arrived: with a Markdown renderer such as react-markdown, a small rehype plugin adds a marker element in the places the caret example below shows, rendered as <Code>StreamingCaret</Code> through <Code>components</Code>. Keep one StreamStatus for the whole conversation: it tells screen readers when an answer starts and how it ends.</>}
-        ko={<>언어 모델처럼 조금씩 도착하는 답변에 씁니다. 생각 영역(Thinking)은 모델의 추론을 머리글 아래에 접어 두고, 머리글에는 생각하는 동안 경과 시간을, 끝나면 걸린 시간이나 요약을 보여 줍니다. 턴 전체의 진행 상태는 앱이 직접 텍스트로 보여 주되, 계속 바뀌는 경과 시간은 라이브 영역 밖에 둡니다. 스트리밍 캐럿(StreamingCaret)은 지금까지 도착한 내용의 끝을 표시합니다. react-markdown 같은 마크다운 렌더러에서는 작은 rehype 플러그인으로 아래 캐럿 예시의 자리에 마커 요소를 넣고, <Code>components</Code>에서 그 요소를 <Code>StreamingCaret</Code>으로 렌더링합니다. 상태 알림(StreamStatus)은 대화 전체에 하나만 두고, 답변이 시작되고 끝나는 것을 스크린 리더에 알립니다.</>} />}>
+        en={<>For an answer that arrives a piece at a time, such as a language model's. Thinking folds the model's reasoning under a header that shows a clock while it thinks, then how long it took or a summary. Without details, it is a status line that cannot be opened — a row like the others, or with <Code>plain</Code> a line in the run of the text for a whole turn: the current step in <Code>labels.thinking</Code> and its clock, with the details elsewhere. Thinking is not a live region; its clock is a timer that is not announced. The streaming caret marks the end of what has arrived: with a Markdown renderer such as react-markdown, a small rehype plugin adds a marker element in the places the caret example below shows, rendered as <Code>StreamingCaret</Code> through <Code>components</Code>. Keep one StreamStatus for the whole conversation: it tells screen readers when an answer starts and how it ends.</>}
+        ko={<>언어 모델처럼 조금씩 도착하는 답변에 씁니다. 생각 영역(Thinking)은 모델의 추론을 머리글 아래에 접어 두고, 머리글에는 생각하는 동안 경과 시간을, 끝나면 걸린 시간이나 요약을 보여 줍니다. 펼칠 내용이 없으면 열 수 없는 상태 줄이 되는데, 기본은 다른 생각 영역과 같은 행 모양이고, <Code>plain</Code>을 주면 턴 전체의 상태를 글 흐름 속 한 줄로 보여 줍니다. 지금 하는 단계는 <Code>labels.thinking</Code>에 넣고 경과 시간이 그 뒤에 붙으며, 세부 내용은 다른 곳에 둡니다. 생각 영역은 어느 모양이든 라이브 영역이 아니고, 경과 시간은 알림을 내지 않는 타이머입니다. 스트리밍 캐럿(StreamingCaret)은 지금까지 도착한 내용의 끝을 표시합니다. react-markdown 같은 마크다운 렌더러에서는 작은 rehype 플러그인으로 아래 캐럿 예시의 자리에 마커 요소를 넣고, <Code>components</Code>에서 그 요소를 <Code>StreamingCaret</Code>으로 렌더링합니다. 상태 알림(StreamStatus)은 대화 전체에 하나만 두고, 답변이 시작되고 끝나는 것을 스크린 리더에 알립니다.</>} />}>
         <StreamDemo />
         <Demo col data-demo="thinking">
           <Thinking active startedAt={mountedAt}>
@@ -173,6 +202,7 @@ export function FeedbackPage() {
           </Thinking>
           <Thinking startedAt={0} endedAt={4_000} />
         </Demo>
+        <StatusLineDemo startedAt={mountedAt} />
         <Demo col data-demo="stream-caret" caption={t({ en: 'Where the caret goes: alone on a line while nothing has arrived, at the end of a paragraph or list item, and on its own line after a block.', ko: '캐럿을 놓는 자리: 아직 아무것도 도착하지 않았을 때는 빈 줄에, 문단과 목록 항목은 끝에, 블록 다음에는 그 아래 줄에 둡니다.' })}>
           <Text data-case="empty" style={{ minHeight: '1lh' }}><StreamingCaret /></Text>
           <Text data-case="paragraph">{t({ en: 'The Team plan costs less for five people', ko: '다섯 명이라면 팀 요금제가 더 저렴합니다' })}<StreamingCaret /></Text>

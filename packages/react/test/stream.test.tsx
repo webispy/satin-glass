@@ -2,7 +2,7 @@
    history, once per answer and outcome, again for a new answer, never twice for a re-render, a Strict Mode replay or a
    change of words, nothing on the server); Thinking's header words in both languages, its clock (outside the
    button's name, empty on the server, ticking on the second from the timestamps and stopping), opening controlled
-   and not, a status line without details, and focus when the app closes it. The caret's zero advance, the motion and
+   and not, a status line without details (a row, or plain), and focus when the app closes it. The caret's zero advance, the motion and
    the layout are measured in the browser in tests/e2e/stream.mjs. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
@@ -313,6 +313,53 @@ describe('Thinking: the clock', () => {
     let root: ReturnType<typeof hydrateRoot> | undefined;
     await act(async () => { root = hydrateRoot(host, el, { onRecoverableError: (e) => errors.push(e) }); });
     expect(errors).toEqual([]);
+    await act(async () => root!.unmount());
+    host.remove();
+  });
+});
+
+describe('Thinking: plain (#193)', () => {
+  it('left out, or with details: the row, as before; without details: the plain line, the same markup', () => {
+    const { container, rerender } = render(<Thinking active labels={{ thinking: 'Running write_file' }} />);
+    const root = () => container.firstElementChild!;
+    expect(root().className).toBe('sg-thinking');
+    rerender(<Thinking plain active labels={{ thinking: 'Running write_file' }} />);
+    expect([root().className, root().hasAttribute('data-active'), container.querySelector('.sg-thinking__title')!.textContent, screen.queryAllByRole('button')])
+      .toEqual(['sg-thinking sg-thinking--plain', true, 'Running write_file', []]);
+    /* the app's class stays */
+    rerender(<Thinking plain className="x" />);
+    expect([root().className, root().textContent]).toEqual(['sg-thinking sg-thinking--plain x', 'Thinking complete']);
+    /* details arrive: the row and its button, the class gone; empty children are no details */
+    rerender(<Thinking plain active>Reasoning</Thinking>);
+    expect([root().className, screen.getByRole('button').textContent]).toEqual(['sg-thinking', 'Thinking…']);
+    rerender(<Thinking plain active>{false}{null}</Thinking>);
+    expect([root().className, screen.queryAllByRole('button')]).toEqual(['sg-thinking sg-thinking--plain', []]);
+  });
+  it('the step changes in place; the clock keeps counting from startedAt, a quiet timer; done says how long', () => {
+    vi.useFakeTimers();
+    const start = Date.now() - 12_000;
+    const { container, rerender } = render(<Thinking plain active startedAt={start} labels={{ thinking: 'Waiting for the model' }} />);
+    const clock = container.querySelector('time')!;
+    expect([container.textContent, clock.getAttribute('role'), clock.getAttribute('aria-live'), container.querySelector('[role=status], [aria-live]:not(time)')])
+      .toEqual(['Waiting for the model0:12', 'timer', 'off', null]);
+    rerender(<Thinking plain active startedAt={start} labels={{ thinking: 'Running write_file' }} />);
+    /* the same clock element, not a new one */
+    expect([container.querySelector('time'), container.textContent]).toEqual([clock, 'Running write_file0:12']);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(clock.textContent).toBe('0:13');
+    rerender(<Thinking plain startedAt={start} endedAt={Date.now()} labels={{ thoughtFor: (d) => `Worked for ${d}` }} />);
+    expect([container.querySelector('time'), container.textContent, vi.getTimerCount()]).toEqual([null, 'Worked for 13 seconds', 0]);
+  });
+  it('server: the same markup hydration finds, the clock empty until then', async () => {
+    vi.useFakeTimers();
+    const el = createElement(Thinking, { plain: true, active: true, startedAt: Date.now() - 3_000, labels: { thinking: 'Running write_file' } });
+    const html = renderToString(el);
+    const host = document.createElement('div'); host.innerHTML = html; document.body.append(host);
+    expect([host.firstElementChild!.className, host.querySelector('time')!.textContent, host.querySelector('time')!.hasAttribute('datetime')]).toEqual(['sg-thinking sg-thinking--plain', '', false]);
+    const errors: unknown[] = [];
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    await act(async () => { root = hydrateRoot(host, el, { onRecoverableError: (e) => errors.push(e) }); });
+    expect([errors, host.querySelector('time')!.textContent]).toEqual([[], '0:03']);
     await act(async () => root!.unmount());
     host.remove();
   });
