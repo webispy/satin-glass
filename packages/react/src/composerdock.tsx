@@ -3,14 +3,19 @@
    app's content above it (follow-up chips) and under it (a notice). The column is placed by CSS alone, the same on
    the server and in the browser; the dock measures it (a layout effect, then a ResizeObserver) into variables on its
    root, imperatively (no render per keystroke as the draft grows), and the stylesheet turns them into the room the
-   list keeps at its end (--sg-messagelist-end-inset), which MessageList follows. The in-flow layout, the composer
-   under the list, stays the default: nothing changes for an app that does not use this. */
+   list keeps at its end (--sg-messagelist-end-inset), which MessageList follows. The content ends at the column's
+   bottom, and the fade behind the column is the list's (its scroller's last box, in the stylesheet), so it stays off
+   the list's scrollbar and inside a frame around the dock. The in-flow layout, the composer under the list, stays the
+   default: nothing changes for an app that does not use this. */
 import { forwardRef, useEffect, useMemo, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, mergeRefs, useIsoLayoutEffect } from './utils';
 
 export type ComposerDockProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** the conversation behind the floating composer: a MessageList, or what stands in for it (an empty state). It
-      fills the area, in a flex column (a MessageList placed directly takes the room left); one MessageList at most */
+      fills the area down to the floating column's bottom, in a flex column (a MessageList placed directly takes the
+      room left); one MessageList at most. The room from there to the column's top is the CSS variable
+      `--sg-messagelist-end-inset`, which the list keeps at its end, fading its messages out behind the column; an
+      empty state gets no fade, so pad it by the same variable to keep it clear of the column */
   children?: ReactNode;
   /** what floats: a Composer (it keeps its own card, hairline and corner, and gains the floating shadow) */
   composer: ReactNode;
@@ -42,9 +47,11 @@ const present = (n: ReactNode) => n !== undefined && n !== null && n !== false &
 const MEASURED = ['--_dock-h', '--_dock-card', '--_dock-mid'] as const;
 
 /** A conversation's layout with the composer floating over the bottom of the messages: the content (a MessageList)
-    fills the area, and the floating column (the composer's card, with the app's content above and under it) sits
-    12 px from the sides and bottom, at most 768 px wide; the list keeps room at its end for all of it and follows its
-    end as the composer grows. Give the dock a bounded height, as a MessageList needs; as a flex child, keep its
+    fills the area down to the floating column's bottom, and the column (the composer's card, with the app's content
+    above and under it) sits 12 px from the sides and bottom, at most 768 px wide; the list keeps room at its end for
+    all of it, fades its messages out behind it (never its scrollbar, nor the edge of a frame with a card's 16 px
+    corner around the dock; the list ends 1 px over the area's bottom at least) and
+    follows its end as the composer grows. Give the dock a bounded height, as a MessageList needs; as a flex child, keep its
     default min-block-size, so a column taller than the room grows the dock instead of being cut off. */
 export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerDockProps>(function ComposerDock(
   { children, composer, above, below, bottomInset, maxWidth, className, style, ...rest }, ref,
@@ -136,7 +143,6 @@ export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerD
   return (
     <div ref={merged} className={cx('sg-composer-dock', className)} style={vars} {...rest}>
       <div className="sg-composer-dock__content">{children}</div>
-      <div className="sg-composer-dock__fade" aria-hidden="true" />
       <div ref={column} className="sg-composer-dock__float">
         {hasAbove && <div className="sg-composer-dock__above">{above}</div>}
         <div ref={card} className="sg-composer-dock__main">{composer}</div>
