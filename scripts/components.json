@@ -168,7 +168,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:139-181",
+   "src": "layout.tsx:156-198",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -1034,6 +1034,7 @@
     "CodeBlock",
     "Combobox",
     "KeyValueList",
+    "ListItem",
     "MenuItem",
     "Message",
     "MessageCopyButton",
@@ -1048,31 +1049,7 @@
    "classes": [],
    "stylesheets": [],
    "pages": [
-    "a11y",
-    "a2ui",
-    "buttons",
-    "charts",
-    "colors",
-    "conversation",
-    "conversation-example",
-    "dashboard",
-    "display",
-    "evaluation",
-    "feedback",
-    "inputs",
-    "lab",
-    "lists",
-    "material",
-    "motion",
-    "navigation",
-    "overlays",
-    "overview",
-    "selection",
-    "showcase",
-    "start",
-    "table",
-    "theming",
-    "type"
+    "*"
    ],
    "suites": []
   },
@@ -2801,7 +2778,7 @@
    ]
   },
   "List": {
-   "src": "layout.tsx:24-29",
+   "src": "layout.tsx:24-34",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -2812,6 +2789,8 @@
    "core": [],
    "classes": [
     "sg-list",
+    "sg-list--compact",
+    "sg-list--no-separators",
     "sg-list--plain"
    ],
    "stylesheets": [
@@ -2826,9 +2805,10 @@
    ]
   },
   "ListItem": {
-   "src": "layout.tsx:72-118",
+   "src": "layout.tsx:83-135",
    "category": "layout",
    "uses": [
+    "CheckIcon",
     "ChevronRightIcon"
    ],
    "usedBy": [],
@@ -2852,6 +2832,7 @@
    "classes": [
     "sg-list-item",
     "sg-list-item--action",
+    "sg-list-item__check",
     "sg-list-item__chevron",
     "sg-list-item__leading",
     "sg-list-item__leading--plain",
@@ -4245,7 +4226,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:183-190",
+   "src": "layout.tsx:200-207",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -4603,7 +4584,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:207-268",
+   "src": "layout.tsx:224-285",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -4657,7 +4638,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:303-323",
+   "src": "layout.tsx:320-340",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -4700,7 +4681,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:277-287",
+   "src": "layout.tsx:294-304",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -8346,35 +8327,35 @@
    },
    {
     "name": "List",
-    "lines": "24-29",
+    "lines": "24-34",
     "owners": [
      "List"
     ]
    },
    {
     "name": "ListItem",
-    "lines": "72-118",
+    "lines": "83-135",
     "owners": [
      "ListItem"
     ]
    },
    {
     "name": "AppBar",
-    "lines": "139-181",
+    "lines": "156-198",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "183-190",
+    "lines": "200-207",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "shown",
-    "lines": "192-194",
+    "lines": "209-211",
     "owners": [
      "Sidebar",
      "SidebarItem",
@@ -8383,21 +8364,21 @@
    },
    {
     "name": "Sidebar",
-    "lines": "207-268",
+    "lines": "224-285",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "277-287",
+    "lines": "294-304",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "303-323",
+    "lines": "320-340",
     "owners": [
      "SidebarItem"
     ]

@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useRef, useState, type AnchorHTMLAttributes, typ
 import { cx, mergeRefs, relFor, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
-import { ChevronRightIcon } from './icons';
+import { CheckIcon, ChevronRightIcon } from './icons';
 import { BadgeSlotProvider, useSlotHistory } from './badge-slot';
 
 /* ================================================================================================ List */
@@ -24,8 +24,13 @@ export function ListSection({ header, footer, children, className, ...rest }: HT
 export const List = /* @__PURE__ */ forwardRef<HTMLUListElement, HTMLAttributes<HTMLUListElement> & {
   /** rows without the grouped background, corners and shadow, for a list inside a card or a panel */
   plain?: boolean;
-}>(function List({ plain, className, ...rest }, ref) {
-  return <ul ref={ref} role="list" className={cx('sg-list', plain && 'sg-list--plain', className)} {...rest} />;
+  /** the rows' minimum height: regular (the default; 52 px, a settings row) or compact (36 px, as DataTable's and
+      KeyValueList's compact rows), for a dense side panel; a row with a subtitle or a tile grows to fit it */
+  density?: 'regular' | 'compact';
+  /** hairlines between the rows (default true); false omits them, so only the rows' own height sets them apart */
+  separators?: boolean;
+}>(function List({ plain, density = 'regular', separators = true, className, ...rest }, ref) {
+  return <ul ref={ref} role="list" className={cx('sg-list', plain && 'sg-list--plain', density === 'compact' && 'sg-list--compact', !separators && 'sg-list--no-separators', className)} {...rest} />;
 });
 
 export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
@@ -67,12 +72,22 @@ export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
   referrerPolicy?: AnchorHTMLAttributes<HTMLAnchorElement>['referrerPolicy'];
   /** with `onClick` (ignored when `href` is set): cannot be pressed, and says so to assistive technology */
   disabled?: boolean;
+  /** the row the app shows now (its details in a panel, say): a check at the end and `aria-current="true"` on the
+      element that takes focus (the button or link; the list item on a plain row). Set it on every row that can be
+      selected (true on the current row, false on the others): each keeps room for the check, so nothing shifts when the
+      selection changes; a row without it keeps no such room. When selected, a row's own `aria-current` token ("page",
+      "step") is kept and a false gives way to "true"; when not, the row's own `aria-current` goes through as it is */
+  selected?: boolean;
 };
 
 /* the ref is the li on a plain row and the button or link on an action row: the element that takes focus (as on
    Card when interactive) */
-export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(function ListItem({ title, subtitle, leading, tileColor, plainLeading, trailing, chevron, tone = 'default', onClick, href, disabled, className, target, rel, download, hrefLang, referrerPolicy, ...rest }, ref) {
+export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(function ListItem({ title, subtitle, leading, tileColor, plainLeading, trailing, chevron, tone = 'default', onClick, href, disabled, selected, className, target, rel, download, hrefLang, referrerPolicy, ...own }, ref) {
   const action = Boolean(onClick || href);
+  /* selected: aria-current says so, keeping the caller's token ("page", "step") but not a false that would contradict
+     the check; not selected, the caller's aria-current goes through as it is (#181) */
+  const current = own['aria-current'];
+  const rest = selected ? { ...own, 'aria-current': current && current !== 'false' ? current : 'true' } : own;
   const Inner = (href ? 'a' : 'button') as ElementType;
   /* the trailing slot's history, kept while it is empty, so a Badge arriving there pops (see Badge's `appear`) */
   const trailingSlot = useSlotHistory(trailing);
@@ -83,9 +98,11 @@ export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(f
         <span className="sg-list-item__title">{title}</span>
         {subtitle && <span className="sg-list-item__subtitle">{subtitle}</span>}
       </span>
-      {(trailing || chevron) && (
+      {(trailing || chevron || selected !== undefined) && (
         <span className="sg-list-item__trailing">
           <BadgeSlotProvider value={trailingSlot}>{trailing}</BadgeSlotProvider>
+          {/* the check's room is kept on every row that can be selected; it shows on the selected one */}
+          {selected !== undefined && <CheckIcon className="sg-list-item__check" data-on={selected || undefined} />}
           {chevron && <ChevronRightIcon className="sg-list-item__chevron" />}
         </span>
       )}

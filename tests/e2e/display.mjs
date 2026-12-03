@@ -337,11 +337,11 @@ await go('display');
      separator when the element right before it is a row and an earlier row of its group is shown; a hidden row
      takes no space */
   const groups = () => p.evaluate(() => [...new Set([...document.querySelectorAll('.sg-list-row')].map((r) => r.parentElement))].map((g) => [...g.children].map((r) => ({
-    row: r.classList.contains('sg-list-row'), hidden: r.hidden, h: r.getBoundingClientRect().height,
+    row: r.classList.contains('sg-list-row'), hidden: r.hidden, h: r.getBoundingClientRect().height, off: g.classList.contains('sg-list--no-separators'),
     line: r.classList.contains('sg-list-row') && getComputedStyle(r, '::before').content !== 'none',
   }))));
   const want = (g) => g.map((r, i) => {
-    if (!r.row || r.hidden || i === 0 || !g[i - 1].row) return false;
+    if (!r.row || r.hidden || r.off || i === 0 || !g[i - 1].row) return false;
     return g.slice(0, i).some((q) => q.row && !q.hidden);
   });
   const same = (gs) => gs.every((g) => g.every((r, i) => r.line === want(g)[i]));
@@ -362,6 +362,55 @@ await go('display');
   ok('list: a hidden last row takes no space; the rows before it keep their lines', last[3].h === 0 && last[1].line && last[2].line && !last[0].line, JSON.stringify(last));
   await settings([]);
   ok('list: with nothing hidden, the lines are as before', same(await groups()));
+}
+
+/* ---------------------------------------------------------------- list: compact rows, no separators, the selected row (#124) */
+{
+  await go('lists');
+  const read = (demo) => p.evaluate((demo) => {
+    const list = document.querySelector(`[data-demo="${demo}"] .sg-list`);
+    return [...list.children].map((li) => {
+      const item = li.querySelector('.sg-list-item') ?? li, check = item.querySelector('.sg-list-item__check');
+      const title = item.querySelector('.sg-list-item__title').getBoundingClientRect(), trail = item.querySelector('.sg-list-item__trailing')?.getBoundingClientRect();
+      return {
+        h: Math.round(li.getBoundingClientRect().height * 100) / 100, line: getComputedStyle(li, '::before').content !== 'none',
+        current: item.getAttribute('aria-current'), check: check ? Number(getComputedStyle(check).opacity) : null,
+        titleW: Math.round(title.width * 100) / 100, trailX: trail ? Math.round(trail.left * 100) / 100 : null,
+        size: getComputedStyle(item.querySelector('.sg-list-item__title')).fontSize,
+      };
+    });
+  }, demo);
+  const steps = await read('list-steps');
+  /* title and subtitle: 6 + 20 + 18 + 6 */
+  ok('list compact: rows with a subtitle are 50 px, the title in the item text role (15 px)', steps.every((r) => r.h === 50 && r.size === '15px'), JSON.stringify(steps.map((r) => [r.h, r.size])));
+  ok('list separators={false}: no hairline between the rows', steps.every((r) => !r.line));
+  ok('list selected: one row is aria-current="true" and shows its check; the others keep it hidden',
+    steps.filter((r) => r.current === 'true').length === 1 && steps.every((r) => (r.current === 'true' ? r.check === 1 : r.check === 0)), JSON.stringify(steps.map((r) => [r.current, r.check])));
+  const runs = await read('list-compact');
+  ok('list compact: a title-only row is 36 px, and the hairlines stay by default', runs.every((r) => r.h === 36) && runs.slice(1).every((r) => r.line) && !runs[0].line, JSON.stringify(runs.map((r) => r.h)));
+  /* pressing another row moves the selection; nothing moves sideways: the check's room is kept on every row */
+  const step = page.locator('[data-demo="list-steps"] .sg-list-item');
+  await step.nth(3).click(); await p.waitForTimeout(400);
+  const after = await read('list-steps');
+  ok('list selected: pressing a row makes it the current one, and the shown text follows',
+    after[3].current === 'true' && after.filter((r) => r.current).length === 1 && after.every((r) => r.check === (r.current ? 1 : 0))
+    && /2\.8/.test(await page.locator('[data-demo="list-steps-shown"]').innerText()), JSON.stringify(after.map((r) => [r.current, r.check])));
+  ok('list selected: the titles and trailing details keep their widths and places', after.every((r, i) => r.titleW === steps[i].titleW && r.trailX === steps[i].trailX));
+  /* the check grows in and the old one shrinks out over frames (only fades with reduced motion), not at once */
+  const seq = await frames(`() => document.querySelectorAll('[data-demo="list-steps"] .sg-list-item')[1].click()`,
+    `() => [...document.querySelectorAll('[data-demo="list-steps"] .sg-list-item__check')].filter((_, i) => i === 1 || i === 3).map((c) => { const s = getComputedStyle(c); return [Number(s.opacity), s.transform]; })`, 450);
+  const mid = (k) => seq.some((f) => f[k][0] > 0.02 && f[k][0] < 0.98);
+  const scaled = (k) => seq.some((f) => f[k][1] !== 'none' && !/^matrix\(1, 0, 0, 1,/.test(f[k][1]));
+  ok('list selected: the new check fades in and the old one out over frames' + (reduced ? ' (reduced motion: no scale)' : ', each scaling'),
+    mid(0) && mid(1) && (reduced ? !scaled(0) && !scaled(1) : scaled(0) && scaled(1)) && seq.at(-1)[0][0] === 1 && seq.at(-1)[1][0] === 0, `${seq.length} frames`);
+  await page.locator('[data-demo="list-compact"] .sg-list-item').nth(0).click(); await p.waitForTimeout(400);
+  const runs2 = await read('list-compact');
+  ok('list selected with a trailing detail: the detail does not move when the selection does, and only the new row shows its check',
+    runs2.every((r, i) => r.trailX === runs[i].trailX && r.check === (r.current ? 1 : 0)) && runs2[0].current === 'true' && runs2[1].current === null, JSON.stringify(runs2.map((r) => [r.trailX, r.current, r.check])));
+  /* the state on the button (what assistive technology reads), not an announcement: search_docs, by its 0.4 s, the
+     row the motion check above pressed last */
+  const shownStep = page.locator('[data-demo="list-steps"]').getByRole('button', { name: /0\.4/ });
+  ok('list selected: aria-current="true" is on the pressed button itself', await shownStep.getAttribute('aria-current') === 'true');
 }
 
 ok('no page or console errors', errs.length === 0, errs.slice(0, 3).join(' | '));

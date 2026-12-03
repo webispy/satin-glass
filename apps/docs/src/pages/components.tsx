@@ -35,6 +35,8 @@ import ListsSettings from '../examples/lists-settings';
 import listsSettingsSrc from '../examples/lists-settings?raw';
 import ListsCard from '../examples/lists-card';
 import listsCardSrc from '../examples/lists-card?raw';
+import ListsSteps from '../examples/lists-steps';
+import listsStepsSrc from '../examples/lists-steps?raw';
 import ListsKeyValue from '../examples/lists-key-value';
 import listsKeyValueSrc from '../examples/lists-key-value?raw';
 import ListsAttachment from '../examples/lists-attachment';
@@ -471,6 +473,7 @@ export function Lists() {
       </div>
       <Usage title={t({ en: 'Usage: a settings stack with grouped lists', ko: '사용법: 그룹 목록으로 만든 설정 스택' })} example={ListsSettings} code={listsSettingsSrc} />
       <Usage title={t({ en: 'Usage: cards', ko: '사용법: 카드' })} example={ListsCard} code={listsCardSrc} />
+      <CompactLists />
       <KeyValues />
       <Attachments />
       <AvatarGroups />
@@ -604,6 +607,50 @@ function useTeam() {
     ko: ['김하늘', 'Lee Sora', '박지민', 'Choi Yuna', '정다온', 'Han Jiwoo', '오세린', 'Kang Minho'],
   });
 }
+/* a side panel of an agent run's steps (#124): compact rows, no hairlines, the shown step selected */
+function CompactLists() {
+  const t = useT();
+  const steps = [
+    { id: 'plan', title: t({ en: 'Model call', ko: '모델 호출' }), subtitle: t({ en: '1.2 s · 2 tools', ko: '1.2초 · 도구 2개' }) },
+    { id: 'search', title: 'search_docs', subtitle: t({ en: '0.4 s', ko: '0.4초' }) },
+    { id: 'fetch', title: 'fetch_page', subtitle: t({ en: '0.9 s', ko: '0.9초' }) },
+    { id: 'answer', title: t({ en: 'Model call', ko: '모델 호출' }), subtitle: t({ en: '2.8 s', ko: '2.8초' }) },
+  ];
+  const [shown, setShown] = useState('search');
+  const [run, setRun] = useState('r2');
+  const runs = [
+    { id: 'r1', title: t({ en: 'Summarise the report', ko: '보고서 요약' }), detail: t({ en: '14:02', ko: '14:02' }) },
+    { id: 'r2', title: t({ en: 'Find flights to Busan', ko: '부산행 항공편 찾기' }), detail: t({ en: '13:47', ko: '13:47' }) },
+    { id: 'r3', title: t({ en: 'Draft a reply', ko: '답장 초안' }), detail: t({ en: 'Yesterday', ko: '어제' }) },
+  ];
+  const step = steps.find((s) => s.id === shown)!;
+  return (
+    <Section title={t({ en: 'Compact rows and the selected row', ko: '촘촘한 행과 선택한 행' })} intro={<L
+      en="For a side panel that lists many short items, density=&quot;compact&quot; lowers the minimum row height to 36 px (as in DataTable and KeyValueList), and separators={false} removes the hairlines between the rows. The row with selected={true} is the one the app shows now: it gets a check at the end, and its button or link gets aria-current=&quot;true&quot;. Set selected on every row that can be selected (true on the current one, false on the others), so the text and the trailing detail do not shift when the selection changes."
+      ko="짧은 항목이 많은 사이드 패널에서는 density=&quot;compact&quot;로 행의 최소 높이를 36px로 줄이고(DataTable·KeyValueList와 같음), separators={false}로 행 사이의 구분선을 없앱니다. selected={true}인 행은 앱이 지금 보여 주는 행으로, 끝에 체크가 표시되고 행의 버튼이나 링크에 aria-current=&quot;true&quot;가 붙습니다. 선택할 수 있는 모든 행에 selected를 주면(현재 행은 true, 나머지는 false) 선택이 바뀌어도 글자와 끝의 내용이 움직이지 않습니다." />}>
+      <div className="grid grid--2">
+        <Demo col data-demo="list-steps">
+          <Card>
+            <CardBody>
+              <Text variant="headline" as="h3">{t({ en: 'Steps', ko: '단계' })}</Text>
+              <List aria-label={t({ en: 'Steps', ko: '단계' })} plain density="compact" separators={false}>
+                {steps.map((s) => <ListItem key={s.id} title={s.title} subtitle={s.subtitle} selected={s.id === shown} onClick={() => setShown(s.id)} />)}
+              </List>
+              <Text variant="subhead" tone="secondary" data-demo="list-steps-shown">{t({ en: `Showing: ${step.title}, ${step.subtitle}`, ko: `표시 중: ${step.title}, ${step.subtitle}` })}</Text>
+            </CardBody>
+          </Card>
+        </Demo>
+        <Demo col data-demo="list-compact">
+          <List aria-label={t({ en: 'Runs', ko: '실행 기록' })} density="compact">
+            {runs.map((r) => <ListItem key={r.id} title={r.title} trailing={r.detail} selected={r.id === run} onClick={() => setRun(r.id)} />)}
+          </List>
+        </Demo>
+      </div>
+      <Usage example={ListsSteps} code={listsStepsSrc} />
+    </Section>
+  );
+}
+
 function KeyValues() {
   const t = useT();
   return (
