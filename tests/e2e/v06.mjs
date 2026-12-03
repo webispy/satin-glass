@@ -2,8 +2,9 @@
 // ScatterChart.
 // ColumnChooser: a group's own checkbox is indeterminate while the group is partly shown and shows or hides it whole;
 // the sticky column is locked, so hiding everything else leaves it; hiding the sorted column ends the sort; Escape
-// gives the focus back. (The last shown column that is not sticky cannot be hidden either: no docs table has one, so
-// that is a unit test.) Combobox multiple: choosing toggles and keeps the list open; Backspace in the empty field
+// gives the focus back; its list keeps off the popover's rounded corners (#245) with the checkboxes where they were,
+// a checkbox reached by Tab shows its ring whole, and the thumb's ends are judged whole on macOS. (The last shown
+// column that is not sticky cannot be hidden either: no docs table has one, so that is a unit test.) Combobox multiple: choosing toggles and keeps the list open; Backspace in the empty field
 // removes the last chip; past `maxChips` a count stands in for the chips. FilterBar: a named group; the count and
 // clear appear with the first criterion; clear resets them all and puts the focus on the first control. Pill tabs:
 // they wrap, the selected pill is the raised one, and the keys are the underline tabs'. ScatterChart: the log/linear
@@ -81,6 +82,101 @@ await go('table');
   ok('column chooser: shown again, the column is not sorted (the sort ended, it was not only out of sight)',
     await until(async () => (await heads()).some((h) => h.startsWith('평점'))) && (await sortedHeads()).length === 0, JSON.stringify(await sortedHeads()));
   await close();
+}
+
+/* The column chooser inside the popover's rounded corners (#245): its list stops short of them (the rim, 4 px from the
+   sides and 6 from the ends), so its square corners lie inside the 16 px curve, left to right and right to left; the
+   checkboxes where they were (the list's content edge 10 px from the popover's ends and 14 from its sides); and each
+   checkbox reached by Tab, and Show all, comes into view with its focus ring whole (the ring is drawn outside the box:
+   the list's scroll padding and the 4 px the rim leaves at its ends). Then, with scrollbars in their own gutter
+   (Chromium), the thumb scrolled to each end: its rows there as full as at its other end (the curve cut it by 4 px of
+   its height before), read from two pictures of the gutter (the thumb shown and made transparent), judged on macOS
+   only as composer-dock.mjs and code.mjs do. */
+const chooserAt = async (pg, dir) => {
+  await pg.goto(`${pw.ORIGIN}/${Q}#/table`); await pg.waitForSelector('main .docs__page > *'); await pg.waitForTimeout(600);
+  await pg.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  const btn = pg.locator('[data-demo="table-groups"] .sg-colchooser__button');
+  await btn.evaluate((e) => e.scrollIntoView({ block: 'start' })); await pg.evaluate(() => scrollBy(0, -60));
+  await btn.focus(); await pg.keyboard.press('Enter');
+  await pg.locator('.sg-colchooser').waitFor(); await pg.waitForTimeout(700);
+};
+for (const dir of ['ltr', 'rtl']) {
+  const pg = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  pg.on('pageerror', (e) => errs.push(e.message));
+  await chooserAt(pg, dir);
+  const g = await pg.evaluate(() => {
+    const pn = document.querySelector('.sg-colchooser'), s = pn.querySelector('[data-sg-content]'), pr = pn.getBoundingClientRect(), r = s.getBoundingClientRect(), cs = getComputedStyle(s), pcs = getComputedStyle(pn);
+    const one = (rad, dx, dy) => { const R = parseFloat(rad) || 0; return dx >= R || dy >= R ? R : R - Math.hypot(R - dx, R - dy); };
+    const room = Math.min(one(pcs.borderTopLeftRadius, r.left - pr.left, r.top - pr.top), one(pcs.borderTopRightRadius, pr.right - r.right, r.top - pr.top),
+      one(pcs.borderBottomLeftRadius, r.left - pr.left, pr.bottom - r.bottom), one(pcs.borderBottomRightRadius, pr.right - r.right, pr.bottom - r.bottom));
+    const rtl = cs.direction === 'rtl', start = rtl ? pr.right - (r.left + s.clientLeft + s.clientWidth - parseFloat(cs.paddingRight)) : r.left + s.clientLeft + parseFloat(cs.paddingLeft) - pr.left;
+    const top = r.top + s.clientTop + parseFloat(cs.paddingTop) - pr.top, bottom = pr.bottom - (r.top + s.clientTop + s.clientHeight - parseFloat(cs.paddingBottom));
+    return { room: Math.round(room * 100) / 100, edges: [start, top, bottom].map((x) => Math.round(x * 10) / 10), scrolls: s.scrollHeight > s.clientHeight + 1 };
+  });
+  ok(`column chooser (${dir}): its list keeps off the popover's rounded corners, the checkboxes where they were`, g.scrolls && g.room > 0 && g.edges[0] === 14 && g.edges[1] === 10 && g.edges[2] === 10, JSON.stringify(g));
+  /* Tab through every control in the list: each one in order, its ring inside what the list shows */
+  const cut = [], seen = [];
+  const expected = await pg.evaluate(() => [...document.querySelectorAll('.sg-colchooser [data-sg-content] :is(input:not(:disabled), button)')].map((e) => e.closest('label')?.textContent.trim() || e.textContent.trim()));
+  /* WebKit tabs to buttons only with Alt; Firefox does not scroll a control it shows whole, so a ring within 4 px of the
+     edge may be cut there (design language 9, as in the panels): the control itself must still show */
+  const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab', slack = engine === 'firefox' ? -4.5 : -0.5;
+  await pg.evaluate(() => document.querySelector('.sg-colchooser [data-sg-content]').querySelector('input:not(:disabled), button').focus());
+  for (let i = 0; i < 24; i++) {
+    const f = await pg.evaluate(() => {
+      const e = document.activeElement, s = document.querySelector('.sg-colchooser [data-sg-content]');
+      if (!s || !s.contains(e)) return null;
+      const box = e.matches('input') ? e.nextElementSibling : e, r = box.getBoundingClientRect(), sr = s.getBoundingClientRect(), cs = getComputedStyle(box);
+      const o = parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset), top = sr.top + s.clientTop, bottom = top + s.clientHeight;
+      return { name: e.closest('label')?.textContent.trim() || e.textContent.trim(), outline: cs.outlineStyle, room: Math.round(Math.min(r.top - o - top, bottom - (r.bottom + o)) * 10) / 10 };
+    });
+    if (!f) break;
+    seen.push(f.name);
+    if (f.outline === 'none' || f.room < slack) cut.push(f);
+    await pg.keyboard.press(TAB); await pg.waitForTimeout(120);
+  }
+  ok(`column chooser (${dir}): each checkbox and Show all reached by Tab, in order, shows its focus ring whole`, expected.length >= 10 && expected.at(-1) === '모두 보기' && JSON.stringify(seen) === JSON.stringify(expected) && cut.length === 0, `${JSON.stringify(seen)}; cut ${JSON.stringify(cut)}`);
+  await pg.close();
+}
+if (engine === 'chromium') {
+  const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  const pg = await sb.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
+  pg.on('pageerror', (e) => errs.push(e.message));
+  await chooserAt(pg, 'ltr');
+  const S = '.sg-colchooser > [data-sg-content]';
+  for (const end of ['start', 'end']) {
+    const k = await pg.evaluate(async ({ S, end }) => {
+      const s = document.querySelector(S), pr = s.parentElement.getBoundingClientRect(), r = s.getBoundingClientRect(), w = s.offsetWidth - s.clientWidth;
+      s.scrollTop = end === 'end' ? s.scrollHeight : 0;
+      await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));
+      return { x: r.right - w, y: pr.top, w, h: pr.height, mid: [r.left + r.width / 2, r.top + r.height / 2] };
+    }, { S, end });
+    if (!k.w) { console.log(`SKIP column chooser thumb, scrolled to the ${end}: no gutter (overlay scrollbars here)`); continue; }
+    await pg.mouse.move(k.mid[0], k.mid[1]); await pg.waitForTimeout(300);
+    const clip = { x: Math.floor(k.x) - 2, y: Math.floor(k.y), width: Math.ceil(k.w) + 4, height: Math.floor(k.h) };
+    const shown = await pg.screenshot({ clip });
+    await pg.evaluate((S) => document.querySelector(S).style.setProperty('scrollbar-color', 'transparent transparent', 'important'), S);
+    await pg.waitForTimeout(150);
+    const hidden = await pg.screenshot({ clip });
+    await pg.evaluate((S) => document.querySelector(S).style.removeProperty('scrollbar-color'), S);
+    const rows = await pg.evaluate(async ([a, c]) => {
+      const load = async (b64) => { const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob()); const x = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d'); x.drawImage(bmp, 0, 0); return { w: bmp.width, h: bmp.height, d: x.getImageData(0, 0, bmp.width, bmp.height).data }; };
+      const A = await load(a), C = await load(c), out = [];
+      for (let y = 0; y < A.h; y++) { let n = 0; for (let x = 0; x < A.w; x++) { const i = (y * A.w + x) * 4; if (Math.max(Math.abs(A.d[i] - C.d[i]), Math.abs(A.d[i + 1] - C.d[i + 1]), Math.abs(A.d[i + 2] - C.d[i + 2])) >= 24) n++; } out.push(n); }
+      return out;
+    }, [shown.toString('base64'), hidden.toString('base64')]);
+    const first = rows.findIndex((n) => n > 0), last = rows.length - 1 - [...rows].reverse().findIndex((n) => n > 0);
+    const head = rows.slice(first, first + 12), tail = rows.slice(Math.max(first, last - 11), last + 1).reverse();
+    const whole = first >= 0 && last - first >= 40 && head.every((n, i) => Math.abs(n - tail[i]) <= 1);
+    const detail = JSON.stringify({ first, last, head, tail, bar: k.w });
+    if (process.platform !== 'darwin') console.log(`INFO column chooser thumb, scrolled to the ${end}: judged on macOS only (here: ${process.platform}) — ${detail}`);
+    else ok(`column chooser thumb, scrolled to the ${end}: its two ends alike (the popover's curve cuts neither)`, whole, detail);
+  }
+  /* the pointer on the rim's strip (above the list, inside the popover): the thumb still shows */
+  const rimAt = await pg.evaluate(() => { const r = document.querySelector('.sg-colchooser').getBoundingClientRect(); return [r.left + r.width / 2, r.top + 3]; });
+  await pg.mouse.move(rimAt[0], rimAt[1]); await pg.waitForTimeout(150);
+  const thumb = await pg.evaluate((S) => getComputedStyle(document.querySelector(S)).scrollbarColor, S);
+  ok('column chooser: the thumb shows with the pointer on the rim', thumb && !/^transparent/.test(thumb), thumb);
+  await pg.close(); await sb.close();
 }
 
 /* ================================================================ FilterBar */

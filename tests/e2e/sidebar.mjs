@@ -3,7 +3,9 @@
 // attached panel is opaque and square with a line on its inline end (also right to left, where the count moves to
 // the left), the header and footer stay in place while the list scrolls and sit outside the navigation landmark,
 // sections are groups named by their header, a short window scrolls the whole panel so the last item can be
-// reached, and in forced colours the current item keeps a visible selection.
+// reached, and in forced colours the current item keeps a visible selection. The floating glass's rounded corners
+// cut no scrollbar (#244): the list, or the frame while it scrolls as a whole, stops short of them with the rows where
+// they were, and the thumb's ends are judged whole on macOS.
 // usage: node tests/e2e/sidebar.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: navigation, layout   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 // components: SidebarSection   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
@@ -117,14 +119,16 @@ for (const h of [900, 220]) {
     const scrolls = f.scrollHeight > f.clientHeight + 1;
     f.scrollTop = f.scrollHeight; n.scrollTop = n.scrollHeight;
     const last = [...n.querySelectorAll('.sg-sidebar__item')].at(-1).getBoundingClientRect();
-    return { groups, scrolls, nav: n.getBoundingClientRect().height, lastIn: last.bottom <= innerHeight + 1 && last.top >= 0, header: (() => { const h = s.querySelector('.sg-sidebar__header'); return !!h && !!h.querySelector('.docs__brand') && !!h.querySelector('.docs__lang') && !n.contains(h); })() };
+    /* the list's box and what of its 10 px paddings the rim took at its ends (#244): the room it keeps */
+    const ncs = getComputedStyle(n), rim = 20 - parseFloat(ncs.paddingTop) - parseFloat(ncs.paddingBottom);
+    return { groups, scrolls, nav: n.getBoundingClientRect().height + rim, lastIn: last.bottom <= innerHeight + 1 && last.top >= 0, header: (() => { const h = s.querySelector('.sg-sidebar__header'); return !!h && !!h.querySelector('.docs__brand') && !!h.querySelector('.docs__lang') && !n.contains(h); })() };
   });
   if (h === 900) {
     ok('docs frame: every group is named (Korean)', m.groups.length >= 4 && m.groups.every(Boolean) && m.groups[0] === '가이드', JSON.stringify(m.groups));
     ok('docs frame: the brand and language switch sit in the header, outside the landmark', m.header);
     ok('docs frame: a tall window scrolls only the list', !m.scrolls, JSON.stringify(m));
   } else {
-    ok('docs frame: a short window scrolls the whole panel, keeping the list at least 120 px', m.scrolls && m.nav >= 119, JSON.stringify(m));
+    ok('docs frame: a short window scrolls the whole panel, keeping the list at least 120 px (with the rim at its end)', m.scrolls && m.nav >= 119, JSON.stringify(m));
     ok('docs frame: the last item can be reached in a short window', m.lastIn, JSON.stringify(m));
   }
   await p.context().close();
@@ -200,6 +204,130 @@ if (engine === 'chromium') {
   const w = Number((g.size.match(/,\s*([\d.]+)px 100%$/) ?? [])[1]);
   ok('a scrollbar in its own gutter: the clear strip is at least as wide as the gutter', g.gutter === 0 || w >= g.gutter, JSON.stringify(g));
   await ctx.close(); await b2.close();
+}
+
+/* The floating glass's rounded corners (#244): a scroller that meets one stops short of it (the rim, 6 px from the
+   sides and 8 from the rounded end), so its square corner lies inside the 22 px curve: the docs' list below its
+   header, the navigation demo's list alone in its panel, and the docs' frame while a short window scrolls it as a
+   whole; the attached sidebar is square and takes none. The rows where they were: the list's content edge 10 px in
+   from the panel's sides and rounded ends (the rim and the padding that gives it back), left to right and right to
+   left; the header's content no more than 2 px further down while the frame scrolls. */
+const sideRoom = (s, panel) => {
+  const pr = panel.getBoundingClientRect(), r = s.getBoundingClientRect(), cs = getComputedStyle(panel);
+  const one = (rad, dx, dy) => { const R = parseFloat(rad) || 0; return dx >= R || dy >= R ? R : R - Math.hypot(R - dx, R - dy); };
+  return Math.min(one(cs.borderTopLeftRadius, r.left - pr.left, r.top - pr.top), one(cs.borderTopRightRadius, pr.right - r.right, r.top - pr.top),
+    one(cs.borderBottomLeftRadius, r.left - pr.left, pr.bottom - r.bottom), one(cs.borderBottomRightRadius, pr.right - r.right, pr.bottom - r.bottom));
+};
+for (const dir of ['ltr', 'rtl']) for (const h of [900, 220]) {
+  const p = await open(U('navigation', '?lang=ko'), { viewport: { width: 1280, height: h } });
+  const g = await p.evaluate(async ({ dir, room }) => {
+    document.documentElement.dir = dir;
+    const roomF = eval(room), frame2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const demo = [...document.querySelectorAll('main .sg-sidebar')].find((s) => !s.classList.contains('sg-sidebar--attached'));
+    demo.style.height = '150px';
+    await frame2(); await frame2();
+    /* the content edge of a scroller, from the panel's edges: start, top, bottom */
+    const edges = (s, panel) => { const r = s.getBoundingClientRect(), pr = panel.getBoundingClientRect(), cs = getComputedStyle(s), rtl = cs.direction === 'rtl';
+      const start = rtl ? pr.right - (r.left + s.clientLeft + s.clientWidth - parseFloat(cs.paddingRight)) : r.left + s.clientLeft + parseFloat(cs.paddingLeft) - pr.left;
+      const top = r.top + s.clientTop + parseFloat(cs.paddingTop) - pr.top, bottom = pr.bottom - (r.top + s.clientTop + s.clientHeight - parseFloat(cs.paddingBottom));
+      return [start, top, bottom].map((x) => Math.round(x * 10) / 10); };
+    const docs = document.querySelector('.docs__nav .sg-sidebar'), f = docs.querySelector('.sg-sidebar__frame'), n = docs.querySelector('nav');
+    const head = docs.querySelector('.sg-sidebar__header'), hr = head.getBoundingClientRect(), hcs = getComputedStyle(head);
+    const att = document.querySelector('.sg-sidebar--attached nav');
+    /* a plain sidebar nested in the glass one's list takes none of its rim */
+    const nest = document.createElement('div'); nest.className = 'sg-sidebar'; nest.innerHTML = '<div class="sg-sidebar__frame"><nav class="sg-sidebar__scroll"></nav></div>';
+    n.prepend(nest); const ncs = getComputedStyle(nest.querySelector('nav')), nested = [ncs.margin, ncs.padding]; nest.remove();
+    return {
+      nested,
+      scrolls: f.hasAttribute('data-sg-scrolls'),
+      docs: { room: Math.round(roomF(f.hasAttribute('data-sg-scrolls') ? f : n, docs) * 100) / 100, list: edges(n, docs), headTop: Math.round((hr.top + parseFloat(hcs.paddingTop) - docs.getBoundingClientRect().top) * 10) / 10 },
+      demo: { room: Math.round(roomF(demo.querySelector('nav'), demo) * 100) / 100, list: edges(demo.querySelector('nav'), demo), over: demo.querySelector('nav').scrollHeight > demo.querySelector('nav').clientHeight },
+      attached: getComputedStyle(att).margin,
+    };
+  }, { dir, room: String(sideRoom) });
+  if (h === 900) {
+    ok(`rim (${dir}): the docs' list keeps off the panel's rounded bottom corners, its rows where they were`, !g.scrolls && g.docs.room > 0 && g.docs.list[0] === 10 && g.docs.list[2] === 10, JSON.stringify(g.docs));
+    ok(`rim (${dir}): a list alone in its panel keeps off all four corners, its rows where they were`, g.demo.over && g.demo.room > 0 && g.demo.list.every((x) => x === 10), JSON.stringify(g.demo));
+    ok(`rim (${dir}): the attached sidebar's list takes no rim, nor a plain one nested in the glass one`, g.attached === '0px' && g.nested[0] === '0px' && g.nested[1] === '10px', JSON.stringify([g.attached, g.nested]));
+  } else {
+    ok(`rim (${dir}): a short window marks the frame, which keeps off the corners while it scrolls as a whole`, g.scrolls && g.docs.room > 0, JSON.stringify(g));
+    ok(`rim (${dir}): while the frame scrolls, the rows stay where they were and the header's content no more than 2 px further down`, g.docs.list[0] === 10 && g.docs.headTop >= 10 && g.docs.headTop <= 12, JSON.stringify(g.docs));
+  }
+  await p.context().close();
+}
+
+/* The handoff where the frame starts to scroll as a whole stays where it was with the rim: the docs' sidebar (a header,
+   no footer) scrolls only its list while the header leaves the list 120 px, and its frame from one pixel less; then,
+   grown back, the list again (the mark follows both ways). */
+{
+  const p = await open(U('navigation', '?lang=ko'), { viewport: { width: 1280, height: 900 } });
+  /* room: what the header leaves the list; a whole panel of 100 px (room 'panel 100') leaves it less than nothing */
+  const at = (room) => p.evaluate(async (room) => {
+    const s = document.querySelector('.docs__nav .sg-sidebar'), f = s.querySelector('.sg-sidebar__frame'), head = s.querySelector('.sg-sidebar__header');
+    const frame2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (!window.__headH) window.__headH = head.getBoundingClientRect().height;
+    s.style.height = typeof room === 'number' ? `${window.__headH + room}px` : '100px'; await frame2(); await frame2();
+    const fr = f.getBoundingClientRect(), pr = s.getBoundingClientRect(), cs = getComputedStyle(s);
+    const one = (rad, dx, dy) => { const R = parseFloat(rad) || 0; return dx >= R || dy >= R ? R : R - Math.hypot(R - dx, R - dy); };
+    return { room, scrolls: f.scrollHeight > f.clientHeight + 0.5, marked: f.hasAttribute('data-sg-scrolls'), inside: one(cs.borderBottomRightRadius, pr.right - fr.right, pr.bottom - fr.bottom) > 0 };
+  }, room);
+  const steps = [await at(124), await at(121), await at(120), await at(119), await at(112), await at('panel 100'), await at(121), await at(124)];
+  ok('the frame starts to scroll where it did (below 120 px of list), and stops again when the panel grows back, marked (and inside the corners) as it scrolls',
+    steps.every((x) => x.scrolls === (typeof x.room !== 'number' || x.room < 120) && x.marked === x.scrolls && (!x.scrolls || x.inside)), JSON.stringify(steps));
+  await p.context().close();
+}
+
+/* Then, with scrollbars in their own gutter (Chromium), the thumb at the end it was scrolled to: its rows there as
+   full as at its other end (the curve cut the end of the thumb by 5 px of its height before): the docs' list at its
+   bottom, and the frame of a short window at its top and its bottom. Read from two pictures of the gutter, the thumb
+   shown and made transparent, so the glass's grain and gradient do not count. Judged on macOS only, as
+   composer-dock.mjs and code.mjs do. */
+if (engine === 'chromium') {
+  const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  for (const [h, which, ends] of [[600, 'nav', ['end']], [220, '.sg-sidebar__frame', ['start', 'end']]]) {
+    const ctx = await sb.newContext({ viewport: { width: 1280, height: h }, deviceScaleFactor: 2 }), p = await ctx.newPage();
+    p.on('pageerror', (e) => errors.push(e.message));
+    await p.goto(U('navigation', '?lang=ko')); await p.waitForSelector('.docs__nav .sg-sidebar__item'); await p.waitForTimeout(500);
+    const sel = `.docs__nav .sg-sidebar ${which}`;
+    for (const end of ends) {
+      const k = await p.evaluate(async ({ sel, end }) => {
+        const s = document.querySelector(sel), panel = s.closest('.sg-sidebar');
+        s.scrollTop = end === 'end' ? s.scrollHeight : 0;
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const r = s.getBoundingClientRect(), pr = panel.getBoundingClientRect(), w = s.offsetWidth - s.clientWidth;
+        return { x: r.right - w, y: pr.top, w, h: pr.height, mid: [r.left + r.width / 2, r.top + Math.min(40, r.height / 2)] };
+      }, { sel, end });
+      if (!k.w) { console.log(`SKIP sidebar thumb (${which}, ${end}): no gutter (overlay scrollbars here)`); continue; }
+      await p.mouse.move(k.mid[0], k.mid[1]); await p.waitForTimeout(300);
+      const clip = { x: Math.floor(k.x) - 2, y: Math.floor(k.y), width: Math.ceil(k.w) + 4, height: Math.floor(k.h) };
+      const shown = await p.screenshot({ clip });
+      await p.evaluate((sel) => document.querySelector(sel).style.setProperty('scrollbar-color', 'transparent transparent', 'important'), sel);
+      await p.waitForTimeout(150);
+      const hidden = await p.screenshot({ clip });
+      await p.evaluate((sel) => document.querySelector(sel).style.removeProperty('scrollbar-color'), sel);
+      /* per row of the gutter, how many pixels the thumb changes by 24 or more */
+      const rows = await p.evaluate(async ([a, c]) => {
+        const load = async (b64) => { const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob()); const x = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d'); x.drawImage(bmp, 0, 0); return { w: bmp.width, h: bmp.height, d: x.getImageData(0, 0, bmp.width, bmp.height).data }; };
+        const A = await load(a), C = await load(c), out = [];
+        for (let y = 0; y < A.h; y++) { let n = 0; for (let x = 0; x < A.w; x++) { const i = (y * A.w + x) * 4; if (Math.max(Math.abs(A.d[i] - C.d[i]), Math.abs(A.d[i + 1] - C.d[i + 1]), Math.abs(A.d[i + 2] - C.d[i + 2])) >= 24) n++; } out.push(n); }
+        return out;
+      }, [shown.toString('base64'), hidden.toString('base64')]);
+      const first = rows.findIndex((n) => n > 0), last = rows.length - 1 - [...rows].reverse().findIndex((n) => n > 0);
+      const head = rows.slice(first, first + 12), tail = rows.slice(Math.max(first, last - 11), last + 1).reverse();
+      const whole = first >= 0 && last - first >= 40 && head.every((n, i) => Math.abs(n - tail[i]) <= 1);
+      const detail = JSON.stringify({ first, last, head, tail, bar: k.w });
+      if (process.platform !== 'darwin') console.log(`INFO sidebar thumb (${which}, scrolled to the ${end}): judged on macOS only (here: ${process.platform}) — ${detail}`);
+      else ok(`sidebar thumb (${which === 'nav' ? 'the list' : 'the frame'}, scrolled to the ${end}): its two ends alike (the glass's curve cuts neither)`, whole, detail);
+    }
+    /* the pointer on the rim's strip (below the scroller, inside the glass): the thumb still shows */
+    const rimAt = await p.evaluate((sel) => { const s = document.querySelector(sel), pr = s.closest('.sg-sidebar').getBoundingClientRect(); return [pr.left + pr.width / 2, pr.bottom - 3]; }, sel);
+    await p.mouse.move(rimAt[0], rimAt[1]); await p.waitForTimeout(150);
+    const color = await p.evaluate(({ sel, at }) => { const s = document.querySelector(sel), e = document.elementFromPoint(at[0], at[1]);
+      return { thumb: getComputedStyle(s).scrollbarColor, onRim: !!e?.closest('.sg-sidebar') && !s.contains(e) || e === s.parentElement }; }, { sel, at: rimAt });
+    ok(`sidebar (${which === 'nav' ? 'the list' : 'the frame'}): the thumb shows with the pointer on the rim`, color.onRim && color.thumb && !/^transparent/.test(color.thumb), JSON.stringify(color));
+    await ctx.close();
+  }
+  await sb.close();
 }
 
 ok('no page errors during the whole run', errors.length === 0, [...new Set(errors)].slice(0, 3).join(' | '));

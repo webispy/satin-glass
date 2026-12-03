@@ -144,28 +144,55 @@
    text): the list keeps at least 120 px (or the whole frame when shorter), then everything scrolls together and every
    row and control stays reachable */
 .sg-sidebar__frame { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: none contain; border-radius: inherit; }
-.sg-sidebar__scroll { --_pad: 10px; scroll-padding-block: 24px; flex: 1 1 auto; min-height: min(120px, 100%); display: flex; flex-direction: column; gap: 2px; padding: var(--_pad); overflow: auto; overscroll-behavior: none contain; border-radius: inherit; }
+.sg-sidebar__scroll {
+  --_pad: 10px; --_ri: 0px; --_rb-s: 0px; --_rb-e: 0px;
+  scroll-padding-block: calc(24px - var(--_rb-s)) calc(24px - var(--_rb-e)); flex: 1 1 auto; min-height: min(calc(120px - var(--_rb-s) - var(--_rb-e)), 100%); display: flex; flex-direction: column; gap: 2px;
+  padding: calc(var(--_pad) - var(--_rb-s)) calc(var(--_pad) - var(--_ri)) calc(var(--_pad) - var(--_rb-e)); overflow: auto; overscroll-behavior: none contain; border-radius: inherit;
+}
 /* alone, the list fills the panel and keeps its scrolling to itself; beside a header or footer it hands a scroll that
    reaches its end on to the frame (so a wheel or a finger over the list brings the footer into view in a short window),
    and its corners meet the slots square: the frame rounds the panel's */
 .sg-sidebar__frame > .sg-sidebar__scroll:only-child { min-height: 0; }
 .sg-sidebar__frame > .sg-sidebar__scroll:not(:only-child) { overscroll-behavior: auto; border-radius: 0; }
+/* the floating glass rounds its corners (22 px), and a scroller that meets one has the end of its thumb cut by the
+   curve (#244). As in the panels (#242, see .sg-drawer__body), it stops short of them, --_rim in from both sides and
+   --_rim-b from each rounded end, so that its square corner lies inside the curve, (22 − 6)² + (22 − 8)² ≤ 22², and
+   the paddings give the same back, so the rows stay where they were. The list takes it where it meets a corner (it
+   is the frame's first or last child), squared off; the frame takes it instead while it scrolls as a whole (a short
+   window: the Sidebar marks it, data-sg-scrolls), and the list inside it then only gives the frame's rim back. 6 at
+   the sides leaves a header or footer control 4 px for its focus ring; at the ends, the list's rows draw their rings
+   inside and keep the 2 px left, while a header or footer keeps 4 (--_slot-b): while the frame scrolls, their
+   content sits 2 px further from the end, taken from their padding beside the list, so the list and the footer's
+   line stay where they were and the content is as much shorter as the frame. At a rimmed end the fade, the scroll
+   padding and the list's least height are short by the rim, so the fade, the stop of a row reached by keys and the
+   120 px at which the frame starts to scroll stay where they were. Only the sidebar's own frame and list take it
+   (child combinators: a sidebar nested in one does not). The attached sidebar is square and the plain one
+   (glass={false}) is not clipped: neither takes a rim */
+.sg-sidebar.sg-glass { --_rim: 6px; --_rim-b: 8px; }
+.sg-sidebar.sg-glass > .sg-sidebar__frame > .sg-sidebar__scroll:is(:first-child, :last-child), .sg-sidebar.sg-glass > .sg-sidebar__frame[data-sg-scrolls] > .sg-sidebar__scroll { --_ri: var(--_rim); }
+.sg-sidebar.sg-glass > .sg-sidebar__frame > .sg-sidebar__scroll:first-child { --_rb-s: var(--_rim-b); }
+.sg-sidebar.sg-glass > .sg-sidebar__frame > .sg-sidebar__scroll:last-child { --_rb-e: var(--_rim-b); }
+.sg-sidebar.sg-glass > .sg-sidebar__frame:not([data-sg-scrolls]) > .sg-sidebar__scroll:is(:first-child, :last-child) { margin: var(--_rb-s) var(--_ri) var(--_rb-e); border-radius: 0; }
+.sg-sidebar.sg-glass > .sg-sidebar__frame[data-sg-scrolls] { --_slot-b: max(4px, calc(10px - var(--_rim-b))); margin: var(--_rim-b) var(--_rim); border-radius: 0; }
+.sg-sidebar.sg-glass > .sg-sidebar__frame[data-sg-scrolls] > .sg-sidebar__header { padding: var(--_slot-b) calc(10px - var(--_rim)) calc(18px - var(--_rim-b) - var(--_slot-b)); }
+.sg-sidebar.sg-glass > .sg-sidebar__frame[data-sg-scrolls] > .sg-sidebar__footer { padding: calc(20px - var(--_rim-b) - var(--_slot-b)) calc(10px - var(--_rim)) var(--_slot-b); }
 /* a list with more above or below fades 24 px at that edge, as the tab strip does sideways (scroll edges are a gradient
    only, design language 1). A second, solid layer keeps the strip at the inline end clear: the list's own padding,
    which no item reaches and where it draws its scrollbar, so the scrollbar does not fade with the rows (as wide as the
-   scrollbar's own gutter where it has one, --_bar). The list marks the edges, its direction and that width itself
-   (Sidebar). scroll-padding keeps a row that Tab or scrollIntoView brings in clear of the 24 px fade */
+   scrollbar's own gutter where it has one, --_bar; beside a rim, only the padding the rim leaves, so the rows never
+   escape the fade). The list marks the edges, its direction and that width itself (Sidebar).
+   scroll-padding keeps a row that Tab or scrollIntoView brings in clear of the fade */
 .sg-sidebar__scroll[data-sg-more-start], .sg-sidebar__scroll[data-sg-more-end] {
   --_fade-s: 0px; --_fade-e: 0px;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--_fade-s), #000 calc(100% - var(--_fade-e)), transparent), linear-gradient(#000, #000);
           mask-image: linear-gradient(to bottom, transparent, #000 var(--_fade-s), #000 calc(100% - var(--_fade-e)), transparent), linear-gradient(#000, #000);
-  -webkit-mask-size: 100% 100%, max(var(--_pad), var(--_bar, 0px)) 100%; mask-size: 100% 100%, max(var(--_pad), var(--_bar, 0px)) 100%;
+  -webkit-mask-size: 100% 100%, max(calc(var(--_pad) - var(--_ri)), var(--_bar, 0px)) 100%; mask-size: 100% 100%, max(calc(var(--_pad) - var(--_ri)), var(--_bar, 0px)) 100%;
   -webkit-mask-position: 0 0, 100% 0; mask-position: 0 0, 100% 0;
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
 }
 .sg-sidebar__scroll[data-sg-rtl] { -webkit-mask-position: 0 0, 0 0; mask-position: 0 0, 0 0; }
-.sg-sidebar__scroll[data-sg-more-start] { --_fade-s: 24px; }
-.sg-sidebar__scroll[data-sg-more-end] { --_fade-e: 24px; }
+.sg-sidebar__scroll[data-sg-more-start] { --_fade-s: calc(24px - var(--_rb-s)); }
+.sg-sidebar__scroll[data-sg-more-end] { --_fade-e: calc(24px - var(--_rb-e)); }
 .sg-sidebar__header, .sg-sidebar__footer { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .sg-sidebar__header { padding: 10px 10px 8px; }   /* 8 px below its last control, so the list's top fade does not start against it */
 .sg-sidebar__footer { padding: 10px; border-top: 1px solid var(--sg-separator); }
