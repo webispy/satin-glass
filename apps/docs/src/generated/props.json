@@ -2629,14 +2629,14 @@
  "ScrollFade": {
   "kind": "component",
   "category": "navigation",
-  "description": "A colour fade under a floating bar (cheap: no blur).",
+  "description": "A colour fade at an edge of a scrolling area, or behind a floating bar (cheap: no blur). Put it first in the scrolling area for the top edge, or last for the bottom, as a direct child. It is 28 px tall unless the CSS variable `--sg-scroll-fade-size` is set on it or around it (inherited; a length, and below 0 counts as 0). Under a floating bar, set the variable to the sum of the bar's distance from the edge, its height and about 40 px, so the fade reaches past the bar, and pad the content on that side by at least as much, so the first or last row clears the fade when scrolled to that end (and a short list does not end under it). The fade runs from the page's background at the edge to transparent; the CSS variable `--sg-scroll-fade-solid` (inherited; a length, 0 unless set, clamped between 0 and the fade's size) keeps the background solid that far from the edge before it fades. Set it to the bar's distance from the edge plus its height to hide the content behind the bar; left at 0, the content shows faintly through a translucent bar.",
   "props": [
    {
     "name": "edge",
     "type": "\"top\" | \"bottom\"",
     "required": false,
     "default": "'top'",
-    "description": "The edge it fades from: under a top bar, or above a bottom bar."
+    "description": "The edge of the scrolling area it fades from: the top or the bottom."
    },
    {
     "name": "className",

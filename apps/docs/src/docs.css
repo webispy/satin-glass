@@ -151,13 +151,29 @@ body { background: var(--sg-bg); }
 .phone__screen { position: absolute; inset: 0; overflow: auto; overscroll-behavior: none contain; scrollbar-width: none; }
 .phone__screen::-webkit-scrollbar { display: none; }
 .phone__bottom { position: absolute; left: 0; right: 0; bottom: 18px; z-index: 25; }
+/* the tab bar floats 18 px off the bottom edge: the fade under it (ScrollFade, last in the screen) covers that, the
+   bar and 40 px past it (--sg-scroll-fade-size, design language §8.4); .places pads its end more than that, and
+   keyboard focus stops clear of the fade */
+.phone { --phone-bar: calc(18px + var(--sg-size-tab-bar)); --phone-under-bar: calc(var(--phone-bar) + 40px); }
+/* not the Display page's phone, which has no fade */
+.phone__screen:has(> .phone__fade) { scroll-padding-bottom: var(--phone-under-bar); }
+/* solid behind the bar (the gap and the bar), fading over the 40 px above it */
+.phone__fade { --sg-scroll-fade-size: var(--phone-under-bar); --sg-scroll-fade-solid: var(--phone-bar); }
 .fade-demo-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px; width: 100%; }
 .fade-demo-controls { width: 260px; max-width: 100%; }
 .fade-demo__screen:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: 0 0 28px 28px; }
 .fade-demo { position: relative; width: 340px; max-width: 100%; height: 420px; border-radius: 28px; overflow: hidden; background: var(--sg-bg); box-shadow: 0 0 0 1px var(--sg-separator); }
 .fade-demo__title { position: absolute; top: 0; left: 0; right: 0; height: 52px; z-index: 2; display: flex; align-items: center; padding: 0 20px; background: var(--sg-bg); }
 .fade-demo__screen { position: absolute; top: 52px; left: 0; right: 0; bottom: 0; overflow: auto; overscroll-behavior: none contain; scrollbar-width: none; }
-.phone__fade { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; pointer-events: none; z-index: 24; background: linear-gradient(0deg, var(--sg-bg) 10%, color-mix(in srgb, var(--sg-bg) 0%, transparent)); }
+/* the demo's tab bar floats 12 px off the bottom edge (design language §1); the bottom fade covers that, the bar and
+   40 px past it (--sg-scroll-fade-size, §8.4), the list pads its end by the same amount so its last row clears the
+   fade, and keyboard focus stops clear of both fades */
+.fade-demo { --fade-bar: calc(12px + var(--sg-size-tab-bar)); --fade-under-bar: calc(var(--fade-bar) + 40px); }
+.fade-demo__screen { scroll-padding-block: 28px var(--fade-under-bar); }
+.fade-demo__list { padding: 28px 16px var(--fade-under-bar); }
+.fade-demo__fade { --sg-scroll-fade-size: var(--fade-under-bar); }
+.fade-demo__fade--solid { --sg-scroll-fade-solid: var(--fade-bar); }   /* the third switch: solid behind the bar */
+.fade-demo__bar { position: absolute; left: 0; right: 0; bottom: 12px; }
 
 /* showcase app */
 .places { padding: 0 0 140px; }

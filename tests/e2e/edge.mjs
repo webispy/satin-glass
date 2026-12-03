@@ -53,7 +53,9 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
   const tabs = p.locator('.docs__page .sg-tabbar__bar').first().locator('.sg-tabbar__item');
   for (let i = 0; i < 20; i++) await tabs.nth((i * 3) % 4).click({ delay: 0 });
   await settle(p);
-  const tabOn = await indicatorOn(p, '', '.docs__page .sg-tabbar__indicator', '.docs__page .sg-tabbar__bar .sg-tabbar__item');
+  /* the Tab bar section's bar: the Scroll fade demo's tab bar keeps its own selection */
+  const tabOn = await indicatorOn(p, '', '.docs__page .sg-tabbar__indicator',
+    '.docs__page .sg-tabbar__bar:not(.fade-demo *) .sg-tabbar__item');
   ok('tab bar: 20 rapid taps → one selection, indicator exactly on it', tabOn.selected === 1 && Math.abs(tabOn.dx) < 1 && Math.abs(tabOn.dw) < 1, JSON.stringify(tabOn));
 
   await p.goto(U('lab')); await settle(p, 600);

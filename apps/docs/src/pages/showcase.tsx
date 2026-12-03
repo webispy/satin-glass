@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import {
   AppBar, Badge, Button, Chip, ContextMenu, Glass, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuSeparator, PageControl,
-  Popover, SearchField, SegmentedControl, Sheet, Slider, Stack, Switch, Tab, TabBar, Text, useToast,
+  Popover, ScrollFade, SearchField, SegmentedControl, Sheet, Slider, Stack, Switch, Tab, TabBar, Text, useToast,
 } from '@satin-glass/react';
 import { Bookmark, Compass, Heart, Home, Info, Map, MoreHorizontal, Plus, Search, Settings2, Share, Trash2, User, Mountain, Waves, Tent, Building2 } from 'lucide-react';
 import { Photo, sceneTint } from '../shared';
@@ -45,7 +45,7 @@ export function Showcase() {
           ko="컴포넌트를 실제 앱처럼 조합한 휴대폰 화면입니다. 스크롤하고, 탭 바를 끌고, 카드를 길게 누르고, 메뉴와 시트를 열어 보세요. 떠 있는 유리 바는 한 화면에 하나(여기서는 탭 바)라서 상단 바는 가장자리에 붙은 불투명 바(attached)입니다. 데스크톱처럼 정보가 많은 화면의 기본 구성은 ‘대시보드’ 예제에 있습니다. 내용은 불투명 카드에 담고, 유리는 그 위에 뜨는 것에만 씁니다." /></Text>
       </header>
       <div style={{ display: 'grid', placeItems: 'center', padding: '12px 0 40px' }}>
-        <div className="phone">
+        <div className="phone" data-demo="showcase-phone">
           <div className="phone__screen" ref={setScroller}>
             <div className="places">
               {/* one floating glass bar per screen: the tab bar floats at the bottom, so the top bar is attached
@@ -103,8 +103,9 @@ export function Showcase() {
                 </ListSection>
               </div>
             </div>
+            {/* under the floating tab bar, reaching past it and solid behind it: set in docs.css (.phone__fade) */}
+            <ScrollFade edge="bottom" className="phone__fade" />
           </div>
-          <div className="phone__fade" />
           <div className="phone__bottom">
             <TabBar draggable value={tab} onChange={setTab} aria-label={t({ en: 'Main', ko: '메인' })}>
               <Tab value="home" label={t({ en: 'Home', ko: '홈' })} icon={<Home />} />

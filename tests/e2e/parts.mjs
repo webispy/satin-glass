@@ -1,10 +1,17 @@
 // The small parts no other suite checks, each on a docs page that shows it:
 //   CardMedia (Lists, the place card): an image the card's full width at 16:10, its picture loaded, decorative
 //     (alt "") inside a card that is one button.
-//   ScrollFade (Navigation): with the list scrolled, a 28 px fade held across each end of the scrolling area over the
-//     rows, from the page's background to transparent, hidden from assistive technology and letting presses through;
-//     each end's switch removes its fade and brings it back without moving the list; the scrolling area is a named
-//     region that takes focus.
+//   ScrollFade (Navigation): with the list scrolled, a fade held across each end of the scrolling area over the
+//     rows, from the page's background to transparent, hidden from assistive technology and letting presses through:
+//     28 px at the top (the size when none is set); at the bottom, under a floating tab bar 12 px off the edge, sized
+//     (--sg-scroll-fade-size) to reach 40 px past the bar, the bar inside its width and in front of it (#201). Each
+//     end's switch removes its fade and brings it back without moving the list or changing its height; scrolled to
+//     the end, the last row clears the bottom fade; the scrolling area is a named region that takes focus. No solid
+//     part unless set: the third switch (--sg-scroll-fade-solid) makes the bottom fade the page's background up to
+//     the bar's top edge, leaving the top fade and the list as they were, and off again takes it away.
+//     (Showcase): the phone's fade is a bottom ScrollFade, last in the screen, from the page's background to clear,
+//     at the screen's bottom edge, reaching 40 px past the tab bar 18 px off it, solid up to the bar's top edge,
+//     behind the bar, at the start and scrolled.
 //   BadgeAnchor (Lists): the badge straddles the top-right corner of what it marks and does not widen it.
 //   CardHeader (Dashboard, the daily chart's card): at 1280 and 390 px, the title is a heading (h3) at the start, the
 //     description under it, and the actions (its metric control, shown) at the end, without covering the title or
@@ -60,6 +67,28 @@ const open = async (route, { width = 1280, q = 'rm=1' } = {}) => {
 }
 
 /* ---- ScrollFade ---- */
+/* a gradient that runs upwards (from the background at the bottom), as the computed value writes it */
+const UP = /^linear-gradient\((0deg|0rad|0turn|0grad|to top),/;
+/* and one that runs downwards: the default direction, written or left out */
+const DOWN = /^linear-gradient\((?:(?:180deg|to bottom),\s*)?(?:rgba?|color)\(/;
+/* how far from the edge a fade stays the solid background, as the browser resolves it: a probe inside the fade set
+   that far in (left, which can go negative, unlike a width) by the length its gradient's first stop reads
+   (--_solid), not the gradient's serialisation, which engines write differently */
+const SOLID = `(f) => { const s = document.createElement('span');
+  s.style.cssText = 'position: absolute; top: 0; width: 0; height: 0; left: var(--_solid)';
+  f.appendChild(s); const x = s.getBoundingClientRect().left - f.getBoundingClientRect().left; s.remove(); return x; }`;
+/* a fade's box, the floating tab bar's glass beside it, and which of the two paints on top where they overlap: the
+   fade lets presses through (pointer-events: none), so for a moment it takes them, and the hit at the bar's centre
+   says which is in front */
+const fadeAndBar = (fade, bar) => {
+  const fb = fade.getBoundingClientRect(), bb = bar.getBoundingClientRect();
+  const was = fade.style.pointerEvents; fade.style.pointerEvents = 'auto';
+  const hit = document.elementFromPoint(bb.left + bb.width / 2, bb.top + bb.height / 2);
+  fade.style.pointerEvents = was;
+  return { top: fb.top, bottom: fb.bottom, left: fb.left, right: fb.right,
+    barTop: bb.top, barBottom: bb.bottom, barLeft: bb.left, barRight: bb.right,
+    barInFront: !!hit && bar.closest('.sg-tabbar').contains(hit) };
+};
 {
   const p = await open('navigation');
   const demo = p.locator('[data-demo="scroll-fade"]');
@@ -69,29 +98,54 @@ const open = async (route, { width = 1280, q = 'rm=1' } = {}) => {
   await p.waitForFunction(() => document.querySelector('[data-scroll="scroll-fade"]')?.scrollTop >= 150);
   /* each fade: where it sits in the scrolling area, its gradient's ends against the page's background, and a row's
      place (a fade must not move the list) */
-  const read = () => screen.evaluate((e) => {
+  const read = () => screen.evaluate((e, SOLID) => {
     const sb = e.getBoundingClientRect();
     const probe = document.createElement('span'); probe.style.color = 'var(--sg-bg)'; e.appendChild(probe); const bg = getComputedStyle(probe).color; probe.remove();
     const fade = (edge) => {
       const f = e.querySelector(`.sg-scroll-fade--${edge}`); if (!f) return null;
-      const fb = f.getBoundingClientRect(), cs = getComputedStyle(f);
+      const fb = f.getBoundingClientRect(), cs = getComputedStyle(f), solid = (0, eval)(SOLID)(f);
       const stops = cs.backgroundImage.match(/(rgba?|color)\([^)]*\)/g) ?? [];
       const rows = [...e.querySelectorAll('.sg-list-item, li')].filter((r) => { const b = r.getBoundingClientRect(); return b.top < fb.bottom && b.bottom > fb.top; });
-      return { off: edge === 'top' ? fb.top - sb.top : sb.bottom - fb.bottom, h: fb.height, w: fb.width - e.clientWidth, first: stops[0], last: stops.at(-1),
-        opacity: +cs.opacity, hidden: f.getAttribute('aria-hidden'), events: cs.pointerEvents, over: rows.length > 0 };
+      return { off: edge === 'top' ? fb.top - sb.top : sb.bottom - fb.bottom, h: fb.height, w: fb.width - e.clientWidth,
+        first: stops[0], last: stops.at(-1), image: cs.backgroundImage, opacity: +cs.opacity,
+        hidden: f.getAttribute('aria-hidden'), events: cs.pointerEvents, over: rows.length > 0, solid };
     };
     const row = e.querySelector('.sg-list-item, li').getBoundingClientRect().top - sb.top;
-    return { top: fade('top'), bottom: fade('bottom'), bg, scroll: e.scrollTop, row };
-  });
+    return { top: fade('top'), bottom: fade('bottom'), bg, scroll: e.scrollTop, height: e.scrollHeight, row };
+  }, SOLID);
   const clear = (c) => /rgba\([^)]*,\s*0\)|\/\s*0\)|transparent/.test(c ?? '');
   const on = await read();
+  /* each fade runs from its own edge inwards: the bottom one points up, the top one down (the default direction) */
+  for (const edge of ['top', 'bottom']) {
+    const f = on[edge];
+    ok(`scroll fade (${edge}): the background at its own edge`, f && (edge === 'bottom' ? UP : DOWN).test(f.image),
+      f && f.image);
+  }
   for (const edge of ['top', 'bottom']) {
     const f = on[edge];
     ok(`scroll fade (${edge}): held at that edge of the scrolling area as it scrolls`, f && Math.abs(f.off) < 1, f && `${f.off.toFixed(1)} px`);
-    ok(`scroll fade (${edge}): across the area, 28 px tall, over the rows`, f && Math.abs(f.w) < 1 && Math.abs(f.h - 28) < 1 && f.over, f && `w ${f.w.toFixed(1)} h ${f.h} over ${f.over}`);
+    ok(`scroll fade (${edge}): across the area, over the rows`, f && Math.abs(f.w) < 1 && f.over,
+      f && `w ${f.w.toFixed(1)} over ${f.over}`);
     ok(`scroll fade (${edge}): from the page's background to clear, shown`, f && f.first === on.bg && clear(f.last) && f.opacity > 0.9, f && `${f.first} → ${f.last} (page ${on.bg}), opacity ${f.opacity}`);
     ok(`scroll fade (${edge}): hidden from assistive technology, letting presses through`, f && f.hidden === 'true' && f.events === 'none', f && `${f.hidden} ${f.events}`);
   }
+  ok('scroll fade (top): 28 px tall, the size when none is set', on.top && Math.abs(on.top.h - 28) < 1,
+    on.top && `${on.top.h} px`);
+  /* the bottom fade under the floating tab bar (#201): --sg-scroll-fade-size covers the bar's 12 px off the edge, the
+     bar and 40 px past it; the bar is in front of it, inside its width */
+  const u = await p.evaluate(`(${fadeAndBar})(
+    document.querySelector('[data-scroll="scroll-fade"] .sg-scroll-fade--bottom'),
+    document.querySelector('[data-demo="scroll-fade"] .sg-tabbar__bar'))`);
+  const sbot = await screen.evaluate((e) => e.getBoundingClientRect().bottom);
+  ok('scroll fade (bottom): the floating bar 12 px off the edge', Math.abs(sbot - u.barBottom - 12) < 1,
+    `${(sbot - u.barBottom).toFixed(1)} px`);
+  ok('scroll fade (bottom): reaches 40 px past the floating bar',
+    Math.abs(u.barTop - u.top - 40) < 1 && Math.abs(u.bottom - sbot) < 1,
+    `${(u.barTop - u.top).toFixed(1)} px past the bar, ${(sbot - u.bottom).toFixed(1)} px off the edge`);
+  ok('scroll fade (bottom): the bar inside its width, in front of it',
+    u.left <= u.barLeft + 0.5 && u.right >= u.barRight - 0.5 && u.barInFront,
+    `fade ${u.left.toFixed(1)}–${u.right.toFixed(1)}, bar ${u.barLeft.toFixed(1)}–${u.barRight.toFixed(1)}, `
+      + `in front ${u.barInFront}`);
   ok('scroll fade: the scrolling area takes the focus, named', await screen.evaluate((e) => e.tabIndex === 0 && e.getAttribute('role') === 'region' && !!e.getAttribute('aria-label')));
   /* each switch takes its own edge's fade away and brings it back, the list where it was */
   for (const [edge, name] of [['top', '위쪽 페이드'], ['bottom', '아래쪽 페이드']]) {
@@ -100,11 +154,116 @@ const open = async (route, { width = 1280, q = 'rm=1' } = {}) => {
     await p.waitForFunction((edge) => !document.querySelector(`[data-scroll="scroll-fade"] .sg-scroll-fade--${edge}`), edge);
     const off = await read();
     ok(`scroll fade (${edge}): its switch takes it away, and only it`, off[edge] === null && off[edge === 'top' ? 'bottom' : 'top'] !== null && (await sw.getAttribute('aria-checked')) === 'false');
-    ok(`scroll fade (${edge}): the list does not move without it`, off.scroll === on.scroll && Math.abs(off.row - on.row) < 0.5, `scroll ${on.scroll}→${off.scroll}, row ${on.row.toFixed(1)}→${off.row.toFixed(1)}`);
+    ok(`scroll fade (${edge}): the list does not move without it`,
+      off.scroll === on.scroll && off.height === on.height && Math.abs(off.row - on.row) < 0.5,
+      `scroll ${on.scroll}→${off.scroll}, height ${on.height}→${off.height}, `
+        + `row ${on.row.toFixed(1)}→${off.row.toFixed(1)}`);
     await sw.click();
     await p.waitForFunction((edge) => !!document.querySelector(`[data-scroll="scroll-fade"] .sg-scroll-fade--${edge}`), edge);
     const back = await read();
     ok(`scroll fade (${edge}): and brings it back where it was`, back[edge] && Math.abs(back[edge].off) < 1 && Math.abs(back.row - on.row) < 0.5, back[edge] && `${back[edge].off.toFixed(1)} px`);
+  }
+  /* the solid part (--sg-scroll-fade-solid): none unless the third switch is on; on, the bottom fade is the page's
+     background up to the bar's top edge (its 12 px off the edge and its height) and fades over the 40 px above; the
+     top fade and the list stay as they were */
+  ok('scroll fade: no solid part unless set', on.top.solid === 0 && on.bottom.solid === 0,
+    `top ${on.top.solid} px, bottom ${on.bottom.solid} px`);
+  {
+    const sw = p.getByRole('switch', { name: '바 뒤 채우기' });
+    ok('scroll fade (solid): its switch starts off', (await sw.getAttribute('aria-checked')) === 'false');
+    await sw.click();
+    await p.waitForFunction(() => !!document.querySelector('[data-scroll="scroll-fade"] .fade-demo__fade--solid'));
+    const s = await read();
+    const g = await p.evaluate(`(${fadeAndBar})(
+      document.querySelector('[data-scroll="scroll-fade"] .sg-scroll-fade--bottom'),
+      document.querySelector('[data-demo="scroll-fade"] .sg-tabbar__bar'))`);
+    const solid = s.bottom.solid;
+    ok('scroll fade (solid): the bottom fade solid up to the bar\'s top edge, then fading to clear',
+      Math.abs(g.bottom - solid - g.barTop) < 1 && s.bottom.first === s.bg && clear(s.bottom.last)
+        && UP.test(s.bottom.image),
+      `solid ${solid} px, ends ${(g.bottom - solid - g.barTop).toFixed(1)} px from the bar's top; ${s.bottom.image}`);
+    ok('scroll fade (solid): the top fade as it was, the list where it was',
+      s.top.solid === 0 && s.scroll === on.scroll && s.height === on.height && Math.abs(s.row - on.row) < 0.5,
+      `top solid ${s.top.solid}, scroll ${on.scroll}→${s.scroll}, height ${on.height}→${s.height}`);
+    await sw.click();
+    await p.waitForFunction(() => !document.querySelector('[data-scroll="scroll-fade"] .fade-demo__fade--solid'));
+    const back = await read();
+    ok('scroll fade (solid): off again, no solid part', back.bottom.solid === 0, `${back.bottom.solid} px`);
+    /* the variable inherits, the nearest value wins, and it is held between 0 and the fade's size: set on the
+       scrolling area, then overridden on the fade with a negative length and with one longer than the fade */
+    const limits = await screen.evaluate((e, SOLID) => {
+      const f = e.querySelector('.sg-scroll-fade--bottom'), probe = (0, eval)(SOLID), out = {};
+      e.style.setProperty('--sg-scroll-fade-solid', '30px'); out.inherited = probe(f);
+      f.style.setProperty('--sg-scroll-fade-solid', '-5px'); out.negative = probe(f);
+      f.style.setProperty('--sg-scroll-fade-solid', '999px'); out.long = probe(f);
+      out.size = f.getBoundingClientRect().height;
+      f.style.removeProperty('--sg-scroll-fade-solid'); e.style.removeProperty('--sg-scroll-fade-solid');
+      out.after = probe(f);
+      return out;
+    }, SOLID);
+    ok('scroll fade (solid): inherited, the nearest wins, held between 0 and the size',
+      Math.abs(limits.inherited - 30) < 0.5 && limits.negative === 0 && Math.abs(limits.long - limits.size) < 0.5
+        && limits.after === 0, JSON.stringify(limits));
+  }
+  /* scrolled to the end, the last row clears the bottom fade: the list pads its end as much */
+  await screen.evaluate((e) => { e.scrollTop = e.scrollHeight; });
+  await p.waitForFunction(() => {
+    const e = document.querySelector('[data-scroll="scroll-fade"]');
+    return e && e.scrollTop >= e.scrollHeight - e.clientHeight - 1;
+  });
+  const end = await screen.evaluate((e) => {
+    const rows = e.querySelectorAll('.sg-list-item');
+    const f = e.querySelector('.sg-scroll-fade--bottom').getBoundingClientRect();
+    return { row: rows[rows.length - 1].getBoundingClientRect().bottom, fade: f.top,
+      off: e.getBoundingClientRect().bottom - f.bottom };
+  });
+  ok('scroll fade (bottom): scrolled to the end, still at the edge, and the last row clears it',
+    Math.abs(end.off) < 1 && end.row <= end.fade + 1,
+    `${end.off.toFixed(1)} px off the edge, row ends ${end.row.toFixed(1)}, fade starts ${end.fade.toFixed(1)}`);
+  await p.close();
+}
+/* the Showcase phone: its own fade gave way to ScrollFade, last in the screen, sized past the floating tab bar 18 px
+   off the edge; it stays there as the screen scrolls, behind the bar */
+{
+  const p = await open('showcase');
+  const scr = p.locator('[data-demo="showcase-phone"] .phone__screen');
+  /* the bar in view: it is hit-tested at its centre */
+  await p.locator('[data-demo="showcase-phone"] .sg-tabbar__bar').scrollIntoViewIfNeeded();
+  for (const at of ['start', 'middle']) {
+    if (at === 'middle') {
+      await scr.evaluate((e) => { e.scrollTop = 400; });
+      await p.waitForFunction(() => document.querySelector('[data-demo="showcase-phone"] .phone__screen')
+        ?.scrollTop >= 390);
+    }
+    /* settled first: WebKit can report the screen and its sticky or absolute layers from different scroll positions
+       while the page is still scrolling (the bar into view) */
+    await p.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go))));
+    const r = await p.evaluate(`(() => {
+      const e = document.querySelector('[data-demo="showcase-phone"] .phone__screen'), f = e.lastElementChild;
+      const sbot = e.getBoundingClientRect().bottom;   /* read with the fade and the bar, before anything is changed */
+      const g = (${fadeAndBar})(f, e.closest('.phone').querySelector('.sg-tabbar__bar'));
+      const probe = document.createElement('span'); probe.style.color = 'var(--sg-bg)'; e.appendChild(probe);
+      const bg = getComputedStyle(probe).color; probe.remove();
+      const cs = getComputedStyle(f);
+      return { last: f.classList.contains('sg-scroll-fade--bottom'), sbot, bg, solid: (${SOLID})(f),
+        image: cs.backgroundImage, opacity: +cs.opacity, ...g };
+    })()`);
+    /* parsed here, not in the page: a template string would eat the regex's escapes */
+    const stops = r.image.match(/(rgba?|color)\([^)]*\)/g) ?? [];
+    r.first = stops[0]; r.end = stops.at(-1); r.up = UP.test(r.image);
+    ok(`showcase fade (${at}): a bottom ScrollFade, last in the screen`, r.last);
+    ok(`showcase fade (${at}): from the page's background at the edge to clear, shown`,
+      r.first === r.bg && /rgba\([^)]*,\s*0\)|\/\s*0\)|transparent/.test(r.end ?? '') && r.up && r.opacity > 0.9,
+      `${r.first} → ${r.end} (page ${r.bg}), upwards ${r.up}, opacity ${r.opacity}`);
+    ok(`showcase fade (${at}): at the screen's bottom edge, 40 px past the bar 18 px off it`,
+      Math.abs(r.bottom - r.sbot) < 1 && Math.abs(r.sbot - r.barBottom - 18) < 1 && Math.abs(r.barTop - r.top - 40) < 1,
+      `${(r.sbot - r.bottom).toFixed(1)} px off the edge, bar ${(r.sbot - r.barBottom).toFixed(1)} px off, `
+        + `${(r.barTop - r.top).toFixed(1)} px past the bar`);
+    ok(`showcase fade (${at}): solid behind the bar, up to its top edge`,
+      Math.abs(r.bottom - r.solid - r.barTop) < 1,
+      `solid ${r.solid} px, ends ${(r.bottom - r.solid - r.barTop).toFixed(1)} px from the bar's top`);
+    ok(`showcase fade (${at}): the bar inside its width, in front of it`,
+      r.left <= r.barLeft + 0.5 && r.right >= r.barRight - 0.5 && r.barInFront, `bar in front ${r.barInFront}`);
   }
   await p.close();
 }

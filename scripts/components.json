@@ -4255,7 +4255,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:206-213",
+   "src": "layout.tsx:206-222",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -4272,7 +4272,8 @@
     "navigation.css"
    ],
    "pages": [
-    "navigation"
+    "navigation",
+    "showcase"
    ],
    "suites": [
     "parts.mjs"
@@ -4613,7 +4614,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:230-291",
+   "src": "layout.tsx:239-300",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -4667,7 +4668,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:326-346",
+   "src": "layout.tsx:335-355",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -4711,7 +4712,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:300-310",
+   "src": "layout.tsx:309-319",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -5193,6 +5194,7 @@
     "interact.mjs",
     "matrix.mjs",
     "overflow.mjs",
+    "parts.mjs",
     "reduce-motion.mjs",
     "touch.mjs"
    ]
@@ -5277,6 +5279,7 @@
     "interact.mjs",
     "matrix.mjs",
     "overflow.mjs",
+    "parts.mjs",
     "reduce-motion.mjs",
     "touch.mjs"
    ]
@@ -8386,14 +8389,14 @@
    },
    {
     "name": "ScrollFade",
-    "lines": "206-213",
+    "lines": "206-222",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "shown",
-    "lines": "215-217",
+    "lines": "224-226",
     "owners": [
      "Sidebar",
      "SidebarItem",
@@ -8402,21 +8405,21 @@
    },
    {
     "name": "Sidebar",
-    "lines": "230-291",
+    "lines": "239-300",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "300-310",
+    "lines": "309-319",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "326-346",
+    "lines": "335-355",
     "owners": [
      "SidebarItem"
     ]
