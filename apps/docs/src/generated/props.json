@@ -62,7 +62,7 @@
     "type": "Theme",
     "required": false,
     "default": "createTheme()",
-    "description": "The settings, made with createTheme; 'system' ones follow the user's OS preferences, and an unset `motion`, `grooves` or `locale` inherits from the provider outside."
+    "description": "The settings, made with createTheme; 'system' ones follow the user's OS preferences, and an unset `motion`, `grooves`, `locale` or `composerControlsOverflow` inherits from the provider outside."
    }
   ],
   "inherits": [
@@ -7800,7 +7800,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Why the app cannot send now (the chosen configuration cannot run, files still uploading): shown under the row and read as the button's and the field's description; the button stays focusable but does not send. Stop is not affected."
+    "description": "Why the app cannot send now (the chosen configuration cannot run, files still uploading, offline, attachments over the limit): shown first on the ledge above the card (the composer's notice area, the card's top edge over it), and read as the field's description and Send's; the button stays focusable but does not send. Stop is not affected, nor described by it. The ledge sits outside the card's box; the card reserves room for it with its top margin, measured (until then, on the server and before hydration, the ledge takes the same room inside the card's flow). In a flex or grid column, as a chat screen lays the composer out, nothing moves when it is measured; in block flow the margin collapses with a margin above it. A top margin the app sets on the card inline (`style`) replaces the room at rest; a card that clips its overflow hides the ledge."
    },
    {
     "name": "attachments",
@@ -7814,7 +7814,14 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "One line of the app's words about its attachments (\"3 files · 1.2 MB · 1 uploading\"), above the tray and only when the tray is shown; the app counts the files and writes the line (the composer reads no card). Static text, not announced; it wraps where it does not fit, and describes the tray when the tray is a Tab stop. Left out or blank, no line."
+    "description": "The app's words about its attachments that the composer cannot show itself (what they take of the context, how long they take to read), only when the tray is shown — not their count (the cards and the tray's faded end say there are more), nor their size against a limit (`attachmentsLimit`). Shown on the ledge above the card, after the reason (at the line's end where both fit, on a line of their own from the text start where not) and before the limit. Pass its parts as an array (`['Uses 12% of the context', 'About 2 min to read']`), shown with \" · \" between them, or a string or another node as one part; a long one wraps. Static text, not announced; it describes the tray when the tray is a Tab stop. Left out, blank or an empty array, nothing."
+   },
+   {
+    "name": "attachmentsLimit",
+    "type": "{ used: number; max: number; unit?: \"bytes\" | \"files\"; }",
+    "required": false,
+    "default": null,
+    "description": "The app's limit on attachments, shown on the ledge above the card (the composer's notice area) while `used` is above 0 (with nothing attached there is nothing to say): how much of the limit is used, in whole bytes (default; written as AttachmentCard writes sizes, \"16.4 MB / 20 MB\", with more digits where two different sizes would read the same) or whole files (\"3 / 10 files\"), and a short bar; after the reason and the summary. Neutral up to the limit; past it in the danger colour, after words that say so: \"Over the attachment limit\" with no `blockedReason`, \"Over the limit\" beside one (the reason may be about something else). A meter for a screen reader, named \"Attachment limit\", its amount in words, adding \"limit reached\" or \"over the limit\" at or past it; not announced. It only shows the limit: keeping to it is up to the app, which may compress, split or refuse (block Send with `blockedReason`, saying why). Left out, or with a `used` or `max` that is not a whole number, a `used` below 0 or a `max` not above 0, nothing."
    },
    {
     "name": "hasSendableAttachments",
@@ -7828,7 +7835,7 @@
     "type": "(() => void)",
     "required": false,
     "default": null,
-    "description": "Shows an Attach files button (a paperclip) at the start of the row, called when it is pressed: open the app's picker. For a menu of its own (\"Choose files\", \"Choose folder\"), leave this out and put the app's IconButton in `trailing` as the menu's anchor, with aria-haspopup=\"menu\" and aria-expanded."
+    "description": "Shows an Attach files button (a paperclip), called when it is pressed: open the app's picker. It is at the start of the scrolling row, after `leading` in a wrapping row and on one line. For a menu of its own (\"Choose files\", \"Choose folder\"), leave this out and put the app's IconButton first in `leading` as the menu's anchor, with aria-haspopup=\"menu\" and aria-expanded."
    },
    {
     "name": "onFiles",
@@ -7842,14 +7849,28 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The app's controls at the start of the row (a configuration chip, a model picker), before Attach; a Chip or Button placed here directly takes the row's height (40 px, 48 px where the pointer is coarse)."
+    "description": "The app's controls (a configuration chip, a model picker). In the scrolling row under the field (the default), after Attach and before `trailing`; in a wrapping row (`controlsOverflow=\"wrap\"`) and on one line (`layout=\"inline\"`), before Attach. A Chip or Button placed here directly takes the row's height (40 px, 48 px where the pointer is coarse)."
    },
    {
     "name": "trailing",
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The app's controls after Attach, before the send button; a Chip or Button placed here directly takes the row's height."
+    "description": "The app's controls after `leading` and Attach, before the send button (on one line: after the field); a Chip or Button placed here directly takes the row's height."
+   },
+   {
+    "name": "layout",
+    "type": "\"inline\" | \"stacked\"",
+    "required": false,
+    "default": null,
+    "description": "How the controls sit: 'stacked' (default), the field with the row of controls under it; 'inline', one line: `leading` and Attach, the field, `trailing` and Send, the buttons centred on the field's last line as it grows. Where the field would be narrower than ten of its characters (a narrow screen, many controls), it is stacked. The field and Send stay the same elements when it switches (the draft, the selection and the focus stay); the app's controls and Attach are mounted again in their new places, so the switch waits while one of them has the focus or a menu open, and state an uncontrolled control of the app's keeps is lost."
+   },
+   {
+    "name": "controlsOverflow",
+    "type": "\"wrap\" | \"scroll\"",
+    "required": false,
+    "default": null,
+    "description": "In the stacked layout, when the app's controls do not fit on one line: 'scroll' pins Attach at the start and Send at the end while `leading` and `trailing` between them scroll sideways, their ends faded where more wait; 'wrap' lays out `leading`, Attach and `trailing` across further lines, with Send at the end of the last. Default: the nearest ThemeProvider's `composerControlsOverflow`, else 'scroll'."
    },
    {
     "name": "label",
@@ -7877,7 +7898,7 @@
     "type": "ComposerWords",
     "required": false,
     "default": "{}",
-    "description": "Words of its own, over the locale's: the field's name, the button's names (\"Send\", \"Stop answering\", \"Sending\", \"Answering\", \"Stopping\"), the Attach button's, the shortcut hints read with the field, the description of an empty draft's button, the row's group name, and the name of the attachment tray (given when it scrolls)."
+    "description": "Words of its own, over the locale's: the field's name, the button's names (\"Send\", \"Stop answering\", \"Sending\", \"Answering\", \"Stopping\"), the Attach button's, the shortcut hints read with the field, the description of an empty draft's button, the row's group name, the name of the attachment tray (given when it scrolls), the name of the attachment limit, and the words shown past it: `limitOverNotice` with no `blockedReason` (\"Over the attachment limit\"), `limitOver` beside one (\"Over the limit\")."
    },
    {
     "name": "locale",

@@ -7,7 +7,7 @@
 // button back to Send, the caret gone); the status region says "answering" and "ready" or "stopped" once each; a
 // finished answer has a copy button and follow-up suggestions, and the watering answer's file opens its preview; a
 // suggestion leaves the draft and the tray alone; usage counts the tokens; a long conversation scrolls inside the box,
-// which keeps its height. Offline shows a warning banner, the reason under the composer (the send button's
+// which keeps its height. Offline shows a warning banner, the reason on the ledge above the composer (the send button's
 // description), sends nothing on Enter or Send, offers no suggestion, and coming back says so in a toast (the
 // suggestions back); the usage limit likewise, with the time until it resets and the meter full; "send fails" marks
 // the message "not sent" with Retry and says so once, and Retry sends it and the answer comes; offline in the middle
@@ -175,10 +175,12 @@ for (const [lang, width] of [['ko', 390], ['en', 390], ['ko', 320]]) {
   await p.waitForTimeout(300);
   const m = await ex.evaluate((root) => {
     const r = (s) => root.querySelector(s).getBoundingClientRect();
-    const chat = r('.cx__chat'), foot = r('.cx__foot'), reason = r('.sg-composer__reason'), send = r('.sg-composer__send');
-    return { chat: [chat.top, chat.bottom], footBottom: foot.bottom, reasonBottom: reason.bottom, sendBottom: send.bottom, empty: r('.cx__empty').height };
+    const chat = r('.cx__chat'), foot = r('.cx__foot'), ledge = r('.sg-composer__ledge'), send = r('.sg-composer__send');
+    const l = root.querySelector('.sg-composer__ledge');
+    return { chat: [chat.top, chat.bottom], footBottom: foot.bottom, ledge: [ledge.top, ledge.bottom], sendBottom: send.bottom, empty: r('.cx__empty').height,
+      notice: [!!l.querySelector('.sg-composer__reason'), !!l.querySelector('.sg-composer__limit-meter')] };
   });
-  ok('short phone: the box grows instead of cutting the composer off (button and reason inside it)', m.sendBottom <= m.chat[1] && m.reasonBottom <= m.chat[1] && m.footBottom <= m.chat[1] + 0.5, JSON.stringify(m));
+  ok('short phone: the box grows instead of cutting the composer off (the button, and the ledge with the reason and the limit, inside it)', m.sendBottom <= m.chat[1] && m.ledge[0] >= m.chat[0] - 0.5 && m.ledge[1] <= m.chat[1] && m.footBottom <= m.chat[1] + 0.5 && m.notice.every(Boolean), JSON.stringify(m));
   ok('short phone: no page or console error', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
@@ -282,7 +284,7 @@ for (const [lang, width] of [['ko', 390], ['en', 390], ['ko', 320]]) {
   ok('offline: a banner says so', await banner.isVisible());
   const reason = ex.locator('.sg-composer__reason');
   const desc = await send.getAttribute('aria-describedby');
-  ok('offline: the reason under the composer, the send button\'s description', (await reason.textContent())?.includes('오프라인 상태입니다') && desc === await reason.getAttribute('id'), desc);
+  ok('offline: the reason on the ledge above the composer, the send button\'s description', (await reason.textContent())?.includes('오프라인 상태입니다') && desc === await reason.getAttribute('id'), desc);
   await field.fill('지금 보내 볼게요');
   await p.keyboard.press('Enter');
   await p.waitForTimeout(700);
@@ -296,18 +298,20 @@ for (const [lang, width] of [['ko', 390], ['en', 390], ['ko', 320]]) {
   await sim('정상');
   const toast = p.locator('.sg-toast').filter({ hasText: '다시 연결되었습니다' });
   await toast.waitFor({ timeout: 3000 }).catch(() => {});
-  ok('back online: a toast says so, the banner and reason go, the suggestions come back', (await toast.count()) === 1 && (await banner.count()) === 0 && (await reason.count()) === 0 && (await ex.locator('[data-suggestions] .sg-chip').count()) === 3);
+  /* the reason's ledge goes back behind the card before it leaves the page (a short exit) */
+  const reasonGone = await reason.waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false);
+  ok('back online: a toast says so, the banner and reason go, the suggestions come back', (await toast.count()) === 1 && (await banner.count()) === 0 && reasonGone && (await ex.locator('[data-suggestions] .sg-chip').count()) === 3);
 
   await sim('한도 도달');
   const limit = ex.locator('.sg-banner').filter({ hasText: '시간당 메시지 한도에 도달했습니다' });
   ok('limit: a banner with the time until it resets', await limit.isVisible() && /12분 후/.test(await limit.textContent()), await limit.textContent());
-  ok('limit: the reason under the composer says when sending comes back', /12분 후.*다시 보낼 수 있습니다/.test(await reason.textContent() ?? ''), await reason.textContent());
+  ok('limit: the reason on the ledge above the composer says when sending comes back', /12분 후.*다시 보낼 수 있습니다/.test(await reason.textContent() ?? ''), await reason.textContent());
   await field.focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(600);
   ok('limit: Enter sends nothing', (await ex.locator('.sg-message').count()) === 0);
   ok('limit: the hourly meter is full', (await ex.locator('[data-usage] .sg-meter').nth(1).textContent())?.includes('40 / 40'));
 
   await sim('전송 실패');
-  ok('send fails: nothing blocks sending', (await reason.count()) === 0);
+  ok('send fails: nothing blocks sending', await reason.waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false));
   await field.fill('보내 볼게요');
   await p.keyboard.press('Enter');
   const msg = ex.locator('.sg-message--user').first();

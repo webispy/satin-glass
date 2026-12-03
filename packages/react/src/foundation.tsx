@@ -37,6 +37,10 @@ export type Theme = {
       (other languages get English). Set it once for the app; a component's own `locale` prop wins, and unset inherits
       the outer theme, then 'en-US'. The element gets it as `lang`, and so do its portals */
   locale?: string;
+  /** the Composer's row of controls (stacked) when they do not fit on one line: 'scroll' (default) keeps one line
+      that scrolls sideways, its ends faded where more wait; 'wrap' wraps them onto further lines. A Composer's own
+      `controlsOverflow` wins; unset inherits the outer theme */
+  composerControlsOverflow?: 'scroll' | 'wrap';
 };
 /** the theme with every 'system' setting resolved: what its element (and its portals) actually show */
 export type ResolvedTheme = Theme & { scheme: 'light' | 'dark'; name: 'light' | 'dark' | 'light-hc' | 'dark-hc'; reducedTransparency: boolean; reducedMotion: boolean; grooves: GrooveStyle; locale: string };
@@ -97,7 +101,7 @@ const tokenStyle = (tokens?: Record<string, string>): CSSProperties | undefined 
 
 export type ThemeProviderProps = HTMLAttributes<HTMLDivElement> & {
   /** the settings, made with createTheme; 'system' ones follow the user's OS preferences, and an unset `motion`,
-      `grooves` or `locale` inherits from the provider outside */
+      `grooves`, `locale` or `composerControlsOverflow` inherits from the provider outside */
   theme?: Theme;
   children?: ReactNode;
 };
@@ -109,7 +113,7 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
   const sysRT = useMedia('(prefers-reduced-transparency: reduce)');
   const sysRM = useMedia('(prefers-reduced-motion: reduce)');
   const outerMotion = useContext(MotionCtx);
-  const outerGrooves = useContext(ThemeCtx).grooves;
+  const outerGrooves = useContext(ThemeCtx).grooves, outerOverflow = useContext(ThemeCtx).composerControlsOverflow;
   const outerLang = useContext(LangCtx);
   const lang = theme.locale ?? outerLang;
   /* the class on the provider counts as reduced transparency, as it does in CSS (where it wins over the attribute the
@@ -123,9 +127,10 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
       reducedTransparency: classRT || (theme.reduceTransparency === 'system' ? sysRT : theme.reduceTransparency),
       reducedMotion: theme.reduceMotion === 'system' ? sysRM : theme.reduceMotion,
       grooves: theme.grooves ?? outerGrooves,
+      composerControlsOverflow: theme.composerControlsOverflow ?? outerOverflow,
       locale: lang ?? 'en-US',
     };
-  }, [theme, sysDark, sysMore, sysRT, sysRM, outerGrooves, lang, classRT]);
+  }, [theme, sysDark, sysMore, sysRT, sysRM, outerGrooves, outerOverflow, lang, classRT]);
   /* every setting is written resolved on the element, so the nearest provider decides for CSS, JS and portals alike.
      Reduced motion that follows the system is not known on the server, nor while hydrating: it is written "system"
      then, which neither forces motion on nor off, so the CSS follows the media query and prefersReducedMotion() asks

@@ -61,12 +61,20 @@ const en = {
   thinking: { active: 'Thinking…', thoughtFor: (duration: string) => `Thought for ${duration}`, complete: 'Thinking complete' },
   /** Composer: the field's name, its one button's names (send, stop the answer, a send being handed off, an answer
       that cannot be stopped, an answer being stopped), the Attach button, the shortcut read with the field (one per
-      send key), what an empty draft's button says, the row's group name, and the attachment tray's name (when it
-      scrolls) */
+      send key), what an empty draft's button says, the row's group name, the attachment tray's name (when it
+      scrolls), and the attachment limit: its name, its visible file count (`used` and `max` in the locale's digits;
+      the plural is English's, by `max`), what a screen reader hears for a byte size (`used`, `max` written as sizes)
+      and a file count, and the words for reaching and passing it */
   composer: {
     field: 'Message', send: 'Send', stop: 'Stop answering', sending: 'Sending', answering: 'Answering', stopping: 'Stopping', attach: 'Attach files',
     hintEnter: 'Enter to send. Shift+Enter for a new line.', hintMod: 'Ctrl+Enter or Command+Enter to send. Enter for a new line.',
     empty: 'Enter a message to send.', group: 'Message options', attachments: 'Attachments',
+    limit: 'Attachment limit',
+    limitFiles: (used: string, max: string, n: number) => `${used} / ${max} ${new Intl.PluralRules('en').select(n) === 'one' ? 'file' : 'files'}`,
+    limitOf: (used: string, max: string) => `${used} of ${max}`,
+    limitFilesOf: (used: string, max: string, n: number) => `${used} of ${max} ${new Intl.PluralRules('en').select(n) === 'one' ? 'file' : 'files'}`,
+    limitReached: 'limit reached', limitOver: 'over the limit',
+    limitOverShort: 'Over the limit', limitOverNotice: 'Over the attachment limit',
   },
   /** MessageList: the scroller's name, the jump button and its count (`num` is the count in the locale's digits; the
       plural is English's), the older-history button, its loading text and failure, the button that renders every
@@ -135,6 +143,12 @@ const ko: Messages = {
     field: '메시지', send: '보내기', stop: '답변 중지', sending: '보내는 중', answering: '답변 중', stopping: '중지 중', attach: '파일 첨부',
     hintEnter: 'Enter로 보내고 Shift+Enter로 줄을 바꿉니다.', hintMod: 'Ctrl+Enter 또는 Command+Enter로 보내고 Enter로 줄을 바꿉니다.',
     empty: '보낼 메시지를 입력하세요.', group: '메시지 옵션', attachments: '첨부 파일',
+    limit: '첨부 파일 한도',
+    limitFiles: (used, max) => `${used} / ${max}개`,
+    limitOf: (used, max) => `${max} 중 ${used}`,
+    limitFilesOf: (used, max) => `${max}개 중 ${used}개`,
+    limitReached: '한도 도달', limitOver: '한도 초과',
+    limitOverShort: '한도 초과', limitOverNotice: '첨부 파일이 한도를 넘었습니다',
   },
   messageList: {
     conversation: '대화', jumpToLatest: '최신 메시지로 이동', newMessages: (_n, num) => `새 메시지 ${num}개`,

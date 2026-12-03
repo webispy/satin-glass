@@ -193,3 +193,18 @@ export function stepFrom(v: number, dir: 1 | -1, step: number, origin: number, t
   const at = exact ? q + BigInt(dir) : dir > 0 ? floor + 1n : floor;
   return unbig(O + (at + BigInt(dir * (times - 1))) * S, d);
 }
+
+/* ---- sizes of files (AttachmentCard, the Composer's limit) ---- */
+const UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
+/* decimal units (1 kB = 1000 bytes), three significant digits (or `digits`, to tell two sizes apart), promoted when the rounding reaches 1000 (999,500 bytes
+   is "1 MB", not "1,000 kB"); whole bytes below 1000; nothing for a size that is not a whole number of bytes */
+export const formatBytes = (bytes: number | undefined, locale: string, digits = 3): string | undefined => {
+  if (typeof bytes !== 'number' || !Number.isInteger(bytes) || bytes < 0) return undefined;
+  bytes += 0;   /* -0 is 0 ("0 bytes", not "-0 bytes") */
+  /* bytes in full ("999 bytes", "999바이트"): the short form is "byte" in English */
+  if (bytes < 1000) return new Intl.NumberFormat(locale, { style: 'unit', unit: 'byte', unitDisplay: 'long' }).format(bytes);
+  let i = 0, v = bytes;
+  while (v >= 1000 && i < UNITS.length - 1) { v /= 1000; i++; }
+  if (i < UNITS.length - 1 && Number(v.toPrecision(digits)) >= 1000) { v /= 1000; i++; }
+  return new Intl.NumberFormat(locale, { style: 'unit', unit: UNITS[i], unitDisplay: 'short', maximumSignificantDigits: digits }).format(v);
+};

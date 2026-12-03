@@ -9,7 +9,7 @@
 // only an actionable card; in a slot too narrow for the name beside the buttons (or with larger small controls), the
 // buttons go to a row of their own; the edges in the four themes, a high-contrast fill that stands apart from its
 // track, and forced colours. A queued file (#194) shows "보낼 때 업로드" and its size, Remove alone and no bar; on the
-// "Conversation" page, queued cards in a composer with the app's summary above the tray upload when sent, each said
+// "Conversation" page, queued cards in a composer (the limit beside Attach, the app's fact at the tray's end) upload when sent, each said
 // once when done, and leave with the message.
 // usage: node tests/e2e/attachment.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, foundation, css
@@ -383,9 +383,10 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
   await ctx.close();
 }
 
-/* files that upload on send, on the "Conversation" page: the queued cards and the app's summary above the tray (one
-   line, 8 px in, the reason's look, not live); Send uploads them (queued → uploading, each said once when done, nothing
-   said as they start), then the message goes and the tray and the summary with it */
+/* files that upload on send, on the "Conversation" page: the queued cards, and on the ledge above the card the app's
+   summary then the limit (" · " between them, the summary at the field's text start, one line, not live; a narrow
+   composer wraps them, whole, inside the ledge); Send uploads them (queued → uploading, each said once when done,
+   nothing said as they start), then the message goes and the tray, the summary and the ledge with it */
 for (const lang of ['ko', 'en']) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
   const p = await ctx.newPage();
@@ -397,31 +398,34 @@ for (const lang of ['ko', 'en']) {
   await p.evaluate(() => document.fonts.ready);
   await demo.scrollIntoViewIfNeeded();
   const before = await demo.evaluate((d) => {
-    const s = d.querySelector('.sg-composer__summary'), tray = d.querySelector('.sg-composer__tray'), first = tray.querySelector('.sg-attachment');
-    const r = (e) => e.getBoundingClientRect(), cs = getComputedStyle(s);
+    const s = d.querySelector('.sg-composer__summary'), tray = d.querySelector('.sg-composer__tray'), l = s.closest('.sg-composer__ledge'), c = d.querySelector('.sg-composer');
+    const box = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+    const cs = getComputedStyle(l), lh = parseFloat(cs.lineHeight), lb = l.getBoundingClientRect();
     return {
-      summary: s.textContent,
-      lines: Math.round((r(s).height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / parseFloat(cs.lineHeight) * 10) / 10, above: r(s).bottom <= r(tray).top + 0.5,
-      inset: Math.round(r(s).left + parseFloat(cs.paddingLeft) - r(first).left), live: Boolean(s.closest('[aria-live], [role=status], [role=alert]')),
+      summary: s.textContent, facts: s.parentElement.textContent, next: s.nextElementSibling?.className,
+      lines: Math.round((lb.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / lh), inset: +(box(s).left - c.getBoundingClientRect().left).toFixed(1),
+      centre: +((box(s).top + box(s).bottom) / 2 - (lb.top + parseFloat(cs.paddingTop) + lh / 2)).toFixed(2), live: Boolean(s.closest('[aria-live], [role=status], [role=alert]')),
       cards: [...tray.querySelectorAll('.sg-attachment')].map((c) => [c.dataset.status, c.querySelector('.sg-attachment__meta').textContent]),
     };
   });
   const want = lang === 'ko'
-    ? { summary: '파일 2개 · 1.73MB', cards: [['queued', '보낼 때 업로드 · 482kB'], ['queued', '보낼 때 업로드 · 1.25MB']] }
-    : { summary: '2 files · 1.73 MB', cards: [['queued', 'Uploads when sent · 482 kB'], ['queued', 'Uploads when sent · 1.25 MB']] };
-  ok(`${lang}: queued cards in the tray, the summary one line above it, 8 px in from the cards' edge, not live`,
-    before.summary === want.summary && JSON.stringify(before.cards) === JSON.stringify(want.cards) && before.lines === 1 && before.above && before.inset === 8 && !before.live, JSON.stringify(before));
-  /* a narrow composer: the summary wraps, whole, inside the card (no ellipsis, nothing cut) */
-  const narrow = await demo.evaluate((d) => {
-    const c = d.querySelector('.sg-composer'), s = d.querySelector('.sg-composer__summary'), cs = getComputedStyle(s);
-    c.style.width = '100px';
-    const r = s.getBoundingClientRect(), box = c.getBoundingClientRect();
-    const res = [Math.round((r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / parseFloat(cs.lineHeight)), cs.textOverflow, s.scrollWidth <= s.clientWidth + 0.5 && s.scrollHeight <= s.clientHeight + 1,
-      r.left >= box.left - 0.5 && r.right <= box.right + 0.5];
+    ? { summary: '컨텍스트의 2% 사용', limit: '1.73MB / 20MB', cards: [['queued', '보낼 때 업로드 · 482kB'], ['queued', '보낼 때 업로드 · 1.25MB']] }
+    : { summary: 'Uses 2% of the context', limit: '1.73 MB / 20 MB', cards: [['queued', 'Uploads when sent · 482 kB'], ['queued', 'Uploads when sent · 1.25 MB']] };
+  const lim = await demo.evaluate((d) => d.querySelector('.sg-composer__ledge .sg-composer__limit-text')?.textContent);
+  ok(`${lang}: queued cards in the tray; on the ledge, the app's fact then the limit ("${want.limit}"), one line, at the field's text start, centred in its visible part (≤ 0.5 px), not live`,
+    before.summary === want.summary && lim === want.limit && JSON.stringify(before.cards) === JSON.stringify(want.cards) && before.next === 'sg-composer__limit' && before.lines === 1 && Math.abs(before.inset - 18) <= 0.5 && Math.abs(before.centre) <= 0.5 && !before.live, JSON.stringify({ before, lim }));
+  /* a narrow composer: the facts wrap, whole, inside the ledge (no ellipsis, nothing cut), the ledge's room following */
+  const narrow = await demo.evaluate(async (d) => {
+    const c = d.querySelector('.sg-composer'), l = d.querySelector('.sg-composer__ledge');
+    c.style.width = '160px';
+    await new Promise((done) => setTimeout(done, 700));
+    const lb = l.getBoundingClientRect(), cb = c.getBoundingClientRect(), cs = getComputedStyle(l);
+    const inside = [...l.querySelectorAll('.sg-composer__summary, .sg-composer__limit')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= cb.left - 0.5 && r.right <= cb.right + 0.5; });
+    const res = [Math.round((lb.height - 16) / parseFloat(cs.lineHeight)), inside, Math.abs(parseFloat(getComputedStyle(c).marginTop) - lb.height) <= 0.5];
     c.style.width = '';
     return res;
   });
-  ok(`${lang}: a narrow composer: the summary wraps to two lines or more, whole and inside the card`, narrow[0] >= 2 && narrow[1] !== 'ellipsis' && narrow[2] && narrow[3], JSON.stringify(narrow));
+  ok(`${lang}: a narrow composer: the summary and the limit wrap to two lines or more, whole and inside the card, the room as tall as the ledge`, narrow[0] >= 2 && narrow[1] && narrow[2], JSON.stringify(narrow));
   /* every change to the cards' status regions, and the statuses seen, from Send until the message has gone */
   await demo.evaluate((d) => {
     const log = window.__q = { said: [], seen: new Set(), summaries: new Set() };
@@ -433,11 +437,12 @@ for (const lang of ['ko', 'en']) {
   });
   await demo.locator('textarea:not([aria-hidden])').fill(lang === 'ko' ? '요약해 주세요' : 'Summarise these');
   await demo.locator('.sg-composer__send').click();
-  await p.waitForFunction(() => !document.querySelector('[data-demo="composer-queued"] .sg-composer__tray'), null, { timeout: 8000 });
+  /* the tray gone, and the ledge after it (it goes back behind the card first) */
+  await p.waitForFunction(() => !document.querySelector('[data-demo="composer-queued"] .sg-composer__tray') && !document.querySelector('[data-demo="composer-queued"] .sg-composer__ledge'), null, { timeout: 8000 });
   const after = await demo.evaluate((d) => ({ said: window.__q.said, seen: [...window.__q.seen].sort(), summaries: [...window.__q.summaries], summary: d.querySelector('.sg-composer__summary'), last: d.querySelector('[data-last]').textContent }));
   const done = lang === 'ko' ? ['interview-notes.pdf 업로드를 완료했습니다', 'whiteboard.png 업로드를 완료했습니다'] : ['Uploaded interview-notes.pdf', 'Uploaded whiteboard.png'];
-  ok(`${lang}: Send uploads the queued files (each done said once, nothing as they start), then the message goes with the tray and the summary`,
-    JSON.stringify([...after.said].sort()) === JSON.stringify(done) && after.seen.includes('uploading') && after.summaries.some((x) => x.includes(lang === 'ko' ? '2개 업로드 중' : '2 uploading')) && after.summary === null
+  ok(`${lang}: Send uploads the queued files (each done said once, nothing as they start), then the message goes with the tray and the summary (the ledge with them)`,
+    JSON.stringify([...after.said].sort()) === JSON.stringify(done) && after.seen.includes('uploading') && after.summaries.length >= 1 && after.summary === null
       && after.last === (lang === 'ko' ? '파일 2개와 함께 보냄: 요약해 주세요' : 'Sent with 2 files: Summarise these'), JSON.stringify(after));
   ok(`${lang}: files that upload on send, no page errors`, errs.length === 0, errs.join(' | '));
   await ctx.close();

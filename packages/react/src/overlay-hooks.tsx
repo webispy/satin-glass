@@ -8,7 +8,8 @@ import { useIsoLayoutEffect, usePresence } from './utils';
 
 /** why an overlay asks to close; 'backdrop': a press outside it (or Tab leaving a menu or popover); 'anchor': the
     element an anchored panel points at is no longer on screen (it was hidden — a responsive layout swapping one
-    control for another — or removed) */
+    control for another — or removed, or an opt-in scrolling strip, such as the Composer's row of controls, scrolled
+    it out of sight) */
 export type CloseReason = 'escape' | 'backdrop' | 'action' | 'swipe' | 'select' | 'anchor';
 
 /** What an open overlay does while it is hidden (Suspense or Activity hid the page that holds it) and when it is
@@ -522,6 +523,8 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     before.current = focusFirst ? document.activeElement : null;
     /* the element anchor the panel follows (null for a DOMRect or no anchor) */
     let el: HTMLElement | null = null, unfollow = () => {};
+    /* the strip (data-sg-closes-anchored) whose scrolling took the anchor out of sight, if that closed the panel */
+    let outOf: HTMLElement | null = null;
     const shut = (why: 'anchor' | 'backdrop') => { if (!hidden.current) close.current(why); };
     /* Safari does not focus a button on click (the page, or a focusable container around it, has focus instead):
        fall back to the anchor so focus still goes home */
@@ -715,6 +718,16 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       /* an anchor that is no longer laid out (display: none, or gone from the document) has no place to point at: the
          panel would be placed against a 0 × 0 box at the top left. It closes instead. */
       const lost = () => !!target && (!target.isConnected || target.getClientRects().length === 0);
+      /* the opted-in strip around the anchor, and whether its scrolling has the anchor wholly out of its inside (in
+         screen pixels: the inside scaled as the strip's box is, a sheet scaling in) */
+      const strip = target?.parentElement?.closest<HTMLElement>('[data-sg-closes-anchored]') ?? null;
+      const hiddenIn = (t: HTMLElement) => {
+        const a = target!.getBoundingClientRect(), b = t.getBoundingClientRect(), k = t.offsetWidth ? b.width / t.offsetWidth || 1 : 1;
+        const x0 = b.left + t.clientLeft * k, x1 = x0 + t.clientWidth * k;
+        return a.right <= x0 || a.left >= x1;
+      };
+      /* still out of sight in its strip: the loss the strip asked about goes on (a size change does not end it) */
+      const stillOut = () => !!strip && outOf === strip && hiddenIn(strip);
       /* asks once to close for one loss (a scroll, a resize and a frame may all find it gone); once the anchor is
          back in the layout, a later loss asks again */
       let gone = false;
@@ -729,6 +742,16 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         if (p.contains(t as Node)) return;   /* the panel's own list */
         if (lost()) { pending = null; leave(); return; }
         if (!target) return;
+        /* a scrolling strip that opts in (data-sg-closes-anchored: the Composer's row of controls, which scroll
+           sideways between its pinned buttons) asks to close the panel once its scrolling has taken the anchor wholly
+           out of view: the panel would point at nothing. Back in view, a later loss asks again (an app may keep the
+           panel open). Elsewhere a panel follows its anchor out of a scroll area, clipped at the area's edges (a
+           sidebar, a dialog's body, a table). In screen pixels: the strip's inside scaled as its box is (a sheet
+           scaling in) */
+        if (t instanceof HTMLElement && t === strip) {
+          if (hiddenIn(t)) { pending = null; outOf = t; leave(); return; }
+          if (outOf === t) { outOf = null; gone = false; }
+        }
         /* an anchor inside another anchored panel (a menu opened from a popover) moves when that panel is placed, in
            its frame: it is measured there, after it */
         if (inPanel) { pending = 'measure'; schedule(); return; }
@@ -780,7 +803,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       const replace = () => {
         pending = null;   /* placed afresh: a scroll's pending place is stale */
         if (lost()) { leave(); return; }
-        gone = false;   /* back in the layout: a later loss is a new one */
+        if (!stillOut()) gone = false;   /* back in the layout: a later loss is a new one */
         if (!target) return;
         frame();
         /* the anchor's direction may have changed with the layout (a breakpoint) */
@@ -807,6 +830,10 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       const ro = target && typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
           if (lost()) { leave(); return; }
+          /* a size change (the anchor's or the strip's) that leaves the anchor out of its strip's sight is that loss
+             too; one that brings it back ends it */
+          if (strip && hiddenIn(strip)) { outOf = strip; leave(); return; }
+          if (outOf === strip) outOf = null;
           gone = false;
           const b = boxOf(target);
           if (Math.abs(b.width - aw) < 0.5 && Math.abs(b.height - ah) < 0.5) return;
@@ -941,6 +968,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       };
       if (target) {
         ro?.observe(target, { box: 'border-box' }); if (target.parentElement) ro?.observe(target.parentElement);
+        if (strip) ro?.observe(strip);
         window.addEventListener('scroll', onScroll, { capture: true, passive: true });
       }
       const follower = onFollow(owner, target, placeForView, () => { if (target) replace(); else refit(); });
@@ -967,6 +995,16 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       anchorOf.delete(p); openPanels.delete(p);
       document.removeEventListener('pointerdown', outside, true);
       const b = home();
+      /* closed because a strip scrolled the anchor out of sight, with the focus in the panel, on the anchor (a select
+         keeps it there) or nowhere: the strip may take the focus somewhere in view (the Composer's field) rather than
+         to the anchor it hid; focus already moved elsewhere stays */
+      const strip = outOf, act = document.activeElement;
+      outOf = null;
+      if (strip?.isConnected && act && (p.contains(act) || act === document.body || (el && (act === el || el.contains(act))))) {
+        const ev = new Event('sg-anchor-out', { cancelable: true });
+        strip.dispatchEvent(ev);
+        if (ev.defaultPrevented) return;
+      }
       if (focusFirst && b && (p.contains(document.activeElement) || document.activeElement === document.body)) b.focus({ preventScroll: true });
     /* shown again (#79): back in the stack; then, in the queue that places the panels outermost first, placed against
        its anchor afresh (or closed, the anchor gone: checked there, after the rest of the commit's effects), and the

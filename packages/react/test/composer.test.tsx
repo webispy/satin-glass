@@ -549,18 +549,27 @@ describe('Composer: the one button', () => {
 });
 
 describe('Composer: blockedReason', () => {
-  it('a visible reason under the row, read by the button and the field; the button focusable and guarded', () => {
+  it('a visible reason first on the ledge, the card’s first child (one element), read by Send and the field; the button focusable and guarded', () => {
     const onSend = vi.fn();
-    const { container } = render(<Composer onSend={onSend} defaultValue="run it" blockedReason="This configuration needs a model." />);
-    const reason = container.querySelector('.sg-composer__reason')!;
-    const bar = container.querySelector('.sg-composer__bar')!;
-    expect([reason.tagName, reason.textContent, bar.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING]).toEqual(['P', 'This configuration needs a model.', Node.DOCUMENT_POSITION_FOLLOWING]);
+    const { container } = render(<Composer onSend={onSend} defaultValue="run it" blockedReason="This configuration needs a model." attachments={<div />} />);
+    const card = container.querySelector('.sg-composer')!;
+    const ledge = container.querySelector('.sg-composer__ledge')!, reason = container.querySelector('.sg-composer__reason')!;
+    expect([reason.tagName, reason.textContent, card.firstElementChild === ledge, ledge.firstElementChild === reason, container.querySelectorAll('.sg-composer__reason').length, card.hasAttribute('data-sg-ledge'), ledge.hasAttribute('aria-hidden'), ledge.hasAttribute('data-sg-fit')])
+      .toEqual(['P', 'This configuration needs a model.', true, true, 1, true, false, true]);
     expect([button().disabled, button().getAttribute('aria-disabled'), described(button())]).toEqual([false, 'true', ['This configuration needs a model.']]);
     expect(described(field())).toEqual(['Enter to send. Shift+Enter for a new line.', 'This configuration needs a model.']);
     button().focus();
     expect(document.activeElement).toBe(button());
     fireEvent.click(button()); enter();
     expect(onSend).not.toHaveBeenCalled();
+  });
+  it('Stop is not described by the reason (it is why Send cannot send; Stop works), nor a busy button; the field still is', () => {
+    const r = render(<Composer onSend={() => {}} onStop={() => {}} status="streaming" blockedReason="You are offline." />);
+    expect([button().getAttribute('aria-label'), described(button()), described(field()).includes('You are offline.')]).toEqual(['Stop answering', [], true]);
+    r.rerender(<Composer onSend={() => {}} status="sending" blockedReason="You are offline." />);
+    expect(described(button())).toEqual([]);
+    r.rerender(<Composer onSend={() => {}} status="idle" blockedReason="You are offline." />);
+    expect(described(button())).toEqual(['You are offline.']);
   });
   it('a blank reason is none', () => {
     const onSend = vi.fn();
@@ -685,25 +694,106 @@ describe('Composer: files', () => {
 });
 
 describe('Composer: slots, attachments, names', () => {
-  it('the row: leading, Attach, trailing, the button, in a group named "Message options"; Attach calls onAttach', () => {
+  it('the row (default, scroll): Attach, leading, trailing in the row that scrolls, the button, in a group named "Message options"; Attach calls onAttach', () => {
     const onAttach = vi.fn();
-    render(<Composer onSend={() => {}} onAttach={onAttach} leading={<button type="button">Model</button>} trailing={<button type="button">Tools</button>} />);
+    const { container } = render(<Composer onSend={() => {}} onAttach={onAttach} leading={<button type="button">Model</button>} trailing={<button type="button">Tools</button>} />);
     const g = screen.getByRole('group', { name: 'Message options' });
-    expect([...g.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Model', 'Attach files', 'Tools', 'Send']);
+    const order = () => [...g.querySelectorAll('textarea, button')].map((b) => b.getAttribute('aria-label') ?? b.textContent);
+    expect(order()).toEqual(['Message', 'Attach files', 'Model', 'Tools', 'Send']);
+    const list = container.querySelector('.sg-composer__controls > .sg-composer__controls-list')!;
+    expect([[...list.children].filter((x) => !(x as HTMLElement).hidden).map((x) => x.textContent), container.querySelector('.sg-composer')!.getAttribute('data-sg-controls'), list.parentElement!.hasAttribute('data-sg-closes-anchored')]).toEqual([['Model', 'Tools'], 'scroll', true]);
     fireEvent.click(screen.getByRole('button', { name: 'Attach files' }));
     expect(onAttach).toHaveBeenCalledTimes(1);
   });
-  it('attachments: a tray above the field, placed as they are', () => {
-    const { container } = render(<Composer onSend={() => {}} attachments={<div data-testid="card" />} />);
-    const tray = container.querySelector('.sg-composer__tray')!;
-    expect([tray.querySelector('[data-testid="card"]') !== null, tray.compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING]).toEqual([true, Node.DOCUMENT_POSITION_FOLLOWING]);
+  it('controlsOverflow: the option, else the nearest ThemeProvider’s composerControlsOverflow (inherited), else scroll; wrap keeps today’s order', () => {
+    const el = (props: object = {}) => <Composer onSend={() => {}} onAttach={() => {}} leading={<button type="button">Model</button>} trailing={<button type="button">Tools</button>} {...props} />;
+    const { container, rerender } = render(el({ controlsOverflow: 'wrap' }));
+    const card = () => container.querySelector('.sg-composer')!;
+    const bar = () => [...container.querySelectorAll('.sg-composer__body > *')].map((x) => x.className.split(' ').find((c) => c.startsWith('sg-composer__')));
+    expect([card().getAttribute('data-sg-controls'), container.querySelector('.sg-composer__controls'), [...container.querySelectorAll('.sg-composer__bar button')].map((b) => b.getAttribute('aria-label') ?? b.textContent), bar()])
+      .toEqual(['wrap', null, ['Model', 'Attach files', 'Tools'], ['sg-composer__field', 'sg-composer__bar', 'sg-composer__send']]);
+    rerender(<ThemeProvider theme={createTheme({ composerControlsOverflow: 'wrap' })}>{el()}</ThemeProvider>);
+    expect(card().getAttribute('data-sg-controls')).toBe('wrap');
+    /* an inner provider that leaves it unset inherits; the option wins */
+    rerender(<ThemeProvider theme={createTheme({ composerControlsOverflow: 'wrap' })}><ThemeProvider theme={createTheme()}>{el()}</ThemeProvider></ThemeProvider>);
+    expect(card().getAttribute('data-sg-controls')).toBe('wrap');
+    rerender(<ThemeProvider theme={createTheme({ composerControlsOverflow: 'wrap' })}>{el({ controlsOverflow: 'scroll' })}</ThemeProvider>);
+    expect(card().getAttribute('data-sg-controls')).toBe('scroll');
+    rerender(el({ controlsOverflow: 'other' }));
+    expect(card().getAttribute('data-sg-controls')).toBe('scroll');
   });
-  it('attachmentsSummary: one line of the app’s words above the tray, only with it; left out, blank or a boolean, none; not live', () => {
+  it('layout="inline": leading and Attach, the field, trailing and Send on one line, in that order, the group on the line; switching never mounts the field again', () => {
+    const el = (layout?: 'inline' | 'stacked') => <Composer layout={layout} onSend={() => {}} onAttach={() => {}} leading={<button type="button">Model</button>} trailing={<button type="button">Tools</button>} />;
+    const { container, rerender } = render(el('inline'));
+    const card = container.querySelector('.sg-composer')!, body = container.querySelector('.sg-composer__body')!;
+    const order = () => [...body.querySelectorAll('textarea, button')].map((b) => b.getAttribute('aria-label') ?? b.textContent);
+    expect([card.getAttribute('data-sg-layout'), card.hasAttribute('data-sg-controls'), order(), body.getAttribute('role'), container.querySelector('.sg-composer__bar--start')!.hasAttribute('data-sg-attach')])
+      .toEqual(['inline', false, ['Model', 'Attach files', 'Message', 'Tools', 'Send'], 'group', true]);
+    const ta = field(), send = button();
+    ta.focus();
+    fireEvent.change(ta, { target: { value: 'kept' } });
+    rerender(el('stacked'));
+    expect([card.getAttribute('data-sg-layout'), field() === ta, button() === send, ta.value, document.activeElement === ta, order()])
+      .toEqual(['stacked', true, true, 'kept', true, ['Message', 'Attach files', 'Model', 'Tools', 'Send']]);
+    rerender(el('inline'));
+    expect([field() === ta, button() === send, ta.value]).toEqual([true, true, 'kept']);
+  });
+  it('layout="inline" falls back to stacked where the field would be narrower than ten of its characters (at the threshold, inline), not while a moving control has the focus', () => {
+    let fire: () => void = () => {};
+    { const cbs: (() => void)[] = []; fire = () => cbs.forEach((f) => f()); vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { cbs.push(cb); } observe() {} disconnect() {} }); }
+    const size = { body: 600 };
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__body') ? size.body : 0; });
+    const rect = Element.prototype.getBoundingClientRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return this.tagName === 'BUTTON' ? new DOMRect(0, 0, 40, 40) : rect.call(this); });
+    vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) { return ((this as HTMLElement).hidden ? [] : [new DOMRect(0, 0, 1, 1)]) as unknown as DOMRectList; });
+    const { container } = render(<Composer layout="inline" onSend={() => {}} onAttach={() => {}} leading={<button type="button">Model</button>} style={{ fontSize: 17, columnGap: 6 }} />);
+    const card = container.querySelector('.sg-composer')!, ta = field();
+    (container.querySelector('.sg-composer__body') as HTMLElement).style.columnGap = '6px';
+    (container.querySelector('.sg-composer__field') as HTMLElement).style.fontSize = '17px';
+    /* [Model, Attach] 86 (the field meets Attach), a gap, Send 40: 132 px of controls, and 170 for the field */
+    size.body = 302; act(() => fire());
+    expect(card.getAttribute('data-sg-layout')).toBe('inline');
+    size.body = 301; act(() => fire());
+    expect([card.getAttribute('data-sg-layout'), field() === ta]).toEqual(['stacked', true]);
+    /* measured the same in the stacked layout: no flip back and forth */
+    act(() => fire());
+    expect(card.getAttribute('data-sg-layout')).toBe('stacked');
+    size.body = 302; act(() => fire());
+    expect(card.getAttribute('data-sg-layout')).toBe('inline');
+    /* the keyboard on Model (it would move): the switch waits */
+    act(() => screen.getByRole('button', { name: 'Model' }).focus());
+    size.body = 250; act(() => fire());
+    expect(card.getAttribute('data-sg-layout')).toBe('inline');
+    vi.restoreAllMocks(); vi.unstubAllGlobals();
+  });
+  it('a panel closed because the row scrolled its control out of sight gives the focus to the field (sg-anchor-out)', () => {
+    const { container } = render(<Composer onSend={() => {}} leading={<button type="button">Model</button>} />);
+    const row = container.querySelector('.sg-composer__controls')!;
+    screen.getByRole('button', { name: 'Model' }).focus();
+    const ev = new Event('sg-anchor-out', { bubbles: true, cancelable: true });
+    act(() => { row.dispatchEvent(ev); });
+    expect([ev.defaultPrevented, document.activeElement === field()]).toEqual([true, true]);
+  });
+  it('controlsOverflow="wrap": a hidden marker splits leading from trailing; it is no item of the row', () => {
+    const { container } = render(<Composer controlsOverflow="wrap" onSend={() => {}} onAttach={() => {}} leading={<b>L</b>} trailing={<i>T</i>} />);
+    const bar = container.querySelector('.sg-composer__bar')!;
+    expect([...bar.children].map((x) => x.className || x.tagName)).toEqual(['B', 'sg-button sg-button--plain sg-button--icon sg-composer__attach', 'sg-composer__split', 'I']);
+    expect((bar.querySelector('.sg-composer__split') as HTMLElement).hidden).toBe(true);
+  });
+  it('attachmentsSummary: the app’s words on the ledge (after the reason, before the limit), an array’s parts with " · " between them, a string one part, only with the tray; left out, blank or a boolean, none; not live', () => {
     const { container, rerender } = render(<Composer onSend={() => {}} attachments={<div />} attachmentsSummary="3 files · 1.2 MB · 1 uploading" />);
     const summary = () => container.querySelector('.sg-composer__summary');
     const tray = container.querySelector('.sg-composer__tray')!;
-    expect([summary()?.textContent, summary()!.nextElementSibling === tray, summary()!.closest('[aria-live], [role="status"]'), summary()!.hasAttribute('role')])
-      .toEqual(['3 files · 1.2 MB · 1 uploading', true, null, false]);
+    const parts = () => [...summary()!.querySelectorAll('.sg-composer__summary-part')].map((x) => x.textContent);
+    expect([summary()?.textContent, parts(), summary()!.parentElement!.className, !!summary()!.closest('.sg-composer__ledge'), summary()!.closest('[aria-live], [role="status"]'), summary()!.hasAttribute('role')])
+      .toEqual(['3 files · 1.2 MB · 1 uploading', ['3 files · 1.2 MB · 1 uploading'], 'sg-composer__facts', true, null, false]);
+    /* the order on the ledge: the reason, the summary, the limit */
+    rerender(<Composer onSend={() => {}} attachments={<div />} attachmentsSummary="3 files" blockedReason="Offline." attachmentsLimit={{ used: 5, max: 10, unit: 'files' }} />);
+    expect([...container.querySelector('.sg-composer__ledge')!.querySelectorAll('.sg-composer__reason, .sg-composer__summary, .sg-composer__limit')].map((x) => x.className)).toEqual(['sg-composer__reason', 'sg-composer__summary', 'sg-composer__limit']);
+    rerender(<Composer onSend={() => {}} attachments={<div />} attachmentsSummary={['3 files', '1.2 MB', null, ' ', '1 uploading']} />);
+    expect([summary()?.textContent, parts()]).toEqual(['3 files · 1.2 MB · 1 uploading', ['3 files', '1.2 MB', '1 uploading']]);
+    rerender(<Composer onSend={() => {}} attachments={<div />} attachmentsSummary={[]} />);
+    expect(summary()).toBeNull();
     /* not a Tab stop (the tray does not scroll here): it describes nothing */
     expect(tray.hasAttribute('aria-describedby')).toBe(false);
     for (const none of [undefined, '', '   ', false, true, null]) {
@@ -713,11 +803,11 @@ describe('Composer: slots, attachments, names', () => {
     rerender(<Composer onSend={() => {}} attachmentsSummary="2 files" />);
     expect(summary()).toBeNull();
     rerender(<Composer onSend={() => {}} attachments={<div />} attachmentsSummary={<><b>2</b> files</>} />);
-    expect(summary()?.innerHTML).toBe('<b>2</b> files');
+    expect(summary()?.querySelector('.sg-composer__summary-part')?.innerHTML).toBe('<b>2</b> files');
   });
   it('a tray that is a Tab stop is described by the summary, while it keeps the stop', () => {
     let fire: () => void = () => {};
-    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { fire = cb; } observe() {} disconnect() {} });
+    { const cbs: (() => void)[] = []; fire = () => cbs.forEach((f) => f()); vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { cbs.push(cb); } observe() {} disconnect() {} }); }
     const wide = { scrollWidth: 900, clientWidth: 480 };
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__tray') ? wide.scrollWidth : 0; });
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__tray') ? wide.clientWidth : 0; });
@@ -736,7 +826,7 @@ describe('Composer: slots, attachments, names', () => {
   });
   it('a tray that scrolls sideways is a named stop in the Tab order ("Attachments"); one that does not is neither', () => {
     let fire: () => void = () => {};
-    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { fire = cb; } observe() {} disconnect() {} });
+    { const cbs: (() => void)[] = []; fire = () => cbs.forEach((f) => f()); vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { cbs.push(cb); } observe() {} disconnect() {} }); }
     const wide = { scrollWidth: 900, clientWidth: 480 };
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__tray') ? wide.scrollWidth : 0; });
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__tray') ? wide.clientWidth : 0; });
@@ -1076,7 +1166,9 @@ describe('Composer: server rendering', () => {
     /* both as the DOM writes them (attribute case, style text) */
     const { container } = render(el);
     const server = document.createElement('div'); server.innerHTML = html;
-    const ids = (h: string) => h.replace(/sg-(composer-(name|group|tray|summary|hint|reason|empty)|field)-[^" ]+/g, '$1').replace(/style="[^"]*"/g, (m) => m.replace(/[\s;]/g, ''));
+    /* but the ledge: in the card's flow until measured (the server's), out of it after (data-sg-fit, set by the client) */
+    expect([server.querySelector('.sg-composer__ledge')!.hasAttribute('data-sg-fit'), container.querySelector('.sg-composer__ledge')!.hasAttribute('data-sg-fit')]).toEqual([false, true]);
+    const ids = (h: string) => h.replace(/sg-(composer-(name|group|tray|summary|hint|reason|empty)|field)-[^" ]+/g, '$1').replace(/style="[^"]*"/g, (m) => m.replace(/[\s;]/g, '')).replace(/ data-sg-fit=""/g, '');
     expect(ids(container.innerHTML)).toBe(ids(server.innerHTML));
   });
   it('a summary renders on the server and hydrates without a mismatch', async () => {
@@ -1110,5 +1202,183 @@ describe('Composer: server rendering', () => {
     const ids = (h: string) => h.replace(/sg-(composer-(name|group|tray|summary|hint|reason|empty)|field)-[^" ]+/g, '$1').replace(/style="[^"]*"/g, (m) => m.replace(/[\s;]/g, ''));
     const card = (root: Element) => ids(root.querySelector('.sg-composer')!.outerHTML);
     expect(card(container)).toBe(card(server));
+  });
+});
+
+describe('Composer: the ledge comes out from behind the card and goes back', () => {
+  it('a reason that arrives opens the room and slides the ledge up as one movement; one there at the first render does not move; going, it stays until it has gone back', async () => {
+    const calls: { el: Element; frames: Keyframe[] }[] = [];
+    let finish: () => void = () => {};
+    const done = new Promise<void>((r) => { finish = r; });
+    vi.spyOn(Element.prototype, 'animate').mockImplementation(function (this: Element, frames: Keyframe[] | PropertyIndexedKeyframes | null) {
+      calls.push({ el: this, frames: frames as Keyframe[] });
+      return { finished: done, cancel() {}, pause() {}, play() {} } as unknown as Animation;
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__ledge') ? 34 : 0; });
+    /* there at the first render: still */
+    const first = render(<Composer onSend={() => {}} blockedReason="Offline" />);
+    expect(calls.length).toBe(0);
+    first.unmount();
+    const { container, rerender } = render(<Composer onSend={() => {}} />);
+    rerender(<Composer onSend={() => {}} blockedReason="Offline" />);
+    const card = container.querySelector('.sg-composer')!, ledge = () => container.querySelector('.sg-composer__ledge');
+    const onCard = calls.find((c) => c.el === card)!, onLedge = calls.find((c) => c.el === ledge())!;
+    expect([onCard.frames.map((f) => f.marginTop), onLedge.frames.map((f) => f.transform), onLedge.frames.map((f) => f.opacity)])
+      .toEqual([['0px', '34px'], ['translateY(34px)', 'translateY(0px)'], [0, 1]]);
+    /* gone: the room closes and the ledge slides back, hidden from reading and no longer the description */
+    calls.length = 0;
+    rerender(<Composer onSend={() => {}} />);
+    expect([ledge()?.getAttribute('aria-hidden'), ledge()?.textContent, ledge()?.querySelector('[id]'), field().getAttribute('aria-describedby')?.includes('reason')]).toEqual(['true', 'Offline', null, false]);
+    /* from where it is painted (jsdom paints nothing: from none) to no room, the ledge 34 px down behind the card */
+    expect([calls.find((c) => c.el === card)!.frames.at(-1)!.marginTop, calls.find((c) => c.el === ledge())!.frames.at(-1)!.transform]).toEqual(['0px', 'translateY(34px)']);
+    await act(async () => { finish(); await done; });
+    expect([ledge(), card.hasAttribute('data-sg-ledge')]).toEqual([null, false]);
+    vi.restoreAllMocks();
+  });
+  it('a ledge going is inert (the app’s note may hold a link), the focus in it moved to the field; one taller as it goes goes the rest of the way from where it is', () => {
+    const calls: { el: Element; frames: Keyframe[]; options: KeyframeAnimationOptions }[] = [];
+    vi.spyOn(Element.prototype, 'animate').mockImplementation(function (this: Element, frames: Keyframe[] | PropertyIndexedKeyframes | null, options?: number | KeyframeAnimationOptions) {
+      calls.push({ el: this, frames: frames as Keyframe[], options: options as KeyframeAnimationOptions });
+      return { finished: new Promise(() => {}), cancel() {}, currentTime: 50, effect: { setKeyframes() {} } } as unknown as Animation;
+    });
+    const cbs = new Set<() => void>();
+    vi.stubGlobal('ResizeObserver', class { cb: () => void; constructor(cb: () => void) { this.cb = cb; } observe() { cbs.add(this.cb); } disconnect() { cbs.delete(this.cb); } });
+    let h = 34, now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__ledge') ? h : 0; });
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={<div />} attachmentsSummary={<a href="#x">Details</a>} />);
+    rerender(<Composer onSend={() => {}} attachments={<div />} attachmentsSummary={<a href="#x">Details</a>} blockedReason="Offline" />);
+    const ledge = () => container.querySelector('.sg-composer__ledge') as HTMLElement;
+    ledge().querySelector('a')!.focus();
+    calls.length = 0;
+    rerender(<Composer onSend={() => {}} />);
+    expect([ledge().inert, document.activeElement === field()]).toEqual([true, true]);
+    /* wrapped onto a line more as it goes: the rest of the fold, down to the new height; again: by the same end */
+    calls.length = 0; h = 54; now += 50;
+    act(() => cbs.forEach((f) => f()));
+    const last = () => calls.filter((c) => c.el === ledge()).at(-1)!;
+    expect([last().frames.at(-1)!.transform, last().options.duration]).toEqual(['translateY(54px)', 160 - 50]);
+    h = 74; now += 30;
+    act(() => cbs.forEach((f) => f()));
+    expect([last().frames.at(-1)!.transform, last().options.duration]).toEqual(['translateY(74px)', 160 - 80]);
+    /* back before it has gone: reachable again */
+    rerender(<Composer onSend={() => {}} blockedReason="Offline" />);
+    expect(ledge().inert).toBe(false);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  it('a ledge resized sideways while it moves has its clip drawn again at the new width, on the same timing', () => {
+    const set: Keyframe[][] = [];
+    vi.spyOn(Element.prototype, 'animate').mockImplementation(function (this: Element) {
+      return { finished: new Promise(() => {}), cancel() {}, effect: { setKeyframes: (k: Keyframe[]) => set.push(k) } } as unknown as Animation;
+    });
+    const cbs: (() => void)[] = [];
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { cbs.push(cb); } observe() {} disconnect() {} });
+    let w = 300;
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__ledge') ? 34 : 0; });
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-composer__ledge') ? w : 0; });
+    const { rerender } = render(<Composer onSend={() => {}} />);
+    rerender(<Composer onSend={() => {}} blockedReason="Offline" />);
+    act(() => cbs.forEach((f) => f()));
+    expect(set.length).toBe(0);
+    w = 420;
+    act(() => cbs.forEach((f) => f()));
+    expect([set.length, String(set[0][0].clipPath).includes('468 -48'), set[0].map((f) => f.transform)]).toEqual([1, true, ['translateY(34px)', 'translateY(0px)']]);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+});
+
+describe('Composer: attachmentsLimit', () => {
+  const meter = (c: HTMLElement) => c.querySelector('.sg-composer__limit-meter') as HTMLElement | null;
+  const read = (m: HTMLElement) => ({
+    role: m.getAttribute('role'), name: document.getElementById(m.getAttribute('aria-labelledby') ?? '')?.textContent, text: m.querySelector('.sg-composer__limit-text')!.textContent,
+    now: m.getAttribute('aria-valuenow'), max: m.getAttribute('aria-valuemax'), min: m.getAttribute('aria-valuemin'), said: m.getAttribute('aria-valuetext'),
+    state: m.closest('.sg-composer__limit')!.getAttribute('data-state'), focusable: m.tabIndex >= 0 || m.hasAttribute('tabindex'),
+  });
+  const words = (c: HTMLElement) => c.querySelector('.sg-composer__limit-words');
+  it('left out, nothing; with a used below 0, a max not above 0 or a number that is not whole, nothing', () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} onAttach={() => {}} />);
+    expect(meter(container)).toBeNull();
+    for (const bad of [{ used: -1, max: 10 }, { used: 1, max: 0 }, { used: Number.NaN, max: 10 }, { used: 1, max: Number.POSITIVE_INFINITY }, { used: 0.4, max: 0.4 }, { used: 1.5, max: 2, unit: 'files' as const }]) {
+      rerender(<Composer onSend={() => {}} onAttach={() => {}} attachmentsLimit={bad} />);
+      expect(meter(container)).toBeNull();
+    }
+  });
+  it('bytes: on the ledge, written as the cards write sizes, a meter named "Attachment limit" that is not focusable; with nothing used, no limit and no ledge', () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} onAttach={() => {}} attachmentsLimit={{ used: 16_400_000, max: 20_000_000 }} />);
+    expect(read(meter(container)!)).toEqual({ role: 'meter', name: 'Attachment limit', text: '16.4 MB / 20 MB', now: '16400000', max: '20000000', min: '0', said: '16.4 MB of 20 MB', state: null, focusable: false });
+    expect([!!meter(container)!.closest('.sg-composer__ledge'), container.querySelector('.sg-composer__body .sg-composer__limit'), words(container)]).toEqual([true, null, null]);
+    rerender(<Composer onSend={() => {}} onAttach={() => {}} attachmentsLimit={{ used: 0, max: 20_000_000 }} />);
+    expect([meter(container), container.querySelector('.sg-composer__ledge')]).toEqual([null, null]);
+  });
+  it('on the ledge, never in the row of controls; after the reason and the summary; neither the field nor Send described by it', () => {
+    const { container } = render(<Composer onSend={() => {}} onAttach={() => {}} leading={<button type="button">Model</button>} attachments={<div />} attachmentsSummary="2% of the context" attachmentsLimit={{ used: 1, max: 10, unit: 'files' }} />);
+    const facts = container.querySelector('.sg-composer__facts')!;
+    expect([facts.lastElementChild!.className, facts.textContent, container.querySelector('.sg-composer__body')!.textContent!.includes('1 / 10')]).toEqual(['sg-composer__limit', '2% of the context1 / 10 files', false]);
+    const described = (x: Element) => x.getAttribute('aria-describedby') ?? '';
+    expect([described(field()).includes('limit'), described(button()).includes('limit')]).toEqual([false, false]);
+  });
+  it('at the limit and past it: the words say so; past it the value is held at the most and the state is "over"', () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} attachmentsLimit={{ used: 20_000_000, max: 20_000_000 }} />);
+    expect([read(meter(container)!).said, read(meter(container)!).state]).toEqual(['20 MB of 20 MB, limit reached', 'reached']);
+    expect(words(container)).toBeNull();
+    rerender(<Composer onSend={() => {}} attachmentsLimit={{ used: 21_500_000, max: 20_000_000 }} />);
+    expect([read(meter(container)!).said, read(meter(container)!).state, read(meter(container)!).now, read(meter(container)!).text]).toEqual(['21.5 MB of 20 MB, over the limit', 'over', '20000000', '21.5 MB / 20 MB']);
+    /* past it, words say so before the amount (not read: the meter says it): a sentence on its own, a short phrase
+       beside a reason (which may be about something else) */
+    expect([words(container)?.textContent, words(container)?.getAttribute('aria-hidden'), words(container)?.getAttribute('lang'), words(container)!.nextElementSibling === meter(container)]).toEqual(['Over the attachment limit', 'true', 'en-US', true]);
+    rerender(<Composer onSend={() => {}} blockedReason="You are offline." attachmentsLimit={{ used: 21_500_000, max: 20_000_000 }} />);
+    expect(words(container)?.textContent).toBe('Over the limit');
+    rerender(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><Composer onSend={() => {}} attachmentsLimit={{ used: 21_500_000, max: 20_000_000 }} /></ThemeProvider>);
+    expect([words(container)?.textContent, read(meter(container)!).text]).toEqual(['첨부 파일이 한도를 넘었습니다', '21.5MB / 20MB']);
+    rerender(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><Composer onSend={() => {}} blockedReason="오프라인" attachmentsLimit={{ used: 21_500_000, max: 20_000_000 }} /></ThemeProvider>);
+    expect(words(container)?.textContent).toBe('한도 초과');
+    /* the app's own words (their language unmarked) */
+    rerender(<Composer onSend={() => {}} labels={{ limitOverNotice: 'Trop de fichiers', limitOver: 'Trop' }} attachmentsLimit={{ used: 21_500_000, max: 20_000_000 }} />);
+    expect([words(container)?.textContent, words(container)?.hasAttribute('lang')]).toEqual(['Trop de fichiers', false]);
+    rerender(<Composer onSend={() => {}} blockedReason="Hors ligne" labels={{ limitOverNotice: 'Trop de fichiers', limitOver: 'Trop' }} attachmentsLimit={{ used: 21_500_000, max: 20_000_000 }} />);
+    expect(words(container)?.textContent).toBe('Trop');
+    /* blank words of the app's are none: the built-in ones, in their language */
+    rerender(<Composer onSend={() => {}} blockedReason="Offline" labels={{ limitOver: '  ', limitOverNotice: '' }} attachmentsLimit={{ used: 21_500_000, max: 20_000_000 }} />);
+    expect([words(container)?.textContent, words(container)?.getAttribute('lang')]).toEqual(['Over the limit', 'en-US']);
+    rerender(<Composer onSend={() => {}} labels={{ limitOver: '  ', limitOverNotice: '' }} attachmentsLimit={{ used: 21_500_000, max: 20_000_000 }} />);
+    expect([words(container)?.textContent, words(container)?.getAttribute('lang')]).toEqual(['Over the attachment limit', 'en-US']);
+    /* a byte over: the numbers still show it (more digits where the two would read the same) */
+    rerender(<Composer onSend={() => {}} attachmentsLimit={{ used: 20_000_001, max: 20_000_000 }} />);
+    expect([read(meter(container)!).text, read(meter(container)!).state]).toEqual(['20.000001 MB / 20 MB', 'over']);
+    /* past twelve digits: in whole bytes */
+    rerender(<Composer onSend={() => {}} attachmentsLimit={{ used: 1_000_000_000_001, max: 1_000_000_000_000 }} />);
+    expect(read(meter(container)!).text).toBe('1,000,000,000,001 bytes / 1,000,000,000,000 bytes');
+    /* a page in another language hears the amount in the built-in words' (English); the sizes it sees are the
+       locale's, marked so */
+    rerender(<Composer onSend={() => {}} locale="fr-FR" attachmentsLimit={{ used: 512, max: 20_000_000 }} />);
+    expect([read(meter(container)!).said, meter(container)!.getAttribute('lang'), meter(container)!.querySelector('.sg-composer__limit-text')!.getAttribute('lang')]).toEqual(['512 bytes of 20 MB', 'en', 'fr-FR']);
+  });
+  it('files, in English and Korean (the theme’s locale); the name in its language, or the app’s own', () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} attachmentsLimit={{ used: 3, max: 10, unit: 'files' }} />);
+    expect([read(meter(container)!).text, read(meter(container)!).said]).toEqual(['3 / 10 files', '3 of 10 files']);
+    rerender(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><Composer onSend={() => {}} attachmentsLimit={{ used: 10, max: 10, unit: 'files' }} /></ThemeProvider>);
+    const m = meter(container)!;
+    const nameOf = (x: HTMLElement) => document.getElementById(x.getAttribute('aria-labelledby')!)!;
+    expect([read(m).text, read(m).said, read(m).name, m.getAttribute('lang'), nameOf(m).getAttribute('lang')]).toEqual(['10 / 10개', '10개 중 10개, 한도 도달', '첨부 파일 한도', 'ko-KR', 'ko-KR']);
+    /* the app's own name (its language unmarked); the amount keeps the built-in words' language; a blank name is none */
+    rerender(<Composer onSend={() => {}} locale="en-US" labels={{ limit: 'Upload quota' }} attachmentsLimit={{ used: 1, max: 1, unit: 'files' }} />);
+    expect([read(meter(container)!).text, read(meter(container)!).name, meter(container)!.getAttribute('lang'), nameOf(meter(container)!).hasAttribute('lang')]).toEqual(['1 / 1 file', 'Upload quota', 'en-US', false]);
+    rerender(<Composer onSend={() => {}} labels={{ limit: '  ' }} attachmentsLimit={{ used: 1, max: 1, unit: 'files' }} />);
+    expect(read(meter(container)!).name).toBe('Attachment limit');
+  });
+  it('renders on the server as on the first client render, and hydrates without a mismatch', async () => {
+    const el = <Composer onSend={() => {}} onAttach={() => {}} attachmentsLimit={{ used: 1_730_000, max: 20_000_000 }} />;
+    const html = renderToString(el);
+    const host = document.createElement('div'); host.innerHTML = html; document.body.append(host);
+    /* each size isolated (<bdi>), read as one line */
+    expect([host.querySelector('.sg-composer__limit-text')?.textContent, host.querySelectorAll('.sg-composer__limit-text bdi').length]).toEqual(['1.73 MB / 20 MB', 2]);
+    const errors: unknown[] = [];
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    await act(async () => { root = hydrateRoot(host, el, { onRecoverableError: (e) => errors.push(e) }); });
+    expect([errors, host.querySelector('.sg-composer__limit-meter')?.getAttribute('aria-valuetext')]).toEqual([[], '1.73 MB of 20 MB']);
+    await act(async () => { root?.unmount(); });
+    host.remove();
   });
 });

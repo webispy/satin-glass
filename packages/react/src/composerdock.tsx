@@ -72,7 +72,12 @@ export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerD
     let last = '';
     const fit = () => {
       const h = col.offsetHeight, top = main.offsetTop - col.offsetTop;
-      const values = [h, h - top, Math.round(h - top - main.offsetHeight / 2)];
+      /* the middle of the composer's own box (a reason's ledge above it is in the column and the room, not the card); the
+         slot's, for content that is not a Composer or is not laid out */
+      const c = main.firstElementChild;
+      const own = c instanceof HTMLElement && c.classList.contains('sg-composer') && c.offsetHeight > 0 ? c : main;
+      const cardTop = own === main ? top : own.offsetTop - col.offsetTop;
+      const values = [h, h - top, Math.round(h - cardTop - own.offsetHeight / 2)];
       const key = values.join(' ');
       if (key === last) return;
       last = key;
