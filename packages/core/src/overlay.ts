@@ -11,16 +11,47 @@ export type Placed = { x: number; y: number; side: Side; originX: number; origin
 /** The writing direction an element is laid out in: placements' start and end follow it. */
 export const dirOf = (el: Element | null | undefined): 'ltr' | 'rtl' => (el && getComputedStyle(el).direction === 'rtl' ? 'rtl' : 'ltr');
 
+/** The part of the page the reader can see, as `{ left, top, right, bottom }` in the coordinates
+    `getBoundingClientRect` gives: the layout viewport less a classic scrollbar, cut down to the visual viewport where
+    that is smaller (a pinch zoom, a phone's keyboard). Without `visualViewport`, the layout viewport. Client side
+    only: it reads the window. */
+export function viewRect(): { left: number; top: number; right: number; bottom: number } {
+  /* the usable width: without a classic scrollbar, which innerWidth includes (a panel kept 12 px from innerWidth went
+     under the scrollbar), as a panel's CSS cap (100% of the view-wide portal) leaves it out */
+  const w = document.documentElement.clientWidth || innerWidth, h = innerHeight;
+  const layout = { left: 0, top: 0, right: w, bottom: h }, v = window.visualViewport;
+  if (!v) return layout;
+  /* where the visual viewport is in client coordinates: its place in the document less the page's scroll. Chromium
+     measures client boxes from the layout viewport (this gives v.offsetLeft and v.offsetTop), WebKit normally from the
+     visual viewport (this gives 0): the same expression works in both. It is the origin the panels' document
+     coordinates already take (a client box plus scrollX and scrollY) */
+  const x = v.pageLeft - scrollX, y = v.pageTop - scrollY;
+  const left = Math.max(0, x), top = Math.max(0, y);
+  const right = Math.min(w, x + v.width), bottom = Math.min(h, y + v.height);
+  /* no usable box (not laid out, or a stub missing a value): the layout viewport */
+  return right - left >= 1 && bottom - top >= 1 ? { left, top, right, bottom } : layout;
+}
+
+/* a box `len` long starting at `v`, moved into [lo + pad, hi - pad]; longer than that, its start edge is kept inside:
+   its low edge at lo + pad, or with `fromHigh` (a right-to-left start) its high edge at hi - pad */
+const fitIn = (v: number, len: number, lo: number, hi: number, pad: number, fromHigh = false) => (fromHigh
+  ? Math.max(Math.min(v, hi - pad - len), Math.min(lo + pad, hi - pad - len))
+  : Math.min(Math.max(lo + pad, v), Math.max(lo + pad, hi - pad - len)));
+
 /** `start` and `end` are logical: above or below the anchor, they are its left and right edges left to right, and its
-    right and left edges right to left (`dir`). Beside it (`left`, `right`), they are its top and bottom either way. */
+    right and left edges right to left (`dir`). Beside it (`left`, `right`), they are its top and bottom either way.
+    The room is the part of the page the reader sees (`viewRect()`: a phone's keyboard and a pinch zoom leave less),
+    less `pad` on each side. A panel larger than that keeps its start in view: its top, and its left edge left to
+    right or its right edge right to left. */
 export function place(size: { width: number; height: number }, anchor: DOMRect, placement: Placement = 'bottom-start', offset = 8, pad = 12, dir: 'ltr' | 'rtl' = 'ltr'): Placed {
-  /* the view's usable width: less a classic scrollbar, which innerWidth counts (a panel kept 12 px from it went under
-     it), as a panel's CSS cap counts it (100% of the view-wide portal) */
-  const vw = document.documentElement.clientWidth || innerWidth, vh = innerHeight;
+  const view = viewRect();
   let [side, align] = placement.split('-') as [Side, Align | undefined];
   align = align ?? 'center';
   if (dir === 'rtl' && (side === 'top' || side === 'bottom') && align !== 'center') align = align === 'start' ? 'end' : 'start';
-  const room: Record<Side, number> = { top: anchor.top - pad, bottom: vh - anchor.bottom - pad, left: anchor.left - pad, right: vw - anchor.right - pad };
+  const room: Record<Side, number> = {
+    top: anchor.top - view.top - pad, bottom: view.bottom - anchor.bottom - pad,
+    left: anchor.left - view.left - pad, right: view.right - anchor.right - pad,
+  };
   const need = side === 'top' || side === 'bottom' ? size.height + offset : size.width + offset;
   const opposite: Record<Side, Side> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
   if (room[side] < need && room[opposite[side]] > room[side]) side = opposite[side];
@@ -32,8 +63,8 @@ export function place(size: { width: number; height: number }, anchor: DOMRect, 
     x = side === 'right' ? anchor.right + offset : anchor.left - offset - size.width;
     y = align === 'start' ? anchor.top : align === 'end' ? anchor.bottom - size.height : anchor.top + anchor.height / 2 - size.height / 2;
   }
-  x = Math.min(Math.max(pad, x), vw - pad - size.width);
-  y = Math.min(Math.max(pad, y), vh - pad - size.height);
+  x = fitIn(x, size.width, view.left, view.right, pad, dir === 'rtl');
+  y = fitIn(y, size.height, view.top, view.bottom, pad);
   /* transform origin: the point of the panel closest to the anchor's centre, so it grows out of the anchor */
   const ax = anchor.left + anchor.width / 2, ay = anchor.top + anchor.height / 2;
   const originX = Math.min(Math.max(ax - x, 0), size.width), originY = Math.min(Math.max(ay - y, 0), size.height);

@@ -1,5 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Spring, place, springEasing, springDuration, springs, springAt, motions, motionOf, prefersReducedMotion, drag } from '../src';
+import {
+  Spring, place, viewRect, springEasing, springDuration, springs, springAt, motions, motionOf, prefersReducedMotion,
+  drag,
+} from '../src';
 
 describe('springs', () => {
   it('every named spring reaches its target and the CSS easing ends at exactly 1', () => {
@@ -67,6 +70,80 @@ describe('place', () => {
   it('sets the transform origin at the point nearest the anchor centre', () => {
     const r = place({ width: 200, height: 150 }, new DOMRect(100, 100, 80, 40), 'bottom-start');
     expect(r.originX).toBe(40); expect(r.originY).toBe(0);
+  });
+  it('a panel larger than the view keeps its start in view (#191)', () => {
+    /* 1000 px wide view, a 1100 px panel: its left edge (its right one right to left) 12 px in, its top too */
+    const r = place({ width: 1100, height: 900 }, new DOMRect(100, 100, 80, 40), 'bottom-start');
+    expect(r.x).toBe(12); expect(r.y).toBe(12);
+    const rtl = place({ width: 1100, height: 150 }, new DOMRect(100, 100, 80, 40), 'bottom-start', 8, 12, 'rtl');
+    expect(rtl.x + 1100).toBe(vw - 12);
+  });
+});
+
+describe('the visual viewport (#191)', () => {
+  /* a stand-in for window.visualViewport: its box in the document, and the page's scroll */
+  /* left, top: its offset in the window; its place in the document is that plus the scroll (Chromium), or `page` */
+  type Box = { left?: number; top?: number; width?: number; height?: number; scale?: number; page?: typeof at };
+  const at = { x: 0, y: 0 };
+  function viewport(v: Box, scroll = { x: 0, y: 0 }) {
+    const own = (k: string) => Object.getOwnPropertyDescriptor(window, k);
+    const saved = { sx: own('scrollX'), sy: own('scrollY') };
+    Object.defineProperty(window, 'scrollX', { configurable: true, value: scroll.x });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: scroll.y });
+    const left = v.left ?? 0, top = v.top ?? 0;
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: {
+      offsetLeft: left, offsetTop: top, pageLeft: v.page?.x ?? left + scroll.x, pageTop: v.page?.y ?? top + scroll.y,
+      width: v.width ?? 1000, height: v.height ?? 800, scale: v.scale ?? 1,
+    } });
+    return () => {
+      delete (window as { visualViewport?: unknown }).visualViewport;
+      for (const [k, d] of [['scrollX', saved.sx], ['scrollY', saved.sy]] as const) {
+        if (d) Object.defineProperty(window, k, d); else delete (window as unknown as Record<string, unknown>)[k];
+      }
+    };
+  }
+  it('without one, or one as large as the window, the view is the window', () => {
+    expect(viewRect()).toEqual({ left: 0, top: 0, right: 1000, bottom: 800 });
+    const done = viewport({});
+    try { expect(viewRect()).toEqual({ left: 0, top: 0, right: 1000, bottom: 800 }); } finally { done(); }
+  });
+  it('a stub with no box is no view: the window', () => {
+    const done = viewport({ width: 0, height: 0 });
+    try { expect(viewRect()).toEqual({ left: 0, top: 0, right: 1000, bottom: 800 }); } finally { done(); }
+  });
+  it('a keyboard leaves less room below: the menu flips above the field', () => {
+    const done = viewport({ height: 400 }, { x: 0, y: 1200 });
+    try {
+      /* a field 20 px above the keyboard: 420 px below it in the window, but only 20 px that the reader sees */
+      const r = place({ width: 200, height: 150 }, new DOMRect(100, 340, 80, 40), 'bottom-start');
+      expect(r.side).toBe('top'); expect(r.y).toBe(340 - 8 - 150);
+    } finally { done(); }
+  });
+  it('zoomed in and panned: placed and kept inside the part shown, with the page scrolled', () => {
+    /* zoomed in twice, panned 300 across and 200 down inside the window, the page scrolled 1000 px */
+    const done = viewport({ left: 300, top: 200, width: 500, height: 400, scale: 2 }, { x: 0, y: 1000 });
+    try {
+      expect(viewRect()).toEqual({ left: 300, top: 200, right: 800, bottom: 600 });
+      const r = place({ width: 200, height: 150 }, new DOMRect(700, 420, 80, 40), 'bottom-start');
+      expect(r.side).toBe('top');   /* 460 + 8 + 150 is past 600 - 12 */
+      expect(r.x).toBe(800 - 12 - 200); expect(r.y).toBe(420 - 8 - 150);
+      /* near its top left corner: 12 px inside the part shown, not the window's */
+      const s = place({ width: 200, height: 150 }, new DOMRect(290, 150, 20, 20), 'top-start');
+      expect(s.side).toBe('bottom'); expect(s.x).toBe(312);
+      /* wider than the part shown: its start edge in */
+      expect(place({ width: 600, height: 150 }, new DOMRect(500, 300, 80, 40), 'bottom-start').x).toBe(312);
+    } finally { done(); }
+  });
+  it('client boxes measured from the visual viewport (WebKit): its box starts at 0 there', () => {
+    /* the same zoom and pan, but the page's scroll is the visual viewport's own (WebKit): it is at the client origin,
+       whatever its offset in the window */
+    const scroll = { x: 300, y: 1200 };
+    const done = viewport({ left: 300, top: 200, width: 500, height: 400, scale: 2, page: scroll }, scroll);
+    try { expect(viewRect()).toEqual({ left: 0, top: 0, right: 500, bottom: 400 }); } finally { done(); }
+  });
+  it('a box starting before the window is cut at both ends', () => {
+    const done = viewport({ left: -20, top: -10, width: 500, height: 400 });
+    try { expect(viewRect()).toEqual({ left: 0, top: 0, right: 480, bottom: 390 }); } finally { done(); }
   });
 });
 

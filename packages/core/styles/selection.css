@@ -72,7 +72,11 @@
 @media (hover: hover) { .sg-select--inline:hover:not(:disabled) { background: var(--sg-fill); } }
 .sg-select--inline:focus-visible, .sg-select--inline[aria-expanded="true"] { background: var(--sg-fill); outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 
-.sg-listbox { position: absolute; left: 0; top: 0; max-width: min(360px, calc(100vw - 24px)); max-height: min(340px, calc(100vh - 24px)); display: flex; flex-direction: column; --_radius: var(--sg-radius-lg); --_nest: 6px; outline: none; }
+.sg-listbox {
+  position: absolute; left: 0; top: 0; max-width: min(360px, calc(100vw - 24px));
+  max-height: min(340px, calc(var(--_view-h, 100vh) - 24px));   /* --_view-h: what the reader sees (useAnchored) */
+  display: flex; flex-direction: column; --_radius: var(--sg-radius-lg); --_nest: 6px; outline: none;
+}
 /* position: relative → options' offsetTop is measured from this scroller (Select keeps the active one in view) */
 .sg-listbox > [data-sg-content] { position: relative; min-height: 0; overflow: auto; overscroll-behavior: none contain; padding: var(--_nest); }
 .sg-option {
