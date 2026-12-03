@@ -103,6 +103,9 @@
 /* no label: at the end beside the code (the page's end: --_sg-end, foundation.css; float: inline-end needs Chrome
    118), each button's middle level with the first line's (the code area's 12 px padding and 20 px line) */
 .sg-codeblock__actions { float: var(--_sg-end, right); display: flex; gap: 2px; padding: max(4px, calc(22px - var(--sg-size-control-sm) / 2)) 4px 4px; }
+/* the code area's rim on the buttons' side is theirs (a scroller beside a float starts at the float's edge, its margin
+   under the float), so the code stays as far from them as before the rim */
+.sg-codeblock:not(.sg-codeblock--head) > .sg-codeblock__actions { margin-inline-start: var(--_rim); }
 .sg-codeblock--head > .sg-codeblock__actions { float: none; position: absolute; top: 0; inset-inline-end: 0; align-items: center; height: var(--_head); padding: 0 var(--_nest); }
 /* the head's buttons sit as far from the end as from the top (--_nest), so the corner one shares the block's curve
    (R − gap, design-language.md 9.2); its neighbour takes the same shape */
@@ -115,21 +118,35 @@
 .sg-button.sg-codeblock__button[aria-pressed="true"] { color: var(--sg-label); background: var(--sg-fill-strong); }
 @media (hover: hover) { .sg-button.sg-codeblock__button[aria-pressed="true"]:hover:not(:disabled) { color: var(--sg-label); background: var(--sg-fill-strong); } }
 [data-sg-theme$="-hc"] .sg-button.sg-codeblock__button[aria-pressed="true"] { box-shadow: var(--sg-selection-outline); }
-.sg-codeblock__scroll { display: block; min-width: 0; margin: 0; padding: 12px 16px 14px; overflow: auto; font-family: var(--sg-font-mono); font-size: 13px; line-height: 20px; color: var(--sg-label); tab-size: 2; white-space: pre; }
-.sg-codeblock--head .sg-codeblock__scroll { border-top: 1px solid var(--sg-separator); }
+/* the code area stops short of the figure's rounded corners (the rim, design-language.md §9, as the panels'): 4 px
+   in from the sides and 6 px up from the bottom (and down from the top with no head, where the top corners are
+   rounded too), so its square corners lie inside the curve, (16 − 4)² + (16 − 6)² ≤ 16², and the curve never cuts a
+   scrollbar's thumb (it took 5 px of a classic one's middle at each end). The paddings give the rim back, so the code
+   stays where it was. Constants beside --_radius (radius-lg): packages/core/test/codeblock-rim-css.test.ts checks
+   them against the token. The head's line is the label's, so it still spans the whole figure */
+.sg-codeblock { --_rim: 4px; --_rim-b: 6px; }
+.sg-codeblock__scroll { display: block; box-sizing: border-box; min-width: 0; margin: var(--_rim-b) var(--_rim); padding: calc(12px - var(--_rim-b)) calc(16px - var(--_rim)) calc(14px - var(--_rim-b)); overflow: auto; font-family: var(--sg-font-mono); font-size: 13px; line-height: 20px; color: var(--sg-label); tab-size: 2; white-space: pre; }
+.sg-codeblock--head .sg-codeblock__scroll { margin-block-start: 0; padding-block-start: 12px; }
+/* maxHeight (--_max-h, written by CodeBlock for a length; a keyword is written as max-height itself) is the code
+   area's, the rims and the head's line included, as before them: the figure is as tall as it was (no value: invalid,
+   so none). The area is a border box (as the library's .sg-root makes every box), so its padding is inside the cap
+   outside a .sg-root too */
+.sg-codeblock__scroll { max-height: calc(var(--_max-h) - 2 * var(--_rim-b)); }
+.sg-codeblock--head .sg-codeblock__scroll { max-height: calc(var(--_max-h) - var(--_rim-b) - 1px); }
+.sg-codeblock--head > .sg-codeblock__label { box-sizing: content-box; border-bottom: 1px solid var(--sg-separator); }
 .sg-codeblock[data-wrap] .sg-codeblock__scroll { white-space: pre-wrap; overflow-wrap: anywhere; }
 .sg-codeblock__scroll:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
-/* the ring follows the figure's lower corners, which would clip a square one (with no head, all four are rounded,
-   the two beside the buttons as well, so the ring keeps one shape) */
-.sg-codeblock__scroll { border-radius: var(--sg-radius-lg); }
+/* the ring follows the figure's lower corners, inside them by the rim (with no head, all four are rounded, the two
+   beside the buttons as well, so the ring keeps one shape) */
+.sg-codeblock__scroll { border-radius: calc(var(--_radius) - var(--_rim)); }
 .sg-codeblock--head .sg-codeblock__scroll { border-start-start-radius: 0; border-start-end-radius: 0; }
 .sg-codeblock__scroll > code { font: inherit; }
 /* high contrast: the edge and the head's line in the strong separator, as a table's lines */
 [data-sg-theme$="-hc"] .sg-codeblock { box-shadow: inset 0 0 0 1px var(--sg-separator-strong), var(--sg-lit-edge); }
-[data-sg-theme$="-hc"] .sg-codeblock--head .sg-codeblock__scroll { border-top-color: var(--sg-separator-strong); }
+[data-sg-theme$="-hc"] .sg-codeblock--head > .sg-codeblock__label { border-bottom-color: var(--sg-separator-strong); }
 @media (forced-colors: active) {
   .sg-codeblock { outline: 1px solid CanvasText; outline-offset: -1px; }
-  .sg-codeblock--head .sg-codeblock__scroll { border-top-color: CanvasText; }
+  .sg-codeblock--head > .sg-codeblock__label { border-bottom-color: CanvasText; }
   /* pressed: the system's selection colours (as the sidebar's current page); the focus ring stays a ring over them */
   .sg-button.sg-codeblock__button[aria-pressed="true"], .sg-button.sg-codeblock__button[aria-pressed="true"]:active:not(:disabled) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .sg-button.sg-codeblock__button[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
@@ -418,7 +435,27 @@
    by its border box, so a change of it is followed like a row that grew. */
 @property --sg-messagelist-end-inset { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .sg-messagelist { display: block; box-sizing: border-box; min-block-size: 0; min-inline-size: 0; overflow-x: hidden; overflow-y: auto; overflow-anchor: none; overscroll-behavior-y: contain; scroll-behavior: auto; outline: none; color: var(--sg-label); }
-:where(.sg-messagelist) { scroll-padding-block-end: var(--sg-messagelist-end-inset, 0px); }
+/* the room at the end is counted from the frame's bottom: in a rounded frame, less the list's bottom rim (below) */
+:where(.sg-messagelist) { scroll-padding-block-end: max(0px, var(--sg-messagelist-end-inset, 0px) - var(--_ml-rim-be, 0px)); }
+/* in an app's rounded frame (#250): --sg-messagelist-frame-radius (default 0) is the radius of the frame's corners the
+   list meets, which the app sets on its frame (the library cannot read it). The list then stops short of them (the
+   rim, design-language.md §9): 3R/8 in from the sides and R/4 from the top and bottom, so its square corners lie inside
+   the curve whatever R, (5/8)² + (3/4)² < 1 (a ratio, as R is the app's; at 16 px: 6 and 4, the Menu's corner room),
+   and the curve never cuts its scrollbar's thumb. It is the list's margin, of specificity 0 (an app's own margin on
+   the list wins, and the paddings, which assume the rim, then misplace the content by it: layout margins go on the
+   frame), and the paddings give it back: the messages stay where they were up to R = 32 px (the 8 px at the top and
+   bottom then gone), the history controls up to R = 16 (beyond, they move down, keeping 4 px above them for a focus
+   ring).
+   The list must fill the frame by flex or grid: a height of 100% plus the margins runs past the frame's bottom.
+   Inherited: a list inside the frame that does not meet its corners sets 0px on itself. --_ml-rim-be is the rim at
+   the bottom (a ComposerDock, whose content already ends above the frame's bottom, keeps only what its inset leaves
+   short). Registered (write 0px, not a bare 0, for a browser without @property) */
+@property --sg-messagelist-frame-radius { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.sg-messagelist {
+  --_ml-rim: calc(var(--sg-messagelist-frame-radius, 0px) * 3 / 8); --_ml-rim-b: calc(var(--sg-messagelist-frame-radius, 0px) / 4);
+  --_ml-rim-be: var(--_ml-rim-b);
+}
+:where(.sg-messagelist) { margin: var(--_ml-rim-b) var(--_ml-rim) var(--_ml-rim-be); }
 .sg-messagelist:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
 /* while Jump to latest shows, focus scrolled into view keeps clear of it (its height and 12 px on either side) by a
    scroll margin on what can take the focus in the list (the messages, their rows, the history controls), not by the
@@ -436,12 +473,13 @@
 .sg-messagelist { --sg-messagelist-focus-clearance: 0px; }
 .sg-messagelist[data-jump] {
   --sg-messagelist-focus-clearance: calc(var(--sg-size-control-md) + 24px);
-  scroll-padding-block-end: var(--_sg-ml-jump-at, var(--sg-messagelist-end-inset, 0px));
+  scroll-padding-block-end: max(0px, var(--_sg-ml-jump-at, var(--sg-messagelist-end-inset, 0px)) - var(--_ml-rim-be, 0px));
 }
 :where(.sg-messagelist__list *, .sg-messagelist__head *) {
   scroll-margin-block-end: var(--sg-messagelist-focus-clearance, 0px);
 }
-.sg-messagelist__head { display: flex; flex-direction: column; align-items: center; padding: 8px 16px 0; text-align: center; }
+/* its controls' focus ring (4 px) whole above them: the rim taken from the 8 px only down to 4 (R = 16; beyond, they move down) */
+.sg-messagelist__head { display: flex; flex-direction: column; align-items: center; padding: max(4px, 8px - var(--_ml-rim-b, 0px)) calc(16px - var(--_ml-rim, 0px)) 0; text-align: center; }
 .sg-messagelist__controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
 /* loading: the words say so, in the secondary colour (not a disabled button's faded look: it is not out of use) */
 .sg-messagelist__load[aria-disabled="true"] { opacity: 1; color: var(--sg-label-secondary); }
@@ -451,15 +489,19 @@
 .sg-messagelist__status > svg { flex: none; inline-size: 14px; block-size: 14px; }
 .sg-messagelist__alert { color: var(--sg-danger); }
 .sg-messagelist__list {
-  list-style: none; margin: 0; padding: 8px 16px calc(8px + var(--sg-messagelist-end-inset, 0px));
+  list-style: none; margin: 0;
+  padding: 8px calc(16px - var(--_ml-rim, 0px)) calc(max(0px, 8px - var(--_ml-rim-be, 0px)) + var(--sg-messagelist-end-inset, 0px));
 }
+/* the rim taken from the first box's top: the history controls', or the messages' when there are none */
+.sg-messagelist > .sg-messagelist__list:first-child { padding-block-start: max(0px, 8px - var(--_ml-rim-b, 0px)); }
 .sg-messagelist__row { display: block; padding-block: 8px; min-width: 0; }
 .sg-messagelist__spacer { display: block; padding: 0; }
 .sg-messagelist__day { display: block; margin-block-end: 12px; text-align: center; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); font-weight: 600; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
 .sg-messagelist__item { min-width: 0; }
 .sg-messagelist__jump { position: sticky; inset-block-end: 0; z-index: 2; display: block; block-size: 0; pointer-events: none; }
 .sg-messagelist__jump-button.sg-button {
-  position: absolute; inset-block-end: calc(12px + var(--_sg-ml-jump-at, var(--sg-messagelist-end-inset, 0px)));
+  /* where it was, the bottom rim taken off; never closer to the list's bottom than its focus ring's reach (4 px) */
+  position: absolute; inset-block-end: max(4px, 12px - var(--_ml-rim-be, 0px) + var(--_sg-ml-jump-at, var(--sg-messagelist-end-inset, 0px)));
   inset-inline: 12px;
   margin-inline: auto; inline-size: fit-content; max-inline-size: calc(100% - 24px);
   pointer-events: auto; --_shadow: var(--sg-shadow-md); animation: sg-fade-in-plain var(--sg-duration-fast) ease-out backwards;
@@ -536,10 +578,14 @@
   box-sizing: border-box; padding-block-end: max(1px, var(--sg-composer-dock-bottom-inset, 12px));
 }
 .sg-composer-dock__content > .sg-messagelist { flex: 1 1 0; }
+/* in a rounded frame (--sg-messagelist-frame-radius): the content ends the bottom inset above the frame's bottom, so
+   the list's own bottom rim is only what that leaves short (a column on the edge, an inset of 0) */
+.sg-composer-dock__content > .sg-messagelist { --_ml-rim-be: max(0px, var(--_ml-rim-b) - max(1px, var(--sg-composer-dock-bottom-inset, 12px))); }
 .sg-composer-dock .sg-messagelist__list { isolation: isolate; }
-/* focus scrolled into view keeps clear of the fade above the column too (Jump to latest's room is larger) */
+/* focus scrolled into view keeps clear of the fade above the column too (Jump to latest's room is larger), measured
+   from the column's bottom, less the list's bottom rim, which lifts the list's bottom above it */
 .sg-composer-dock .sg-messagelist:not([data-jump]) {
-  scroll-padding-block-end: calc(var(--sg-messagelist-end-inset, 0px) + 28px);
+  scroll-padding-block-end: calc(var(--sg-messagelist-end-inset, 0px) + 28px - var(--_ml-rim-be, 0px));
 }
 /* the fade: the list's own, last in its scroller, sticky to the view's bottom from both sides (a short list's too),
    taking no room (its negative margin is its height). In the scroller, it stays off its scrollbar: a classic one's
@@ -549,16 +595,18 @@
    a bottom inset of 0, can meet it) */
 .sg-composer-dock > .sg-composer-dock__content .sg-messagelist::after {
   --_dock-c: var(--sg-composer-dock-fade, var(--sg-bg));
-  /* sized from the measured column, not the end inset: an app's own inset on the list changes the list's room only */
-  --_dock-fade-h: calc(var(--_dock-h, 0px) + 28px);
+  /* sized from the measured column, not the end inset: an app's own inset on the list changes the list's room only;
+     its heights, measured from the column's bottom, less the list's bottom rim (which lifts the list's bottom above
+     it), and its sides 12 px from the dock's, the list's side rim included */
+  --_dock-fade-h: calc(var(--_dock-h, 0px) + 28px - var(--_ml-rim-be, 0px));
   /* the solid band (reduced transparency, forced colours): up to the visible column's top (the card's, while the
      content above is hidden), so a focus clear of Jump to latest is clear of the band too */
-  --_dock-band: var(--_dock-band-at, var(--_dock-h, 0px));
+  --_dock-band: calc(var(--_dock-band-at, var(--_dock-h, 0px)) - var(--_ml-rim-be, 0px));
   --_dock-rt-fade: var(--_rt) linear-gradient(0deg, var(--_dock-c) var(--_dock-band), transparent 0);
   content: ""; display: block; position: sticky; z-index: 1; inset-block: calc(100% - var(--_dock-fade-h)) 0;
-  block-size: var(--_dock-fade-h); margin: calc(-1 * var(--_dock-fade-h)) 12px 0; pointer-events: none;
+  block-size: var(--_dock-fade-h); margin: calc(-1 * var(--_dock-fade-h)) calc(12px - var(--_ml-rim, 0px)) 0; pointer-events: none;
   background: var(--_dock-rt-fade,
-    linear-gradient(0deg, var(--_dock-c) var(--_dock-mid, 0px), color-mix(in srgb, var(--_dock-c) 0%, transparent)));
+    linear-gradient(0deg, var(--_dock-c) calc(var(--_dock-mid, 0px) - var(--_ml-rim-be, 0px)), color-mix(in srgb, var(--_dock-c) 0%, transparent)));
 }
 .sg-composer-dock__float {
   grid-area: 1 / 1; z-index: 3; align-self: end; justify-self: center; display: flex; flex-direction: column;

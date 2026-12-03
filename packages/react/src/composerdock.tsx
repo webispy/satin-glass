@@ -50,9 +50,12 @@ const MEASURED = ['--_dock-h', '--_dock-card', '--_dock-mid'] as const;
     fills the area down to the floating column's bottom, and the column (the composer's card, with the app's content
     above and under it) sits 12 px from the sides and bottom, at most 768 px wide; the list keeps room at its end for
     all of it, fades its messages out behind it (never its scrollbar, nor the edge of a frame with a card's 16 px
-    corner around the dock; the list ends 1 px over the area's bottom at least) and
-    follows its end as the composer grows. Give the dock a bounded height, as a MessageList needs; as a flex child, keep its
-    default min-block-size, so a column taller than the room grows the dock instead of being cut off. */
+    corner around the dock; the list ends 1 px over the area's bottom at least) and follows its end as the composer
+    grows. In a frame with rounded corners, set their radius as the CSS variable `--sg-messagelist-frame-radius` on
+    the frame, so the list keeps off the corners it meets and they never cut its scrollbar (at the bottom the bottom
+    inset already keeps it clear; the list adds a margin only where the inset is smaller). Give the dock a bounded height, as a
+    MessageList needs; as a flex child, keep its default min-block-size, so a column taller than the room grows the
+    dock instead of being cut off. */
 export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerDockProps>(function ComposerDock(
   { children, composer, above, below, bottomInset, maxWidth, className, style, ...rest }, ref,
 ) {

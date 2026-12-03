@@ -47,6 +47,18 @@ const WrapGlyph = () => (
   </svg>
 );
 
+/* maxHeight: a length to the stylesheet, which takes the code area's rims (and the head's line) from it, so the area
+   with them is as tall as asked (a number is px; a bare zero, which calc() takes for a number, is 0px). Only a plain
+   length or a calc(), min(), max() or clamp() of lengths goes there; anything else (a keyword such as none or
+   fit-content, a var(), calc-size()), whose value calc() may not take, is max-height itself, as before the rims */
+const LENGTH = /^\s*(?:[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?[a-z%]+|(?:calc|min|max|clamp)\((?:(?!var\(|calc-size\()[^;{}])*\))\s*$/i;
+const capStyle = (v: number | string | undefined): CSSProperties | undefined => {
+  if (v === undefined) return undefined;
+  if (typeof v === 'number') return { '--_max-h': `${v}px` } as CSSProperties;
+  if (/^\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?\s*$/i.test(v) && Number(v) === 0) return { '--_max-h': '0px' } as CSSProperties;
+  return LENGTH.test(v) ? ({ '--_max-h': v } as CSSProperties) : { maxHeight: v };
+};
+
 /** A block of code to read and copy: a header naming it, with the copy button (and a wrap toggle), above a code area
     that scrolls; with no label, there is no header and the buttons stand beside the code. The code is shown and copied exactly as given. */
 export const CodeBlock = /* @__PURE__ */ forwardRef<HTMLElement, CodeBlockProps>(function CodeBlock(
@@ -114,7 +126,7 @@ export const CodeBlock = /* @__PURE__ */ forwardRef<HTMLElement, CodeBlockProps>
           too (the head follows the page) */}
       <pre ref={scroller} className="sg-codeblock__scroll" dir="ltr" tabIndex={0} role="group"
         aria-labelledby={label ? caption : undefined} aria-label={label ? undefined : labels.code ?? words.codeBlock.code}
-        style={maxHeight !== undefined ? ({ maxHeight: typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight } as CSSProperties) : undefined}>
+        style={capStyle(maxHeight)}>
         <code ref={text}>{highlighted ?? code}</code>
       </pre>
       <CopyStatus state={live} done={labels.copied ?? words.copy.done} failed={labels.copyFailed ?? words.codeBlock.failed} />

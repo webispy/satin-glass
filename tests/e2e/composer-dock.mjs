@@ -72,7 +72,8 @@ const atJump = (p, sel) => p.evaluate((sel) => {
   ok('1280: the column 16 px over the area\'s bottom (bottomInset)', near(m.root.bottom - m.col.bottom, 16, 0.5), JSON.stringify([m.root.bottom, m.col.bottom]));
   ok('1280: the column min(560, area − 24) wide (maxWidth), centred', near(m.col.width, Math.min(560, m.root.width - 24), 0.5) && near(m.col.left - m.root.left, m.root.right - m.col.right, 0.5), JSON.stringify([m.col, m.root.width]));
   ok('1280: the room at the list\'s end is the column; the list pads its end by it and 8 px', near(m.inset, m.col.height, 1) && near(m.pad, m.inset + 8, 0.5), JSON.stringify([m.inset, m.col.height, m.pad]));
-  ok('1280: the list fills the area behind the column, down to the column\'s bottom (not into the inset under it)', near(m.list.bottom, m.col.bottom, 0.5) && near(m.list.top, m.root.top, 0.5), JSON.stringify([m.list, m.col.bottom, m.root]));
+  /* from 4 px under the top: the rim the demo's frame (a 16 px corner, --sg-messagelist-frame-radius) asks for */
+  ok('1280: the list fills the area behind the column, down to the column\'s bottom (not into the inset under it)', near(m.list.bottom, m.col.bottom, 0.5) && near(m.list.top, m.root.top + 4, 0.5), JSON.stringify([m.list, m.col.bottom, m.root]));
   ok('1280: at the end, the last message clears the column', m.atEnd <= 1 && m.last.bottom <= m.col.top + 0.5, JSON.stringify({ atEnd: m.atEnd, last: m.last.bottom, col: m.col.top }));
   ok('1280: focus scrolled into view keeps clear of the column and its fade (scroll padding: the room and 28 px)', near(m.scrollPad, m.inset + 28, 0.5), JSON.stringify([m.scrollPad, m.inset]));
 
@@ -420,6 +421,99 @@ if (engine === 'chromium') {
     else ok(`${width}, ${where}: wheeling to the end, the scrollbar is never faded (its thumb whole in every step, moving down to the track's end)`,
       seen[0].dist >= 200 && seen.at(-1).dist <= 1 && seen.every((x) => x.thumb >= 20 && x.between <= 12) && seen.at(-1).end - seen[0].end > 8
         && seen.every((x, i) => i === 0 || x.end >= seen[i - 1].end - 1) && seen.at(-1).end >= seen.at(-1).len - 8, JSON.stringify(seen));
+    await ctx.close();
+  }
+  await sb.close();
+}
+/* In an app's rounded frame (#250): the owner saw the list's thumb cut square at the TOP of the floating composer's
+   demo, whose frame (.docs-dock, a 16 px corner) the list meets there; the end was kept clear before. The frame sets
+   --sg-messagelist-frame-radius, and the list keeps off the corners it meets (the rim): read in every engine, its
+   square corners lie inside the frame's curve at both ends, LTR and RTL, and its first message (or the history's
+   controls) is where it is with the variable at 0 (the paddings give the rim back). The long history (.docs-chat--fill) meets all four corners, the
+   conversation example's list (under its header, no variable) keeps no margin. Then, with scrollbars in their own
+   gutter (Chromium), the thumb read at the top and at the end of each: its first rows as wide as its last, mirrored
+   (a cap the curve cuts is narrower on the frame's side), judged on macOS as the pixel check above. */
+const frameRoom = (f, s) => {
+  const fr = f.getBoundingClientRect(), r = s.getBoundingClientRect(), cs = getComputedStyle(f);
+  const one = (rad, dx, dy) => { const R = parseFloat(rad) || 0; return dx >= R || dy >= R ? R : R - Math.hypot(R - dx, R - dy); };
+  return Math.min(one(cs.borderTopLeftRadius, r.left - fr.left, r.top - fr.top), one(cs.borderTopRightRadius, fr.right - r.right, r.top - fr.top),
+    one(cs.borderBottomLeftRadius, r.left - fr.left, fr.bottom - r.bottom), one(cs.borderBottomRightRadius, fr.right - r.right, fr.bottom - r.bottom));
+};
+const RIMMED = [
+  { name: 'the floating composer\'s demo', sel: DEMO, frame: '.docs-dock' },
+  { name: 'the long history', sel: '[data-demo="messagelist-long"]', frame: '.docs-chat', long: true },
+];
+for (const dir of ['ltr', 'rtl']) {
+  const { p, ctx } = await open(1280, 'lang=ko');
+  await p.locator(`${DEMO} .sg-composer`).waitFor();
+  await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  await p.locator('[data-demo-open]').click();
+  await p.locator('[data-demo="messagelist-long"] .sg-messagelist__row').first().waitFor();
+  await p.waitForTimeout(600);
+  for (const c of RIMMED) {
+    const g = await p.evaluate(([sel, frame, room]) => {
+      const roomF = eval(room), l = document.querySelector(`${sel} .sg-messagelist`), f = l.closest(frame);
+      const at = () => { l.scrollTop = 0; const fr = f.getBoundingClientRect(), r = (l.querySelector('.sg-messagelist__head button') ?? l.querySelector('.sg-messagelist__row')).getBoundingClientRect(); return [r.left - fr.left, r.top - fr.top, fr.right - r.right].map((n) => Math.round(n * 10) / 10); };
+      const rim = at(), cs = getComputedStyle(l), room0 = roomF(f, l);
+      f.style.setProperty('--sg-messagelist-frame-radius', '0px');
+      const flat = at(), flatRoom = roomF(f, l);
+      f.style.removeProperty('--sg-messagelist-frame-radius');
+      return { room: Math.round(room0 * 100) / 100, flatRoom: Math.round(flatRoom * 100) / 100, margin: cs.margin, rim, flat };
+    }, [c.sel, c.frame, String(frameRoom)]);
+    ok(`${c.name} (${dir}): the list stops short of the frame's rounded corners (6 px from the sides, 4 from the ends it meets), its first message (the history's controls) where it is without the rim`,
+      g.room > 0 && g.flatRoom < 0 && g.rim.every((v, i) => Math.abs(v - g.flat[i]) <= 0.5), JSON.stringify(g));
+  }
+  await ctx.close();
+}
+{
+  const { p, ctx } = await open(1280, 'lang=ko&layout=float', 'conversation-example');
+  await p.locator('[data-demo="conversation-example"] .sg-composer-dock').waitFor();
+  await p.locator('[data-demo="conversation-example"] [data-suggestions] .sg-chip').first().click();
+  const m = await p.locator('[data-demo="conversation-example"] .sg-messagelist').evaluate((l) => getComputedStyle(l).margin);
+  ok('a list whose frame sets no radius (the conversation example, under its header) keeps no margin', m === '0px', m);
+  await ctx.close();
+}
+if (engine === 'chromium') {
+  const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  for (const dir of ['ltr', 'rtl']) {
+    const ctx = await sb.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage();
+    p.on('pageerror', (e) => errs.push(e.message));
+    await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko#/conversation`);
+    await p.locator(`${DEMO} .sg-composer`).waitFor();
+    await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+    await p.locator('[data-demo-open]').click();
+    await p.locator('[data-demo="messagelist-long"] .sg-messagelist__row').first().waitFor();
+    await p.evaluate(() => document.fonts.ready);
+    for (const c of RIMMED) for (const end of ['top', 'end']) {
+      await p.locator(c.sel).scrollIntoViewIfNeeded();
+      const k = await p.evaluate(([sel, end]) => {
+        const l = document.querySelector(`${sel} .sg-messagelist`);
+        l.scrollTop = end === 'top' ? 0 : l.scrollHeight;
+        const r = l.getBoundingClientRect(), left = l.clientLeft > 0;   /* the bar at the inline start (RTL) */
+        const w = l.offsetWidth - l.clientWidth;
+        return { x: left ? r.left : r.right - w, y: r.top, w, h: r.height, track: [left ? r.right - 4 : r.left + 4, r.top + 2] };
+      }, [c.sel, end]);
+      if (!k.w) { console.log(`SKIP ${c.name} (${dir}), ${end}: no gutter (overlay scrollbars here)`); continue; }
+      await p.mouse.move(k.x + k.w / 2, k.y + k.h / 2); await p.waitForTimeout(300);
+      const track = (await shotPixels(p, { t: k.track })).t, tl = 0.2126 * track[0] + 0.7152 * track[1] + 0.0722 * track[2];
+      const png = await p.screenshot({ clip: { x: k.x, y: k.y, width: k.w, height: k.h } });
+      /* per row of the gutter, how many pixels differ from the track by 20 or more (the thumb, its cap anti-aliased) */
+      const rows = await p.evaluate(async ([b64, tl]) => {
+        const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+        const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d');
+        c.drawImage(bmp, 0, 0);
+        const d = c.getImageData(0, 0, bmp.width, bmp.height).data, out = [];
+        for (let y = 0; y < bmp.height; y++) { let n = 0; for (let x = 0; x < bmp.width; x++) { const i = (y * bmp.width + x) * 4; if (Math.abs(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2] - tl) >= 20) n++; } out.push(n); }
+        return out;
+      }, [png.toString('base64'), tl]);
+      /* the frame's hairline, where the list reached its edge, reads as a pixel or two per row: the thumb is where 3 or more are */
+      const thumb = rows.map((n) => (n >= 3 ? n : 0));
+      const first = thumb.findIndex((n) => n > 0), last = thumb.length - 1 - [...thumb].reverse().findIndex((n) => n > 0);
+      const head = thumb.slice(first, first + 5), tail = thumb.slice(Math.max(first, last - 4), last + 1).reverse();
+      const whole = first >= 0 && last - first >= 12 && head.every((n, i) => Math.abs(n - tail[i]) <= 1);
+      if (process.platform !== 'darwin') console.log(`INFO ${c.name} (${dir}), ${end}: the thumb's ends are judged on macOS only (here: ${process.platform}) — ${JSON.stringify({ first, last, head, tail })}`);
+      else ok(`${c.name} (${dir}), scrolled to the ${end}: the thumb's two ends alike (the frame's curve cuts neither)`, whole, JSON.stringify({ first, last, head, tail, gutter: k.w }));
+    }
     await ctx.close();
   }
   await sb.close();
