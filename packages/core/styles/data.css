@@ -1035,14 +1035,24 @@
 .sg-colchooser__count { margin-inline-start: 6px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); font-weight: 560; }
 .sg-popover.sg-colchooser {
   display: flex; flex-direction: column; min-width: 220px; max-height: min(480px, calc(var(--_view-h, 100vh) - 24px), var(--_room-h, 100vh));
-  --_min-room: 52px;   /* it scrolls: capped to the room on its side, never over its button (useAnchored, #240) */
-  padding: 0;
+  --_min-room: 54px;   /* it scrolls: capped to the room on its side, never over its button (useAnchored, #240), down to Show all (32 px) with its ring above and below (4 + 4), the rim at both ends (12) and forced colours' 1 px borders (2) */
+  padding: 0; --_rim: 4px; --_rim-b: 6px;
 }
-.sg-colchooser > [data-sg-content] { min-height: 0; overflow: auto; overscroll-behavior: none contain; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+/* the list stops short of the popover's rounded corners (16 px), so the curve does not cut its scrollbar's thumb
+   (#245; the rim, as in the menus and list boxes, #242): 4 from the sides and 6 from the ends,
+   (16 − 4)² + (16 − 6)² ≤ 16², the paddings giving it back, so the checkboxes stay where they were. Their focus
+   ring is drawn outside the box (4 px), so the ends keep 4 of the 10 px padding: the last row's ring and the Show all
+   button's lie inside the list (the first row's has 5 more, its own padding and the box's 1 px). scroll-padding brings
+   a checkbox reached by Tab into view with its ring */
+.sg-colchooser > [data-sg-content] { min-height: 0; overflow: auto; overscroll-behavior: none contain; margin: var(--_rim-b) var(--_rim); padding: calc(10px - var(--_rim-b)) calc(14px - var(--_rim)); scroll-padding-block: 4px; display: flex; flex-direction: column; gap: 8px; }
 .sg-colchooser__section { display: flex; flex-direction: column; gap: 2px; }
 .sg-colchooser__section + .sg-colchooser__section { padding-top: 8px; border-top: 1px solid var(--sg-separator); }
 .sg-colchooser .sg-check { padding: 4px 0; }
+/* the real input over the drawn box (the row's 4 px and the box's 1; a nested row's 30 px in, from the inline start),
+   so Tab scrolls the box and its ring into view, not 4 px above them */
+.sg-colchooser .sg-check__input { top: 5px; left: auto; inset-inline-start: 0; }
 .sg-colchooser .sg-check__text { font-size: 15px; line-height: 20px; }
 .sg-colchooser__group .sg-check__text { font-weight: 620; }
 .sg-colchooser__item--nested { padding-inline-start: 30px !important; }
+.sg-colchooser__item--nested .sg-check__input { inset-inline-start: 30px; }
 .sg-colchooser__foot { display: flex; justify-content: flex-end; padding-top: 4px; }

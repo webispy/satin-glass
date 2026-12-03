@@ -997,4 +997,31 @@ describe('Sidebar', () => {
     const link = screen.getByRole('link', { name: 'Plain' });
     expect(link.hasAttribute('aria-describedby')).toBe(false);
   });
+  it('marks the frame while it scrolls as a whole (its rim, #244), watching the frame and its slots; unmarks it on unmount', () => {
+    const fired: ResizeObserverCallback[] = [], watched = new Set<Element>();
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: ResizeObserverCallback) { fired.push(cb); } observe(e: Element) { watched.add(e); } disconnect() { watched.clear(); } });
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
+    const size = { content: 400, box: 300 };
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-sidebar__frame') ? size.content : 0; });
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-sidebar__frame') ? size.box : 0; });
+    try {
+      const { container, unmount } = render(<Sidebar aria-label="Docs" header={<span>Brand</span>} footer={<span>Account</span>}><SidebarItem>Home</SidebarItem></Sidebar>);
+      const frame = container.querySelector('.sg-sidebar__frame')!;
+      expect([frame, ...frame.children].every((e) => watched.has(e))).toBe(true);
+      const fire = () => act(() => { fired.forEach((f) => f([], {} as ResizeObserver)); frames.splice(0).forEach((f) => f(0)); });
+      fire();
+      expect(frame.hasAttribute('data-sg-scrolls')).toBe(true);
+      size.content = 300;
+      fire();
+      expect(frame.hasAttribute('data-sg-scrolls')).toBe(false);
+      size.content = 301;
+      fire();
+      expect(frame.hasAttribute('data-sg-scrolls')).toBe(true);
+      unmount();
+      expect(frame.hasAttribute('data-sg-scrolls')).toBe(false);
+    } finally {
+      vi.restoreAllMocks(); vi.unstubAllGlobals();
+    }
+  });
 });

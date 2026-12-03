@@ -240,16 +240,21 @@ export const Sidebar = /* @__PURE__ */ forwardRef<HTMLElement, SidebarProps>(fun
   const isGlass = glass && !attached;
   const lightRef = useGlassLight(isGlass);
   const navRef = useRef<HTMLElement>(null);
-  /* the list fades at an edge with more behind it (CSS): this marks which edges, and the writing direction (which
-     moves the scrollbar's clear strip to the left in right-to-left layouts), read once a frame on scroll and whenever
-     the list or its children are added, removed or resized; never during render or in this effect (the observer's
-     first call runs after layout). A direction changed without a resize is picked up on the next scroll */
+  /* the list fades at an edge with more behind it (CSS): this marks which edges, the writing direction (which moves
+     the scrollbar's clear strip to the left in right-to-left layouts) and whether the frame scrolls as a whole, read
+     once a frame on scroll and whenever the frame, the list or their children are added, removed or resized; never
+     during render or in this effect (the observer's first call runs after layout). A direction changed without a
+     resize is picked up on the next scroll */
   useEffect(() => {
-    const n = navRef.current;
-    if (!n || typeof ResizeObserver === 'undefined') return;
+    const n = navRef.current, f = n?.parentElement;
+    if (!n || !f || typeof ResizeObserver === 'undefined') return;
     let raf = 0, bar = -1;
     const read = () => {
       raf = 0;
+      /* the frame scrolls as a whole only when the slots leave the list less than its minimum; while it does, the
+         frame (not the list) keeps off the glass's rounded corners (CSS, #244). The paddings give its rim back in
+         full, so marking it does not change whether it scrolls */
+      f.toggleAttribute('data-sg-scrolls', f.scrollHeight > f.clientHeight + 0.5);
       /* clamped: Safari's rubber band past the top (a negative scrollTop) is not progress */
       const max = n.scrollHeight - n.clientHeight, y = Math.min(Math.max(n.scrollTop, 0), max);
       n.toggleAttribute('data-sg-more-start', y > 0.5);
@@ -262,10 +267,12 @@ export const Sidebar = /* @__PURE__ */ forwardRef<HTMLElement, SidebarProps>(fun
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(read); };
     const ro = new ResizeObserver(schedule);
-    const watch = () => { ro.disconnect(); ro.observe(n); for (const c of Array.from(n.children)) ro.observe(c); };
+    /* the frame and its slots too: a header or footer that grows can make the frame scroll with the list unchanged */
+    const watch = () => { ro.disconnect(); ro.observe(f); for (const c of [...Array.from(f.children), ...Array.from(n.children)]) ro.observe(c); };
     const mo = new MutationObserver(() => { watch(); schedule(); });
     watch();
     mo.observe(n, { childList: true });
+    mo.observe(f, { childList: true });
     n.addEventListener('scroll', schedule, { passive: true });
     /* a row reached by keyboard keeps clear of the fades: scroll-padding does that where the browser's focus scrolling
        honours it, and this (a no-op there) where it does not (Firefox) */
@@ -281,6 +288,7 @@ export const Sidebar = /* @__PURE__ */ forwardRef<HTMLElement, SidebarProps>(fun
       cancelAnimationFrame(raf); cancelAnimationFrame(focusRaf); ro.disconnect(); mo.disconnect();
       n.removeEventListener('scroll', schedule); n.removeEventListener('focusin', onFocus);
       for (const a of ['data-sg-more-start', 'data-sg-more-end', 'data-sg-rtl']) n.removeAttribute(a);
+      f.removeAttribute('data-sg-scrolls');
       n.style.removeProperty('--_bar');
     };
   }, []);

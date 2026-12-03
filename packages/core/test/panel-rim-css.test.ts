@@ -7,7 +7,8 @@
    end padding by the measured gutter (--_bar), never closer than a focus ring's reach to the content. CSS cannot take
    the square root of a length, so the values are constants per panel: this keeps them true to the radius tokens.
    The browser checks the rest by geometry (tests/e2e/v05.mjs, rtl.mjs): the scrollers' corners against the panels'
-   curves, the text not rewrapping, the focus rings. */
+   curves, the text not rewrapping, the focus rings; sidebar.mjs and v06.mjs for the Sidebar and the column chooser,
+   below). */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,7 +16,7 @@ import { radius } from '@satin-glass/tokens';
 
 const sheet = (f: string) => readFileSync(join(import.meta.dirname, '../styles', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const rulesOf = (css: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
-const rules = [...rulesOf(sheet('overlays.css')), ...rulesOf(sheet('selection.css')), ...rulesOf(sheet('foundation.css'))];
+const rules = [...rulesOf(sheet('overlays.css')), ...rulesOf(sheet('selection.css')), ...rulesOf(sheet('foundation.css')), ...rulesOf(sheet('navigation.css')), ...rulesOf(sheet('data.css'))];
 const rule = (selector: string) => {
   const r = rules.filter((x) => x.selector === selector);
   expect(r, selector).toHaveLength(1);
@@ -103,5 +104,100 @@ describe('the rim keeps a panel scroller inside its rounded clip (#242)', () => 
   it('an option reached by keys stops where the first one rests (its scroll margin is what of --_nest is inside the list)', () => {
     const lb = rule('.sg-listbox'), vars = { '--_nest': decl(lb, '--_nest')!, '--_rim-b': decl(lb, '--_rim-b')! };
     expect(evaluate(decl(rule('.sg-option'), 'scroll-margin')!, vars)).toBe(0);
+  });
+});
+
+/* the column chooser (#245): a popover (16) whose list scrolls; its checkboxes draw their focus ring outside the box,
+   so the rim takes 6 of the 10 px block padding and leaves the ring's 4 */
+describe('the column chooser keeps its list inside the popover\'s rounded clip (#245)', () => {
+  const pb = rule('.sg-popover.sg-colchooser'), sb = rule('.sg-colchooser > [data-sg-content]');
+  const vars = { '--_rim': decl(pb, '--_rim')!, '--_rim-b': decl(pb, '--_rim-b')! };
+  const r = R(decl(rule('.sg-popover'), '--_radius')!), i = evaluate(vars['--_rim'], vars), b = evaluate(vars['--_rim-b'], vars);
+  const at = (v: string) => evaluate(v, vars);
+  it(`the list's corner lies inside the ${r} px curve, with clearance`, () => {
+    expect(r - Math.hypot(r - i, r - b)).toBeGreaterThan(0.2);
+  });
+  it('the margins are the rim on every side, the paddings give it back, and a ring fits at the ends', () => {
+    const m = sides(decl(sb, 'margin')!), pd = sides(decl(sb, 'padding')!);
+    expect([at(m.bs), at(m.ie), at(m.be), at(m.is)]).toEqual([b, i, b, i]);
+    expect([at(m.bs) + at(pd.bs), at(m.ie) + at(pd.ie), at(m.be) + at(pd.be), at(m.is) + at(pd.is)]).toEqual([10, 14, 10, 14]);
+    expect(Math.min(at(pd.bs), at(pd.be), at(pd.is), at(pd.ie))).toBeGreaterThanOrEqual(ring());
+    /* a checkbox reached by Tab comes into view with its ring */
+    expect(px(decl(sb, 'scroll-padding-block')!)).toBe(ring());
+  });
+  it('the real input lies over the drawn box, so Tab scrolls the box and its ring into view', () => {
+    const rowPad = px(sides(decl(rule('.sg-colchooser .sg-check'), 'padding')!).bs), boxTop = px(decl(rule('.sg-check__box'), 'margin-top')!);
+    const input = rule('.sg-colchooser .sg-check__input');
+    expect(px(decl(input, 'top')!)).toBe(rowPad + boxTop);
+    /* from the inline start, so right to left too; a nested row's box is as far in as its padding */
+    expect([decl(input, 'left'), decl(input, 'inset-inline-start')]).toEqual(['auto', '0']);
+    expect(decl(rule('.sg-colchooser__item--nested .sg-check__input'), 'inset-inline-start')).toBe(decl(rule('.sg-colchooser__item--nested'), 'padding-inline-start')!.replace(/\s*!important$/, ''));
+  });
+  it('capped to its least height, it still shows Show all (32 px) with its ring above and below, forced colours\' 1 px borders and the rim taken', () => {
+    expect(px(decl(pb, '--_min-room')!) - 2 * b - 2).toBeGreaterThanOrEqual(32 + 2 * ring());
+  });
+});
+
+/* the floating Sidebar (#244): the glass (22) rounds its corners; the list takes the rim where it meets one (the
+   frame's first or last child), the frame instead while it scrolls as a whole; the paddings give it back */
+describe('the floating sidebar keeps its scrollers inside the glass\'s rounded clip (#244)', () => {
+  const sg = rule('.sg-sidebar.sg-glass'), list = rule('.sg-sidebar__scroll');
+  const r = R(decl(rule('.sg-sidebar'), '--_radius')!);
+  const base = { '--_rim': decl(sg, '--_rim')!, '--_rim-b': decl(sg, '--_rim-b')!, '--_pad': decl(list, '--_pad')!, '--_ri': decl(list, '--_ri')!, '--_rb-s': decl(list, '--_rb-s')!, '--_rb-e': decl(list, '--_rb-e')! };
+  const i = evaluate(base['--_rim'], base), b = evaluate(base['--_rim-b'], base), pad = evaluate(base['--_pad'], base);
+  /* the list's variables where it is the first and last child (alone in the frame) */
+  const rimmed = { ...base, '--_ri': base['--_rim'], '--_rb-s': base['--_rim-b'], '--_rb-e': base['--_rim-b'] };
+  it(`a rimmed scroller's corner lies inside the ${r} px curve, with clearance`, () => {
+    expect(r - Math.hypot(r - i, r - b)).toBeGreaterThan(0.2);
+  });
+  it('the list where it meets a corner: the rim on that end and both sides, given back by its paddings; the fade and scroll padding short by it', () => {
+    expect(decl(rule('.sg-sidebar.sg-glass > .sg-sidebar__frame > .sg-sidebar__scroll:is(:first-child, :last-child), .sg-sidebar.sg-glass > .sg-sidebar__frame[data-sg-scrolls] > .sg-sidebar__scroll'), '--_ri')).toBe('var(--_rim)');
+    expect(decl(rule('.sg-sidebar.sg-glass > .sg-sidebar__frame > .sg-sidebar__scroll:first-child'), '--_rb-s')).toBe('var(--_rim-b)');
+    expect(decl(rule('.sg-sidebar.sg-glass > .sg-sidebar__frame > .sg-sidebar__scroll:last-child'), '--_rb-e')).toBe('var(--_rim-b)');
+    const mb = rule('.sg-sidebar.sg-glass > .sg-sidebar__frame:not([data-sg-scrolls]) > .sg-sidebar__scroll:is(:first-child, :last-child)');
+    const m = sides(decl(mb, 'margin')!), pd = sides(decl(list, 'padding')!);
+    const at = (v: string, vars = rimmed) => evaluate(v, vars);
+    expect([at(m.bs), at(m.ie), at(m.be), at(m.is)]).toEqual([b, i, b, i]);
+    expect([at(m.bs) + at(pd.bs), at(m.ie) + at(pd.ie), at(m.be) + at(pd.be), at(m.is) + at(pd.is)]).toEqual([pad, pad, pad, pad]);
+    expect(decl(mb, 'border-radius')).toBe('0');
+    /* unrimmed (between a header and a footer, or attached): the paddings it always had */
+    expect([pd.bs, pd.ie, pd.be].map((v) => at(v, base))).toEqual([pad, pad, pad]);
+    const sp = sides(decl(list, 'scroll-padding-block')!);
+    expect([at(sp.bs), at(sp.ie)].map((v) => v + b)).toEqual([24, 24]);
+    expect(evaluate(decl(rule('.sg-sidebar__scroll[data-sg-more-start]'), '--_fade-s')!, rimmed) + b).toBe(24);
+    expect(evaluate(decl(rule('.sg-sidebar__scroll[data-sg-more-end]'), '--_fade-e')!, rimmed) + b).toBe(24);
+  });
+  it('the strip kept clear of the fade is the end padding the rim leaves, or the scrollbar\'s gutter when wider', () => {
+    /* (the same selector again under forced colours drops the mask) */
+    const size = rules.map((x) => x.selector === '.sg-sidebar__scroll[data-sg-more-start], .sg-sidebar__scroll[data-sg-more-end]' && decl(x.body, 'mask-size')).find(Boolean)!;
+    const strip = size.slice(size.indexOf(',') + 1).trim().replace(/ 100%$/, '');
+    expect([0, 11, 15].map((bar) => evaluate(strip, { ...rimmed, '--_bar': `${bar}px` }))).toEqual([pad - i, 11, 15]);
+    expect(evaluate(strip, { ...base, '--_bar': '0px' })).toBe(pad);
+  });
+  it('the frame while it scrolls: the rim on every side, given back by the slots, a ring kept at each end and the content as much shorter as the frame', () => {
+    const fb = rule('.sg-sidebar.sg-glass > .sg-sidebar__frame[data-sg-scrolls]'), vars = { ...base, '--_slot-b': decl(fb, '--_slot-b')! };
+    const at = (v: string) => evaluate(v, vars);
+    const m = sides(decl(fb, 'margin')!);
+    expect([at(m.bs), at(m.ie), at(m.be), at(m.is)]).toEqual([b, i, b, i]);
+    expect(decl(fb, 'border-radius')).toBe('0');
+    const h = sides(decl(rule('.sg-sidebar.sg-glass > .sg-sidebar__frame[data-sg-scrolls] > .sg-sidebar__header'), 'padding')!);
+    const f = sides(decl(rule('.sg-sidebar.sg-glass > .sg-sidebar__frame[data-sg-scrolls] > .sg-sidebar__footer'), 'padding')!);
+    /* the slots' own paddings: header 10 10 8, footer 10 */
+    expect([at(h.is), at(h.ie), at(f.is), at(f.ie)].map((v) => v + i)).toEqual([10, 10, 10, 10]);
+    expect(Math.min(at(h.bs), at(f.be), at(h.is), at(f.is))).toBeGreaterThanOrEqual(ring());
+    expect(at(h.bs) + b - 10).toBeLessThanOrEqual(2);   /* the header's content no more than 2 px further down */
+    expect(at(f.be) + b - 10).toBeLessThanOrEqual(2);
+    expect([at(h.bs) + at(h.be) + b, at(f.bs) + at(f.be) + b]).toEqual([18, 20]);   /* all of the rim given back */
+    expect(at(h.be)).toBeGreaterThanOrEqual(ring());
+  });
+  it('the attached and plain sidebars take no rim, nor one nested in a glass sidebar (every rim rule is scoped to its own frame)', () => {
+    expect(rules.filter((x) => decl(x.body, '--_rim') && x.selector.includes('sg-sidebar')).map((x) => x.selector)).toEqual(['.sg-sidebar.sg-glass']);
+    const rimRules = rules.filter((x) => x.selector.startsWith('.sg-sidebar.sg-glass') && x.selector !== '.sg-sidebar.sg-glass');
+    expect(rimRules.length).toBeGreaterThanOrEqual(7);
+    for (const x of rimRules) for (const part of x.selector.split(/,(?![^(]*\))/)) expect(part.trim(), part).toMatch(/^\.sg-sidebar\.sg-glass > \.sg-sidebar__frame[^ ]* (> |$)|^\.sg-sidebar\.sg-glass > \.sg-sidebar__frame\[data-sg-scrolls\]$/);
+  });
+  it('the list\'s least height (where the frame starts to scroll) is short by its rims, so the handoff stays at 120 px of list and padding', () => {
+    const mh = decl(list, 'min-height')!.replace(/^min\((.*), 100%\)$/, '$1');
+    for (const [s0, e0] of [[0, 0], [b, 0], [0, b], [b, b]]) expect(evaluate(mh, { ...base, '--_rb-s': `${s0}px`, '--_rb-e': `${e0}px` }) + s0 + e0).toBe(120);
   });
 });
