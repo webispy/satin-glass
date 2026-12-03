@@ -237,8 +237,11 @@ const layerOfTrap = (root: HTMLElement): Layer | undefined => {
   return best;
 };
 /** A focus trap's release, which gives focus back to where it was when the trap began; `resume()` puts focus back in
-    the trap after its root was hidden (Suspense, Activity) and shown again. */
-export type FocusTrap = (() => void) & { resume(): void };
+    the trap after its root was hidden (Suspense, Activity) and shown again, and returns the element it focused (null
+    when it left the focus where it was). `first`: the element it focused as it began. Both are focused without
+    scrolling: a panel that scrolls brings them into view itself (#242), and only while they still hold the focus (an
+    app's focus handler may have moved it on). */
+export type FocusTrap = (() => void) & { resume(): HTMLElement | null; readonly first: HTMLElement };
 export function trapFocus(root: HTMLElement, initial?: HTMLElement | null): FocusTrap {
   const { home, give } = homeOf(opener());
   /* a layer opened above this one from inside it falls back here when its opener is gone */
@@ -250,12 +253,13 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null): Focu
   if (first === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
   first.focus({ preventScroll: true });
   /* focus `to`, or when it no longer takes it (disabled while hidden), the first control that does, else the panel */
-  const land = (to: HTMLElement) => {
+  const land = (to: HTMLElement): HTMLElement | null => {
     for (const c of [to, ...focusables(root), root]) {
       if (c === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
       c.focus({ preventScroll: true });
-      if (document.activeElement === c) return;
+      if (document.activeElement === c) return c;
     }
+    return null;
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'Tab') return;
@@ -271,17 +275,18 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null): Focu
     if (!document.activeElement || root.contains(document.activeElement) || document.activeElement === document.body) give();
   };
   return Object.assign(release, {
+    first,
     /* a modal trap holds the focus: shown again, it takes it back from wherever it went meanwhile, unless it is in a
        layer opened above this one (a menu from this dialog, shown again first) */
     resume() {
       const a = document.activeElement, mine = layerOf(root)?.el;
-      if (a && a !== document.body && (root.contains(a) || (mine && inLayerAbove(mine, a)))) return;
+      if (a && a !== document.body && (root.contains(a) || (mine && inLayerAbove(mine, a)))) return null;
       /* a modal opened above it meanwhile (outside what was hidden) keeps the focus: this one is under it */
       const mineL = layerOfTrap(root), i = mineL ? stack.indexOf(mineL) : -1;
-      if (i >= 0 && stack.slice(i + 1).some((l) => !l.paused && l.modal)) return;
+      if (i >= 0 && stack.slice(i + 1).some((l) => !l.paused && l.modal)) return null;
       /* what it holds may have changed while hidden: a control gone or disabled gives way to the next, and with
          nothing to focus left, the panel itself takes it */
-      land(firstOf());
+      return land(firstOf());
     },
   });
 }

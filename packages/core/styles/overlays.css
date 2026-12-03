@@ -20,10 +20,16 @@
 .sg-dialog-wrap { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; pointer-events: none; }
 .sg-dialog {
   pointer-events: auto; width: min(360px, 100%); max-height: calc(100vh - 48px);
-  --_radius: var(--sg-radius-2xl); display: flex; flex-direction: column;
+  --_radius: var(--sg-radius-2xl); --_rim: 4px; --_rim-b: 14px; display: flex; flex-direction: column;
 }
-/* scrolls inside the glass (see .sg-sidebar__scroll) */
-.sg-dialog__scroll { min-height: 0; overflow: auto; overscroll-behavior: none contain; padding: 24px 20px 18px; display: flex; flex-direction: column; gap: 8px; }
+/* scrolls inside the glass (see .sg-sidebar__scroll), short of its corners (the rim; see .sg-drawer__body). The
+   paddings (24 20 18) less the rim; the bar's room is kept and given back from the end padding (see .sg-drawer__body) */
+.sg-dialog__scroll {
+  min-height: 0; overflow: auto; overscroll-behavior: none contain; scrollbar-gutter: stable; scroll-padding-block: 4px; display: flex; flex-direction: column; gap: 8px;
+  margin: var(--_rim-b) var(--_rim); padding: calc(24px - var(--_rim-b)) calc(20px - var(--_rim)) calc(18px - var(--_rim-b));
+  padding-inline-end: max(4px, calc(20px - var(--_rim) - var(--_bar, 0px)));
+}
+.sg-dialog__scroll[data-sg-bar-start] { padding-inline: max(4px, calc(20px - var(--_rim) - var(--_bar, 0px))) calc(20px - var(--_rim)); }
 .sg-dialog__icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--sg-radius-md); background: var(--sg-accent-soft); color: var(--sg-accent-text); margin-bottom: 6px; }
 .sg-dialog__icon[data-tone="danger"] { background: var(--sg-danger-soft); color: var(--sg-danger-text); }
 .sg-dialog__icon svg { width: 22px; height: 22px; }
@@ -37,7 +43,7 @@
 .sg-sheet-wrap { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); pointer-events: none; }
 .sg-sheet {
   pointer-events: auto; position: relative; width: min(640px, 100%); max-height: calc(100% - 40px);
-  display: flex; flex-direction: column; --_radius: var(--sg-radius-2xl);
+  display: flex; flex-direction: column; --_radius: var(--sg-radius-2xl); --_rim: 4px; --_rim-b: 14px;
   will-change: transform; touch-action: none;
 }
 .sg-sheet--full { height: calc(100% - 40px); }
@@ -47,7 +53,13 @@
 .sg-sheet__title { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; text-align: center; grid-column: 2; }
 .sg-sheet__header > :last-child:not(.sg-sheet__title) { justify-self: end; grid-column: 3; }
 .sg-sheet__header > :first-child:not(.sg-sheet__title) { justify-self: start; grid-column: 1; }
-.sg-sheet__body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none contain; touch-action: pan-y; padding: 4px 16px 20px; }
+/* the paddings (4 16 20) less the rim; the bar's room is kept and given back from the end padding (see .sg-drawer__body) */
+.sg-sheet__body {
+  flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none contain; touch-action: pan-y; scrollbar-gutter: stable; scroll-padding-block: 4px;
+  margin: 0 var(--_rim) var(--_rim-b); padding: 4px calc(16px - var(--_rim)) calc(20px - var(--_rim-b));
+  padding-inline-end: max(4px, calc(16px - var(--_rim) - var(--_bar, 0px)));
+}
+.sg-sheet__body[data-sg-bar-start] { padding-inline: max(4px, calc(16px - var(--_rim) - var(--_bar, 0px))) calc(16px - var(--_rim)); }
 @media (min-width: 900px) {
   .sg-sheet-wrap--adaptive { align-items: center; padding: 32px; }
 }
@@ -56,11 +68,15 @@
 .sg-menu {
   position: absolute; left: 0; top: 0; min-width: 220px; max-width: min(320px, calc(100vw - 24px));
   /* no taller than what the reader sees (a phone's keyboard leaves less): --_view-h, set by useAnchored; nor than
-     the room on its side, so it scrolls rather than covering its anchor (--_room-h, down to --_min-room: #240) */
-  max-height: min(calc(var(--_view-h, 100vh) - 24px), var(--_room-h, 100vh)); --_min-room: 52px;
-  display: flex; flex-direction: column; --_radius: var(--sg-radius-lg); --_nest: 6px; outline: none;
+     the room on its side, so it scrolls rather than covering its anchor (--_room-h, down to --_min-room, #240).
+     --_min-room fits one 40 px row, the rim at both ends (12) and forced colours' 1 px borders (2): that row can
+     always be seen whole */
+  max-height: min(calc(var(--_view-h, 100vh) - 24px), var(--_room-h, 100vh)); --_min-room: 54px;
+  display: flex; flex-direction: column; --_radius: var(--sg-radius-lg); --_nest: 6px; --_rim: 4px; --_rim-b: var(--_nest); outline: none;
 }
-.sg-menu > [data-sg-content] { min-height: 0; overflow: auto; overscroll-behavior: none contain; padding: var(--_nest); }
+/* the rows stay --_nest in from the glass; the list stops short of its corners (the rim; see .sg-drawer__body). It
+   needs no padding of its own at the top and bottom: an item's focus ring is drawn inside its corners */
+.sg-menu > [data-sg-content] { min-height: 0; overflow: auto; overscroll-behavior: none contain; margin: var(--_rim-b) var(--_rim); padding: calc(var(--_nest) - var(--_rim-b)) calc(var(--_nest) - var(--_rim)); }
 .sg-menu__item {
   appearance: none; border: 0; margin: 0; font: inherit; width: 100%; text-align: left;
   display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px;
@@ -162,9 +178,26 @@
 .sg-drawer-wrap[data-side="top"] .sg-drawer__grip { bottom: 2px; }
 .sg-drawer {
   pointer-events: auto; position: relative; width: min(var(--_w, 360px), 100%); height: 100%;
-  display: flex; flex-direction: column; --_radius: var(--sg-radius-2xl);
+  display: flex; flex-direction: column; --_radius: var(--sg-radius-2xl); --_rim: 4px; --_rim-b: 14px;
   will-change: transform; touch-action: pan-y;
 }
 .sg-drawer__header { flex: none; display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 10px 10px 6px; padding-inline: 20px 10px; }
 .sg-drawer__title { flex: 1; min-width: 0; margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; }
-.sg-drawer__body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none contain; padding: 4px 20px 20px; }
+/* The body scrolls inside the glass, which clips it with its corners (#242). The rim: the body stops short of the
+   corners it meets, --_rim in from both sides and --_rim-b up from the bottom, so that its square corner lies inside
+   the curve ((R − rim)² + (R − rim-b)² ≤ R²) and nothing it paints, its scrollbar's thumb above all, is cut by the
+   curve. The paddings (4 20 20) give back what the rim takes, so at rest nothing moves; 6 px stay inside at the
+   bottom for the last control's focus ring. The values are fitted to the radius token (28: 24² + 14² = 772 ≤ 784;
+   panel-rim-css checks them): CSS cannot take the square root of a length.
+   The bar's room is kept (scrollbar-gutter), so content that grows while the drawer is open (an accordion, a tab)
+   never rewraps as a classic scrollbar comes and goes. That room is given back from the end padding: --_bar is the
+   gutter the browser drew, measured on the scroller (usePanelScroll; 0 for an overlay scrollbar, unset without
+   script, which keeps the whole padding). The end padding stays at least 4 px, a focus ring's reach (its width and
+   offset), and scroll-padding brings a control reached by Tab into view with its ring. A bar the browser drew at
+   the inline start (data-sg-bar-start) takes its room from that side. */
+.sg-drawer__body {
+  flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none contain; scrollbar-gutter: stable; scroll-padding-block: 4px;
+  margin: 0 var(--_rim) var(--_rim-b); padding: 4px calc(20px - var(--_rim)) calc(20px - var(--_rim-b));
+  padding-inline-end: max(4px, calc(20px - var(--_rim) - var(--_bar, 0px)));
+}
+.sg-drawer__body[data-sg-bar-start] { padding-inline: max(4px, calc(20px - var(--_rim) - var(--_bar, 0px))) calc(20px - var(--_rim)); }

@@ -21,7 +21,7 @@ import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
 import { CloseIcon } from './icons';
-import { enterEdge, exitEdge, track, useOverlayLifecycle, useRelease, useSwipeRelease, type CloseReason } from './overlay-hooks';
+import { enterEdge, exitEdge, track, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeRelease, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
 
 type DrawerBase = {
@@ -112,6 +112,7 @@ export function Drawer(props: DrawerProps) {
   const panel = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const id = useStableId('sg-drawer');
   const lightRef = useGlassLight();
+  const scroller = usePanelScroll();
   const release = useRelease();
   const swiped = useRef(false);
   const fling = useSwipeRelease(open);
@@ -159,7 +160,7 @@ export function Drawer(props: DrawerProps) {
     fling.clear();
     scrim.current?.classList.add('is-open');
     const pop = pushLayer(() => { fling.decline(); close.current('escape'); }, true, p);
-    const trap = trapFocus(p);
+    const trap = trapFocus(p); scroller.reveal(trap.first, true);
     const s = sign(p);
     let x = 0, raw = 0, began: Element | null = null;
     /* a side drawer is dragged anywhere sideways; a top or bottom one by its header (its body scrolls up and down) */
@@ -215,7 +216,7 @@ export function Drawer(props: DrawerProps) {
     if (resizable) setGripNow({ now: p.offsetHeight, ...bounds(p) });
     /* hidden mid-drag or mid-resize (#79): the gesture is cancelled (its release would land elsewhere) and the drawer
        shown again at rest */
-    release.set(() => { pop(); trap(); off(); offGrip(); }, { hide: () => { off.cancel(); offGrip.cancel(); fling.clear(); pop.pause(true); }, show: () => { x = 0; raw = 0; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); trap.resume(); } });
+    release.set(() => { pop(); trap(); off(); offGrip(); }, { hide: () => { off.cancel(); offGrip.cancel(); fling.clear(); pop.pause(true); }, show: () => { x = 0; raw = 0; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
     /* the smooth spring's pace with the gentle one's damping: quick, and it does not swing past its edge (a panel
        docked to an edge that overshoots opens a gap there); re-opened mid-exit, from where it is (#106) */
     const m = motionFor(p);
@@ -249,7 +250,7 @@ export function Drawer(props: DrawerProps) {
             {trailing}
             <IconButton icon={<CloseIcon />} label={labels?.close ?? m.close} onClick={() => { fling.decline(); onClose('action'); }} data-sg-close />
           </div>
-          <div id={`${id}-b`} className="sg-drawer__body">{children}</div>
+          <div ref={scroller.ref} id={`${id}-b`} className="sg-drawer__body">{children}</div>
           {side === 'top' && gripEl}
         </div>
       </div>

@@ -55,6 +55,18 @@ describe('trapFocus', () => {
     release();
   });
 
+  it('says what it focused: as it began (first), and on resume (null when it left the focus where it was)', () => {
+    const d = html('<button id="a">a</button><button id="b" data-autofocus>b</button>');
+    const out = html('<button id="o">o</button>').firstElementChild as HTMLElement;
+    const trap = trapFocus(d);
+    expect(trap.first.id).toBe('b');
+    expect(trap.resume()).toBeNull();
+    out.focus();
+    expect(trap.resume()?.id).toBe('b');
+    expect(document.activeElement?.id).toBe('b');
+    trap();
+  });
+
   it('gives focus back to the layer below when its opener has gone (a menu item that opened a dialog)', () => {
     const trigger = html('<button id="t">open</button>').firstElementChild as HTMLElement;
     const menu = html('<div><button id="item">item</button></div>');

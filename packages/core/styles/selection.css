@@ -74,16 +74,19 @@
 
 .sg-listbox {
   position: absolute; left: 0; top: 0; max-width: min(360px, calc(100vw - 24px));
-  /* --_view-h: what the reader sees; --_room-h: the room on its side, down to one row (--_min-room), so it scrolls
-     rather than covering its field (useAnchored, #240) */
-  max-height: min(340px, calc(var(--_view-h, 100vh) - 24px), var(--_room-h, 100vh)); --_min-room: 52px;
-  display: flex; flex-direction: column; --_radius: var(--sg-radius-lg); --_nest: 6px; outline: none;
+  /* --_view-h: what the reader sees; --_room-h: the room on its side, down to one whole row (--_min-room, as the
+     menu's), so it scrolls rather than covering its field (useAnchored, #240) */
+  max-height: min(340px, calc(var(--_view-h, 100vh) - 24px), var(--_room-h, 100vh)); --_min-room: 54px;
+  display: flex; flex-direction: column; --_radius: var(--sg-radius-lg); --_nest: 6px; --_rim: 4px; --_rim-b: var(--_nest); outline: none;
 }
-/* position: relative → options' offsetTop is measured from this scroller (Select keeps the active one in view) */
-.sg-listbox > [data-sg-content] { position: relative; min-height: 0; overflow: auto; overscroll-behavior: none contain; padding: var(--_nest); }
+/* position: relative → options' offsetTop is measured from this scroller (Select keeps the active one in view). It
+   stops short of the corners like the menu's list (the rim, see .sg-drawer__body), the options --_nest in from the glass */
+.sg-listbox > [data-sg-content] { position: relative; min-height: 0; overflow: auto; overscroll-behavior: none contain; margin: var(--_rim-b) var(--_rim); padding: calc(var(--_nest) - var(--_rim-b)) calc(var(--_nest) - var(--_rim)); }
+/* scroll-margin: the part of --_nest inside the list (0: the rim takes all of it), so a row reached by keys stops
+   where the first one rests, and a one-row list still shows it whole (#242) */
 .sg-option {
   display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border-radius: calc(var(--_radius) - var(--_nest));
-  color: var(--sg-label); font-size: var(--sg-text-item-size); line-height: var(--sg-text-item-line); font-weight: var(--sg-text-item-weight); letter-spacing: var(--sg-text-item-tracking); cursor: pointer; scroll-margin: var(--_nest);
+  color: var(--sg-label); font-size: var(--sg-text-item-size); line-height: var(--sg-text-item-line); font-weight: var(--sg-text-item-weight); letter-spacing: var(--sg-text-item-tracking); cursor: pointer; scroll-margin: calc(var(--_nest) - var(--_rim-b, 0px));
 }
 .sg-option[data-active] { background: var(--sg-fill-strong); }
 /* a tap answers before the list closes (touch has no hover) */

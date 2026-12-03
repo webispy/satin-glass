@@ -1,7 +1,8 @@
 // Right to left by the nearest dir attribute, through the docs' production build (whose CSS minifier would rewrite a
 // :dir() selector into a list of right-to-left languages): the data table's column line and a meter's growth move to
 // the inline start and end, an LTR section inside an RTL page stays left to right, a navigation stack's edge shadow
-// follows the direction its motion uses, and the drawer's header pads its start.
+// follows the direction its motion uses; the drawer's header pads its start, and its body's classic scrollbar stays at
+// the inline end, with its room given back on that side (#242).
 // usage: node tests/e2e/rtl.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: data, navigation, overlays, layout, foundation   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
@@ -77,6 +78,42 @@ for (const dir of ['ltr', 'rtl']) {
   const d = await p.evaluate(() => { const cs = getComputedStyle(document.querySelector('.sg-drawer__header')); return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)]; });
   ok(`drawer (${dir}): the header pads its start 20 px and its end 10 px`, dir === 'rtl' ? d[0] === 10 && d[1] === 20 : d[0] === 20 && d[1] === 10, JSON.stringify(d));
   await p.context().close();
+}
+
+/* the drawer's body with a classic scrollbar (#242): right to left, both before and after the body overflows, the bar
+   is on the left (the inline end), the padding gives its room back on that side (20 px from the start and
+   max(20, 8 + gutter) from the end, from the panel's inner edges), and the scroller stays inside the rounded corners.
+   Geometry only (an element screenshot would switch Chromium to overlay scrollbars); a probe of its own tells whether
+   the engine draws classic scrollbars here */
+{
+  const cb = await pw[engine].launch(engine === 'chromium' ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
+  for (const dir of ['ltr', 'rtl']) {
+    const ctx = await cb.newContext({ viewport: { width: 1280, height: 900 } });
+    const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message));
+    await p.goto(U('overlays')); await p.waitForSelector('.docs__page'); await p.waitForTimeout(800);
+    await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+    /* the panels' bar: thin, the system's own in forced colours */
+    const classic = await p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = `position:absolute;width:100px;height:100px;overflow:scroll;scrollbar-width:${matchMedia('(forced-colors: active)').matches ? 'auto' : 'thin'}`; document.body.append(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; });
+    if (!classic) { console.log(`SKIP drawer scrollbar (${dir}): ${engine} headless draws overlay scrollbars here`); await ctx.close(); continue; }
+    await p.getByRole('button', { name: 'Open filters' }).click(); await p.waitForTimeout(800);
+    const read = () => p.evaluate(() => {
+      const b = document.querySelector('.sg-drawer__body'), pa = b.parentElement, pc = getComputedStyle(pa), pr = pa.getBoundingClientRect(), r = b.getBoundingClientRect(), t = b.firstElementChild.getBoundingClientRect();
+      const R = parseFloat(pc.borderBottomLeftRadius), room = (dx, dy) => R - Math.hypot(R - dx, R - dy), rtl = getComputedStyle(b).direction === 'rtl';
+      const left = t.left - pr.left - parseFloat(pc.borderLeftWidth), right = pr.right - t.right - parseFloat(pc.borderRightWidth);
+      return { gutter: b.offsetWidth - b.clientWidth, barLeft: b.clientLeft > 0, width: t.width, start: rtl ? right : left, end: rtl ? left : right, overflow: b.scrollHeight > b.clientHeight,
+        room: Math.min(room(r.left - pr.left, pr.bottom - r.bottom), room(pr.right - r.right, pr.bottom - r.bottom)) };
+    });
+    const a = await read();
+    await p.evaluate(() => { const d = document.createElement('div'); d.style.height = '2000px'; document.querySelector('.sg-drawer__body').append(d); });
+    await p.waitForTimeout(200);
+    const z = await read();
+    const gaps = (x) => Math.abs(x.start - 20) < 0.5 && Math.abs(x.end - Math.max(20, 8 + classic)) < 0.5;
+    ok(`drawer scrollbar (${dir}): the ${classic} px bar is on the ${dir === 'rtl' ? 'left' : 'right'} before and after the body overflows, the text keeps its width and its gaps, and the scroller stays inside the corners`,
+      !a.overflow && z.overflow && a.gutter === classic && z.gutter === classic && a.barLeft === (dir === 'rtl') && z.barLeft === (dir === 'rtl') && gaps(a) && gaps(z) && Math.abs(z.width - a.width) < 0.5 && z.room > 0,
+      JSON.stringify({ before: a, after: z }));
+    await ctx.close();
+  }
+  await cb.close();
 }
 
 ok('no page errors during the whole run', errors.length === 0, [...new Set(errors)].slice(0, 3).join(' | '));
