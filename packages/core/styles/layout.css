@@ -92,7 +92,7 @@
 }
 .sg-skeleton--text { height: 0.8em; margin: 0.3em 0; border-radius: var(--sg-radius-mark); width: 100%; }
 .sg-skeleton--circle { border-radius: 50%; flex: none; }
-.sg-skeleton--rect { border-radius: var(--sg-radius-md); width: 100%; height: 120px; }
+.sg-skeleton--rect { width: 100%; height: 120px; }   /* the skeleton's own radius, xs (design language §9); `radius` sets another */
 .sg-skeleton-lines { display: block; width: 100%; }
 .sg-skeleton::after {
   content: ""; position: absolute; inset: 0; transform: translateX(-100%);
