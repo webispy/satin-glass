@@ -39,6 +39,9 @@ export function Breadcrumbs({ items, maxItems = 5, itemsBeforeCollapse = 1, item
   const head = fold ? items.slice(0, itemsBeforeCollapse) : items;
   const hidden = fold ? items.slice(itemsBeforeCollapse, items.length - itemsAfterCollapse) : [];
   const tail = fold ? items.slice(items.length - itemsAfterCollapse) : [];
+  /* an icon is anything React draws (not false, null, undefined or ''): `icon={cond && <Icon />}` may give false */
+  const drawn = (n: ReactNode) => n !== undefined && n !== null && typeof n !== 'boolean' && n !== '';
+  const hiddenIcons = hidden.some((c) => drawn(c.icon));
   const last = items.length - 1;
   const crumb = (c: Crumb, i: number) => {
     const current = i === last;
@@ -67,7 +70,8 @@ export function Breadcrumbs({ items, maxItems = 5, itemsBeforeCollapse = 1, item
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
             </button>
             <Menu open={open} onClose={() => setOpen(false)} anchor={more.current} placement="bottom-start" aria-label={moreLabel}>
-              {hidden.map((c, i) => <MenuItem key={i} icon={c.icon} onSelect={go(c)} title={c.title}>{c.label}</MenuItem>)}
+              {/* when some hidden levels have an icon, the others keep its room, so every name starts at one line */}
+              {hidden.map((c, i) => <MenuItem key={i} icon={drawn(c.icon) ? c.icon : (hiddenIcons ? <span className="sg-crumb__icon-room" aria-hidden="true" /> : undefined)} onSelect={go(c)} title={c.title}>{c.label}</MenuItem>)}
             </Menu>
           </li>
         )}

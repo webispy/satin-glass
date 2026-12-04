@@ -81,6 +81,9 @@ await go('display');
   await more.click(); await p.waitForTimeout(400);
   const items = await p.getByRole('menu').getByRole('menuitem').allTextContents();
   ok('breadcrumbs: "…" opens a menu of the folded levels', items.join('|') === '문서|2026|여행 계획', items.join('|'));
+  /* only the first folded level has an icon: the others keep its room, so the names start on one line */
+  const starts = await p.getByRole('menu').locator('.sg-menu__item-label').evaluateAll((ls) => ls.map((l) => Math.round(l.getBoundingClientRect().left)));
+  ok('breadcrumbs: in the menu, the folded levels\' names line up, with or without an icon', new Set(starts).size === 1, starts.join(' '));
   await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(450);
   const toasted = await p.locator('.sg-toast').filter({ hasText: '2026' }).count();
   ok('breadcrumbs: choosing a folded level from the keyboard goes there; focus comes back to "…"', toasted === 1 && await more.evaluate((e) => e === document.activeElement), `toast ${toasted}`);
