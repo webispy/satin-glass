@@ -102,8 +102,8 @@ async function checkCase(p, id, k, opt = {}, vw, quick = false) {
     const squashed = g.items.filter((x) => x.iconW !== null && x.iconW < 15.5).length + g.items.filter((x) => x.iconHit).length;
     ok(`${tag}: icons keep their size and do not overlap labels`, squashed === 0, `${squashed} squashed/overlapping`);
     let named = 0;
-    /* (a tab's badge is part of its name, e.g. "3 저장한 장소 목록") */
-    for (const it of g.items) named += (await box.getByRole(k.role, { name: new RegExp(`(^|\\s|\\d|\\+)${it.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).count()) === 1 ? 1 : 0;
+    /* (a tab's badge follows its label in its name, e.g. "저장한 장소 목록 3") */
+    for (const it of g.items) named += (await box.getByRole(k.role, { name: new RegExp(`^${it.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|\\s)`) }).count()) === 1 ? 1 : 0;
     ok(`${tag}: every item keeps its accessible name`, named === g.items.length, `${named}/${g.items.length}`);
     const s0 = await state(box, k);
     ok(`${tag}: initial selection is in view, indicator on it; ends fade only where items are hidden`,
