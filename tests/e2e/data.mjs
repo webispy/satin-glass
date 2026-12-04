@@ -478,6 +478,9 @@ await go('charts');
 
   const l = demo('line'), plot = l.locator('.sg-chart__plot');
   await plot.scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
+  /* the last date is drawn back from the plot's end, so it shows only where it leaves a gap of at least half the others' */
+  const xGaps = await l.locator('text[data-xl]').evaluateAll((ts) => { const b = ts.filter((t) => t.getAttribute('display') !== 'none').map((t) => t.getBoundingClientRect()); return b.slice(1).map((r, i) => r.left - b[i].right); });
+  ok('line chart: the x labels keep their gaps, the last one too', xGaps.length >= 4 && xGaps[xGaps.length - 1] >= Math.max(...xGaps.slice(1, -1)) / 2, xGaps.map((g) => g.toFixed(0)).join(','));
   const pr = await plot.boundingBox();
   await p.mouse.move(pr.x + pr.width * 0.5, pr.y + pr.height * 0.5); await p.waitForTimeout(200);
   const tipTitle = await l.locator('.sg-chart__tip-title').textContent().catch(() => '');

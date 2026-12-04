@@ -518,7 +518,7 @@
    ]
   },
   "BarChart": {
-   "src": "charts.tsx:1047-1232",
+   "src": "charts.tsx:1060-1245",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -614,7 +614,7 @@
    ]
   },
   "BarMeter": {
-   "src": "charts.tsx:1442-1450",
+   "src": "charts.tsx:1455-1463",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -2373,7 +2373,7 @@
    ]
   },
   "DonutChart": {
-   "src": "charts.tsx:1257-1369",
+   "src": "charts.tsx:1270-1382",
    "category": "data",
    "uses": [
     "useLocale"
@@ -2708,7 +2708,7 @@
    "suites": []
   },
   "IntervalPlot": {
-   "src": "charts.tsx:1472-1483",
+   "src": "charts.tsx:1485-1496",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -2808,7 +2808,7 @@
    ]
   },
   "LineChart": {
-   "src": "charts.tsx:516-656",
+   "src": "charts.tsx:516-669",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -4383,7 +4383,7 @@
    ]
   },
   "ScatterChart": {
-   "src": "charts.tsx:773-1023",
+   "src": "charts.tsx:786-1036",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -5100,7 +5100,7 @@
    ]
   },
   "Sparkline": {
-   "src": "charts.tsx:1386-1426",
+   "src": "charts.tsx:1399-1439",
    "category": "data",
    "uses": [],
    "usedBy": [
@@ -7339,91 +7339,91 @@
    },
    {
     "name": "LineChart",
-    "lines": "516-656",
+    "lines": "516-669",
     "owners": [
      "LineChart"
     ]
    },
    {
     "name": "lg",
-    "lines": "708",
+    "lines": "721",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "logTicks",
-    "lines": "709-716",
+    "lines": "722-729",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "axisOf",
-    "lines": "717-730",
+    "lines": "730-743",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "carriedPlace",
-    "lines": "736-746",
+    "lines": "749-759",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "drawnTicks",
-    "lines": "747-771",
+    "lines": "760-784",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "ScatterChart",
-    "lines": "773-1023",
+    "lines": "786-1036",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "barPath",
-    "lines": "1036-1045",
+    "lines": "1049-1058",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarChart",
-    "lines": "1047-1232",
+    "lines": "1060-1245",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "DonutChart",
-    "lines": "1257-1369",
+    "lines": "1270-1382",
     "owners": [
      "DonutChart"
     ]
    },
    {
     "name": "Sparkline",
-    "lines": "1386-1426",
+    "lines": "1399-1439",
     "owners": [
      "Sparkline"
     ]
    },
    {
     "name": "BarMeter",
-    "lines": "1442-1450",
+    "lines": "1455-1463",
     "owners": [
      "BarMeter"
     ]
    },
    {
     "name": "IntervalPlot",
-    "lines": "1472-1483",
+    "lines": "1485-1496",
     "owners": [
      "IntervalPlot"
     ]
