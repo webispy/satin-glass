@@ -1,8 +1,9 @@
 /* Regression tests for form-control fixes: disabled pickers that submitted, Slider's range and stale closures,
    Stepper's extra step after a hold, Combobox reconciling its text and active option, DateRangePicker's late close,
-   the empty year grid, Select's Tab and Space, wheel type-ahead, the time picker's untouched draft and first focus,
-   a kept indeterminate, the double dim, Banner's double dismiss, FilterBar's focus after clearing, compact
-   Pagination's current page, and useBridge set-ups. */
+   the empty year grid, Select's Tab and Space, wheel type-ahead (Korean initial consonants too), a wheel's value for
+   assistive technology, the time picker's untouched draft and first focus, a kept indeterminate, the double dim,
+   Banner's double dismiss, FilterBar's focus after clearing, compact Pagination's current page, and useBridge
+   set-ups. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { useState } from 'react';
@@ -337,6 +338,77 @@ describe('Wheel type-ahead', () => {
     render(<Wheel aria-label="h" options={hours} defaultValue={9} onChange={pick} />);
     fireEvent.keyDown(screen.getByRole('spinbutton'), { key: '7' });
     expect(pick).toHaveBeenCalledWith(7);
+  });
+});
+
+describe('Korean initial consonants in type-ahead (Select-1)', () => {
+  const activeText = (cb: HTMLElement) => document.getElementById(cb.getAttribute('aria-activedescendant')!)!.textContent;
+  it('a bare consonant finds the option whose first syllable starts with it; repeated, the next one', async () => {
+    render(<Select aria-label="지역" options={[{ value: 'seoul', label: '서울' }, { value: 'busan', label: '부산' }, { value: 'bucheon', label: '부천' }, { value: 'daegu', label: '대구' }]} />);
+    const cb = screen.getByRole('combobox');
+    cb.focus();
+    fireEvent.keyDown(cb, { key: 'ㅂ' });
+    await screen.findByRole('listbox');
+    expect(activeText(cb)).toContain('부산');
+    fireEvent.keyDown(cb, { key: 'ㅂ' });
+    expect(activeText(cb)).toContain('부천');
+  });
+  it('a syllable still matches as written, and consonants match syllable by syllable (ㅂ → 부산, ㅂㅊ → 부천)', async () => {
+    render(<Select aria-label="지역" options={[{ value: 'daegu', label: '대구' }, { value: 'busan', label: '부산' }, { value: 'bucheon', label: '부천' }]} />);
+    const cb = screen.getByRole('combobox');
+    cb.focus();
+    fireEvent.keyDown(cb, { key: '부' });
+    await screen.findByRole('listbox');
+    expect(activeText(cb)).toContain('부산');
+    fireEvent.keyDown(cb, { key: 'Escape' });
+    await waitFor(() => expect(cb.getAttribute('aria-expanded')).toBe('false'));
+    fireEvent.keyDown(cb, { key: 'ArrowDown' });
+    await screen.findByRole('listbox');
+    expect(activeText(cb)).toContain('대구');
+    fireEvent.keyDown(cb, { key: 'ㅂ' });
+    expect(activeText(cb)).toContain('부산');
+    fireEvent.keyDown(cb, { key: 'ㅊ' });
+    expect(activeText(cb)).toContain('부천');
+  });
+  it('a leading jamo (ᄌ) and a label written in decomposed jamo match too', () => {
+    const pick = vi.fn();
+    render(<Wheel aria-label="w" options={[{ value: 0, label: '도보' }, { value: 1, label: '자전거'.normalize('NFD') }]} defaultValue={0} onChange={pick} />);
+    fireEvent.keyDown(screen.getByRole('spinbutton'), { key: '\u110c' });
+    expect(pick).toHaveBeenCalledWith(1);
+  });
+  it('a wheel finds 오후 by ㅇㅎ', () => {
+    const pick = vi.fn();
+    render(<Wheel aria-label="p" options={[{ value: 0, label: '오전' }, { value: 1, label: '오후' }]} defaultValue={0} onChange={pick} />);
+    const sb = screen.getByRole('spinbutton');
+    fireEvent.keyDown(sb, { key: 'ㅇ' }); fireEvent.keyDown(sb, { key: 'ㅎ' });
+    expect(pick).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('Wheel value for assistive technology (Wheel-2)', () => {
+  it('a column of numbers reads the number shown; other columns their row, with the text', () => {
+    const minutes = Array.from({ length: 12 }, (_, i) => ({ value: i * 5, label: String(i * 5).padStart(2, '0') }));
+    const { unmount } = render(<Wheel aria-label="m" options={minutes} defaultValue={35} />);
+    const sb = screen.getByRole('spinbutton');
+    expect([sb.getAttribute('aria-valuenow'), sb.getAttribute('aria-valuemin'), sb.getAttribute('aria-valuemax'), sb.getAttribute('aria-valuetext')]).toEqual(['35', '0', '55', '35']);
+    unmount();
+    const months = Array.from({ length: 12 }, (_, i) => ({ value: i, label: `${i + 1}월` }));
+    const { unmount: u2 } = render(<Wheel aria-label="월" options={months} defaultValue={9} />);
+    const m = screen.getByRole('spinbutton');
+    expect([m.getAttribute('aria-valuenow'), m.getAttribute('aria-valuemin'), m.getAttribute('aria-valuemax'), m.getAttribute('aria-valuetext')]).toEqual(['10', '1', '12', '10월']);
+    u2();
+    render(<Wheel aria-label="p" options={[{ value: 'am', label: '오전' }, { value: 'pm', label: '오후' }]} defaultValue="pm" />);
+    const p = screen.getByRole('spinbutton');
+    expect([p.getAttribute('aria-valuenow'), p.getAttribute('aria-valuemin'), p.getAttribute('aria-valuemax'), p.getAttribute('aria-valuetext')]).toEqual(['1', '0', '1', '오후']);
+  });
+  it('signed whole numbers count; a decimal or grouped number makes the column read its rows', () => {
+    const { unmount } = render(<Wheel aria-label="t" options={[-10, -5, 0, 5].map((n) => ({ value: n, label: `${n}°` }))} defaultValue={-5} />);
+    const t = screen.getByRole('spinbutton');
+    expect([t.getAttribute('aria-valuenow'), t.getAttribute('aria-valuemin'), t.getAttribute('aria-valuemax')]).toEqual(['-5', '-10', '5']);
+    unmount();
+    render(<Wheel aria-label="x" options={['1', '1.5', '1,000'].map((l) => ({ value: l, label: l }))} defaultValue="1.5" />);
+    const x = screen.getByRole('spinbutton');
+    expect([x.getAttribute('aria-valuenow'), x.getAttribute('aria-valuemin'), x.getAttribute('aria-valuemax'), x.getAttribute('aria-valuetext')]).toEqual(['1', '0', '2', '1.5']);
   });
 });
 

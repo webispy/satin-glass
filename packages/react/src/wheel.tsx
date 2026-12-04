@@ -10,7 +10,7 @@
    Home / End go to the ends, typing digits or letters jumps to the first row that starts with them. */
 import { createContext, forwardRef, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, drag, loop, motionFor, motionOf, prefersReducedMotion, type Placement } from '@satin-glass/core';
-import { cx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, mergeRefs, pickerName, startsWithTyped, useLabelText, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
@@ -20,7 +20,9 @@ import { messagesFor, useLocaleOf } from './messages';
 export type WheelOption<T> = {
   /** the value this option stands for: what `value` and `onChange` carry when it is chosen */
   value: T;
-  /** the row's text, read as the value; typing its first letters on the column jumps to it */
+  /** the row's text, read as the value; typing its first letters on the column jumps to it. When every row's text
+      starts with a whole number (10, 05, 1월, 2026년), that number is the column's numeric value for assistive
+      technology */
   label: string;
   disabled?: boolean;
 };
@@ -142,6 +144,13 @@ export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label':
   const s = useRef({ timer: 0, raf: 0, dragging: false, user: false, mounted: false, typed: '', typedAt: 0, target: -1, dragged: 0, waits: 0, anim: null as (() => void) | null, hand: false, touching: false, lastAt: -1, prevTop: 0,
     h: 0, fade: 0.3, fadeAt: -1e9, lens: null as HTMLElement | null }).current;
   const opts = useRef(options); opts.current = options;
+  /* what the spinbutton reads as its value: the whole number each row shows (10 o'clock is 10, 1월 is 1, 2026년 is
+     2026, −5 is −5), when every row starts with one; else (오전 / 오후, 1.5, 1,000) the row's place, with the row's text
+     as the value text */
+  const nums = useMemo(() => {
+    const n = options.map((o) => { const m = /^\s*([-−]?)(\d+)(?![\d.,])/.exec(o.label); return m ? (m[1] ? -1 : 1) * +m[2] : NaN; });
+    return n.length > 0 && n.every(Number.isSafeInteger) ? n : null;
+  }, [options]);
   const cur = useRef(v); cur.current = v;
   const set = useRef(setV); set.current = setV;
 
@@ -329,7 +338,7 @@ export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label':
       s.typed = (now - s.typedAt > 900 ? '' : s.typed) + k.toLowerCase(); s.typedAt = now;
       /* the row as written first; failing that, a row written with a leading zero ("07") by the number as said:
          "7" finds 07 on an hour or minute wheel, but 70 where there is one */
-      const find = (f: (l: string) => string) => opts.current.findIndex((o) => !o.disabled && f(o.label.toLowerCase()).startsWith(s.typed));
+      const find = (f: (l: string) => string) => opts.current.findIndex((o) => !o.disabled && startsWithTyped(f(o.label.toLowerCase()), s.typed));
       let hit = find((l) => l);
       if (hit < 0) hit = find((l) => l.replace(/^0+(?=\d)/, ''));
       if (hit >= 0) step(hit, 0);
@@ -337,12 +346,12 @@ export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label':
     e.preventDefault();
   };
 
-  const shown = options[Math.min(live, options.length - 1)];
+  const row = Math.max(0, Math.min(live, options.length - 1)), shown = options[row];
   return (
     <div className={cx('sg-wheel', className)} style={style} data-align={align !== 'center' ? align : undefined} data-disabled={disabled || undefined}>
       {!grouped && <Lens />}
       <div ref={sc} id={id} className="sg-wheel__scroller" role="spinbutton" tabIndex={disabled ? -1 : 0} aria-label={label} aria-disabled={disabled || undefined}
-        aria-valuenow={live} aria-valuemin={0} aria-valuemax={options.length - 1} aria-valuetext={shown?.label} onKeyDown={onKey}>
+        aria-valuenow={nums ? nums[row] : row} aria-valuemin={nums ? Math.min(...nums) : 0} aria-valuemax={nums ? Math.max(...nums) : options.length - 1} aria-valuetext={shown?.label} onKeyDown={onKey}>
         {options.map((o, i) => (
           <div key={String(o.value)} className="sg-wheel__item" aria-hidden="true" data-disabled={o.disabled || undefined} data-at={i === live || undefined}
             onClick={() => {

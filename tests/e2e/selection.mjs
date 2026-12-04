@@ -99,6 +99,15 @@ await go('selection');
   ok('select (keyboard): ↓ opens on the current option, End goes to the last enabled one (skips disabled), Enter chooses', act0?.includes('도보') && (await cb.textContent()).includes('자동차'), `${act0} → ${await cb.textContent()}`);
   await cb.focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(250); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   ok('select: Escape closes, focus stays on the field', (await p.getByRole('listbox').count()) === 0 && await cb.evaluate((e) => e === document.activeElement));
+  /* a Korean keyboard on a button can send a bare consonant (there is nothing to compose a syllable in): ㅈ finds the
+     options whose first syllable starts with it, a second ㅈ the next one (Select-1). Sent as the key event it is */
+  const jamo = (k) => cb.evaluate((e, k) => e.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), k);
+  const activeOpt = () => p.evaluate(() => document.getElementById(document.activeElement.getAttribute('aria-activedescendant') ?? '')?.textContent ?? '');
+  await cb.focus(); await jamo('ㅈ'); await p.waitForTimeout(300);
+  const j1 = await activeOpt(); await jamo('ㅈ'); await p.waitForTimeout(250);
+  const j2 = await activeOpt();
+  ok('select: a Korean initial consonant (ㅈ) opens the list on 자전거, a second ㅈ moves to 자동차', (await p.getByRole('listbox').count()) === 1 && j1.includes('자전거') && j2.includes('자동차'), `${j1} → ${j2}`);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 
   const region = p.getByRole('combobox', { name: /지역/ });
   await region.focus(); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(250);

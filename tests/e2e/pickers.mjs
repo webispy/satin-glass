@@ -100,6 +100,10 @@ await go('selection');
   await p.keyboard.type(String(typedHour)); await p.waitForTimeout(600);
   const typed = (await field.textContent()).trim();
   ok('time picker: digits typed at once go to the hour (TimePicker-2)', new RegExp(`^(오전|오후) ${typedHour}:`).test(typed), `${v1.trim()} → ${typed}`);
+  const cols = await panel.locator('[role=spinbutton]').evaluateAll((es) => es.map((e) => `${e.getAttribute('aria-label')} ${e.getAttribute('aria-valuenow')} ${e.getAttribute('aria-valuemin')}-${e.getAttribute('aria-valuemax')} ${e.getAttribute('aria-valuetext')}`));
+  const [pm, hr, mi] = cols.map((c) => c.split(' '));
+  ok('time picker: each wheel\'s value is the number it shows (hour 1–12, minute 0–55), the period its row with the text',
+    hr[1] === String(typedHour) && hr[2] === '1-12' && hr[3] === String(typedHour) && mi[1] === String(+mi[3]) && mi[2] === '0-55' && pm[2] === '0-1' && /^오[전후]$/.test(pm[3]), cols.join(' | '));
   /* step toward the side that has room: the field opens at the current time, which may sit on a wheel's last row
      (12 o'clock, :55) */
   const stepFocused = () => p.evaluate(() => { const a = document.activeElement; return +a.getAttribute('aria-valuenow') < +a.getAttribute('aria-valuemax') ? 'ArrowDown' : 'ArrowUp'; });

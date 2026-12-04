@@ -4723,7 +4723,7 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "The row's text, read as the value; typing its first letters on the column jumps to it."
+    "description": "The row's text, read as the value; typing its first letters on the column jumps to it. When every row's text starts with a whole number (10, 05, 1월, 2026년), that number is the column's numeric value for assistive technology."
    },
    {
     "name": "disabled",
