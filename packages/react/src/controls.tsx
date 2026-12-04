@@ -1,6 +1,6 @@
 import {
   Children, cloneElement, forwardRef, isValidElement, useCallback, useEffect, useRef, useState,
-  type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type InputHTMLAttributes,
+  type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type FocusEvent, type HTMLAttributes, type InputHTMLAttributes,
   type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type RefObject, type TextareaHTMLAttributes,
 } from 'react';
 import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing } from '@satin-glass/core';
@@ -374,10 +374,12 @@ export type SliderProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'def
   disabled?: boolean;
   /** text in the bubble and for screen readers */
   format?: (value: number) => string;
-  /** a bubble above the thumb shows the value while it is dragged */
+  /** a bubble above the thumb shows the value while it is held, and for a moment after a key changes it */
   showValue?: boolean;
 };
 
+/* how long the value bubble stays after a key changes the value (long enough to read "31 km"; a held key keeps it) */
+const KEYED_BUBBLE_MS = 1000;
 export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(function Slider(
   { value, min = 0, max = 100, defaultValue = min, onChange, onChangeEnd, step = 1, disabled, format = (v) => String(v), showValue = true, className, style, ...rest }, ref,
 ) {
@@ -386,6 +388,21 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
   const v = Math.min(max, Math.max(min, given));
   const el = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
+  /* a key that changes the value shows the bubble for a moment (the thumb does not swell: nothing is held) */
+  const [keyed, setKeyed] = useState(false);
+  const keyedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(keyedTimer.current), []);
+  /* the value a key asked for: the bubble shows once the value has become it, in the update the key makes (not for a
+     key at the end of the track, nor when a controlled value is left as it was; the request is dropped once the key's
+     event is over, so a value set later by other means does not show it) */
+  const keyedTo = useRef<number | null>(null);
+  useIsoLayoutEffect(() => {
+    const to = keyedTo.current;
+    if (to === null) return;
+    keyedTo.current = null;
+    if (to !== v || !showValue) return;
+    setKeyed(true); clearTimeout(keyedTimer.current); keyedTimer.current = setTimeout(() => setKeyed(false), KEYED_BUBBLE_MS);
+  }, [v, showValue]);
   const vRef = useRef(v); vRef.current = v;
   /* the latest callback and range for the long-lived observer and drag handlers */
   const endRef = useRef(onChangeEnd); endRef.current = onChangeEnd;
@@ -455,6 +472,11 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
         holding = true;
         x0 = x;
         setActive(true);
+        clearTimeout(keyedTimer.current); setKeyed(false); keyedTo.current = null;
+        /* the press is prevented (no text selection, no compatibility mouse events), so the slider takes the focus
+           itself; a focus given by script reads as keyboard focus (:focus-visible), so the ring is held back until a
+           key is pressed (data-sg-pointer, until the next key or the focus leaves) */
+        s.setAttribute('data-sg-pointer', '');
         s.focus({ preventScroll: true });
         event.preventDefault();
         const nv = snap(min + at(x) * (max - min)); if (nv !== vRef.current) setV(nv);
@@ -501,6 +523,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
   }, [disabled, min, max, step]);
 
   const onKey = (e: KeyboardEvent) => {
+    el.current?.removeAttribute('data-sg-pointer');
     if (disabled) return;
     const big = Math.max(step, (max - min) / 10);
     const map: Record<string, number> = { ArrowRight: step, ArrowUp: step, ArrowLeft: -step, ArrowDown: -step, PageUp: big, PageDown: -big };
@@ -510,7 +533,14 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     else if (e.key === 'End') nv = max;
     if (nv === undefined) return;
     e.preventDefault();
+    keyedTo.current = nv !== v ? nv : null;
     setV(nv); onChangeEnd?.(nv);
+    if (keyedTo.current !== null) setTimeout(() => { if (keyedTo.current === nv) keyedTo.current = null; }, 0);
+  };
+  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
+    e.currentTarget.removeAttribute('data-sg-pointer');
+    clearTimeout(keyedTimer.current); setKeyed(false); keyedTo.current = null;
+    rest.onBlur?.(e);
   };
 
   return (
@@ -520,10 +550,11 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
       tabIndex={disabled ? -1 : 0}
       aria-valuemin={min} aria-valuemax={max} aria-valuenow={v} aria-valuetext={format(v)}
       aria-disabled={disabled || undefined}
-      className={cx('sg-slider', active && 'is-active', className)}
+      className={cx('sg-slider', active && 'is-active', keyed && !active && 'is-keyed', className)}
       style={style}
       onKeyDown={onKey}
       {...rest}
+      onBlur={onBlur}
     >
       <span className="sg-slider__track"><span className="sg-slider__fill" /></span>
       <span className="sg-slider__thumb" />

@@ -130,6 +130,55 @@ describe('Slider', () => {
     fireEvent.keyDown(s, { key: 'Home' }); expect(s.getAttribute('aria-valuenow')).toBe('0');
     expect(end).toHaveBeenCalledWith(0);
   });
+  it('a key that changes the value shows the bubble for a moment, without the press swell; a blur hides it', () => {
+    vi.useFakeTimers();
+    try {
+      render(<Slider aria-label="거리" defaultValue={50} />);
+      const s = screen.getByRole('slider');
+      expect(s.classList.contains('is-keyed')).toBe(false);
+      fireEvent.keyDown(s, { key: 'ArrowRight' });
+      expect(s.classList.contains('is-keyed')).toBe(true);
+      expect(s.classList.contains('is-active')).toBe(false);
+      act(() => { vi.advanceTimersByTime(600); });
+      fireEvent.keyDown(s, { key: 'ArrowRight' });   /* a held key keeps it */
+      act(() => { vi.advanceTimersByTime(600); });
+      expect(s.classList.contains('is-keyed')).toBe(true);
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(s.classList.contains('is-keyed')).toBe(false);
+      fireEvent.keyDown(s, { key: 'ArrowLeft' }); expect(s.classList.contains('is-keyed')).toBe(true);
+      fireEvent.blur(s); expect(s.classList.contains('is-keyed')).toBe(false);
+      fireEvent.keyDown(s, { key: 'Tab' }); expect(s.classList.contains('is-keyed')).toBe(false);   /* not a value change */
+    } finally { vi.useRealTimers(); }
+  });
+  it('a key that leaves the value as it was shows no bubble: the end of the track, a controlled value kept', async () => {
+    const { rerender } = render(<Slider aria-label="거리" defaultValue={100} />);
+    const s = screen.getByRole('slider');
+    fireEvent.keyDown(s, { key: 'End' }); fireEvent.keyDown(s, { key: 'ArrowRight' });
+    expect(s.classList.contains('is-keyed')).toBe(false);
+    const on = vi.fn();
+    rerender(<Slider aria-label="거리" value={40} onChange={on} />);
+    fireEvent.keyDown(s, { key: 'ArrowRight' });
+    expect(on).toHaveBeenCalledWith(41);
+    expect(s.classList.contains('is-keyed')).toBe(false);
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    rerender(<Slider aria-label="거리" value={41} onChange={on} />);   /* set later, by other means: no bubble */
+    expect(s.classList.contains('is-keyed')).toBe(false);
+    fireEvent.keyDown(s, { key: 'ArrowRight' });   /* the app takes this one, in the key's update */
+    expect(on).toHaveBeenLastCalledWith(42);
+    rerender(<Slider aria-label="거리" value={42} onChange={on} />);
+    expect(s.classList.contains('is-keyed')).toBe(true);
+  });
+  it('a press holds the focus ring back (data-sg-pointer) until a key; showValue off shows no bubble', () => {
+    render(<Slider aria-label="거리" defaultValue={50} showValue={false} />);
+    const s = screen.getByRole('slider');
+    fireEvent.pointerDown(s, { pointerId: 1, button: 0, pointerType: 'mouse', clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(window, { pointerId: 1, button: 0, pointerType: 'mouse', clientX: 10, clientY: 10 });
+    expect(document.activeElement).toBe(s);
+    expect(s.hasAttribute('data-sg-pointer')).toBe(true);
+    fireEvent.keyDown(s, { key: 'ArrowRight' });
+    expect(s.hasAttribute('data-sg-pointer')).toBe(false);
+    expect(s.classList.contains('is-keyed')).toBe(false);
+  });
 });
 
 describe('SegmentedControl', () => {

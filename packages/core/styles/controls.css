@@ -131,7 +131,9 @@
    120 px of travel beside fixed siblings in a row; an app sets a narrower one with width and min-width */
 .sg-slider { --_p: 0; position: relative; width: 100%; width: -webkit-fill-available; width: -moz-available; width: stretch; min-width: 120px; height: 32px; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .sg-slider:focus-visible { outline: none; }
-.sg-slider:focus-visible .sg-slider__thumb { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+/* a press focuses the slider by script, which the browser takes for keyboard focus: no ring until a key is pressed
+   (data-sg-pointer, set by the press and cleared by a key or a blur) */
+.sg-slider:focus-visible:not([data-sg-pointer]) .sg-slider__thumb { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-slider[aria-disabled="true"] { opacity: 0.42; cursor: default; }
 .sg-slider__track { position: absolute; left: 0; right: 0; top: 13px; height: 6px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
 .sg-slider__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--sg-accent); transform-origin: left center; transform: scaleX(var(--_fp, 0)); }
@@ -156,7 +158,8 @@
   transition: opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy);
   pointer-events: none;
 }
-.sg-slider.is-active .sg-slider__bubble { opacity: 1; transform: none; }
+/* shown while held, and for a moment after a key changes the value (is-keyed) */
+.sg-slider:is(.is-active, .is-keyed) .sg-slider__bubble { opacity: 1; transform: none; }
 /* the bubble is glass that floats out of the glass it sits in, and shows that glass's sheen: the light's values
    (registered as not inherited, foundation.css) are passed down to it along the elements that hold it. A registered
    glass on the way writes its own values from its first frame (core/light.ts), so it passes on its own light, not

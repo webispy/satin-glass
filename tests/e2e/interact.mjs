@@ -182,6 +182,24 @@ const sv = +(await sl.getAttribute('aria-valuenow'));
 ok('slider: drag sets the value, bubble shows while held', sv >= 75 && sv <= 85 && +bubbleOp > 0.5, `value ${sv}, bubble ${bubbleOp}`);
 await sl.focus(); await p.keyboard.press('End');
 ok('slider: End key → max', (await sl.getAttribute('aria-valuenow')) === '100');
+/* a press with the mouse focuses the slider without the keyboard ring (the press focuses it by script, which reads as
+   keyboard focus); the first key brings the ring back, and the bubble shows the value for a moment */
+{
+  await p.locator('.docs__page h1').first().click();   /* away from the slider (which scrolls the page up) */
+  await sl.scrollIntoViewIfNeeded();
+  const r = await sl.boundingBox();
+  await p.mouse.click(r.x + r.width * 0.4, r.y + r.height / 2); await p.waitForTimeout(250);
+  const ring = () => sl.evaluate((e) => ({ focused: document.activeElement === e, outline: getComputedStyle(e.querySelector('.sg-slider__thumb')).outlineStyle, bubble: +getComputedStyle(e.querySelector('.sg-slider__bubble')).opacity }));
+  const pressed = await ring();
+  await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(250);
+  const keyed = await ring();
+  await p.waitForTimeout(1200);
+  const later = await ring();
+  /* Firefox keeps a focus that began with the pointer out of :focus-visible when keys follow, for every element: there
+     the ring stays off, as the browser decides */
+  const ringBack = (process.env.BROWSER || 'chromium') === 'firefox' || (keyed.outline !== 'none' && later.outline !== 'none');
+  ok('slider: a mouse press shows no focus ring; a key brings it back with the value bubble, which goes after a moment', pressed.focused && pressed.outline === 'none' && ringBack && keyed.bubble > 0.9 && later.bubble < 0.01, JSON.stringify({ pressed, keyed, later }));
+}
 const seg = p.locator('.docs__page .sg-segmented').first();
 await seg.locator('.sg-segmented__item').nth(3).click(); await p.waitForTimeout(900);
 const si = await seg.locator('.sg-segmented__indicator').boundingBox(), s3 = await seg.locator('.sg-segmented__item').nth(3).boundingBox();

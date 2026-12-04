@@ -145,9 +145,9 @@ export function Inputs() {
         </div>
         <Usage example={InputsNumber} code={inputsNumberSrc} />
       </Section>
-      <Section id="switch-slider-stepper" refs={['Switch', 'Slider', 'Stepper']} title={t({ en: 'Switch · slider · stepper', ko: '스위치 · 슬라이더 · 스테퍼' })} intro={<L
-        en="A switch turns on or off with a tap or by dragging its thumb. Grabbing a slider shows its value in a glass bubble."
-        ko="스위치는 탭하거나 손잡이를 끌어서 켜고 끕니다. 슬라이더는 잡으면 유리 말풍선에 값이 뜹니다." />}>
+      <Section id="switch-slider-stepper" refs={['Switch', 'Slider', 'Stepper', 'Stack']} title={t({ en: 'Switch · slider · stepper', ko: '스위치 · 슬라이더 · 스테퍼' })} intro={<L
+        en="A switch turns on or off with a tap or by dragging its thumb. A slider shows its value in a glass bubble while it is held, and for a moment after a key changes it."
+        ko="스위치는 탭하거나 손잡이를 끌어서 켜고 끕니다. 슬라이더는 누르고 있는 동안, 그리고 키로 값을 바꾼 뒤에는 잠깐 유리 말풍선에 값을 보여 줍니다." />}>
         <Demo col>
           <div className="label-row"><Text>Wi‑Fi</Text><Switch checked={wifi} onChange={setWifi} aria-label="Wi‑Fi" /></div>
           <div className="label-row"><Text>{t({ en: 'Offline maps', ko: '오프라인 지도' })}</Text><Switch defaultChecked={false} aria-label={t({ en: 'Offline maps', ko: '오프라인 지도' })} /></div>
