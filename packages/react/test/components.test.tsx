@@ -5,7 +5,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { Suspense, startTransition, use, useRef, useState, type ReactNode } from 'react';
 import { Button, IconButton, Switch, Slider, SegmentedControl, TextField, Dialog, Menu, MenuItem, MenuRadioGroup, MenuSeparator, Popover, TabBar, Tab, Stepper, ThemeProvider, createTheme, Chip, Portal, Tabs,
   Sheet, ActionSheet, Avatar, Badge, Card, useLocale, Toaster, Banner, Meter, Stat, Pagination, WeekdayPicker, DataTable, describeWeekdays,
-  Sidebar, SidebarSection, SidebarItem, List, ListItem } from '../src';
+  Sidebar, SidebarSection, SidebarItem, List, ListItem, PageControl } from '../src';
 
 describe('Button', () => {
   it('renders variants, forwards clicks, and blocks clicks while loading', () => {
@@ -178,6 +178,60 @@ describe('Slider', () => {
     fireEvent.keyDown(s, { key: 'ArrowRight' });
     expect(s.hasAttribute('data-sg-pointer')).toBe(false);
     expect(s.classList.contains('is-keyed')).toBe(false);
+  });
+});
+
+describe('PageControl', () => {
+  it('the focus is on the current dot and moves with it (arrows, Home, End): each dot names its page', () => {
+    const on = vi.fn();
+    render(<PageControl count={4} defaultPage={1} onChange={on} label="사진" />);
+    const dots = within(screen.getByRole('group', { name: '사진' })).getAllByRole('button');
+    expect(dots.map((d) => d.tabIndex)).toEqual([-1, 0, -1, -1]);
+    act(() => dots[1].focus());
+    fireEvent.keyDown(dots[1], { key: 'ArrowRight' });
+    expect(on).toHaveBeenLastCalledWith(2);
+    expect(document.activeElement).toBe(dots[2]);
+    expect(dots[2].getAttribute('aria-current')).toBe('true');
+    expect(dots.map((d) => d.tabIndex)).toEqual([-1, -1, 0, -1]);
+    fireEvent.keyDown(dots[2], { key: 'End' }); expect(document.activeElement).toBe(dots[3]); expect(on).toHaveBeenLastCalledWith(3);
+    fireEvent.keyDown(dots[3], { key: 'ArrowRight' }); expect(document.activeElement).toBe(dots[3]); expect(on).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(dots[3], { key: 'Home' }); expect(document.activeElement).toBe(dots[0]); expect(on).toHaveBeenLastCalledWith(0);
+    expect(screen.getByRole('group', { name: '사진' }).hasAttribute('tabindex')).toBe(false);
+  });
+  it('a page the app declines keeps the focus on the current dot; right to left the arrows follow the row', () => {
+    const on = vi.fn();
+    const { rerender } = render(<PageControl count={3} page={0} onChange={on} label="사진" />);
+    const group = screen.getByRole('group', { name: '사진' }), dots = within(group).getAllByRole('button');
+    act(() => dots[0].focus());
+    fireEvent.keyDown(dots[0], { key: 'ArrowRight' });
+    expect(on).toHaveBeenLastCalledWith(1);
+    expect(document.activeElement).toBe(dots[0]);   /* declined: page stays 0 */
+    rerender(<PageControl count={3} page={1} onChange={on} label="사진" />);
+    expect(document.activeElement).toBe(dots[1]);   /* taken: the focus follows, onto the current dot */
+    expect(dots[1].getAttribute('aria-current')).toBe('true');
+    group.style.direction = 'rtl';
+    fireEvent.keyDown(dots[1], { key: 'ArrowLeft' });
+    expect(on).toHaveBeenLastCalledWith(2);
+    fireEvent.keyDown(dots[1], { key: 'ArrowRight' });
+    expect(on).toHaveBeenLastCalledWith(0);
+  });
+  it('in a shadow root the focus follows the page too', () => {
+    const host = document.createElement('div'); document.body.append(host);
+    const box = document.createElement('div'); host.attachShadow({ mode: 'open' }).append(box);
+    try {
+      render(<PageControl count={3} defaultPage={0} label="사진" />, { container: box });
+      const root = host.shadowRoot!, dots = [...root.querySelectorAll<HTMLElement>('.sg-pagecontrol__dot')];
+      act(() => dots[0].focus());
+      fireEvent.keyDown(dots[0], { key: 'ArrowRight' });
+      expect(root.activeElement).toBe(dots[1]);
+      expect(dots[1].getAttribute('aria-current')).toBe('true');
+    } finally { host.remove(); }
+  });
+  it('a tabIndex given to the control is the current dot\'s', () => {
+    render(<PageControl count={3} defaultPage={1} label="사진" tabIndex={-1} />);
+    const group = screen.getByRole('group', { name: '사진' });
+    expect(within(group).getAllByRole('button').map((d) => d.tabIndex)).toEqual([-1, -1, -1]);
+    expect(group.hasAttribute('tabindex')).toBe(false);
   });
 });
 

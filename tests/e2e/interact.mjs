@@ -143,6 +143,27 @@ await p.goto(`${pw.GALLERY}/#/navigation`); await p.waitForTimeout(600);
   ok('tab badge: on the glyph corner (small overlap), inside the bar, 16 px', geo.overlapX > 0 && geo.overlapX <= 8 && geo.overlapY > 0 && geo.overlapY <= 12 && geo.insideBar && Math.abs(geo.h - 16) < 0.5, JSON.stringify(geo));
 }
 
+/* page dots are drawn 7 px but take the pointer over the control's height and up to their neighbours: a press 10 px
+   above a dot, or in the gap beside it, lands on it; Tab reaches the current dot, and the arrows move the focus with
+   the page */
+{
+  const pc = p.locator('.docs__page .sg-pagecontrol').first(); await pc.scrollIntoViewIfNeeded();
+  const hit = await pc.evaluate((c) => {
+    const d = [...c.querySelectorAll('.sg-pagecontrol__dot')], r = d[3].getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const at = (x, y) => d.indexOf(document.elementFromPoint(x, y));
+    const box = c.getBoundingClientRect(), row = [];
+    for (let px = Math.ceil(box.left) + 1; px < box.right - 1; px++) row.push(at(px, box.top + box.height / 2));
+    return { above: at(x, y - 10), below: at(x, y + 10), gap: at(r.right + 2, y), dead: row.filter((i) => i < 0).length, dot: [r.width, r.height] };
+  });
+  ok('page control: a dot takes the pointer above, below and beside it, no dead gaps; it is still drawn 7 px', hit.above === 3 && hit.below === 3 && hit.gap === 3 && hit.dead === 0 && hit.dot[1] === 7, JSON.stringify(hit));
+  const cur = pc.locator('.sg-pagecontrol__dot[aria-current="true"]');
+  await cur.focus(); const from = await cur.getAttribute('aria-label');
+  await p.keyboard.press('ArrowRight');
+  const moved = await p.evaluate(() => { const a = document.activeElement; return { dot: a.classList.contains('sg-pagecontrol__dot'), current: a.getAttribute('aria-current'), name: a.getAttribute('aria-label'), ring: a.matches(':focus-visible') }; });
+  await p.keyboard.press('ArrowLeft');
+  ok('page control: the focus is on the current dot and moves with the page, named by it', moved.dot && moved.current === 'true' && moved.name !== from && moved.ring, JSON.stringify({ from, ...moved }));
+}
+
 /* ---------- inputs ---------- */
 await p.goto(`${pw.GALLERY}/#/inputs`); await p.waitForTimeout(600);
 const sw = p.locator('.docs__page .sg-switch').first();

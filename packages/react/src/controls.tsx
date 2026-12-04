@@ -1254,7 +1254,7 @@ export type PageControlProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> 
   /** names the group and each dot ("{label} 2 of 5") for assistive technology (default "Page") */
   label?: string;
 };
-export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageControlProps>(function PageControl({ count, page, defaultPage = 0, onChange, glass, onMedia, label: labelProp, className, ...rest }, ref) {
+export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageControlProps>(function PageControl({ count, page, defaultPage = 0, onChange, glass, onMedia, label: labelProp, className, tabIndex, ...rest }, ref) {
   const m = useMessages(), label = labelProp ?? m.page;
   const [p, setP] = useControllable(page, defaultPage, onChange);
   const el = useRef<HTMLDivElement>(null);
@@ -1275,13 +1275,31 @@ export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageContro
       },
     });
   }, [setP]);
+  /* the focus is on the current dot (a roving tab stop, as in a tab list), so a screen reader names the page each
+     arrow key moves to ("Page 3 of 5", current). It moves once the page has changed: a page the app declines (a
+     controlled `page` left as it was) keeps the focus where it is, and the dot it lands on already says it is current */
+  useIsoLayoutEffect(() => {
+    /* the focus as the control's own root sees it (a document, or a shadow root it is rendered in) */
+    const c = el.current, at = (c?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
+    if (!c || !at || !c.contains(at)) return;
+    c.querySelectorAll<HTMLElement>(':scope > .sg-pagecontrol__dot')[p]?.focus();
+  }, [p]);
   return (
-    <div ref={mergeRefs(ref, el, glass ? lightRef : undefined)} role="group" aria-label={label} tabIndex={0} data-sg-nodrag=""
+    <div ref={mergeRefs(ref, el, glass ? lightRef : undefined)} role="group" aria-label={label} data-sg-nodrag=""
       className={cx('sg-pagecontrol', glass && cx('sg-pagecontrol--glass', glassClass(onMedia ? 'clear' : 'regular')), onMedia && 'sg-pagecontrol--on-media', className)}
-      onKeyDown={(e) => { if (e.key === 'ArrowRight' && p < count - 1) { e.preventDefault(); setP(p + 1); } if (e.key === 'ArrowLeft' && p > 0) { e.preventDefault(); setP(p - 1); } }}
+      onKeyDown={(e) => {
+        /* the arrow towards the next dot as drawn: right to left, the row is mirrored */
+        const ahead = e.key === 'ArrowRight' || e.key === 'ArrowLeft' ? (e.key === 'ArrowRight') === (getComputedStyle(e.currentTarget).direction !== 'rtl') : null;
+        const next = ahead !== null ? p + (ahead ? 1 : -1) : e.key === 'Home' ? 0 : e.key === 'End' ? count - 1 : -1;
+        /* on one of this control's dots (not an element of another window's: an iframe the app renders into) */
+        const on = e.target as HTMLElement;
+        if (next < 0 || next >= count || on.parentElement !== e.currentTarget || !on.classList.contains('sg-pagecontrol__dot')) return;
+        e.preventDefault();
+        if (next !== p) setP(next);
+      }}
       {...rest}>
       {Array.from({ length: count }, (_, i) => (
-        <button key={i} type="button" tabIndex={-1} className="sg-pagecontrol__dot" aria-current={i === p ? 'true' : undefined} aria-label={m.pageOf(label, i + 1, count)} onClick={() => setP(i)} />
+        <button key={i} type="button" tabIndex={i === Math.min(Math.max(p, 0), count - 1) ? tabIndex ?? 0 : -1} className="sg-pagecontrol__dot" aria-current={i === p ? 'true' : undefined} aria-label={m.pageOf(label, i + 1, count)} onClick={() => setP(i)} />
       ))}
     </div>
   );

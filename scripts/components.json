@@ -3901,7 +3901,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1257-1288",
+   "src": "controls.tsx:1257-1306",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -7873,7 +7873,7 @@
    },
    {
     "name": "PageControl",
-    "lines": "1257-1288",
+    "lines": "1257-1306",
     "owners": [
      "PageControl"
     ]
