@@ -309,7 +309,7 @@
    ]
   },
   "Avatar": {
-   "src": "controls.tsx:1113-1127",
+   "src": "controls.tsx:1115-1129",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -340,7 +340,7 @@
    ]
   },
   "AvatarGroup": {
-   "src": "controls.tsx:1148-1168",
+   "src": "controls.tsx:1150-1170",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -427,7 +427,7 @@
    ]
   },
   "BadgeAnchor": {
-   "src": "controls.tsx:1092-1100",
+   "src": "controls.tsx:1092-1102",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -907,7 +907,7 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:1191-1194",
+   "src": "controls.tsx:1193-1196",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -939,7 +939,7 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:1196",
+   "src": "controls.tsx:1198",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -966,7 +966,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:1207-1216",
+   "src": "controls.tsx:1209-1218",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -995,7 +995,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:1195",
+   "src": "controls.tsx:1197",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -3901,7 +3901,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1261-1310",
+   "src": "controls.tsx:1263-1312",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -4193,7 +4193,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:1218-1243",
+   "src": "controls.tsx:1220-1245",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -7810,70 +7810,70 @@
    },
    {
     "name": "BadgeAnchor",
-    "lines": "1092-1100",
+    "lines": "1092-1102",
     "owners": [
      "BadgeAnchor"
     ]
    },
    {
     "name": "AVATAR_HUES",
-    "lines": "1102",
+    "lines": "1104",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "Avatar",
-    "lines": "1113-1127",
+    "lines": "1115-1129",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "AvatarGroup",
-    "lines": "1148-1168",
+    "lines": "1150-1170",
     "owners": [
      "AvatarGroup"
     ]
    },
    {
     "name": "Card",
-    "lines": "1191-1194",
+    "lines": "1193-1196",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "1195",
+    "lines": "1197",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "1196",
+    "lines": "1198",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "1207-1216",
+    "lines": "1209-1218",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "1218-1243",
+    "lines": "1220-1245",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "1261-1310",
+    "lines": "1263-1312",
     "owners": [
      "PageControl"
     ]

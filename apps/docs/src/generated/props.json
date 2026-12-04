@@ -1366,7 +1366,7 @@
     "type": "ReactNode",
     "required": true,
     "default": null,
-    "description": "A Badge, pinned to the top-right corner of the children; one that arrives here after the anchor showed none pops in (see Badge's `appear`)."
+    "description": "A Badge, pinned to the top-right corner of the children; one that arrives here after the anchor showed none pops in (see Badge's `appear`). A 2 px ring in the colour under it separates it from what it marks: the page background, or a card's surface inside a Card; elsewhere set `--sg-badge-ring` on a container to its background colour."
    },
    {
     "name": "children",

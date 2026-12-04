@@ -285,6 +285,18 @@ const fadeAndBar = (fade, bar) => {
     ok(`badge anchor ${i + 1}: the badge reaches past the corner (top and right)`, x.out);
     ok(`badge anchor ${i + 1}: the badge does not widen what it marks`, Math.abs(x.grow) < 1, `${x.grow.toFixed(1)} px`);
   }
+  /* the ring parts the badge from what it marks in the colour under it: the demo's surface, not the page's background
+     (on a dark card it read as a black border), and in a card a card's; each demo badge names what it means */
+  const ring = await anchors.evaluateAll((as) => as.map((a) => {
+    const b = a.querySelector('.sg-badge'), under = getComputedStyle(a.closest('.demo')).backgroundColor;
+    return { ring: getComputedStyle(b).boxShadow.startsWith(under), role: b.getAttribute('role'), name: b.getAttribute('aria-label') };
+  }));
+  const inCard = await p.evaluate(() => {
+    const card = document.createElement('div'); card.className = 'sg-card'; card.innerHTML = '<span class="sg-badge-anchor"><span>x</span><span class="sg-badge">1</span></span>';
+    document.querySelector('.docs__page').append(card);
+    const r = [getComputedStyle(card).backgroundColor, getComputedStyle(card.querySelector('.sg-badge')).boxShadow]; card.remove(); return r;
+  });
+  ok('badge anchor: the ring takes the surface it sits on (the demo, a card) and the demo badges are named', ring.every((x) => x.ring && x.role === 'img' && x.name) && inCard[1].startsWith(inCard[0]), JSON.stringify({ ring, inCard }));
   await p.close();
 }
 

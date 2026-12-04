@@ -1091,7 +1091,9 @@ export function Badge({ children, tone = 'danger', dot, max = 99, label, appear,
 }
 export function BadgeAnchor({ badge, children }: {
   /** a Badge, pinned to the top-right corner of the children; one that arrives here after the anchor showed none
-      pops in (see Badge's `appear`) */
+      pops in (see Badge's `appear`). A 2 px ring in the colour under it separates it from what it marks: the page
+      background, or a card's surface inside a Card; elsewhere set `--sg-badge-ring` on a container to its background
+      colour */
   badge: ReactNode;
   children: ReactNode;
 }) {

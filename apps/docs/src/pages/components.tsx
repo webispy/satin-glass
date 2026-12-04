@@ -475,8 +475,8 @@ export function Lists() {
           </Card>
           <Demo>
             <Avatar name="Kim Minji" /><Avatar name="Lee Jun" /><Avatar name="Park Sora" size={32} />
-            <BadgeAnchor badge={<Badge>5</Badge>}><IconButton variant="neutral" icon={<Bell />} label={t({ en: 'Notifications', ko: '알림' })} /></BadgeAnchor>
-            <BadgeAnchor badge={<Badge dot />}><Avatar name="Choi Yuna" /></BadgeAnchor>
+            <BadgeAnchor badge={<Badge label={t({ en: '5 unread notifications', ko: '읽지 않은 알림 5개' })}>5</Badge>}><IconButton variant="neutral" icon={<Bell />} label={t({ en: 'Notifications', ko: '알림' })} /></BadgeAnchor>
+            <BadgeAnchor badge={<Badge dot label={t({ en: 'Online', ko: '온라인' })} />}><Avatar name="Choi Yuna" /></BadgeAnchor>
           </Demo>
           <BadgeArrival />
           <Demo col>
