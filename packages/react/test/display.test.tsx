@@ -36,6 +36,21 @@ describe('Breadcrumbs', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'C' }));
     expect(on).toHaveBeenCalledTimes(1);
   });
+  it('in the menu of folded levels, a level without an icon keeps an icon\'s room when another has one', async () => {
+    const icon = <svg data-testid="icon" />;
+    /* (C's icon is `cond && <Icon />` with cond false: no icon, so it keeps the room too) */
+    const items = (withIcon: boolean) => [{ label: 'A', href: '#' }, { label: 'B', href: '#', icon: withIcon ? icon : undefined }, { label: 'C', href: '#', icon: false }, { label: 'D', href: '#' }, { label: 'E' }];
+    const r = render(<Breadcrumbs maxItems={3} items={items(true)} />);
+    fireEvent.click(r.container.querySelector('.sg-crumb__more')!);
+    const menu = await screen.findByRole('menu');
+    const first = (x: Element) => x.firstElementChild!;
+    expect([...menu.querySelectorAll('.sg-menu__item')].map((x) => first(x).tagName.toLowerCase() + (first(x).classList.contains('sg-crumb__icon-room') ? '.room' : ''))).toEqual(['svg', 'span.room']);
+    r.unmount();
+    const r2 = render(<Breadcrumbs maxItems={3} items={items(false)} />);
+    fireEvent.click(r2.container.querySelector('.sg-crumb__more')!);
+    await screen.findByRole('menu');
+    expect(document.querySelectorAll('.sg-crumb__icon-room')).toHaveLength(0);
+  });
   it('does not fold when maxItems is 0', () => {
     render(<Breadcrumbs maxItems={0} items={'ABCDEFG'.split('').map((l) => ({ label: l, href: '#' }))} />);
     expect(screen.queryByRole('button')).toBeNull();

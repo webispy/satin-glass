@@ -262,6 +262,9 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-crumb__more { width: 32px; padding: 0; justify-content: center; }
 .sg-crumb__more svg { width: 18px; height: 18px; fill: currentColor; }
 .sg-crumb__more[aria-expanded="true"] { background: var(--sg-fill); color: var(--sg-label); }
+/* in the menu of hidden levels, a level without an icon keeps an icon's room (the menu's icons are 18 px) when others
+   have one, so the names line up */
+.sg-crumb__icon-room { flex: none; width: 18px; }
 
 /* ============================================================================================
    Navigation stack: pages slide in over each other inside a region (the region sets the height)

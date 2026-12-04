@@ -642,7 +642,7 @@
    ]
   },
   "Breadcrumbs": {
-   "src": "breadcrumbs.tsx:34-78",
+   "src": "breadcrumbs.tsx:34-82",
    "category": "navigation",
    "uses": [
     "ChevronRightIcon",
@@ -667,6 +667,7 @@
     "sg-breadcrumbs",
     "sg-crumb",
     "sg-crumb--more",
+    "sg-crumb__icon-room",
     "sg-crumb__item",
     "sg-crumb__label",
     "sg-crumb__more",
@@ -3329,6 +3330,7 @@
     "composer.mjs",
     "conversation-example.mjs",
     "corners.mjs",
+    "display.mjs",
     "edge.mjs",
     "interact.mjs",
     "parts.mjs",
@@ -7008,7 +7010,7 @@
   "breadcrumbs.tsx": [
    {
     "name": "Breadcrumbs",
-    "lines": "34-78",
+    "lines": "34-82",
     "owners": [
      "Breadcrumbs"
     ]
