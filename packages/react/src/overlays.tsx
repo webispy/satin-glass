@@ -59,7 +59,7 @@ export function Dialog({ open, onClose, title, children, icon, tone = 'accent', 
     <Portal>
       <div ref={scrim} className="sg-scrim" onClick={() => dismissible && onClose('backdrop')} />
       <div className="sg-dialog-wrap">
-        <div ref={mergeRefs(panel, lightRef)} role={role} aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={children ? `${id}-b` : undefined} className={cx('sg-dialog', glassClass('strong', false, 'overlay'), className)}>
+        <div ref={mergeRefs(panel, lightRef)} role={role} aria-modal="true" tabIndex={-1} aria-labelledby={`${id}-t`} aria-describedby={children ? `${id}-b` : undefined} className={cx('sg-dialog', glassClass('strong', false, 'overlay'), className)}>
           <div ref={scroller.ref} className="sg-dialog__scroll">
             {icon && <div className="sg-dialog__icon" data-tone={tone}>{icon}</div>}
             <h2 id={`${id}-t`} className="sg-dialog__title">{title}</h2>
@@ -166,7 +166,7 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
     <Portal>
       <div ref={scrim} className="sg-scrim" onClick={() => { if (!dismissible) return; fling.decline(); onClose('backdrop'); }} />
       <div className={cx('sg-sheet-wrap', adaptive && 'sg-sheet-wrap--adaptive')}>
-        <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="true" aria-labelledby={title ? `${id}-t` : undefined} aria-label={title ? undefined : ariaLabel} className={cx('sg-sheet', height === 'full' && 'sg-sheet--full', glassClass('strong', false, 'overlay'), className)}>
+        <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={title ? `${id}-t` : undefined} aria-label={title ? undefined : ariaLabel} className={cx('sg-sheet', height === 'full' && 'sg-sheet--full', glassClass('strong', false, 'overlay'), className)}>
           <div data-sg-drag>
             <div className="sg-sheet__grabber" aria-hidden="true" />
             {(title || leading || trailing) && (
@@ -412,20 +412,23 @@ export function ActionSheet({ open, onClose, title, message, actions, cancelLabe
     <Portal>
       <div ref={scrim} className="sg-scrim" onClick={() => onClose('backdrop')} />
       <div className="sg-actionsheet-wrap">
-        {/* one glass panel: a heading, the actions as menu rows, and a quiet close row at the foot */}
-        <div ref={mergeRefs(box, l1)} className={cx('sg-actionsheet', glassClass('strong', false, 'overlay'))} role="dialog" aria-modal="true"
+        {/* one glass panel: a heading, the actions as menu rows, and a quiet close row at the foot. Taller than the screen,
+            the heading and the rows scroll together above the close row, which stays */}
+        <div ref={mergeRefs(box, l1)} className={cx('sg-actionsheet', glassClass('strong', false, 'overlay'))} role="dialog" aria-modal="true" tabIndex={-1}
           aria-labelledby={title ? `${id}-t` : labelledBy} aria-label={title || labelledBy ? undefined : ariaLabel} onKeyDown={onKeyDown}>
-          {(title || message) && (
-            <div className="sg-actionsheet__head">
-              {title && <p id={`${id}-t`} className="sg-actionsheet__title">{title}</p>}
-              {message && <p className="sg-actionsheet__message">{message}</p>}
-            </div>
-          )}
-          {actions.map((a, i) => (
-            <button key={i} type="button" className="sg-actionsheet__action" data-tone={a.tone === 'danger' ? 'danger' : undefined} disabled={a.disabled} onClick={() => { onClose('action'); a.onSelect?.(); }}>
-              {a.icon && <span className="sg-actionsheet__icon" aria-hidden="true">{a.icon}</span>}<span className="sg-actionsheet__label">{a.label}</span>
-            </button>
-          ))}
+          <div className="sg-actionsheet__list">
+            {(title || message) && (
+              <div className="sg-actionsheet__head">
+                {title && <p id={`${id}-t`} className="sg-actionsheet__title">{title}</p>}
+                {message && <p className="sg-actionsheet__message">{message}</p>}
+              </div>
+            )}
+            {actions.map((a, i) => (
+              <button key={i} type="button" className="sg-actionsheet__action" data-tone={a.tone === 'danger' ? 'danger' : undefined} disabled={a.disabled} onClick={() => { onClose('action'); a.onSelect?.(); }}>
+                {a.icon && <span className="sg-actionsheet__icon" aria-hidden="true">{a.icon}</span>}<span className="sg-actionsheet__label">{a.label}</span>
+              </button>
+            ))}
+          </div>
           <div className="sg-actionsheet__sep" role="presentation" />
           <button type="button" data-cancel className="sg-actionsheet__action sg-actionsheet__action--cancel" onClick={() => onClose('action')}>{cancelLabel}</button>
         </div>

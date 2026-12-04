@@ -417,6 +417,14 @@ await p.getByRole('button', { name: '장소 삭제…' }).click(); await p.waitF
 ok('dialog: opens modal with focus inside', (await p.locator('[role=alertdialog]').count()) === 1 && await p.evaluate(() => !!document.activeElement?.closest('[role=alertdialog]')));
 await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
 ok('dialog: Tab stays inside', await p.evaluate(() => !!document.activeElement?.closest('[role=alertdialog]')));
+/* a click on the panel's blank space (beside the title) leaves the focus in the panel, not on the page */
+{
+  const d = await p.locator('.sg-dialog').boundingBox(), t = await p.locator('.sg-dialog__title').boundingBox();
+  await p.mouse.click(d.x + d.width - 30, t.y + t.height / 2); await p.waitForTimeout(50);
+  const at = await p.evaluate(() => (document.activeElement?.closest('[role=alertdialog]') ? 'inside' : document.activeElement?.tagName));
+  await p.keyboard.press('Tab');
+  ok('dialog: a click on its blank space keeps the focus in it, and Tab goes on inside', at === 'inside' && await p.evaluate(() => !!document.activeElement?.closest('[role=alertdialog]')), at);
+}
 ok('dialog: page scroll locked', await p.evaluate(() => document.body.style.overflow === 'hidden'));
 await p.keyboard.press('Escape');
 /* until the exit animation has finished (up to 2 s): on a busy machine (suites run side by side) it can take longer than its nominal length */
@@ -426,6 +434,11 @@ ok('dialog: Esc closes and unlocks scroll', (await p.locator('[role=alertdialog]
 await p.getByRole('button', { name: '장소 편집' }).click(); await p.waitForTimeout(800); await shot('sheet');
 const sheet = p.locator('.sg-sheet');
 ok('sheet: opens', (await sheet.count()) === 1);
+{
+  const g = await p.locator('.sg-sheet__grabber').boundingBox();
+  await p.mouse.click(g.x + 30, g.y + g.height / 2); await p.waitForTimeout(50);
+  ok('sheet: a click on its blank space keeps the focus in it', await p.evaluate(() => !!document.activeElement?.closest('.sg-sheet')), await p.evaluate(() => document.activeElement?.tagName));
+}
 /* a switch dragged inside the sheet, out to the right, then down past the sheet: it lets go and nothing sticks */
 {
   const s1 = p.getByRole('switch', { name: '지도에 고정' }), before1 = await s1.getAttribute('aria-checked');
@@ -466,6 +479,24 @@ await p.getByRole('button', { name: '공유 옵션…' }).click(); await p.waitF
 ok('action sheet: opens with focus on Cancel', await p.evaluate(() => document.activeElement?.hasAttribute('data-cancel')));
 await p.keyboard.press('Enter'); await p.waitForTimeout(500);
 ok('action sheet: Cancel closes', (await p.locator('.sg-actionsheet').count()) === 0);
+/* taller than the screen (a phone on its side): it stays inside, the title and the close row in view, and the
+   heading and rows scroll together above the close row */
+{
+  await p.setViewportSize({ width: 667, height: 250 }); await p.waitForTimeout(300);
+  await p.getByRole('button', { name: '공유 옵션…' }).click(); await p.waitForTimeout(700);
+  const m = await p.evaluate(() => {
+    const a = document.querySelector('.sg-actionsheet'), r = a.getBoundingClientRect(), list = a.querySelector('.sg-actionsheet__list');
+    const t = a.querySelector('.sg-actionsheet__title').getBoundingClientRect(), c = a.querySelector('[data-cancel]').getBoundingClientRect();
+    const before = list.scrollTop; list.scrollTop = 1e4; const scrolled = list.scrollTop - before; list.scrollTop = before;
+    return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, title: Math.round(t.top), cancel: Math.round(c.bottom), scrolls: list.scrollHeight > list.clientHeight, scrolled };
+  });
+  /* from the close row (it has the focus), Up goes to the last action, out of view: it is scrolled in */
+  await p.keyboard.press('ArrowUp'); await p.waitForTimeout(150);
+  const last = await p.evaluate(() => { const l = document.querySelector('.sg-actionsheet__list'), a = document.activeElement, r = a.getBoundingClientRect(), lr = l.getBoundingClientRect(); return a.closest('.sg-actionsheet__list') && r.top >= lr.top - 0.5 && r.bottom <= lr.bottom + 0.5; });
+  ok('action sheet: taller than the screen, it stays in view and its rows scroll (Up from the close row brings the last into view)', m.top >= 0 && m.bottom <= m.vh && m.title >= m.top && m.cancel <= m.bottom && m.scrolls && m.scrolled > 0 && last, JSON.stringify({ ...m, last }));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(600);
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(300);
+}
 
 const photo = p.getByRole('button', { name: '노을 사진' });
 await photo.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);   /* the page grew: it may start below the fold */

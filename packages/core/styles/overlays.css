@@ -19,7 +19,8 @@
 /* ---- Dialog (alert) ---- */
 .sg-dialog-wrap { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; pointer-events: none; }
 .sg-dialog {
-  pointer-events: auto; width: min(360px, 100%); max-height: calc(100vh - 48px);
+  /* the height the reader sees (dvh: a phone's toolbars shown), as the wrap's own height; 100vh is the larger one */
+  pointer-events: auto; width: min(360px, 100%); max-height: calc(100dvh - 48px);
   --_radius: var(--sg-radius-2xl); --_rim: 4px; --_rim-b: 14px; display: flex; flex-direction: column;
 }
 /* scrolls inside the glass (see .sg-sidebar__scroll), short of its corners (the rim; see .sg-drawer__body). The
@@ -108,8 +109,12 @@
 /* ---- Action sheet: one glass panel at the foot of the screen — a heading, the actions as menu rows (leading
    icon, label), and a quiet close row under a hairline. Rows press like menu items and controls ---- */
 .sg-actionsheet-wrap { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); pointer-events: none; }
-.sg-actionsheet { pointer-events: auto; width: min(440px, 100%); display: flex; flex-direction: column; --_radius: var(--sg-radius-xl); --_nest: 6px; padding: var(--_nest); }
-.sg-actionsheet__head { padding: 10px 12px 8px; }
+.sg-actionsheet { pointer-events: auto; width: min(440px, 100%); max-height: 100%; display: flex; flex-direction: column; --_radius: var(--sg-radius-xl); --_nest: 6px; padding: var(--_nest); }
+/* taller than the screen (a phone on its side), the heading and the rows scroll together above the close row, which
+   stays (a long heading cannot squeeze the rows out). The scroll area's top corner comes 7 px down, inside the panel's
+   curve (§9: (22 - 6)² + (22 - 7)² <= 22²) */
+.sg-actionsheet__list { min-height: 0; margin-top: 1px; overflow: auto; overscroll-behavior: none contain; }
+.sg-actionsheet__head { padding: 9px 12px 8px; }
 .sg-actionsheet__title { margin: 0; font-size: 13px; line-height: 18px; font-weight: 650; color: var(--sg-label-secondary); }
 .sg-actionsheet__message { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--sg-label-tertiary); }
 .sg-actionsheet__action {
@@ -126,8 +131,8 @@
 .sg-actionsheet__action:active:not(:disabled) { background: var(--sg-fill-strong); transform: var(--_rm-none, scale(0.985)); }
 .sg-actionsheet__action:disabled { color: var(--sg-label-disabled); cursor: default; }
 .sg-actionsheet__action[data-tone="danger"], .sg-actionsheet__action[data-tone="danger"] .sg-actionsheet__icon { color: var(--sg-danger-text); }
-.sg-actionsheet__sep { height: 1px; margin: 4px 12px; background: var(--sg-separator); }
-.sg-actionsheet__action--cancel { justify-content: center; text-align: center; color: var(--sg-label-secondary); font-weight: 600; }
+.sg-actionsheet__sep { flex: none; height: 1px; margin: 4px 12px; background: var(--sg-separator); }
+.sg-actionsheet__action--cancel { flex: none; justify-content: center; text-align: center; color: var(--sg-label-secondary); font-weight: 600; }
 
 /* ---- Context menu: the item lifts (a clone) above a dimmed page; the menu sits beside it ---- */
 .sg-lift { position: fixed; margin: 0; pointer-events: none; border-radius: var(--sg-radius-lg); overflow: hidden; box-shadow: var(--sg-shadow-lg); will-change: transform; }
