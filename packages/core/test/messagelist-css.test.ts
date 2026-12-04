@@ -94,7 +94,9 @@ describe('ComposerDock: the fade stays inside the frame and off the scrollbar', 
     expect(decl(f, '--_dock-fade-h')).toBe('calc(var(--_dock-h, 0px) + 28px + var(--_dock-lift, 0px))');
     expect(decl(f, 'inset-block')).toBe('calc(100% - var(--_dock-fade-h)) 0');
     expect(decl(f, 'block-size')).toBe('var(--_dock-fade-h)');
-    expect(decl(f, 'margin')).toBe('calc(-1 * var(--_dock-fade-h)) 12px 0');
+    /* inside the messages' padding (16 px less the rim): it covers every message, whatever the column's inset */
+    expect(decl(f, 'margin')).toBe('calc(-1 * var(--_dock-fade-h)) calc(12px - var(--_ml-rim, 0px)) 0');
+    expect(decl(rule('.sg-messagelist__list'), 'padding')).toMatch(/^8px calc\(16px - var\(--_ml-rim, 0px\)\)/);
     /* solid from the list's bottom to the card's middle, then clear at the top */
     expect(decl(f, 'background')).toBe('var(--_dock-rt-fade, linear-gradient(0deg, var(--_dock-c) calc(var(--_dock-mid, 0px) + var(--_dock-lift, 0px)), color-mix(in srgb, var(--_dock-c) 0%, transparent)))');
   });

@@ -647,6 +647,42 @@ if (engine === 'chromium') {
   }
   await sb.close();
 }
+/* the fade covers every message: its sides inside the messages' column (the list's padding), whatever the column's
+   inset (the owner saw the first 2 px of the messages unfaded at both sides beside the card, #260: the fade had moved
+   12 px in from the list's view, past the messages' 10 px padding). The conversation example floating with a file,
+   scrolled up from the end so messages pass behind it, at 1280 and 390, LTR and RTL, and under reduced transparency
+   (a solid band); the floating composer demo at 1280. The fade's box is read, and a message behind it is checked to be
+   inside it */
+const EXF = '[data-demo="conversation-example"]';
+for (const [hash, sel, q, width, dir] of [['conversation-example', EXF, '&layout=float', 1280, 'ltr'], ['conversation-example', EXF, '&layout=float', 1280, 'rtl'], ['conversation-example', EXF, '&layout=float', 390, 'ltr'], ['conversation-example', EXF, '&layout=float&rt=1', 1280, 'ltr'], ['conversation', DEMO, '', 1280, 'ltr']]) {
+  const { p, ctx } = await open(width, `lang=ko${q}`, hash);
+  await p.locator(`${sel} .sg-composer`).waitFor();
+  if (hash === 'conversation-example') {
+    for (let i = 0; i < 4; i++) {
+      const c = p.locator(`${sel} [data-suggestions] .sg-chip`).first();
+      if (await c.count() && await c.isVisible()) await c.click();
+      else { await p.locator(`${sel} .sg-composer textarea:not([aria-hidden])`).fill('물은 얼마나 자주 줘야 하나요?'); await p.keyboard.press('Enter'); }
+      await p.waitForFunction((s) => document.querySelector(`${s} .sg-composer__send`)?.dataset.kind === 'send', sel, { timeout: 20000 });
+    }
+    await p.locator(sel).getByRole('button', { name: '파일 첨부' }).click();
+  }
+  await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  /* scrolled up from the end, a little: messages pass behind the fade */
+  await p.evaluate((s) => { const l = document.querySelector(`${s} .sg-messagelist`); l.scrollTop = Math.max(0, l.scrollHeight - l.clientHeight - 160); }, sel);
+  await p.waitForTimeout(400);
+  const g = await p.evaluate((s) => {
+    const l = document.querySelector(`${s} .sg-messagelist`), r = l.getBoundingClientRect(), a = getComputedStyle(l, '::after');
+    const vl = r.left + l.clientLeft, vr = vl + l.clientWidth, ol = l.querySelector('ol'), os = getComputedStyle(ol), o = ol.getBoundingClientRect();
+    const fade = [vl + parseFloat(a.marginLeft), vr - parseFloat(a.marginRight)], top = r.top + l.clientTop + l.clientHeight - parseFloat(a.blockSize);
+    /* a message's text box in the fade's height: inside its sides */
+    const behind = [...l.querySelectorAll('.sg-message')].map((m) => m.getBoundingClientRect()).filter((m) => m.bottom > top && m.top < r.bottom);
+    return { fade: fade.map((x) => +x.toFixed(1)), messages: [o.left + parseFloat(os.paddingLeft), o.right - parseFloat(os.paddingRight)].map((x) => +x.toFixed(1)),
+      behind: behind.length, outside: behind.filter((m) => m.left < fade[0] - 0.5 || m.right > fade[1] + 0.5).length, fromEnd: Math.round(l.scrollHeight - l.clientHeight - l.scrollTop) };
+  }, sel);
+  ok(`${hash} ${width} ${dir}${q.includes('rt=1') ? ' (reduced transparency)' : ''}: the fade covers the messages' column at both sides, and every message behind it`,
+    g.fade[0] <= g.messages[0] + 0.5 && g.fade[1] >= g.messages[1] - 0.5 && g.behind > 0 && g.outside === 0 && g.fromEnd >= 100, JSON.stringify(g));
+  await ctx.close();
+}
 ok('no page errors', errs.length === 0, errs.join(' | '));
 await b.close();
 process.exit(failed ? 1 : 0);

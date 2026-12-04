@@ -750,21 +750,22 @@
 /* the fade: the list's own, last in its scroller, sticky to the view's bottom from both sides (a short list's too),
    taking no room (its negative margin is its height). In the scroller, it stays off its scrollbar: a classic one's
    gutter is outside the scroller's padding box, which clips it, and an overlay one is drawn over the scroller's
-   content; and 12 px in from its view's sides (matching the column's inset on the scrollbar side), so it never reaches an overlay bar nor the frame around
+   content; and 12 px in from the list's own sides (less its rim, inside the messages' 16 px padding, so it covers
+   every message: 12 px from the view's sides left their first 2 px unfaded, #260), so it never reaches an overlay bar nor the frame around
    the dock (a hairline drawn as an inset shadow, a card's 16 px corner; a larger corner with the column on the edge,
    a bottom inset of 0, can meet it) */
 .sg-composer-dock > .sg-composer-dock__content .sg-messagelist::after {
   --_dock-c: var(--sg-composer-dock-fade, var(--sg-bg));
   /* sized from the measured column, not the end inset: an app's own inset on the list changes the list's room only;
      its heights, measured from the column's bottom and moved to the list's (--_dock-lift: the bottom inset less the
-     list's bottom rim), and its sides 12 px in from the list's view */
+     list's bottom rim), and its sides 12 px in from the list's own sides (the column may be farther in) */
   --_dock-fade-h: calc(var(--_dock-h, 0px) + 28px + var(--_dock-lift, 0px));
   /* the solid band (reduced transparency, forced colours): up to the visible column's top (the card's, while the
      content above is hidden), so a focus clear of Jump to latest is clear of the band too */
   --_dock-band: calc(var(--_dock-band-at, var(--_dock-h, 0px)) + var(--_dock-lift, 0px));
   --_dock-rt-fade: var(--_rt) linear-gradient(0deg, var(--_dock-c) var(--_dock-band), transparent 0);
   content: ""; display: block; position: sticky; z-index: 1; inset-block: calc(100% - var(--_dock-fade-h)) 0;
-  block-size: var(--_dock-fade-h); margin: calc(-1 * var(--_dock-fade-h)) 12px 0; pointer-events: none;
+  block-size: var(--_dock-fade-h); margin: calc(-1 * var(--_dock-fade-h)) calc(12px - var(--_ml-rim, 0px)) 0; pointer-events: none;
   background: var(--_dock-rt-fade,
     linear-gradient(0deg, var(--_dock-c) calc(var(--_dock-mid, 0px) + var(--_dock-lift, 0px)), color-mix(in srgb, var(--_dock-c) 0%, transparent)));
 }
