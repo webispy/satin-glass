@@ -565,6 +565,31 @@ describe('Popover', () => {
 });
 
 describe('ThemeProvider', () => {
+  it('a theme switch holds transitions for the frame that draws it, on its element and its portals only', () => {
+    const frames: FrameRequestCallback[] = [];
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((f) => { frames.push(f); return frames.length; });
+    try {
+      const tree = (mode: 'light' | 'dark', accent?: string) => (
+        <div>
+          <ThemeProvider data-testid="a" theme={createTheme({ mode, tokens: accent ? { accent } : undefined })}><Portal className="pa"><span /></Portal></ThemeProvider>
+          <ThemeProvider data-testid="b" theme={createTheme({ mode: 'light' })}><span /></ThemeProvider>
+        </div>
+      );
+      const { rerender } = render(tree('light'));
+      const a = screen.getByTestId('a'), b = screen.getByTestId('b'), pa = document.querySelector('.pa') as HTMLElement;
+      const held = () => [a, pa, b, document.documentElement].map((e) => e.hasAttribute('data-sg-theme-switching'));
+      expect(held()).toEqual([false, false, false, false]);   /* not on the first render */
+      rerender(tree('light', '#0a7'));
+      expect(held()).toEqual([false, false, false, false]);   /* the same theme */
+      rerender(tree('dark'));
+      expect(held()).toEqual([true, true, false, false]);   /* the provider beside it and the page keep their transitions */
+      const run = () => act(() => { const now = frames.splice(0); now.forEach((f) => f(0)); });
+      run();   /* the frame that draws the switch: still held */
+      expect(held()).toEqual([true, true, false, false]);
+      run();
+      expect(held()).toEqual([false, false, false, false]);
+    } finally { raf.mockRestore(); }
+  });
   it('sets the theme name and token overrides on its element', () => {
     const { container } = render(<ThemeProvider theme={createTheme({ mode: 'dark', contrast: 'more', tokens: { accent: '#0a7' } })}><span /></ThemeProvider>);
     const root = container.firstElementChild as HTMLElement;

@@ -96,6 +96,26 @@ function useMedia(q: string): boolean {
   return useSyncExternalStore(subscribe, () => mq.matches, () => false);
 }
 
+/* A theme switch changes every colour at once: in the commit that switches it, the provider's element (and each portal
+   of it, which takes the same theme) also says data-sg-theme-switching, so no transition runs in the frame that draws
+   the switch (foundation.css) and the controls that ease their colours (a chip, a send button) do not trail the page by
+   a transition's length. Only there: the rest of the page, another provider beside it, keeps its transitions. Taken off
+   two frames later, once that frame is drawn (a callback of the next frame runs before it is drawn). Rendered, not
+   written on the element, so it is in the same commit as the new theme (a layout effect between them could read
+   styles and start the transitions) and needs no ref. Not on the first render; hydration correcting the server's guess
+   of the system's scheme counts as a switch */
+function useSwitchHold(name: string): boolean {
+  const [shown, setShown] = useState(name);
+  const [held, setHeld] = useState(false);
+  if (shown !== name) { setShown(name); setHeld(true); }
+  useEffect(() => {
+    if (!held || typeof requestAnimationFrame !== 'function') return;
+    let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => setHeld(false)); });
+    return () => cancelAnimationFrame(id);
+  }, [held, shown]);
+  return held;
+}
+
 const tokenStyle = (tokens?: Record<string, string>): CSSProperties | undefined =>
   tokens ? (Object.fromEntries(Object.entries(tokens).map(([k, v]) => [`--sg-${k}`, v])) as CSSProperties) : undefined;
 
@@ -141,12 +161,13 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
   const reduceMotion = theme.reduceMotion === 'system' && !known ? 'system' : String(resolved.reducedMotion);
   const reduceTransparency = theme.reduceTransparency === 'system' && !known && !classRT ? 'system' : String(resolved.reducedTransparency);
   const motion = theme.motion ?? outerMotion;
+  const switching = useSwitchHold(resolved.name);
   return (
     <ThemeCtx.Provider value={resolved}>
      <ProvidedCtx.Provider value={true}>
      <MotionCtx.Provider value={motion}>
      <LangCtx.Provider value={lang}>
-      <div ref={ref} lang={theme.locale} data-sg-theme={resolved.name} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={reduceMotion} data-sg-reduce-transparency={reduceTransparency} data-sg-grooves={resolved.grooves} className={cx('sg-root', reduceTransparency === 'true' && 'sg-reduce-transparency', className)} style={{ ...tokenStyle(theme.tokens), ...style }} {...rest}>
+      <div ref={ref} lang={theme.locale} data-sg-theme={resolved.name} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={reduceMotion} data-sg-reduce-transparency={reduceTransparency} data-sg-grooves={resolved.grooves} className={cx('sg-root', reduceTransparency === 'true' && 'sg-reduce-transparency', className)} style={{ ...tokenStyle(theme.tokens), ...style }} {...rest}>
         {children}
       </div>
      </LangCtx.Provider>
@@ -165,11 +186,12 @@ export function Portal({ children, className }: { children: ReactNode; className
   /* synchronous host so the panel exists in the same commit (enter animations measure it in a layout effect). The
      server writes no portal, so while hydrating there is none either; it follows right after (useClient) */
   const client = useClient();
+  const switching = useSwitchHold(t.name);
   if (!client) return null;
   const host = document.body;
   return createPortal(
     provided
-      ? <div className={cx('sg-root sg-portal', t.reducedTransparency && 'sg-reduce-transparency', className)} data-sg-theme={t.name} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={String(t.reducedMotion)} data-sg-reduce-transparency={String(t.reducedTransparency)} data-sg-grooves={t.grooves} lang={lang} style={tokenStyle(t.tokens)}>{children}</div>
+      ? <div className={cx('sg-root sg-portal', t.reducedTransparency && 'sg-reduce-transparency', className)} data-sg-theme={t.name} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={String(t.reducedMotion)} data-sg-reduce-transparency={String(t.reducedTransparency)} data-sg-grooves={t.grooves} lang={lang} style={tokenStyle(t.tokens)}>{children}</div>
       /* no theme above: the page's own settings and the system's apply (a default light, motion-on value would
          override prefers-color-scheme and prefers-reduced-motion) */
       : <div className={cx('sg-root sg-portal', className)} data-sg-motion={motion}>{children}</div>,

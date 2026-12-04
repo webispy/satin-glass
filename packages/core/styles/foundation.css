@@ -366,6 +366,13 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
 
 .sg-dimming { position: absolute; inset: 0; pointer-events: none; background: rgba(0, 0, 0, 0.32); }
 
+/* a theme switch: every colour changes in one frame. ThemeProvider marks its element and its portals for that frame
+   (data-sg-theme-switching), so controls that ease their colours do not trail the page. Down to a provider inside it
+   that keeps its own theme, whose transitions go on (a browser without @scope keeps them all, as before) */
+@scope ([data-sg-theme-switching]) to ([data-sg-theme]:not([data-sg-theme-switching])) {
+  :scope, *, *::before, *::after { transition: none !important; }
+}
+
 /* pressable glass: presses IN (a short, firm give) and the light gathers under the finger */
 .sg-pressable { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }
 .sg-pressable:active, .sg-pressable.is-pressed { transform: var(--_rm-none, scale(0.965)); transition-duration: var(--sg-duration-instant); transition-timing-function: var(--sg-ease-out); }
