@@ -10,13 +10,15 @@
 // Tab order) and Jump to latest sits 12 px above the card, the pointer meets it at its centre, focusing it by the
 // keyboard does not move the list (WebKit scrolls a focused button into view), and pressing it brings both back; with the focus in the
 // suggestion it stays, and Jump to latest goes above the whole column; focus scrolled into view keeps clear of the
-// column and its fade (the scroll padding); right to left the column stays centred and the card's row mirrors; the
+// column and the glow behind the card (the scroll padding); right to left the column stays centred and the card's row mirrors; the
 // conversation example's floating layout keeps the end clear and shows its follow-up chips above the card; a list
-// outside a dock (the message list's own demo) keeps its 8 px end padding and no scroll padding, as before. The fade,
-// in red, is drawn beside the card and stops at its top, and the frame's hairline stays at its bottom and side (a
-// long list scrolled up, a short one, a bottom inset of 0); with scrollbars in their own gutter (Chromium drawing
-// them), the fade lies inside the frame and off the gutter, and wheeling to the end keeps the thumb whole in every
-// step read (a thumb under the fade shows the colours between).
+// outside a dock (the message list's own demo) keeps its 8 px end padding and no scroll padding, as before. The glow
+// behind the card, in red, is drawn beside the card and fades out above it, dense near it with no flat band, and the
+// frame's hairline stays at its bottom and side (a long list scrolled up, a short one, a bottom inset of 0); its box is
+// the column's place (LTR, RTL, widest, 390) and its shadow reaches every message behind it (a solid band under
+// reduced transparency); with scrollbars in their own gutter (Chromium drawing them), it lies inside the frame and off
+// the gutter, and wheeling to the end keeps the thumb whole in every step read (a thumb under it shows the colours
+// between).
 // usage: node tests/e2e/composer-dock.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, controls, css
 // components: ComposerDock, MessageList, Composer   (for `pnpm e2e:affected`: exports this suite finds by role or text)
@@ -46,9 +48,9 @@ const measure = (p, sel) => p.evaluate((sel) => {
   const cs = getComputedStyle(root), la = list && getComputedStyle(list);
   const box = (x) => x && { top: x.top, bottom: x.bottom, left: x.left, right: x.right, width: x.width, height: x.height };
   return {
-    root: box(r(root)), col: box(r(col)), card: box(r(card)), list: box(r(list)), last: box(r(rows.at(-1))),
+    root: box(r(root)), col: box(r(col)), main: box(r(root.querySelector('.sg-composer-dock__main'))), card: box(r(card)), list: box(r(list)), last: box(r(rows.at(-1))),
     inset: parseFloat(cs.getPropertyValue('--sg-messagelist-end-inset')), pad: ol ? parseFloat(getComputedStyle(ol).paddingBlockEnd) : NaN,
-    scrollPad: la ? parseFloat(la.scrollPaddingBlockEnd) : NaN, atEnd: list ? list.scrollHeight - list.clientHeight - list.scrollTop : NaN,
+    scrollPad: la ? parseFloat(la.scrollPaddingBlockEnd) : NaN, glowOp: list && getComputedStyle(list, '::after').opacity, atEnd: list ? list.scrollHeight - list.clientHeight - list.scrollTop : NaN,
     jump: list?.hasAttribute('data-jump') ? box(r(jump)) : null,
     above: above && { vis: getComputedStyle(above).visibility, op: Number(getComputedStyle(above).opacity), pe: above.querySelector('button') ? getComputedStyle(above.querySelector('button')).pointerEvents : null },
     pageW: document.documentElement.scrollWidth, vw: innerWidth,
@@ -80,7 +82,9 @@ const atJump = (p, sel) => p.evaluate((sel) => {
      it end 16 px short, at the column's bottom) */
   ok('1280: the list fills the area behind the column, 4 px from its top and its bottom alike', near(m.list.bottom, m.root.bottom - 4, 0.5) && near(m.list.top, m.root.top + 4, 0.5), JSON.stringify([m.list, m.root]));
   ok('1280: at the end, the last message clears the column', m.atEnd <= 1 && m.last.bottom <= m.col.top + 0.5, JSON.stringify({ atEnd: m.atEnd, last: m.last.bottom, col: m.col.top }));
-  ok('1280: focus scrolled into view keeps clear of the column and its fade (scroll padding: the room and 28 px, less the bottom rim)', near(m.scrollPad, m.inset + 28 - 4, 0.5), JSON.stringify([m.scrollPad, m.inset]));
+  ok('1280: focus scrolled into view keeps clear of the column and 28 px above it (scroll padding: the room and 28 px, less the bottom rim)', near(m.scrollPad, m.inset + 28 - 4, 0.5), JSON.stringify([m.scrollPad, m.inset]));
+  /* at the end the glow is off: the latest message rests just above the column, where it would be dense */
+  ok('1280: at the end, no glow behind the card (the latest message rests above it unfaded)', m.glowOp === '0' && !m.jump, JSON.stringify([m.glowOp, m.jump]));
 
   /* the card grows a line at a time: the room follows and the list stays at its end */
   const field = p.locator(`${DEMO} textarea:not([aria-hidden])`);
@@ -271,13 +275,15 @@ for (const width of [1280, 390]) {
   await ctx.close();
 }
 
-/* ---------------------------------------------------------------- the fade: inside the frame, off the scrollbar
+/* ---------------------------------------------------------------- the glow: inside the frame, off the scrollbar
    The owner saw the fade cover the frame around the list (the docs draw it as an inset-shadow hairline, with rounded
-   corners) and, scrolling to the end, fade the list's scrollbar for a moment. The fade is now the list's ::after,
-   sticky in its scroller, 12 px in from its sides, and the list ends at the column's bottom.
-   Painted, in every engine, with the fade's colour set to red (--sg-composer-dock-fade) and read from a screenshot:
-   red beside the card, none above the fade's top, and the frame's hairline (its colour read on the side, above the
-   fade) still at the frame's bottom beside the card and on its side level with the card. Three lists: a long one
+   corners) and, scrolling to the end, fade the list's scrollbar for a moment. It is the list's ::after, sticky in its
+   scroller, clipped 12 px in from its sides, and the list ends at the column's bottom. Then a solid band before a fade
+   (rejected by the owner): now a glow, the column's box casting a wide shadow of the background colour.
+   Painted, in every engine, with its colour set to red (--sg-composer-dock-fade) and read from a screenshot: red
+   beside the card, its strength above the card falling at every step with no flat band, and the frame's hairline (its
+   colour read on the side, above the glow) still at the frame's bottom beside the card and on its side level with
+   the card. Three lists: a long one
    scrolled up (Jump to latest shown), a short one that does not scroll (the sticky box at the view's bottom, not
    after the last message), and a column on the edge (a bottom inset of 0). */
 const shotPixels = async (p, pts) => {
@@ -295,7 +301,7 @@ const near3 = (a, c, tol) => a.every((v, i) => Math.abs(v - c[i]) <= tol);
 for (const c of [
   { name: 'a long list scrolled up', hash: 'conversation', sel: DEMO, frame: '.docs-dock', up: 300 },
   { name: 'a short list', hash: 'conversation-example', q: '&layout=float', sel: '[data-demo="conversation-example"]', frame: '.cx__chat', turn: true, max: '320px' },
-  { name: 'a bottom inset of 0', hash: 'conversation', sel: DEMO, frame: '.docs-dock', inset: '0px' },
+  { name: 'a bottom inset of 0', hash: 'conversation', sel: DEMO, frame: '.docs-dock', inset: '0px', up: 300 },
 ]) {
   const { p, ctx } = await open(1280, `lang=ko${c.q ?? ''}`, c.hash);
   await p.locator(`${c.sel} .sg-composer-dock`).waitFor();
@@ -310,6 +316,7 @@ for (const c of [
     if (max) d.style.setProperty('--sg-composer-dock-max-width', max);
     if (inset) d.style.setProperty('--sg-composer-dock-bottom-inset', inset);
     if (up) d.querySelector('.sg-messagelist').scrollTop -= up;
+    for (const x of d.querySelectorAll('.sg-messagelist__list, .sg-messagelist__jump, .sg-composer-dock__above')) x.style.visibility = 'hidden';
   }, [c.sel, c.max, c.inset, c.up]);
   await p.mouse.move(5, 5);
   await p.waitForTimeout(500);
@@ -317,14 +324,16 @@ for (const c of [
     const R = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
     const list = document.querySelector(`${sel} .sg-messagelist`);
     return { frame: R(list.closest(frame)), list: R(list), col: R(document.querySelector(`${sel} .sg-composer-dock__float`)),
-      card: R(document.querySelector(`${sel} .sg-composer`)), fadeH: parseFloat(getComputedStyle(list, '::after').height) || 0,
+      card: R(document.querySelector(`${sel} .sg-composer`)), main: R(document.querySelector(`${sel} .sg-composer-dock__main`)), fadeH: parseFloat(getComputedStyle(list, '::after').height) || 0,
       over: list.scrollHeight - list.clientHeight };
   }, [c.sel, c.frame]);
   const x = g.col.l - 6, mid = (g.card.t + g.card.b) / 2;
   /* the frame's edge, a few screen rows or columns around it (an engine may snap a fractional box a pixel over) */
+  const up = [4, 20, 40, 60, 80, 120];
   const px = await shotPixels(p, {
-    /* above: 6 px over where the fade must end (the column's top and 28 px), and the same column higher up */
-    beside: [x, mid], above: [x, g.col.t - 28 - 6], ref: [x, g.frame.t + 40],
+    /* above the card (its slot's top: the glow's), over the column's start, at growing distances; the messages hidden
+       for this shot, so only the glow paints there */
+    beside: [x, mid], above: up.map((d) => [g.col.l + 24, g.main.t - d]), ref: [x, g.frame.t + 40],
     hair: [0, 1, 2].map((d) => [g.frame.l + d, g.frame.t + 40]),
     bottom: [-3, -2, -1, 0, 1].map((d) => [x, g.frame.b + d]), side: [0, 1, 2].map((d) => [g.frame.l + d, mid]),
   });
@@ -332,9 +341,17 @@ for (const c of [
      light mode, which these pages open in) */
   const H = px.hair.reduce((m, v) => (v[0] + v[1] + v[2] < m[0] + m[1] + m[2] ? v : m));
   const kept = (row) => row.some((v) => near3(v, H, 14));
-  ok(`${c.name}: the fade is drawn (red beside the card) and ends at its top`,
-    (c.name !== 'a short list' || g.over <= 1) && isRed(px.beside) && px.above[0] - px.above[1] <= px.ref[0] - px.ref[1] + 3,
-    JSON.stringify({ over: g.over, beside: px.beside, above: px.above, ref: px.ref }));
+  /* how much of the glow's red over the background: 1 where it is solid, 0 where it is gone */
+  const s = (v) => Math.max(0, Math.min(1, (px.ref[1] - v[1]) / px.ref[1]));
+  const st = px.above.map((v) => +s(v).toFixed(2));
+  /* dense near the card (W2: 87 % at 5 px, 73 % at 20, 51 % at 40, 27 % at 60, 10 % at 80), falling all the way, never
+     a flat band (the owner rejected a solid band before a fade), gone by 120 px */
+  /* a short list is at its end: no glow (nothing passes behind the card) */
+  if (c.name === 'a short list') ok(`${c.name}: at its end, no glow (no red beside the card, nor above it: the card's own small shadow is grey)`, g.over <= 1 && [px.beside, ...px.above].every((v) => v[0] - v[1] <= 10), JSON.stringify({ over: g.over, beside: px.beside, above: px.above }));
+  else ok(`${c.name}: the glow is drawn (red beside the card) and fades out above the card, dense near it, with no flat band`,
+    isRed(px.beside) && st[0] >= 0.7 && st[0] <= 0.97 && st[1] >= 0.55
+      && st.every((v, i) => i === 0 || v < st[i - 1] - 0.02 || v <= 0.03) && st[0] - st[1] >= 0.04 && st.at(-1) <= 0.03,
+    JSON.stringify({ over: g.over, beside: px.beside, strength: Object.fromEntries(up.map((d, i) => [d, st[i]])), ref: px.ref }));
   ok(`${c.name}: the frame's hairline stays at its bottom beside the card and on its side level with the card`,
     kept(px.bottom) && kept(px.side) && !px.side.some(isRed), JSON.stringify({ H, bottom: px.bottom, side: px.side, frame: g.frame, list: g.list.b, col: g.col.b }));
   await ctx.close();
@@ -427,6 +444,21 @@ if (engine === 'chromium') {
     else ok(`${width}, ${where}: wheeling to the end, the scrollbar is never faded (its thumb whole in every step, moving down to the track's end)`,
       seen[0].dist >= 200 && seen.at(-1).dist <= 1 && seen.every((x) => x.thumb >= 20 && x.between <= 12) && seen.at(-1).end - seen[0].end > 8
         && seen.every((x, i) => i === 0 || x.end >= seen[i - 1].end - 1) && seen.at(-1).end >= seen.at(-1).len - 8, JSON.stringify(seen));
+    /* the direction flipped with nothing resized: the gutter moves to the other side, and the column with it; the
+       glow's box follows (measured again on the dir attribute) */
+    if (where === 'example' && width === 1280) {
+      const place = () => p.evaluate((sel) => {
+        const l = document.querySelector(`${sel} .sg-messagelist`), a = getComputedStyle(l, '::after'), lr = l.getBoundingClientRect();
+        const left = lr.left + l.clientLeft + parseFloat(a.marginLeft), m = document.querySelector(`${sel} .sg-composer-dock__main`).getBoundingClientRect();
+        return { box: [+left.toFixed(1), +(left + parseFloat(a.width)).toFixed(1)], col: [+m.left.toFixed(1), +m.right.toFixed(1)], gutterAt: l.clientLeft };
+      }, sel);
+      const before = await place();
+      await p.evaluate(() => { document.documentElement.dir = 'rtl'; });
+      await p.waitForTimeout(300);
+      const after = await place();
+      ok(`${width}, ${where}: the direction flipped (the gutter moving sides), the glow's box is still the column's`,
+        near(after.box[0], after.col[0], 1) && near(after.box[1], after.col[1], 1) && near(before.box[0], before.col[0], 1), JSON.stringify({ before, after }));
+    }
     await ctx.close();
   }
   await sb.close();
@@ -647,16 +679,17 @@ if (engine === 'chromium') {
   }
   await sb.close();
 }
-/* the fade covers every message: its sides inside the messages' column (the list's padding), whatever the column's
-   inset (the owner saw the first 2 px of the messages unfaded at both sides beside the card, #260: the fade had moved
-   12 px in from the list's view, past the messages' 10 px padding). The conversation example floating with a file,
-   scrolled up from the end so messages pass behind it, at 1280 and 390, LTR and RTL, and under reduced transparency
-   (a solid band); the floating composer demo at 1280. The fade's box is read, and a message behind it is checked to be
-   inside it */
+/* the glow behind the card: its box is the column's place (the card and its ledge, measured by ComposerDock), and its
+   shadow reaches every message at both sides (clipped 12 px in from the list's sides, inside the messages' column:
+   the owner saw the first 2 px of the messages unfaded beside the card, #260). Under reduced transparency, a solid
+   band 12 px in from the sides, over every message behind it. The conversation example floating with a file,
+   scrolled up from the end so messages pass behind it, at 1280 (and widest) and 390, LTR and RTL; the floating
+   composer demo at 1280 */
 const EXF = '[data-demo="conversation-example"]';
-for (const [hash, sel, q, width, dir] of [['conversation-example', EXF, '&layout=float', 1280, 'ltr'], ['conversation-example', EXF, '&layout=float', 1280, 'rtl'], ['conversation-example', EXF, '&layout=float', 390, 'ltr'], ['conversation-example', EXF, '&layout=float&rt=1', 1280, 'ltr'], ['conversation', DEMO, '', 1280, 'ltr']]) {
+for (const [hash, sel, q, width, dir, widest] of [['conversation-example', EXF, '&layout=float', 1280, 'ltr'], ['conversation-example', EXF, '&layout=float', 1280, 'rtl'], ['conversation-example', EXF, '&layout=float', 1600, 'rtl', true], ['conversation-example', EXF, '&layout=float', 390, 'ltr'], ['conversation-example', EXF, '&layout=float&rt=1', 1280, 'ltr'], ['conversation', DEMO, '', 1280, 'ltr']]) {
   const { p, ctx } = await open(width, `lang=ko${q}`, hash);
   await p.locator(`${sel} .sg-composer`).waitFor();
+  await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
   if (hash === 'conversation-example') {
     for (let i = 0; i < 4; i++) {
       const c = p.locator(`${sel} [data-suggestions] .sg-chip`).first();
@@ -664,23 +697,35 @@ for (const [hash, sel, q, width, dir] of [['conversation-example', EXF, '&layout
       else { await p.locator(`${sel} .sg-composer textarea:not([aria-hidden])`).fill('물은 얼마나 자주 줘야 하나요?'); await p.keyboard.press('Enter'); }
       await p.waitForFunction((s) => document.querySelector(`${s} .sg-composer__send`)?.dataset.kind === 'send', sel, { timeout: 20000 });
     }
+    if (widest) { await p.getByRole('separator', { name: '대화 폭' }).focus(); await p.keyboard.press('End'); await p.waitForTimeout(300); }
     await p.locator(sel).getByRole('button', { name: '파일 첨부' }).click();
+    await p.locator(`${sel} .sg-composer__ledge[data-sg-fit]`).waitFor();
   }
-  await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
-  /* scrolled up from the end, a little: messages pass behind the fade */
+  /* scrolled up from the end, a little: messages pass behind the glow */
   await p.evaluate((s) => { const l = document.querySelector(`${s} .sg-messagelist`); l.scrollTop = Math.max(0, l.scrollHeight - l.clientHeight - 160); }, sel);
-  await p.waitForTimeout(400);
+  await p.waitForTimeout(700);
   const g = await p.evaluate((s) => {
     const l = document.querySelector(`${s} .sg-messagelist`), r = l.getBoundingClientRect(), a = getComputedStyle(l, '::after');
-    const vl = r.left + l.clientLeft, vr = vl + l.clientWidth, ol = l.querySelector('ol'), os = getComputedStyle(ol), o = ol.getBoundingClientRect();
-    const fade = [vl + parseFloat(a.marginLeft), vr - parseFloat(a.marginRight)], top = r.top + l.clientTop + l.clientHeight - parseFloat(a.blockSize);
-    /* a message's text box in the fade's height: inside its sides */
-    const behind = [...l.querySelectorAll('.sg-message')].map((m) => m.getBoundingClientRect()).filter((m) => m.bottom > top && m.top < r.bottom);
-    return { fade: fade.map((x) => +x.toFixed(1)), messages: [o.left + parseFloat(os.paddingLeft), o.right - parseFloat(os.paddingRight)].map((x) => +x.toFixed(1)),
-      behind: behind.length, outside: behind.filter((m) => m.left < fade[0] - 0.5 || m.right > fade[1] + 0.5).length, fromEnd: Math.round(l.scrollHeight - l.clientHeight - l.scrollTop) };
+    const vl = r.left + l.clientLeft, ol = l.querySelector('ol'), os = getComputedStyle(ol), o = ol.getBoundingClientRect();
+    const left = vl + parseFloat(a.marginLeft), right = left + parseFloat(a.width), top = r.top + l.clientTop + l.clientHeight - parseFloat(a.blockSize);
+    /* the clip's reach beside the box: inset(top right bottom left), negative outward */
+    const clip = (a.clipPath.match(/-?[\d.]+px/g) ?? []).map(parseFloat), [ct, cr = ct, , cl = cr] = clip;
+    const main = document.querySelector(`${s} .sg-composer-dock__main`).getBoundingClientRect();
+    const reach = [left + cl, right - cr];
+    const behind = [...l.querySelectorAll('.sg-message')].map((m) => m.getBoundingClientRect()).filter((m) => m.bottom > top - 40 && m.top < r.bottom);
+    return { box: [left, top, right].map((x) => +x.toFixed(1)), col: [main.left, main.top, main.right].map((x) => +x.toFixed(1)), reach: reach.map((x) => +x.toFixed(1)),
+      messages: [o.left + parseFloat(os.paddingLeft), o.right - parseFloat(os.paddingRight)].map((x) => +x.toFixed(1)), shadow: a.boxShadow,
+      behind: behind.length, outside: behind.filter((m) => m.left < reach[0] - 0.5 || m.right > reach[1] + 0.5).length, fromEnd: Math.round(l.scrollHeight - l.clientHeight - l.scrollTop) };
   }, sel);
-  ok(`${hash} ${width} ${dir}${q.includes('rt=1') ? ' (reduced transparency)' : ''}: the fade covers the messages' column at both sides, and every message behind it`,
-    g.fade[0] <= g.messages[0] + 0.5 && g.fade[1] >= g.messages[1] - 0.5 && g.behind > 0 && g.outside === 0 && g.fromEnd >= 100, JSON.stringify(g));
+  const name = `${hash} ${width}${widest ? ' (widest)' : ''} ${dir}`;
+  if (q.includes('rt=1')) {
+    ok(`${name} (reduced transparency): a solid band, no shadow, over the messages' column at both sides and every message behind it`,
+      g.shadow === 'none' && g.box[0] <= g.messages[0] + 0.5 && g.box[2] >= g.messages[1] - 0.5 && near(g.box[1], g.col[1], 1) && g.behind > 0 && g.outside === 0 && g.fromEnd >= 100, JSON.stringify(g));
+  } else {
+    ok(`${name}: the glow's box is the column (its sides, and its top: the card's ledge's)`, near(g.box[0], g.col[0], 1) && near(g.box[2], g.col[2], 1) && near(g.box[1], g.col[1], 1), JSON.stringify(g));
+    ok(`${name}: the glow reaches the messages' column at both sides, and every message behind it`,
+      g.shadow !== 'none' && g.reach[0] <= g.messages[0] + 0.5 && g.reach[1] >= g.messages[1] - 0.5 && g.behind > 0 && g.outside === 0 && g.fromEnd >= 100, JSON.stringify(g));
+  }
   await ctx.close();
 }
 ok('no page errors', errs.length === 0, errs.join(' | '));

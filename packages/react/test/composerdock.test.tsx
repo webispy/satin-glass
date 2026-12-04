@@ -39,7 +39,7 @@ function offsets(box: Record<string, { top: number; h: number }>) {
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return of(this)?.h ?? 0; });
   vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) { return of(this)?.top ?? 0; });
 }
-const vars = (el: HTMLElement) => ['--_dock-h', '--_dock-card', '--_dock-mid'].map((k) => el.style.getPropertyValue(k));
+const vars = (el: HTMLElement) => ['--_dock-h', '--_dock-card'].map((k) => el.style.getPropertyValue(k));
 
 describe('ComposerDock: the call with nothing set', () => {
   it('the content and the floating column holding the card (the fade is the list\'s, in CSS); no other slot, nothing measured on the server', () => {
@@ -63,7 +63,7 @@ describe('ComposerDock: the call with nothing set', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     const root = await act(async () => hydrateRoot(host, ui));
     expect(err).not.toHaveBeenCalled();
-    expect(vars(host.firstElementChild as HTMLElement)).toEqual(['150px', '106px', '66px']);
+    expect(vars(host.firstElementChild as HTMLElement)).toEqual(['150px', '106px']);
     act(() => root.unmount());
     host.remove();
   });
@@ -109,32 +109,32 @@ describe('ComposerDock: options', () => {
 });
 
 describe('ComposerDock: measuring', () => {
-  it('the column\'s height and, from its bottom, the card\'s top and middle; again as a slot changes; gone on unmount', () => {
+  it('the column\'s height and, from its bottom, the card\'s top; again as a slot changes; gone on unmount', () => {
     const ro = fakeObserver();
     try {
       const box = { 'sg-composer-dock__float': { top: 400, h: 100 }, 'sg-composer-dock__main': { top: 400, h: 100 } };
       offsets(box);
       const { container, unmount } = render(<ComposerDock composer={<p>card</p>} below={<p>notice</p>}><p>content</p></ComposerDock>);
       const root = container.firstElementChild as HTMLElement;
-      expect(vars(root)).toEqual(['100px', '100px', '50px']);
+      expect(vars(root)).toEqual(['100px', '100px']);
       /* the card grows by two lines; the column with it */
       box['sg-composer-dock__float'] = { top: 360, h: 140 };
       box['sg-composer-dock__main'] = { top: 360, h: 112 };
       ro.fire(root.querySelector('.sg-composer-dock__main')!);
-      expect(vars(root)).toEqual(['140px', '140px', '84px']);
+      expect(vars(root)).toEqual(['140px', '140px']);
       /* the notice is a slot of its own: observed */
       expect(ro.options(root.querySelector('.sg-composer-dock__below')!)).not.toBeNull();
       unmount();
-      expect(vars(root)).toEqual(['', '', '']);
+      expect(vars(root)).toEqual(['', '']);
     } finally { ro.restore(); }
   });
-  it('the middle is the composer card\'s own, not its slot\'s: a reason\'s ledge above the card is in the room (the card\'s top), not the middle', () => {
+  it('a reason\'s ledge above the card is in the card\'s top (the slot\'s), so the glow behind the card covers it', () => {
     const ro = fakeObserver();
     try {
       /* the slot holds a 34 px ledge above a 100 px card: the column 134, the slot from its top, the card 34 below */
       offsets({ 'sg-composer-dock__float': { top: 400, h: 134 }, 'sg-composer-dock__main': { top: 400, h: 134 }, 'sg-composer': { top: 434, h: 100 } });
       const { container } = render(<ComposerDock composer={<div className="sg-composer">card</div>}><p>content</p></ComposerDock>);
-      expect(vars(container.firstElementChild as HTMLElement)).toEqual(['134px', '134px', '50px']);
+      expect(vars(container.firstElementChild as HTMLElement)).toEqual(['134px', '134px']);
     } finally { ro.restore(); }
   });
   it('a slot added later is observed too', () => {
@@ -154,7 +154,7 @@ describe('ComposerDock: measuring', () => {
     const removed = vi.spyOn(root.style, 'removeProperty');
     box['sg-composer-dock__float'] = { top: 344, h: 156 };
     rerender(<ComposerDock composer={<p>card</p>} above={false} />);
-    expect([removed.mock.calls, vars(root)]).toEqual([[], ['156px', '156px', '106px']]);
+    expect([removed.mock.calls, vars(root)]).toEqual([[], ['156px', '156px']]);
   });
 });
 

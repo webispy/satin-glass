@@ -59,12 +59,9 @@ describe('ComposerDock: what the room written on the dock may not feed back into
   it('the content gives the dock no size of its own (size containment), so the dock\'s measure never resizes the dock', () => {
     expect(decl(rule('.sg-composer-dock__content'), 'contain')).toBe('size');
   });
-  it('the solid band (reduced transparency, forced colours) stops at the card while the content above is hidden', () => {
-    const fade = rule(FADE);
-    expect(decl(fade, '--_dock-band')).toBe('calc(var(--_dock-band-at, var(--_dock-h, 0px)) + var(--_dock-lift, 0px))');
-    expect(decl(fade, '--_dock-rt-fade')).toBe('var(--_rt) linear-gradient(0deg, var(--_dock-c) var(--_dock-band), transparent 0)');
-    const band = rules.find((r) => r.selector.endsWith(':has(> .sg-composer-dock__content .sg-messagelist[data-jump])') && decl(r.body, '--_dock-band-at'));
-    expect(band?.selector.startsWith('.sg-composer-dock:not([data-sg-above-held]')).toBe(true);
+  it('the glow is as tall as the card and its ledge, from the list\'s bottom (the content above has its own fill)', () => {
+    expect(decl(rule(FADE), '--_dock-glow-h')).toBe('calc(var(--_dock-card, var(--_dock-h, 0px)) + var(--_dock-lift, 0px))');
+    expect(rules.filter((r) => decl(r.body, '--_dock-band-at') !== undefined)).toEqual([]);
   });
 });
 
@@ -73,37 +70,52 @@ describe('ComposerDock: what the room written on the dock may not feed back into
    scrollbar end 16 px short of the frame's bottom (at the column's), 4 px from its top: the list runs down to the
    area's bottom, its bottom rim its top one. Painted results: tests/e2e/composer-dock.mjs (classic scrollbars in
    Chromium) */
-describe('ComposerDock: the fade stays inside the frame and off the scrollbar', () => {
+describe('ComposerDock: the glow stays inside the frame and off the scrollbar', () => {
   it('the content takes the whole area (no end padding), so the room is the column and the bottom inset under it', () => {
     const content = rule('.sg-composer-dock__content');
     expect([decl(content, 'box-sizing'), decl(content, 'padding-block-end')]).toEqual(['border-box', undefined]);
     expect(decl(rule('.sg-composer-dock'), '--sg-messagelist-end-inset')).toBe('calc(var(--_dock-h, 0px) + var(--sg-composer-dock-bottom-inset, 12px))');
-    /* Jump to latest's room, from the area's bottom (the list's end inset is), and the solid band's top, from the
-       column's bottom (the fade moves it to the list's by --_dock-lift) */
-    const held = rules.filter((r) => r.selector.startsWith('.sg-composer-dock:not([data-sg-above-held]') && (decl(r.body, '--_sg-ml-jump-at') || decl(r.body, '--_dock-band-at')));
-    expect(held.map((r) => decl(r.body, '--_sg-ml-jump-at') ?? decl(r.body, '--_dock-band-at'))).toEqual(['calc(var(--_dock-card, var(--_dock-h, 0px)) + var(--sg-composer-dock-bottom-inset, 12px))', 'var(--_dock-card, var(--_dock-h, 0px))']);
+    /* Jump to latest's room, from the area's bottom (the list's end inset is) */
+    const held = rules.filter((r) => r.selector.startsWith('.sg-composer-dock:not([data-sg-above-held]') && decl(r.body, '--_sg-ml-jump-at'));
+    expect(held.map((r) => decl(r.body, '--_sg-ml-jump-at'))).toEqual(['calc(var(--_dock-card, var(--_dock-h, 0px)) + var(--sg-composer-dock-bottom-inset, 12px))']);
   });
   it('the column sits 12 px in from the list\'s view (its measured side: rim and scrollbar; the rim alone until measured)', () => {
     /* a card 12 px from the dock's edge covered a classic scrollbar inside a rounded frame (the docs' demo at 390 px) */
     expect(decl(rule('.sg-composer-dock__float'), 'inline-size')).toBe('min(var(--sg-composer-dock-max-width, 768px), 100% - 2 * (12px + var(--_dock-side, var(--sg-messagelist-frame-radius, 0px) * 3 / 8)))');
   });
-  it('the fade is the list\'s last box, sticky to the view\'s bottom from both sides, taking no room, 12 px in from the sides', () => {
+  it('the glow is the list\'s last box, sticky to the view\'s bottom from both sides, taking no room, where the column is', () => {
     const f = rules.find((r) => r.selector === FADE)?.body ?? '';   /* the first: the forced colours' one follows */
     expect([decl(f, 'content'), decl(f, 'display'), decl(f, 'position'), decl(f, 'z-index'), decl(f, 'pointer-events')]).toEqual(['""', 'block', 'sticky', '1', 'none']);
-    /* from the measured column: an app's own end inset on the list changes the list's room, not the dock's fade */
-    expect(decl(f, '--_dock-fade-h')).toBe('calc(var(--_dock-h, 0px) + 28px + var(--_dock-lift, 0px))');
-    expect(decl(f, 'inset-block')).toBe('calc(100% - var(--_dock-fade-h)) 0');
-    expect(decl(f, 'block-size')).toBe('var(--_dock-fade-h)');
-    /* inside the messages' padding (16 px less the rim): it covers every message, whatever the column's inset */
-    expect(decl(f, 'margin')).toBe('calc(-1 * var(--_dock-fade-h)) calc(12px - var(--_ml-rim, 0px)) 0');
+    expect(decl(f, 'inset-block')).toBe('calc(100% - var(--_dock-glow-h)) 0');
+    expect(decl(f, 'block-size')).toBe('var(--_dock-glow-h)');
+    /* the column's measured place in the list (ComposerDock); 12 px in from the sides until then (inside the messages'
+       padding, 16 px less the rim) and in reduced transparency */
+    expect(decl(f, '--_dock-g12')).toBe('calc(12px - var(--_ml-rim, 0px))');
+    expect(decl(f, 'inline-size')).toBe('var(--_dock-rt-w, var(--_dock-gw, auto))');
+    expect(decl(f, 'margin')).toBe('calc(-1 * var(--_dock-glow-h)) var(--_dock-rt-m, var(--_dock-ge, var(--_dock-g12))) 0 var(--_dock-rt-m, var(--_dock-gx, var(--_dock-g12)))');
+    expect([decl(f, '--_dock-rt-w'), decl(f, '--_dock-rt-m'), decl(f, '--_dock-rt-glow')]).toEqual(['var(--_rt) auto', 'var(--_rt) var(--_dock-g12)', 'var(--_rt) none']);
     expect(decl(rule('.sg-messagelist__list'), 'padding')).toMatch(/^8px calc\(16px - var\(--_ml-rim, 0px\)\)/);
-    /* solid from the list's bottom to the card's middle, then clear at the top */
-    expect(decl(f, 'background')).toBe('var(--_dock-rt-fade, linear-gradient(0deg, var(--_dock-c) calc(var(--_dock-mid, 0px) + var(--_dock-lift, 0px)), color-mix(in srgb, var(--_dock-c) 0%, transparent)))');
+    /* the background colour, casting a wide shadow of it (no flat band: a spread under the blur), clipped 12 px in
+       from the list's sides, as the box was */
+    expect(decl(f, 'background')).toBe('var(--_dock-c)');
+    expect(decl(f, 'box-shadow')).toBe('var(--_dock-rt-glow, 0 0 64px 40px var(--_dock-c))');
+    expect(decl(f, 'clip-path')).toBe('inset(-104px calc(-1 * max(0px, var(--_dock-ge, var(--_dock-g12)) - var(--_dock-g12))) 0 calc(-1 * max(0px, var(--_dock-gx, var(--_dock-g12)) - var(--_dock-g12))))');
+    /* off at the end (the latest message rests just above the column, where the glow is dense); on while messages pass
+       behind the card, Jump to latest shown */
+    expect([decl(f, 'opacity'), decl(f, 'transition')]).toEqual(['0', 'opacity var(--sg-duration-fast) ease']);
+    expect(decl(rule(`${FADE.replace('::after', '')}[data-jump]::after`), 'opacity')).toBe('1');
+  });
+  it('a list inside a message does not take the column\'s place; a dock\'s own list inside a message takes its dock\'s', () => {
+    for (const sel of ['.sg-composer-dock__content .sg-messagelist .sg-messagelist', '.sg-composer-dock__content .sg-messagelist .sg-composer-dock__content .sg-messagelist .sg-messagelist']) {
+      expect(['--_dock-gx', '--_dock-ge', '--_dock-gw'].map((k) => decl(rule(sel), k)), sel).toEqual(['initial', 'initial', 'initial']);
+    }
+    const own = rule('.sg-composer-dock__content .sg-messagelist, .sg-composer-dock__content .sg-messagelist .sg-composer-dock__content .sg-messagelist');
+    expect(['--_dock-gx', '--_dock-ge', '--_dock-gw'].map((k) => decl(own, k))).toEqual(['inherit', 'inherit', 'inherit']);
   });
   it('no fade of the dock\'s own over the content (it covered the scrollbar and the frame), in forced colours either', () => {
     expect(rules.filter((r) => r.selector.includes('sg-composer-dock__fade'))).toEqual([]);
     const forced = css.match(/@media \(forced-colors: active\) \{\s*\.sg-composer-dock > \.sg-composer-dock__content \.sg-messagelist::after \{([^}]*)\}/)?.[1] ?? '';
-    expect(decl(forced, 'background')).toBe('linear-gradient(0deg, Canvas var(--_dock-band), transparent 0)');
+    expect([decl(forced, 'background'), decl(forced, 'box-shadow'), decl(forced, 'inline-size'), decl(forced, 'margin-inline')]).toEqual(['Canvas', 'none', 'auto', 'var(--_dock-g12)']);
   });
 });
 
