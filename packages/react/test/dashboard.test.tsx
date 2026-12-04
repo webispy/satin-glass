@@ -159,6 +159,17 @@ describe('Stat / Tag / CardHeader', () => {
     expect(container.firstElementChild!.getAttribute('aria-busy')).toBe('true');
     expect(container.querySelector('.sg-skeleton')).toBeTruthy();
   });
+  it('loading: a skeleton for each part it stands for, as tall as that part, so the card keeps its height', () => {
+    const heights = (el: Element) => [...el.querySelectorAll('.sg-skeleton')].map((s) => { const st = (s as HTMLElement).style; return [st.height, st.margin]; });
+    const { container, rerender } = render(<Stat label="방문" value="1" delta="+2%" hint="지난주보다" trend={[1, 2, 3]} loading />);
+    /* the value's line (2 + 38), the foot's (over the foot itself, laid out unseen: a hint can wrap), the sparkline
+       (32, with its 8 / -6 margins) */
+    expect(heights(container)).toEqual([['30px', '6px 0px 4px'], ['12px', '0px'], ['32px', '8px 0px -6px']]);
+    const foot = container.querySelector('.sg-stat__foot--loading')!;
+    expect([foot.getAttribute('aria-hidden'), foot.querySelector('.sg-stat__hint')!.textContent]).toEqual(['true', '지난주보다']);
+    rerender(<Stat label="방문" value="1" loading />);
+    expect(heights(container)).toEqual([['30px', '6px 0px 4px']]);
+  });
   it('tag: tone, outline, and span attributes pass through', () => {
     const { container } = render(<Tag tone="warning" variant="outline" id="t1" aria-label="재고 부족 상품">재고 부족</Tag>);
     const t = container.querySelector('.sg-tag')!;

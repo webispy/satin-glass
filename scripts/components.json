@@ -5217,7 +5217,7 @@
    ]
   },
   "Stat": {
-   "src": "stat.tsx:39-75",
+   "src": "stat.tsx:40-84",
    "category": "data",
    "uses": [
     "Skeleton",
@@ -5247,6 +5247,8 @@
     "sg-stat__arrow",
     "sg-stat__delta",
     "sg-stat__foot",
+    "sg-stat__foot--loading",
+    "sg-stat__foot-skeleton",
     "sg-stat__head",
     "sg-stat__hint",
     "sg-stat__icon",
@@ -10500,14 +10502,14 @@
   "stat.tsx": [
    {
     "name": "Arrow",
-    "lines": "35-37",
+    "lines": "36-38",
     "owners": [
      "Stat"
     ]
    },
    {
     "name": "Stat",
-    "lines": "39-75",
+    "lines": "40-84",
     "owners": [
      "Stat"
     ]

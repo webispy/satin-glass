@@ -15,6 +15,9 @@
 .sg-stat__delta[data-good="bad"] { color: var(--sg-danger-text); }
 .sg-stat__arrow { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sg-stat__spark { margin: 8px -4px -6px; }
+.sg-stat__foot--loading { position: relative; }
+.sg-stat__foot--loading { visibility: hidden; }   /* laid out, unseen: the skeleton stands over it */
+.sg-stat__foot--loading > .sg-stat__foot-skeleton { position: absolute; top: 3px; inset-inline-start: 0; visibility: visible; }   /* over .sg-skeleton's position, whichever sheet loads last */
 
 /* ---------------------------------------------------------------- KeyValueList (#9)
    A description list on the grouped background, as List. The dl is the grid: label, value and (when some row can
