@@ -200,6 +200,9 @@
 [data-sg-theme$="-hc"] :is(.sg-sidebar--attached, .sg-sidebar__footer) { border-color: var(--sg-separator-strong); }
 .sg-sidebar__section { flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; }
 .sg-sidebar__section-header { margin: 14px 10px 4px; font-size: 12px; line-height: 16px; font-weight: 650; color: var(--sg-label-tertiary); letter-spacing: 0.02em; }
+/* the first section has none above it to keep apart from: its header sits close to the list's top, as near the edge as
+   the rows are to the sides */
+.sg-sidebar__section:first-child > .sg-sidebar__section-header { margin-top: 6px; }
 /* the item sets its own type (the item text role): nothing around it changes its weight or line height */
 .sg-sidebar__item {
   appearance: none; border: 0; margin: 0; font: inherit; width: 100%; flex-shrink: 0; text-align: start;
