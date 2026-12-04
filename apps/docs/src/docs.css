@@ -370,7 +370,17 @@ body { background: var(--sg-bg); }
 .cx__chat[data-full][data-keyboard] .cx__dock { --sg-composer-dock-bottom-inset: 12px; }
 /* on a wide screen, the messages and the composer in one column of a readable width; the list still scrolls at the
    window's edge */
-.cx__chat[data-full] .sg-messagelist__list, .cx__chat[data-full] .cx__foot { box-sizing: border-box; inline-size: 100%; max-inline-size: 800px; margin-inline: auto; }
+.cx__chat[data-full] .sg-messagelist__list, .cx__chat[data-full] .cx__foot { box-sizing: border-box; inline-size: 100%; margin-inline: auto; }
+/* each at most the width set from the header's Column widths (768 px by default), their 16 px paddings outside it; the
+   floating composer's card by the dock's own maximum */
+.cx__chat[data-full] .sg-messagelist__list { max-inline-size: calc(var(--cx-full-msg, 768px) + 32px); }
+.cx__chat[data-full] .cx__foot { max-inline-size: calc(var(--cx-full-input, 768px) + 32px); }
+.cx__chat[data-full] .cx__dock { --sg-composer-dock-max-width: var(--cx-full-input, 768px); }
+.cx-widths { display: flex; flex-direction: column; gap: 12px; }
+.cx-widths__row { display: flex; flex-direction: column; gap: 4px; }
+.cx-widths__value { font-variant-numeric: tabular-nums; }
+/* the plain button's glyph on the text's edge (its 12 px padding pulled out) */
+.cx-widths > .sg-button { align-self: flex-start; margin-inline-start: -12px; }
 /* the size set by the grips (a docs tool): the conversation's width (its column's, up to the main area's; the usage panel
    beside it while it fits), its height (a minimum: taller content still grows it, as when unset) */
 .cx[data-sized] { grid-template-columns: min(var(--cx-w), 100%); justify-content: start; }

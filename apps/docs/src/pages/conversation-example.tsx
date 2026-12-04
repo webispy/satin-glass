@@ -9,9 +9,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
   AttachmentCard, Banner, Button, Chip, Composer, ComposerDock, EmptyState, IconButton, KeyValueList, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton,
-  MessageList, Meter, Prose, SegmentedControl, Sheet, StreamingCaret, StreamStatus, Text, Thinking, useToast, type StreamState,
+  MessageList, Meter, Popover, Prose, SegmentedControl, Sheet, Slider, StreamingCaret, StreamStatus, Text, Thinking, useToast, type StreamState,
 } from '@satin-glass/react';
-import { Cpu, Gauge, Link2, Maximize2, Minimize2, RotateCcw, SquarePen, Sprout } from 'lucide-react';
+import { Cpu, Gauge, Link2, Maximize2, Minimize2, RotateCcw, SlidersHorizontal, SquarePen, Sprout } from 'lucide-react';
 import { Page } from '../shared';
 import { L, useLang, useLocale, useT, type Lang, type Pair } from '../i18n';
 
@@ -401,7 +401,30 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
   const side = w === undefined ? roomy : !sizes || sizes.ex - w - 16 >= 320;
   const wide = side && !full;
   const shown = sizes?.chat ?? null;
-  const ids = { chat: useId() };
+  const ids = { chat: useId(), widths: useId() };
+  /* full screen: the message column and the composer each at most this wide (a docs tool, from the header); the
+     defaults are the example's own (768 px, as a chat app's reading column) */
+  const FULL = { msg: 768, input: 768 };
+  const [fullW, setFullW] = useState(FULL);
+  const [widthsOpen, setWidthsOpen] = useState(false), [widthsBtn, setWidthsBtn] = useState<HTMLButtonElement | null>(null);
+  /* the widest a column may be (roughly the chat's width less 16 px padding on each side), on the sliders' 8 px grid, so
+     the pointer reaches what End does; below 480 px there is no choice to make (a phone), so the tool is not offered */
+  const most = 320 + Math.max(0, Math.floor(((sizes?.chat[0] ?? 1280) - 32 - 320) / 8) * 8), widths = full && most >= 480;
+  /* the focus lost as the tool goes (the window narrowed): to the Full screen button, the page's other controls being
+     inert in full screen. Lost: nowhere (the body) once the tool is gone, the tool having held it last (WebKit and
+     Firefox blur the popover's control as it hides, before it is taken out; Chromium as it is taken out) */
+  const widthsBlur = useRef<number | null>(null), hadWidths = useRef(false);
+  useEffect(() => {
+    const had = hadWidths.current;
+    hadWidths.current = widths;
+    if (widths) return;
+    setWidthsOpen(false);
+    /* only as the tool goes (not on the page's first render, nor leaving full screen by its own button) */
+    const lost = !document.activeElement || document.activeElement === document.body, last = widthsBlur.current;
+    widthsBlur.current = null;
+    if (had && lost && last !== null && performance.now() - last < 1000) chat.current?.querySelector<HTMLElement>('[data-full-button]')?.focus();
+  }, [widths]);
+  const trackFocus = { onBlur: () => { widthsBlur.current = performance.now(); } };
   const panelHead = useRef<HTMLHeadingElement>(null), usageButton = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (wide) setUsageOpen(false); }, [wide]);
   /* the control that held the focus went at the breakpoint (the sheet, the Usage button, the panel's heading): the
@@ -666,7 +689,8 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
       <div role="status" className="sg-visually-hidden" data-notice="">{notice && <span key={notice.n}>{notice.text}</span>}</div>
       <div className="cx__frame">
       <div className="cx__chat" ref={chat} id={ids.chat} data-full={full ? '' : undefined}
-        data-sized={size.h !== undefined ? '' : undefined} style={size.h !== undefined ? { '--cx-h': `${size.h}px` } as CSSProperties : undefined}>
+        data-sized={size.h !== undefined ? '' : undefined}
+        style={{ ...(size.h !== undefined ? { '--cx-h': `${size.h}px` } : {}), '--cx-full-msg': `${fullW.msg}px`, '--cx-full-input': `${fullW.input}px` } as CSSProperties}>
         <header className="cx__head">
           <Text variant="headline" as="h2" className="cx__title">{t({ en: 'Balcony garden', ko: '베란다 텃밭' })}</Text>
           {!wide && (
@@ -681,9 +705,33 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
             );
           }} />
           <IconButton size="sm" variant="plain" icon={<SquarePen />} label={t({ en: 'New conversation', ko: '새 대화' })} onClick={reset} disabled={turns.length === 0} />
+          {widths && (
+            <IconButton ref={setWidthsBtn} size="sm" variant="plain" icon={<SlidersHorizontal />} label={t({ en: 'Column widths', ko: '컬럼 폭' })}
+              aria-haspopup="dialog" aria-expanded={widthsOpen} onClick={() => setWidthsOpen((v) => !v)} data-widths-button="" {...trackFocus} />
+          )}
           <IconButton size="sm" variant="plain" icon={full ? <Minimize2 /> : <Maximize2 />} label={t({ en: 'Full screen', ko: '전체 화면' })}
             aria-pressed={full} onClick={toggleFull} data-full-button="" />
         </header>
+        {widths && (
+          <Popover open={widthsOpen} onClose={() => setWidthsOpen(false)} anchor={widthsBtn} placement="bottom-end" width={300} aria-labelledby={ids.widths}>
+            <div className="cx-widths" data-widths="" {...trackFocus}>
+              <Text id={ids.widths} variant="headline">{t({ en: 'Column widths', ko: '컬럼 폭' })}</Text>
+              <Text variant="footnote" tone="secondary">{t({ en: 'Maximum widths in full screen; each shrinks to fit a narrower window.', ko: '전체 화면에서의 최대 폭입니다. 창이 더 좁으면 창에 맞춰 줄어듭니다.' })}</Text>
+              {([['msg', { en: 'Messages', ko: '메시지' }], ['input', { en: 'Composer', ko: '입력란' }]] as const).map(([k, name]) => {
+                /* the value, capped at the widest the window allows */
+                const now = Math.min(fullW[k], most);
+                return (
+                  <div key={k} className="cx-widths__row">
+                    <div className="label-row"><Text variant="subhead">{t(name)}</Text><Text variant="subhead" tone="secondary" className="cx-widths__value" dir="ltr">{now} px</Text></div>
+                    <Slider aria-label={t(name)} min={320} max={most} step={8} value={now}
+                      onChange={(v) => setFullW((x) => ({ ...x, [k]: v }))} format={(v) => `${v} px`} showValue={false} data-width={k} />
+                  </div>
+                );
+              })}
+              <Button size="sm" variant="plain" startIcon={<RotateCcw />} onClick={() => setFullW(FULL)} data-widths-reset="">{t({ en: 'Reset widths', ko: '폭 초기화' })}</Button>
+            </div>
+          </Popover>
+        )}
         {sim === 'offline' && (
           <div className="cx__notice"><Banner tone="warning" live title={t({ en: 'You are offline', ko: '오프라인 상태입니다' })}>
             {t({ en: 'Your draft is kept. Messages can be sent once the connection is back.', ko: '쓰던 메시지는 그대로 남습니다. 다시 연결되면 보낼 수 있습니다.' })}
