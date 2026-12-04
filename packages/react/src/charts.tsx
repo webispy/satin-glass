@@ -540,8 +540,21 @@ export function LineChart({ data, x, series, area, curve = 'smooth', zero, heigh
   const painter = useRef<Painter | null>(null);
   const morph = useMorph([y0, y1, ...series.flatMap((s) => bridged(data.map((d) => d[s.key]), y0)), leftTo], box, undefined, '', painter);
   const stepOf = (iw: number) => strideAt(iw, 72, data.length);
-  /* every step-th label, plus the last one when it does not crowd its neighbour */
-  const every = (i: number, k: number) => i % k === 0 || (i === data.length - 1 && i % k >= k / 2);
+  /* a label's width, near enough (11.5 px figures; wide characters about an em) */
+  const labelW = (i: number) => [...xFormat(String(data[i][x]))].reduce((a, c) => a + (c.charCodeAt(0) > 0x1100 ? 11.5 : 6.5), 0);
+  /* every step-th label, and the last one when it does not crowd the one before: drawn back from the plot's end, it
+     takes its whole width from the room before it, so it shows when the gap left is at least half the gap between the
+     others (a stride of three days left it 8 px from the one before), whether or not it falls on the stride. With two
+     labels only, the gap between them is the whole width. Without a width (which labels to mount while the width
+     moves) it is mounted, and shows once the width decides */
+  const every = (i: number, k: number, iw?: number) => {
+    const n = data.length;
+    if (i !== n - 1 || i === 0) return i % k === 0;
+    if (iw === undefined) return true;
+    const dx = iw / (n - 1), prev = Math.floor((i - 1) / k) * k, wp = labelW(prev);
+    /* and never closer than 8 px, however wide the label before it */
+    return (i - prev) * dx - labelW(i) - (prev === 0 ? wp : wp / 2) >= Math.max(8, (Math.min(k, i) * dx - wp) / 2);
+  };
   /* everything that moves, for one sample of the move: React renders it, and the painter writes it on every frame of a
      move (#85) */
   const geom = (now: number[], from: number[], p: number) => {
@@ -590,7 +603,7 @@ export function LineChart({ data, x, series, area, curve = 'smooth', zero, heigh
     const D = geom(now, from, p);
     geo.current = D;
     if (!paintGrid(svg, D.grid, D.left, D.iw)) return false;
-    if (!paintLabels(svg, data.length, D.X, (i) => every(i, D.step))) return false;
+    if (!paintLabels(svg, data.length, D.X, (i) => every(i, D.step, D.iw))) return false;
     /* by the key as data, not in a selector (a key can hold what a selector cannot) */
     const groups = new Map([...svg.querySelectorAll<SVGGElement>('g[data-k]')].map((el) => [el.dataset.k, el]));
     for (const l of D.lines) {
@@ -632,7 +645,7 @@ export function LineChart({ data, x, series, area, curve = 'smooth', zero, heigh
           ))}</defs>
           {G.grid.map(({ t, o, y }) => <g key={t} data-grid={t} opacity={o < 1 ? o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={left} x2={left + iw} y1={y} y2={y} /><text className="sg-chart__tick" x={left - 8} y={y} dy="0.35em" textAnchor="end">{tickLabel(t)}</text></g>)}
           {data.map((d, i) => labelled(i, every) ? (
-            <text key={i} data-xl={i} className="sg-chart__tick" x={X(i)} y={height - 6} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} display={every(i, G.step) ? undefined : 'none'}>{xFormat(String(d[x]))}</text>
+            <text key={i} data-xl={i} className="sg-chart__tick" x={X(i)} y={height - 6} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} display={every(i, G.step, G.iw) ? undefined : 'none'}>{xFormat(String(d[x]))}</text>
           ) : null)}
           <g ref={g}>
             {G.lines.map((l) => l && (
