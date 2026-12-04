@@ -4189,6 +4189,8 @@
     "interact.mjs",
     "parts.mjs",
     "prose.mjs",
+    "range.mjs",
+    "selection.mjs",
     "settings.mjs",
     "site.mjs",
     "v05.mjs"
@@ -10263,7 +10265,7 @@
    },
    {
     "name": "useAnchored",
-    "lines": "516-1076",
+    "lines": "516-1119",
     "owners": [
      "Combobox",
      "DatePicker",

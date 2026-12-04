@@ -370,6 +370,32 @@ for (const lang of ['en', 'ko']) {
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
 }
 
+/* ---------------- a resize that takes the anchor out of the view (a narrower window reflows the page under it): the
+   open list and date panel go with their field, below it as they opened, not turned to the other side and pulled into
+   the view away from it (Select-2; design-language 3.6). The reflow is made a fixed size: a block is put in above the
+   field's section, with scroll anchoring off, so the field lies below the view; then the window is resized by a little */
+{
+  await go('selection');
+  for (const [name, open, sel] of [
+    ['select', () => p.locator('.sg-select').nth(1), '.sg-portal [role=listbox]'],
+    ['date picker', () => p.getByRole('button', { name: /방문 날짜/ }), '.sg-portal .sg-datepicker-panel'],
+  ]) {
+    await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(300);
+    const field = open(); await field.scrollIntoViewIfNeeded(); await field.click(); await p.waitForTimeout(700);
+    const read = () => p.evaluate((sel) => { const l = document.querySelector(sel), a = document.querySelector('[aria-expanded="true"]'); if (!l || !a) return null; const r = l.getBoundingClientRect(), c = a.getBoundingClientRect(); return { lt: Math.round(r.top), ll: Math.round(r.left), side: l.dataset.side, ct: Math.round(c.top), cb: Math.round(c.bottom), cl: Math.round(c.left), ih: innerHeight }; }, sel);
+    const o = await read();
+    await field.evaluate((el) => { document.documentElement.style.overflowAnchor = 'none'; const d = document.createElement('div'); d.id = 'e2e-push'; d.style.height = '1200px'; el.closest('.section').before(d); });
+    const pushed = await read();
+    await p.setViewportSize({ width: 1270, height: 900 }); await p.waitForTimeout(700);
+    const q = await read();
+    ok(`${name}: the window resized with its field out of the view below, the panel stays below it, against it`,
+      !!o && !!pushed && !!q && o.side === 'bottom' && pushed.ct > pushed.ih && q.ct > q.ih && q.side === 'bottom' && Math.abs(q.lt - (q.cb + 8)) <= 1 && q.ll === q.cl, JSON.stringify({ o, pushed, q }));
+    await p.evaluate(() => { document.getElementById('e2e-push')?.remove(); document.documentElement.style.overflowAnchor = ''; });
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  }
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(300);
+}
+
 ok('no page or console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
 await b.close();
