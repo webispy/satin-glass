@@ -2355,7 +2355,7 @@
    ]
   },
   "Divider": {
-   "src": "foundation.tsx:294-299",
+   "src": "foundation.tsx:316-321",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -2618,7 +2618,7 @@
    ]
   },
   "Glass": {
-   "src": "foundation.tsx:222-241",
+   "src": "foundation.tsx:244-263",
    "category": "foundation",
    "uses": [
     "useGlassLight"
@@ -4133,7 +4133,7 @@
    ]
   },
   "Portal": {
-   "src": "foundation.tsx:159-178",
+   "src": "foundation.tsx:180-200",
    "category": "foundation",
    "uses": [
     "useMotion",
@@ -4161,6 +4161,7 @@
     "foundation:LangCtx",
     "foundation:ProvidedCtx",
     "foundation:tokenStyle",
+    "foundation:useSwitchHold",
     "utils:cx",
     "utils:noSubscribe",
     "utils:useClient"
@@ -5202,7 +5203,7 @@
    ]
   },
   "Stack": {
-   "src": "foundation.tsx:289-292",
+   "src": "foundation.tsx:311-314",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -5692,7 +5693,7 @@
    ]
   },
   "Text": {
-   "src": "foundation.tsx:260-265",
+   "src": "foundation.tsx:282-287",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -5818,7 +5819,7 @@
    ]
   },
   "ThemeProvider": {
-   "src": "foundation.tsx:109-157",
+   "src": "foundation.tsx:129-178",
    "category": "foundation",
    "uses": [
     "createTheme"
@@ -5839,6 +5840,7 @@
     "foundation:noMedia",
     "foundation:tokenStyle",
     "foundation:useMedia",
+    "foundation:useSwitchHold",
     "utils:cx",
     "utils:noSubscribe",
     "utils:useClient"
@@ -6313,7 +6315,7 @@
    ]
   },
   "VisuallyHidden": {
-   "src": "foundation.tsx:301-303",
+   "src": "foundation.tsx:323-325",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -6648,7 +6650,7 @@
    "suites": []
   },
   "useGlassLight": {
-   "src": "foundation.tsx:204-213",
+   "src": "foundation.tsx:226-235",
    "category": "foundation",
    "uses": [
     "useTheme"
@@ -8434,8 +8436,16 @@
     ]
    },
    {
+    "name": "useSwitchHold",
+    "lines": "99-117",
+    "owners": [
+     "Portal",
+     "ThemeProvider"
+    ]
+   },
+   {
     "name": "tokenStyle",
-    "lines": "99-100",
+    "lines": "119-120",
     "owners": [
      "Portal",
      "ThemeProvider"
@@ -8443,77 +8453,77 @@
    },
    {
     "name": "ThemeProvider",
-    "lines": "109-157",
+    "lines": "129-178",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "Portal",
-    "lines": "159-178",
+    "lines": "180-200",
     "owners": [
      "Portal"
     ]
    },
    {
     "name": "useGlassLight",
-    "lines": "204-213",
+    "lines": "226-235",
     "owners": [
      "useGlassLight"
     ]
    },
    {
     "name": "Glass",
-    "lines": "222-241",
+    "lines": "244-263",
     "owners": [
      "Glass"
     ]
    },
    {
     "name": "defaultTag",
-    "lines": "258",
+    "lines": "280",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Text",
-    "lines": "260-265",
+    "lines": "282-287",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "SPACE_STEPS",
-    "lines": "267-269",
+    "lines": "289-291",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "space",
-    "lines": "270-271",
+    "lines": "292-293",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Stack",
-    "lines": "289-292",
+    "lines": "311-314",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Divider",
-    "lines": "294-299",
+    "lines": "316-321",
     "owners": [
      "Divider"
     ]
    },
    {
     "name": "VisuallyHidden",
-    "lines": "301-303",
+    "lines": "323-325",
     "owners": [
      "VisuallyHidden"
     ]
