@@ -63,6 +63,7 @@ body { background: var(--sg-bg); }
 .section > p { margin: 0 0 16px; }   /* as wide as the demos under it */
 .section > .demo + .demo, .section > .grid + .demo, .section > .demo + .rules, .section > .rules + .demo { margin-top: 16px; }   /* panels never touch */
 .demo { position: relative; border-radius: var(--sg-radius-xl); background: var(--sg-surface); box-shadow: inset 0 0 0 1px var(--sg-separator); padding: 28px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.demo { --sg-badge-ring: var(--sg-surface); }   /* a demo paints the surface: an anchored badge is ringed in it */
 .demo--col { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }   /* wrap would size the column to its widest child */
 .demo--center { justify-content: center; }
 .demo--media { overflow: hidden; min-height: 260px; color: #fff; }
