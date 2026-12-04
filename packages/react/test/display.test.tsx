@@ -71,6 +71,45 @@ describe('Skeleton', () => {
     const { container } = render(<Skeleton />);
     expect((container.firstChild as HTMLElement).style.getPropertyValue('--_sync')).toMatch(/^-?\d+(\.\d+)?ms$/);
   });
+  it('keeps the phase of both cycles (1600 ms sweep, 2000 ms breath): skeletons mounted at different times stay in step', () => {
+    /* mounted at 0 and at 1600 ms: the sweep is in phase either way, but a clock of 1600 ms gave both a delay of 0
+       and put the 2000 ms breath of reduced motion 1600 ms apart */
+    const sync = (now: number) => {
+      const spy = vi.spyOn(performance, 'now').mockReturnValue(now);
+      const { container, unmount } = render(<Skeleton />);
+      const v = parseFloat((container.firstChild as HTMLElement).style.getPropertyValue('--_sync'));
+      unmount(); spy.mockRestore();
+      return v;
+    };
+    const a = sync(1000), b = sync(2600), c = sync(3000);
+    const phase = (delay: number, at: number, cycle: number) => (((at - delay) % cycle) + cycle) % cycle;
+    /* at any moment t, each one's place in a cycle is (t − mount − delay) … the delay is −(mount mod period) */
+    for (const cycle of [1600, 2000]) {
+      expect(phase(1000 + a, 9000, cycle)).toBeCloseTo(phase(2600 + b, 9000, cycle));
+      expect(phase(1000 + a, 9000, cycle)).toBeCloseTo(phase(3000 + c, 9000, cycle));
+    }
+  });
+  it('takes the clock again when an animation starts over (reduced motion turned on or off)', () => {
+    /* mounted at 1000 ms; at 5000 ms the other animation starts in every placeholder at once, so the delay has to be
+       that moment's, not the mount's */
+    let spy = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { container, rerender } = render(<Skeleton lines={2} />);
+    const root = container.firstChild as HTMLElement, line = (i: number) => root.children[i] as HTMLElement;
+    const start = (el: HTMLElement) => {
+      /* (jsdom has no AnimationEvent, so React listens for the prefixed name there) */
+      for (const type of ['animationstart', 'webkitAnimationStart']) el.dispatchEvent(new Event(type, { bubbles: true }));
+    };
+    expect(root.style.getPropertyValue('--_sync')).toBe('-1000ms');
+    spy.mockRestore(); spy = vi.spyOn(performance, 'now').mockReturnValue(5000);
+    start(line(0)); start(line(1));
+    expect([line(0), line(1)].map((l) => l.style.getPropertyValue('--_sync'))).toEqual(['-5000ms', '-5000ms']);
+    /* a line added at 6500 ms starts its own animation then; the two running keep the delay they started with */
+    spy.mockRestore(); spy = vi.spyOn(performance, 'now').mockReturnValue(6500);
+    rerender(<Skeleton lines={3} />);
+    start(line(2));
+    expect([0, 1, 2].map((i) => line(i).style.getPropertyValue('--_sync'))).toEqual(['-5000ms', '-5000ms', '-6500ms']);
+    spy.mockRestore();
+  });
 });
 
 describe('MediaViewer', () => {

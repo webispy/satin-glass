@@ -1,10 +1,12 @@
 /* Skeleton (0.2): the shape of content that is on its way. A soft band of light passes over every placeholder
    at once (one sweep, in step across the screen); with reduced motion they breathe slowly instead.
    Placeholders are hidden from assistive technology: mark the loading region aria-busy. */
-import { useRef, type CSSProperties } from 'react';
+import { useRef, type AnimationEvent, type CSSProperties } from 'react';
 import { cx, useIsoLayoutEffect } from './utils';
 
-const SWEEP_MS = 1600;
+/* the clock's period: a whole number of both cycles, the sweep's (1600 ms) and reduced motion's breath (2000 ms,
+   foundation.css), so placeholders mounted at different times share the phase of either */
+const CYCLE_MS = 8000;
 
 type Box = {
   /** the width in px, or any CSS length (default: the container's) */
@@ -34,11 +36,16 @@ export function Skeleton(props: SkeletonProps) {
   const { width, height, radius } = props.variant === 'circle' ? ({} as Box) : props;
   const size = props.variant === 'circle' ? props.size ?? 40 : 40;
   const ref = useRef<HTMLSpanElement>(null);
-  /* every skeleton on the page shares one clock, so the light sweeps them together */
-  useIsoLayoutEffect(() => { ref.current?.style.setProperty('--_sync', `${-(performance.now() % SWEEP_MS)}ms`); }, []);
+  /* every skeleton on the page shares one clock, so the light sweeps them together (or they breathe together): the
+     delay is set when it mounts, and again on the shape whose animation starts (reduced motion turned on or off starts
+     the other one in every placeholder at once, each with the delay of its own mount; a line added later starts its
+     own, and the lines already running keep theirs) */
+  const sync = (el: HTMLElement | null) => el?.style.setProperty('--_sync', `${-(performance.now() % CYCLE_MS)}ms`);
+  useIsoLayoutEffect(() => { sync(ref.current); }, []);
+  const onAnimationStart = (e: AnimationEvent<HTMLSpanElement>) => sync(e.target as HTMLElement);
   if (variant === 'text' && lines > 1) {
     return (
-      <span ref={ref} className={cx('sg-skeleton-lines', className)} style={{ width: len(width), ...style }} aria-hidden="true">
+      <span ref={ref} onAnimationStart={onAnimationStart} className={cx('sg-skeleton-lines', className)} style={{ width: len(width), ...style }} aria-hidden="true">
         {Array.from({ length: lines }, (_, i) => <span key={i} className="sg-skeleton sg-skeleton--text" style={i === lines - 1 ? { width: '62%' } : undefined} />)}
       </span>
     );
@@ -46,5 +53,5 @@ export function Skeleton(props: SkeletonProps) {
   const dims: CSSProperties = variant === 'circle'
     ? { width: size, height: size }
     : { width: len(width), height: len(height), borderRadius: len(radius) };
-  return <span ref={ref} className={cx('sg-skeleton', `sg-skeleton--${variant}`, className)} style={{ ...dims, ...style }} aria-hidden="true" />;
+  return <span ref={ref} onAnimationStart={onAnimationStart} className={cx('sg-skeleton', `sg-skeleton--${variant}`, className)} style={{ ...dims, ...style }} aria-hidden="true" />;
 }
