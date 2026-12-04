@@ -5012,7 +5012,7 @@
    ]
   },
   "Skeleton": {
-   "src": "skeleton.tsx:31-50",
+   "src": "skeleton.tsx:33-57",
    "category": "layout",
    "uses": [],
    "usedBy": [
@@ -5021,7 +5021,7 @@
    ],
    "consumers": [],
    "internals": [
-    "skeleton:SWEEP_MS",
+    "skeleton:CYCLE_MS",
     "skeleton:len",
     "utils:cx",
     "utils:useIsoLayoutEffect"
@@ -10491,22 +10491,22 @@
   ],
   "skeleton.tsx": [
    {
-    "name": "SWEEP_MS",
-    "lines": "7",
+    "name": "CYCLE_MS",
+    "lines": "7-9",
     "owners": [
      "Skeleton"
     ]
    },
    {
     "name": "len",
-    "lines": "29",
+    "lines": "31",
     "owners": [
      "Skeleton"
     ]
    },
    {
     "name": "Skeleton",
-    "lines": "31-50",
+    "lines": "33-57",
     "owners": [
      "Skeleton"
     ]
