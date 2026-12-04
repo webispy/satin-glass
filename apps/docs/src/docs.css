@@ -368,6 +368,33 @@ body { background: var(--sg-bg); }
 /* on a wide screen, the messages and the composer in one column of a readable width; the list still scrolls at the
    window's edge */
 .cx__chat[data-full] .sg-messagelist__list, .cx__chat[data-full] .cx__foot { box-sizing: border-box; inline-size: 100%; max-inline-size: 800px; margin-inline: auto; }
+/* the size set by the grips (a docs tool): the example's width (within the page's), the conversation's height (a
+   minimum: taller content still grows it, as when unset) */
+.cx[data-sized] { inline-size: var(--cx-w); max-inline-size: 100%; }
+.cx__chat[data-sized]:not([data-full]) { min-height: var(--cx-h); }
+.cx-size__now { font-variant-numeric: tabular-nums; min-inline-size: 9em; }
+/* the grips: a handle each, a pill in the page's margin (the surface, its hairline and the small shadow, two lines
+   across it) on a wider hit area: the width grip beside the example's inline end, centred on the first row; the height
+   grip under the conversation, on its edge (the conversation and its grip in a frame of their own, so the grip follows
+   the conversation even where the usage panel beside it is taller). Raised and lined across: not a scrollbar thumb */
+.cx__frame { grid-row: 1; grid-column: 1; position: relative; min-width: 0; margin-block-end: 20px; }
+.cx[data-wide] > .cx__usage { grid-row: 1; grid-column: 2; }
+.cx__grip { position: relative; z-index: 1; display: grid; place-items: center; touch-action: none; border-radius: var(--sg-radius-full); -webkit-tap-highlight-color: transparent; }
+.cx__grip::before {
+  content: ""; border-radius: var(--sg-radius-full); background: var(--sg-surface);
+  box-shadow: inset 0 0 0 1px var(--sg-separator), var(--sg-shadow-sm); transition: box-shadow var(--sg-duration-fast) ease;
+}
+@media (hover: hover) { .cx__grip:hover::before { box-shadow: inset 0 0 0 1px var(--sg-label-tertiary), var(--sg-shadow-sm); } }
+.cx__grip:active::before { box-shadow: inset 0 0 0 1px var(--sg-accent), var(--sg-shadow-sm); }
+.cx__grip:focus-visible { outline: var(--sg-focus-outline); outline-offset: -2px; }
+.cx__grip--w { grid-row: 1; grid-column: -2; justify-self: end; align-self: center; inline-size: 16px; block-size: 64px; margin-inline-end: -16px; cursor: ew-resize; }
+.cx__grip--w::before { inline-size: 10px; block-size: 40px;
+  background: linear-gradient(90deg, transparent 3px, var(--sg-label-tertiary) 3px 4px, transparent 4px 6px, var(--sg-label-tertiary) 6px 7px, transparent 7px) center / 10px 16px no-repeat, var(--sg-surface); }
+.cx__grip--h { position: absolute; inset-block-start: calc(100% - 2px); inset-inline-start: calc(50% - 32px); inline-size: 64px; block-size: 24px; cursor: ns-resize; }
+.cx__grip--h::before { inline-size: 40px; block-size: 10px;
+  background: linear-gradient(0deg, transparent 3px, var(--sg-label-tertiary) 3px 4px, transparent 4px 6px, var(--sg-label-tertiary) 6px 7px, transparent 7px) center / 16px 10px no-repeat, var(--sg-surface); }
+/* forced colours: the pill's edge in the system's button text (its hairline and marks are a shadow and a gradient) */
+@media (forced-colors: active) { .cx__grip::before { outline: 1px solid ButtonText; outline-offset: -1px; } }
 .cx__usage { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: var(--sg-radius-lg); background: var(--sg-surface); box-shadow: var(--sg-shadow-sm), inset 0 0 0 1px var(--sg-separator); }
 .cx__usage > h2 { margin: 0; }
 /* it takes the focus when the sheet it replaces closes on a widening screen */

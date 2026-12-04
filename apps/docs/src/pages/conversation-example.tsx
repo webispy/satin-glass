@@ -3,9 +3,11 @@
    KeyValueList, Banner, Sheet, toasts). Nothing here is conversation-specific code beyond the app's own state: it
    shows how the parts fit, and the states an app has to show (offline, a usage limit, a message that was not sent).
    A switch above the example sets the simulated state, and another where the composer sits: in flow under the
-   list, or floating over its bottom (ComposerDock). Answers are canned and arrive a word at a time on a timer;
+   list, or floating over its bottom (ComposerDock). Grips at the example's inline end and under the conversation set the
+   example's width and the conversation's height, to see the parts follow (the usage panel folding into a button below
+   840 px). Answers are canned and arrive a word at a time on a timer;
    every name, price and number is made up. */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
   AttachmentCard, Banner, Button, Chip, Composer, ComposerDock, EmptyState, IconButton, KeyValueList, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton,
   MessageList, Meter, Prose, SegmentedControl, Sheet, StreamingCaret, StreamStatus, Text, Thinking, useToast, type StreamState,
@@ -160,6 +162,71 @@ export function ConversationExample() {
   );
 }
 
+/* ---------------------------------------------------------------- the example's size, set by grips (a docs tool)
+   A grip is a separator (its value the size in px, between its bounds, kept current as the size changes by any means)
+   that follows the pointer 1:1 and stops at the bounds, as Drawer's does; one pointer at a time, and the drag ends on
+   pointerup, pointercancel or a lost capture. The arrow keys move it 8 px (Shift: 64), Home and End to the bounds. The
+   width grip is at the inline end (in right to left, on the left, and the arrow keys follow it on screen) */
+type Bounds = { now: number; lo: number; hi: number };
+/* one drag at a time across both grips (a second finger on the other grip does nothing) */
+let gripping = false;
+function SizeGrip({ axis, label, bounds, set, controls, className }: {
+  axis: 'width' | 'height'; label: string; bounds: Bounds | null; set: (px: number) => void; controls: string; className: string;
+}) {
+  const drag = useRef<{ id: number; from: number; at: number; rtl: boolean; lo: number; hi: number } | null>(null);
+  /* gone mid-drag (full screen): the other grip may be dragged again */
+  useEffect(() => () => { if (drag.current) gripping = false; }, []);
+  /* the size it last set, for two frames, then the measured one (keys pressed faster than a frame build on it; a size
+     the box cannot take, below its content, is not kept) */
+  const [asked, setAsked] = useState<number | null>(null);
+  useEffect(() => {
+    if (asked === null) return;
+    let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => setAsked(null)); });
+    return () => cancelAnimationFrame(id);
+  }, [asked]);
+  const value = asked ?? bounds?.now;
+  const put = (px: number) => { setAsked(px); set(px); };
+  const clamp = (v: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, v)));
+  const rtl = (el: Element) => getComputedStyle(el).direction === 'rtl';
+  const end = (e: ReactPointerEvent<HTMLDivElement>) => { if (drag.current?.id === e.pointerId) { drag.current = null; gripping = false; } };
+  const down = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!bounds || e.button !== 0 || drag.current || gripping) return;
+    gripping = true;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.focus({ preventScroll: true });
+    drag.current = { id: e.pointerId, from: bounds.now, at: axis === 'width' ? e.clientX : e.clientY, rtl: rtl(e.currentTarget), lo: bounds.lo, hi: bounds.hi };
+  };
+  const move = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    /* the button was released where no pointerup arrived (outside the window): the drag is over */
+    if (e.pointerType === 'mouse' && e.buttons === 0) { drag.current = null; gripping = false; return; }
+    const delta = (axis === 'width' ? e.clientX : e.clientY) - d.at;
+    put(clamp(d.from + (axis === 'width' && d.rtl ? -delta : delta), d.lo, d.hi));
+  };
+  const key = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!bounds) return;
+    const step = e.shiftKey ? 64 : 8, flip = axis === 'width' && rtl(e.currentTarget);
+    const by: Record<string, number> = axis === 'width'
+      ? { ArrowRight: flip ? -step : step, ArrowLeft: flip ? step : -step }
+      : { ArrowDown: step, ArrowUp: -step };
+    let now: number | null = null;
+    if (e.key in by) now = clamp((value ?? bounds.now) + by[e.key], bounds.lo, bounds.hi);
+    else if (e.key === 'Home') now = bounds.lo;
+    else if (e.key === 'End') now = bounds.hi;
+    if (now === null) return;
+    e.preventDefault();
+    put(now);
+  };
+  return (
+    <div className={className} role="separator" tabIndex={0} aria-label={label} aria-controls={controls}
+      aria-orientation={axis === 'width' ? 'vertical' : 'horizontal'}
+      aria-valuenow={value ?? 0} aria-valuemin={bounds ? Math.round(bounds.lo) : 0} aria-valuemax={bounds ? Math.round(bounds.hi) : 0}
+      onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onKeyDown={key} />
+  );
+}
+
 function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Sim) => void; floating: boolean; inline: boolean }) {
   const t = useT(), lang = useLang(), locale = useLocale();
   const toast = useToast();
@@ -191,13 +258,20 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
   live.current = { sim, lang, model, turns, hourly };
 
   /* wide: the usage panel beside the conversation; narrow: behind a button, in a sheet. Growing past the threshold
-     with the sheet open closes it, and the focus goes to the panel that replaced it */
+     with the sheet open closes it, and the focus goes to the panel that replaced it. The first measurement is where the
+     page starts, not a crossing: on a phone it once moved the focus to the Usage button as the page loaded */
   const root = useRef<HTMLDivElement>(null);
   const [roomy, setRoomy] = useState(true);
+  const wasRoomy = useRef(roomy);
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setRoomy(el.clientWidth >= 840));
+    let first = true;
+    const ro = new ResizeObserver(() => {
+      const now = el.clientWidth >= 840;
+      if (first) { first = false; wasRoomy.current = now; }
+      setRoomy(now);
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -258,12 +332,27 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
     };
   }, [full]);
   const wide = roomy && !full;
+
+  /* the size set by the grips (unset: the page's width and the box's own height), and the sizes as they are: the
+     conversation's (shown in the size bar above the example), the example's and the room it has, kept current for the
+     grips' values however they change (the window, the composer growing) */
+  const [size, setSize] = useState<{ w?: number; h?: number }>({});
+  const [sizes, setSizes] = useState<{ chat: [number, number]; ex: number; room: number } | null>(null);
+  useEffect(() => {
+    const el = chat.current, ex = root.current, page = ex?.parentElement;
+    if (!el || !ex || !page) return;
+    const read = () => setSizes({ chat: [Math.round(el.offsetWidth), Math.round(el.offsetHeight)], ex: Math.round(ex.offsetWidth), room: page.clientWidth });
+    const ro = new ResizeObserver(read);
+    for (const x of [el, ex, page]) ro.observe(x);
+    return () => ro.disconnect();
+  }, []);
+  const shown = sizes?.chat ?? null;
+  const ids = { ex: useId(), chat: useId() };
   const panelHead = useRef<HTMLHeadingElement>(null), usageButton = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (wide) setUsageOpen(false); }, [wide]);
   /* the control that held the focus went at the breakpoint (the sheet, the Usage button, the panel's heading): the
      focus goes to what replaced it rather than falling to the page. Full screen keeps the sheet on both sides of the
      breakpoint, and entering or leaving it keeps the focus on its button */
-  const wasRoomy = useRef(roomy);
   useEffect(() => {
     if (wasRoomy.current === roomy) return;
     wasRoomy.current = roomy;
@@ -502,11 +591,27 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
 
   const usagePanel = <UsagePanel usage={usage} model={model} limited={sim === 'limited'} inMinutes={inMinutes} />;
   return (
-    <div className="cx" ref={root} data-demo="conversation-example" data-wide={wide ? '' : undefined}>
+    <>
+    <div className="cx-sim cx-size">
+      <Text variant="subhead" tone="secondary" as="span">{t({ en: 'Size', ko: '크기' })}</Text>
+      <Text variant="subhead" as="span" className="cx-size__now" data-size="" dir="ltr">{shown ? `${shown[0]} × ${shown[1]} px` : ''}</Text>
+      {/* never disabled: a focused button that disables itself drops the focus to the page */}
+      <Button size="sm" variant="plain" startIcon={<RotateCcw />} onClick={() => setSize({})} data-size-reset="">
+        {t({ en: 'Reset size', ko: '크기 초기화' })}
+      </Button>
+    </div>
+    <Text variant="footnote" tone="secondary" className="cx-sim__note">
+      <L en="Drag the grips on the example's right edge and under the conversation, or focus one and use the arrow keys, to set the width and height and see the list and the composer follow. Below 840 px the usage panel folds into a button."
+        ko="예제 오른쪽 끝과 대화 아래의 손잡이를 끌거나, 손잡이에 포커스를 두고 방향키를 누르면 폭과 높이가 바뀌어 목록과 입력란이 어떻게 따라가는지 볼 수 있습니다. 폭이 840px보다 좁으면 사용량 패널은 버튼으로 접힙니다." />
+    </Text>
+    <div className="cx" ref={root} id={ids.ex} data-demo="conversation-example" data-wide={wide ? '' : undefined}
+      data-sized={size.w !== undefined ? '' : undefined} style={size.w !== undefined ? { '--cx-w': `${size.w}px` } as CSSProperties : undefined}>
       {/* one status region for the answers and one for what happens to a sent message, outside the list */}
       <StreamStatus state={current ? streamState(current.state) : 'idle'} answerId={current?.id} />
       <div role="status" className="sg-visually-hidden" data-notice="">{notice && <span key={notice.n}>{notice.text}</span>}</div>
-      <div className="cx__chat" ref={chat} data-full={full ? '' : undefined}>
+      <div className="cx__frame">
+      <div className="cx__chat" ref={chat} id={ids.chat} data-full={full ? '' : undefined}
+        data-sized={size.h !== undefined ? '' : undefined} style={size.h !== undefined ? { '--cx-h': `${size.h}px` } as CSSProperties : undefined}>
         <header className="cx__head">
           <Text variant="headline" as="h2" className="cx__title">{t({ en: 'Balcony garden', ko: '베란다 텃밭' })}</Text>
           {!wide && (
@@ -555,6 +660,9 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
           </MenuRadioGroup>
         </Menu>
       </div>
+      {!full && <SizeGrip axis="height" className="cx__grip cx__grip--h" label={t({ en: 'Conversation height', ko: '대화 높이' })} controls={ids.chat}
+        bounds={sizes ? { now: sizes.chat[1], lo: 320, hi: 1200 } : null} set={(h) => setSize((x) => ({ ...x, h }))} />}
+      </div>
       {wide ? (
         <aside className="cx__usage" aria-labelledby="cx-usage-title" data-usage="">
           <Text ref={panelHead} variant="headline" as="h2" id="cx-usage-title" tabIndex={-1}>{t({ en: 'Usage', ko: '사용량' })}</Text>
@@ -566,7 +674,10 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
           <div className="cx__sheet" data-usage="">{usagePanel}</div>
         </Sheet>
       )}
+      {!full && <SizeGrip axis="width" className="cx__grip cx__grip--w" label={t({ en: 'Example width', ko: '예제 폭' })} controls={ids.ex}
+        bounds={sizes ? { now: sizes.ex, lo: Math.min(280, sizes.room), hi: sizes.room } : null} set={(w) => setSize((x) => ({ ...x, w }))} />}
     </div>
+    </>
   );
 }
 

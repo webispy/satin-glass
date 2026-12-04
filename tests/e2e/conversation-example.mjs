@@ -11,7 +11,9 @@
 // description), sends nothing on Enter or Send, offers no suggestion, and coming back says so in a toast (the
 // suggestions back); the usage limit likewise, with the time until it resets and the meter full; "send fails" marks
 // the message "not sent" with Retry and says so once, and Retry sends it and the answer comes; offline in the middle
-// of an answer cuts it off ("could not finish" said once) and Try again brings it whole, in its place.
+// of an answer cuts it off ("could not finish" said once) and Try again brings it whole, in its place. Grips set the
+// example's width and the conversation's height (dragged and by keys, right to left too), and loading on a phone moves
+// no focus.
 // usage: node tests/e2e/conversation-example.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, controls, overlays, feedback
 // components: MenuItem, MenuRadioGroup   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
@@ -355,6 +357,77 @@ for (const [lang, width] of [['ko', 390], ['en', 390], ['ko', 320]]) {
   ok('…the status region follows the new attempt: "answering", then "ready", once each', JSON.stringify(after) === JSON.stringify(['답변을 작성하고 있습니다', '답변을 완료했습니다']), JSON.stringify(after));
   ok('…and the focus is in the field, not lost with the button', await field.evaluate((t) => document.activeElement === t));
   ok('mid-answer: no page or console error', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---------------------------------------------------------------- the size grips (a docs tool), and loading on a phone
+   Grips set the example's width and the conversation's height, to see the parts follow. Separators with their values
+   from the start (axe asks for them), dragged (the pointer, 1:1, stopping at the bounds) and by keys (8 px, Shift 64,
+   Home and End): the width below 840 px folds the usage panel into its button and the floating composer stays centred
+   12 px from the sides; the height grip stays on the conversation's bottom edge, a usage panel beside it taller or
+   not; in right to left the width grip is on the left and follows the pointer there; Reset size restores both and
+   keeps the focus; full screen has none; nothing scrolls the page sideways. On a phone, opening the page moves no
+   focus (the first measurement of the width is not a crossing of 840 px: it once put the focus on the Usage button) */
+{
+  const { p, ctx, ex, errs } = await open('lang=ko&rm=1&layout=float');
+  const gw = p.getByRole('separator', { name: '예제 폭' }), gh = p.getByRole('separator', { name: '대화 높이' });
+  const vals = async (g) => [await g.getAttribute('aria-valuenow'), await g.getAttribute('aria-valuemin'), await g.getAttribute('aria-valuemax')];
+  const [vw, vh] = [await vals(gw), await vals(gh)];
+  ok('grips: the width and height grips, named separators, vertical and horizontal, their values there from the start',
+    (await gw.getAttribute('aria-orientation')) === 'vertical' && (await gh.getAttribute('aria-orientation')) === 'horizontal'
+    && vw[0] === String(await ex.evaluate((r) => Math.round(r.getBoundingClientRect().width))) && vw[1] === '280' && vh[1] === '320' && vh[2] === '1200', JSON.stringify({ vw, vh }));
+  const width = () => ex.evaluate((r) => Math.round(r.getBoundingClientRect().width));
+  const chatH = () => ex.locator('.cx__chat').evaluate((c) => Math.round(c.getBoundingClientRect().height));
+  const room = await ex.evaluate((r) => r.parentElement.clientWidth);
+  /* within the window: a pointer taken past its edge sends no pointerup in Firefox under Playwright */
+  const drag = async (loc, dx, dy) => { const r = await loc.boundingBox(); const x = r.x + r.width / 2, y = r.y + r.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx, y + dy, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(250); };
+  await drag(gw, -(room - 480), 0);
+  const narrow = { w: await width(), now: await gw.getAttribute('aria-valuenow'), wide: await ex.evaluate((r) => r.hasAttribute('data-wide')),
+    button: await ex.locator('[data-usage-button]').isVisible(), card: await ex.evaluate((r) => { const c = r.querySelector('.cx__chat').getBoundingClientRect(), k = r.querySelector('.sg-composer').getBoundingClientRect(); return [Math.round(k.left - c.left), Math.round(c.right - k.right)]; }),
+    hscroll: await p.evaluate(() => document.documentElement.scrollWidth > innerWidth) };
+  ok('dragged to 480 px: the example 480 wide (its grip says so), the usage panel behind its button, the floating composer 12 px from both sides, no page scroll',
+    narrow.w === 480 && narrow.now === '480' && !narrow.wide && narrow.button && narrow.card[0] === 12 && narrow.card[1] === 12 && !narrow.hscroll, JSON.stringify(narrow));
+  await drag(gw, -1000, 0);
+  ok('dragged past the narrow end: it stops at 280 px', await width() === 280, String(await width()));
+  /* read once the page has laid out the change and the example has measured it (a frame or two) */
+  const settle = () => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await gw.focus(); await p.keyboard.press('End'); await settle();
+  ok('End: the page\'s width (the panel beside again)', await width() === room && await ex.evaluate((r) => r.hasAttribute('data-wide')), String(await width()));
+  await p.keyboard.press('ArrowLeft'); await p.keyboard.press('Shift+ArrowLeft'); await settle();
+  ok('the arrow keys: 8 px, and 64 with Shift', await width() === room - 72, String(await width()));
+  const h0 = await chatH();
+  await gh.focus(); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Shift+ArrowDown'); await settle();
+  ok('the height\'s grip: down by 8 and 64', await chatH() === h0 + 72, JSON.stringify([h0, await chatH()]));
+  await p.keyboard.press('Home'); await settle();
+  const low = { h: await chatH(), now: await gh.getAttribute('aria-valuenow'), min: await ex.locator('.cx__chat').evaluate((c) => getComputedStyle(c).minHeight) };
+  ok('Home: the least height, 320 px (the box still holds its header, list and composer), and the grip says what it is', low.min === '320px' && low.h >= 320 && low.now === String(low.h), JSON.stringify(low));
+  /* the usage panel beside is taller now: the grip is still on the conversation's edge */
+  const edge = await ex.evaluate((r) => { const c = r.querySelector('.cx__chat').getBoundingClientRect(), g = r.querySelector('.cx__grip--h').getBoundingClientRect(), u = r.querySelector('.cx__usage')?.getBoundingClientRect(); return { chat: Math.round(c.bottom), grip: Math.round(g.top + g.height / 2), usage: u && Math.round(u.bottom) }; });
+  ok('the height grip on the conversation\'s bottom edge while the usage panel beside is taller', edge.usage > edge.chat && Math.abs(edge.grip - edge.chat - 10) <= 2, JSON.stringify(edge));
+  await drag(gh, 0, 80);
+  ok('the height\'s grip follows the pointer down', await chatH() === low.h + 80, JSON.stringify([low.h, await chatH()]));
+  /* by keyboard, from below the threshold: the focus stays on the button (not moved to the panel that comes back) */
+  await gw.focus(); await p.keyboard.press('Home');
+  await p.getByRole('button', { name: '크기 초기화' }).focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(250);
+  ok('Reset size: the page\'s width and the box\'s own height, the focus kept on the button', await width() === room && await chatH() === h0
+    && await p.evaluate(() => document.activeElement?.hasAttribute('data-size-reset')), JSON.stringify([await width(), await chatH(), h0, await p.evaluate(() => document.activeElement?.className)]));
+  await ex.locator('[data-full-button]').click();
+  ok('full screen: no grips', await gw.count() === 0 && await gh.count() === 0);
+  await ex.locator('[data-full-button]').click();
+  /* right to left: the width grip on the left; dragging it right makes the example narrower */
+  await p.evaluate(() => { document.documentElement.dir = 'rtl'; });
+  await p.waitForTimeout(200);
+  const [gBox, eBox] = [await gw.boundingBox(), await ex.boundingBox()];
+  await drag(gw, 200, 0);
+  ok('right to left: the width grip at the left end, and dragged right the example is 200 px narrower', gBox.x < eBox.x && await width() === room - 200, JSON.stringify({ grip: gBox.x, ex: eBox.x, w: await width() }));
+  ok('grips: no page or console error', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+{
+  const { p, ctx } = await open('lang=ko', 390);
+  await p.waitForTimeout(500);
+  ok('390 px: opening the page moves no focus (the Usage button is not focused as the width is first measured)', await p.evaluate(() => document.activeElement === document.body || document.activeElement === null),
+    await p.evaluate(() => `${document.activeElement?.tagName}.${document.activeElement?.className}`));
   await ctx.close();
 }
 
