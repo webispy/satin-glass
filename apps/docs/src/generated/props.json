@@ -889,7 +889,7 @@
     "type": "boolean",
     "required": false,
     "default": "true",
-    "description": "A bubble above the thumb shows the value while it is dragged."
+    "description": "A bubble above the thumb shows the value while it is held, and for a moment after a key changes it."
    }
   ],
   "inherits": [
