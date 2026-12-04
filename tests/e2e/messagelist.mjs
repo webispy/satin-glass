@@ -417,6 +417,23 @@ if (!PERF) {
   await release();
   const after = await drawn();
   ok('a message in view grown, then a long scrollbar jump before the report: the destination drawn, exactly where the scrollbar put it', held.covered && held.top === to && after.covered && after.top === to, JSON.stringify({ to, held, after }));
+  /* in the very frame a long jump lands (read in a frame callback queued after the list's own, before that frame is
+     painted): the rows cover the view. Away from the end the window's change is drawn after the frame that answers
+     a wheel step, but a move past the rows drawn (a scrollbar drag, Home) is drawn in it, never a spacer (#253) */
+  const first = [];
+  for (const at of [0.6, 0.1, 0.45]) {
+    first.push(await s.evaluate((el, at) => new Promise((done) => {
+      el.addEventListener('scroll', () => requestAnimationFrame(() => {
+        const v = el.getBoundingClientRect(), r = [...el.querySelectorAll('.sg-messagelist__row')].map((x) => x.getBoundingClientRect()).filter((x) => x.bottom > v.top + 1 && x.top < v.bottom - 1).sort((a, b) => a.top - b.top);
+        let y = v.top + 1;
+        for (const x of r) { if (x.top > y + 1) break; y = Math.max(y, x.bottom); }
+        done({ at, covered: y >= v.bottom - 1 });
+      }), { once: true });
+      el.scrollTop = (el.scrollHeight - el.clientHeight) * at;
+    }), at));
+    await frames(p, 4);
+  }
+  ok('a long jump: the rows cover the view in the frame it lands in (no spacer shown for a frame)', first.every((x) => x.covered), JSON.stringify(first));
   ok('unmeasured changes: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
