@@ -1,0 +1,481 @@
+name: Publish release
+
+# Publishes a stable release of @satin-glass/tokens, core and react to npm under the `latest` dist-tag, then tags the
+# commit `vX.Y.Z` and makes its GitHub release. Run by hand only (Actions → Publish release → Run workflow, on main),
+# once the release commit is main's head (CONTRIBUTING.md, Releases); nightlies stay with publish-nightly.yml.
+#   - Version: the `version` input, X.Y.Z. It must be what main's head says it is: the subject `release: X.Y.Z`, the
+#     version of all three packages, and a `## X.Y.Z — YYYY-MM-DD` section in CHANGELOG.md, which becomes the release
+#     notes after an install line. Nothing is bumped or written here.
+#   - Auth: npm trusted publishing (OIDC). No token is stored; each package's npm settings trust this file
+#     (publish-release.yml) in the environment `npm-release`, whose required reviewer (the owner) approves each
+#     publish: that approval takes the place of the web 2FA of a publish from a terminal. Provenance comes with it.
+#   - Jobs: `gate` checks the commit, what npm and GitHub already have, and that CI on the commit's push to main has
+#     passed (it waits for CI; it does not wait for the Nightly WebKit run on macOS, but one that failed on the commit
+#     blocks); `build` installs, builds, tests and packs, with no publishing rights; `publish` takes only the packed
+#     tarballs (no checkout, no workspace install, no package scripts) and is the one job that can ask for an OIDC
+#     token; `release` creates the annotated tag and the GitHub release, and is the one job that can write to the
+#     repository. Tick dry_run to check and pack only (also a version already out): nothing is published, tagged or
+#     released.
+#   - Re-runs: a stop part way is finished by running again. "Re-run failed jobs" on that run, while its artifacts are
+#     kept (30 days), sends the same tarballs; a new run of the same version on the same commit packs afresh. Either
+#     way, a version already on npm with the same contents is skipped, and one with other contents stops the run unless
+#     npm says it came from this very commit (an earlier attempt's own pack). Once all three are out from that commit,
+#     a new run goes straight to the tag and the release, and once those are there too, it reports the release done.
+#     react goes last, so its `latest` never points past a set that is not all there. A tag already on another commit,
+#     a version on npm from another commit, or a `latest` newer than this version (checked again after the approval)
+#     stops the run.
+#   - Set up once (CONTRIBUTING.md, Releases): the environment `npm-release` (only main may deploy, the owner as
+#     required reviewer) and, on npmjs.com, a trusted publisher for this file in that environment on each package,
+#     right before the first release: npm drops a new one unless a publish through it succeeds within two days.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version to release, X.Y.Z (main's head must be `release: X.Y.Z`)"
+        type: string
+        required: true
+      dry_run:
+        description: Check and pack only; publish, tag and release nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+env:
+  PACKAGES: tokens core react   # in publishing order; a2ui is private
+
+jobs:
+  gate:
+    name: Is main's head release ${{ inputs.version }}, tested and not yet out?
+    if: github.repository == 'webispy/satin-glass' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.c.outputs.sha }}
+      version: ${{ steps.c.outputs.version }}
+      publish: ${{ steps.s.outputs.publish }}
+      release: ${{ steps.s.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      # the commit itself: its subject, the packages' versions and the changelog section (no token in this step)
+      - id: c
+        env:
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
+          fail() { echo "::error::$1"; echo "Not released: $1" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || fail "the version \"$VERSION\" is not X.Y.Z"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          subject="$(git log -1 --format=%s "$SHA")"
+          [ "$subject" = "release: $VERSION" ] || fail "main's head ${SHA:0:12} is \"$subject\", not \"release: $VERSION\""
+          for p in $PACKAGES; do
+            v="$(node -p "require('./packages/$p/package.json').version")"
+            [ "$v" = "$VERSION" ] || fail "packages/$p/package.json is $v, not $VERSION"
+          done
+          mkdir -p "$RUNNER_TEMP/notes"
+          node scripts/release-notes.mjs "$VERSION" > "$RUNNER_TEMP/notes/notes.md" 2> "$RUNNER_TEMP/notes.err" \
+            || fail "$(cat "$RUNNER_TEMP/notes.err")"
+      # what is already out, and CI on the commit's push
+      - id: s
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ github.sha }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
+          fail() { echo "::error::$1"; echo "Not released: $1" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          short="${SHA:0:12}"; tag="v$VERSION"; repo="repos/$GITHUB_REPOSITORY"
+          # every GitHub API answer is checked: a failed call stops the run, it never reads as "no evidence"
+          api() { local out; out="$(gh api --paginate "$1" --jq "$2")" || { echo "::error::GitHub API failed: $1" >&2; exit 1; }; printf '%s\n' "$out"; }
+          # the same for a read where only a 404 means "not there": prints `absent` then
+          get() {
+            local out err; err="$(mktemp)"
+            if out="$(gh api "$1" --jq "$2" 2>"$err")"; then printf '%s\n' "$out"
+            elif grep -q 'HTTP 404' "$err"; then echo absent
+            else cat "$err" >&2; echo "::error::GitHub API failed: $1" >&2; exit 1; fi
+          }
+          # npm likewise, for an exact version: "<integrity> <gitHead>" from one answer (gitHead `none` when it has
+          # none), `absent` on a confirmed 404
+          meta() {
+            local out err; err="$(mktemp)"
+            if out="$(npm view "$1" --json 2>"$err")"; then
+              node -e 'const m = JSON.parse(require("fs").readFileSync(0, "utf8")); if (!m.dist?.integrity) process.exit(1); console.log(`${m.dist.integrity} ${m.gitHead || "none"}`)' <<< "$out" \
+                || { echo "::error::npm view $1 answered without an integrity" >&2; exit 1; }
+            elif grep -q E404 "$err"; then echo absent
+            else cat "$err" >&2; echo "::error::npm view $1 failed" >&2; exit 1; fi
+          }
+          # X.Y.Z against another version: newer, same or older
+          cmp() { node -e 'const [a, b] = process.argv.slice(1).map((v) => v.split(/[.-]/).slice(0, 3).map(Number)); const c = a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; console.log(c > 0 ? "newer" : c < 0 ? "older" : "same")' "$1" "$2"; }
+
+          # the tag: none yet, or (an earlier run of this release) on this commit
+          t="$(get "$repo/git/ref/tags/$tag" '"\(.object.type) \(.object.sha)"')"
+          case "$t" in
+            absent) tagged=0 ;;
+            "tag "*) [ "$(api "$repo/git/tags/${t#tag }" '"\(.object.type) \(.object.sha)"')" = "commit $SHA" ] || fail "the tag $tag is already on another commit"; tagged=1 ;;
+            "commit $SHA") tagged=1 ;;
+            *) fail "the tag $tag is already on another commit" ;;
+          esac
+          rel="$(get "$repo/releases/tags/$tag" .id)"   # a published release (drafts are not found)
+          released=0; [ "$tagged" = 0 ] || [ "$rel" = absent ] || released=1
+
+          # npm: each package has this version from this commit (an earlier run) or not at all; and `latest` is not
+          # newer, which publishing would move back
+          out=0; stale=""
+          for p in $PACKAGES; do
+            id="@satin-glass/$p@$VERSION"
+            m="$(meta "$id")"
+            if [ "$m" != absent ]; then
+              [ "${m#* }" = "$SHA" ] || fail "$id is already on npm, not from $short (gitHead: ${m#* })"
+              out=$((out + 1))
+            fi
+            latest="$(npm view "@satin-glass/$p" dist-tags.latest)" || fail "npm view @satin-glass/$p failed"
+            if [ -n "$latest" ]; then
+              c="$(cmp "$VERSION" "$latest")"
+              case "$c" in newer | same) ;; older) fail "@satin-glass/$p's latest is $latest, newer than $VERSION" ;; *) fail "comparing $VERSION with $latest failed" ;; esac
+            fi
+            [ "$latest" = "$VERSION" ] || stale="$stale @satin-glass/$p@latest=${latest:-none}"
+          done
+          read -ra all <<< "$PACKAGES"; n="${#all[@]}"
+          # all out from an earlier run: its `latest` check must have passed too, or this run would release with a
+          # stale tag
+          [ "$out" != "$n" ] || [ -z "$stale" ] || fail "$VERSION is on npm but latest is not:$stale (repair: npm dist-tag add @satin-glass/<p>@$VERSION latest)"
+          if [ "$out" = "$n" ] && [ "$released" = 1 ] && [ "$DRY" != true ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"; echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "Already released: $VERSION is on npm from $short, tagged $tag, with its GitHub release." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # CI: the latest attempt of this commit's push to main has passed; waited for (up to 150 minutes)
+          ci_state() {
+            local out; out="$(gh api "$repo/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$SHA&per_page=1" --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"')" \
+              || { echo "::error::GitHub API failed: CI runs" >&2; exit 1; }
+            printf '%s\n' "$out"
+          }
+          for i in $(seq 1 150); do
+            ci="$(ci_state)"
+            case "$ci" in "completed "*) break ;; esac
+            # no CI run for this commit's push after 10 minutes: nothing to wait for
+            if [ "$ci" = "null null" ] && [ "$i" -ge 10 ]; then break; fi
+            sleep 60
+          done
+          # WebKit on macOS (Nightly), not waited for: the newest finished run of this commit whose four WebKit shards
+          # ran decides, as in publish-nightly.yml; a run in progress, or none, does not block, a failed one does
+          webkit() {
+            local runs_ jobs id st con
+            runs_="$(api "$repo/actions/workflows/nightly.yml/runs?head_sha=$SHA&per_page=100" '.workflow_runs[] | "\(.id) \(.status) \(.conclusion)"')"
+            while read -r id st con; do
+              [ -n "$id" ] || continue
+              [ "$st" = completed ] || continue
+              [ "$con" = success ] || { echo failed; return; }
+              jobs="$(api "$repo/actions/runs/$id/jobs?per_page=50" '[.jobs[] | select(.name | test("^WebKit on macOS [1-4]/4$")) | .conclusion] | sort | join(" ")')"
+              case "$jobs" in
+                "success success success success") echo ok; return ;;
+                "skipped skipped skipped skipped") continue ;;
+                *) echo failed; return ;;
+              esac
+            done <<< "$runs_"
+            echo none
+          }
+          wk="$(webkit)"
+          echo "$VERSION from $short · CI on its push: $ci · WebKit on macOS: $wk (not waited for; only a failed run blocks)" >> "$GITHUB_STEP_SUMMARY"
+          [ "$ci" = "completed success" ] || fail "CI on the push of $short has not passed ($ci)"
+          [ "$wk" != failed ] || fail "the Nightly WebKit run on macOS failed on $short"
+
+          if [ "$out" = "$n" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Already on npm from $short: going on to the tag and the GitHub release." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            [ "$out" = 0 ] || echo "Partly on npm from $short ($out of $n): the rest is published." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          [ "$tagged" = 0 ] || echo "The tag $tag is already on $short." >> "$GITHUB_STEP_SUMMARY"
+      # overwrite: "Re-run all jobs" keeps the run, and its artifacts, and uploads again
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/notes/notes.md
+          retention-days: 30
+          overwrite: true
+
+  build:
+    name: Build, test and pack
+    needs: gate
+    # on a dry run too, to check and pack what is already out
+    if: needs.gate.result == 'success' && (needs.gate.outputs.publish == 'true' || inputs.dry_run == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # the commit each package came from, for npm (gitHead): what a re-run reads to know an earlier attempt's publish
+      - env:
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
+          for p in $PACKAGES; do
+            node -e 'const f=process.argv[1], j=require(f); j.gitHead=process.argv[2]; require("fs").writeFileSync(f, JSON.stringify(j, null, 2) + "\n")' "$PWD/packages/$p/package.json" "$SHA"
+          done
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm test
+        env:
+          LC_ALL: en_US.UTF-8
+      - run: node scripts/docs-props.mjs --check
+      # pack (workspace:* becomes the exact version), then check every tarball: its name, version, source commit and
+      # that each @satin-glass dependency is that exact version
+      - env:
+          VERSION: ${{ needs.gate.outputs.version }}
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
+          mkdir -p "$RUNNER_TEMP/pack"
+          for p in $PACKAGES; do (cd "packages/$p" && pnpm pack --pack-destination "$RUNNER_TEMP/pack" >/dev/null); done
+          cd "$RUNNER_TEMP/pack"
+          : > manifest.txt
+          for p in $PACKAGES; do
+            t="satin-glass-$p-$VERSION.tgz"
+            [ -f "$t" ] || { echo "::error::missing $t"; ls; exit 1; }
+            tar -xzOf "$t" package/package.json > m.json
+            node -e '
+              const m = require("./m.json"), [name, version, sha] = process.argv.slice(1);
+              const bad = [];
+              if (m.name !== name) bad.push(`name ${m.name}`);
+              if (m.version !== version) bad.push(`version ${m.version}`);
+              if (m.gitHead !== sha) bad.push(`gitHead ${m.gitHead}`);
+              for (const k of ["dependencies", "peerDependencies", "optionalDependencies"])
+                for (const [d, r] of Object.entries(m[k] || {})) if (d.startsWith("@satin-glass/") && r !== version) bad.push(`${k} ${d}@${r}`);
+              if (m.private) bad.push("private");
+              if (bad.length) { console.error(`${name}: ${bad.join(", ")}`); process.exit(1); }
+            ' "@satin-glass/$p" "$VERSION" "$SHA"
+            d="$(openssl dgst -sha512 -binary "$t" | openssl base64 -A)"; [ -n "$d" ]
+            echo "$t $d" >> manifest.txt
+          done
+          rm m.json
+          cat manifest.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-release
+          path: ${{ runner.temp }}/pack/
+          retention-days: 30
+          overwrite: true
+      - env:
+          VERSION: ${{ needs.gate.outputs.version }}
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          {
+            echo "### Packed $VERSION"
+            echo "From $SHA."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish to npm (latest)
+    needs: [gate, build]
+    if: needs.gate.outputs.publish == 'true' && inputs.dry_run == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write   # npm trusted publishing; this job runs no project code
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install -g npm@11.21.3 --ignore-scripts && npm --version   # trusted publishing needs npm 11.5.1 or later
+      - uses: actions/download-artifact@v7
+        with:
+          name: npm-release
+          path: pack
+      - env:
+          VERSION: ${{ needs.gate.outputs.version }}
+          SHA: ${{ needs.gate.outputs.sha }}
+        working-directory: pack
+        run: |
+          set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
+          # only the expected tarballs, unchanged since they were packed
+          for p in $PACKAGES; do
+            t="satin-glass-$p-$VERSION.tgz"
+            want="$(awk -v t="$t" '$1 == t { print $2 }' manifest.txt)"
+            got="$(openssl dgst -sha512 -binary "$t" | openssl base64 -A)"
+            [ -n "$want" ] && [ "$want" = "$got" ] || { echo "::error::$t does not match what was packed"; exit 1; }
+          done
+          # each tarball's own package.json, which npm publishes by: its name, version and commit, no top-level `tag`
+          # (it would win over --tag latest) and a publishConfig of only `access: public`
+          for p in $PACKAGES; do
+            tar -xzOf "satin-glass-$p-$VERSION.tgz" package/package.json \
+              | node -e '
+                  const m = JSON.parse(require("fs").readFileSync(0, "utf8")), [name, version, sha] = process.argv.slice(1);
+                  const bad = [];
+                  if (m.name !== name || m.version !== version || m.gitHead !== sha) bad.push(`${m.name}@${m.version} from ${m.gitHead}`);
+                  if ("tag" in m) bad.push(`tag ${m.tag}`);
+                  if (Object.entries(m.publishConfig ?? {}).some(([k, v]) => k !== "access" || v !== "public")) bad.push(`publishConfig ${JSON.stringify(m.publishConfig)}`);
+                  if (bad.length) { console.error(bad.join(", ")); process.exit(1); }
+                ' "@satin-glass/$p" "$VERSION" "$SHA" \
+              || { echo "::error::satin-glass-$p-$VERSION.tgz is not what the gate checked"; exit 1; }
+          done
+          # what npm has for an exact version: "<integrity> <gitHead>" from one answer, "absent" on a confirmed 404, a
+          # stop on any other error
+          meta() {
+            local out err; err="$(mktemp)"
+            if out="$(npm view "$1" --json 2>"$err")"; then
+              node -e 'const m = JSON.parse(require("fs").readFileSync(0, "utf8")); if (!m.dist?.integrity) process.exit(1); console.log(`${m.dist.integrity} ${m.gitHead || "none"}`)' <<< "$out" \
+                || { echo "::error::npm view $1 answered without an integrity" >&2; exit 1; }
+            elif grep -q E404 "$err"; then echo absent
+            else cat "$err" >&2; echo "::error::npm view $1 failed" >&2; exit 1; fi
+          }
+          # npm's answer against the packed tarball: the same (skip), from this commit but packed by an earlier run (a
+          # published version cannot be replaced, so it stands), or other contents (stop)
+          judge() {
+            if [ "${2%% *}" = "$3" ]; then echo "$1: on npm with the packed contents"
+            elif [ "${2#* }" = "$SHA" ]; then echo "::warning::$1 is on npm from this commit, packed by an earlier run; kept"
+            else echo "::error::$1 is on npm with other contents"; exit 1; fi
+          }
+          # npm's `latest` may have moved on while the run waited for approval: never move it back
+          for p in $PACKAGES; do
+            latest="$(npm view "@satin-glass/$p" dist-tags.latest)" || { echo "::error::npm view @satin-glass/$p failed"; exit 1; }
+            [ -n "$latest" ] || continue
+            older="$(node -e 'const [a, b] = process.argv.slice(1).map((v) => v.split(/[.-]/).slice(0, 3).map(Number)); console.log((a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) < 0)' "$VERSION" "$latest")"
+            [ "$older" = false ] || { echo "::error::@satin-glass/$p's latest is now $latest, newer than $VERSION"; exit 1; }
+          done
+          for p in $PACKAGES; do
+            t="satin-glass-$p-$VERSION.tgz"; id="@satin-glass/$p@$VERSION"
+            want="sha512-$(awk -v t="$t" '$1 == t { print $2 }' manifest.txt)"
+            got="$(meta "$id")"
+            if [ "$got" = absent ]; then
+              # an error from publish may still have published it, and npm may show a new version only minutes later:
+              # read back while it is absent (up to 5 minutes), then judge what is there
+              if ! npm publish "$PWD/$t" --tag latest --provenance --access public --ignore-scripts --registry https://registry.npmjs.org/; then
+                for ((k = 0; k < 10; k++)); do sleep 30; got="$(meta "$id")"; [ "$got" = absent ] || break; done
+                [ "$got" != absent ] || { echo "::error::publishing $id failed"; exit 1; }
+                judge "$id" "$got" "$want"
+              fi
+            else
+              judge "$id" "$got" "$want"
+            fi
+          done
+          # `latest` of every package is this version. npm answers a read with the old tags for a few minutes after a
+          # publish, so it is read again every 30 s for up to 10 minutes before it counts as wrong
+          bad=""
+          for ((i = 1; i <= 21; i++)); do
+            bad=""
+            for p in $PACKAGES; do
+              tag="$(npm view "@satin-glass/$p" dist-tags.latest)" || { echo "::error::npm view @satin-glass/$p failed"; exit 1; }
+              [ "$tag" = "$VERSION" ] || bad="$bad @satin-glass/$p@latest=$tag"
+            done
+            [ -n "$bad" ] && ((i < 21)) || break
+            echo "waiting for npm to show the tags:$bad"; sleep 30
+          done
+          [ -z "$bad" ] || { echo "::error::latest tags not on $VERSION:$bad (repair: npm dist-tag add @satin-glass/<p>@$VERSION latest)"; exit 1; }
+      - env:
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          {
+            echo "### Published $VERSION under \`latest\`"
+            for p in $PACKAGES; do echo "- @satin-glass/$p@$VERSION"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Tag and release on GitHub
+    needs: [gate, publish]
+    # after a publish, or straight from the gate when all three are already out from this commit
+    if: >-
+      !cancelled() && inputs.dry_run == false && needs.gate.result == 'success' && needs.gate.outputs.release == 'true' &&
+      (needs.publish.result == 'success' || (needs.gate.outputs.publish == 'false' && needs.publish.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: release-notes
+          path: notes
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.gate.outputs.version }}
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
+          tag="v$VERSION"; repo="repos/$GITHUB_REPOSITORY"
+          # the commit a tag ref ends at (an annotated tag is read through), `absent` on a confirmed 404
+          ends_at() {
+            local out err; err="$(mktemp)"
+            if out="$(gh api "$repo/git/ref/tags/$tag" --jq '"\(.object.type) \(.object.sha)"' 2>"$err")"; then :
+            elif grep -q 'HTTP 404' "$err"; then echo absent; return
+            else cat "$err" >&2; echo "::error::GitHub API failed: the tag $tag" >&2; exit 1; fi
+            case "$out" in
+              "tag "*) gh api "$repo/git/tags/${out#tag }" --jq '.object.sha' || { echo "::error::GitHub API failed: the tag object" >&2; exit 1; } ;;
+              *) echo "${out#* }" ;;
+            esac
+          }
+          at="$(ends_at)"
+          if [ "$at" = absent ]; then
+            # an annotated tag, its message the version (as the earlier releases'), then its ref; a ref that appeared
+            # meanwhile is accepted only on this commit
+            obj="$(gh api -X POST "$repo/git/tags" -f tag="$tag" -f message="$VERSION" -f object="$SHA" -f type=commit --jq .sha)"
+            gh api -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$obj" --silent || at="$(ends_at)"
+            [ "$at" = absent ] || [ "$at" = "$SHA" ] || { echo "::error::the tag $tag is on $at, not $SHA"; exit 1; }
+            [ "$(ends_at)" = "$SHA" ] || { echo "::error::the tag $tag did not land on $SHA"; exit 1; }
+            echo "Tagged $SHA as $tag." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$at" != "$SHA" ]; then
+            echo "::error::the tag $tag is on $at, not $SHA"; exit 1
+          fi
+          # a published GitHub release of the tag (drafts are not found), `absent` on a confirmed 404
+          release_of() {
+            local out err; err="$(mktemp)"
+            if out="$(gh api "$repo/releases/tags/$1" --jq .html_url 2>"$err")"; then printf '%s\n' "$out"
+            elif grep -q 'HTTP 404' "$err"; then echo absent
+            else cat "$err" >&2; echo "::error::GitHub API failed: the release $1" >&2; exit 1; fi
+          }
+          url="$(release_of "$tag")"
+          if [ "$url" != absent ]; then
+            echo "The GitHub release $tag is already there: $url" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # marked latest unless a newer release already is (a late re-run)
+          err="$(mktemp)"
+          newest="$(gh api "$repo/releases/latest" --jq .tag_name 2>"$err")" \
+            || { grep -q 'HTTP 404' "$err" || { cat "$err" >&2; echo "::error::GitHub API failed: the latest release"; exit 1; }; newest=""; }
+          latest=true
+          if [ -n "$newest" ]; then
+            older="$(node -e 'const [a, b] = process.argv.slice(1).map((v) => v.replace(/^v/, "").split(/[.-]/).slice(0, 3).map(Number)); console.log((a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) < 0)' "$VERSION" "$newest")"
+            case "$older" in
+              true) latest=false; echo "::warning::$newest is newer and stays the latest release" ;;
+              false) ;;
+              *) echo "::error::comparing $VERSION with $newest failed"; exit 1 ;;
+            esac
+          fi
+          [ "$(ends_at)" = "$SHA" ] || { echo "::error::the tag $tag moved off $SHA"; exit 1; }
+          # a create that fails may still have made it (or another run did): read back before deciding
+          gh release create "$tag" --verify-tag --target "$SHA" --latest="$latest" --title "$VERSION" --notes-file notes/notes.md || true
+          url="$(release_of "$tag")"
+          [ "$url" != absent ] || { echo "::error::creating the release $tag failed"; exit 1; }
+          [ "$(ends_at)" = "$SHA" ] || { echo "::error::the tag $tag moved off $SHA"; exit 1; }
+          echo "Released $tag: $url" >> "$GITHUB_STEP_SUMMARY"

@@ -151,14 +151,34 @@ run.
 ## Releases
 
 The three packages are versioned together. A release is one commit, `release: X.Y.Z`: the version in every
-`packages/*/package.json`, the new section of `CHANGELOG.md`, and the status line in both READMEs. It is tagged
-`vX.Y.Z`. The changelog section is written then, from the commits and merged pull requests since the last tag
+`packages/*/package.json`, the new section of `CHANGELOG.md` (headed `## X.Y.Z — YYYY-MM-DD`), and the status line
+in both READMEs. The changelog section is written then, from the commits and merged pull requests since the last tag
 (`git log <last-tag>..main`, `gh pr list --state merged`), as release notes: `Breaking changes` first, each with
 what to do instead, then `Added`, `Changed` and `Fixed` — one line per entry, with its issue or pull request number,
 in what an app sees, not how it was built; the docs site's changes briefly; tests, CI and tooling in a line or two.
-Before tagging, `pnpm typecheck`, `pnpm test`, `node scripts/docs-props.mjs --check` and the full `pnpm e2e` pass:
-every suite in all three engines, plus the Chromium runs (each theme, motion personality and reduced setting; the
-render matrix and the axe scan with the docs in English) and performance with the CPU slowed 4×.
+Before the release commit is pushed, `pnpm typecheck`, `pnpm test`, `node scripts/docs-props.mjs --check` and the
+full `pnpm e2e` pass: every suite in all three engines, plus the Chromium runs (each theme, motion personality and
+reduced setting; the render matrix and the axe scan with the docs in English) and performance with the CPU slowed 4×.
+
+Once that commit is `main`'s head, run `.github/workflows/publish-release.yml` from the Actions tab (Publish release →
+Run workflow, on `main`) with the version, `X.Y.Z`. Nothing is published from a terminal. The workflow checks that the
+head commit is `release: X.Y.Z`, that all three packages are at that version, that `CHANGELOG.md` has its section, that
+the tag `vX.Y.Z` is not on another commit and the version on npm is not from another commit, that npm's `latest` is not
+newer, that CI on the commit's push passed (it waits for CI), and that the Nightly WebKit run on macOS has not failed on
+the commit (it does not wait for that run). It then builds, tests and packs, and waits for the owner to approve the
+`npm-release` environment; that approval takes the place of the 2FA prompt of a publish from a terminal. It publishes
+tokens, core and react under `latest` through npm trusted publishing (no token, with provenance), then creates the
+annotated tag `vX.Y.Z` on the commit and the GitHub release, titled `X.Y.Z`, whose notes are an install line followed by
+the changelog section. Tick `dry_run` to check and pack only: nothing is published, tagged or released. If a run stops
+part way, "Re-run failed jobs" on that run, or a new run of the same version on the same commit, finishes it: what is
+already on npm from that commit is skipped, and an existing tag or release on it is kept.
+
+Set up once, right before the first release through the workflow: in GitHub, an environment `npm-release` that only
+`main` may deploy to, with the owner as required reviewer; on npmjs.com, for each of the three packages, a second
+trusted publisher next to the nightly one (Settings → Trusted publishing → GitHub Actions) with owner `webispy`,
+repository `satin-glass`, workflow `publish-release.yml` and environment `npm-release`, with "Allow npm publish" on.
+As with the nightly binding below, a new binding lapses unless a publish through it succeeds within two days, and a
+dry run does not exercise it.
 
 Between releases, `.github/workflows/publish-nightly.yml` publishes the three packages under the `nightly` dist-tag
 each night `main` has changed (02:30 in Seoul), from a commit that passed both CI on its push and the Nightly WebKit
