@@ -7,6 +7,8 @@ const engine = process.env.BROWSER || 'chromium', Q = process.env.Q || '';
 /* how long the personality's smooth spring (the viewer's paging) takes to settle, from the tokens */
 const smoothMs = springDuration(motions[/motion=(\w+)/.exec(Q)?.[1] ?? 'lively'].smooth);
 const reduced = /rm=1/.test(Q);
+/* WebKit's Tab skips buttons unless Alt is held (its default setting) */
+const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
 const b = await pw[engine].launch();
 const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
 const p = await ctx.newPage();
@@ -133,6 +135,12 @@ await go('display');
     (await dlg.count()) === 1 && (await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === '닫기'
     && (await p.evaluate(() => getComputedStyle(document.body).overflow)) === 'hidden' && (await thumb.evaluate((e) => getComputedStyle(e).visibility)) === 'hidden');
   ok('viewer: counter and caption', (await dlg.locator('.sg-media__count').textContent()) === '2 / 6' && (await dlg.locator('.sg-media__caption').textContent()).includes('세로'));
+  /* the side buttons stand as far from the screen's edges as the top bar's (12 px, a floating bar's inset) */
+  {
+    const g = await p.evaluate(() => { const r = (s) => document.querySelector(`.sg-media ${s}`).getBoundingClientRect(), w = document.documentElement.clientWidth;
+      return { prev: Math.round(r('.sg-media__nav--prev').left), next: Math.round(w - r('.sg-media__nav--next').right), close: Math.round(w - r('.sg-media__actions').right) }; });
+    ok('viewer: the side buttons are as far from the edges as the top bar\'s', g.prev === g.close && g.next === g.close, JSON.stringify(g));
+  }
   /* paging */
   const trackX = () => p.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.sg-media__track')).transform).e);
   const x0 = await trackX();
@@ -330,6 +338,17 @@ await go('display');
     ok('touch (Chromium): pinching apart zooms with the fingers', during > 1.8 && during < 3.4, `scale ${during.toFixed(2)} (fingers 70 → 230 px)`);
   }
   await q.keyboard.press('0'); await q.waitForTimeout(500);
+  /* the side buttons are not drawn on a touch screen (a swipe pages), but a screen reader, whose gestures take the
+     place of the swipe, still finds them, and the keyboard reaches them and shows them */
+  {
+    const next = q.locator('.sg-media').getByRole('button', { name: '다음 사진' });
+    const drawn = () => next.evaluate((e) => getComputedStyle(e).display !== 'none' && getComputedStyle(e).clipPath === 'none');
+    const rest = await drawn(), named = (await next.count()) === 1;
+    let reached = false;
+    await q.locator('.sg-media').getByRole('button', { name: '닫기' }).focus();
+    for (let i = 0; i < 4 && !reached; i++) { await q.keyboard.press(TAB); reached = await next.evaluate((e) => e === document.activeElement); }
+    ok('touch: the side buttons are not drawn, yet stay for screen readers and show when the keyboard reaches them', !rest && named && reached && await drawn(), JSON.stringify({ rest, named, reached }));
+  }
   const sw = q.locator('.sg-media__stage');
   await sw.evaluate(() => {});
   await q.touchscreen.tap(10, 10).catch(() => {});
