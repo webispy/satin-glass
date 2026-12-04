@@ -197,7 +197,7 @@ function Small() {
               <li key={p.id}>
                 <span className="mini-list__name">{p.name}</span>
                 <Sparkline values={p.trend} style={{ width: 88 }} tone={p.trend[11] >= p.trend[0] ? 'success' : 'danger'} />
-                <BarMeter value={p.sold} max={best} width={56} tone={p.sold === best ? 'accent' : 'neutral'} />
+                <BarMeter value={p.sold} max={best} width={56} />
                 <span className="mini-list__num">{d.num(p.sold)}</span>
               </li>
             ))}
@@ -209,8 +209,9 @@ function Small() {
             {d.REGIONS.map((r) => (
               <li key={r.name}>
                 <span className="mini-list__name">{r.name}</span>
-                <IntervalPlot value={r.mean} low={r.low} high={r.high} min={0} max={5} reference={2} width={150} tone={r.mean > 2 ? 'accent' : 'neutral'} />
-                <span className="mini-list__num">{t({ en: `${r.mean.toFixed(1)} d`, ko: `${r.mean.toFixed(1)}일` })}</span>
+                <IntervalPlot value={r.mean} low={r.low} high={r.high} min={0} max={5} reference={2} width={150} />
+                {/* past the target is a warning, in the number's words and colour; the accent is for what is chosen (design language 8.6) */}
+                <span className={r.mean > 2 ? 'mini-list__num sg-cell-warning' : 'mini-list__num'}>{t({ en: `${r.mean.toFixed(1)} d`, ko: `${r.mean.toFixed(1)}일` })}</span>
               </li>
             ))}
           </ul>

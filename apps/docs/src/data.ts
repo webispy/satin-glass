@@ -120,11 +120,12 @@ function build(lang: Lang) {
     return { name: L(en, kn), mean, low: +(mean - 0.4 - R() * 0.3).toFixed(1), high: +(mean + 0.5 + R() * (island ? 1.4 : 0.6)).toFixed(1) };
   });
 
-  const fmt = new Intl.NumberFormat(locale), compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
+  const fmt = new Intl.NumberFormat(locale), compact = new Intl.NumberFormat(locale, { notation: 'compact', minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const num = (v: number) => fmt.format(v);
   const won = (v: number) => `₩${fmt.format(v)}`;
-  /** 1,234,000 → "123만" / "1.2M", 123,400,000 → "1.2억" / "123.4M" */
-  const wonShort = (v: number) => (ko ? (v >= 1e8 ? `${(v / 1e8).toFixed(1)}억` : v >= 1e4 ? `${fmt.format(Math.round(v / 1e4))}만` : fmt.format(v)) : compact.format(v));
+  /** 1,234,000 → "123만" / "1.2M", 12,000,000 → "1,200만" / "12.0M" (one decimal always, so a column of them lines up),
+      123,400,000 → "1.2억" / "123.4M" */
+  const wonShort = (v: number) => (ko ? (v >= 1e8 ? `${(v / 1e8).toFixed(1)}억` : v >= 1e4 ? `${fmt.format(Math.round(v / 1e4))}만` : fmt.format(v)) : v >= 1e4 ? compact.format(v) : fmt.format(v));
   /* text compared in the reader's language (the simulated server sorts this way) */
   const collator = new Intl.Collator(locale, { numeric: true });
   return { lang, locale, CATEGORIES, categoryLabel, PRODUCTS, STATUS, CHANNELS, ORDERS, DAYS, MONTHS, ORDER_CHANGE, STOCK_LOSS, CATEGORY_SHARE, REGIONS, num, won, wonShort, collator };
