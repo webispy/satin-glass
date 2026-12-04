@@ -169,7 +169,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:162-204",
+   "src": "layout.tsx:164-206",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -2986,7 +2986,7 @@
    ]
   },
   "ListItem": {
-   "src": "layout.tsx:89-141",
+   "src": "layout.tsx:91-143",
    "category": "layout",
    "uses": [
     "CheckIcon",
@@ -4486,7 +4486,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:206-222",
+   "src": "layout.tsx:208-224",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -4883,7 +4883,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:239-308",
+   "src": "layout.tsx:241-310",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -4939,7 +4939,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:343-363",
+   "src": "layout.tsx:345-365",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -4984,7 +4984,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:317-327",
+   "src": "layout.tsx:319-329",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -8724,28 +8724,28 @@
    },
    {
     "name": "ListItem",
-    "lines": "89-141",
+    "lines": "91-143",
     "owners": [
      "ListItem"
     ]
    },
    {
     "name": "AppBar",
-    "lines": "162-204",
+    "lines": "164-206",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "206-222",
+    "lines": "208-224",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "shown",
-    "lines": "224-226",
+    "lines": "226-228",
     "owners": [
      "Sidebar",
      "SidebarItem",
@@ -8754,21 +8754,21 @@
    },
    {
     "name": "Sidebar",
-    "lines": "239-308",
+    "lines": "241-310",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "317-327",
+    "lines": "319-329",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "343-363",
+    "lines": "345-365",
     "owners": [
      "SidebarItem"
     ]

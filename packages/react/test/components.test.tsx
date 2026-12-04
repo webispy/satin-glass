@@ -734,11 +734,15 @@ describe('ListItem', () => {
     /* rel is any element's attribute (RDFa), so it goes where the others go */
     expect(off.getAttribute('rel')).toBe('tag');
   });
-  it('href takes precedence over onClick, and disabled stops a button row', () => {
+  it('with href and onClick the row is a link that runs onClick when clicked; disabled stops a button row', () => {
     const on = vi.fn();
-    render(<List><ListItem title="Both" href="/both" onClick={on} disabled /><ListItem title="Off" onClick={on} disabled /></List>);
-    const both = screen.getByRole('link', { name: 'Both' });
-    fireEvent.click(both);
+    render(<List><ListItem title="Both" href="/both" onClick={on} /><ListItem title="Held" href="/held" onClick={on} disabled /><ListItem title="Off" onClick={on} disabled /></List>);
+    /* an enabled link row runs onClick before it is followed, as on Button and Link */
+    fireEvent.click(screen.getByRole('link', { name: 'Both' }));
+    expect(on).toHaveBeenCalledTimes(1);
+    on.mockClear();
+    /* a link cannot be disabled (it is still followed), but disabled keeps its onClick from running, as before */
+    fireEvent.click(screen.getByRole('link', { name: 'Held' }));
     expect(on).not.toHaveBeenCalled();
     const off = screen.getByRole('button', { name: 'Off' });
     expect((off as HTMLButtonElement).disabled).toBe(true);

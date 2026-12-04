@@ -1987,7 +1987,7 @@
     "type": "(MouseEventHandler<HTMLElement> & (() => void))",
     "required": false,
     "default": null,
-    "description": "Makes the whole row a button (ignored when `href` is set). On a button or link row, the `ref`, `className`, `style`, handlers and the other attributes (`aria-current`, `aria-label`, `id`, `data-*`) go to that button or link, the element that takes focus; `hidden`, `slot`, `aria-posinset`, `aria-setsize` and `aria-level` stay on the list item. An `aria-label` replaces the row's text as its name, so start it with the visible title."
+    "description": "Makes the whole row a button; with `href` the row is a link, and this runs when it is clicked, before the link is followed (as on Button and Link). On a button or link row, the `ref`, `className`, `style`, handlers and the other attributes (`aria-current`, `aria-label`, `id`, `data-*`) go to that button or link, the element that takes focus; `hidden`, `slot`, `aria-posinset`, `aria-setsize` and `aria-level` stay on the list item. An `aria-label` replaces the row's text as its name, so start it with the visible title."
    },
    {
     "name": "title",
@@ -2050,7 +2050,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Makes the whole row a link to this URL (takes precedence over `onClick`); attributes go to the link as described under `onClick`."
+    "description": "Makes the whole row a link to this URL (a link even with `onClick`, which then runs on a click unless the row is `disabled`); attributes go to the link as described under `onClick`."
    },
    {
     "name": "target",
@@ -2085,7 +2085,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "With `onClick` (ignored when `href` is set): cannot be pressed, and says so to assistive technology."
+    "description": "With `onClick`: cannot be pressed, and says so to assistive technology. A link row (`href`) cannot be disabled and is still followed, but its `onClick` does not run."
    },
    {
     "name": "selected",

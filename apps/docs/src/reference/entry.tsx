@@ -63,8 +63,7 @@ export function Index({ only, from }: { only?: string[]; from?: { id: string; la
   const [q, setQ] = useState(only ? '' : kept.q), [cat, setCat] = useState(only ? 'all' : kept.cat);
   /* back from a sheet: the list where it was, and focus on the row of the sheet just left. The app scrolls a new page
      to the top in its own effect, which runs after this one, so the scroll waits a frame. The scroll is noted on the
-     click that opens a sheet, in the capture phase: a ListItem with href drops onClick, and by the hash change the
-     browser has already scrolled to the top. */
+     click that opens a sheet, in the capture phase, before the hash change has the browser scroll to the top. */
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!kept.moved) return;
