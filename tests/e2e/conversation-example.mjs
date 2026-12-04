@@ -442,6 +442,58 @@ for (const [lang, width] of [['ko', 390], ['en', 390], ['ko', 320]]) {
   ok('grips: no page or console error', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
+/* a wide screen: the conversation widens past the page's column of text into the main area's room (the owner found
+   it stopped at the column with room left on both sides), centred on the column: at its widest its edges are the
+   room's (the main area less the page's padding; no contents rail on this page), LTR and RTL, no page scroll. Dragged,
+   its edge follows the pointer 1:1 past the column too (it grows on both sides there). Switching direction when wide,
+   and narrowing the window to 390 px, keep it inside the room (the width set is laid out within what there is) */
+const wideAt = (p) => p.evaluate(() => {
+  const r = (e) => e.getBoundingClientRect(), main = r(document.querySelector('.docs__main')), ps = getComputedStyle(document.querySelector('.docs__page'));
+  const col = document.querySelector('[data-demo="conversation-example"]').parentElement, cs = getComputedStyle(col), cr = r(col), c = r(document.querySelector('.cx__chat'));
+  const g = document.querySelector('.cx__grip--w');
+  return { chat: [c.left, c.right].map(Math.round), inner: [main.left + parseFloat(ps.paddingLeft), main.right - parseFloat(ps.paddingRight)].map(Math.round),
+    text: [cr.left + parseFloat(cs.paddingLeft), cr.right - parseFloat(cs.paddingRight)].map(Math.round), grip: Math.round(r(g).left + r(g).width / 2),
+    now: +g.getAttribute('aria-valuenow'), max: +g.getAttribute('aria-valuemax'), hscroll: document.documentElement.scrollWidth > innerWidth };
+});
+for (const dir of ['ltr', 'rtl']) {
+  const ctx = await b.newContext({ viewport: { width: 1600, height: 900 } });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.ORIGIN}/?lang=ko&rm=1&layout=float#/conversation-example`);
+  const ex = p.locator('[data-demo="conversation-example"]');
+  await ex.locator('.sg-composer').waitFor();
+  await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  await p.waitForTimeout(300);
+  const gw = p.getByRole('separator', { name: '대화 폭' });
+  const settle = () => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const out = dir === 'rtl' ? -1 : 1;
+  /* twice: the second End reads the room again with the example already wide (it once fell back to the column) */
+  await gw.focus(); await p.keyboard.press('End'); await settle(); await p.keyboard.press('End'); await settle();
+  const g = await wideAt(p);
+  ok(`1600 ${dir}: at its widest the conversation's edges are the main area's room (less the page's padding), past the text column, no page scroll`,
+    Math.abs(g.chat[0] - g.inner[0]) <= 1 && Math.abs(g.chat[1] - g.inner[1]) <= 1 && g.chat[1] - g.chat[0] > g.text[1] - g.text[0] + 100 && g.now === g.max && !g.hscroll, JSON.stringify(g));
+  /* dragged from there, inward 120 px and back out 50, still past the column (where it narrows and grows on both sides):
+     the grip stays under the pointer */
+  for (const dx of [-120 * out, 50 * out]) {
+    const b0 = await gw.boundingBox(), x0 = b0.x + b0.width / 2, y0 = b0.y + b0.height / 2;
+    await p.mouse.move(x0, y0); await p.mouse.down(); await p.mouse.move(x0 + dx, y0, { steps: 10 }); await p.mouse.up(); await settle();
+    const d = await wideAt(p);
+    ok(`1600 ${dir}: dragged ${Math.abs(dx)} px ${dx * out < 0 ? 'inward' : 'outward'} past the column, the grip stays under the pointer`, Math.abs(d.grip - (x0 + dx)) <= 2 && d.chat[1] - d.chat[0] > d.text[1] - d.text[0], JSON.stringify({ ...d, pointer: Math.round(x0 + dx) }));
+  }
+  /* the other direction, wide: measured again, still inside the room */
+  await p.evaluate((d) => { document.documentElement.dir = d; }, dir === 'rtl' ? 'ltr' : 'rtl');
+  await settle(); await p.waitForTimeout(200);
+  const f = await wideAt(p);
+  ok(`1600 ${dir} → other direction, wide: inside the room, no page scroll`, f.chat[0] >= f.inner[0] - 1 && f.chat[1] <= f.inner[1] + 1 && !f.hscroll, JSON.stringify(f));
+  /* the window narrowed to 390 px: the width laid out within the room, the grip's value within its bounds */
+  await p.setViewportSize({ width: 390, height: 900 }); await settle(); await p.waitForTimeout(300);
+  const n = await wideAt(p);
+  ok(`1600 ${dir}, wide, the window narrowed to 390: the conversation inside the room, its grip's value within bounds, no page scroll`,
+    n.chat[0] >= n.inner[0] - 1 && n.chat[1] <= n.inner[1] + 1 && n.now <= n.max && !n.hscroll, JSON.stringify(n));
+  ok(`1600 ${dir}: wide: no page or console error`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
 {
   const { p, ctx } = await open('lang=ko', 390);
   await p.waitForTimeout(500);

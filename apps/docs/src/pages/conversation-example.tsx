@@ -169,8 +169,11 @@ export function ConversationExample() {
 type Bounds = { now: number; lo: number; hi: number };
 /* one drag at a time across both grips (a second finger on the other grip does nothing) */
 let gripping = false;
-function SizeGrip({ axis, label, bounds, set, controls, className }: {
+function SizeGrip({ axis, label, bounds, set, controls, className, drag: dragTo }: {
   axis: 'width' | 'height'; label: string; bounds: Bounds | null; set: (px: number) => void; controls: string; className: string;
+  /* the size for a pointer moved `delta` px (physical) from where the drag began at size `from`, where the edge does not
+     move 1:1 with the size (a box centred on its column moves each edge half as far); left out, the size moves with it */
+  drag?: (from: number, delta: number) => number;
 }) {
   const drag = useRef<{ id: number; from: number; at: number; rtl: boolean; lo: number; hi: number } | null>(null);
   /* gone mid-drag (full screen): the other grip may be dragged again */
@@ -202,7 +205,7 @@ function SizeGrip({ axis, label, bounds, set, controls, className }: {
     /* the button was released where no pointerup arrived (outside the window): the drag is over */
     if (e.pointerType === 'mouse' && e.buttons === 0) { drag.current = null; gripping = false; return; }
     const delta = (axis === 'width' ? e.clientX : e.clientY) - d.at;
-    put(clamp(d.from + (axis === 'width' && d.rtl ? -delta : delta), d.lo, d.hi));
+    put(clamp(dragTo ? dragTo(d.from, delta) : d.from + (axis === 'width' && d.rtl ? -delta : delta), d.lo, d.hi));
   };
   const key = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (!bounds) return;
@@ -337,18 +340,65 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
      are: the conversation's (shown in the size bar above the example) and the example's (the room it has), kept current
      for the grips' values however they change (the window, the composer growing) */
   const [size, setSize] = useState<{ w?: number; h?: number }>({});
-  const [sizes, setSizes] = useState<{ chat: [number, number]; ex: number } | null>(null);
+  /* where the conversation may widen into, from the example's left edge (physical px): the docs' main area less the
+     page's padding, up to the contents rail beside the text where it shows (a wide screen has room on both sides of
+     the page's column of text, which ends at 980 px) */
+  const [sizes, setSizes] = useState<{ chat: [number, number]; ex: number; room: number; from: number; to: number; rtl: boolean } | null>(null);
   useEffect(() => {
-    const el = chat.current, ex = root.current;
-    if (!el || !ex) return;
-    const read = () => setSizes({ chat: [Math.round(el.offsetWidth), Math.round(el.offsetHeight)], ex: Math.round(ex.clientWidth) });
+    const el = chat.current, ex = root.current, col = ex?.parentElement;
+    if (!el || !ex || !col) return;
+    const main = ex.closest<HTMLElement>('.docs__main'), page = ex.closest<HTMLElement>('.docs__page');
+    /* measured on the column the example sits in, not the example, which a width set past it makes wider */
+    const read = () => {
+      const cs = getComputedStyle(col), cr = col.getBoundingClientRect();
+      const e = { left: cr.left + parseFloat(cs.paddingLeft), right: cr.right - parseFloat(cs.paddingRight), width: col.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) };
+      let from = 0, to = e.width;
+      if (main && page) {
+        const m = main.getBoundingClientRect(), ps = getComputedStyle(page);
+        let l = m.left + parseFloat(ps.paddingLeft), r = m.right - parseFloat(ps.paddingRight);
+        const rail = page.querySelector<HTMLElement>('.docs__toc');
+        if (rail && rail.getClientRects().length) {
+          const t = rail.getBoundingClientRect(), gap = parseFloat(ps.columnGap) || 0;
+          if (t.left >= e.right) r = Math.min(r, t.left - gap); else if (t.right <= e.left) l = Math.max(l, t.right + gap);
+        }
+        from = Math.min(0, Math.ceil(l - e.left)); to = Math.max(e.width, Math.floor(r - e.left));
+      }
+      setSizes({ chat: [Math.round(el.offsetWidth), Math.round(el.offsetHeight)], ex: Math.round(e.width), room: Math.round(to - from), from, to, rtl: getComputedStyle(col).direction === 'rtl' });   /* the column's: it places a block wider than it */
+    };
     const ro = new ResizeObserver(read);
-    for (const x of [el, ex]) ro.observe(x);
-    return () => ro.disconnect();
+    for (const x of [el, col, main]) if (x) ro.observe(x);
+    /* a change of direction mirrors the page without resizing anything: measured again */
+    const mo = new MutationObserver(read);
+    for (let x: Element | null = ex; x; x = x.parentElement) mo.observe(x, { attributes: true, attributeFilter: ['dir'] });
+    return () => { ro.disconnect(); mo.disconnect(); };
   }, []);
+  /* the width as laid out: the one set, within the room as it is now (a window that narrowed since, the sidebar back) */
+  const w = size.w === undefined ? undefined : sizes ? Math.max(Math.min(280, sizes.ex), Math.min(size.w, sizes.room)) : size.w;
+  /* where a conversation `v` wide sits, from the column's left (physical): at the column's start up to its width;
+     wider, centred on it and kept inside the room (a rail on one side pushes it the other way) */
+  const leftOf = (v: number) => !sizes ? 0 : v > sizes.ex ? Math.min(Math.max((sizes.ex - v) / 2, sizes.from), sizes.to - v) : sizes.rtl ? sizes.ex - v : 0;
+  const over = w !== undefined && !!sizes && w > sizes.ex;
+  /* its shift from where it would sit (the column's start: the left in left to right, the right in right to left) */
+  const shift = over && w !== undefined && sizes ? Math.round(leftOf(w) - (sizes.rtl ? sizes.ex - w : 0)) : 0;
+  /* the width for the grip's edge taken `dx` px: the edge follows the pointer 1:1, whether the width grows from the
+     column's start or, past the column, on both sides at once (each edge half as far) or one (against a bound) */
+  const widthFromDrag = (w0: number, dx: number) => {
+    if (!sizes) return w0;
+    const { ex, from, to, rtl } = sizes, l0 = leftOf(w0);
+    if (!rtl) {
+      const end = Math.min(to, l0 + w0 + dx);
+      if (end <= ex) return end;
+      const c = 2 * end - ex;
+      return (ex - c) / 2 >= from ? c : end - from;
+    }
+    const start = Math.max(from, l0 + dx);
+    if (start >= 0) return ex - start;
+    const c = ex - 2 * start;
+    return (ex + c) / 2 <= to ? c : to - start;
+  };
   /* the panel beside: a page of 840 px or more while the conversation takes its column's width; with a width set by
      its grip, wherever the panel fits beside it (16 px apart, 320 wide) */
-  const side = size.w === undefined ? roomy : !sizes || sizes.ex - size.w - 16 >= 320;
+  const side = w === undefined ? roomy : !sizes || sizes.ex - w - 16 >= 320;
   const wide = side && !full;
   const shown = sizes?.chat ?? null;
   const ids = { chat: useId() };
@@ -609,7 +659,8 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
         ko="대화 옆 가장자리와 아래 가장자리의 손잡이를 끌거나, 손잡이에 포커스를 두고 방향키를 누르면 대화의 폭과 높이가 바뀌어 목록과 입력란이 어떻게 따라가는지 볼 수 있습니다. 사용량 패널이 옆에 들어갈 자리가 없으면 패널은 버튼으로 접힙니다." />
     </Text>
     <div className="cx" ref={root} data-demo="conversation-example" data-wide={wide ? '' : undefined}
-      data-sized={size.w !== undefined ? '' : undefined} style={size.w !== undefined ? { '--cx-w': `${size.w}px` } as CSSProperties : undefined}>
+      data-sized={size.w !== undefined ? '' : undefined} data-over={over ? '' : undefined}
+      style={w !== undefined ? { '--cx-w': `${w}px`, '--cx-shift': `${shift}px` } as CSSProperties : undefined}>
       {/* one status region for the answers and one for what happens to a sent message, outside the list */}
       <StreamStatus state={current ? streamState(current.state) : 'idle'} answerId={current?.id} />
       <div role="status" className="sg-visually-hidden" data-notice="">{notice && <span key={notice.n}>{notice.text}</span>}</div>
@@ -666,7 +717,7 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
       </div>
       {!full && <>
         <SizeGrip axis="width" className="cx__grip cx__grip--w" label={t({ en: 'Conversation width', ko: '대화 폭' })} controls={ids.chat}
-          bounds={sizes ? { now: sizes.chat[0], lo: Math.min(280, sizes.ex), hi: sizes.ex } : null} set={(w) => setSize((x) => ({ ...x, w }))} />
+          bounds={sizes ? { now: sizes.chat[0], lo: Math.min(280, sizes.ex), hi: sizes.room } : null} set={(v) => setSize((x) => ({ ...x, w: v }))} drag={widthFromDrag} />
         <SizeGrip axis="height" className="cx__grip cx__grip--h" label={t({ en: 'Conversation height', ko: '대화 높이' })} controls={ids.chat}
           bounds={sizes ? { now: sizes.chat[1], lo: 320, hi: 1200 } : null} set={(h) => setSize((x) => ({ ...x, h }))} />
       </>}
