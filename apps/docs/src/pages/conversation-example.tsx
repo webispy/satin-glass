@@ -3,9 +3,8 @@
    KeyValueList, Banner, Sheet, toasts). Nothing here is conversation-specific code beyond the app's own state: it
    shows how the parts fit, and the states an app has to show (offline, a usage limit, a message that was not sent).
    A switch above the example sets the simulated state, and another where the composer sits: in flow under the
-   list, or floating over its bottom (ComposerDock). Grips at the example's inline end and under the conversation set the
-   example's width and the conversation's height, to see the parts follow (the usage panel folding into a button below
-   840 px). Answers are canned and arrive a word at a time on a timer;
+   list, or floating over its bottom (ComposerDock). Grips on the conversation's inline edge and under it set its width and
+   height, to see the parts follow (the usage panel folding into a button where it no longer fits beside it). Answers are canned and arrive a word at a time on a timer;
    every name, price and number is made up. */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
@@ -257,19 +256,21 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
   const live = useRef({ sim, lang, model, turns, hourly });
   live.current = { sim, lang, model, turns, hourly };
 
-  /* wide: the usage panel beside the conversation; narrow: behind a button, in a sheet. Growing past the threshold
-     with the sheet open closes it, and the focus goes to the panel that replaced it. The first measurement is where the
-     page starts, not a crossing: on a phone it once moved the focus to the Usage button as the page loaded */
+  /* wide: the usage panel beside the conversation; narrow: behind a button, in a sheet. Wide is a page of 840 px or
+     more while the conversation takes its column's width, and room for the panel beside a width set by its grip (side,
+     below). Growing past the
+     threshold with the sheet open closes it, and the focus goes to the panel that replaced it. The first measurement is
+     where the page starts, not a crossing: on a phone it once moved the focus to the Usage button as the page loaded */
   const root = useRef<HTMLDivElement>(null);
   const [roomy, setRoomy] = useState(true);
-  const wasRoomy = useRef(roomy);
+  const wasSide = useRef(roomy);
   useEffect(() => {
     const el = root.current;
     if (!el) return;
     let first = true;
     const ro = new ResizeObserver(() => {
       const now = el.clientWidth >= 840;
-      if (first) { first = false; wasRoomy.current = now; }
+      if (first) { first = false; wasSide.current = now; }
       setRoomy(now);
     });
     ro.observe(el);
@@ -331,36 +332,39 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
       el.removeAttribute('data-keyboard');
     };
   }, [full]);
-  const wide = roomy && !full;
 
-  /* the size set by the grips (unset: the page's width and the box's own height), and the sizes as they are: the
-     conversation's (shown in the size bar above the example), the example's and the room it has, kept current for the
-     grips' values however they change (the window, the composer growing) */
+  /* the conversation's size set by the grips (unset: its column's width and its own height), and the sizes as they
+     are: the conversation's (shown in the size bar above the example) and the example's (the room it has), kept current
+     for the grips' values however they change (the window, the composer growing) */
   const [size, setSize] = useState<{ w?: number; h?: number }>({});
-  const [sizes, setSizes] = useState<{ chat: [number, number]; ex: number; room: number } | null>(null);
+  const [sizes, setSizes] = useState<{ chat: [number, number]; ex: number } | null>(null);
   useEffect(() => {
-    const el = chat.current, ex = root.current, page = ex?.parentElement;
-    if (!el || !ex || !page) return;
-    const read = () => setSizes({ chat: [Math.round(el.offsetWidth), Math.round(el.offsetHeight)], ex: Math.round(ex.offsetWidth), room: page.clientWidth });
+    const el = chat.current, ex = root.current;
+    if (!el || !ex) return;
+    const read = () => setSizes({ chat: [Math.round(el.offsetWidth), Math.round(el.offsetHeight)], ex: Math.round(ex.clientWidth) });
     const ro = new ResizeObserver(read);
-    for (const x of [el, ex, page]) ro.observe(x);
+    for (const x of [el, ex]) ro.observe(x);
     return () => ro.disconnect();
   }, []);
+  /* the panel beside: a page of 840 px or more while the conversation takes its column's width; with a width set by
+     its grip, wherever the panel fits beside it (16 px apart, 320 wide) */
+  const side = size.w === undefined ? roomy : !sizes || sizes.ex - size.w - 16 >= 320;
+  const wide = side && !full;
   const shown = sizes?.chat ?? null;
-  const ids = { ex: useId(), chat: useId() };
+  const ids = { chat: useId() };
   const panelHead = useRef<HTMLHeadingElement>(null), usageButton = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (wide) setUsageOpen(false); }, [wide]);
   /* the control that held the focus went at the breakpoint (the sheet, the Usage button, the panel's heading): the
      focus goes to what replaced it rather than falling to the page. Full screen keeps the sheet on both sides of the
      breakpoint, and entering or leaving it keeps the focus on its button */
   useEffect(() => {
-    if (wasRoomy.current === roomy) return;
-    wasRoomy.current = roomy;
+    if (wasSide.current === side) return;
+    wasSide.current = side;
     if (full) return;
     const doc = root.current?.ownerDocument, at = doc?.activeElement;
     if (at && at !== doc.body) return;
-    (roomy ? panelHead.current : usageButton.current)?.focus();
-  }, [roomy, full]);
+    (side ? panelHead.current : usageButton.current)?.focus();
+  }, [side, full]);
 
   /* ---- answers, one at a time: thinking (by model), then a word at a time; Stop ends it where it is */
   const active = useRef<string | null>(null);
@@ -601,10 +605,10 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
       </Button>
     </div>
     <Text variant="footnote" tone="secondary" className="cx-sim__note">
-      <L en="Drag the grips on the example's right edge and under the conversation, or focus one and use the arrow keys, to set the width and height and see the list and the composer follow. Below 840 px the usage panel folds into a button."
-        ko="예제 오른쪽 끝과 대화 아래의 손잡이를 끌거나, 손잡이에 포커스를 두고 방향키를 누르면 폭과 높이가 바뀌어 목록과 입력란이 어떻게 따라가는지 볼 수 있습니다. 폭이 840px보다 좁으면 사용량 패널은 버튼으로 접힙니다." />
+      <L en="Drag the grips on the conversation's side and bottom edges, or focus one and use the arrow keys, to set its width and height and see the list and the composer follow. Where the usage panel no longer fits beside it, the panel folds into a button."
+        ko="대화 옆 가장자리와 아래 가장자리의 손잡이를 끌거나, 손잡이에 포커스를 두고 방향키를 누르면 대화의 폭과 높이가 바뀌어 목록과 입력란이 어떻게 따라가는지 볼 수 있습니다. 사용량 패널이 옆에 들어갈 자리가 없으면 패널은 버튼으로 접힙니다." />
     </Text>
-    <div className="cx" ref={root} id={ids.ex} data-demo="conversation-example" data-wide={wide ? '' : undefined}
+    <div className="cx" ref={root} data-demo="conversation-example" data-wide={wide ? '' : undefined}
       data-sized={size.w !== undefined ? '' : undefined} style={size.w !== undefined ? { '--cx-w': `${size.w}px` } as CSSProperties : undefined}>
       {/* one status region for the answers and one for what happens to a sent message, outside the list */}
       <StreamStatus state={current ? streamState(current.state) : 'idle'} answerId={current?.id} />
@@ -660,8 +664,12 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
           </MenuRadioGroup>
         </Menu>
       </div>
-      {!full && <SizeGrip axis="height" className="cx__grip cx__grip--h" label={t({ en: 'Conversation height', ko: '대화 높이' })} controls={ids.chat}
-        bounds={sizes ? { now: sizes.chat[1], lo: 320, hi: 1200 } : null} set={(h) => setSize((x) => ({ ...x, h }))} />}
+      {!full && <>
+        <SizeGrip axis="width" className="cx__grip cx__grip--w" label={t({ en: 'Conversation width', ko: '대화 폭' })} controls={ids.chat}
+          bounds={sizes ? { now: sizes.chat[0], lo: Math.min(280, sizes.ex), hi: sizes.ex } : null} set={(w) => setSize((x) => ({ ...x, w }))} />
+        <SizeGrip axis="height" className="cx__grip cx__grip--h" label={t({ en: 'Conversation height', ko: '대화 높이' })} controls={ids.chat}
+          bounds={sizes ? { now: sizes.chat[1], lo: 320, hi: 1200 } : null} set={(h) => setSize((x) => ({ ...x, h }))} />
+      </>}
       </div>
       {wide ? (
         <aside className="cx__usage" aria-labelledby="cx-usage-title" data-usage="">
@@ -674,8 +682,6 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
           <div className="cx__sheet" data-usage="">{usagePanel}</div>
         </Sheet>
       )}
-      {!full && <SizeGrip axis="width" className="cx__grip cx__grip--w" label={t({ en: 'Example width', ko: '예제 폭' })} controls={ids.ex}
-        bounds={sizes ? { now: sizes.ex, lo: Math.min(280, sizes.room), hi: sizes.room } : null} set={(w) => setSize((x) => ({ ...x, w }))} />}
     </div>
     </>
   );

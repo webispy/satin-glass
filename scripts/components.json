@@ -1811,7 +1811,7 @@
    ]
   },
   "ComposerDock": {
-   "src": "composerdock.tsx:50-162",
+   "src": "composerdock.tsx:50-212",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -1835,10 +1835,12 @@
     "sg-composer-dock__below",
     "sg-composer-dock__content",
     "sg-composer-dock__float",
-    "sg-composer-dock__main"
+    "sg-composer-dock__main",
+    "sg-messagelist"
    ],
    "stylesheets": [
-    "data.css"
+    "data.css",
+    "foundation.css"
    ],
    "pages": [
     "conversation",
@@ -1849,7 +1851,8 @@
     "composer-dock.mjs",
     "composer-motion.mjs",
     "composer.mjs",
-    "conversation-example.mjs"
+    "conversation-example.mjs",
+    "messagelist.mjs"
    ]
   },
   "ContextMenu": {
@@ -7683,7 +7686,7 @@
    },
    {
     "name": "ComposerDock",
-    "lines": "50-162",
+    "lines": "50-212",
     "owners": [
      "ComposerDock"
     ]

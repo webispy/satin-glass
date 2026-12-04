@@ -683,7 +683,8 @@
 /* ---------------------------------------------------------------- ComposerDock (#16)
    An opt-in layout for a conversation: the content (a MessageList) fills the area, and the composer floats over its
    bottom as the composer's own opaque card (its surface, hairline and radius) lifted with the floating shadow, no blur,
-   12 px from the sides (the floating bars' inset, design language §1), --sg-composer-dock-bottom-inset (default 12 px)
+   12 px inside the list's view (the floating bars' inset, design language §1; clear of the list's scrollbar gutter
+   and, in a rounded frame, its rim, measured), --sg-composer-dock-bottom-inset (default 12 px)
    from the bottom and at most --sg-composer-dock-max-width (default 768 px) wide, centred. The app's content above the
    card (follow-up chips) is 12 px over it and the app's line under it (a notice) 8 px below it. One grid cell holds the
    content, which takes the whole area (a list's scrollbar ends as far from the bottom as it starts from the top), and
@@ -713,6 +714,8 @@
 @property --sg-composer-dock-bottom-inset { syntax: "<length>"; inherits: true; initial-value: 12px; }
 @property --sg-composer-dock-max-width { syntax: "<length-percentage>"; inherits: true; initial-value: 768px; }
 .sg-composer-dock {
+  /* measured on each dock (ComposerDock): a dock inside another's message does not take the outer one's */
+  --_dock-side: initial;
   --sg-messagelist-end-inset: calc(var(--_dock-h, 0px) + var(--sg-composer-dock-bottom-inset, 12px));
   position: relative; isolation: isolate; display: grid; grid-template: 1fr / minmax(0, 1fr); min-inline-size: 0;
 }
@@ -747,27 +750,28 @@
 /* the fade: the list's own, last in its scroller, sticky to the view's bottom from both sides (a short list's too),
    taking no room (its negative margin is its height). In the scroller, it stays off its scrollbar: a classic one's
    gutter is outside the scroller's padding box, which clips it, and an overlay one is drawn over the scroller's
-   content; and 12 px in from the sides (the column's inset), so it never reaches an overlay bar nor the frame around
+   content; and 12 px in from its view's sides (matching the column's inset on the scrollbar side), so it never reaches an overlay bar nor the frame around
    the dock (a hairline drawn as an inset shadow, a card's 16 px corner; a larger corner with the column on the edge,
    a bottom inset of 0, can meet it) */
 .sg-composer-dock > .sg-composer-dock__content .sg-messagelist::after {
   --_dock-c: var(--sg-composer-dock-fade, var(--sg-bg));
   /* sized from the measured column, not the end inset: an app's own inset on the list changes the list's room only;
      its heights, measured from the column's bottom and moved to the list's (--_dock-lift: the bottom inset less the
-     list's bottom rim), and its sides 12 px from the dock's, the list's side rim included */
+     list's bottom rim), and its sides 12 px in from the list's view */
   --_dock-fade-h: calc(var(--_dock-h, 0px) + 28px + var(--_dock-lift, 0px));
   /* the solid band (reduced transparency, forced colours): up to the visible column's top (the card's, while the
      content above is hidden), so a focus clear of Jump to latest is clear of the band too */
   --_dock-band: calc(var(--_dock-band-at, var(--_dock-h, 0px)) + var(--_dock-lift, 0px));
   --_dock-rt-fade: var(--_rt) linear-gradient(0deg, var(--_dock-c) var(--_dock-band), transparent 0);
   content: ""; display: block; position: sticky; z-index: 1; inset-block: calc(100% - var(--_dock-fade-h)) 0;
-  block-size: var(--_dock-fade-h); margin: calc(-1 * var(--_dock-fade-h)) calc(12px - var(--_ml-rim, 0px)) 0; pointer-events: none;
+  block-size: var(--_dock-fade-h); margin: calc(-1 * var(--_dock-fade-h)) 12px 0; pointer-events: none;
   background: var(--_dock-rt-fade,
     linear-gradient(0deg, var(--_dock-c) calc(var(--_dock-mid, 0px) + var(--_dock-lift, 0px)), color-mix(in srgb, var(--_dock-c) 0%, transparent)));
 }
 .sg-composer-dock__float {
   grid-area: 1 / 1; z-index: 3; align-self: end; justify-self: center; display: flex; flex-direction: column;
-  box-sizing: border-box; inline-size: min(var(--sg-composer-dock-max-width, 768px), 100% - 24px); min-inline-size: 0;
+  /* 12 px in from the list's view (--_dock-side: its rim and scrollbar, measured; the rim alone until then) */
+  box-sizing: border-box; inline-size: min(var(--sg-composer-dock-max-width, 768px), 100% - 2 * (12px + var(--_dock-side, var(--sg-messagelist-frame-radius, 0px) * 3 / 8))); min-inline-size: 0;
   margin-block-end: var(--sg-composer-dock-bottom-inset, 12px); pointer-events: none;
 }
 .sg-composer-dock__main { pointer-events: auto; }
