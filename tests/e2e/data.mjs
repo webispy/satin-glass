@@ -280,6 +280,8 @@ await go('table');
     && (await sb.evaluate((e) => e.closest('th').getAttribute('aria-sort'))) === 'ascending' && (await demo('table-basic').locator('[aria-live]').first().textContent()).includes('오름차순'));
   await sb.click(); await sb.click(); await p.waitForTimeout(150);
   ok('table: the third click turns sorting off (original order)', JSON.stringify(await firstCells(grid)) === JSON.stringify(before));
+  const cleared = await demo('table-basic').locator('[aria-live]').first().textContent();
+  ok('table: turning the sort off is announced too', cleared === '상품 정렬 해제', cleared);
   const soldBtn = grid.getByRole('button', { name: /판매량/ });
   await soldBtn.click(); await p.waitForTimeout(150);
   ok('table: a "more is better" column sorts high → low first (firstSort)', (await soldBtn.evaluate((e) => e.closest('th').getAttribute('aria-sort'))) === 'descending');
@@ -302,7 +304,8 @@ await go('table');
 
   const cells = p.getByRole('grid', { name: '판매량과 재고 상태', exact: true });
   const days = cells.getByRole('button', { name: /소진 예상/ });
-  const col = async () => bodyRows(cells).evaluateAll((trs) => trs.map((tr) => tr.querySelectorAll('td')[1]?.textContent.trim()));
+  /* what the cell shows (an empty one's dash; its "없음" is for screen readers) */
+  const col = async () => bodyRows(cells).evaluateAll((trs) => trs.map((tr) => { const td = tr.querySelectorAll('td')[1]; return (td?.querySelector('.sg-table__none [aria-hidden]') ?? td)?.textContent.trim(); }));
   await days.click(); await p.waitForTimeout(150);
   const up = await col(); await days.click(); await p.waitForTimeout(150); const down = await col();
   const n = (xs) => xs.filter((v) => v !== '–').map((v) => parseInt(v, 10));

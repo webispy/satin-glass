@@ -48,6 +48,9 @@ await go('table');
   const open = async () => { if (!(await panel.isVisible())) { await button.click(); await panel.waitFor(); } };
   const close = async () => { await p.keyboard.press('Escape'); return panel.waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false); };
 
+  /* the count is a word of the button's name (not "열8/10"), and what it means is its description */
+  const named = await button.evaluate((e) => ({ text: e.textContent, desc: document.getElementById(e.getAttribute('aria-describedby'))?.textContent }));
+  ok('column chooser: the button is named "열 8/10" and described "10개 중 8개 표시"', await demo.getByRole('button', { name: '열 8/10', exact: true }).count() === 1 && named.desc === '10개 중 8개 표시', JSON.stringify(named));
   await open();
   const sales = box('판매');
   ok('column chooser: a partly shown group\'s own checkbox is indeterminate', await until(() => sales.evaluate((e) => e.indeterminate && !e.checked)));
