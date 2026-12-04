@@ -30,8 +30,12 @@ await go('charts');
   const m = demo.getByRole('meter', { name: '저장 공간' });
   ok('meter: role, name and value', await m.count() === 1 && await m.getAttribute('aria-valuenow') === '37.4' && await m.getAttribute('aria-valuemax') === '50', `now ${await m.getAttribute('aria-valuenow')}`);
   ok('meter: value text from format', await m.getAttribute('aria-valuetext') === '37.4 GB / 50 GB', await m.getAttribute('aria-valuetext'));
-  const fill = await m.evaluate((t) => { const f = t.querySelector('.sg-meter__fill'); return new DOMMatrix(getComputedStyle(f).transform).a; });
+  const fill = await m.evaluate((t) => t.querySelector('.sg-meter__fill').getBoundingClientRect().width / t.getBoundingClientRect().width);
   ok('meter: the fill is the value\'s share of the range', Math.abs(fill - 37.4 / 50) < 0.01, fill.toFixed(3));
+  /* a short fill keeps its round end: it is as wide as its share, not scaled down (a scale squashed the curve to a
+     third of a pixel at 18 %) */
+  const ends = await p.locator('.sg-meter__fill, .sg-barmeter__fill').evaluateAll((fs) => fs.filter((f) => f.offsetWidth > 0).map((f) => { const cs = getComputedStyle(f); return { scaled: cs.transform !== 'none', rx: Math.min(parseFloat(cs.borderTopRightRadius), f.offsetHeight / 2, f.offsetWidth / 2), h: f.offsetHeight, w: f.offsetWidth }; }));
+  ok('meter and bar meter: every fill ends in a half circle', ends.length >= 4 && ends.every((e) => !e.scaled && (e.w < e.h || Math.abs(e.rx - e.h / 2) < 0.01)), JSON.stringify(ends.slice(0, 6)));
   /* an unknown value is not a meter (no value to report): its name and "unavailable" are plain text */
   const na = demo.locator('.sg-meter', { hasText: '응답 시간 목표' });
   ok('meter: an unknown value shows as unavailable, with no meter role', await na.getByRole('meter').count() === 0 && /알 수 없음/.test(await na.innerText()), (await na.innerText()).replace(/\s+/g, ' '));

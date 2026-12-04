@@ -638,7 +638,8 @@
    ],
    "suites": [
     "data.mjs",
-    "rtl.mjs"
+    "rtl.mjs",
+    "v05.mjs"
    ]
   },
   "Breadcrumbs": {

@@ -274,7 +274,7 @@ describe('charts', () => {
   it('donut: percentages; marks', () => {
     const { container } = render(<><DonutChart aria-label="기기" data={[{ label: '모바일', value: 3 }, { label: 'PC', value: 1 }]} locale="en-US" /><BarMeter value={50} /><IntervalPlot value={80} low={75} high={85} /></>);
     expect(container.textContent).toContain('75%');
-    expect((container.querySelector('.sg-barmeter__fill') as HTMLElement).style.transform).toMatch(/^scaleX\(0\.50*\)$/);
+    expect((container.querySelector('.sg-barmeter__fill') as HTMLElement).style.width).toMatch(/^50(\.0+)?%$/);
     expect((container.querySelector('.sg-interval__dot') as HTMLElement).style.left).toMatch(/^80(\.0+)?%$/);
   });
 });

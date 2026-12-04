@@ -954,7 +954,7 @@
 .sg-barmeter[data-tone="warning"] { --_c: var(--sg-warning); }
 .sg-barmeter[data-tone="danger"] { --_c: var(--sg-danger); }
 .sg-barmeter[data-tone="info"] { --_c: var(--sg-info, var(--sg-accent)); }
-.sg-barmeter__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--_c); transform-origin: var(--_sg-start, left) center; }   /* grows from the inline start: foundation.css */
+.sg-barmeter__fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--_c); }   /* from the inline start, as wide as its share (a width, not a scale, which would squash the round end) */
 /* Meter (0.5): a value within a known range. The track is a groove (the path the value runs along), the fill flat,
    from the inline start; it changes at once (data, not a hand). Label and value above, the status line below */
 .sg-meter { display: grid; gap: 6px; min-width: 120px; --_c: var(--sg-accent); }
@@ -968,7 +968,7 @@
 .sg-meter__value { flex: none; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); font-weight: 560; font-variant-numeric: tabular-nums; }
 .sg-meter__track { position: relative; height: 8px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
 .sg-meter--sm .sg-meter__track { height: 4px; }
-.sg-meter__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--_c); transform-origin: var(--_sg-start, left) center; }
+.sg-meter__fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--_c); }   /* as wide as its share: a scale would squash the round end */
 .sg-meter__status { color: var(--sg-label-secondary); font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); font-weight: var(--sg-text-caption-weight); }
 @media (forced-colors: active) {
   .sg-meter__track { border: 1px solid CanvasText; }

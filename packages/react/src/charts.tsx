@@ -1461,7 +1461,7 @@ export function BarMeter({ value, max = 100, min = 0, tone = 'neutral', width = 
   const p = Math.max(0, Math.min(1, (value - min) / (max - min || 1)));
   return (
     <span className={cx('sg-barmeter', className)} data-tone={tone} style={{ width, ...style }} aria-hidden="true">
-      <span className="sg-barmeter__fill" style={{ transform: `scaleX(${p.toFixed(4)})` }} />
+      <span className="sg-barmeter__fill" style={{ width: `${(p * 100).toFixed(2)}%` }} />
     </span>
   );
 }

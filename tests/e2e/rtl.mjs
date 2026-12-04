@@ -54,12 +54,13 @@ const page = async (id) => {
 }
 {
   const p = await page('charts');
-  const m = await p.evaluate(() => ['.sg-meter__fill', '.sg-barmeter__fill'].map((sel) => [...document.querySelectorAll(sel)].find((f) => f.offsetWidth > 0)).filter(Boolean).map((f) => {
-    const w = f.offsetWidth, o = () => parseFloat(getComputedStyle(f).transformOrigin);   /* its own width, before the fill's scale */
-    const ltr = o(); document.documentElement.dir = 'rtl'; const rtl = o(); document.documentElement.dir = '';
-    return { kind: f.className, ltr, rtl, w };
+  /* a part-full fill: its start edge on the track's inline start, its end short of the other */
+  const m = await p.evaluate(() => ['.sg-meter__fill', '.sg-barmeter__fill'].map((sel) => [...document.querySelectorAll(sel)].find((f) => f.offsetWidth > 0 && f.offsetWidth < f.parentElement.clientWidth - 1)).filter(Boolean).map((f) => {
+    const gaps = () => { const a = f.getBoundingClientRect(), b = f.parentElement.getBoundingClientRect(); return [Math.round(a.left - b.left), Math.round(b.right - a.right)]; };
+    const ltr = gaps(); document.documentElement.dir = 'rtl'; const rtl = gaps(); document.documentElement.dir = '';
+    return { kind: f.className, ltr, rtl };
   }));
-  ok('meter and bar meter: the fill grows from the inline start', m.some((x) => /barmeter/.test(x.kind)) && m.some((x) => !/barmeter/.test(x.kind)) && m.every((x) => x.ltr === 0 && Math.abs(x.rtl - x.w) < 1), JSON.stringify(m));
+  ok('meter and bar meter: the fill grows from the inline start', m.some((x) => /barmeter/.test(x.kind)) && m.some((x) => !/barmeter/.test(x.kind)) && m.every((x) => x.ltr[0] === 0 && x.ltr[1] > 0 && x.rtl[1] === 0 && x.rtl[0] > 0), JSON.stringify(m));
   await p.context().close();
 }
 for (const dir of ['ltr', 'rtl']) {
