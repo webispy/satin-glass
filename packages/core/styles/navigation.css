@@ -247,7 +247,7 @@
 .sg-breadcrumbs ol { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .sg-crumb { display: flex; align-items: center; min-width: 0; flex: 0 1 auto; }
 .sg-crumb:last-child { flex-shrink: 0.4; }
-.sg-crumb__sep { flex: none; width: 14px; height: 14px; margin: 0 2px; color: var(--sg-label-tertiary); stroke-width: 2.4; }
+.sg-crumb__sep { flex: none; width: 14px; height: 14px; margin: 0 2px; color: var(--sg-label-tertiary); stroke-width: 2.4; transform: scaleX(var(--_sg-flip, 1)); }   /* points down the trail: to the left, right to left */
 .sg-crumb__item {
   display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 14em; height: 32px; padding: 0 6px; border: 0; border-radius: var(--sg-radius-sm);
   background: none; color: var(--sg-label-secondary); font: inherit; text-decoration: none; cursor: pointer;
@@ -284,9 +284,9 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 /* the back label is the page below's title: a long one ends in an ellipsis at 40 % of the bar (the bar's sides keep
    their content whole), so the page's own title keeps room beside it */
 .sg-navpage > .sg-appbar { container-type: inline-size; }
-.sg-nav__back { max-width: 40cqi; min-width: 0; padding-left: 2px; padding-right: 8px; }
+.sg-nav__back { max-width: 40cqi; min-width: 0; padding-inline: 2px 8px; }
 .sg-nav__back > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sg-nav__back svg { flex: none; }
+.sg-nav__back > svg { flex: none; transform: scaleX(var(--_sg-flip, 1)); }   /* right to left, back is to the right (foundation.css) */
 [data-sg-nav-title] { outline: none; border-radius: var(--sg-radius-xs); }
 [data-sg-nav-title]:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 
@@ -351,7 +351,7 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 }
 /* pressed in like a button (0.965) */
 .sg-pagination__page:active, .sg-pagination__step:active:not(:disabled) { transform: var(--_rm-none, scale(0.965)); transition-duration: var(--sg-duration-instant), var(--sg-duration-fast), var(--sg-duration-fast), var(--sg-duration-fast); transition-timing-function: var(--sg-ease-out); }
-.sg-pagination__step svg { width: 18px; height: 18px; }
+.sg-pagination__step svg { width: 18px; height: 18px; transform: scaleX(var(--_sg-flip, 1)); }   /* previous points to the start, next to the end */
 @media (hover: hover) { .sg-pagination__page:hover, .sg-pagination__step:hover:not(:disabled) { background: var(--sg-fill); } }
 .sg-pagination__page:active, .sg-pagination__step:active:not(:disabled) { background: var(--sg-fill-strong); }   /* touch: the press is the feedback */
 .sg-pagination__page[aria-current="page"] { background: var(--sg-accent); background-image: var(--sg-depth-sheen-accent); box-shadow: var(--sg-depth-raised-accent); color: var(--sg-on-accent); font-weight: 650; }   /* the chosen page: an accent bead (8.2) */
