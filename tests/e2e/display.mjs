@@ -90,6 +90,8 @@ await go('display');
   const narrow = p.getByRole('navigation', { name: '좁은 경로' });
   const fit = await narrow.evaluate((n) => { const box = n.parentElement.getBoundingClientRect(); return [...n.querySelectorAll('.sg-crumb__item')].every((i) => { const r = i.getBoundingClientRect(); return r.right <= box.right + 0.5 && r.left >= box.left - 0.5; }) && [...n.querySelectorAll('.sg-crumb__label')].some((l) => l.scrollWidth > l.clientWidth); });
   ok('breadcrumbs (narrow): every level stays inside, truncated with an ellipsis', fit);
+  const untitled = await narrow.evaluate((n) => [...n.querySelectorAll('.sg-crumb__item')].filter((i) => { const l = i.querySelector('.sg-crumb__label'); return l.scrollWidth > l.clientWidth && i.title !== l.textContent; }).map((i) => i.textContent));
+  ok('breadcrumbs (narrow, docs): every level cut short has its full name as its title', untitled.length === 0, untitled.join(' | '));
   await p.keyboard.press('Tab');
 }
 

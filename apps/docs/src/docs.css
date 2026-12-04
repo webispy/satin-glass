@@ -76,6 +76,9 @@ body { background: var(--sg-bg); }
 .docs-attached__bar { width: 248px; height: 100%; flex: none; }
 .docs-attached__page { flex: 1; min-width: 0; padding: 20px; background: var(--sg-bg); word-break: keep-all; }
 @media (max-width: 600px) { .docs-attached__bar { width: 100%; } .docs-attached__page { display: none; } }
+/* its children are opaque and fill it: the panel's outline is drawn over them (an inset shadow on the panel sat under
+   them, and the page beside the sidebar, on the page's own background, ran into the page around the demo) */
+.demo[data-demo="sidebar-attached"]::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--sg-separator); pointer-events: none; }
 /* a conversation in a box of its own height (MessageList needs a bounded one), with a composer under it */
 .docs-chat { display: flex; flex-direction: column; height: 460px; border-radius: var(--sg-radius-lg); background: var(--sg-bg); box-shadow: inset 0 0 0 1px var(--sg-separator); overflow: hidden; }
 .docs-chat__list { flex: 1; min-block-size: 0; }
@@ -102,6 +105,7 @@ body { background: var(--sg-bg); }
    above it is) and the code in its block — and the card's edges show where it ends. The header tints edge to edge
    inside the card on hover, as list rows do, and scrolls with the card. */
 .usage { margin-top: 12px; }
+.usage + .section { margin-top: 40px; }   /* a page's top demos and their usage stand outside any section: the next section keeps the gap sections keep */
 /* the outline is a layer over the card (an inset shadow on the card itself would sit under the header's fill, and a
    border would hold the header 1 px off the card's curve); the header is flush and the card's curve clips it */
 .usage > .sg-accordion { position: relative; border: 0; background: var(--sg-surface); border-radius: var(--sg-radius-xl); box-shadow: var(--sg-lit-edge); overflow: clip; }

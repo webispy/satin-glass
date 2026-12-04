@@ -470,7 +470,8 @@ export function Lists() {
         <Stack gap={4}>
           <Card interactive>
             <CardMedia src={photoSrc(1)} />
-            <CardBody><Text variant="headline">{t({ en: 'Sunset Hill', ko: '노을 언덕' })}</Text><Text variant="subhead" tone="secondary">{t({ en: '2.4 km · sunset 6:42 pm today', ko: '2.4 km · 오늘 18:42 일몰' })}</Text></CardBody>
+            {/* a button: its text is its name, read as one, so no heading inside (it would not be announced as one) */}
+            <CardBody><Text variant="headline" as="span">{t({ en: 'Sunset Hill', ko: '노을 언덕' })}</Text><Text variant="subhead" tone="secondary" as="span">{t({ en: '2.4 km · sunset 6:42 pm today', ko: '2.4 km · 오늘 18:42 일몰' })}</Text></CardBody>
           </Card>
           <Demo>
             <Avatar name="Kim Minji" /><Avatar name="Lee Jun" /><Avatar name="Park Sora" size={32} />

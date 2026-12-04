@@ -1834,7 +1834,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "The whole card is one button (rendered as a button unless `as` says otherwise), pressed like one."
+    "description": "The whole card is one button (rendered as a button unless `as` says otherwise), pressed like one. Its text is the button's name, read as one: put no heading or other control inside (a heading in a button is not announced as one)."
    }
   ],
   "inherits": [
