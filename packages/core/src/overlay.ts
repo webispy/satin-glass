@@ -99,7 +99,8 @@ export function place(size: { width: number; height: number }, anchor: DOMRect, 
 export const timing = {
   /** a reduced-motion stand-in appears in place */ appear: 140,
   /** and leaves */ leave: 110,
-  /** an anchored panel folds back toward its anchor */ fold: 160,
+  /** a panel folds away where it is: a dialog, a sheet that bloomed, the composer's band (an anchored menu or
+      popover folds into its anchor faster, in 150: design-language 1 and 5) */ fold: 160,
   /** a sheet slides down off the screen */ sheetOut: 260,
   /** an action sheet, shorter, slides down */ actionSheetOut: 220,
   /** a toast lifts away */ toastOut: 200,
@@ -135,7 +136,7 @@ export function bloomIn(panel: HTMLElement, origin: { x: number; y: number }, fr
   return Promise.all([a.finished, o.finished]).then(() => undefined, () => undefined);
 }
 
-/** Folds back toward the anchor: quick ease-in, gone in ~150 ms. */
+/** Folds back toward the anchor (to its origin): a quick ease-in, gone in `duration` (`timing.fold` unless given). */
 export function bloomOut(panel: HTMLElement, to: number | [number, number] = 0.9, duration: number = timing.fold): Promise<void> {
   if (prefersReducedMotion(panel)) { panel.getAnimations().forEach((a) => a.cancel()); return fade(panel, 1, 0, timing.leave); }
   panel.getAnimations().forEach((a) => a.cancel());

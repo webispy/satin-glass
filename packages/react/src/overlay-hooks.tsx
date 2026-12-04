@@ -1095,6 +1095,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
   }, () => {
     release.run();
     const vertical = (panel.current!.dataset.side ?? 'bottom').match(/top|bottom/);
+    /* folded into its anchor in 150 ms (design-language 1 and 5), quicker than a panel folding where it is */
     return bloomOut(panel.current!, vertical ? [0.7, 0.45] : [0.45, 0.7], 150);
   }, release);
   /* leaving: no longer reachable by Tab or the pointer while it folds away. In the commit that closes it, so before
