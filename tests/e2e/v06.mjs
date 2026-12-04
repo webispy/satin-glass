@@ -313,8 +313,8 @@ await go('charts');
   const geo = await plot.evaluate((root) => {
     const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
     const labels = [...root.querySelectorAll('.sg-scatter__label')].map((e) => ({ ...box(e), y: (box(e).t + box(e).b) / 2, fs: parseFloat(getComputedStyle(e).fontSize), text: e.textContent,
-      ax: +e.getAttribute('x'), end: e.getAttribute('text-anchor') === 'end' }));
-    const picked = [...root.querySelectorAll('circle[data-picked]')].map((c) => +c.getAttribute('cx'));
+      ax: +e.getAttribute('x'), ay: +e.getAttribute('y'), end: e.getAttribute('text-anchor') === 'end', mid: e.getAttribute('text-anchor') === 'middle' }));
+    const picked = [...root.querySelectorAll('circle[data-picked]')].map((c) => ({ cx: +c.getAttribute('cx'), cy: +c.getAttribute('cy') }));
     const grid = [...root.querySelectorAll('.sg-chart__grid')].map(box);
     const area = { l: Math.min(...grid.map((g) => g.l)), r: Math.max(...grid.map((g) => g.r)), t: Math.min(...grid.map((g) => g.t)), b: Math.max(...grid.map((g) => g.b)) };
     return { labels, picked, area };
@@ -323,8 +323,11 @@ await go('charts');
   const overlap = labels.some((a, i) => labels.some((c, j) => j > i && a.l < c.r && c.l < a.r && Math.abs(a.y - c.y) < Math.max(a.fs, c.fs)));
   const inside = labels.every((a) => a.l >= area.l - 0.5 && a.r <= area.r + 0.5 && a.y >= area.t - 0.5 && a.y <= area.b + 0.5);
   /* each label is anchored 10 px from a picked point's centre: after it, or before it (text-anchor end) near the right
-     edge. Read from the SVG's own coordinates: engines measure a text's box from different side bearings */
-  const beside = labels.every((a) => picked.some((cx) => Math.abs(a.ax - (a.end ? cx - 10 : cx + 10)) < 0.5));
+     edge or another picked point; or centred over or under it when neither side is free. Read from the SVG's own coordinates: engines measure a text's box from different side bearings */
+  const ay = (a) => a.ay;
+  const anchored = (a, { cx, cy }) => Math.abs(a.ax - (a.mid ? cx : a.end ? cx - 10 : cx + 10)) < 0.5 && (a.mid ? Math.abs(Math.abs(ay(a) - cy) - 16) < 0.5 : true);
+  /* each to a point of its own */
+  const beside = labels.length === 2 && picked.length === 2 && ((anchored(labels[0], picked[0]) && anchored(labels[1], picked[1])) || (anchored(labels[0], picked[1]) && anchored(labels[1], picked[0])));
   ok('scatter: the two highlighted points are labelled, each beside its point', picked.length === 2 && labels.length === 2 && beside, JSON.stringify({ labels: labels.map((a) => [a.text, a.ax, a.end]), picked }));
   ok('scatter: the labels sit apart and inside the plot area', !overlap && inside, JSON.stringify({ labels: labels.map((a) => [Math.round(a.l), Math.round(a.r), Math.round(a.y)]), area }));
 
@@ -347,6 +350,31 @@ await go('charts');
     steps.map((s) => (s ? `${s.x.toFixed(0)} ${s.name}` : '—')).join(' / '));
   await p.keyboard.press('ArrowLeft');
   ok('scatter: ← steps back', await until(async () => Math.abs(await plot.locator('circle[data-active]').evaluate((c) => +c.getAttribute('cx')) - sortedX[4]) < 0.5));
+  /* with points highlighted, the others are dimmed; the one the keys (or a pointer) picked shows whole */
+  const act = () => plot.locator('circle[data-active]').evaluate((c) => ({ picked: c.hasAttribute('data-picked'), opacity: +getComputedStyle(c).opacity }));
+  /* polled: the opacity eases over the fast duration */
+  ok('scatter: the point the keys picked is not dimmed among the highlighted ones', await until(async () => { const a = await act(); return !a.picked && a.opacity === 1; }), JSON.stringify(await act()));
+}
+/* on a phone, close points: each name stays nearer its own point than any other highlighted one (a name moved down a
+   line used to sit right under the next point and read as its name) */
+{
+  const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
+  pg.on('pageerror', (e) => errs.push(e.message));
+  await pg.goto(`${pw.GALLERY}/${Q}#/charts`); await pg.waitForSelector('main .docs__page > *');
+  const plot = pg.locator('[data-demo="scatter"] .sg-scatter');
+  await plot.scrollIntoViewIfNeeded(); await pg.waitForTimeout(1200);
+  const named = [];
+  for (const c of await plot.locator('circle[data-picked]').all()) {
+    const r = await c.boundingBox(); await pg.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await pg.waitForTimeout(250);
+    named.push({ name: (await plot.locator('.sg-chart__tip-title').textContent())?.trim(), x: r.x + r.width / 2, y: r.y + r.height / 2 });
+  }
+  await pg.mouse.move(2, 2); await pg.waitForTimeout(250);
+  const labels = await plot.locator('.sg-scatter__label').evaluateAll((ls) => ls.map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
+  const dist = (a, q) => Math.hypot(Math.max(a.l - q.x, 0, q.x - a.r), Math.max(a.t - q.y, 0, q.y - a.b));
+  const near = labels.map((a) => { const own = named.find((n) => n.name === a.text); return { text: a.text, own: own ? dist(a, own) : Infinity, other: Math.min(...named.filter((n) => n !== own).map((n) => dist(a, n))) }; });
+  ok('scatter (390 px): each name is nearer its own point than any other highlighted point', named.length === 2 && near.length === 2 && near.every((x) => x.own < x.other),
+    near.map((x) => `${x.text} ${x.own.toFixed(1)} / ${x.other.toFixed(1)}`).join(' | '));
+  await pg.close();
 }
 
 ok('no page errors', errs.length === 0, errs.join(' | ').slice(0, 200));

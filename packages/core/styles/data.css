@@ -918,7 +918,7 @@
 /* scatter (0.6): points ringed in the card colour so they stay apart where they crowd; picked points larger and
    named, the rest recede; the active point (pointer or keys) gets a ring */
 .sg-scatter__point { stroke: var(--sg-surface); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; transition: opacity var(--sg-duration-fast) ease; }
-[data-picking] > .sg-scatter__point:not([data-picked]) { opacity: 0.35; }
+[data-picking] > .sg-scatter__point:not([data-picked], [data-active]) { opacity: 0.35; }   /* the point a pointer or the arrow keys picked shows whole */
 .sg-scatter__point[data-active] { stroke: var(--sg-label); stroke-width: 2; opacity: 1; }
 .sg-scatter__label { fill: var(--sg-label); font-size: 12px; font-weight: 620; paint-order: stroke; stroke: var(--sg-surface); stroke-width: 3px; stroke-linejoin: round; }
 [data-sg-theme$="-hc"] .sg-scatter__point { stroke: var(--sg-label); }
