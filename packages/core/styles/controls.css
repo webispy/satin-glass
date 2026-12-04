@@ -199,6 +199,9 @@
 .sg-segmented__label[data-label]::after { font-weight: 650; }
 [data-sg-theme$="-hc"] .sg-segmented__item { color: var(--sg-label); }
 .sg-segmented__item[aria-checked="true"], .sg-segmented__item[aria-selected="true"], .sg-segmented__item[data-hover] { color: var(--sg-label); font-weight: 650; }
+/* a segment that cannot be chosen: the disabled label colour and no pointer, as a stepper's button at its limit (an
+   item of a control greys its label; a whole control dims). After the high-contrast and hover colours, so it wins */
+.sg-segmented__item:disabled { color: var(--sg-label-disabled); cursor: default; }
 .sg-segmented__item:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
 .sg-segmented__item svg { width: 16px; height: 16px; flex: none; }
 .sg-segmented[data-sg-pressing] .sg-segmented__indicator { transform-origin: center; }
@@ -217,7 +220,6 @@
 :is(.sg-segmented, .sg-tabbar__track):is([data-sg-more-start], [data-sg-more-end]) > [data-sg-item]:is([aria-checked="true"], [aria-selected="true"]) { touch-action: pan-y; }
 /* a mouse browsing an overflowing strip (bridge.ts) */
 [data-sg-panning], [data-sg-panning] > [data-sg-item] { cursor: grabbing; user-select: none; }
-.sg-segmented--sm .sg-segmented__item { font-size: 13px; }
 /* icons only: square-ish segments with the icon in the middle (the label is visually hidden, so no gap beside it) */
 .sg-segmented--icons .sg-segmented__item { padding: 0 10px; gap: 0; }
 .sg-segmented--icons .sg-segmented__item svg { width: 18px; height: 18px; }

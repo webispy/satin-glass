@@ -204,6 +204,13 @@ const seg = p.locator('.docs__page .sg-segmented').first();
 await seg.locator('.sg-segmented__item').nth(3).click(); await p.waitForTimeout(900);
 const si = await seg.locator('.sg-segmented__indicator').boundingBox(), s3 = await seg.locator('.sg-segmented__item').nth(3).boundingBox();
 ok('segmented: indicator lands on the chosen segment', Math.abs(si.x - s3.x) < 1.5 && Math.abs(si.width - s3.width) < 1.5);
+/* segments take the small-control text role at both sizes (§2: control-sm is for small buttons, segments and chips); sm
+   was 13 px */
+{
+  const f = await p.evaluate(() => { const probe = document.createElement('span'); probe.style.fontSize = 'var(--sg-text-control-sm-size)'; document.querySelector('.docs__page').append(probe); const want = getComputedStyle(probe).fontSize; probe.remove();
+    return { want, md: getComputedStyle(document.querySelector('.docs__page .sg-segmented:not(.sg-segmented--sm) .sg-segmented__item')).fontSize, sm: getComputedStyle(document.querySelector('.docs__page .sg-segmented--sm .sg-segmented__item')).fontSize }; });
+  ok('segmented: the text is the control-sm role at both sizes', f.md === f.want && f.sm === f.want, JSON.stringify(f));
+}
 const field = p.locator('input.sg-field__input').first();
 await field.fill('헤론'); await p.locator('.sg-field__clear').first().click();
 ok('text field: clear button empties the field and keeps focus', (await field.inputValue()) === '' && (await field.evaluate((e) => e === document.activeElement)));

@@ -6050,6 +6050,7 @@
     "blur-budget.mjs",
     "corners.mjs",
     "data.mjs",
+    "edge.mjs",
     "matrix.mjs",
     "pickers.mjs",
     "reduce-motion.mjs",

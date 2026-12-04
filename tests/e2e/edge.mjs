@@ -263,6 +263,15 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
   ok('disabled: switch, slider (drag and keys) and a disabled segment ignore input', (await dsw.getAttribute('aria-checked')) === 'false' && (await dsl.getAttribute('aria-valuenow')) === '40' && segHit === 'B' && (await segB.getAttribute('aria-checked')) === 'false',
     `switch ${await dsw.getAttribute('aria-checked')}, slider ${await dsl.getAttribute('aria-valuenow')}, pressed on ${segHit}, B ${await segB.getAttribute('aria-checked')}`);
   ok('disabled: not focusable by Tab (slider tabindex -1, native disabled elsewhere)', (await dsl.getAttribute('tabindex')) === '-1' && await dsw.isDisabled());
+  /* and it looks it: a disabled segment greys its label and takes no pointer cursor (it looked like the others, an
+     enabled one beside it unchosen); a disabled field dims as much as a disabled button (it was 0.5, the rest 0.42) */
+  const dimmed = await dis.evaluate((d) => {
+    const c = (e) => getComputedStyle(e), seg = [...d.querySelectorAll('.sg-segmented__item')];
+    const probe = document.createElement('span'); probe.style.color = 'var(--sg-label-disabled)'; d.append(probe);
+    const want = c(probe).color; probe.remove();
+    return { off: [c(seg[1]).color === want, c(seg[1]).cursor], on: [c(seg[2]).color !== want, c(seg[2]).cursor], field: c(d.querySelector('.sg-field')).opacity, button: c(d.querySelector('.sg-button')).opacity };
+  });
+  ok('disabled: a segment greys its label and loses the pointer cursor; a field dims as a button does', dimmed.off[0] && dimmed.off[1] === 'default' && dimmed.on[0] && dimmed.on[1] === 'pointer' && dimmed.field === dimmed.button, JSON.stringify(dimmed));
 
   const ref = lab(p, 'refused');
   const rsw = ref.getByRole('switch'); await rsw.click(); await settle(p, 600);
