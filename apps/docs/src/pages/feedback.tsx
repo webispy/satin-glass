@@ -179,8 +179,8 @@ export function FeedbackPage() {
             <Tooltip content={t({ en: 'Insert link (⌘K)', ko: '링크 넣기 (⌘K)' })} placement="bottom"><IconButton icon={<Link2 />} label={t({ en: 'Link', ko: '링크' })} /></Tooltip>
           </div>
           <Text variant="subhead" tone="secondary" as="span"><L
-            en={<><Tooltip content="Order value minus discounts and refunds."><span className="term" tabIndex={0}>Net sales</span></Tooltip> rose 4.2% from last week.</>}
-            ko={<><Tooltip content="주문 금액에서 할인과 환불을 뺀 금액이에요."><span className="term" tabIndex={0}>순매출</span></Tooltip>은 지난주보다 4.2% 늘었어요.</>} />
+            en={<><Tooltip content="Order value minus discounts and refunds."><button type="button" className="term">Net sales</button></Tooltip> rose 4.2% from last week.</>}
+            ko={<><Tooltip content="주문 금액에서 할인과 환불을 뺀 금액이에요."><button type="button" className="term">순매출</button></Tooltip>은 지난주보다 4.2% 늘었어요.</>} />
           </Text>
           {count > 0 && <Text variant="footnote" tone="tertiary" as="span">{t({ en: `Bold pressed ${count} ${count === 1 ? 'time' : 'times'}`, ko: `굵게 ${count}번` })}</Text>}
         </Demo>
