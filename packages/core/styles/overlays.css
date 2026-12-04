@@ -183,10 +183,12 @@
 .sg-drawer-wrap[data-side="top"] .sg-drawer__grip { bottom: 2px; }
 .sg-drawer {
   pointer-events: auto; position: relative; width: min(var(--_w, 360px), 100%); height: 100%;
-  display: flex; flex-direction: column; --_radius: var(--sg-radius-2xl); --_rim: 4px; --_rim-b: 14px;
+  display: flex; flex-direction: column; --_radius: var(--sg-radius-2xl); --_nest: 10px; --_rim: 4px; --_rim-b: 14px;
   will-change: transform; touch-action: pan-y;
 }
-.sg-drawer__header { flex: none; display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 10px 10px 6px; padding-inline: 20px 10px; }
+/* the close button sits --_nest from the panel's top and end edges, in its corner: concentric with it (§9) */
+.sg-drawer__header { flex: none; display: flex; align-items: center; gap: 4px; min-height: 56px; padding: var(--_nest) var(--_nest) 6px; padding-inline: 20px var(--_nest); }
+.sg-drawer__header > [data-sg-close] { border-radius: calc(var(--_radius) - var(--_nest)); }
 .sg-drawer__title { flex: 1; min-width: 0; margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; }
 /* The body scrolls inside the glass, which clips it with its corners (#242). The rim: the body stops short of the
    corners it meets, --_rim in from both sides and --_rim-b up from the bottom, so that its square corner lies inside

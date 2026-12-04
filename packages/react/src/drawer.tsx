@@ -1,6 +1,7 @@
 /* Drawer (0.5): a panel that comes in from a side edge over the page — filters, details, a form beside a list.
-   Always modal: a named dialog over a scrim, focus kept inside, the page under it inert (the layer stack), focus
-   back to the opener when it closes. For side content that stays, use Sidebar.
+   Always modal: a named dialog over a scrim, focus kept inside (it starts on the element marked data-autofocus,
+   else the body's first control, else the close button), the page under it inert (the layer stack), focus back to
+   the opener when it closes. For side content that stays, use Sidebar.
    It answers the hand like Sheet does sideways: it enters from its edge at the smooth spring's pace with the gentle
    one's damping (the gentle spring, a sheet's, dragged a wide panel in too slowly; it does not swing past its edge); dragged toward that
    edge it follows the finger 1:1 (resisting the other way), and on release either leaves from where it is (past a
@@ -15,7 +16,7 @@
    16 px, Home / End). The header still drags the drawer away. The height is kept across openings (uncontrolled), or
    controlled with height + onHeightChange. */
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { animate, drag, fade, prefersReducedMotion, pushLayer, springTiming, trapFocus, timing, easing, motionFor } from '@satin-glass/core';
+import { animate, drag, fade, focusables, prefersReducedMotion, pushLayer, springTiming, trapFocus, timing, easing, motionFor } from '@satin-glass/core';
 import { cx, mergeRefs, releaseSeed, resisted, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -160,7 +161,18 @@ export function Drawer(props: DrawerProps) {
     fling.clear();
     scrim.current?.classList.add('is-open');
     const pop = pushLayer(() => { fling.decline(); close.current('escape'); }, true, p);
-    const trap = trapFocus(p); scroller.reveal(trap.first, true);
+    /* first focus: what the app marks (data-autofocus), else the body's first control, else the close button. Not the
+       header's own buttons (Reset, before the content it acts on) nor the resize grip */
+    const body = p.querySelector<HTMLElement>('.sg-drawer__body');
+    /* a mark on a disabled or inert element is passed over, for a later one (one with tabIndex -1, a heading say, is
+       taken); one that still does not take the focus (hidden) gives way to the next of these */
+    const ways = [
+      ...[...p.querySelectorAll<HTMLElement>('[data-autofocus]')].filter((m) => !m.matches(':disabled') && !m.closest('[inert]')),
+      body && focusables(body)[0], p.querySelector<HTMLElement>('[data-sg-close]'),
+    ].filter((e): e is HTMLElement => !!e);
+    const trap = trapFocus(p, ways[0] ?? null);
+    for (const w of ways.slice(1)) { if (p.contains(document.activeElement)) break; w.focus({ preventScroll: true }); }
+    scroller.reveal(p.contains(document.activeElement) ? document.activeElement as HTMLElement : trap.first, true);
     const s = sign(p);
     let x = 0, raw = 0, began: Element | null = null;
     /* a side drawer is dragged anywhere sideways; a top or bottom one by its header (its body scrolls up and down) */

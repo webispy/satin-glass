@@ -2453,7 +2453,7 @@
    ]
   },
   "Drawer": {
-   "src": "drawer.tsx:103-259",
+   "src": "drawer.tsx:104-271",
    "category": "overlays",
    "uses": [
     "CloseIcon",
@@ -2505,6 +2505,7 @@
     "animate",
     "drag",
     "easing",
+    "focusables",
     "holdScrollLock",
     "motionFor",
     "prefersReducedMotion",
@@ -2515,6 +2516,7 @@
    ],
    "classes": [
     "sg-bar-start",
+    "sg-close",
     "sg-drawer",
     "sg-drawer-wrap",
     "sg-drawer__body",
@@ -2541,6 +2543,7 @@
    ],
    "suites": [
     "blur-budget.mjs",
+    "corners.mjs",
     "edge.mjs",
     "interact.mjs",
     "matrix.mjs",
@@ -3145,6 +3148,7 @@
    ],
    "suites": [
     "a2ui.mjs",
+    "corners.mjs",
     "display.mjs",
     "edge.mjs",
     "matrix.mjs",
@@ -8295,14 +8299,14 @@
   "drawer.tsx": [
    {
     "name": "ownsDrag",
-    "lines": "93-101",
+    "lines": "94-102",
     "owners": [
      "Drawer"
     ]
    },
    {
     "name": "Drawer",
-    "lines": "103-259",
+    "lines": "104-271",
     "owners": [
      "Drawer"
     ]
