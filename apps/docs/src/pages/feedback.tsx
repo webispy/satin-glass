@@ -211,7 +211,7 @@ export function FeedbackPage() {
             <li>{t({ en: 'An admin console', ko: '관리자 콘솔' })}<StreamingCaret /></li>
           </ul>
           <div data-case="block">
-            <CodeBlock code="pnpm add @satin-glass/react" />
+            <CodeBlock code="npm i @satin-glass/react" />
             <Text style={{ minHeight: '1lh' }}><StreamingCaret /></Text>
           </div>
         </Demo>

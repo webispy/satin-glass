@@ -1,5 +1,6 @@
-import { Banner, Code, Link, Text } from '@satin-glass/react';
-import { Snippet, Page, Section } from '../shared';
+import { useMemo, useState } from 'react';
+import { Banner, Button, Code, Link, Menu, MenuItem, Switch, Text, ThemeProvider, createTheme, useTheme } from '@satin-glass/react';
+import { Demo, Snippet, Page, Section } from '../shared';
 import { L, useT } from '../i18n';
 import { useSite } from '../frame';
 
@@ -91,6 +92,30 @@ function useThemeOptions() {
   ] as const;
 }
 
+/* a provider inside the page's: the other scheme (so it shows in both), keeping the page's contrast, transparency and
+   motion settings; its menu opens in a portal at the end of the page and still takes the panel's theme */
+function NestedTheme() {
+  const t = useT(), outer = useTheme();
+  const inner = useMemo(() => createTheme({ mode: outer.scheme === 'dark' ? 'light' : 'dark', contrast: outer.name.endsWith('-hc') ? 'more' : 'standard', reduceTransparency: outer.reducedTransparency, reduceMotion: outer.reducedMotion }), [outer.scheme, outer.name, outer.reducedTransparency, outer.reducedMotion]);
+  const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const dark = inner.mode === 'dark';
+  return (
+    <Demo data-demo="nested-theme">
+      <Text variant="subhead" tone="secondary">{t({ en: 'The page’s theme', ko: '페이지 테마' })}</Text>
+      <ThemeProvider theme={inner} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: 16, borderRadius: 'var(--sg-radius-lg)', boxShadow: 'inset 0 0 0 1px var(--sg-separator)' }}>
+        <Text variant="subhead">{dark ? t({ en: 'A dark panel', ko: '다크 패널' }) : t({ en: 'A light panel', ko: '라이트 패널' })}</Text>
+        <Switch defaultChecked aria-label={t({ en: 'Notifications', ko: '알림' })} />
+        <Button ref={setAnchor} variant="tinted" size="sm" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{t({ en: 'Menu', ko: '메뉴' })}</Button>
+        <Menu open={open} onClose={() => setOpen(false)} anchor={anchor} aria-label={t({ en: 'Panel menu', ko: '패널 메뉴' })}>
+          <MenuItem onClick={() => setOpen(false)}>{t({ en: 'Rename', ko: '이름 바꾸기' })}</MenuItem>
+          <MenuItem onClick={() => setOpen(false)}>{t({ en: 'Duplicate', ko: '복제' })}</MenuItem>
+        </Menu>
+      </ThemeProvider>
+    </Demo>
+  );
+}
+
 export function Theming() {
   const t = useT(), site = useSite(), rows = useThemeOptions();
   return (
@@ -125,6 +150,7 @@ const theme = createTheme({ reduceMotion: true, reduceTransparency: true, motion
         <div className="guide">
           <p><L en={<>Themes nest: a provider inside another sets its own part of the page, such as a dark panel in a light app. An unset <Code>motion</Code>, <Code>grooves</Code> or <Code>locale</Code> inherits from the provider outside. Menus, dialogs and toasts render at the end of the page but keep the theme of the provider they were opened from.</>}
             ko={<>테마는 중첩할 수 있습니다. 라이트 앱 안의 다크 패널처럼, 안쪽 프로바이더는 자기가 감싼 영역의 테마를 따로 정합니다. 정하지 않은 <Code>motion</Code>, <Code>grooves</Code>, <Code>locale</Code>은 바깥 프로바이더를 따릅니다. 메뉴·대화상자·토스트는 페이지 끝에 그려지지만, 연 곳의 프로바이더 테마를 그대로 씁니다.</>} /></p>
+          <NestedTheme />
           <Snippet lang="tsx">{`<ThemeProvider theme={createTheme({ mode: 'light' })}>
   <Toolbar />
   <ThemeProvider theme={createTheme({ mode: 'dark' })}>
