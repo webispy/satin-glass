@@ -153,8 +153,9 @@ function Groups() {
       ko="이어진 열은 그룹 헤더를 함께 쓰고, 요약 행은 정렬과 상관없이 위에 고정되며, 가로로 스크롤해도 첫 열이 남습니다. 열 선택(ColumnChooser)으로 표시할 열을 고르되 고정 열(기본값)과 마지막 남은 열은 숨길 수 없고, columnLines로 그룹이 바뀌는 곳이나 모든 열 사이에 세로줄을 긋습니다." />}>
       <Demo col data-demo="table-groups">
         <Stack direction="row" gap={2} align="center" wrap>
-          <ColumnChooser columns={cols} hidden={hidden} onHiddenChange={setHidden} label={t({ en: 'Columns', ko: '열' })} icon={<Columns3 />} labels={{ panel: t({ en: 'Columns to show', ko: '표시할 열' }), showAll: t({ en: 'Show all', ko: '모두 보기' }) }} />
           <SegmentedControl size="sm" aria-label={t({ en: 'Column lines', ko: '세로줄' })} value={lines} onChange={setLines} options={[{ value: 'none', label: t({ en: 'No lines', ko: '세로줄 없음' }) }, { value: 'groups', label: t({ en: 'Between groups', ko: '그룹 사이' }) }, { value: 'all', label: t({ en: 'Every column', ko: '모든 열' }) }]} />
+          {/* at the toolbar's end: its panel opens from the button's end edge, back over the table */}
+          <span style={{ marginInlineStart: 'auto' }}><ColumnChooser columns={cols} hidden={hidden} onHiddenChange={setHidden} label={t({ en: 'Columns', ko: '열' })} icon={<Columns3 />} labels={{ panel: t({ en: 'Columns to show', ko: '표시할 열' }), showAll: t({ en: 'Show all', ko: '모두 보기' }) }} /></span>
         </Stack>
         <DataTable<Product> aria-label={t({ en: 'Product sales and stock', ko: '상품 판매와 재고' })} rows={rows} rowKey={(p) => p.id} columns={cols} hiddenColumns={hidden} columnLines={lines} pinnedRows={pinned} maxHeight={420} labels={labels} />
       </Demo>
@@ -170,7 +171,7 @@ function Cells() {
   const cols: Column<Product>[] = [
     c.name,
     { key: 'sold', header: t({ en: 'Units sold', ko: '판매량' }), align: 'end', width: 150, sortable: true, firstSort: 'desc',
-      render: (p) => <span className="sg-cell-meter"><BarMeter value={p.sold} max={best} width={56} tone={p.sold === best ? 'accent' : 'neutral'} /><span className={p.sold === best ? 'sg-cell-strong' : undefined}>{d.num(p.sold)}</span></span> },
+      render: (p) => <span className="sg-cell-meter"><BarMeter value={p.sold} max={best} width={56} /><span className={p.sold === best ? 'sg-cell-strong' : undefined}>{d.num(p.sold)}</span></span> },
     { key: 'daysLeft', header: t({ en: 'Runs out in', ko: '소진 예상' }), align: 'end', width: 110, sortable: true,
       render: (p) => (p.daysLeft === null ? null : <span className={p.daysLeft <= 7 ? 'sg-cell-danger' : p.daysLeft <= 14 ? 'sg-cell-warning' : undefined}>{t({ en: `${p.daysLeft} d`, ko: `${p.daysLeft}일` })}</span>) },
     { key: 'status', header: t({ en: 'Status', ko: '상태' }), width: 110, render: (p) => (p.paused ? <Tag>{t({ en: 'Paused', ko: '판매 중지' })}</Tag> : p.daysLeft !== null && p.daysLeft <= 7 ? <Tag tone="danger">{t({ en: 'Low stock', ko: '재고 부족' })}</Tag> : <Tag tone="success">{t({ en: 'On sale', ko: '판매 중' })}</Tag>) },

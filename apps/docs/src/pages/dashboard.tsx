@@ -126,7 +126,7 @@ function Overview({ period, onShowLow, onShowOrders }: { period: '7' | '30'; onS
                 <li key={p.id}>
                   <span className="mini-list__name">{p.name}</span>
                   <Sparkline values={p.trend} style={{ width: 72 }} tone={p.trend[11] >= p.trend[0] ? 'success' : 'danger'} />
-                  <BarMeter value={p.revenue} max={top[0].revenue} width={48} tone={p === top[0] ? 'accent' : 'neutral'} />
+                  <BarMeter value={p.revenue} max={top[0].revenue} width={48} />
                   <span className="mini-list__num">{d.wonShort(p.revenue)}</span>
                 </li>
               ))}
@@ -238,7 +238,7 @@ function Products({ lowOnly, setLowOnly }: { lowOnly: boolean; setLowOnly: (v: b
     { key: 'category', header: t({ en: 'Category', ko: '분류' }), width: t({ en: 104, ko: 80 }), sortable: true, value: (p) => d.categoryLabel(p.category), render: (p, { pinned }) => (pinned ? '' : d.categoryLabel(p.category)) },
     { key: 'price', header: t({ en: 'Price', ko: '가격' }), align: 'end', width: 96, sortable: true, render: (p) => (Number.isNaN(p.price) ? '' : d.won(p.price)) },
     { key: 'sold', header: t({ en: 'Units sold', ko: '판매량' }), subheader: days30, group: sales, align: 'end', width: 136, sortable: true, firstSort: 'desc',
-      render: (p, { pinned }) => (pinned ? d.num(p.sold) : <span className="sg-cell-meter"><BarMeter value={p.sold} max={best} width={44} tone={p.sold === best ? 'accent' : 'neutral'} /><span className={p.sold === best ? 'sg-cell-strong' : undefined}>{d.num(p.sold)}</span></span>) },
+      render: (p, { pinned }) => (pinned ? d.num(p.sold) : <span className="sg-cell-meter"><BarMeter value={p.sold} max={best} width={44} /><span className={p.sold === best ? 'sg-cell-strong' : undefined}>{d.num(p.sold)}</span></span>) },
     { key: 'revenue', header: t({ en: 'Revenue', ko: '매출' }), subheader: days30, group: sales, align: 'end', width: 92, sortable: true, firstSort: 'desc', render: (p) => d.wonShort(p.revenue) },
     { key: 'stock', header: t({ en: 'In stock', ko: '재고량' }), group: stock, align: 'end', width: 76, sortable: true, render: (p) => d.num(p.stock) },
     { key: 'daysLeft', header: t({ en: 'Runs out in', ko: '소진 예상' }), group: stock, align: 'end', width: t({ en: 100, ko: 92 }), sortable: true,

@@ -337,7 +337,7 @@ await go('table');
 
   /* keyboard grid (groups, pinned rows, sticky column) */
   const gg = p.getByRole('grid', { name: '상품 판매와 재고', exact: true });
-  await demo('table-groups').getByRole('radiogroup', { name: '세로줄' }).getByRole('radio', { checked: true }).focus();   /* the column-lines switch comes just before the grid */
+  await demo('table-groups').locator('.sg-colchooser__button').focus();   /* the column chooser, at the toolbar's end, comes just before the grid */
   await p.keyboard.press(TAB);
   const a0 = await active();
   ok('table: one Tab stop leads into the grid', a0.grid === '상품 판매와 재고' && a0.r !== null, JSON.stringify(a0));
