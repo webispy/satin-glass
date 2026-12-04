@@ -1,5 +1,5 @@
 /* Internal overlay plumbing shared by the overlay components (not part of the public API). */
-import { createContext, useCallback, useContext, useEffect, useRef } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   animate, bloomIn, bloomOut, canFocus, easing, prefersReducedMotion, timing, type SpringName, type SpringParams, dirOf,
   focusables, holdScrollLock, inLayerAbove, place, pushLayer, tabFrom, type Placement, viewRect,
@@ -496,9 +496,19 @@ const onFollow = (owner: object, anchor: HTMLElement | null, place: () => void, 
     tab: Tab leaves the panel as if from its anchor — 'close': any Tab (a menu); 'edge': Tab past its last stop or
     Shift+Tab before its first (a popover). It closes ('backdrop'), focus goes back to the anchor and moves on from
     there, inside the anchor's focus trap or panel when it is in one (the panel's portal is outside them both), else
-    by the browser's own Tab; Shift+Tab from a popover's first stop lands on the anchor.
+    by the browser's own Tab; Shift+Tab from a popover's first stop lands on the anchor. With 'edge', Tab between its
+    own stops is moved by the panel too (a date or time picker's, a popover's), so Safari's Tab does not skip its
+    buttons out of it.
     Scrolling never closes a panel: it stays glued to its anchor and moves with it, like part of the page —
     out of the window and back again. */
+/** A panel's onKeyDown for its layer's own Tab (useAnchored's `tab`), for a panel that is not a menu or a popover (a
+    date or time picker's; Menu and Popover keep their own copy in overlays.tsx): Tab from inside goes to it. Not a Tab
+    the content already took (a text area that indents), nor one from a list opened inside it. */
+export function onPanelTab(e: ReactKeyboardEvent<HTMLElement>) {
+  if (e.key !== 'Tab' || e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
+  if (tabFrom(document.activeElement as HTMLElement, e.shiftKey)) e.preventDefault();
+}
+
 /** Where a panel anchored to a bare DOMRect (a context menu at a point) takes its writing direction from: the element
     that opened it. Internal; an element anchor is its own source. */
 export const AnchorSource = /* @__PURE__ */ createContext<(() => Element | null) | null>(null);
@@ -537,7 +547,15 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     const tab = opts.tab && ((from: HTMLElement, back: boolean) => {
       if (opts.tab === 'edge') {
         const list = focusables(p), i = list.indexOf(from);
-        if (back ? i > 0 : list.length > 0 && i !== list.length - 1) return false;   /* inside: the browser's Tab */
+        if (back ? i > 0 : list.length > 0 && i !== list.length - 1) {
+          if (i < 0) return false;   /* from what is not a stop of ours: the browser's Tab */
+          /* inside: to the next stop, moved here, as a focus trap moves it. Safari's Tab skips buttons by default, and
+             from the panel (its portal ends the page) it would carry focus out without closing it */
+          for (let k = i + (back ? -1 : 1); k >= 0 && k < list.length; k += back ? -1 : 1) {
+            list[k].focus();
+            if (document.activeElement === list[k]) return true;
+          }
+        }
       }
       close.current('backdrop');
       /* Tab moves on from the anchor (the panel's place in the page), not from where focus was when it opened (a

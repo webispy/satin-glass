@@ -16,7 +16,7 @@ import { glassClass } from './glass-class';
 import { IconButton } from './controls';
 import { Wheel, WheelGroup } from './wheel';
 import { messagesFor, useLocaleOf } from './messages';
-import { useAnchored } from './overlay-hooks';
+import { onPanelTab, useAnchored } from './overlay-hooks';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from './icons';
 
 /* ---------------------------------------------------------------- date helpers (local days)
@@ -825,7 +825,8 @@ const CalendarIcon = () => (
   <svg className="sg-select__chevrons" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></svg>
 );
 
-/** A field that opens a Calendar in an anchored panel; choosing a day closes it and returns focus to the field. */
+/** A field that opens a Calendar in an anchored panel; choosing a day closes it and returns focus to the field. Tab
+    past the panel's last stop, or Shift+Tab before its first, closes it and goes on from the field, as from a popover. */
 export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
   { value, defaultValue = null, onChange, placeholder, label, helperText, error, disabled, name, format, placement = 'bottom-start', locale: localeProp, id, className, style, 'aria-label': ariaLabel, ...calendar }, ref,
 ) {
@@ -841,7 +842,7 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
   const { panel, mounted } = useAnchored(open, trigger.current, placement, () => setOpen(false), (p) => {
     /* the day, the chosen month or year in a grid, or the first wheel — whatever the calendar opened on */
     (p.querySelector<HTMLElement>('.sg-day[tabindex="0"], .sg-calendar__cell[tabindex="0"], .sg-wheel__scroller') ?? p).focus({ preventScroll: true });
-  });
+  }, { tab: 'edge' });
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
   const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label);
@@ -864,7 +865,7 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
       {name && <input type="hidden" name={name} value={v ? toISODate(v) : ''} disabled={disabled} />}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))}>
+          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
             <div data-sg-content>
               <Calendar {...calendar} locale={locale} value={v} onChange={(d) => { setV(d); setOpen(false); }} />
             </div>
@@ -1029,8 +1030,9 @@ export type DateRangePickerProps = Omit<RangeCalendarProps, 'status' | 'onPartia
   id?: string; className?: string; style?: CSSProperties;
 };
 
-/** A field that opens a RangeCalendar. Choosing the end closes it with the new range; Escape or a click outside
-    before then leaves the range as it was. */
+/** A field that opens a RangeCalendar. Choosing the end closes it with the new range; Escape, a click outside, or Tab
+    out of the panel (past its last stop, or Shift+Tab before its first, as from a popover) before then leaves the
+    range as it was. */
 export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DateRangePickerProps>(function DateRangePicker(
   { value, defaultValue = null, onChange, placeholder, label, helperText, error, disabled, name, format, placement = 'bottom-start', locale: localeProp, unit = 'days', id, className, style, 'aria-label': ariaLabel, ...range }, ref,
 ) {
@@ -1065,7 +1067,7 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   const length = (r: DateRange) => (unit === 'nights' ? t.nights(spanDays(r.start, r.end)) : t.days(spanDays(r.start, r.end) + 1));
   const { panel, mounted } = useAnchored(open, trigger.current, placement, () => setOpen(false), (p) => {
     (p.querySelector<HTMLElement>('.sg-day[tabindex="0"], .sg-calendar__cell[tabindex="0"], .sg-wheel__scroller') ?? p).focus({ preventScroll: true });
-  });
+  }, { tab: 'edge' });
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
   const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label);
@@ -1089,7 +1091,7 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
       {name && <input type="hidden" name={name} value={v ? `${toISODate(v.start)}/${toISODate(v.end)}` : ''} disabled={disabled} />}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))}>
+          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
             <div data-sg-content>
               <PanelMonths.Provider value={range.months === 2 && roomy ? 2 : 1}>
               <RangeCalendar {...range} unit={unit} locale={locale} value={v}

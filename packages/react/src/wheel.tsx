@@ -14,7 +14,7 @@ import { cx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutE
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
-import { useAnchored } from './overlay-hooks';
+import { onPanelTab, useAnchored } from './overlay-hooks';
 import { messagesFor, useLocaleOf } from './messages';
 
 export type WheelOption<T> = {
@@ -479,8 +479,11 @@ const ClockIcon = () => (
 );
 
 /** A field that opens time wheels in an anchored panel. The wheels change a draft, shown in the field while the
-    panel is open; Done, Enter or a click outside takes it (onChange fires once), Cancel or Escape drops the draft and
-    keeps the time as it was (or none). Opening without a value starts the draft at `openTo` (or now). */
+    panel is open; Done or Enter takes it (onChange fires once), Cancel or Escape drops the draft and keeps the time as
+    it was (or none). Leaving the panel otherwise (a click outside, or Tab past its last stop or Shift+Tab before its
+    first, as from a popover) takes the draft once a wheel has moved it, and drops one still where it opened: opening
+    an empty field and clicking away leaves it empty. Opening without a value starts the draft at `openTo` (or now);
+    focus starts on the hour wheel, whatever side of it the locale puts the period. */
 export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePickerProps>(function TimePicker(
   { value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error, disabled, name, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel }, ref,
 ) {
@@ -493,18 +496,23 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   const locale = useLocaleOf(localeProp);
   const L = useMemo(() => timeLocale(locale, hour12), [locale, hour12]);
   const lightRef = useGlassLight();
+  /* the draft as it opened: leaving without moving a wheel is not a choice (an empty field stays empty) */
+  const opened = useRef<string | null>(null);
   const commit = () => { if (draft && draft !== v) setV(draft); setOpen(false); };
   const cancel = () => setOpen(false);
-  /* Escape cancels; a click outside takes what the field shows */
-  const { panel, mounted } = useAnchored(open, trigger.current, placement, (r) => (r === 'escape' ? cancel() : commit()), (p) => {
-    (p.querySelector<HTMLElement>('[role="spinbutton"]') ?? p).focus({ preventScroll: true });
-  });
+  const leave = () => (draft !== opened.current ? commit() : cancel());
+  /* Escape cancels; a click outside or Tab out of the panel takes the draft once a wheel has moved it */
+  const { panel, mounted } = useAnchored(open, trigger.current, placement, (r) => (r === 'escape' ? cancel() : leave()), (p) => {
+    /* the hour, also where the period comes first (오전 7:30): digits typed at once go to it */
+    (p.querySelector<HTMLElement>('.sg-wheel:not(.sg-wheel--period) > [role="spinbutton"]') ?? p).focus({ preventScroll: true });
+  }, { tab: 'edge' });
   /* the draft starts at the value, or at openTo / now (rounded up to the step) when there is none */
   const start = () => {
     const step = Math.max(1, minuteStep), n = new Date();
     let t = parse(v) ?? parse(openTo);
     if (!t) { const m = Math.ceil((n.getHours() * 60 + n.getMinutes()) / step) * step % (24 * 60); t = { h: Math.floor(m / 60), m: m % 60 }; }
-    setDraft(toTimeString(t.h, t.m));
+    opened.current = toTimeString(t.h, t.m);
+    setDraft(opened.current);
   };
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
@@ -519,7 +527,7 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
         <button ref={mergeRefs(ref, trigger)} id={fid} type="button" className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={help ? `${fid}-help` : undefined}
-          onClick={() => { if (open) commit(); else { start(); setOpen(true); } }}>
+          onClick={() => { if (open) leave(); else { start(); setOpen(true); } }}>
           <span className="sg-select__value" id={n.valueId}>{t ? <span className="sg-time-value">{L.format(t.h, t.m)}</span> : <span className="sg-select__placeholder">{placeholder ?? L.labels.placeholder}</span>}</span>
           <ClockIcon />
         </button>
@@ -529,7 +537,7 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
       {name && <input type="hidden" name={name} value={v ?? ''} disabled={disabled} />}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-timepicker-panel', glassClass('strong'))}>
+          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-timepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
             <div data-sg-content>
               <TimeWheel value={draft} onChange={setDraft} minuteStep={minuteStep} hour12={hour12} locale={locale} onCommit={commit} />
               <div className="sg-timepicker-panel__actions">
