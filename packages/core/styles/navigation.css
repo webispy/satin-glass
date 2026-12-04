@@ -272,6 +272,11 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 /* the page coming in casts a soft edge on the one it covers (clipped away when it rests at 0) */
 .sg-nav__page:not([data-depth="0"]) { box-shadow: var(--sg-shadow-edge); }
 .sg-nav[data-sg-rtl] > .sg-nav__page:not([data-depth="0"]) { box-shadow: var(--sg-shadow-edge-end); }   /* right to left the page comes from the left: its edge is on the right (marked from the computed direction the motion uses: navstack.tsx) */
+/* a page coming in passes its place a little before it settles (smooth: up to 5.4 % of the width, playful; more when a
+   swipe let go fast hands over its speed: about 100 px for a hard flick back): its background reaches on past its end
+   edge by half its width, so the page below and the edge shadow do not show through a strip there. At rest the stack
+   clips it */
+.sg-nav__page:not([data-depth="0"])::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 100%; width: 50%; background: inherit; pointer-events: none; }
 .sg-nav[data-moving] .sg-nav__page { will-change: transform; }
 .sg-nav__scroll { height: 100%; overflow-y: auto; overscroll-behavior: none contain; touch-action: pan-y; }   /* a sideways finger is the stack's (swipe back), not the browser's */
 .sg-nav__shade { position: absolute; inset: 0; z-index: calc(var(--sg-z-bar) + 1); background: var(--sg-scrim); opacity: 0; pointer-events: none; }

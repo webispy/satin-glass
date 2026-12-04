@@ -225,6 +225,35 @@ await go('lists');
   await n.getByRole('button', { name: /프로필/ }).evaluate((e) => { e.click(); e.click(); });
   await p.waitForTimeout(900);
   ok('navigation stack: a double click pushes once', (await pages()) === 2, `${await pages()} pages`);
+  /* a push passes its place before it settles (lively, playful): held where the page is furthest past it, the strip
+     it leaves at the stack's end edge is the page's own background, not what is behind it (the stack, painted magenta
+     here so that it cannot pass for the page, and the edge shadow) */
+  if (!reduced) {
+    await n.getByRole('button', { name: /뒤로/ }).click(); await p.waitForTimeout(900);
+    const peak = await p.evaluate(async () => {
+      const box = document.querySelector('[data-demo="nav-stack"] .sg-nav');
+      box.style.background = 'rgb(255, 0, 255)';
+      [...box.querySelectorAll('button')].find((x) => x.textContent.startsWith('프로필')).click();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const top = box.querySelectorAll('.sg-nav__page')[1], all = box.getAnimations({ subtree: true });
+      all.forEach((a) => a.pause());
+      const end = Math.max(...all.map((a) => a.effect.getComputedTiming().endTime));
+      let best = { t: 0, x: 0 };
+      for (let t = 0; t <= end; t += 4) { all.forEach((a) => { a.currentTime = t; }); const x = top.getBoundingClientRect().left - box.getBoundingClientRect().left; if (x < best.x) best = { t, x }; }
+      all.forEach((a) => { a.currentTime = best.t; });
+      const r = box.getBoundingClientRect();
+      return { x: +best.x.toFixed(1), bg: getComputedStyle(top).backgroundColor, clip: { x: r.right - 6, y: r.top + r.height / 2, width: 4, height: 1 } };
+    });
+    const shot = (await p.screenshot({ clip: peak.clip })).toString('base64');
+    const px = await p.evaluate(async (b64) => { const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      return [...g.getImageData(Math.floor(img.width / 2), 0, 1, 1).data].slice(0, 3); }, shot);
+    await n.evaluate((e) => { e.getAnimations({ subtree: true }).forEach((a) => a.finish()); e.querySelector('.sg-nav').style.background = ''; }); await p.waitForTimeout(300);
+    const want = peak.bg.match(/\d+/g).slice(0, 3).map(Number), off = Math.max(...px.map((v, i) => Math.abs(v - want[i])));
+    /* (calm has no overshoot: no strip to see; the others must have one, or the check saw nothing) */
+    const calm = /motion=calm/.test(Q);
+    ok('navigation stack: past its place, the pushed page leaves no strip of what is behind it at its end edge', calm ? peak.x > -4 : peak.x <= -4 && off <= 3, `overshoot ${peak.x} px, end edge rgb(${px.join(',')}) vs page ${peak.bg}`);
+  }
 }
 
 ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
