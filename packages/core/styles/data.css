@@ -1012,8 +1012,11 @@
 .sg-table__title { color: var(--sg-label); white-space: normal; overflow-wrap: anywhere; }
 .sg-table__title--term { text-decoration: underline dotted 1.5px; text-underline-offset: 4px; text-decoration-color: var(--sg-label-tertiary); }
 .sg-table__sub { font-size: 12px; font-weight: 450; color: var(--sg-label-tertiary); white-space: normal; }
-.sg-table__sortbtn { appearance: none; border: 0; margin: 0; padding: 2px 4px; margin: -2px -4px; max-width: calc(100% + 8px); background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; display: inline-flex; align-items: flex-start; gap: 4px; border-radius: var(--sg-radius-xs); }
-[data-align="end"] .sg-table__sortbtn { flex-direction: row-reverse; }
+.sg-table__sortbtn { appearance: none; border: 0; margin: 0; padding: 2px 4px; margin: -2px -4px; max-width: calc(100% + 8px); background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; display: inline-flex; border-radius: var(--sg-radius-xs); }
+/* the title and its arrow share a line (the second line below them): the arrow stays beside the title however long
+   the second line is, after it, or before it in an end-aligned column */
+.sg-table__titleline { display: inline-flex; align-items: flex-start; gap: 4px; min-width: 0; max-width: 100%; }
+[data-align="end"] .sg-table__titleline { flex-direction: row-reverse; }
 .sg-table thead .sg-table__sortbtn, .sg-table thead .sg-table__headtxt, .sg-table thead .sg-check { vertical-align: bottom; }
 @media (hover: hover) { .sg-table__sortbtn:hover .sg-table__title { color: var(--sg-accent-text); } }
 .sg-table__sortbtn:focus-visible, .sg-table__headtxt:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
@@ -1021,6 +1024,7 @@
 .sg-table__sort path { transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy), opacity var(--sg-duration-fast) ease; }
 .sg-table__sortbtn:focus-visible .sg-table__sort, .sg-table__sort[data-dir] { opacity: 1; }
 @media (hover: hover) { .sg-table__sortbtn:hover .sg-table__sort { opacity: 1; } }
+@media (hover: none) { .sg-table__sort { opacity: 1; } }   /* no hover to show them: which columns sort is seen before a tap */
 .sg-table__sort[data-dir] { stroke: var(--sg-accent-text); }
 .sg-table__sort[data-dir="asc"] .sg-table__sort-up { transform: translateY(1.5px); }
 .sg-table__sort[data-dir="asc"] .sg-table__sort-down { opacity: 0; transform: translateY(-1.5px); }

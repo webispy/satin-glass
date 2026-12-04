@@ -421,4 +421,12 @@ describe('DataTable', () => {
     expect(stops()).toHaveLength(1);
     expect(stops()[0].closest('[data-r]')!.getAttribute('data-c')).toBe('1');
   });
+  it('the sort arrow shares a line with the title, not with a longer second line', () => {
+    const { container } = render(<T />);
+    const btn = screen.getByRole('button', { name: /비용/ });
+    const line = btn.querySelector('.sg-table__titleline')!;
+    expect([...line.children].map((c) => c.getAttribute('class'))).toEqual(['sg-table__title', 'sg-table__sort']);
+    expect(line.nextElementSibling!.className).toBe('sg-table__sub');
+    expect(container.querySelectorAll('.sg-table__sortbtn > .sg-table__sort')).toHaveLength(0);
+  });
 });
