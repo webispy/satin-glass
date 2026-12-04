@@ -227,7 +227,7 @@ This document records the values the design language settles on and why; it is w
 | 휠·시간 선택 | 돌리기 / 멈춤 | 줄은 렌즈에 가까울수록 커지고 진해짐 / 스크롤 스냅 대신 성격의 snappy가 가까운 줄을 렌즈로 끌어당김. 렌즈의 오므라듦은 8.6 |
 | 아바타 묶음 (0.5) | +N 누름 | 0.9배 |
 | 토스트 | 나타남 / 사라짐 / 쌓임 변화 | 위에서 내려오며 튐(bouncy) / 위로 사라짐 / 남은 토스트가 빈자리로 미끄러짐(smooth) |
-| 유리 하이라이트 | 포인터 이동 | 합성 레이어 transform, 멀어지면 260ms에 흐려짐 |
+| 유리 하이라이트 | 포인터 이동 | 합성 레이어 transform, 멀어지면 `--sg-duration-slow`(기본 320ms, 테마에서 바꿀 수 있음) 동안 흐려짐 |
 
 ## 6. 모션 성격 (personality)
 
