@@ -255,6 +255,16 @@ describe('charts', () => {
     expect(subpaths(line())).toBe(3);
     globalThis.ResizeObserver = RO0;
   });
+  it('bar chart, stacked: the readout goes down the bar as drawn (positives from the last series, then negatives)', () => {
+    const d = [{ d: '월', a: 3, b: -2, c: 5, e: -1 }];
+    const s4 = [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }, { key: 'c', label: 'C' }, { key: 'e', label: 'E' }];
+    const { container } = render(<BarChart aria-label="채널" data={d} x="d" series={s4} stacked />);
+    fireEvent.keyDown(container.querySelector('.sg-chart__plot')!, { key: 'ArrowRight' });
+    expect(container.querySelector('[aria-live]')!.textContent).toBe('월: C 5, A 3, B -2, E -1');
+    const { container: g } = render(<BarChart aria-label="채널" data={d} x="d" series={s4} />);
+    fireEvent.keyDown(g.querySelector('.sg-chart__plot')!, { key: 'ArrowRight' });
+    expect(g.querySelector('[aria-live]')!.textContent).toBe('월: A 3, B -2, C 5, E -1');
+  });
   it('bar chart: arrow keys announce the category', () => {
     const { container } = render(<BarChart aria-label="채널" data={data} x="d" series={series} />);
     const plot = container.querySelector('.sg-chart__plot')!;

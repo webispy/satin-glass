@@ -571,6 +571,19 @@ await go('charts');
   });
   ok('bar chart: a stack stands square on the baseline with only its top rounded', shape.every((c) => Math.abs(c.foot) < 0.5 && c.roundTop && !c.roundBelow), JSON.stringify(shape[0]));
   ok('bar chart: …its pieces parted by 2 px seams, and at most 40 px wide', shape.every((c) => c.seams.every((g) => Math.abs(g - 2) < 0.3) && c.w <= 40.01), JSON.stringify(shape[0]));
+  /* stacked, the tooltip reads the bar from the top down, as its pieces are drawn (the legend keeps the series' order) */
+  {
+    const col = bar.locator('.sg-chart__col').nth(4), cb = await col.boundingBox();
+    await p.mouse.move(cb.x + cb.width / 2, cb.y + cb.height - 4); await p.waitForTimeout(250);
+    const order = await bar.evaluate((el) => {
+      const g = el.querySelectorAll('.sg-chart__col')[4];
+      const drawn = [...g.querySelectorAll('.sg-chart__bar')].map((e) => ({ y: e.getBBox().y, c: getComputedStyle(e).fill })).sort((a, b) => a.y - b.y).map((x) => x.c);
+      const tip = [...el.querySelectorAll('.sg-chart__tip-row .sg-chart__swatch')].map((e) => getComputedStyle(e).backgroundColor);
+      return { drawn, tip };
+    });
+    ok('bar chart, stacked: the tooltip lists the series from the top of the bar down', order.tip.length === 3 && order.tip.join() === order.drawn.join(), JSON.stringify(order));
+    await p.mouse.move(2, 2);
+  }
   await bar.getByRole('radio', { name: '묶음' }).click(); await p.waitForTimeout(700);
 
   /* values below zero (#156). Each bar as drawn: the end on the zero line (where its path starts), its far end, its

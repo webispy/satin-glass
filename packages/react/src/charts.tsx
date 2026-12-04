@@ -1214,7 +1214,11 @@ export function BarChart({ data, x, series, stacked, height = 240, yFormat, xFor
     setActive(data.length ? Math.max(0, Math.min(data.length - 1, Math.floor((e.clientX - r.left - at.left) / at.band))) : null);
   };
   const cell = (v: ChartDatum[string]) => (isNum(v) ? fmt(v) : '—');
-  const rowsFor = (i: number) => shown.map((s) => ({ color: s.color ?? COLOR(series.indexOf(s)), label: s.label, value: cell(data[i][s.key]) }));
+  /* stacked, the tooltip reads the bar from its top down, in the order the pieces are drawn: the stack above the zero
+     line from its last series to its first, then the one below it from its first (the legend keeps the series' order) */
+  const below = (i: number) => (s: ChartSeries) => { const v = data[i][s.key]; return isNum(v) && v < 0; };
+  const rowsFor = (i: number) => (stacked ? [...shown.filter((s) => !below(i)(s)).reverse(), ...shown.filter(below(i))] : shown)
+    .map((s) => ({ color: s.color ?? COLOR(series.indexOf(s)), label: s.label, value: cell(data[i][s.key]) }));
   const announce = kbd && active !== null ? `${xFormat(String(data[active][x]))}: ${rowsFor(active).map((r) => `${r.label} ${r.value}`).join(', ')}` : '';
   /* keyed on the formatters too: the defaults are kept at module level, but an app's inline one is new on every render */
   const table = useMemo(() => srTable(label, series.map((s) => s.label), data.map((d) => ({ head: xFormat(String(d[x])), cells: series.map((s) => cell(d[s.key])) }))), [label, series, data, x, xFormat, fmt]);
