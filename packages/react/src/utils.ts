@@ -149,6 +149,26 @@ export function tabStop(index: number, count: number, disabled: (i: number) => b
   return -1;
 }
 
+/* Type-ahead (Select, Wheel): whether `text` starts with what was typed, both lower-cased. A Hangul consonant typed on
+   its own (ㅈ: on a button there is nothing to compose a syllable in, so a Korean keyboard can send the bare
+   consonant) also matches a syllable that begins with it, so ㅈ finds 자전거 and ㅂㅅ 부산, as a search by initials
+   does. */
+const INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+export function startsWithTyped(text: string, typed: string): boolean {
+  if (text.startsWith(typed)) return true;
+  /* composed (a label written in decomposed jamo), and a leading jamo (ᄌ) read as the consonant it is (ㅈ) */
+  text = text.normalize('NFC'); typed = typed.normalize('NFC');
+  if (text.startsWith(typed)) return true;
+  if (typed.length > text.length) return false;
+  for (let i = 0; i < typed.length; i++) {
+    const q = typed[i], t = text[i];
+    if (q === t) continue;
+    const j = q.charCodeAt(0), k = j >= 0x1100 && j <= 0x1112 ? j - 0x1100 : INITIALS.indexOf(q), c = t.charCodeAt(0) - 0xac00;
+    if (k < 0 || c < 0 || c >= 11172 || Math.floor(c / 588) !== k) return false;
+  }
+  return true;
+}
+
 /* A list's name when its field has a visible label (#120; Select, Combobox): a reference to it, so a JSX label names
    it too. The list is portalled to document.body, which cannot reference a label inside a shadow root: a string label,
    else the built-in words, is also given as aria-label, which the browser reads only when the reference finds

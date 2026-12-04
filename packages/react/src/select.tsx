@@ -3,7 +3,7 @@
    Tab or Alt+↑ choose; Esc or a click outside closes without change. The panel blooms from the button. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
-import { cx, mergeRefs, popupLabel, useControllable, useStableId } from './utils';
+import { cx, mergeRefs, popupLabel, startsWithTyped, useControllable, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useAnchored } from './overlay-hooks';
@@ -111,7 +111,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
     /* a longer search may still match the active option ("new" → "new y" stays on New York); one letter moves on */
     const at = single.length > 1 ? from - 1 : from;
     const order = [...enabled.filter((i) => i > at), ...enabled.filter((i) => i <= at)];
-    const i = order.find((i) => textOf(flat[i]).startsWith(single)) ?? -1;
+    const i = order.find((i) => startsWithTyped(textOf(flat[i]), single)) ?? -1;
     typed.current.hit = i >= 0;
     return i;
   };
