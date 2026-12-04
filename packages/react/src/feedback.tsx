@@ -3,7 +3,7 @@ import {
   cloneElement, isValidElement, useEffect, useRef, useState,
   type CSSProperties, type ReactElement, type ReactNode, type Ref,
 } from 'react';
-import { animate, dirOf, easing, fade, place, prefersReducedMotion, pushLayer, type Placement, timing } from '@satin-glass/core';
+import { animate, dirOf, easing, fade, focusables, place, prefersReducedMotion, pushLayer, type Placement, timing } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, usePresence, useStableId } from './utils';
 import { Portal } from './foundation';
 import { useMessages } from './messages';
@@ -16,6 +16,9 @@ import { AlertIcon, CloseIcon, InfoIcon, SuccessIcon } from './icons';
    leaves, so moving straight onto a neighbour would otherwise find nothing "just closed" and wait the full delay.) */
 let warmUntil = 0;
 let shown: (() => void) | null = null;
+/* the one fading out, if any: the next one to open clears it at once (keyboard focus moves by blur, then focus, so the
+   one before has already begun to fade when the next one opens) */
+let fading: (() => void) | null = null;
 
 export type TooltipProps = {
   /** the tooltip's text; it becomes the trigger's description (aria-describedby), so keep it short and not the only
@@ -37,6 +40,7 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
   /* it fades out (110 ms, as the other overlays' quick exits) — except when the next tooltip takes over */
   const { mounted, closing, done } = usePresence(open);
   const instant = useRef(false);
+  const myFade = useRef<(() => void) | null>(null);
   const trigger = useRef<HTMLElement | null>(null), tip = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const id = useStableId('sg-tip');
@@ -65,16 +69,21 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
     const pop = pushLayer(() => setOpen(false), false, t);
     const close = () => { clearTimeout(timer.current); instant.current = true; setOpen(false); };
     if (shown) shown();
+    /* another one's fade (this one's own, opened again as it faded, turns round instead: its fade is cancelled above) */
+    if (fading && fading !== myFade.current) fading();
     shown = close;
     return () => { pop(); if (shown === close) shown = null; warmUntil = performance.now() + 400; };
   }, [open && mounted]);
   useEffect(() => {
     if (!closing) return;
     const t = tip.current;
-    if (!t || instant.current) { instant.current = false; done(); return; }
+    /* another one already open (it opened before this effect ran): this one goes at once, as when it takes over */
+    if (!t || instant.current || shown) { instant.current = false; done(); return; }
     let alive = true;
-    fade(t, 1, 0, timing.leave).then(() => { if (alive) done(); });
-    return () => { alive = false; };
+    const now = () => { if (!alive) return; alive = false; if (fading === now) fading = null; t.getAnimations().forEach((a) => a.cancel()); done(); };
+    fading = myFade.current = now;
+    fade(t, 1, 0, timing.leave).then(() => { if (alive) { alive = false; if (fading === now) fading = null; done(); } });
+    return () => { alive = false; if (fading === now) fading = null; myFade.current = null; };
   }, [closing]);
   if (!isValidElement(children)) return children;
   const child = children as ReactElement<Record<string, unknown> & { ref?: Ref<HTMLElement> }>;
@@ -111,7 +120,8 @@ export type BannerProps = {
   icon?: ReactNode | false;
   /** buttons on the trailing side (or below on narrow widths) */
   actions?: ReactNode;
-  /** shows a close button; called once the banner has folded away */
+  /** shows a close button; called once the banner has folded away (the focus, if it was on the close button, has moved
+      on to the next control) */
   onDismiss?: () => void;
   /** the close button's accessible name (default "Dismiss", or 닫기 in Korean) */
   dismissLabel?: string;
@@ -123,6 +133,16 @@ export type BannerProps = {
 const TONE_ICON = { info: <InfoIcon />, success: <SuccessIcon />, warning: <AlertIcon />, danger: <AlertIcon />, neutral: <InfoIcon /> };
 
 /* the gap closes on a short critically damped spring: a height must not overshoot */
+/* dismissed with the focus in it (its close button): the focus goes on to the next control after it, else the one
+   before it, within the modal layer it is in (if any), else that layer's panel, so it is not dropped to the page;
+   onDismiss, called after, may move it elsewhere */
+function giveFocus(d: HTMLElement) {
+  if (!d.contains(document.activeElement)) return;
+  const modal = d.closest<HTMLElement>('[aria-modal="true"]');
+  const all = focusables(modal ?? document.body).filter((e) => !d.contains(e));
+  const next = all.find((e) => d.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) ?? all.reverse().find((e) => d.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_PRECEDING);
+  (next ?? modal)?.focus();
+}
 const CLOSE = { response: 0.26, damping: 1 };
 
 /** An inline message in the flow of the page. Dismissing folds it away (the content below closes the gap). */
@@ -137,7 +157,7 @@ export function Banner({ tone = 'info', title, children, icon, actions, onDismis
     leaving.current = true;
     const d = el.current;
     if (!d) { setGone(true); onDismiss?.(); return; }
-    const done = () => { setGone(true); onDismiss?.(); };
+    const done = () => { giveFocus(d); setGone(true); onDismiss?.(); };
     if (prefersReducedMotion(d)) { fade(d, 1, 0, timing.leave).then(done); return; }
     /* fade first, then close the gap (height is the one layout property animated here: one short-lived element). The
        whole box goes to nothing, its padding too (border-box: a height alone stops at the padding). What is left once
