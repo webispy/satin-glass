@@ -506,6 +506,39 @@ await p.getByRole('button', { name: '오류 토스트' }).click(); await p.waitF
 const n0 = await p.locator('.sg-toast').count();
 await p.locator('.sg-toast').getByRole('button', { name: '다시 시도' }).click(); await p.waitForTimeout(500);
 ok('toast: its action button works (and dismisses it)', (await p.locator('.sg-toast').count()) < n0);
+/* WCAG 2.2.1: the toasts' 4 s stop while the pointer is over them or the focus is in one; the focus in a toast that
+   leaves goes back where it came from, not to the page */
+{
+  /* the pointer off the toasts first (it clicked the action of one): they are held under it */
+  await p.mouse.move(5, 600);
+  await p.waitForFunction(() => !document.querySelector('.sg-toast'), null, { timeout: 6000 }).catch(() => {});
+  const err = p.getByRole('button', { name: '오류 토스트' });
+  await err.click(); await p.waitForTimeout(400);
+  const t = p.locator('.sg-toast').first(), tb = await t.boundingBox();
+  await p.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2); await p.waitForTimeout(4600);
+  const held = await p.locator('.sg-toast').count();
+  await p.mouse.move(5, 600); await p.waitForTimeout(4600);
+  ok('toast: held while the pointer is over it, gone once it has left and the rest of its time has run', held === 1 && (await p.locator('.sg-toast').count()) === 0, `${held} after 4.6 s under the pointer`);
+  await err.focus(); await err.press('Enter'); await p.waitForTimeout(400);
+  await p.locator('.sg-toast').getByRole('button', { name: '다시 시도' }).focus(); await p.waitForTimeout(4600);
+  const kept = await p.locator('.sg-toast').count();
+  await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+  const back = await p.evaluate(() => document.activeElement?.textContent?.trim());
+  ok('toast: held while the focus is in it; leaving, it gives the focus back where it came from', kept === 1 && back === '오류 토스트', `${kept} after 4.6 s, focus on "${back}"`);
+  /* a fourth: the oldest leaves as a toast leaves (up and away over a few frames), not cut from the stack */
+  await p.mouse.move(5, 600);
+  await p.waitForFunction(() => !document.querySelector('.sg-toast'), null, { timeout: 6000 }).catch(() => {});
+  const plain = p.getByRole('button', { name: '토스트', exact: true });
+  await plain.click(); await p.waitForTimeout(100);
+  await p.locator('.sg-toast').first().evaluate((e) => { e.dataset.e2eFirst = '1'; });
+  for (let i = 0; i < 2; i++) { await plain.click(); await p.waitForTimeout(250); }
+  await p.waitForTimeout(600);   /* the three have come in */
+  await p.evaluate(() => { window.__tf = []; const t0 = performance.now(); const f = () => { const o = [...document.querySelectorAll('.sg-toast')].find((x) => x.dataset.e2eFirst); if (o) window.__tf.push([Math.round(performance.now() - t0), +getComputedStyle(o).opacity]); if (performance.now() - t0 < 1500) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await plain.click(); await p.waitForTimeout(800);
+  const tf = await p.evaluate(() => window.__tf), fading = tf.filter(([, o]) => o > 0.05 && o < 0.95).length;
+  ok('toasts: a fourth one makes the oldest leave as a toast leaves (fading over frames), not vanish', fading >= 3, `${fading} frames part faded, last seen at ${tf.at(-1)?.[0]} ms`);
+  await p.waitForTimeout(4500);
+}
 
 /* ---------- showcase: an open popover, then another ⓘ — the new one must open (it used to get stuck) ---------- */
 await p.goto(`${pw.GALLERY}/#/showcase`); await p.waitForTimeout(700);

@@ -1498,6 +1498,137 @@ describe('Toast', () => {
   });
 });
 
+/* the toasts' clock stops while the pointer is over them or the focus is in one (WCAG 2.2.1); a toast leaving with the
+   focus gives it back; the oldest of four leaves as a toast leaves */
+
+describe('Toaster: time, focus and the fourth toast', () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const view = (opts: Parameters<ReturnType<typeof useToast>>[0]) => {
+    function Push() { const toast = useToast(); return <button onClick={() => toast(opts)}>push</button>; }
+    return render(<ThemeProvider theme={createTheme({ reduceMotion: false })}><Toaster><Push /></Toaster></ThemeProvider>);
+  };
+  it('holds while the pointer is over the toasts, and runs on with what was left', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    view({ title: 'saved', duration: 1000 });
+    fireEvent.click(screen.getByText('push'));
+    const region = screen.getByRole('region');
+    act(() => { vi.advanceTimersByTime(600); });
+    fireEvent.pointerEnter(screen.getByText('saved'));
+    await act(async () => { vi.advanceTimersByTime(5000); });
+    expect(region.querySelector('.sg-toast')).not.toBeNull();
+    fireEvent.pointerLeave(screen.getByText('saved'));
+    await act(async () => { vi.advanceTimersByTime(300); });
+    expect(region.querySelector('.sg-toast')).not.toBeNull();   /* 400 ms were left */
+    await act(async () => { vi.advanceTimersByTime(200); });
+    expect(region.querySelector('.sg-toast')).toBeNull();
+  });
+  it('is not held for good by a toast taken away under the pointer: the next element the pointer comes over lets go', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    function Push() { const toast = useToast(); return (<>
+      <button onClick={() => toast({ title: 'kept', duration: 1000 })}>one</button>
+      <button onClick={() => toast({ title: 'gone', duration: 1000, action: { label: 'undo', onClick: () => {} } })}>two</button>
+    </>); }
+    render(<ThemeProvider theme={createTheme({ reduceMotion: false })}><Toaster><Push /></Toaster></ThemeProvider>);
+    fireEvent.click(screen.getByText('one')); fireEvent.click(screen.getByText('two'));
+    const undo = screen.getByText('undo').closest('button')!;
+    fireEvent.pointerEnter(undo);
+    fireEvent.click(undo);   /* it leaves from under the pointer: no pointerleave follows */
+    await act(async () => {});
+    expect(screen.queryByText('gone')).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(3000); });
+    expect(screen.queryByText('kept')).not.toBeNull();   /* still held: the pointer has not moved */
+    fireEvent.pointerOver(document.body);
+    await act(async () => { vi.advanceTimersByTime(1100); });
+    expect(screen.queryByText('kept')).toBeNull();
+  });
+  it('holds while the focus is in a toast; leaving, it gives the focus back to where it came from', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const undo = vi.fn();
+    view({ title: 'deleted', duration: 1000, action: { label: 'undo', onClick: undo } });
+    const push = screen.getByText('push');
+    push.focus(); fireEvent.click(push);
+    const action = screen.getByText('undo').closest('button')!;
+    act(() => { action.focus(); });
+    await act(async () => { vi.advanceTimersByTime(5000); });
+    expect(screen.queryByText('deleted')).not.toBeNull();
+    fireEvent.click(action);
+    expect(undo).toHaveBeenCalled();
+    expect(document.activeElement).toBe(push);
+    await act(async () => {});
+    expect(screen.queryByText('deleted')).toBeNull();
+  });
+  it('leaving, a toast takes no second press and no focus', async () => {
+    holdAnimations();
+    const undo = vi.fn();
+    view({ title: 'deleted', duration: 60000, action: { label: 'undo', onClick: undo } });
+    fireEvent.click(screen.getByText('push'));
+    const action = screen.getByText('undo').closest('button')!;
+    fireEvent.click(action); fireEvent.click(action);
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(action.closest<HTMLElement>('.sg-toast')!.inert).toBe(true);
+  });
+  it('gives the focus to the top modal when where it came from is covered by a newer one', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const { container } = view({ title: 'deleted', duration: 1000, action: { label: 'undo', onClick: () => {} } });
+    const push = screen.getByText('push');
+    push.focus(); fireEvent.click(push);
+    const action = screen.getByText('undo').closest('button')!;
+    act(() => { action.focus(); });
+    /* a modal opens over the page meanwhile: the layer stack hides the page */
+    container.setAttribute('aria-hidden', 'true');
+    const modal = document.createElement('div');
+    modal.setAttribute('aria-modal', 'true'); modal.tabIndex = -1; document.body.append(modal);
+    try {
+      fireEvent.click(action);
+      expect(document.activeElement).toBe(modal);
+    } finally { modal.remove(); container.removeAttribute('aria-hidden'); }
+  });
+  it('lets go once the control that had the focus is taken out of a toast', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    function Once() { const [on, set] = useState(true); return on ? <button onClick={() => set(false)}>once</button> : null; }
+    view({ title: <Once />, duration: 1000 });
+    fireEvent.click(screen.getByText('push'));
+    const once = screen.getByText('once');
+    act(() => { once.focus(); });
+    await act(async () => { vi.advanceTimersByTime(3000); });
+    expect(document.querySelector('.sg-toast')).not.toBeNull();   /* held */
+    fireEvent.click(once);   /* gone with the focus: no blur reaches the toaster */
+    await act(async () => {});
+    await act(async () => { vi.advanceTimersByTime(1100); });
+    expect(document.querySelector('.sg-toast')).toBeNull();
+  });
+  it('a drag still going on a toast that has begun to leave does not move it or cut its exit short', async () => {
+    holdAnimations();
+    view({ title: 'note', duration: 60000 });
+    fireEvent.click(screen.getByText('push'));
+    const oldest = document.querySelector<HTMLElement>('.sg-toast')!;
+    const cancel = vi.fn();
+    vi.spyOn(oldest, 'getAnimations').mockReturnValue([{ cancel } as unknown as Animation]);
+    fireEvent.pointerDown(oldest, { pointerId: 1, button: 0, pointerType: 'mouse', clientX: 50, clientY: 50 });
+    fireEvent.pointerMove(window, { pointerId: 1, pointerType: 'mouse', clientX: 50, clientY: 40 });
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByText('push'));   /* the oldest is pushed out */
+    await act(async () => {});
+    expect(oldest.inert).toBe(true);
+    const at = oldest.style.transform; cancel.mockClear();
+    fireEvent.pointerMove(window, { pointerId: 1, pointerType: 'mouse', clientX: 50, clientY: 20 });
+    fireEvent.pointerUp(window, { pointerId: 1, pointerType: 'mouse', clientX: 50, clientY: 20 });
+    expect(cancel).not.toHaveBeenCalled();
+    expect(oldest.style.transform).toBe(at);
+    expect(oldest.isConnected).toBe(true);
+  });
+  it('the oldest of four leaves as a toast leaves, not cut from the stack', async () => {
+    const spy = holdAnimations();
+    view({ title: 'note', duration: 60000 });
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByText('push'));
+    await act(async () => {});
+    const toasts = [...document.querySelectorAll<HTMLElement>('.sg-toast')];
+    expect(toasts).toHaveLength(4);   /* the oldest is still there, on its way out */
+    const exits = spy.mock.instances.length ? spy.mock.calls.filter(([, o]) => (o as KeyframeAnimationOptions)?.duration === 200) : [];
+    expect(exits).toHaveLength(1);
+    expect(spy.mock.contexts[spy.mock.calls.findIndex(([, o]) => (o as KeyframeAnimationOptions)?.duration === 200)]).toBe(toasts[0]);
+  });
+});
+
 describe('review follow-ups', () => {
   it('a popover whose last control is followed by controls out of the Tab order still hands Tab on in a dialog', async () => {
     const closed = vi.fn();
