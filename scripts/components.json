@@ -1982,7 +1982,7 @@
    ]
   },
   "DatePicker": {
-   "src": "date.tsx:828-876",
+   "src": "date.tsx:828-877",
    "category": "selection",
    "uses": [
     "Calendar",
@@ -2035,6 +2035,7 @@
     "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
+    "overlay-hooks:onPanelTab",
     "overlay-hooks:onWindowResize",
     "overlay-hooks:openPanels",
     "overlay-hooks:placeTree",
@@ -2130,7 +2131,7 @@
    ]
   },
   "DateRangePicker": {
-   "src": "date.tsx:1032-1104",
+   "src": "date.tsx:1033-1106",
    "category": "selection",
    "uses": [
     "Portal",
@@ -2188,6 +2189,7 @@
     "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
+    "overlay-hooks:onPanelTab",
     "overlay-hooks:onWindowResize",
     "overlay-hooks:openPanels",
     "overlay-hooks:placeTree",
@@ -4335,7 +4337,7 @@
    ]
   },
   "RangeCalendar": {
-   "src": "date.tsx:939-1001",
+   "src": "date.tsx:940-1002",
    "category": "selection",
    "uses": [
     "Calendar",
@@ -5925,7 +5927,7 @@
    ]
   },
   "TimePicker": {
-   "src": "wheel.tsx:481-545",
+   "src": "wheel.tsx:481-553",
    "category": "selection",
    "uses": [
     "Button",
@@ -5964,6 +5966,7 @@
     "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
+    "overlay-hooks:onPanelTab",
     "overlay-hooks:onWindowResize",
     "overlay-hooks:openPanels",
     "overlay-hooks:placeTree",
@@ -6029,7 +6032,9 @@
     "sg-time",
     "sg-time-value",
     "sg-timepicker-panel",
-    "sg-timepicker-panel__actions"
+    "sg-timepicker-panel__actions",
+    "sg-wheel",
+    "sg-wheel--period"
    ],
    "stylesheets": [
     "controls.css",
@@ -6052,6 +6057,7 @@
     "pickers.mjs",
     "reduce-motion.mjs",
     "selection.mjs",
+    "touch.mjs",
     "v05.mjs",
     "v06.mjs"
    ]
@@ -8195,21 +8201,21 @@
    },
    {
     "name": "DatePicker",
-    "lines": "828-876",
+    "lines": "828-877",
     "owners": [
      "DatePicker"
     ]
    },
    {
     "name": "bandGeometry",
-    "lines": "878-898",
+    "lines": "879-899",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "utcDay",
-    "lines": "901-902",
+    "lines": "902-903",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -8217,7 +8223,7 @@
    },
    {
     "name": "spanDays",
-    "lines": "903",
+    "lines": "904",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -8225,7 +8231,7 @@
    },
    {
     "name": "useRangeValue",
-    "lines": "906-913",
+    "lines": "907-914",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -8233,7 +8239,7 @@
    },
    {
     "name": "PanelMonths",
-    "lines": "936-937",
+    "lines": "937-938",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -8241,14 +8247,14 @@
    },
    {
     "name": "RangeCalendar",
-    "lines": "939-1001",
+    "lines": "940-1002",
     "owners": [
      "RangeCalendar"
     ]
    },
    {
     "name": "formatRange",
-    "lines": "1003-1007",
+    "lines": "1004-1008",
     "owners": [
      "Calendar",
      "DateRangePicker",
@@ -8257,7 +8263,7 @@
    },
    {
     "name": "DateRangePicker",
-    "lines": "1032-1104",
+    "lines": "1033-1106",
     "owners": [
      "DateRangePicker"
     ]
@@ -10229,8 +10235,17 @@
     ]
    },
    {
+    "name": "onPanelTab",
+    "lines": "492-510",
+    "owners": [
+     "DatePicker",
+     "DateRangePicker",
+     "TimePicker"
+    ]
+   },
+   {
     "name": "AnchorSource",
-    "lines": "492-504",
+    "lines": "512-514",
     "owners": [
      "Combobox",
      "ContextMenu",
@@ -10244,7 +10259,7 @@
    },
    {
     "name": "useAnchored",
-    "lines": "506-1058",
+    "lines": "516-1076",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -11389,7 +11404,7 @@
    },
    {
     "name": "TimePicker",
-    "lines": "481-545",
+    "lines": "481-553",
     "owners": [
      "TimePicker"
     ]

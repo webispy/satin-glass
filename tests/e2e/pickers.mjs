@@ -79,25 +79,43 @@ await go('selection');
   const t = demo('time'), field = t.getByRole('button', { name: /회의 시작/ });
   await field.scrollIntoViewIfNeeded();
   ok('time picker: empty shows the placeholder', (await field.textContent()).includes('시간 선택'));
-  await field.click(); await p.waitForTimeout(500);
+  const hidden0 = () => p.locator('input[name=meet]').inputValue();
   const panel = p.locator('.sg-timepicker-panel');
-  const v1 = await field.textContent(), focused = await p.evaluate(() => document.activeElement?.getAttribute('role'));
-  ok('time picker: opening starts at a time (now, on the 5-minute step) and focuses the wheels', /^(오전|오후) \d{1,2}:\d[05]$/.test(v1.trim()) && focused === 'spinbutton' && (await panel.count()) === 1, `${v1} / ${focused}`);
+  /* opened and left without turning a wheel, by a click outside or by Tab past Done: the time it opened on is not a
+     choice, and the field stays empty (TimePicker-1) */
+  await field.click(); await p.waitForTimeout(500);
+  await p.mouse.click(5, 300); await p.waitForTimeout(500);
+  const outside = (await field.textContent()).trim();
+  await field.click(); await p.waitForTimeout(500);
+  for (let i = 0; i < 4; i++) await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab');   /* hour (focused) → minute → Cancel → Done → out; Option+Tab in Safari, whose Tab skips buttons */
+  await p.waitForTimeout(500);
+  const tabbed = (await field.textContent()).trim(), next = await p.evaluate(() => document.activeElement?.textContent?.trim());
+  ok('time picker: opened and left untouched (a click outside, Tab out), an empty field stays empty; Tab goes on to the next field',
+    outside === '시간 선택' && tabbed === '시간 선택' && (await hidden0()) === '' && (await panel.count()) === 0 && next === '18:45', `${outside} / ${tabbed} / focus ${next}`);
+  await field.click(); await p.waitForTimeout(500);
+  const v1 = await field.textContent(), focused = await p.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  ok('time picker: opening starts at a time (now, on the 5-minute step) and focuses the hour wheel, though 오전/오후 comes first', /^(오전|오후) \d{1,2}:\d[05]$/.test(v1.trim()) && focused === '시' && (await panel.count()) === 1, `${v1} / ${focused}`);
+  const hour0 = +v1.trim().split(/[ :]/)[1];
+  const typedHour = hour0 === 7 ? 8 : 7;
+  await p.keyboard.type(String(typedHour)); await p.waitForTimeout(600);
+  const typed = (await field.textContent()).trim();
+  ok('time picker: digits typed at once go to the hour (TimePicker-2)', new RegExp(`^(오전|오후) ${typedHour}:`).test(typed), `${v1.trim()} → ${typed}`);
   /* step toward the side that has room: the field opens at the current time, which may sit on a wheel's last row
      (12 o'clock, :55) */
   const stepFocused = () => p.evaluate(() => { const a = document.activeElement; return +a.getAttribute('aria-valuenow') < +a.getAttribute('aria-valuemax') ? 'ArrowDown' : 'ArrowUp'; });
-  await p.keyboard.press('Tab'); await p.keyboard.press(await stepFocused()); await p.waitForTimeout(400);
+  const v1b = await field.textContent();
+  await p.keyboard.press(await stepFocused()); await p.waitForTimeout(400);
   const v2 = await field.textContent();
   await p.keyboard.press('Tab'); await p.keyboard.press(await stepFocused()); await p.waitForTimeout(400);
   const v3 = await field.textContent();
-  ok('time picker: the field follows the wheels (hour, then minute by the step)', v2 !== v1 && v3 !== v2 && /:\d[05]$/.test(v3.trim()), `${v1} → ${v2} → ${v3}`);
+  ok('time picker: the field follows the wheels (hour, then minute by the step)', v2 !== v1b && v3 !== v2 && /:\d[05]$/.test(v3.trim()), `${v1b} → ${v2} → ${v3}`);
   await p.keyboard.press('Enter'); await p.waitForTimeout(500);
   const hidden = await p.locator('input[name=meet]').inputValue();
   ok('time picker: Enter closes it, focus goes back to the field, the form gets HH:mm', (await panel.count()) === 0 && (await field.evaluate((e) => e === document.activeElement)) && /^\d\d:\d[05]$/.test(hidden), hidden);
   /* Cancel and Escape put the time back as it was; Done takes the draft */
   const before = (await field.textContent()).trim();
   await field.click(); await p.waitForTimeout(500);
-  await p.keyboard.press('Tab'); await p.keyboard.press(await stepFocused()); await p.waitForTimeout(600);   /* the hour wheel */
+  await p.keyboard.press(await stepFocused()); await p.waitForTimeout(600);   /* the hour wheel */
   const drafted = (await field.textContent()).trim();
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   const afterEsc = (await field.textContent()).trim(), hidden2 = await p.locator('input[name=meet]').inputValue();
@@ -112,6 +130,18 @@ await go('selection');
   const drafted3 = (await field.textContent()).trim();
   await p.locator('.sg-timepicker-panel').getByRole('button', { name: '완료' }).click(); await p.waitForTimeout(400);
   ok('time picker: Done takes the draft', (await field.textContent()).trim() === drafted3 && drafted3 !== before && (await p.locator('.sg-timepicker-panel').count()) === 0, `${before} → ${drafted3}`);
+  /* a turned wheel is a choice: Tab out of the panel takes it, like a click outside, and goes on to the next field;
+     Shift+Tab before the first wheel closes it and lands on the field (TimePicker-3) */
+  await field.click(); await p.waitForTimeout(500);
+  await p.keyboard.press(await stepFocused()); await p.waitForTimeout(600);
+  const drafted4 = (await field.textContent()).trim();
+  for (let i = 0; i < 4; i++) await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab');   /* minute → Cancel → Done → out */
+  await p.waitForTimeout(500);
+  const after4 = (await field.textContent()).trim(), next4 = await p.evaluate(() => document.activeElement?.textContent?.trim());
+  ok('time picker: Tab past Done closes the panel, takes the turned draft, and goes on to the next field', after4 === drafted4 && drafted4 !== drafted3 && (await panel.count()) === 0 && next4 === '18:45', `${drafted3} → ${drafted4} → ${after4} / focus ${next4}`);
+  await field.click(); await p.waitForTimeout(500);
+  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(500);   /* hour → 오전/오후 → out */
+  ok('time picker: Shift+Tab before the first wheel closes it and focus goes back to the field', (await panel.count()) === 0 && (await field.evaluate((e) => e === document.activeElement)) && (await field.textContent()).trim() === after4, await p.evaluate(() => document.activeElement?.textContent?.trim()));
   ok('time picker: 24-hour and English formats', (await t.getByRole('button', { name: /24시간제/ }).textContent()).trim() === '18:45' && (await t.getByRole('button', { name: /영어 표기/ }).textContent()).trim() === '9:15 PM');
 }
 

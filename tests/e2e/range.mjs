@@ -330,6 +330,11 @@ await p.goto(`${pw.GALLERY}/${Q}#/selection`); await wait(900);
   const chip2 = await p.evaluate(() => document.activeElement?.classList.contains('sg-calendar__chip'));
   ok('range field, two months: resized while open, a header chip keeps the focus', chip && chip2, `${chip} / ${chip2}`);
   await p.keyboard.press('Escape'); await wait(400);
+  await field.click(); await wait(600);
+  /* Tab past its last stop closes it, as a popover, and goes on to the next field (DateRangePicker-1) */
+  await dlg.locator('button.sg-day[tabindex="0"]').focus(); await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab'); await wait(400);   /* Option+Tab in Safari: its Tab skips buttons */
+  const next = await p.evaluate(() => document.activeElement?.getAttribute('aria-labelledby')?.split(' ').map((id) => document.getElementById(id)?.textContent).join(' '));
+  ok('range field: Tab past the day grid closes the panel and goes on to the next field', (await dlg.count()) === 0 && /보고서 기간/.test(next ?? ''), `focus on ${next}`);
 }
 
 ok('no page errors', errs.length === 0, errs.join(' | '));

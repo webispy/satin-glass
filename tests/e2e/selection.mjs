@@ -153,6 +153,18 @@ await go('selection');
   ok('date picker: Enter chooses, closes, and focus returns to the field', (await dlg.count()) === 0 && await dp.evaluate((e) => e === document.activeElement) && /\d/.test(await dp.textContent()), await dp.textContent());
   await dp.click(); await p.waitForTimeout(400); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   ok('date picker: Escape closes and focus returns to the field', (await dlg.count()) === 0 && await dp.evaluate((e) => e === document.activeElement));
+  /* Tab leaves the panel as it leaves a popover (DatePicker-1): past the day grid, its last stop, the panel closes and
+     focus goes on from the field to the next one; Shift+Tab before the year chip, its first, closes it onto the field */
+  const before = (await dp.textContent()).trim();
+  await dp.click(); await p.waitForTimeout(500);
+  await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab'); await p.waitForTimeout(400);   /* Option+Tab in Safari: its Tab skips buttons */
+  const nextName = await p.evaluate(() => document.activeElement?.getAttribute('aria-labelledby')?.split(' ').map((id) => document.getElementById(id)?.textContent).join(' '));
+  ok('date picker: Tab past the day grid closes the panel and goes on to the next field', (await dlg.count()) === 0 && /주말만/.test(nextName ?? '') && (await dp.textContent()).trim() === before, `focus on ${nextName}`);
+  await dp.click(); await p.waitForTimeout(500);
+  const stops = await p.evaluate(() => [...document.querySelectorAll('.sg-datepicker-panel button')].filter((b) => b.tabIndex >= 0 && !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden').length);
+  for (let i = 0; i < stops; i++) await p.keyboard.press('Shift+Tab');
+  await p.waitForTimeout(400);
+  ok('date picker: Shift+Tab before its first stop closes the panel onto the field', (await dlg.count()) === 0 && await dp.evaluate((e) => e === document.activeElement), `${stops} stops, focus ${await p.evaluate(() => document.activeElement?.textContent?.slice(0, 20))}`);
   const wk = p.getByRole('button', { name: /주말만/ });
   await wk.click(); await p.waitForTimeout(400);
   const weekdays = await p.locator('.sg-datepicker-panel .sg-day').evaluateAll((bs) => bs.filter((x) => { const d = new Date(x.dataset.date + 'T12:00'); return d.getDay() !== 0 && d.getDay() !== 6; }).every((x) => x.getAttribute('aria-disabled') === 'true'));

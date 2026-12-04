@@ -1,7 +1,8 @@
 /* Regression tests for form-control fixes: disabled pickers that submitted, Slider's range and stale closures,
    Stepper's extra step after a hold, Combobox reconciling its text and active option, DateRangePicker's late close,
-   the empty year grid, Select's Tab and Space, wheel type-ahead, a kept indeterminate, the double dim, Banner's
-   double dismiss, FilterBar's focus after clearing, compact Pagination's current page, and useBridge set-ups. */
+   the empty year grid, Select's Tab and Space, wheel type-ahead, the time picker's untouched draft and first focus,
+   a kept indeterminate, the double dim, Banner's double dismiss, FilterBar's focus after clearing, compact
+   Pagination's current page, and useBridge set-ups. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { useState } from 'react';
@@ -336,6 +337,38 @@ describe('Wheel type-ahead', () => {
     render(<Wheel aria-label="h" options={hours} defaultValue={9} onChange={pick} />);
     fireEvent.keyDown(screen.getByRole('spinbutton'), { key: '7' });
     expect(pick).toHaveBeenCalledWith(7);
+  });
+});
+
+describe('TimePicker draft and first focus', () => {
+  it('opened empty and closed by a click outside without turning a wheel, it stays empty (TimePicker-1)', async () => {
+    const on = vi.fn();
+    render(<><TimePicker aria-label="회의" locale="ko-KR" minuteStep={5} onChange={on} name="meet" /><button type="button">바깥</button></>);
+    const field = screen.getByRole('button', { name: /회의/ });
+    fireEvent.click(field);
+    await screen.findByRole('dialog');
+    expect(field.textContent).toMatch(/\d:\d\d/);   /* the draft shows while open */
+    fireEvent.pointerDown(screen.getByRole('button', { name: '바깥' }));
+    await waitFor(() => expect(field.getAttribute('aria-expanded')).toBe('false'));
+    expect(on).not.toHaveBeenCalled();
+    expect((document.querySelector('input[name="meet"]') as HTMLInputElement).value).toBe('');
+  });
+  it('a turned wheel is taken by a click outside', async () => {
+    const on = vi.fn();
+    render(<><TimePicker aria-label="회의" locale="ko-KR" openTo="09:00" onChange={on} /><button type="button">바깥</button></>);
+    fireEvent.click(screen.getByRole('button', { name: /회의/ }));
+    await screen.findByRole('dialog');
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: '시' }), { key: 'ArrowDown' });
+    fireEvent.pointerDown(screen.getByRole('button', { name: '바깥' }));
+    await waitFor(() => expect(on).toHaveBeenCalledWith('10:00'));
+  });
+  it('opens with focus on the hour, also where the period comes first (TimePicker-2)', async () => {
+    render(<TimePicker aria-label="회의" locale="ko-KR" />);
+    fireEvent.click(screen.getByRole('button', { name: /회의/ }));
+    await screen.findByRole('dialog');
+    const cols = screen.getAllByRole('spinbutton').map((e) => e.getAttribute('aria-label'));
+    expect(cols).toEqual(['오전/오후', '시', '분']);
+    await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('시'));
   });
 });
 
