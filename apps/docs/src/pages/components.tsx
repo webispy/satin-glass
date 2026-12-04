@@ -865,7 +865,7 @@ export function Overlays() {
             <MenuSeparator />
             <MenuItem icon={<Copy />} onSelect={() => toast({ title: t({ en: 'Address copied', ko: '주소를 복사했어요' }), tone: 'success' })}>{t({ en: 'Copy address', ko: '주소 복사' })}</MenuItem>
           </Menu>
-          <Button ref={popBtn} variant="tinted" startIcon={<Info />} onClick={() => setPop((v) => !v)}>{t({ en: 'Info', ko: '정보' })}</Button>
+          <Button ref={popBtn} variant="tinted" startIcon={<Info />} onClick={() => setPop((v) => !v)} aria-haspopup="dialog" aria-expanded={pop}>{t({ en: 'Info', ko: '정보' })}</Button>
           <Popover open={pop} onClose={() => setPop(false)} anchor={popBtn.current} width={360} aria-label={t({ en: 'About this place', ko: '장소 정보' })}>
             <Stack gap={2}>
               <Text variant="headline">{t({ en: 'Heron Point', ko: '헤론 포인트' })}</Text>

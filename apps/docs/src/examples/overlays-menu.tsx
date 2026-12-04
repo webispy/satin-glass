@@ -22,7 +22,8 @@ export default function Example() {
         <MenuSeparator />
         <MenuItem icon={<Copy />} onSelect={() => navigator.clipboard?.writeText('Heron Point')}>Copy address</MenuItem>
       </Menu>
-      <Button ref={setInfoAnchor} variant="tinted" startIcon={<Info />} onClick={() => setInfo((v) => !v)}>Info</Button>
+      <Button ref={setInfoAnchor} variant="tinted" startIcon={<Info />}
+        aria-haspopup="dialog" aria-expanded={info} onClick={() => setInfo((v) => !v)}>Info</Button>
       {/* 360 px wide, and narrower on a screen too small for that and 12 px each side */}
       <Popover open={info} onClose={() => setInfo(false)} anchor={infoAnchor} width={360} aria-label="About this place">
         <Stack gap={2}>
