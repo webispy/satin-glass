@@ -25,7 +25,8 @@ export type StatProps = {
   trend?: number[];
   /** a small icon before the label (decorative) */
   icon?: ReactNode;
-  /** skeletons in place of the value and the change, and aria-busy; the label stays */
+  /** skeletons in place of the value, the change and the sparkline, each as tall as what it stands for, and
+      aria-busy; the label stays */
   loading?: boolean;
   /** spoken words for the direction (default: Up / Down / No change, in Korean for a Korean locale) */
   labels?: { up?: string; down?: string; flat?: string };
@@ -49,24 +50,32 @@ export function Stat({ label, value, delta, direction, invert, hint, trend, icon
     const v = val.current;
     if (v && !prefersReducedMotion(v)) animate(v, [{ opacity: 0.2, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 'snappy');
   }, [typeof value === 'string' || typeof value === 'number' ? value : null]);
+  const foot = (
+    <>
+      {delta !== undefined && (
+        <span className="sg-stat__delta" data-good={good}>
+          <Arrow d={dir} /><span className="sg-visually-hidden">{(dir === 'up' ? labels.up ?? words.up : dir === 'down' ? labels.down ?? words.down : labels.flat ?? words.flat)} </span>{delta}
+        </span>
+      )}
+      {hint && <span className="sg-stat__hint">{hint}</span>}
+    </>
+  );
   return (
     <div className={cx('sg-stat', className)} style={style} aria-busy={loading || undefined}>
       <div className="sg-stat__head">{icon && <span className="sg-stat__icon" aria-hidden="true">{icon}</span>}<span className="sg-stat__label">{label}</span></div>
       {loading ? (
-        <div aria-hidden="true"><Skeleton width="55%" height={30} style={{ margin: '6px 0' }} /><Skeleton width="40%" /></div>
+        /* each skeleton takes the height of the part it stands for (the value's line, the sparkline's), so the card
+           keeps its height while it loads and nothing below it moves; the foot is laid out as it will be, unseen
+           (a hint can wrap to a second line), with its skeleton over it */
+        <>
+          <Skeleton width="55%" height={30} style={{ margin: '6px 0 4px' }} />
+          {(delta !== undefined || hint) && <div className="sg-stat__foot sg-stat__foot--loading" aria-hidden="true"><Skeleton width="40%" height={12} className="sg-stat__foot-skeleton" style={{ margin: 0 }} />{foot}</div>}
+          {trend && trend.length > 1 && <Skeleton height={32} style={{ margin: '8px 0 -6px' }} />}
+        </>
       ) : (
         <>
           <div ref={val} className="sg-stat__value">{value}</div>
-          {(delta !== undefined || hint) && (
-            <div className="sg-stat__foot">
-              {delta !== undefined && (
-                <span className="sg-stat__delta" data-good={good}>
-                  <Arrow d={dir} /><span className="sg-visually-hidden">{(dir === 'up' ? labels.up ?? words.up : dir === 'down' ? labels.down ?? words.down : labels.flat ?? words.flat)} </span>{delta}
-                </span>
-              )}
-              {hint && <span className="sg-stat__hint">{hint}</span>}
-            </div>
-          )}
+          {(delta !== undefined || hint) && <div className="sg-stat__foot">{foot}</div>}
           {trend && trend.length > 1 && <Sparkline className="sg-stat__spark" values={trend} tone={good === 'bad' ? 'danger' : good === 'good' ? 'success' : 'accent'} />}
         </>
       )}

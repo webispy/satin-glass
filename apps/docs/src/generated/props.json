@@ -7144,7 +7144,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Skeletons in place of the value and the change, and aria-busy; the label stays."
+    "description": "Skeletons in place of the value, the change and the sparkline, each as tall as what it stands for, and aria-busy; the label stays."
    },
    {
     "name": "labels",

@@ -464,8 +464,12 @@ await go('table');
 await go('charts');
 {
   const s = demo('stats');
+  const statH = () => s.locator('.sg-stat').evaluateAll((ss) => ss.map((e) => e.getBoundingClientRect().height));
+  const restH = await statH();
   await s.getByRole('button', { name: '다시 불러오기' }).click(); await p.waitForTimeout(100);
   const busy = await s.locator('.sg-stat[aria-busy=true]').count();
+  const loadH = await statH();
+  ok('stat: loading keeps each card\'s height (nothing below moves)', loadH.every((h, i) => Math.abs(h - restH[i]) < 0.5), `${restH.join(',')} → ${loadH.join(',')}`);
   await p.waitForTimeout(1400);
   ok('stat: skeletons while loading, then the numbers', busy === 4 && (await s.locator('.sg-stat[aria-busy=true]').count()) === 0 && /\d/.test(await s.locator('.sg-stat__value').first().textContent()));
   const deltas = await s.locator('.sg-stat__delta').evaluateAll((ds) => ds.map((d) => ({ good: d.dataset.good, text: d.textContent })));
