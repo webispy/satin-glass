@@ -580,9 +580,18 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     ledgeStop();
     const o = { ...t, fill: 'forwards' as const };
     ledgeKeys.current = [from, to];
+    /* the floating shadow's layer is there in a dock only (its ::before has content) */
+    const layer = getComputedStyle(c, '::before').content;
     ledgeAnims.current = [
       c.animate([{ marginTop: `${from.room}px` }, { marginTop: `${to.room}px` }], o),
       p.animate(ledgeFrames(c, p, from, to), o),
+      /* and how much of the ledge shows (what is above the card's edge, d down behind it; signed, read as 0 below 0, so
+         a ledge brought back from wholly behind the card is followed, not led): the floating shadow's top,
+         on the card's layer that casts it (::before), so nothing else restyles each frame. An animation of its own:
+         WebKit drops a margin animated in the same keyframes as a custom property */
+      ...(layer && layer !== 'none' && layer !== 'normal'
+        ? [c.animate([{ '--_sg-composer-room': `${p.offsetHeight - from.d}px` }, { '--_sg-composer-room': `${p.offsetHeight - to.d}px` }], { ...o, pseudoElement: '::before' })]
+        : []),
     ];
     return ledgeAnims.current;
   };
@@ -999,7 +1008,6 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       {ledgeShown && (
         <div ref={ledgeRef} className="sg-composer__ledge" aria-hidden={hasNotice ? undefined : true}>
           {ledgeOf(hasNotice ? notice : lastLedge.current, hasNotice)}
-          <span className="sg-composer__ledge-shadow" aria-hidden="true" />
         </div>
       )}
       {hasTray && (

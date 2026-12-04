@@ -61,7 +61,7 @@ describe('ComposerDock: what the room written on the dock may not feed back into
   });
   it('the solid band (reduced transparency, forced colours) stops at the card while the content above is hidden', () => {
     const fade = rule(FADE);
-    expect(decl(fade, '--_dock-band')).toBe('calc(var(--_dock-band-at, var(--_dock-h, 0px)) - var(--_ml-rim-be, 0px))');
+    expect(decl(fade, '--_dock-band')).toBe('calc(var(--_dock-band-at, var(--_dock-h, 0px)) + var(--_dock-lift, 0px))');
     expect(decl(fade, '--_dock-rt-fade')).toBe('var(--_rt) linear-gradient(0deg, var(--_dock-c) var(--_dock-band), transparent 0)');
     const band = rules.find((r) => r.selector.endsWith(':has(> .sg-composer-dock__content .sg-messagelist[data-jump])') && decl(r.body, '--_dock-band-at'));
     expect(band?.selector.startsWith('.sg-composer-dock:not([data-sg-above-held]')).toBe(true);
@@ -69,29 +69,30 @@ describe('ComposerDock: what the room written on the dock may not feed back into
 });
 
 /* the owner saw the fade cover the frame around the dock (its hairline, an inset shadow, and its rounded corners) and,
-   scrolling to the end, the list's scrollbar fade under it: the fade is the list's, drawn in its scroller, and the list
-   ends at the column's bottom. Painted results: tests/e2e/composer-dock.mjs (classic scrollbars in Chromium) */
+   scrolling to the end, the list's scrollbar fade under it: the fade is the list's, drawn in its scroller. Then the
+   scrollbar end 16 px short of the frame's bottom (at the column's), 4 px from its top: the list runs down to the
+   area's bottom, its bottom rim its top one. Painted results: tests/e2e/composer-dock.mjs (classic scrollbars in
+   Chromium) */
 describe('ComposerDock: the fade stays inside the frame and off the scrollbar', () => {
-  it('the content ends at the column\'s bottom (the bottom inset is its end padding), so the room is the column alone', () => {
+  it('the content takes the whole area (no end padding), so the room is the column and the bottom inset under it', () => {
     const content = rule('.sg-composer-dock__content');
-    /* 1 px at least: a column on the edge (an inset of 0) still leaves the frame's bottom hairline beside the card */
-    expect([decl(content, 'box-sizing'), decl(content, 'padding-block-end')]).toEqual(['border-box', 'max(1px, var(--sg-composer-dock-bottom-inset, 12px))']);
-    expect(decl(rule('.sg-composer-dock'), '--sg-messagelist-end-inset')).toBe('var(--_dock-h, 0px)');
-    /* the room under Jump to latest and the solid band's top, from the list's bottom: no bottom inset in either */
+    expect([decl(content, 'box-sizing'), decl(content, 'padding-block-end')]).toEqual(['border-box', undefined]);
+    expect(decl(rule('.sg-composer-dock'), '--sg-messagelist-end-inset')).toBe('calc(var(--_dock-h, 0px) + var(--sg-composer-dock-bottom-inset, 12px))');
+    /* Jump to latest's room, from the area's bottom (the list's end inset is), and the solid band's top, from the
+       column's bottom (the fade moves it to the list's by --_dock-lift) */
     const held = rules.filter((r) => r.selector.startsWith('.sg-composer-dock:not([data-sg-above-held]') && (decl(r.body, '--_sg-ml-jump-at') || decl(r.body, '--_dock-band-at')));
-    expect(held.map((r) => decl(r.body, '--_sg-ml-jump-at') ?? decl(r.body, '--_dock-band-at'))).toEqual(['var(--_dock-card, var(--_dock-h, 0px))', 'var(--_dock-card, var(--_dock-h, 0px))']);
-    expect(css).not.toMatch(/--sg-composer-dock-bottom-inset[^;]*\+|\+[^;]*--sg-composer-dock-bottom-inset/);
+    expect(held.map((r) => decl(r.body, '--_sg-ml-jump-at') ?? decl(r.body, '--_dock-band-at'))).toEqual(['calc(var(--_dock-card, var(--_dock-h, 0px)) + var(--sg-composer-dock-bottom-inset, 12px))', 'var(--_dock-card, var(--_dock-h, 0px))']);
   });
   it('the fade is the list\'s last box, sticky to the view\'s bottom from both sides, taking no room, 12 px in from the sides', () => {
     const f = rules.find((r) => r.selector === FADE)?.body ?? '';   /* the first: the forced colours' one follows */
     expect([decl(f, 'content'), decl(f, 'display'), decl(f, 'position'), decl(f, 'z-index'), decl(f, 'pointer-events')]).toEqual(['""', 'block', 'sticky', '1', 'none']);
     /* from the measured column: an app's own end inset on the list changes the list's room, not the dock's fade */
-    expect(decl(f, '--_dock-fade-h')).toBe('calc(var(--_dock-h, 0px) + 28px - var(--_ml-rim-be, 0px))');
+    expect(decl(f, '--_dock-fade-h')).toBe('calc(var(--_dock-h, 0px) + 28px + var(--_dock-lift, 0px))');
     expect(decl(f, 'inset-block')).toBe('calc(100% - var(--_dock-fade-h)) 0');
     expect(decl(f, 'block-size')).toBe('var(--_dock-fade-h)');
     expect(decl(f, 'margin')).toBe('calc(-1 * var(--_dock-fade-h)) calc(12px - var(--_ml-rim, 0px)) 0');
     /* solid from the list's bottom to the card's middle, then clear at the top */
-    expect(decl(f, 'background')).toBe('var(--_dock-rt-fade, linear-gradient(0deg, var(--_dock-c) calc(var(--_dock-mid, 0px) - var(--_ml-rim-be, 0px)), color-mix(in srgb, var(--_dock-c) 0%, transparent)))');
+    expect(decl(f, 'background')).toBe('var(--_dock-rt-fade, linear-gradient(0deg, var(--_dock-c) calc(var(--_dock-mid, 0px) + var(--_dock-lift, 0px)), color-mix(in srgb, var(--_dock-c) 0%, transparent)))');
   });
   it('no fade of the dock\'s own over the content (it covered the scrollbar and the frame), in forced colours either', () => {
     expect(rules.filter((r) => r.selector.includes('sg-composer-dock__fade'))).toEqual([]);
@@ -149,13 +150,49 @@ describe('MessageList in an app\'s rounded frame: the rim from --sg-messagelist-
     const z = vars(0);
     expect([z['--_ml-rim'], z['--_ml-rim-b'], z['--_ml-rim-be']]).toEqual(['0px', '0px', '0px']);
   });
-  it('in a ComposerDock, the bottom rim is only what the dock\'s bottom inset leaves short', () => {
-    /* the dock's own list only: a list inside a message, in a frame of its own, keeps its full rim */
-    const be = decl(rule('.sg-composer-dock__content > .sg-messagelist'), '--_ml-rim-be')!;
-    const at = (R: number, inset: string) => evaluate(be, { ...vars(R), '--sg-composer-dock-bottom-inset': inset });
-    expect([at(16, '12px'), at(16, '0px'), at(16, '2px'), at(32, '4px'), at(0, '0px')]).toEqual([0, 3, 2, 4, 0]);
-    /* the scroll padding, measured from the column's bottom like the fade, less it (Jump to latest shown or not) */
+  it('in a ComposerDock, the bottom rim is the top one (1 px at least), and the column\'s measures move to the list\'s bottom by the inset less it', () => {
+    /* the dock's own list, directly or in an app's wrapper; a list inside a message keeps its own rim */
+    /* the dock's own list, directly or in a wrapper, and a dock's inside a message; a list inside a message keeps its own */
+    const own = rule('.sg-composer-dock__content .sg-messagelist, .sg-composer-dock__content .sg-messagelist .sg-composer-dock__content .sg-messagelist');
+    expect([decl(rule('.sg-composer-dock__content .sg-messagelist .sg-messagelist'), '--_ml-rim-be'), decl(rule('.sg-composer-dock__content .sg-messagelist .sg-messagelist'), '--_dock-lift')]).toEqual(['var(--_ml-rim-b)', '0px']);
+    const be = decl(own, '--_ml-rim-be')!, lift = decl(own, '--_dock-lift')!;
+    const at = (R: number) => evaluate(be, vars(R));
+    expect([at(16), at(32), at(0), at(2)]).toEqual([4, 8, 1, 1]);
+    /* from the list's own rim: a radius on a wrapper or the list itself moves both alike */
+    const up = (R: number, inset: string) => evaluate(lift.replace('var(--_ml-rim-be)', `${at(R)}px`), { '--sg-composer-dock-bottom-inset': inset });
+    expect([up(16, '12px'), up(16, '0px'), up(0, '16px'), up(32, '16px')]).toEqual([8, -4, 15, 8]);
+    /* the scroll padding, from the list's end inset (the column and the inset), less the rim (Jump to latest shown or not) */
     expect(decl(rule('.sg-composer-dock .sg-messagelist:not([data-jump])'), 'scroll-padding-block-end')).toBe('calc(var(--sg-messagelist-end-inset, 0px) + 28px - var(--_ml-rim-be, 0px))');
     expect(decl(rule('.sg-messagelist[data-jump]'), 'scroll-padding-block-end')).toBe(`max(0px, ${AT} - var(--_ml-rim-be, 0px))`);
+  });
+});
+
+/* the owner saw, with a file attached in the floating composer, the ledge's shadow end at the card's top edge beside it
+   and the card's start fainter there (it falls 8 px down): a step beside the card's top corners. With a ledge, the
+   floating shadow is a layer of the card's own, grown up over the room the ledge shows, one shape; without one, the
+   card's own, as before. Painted results: tests/e2e/composer-dock.mjs (the pixels beside the side),
+   composer-motion.mjs (frame by frame) */
+describe('ComposerDock: one floating shadow around the ledge and the card', () => {
+  const LEDGED = '.sg-composer-dock__main > .sg-composer:has(> .sg-composer__ledge[data-sg-fit])';
+  it('without a ledge, the card casts it itself (an app\'s overflow on the card cannot clip it); with one, a layer of the card\'s does', () => {
+    expect(decl(rule('.sg-composer-dock__main > .sg-composer'), 'box-shadow')).toMatch(/var\(--sg-shadow-md\)$/);
+    expect(decl(rule(LEDGED), 'box-shadow')).not.toMatch(/shadow-md/);
+    expect(decl(rule(`${LEDGED}:not([data-dropping]):has(.sg-composer__field .sg-field__control:focus-within)`), 'box-shadow')).not.toMatch(/shadow-md/);
+    expect(rules.filter((r) => /\.sg-composer-dock__main > \.sg-composer::before/.test(r.selector))).toEqual([]);
+  });
+  it('the layer: the card\'s box and corners, grown up by the ledge\'s room (read as 0 below 0)', () => {
+    const l = rule(`${LEDGED}::before`);
+    expect([decl(l, 'position'), decl(l, 'z-index'), decl(l, 'inset'), decl(l, 'pointer-events')]).toEqual(['absolute', '-1', 'calc(-1 * max(0px, var(--_sg-composer-room, 0px))) 0 0', 'none']);
+    expect([decl(l, 'border-radius'), decl(l, 'box-shadow')]).toEqual(['inherit', 'var(--sg-shadow-md)']);
+    /* its top corners: the card's while the room is less than the difference, then the ledge's, so no step */
+    const top = decl(l, 'border-start-start-radius')!;
+    expect(top).toBe('max(var(--sg-radius-lg), var(--_radius) - max(0px, var(--_sg-composer-room, 0px)))');
+    const r = (room: number) => evaluate(top, { '--sg-radius-lg': '16px', '--_radius': '26px', '--_sg-composer-room': `${room}px` });
+    expect([r(-8), r(0), r(4), r(10), r(34)]).toEqual([26, 26, 22, 16, 16]);
+  });
+  it('the room: the ledge\'s height at rest, on the layer alone (not inherited: nothing else restyles each frame)', () => {
+    expect(css).toMatch(/@property --_sg-composer-room \{ syntax: "<length>"; inherits: false; initial-value: 0px; \}/);
+    expect(decl(rule(`${LEDGED}::before`), '--_sg-composer-room')).toBe('var(--_sg-composer-ledge, calc(var(--sg-text-footnote-line) + 16px))');
+    expect(css).not.toMatch(/sg-composer__ledge-shadow/);
   });
 });

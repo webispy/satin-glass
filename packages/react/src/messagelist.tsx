@@ -864,8 +864,20 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
        from the end brings the button in over the page it lands on: that page is sized for it (the room it will keep,
        over the room the list keeps at its end) */
     const shownNow = el.hasAttribute('data-jump');
-    let below = end + (shownNow ? parseFloat(cs.getPropertyValue('--sg-messagelist-focus-clearance')) || 0 : 0);
-    if (!down && !shownNow) below = Math.max(below, (parseFloat(cs.getPropertyValue('--sg-messagelist-end-inset')) || 0) + clear);
+    /* a length in a CSS variable, resolved: in px as read where it is registered, laid out on a probe where it is not
+       (Firefox before 128 reads a calc() as written: the dock's end inset, the focus clearance) */
+    const length = (name: string) => {
+      const v = cs.getPropertyValue(name).trim();
+      if (v === '' || /^-?[\d.]+px$/.test(v)) return parseFloat(v) || 0;
+      const probe = el.ownerDocument.createElement('div');
+      probe.style.cssText = `position: absolute; visibility: hidden; inline-size: 0; block-size: var(${name}, 0px)`;
+      el.appendChild(probe);
+      const px = probe.offsetHeight;   /* layout px, as clientHeight and the scroll padding (not a transform's) */
+      probe.remove();
+      return px || 0;
+    };
+    let below = end + (shownNow ? length('--sg-messagelist-focus-clearance') : 0);
+    if (!down && !shownNow) below = Math.max(below, length('--sg-messagelist-end-inset') + clear);
     const seen = h - start - below;
     if (!(seen >= 1)) return;
     const step = seen * 0.875;

@@ -301,6 +301,8 @@
    ],
    "suites": [
     "attachment.mjs",
+    "composer-dock.mjs",
+    "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "matrix.mjs"
@@ -1696,7 +1698,7 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:189-1051",
+   "src": "composer.tsx:189-1059",
    "category": "data",
    "uses": [
     "Button",
@@ -1756,6 +1758,7 @@
     "sg-composer-limit",
     "sg-composer-name",
     "sg-composer-reason",
+    "sg-composer-room",
     "sg-composer-summary",
     "sg-composer-tray",
     "sg-composer__attach",
@@ -1768,7 +1771,6 @@
     "sg-composer__facts",
     "sg-composer__field",
     "sg-composer__ledge",
-    "sg-composer__ledge-shadow",
     "sg-composer__limit",
     "sg-composer__limit-fill",
     "sg-composer__limit-meter",
@@ -1809,7 +1811,7 @@
    ]
   },
   "ComposerDock": {
-   "src": "composerdock.tsx:49-161",
+   "src": "composerdock.tsx:50-162",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -3589,7 +3591,7 @@
    ]
   },
   "MessageList": {
-   "src": "messagelist.tsx:259-1183",
+   "src": "messagelist.tsx:259-1195",
    "category": "data",
    "uses": [
     "AlertIcon",
@@ -7651,7 +7653,7 @@
    },
    {
     "name": "Composer",
-    "lines": "189-1051",
+    "lines": "189-1059",
     "owners": [
      "Composer"
     ]
@@ -7660,28 +7662,28 @@
   "composerdock.tsx": [
    {
     "name": "length",
-    "lines": "40-44",
+    "lines": "41-45",
     "owners": [
      "ComposerDock"
     ]
    },
    {
     "name": "present",
-    "lines": "45-46",
+    "lines": "46-47",
     "owners": [
      "ComposerDock"
     ]
    },
    {
     "name": "MEASURED",
-    "lines": "47",
+    "lines": "48",
     "owners": [
      "ComposerDock"
     ]
    },
    {
     "name": "ComposerDock",
-    "lines": "49-161",
+    "lines": "50-162",
     "owners": [
      "ComposerDock"
     ]
@@ -9137,7 +9139,7 @@
    },
    {
     "name": "MessageList",
-    "lines": "259-1183",
+    "lines": "259-1195",
     "owners": [
      "MessageList"
     ]

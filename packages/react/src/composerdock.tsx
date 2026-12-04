@@ -3,17 +3,18 @@
    app's content above it (follow-up chips) and under it (a notice). The column is placed by CSS alone, the same on
    the server and in the browser; the dock measures it (a layout effect, then a ResizeObserver) into variables on its
    root, imperatively (no render per keystroke as the draft grows), and the stylesheet turns them into the room the
-   list keeps at its end (--sg-messagelist-end-inset), which MessageList follows. The content ends at the column's
-   bottom, and the fade behind the column is the list's (its scroller's last box, in the stylesheet), so it stays off
-   the list's scrollbar and inside a frame around the dock. The in-flow layout, the composer under the list, stays the
+   list keeps at its end (--sg-messagelist-end-inset), which MessageList follows. The content takes the whole area,
+   the composer's card casts the floating shadow (with a ledge above it, a layer under the card casts one shadow
+   around both), and the fade behind the column is the list's (its scroller's last box, in the stylesheet), so it
+   stays off the list's scrollbar and inside a frame around the dock. The in-flow layout, the composer under the list, stays the
    default: nothing changes for an app that does not use this. */
 import { forwardRef, useEffect, useMemo, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, mergeRefs, useIsoLayoutEffect } from './utils';
 
 export type ComposerDockProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** the conversation behind the floating composer: a MessageList, or what stands in for it (an empty state). It
-      fills the area down to the floating column's bottom, in a flex column (a MessageList placed directly takes the
-      room left); one MessageList at most. The room from there to the column's top is the CSS variable
+      fills the area, in a flex column (a MessageList placed directly takes the room left); one MessageList at most.
+      The room from the area's bottom to the column's top is the CSS variable
       `--sg-messagelist-end-inset`, which the list keeps at its end, fading its messages out behind the column; an
       empty state gets no fade, so pad it by the same variable to keep it clear of the column */
   children?: ReactNode;
@@ -47,13 +48,13 @@ const present = (n: ReactNode) => n !== undefined && n !== null && n !== false &
 const MEASURED = ['--_dock-h', '--_dock-card', '--_dock-mid'] as const;
 
 /** A conversation's layout with the composer floating over the bottom of the messages: the content (a MessageList)
-    fills the area down to the floating column's bottom, and the column (the composer's card, with the app's content
+    fills the area, and the column (the composer's card, with the app's content
     above and under it) sits 12 px from the sides and bottom, at most 768 px wide; the list keeps room at its end for
     all of it, fades its messages out behind it (never its scrollbar, nor the edge of a frame with a card's 16 px
     corner around the dock; the list ends 1 px over the area's bottom at least) and follows its end as the composer
     grows. In a frame with rounded corners, set their radius as the CSS variable `--sg-messagelist-frame-radius` on
-    the frame, so the list keeps off the corners it meets and they never cut its scrollbar (at the bottom the bottom
-    inset already keeps it clear; the list adds a margin only where the inset is smaller). Give the dock a bounded height, as a
+    the frame, so the list keeps off the corners it meets and they never cut its scrollbar (at the bottom as at the
+    top, so its scrollbar ends as far from the bottom as it starts from the top). Give the dock a bounded height, as a
     MessageList needs; as a flex child, keep its default min-block-size, so a column taller than the room grows the
     dock instead of being cut off. */
 export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerDockProps>(function ComposerDock(

@@ -2,7 +2,8 @@
 // model brings the ledge out from behind the card as the room opens, over several frames, the card never jumping and
 // the ledge's resting edge on the card's top every frame, and takes it back the same way when Plan first is turned
 // off, with no frame after it with room again; a ledge shown with the page (the offline demo) does not move; with
-// reduced motion the room opens at once and the ledge only fades. Apart from composer.mjs so that the runner puts it
+// reduced motion the room opens at once and the ledge only fades. Floating in a ComposerDock (the conversation example),
+// the card's layer that casts the floating shadow keeps its top on the ledge's every frame, so the shadow moves with it. Apart from composer.mjs so that the runner puts it
 // in its motion phase: it measures animation frame by frame (on a shared CI runner, WebKit's frames are reported, not
 // judged: #113).
 // usage: node tests/e2e/composer-motion.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
@@ -66,6 +67,44 @@ for (const reduced of [false, true]) {
   }
   ok(`ledge (${tag}): one shown with the page does not move`, still === 0, String(still));
   ok(`ledge (${tag}): no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---------------------------------------------------------------- floating (ComposerDock): the shadow's layer
+   follows the ledge. The floating shadow is a layer of the card's (::before) grown up over the room the ledge shows
+   (a registered length animated with the card's margin): every frame while a file's limit brings the ledge out and
+   the file's removal takes it back (the conversation example, floating), the layer's top is the ledge's visible
+   top, so the shadow moves with it, one shape */
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.ORIGIN}/?lang=ko&layout=float#/conversation-example`);
+  const ex = p.locator('[data-demo="conversation-example"]');
+  await ex.locator('.sg-composer-dock .sg-composer').waitFor();
+  await p.evaluate(() => document.fonts.ready);
+  const sample = () => p.evaluate(() => new Promise((done) => {
+    const card = document.querySelector('[data-demo="conversation-example"] .sg-composer-dock__main > .sg-composer'), frames = [];
+    const t0 = performance.now();
+    const tick = () => {
+      const l = card.querySelector('.sg-composer__ledge');
+      if (l) frames.push({ main: card.getBoundingClientRect().top + parseFloat(getComputedStyle(card, '::before').top), ledge: l.getBoundingClientRect().top });
+      if (performance.now() - t0 < 1200) requestAnimationFrame(tick); else done(frames);
+    };
+    requestAnimationFrame(tick);
+  }));
+  const inP = sample(); await ex.getByRole('button', { name: '파일 첨부' }).click(); const comeIn = await inP;
+  /* the upload over (the card's remove button named by the file) */
+  await ex.locator('.sg-attachment').first().waitFor();
+  await p.waitForTimeout(3500);
+  const outP = sample(); await ex.locator('.sg-composer__tray .sg-attachment button').last().click(); const goOut = await outP;
+  const off = (f) => Math.max(0, ...f.map((x) => Math.abs(x.main - x.ledge)));
+  const moved = (f) => f.length > 1 && Math.abs(f.at(-1).ledge - f[0].ledge) > 10;
+  ok(`floating: the shadow's layer keeps its top on the ledge's every frame, coming out and going back`,
+    moved(comeIn) && moved(goOut) && off(comeIn) <= 0.5 && off(goOut) <= 0.5,
+    JSON.stringify({ in: { frames: comeIn.length, off: off(comeIn) }, out: { frames: goOut.length, off: off(goOut) } }));
+  ok('floating: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 
