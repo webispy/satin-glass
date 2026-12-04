@@ -317,6 +317,62 @@ describe('anchored panel and its anchor', () => {
     w = 400; resized(panel);
     expect(parseFloat(panel.style.left)).toBe(12 - 80);
   });
+  it('a panel that narrows goes back under its anchor, and a scroll after it does not move it again', async () => {
+    function R() {
+      const a = useRef<HTMLButtonElement>(null); const [open, setOpen] = useState(false);
+      return (<><button ref={a} onClick={() => setOpen(true)}>field</button>
+        <Popover open={open} onClose={() => {}} anchor={a.current} aria-label="p" placement="bottom-start"><button>in</button></Popover></>);
+    }
+    render(<R />);
+    const btn = screen.getByText('field');
+    let at = new DOMRect(900, 100, 100, 40);
+    btn.getBoundingClientRect = () => at;
+    fireEvent.click(btn);
+    const panel = await screen.findByRole('dialog', { name: 'p' });
+    let w = 300; Object.defineProperty(panel, 'offsetWidth', { configurable: true, get: () => w });
+    Object.defineProperty(panel, 'offsetHeight', { configurable: true, get: () => 80 });
+    resized(panel);
+    expect(parseFloat(panel.style.left)).toBe(innerWidth - 12 - 300);   /* pushed in from the view's edge */
+    /* the layout that narrows it also moves its anchor (a range picker's two months becoming one) */
+    at = new DOMRect(600, 100, 100, 40); w = 200; resized(panel);
+    expect(parseFloat(panel.style.left)).toBe(600);
+    fireEvent.scroll(document);
+    await act(async () => { await new Promise((r) => requestAnimationFrame(() => r(undefined))); });
+    expect(parseFloat(panel.style.left)).toBe(600);
+  });
+  it('a panel opened from inside one that moves back under its anchor moves with it', async () => {
+    function R() {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null);
+      const [open, setOpen] = useState(false), [inner, setInner] = useState(false);
+      return (<><button ref={a} onClick={() => setOpen(true)}>field</button>
+        <Popover open={open} onClose={() => {}} anchor={a.current} aria-label="outer" placement="bottom-start">
+          <button ref={b} onClick={() => setInner(true)}>more</button>
+          <Popover open={inner} onClose={() => {}} anchor={b.current} aria-label="inner" placement="bottom-start"><button>in</button></Popover>
+        </Popover></>);
+    }
+    render(<R />);
+    const btn = screen.getByText('field');
+    let at = new DOMRect(900, 100, 100, 40);
+    btn.getBoundingClientRect = () => at;
+    fireEvent.click(btn);
+    const outer = await screen.findByRole('dialog', { name: 'outer' });
+    let w = 300; Object.defineProperty(outer, 'offsetWidth', { configurable: true, get: () => w });
+    Object.defineProperty(outer, 'offsetHeight', { configurable: true, get: () => 80 });
+    resized(outer);
+    /* the inner field sits at the outer panel's start, wherever that is drawn */
+    const more = screen.getByText('more');
+    more.getBoundingClientRect = () => new DOMRect(parseFloat(outer.style.left) + 10, 160, 80, 30);
+    fireEvent.click(more);
+    const inner = await screen.findByRole('dialog', { name: 'inner' });
+    Object.defineProperty(inner, 'offsetWidth', { configurable: true, get: () => 100 });
+    Object.defineProperty(inner, 'offsetHeight', { configurable: true, get: () => 60 });
+    resized(inner);
+    expect(parseFloat(inner.style.left)).toBe(parseFloat(outer.style.left) + 10);
+    at = new DOMRect(600, 100, 100, 40); w = 200; resized(outer);
+    expect(parseFloat(outer.style.left)).toBe(600);
+    await act(async () => { await new Promise((r) => requestAnimationFrame(() => r(undefined))); });
+    expect(parseFloat(inner.style.left)).toBe(610);
+  });
   it('does not clip the panel of a fixed bar by a scroll area the bar escapes', async () => {
     function R() {
       const a = useRef<HTMLButtonElement>(null); const [open, setOpen] = useState(false);

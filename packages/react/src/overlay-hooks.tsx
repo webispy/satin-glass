@@ -831,6 +831,20 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         const a = boxOf(target);
         aw = a.width; ah = a.height;
         if (opts.matchWidth) p.style.minWidth = `${a.width}px`;
+        /* an anchor the change took out of the view (a narrower window reflowing the page under it): the panel goes
+           with it, as a scroll takes it, on the side it is on and against it, at the height it has; nothing flips
+           and nothing is pulled into the view away from the anchor. Across, it stays in the view as when placed.
+           Placed in full by the next change that finds the anchor in view */
+        if (!seenIn(a, placedIn)) {
+          restore();
+          size = { w: p.offsetWidth, h: p.offsetHeight };
+          const at = against(a, placedIn);
+          base = doc(a); pos = { x: at.x + ox(), y: at.y + oy() };
+          p.style.left = `${pos.x}px`; p.style.top = `${pos.y}px`;
+          p.style.transformOrigin = `${Math.min(Math.max(a.left + a.width / 2 - at.x, 0), size.w)}px ${Math.min(Math.max(a.top + a.height / 2 - at.y, 0), size.h)}px`;
+          clip();
+          return;
+        }
         /* its size once capped: its own resize observer then finds nothing to move */
         const { next, sz } = placeIn(a, `${side}${align}` as Placement);
         size = sz; restore();
@@ -858,6 +872,21 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
           aw = b.width; ah = b.height;
           placeTree(p, owner);
         }) : null;
+      /* whether any of the anchor's box `a` is in the view `v` */
+      const seenIn = (a: DOMRect, v: ReturnType<typeof viewRect>) => a.bottom > v.top && a.right > v.left && a.top < v.bottom && a.left < v.right;
+      /* where the panel, at its size, goes against the anchor's box `a` on the side it is on, aligned as asked (as
+         place() puts it, without turning to the other side): across the anchor's side it is kept inside the view's
+         padding, as place() keeps it; along it, it stays against the anchor wherever that is */
+      const against = (a: DOMRect, v: ReturnType<typeof viewRect>) => {
+        const { w, h } = size, a0 = (align.slice(1) || 'center') as 'start' | 'center' | 'end';
+        if (side === 'top' || side === 'bottom') {
+          const h0 = dir === 'rtl' && a0 !== 'center' ? (a0 === 'start' ? 'end' : 'start') : a0;
+          const x = h0 === 'start' ? a.left : h0 === 'end' ? a.right - w : a.left + a.width / 2 - w / 2;
+          return { x: fitIn(x, w, v.left, v.right, 12, dir === 'rtl'), y: side === 'bottom' ? a.bottom + 8 : a.top - 8 - h };
+        }
+        const y = a0 === 'start' ? a.top : a0 === 'end' ? a.bottom - h : a.top + a.height / 2 - h / 2;
+        return { x: side === 'right' ? a.right + 8 : a.left - 8 - w, y: fitIn(y, h, v.top, v.bottom, 12) };
+      };
       /* how much of a change of the panel's size moves its left and top edges: the edge that meets the anchor stays */
       const edge = () => {
         const a0 = (align.slice(1) || 'center') as 'start' | 'center' | 'end';
@@ -882,14 +911,26 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         if (target) shift(dx, dy); else again(dy, keepSide);
       };
       const own = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resized()) : null;
-      /* moves the panel back by (dx, dy), kept inside the view's padding while its anchor is in view. The view and the
-         rule for a panel larger than it (its start edge stays inside) are place()'s */
+      /* placeTree's caller for the panels inside this one: none of them */
+      const shifted = {};
+      /* moves the panel back by (dx, dy), kept inside the view's padding while its anchor is in view (above or below
+         it, aligned across to it again). The view and the rule for a panel larger than it (its start edge stays
+         inside) are place()'s */
       const shift = (dx: number, dy: number) => {
         const { w, h } = size;
         const a = target!.getBoundingClientRect(), v = viewRect();
-        if (a.bottom > v.top && a.right > v.left && a.top < v.bottom && a.left < v.right) {
-          const PAD = 12, x0 = parseFloat(p.style.left) - ox(), y0 = parseFloat(p.style.top) - oy();
-          dx = x0 - fitIn(x0 - dx, w, v.left, v.right, PAD, dir === 'rtl');
+        const PAD = 12, x0 = parseFloat(p.style.left) - ox(), y0 = parseFloat(p.style.top) - oy();
+        /* with its anchor out of the view the panel moves with it as it was, unclamped, like part of the page */
+        if (seenIn(a, v)) {
+          /* above or below its anchor, across it is placed against the anchor again, as place() does: one that the
+             view's edge had pushed off its anchor's start goes back to it when it narrows (a range picker's two months
+             becoming one as the window narrows). The anchor's place across is taken as the one the panel now follows,
+             so a scroll after it does not add the anchor's move a second time */
+          if (side === 'top' || side === 'bottom') {
+            const b = boxOf(target!);
+            dx = x0 - against(b, v).x;
+            base = { left: doc(b).left, top: base.top };
+          } else dx = x0 - fitIn(x0 - dx, w, v.left, v.right, PAD, dir === 'rtl');
           /* a panel capped to its side's room is not pulled over its anchor: the cap keeps it on its side */
           if (!(roomH && (side === 'top' || side === 'bottom'))) dy = y0 - fitIn(y0 - dy, h, v.top, v.bottom, PAD);
         }
@@ -898,6 +939,8 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
           p.style.left = `${parseFloat(p.style.left) - dx}px`; p.style.top = `${parseFloat(p.style.top) - dy}px`;
           const [gx, gy] = p.style.transformOrigin.split(' ').map(parseFloat);
           if (Number.isFinite(gx) && Number.isFinite(gy)) p.style.transformOrigin = `${gx + dx}px ${gy + dy}px`;
+          /* the panels opened from inside it moved with their anchors: placed again after it, outermost first */
+          placeTree(p, shifted);
         }
         clip();
       };

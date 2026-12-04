@@ -330,11 +330,20 @@ await p.goto(`${pw.GALLERY}/${Q}#/selection`); await wait(900);
   const chip2 = await p.evaluate(() => document.activeElement?.classList.contains('sg-calendar__chip'));
   ok('range field, two months: resized while open, a header chip keeps the focus', chip && chip2, `${chip} / ${chip2}`);
   await p.keyboard.press('Escape'); await wait(400);
-  await field.click(); await wait(600);
+  /* narrowed from two months to one while open, near the window's edge: the 608 px panel was pushed in from the edge
+     first, and as one month it goes back under its field's start (DateRangePicker-2) */
+  await p.setViewportSize({ width: 800, height: 900 }); await wait(500);
+  await field.scrollIntoViewIfNeeded(); await field.click(); await wait(600);
+  const at = async () => p.evaluate(() => { const pn = document.querySelector('.sg-portal .sg-datepicker-panel').getBoundingClientRect(), a = document.querySelector('[aria-expanded="true"]').getBoundingClientRect(); return { panel: Math.round(pn.left), field: Math.round(a.left), w: Math.round(pn.width) }; });
+  const wideAt = await at();
+  await p.setViewportSize({ width: 600, height: 900 }); await wait(700);
+  const narrowAt = await at();
+  ok('range field, two months: narrowed to one month while open, the panel goes back under its field\'s start', wideAt.w > 600 && Math.abs(wideAt.panel - wideAt.field) <= 1 && narrowAt.w < 400 && Math.abs(narrowAt.panel - narrowAt.field) <= 1, JSON.stringify({ wideAt, narrowAt }));
   /* Tab past its last stop closes it, as a popover, and goes on to the next field (DateRangePicker-1) */
   await dlg.locator('button.sg-day[tabindex="0"]').focus(); await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab'); await wait(400);   /* Option+Tab in Safari: its Tab skips buttons */
   const next = await p.evaluate(() => document.activeElement?.getAttribute('aria-labelledby')?.split(' ').map((id) => document.getElementById(id)?.textContent).join(' '));
   ok('range field: Tab past the day grid closes the panel and goes on to the next field', (await dlg.count()) === 0 && /보고서 기간/.test(next ?? ''), `focus on ${next}`);
+  await p.setViewportSize({ width: 1280, height: 900 }); await wait(400);
 }
 
 ok('no page errors', errs.length === 0, errs.join(' | '));
