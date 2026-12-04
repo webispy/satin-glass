@@ -68,6 +68,13 @@ describe('Badge: the hosts keep their slot history', () => {
     r.rerender(<Bar n={1} extra />);
     expect(pops()).toBe(1);
   });
+  it('TabBar: a tab with a badge is named by its label first, then the count (as Tabs and Sidebar are)', () => {
+    const r = render(<Bar n={3} />);
+    const tab = r.getAllByRole('tab')[1];
+    /* (jsdom lays nothing out, so the two spans run together: "B3"; a browser reads "B 3", see tests/e2e/display.mjs) */
+    expect(r.getByRole('tab', { name: 'B3' })).toBe(tab);
+    expect(tab.querySelector('.sg-tabbar__label')).toBe(tab.firstElementChild);
+  });
   it('Tabs: a count arriving on an item pops; an item that starts with one is still', () => {
     const items = (n: number) => [{ value: 'a', label: 'A' }, { value: 'b', label: 'B', badge: n || undefined }, { value: 'c', label: 'C', badge: 12 }];
     const r = render(<Tabs aria-label="Views" items={items(0)} />);

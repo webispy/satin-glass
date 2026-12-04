@@ -699,8 +699,10 @@ export const TabBar = /* @__PURE__ */ forwardRef<HTMLElement, TabBarProps>(funct
           <span ref={ind} className="sg-tabbar__indicator" aria-hidden="true" />
           {tabs.map((t, i) => (
             <button key={t.value} type="button" role="tab" data-sg-item aria-selected={i === index} tabIndex={i === stop ? 0 : -1} disabled={t.disabled} className={cx('sg-tabbar__item', !t.icon && 'sg-tabbar__item--text')} onClick={() => setV(t.value)}>
-              <span className="sg-tabbar__icon">{t.icon}<BadgeSlot content={t.badge}>{t.badge}</BadgeSlot></span>
+              {/* the label comes first, so the name is "Saved 3" (as in Tabs and Sidebar), not "3 Saved"; the
+                  stylesheet draws the icon above it */}
               <span className="sg-tabbar__label">{t.label}</span>
+              <span className="sg-tabbar__icon">{t.icon}<BadgeSlot content={t.badge}>{t.badge}</BadgeSlot></span>
             </button>
           ))}
         </div>

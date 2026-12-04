@@ -428,6 +428,15 @@ await go('display');
   ok('list selected: aria-current="true" is on the pressed button itself', await shownStep.getAttribute('aria-current') === 'true');
 }
 
+/* ---------------------------------------------------------------- tab bar: a badged tab is named label first, then the count */
+{
+  await go('navigation');
+  const names = await p.evaluate(() => [...document.querySelectorAll('.sg-tabbar [role="tab"]')].filter((t) => t.querySelector('.sg-badge')).map((t) => t.querySelector('.sg-tabbar__label').textContent + '|' + t.querySelector('.sg-badge').textContent));
+  const named = [];
+  for (const n of names) { const [label, count] = n.split('|'); named.push(await p.getByRole('tab', { name: `${label} ${count}`, exact: true }).count()); }
+  ok('tab bar: a tab with a badge is named by its label, then its count, as two words ("저장 3")', names.length > 0 && named.every((c) => c >= 1), JSON.stringify({ names, named }));
+}
+
 ok('no page or console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
 await b.close();
