@@ -1500,6 +1500,21 @@ describe('Toast', () => {
 
 /* the toasts' clock stops while the pointer is over them or the focus is in one (WCAG 2.2.1); a toast leaving with the
    focus gives it back; the oldest of four leaves as a toast leaves */
+describe('Drawer: first focus', () => {
+  it('passes over a data-autofocus mark on a disabled control, to the body\'s first control', async () => {
+    render(<Drawer open onClose={() => {}} title="d"><button data-autofocus disabled>off</button><button>first</button></Drawer>);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText('first')));
+  });
+  it('passes over a mark that does not take the focus (hidden, or not focusable at all), to the next way in', async () => {
+    /* jsdom focuses a hidden input; an element that is not focusable stands for it */
+    render(<Drawer open onClose={() => {}} title="d"><div data-autofocus>note</div><button>first</button></Drawer>);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText('first')));
+  });
+  it('takes a later usable mark over the body\'s first control when the first mark is disabled', async () => {
+    render(<Drawer open onClose={() => {}} title="d"><button data-autofocus disabled>off</button><button>first</button><button data-autofocus>marked</button></Drawer>);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText('marked')));
+  });
+});
 
 describe('Toaster: time, focus and the fourth toast', () => {
   afterEach(() => { vi.useRealTimers(); });

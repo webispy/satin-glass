@@ -155,6 +155,14 @@ await go('overlays');
   const dlg = p.getByRole('dialog', { name: '필터' });
   ok('drawer: opens as a named modal dialog', await dlg.isVisible() && await dlg.getAttribute('aria-modal') === 'true');
   ok('drawer: focus goes into it', await dlg.evaluate((d) => d.contains(document.activeElement)));
+  /* to the body's first control, not the header's Reset (it clears the filters on Enter) */
+  ok('drawer: first focus is the body\'s first control, not a header action', await dlg.evaluate((d) => !!document.activeElement?.closest('.sg-drawer__body')) && await focused() !== '초기화', await focused());
+  /* a click on the header's blank space keeps the focus in the panel */
+  {
+    const t = await dlg.locator('.sg-drawer__title').boundingBox();
+    await p.mouse.click(t.x + 4, t.y + t.height + 3); await wait(50);
+    ok('drawer: a click on its blank space keeps the focus in it', await dlg.evaluate((d) => d.contains(document.activeElement)), await focused());
+  }
   ok('drawer: the page behind is hidden from assistive technology', await opener.evaluate((o) => !!o.closest('[aria-hidden="true"]')));
   const box = await dlg.boundingBox();
   ok('drawer: comes in from the end edge', Math.abs(box.x + box.width - 1280) < 24, `x ${Math.round(box.x)} w ${Math.round(box.width)}`);
@@ -204,6 +212,7 @@ await go('overlays');
   } else { await p.keyboard.press('Escape'); await wait(600); }
   await p.locator('[data-demo="drawer"] button', { hasText: '로그 보기' }).click(); await wait(900);
   const lg = p.getByRole('dialog', { name: '배포 로그' }), lb = await lg.boundingBox();
+  ok('drawer (bottom, resizable): first focus is in its body, not on the resize grip', await lg.evaluate((d) => !!document.activeElement?.closest('.sg-drawer__body')), await focused());
   ok('drawer (bottom): docked to the bottom edge, the full width, its own height', lb && Math.abs(lb.y + lb.height - (900 - 8)) < 3 && lb.width > 1200 && Math.abs(lb.height - 300) < 2, JSON.stringify(lb && { y: Math.round(lb.y), h: Math.round(lb.height) }));
   /* resizable: the grip is a separator; Home / End take it to its bounds, Up grows a bottom drawer */
   const grip = lg.getByRole('separator', { name: '로그 창 크기' });
