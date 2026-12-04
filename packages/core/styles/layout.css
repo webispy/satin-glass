@@ -42,7 +42,7 @@
    default 30 px box). The box grows with a leading icon set larger than 30 px (--sg-list-leading-icon-size, below);
    read here on the row, so a size set on the List, the row or a container moves the separator too */
 .sg-list-row[data-has-leading="true"] { --_inset: calc(28px + max(30px, var(--sg-list-leading-icon-size, 18px))); }
-.sg-list-item--action { width: 100%; appearance: none; border: 0; margin: 0; font: inherit; text-align: start; background: none; cursor: pointer; transition: background-color var(--sg-duration-instant) ease; }
+.sg-list-item--action { width: 100%; appearance: none; border: 0; margin: 0; font: inherit; text-align: start; text-decoration: none; background: none; cursor: pointer; transition: background-color var(--sg-duration-instant) ease; }   /* a link row (href) is drawn as a button row: no underline */
 @media (hover: hover) { .sg-list-item--action:hover { background: var(--sg-fill); } }
 .sg-list-item--action:active { background: var(--sg-fill-strong); }
 .sg-list-item--action:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
