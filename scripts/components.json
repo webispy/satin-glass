@@ -3591,7 +3591,7 @@
    ]
   },
   "MessageList": {
-   "src": "messagelist.tsx:259-1195",
+   "src": "messagelist.tsx:259-1207",
    "category": "data",
    "uses": [
     "AlertIcon",
@@ -9142,7 +9142,7 @@
    },
    {
     "name": "MessageList",
-    "lines": "259-1195",
+    "lines": "259-1207",
     "owners": [
      "MessageList"
     ]

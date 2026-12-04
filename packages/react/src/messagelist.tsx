@@ -652,7 +652,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   const carried = useRef<Move | null>(null);
 
   const sameWin = (a: Win | null, b: Win | null) => !!a && !!b && a.sk === b.sk && a.ek === b.ek && a.keys === b.keys && a.v === b.v && a.pins.join('\u0000') === b.pins.join('\u0000');
-  const winNow = useRef<Win | null>(null);
+  const winNow = useRef<Win | null>(null), winDrawn = useRef<Win | null>(null);
   type Place = { toEnd?: boolean; pins?: ItemKey[]; around?: { i: number; at: number } };
   const nextWin = (opts: Place = {}): Win | null => {
     const c = committed.current, m = c.model;
@@ -665,7 +665,9 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   };
   const placeWin = (sync: boolean, opts?: Place) => {
     const w = nextWin(opts);
-    if (!w || sameWin(w, winNow.current)) return;
+    /* the same as the window asked for already: nothing to do, unless this caller needs it drawn now and it is still
+       only asked for (a render of its own pending), not drawn */
+    if (!w || (sameWin(w, winNow.current) && (!sync || sameWin(w, winDrawn.current)))) return;
     winNow.current = w;
     if (sync) flushSync(() => setWin(w)); else setWin(w);
   };
@@ -710,7 +712,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     controlledRef.current = controlled;
     onChangeRef.current = onFollowChange;
     if (controlled) followRef.current = following;
-    winNow.current = win;
+    winNow.current = win; winDrawn.current = win;
     const mv = carried.current;
     carried.current = null;
     if (mv) react(mv);
@@ -745,11 +747,21 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
       /* a move near the edge of the rows recorded (no commit came with it: every message drawn, or a short list): read
          again, around the row at the view's top, kept where it was recorded */
       const el = scroller.current, sp = spots.current, order = committed.current.order;
+      let covered = true;
       if (el && order.length) {
         const t = el.scrollTop, vh = el.clientHeight, a = sp[0], z = sp[sp.length - 1], more = beyond.current;
         if (!a || (more.above && a.top > t - vh) || (more.below && z.bottom < t + 2 * vh)) record(true);
+        /* the rows recorded cover the view from its top to its bottom (a jump past them, a scrollbar drag, Home, would
+           show a spacer; at the list's ends, its own padding shows: drawn at once there, as before) */
+        const b = spots.current[0], y = spots.current[spots.current.length - 1];
+        covered = !!b && b.top <= t + 1 && y.bottom >= t + vh - 1;
       }
-      placeWin(true);
+      /* the reader moving away from the end: the window follows in a render of its own, after this frame (the rows
+         drawn reach two views past the view, so a move of a frame's size never meets their edge), so the frame that
+         answers the move stays light (drawn in it, a step of the wheel took a whole frame at CPU x4 and dropped one now
+         and then, #253). Following, as the list comes to its end, or past the rows drawn (a spacer in view), in this
+         frame, as before */
+      placeWin((following$() && !suspended()) || !covered);
     };
     h.current.resize = (entries) => {
       const el = scroller.current;
