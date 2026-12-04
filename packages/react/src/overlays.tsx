@@ -2,7 +2,7 @@ import {
   Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
-import { animate, bloomIn, bloomOut, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing } from '@satin-glass/core';
+import { animate, bloomIn, bloomOut, canFocus, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing } from '@satin-glass/core';
 import { cx, mergeRefs, releaseSeed, resisted, useIsoLayoutEffect, usePresence, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -515,9 +515,13 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
 
 /* ================================================================================================ Toast */
 export type ToastOptions = { title: ReactNode; description?: ReactNode; tone?: 'info' | 'success' | 'danger'; icon?: ReactNode; action?: { label: string; onClick: () => void }; duration?: number };
-type ToastItem = ToastOptions & { id: number };
+/* out: on its way out (pushed past the three shown, or dismissed by the app), so it leaves as a toast leaves */
+type ToastItem = ToastOptions & { id: number; out?: boolean };
 const ToastCtx = /* @__PURE__ */ createContext<(t: ToastOptions) => () => void>(() => () => {});
 export const useToast = () => useContext(ToastCtx);
+/* what a toast needs from its toaster: whether its clock is held (the pointer is over the toasts or the focus is in
+   one, WCAG 2.2.1), and where to give the focus back when it leaves with the focus in it */
+type ToasterCtx = { held: boolean; giveBack: () => void };
 
 export function Toaster({ children, position = 'top' }: {
   children?: ReactNode;
@@ -528,24 +532,67 @@ export function Toaster({ children, position = 'top' }: {
   const seq = useRef(0);
   const words = useMessages();
   const remove = useCallback((id: number) => setItems((l) => l.filter((t) => t.id !== id)), []);
+  /* dismissing (by the app, or by a newer toast) lets it leave as a toast leaves: it is not cut from the list */
+  const dismiss = useCallback((id: number) => setItems((l) => l.map((t) => (t.id === id && !t.out ? { ...t, out: true } : t))), []);
   const push = useCallback((t: ToastOptions) => {
     const id = ++seq.current;
-    setItems((l) => [...l.slice(-2), { ...t, id }]);
-    return () => remove(id);
-  }, [remove]);
+    setItems((l) => {
+      /* three at most on screen: the oldest of those still shown leave */
+      const shown = l.filter((x) => !x.out), over = new Set(shown.slice(0, Math.max(0, shown.length - 2)).map((x) => x.id));
+      return [...l.map((x) => (over.has(x.id) ? { ...x, out: true } : x)), { ...t, id }];
+    });
+    return () => dismiss(id);
+  }, [dismiss]);
+  /* the clock stops while the pointer is over a toast or the focus is in one, and runs on from where it was after */
+  const [hover, setHover] = useState(false), [focusIn, setFocusIn] = useState(false);
+  /* where the focus came from into the toasts: it goes back there when the toast that holds it leaves */
+  const from = useRef<HTMLElement | null>(null);
+  const giveBack = useCallback(() => {
+    const f = from.current;
+    from.current = null;
+    /* not one a newer modal has since covered (the layer stack hides what is under it): the top modal panel then */
+    const covered = (e: Element) => !!e.closest('[inert], [aria-hidden="true"]');
+    if (f?.isConnected && !covered(f) && (canFocus(f) || f.hasAttribute('tabindex'))) f.focus({ preventScroll: true });
+    if (f && document.activeElement === f) return;
+    const top = [...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')].reverse().find((m) => !covered(m));
+    top?.focus({ preventScroll: true });
+  }, []);
+  /* a toast taken away under the pointer or with the focus leaves no pointerleave or blur behind it: while held, the
+     next element the pointer comes over says whether it is still on the toasts, and once the stack changes, the page
+     says where the focus is */
+  const region = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!hover) return;
+    const over = (e: PointerEvent) => { if (!region.current?.contains(e.target as Node | null)) setHover(false); };
+    document.addEventListener('pointerover', over, true);
+    return () => document.removeEventListener('pointerover', over, true);
+  }, [hover]);
+  useEffect(() => {
+    const r = region.current;
+    if (!focusIn || !r) return;
+    const check = () => { if (!r.contains(document.activeElement)) setFocusIn(false); };
+    check();
+    const mo = new MutationObserver(check);
+    mo.observe(r, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [focusIn]);
+  const ctx = useMemo<ToasterCtx>(() => ({ held: hover || focusIn, giveBack }), [hover, focusIn, giveBack]);
   return (
     <ToastCtx.Provider value={push}>
       {children}
       <Portal className="sg-portal--passthrough sg-portal--toasts">
-        <div className={cx('sg-toaster', position === 'bottom' && 'sg-toaster--bottom')} role="region" aria-label={words.notifications}>
-          {items.map((t) => <ToastView key={t.id} t={t} edge={position} onDone={() => remove(t.id)} />)}
+        <div ref={region} className={cx('sg-toaster', position === 'bottom' && 'sg-toaster--bottom')} role="region" aria-label={words.notifications}
+          onPointerEnter={(e) => { if (e.pointerType !== 'touch') setHover(true); }} onPointerLeave={() => setHover(false)}
+          onFocus={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) { from.current = e.relatedTarget as HTMLElement | null; setFocusIn(true); } }}
+          onBlur={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false); }}>
+          {items.map((t) => <ToastView key={t.id} t={t} edge={position} toaster={ctx} onDone={() => remove(t.id)} />)}
         </div>
       </Portal>
     </ToastCtx.Provider>
   );
 }
 
-function ToastView({ t, edge, onDone }: { t: ToastItem; edge: 'top' | 'bottom'; onDone: () => void }) {
+function ToastView({ t, edge, toaster, onDone }: { t: ToastItem; edge: 'top' | 'bottom'; toaster: ToasterCtx; onDone: () => void }) {
   const el = useRef<HTMLDivElement>(null);
   const lightRef = useGlassLight();
   const leaving = useRef(false);
@@ -553,27 +600,43 @@ function ToastView({ t, edge, onDone }: { t: ToastItem; edge: 'top' | 'bottom'; 
   const leave = useCallback(() => {
     if (leaving.current || !el.current) return;
     leaving.current = true;
-    const from = el.current.style.transform || 'none';
+    /* the focus in it (its action, pressed or not) goes back to where it came from, not with it to the page; leaving,
+       it takes no more focus or presses */
+    if (el.current.contains(document.activeElement)) toaster.giveBack();
+    el.current.inert = true;
+    /* from where it is: part way in (pushed out as it came), dragged, or shown */
+    const cs = getComputedStyle(el.current), from = cs.transform || 'none', opacity = cs.opacity === '' ? 1 : Number(cs.opacity);
     const reduced = prefersReducedMotion(el.current);
-    el.current.animate(reduced ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: from, opacity: 1 }, { transform: `translateY(${sign * 24}px) scale(0.96)`, opacity: 0 }], { duration: reduced ? timing.leave : timing.toastOut, easing: easing.exit, fill: 'both' })
+    el.current.animate(reduced ? [{ opacity }, { opacity: 0 }] : [{ transform: from, opacity }, { transform: `translateY(${sign * 24}px) scale(0.96)`, opacity: 0 }], { duration: reduced ? timing.leave : timing.toastOut, easing: easing.exit, fill: 'both' })
       .finished.then(onDone, onDone);
-  }, [onDone, sign]);
+  }, [onDone, sign, toaster.giveBack]);
+  const leaveNow = useRef(leave); leaveNow.current = leave;
   useIsoLayoutEffect(() => {
     const e = el.current!;
     if (prefersReducedMotion(e)) fade(e, 0, 1, timing.appear);
     else animate(e, [{ transform: `translateY(${sign * 28}px) scale(0.94)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 'bouncy');
-    const timer = window.setTimeout(leave, t.duration ?? 4000);
     /* swipe toward the edge to dismiss */
     const off = drag(e, {
       axis: 'y', threshold: 4,
-      move: ({ dy }) => { const y = dy * sign > 0 ? dy : dy * 0.25; e.getAnimations().forEach((a) => a.cancel()); e.style.transform = `translateY(${y}px)`; },
+      /* not once it has begun to leave (pushed out mid-drag): the drag would cancel its exit and cut it short */
+      move: ({ dy }) => { if (leaving.current) return; const y = dy * sign > 0 ? dy : dy * 0.25; e.getAnimations().forEach((a) => a.cancel()); e.style.transform = `translateY(${y}px)`; },
       end: ({ dy, vy }, cancelled) => {
-        if (!cancelled && (dy * sign > 30 || vy * sign > 600)) leave();
+        if (leaving.current) return;
+        if (!cancelled && (dy * sign > 30 || vy * sign > 600)) leaveNow.current();
         else { const from = e.style.transform; e.style.transform = ''; animate(e, [{ transform: from || 'none' }, { transform: 'none' }], 'snappy'); }
       },
     });
-    return () => { clearTimeout(timer); off(); };
+    return off;
   }, []);
+  /* its time on screen, counted only while the toaster is not held: held, it keeps what is left */
+  const left = useRef(t.duration ?? 4000);
+  useEffect(() => {
+    if (toaster.held || leaving.current || !Number.isFinite(left.current)) return;
+    const at = performance.now(), timer = window.setTimeout(() => leaveNow.current(), Math.max(0, left.current));
+    return () => { clearTimeout(timer); left.current -= performance.now() - at; };
+  }, [toaster.held]);
+  /* pushed out by a newer toast, or dismissed by the app */
+  useEffect(() => { if (t.out) leaveNow.current(); }, [t.out]);
   /* the stack reflows when a toast arrives or leaves: glide from the old slot instead of jumping */
   const lastTop = useRef<number | null>(null);
   useIsoLayoutEffect(() => {
@@ -590,7 +653,7 @@ function ToastView({ t, edge, onDone }: { t: ToastItem; edge: 'top' | 'bottom'; 
     <div ref={mergeRefs(el, lightRef)} role={t.tone === 'danger' ? 'alert' : 'status'} className={cx('sg-toast', glassClass('strong'))} data-tone={t.tone}>
       <span className="sg-toast__icon">{icon}</span>
       <div className="sg-toast__text">{t.title}{t.description && <small>{t.description}</small>}</div>
-      {t.action && <Button size="sm" variant="tinted" onClick={() => { t.action!.onClick(); leave(); }}>{t.action.label}</Button>}
+      {t.action && <Button size="sm" variant="tinted" onClick={() => { if (leaving.current) return; t.action!.onClick(); leave(); }}>{t.action.label}</Button>}
     </div>
   );
 }

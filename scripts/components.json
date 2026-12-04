@@ -6203,7 +6203,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:522-546",
+   "src": "overlays.tsx:526-593",
    "category": "overlays",
    "uses": [
     "AlertIcon",
@@ -6235,6 +6235,7 @@
    ],
    "core": [
     "animate",
+    "canFocus",
     "drag",
     "easing",
     "fade",
@@ -6844,7 +6845,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:520",
+   "src": "overlays.tsx:521",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -10405,7 +10406,7 @@
    },
    {
     "name": "ToastCtx",
-    "lines": "519",
+    "lines": "520",
     "owners": [
      "Toaster",
      "useToast"
@@ -10413,21 +10414,21 @@
    },
    {
     "name": "useToast",
-    "lines": "520",
+    "lines": "521",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "522-546",
+    "lines": "526-593",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "548-596",
+    "lines": "595-659",
     "owners": [
      "Toaster"
     ]
