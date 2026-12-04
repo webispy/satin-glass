@@ -142,6 +142,18 @@ describe('Pagination', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
     expect(on).toHaveBeenCalledWith(2);
   });
+  it('says how many digits a long page count has, for the stylesheet to switch to the compact form sooner', () => {
+    const digits = (pageCount: number) => {
+      const { container, unmount } = render(<Pagination page={1} pageCount={pageCount} onChange={() => {}} />);
+      const nav = container.querySelector('.sg-pagination') as HTMLElement, v = [nav.getAttribute('data-digits'), nav.style.getPropertyValue('--_digits')];
+      unmount();
+      return v;
+    };
+    expect(digits(40)).toEqual([null, '2']);
+    expect(digits(120)).toEqual(['3', '3']);
+    expect(digits(4500)).toEqual(['4', '4']);
+    expect(digits(123456789)).toEqual(['7', '9']);
+  });
 });
 
 describe('Stat / Tag / CardHeader', () => {
