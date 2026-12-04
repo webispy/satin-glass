@@ -977,7 +977,7 @@
 .sg-interval { position: relative; display: inline-block; height: 14px; vertical-align: middle; flex: none; --_c: var(--sg-label-secondary); }
 .sg-interval[data-tone="accent"] { --_c: var(--sg-accent); }
 .sg-interval__track { position: absolute; left: 0; right: 0; top: 6.5px; height: 1px; background: var(--sg-separator-strong); }
-.sg-interval__ref { position: absolute; top: 1px; width: 1.5px; height: 12px; margin-left: -0.75px; background: var(--sg-label-tertiary); border-radius: var(--sg-radius-full); }
+.sg-interval__ref { position: absolute; top: -2px; width: 1.5px; height: 18px; margin-left: -0.75px; background: var(--sg-label-tertiary); border-radius: var(--sg-radius-full); }
 .sg-interval__range { position: absolute; top: 4px; height: 6px; border-radius: var(--sg-radius-full); background: color-mix(in srgb, var(--_c) 35%, transparent); }
 .sg-interval__dot { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--_c); box-shadow: 0 0 0 2px var(--sg-surface); }
 
