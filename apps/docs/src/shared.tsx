@@ -37,15 +37,22 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const [btn, setBtn] = useState<HTMLButtonElement | null>(null);
-  /* whether the rail shows: the main column at least 1240 px wide, as the stylesheet's container query */
+  /* whether the rail shows (the stylesheet's container query: the main column at least 1240 px wide), read from the
+     rail itself, which takes its size as it comes in and goes. Not from the main column: that grows and shrinks with
+     whatever a demo does, and a demo's own observer changing its height in a frame (a composer's ledge) left the
+     column's notification undelivered, which WebKit reports as a page error */
   const [rail, setRail] = useState(false);
+  const toc = useRef<HTMLElement>(null);
+  const listed = heads.length >= 2;
   useEffect(() => {
-    const main = document.querySelector('.docs__main');
-    if (!main) return;
-    const ro = new ResizeObserver(() => setRail(main.getBoundingClientRect().width >= 1240));
-    ro.observe(main);
+    const el = toc.current;
+    /* fewer than two sections: no list, so nothing open either (it would open again with the sections) */
+    if (!el) { setRail(false); setOpen(false); return; }
+    /* hidden, the rail has no box (display: none); shown, it is 208 px wide */
+    const ro = new ResizeObserver(([e]) => setRail(e.contentRect.width > 0));
+    ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [listed]);
   /* the button goes in the site's header, unless the rail shows: as the rail comes in, a menu open on the button
      closes, and focus on either goes to the same place in the rail (the section in view) */
   useEffect(() => {
@@ -107,7 +114,7 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
   const current = heads.find((h) => h.id === at);
   return (
     <>
-      <nav className="docs__toc" aria-label={label}>
+      <nav ref={toc} className="docs__toc" aria-label={label}>
         <p>{label}</p>
         <ul>
           {heads.map((h) => (
