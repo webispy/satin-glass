@@ -136,6 +136,14 @@ await go('display');
   await st.nth(0).click(); await wait(400); await st.nth(1).click(); await wait(1200);
   const ex = await st.evaluateAll((ts) => ts.map((x) => x.getAttribute('aria-expanded')));
   ok('accordion (single): opening one closes the other', ex.filter((x) => x === 'true').length === 1 && ex[1] === 'true', ex.join(','));
+  /* the keyboard's ring is drawn inside the row, as on list and sidebar rows: outside, it went past the accordion's
+     sides (and a card's clipping would cut it) */
+  /* WebKit's Tab skips buttons unless Alt is held (its default setting) */
+  const tab = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await st.nth(0).focus(); await p.keyboard.press(`Shift+${tab}`); await p.keyboard.press(tab);
+  const ring = await p.evaluate(() => { const t = document.activeElement, cs = getComputedStyle(t), r = t.getBoundingClientRect(), a = t.closest('.sg-accordion').getBoundingClientRect(), o = parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth);
+    return { focused: t.matches('.sg-accordion__trigger:focus-visible'), style: cs.outlineStyle, w: parseFloat(cs.outlineWidth), out: [+(a.left - (r.left - o)).toFixed(1), +((r.right + o) - a.right).toFixed(1)] }; });
+  ok('accordion: the focus ring stays inside the accordion', ring.focused && ring.style !== 'none' && ring.w >= 1 && ring.out.every((x) => x <= 0), JSON.stringify(ring));
 }
 
 /* ================================================================ Drawer */

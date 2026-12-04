@@ -158,7 +158,7 @@
 .sg-accordion__trigger { transition: background-color var(--sg-duration-instant) ease; }
 @media (hover: hover) { .sg-accordion__trigger:hover:not(:disabled) { background: var(--sg-fill); } }
 .sg-accordion__trigger:active:not(:disabled) { background: var(--sg-fill-strong); }
-.sg-accordion__trigger:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.sg-accordion__trigger:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }   /* inside the row, as on list and sidebar rows: a ring outside it went past the accordion's sides */
 .sg-accordion__trigger:disabled { color: var(--sg-label-disabled); cursor: default; }
 .sg-accordion__title { flex: 1; min-width: 0; }
 .sg-accordion__meta { font-size: 13px; font-weight: 450; color: var(--sg-label-secondary); }
