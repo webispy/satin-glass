@@ -314,7 +314,8 @@ export const Stack = /* @__PURE__ */ forwardRef<HTMLDivElement, StackProps>(func
 });
 
 export function Divider({ vertical, className, ...rest }: HTMLAttributes<HTMLHRElement> & {
-  /** a vertical line between items in a row (aria-orientation vertical) */
+  /** a vertical line between items in a row (aria-orientation vertical): a flex or grid row stretches it to the row's
+      height; it is never shorter than the font size (1em), which is its height anywhere else */
   vertical?: boolean;
 }) {
   return <hr className={cx('sg-divider', vertical && 'sg-divider--vertical', className)} aria-orientation={vertical ? 'vertical' : undefined} {...rest} />;

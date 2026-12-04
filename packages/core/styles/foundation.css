@@ -54,7 +54,9 @@
    width left after its margins (stretch; 100% where that is not known), so an inset divider stays inside. An explicit
    width still wins and is placed by the container */
 .sg-divider { border: 0; margin: 0; width: 100%; width: -webkit-fill-available; width: -moz-available; width: stretch; height: 1px; background: var(--sg-separator); flex: none; }
-.sg-divider--vertical { width: 1px; height: auto; align-self: stretch; }
+/* vertical: as tall as the row it stands in (a flex or grid row stretches it); elsewhere, where nothing stretches it, a
+   line of text tall rather than nothing */
+.sg-divider--vertical { width: 1px; height: auto; min-height: 1em; align-self: stretch; }
 
 .sg-icon { width: 1.25em; height: 1.25em; flex: none; display: inline-block; vertical-align: middle; }
 

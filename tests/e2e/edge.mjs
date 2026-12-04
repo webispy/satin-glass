@@ -853,6 +853,15 @@ for (const reduced of [false, true]) {
   ok('a divider and a slider in a centred column span it', Math.abs(m.divider - m.col) < 0.5 && Math.abs(m.slider - m.col) < 0.5, JSON.stringify(m));
   ok('a divider and a slider with 16 px margins in a centred column span it inside their margins', m.inset.length === 2 && m.inset.every(([l, r]) => Math.abs(l - 16) < 0.5 && Math.abs(r - 16) < 0.5), JSON.stringify(m.inset));
   ok('a slider beside a label in a row takes the rest of the row', Math.abs(m.rowSlider - (m.row - m.label - m.gap)) < 0.5 && m.rowSlider >= 120, JSON.stringify(m));
+  /* a vertical divider is as tall as the row it stands in; where nothing stretches it (not a flex or grid item) a line
+     of text, not 0 px */
+  const v = await p.evaluate(() => {
+    const host = document.createElement('div'); host.className = 'sg-root'; host.style.fontSize = '20px';
+    host.innerHTML = '<hr class="sg-divider sg-divider--vertical"><div style="display: flex; align-items: center; height: 40px"><span>a</span><hr class="sg-divider sg-divider--vertical"><span>b</span></div>';
+    document.querySelector('.docs__page').append(host);
+    const [alone, inRow] = [...host.querySelectorAll('hr')].map((e) => e.getBoundingClientRect().height); host.remove(); return { alone, inRow };
+  });
+  ok('a vertical divider: the row\'s height in a row, a line of text (1em) where nothing stretches it', Math.abs(v.inRow - 40) < 0.5 && Math.abs(v.alone - 20) < 0.5, JSON.stringify(v));
   await p.close();
 }
 ok('no page errors during the whole run', errors.length === 0, [...new Set(errors)].slice(0, 3).join(' | '));
