@@ -241,7 +241,7 @@ export function Drawer(props: DrawerProps) {
     <Portal>
       <div ref={scrim} className="sg-scrim" onClick={() => { if (!dismissible) return; fling.decline(); onClose('backdrop'); }} />
       <div className="sg-drawer-wrap" data-side={side}>
-        <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="true" aria-labelledby={title ? `${id}-t` : undefined} aria-label={title ? undefined : ariaLabel}
+        <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={title ? `${id}-t` : undefined} aria-label={title ? undefined : ariaLabel}
           className={cx('sg-drawer', glassClass('strong', false, 'overlay'), className)} style={(top ? { '--_h': h } : { '--_w': w }) as unknown as CSSProperties}>
           {side === 'bottom' && gripEl}
           <div className="sg-drawer__header">
