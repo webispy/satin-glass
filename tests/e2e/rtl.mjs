@@ -3,9 +3,10 @@
 // the inline start and end, an LTR section inside an RTL page stays left to right, a navigation stack's edge shadow
 // follows the direction its motion uses, and its back arrow turns round; grouped list rows, breadcrumbs and pagination
 // mirror (alignment, separators, arrows that point along the line); the drawer's header pads its start, and its body's
-// classic scrollbar stays at the inline end, with its room given back on that side (#242).
+// classic scrollbar stays at the inline end, with its room given back on that side (#242); a checkbox's real input stays
+// over its drawn box.
 // usage: node tests/e2e/rtl.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
-// covers: data, navigation, overlays, layout, foundation   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
+// covers: data, navigation, overlays, layout, foundation, selection   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
@@ -153,6 +154,20 @@ for (const dir of ['ltr', 'rtl']) {
     await ctx.close();
   }
   await cb.close();
+}
+
+{
+  /* a checkbox and a radio: the real input lies over the drawn box, at the start of the line either way (Checkbox-3);
+     right to left the box is on the right, and the input with it, not left over the end of the text */
+  const p = await page('selection');
+  const c = await p.evaluate(() => ['.sg-check:not(.sg-check--radio)', '.sg-check--radio'].map((sel) => {
+    const el = document.querySelector(`[data-demo] ${sel}, .demo ${sel}`), box = el.querySelector('.sg-check__box'), input = el.querySelector('.sg-check__input');
+    const off = () => Math.round(input.getBoundingClientRect().left - box.getBoundingClientRect().left);
+    const ltr = off(); el.dir = 'rtl'; const rtl = off(); el.removeAttribute('dir');
+    return { sel, ltr, rtl };
+  }));
+  ok('checkbox and radio: the real input lies over the drawn box, left to right and right to left', c.every((x) => x.ltr === 0 && x.rtl === 0), JSON.stringify(c));
+  await p.context().close();
 }
 
 ok('no page errors during the whole run', errors.length === 0, [...new Set(errors)].slice(0, 3).join(' | '));

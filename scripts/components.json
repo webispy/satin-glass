@@ -1086,6 +1086,7 @@
    "suites": [
     "data.mjs",
     "reduce-motion.mjs",
+    "rtl.mjs",
     "selection.mjs"
    ]
   },
@@ -4301,6 +4302,7 @@
    "suites": [
     "data.mjs",
     "reduce-motion.mjs",
+    "rtl.mjs",
     "selection.mjs"
    ]
   },
