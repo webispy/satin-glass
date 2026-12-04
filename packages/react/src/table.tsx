@@ -265,28 +265,38 @@ export function DataTable<T>({
   const [cellState, setCell] = useState<{ r: number; c: number }>({ r: -1, c: 0 });
   /* the tab stop stays on the grid when rows are filtered away or columns hidden under it */
   const cell = { r: Math.max(-1, Math.min(P + N - 1, cellState.r)), c: Math.max(0, Math.min(C - 1, cellState.c)) };
-  const want = useRef<{ r: number; c: number } | null>(null);
+  /* a cell a key asked for that was not rendered: focused once its row is. `top` is where the box was scrolled to reach
+     it: WebKit, laying out the new window's rows under a size container (container-type on an ancestor), can clamp
+     the box's scroll back to where the rows were, so it is set again once they are there */
+  const want = useRef<{ r: number; c: number; top: number | null } | null>(null);
   const cellEl = (r: number, c: number) => box.current?.querySelector<HTMLElement>(`[data-r="${r}"][data-c="${c}"]`) ?? null;
   const target = (el: HTMLElement) => { const inner = Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE)); return inner.length === 1 ? inner[0] : el; };
   const focusCell = (r: number, c: number) => {
     const rr = Math.max(-1, Math.min(P + N - 1, r)), cc = Math.max(0, Math.min(C - 1, c));
     setCell({ r: rr, c: cc });
+    want.current = null;   /* a newer key supersedes a cell still awaited */
     const el = cellEl(rr, cc);
     if (el) { target(el).focus({ preventScroll: false }); el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); return; }
     /* not rendered (virtualised): scroll it into the window, focus once rendered */
-    want.current = { r: rr, c: cc };
+    want.current = { r: rr, c: cc, top: null };
     const b = box.current;
     if (b && rr >= P) {
       const top = (head.current?.offsetHeight ?? 0) + (pin.current?.offsetHeight ?? 0);
       const y = top + (rr - P) * rowH;
       if (y < b.scrollTop + top) b.scrollTop = y - top; else b.scrollTop = y - b.clientHeight + rowH;
+      want.current.top = b.scrollTop;
       measure();
     }
   };
   useIsoLayoutEffect(() => {
-    if (!want.current) return;
-    const el = cellEl(want.current.r, want.current.c);
-    if (el) { target(el).focus({ preventScroll: true }); want.current = null; }
+    const w = want.current;
+    if (!w) return;
+    const el = cellEl(w.r, w.c);
+    if (!el) return;
+    want.current = null;
+    const b = box.current;
+    if (b && w.top !== null && Math.abs(b.scrollTop - w.top) >= 1) b.scrollTop = w.top;
+    target(el).focus({ preventScroll: true });
   });
   /* header rows stick one under another: each header cell's top is the offset of its row (measured; a sticky
      <thead> would not carry the sticky-left cells along in every engine) */
