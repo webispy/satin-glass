@@ -605,9 +605,6 @@ button.a2ui-code__head:focus-visible { outline: var(--sg-focus-outline); outline
 .specs__tools { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; align-items: end; margin-top: 8px; }
 .specs__count { margin: 12px 0 0; color: var(--sg-label-secondary); font-size: 14px; }
 .specs__name { font-family: var(--sg-font-mono); font-size: 15px; }
-/* a ListItem with href keeps the link underline and colour (a library defect, in the audit as ListItem-href): undone
-   here until the library fixes it */
-.specs__list a.sg-list-item { color: inherit; text-decoration: none; }
 .spec__note { margin-block-start: 8px; }
 .specs__neighbours { display: flex; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--sg-separator); }
 .spec__table { min-width: 0; }
