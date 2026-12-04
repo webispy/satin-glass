@@ -450,14 +450,15 @@ export type ContextMenuProps = {
 
 export function ContextMenu({ menu, children, previewSelector, 'aria-label': label }: ContextMenuProps) {
   const host = useRef<HTMLSpanElement>(null);
-  const [state, setState] = useState<{ open: boolean; rect: DOMRect | null; clone: string }>({ open: false, rect: null, clone: '' });
+  const [state, setState] = useState<{ open: boolean; rect: DOMRect | null; clone: string; radius: string }>({ open: false, rect: null, clone: '', radius: '' });
   const lift = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const target = () => host.current?.firstElementChild as HTMLElement | null;
   const openMenu = useCallback(() => {
     const t = target();
     if (!t) return;
     const src = (previewSelector ? t.querySelector<HTMLElement>(previewSelector) : null) ?? t;
-    setState({ open: true, rect: src.getBoundingClientRect(), clone: src.outerHTML });
+    /* the copy keeps the item's own corners (a list row's, a card's), which its clip and shadow follow */
+    setState({ open: true, rect: src.getBoundingClientRect(), clone: src.outerHTML, radius: getComputedStyle(src).borderRadius });
   }, [previewSelector]);
   const opener = useRef(openMenu); opener.current = openMenu;
   /* the listeners sit on the child's element, which the child can replace (a re-render with another root element):
@@ -505,7 +506,7 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
       {r && (
         <Portal className="sg-portal--passthrough">
           <div ref={scrim} className="sg-scrim" style={{ pointerEvents: 'auto' }} />
-          <div ref={lift} className="sg-lift" style={{ left: r.left, top: r.top, width: r.width, height: r.height }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: state.clone }} />
+          <div ref={lift} className="sg-lift" style={{ left: r.left, top: r.top, width: r.width, height: r.height, borderRadius: state.radius || undefined }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: state.clone }} />
         </Portal>
       )}
       {/* anchored to a point: the item that opened it gives the menu its writing direction */}

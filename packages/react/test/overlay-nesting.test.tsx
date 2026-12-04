@@ -1457,6 +1457,12 @@ describe('Menu', () => {
 });
 
 describe('ContextMenu', () => {
+  it('lifts a copy with the item\'s own corners (a row, a card), not a fixed radius', async () => {
+    render(<ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row"><div tabIndex={0} style={{ borderRadius: '22px' }}>card</div></ContextMenu>);
+    fireEvent.contextMenu(screen.getByText('card'));
+    await screen.findByRole('menu');
+    expect((document.querySelector('.sg-lift') as HTMLElement).style.borderRadius).toBe('22px');
+  });
   it('follows a child whose element is replaced', async () => {
     function Row({ editing }: { editing: boolean }) { return editing ? <div tabIndex={0}>row</div> : <span tabIndex={0}>row</span>; }
     const { rerender } = render(<ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row"><Row editing={false} /></ContextMenu>);
