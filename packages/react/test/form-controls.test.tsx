@@ -485,6 +485,14 @@ describe('Banner', () => {
     await act(async () => {});
     expect(gone).toHaveBeenCalledTimes(1);
   });
+  it('dismissed in a modal panel with no other control, the focus goes to the panel, not the page', async () => {
+    const gone = vi.fn();
+    render(<div role="dialog" aria-modal="true" aria-label="m" tabIndex={-1}><Banner title="t" onDismiss={gone} /></div>);
+    const x = screen.getByRole('button', { name: 'Dismiss' });
+    x.focus(); fireEvent.click(x);
+    await vi.waitFor(() => expect(gone).toHaveBeenCalled());
+    expect(document.activeElement).toBe(screen.getByRole('dialog'));
+  });
 });
 
 describe('FilterBar', () => {

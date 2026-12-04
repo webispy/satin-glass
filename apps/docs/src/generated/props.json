@@ -5770,7 +5770,7 @@
     "type": "(() => void)",
     "required": false,
     "default": null,
-    "description": "Shows a close button; called once the banner has folded away."
+    "description": "Shows a close button; called once the banner has folded away (the focus, if it was on the close button, has moved on to the next control)."
    },
    {
     "name": "dismissLabel",

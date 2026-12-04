@@ -108,10 +108,14 @@ await go('feedback');
     requestAnimationFrame(loop); });
   /* the banner unmounts only after its 110 ms fade and the spring that closes the gap, which a busy runner can stretch
      past a fixed wait: wait for it to go, then measure */
-  await d.getByRole('button', { name: '알림 닫기' }).click();
+  /* from the keyboard (a click does not focus a button in WebKit): the focus is on the close button as it goes */
+  await d.getByRole('button', { name: '알림 닫기' }).focus(); await p.keyboard.press('Enter');
   const gone = await d.getByText('11월 정기 점검').waitFor({ state: 'detached', timeout: 3000 })
     .then(() => true, (e) => { if (e.name === 'TimeoutError') return false; throw e; });
   const y1 = await rel();
+  /* the focus was on its close button: it goes on to the next control, not to the page (screen readers lose their place) */
+  const after = await p.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? `${a.tagName}:${a.textContent.trim().slice(0, 12)}:${!!a.closest('[data-demo="banners"]')}` : 'BODY'; });
+  ok('banner: dismissed from the keyboard, the focus goes on to the next control in the page', gone && after.endsWith(':true'), after);
   ok('banner: dismissing folds it away and the content below closes the whole gap', gone && Math.abs(y0 - y1 - bh) < 1, `${y0.toFixed(0)} → ${y1.toFixed(0)} (banner and gap ${bh.toFixed(0)})${gone ? '' : ', the banner still there after 3 s'}`);
   await p.waitForFunction(() => window.__bfDone || window.__bf.length >= 600, null, { timeout: 5000 }).catch(() => {});
   const bf = await p.evaluate(() => window.__bf);
@@ -176,6 +180,14 @@ await go('feedback');
   await p.mouse.move(5, 500); await p.waitForTimeout(400);
   await t.locator('.term').focus(); await p.keyboard.press(TAB); await p.keyboard.press('Shift+' + TAB); await p.waitForTimeout(150);
   ok('tooltip: keyboard focus shows it at once', (await p.getByRole('tooltip').textContent().catch(() => '')).includes('순매출') || (await p.getByRole('tooltip').count()) === 1);
+  await p.keyboard.press('Escape');
+  /* Tab from one button to the next: the next tooltip takes over, and the one before goes at once (§5), as it does
+     for the pointer. It used to fade out for 110 ms over the new one */
+  await bold.focus(); await p.keyboard.press(TAB); await p.keyboard.press('Shift+' + TAB); await p.waitForTimeout(300);
+  await p.evaluate(() => { window.__tips = []; const t0 = performance.now(); const f = () => { window.__tips.push([...document.querySelectorAll('.sg-tooltip')].filter((x) => +getComputedStyle(x).opacity > 0.02).length); if (performance.now() - t0 < 250) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await p.keyboard.press(TAB); await p.waitForTimeout(400);
+  const tips = await p.evaluate(() => window.__tips);
+  ok('tooltip: Tab to the next button — the tooltip before goes at once, the two never show together', tips.length > 5 && Math.max(...tips) === 1 && (await p.getByRole('tooltip').textContent()).includes('기울임'), JSON.stringify(tips));
   await p.keyboard.press('Escape');
 }
 

@@ -464,7 +464,7 @@
    ]
   },
   "Banner": {
-   "src": "feedback.tsx:128-188",
+   "src": "feedback.tsx:148-208",
    "category": "feedback",
    "uses": [
     "AlertIcon",
@@ -479,6 +479,7 @@
    "internals": [
     "feedback:CLOSE",
     "feedback:TONE_ICON",
+    "feedback:giveFocus",
     "messages:en",
     "messages:ko",
     "messages:messagesFor",
@@ -492,6 +493,7 @@
     "animate",
     "easing",
     "fade",
+    "focusables",
     "prefersReducedMotion",
     "timing"
    ],
@@ -2556,7 +2558,7 @@
    ]
   },
   "EmptyState": {
-   "src": "feedback.tsx:205-215",
+   "src": "feedback.tsx:225-235",
    "category": "feedback",
    "uses": [],
    "usedBy": [],
@@ -6284,7 +6286,7 @@
    ]
   },
   "Tooltip": {
-   "src": "feedback.tsx:33-101",
+   "src": "feedback.tsx:36-110",
    "category": "overlays",
    "uses": [
     "Portal"
@@ -6294,6 +6296,7 @@
    ],
    "consumers": [],
    "internals": [
+    "feedback:fading",
     "feedback:shown",
     "feedback:warmUntil",
     "utils:cx",
@@ -8328,36 +8331,50 @@
     ]
    },
    {
+    "name": "fading",
+    "lines": "19-21",
+    "owners": [
+     "Tooltip"
+    ]
+   },
+   {
     "name": "Tooltip",
-    "lines": "33-101",
+    "lines": "36-110",
     "owners": [
      "Tooltip"
     ]
    },
    {
     "name": "TONE_ICON",
-    "lines": "123",
+    "lines": "133",
+    "owners": [
+     "Banner"
+    ]
+   },
+   {
+    "name": "giveFocus",
+    "lines": "135-145",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "CLOSE",
-    "lines": "125-126",
+    "lines": "146",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "Banner",
-    "lines": "128-188",
+    "lines": "148-208",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "EmptyState",
-    "lines": "205-215",
+    "lines": "225-235",
     "owners": [
      "EmptyState"
     ]
