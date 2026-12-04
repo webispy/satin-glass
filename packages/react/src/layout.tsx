@@ -57,13 +57,14 @@ export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
   chevron?: boolean;
   /** colours the title: accent for an action row, danger for a destructive one */
   tone?: 'default' | 'accent' | 'danger';
-  /** makes the whole row a button (ignored when `href` is set). On a button or link row, the `ref`, `className`,
-      `style`, handlers and the other attributes (`aria-current`, `aria-label`, `id`, `data-*`) go to that button or
-      link, the element that takes focus; `hidden`, `slot`, `aria-posinset`, `aria-setsize` and `aria-level` stay on
-      the list item. An `aria-label` replaces the row's text as its name, so start it with the visible title */
+  /** makes the whole row a button; with `href` the row is a link, and this runs when it is clicked, before the link
+      is followed (as on Button and Link). On a button or link row, the `ref`, `className`, `style`, handlers and the
+      other attributes (`aria-current`, `aria-label`, `id`, `data-*`) go to that button or link, the element that
+      takes focus; `hidden`, `slot`, `aria-posinset`, `aria-setsize` and `aria-level` stay on the list item. An
+      `aria-label` replaces the row's text as its name, so start it with the visible title */
   onClick?: () => void;
-  /** makes the whole row a link to this URL (takes precedence over `onClick`); attributes go to the link as
-      described under `onClick` */
+  /** makes the whole row a link to this URL (a link even with `onClick`, which then runs on a click unless the row is
+      `disabled`); attributes go to the link as described under `onClick` */
   href?: string;
   /** with `href`: where the link opens; "_blank" (a new tab or window) also adds `noopener` to `rel` and drops `opener` */
   target?: AnchorHTMLAttributes<HTMLAnchorElement>['target'];
@@ -76,7 +77,8 @@ export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
   hrefLang?: string;
   /** with `href`: how much of this page's address the request sends as its referrer */
   referrerPolicy?: AnchorHTMLAttributes<HTMLAnchorElement>['referrerPolicy'];
-  /** with `onClick` (ignored when `href` is set): cannot be pressed, and says so to assistive technology */
+  /** with `onClick`: cannot be pressed, and says so to assistive technology. A link row (`href`) cannot be disabled
+      and is still followed, but its `onClick` does not run */
   disabled?: boolean;
   /** the row the app shows now (its details in a panel, say): a check at the end and `aria-current="true"` on the
       element that takes focus (the button or link; the list item on a plain row). Set it on every row that can be
@@ -131,7 +133,7 @@ export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(f
         data-has-leading={leading ? true : undefined}
         data-tone={tone !== 'default' ? tone : undefined}
         {...(href
-          ? { href, target, rel: blank ? relFor(rel) : rel, download, hrefLang, referrerPolicy }
+          ? { href, target, rel: blank ? relFor(rel) : rel, download, hrefLang, referrerPolicy, onClick: disabled ? undefined : onClick }
           : { type: 'button', onClick, disabled, rel })}
       >
         {content}
