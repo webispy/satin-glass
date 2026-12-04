@@ -86,6 +86,10 @@ export const Button = /* @__PURE__ */ forwardRef<HTMLButtonElement, ButtonProps>
   const blocked = off || pending;
   const glass = variant === 'glass';
   const lightRef = useGlassLight(glass);
+  /* a glass button is pressable glass: pressed (a Space held from the keyboard too) the light gathers in it, as in
+     <Glass pressable>. Not while it cannot be pressed: disabled, loading (natively disabled in the server's markup) or
+     aria-disabled (sg-pressable sinks on :active, which an aria-disabled button still matches) */
+  const pressable = glass && !disabled && !loading && !blocked && ariaDisabled !== true && ariaDisabled !== 'true';
   return (
     <Comp
       ref={mergeRefs(ref, glass ? lightRef : undefined)}
@@ -97,7 +101,7 @@ export const Button = /* @__PURE__ */ forwardRef<HTMLButtonElement, ButtonProps>
       aria-busy={loading || undefined}
       data-loading={loading || undefined}
       data-tone={tone !== 'accent' ? tone : undefined}
-      className={cx('sg-button', `sg-button--${variant}`, size !== 'md' && `sg-button--${size}`, shape === 'round' && 'sg-button--round', block && 'sg-button--block', glass && glassClass('regular'), className)}
+      className={cx('sg-button', `sg-button--${variant}`, size !== 'md' && `sg-button--${size}`, shape === 'round' && 'sg-button--round', block && 'sg-button--block', glass && glassClass('regular', pressable), className)}
       onClick={blocked ? (e: MouseEvent<HTMLButtonElement>) => { e.preventDefault(); if (pending) e.stopPropagation(); } : onClick}
       {...rest}
       /* while loading these are the button's own: an app's value (Composer gives its own when idle) cannot

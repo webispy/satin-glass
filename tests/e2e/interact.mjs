@@ -58,6 +58,18 @@ const gh = (await p.locator('.sg-button-group').first().boundingBox()).height, i
 const gr = await p.locator('.sg-button-group').first().evaluate((e) => getComputedStyle(e).borderTopLeftRadius), ir = await p.locator('.demo--media .sg-button--glass.sg-button--icon').first().evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
 ok('button group: same height and corner as the buttons beside it', gh === ih && gr === ir, `group ${gh}px/${gr}, button ${ih}px/${ir}`);
 
+/* a glass button held down with Space sinks and its light gathers, as pressable glass does under a finger (§1).
+   Where a held Space makes the button :active (Chromium, WebKit; Firefox does not, for any pressable glass) */
+{
+  const g = p.locator('.docs__page .sg-button--glass:not(.sg-button--icon)').first();
+  await g.focus(); await p.keyboard.down('Space'); await p.waitForTimeout(150);
+  const held = await g.evaluate((e) => ({ active: e.matches(':active'), sheen: getComputedStyle(e, '::after').opacity, scale: new DOMMatrix(getComputedStyle(e).transform).a }));
+  await p.keyboard.up('Space'); await p.waitForTimeout(500);
+  const rest = await g.evaluate((e) => getComputedStyle(e, '::after').opacity);
+  if (held.active || (process.env.BROWSER || 'chromium') !== 'firefox')
+    ok('glass button: held with Space it sinks and the light gathers, then lets go', +held.sheen > 0.99 && held.scale < 0.97 && +rest < 0.01, JSON.stringify({ ...held, rest }));
+}
+
 /* a press from the keyboard that starts loading keeps the focus on the button, and Tab goes on from there (#122).
    The demo loads for 1.5 s. WebKit's Tab skips buttons (a macOS setting): there the Tab step is not checked */
 {

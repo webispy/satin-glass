@@ -63,7 +63,6 @@
 .sg-button--glass { color: var(--sg-glass-ink); --_radius: var(--sg-radius-md); --_shadow: var(--sg-shadow-sm); }
 .sg-glass--clear.sg-button--glass, .sg-glass--clear .sg-button--glass { color: #fff; }
 .sg-button--glass.sg-button--sm { --_radius: var(--sg-radius-sm); }
-.sg-button--glass.sg-button--lg { --_radius: var(--sg-radius-lg); }
 .sg-button--glass.sg-button--round { --_radius: var(--sg-radius-full); }
 
 .sg-button[data-tone="danger"] { --sg-accent: var(--sg-danger-fill); --sg-accent-hover: color-mix(in oklab, var(--sg-danger-fill), #000 12%); --sg-accent-pressed: color-mix(in oklab, var(--sg-danger-fill), #000 22%); --sg-accent-soft: var(--sg-danger-soft); --sg-accent-text: var(--sg-danger-text); --sg-accent-on-soft: var(--sg-danger-on-soft); }
