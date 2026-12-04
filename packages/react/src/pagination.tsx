@@ -35,9 +35,12 @@ export function Pagination({ page, pageCount, onChange, siblings = 1, 'aria-labe
   const count = Math.max(1, pageCount), cur = Math.min(Math.max(1, page), count);
   const pageLabel = labels.page ?? m.page;
   const go = (n: number) => { if (n >= 1 && n <= count && n !== cur) onChange(n); };
+  /* longer numbers widen every slot, so the switch to the compact form moves out with them (the stylesheet has one
+     width for each count of digits from 3 to 7) */
+  const digits = String(count).length;
   return (
     /* --_digits: every slot as wide as the widest page number, so nothing shifts while the window moves */
-    <nav aria-label={label} className={cx('sg-pagination', className)} data-wide={siblings > 1 || undefined} style={{ ['--_digits' as string]: String(count).length, ...style } as CSSProperties}>
+    <nav aria-label={label} className={cx('sg-pagination', className)} data-wide={siblings > 1 || undefined} data-digits={digits > 2 ? Math.min(digits, 7) : undefined} style={{ ['--_digits' as string]: digits, ...style } as CSSProperties}>
       <button type="button" className="sg-pagination__step" aria-label={labels.previous ?? m.previous} disabled={cur <= 1} onClick={() => go(cur - 1)}><ChevronLeftIcon /></button>
       <ol className="sg-pagination__pages">
         {pageWindow(cur, count, siblings).map((n, i) => (

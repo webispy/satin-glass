@@ -438,6 +438,26 @@ await go('table');
   for (const n of [3, 4, 5]) { await sv.getByRole('button', { name: PAGER.name(n), exact: true }).click(); await p.waitForTimeout(650); xs.push(await arrowX()); }
   await sv.getByRole('button', { name: PAGER.name(250) }).click(); await p.waitForTimeout(650); xs.push(await arrowX());
   ok('pagination: the arrows stay put while the window of pages moves (every slot the same width)', Math.max(...xs) - Math.min(...xs) < 0.5, xs.map((x) => x.toFixed(1)).join(' '));
+  /* a count of three digits or more widens every slot: the row turns compact before it spills out of its box, at
+     every width (it used to switch at 400 px whatever the count, so 250 pages overflowed by 35 px just above it).
+     The server table has 250 pages; four and five digits are drawn by setting the digits the component would */
+  const spill = await sv.locator('nav.sg-pagination').evaluate((nav) => {
+    const out = [], keep = nav.getAttribute('style');
+    for (const d of [3, 4, 5]) {
+      if (d > 3) { nav.style.setProperty('--_digits', String(d)); nav.dataset.digits = String(d); }
+      let worst = -Infinity, switched = null;
+      for (let w = 380; w <= 720; w += 2) {
+        nav.style.flex = 'none'; nav.style.width = `${w}px`;
+        const full = getComputedStyle(nav.querySelector('.sg-pagination__pages')).display !== 'none';
+        const r = nav.getBoundingClientRect(), a = nav.firstElementChild.getBoundingClientRect(), z = nav.lastElementChild.getBoundingClientRect();
+        if (full) { worst = Math.max(worst, z.right - r.right, r.left - a.left); switched ??= w; }
+      }
+      out.push({ d, attr: nav.dataset.digits, from: switched, spill: +worst.toFixed(1) });
+    }
+    nav.setAttribute('style', keep); nav.dataset.digits = '3';
+    return out;
+  });
+  ok('pagination: with three to five digits the pages show only where they fit (no spill past the box)', spill[0].attr === '3' && spill.every((x) => x.from !== null && x.spill <= 0.5), JSON.stringify(spill));
   await sv.getByRole('button', { name: PAGER.name(1), exact: true }).click(); await p.waitForTimeout(650);
   ok('server table: sorting goes to the "server" (back to page 1, highest first)', amounts.every((v, i) => i === 0 || amounts[i - 1] >= v) && (await sv.getByRole('button', { name: PAGER.name(1) }).getAttribute('aria-current')) === 'page', amounts.slice(0, 4).join(','));
 

@@ -361,3 +361,16 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-pagination__compact { display: none; min-width: 64px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); }
 @container (max-width: 400px) { .sg-pagination__pages { display: none; } .sg-pagination__compact { display: inline; } }
 @container (max-width: 480px) { .sg-pagination[data-wide] .sg-pagination__pages { display: none; } .sg-pagination[data-wide] .sg-pagination__compact { display: inline; } }
+/* longer page numbers widen every slot (--_digits, 0.72em = 10.08 px a digit at 14 px), so the switch moves out by
+   as much as the row grows: nine slots (seven pages, two arrows) with one neighbour, eleven with two. data-digits
+   says how many digits the page count has, from 3 (Pagination; seven stands for more, past ten million pages) */
+@container (max-width: 491px) { .sg-pagination[data-digits="3"] .sg-pagination__pages { display: none; } .sg-pagination[data-digits="3"] .sg-pagination__compact { display: inline; } }
+@container (max-width: 591px) { .sg-pagination[data-wide][data-digits="3"] .sg-pagination__pages { display: none; } .sg-pagination[data-wide][data-digits="3"] .sg-pagination__compact { display: inline; } }
+@container (max-width: 582px) { .sg-pagination[data-digits="4"] .sg-pagination__pages { display: none; } .sg-pagination[data-digits="4"] .sg-pagination__compact { display: inline; } }
+@container (max-width: 702px) { .sg-pagination[data-wide][data-digits="4"] .sg-pagination__pages { display: none; } .sg-pagination[data-wide][data-digits="4"] .sg-pagination__compact { display: inline; } }
+@container (max-width: 673px) { .sg-pagination[data-digits="5"] .sg-pagination__pages { display: none; } .sg-pagination[data-digits="5"] .sg-pagination__compact { display: inline; } }
+@container (max-width: 813px) { .sg-pagination[data-wide][data-digits="5"] .sg-pagination__pages { display: none; } .sg-pagination[data-wide][data-digits="5"] .sg-pagination__compact { display: inline; } }
+@container (max-width: 763px) { .sg-pagination[data-digits="6"] .sg-pagination__pages { display: none; } .sg-pagination[data-digits="6"] .sg-pagination__compact { display: inline; } }
+@container (max-width: 924px) { .sg-pagination[data-wide][data-digits="6"] .sg-pagination__pages { display: none; } .sg-pagination[data-wide][data-digits="6"] .sg-pagination__compact { display: inline; } }
+@container (max-width: 854px) { .sg-pagination[data-digits="7"] .sg-pagination__pages { display: none; } .sg-pagination[data-digits="7"] .sg-pagination__compact { display: inline; } }
+@container (max-width: 1035px) { .sg-pagination[data-wide][data-digits="7"] .sg-pagination__pages { display: none; } .sg-pagination[data-wide][data-digits="7"] .sg-pagination__compact { display: inline; } }
