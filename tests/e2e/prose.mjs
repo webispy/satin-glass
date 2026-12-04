@@ -79,6 +79,33 @@ const tok = (el, name, prop = 'color') => { const s = document.createElement('sp
     ul.remove(); return res;
   });
   ok('task lists: tight and loose items lose the bullet, the box in its place; an ordinary item keeps it', JSON.stringify(tasks) === JSON.stringify(['none', 'none', 'disc', true, true, true]), JSON.stringify(tasks));
+  /* the boxes are drawn as the library's checkbox, a text line's size, not the browser's greyed disabled box: done
+     in the accent, open with a ring */
+  const boxes = await md.evaluate((r) => {
+    const probe = document.createElement('span'); probe.style.color = 'var(--sg-accent)'; r.append(probe); const accent = getComputedStyle(probe).color; probe.remove();
+    return [...r.querySelectorAll('li.task-list-item > input')].map((i) => { const c = getComputedStyle(i); return { appearance: c.appearance, size: +(i.getBoundingClientRect().width / parseFloat(getComputedStyle(i.parentElement).fontSize)).toFixed(2), done: i.checked, accent: c.backgroundColor === accent, ring: c.boxShadow.includes('inset'), opacity: c.opacity }; });
+  });
+  ok('task lists: the boxes are drawn (1em, accent when done, a ring when open), not dimmed', boxes.length === 2 && boxes.every((x) => x.appearance === 'none' && x.size === 1 && x.ring && x.opacity === '1' && x.accent === x.done), JSON.stringify(boxes));
+  /* and the done box shows its tick, as painted: pixels in the box that stand out from its accent fill (an open box has
+     none inside its ring) */
+  const ticks = [];
+  for (const sel of ['li.task-list-item > input:checked', 'li.task-list-item > input:not(:checked)']) {
+    const box = md.locator(sel).first();
+    await box.scrollIntoViewIfNeeded();
+    const png = await box.screenshot({ animations: 'disabled' });
+    ticks.push(await p.evaluate(async (b64) => {
+      const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+      const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d'); c.drawImage(bmp, 0, 0);
+      const d = c.getImageData(0, 0, bmp.width, bmp.height).data, luma = (x, y) => { const i = (y * bmp.width + x) * 4; return 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; };
+      /* the fill read a quarter in from the top left (no tick there); the inside: a quarter in from each edge, clear of
+         the ring and its rounded corners */
+      const x0 = Math.round(bmp.width / 4), y0 = Math.round(bmp.height / 4), fill = luma(x0, y0);
+      let n = 0;
+      for (let y = y0; y < bmp.height - y0; y++) for (let x = x0; x < bmp.width - x0; x++) if (Math.abs(luma(x, y) - fill) >= 60) n++;
+      return n;
+    }, png.toString('base64')));
+  }
+  ok('task lists: the done box shows its tick; the open one is empty inside', ticks[0] >= 6 && ticks[1] === 0, JSON.stringify(ticks));
 
   /* the last block leaves no space under it: the footnotes (their list inside too), or a table scroller */
   const edge = await md.evaluate((r) => {
