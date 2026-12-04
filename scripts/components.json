@@ -1242,6 +1242,7 @@
    "suites": [
     "a2ui.mjs",
     "composer-dock.mjs",
+    "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "edge.mjs",
@@ -1799,6 +1800,7 @@
    "suites": [
     "attachment.mjs",
     "composer-dock.mjs",
+    "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "corners.mjs",
@@ -1843,6 +1845,7 @@
    "suites": [
     "attachment.mjs",
     "composer-dock.mjs",
+    "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs"
    ]
@@ -3371,6 +3374,7 @@
     "type"
    ],
    "suites": [
+    "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "corners.mjs",
@@ -3432,6 +3436,7 @@
     "overlays"
    ],
    "suites": [
+    "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "parts.mjs"
