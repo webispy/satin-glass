@@ -680,7 +680,8 @@
     "display"
    ],
    "suites": [
-    "display.mjs"
+    "display.mjs",
+    "rtl.mjs"
    ]
   },
   "Button": {
@@ -3764,7 +3765,8 @@
    ],
    "suites": [
     "matrix.mjs",
-    "pickers.mjs"
+    "pickers.mjs",
+    "rtl.mjs"
    ]
   },
   "NavigationStack": {
@@ -3993,7 +3995,8 @@
    ],
    "suites": [
     "data.mjs",
-    "matrix.mjs"
+    "matrix.mjs",
+    "rtl.mjs"
    ]
   },
   "PlusIcon": {

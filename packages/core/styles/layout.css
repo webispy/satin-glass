@@ -33,7 +33,7 @@
 /* every row is an li.sg-list-row; separators hang off the li so they work for plain and pressable rows alike */
 .sg-list-row { position: relative; }
 .sg-list-row:not(.sg-list-item) { display: block; }
-.sg-list-row + .sg-list-row::before { content: ""; position: absolute; z-index: 1; top: 0; right: 0; left: var(--_inset, 16px); height: 1px; transform: scaleY(0.5); transform-origin: top; background: var(--sg-separator-strong); pointer-events: none; }
+.sg-list-row + .sg-list-row::before { content: ""; position: absolute; z-index: 1; top: 0; inset-inline: var(--_inset, 16px) 0; height: 1px; transform: scaleY(0.5); transform-origin: top; background: var(--sg-separator-strong); pointer-events: none; }
 /* a hidden row disappears, separator and all (the display rules above would otherwise keep it visible), and the
    first visible row has no separator above it */
 .sg-list-row[hidden] { display: none; }
@@ -42,7 +42,7 @@
    default 30 px box). The box grows with a leading icon set larger than 30 px (--sg-list-leading-icon-size, below);
    read here on the row, so a size set on the List, the row or a container moves the separator too */
 .sg-list-row[data-has-leading="true"] { --_inset: calc(28px + max(30px, var(--sg-list-leading-icon-size, 18px))); }
-.sg-list-item--action { width: 100%; appearance: none; border: 0; margin: 0; font: inherit; text-align: left; background: none; cursor: pointer; transition: background-color var(--sg-duration-instant) ease; }
+.sg-list-item--action { width: 100%; appearance: none; border: 0; margin: 0; font: inherit; text-align: start; background: none; cursor: pointer; transition: background-color var(--sg-duration-instant) ease; }
 @media (hover: hover) { .sg-list-item--action:hover { background: var(--sg-fill); } }
 .sg-list-item--action:active { background: var(--sg-fill-strong); }
 .sg-list-item--action:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
@@ -63,7 +63,7 @@
 .sg-list-item__title { font-size: var(--_list-title, 16px); line-height: var(--_list-title-line, 22px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-list-item__subtitle { font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-list-item__trailing { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--sg-label-secondary); font-size: 15px; }
-.sg-list-item__chevron { width: 16px; height: 16px; color: var(--sg-label-tertiary); }
+.sg-list-item__chevron { width: 16px; height: 16px; color: var(--sg-label-tertiary); transform: scaleX(var(--_sg-flip, 1)); }   /* points the way in: to the left, right to left */
 .sg-list-item[data-tone="danger"] .sg-list-item__title { color: var(--sg-danger-text); }
 .sg-list-item[data-tone="accent"] .sg-list-item__title { color: var(--sg-accent-text); }
 /* compact (#124): 36 px rows, as in DataTable and KeyValueList, for a dense side panel; the title takes

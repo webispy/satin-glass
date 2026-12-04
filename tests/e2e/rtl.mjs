@@ -1,8 +1,9 @@
 // Right to left by the nearest dir attribute, through the docs' production build (whose CSS minifier would rewrite a
 // :dir() selector into a list of right-to-left languages): the data table's column line and a meter's growth move to
 // the inline start and end, an LTR section inside an RTL page stays left to right, a navigation stack's edge shadow
-// follows the direction its motion uses; the drawer's header pads its start, and its body's classic scrollbar stays at
-// the inline end, with its room given back on that side (#242).
+// follows the direction its motion uses, and its back arrow turns round; grouped list rows, breadcrumbs and pagination
+// mirror (alignment, separators, arrows that point along the line); the drawer's header pads its start, and its body's
+// classic scrollbar stays at the inline end, with its room given back on that side (#242).
 // usage: node tests/e2e/rtl.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: data, navigation, overlays, layout, foundation   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
@@ -70,7 +71,44 @@ for (const dir of ['ltr', 'rtl']) {
   const n = await p.evaluate(() => { const s = document.querySelector('[data-demo="nav-stack"] .sg-nav'), pg = s.querySelector('.sg-nav__page:not([data-depth="0"])');
     const x = parseFloat(getComputedStyle(pg).boxShadow.replace(/rgba?\([^)]*\)/, '').trim()); return { mark: s.hasAttribute('data-sg-rtl'), x }; });
   ok(`navigation stack (${dir}): the pushed page's edge shadow is on its start side`, dir === 'rtl' ? n.mark && n.x > 0 : !n.mark && n.x < 0, JSON.stringify(n));
+  /* the back arrow points to the page below (right, right to left); the page's background reaches on past its end
+     edge (where an overshooting push would show the page below) */
+  const back = await p.evaluate(() => { const s = document.querySelector('[data-demo="nav-stack"] .sg-nav'), pg = s.querySelector('.sg-nav__page:not([data-depth="0"])'), a = getComputedStyle(pg, '::after');
+    return { arrow: new DOMMatrix(getComputedStyle(pg.querySelector('.sg-nav__back > svg')).transform).a, after: [a.left, a.right].map((v) => Math.round(parseFloat(v) / pg.offsetWidth * 100)) }; });
+  ok(`navigation stack (${dir}): the back arrow points to the page below; the page reaches on past its end edge`,
+    back.arrow === (dir === 'rtl' ? -1 : 1) && (dir === 'rtl' ? back.after[1] === 100 : back.after[0] === 100), JSON.stringify(back));
   await p.context().close();
+}
+/* grouped list rows (the stack's first page), breadcrumbs and pagination mirror: rows' text and separators start at the
+   inline start, chevrons that point along the line turn round; icons that do not point (a row's leading tile, a
+   breadcrumb's home) stay as they are */
+for (const dir of ['ltr', 'rtl']) {
+  const p = await page('lists');
+  await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  const l = await p.evaluate(() => {
+    const s = document.querySelector('[data-demo="nav-stack"] .sg-nav'), row = s.querySelector('.sg-list-row + .sg-list-row:has(> button.sg-list-item)');
+    const btn = row.querySelector(':scope > button'), r = row.getBoundingClientRect(), sep = getComputedStyle(row, '::before');
+    const sx = (el) => new DOMMatrix(getComputedStyle(el).transform).a;
+    return { align: getComputedStyle(btn).textAlign, sepStart: Math.round(parseFloat(sep.left)), sepEnd: Math.round(parseFloat(sep.right)), w: Math.round(r.width),
+      chevron: sx(s.querySelector('.sg-list-item__chevron')), tile: sx(s.querySelector('.sg-list-item__leading svg')) };
+  });
+  const sepOk = dir === 'rtl' ? l.sepStart === 0 && l.sepEnd > 16 : l.sepEnd === 0 && l.sepStart > 16;
+  ok(`grouped list (${dir}): button rows align to the start, separators start under the text, the chevron points inward; the tile stays`,
+    l.align === 'start' && sepOk && l.chevron === (dir === 'rtl' ? -1 : 1) && l.tile === 1, JSON.stringify(l));
+  await p.context().close();
+  const q = await page('display');
+  await q.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  const c = await q.evaluate(() => { const n = document.querySelector('[data-demo="breadcrumbs"] .sg-breadcrumbs'), sx = (el) => new DOMMatrix(getComputedStyle(el).transform).a;
+    return { sep: [...n.querySelectorAll('.sg-crumb__sep')].map(sx), home: sx(n.querySelector('.sg-crumb__item > svg')) }; });
+  ok(`breadcrumbs (${dir}): the separators point down the trail; the home icon stays`, c.sep.length > 0 && c.sep.every((x) => x === (dir === 'rtl' ? -1 : 1)) && c.home === 1, JSON.stringify(c));
+  await q.context().close();
+  const g = await page('navigation');
+  await g.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  const pg = await g.evaluate(() => { const n = document.querySelector('.docs__page .sg-pagination'), steps = [...n.querySelectorAll('.sg-pagination__step')];
+    return steps.map((b) => ({ x: Math.round(b.getBoundingClientRect().left), flip: new DOMMatrix(getComputedStyle(b.querySelector('svg')).transform).a })); });
+  /* previous is at the start (right, right to left) and points there */
+  ok(`pagination (${dir}): previous sits at the start and points to it, next at the end`, pg.every((s) => s.flip === (dir === 'rtl' ? -1 : 1)) && (dir === 'rtl' ? pg[0].x > pg[1].x : pg[0].x < pg[1].x), JSON.stringify(pg));
+  await g.context().close();
 }
 for (const dir of ['ltr', 'rtl']) {
   const p = await page('overlays');
