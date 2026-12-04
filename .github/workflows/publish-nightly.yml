@@ -1,8 +1,8 @@
 name: Publish nightly
 
 # Publishes @satin-glass/tokens, core and react to npm under the `nightly` dist-tag, each night main has changed, from
-# a commit that passed CI on its push and the Nightly (WebKit on macOS) run. Stable releases stay with the owner's own
-# publish (CONTRIBUTING.md, Releases); this never touches `latest`, git tags or commits.
+# a commit that passed CI on its push and the Nightly (WebKit on macOS) run. Stable releases go through
+# publish-release.yml (CONTRIBUTING.md, Releases); this never touches `latest`, git tags or commits.
 #   - Version: the next patch's prerelease of the released version, dated by the commit (Seoul) and named by it:
 #     0.7.0 → 0.7.1-nightly.20261203.g0123456789ab. It sorts after 0.7.0 and before 0.7.1, caret ranges do not take
 #     it, and a rerun of the same commit makes the same version. Install with `npm i @satin-glass/react@nightly`.
