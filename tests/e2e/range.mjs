@@ -339,6 +339,11 @@ await p.goto(`${pw.GALLERY}/${Q}#/selection`); await wait(900);
   await p.setViewportSize({ width: 600, height: 900 }); await wait(700);
   const narrowAt = await at();
   ok('range field, two months: narrowed to one month while open, the panel goes back under its field\'s start', wideAt.w > 600 && Math.abs(wideAt.panel - wideAt.field) <= 1 && narrowAt.w < 400 && Math.abs(narrowAt.panel - narrowAt.field) <= 1, JSON.stringify({ wideAt, narrowAt }));
+  /* its month grid has the status line under it: no cell meets the panel's corners, and they keep their 12 */
+  await dlg.locator('.sg-calendar__chip').nth(1).click(); await wait(500);
+  const radii = await dlg.locator('.sg-calendar__cell').evaluateAll((cs) => [...new Set(cs.map((c) => getComputedStyle(c).borderEndStartRadius + ' ' + getComputedStyle(c).borderEndEndRadius))]);
+  ok('range field: the month grid above the status line keeps its cells\' corners (12)', radii.length === 1 && radii[0] === '12px 12px', JSON.stringify(radii));
+  await dlg.locator('.sg-calendar__chip').nth(1).click(); await wait(500);
   /* Tab past its last stop closes it, as a popover, and goes on to the next field (DateRangePicker-1) */
   await dlg.locator('button.sg-day[tabindex="0"]').focus(); await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab'); await wait(400);   /* Option+Tab in Safari: its Tab skips buttons */
   const next = await p.evaluate(() => document.activeElement?.getAttribute('aria-labelledby')?.split(' ').map((id) => document.getElementById(id)?.textContent).join(' '));

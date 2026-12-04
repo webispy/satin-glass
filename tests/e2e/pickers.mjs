@@ -161,10 +161,25 @@ await go('selection');
     `${await chipText()} / focus ${await active()}`);
   const mid = await panel.locator('.sg-calendar__cells--scroll').evaluate((g) => { const c = g.querySelector('[aria-selected="true"]'); return Math.round(c.offsetTop + c.offsetHeight / 2 - g.scrollTop - g.clientHeight / 2); });
   ok('birth date: the chosen year opens in the middle of the grid', Math.abs(mid) <= 2, `${mid}px off`);
+  /* the grid's bottom corner cells, where they meet the panel's corners (16 px in both ways), are concentric with it:
+     22 − 16 = 6 on that corner, the cell's 12 elsewhere (Calendar-1). The year grid's last row reaches them only
+     scrolled to its end */
+  const corners = () => panel.locator('.sg-calendar__cells').evaluate((g) => {
+    const cs = [...g.children], last = cs.length - 1, first = last - (last % 3), pr = g.closest('.sg-datepicker-panel').getBoundingClientRect();
+    const at = (c) => { const r = c.getBoundingClientRect(), st = getComputedStyle(c); return `${Math.round(r.left - pr.left)}/${Math.round(pr.bottom - r.bottom)} ${st.borderEndStartRadius} ${st.borderEndEndRadius} ${st.borderStartStartRadius}`; };
+    return [at(cs[first]), at(cs[last])];
+  });
+  const yMid = await corners();
+  await panel.locator('.sg-calendar__cells--scroll').evaluate((g) => { g.scrollTop = g.scrollHeight; }); await p.waitForTimeout(300);
+  const yEnd = await corners();
+  ok('birth date: the year grid\'s last row, scrolled to the panel\'s bottom, rounds its outer corner concentrically (6), not before',
+    yMid.every((c) => / 12px 12px 12px$/.test(c)) && /^16\/16 6px 12px 12px$/.test(yEnd[0]), JSON.stringify({ yMid, yEnd }));
   await p.keyboard.type('1980'); await p.waitForTimeout(700);
   ok('birth date: typing 1980 in the year grid goes there', (await active()) === '1980년', await active());
   await p.keyboard.press('Enter'); await p.waitForTimeout(700);
   ok('birth date: choosing a year goes on to the months of that year (month chip open, focus on the month)', (await chipText()) === '1980년 1월' && (await chips.nth(1).getAttribute('aria-expanded')) === 'true' && (await active()) === '1월', `${await chipText()} / ${await active()}`);
+  const mc = await corners();
+  ok('birth date: the month grid\'s bottom corner cells are concentric with the panel (6 on the outer corner)', /^16\/16 6px 12px 12px$/.test(mc[0]) && / 12px 6px 12px$/.test(mc[1]) && /\/16 /.test(mc[1]), JSON.stringify(mc));
   await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
   const focusDay = await p.evaluate(() => document.activeElement?.getAttribute('data-date'));
   ok('birth date: choosing a month returns to its days, focus on a day', (await panel.locator('.sg-calendar__grid').count()) === 1 && /^1980-03-/.test(focusDay ?? '') && (await chipText()) === '1980년 3월', `${focusDay} / ${await chipText()}`);

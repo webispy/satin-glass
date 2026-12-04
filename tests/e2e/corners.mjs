@@ -13,10 +13,10 @@
 // demo's frame) or screen-like components (navigation stack, media viewer): they stand for a screen, whose corners
 // the library cannot know.
 // Runs on every docs page the router knows (read from apps/docs/src/routes.ts), in light and dark, at desktop and
-// phone width; then with a menu, a select list, a time panel and an action sheet open. Fixtures first:
-// a wrong radius and an unclipped flush box must be caught, a right one and an off-centre one must pass, and a page
-// pass (a theme at a width) or an open panel that compares nothing fails — a check that sees nothing proves nothing
-// (a single page may have no nested corners in view). Animations are stopped at rest first.
+// phone width; then with a menu, a select list, a time panel, the date panel's month grid and an action sheet open.
+// Fixtures first: a wrong radius and an unclipped flush box must be caught, a right one and an off-centre one must
+// pass, and a page pass (a theme at a width) or an open panel that compares nothing fails — a check that sees nothing
+// proves nothing (a single page may have no nested corners in view). Animations are stopped at rest first.
 // usage: node tests/e2e/corners.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
@@ -131,6 +131,8 @@ for (const mode of ['light', 'dark']) for (const [w, h] of [[1280, 900], [390, 8
   await open('overlays', 'menu (an item under the pointer)', async () => { await p.getByRole('button', { name: /길찾기/ }).first().click(); await p.waitForTimeout(400); await p.locator('.sg-portal .sg-menu__item').last().hover(); }, '.sg-portal');
   await open('selection', 'select list', () => p.locator('.sg-select').first().click(), '.sg-portal');
   await open('selection', 'time panel', () => p.getByRole('button', { name: /회의 시작/ }).click(), '.sg-portal');
+  /* the date panel's month grid: its bottom corner cells sit in the panel's corners (Calendar-1) */
+  await open('selection', 'date panel (the month grid)', async () => { await p.getByRole('button', { name: /^생년월일(?! \()/ }).click(); await p.waitForTimeout(600); await p.keyboard.type('1985'); await p.waitForTimeout(400); await p.keyboard.press('Enter'); }, '.sg-portal');
   await open('overlays', 'action sheet (an action under the pointer)', async () => { await p.getByRole('button', { name: /공유 옵션/ }).first().click(); await p.waitForTimeout(500); await p.locator('.sg-portal .sg-actionsheet__action').last().hover(); }, '.sg-portal');
   await p.close();
 }
