@@ -390,8 +390,9 @@ export function DataTable<T>({
   /* ---- header */
   const sortIcon = (c: Column<T>) => {
     const on = sortState?.key === c.key ? sortState.dir : null;
-    /* two chevrons: unsorted shows both; a direction keeps its chevron and slides it to the middle (transform and
-       opacity only — the CSS \`d\` property, which could morph the path, does not exist in WebKit) */
+    /* two chevrons: unsorted shows both (on hover or focus where there is a pointer that hovers, always where there
+       is none); a direction keeps its chevron and slides it to the middle (transform and opacity only — the CSS \`d\`
+       property, which could morph the path, does not exist in WebKit) */
     return (
       <svg className="sg-table__sort" data-dir={on ?? undefined} viewBox="0 0 12 12" aria-hidden="true">
         <path className="sg-table__sort-up" d="M3.5 5L6 2.5 8.5 5" /><path className="sg-table__sort-down" d="M3.5 7L6 9.5 8.5 7" />
@@ -401,15 +402,18 @@ export function DataTable<T>({
   const th = (c: Column<T>, ci: number, rowSpan?: number) => {
     const colIdx = ci + (selectable ? 1 : 0);
     const aria = sortState?.key === c.key ? (sortState.dir === 'asc' ? 'ascending' : 'descending') : c.sortable ? 'none' : undefined;
+    const title = <span className={cx('sg-table__title', !!c.description && 'sg-table__title--term')}>{c.header}</span>;
     const inner = (
       <span className="sg-table__head">
-        <span className={cx('sg-table__title', !!c.description && 'sg-table__title--term')}>{c.header}</span>
+        {/* the arrow sits on the title's line, beside the title: beside the whole head it stood off by as much as a
+            second line was longer than the title */}
+        {c.sortable ? <span className="sg-table__titleline">{title}{sortIcon(c)}</span> : title}
         {/* when any column has a second line, the others keep an empty one, so every title sits on the same line */}
         {c.subheader ? <span className="sg-table__sub">{c.subheader}</span> : anySub && <span className="sg-table__sub" aria-hidden="true">{'\u00a0'}</span>}
       </span>
     );
     const body = c.sortable ? (
-      <button type="button" className="sg-table__sortbtn" onClick={() => nextSort(c)}>{inner}{sortIcon(c)}</button>
+      <button type="button" className="sg-table__sortbtn" onClick={() => nextSort(c)}>{inner}</button>
     ) : c.description ? <span tabIndex={-1} className="sg-table__headtxt">{inner}</span> : inner;
     return (
       <th key={c.key} scope="col" rowSpan={rowSpan} aria-sort={aria} data-r={-1} data-c={colIdx} tabIndex={-1} data-align={c.align ?? 'start'}

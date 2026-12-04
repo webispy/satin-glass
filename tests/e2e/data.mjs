@@ -398,6 +398,9 @@ await go('table');
   /* summary rows stay under the header when the table scrolls, and keyboard focus is never left behind a frozen column */
   const pinnedAt = await gbox.evaluate((e) => { const b = e.getBoundingClientRect(), h = e.querySelector('thead').getBoundingClientRect(), r = e.querySelector('.sg-table__pinned tr').getBoundingClientRect(); return { head: h.bottom - b.top, pinned: r.top - b.top }; });
   ok('table: summary rows stick right under the header while the table scrolls', Math.abs(pinnedAt.head - pinnedAt.pinned) < 1, JSON.stringify(pinnedAt));
+  /* the arrow sits beside the title, before it in an end-aligned column, however long the second line under it is */
+  const arrowGaps = await gg.evaluate((t) => [...t.querySelectorAll('thead .sg-table__sortbtn')].map((b) => { const ti = b.querySelector('.sg-table__title').getBoundingClientRect(), ar = b.querySelector('.sg-table__sort').getBoundingClientRect(), end = b.closest('th').dataset.align === 'end'; return Math.round(end ? ti.left - ar.right : ar.left - ti.right); }));
+  ok('table: a sort arrow is 4 px from its title, with or without a longer second line', arrowGaps.length >= 5 && arrowGaps.every((g) => g === 4), arrowGaps.join(','));
   const titleTops = await gg.evaluate((t) => [...new Set([...t.querySelectorAll('thead .sg-table__title')].map((e) => e.getBoundingClientRect().top.toFixed(1)))]);
   ok('table: with second header lines, every title still sits on one line', titleTops.length === 1, titleTops.join(' / '));
   ok('table: grouped columns share a group header (scope colgroup)', (await gg.locator('th[scope=colgroup]').count()) === 3);
@@ -808,6 +811,9 @@ await go('dashboard');
   const rowBg = await row.locator('td').first().evaluate((e) => getComputedStyle(e).getPropertyValue('--_row-bg').trim());
   const bodyBg = await row.locator('td').first().evaluate((e) => getComputedStyle(e.closest('.sg-table')).getPropertyValue('--_row-bg').trim());
   ok('table (touch): a tapped row keeps no hover tint', rowBg === bodyBg, `${rowBg} vs ${bodyBg}`);
+  /* with no hover to bring them out, the sort arrows show at rest: which columns sort is seen before a tap */
+  const arrows = await m.locator('[data-demo=table-basic] .sg-table__sort:not([data-dir])').evaluateAll((ss) => ss.map((e) => +getComputedStyle(e).opacity));
+  ok('table (touch): the sort arrows of unsorted columns show at rest', arrows.length >= 2 && arrows.every((o) => o === 1), arrows.join(','));
   /* a phone-width banner puts its button below the text (the narrow rule used to have no container to measure, so the
      button stayed beside the text and squeezed it into a column) */
   await m.goto(`${pw.GALLERY}/${Q}#/feedback`); await m.waitForTimeout(1200);
