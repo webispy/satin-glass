@@ -115,7 +115,7 @@ const open = async (q = '', width = 1280) => {
   await term.getByRole('button', { name: '코드 복사' }).focus(); await p.keyboard.press('Enter');
   await p.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some((s) => s.textContent.startsWith('복사하지 못했습니다')));
   const refused = await term.evaluate((f) => [document.activeElement === f.querySelector('pre'), getSelection().toString()]);
-  ok('refused: the code area focused, the code selected', refused[0] && refused[1] === 'pnpm add @satin-glass/react', JSON.stringify(refused));
+  ok('refused: the code area focused, the code selected', refused[0] && refused[1] === 'npm i @satin-glass/react', JSON.stringify(refused));
   /* the call with nothing set: no label and no head; the copy button at the end beside the code area (which narrows
      for it), its middle level with the first line's, inside the figure */
   const bare = await term.evaluate((f) => {

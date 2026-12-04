@@ -62,14 +62,17 @@ export function Typography() {
     <Page title={t({ en: 'Typography', ko: '타이포그래피' })} refs={['Text']} intro={<L
       en="Body text is 16 px (on the web), and letter spacing tightens as the size grows. The font is Pretendard, then the system font."
       ko="본문은 16px(웹 기준)이고, 크기가 커질수록 자간을 좁힙니다. 글꼴은 Pretendard를 먼저, 없으면 시스템 글꼴을 씁니다." />}>
-      <Demo col>
-        {(Object.keys(typography) as (keyof typeof typography)[]).map((k) => (
-          <div key={k} className="label-row" style={{ borderBottom: '1px solid var(--sg-separator)', paddingBottom: 8 }}>
-            <Text variant={k} truncate>{t({ en: 'The view through the glass — Satin Glass', ko: '유리 너머의 풍경 — Satin Glass' })}</Text>
-            <Code style={{ flex: 'none' }}>{k} · {typography[k][0]}/{typography[k][1]}</Code>
-          </div>
-        ))}
-      </Demo>
+      <Section id="styles" title={t({ en: 'Text styles', ko: '텍스트 스타일' })}>
+        <Demo col>
+          {(Object.keys(typography) as (keyof typeof typography)[]).map((k) => (
+            <div key={k} className="label-row" style={{ borderBottom: '1px solid var(--sg-separator)', paddingBottom: 8 }}>
+              {/* a sample of the style, not a heading of the page: a paragraph, whatever element the variant makes by default */}
+              <Text variant={k} as="p" truncate>{t({ en: 'The view through the glass — Satin Glass', ko: '유리 너머의 풍경 — Satin Glass' })}</Text>
+              <Code style={{ flex: 'none' }}>{k} · {typography[k][0]}/{typography[k][1]}</Code>
+            </div>
+          ))}
+        </Demo>
+      </Section>
       <Section id="links" refs={['Link']} title={t({ en: 'Links', ko: '링크' })} intro={<L
         en={<>A link in a sentence takes the sentence's font and is always underlined, so colour is not the only thing that sets it apart. <Code>tone="inherit"</Code> keeps the surrounding colour, for secondary text or a table cell; <Code>external</Code> adds an arrow for a link that leaves the app.</>}
         ko={<>문장 속의 링크는 문장의 글꼴을 따르고 늘 밑줄이 있어서, 색만으로 구분하지 않습니다. <Code>tone="inherit"</Code>는 주변 텍스트 색을 그대로 써서 보조 텍스트나 표 셀에 맞고, <Code>external</Code>은 앱 밖으로 나가는 링크에 화살표를 붙입니다.</>} />}>
@@ -128,7 +131,7 @@ function CodeSection() {
           <Text>{t({ en: 'Pass ', ko: '' })}<Code>locale</Code>{t({ en: ' to ', ko: '을 ' })}<Code>createTheme</Code>{t({ en: ' to change the built-in words.', ko: '에 넘기면 기본 문구가 바뀝니다.' })}</Text>
           <Text variant="footnote" tone="secondary">{t({ en: 'A long token such as ', ko: '' })}<Code>run_7f3c9a1e-58d2-4b6f-9e0a-2c41d7b8f6e3</Code>{t({ en: ' breaks only when it does not fit the line.', ko: '처럼 긴 토큰은 한 줄에 들어가지 않을 때만 끊깁니다.' })}</Text>
           {/* nothing set: no label and no header, the copy button beside the code */}
-          <CodeBlock code="pnpm add @satin-glass/react" />
+          <CodeBlock code="npm i @satin-glass/react" />
         </Demo>
         <Demo col data-demo="code-block">
           <CodeBlock code={REQUEST} highlighted={highlightJson(REQUEST)} label={t({ en: 'Request body', ko: '요청 본문' })} icon={<Braces />} maxHeight={260} showWrapToggle />
@@ -150,7 +153,7 @@ function ProseSample({ size }: { size: 'md' | 'sm' }) {
     <Prose as="article" size={size} lang={t({ en: 'en', ko: 'ko' })}>
       <h2>{t({ en: 'Getting started', ko: '시작하기' })}</h2>
       <p>{t({ en: 'Install the package, then wrap the app in a ', ko: '패키지를 설치한 뒤 앱을 ' })}<code>ThemeProvider</code>{t({ en: '. Every component reads its theme and its locale from there', ko: '로 감쌉니다. 모든 컴포넌트가 여기서 테마와 로케일을 읽습니다' })}<sup><a href={`#${id}-fn1`} id={`${id}-ref1`} tabIndex={-1} aria-describedby={`${id}-fns`} onClick={jump(`${id}-fn1`)}>1</a></sup>.</p>
-      <pre tabIndex={0} role="group" aria-label={t({ en: 'Install command', ko: '설치 명령' })}><code>pnpm add @satin-glass/react @satin-glass/core</code></pre>
+      <pre tabIndex={0} role="group" aria-label={t({ en: 'Install command', ko: '설치 명령' })}><code>npm install @satin-glass/react react react-dom</code></pre>
       <h3>{t({ en: 'What you get', ko: '들어 있는 것' })}</h3>
       <ul>
         <li><strong>{t({ en: 'Components', ko: '컴포넌트' })}</strong>{t({ en: ' with keyboard support and both languages.', ko: ': 키보드로 다룰 수 있고 두 언어를 지원합니다.' })}</li>
@@ -211,7 +214,7 @@ function SpringPlot({ name, motion }: { name: SpringName; motion: MotionName }) 
   const [on, setOn] = useState(false);
   return (
     <div className="sg-card" style={{ padding: 14, borderRadius: 'var(--sg-radius-lg)' }}>
-      <div className="label-row"><Text variant="headline">{name}</Text><Code>{s.response}s · ζ {s.damping} · {Math.round(d * 1000)}ms</Code></div>
+      <div className="label-row"><Text variant="headline" as="h3">{name}</Text><Code>{s.response}s · ζ {s.damping} · {Math.round(d * 1000)}ms</Code></div>
       <svg className="spring-plot" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
         <line x1="0" x2={W} y1={26} y2={26} stroke="var(--sg-separator-strong)" strokeDasharray="3 4" />
         {PERSONAS.filter((p) => p.id !== motion).map((p) => <polyline key={p.id} points={pts(p.id)} fill="none" stroke="var(--sg-label-tertiary)" strokeWidth="1.2" opacity="0.5" />)}
@@ -243,7 +246,7 @@ function MotionColumn({ motion }: { motion: MotionName }) {
   return (
     <MotionScope motion={motion}>
       <div className="sg-card" style={{ padding: 16, borderRadius: 'var(--sg-radius-lg)', display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
-        <div><Text variant="headline">{t(p.label)}</Text><Text variant="footnote" tone="secondary">{t(p.note)}</Text></div>
+        <div><Text variant="headline" as="h3">{t(p.label)}</Text><Text variant="footnote" tone="secondary">{t(p.note)}</Text></div>
         <SegmentedControl size="sm" aria-label={t({ en: `${motion} segments`, ko: `${motion} 세그먼트` })} value={seg} onChange={setSeg} options={[{ value: 'walk', label: t({ en: 'Walk', ko: '도보' }), icon: <Footprints /> }, { value: 'bike', label: t({ en: 'Bike', ko: '자전거' }), icon: <Bike /> }, { value: 'car', label: t({ en: 'Car', ko: '차' }), icon: <Car /> }]} />
         <TabBar showLabels={false} value={tab} onChange={setTab} aria-label={t({ en: `${motion} tabs`, ko: `${motion} 탭` })} style={{ padding: 0 }}>
           <Tab value="home" label={t({ en: 'Home', ko: '홈' })} icon={<Home />} /><Tab value="map" label={t({ en: 'Map', ko: '지도' })} icon={<Map />} /><Tab value="saved" label={t({ en: 'Saved', ko: '저장' })} icon={<Bookmark />} badge={n > 0 && <Badge>{n}</Badge>} /><Tab value="me" label={t({ en: 'Me', ko: '나' })} icon={<User />} />
@@ -467,7 +470,7 @@ export function Material() {
                 <Glass key={v} variant={v} pressable tint={v === 'regular' && tinted ? sceneTint(s) : undefined} style={{ padding: 18, minHeight: 120, borderRadius: 'var(--sg-radius-xl)' }}>
                   <Stack gap={2}>
                     {v === 'regular' && tinted ? <Sparkles size={18} /> : <MousePointer2 size={18} />}
-                    <Text variant="headline">{v === 'regular' && tinted ? 'regular + tint' : v}</Text>
+                    <Text variant="headline" as="h3">{v === 'regular' && tinted ? 'regular + tint' : v}</Text>
                     <Text variant="footnote" style={{ opacity: 0.8 }}>{v === 'clear' ? t({ en: 'Controls over photos and video', ko: '사진·영상 위 컨트롤' }) : v === 'strong' ? t({ en: 'Menus, sheets, dialogs', ko: '메뉴, 시트, 대화상자' }) : v === 'subtle' ? t({ en: 'Secondary surfaces', ko: '보조 표면' }) : tinted ? t({ en: 'Glass tinted by the background (useImageTint)', ko: '배경 색이 스며든 유리 (useImageTint)' }) : t({ en: 'Bars, buttons', ko: '바, 버튼' })}</Text>
                   </Stack>
                 </Glass>
