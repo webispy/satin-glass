@@ -222,7 +222,8 @@ const atJump = (p, sel) => p.evaluate((sel) => {
   await p.locator(DEMO).scrollIntoViewIfNeeded();
   await p.waitForTimeout(200);
   const m = await measure(p, DEMO);
-  ok('390: the column 12 px inside each side, 16 px over the bottom; no page scroll', near(m.col.left - m.root.left, 12, 0.5) && near(m.root.right - m.col.right, 12, 0.5) && near(m.root.bottom - m.col.bottom, 16, 0.5) && m.pageW <= m.vw, JSON.stringify({ col: m.col, root: m.root, pageW: m.pageW, vw: m.vw }));
+  /* 12 px inside the list's view: the list keeps 6 px off the demo's rounded frame (its rim); scrollbars hidden here */
+  ok('390: the column 12 px inside the list\'s view on each side (18 from the frame: the list\'s 6 px rim), 16 px over the bottom; no page scroll', near(m.col.left - m.root.left, 18, 0.5) && near(m.root.right - m.col.right, 18, 0.5) && near(m.root.bottom - m.col.bottom, 16, 0.5) && m.pageW <= m.vw, JSON.stringify({ col: m.col, root: m.root, pageW: m.pageW, vw: m.vw }));
   ok('390: at the end the last message clears the column', m.atEnd <= 1 && m.last.bottom <= m.col.top + 0.5, JSON.stringify({ atEnd: m.atEnd, last: m.last.bottom, col: m.col.top }));
   await p.evaluate((s) => document.querySelector(s).setAttribute('dir', 'rtl'), DEMO);
   await p.waitForTimeout(150);
@@ -434,8 +435,8 @@ if (engine === 'chromium') {
    demo, whose frame (.docs-dock, a 16 px corner) the list meets there; the end was kept clear before. The frame sets
    --sg-messagelist-frame-radius, and the list keeps off the corners it meets (the rim): read in every engine, its
    square corners lie inside the frame's curve at both ends, LTR and RTL, and its first message (or the history's
-   controls) is where it is with the variable at 0 (the paddings give the rim back). The long history (.docs-chat--fill) meets all four corners, the
-   conversation example's list (under its header, no variable) keeps no margin but the dock's 1 px at its bottom. Then, with scrollbars in their own
+   controls) is where it is with the variable at 0 (the paddings give the rim back). The long history (.docs-chat--fill) meets all four corners; the
+   conversation example's list, when the composer floats, meets its box's bottom corners (below). Then, with scrollbars in their own
    gutter (Chromium), the thumb read at the top and at the end of each: its first rows as wide as its last, mirrored
    (a cap the curve cuts is narrower on the frame's side), judged on macOS as the pixel check above. */
 const frameRoom = (f, s) => {
@@ -470,13 +471,30 @@ for (const dir of ['ltr', 'rtl']) {
   }
   await ctx.close();
 }
-{
-  const { p, ctx } = await open(1280, 'lang=ko&layout=float', 'conversation-example');
-  await p.locator('[data-demo="conversation-example"] .sg-composer-dock').waitFor();
-  await p.locator('[data-demo="conversation-example"] [data-suggestions] .sg-chip').first().click();
-  const m = await p.locator('[data-demo="conversation-example"] .sg-messagelist').evaluate((l) => getComputedStyle(l).margin);
-  /* but 1 px at its bottom in a dock, a hairline's width, so the fade leaves a frame's bottom edge whole */
-  ok('a list whose frame sets no radius (the conversation example, under its header) keeps no margin but the dock\'s 1 px at its bottom', m === '0px 0px 1px', m);
+/* the conversation example: floating, the list meets its box's rounded bottom corners (the owner saw the scrollbar's
+   end cut there once the list reached the frame's bottom, #258): the dock sets the box's radius, and the list keeps
+   off the corners, at 1280 and 390 px, LTR and RTL, both floating layouts, its first message where it is without the
+   rim; in flow it meets no corner (the header above, the composer below) and keeps no margin */
+for (const [width, layout, dir] of [[1280, 'float', 'ltr'], [1280, 'float', 'rtl'], [390, 'float', 'ltr'], [1280, 'float-line', 'ltr'], [1280, 'flow', 'ltr']]) {
+  const { p, ctx } = await open(width, `lang=ko&layout=${layout}`, 'conversation-example');
+  const ex = '[data-demo="conversation-example"]';
+  await p.locator(`${ex} .sg-composer`).waitFor();
+  await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  await p.locator(`${ex} [data-suggestions] .sg-chip`).first().click();
+  await p.locator(`${ex} .sg-messagelist__row`).first().waitFor();
+  await p.waitForTimeout(300);
+  const g = await p.evaluate(([room]) => {
+    const roomF = eval(room), l = document.querySelector('[data-demo="conversation-example"] .sg-messagelist'), f = l.closest('.cx__chat'), dock = l.closest('.cx__dock');
+    const at = () => { const fr = f.getBoundingClientRect(), r = l.querySelector('.sg-messagelist__row').getBoundingClientRect(); return [r.left - fr.left, r.top - fr.top, fr.right - r.right].map((n) => Math.round(n * 10) / 10); };
+    const rim = at(), margin = getComputedStyle(l).margin, room0 = roomF(f, l);
+    if (dock) dock.style.setProperty('--sg-messagelist-frame-radius', '0px');
+    const flat = at(), flatRoom = roomF(f, l);
+    if (dock) dock.style.removeProperty('--sg-messagelist-frame-radius');
+    return { room: Math.round(room0 * 100) / 100, flatRoom: Math.round(flatRoom * 100) / 100, margin, rim, flat };
+  }, [String(frameRoom)]);
+  if (layout === 'flow') ok(`the conversation example, in flow (${width}, ${dir}): the list meets no corner and keeps no margin`, g.margin === '0px', JSON.stringify(g));
+  else ok(`the conversation example, ${layout} (${width}, ${dir}): the list stops short of the box's rounded bottom corners (it ran into them without the radius), its first message where it is without the rim`,
+    g.room > 0 && g.flatRoom < 0 && g.rim.every((v, i) => Math.abs(v - g.flat[i]) <= 0.5), JSON.stringify(g));
   await ctx.close();
 }
 if (engine === 'chromium') {
@@ -591,6 +609,44 @@ for (const mode of ['light', 'dark']) {
   await ctx.close();
 }
 
+/* the card off the list's scrollbar: the column sits 12 px in from the list's view (its rim in a rounded frame, its
+   scrollbar's gutter), not from the dock's edge, so a classic scrollbar is never under the card. At 390 px (where the
+   card reaches the sides), the floating composer demo and the conversation example in its floating layout, with the
+   browser's bar and with a 17 px one (Windows' width), LTR and RTL: 12 px on the scrollbar's side, the column centred.
+   Chromium (it draws classic bars) */
+if (engine === 'chromium') {
+  const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  for (const [hash, sel, q] of [['conversation', DEMO, ''], ['conversation-example', '[data-demo="conversation-example"]', '&layout=float']]) for (const wide of [false, true]) for (const dir of ['ltr', 'rtl']) {
+    const ctx = await sb.newContext({ viewport: { width: 390, height: 900 } });
+    const p = await ctx.newPage();
+    await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko${q}#/${hash}`);
+    await p.locator(`${sel} .sg-composer`).waitFor();
+    /* the example: enough turns to scroll (each answer over, the button back to Send, before the next) */
+    if (hash === 'conversation-example') {
+      for (let i = 0; i < 6 && !(await p.evaluate((s) => { const l = document.querySelector(`${s} .sg-messagelist`); return !!l && l.scrollHeight > l.clientHeight + 200; }, sel)); i++) {
+        const c = p.locator(`${sel} [data-suggestions] .sg-chip`).first();
+        if (await c.count() && await c.isVisible()) await c.click();
+        else { await p.locator(`${sel} .sg-composer textarea:not([aria-hidden])`).fill('물은 얼마나 자주 줘야 하나요?'); await p.keyboard.press('Enter'); }
+        await p.waitForFunction((s) => document.querySelector(`${s} .sg-composer__send`)?.dataset.kind === 'send', sel, { timeout: 20000 });
+      }
+    }
+    /* a 17 px bar: the standard properties off (they take precedence), the WebKit pseudo-element's width */
+    if (wide) await p.addStyleTag({ content: '.sg-messagelist { scrollbar-width: auto !important; scrollbar-color: auto !important; } .sg-messagelist::-webkit-scrollbar { width: 17px; } .sg-messagelist::-webkit-scrollbar-thumb { background: #888; }' });
+    await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+    await p.waitForTimeout(300);
+    const g = await p.evaluate((s) => {
+      const l = document.querySelector(`${s} .sg-messagelist`), r = l.getBoundingClientRect(), c = document.querySelector(`${s} .sg-composer-dock__main > .sg-composer`).getBoundingClientRect(), d = document.querySelector(`${s} .sg-composer-dock`).getBoundingClientRect();
+      const view = [r.left + l.clientLeft, r.left + l.clientLeft + l.clientWidth];
+      return { scrolls: l.scrollHeight > l.clientHeight, gutter: l.offsetWidth - l.clientWidth, view: view.map((x) => +x.toFixed(1)), card: [+c.left.toFixed(1), +c.right.toFixed(1)], centred: +((c.left - d.left) - (d.right - c.right)).toFixed(1) };
+    }, sel);
+    /* 12 px on the scrollbar's side (the nearer one), more on the other, centred */
+    const clear = Math.min(g.card[0] - g.view[0], g.view[1] - g.card[1]);
+    ok(`${hash}, 390, ${wide ? '17 px bar' : 'the browser\'s bar'}, ${dir}: the card 12 px inside the list's view on the scrollbar's side (off it), centred`,
+      g.scrolls && g.gutter >= (wide ? 17 : 1) && Math.abs(clear - 12) <= 0.5 && Math.abs(g.centred) <= 0.5, JSON.stringify({ ...g, clear }));
+    await ctx.close();
+  }
+  await sb.close();
+}
 ok('no page errors', errs.length === 0, errs.join(' | '));
 await b.close();
 process.exit(failed ? 1 : 0);

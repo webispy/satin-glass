@@ -49,7 +49,8 @@ const MEASURED = ['--_dock-h', '--_dock-card', '--_dock-mid'] as const;
 
 /** A conversation's layout with the composer floating over the bottom of the messages: the content (a MessageList)
     fills the area, and the column (the composer's card, with the app's content
-    above and under it) sits 12 px from the sides and bottom, at most 768 px wide; the list keeps room at its end for
+    above and under it) sits 12 px from the bottom and 12 px inside the list's content area (clear of its scrollbar
+    and, in a rounded frame, its rim), at most 768 px wide; the list keeps room at its end for
     all of it, fades its messages out behind it (never its scrollbar, nor the edge of a frame with a card's 16 px
     corner around the dock; the list ends 1 px over the area's bottom at least) and follows its end as the composer
     grows. In a frame with rounded corners, set their radius as the CSS variable `--sg-messagelist-frame-radius` on
@@ -61,7 +62,7 @@ export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerD
   { children, composer, above, below, bottomInset, maxWidth, className, style, ...rest }, ref,
 ) {
   const root = useRef<HTMLDivElement | null>(null);
-  const column = useRef<HTMLDivElement>(null), card = useRef<HTMLDivElement>(null);
+  const column = useRef<HTMLDivElement>(null), card = useRef<HTMLDivElement>(null), content = useRef<HTMLDivElement>(null);
   const merged = useMemo(() => mergeRefs(root, ref), [ref]);
   const hasAbove = present(above), hasBelow = present(below);
 
@@ -93,6 +94,55 @@ export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerD
     for (const x of Array.from(col.children)) ro.observe(x);
     return () => ro.disconnect();
   }, [hasAbove, hasBelow]);
+  /* the column's sides: 12 px in from the list's view, not the dock's edge. A list keeps off a rounded frame's corners
+     by a rim, and a classic scrollbar takes a gutter (15 to 17 px on Windows) at one side, so 12 px from the dock's edge
+     put the card over the scrollbar. Measured as the distance from the content area's sides (the column's grid area)
+     to the list's inner area (inside its border and scrollbar), the wider side, so the column stays centred: whenever
+     the dock or the list resizes (a scrollbar coming or going resizes the list's content box) or a list is put in or
+     taken out, and written as --_dock-side. With no list, or none laid out, nothing is written and the stylesheet's
+     estimate stands (the rim alone), as on the server, so the width does not change as the page hydrates */
+  useIsoLayoutEffect(() => {
+    const el = root.current, box = content.current;
+    if (!el || !box) return;
+    let last = '', list: HTMLElement | null = null;
+    const side = () => {
+      let v: number | null = null;
+      /* a list with no box (hidden, display: none) is not measured: its rectangle is all zeroes */
+      if (list?.isConnected && list.getClientRects().length > 0) {
+        /* in layout pixels: a transform around the dock (a sheet scaling in) scales the rectangles, not the offsets; one
+           scaled to nothing (or not laid out) is measured again once it has a size */
+        const r = box.getBoundingClientRect(), l = list.getBoundingClientRect(), k = box.offsetWidth ? r.width / box.offsetWidth : 0;
+        if (k > 0) {
+          const start = (l.left - r.left) / k + list.clientLeft, end = (r.right - l.right) / k + (list.offsetWidth - list.clientLeft - list.clientWidth);
+          if (Number.isFinite(start) && Number.isFinite(end)) v = Math.max(0, Math.round(Math.max(start, end) * 10) / 10);
+        }
+      }
+      const key = String(v);
+      if (key === last) return;
+      last = key;
+      if (v === null) el.style.removeProperty('--_dock-side'); else el.style.setProperty('--_dock-side', `${v}px`);
+    };
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(side);
+    /* the dock's own list: the first with no other list between it and this dock's content (a list in a message is the
+       message's; a dock that is itself in a message finds its own) */
+    const find = () => {
+      const l = Array.from(box.querySelectorAll<HTMLElement>('.sg-messagelist')).find((x) => { const up = x.parentElement?.closest('.sg-messagelist'); return !up || !box.contains(up); }) ?? null;
+      if (l === list) return;
+      if (list) ro?.unobserve(list);
+      list = l;
+      if (l) ro?.observe(l);
+    };
+    find(); side();
+    ro?.observe(el);
+    ro?.observe(box);
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver((ms) => {
+      /* only a change that adds or takes away a list (rows come and go all the time) */
+      const lists = (n: Node) => n instanceof Element && (n.matches('.sg-messagelist') || !!n.querySelector('.sg-messagelist'));
+      if (ms.some((m) => Array.from(m.addedNodes).some(lists) || Array.from(m.removedNodes).some(lists))) { find(); side(); }
+    });
+    mo?.observe(box, { childList: true, subtree: true });
+    return () => { ro?.disconnect(); mo?.disconnect(); el.style.removeProperty('--_dock-side'); };
+  }, []);
   /* the values stay while a slot comes or goes (measured again at once): taken away between, the room at the list's
      end would drop to the inset alone for a layout, and the browser would pull the list's position up to it, which
      the list would take for the reader leaving its end. Gone only with the dock */
@@ -151,7 +201,7 @@ export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerD
   if (width !== undefined) vars['--sg-composer-dock-max-width'] = width;
   return (
     <div ref={merged} className={cx('sg-composer-dock', className)} style={vars} {...rest}>
-      <div className="sg-composer-dock__content">{children}</div>
+      <div ref={content} className="sg-composer-dock__content">{children}</div>
       <div ref={column} className="sg-composer-dock__float">
         {hasAbove && <div className="sg-composer-dock__above">{above}</div>}
         <div ref={card} className="sg-composer-dock__main">{composer}</div>

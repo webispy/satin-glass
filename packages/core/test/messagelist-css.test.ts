@@ -83,6 +83,10 @@ describe('ComposerDock: the fade stays inside the frame and off the scrollbar', 
     const held = rules.filter((r) => r.selector.startsWith('.sg-composer-dock:not([data-sg-above-held]') && (decl(r.body, '--_sg-ml-jump-at') || decl(r.body, '--_dock-band-at')));
     expect(held.map((r) => decl(r.body, '--_sg-ml-jump-at') ?? decl(r.body, '--_dock-band-at'))).toEqual(['calc(var(--_dock-card, var(--_dock-h, 0px)) + var(--sg-composer-dock-bottom-inset, 12px))', 'var(--_dock-card, var(--_dock-h, 0px))']);
   });
+  it('the column sits 12 px in from the list\'s view (its measured side: rim and scrollbar; the rim alone until measured)', () => {
+    /* a card 12 px from the dock's edge covered a classic scrollbar inside a rounded frame (the docs' demo at 390 px) */
+    expect(decl(rule('.sg-composer-dock__float'), 'inline-size')).toBe('min(var(--sg-composer-dock-max-width, 768px), 100% - 2 * (12px + var(--_dock-side, var(--sg-messagelist-frame-radius, 0px) * 3 / 8)))');
+  });
   it('the fade is the list\'s last box, sticky to the view\'s bottom from both sides, taking no room, 12 px in from the sides', () => {
     const f = rules.find((r) => r.selector === FADE)?.body ?? '';   /* the first: the forced colours' one follows */
     expect([decl(f, 'content'), decl(f, 'display'), decl(f, 'position'), decl(f, 'z-index'), decl(f, 'pointer-events')]).toEqual(['""', 'block', 'sticky', '1', 'none']);
@@ -90,7 +94,7 @@ describe('ComposerDock: the fade stays inside the frame and off the scrollbar', 
     expect(decl(f, '--_dock-fade-h')).toBe('calc(var(--_dock-h, 0px) + 28px + var(--_dock-lift, 0px))');
     expect(decl(f, 'inset-block')).toBe('calc(100% - var(--_dock-fade-h)) 0');
     expect(decl(f, 'block-size')).toBe('var(--_dock-fade-h)');
-    expect(decl(f, 'margin')).toBe('calc(-1 * var(--_dock-fade-h)) calc(12px - var(--_ml-rim, 0px)) 0');
+    expect(decl(f, 'margin')).toBe('calc(-1 * var(--_dock-fade-h)) 12px 0');
     /* solid from the list's bottom to the card's middle, then clear at the top */
     expect(decl(f, 'background')).toBe('var(--_dock-rt-fade, linear-gradient(0deg, var(--_dock-c) calc(var(--_dock-mid, 0px) + var(--_dock-lift, 0px)), color-mix(in srgb, var(--_dock-c) 0%, transparent)))');
   });
