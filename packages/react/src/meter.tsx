@@ -73,7 +73,7 @@ export function Meter({ value, min = 0, max = 100, label, format, valueText, low
         ? (
           <div className="sg-meter__track" role="meter" aria-labelledby={`${id}-label`} aria-valuemin={min} aria-valuemax={max} aria-valuenow={v}
             aria-valuetext={valueText ?? shown} aria-describedby={status ? `${id}-status` : undefined}>
-            <span className="sg-meter__fill" style={{ transform: `scaleX(${p.toFixed(4)})` }} />
+            <span className="sg-meter__fill" style={{ width: `${(p * 100).toFixed(2)}%` }} />
           </div>
         )
         : <div className="sg-meter__track" aria-hidden="true" />}
