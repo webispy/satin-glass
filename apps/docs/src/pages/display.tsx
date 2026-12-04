@@ -81,7 +81,10 @@ export function Display() {
             { label: '2026', onClick: () => toast({ title: '2026' }) }, { label: plans, onClick: () => toast({ title: plans }) },
             { label: seoul, onClick: () => toast({ title: seoul }) }, { label: t({ en: 'Autumn walking route, final', ko: '가을 산책 코스 최종본' }) }]} />
           <div style={{ width: 260, maxWidth: '100%' }}>
-            <Breadcrumbs aria-label={t({ en: 'Narrow breadcrumb', ko: '좁은 경로' })} items={[{ label: t({ en: 'A parent folder with a very long name', ko: '아주 긴 이름의 상위 폴더' }), href: '#/display' }, { label: t({ en: 'Another long subfolder name', ko: '또 하나의 긴 하위 폴더 이름' }), href: '#/display' }, { label: t({ en: 'The very long title of the last document', ko: '마지막 문서의 아주 긴 제목' }), title: t({ en: 'The very long title of the last document', ko: '마지막 문서의 아주 긴 제목' }) }]} />
+            {/* every level here is cut short, so each carries its full name as its title */}
+            <Breadcrumbs aria-label={t({ en: 'Narrow breadcrumb', ko: '좁은 경로' })} items={[
+              t({ en: 'A parent folder with a very long name', ko: '아주 긴 이름의 상위 폴더' }), t({ en: 'Another long subfolder name', ko: '또 하나의 긴 하위 폴더 이름' }), t({ en: 'The very long title of the last document', ko: '마지막 문서의 아주 긴 제목' }),
+            ].map((label, i, all) => ({ label, title: label, href: i < all.length - 1 ? '#/display' : undefined }))} />
           </div>
         </Demo>
       </Section>

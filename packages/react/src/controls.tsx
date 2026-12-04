@@ -1142,11 +1142,15 @@ type CardBase = {
 /* an interactive card is a button, so it takes a button's attributes (type, a click on a button); a plain one a div's */
 export type CardProps =
   | (HTMLAttributes<HTMLDivElement> & CardBase & {
-      /** the whole card is one button (rendered as a button unless `as` says otherwise), pressed like one */
+      /** the whole card is one button (rendered as a button unless `as` says otherwise), pressed like one. Its text is
+          the button's name, read as one: put no heading or other control inside (a heading in a button is not
+          announced as one) */
       interactive?: false;
     })
   | (ButtonHTMLAttributes<HTMLButtonElement> & CardBase & {
-      /** the whole card is one button (rendered as a button unless `as` says otherwise), pressed like one */
+      /** the whole card is one button (rendered as a button unless `as` says otherwise), pressed like one. Its text is
+          the button's name, read as one: put no heading or other control inside (a heading in a button is not
+          announced as one) */
       interactive: true;
     });
 export const Card = /* @__PURE__ */ forwardRef<HTMLElement, CardProps>(function Card({ variant = 'elevated', interactive, as, className, ...rest }, ref) {

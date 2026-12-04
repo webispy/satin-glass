@@ -907,7 +907,7 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:1152-1155",
+   "src": "controls.tsx:1156-1159",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -939,7 +939,7 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:1157",
+   "src": "controls.tsx:1161",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -966,7 +966,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:1168-1177",
+   "src": "controls.tsx:1172-1181",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -995,7 +995,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:1156",
+   "src": "controls.tsx:1160",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -3901,7 +3901,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1222-1253",
+   "src": "controls.tsx:1226-1257",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -4193,7 +4193,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:1179-1204",
+   "src": "controls.tsx:1183-1208",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -7828,42 +7828,42 @@
    },
    {
     "name": "Card",
-    "lines": "1152-1155",
+    "lines": "1156-1159",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "1156",
+    "lines": "1160",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "1157",
+    "lines": "1161",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "1168-1177",
+    "lines": "1172-1181",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "1179-1204",
+    "lines": "1183-1208",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "1222-1253",
+    "lines": "1226-1257",
     "owners": [
      "PageControl"
     ]
