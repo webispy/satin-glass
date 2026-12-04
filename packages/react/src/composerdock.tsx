@@ -5,8 +5,8 @@
    root, imperatively (no render per keystroke as the draft grows), and the stylesheet turns them into the room the
    list keeps at its end (--sg-messagelist-end-inset), which MessageList follows. The content takes the whole area,
    the composer's card casts the floating shadow (with a ledge above it, a layer under the card casts one shadow
-   around both), and the fade behind the column is the list's (its scroller's last box, in the stylesheet), so it
-   stays off the list's scrollbar and inside a frame around the dock. The in-flow layout, the composer under the list, stays the
+   around both), and the glow behind the card is the list's (its scroller's last box, in the stylesheet, placed where
+   the dock measures the column), so it stays off the list's scrollbar and inside a frame around the dock. The in-flow layout, the composer under the list, stays the
    default: nothing changes for an app that does not use this. */
 import { forwardRef, useEffect, useMemo, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, mergeRefs, useIsoLayoutEffect } from './utils';
@@ -15,8 +15,9 @@ export type ComposerDockProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'>
   /** the conversation behind the floating composer: a MessageList, or what stands in for it (an empty state). It
       fills the area, in a flex column (a MessageList placed directly takes the room left); one MessageList at most.
       The room from the area's bottom to the column's top is the CSS variable
-      `--sg-messagelist-end-inset`, which the list keeps at its end, fading its messages out behind the column; an
-      empty state gets no fade, so pad it by the same variable to keep it clear of the column */
+      `--sg-messagelist-end-inset`, which the list keeps at its end; behind the card, a glow of the background colour
+      fades out the messages passing near it. An empty state gets no glow, so pad it by the same variable to keep it
+      clear of the column */
   children?: ReactNode;
   /** what floats: a Composer (it keeps its own card, hairline and corner, and gains the floating shadow) */
   composer: ReactNode;
@@ -45,14 +46,14 @@ const length = (v: number | string | undefined) => (typeof v === 'number'
   : !v?.trim() ? undefined : /^\s*[-+]?0*\.?0+\s*$/.test(v) ? '0px' : v);
 /* a slot is shown when it has something to show (as React renders nothing for these) */
 const present = (n: ReactNode) => n !== undefined && n !== null && n !== false && n !== true && n !== '';
-const MEASURED = ['--_dock-h', '--_dock-card', '--_dock-mid'] as const;
+const MEASURED = ['--_dock-h', '--_dock-card'] as const;
 
 /** A conversation's layout with the composer floating over the bottom of the messages: the content (a MessageList)
     fills the area, and the column (the composer's card, with the app's content
     above and under it) sits 12 px from the bottom and 12 px inside the list's content area (clear of its scrollbar
     and, in a rounded frame, its rim), at most 768 px wide; the list keeps room at its end for
-    all of it, fades its messages out behind it (never its scrollbar, nor the edge of a frame with a card's 16 px
-    corner around the dock; the list ends 1 px over the area's bottom at least) and follows its end as the composer
+    all of it, fades out the messages passing near the card with a glow of the background colour behind it (never
+    its scrollbar, nor the edge of a frame with a card's 16 px corner around the dock; the list ends 1 px over the area's bottom at least) and follows its end as the composer
     grows. In a frame with rounded corners, set their radius as the CSS variable `--sg-messagelist-frame-radius` on
     the frame, so the list keeps off the corners it meets and they never cut its scrollbar (at the bottom as at the
     top, so its scrollbar ends as far from the bottom as it starts from the top). Give the dock a bounded height, as a
@@ -66,7 +67,7 @@ export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerD
   const merged = useMemo(() => mergeRefs(root, ref), [ref]);
   const hasAbove = present(above), hasBelow = present(below);
 
-  /* the column's height, and from its bottom to the card's top and middle, in layout pixels (offsets: a transform
+  /* the column's height, and from its bottom to the card's top (its ledge's, with one), in layout pixels (offsets: a transform
      around the dock, a sheet scaling in, does not change them); written only when they change */
   useIsoLayoutEffect(() => {
     const el = root.current, col = column.current, main = card.current;
@@ -74,12 +75,7 @@ export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerD
     let last = '';
     const fit = () => {
       const h = col.offsetHeight, top = main.offsetTop - col.offsetTop;
-      /* the middle of the composer's own box (a reason's ledge above it is in the column and the room, not the card); the
-         slot's, for content that is not a Composer or is not laid out */
-      const c = main.firstElementChild;
-      const own = c instanceof HTMLElement && c.classList.contains('sg-composer') && c.offsetHeight > 0 ? c : main;
-      const cardTop = own === main ? top : own.offsetTop - col.offsetTop;
-      const values = [h, h - top, Math.round(h - cardTop - own.offsetHeight / 2)];
+      const values = [h, h - top];
       const key = values.join(' ');
       if (key === last) return;
       last = key;
@@ -105,8 +101,9 @@ export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerD
     const el = root.current, box = content.current;
     if (!el || !box) return;
     let last = '', list: HTMLElement | null = null;
+    const GLOW = ['--_dock-gx', '--_dock-gw', '--_dock-ge'] as const;
     const side = () => {
-      let v: number | null = null;
+      let v: number | null = null, g: number[] | null = null;
       /* a list with no box (hidden, display: none) is not measured: its rectangle is all zeroes */
       if (list?.isConnected && list.getClientRects().length > 0) {
         /* in layout pixels: a transform around the dock (a sheet scaling in) scales the rectangles, not the offsets; one
@@ -115,12 +112,22 @@ export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerD
         if (k > 0) {
           const start = (l.left - r.left) / k + list.clientLeft, end = (r.right - l.right) / k + (list.offsetWidth - list.clientLeft - list.clientWidth);
           if (Number.isFinite(start) && Number.isFinite(end)) v = Math.max(0, Math.round(Math.max(start, end) * 10) / 10);
+          /* the glow behind the card: the column's place in the list's content box (inside its border, scrollbar and
+             padding), the room to its left and to its right, and its width, for the list's last box (the stylesheet) */
+          const m = card.current, lk = list.offsetWidth ? l.width / list.offsetWidth : 0;
+          if (m && lk > 0 && m.getClientRects().length > 0) {
+            const cs = getComputedStyle(list), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
+            const c = m.getBoundingClientRect(), w = c.width / lk, x = (c.left - l.left) / lk - list.clientLeft - pl;
+            const r1 = (n: number) => Math.round(n * 10) / 10;
+            if (Number.isFinite(w) && Number.isFinite(x)) g = [r1(x), r1(w), r1(list.clientWidth - pl - pr - x - w)];
+          }
         }
       }
-      const key = String(v);
+      const key = `${v} ${g}`;
       if (key === last) return;
       last = key;
       if (v === null) el.style.removeProperty('--_dock-side'); else el.style.setProperty('--_dock-side', `${v}px`);
+      GLOW.forEach((k, i) => { if (g) el.style.setProperty(k, `${g[i]}px`); else el.style.removeProperty(k); });
     };
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(side);
     /* the dock's own list: the first with no other list between it and this dock's content (a list in a message is the
@@ -135,13 +142,19 @@ export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerD
     find(); side();
     ro?.observe(el);
     ro?.observe(box);
+    /* the column's own width (an app's maxWidth) */
+    if (card.current) ro?.observe(card.current);
     const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver((ms) => {
       /* only a change that adds or takes away a list (rows come and go all the time) */
       const lists = (n: Node) => n instanceof Element && (n.matches('.sg-messagelist') || !!n.querySelector('.sg-messagelist'));
       if (ms.some((m) => Array.from(m.addedNodes).some(lists) || Array.from(m.removedNodes).some(lists))) { find(); side(); }
     });
     mo?.observe(box, { childList: true, subtree: true });
-    return () => { ro?.disconnect(); mo?.disconnect(); el.style.removeProperty('--_dock-side'); };
+    /* a change of direction moves a classic scrollbar's gutter to the other side (and the column with it) with no
+       size changing: measured again on any dir attribute in the document */
+    const dir = typeof MutationObserver === 'undefined' ? null : new MutationObserver(side);
+    dir?.observe(el.ownerDocument.documentElement, { attributes: true, attributeFilter: ['dir'], subtree: true });
+    return () => { ro?.disconnect(); mo?.disconnect(); dir?.disconnect(); ['--_dock-side', ...GLOW].forEach((k) => el.style.removeProperty(k)); };
   }, []);
   /* the values stay while a slot comes or goes (measured again at once): taken away between, the room at the list's
      end would drop to the inset alone for a layout, and the browser would pull the list's position up to it, which
