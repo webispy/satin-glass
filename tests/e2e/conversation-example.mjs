@@ -13,10 +13,11 @@
 // the message "not sent" with Retry and says so once, and Retry sends it and the answer comes; offline in the middle
 // of an answer cuts it off ("could not finish" said once) and Try again brings it whole, in its place. Grips on the
 // conversation set its width and height (dragged and by keys, wider and narrower, right to left too), and loading on a
-// phone moves no focus.
+// phone moves no focus. In full screen, the Column widths popover sets the messages' and the composer's widths (by the
+// keyboard, and reset), in Korean and English; not offered at 390 px.
 // usage: node tests/e2e/conversation-example.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, controls, overlays, feedback
-// components: MenuItem, MenuRadioGroup   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: MenuItem, MenuRadioGroup, Popover, Slider   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch();
@@ -492,6 +493,77 @@ for (const dir of ['ltr', 'rtl']) {
   ok(`1600 ${dir}, wide, the window narrowed to 390: the conversation inside the room, its grip's value within bounds, no page scroll`,
     n.chat[0] >= n.inner[0] - 1 && n.chat[1] <= n.inner[1] + 1 && n.now <= n.max && !n.hscroll, JSON.stringify(n));
   ok(`1600 ${dir}: wide: no page or console error`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+/* ---------------------------------------------------------------- full screen: the column widths (a docs tool)
+   The owner asked to try the messages' and the composer's widths in full screen: a button in the header (in full
+   screen only) opens a popover with a slider for each (320 px to the window, 768 by default) and a reset. Measured:
+   the messages' text column and the floating card at the values set by the keyboard, and back at 768 after the reset;
+   none at 390 px, where there is no room to choose */
+for (const [lang, label, names, reset] of [['ko', '컬럼 폭', ['메시지', '입력란'], '폭 초기화'], ['en', 'Column widths', ['Messages', 'Composer'], 'Reset widths']]) {
+  const { p, ctx, ex, errs, kindIs } = await open(`lang=${lang}&rm=1&layout=float`, 1600);
+  /* a turn, so the messages' column is there */
+  await ex.locator('[data-suggestions] .sg-chip').first().click();
+  await p.waitForTimeout(200);
+  await kindIs('send');
+  ok(`${lang}: the Column widths button only in full screen`, await ex.getByRole('button', { name: label }).count() === 0);
+  await ex.locator('[data-full-button]').click();
+  await p.waitForTimeout(300);
+  const widths = ex.getByRole('button', { name: label });
+  await widths.click();
+  const dialog = p.getByRole('dialog', { name: label });
+  await dialog.waitFor();
+  const measure = () => ex.evaluate((root) => {
+    const ol = root.querySelector('.sg-messagelist__list'), os = getComputedStyle(ol);
+    return { text: Math.round(ol.getBoundingClientRect().width - parseFloat(os.paddingLeft) - parseFloat(os.paddingRight)), card: Math.round(root.querySelector('.sg-composer').getBoundingClientRect().width) };
+  });
+  const d0 = await measure();
+  ok(`${lang}: by default both 768 px wide`, d0.text === 768 && d0.card === 768, JSON.stringify(d0));
+  /* by the keyboard: from 320 (Home), 90 steps of 8 (messages, 1040) and 30 (composer, 560) */
+  for (const [name, steps] of [[names[0], 90], [names[1], 30]]) {
+    const s = dialog.getByRole('slider', { name });
+    await s.focus(); await p.keyboard.press('Home');
+    for (let i = 0; i < steps; i++) await p.keyboard.press('ArrowRight');
+  }
+  await p.waitForTimeout(300);
+  const d1 = await measure();
+  /* read from the DOM: Playwright's role locator, evaluated over the sliders here, crashed Firefox's page (headless,
+     every run; read directly, nothing crashes and every check passes) */
+  const values = await p.evaluate(() => [...document.querySelectorAll('[data-widths] [role="slider"]')].map((x) => x.getAttribute('aria-valuenow')));
+  ok(`${lang}: messages 1040 px and the composer 560 px, set by the keyboard`, d1.text === 1040 && d1.card === 560 && values.join() === '1040,560', JSON.stringify([d1, values]));
+  await dialog.getByRole('button', { name: reset }).click();
+  await p.waitForTimeout(300);
+  const d2 = await measure();
+  ok(`${lang}: the reset puts both back at 768 px`, d2.text === 768 && d2.card === 768, JSON.stringify(d2));
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(300);
+  ok(`${lang}: Escape closes it, the focus back on its button`, await dialog.count() === 0 && await widths.evaluate((x) => x === document.activeElement));
+  ok(`${lang}: no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+/* the window narrowed below the tool's threshold with the focus in its popover: the tool goes, the focus to the Full
+   screen button (the page's other controls are inert in full screen) */
+{
+  const { p, ctx, ex, kindIs } = await open('lang=ko&rm=1&layout=float', 1280);
+  await ex.locator('[data-suggestions] .sg-chip').first().click();
+  await p.waitForTimeout(200);
+  await kindIs('send');
+  await ex.locator('[data-full-button]').click();
+  await p.waitForTimeout(300);
+  await ex.getByRole('button', { name: '컬럼 폭' }).click();
+  await p.locator('[data-widths] [role="slider"]').first().focus();
+  await p.setViewportSize({ width: 480, height: 900 });
+  await p.waitForTimeout(500);
+  ok('the window narrowed with the focus in the Column widths popover: the tool gone, the focus on the Full screen button',
+    await ex.getByRole('button', { name: '컬럼 폭' }).count() === 0 && await p.evaluate(() => document.activeElement?.hasAttribute('data-full-button')),
+    await p.evaluate(() => `${document.activeElement?.tagName}.${document.activeElement?.className}`));
+  await ctx.close();
+}
+{
+  const { p, ctx, ex } = await open('lang=ko&rm=1', 390);
+  await ex.locator('[data-full-button]').click();
+  await p.waitForTimeout(300);
+  ok('390 px, full screen: no Column widths button (no room to choose)', await ex.getByRole('button', { name: '컬럼 폭' }).count() === 0);
   await ctx.close();
 }
 {

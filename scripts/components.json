@@ -4159,6 +4159,7 @@
    "suites": [
     "blur-budget.mjs",
     "composer.mjs",
+    "conversation-example.mjs",
     "edge.mjs",
     "interact.mjs",
     "matrix.mjs",
@@ -5124,6 +5125,7 @@
    "pages": [
     "a2ui",
     "charts",
+    "conversation-example",
     "inputs",
     "lab",
     "material",
@@ -5133,6 +5135,7 @@
    "suites": [
     "a2ui.mjs",
     "blur-budget.mjs",
+    "conversation-example.mjs",
     "edge.mjs",
     "interact.mjs",
     "matrix.mjs",
