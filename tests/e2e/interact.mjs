@@ -562,9 +562,16 @@ await p.goto(`${pw.GALLERY}/#/inputs`); await p.waitForTimeout(600);
   ok('stepper: odometer — the old number rolls out up while the new one rolls in from below, then the old one is gone', roll.dir === 'up' && roll.inAnim > 0 && roll.out === 'up' && roll.outText !== roll.inText && leftover === 0, JSON.stringify({ ...roll, leftover }));
 }
 {
+  /* hidden, Cancel takes no room: the search field ends where the notes field beside it ends (it kept a button's
+     40 px minimum and was always that much narrower) */
+  const rest = await p.evaluate(() => {
+    const s = document.querySelector('.docs__page .sg-search'), notes = [...document.querySelectorAll('.docs__page .sg-field__control')].find((c) => c.querySelector('textarea'));
+    return { cancel: s.querySelector('.sg-search__cancel').getBoundingClientRect().width, field: s.querySelector('.sg-field__control').getBoundingClientRect().right, notes: notes.getBoundingClientRect().right };
+  });
+  ok('search field: hidden Cancel takes no room (the field ends where the notes field does)', rest.cancel === 0 && Math.abs(rest.field - rest.notes) < 0.5, JSON.stringify(rest));
   const ws = await sampleAfter(`({ act: () => document.querySelector('.docs__page .sg-search input').focus(), read: () => document.querySelector('.docs__page .sg-search__cancel').getBoundingClientRect().width })`);
   const end = ws[ws.length - 1];
-  ok('search field: Cancel slides in (width grows over several frames)', ws.filter((w) => w > 1 && w < end - 1).length >= 3 && end > 40, `frames between ${ws.filter((w) => w > 1 && w < end - 1).length}, end ${end.toFixed(0)}`);
+  ok('search field: Cancel slides in from no width (width grows over several frames)', ws[0] < 1 && ws.filter((w) => w > 1 && w < end - 1).length >= 3 && end > 40, `first ${ws[0].toFixed(1)}, frames between ${ws.filter((w) => w > 1 && w < end - 1).length}, end ${end.toFixed(0)}`);
   await p.locator('.docs__page .sg-search input').blur();
 }
 await p.goto(`${pw.GALLERY}/#/overlays`); await p.waitForTimeout(600);
