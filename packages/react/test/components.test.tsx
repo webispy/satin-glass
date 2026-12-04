@@ -8,6 +8,19 @@ import { Button, IconButton, Switch, Slider, SegmentedControl, TextField, Dialog
   Sidebar, SidebarSection, SidebarItem, List, ListItem, PageControl } from '../src';
 
 describe('Button', () => {
+  it('a glass button is pressable glass (the light gathers when pressed, from the keyboard too), not while it cannot be pressed', () => {
+    const { rerender } = render(<Button variant="glass">공유</Button>);
+    const b = screen.getByRole('button', { name: '공유' });
+    expect(b.classList.contains('sg-glass')).toBe(true);
+    expect(b.classList.contains('sg-pressable')).toBe(true);
+    /* the server's markup of a loading button (natively disabled until it hydrates) */
+    expect(renderToString(<Button variant="glass" loading>공유</Button>)).not.toContain('sg-pressable');
+    rerender(<Button variant="glass" disabled>공유</Button>); expect(b.classList.contains('sg-pressable')).toBe(false);
+    rerender(<Button variant="glass" loading>공유</Button>); expect(b.classList.contains('sg-pressable')).toBe(false);
+    rerender(<Button variant="glass" aria-disabled>공유</Button>); expect(b.classList.contains('sg-pressable')).toBe(false);
+    rerender(<Button variant="glass" aria-disabled="true">공유</Button>); expect(b.classList.contains('sg-pressable')).toBe(false);
+    rerender(<Button variant="tinted">공유</Button>); expect(b.classList.contains('sg-pressable')).toBe(false);
+  });
   it('renders variants, forwards clicks, and blocks clicks while loading', () => {
     const on = vi.fn();
     const { rerender } = render(<Button variant="filled" onClick={on}>저장</Button>);
