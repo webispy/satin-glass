@@ -65,7 +65,10 @@ const docsMods = (() => {
   return out;
 })();
 const routesShowing = (mods) => Object.entries(ROUTE_MODS).filter(([, ms]) => ms.some((x) => mods.includes(x))).map(([id]) => id);
-const importersOf = (named) => docsMods.filter(([, src]) => [...src.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]|import\.meta\.glob[^(]*\(\s*['"]([^'"]+)['"]/g)].some((x) => named.test(x[1] ?? x[2]))).map(([mod]) => mod);
+/* routes.ts loads each page lazily (`import('./pages/x')`): a page that reads the routes (the gallery's overview lists
+   them) runs none of those pages, so those loaders are not imports of it; its other imports still are */
+const pageLoader = (mod, x) => mod === 'routes' && /^import\s*\(/.test(x[0]) && x[1].startsWith('./pages/');
+const importersOf = (named) => docsMods.filter(([mod, src]) => [...src.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]|import\.meta\.glob[^(]*\(\s*['"]([^'"]+)['"]/g)].some((x) => !pageLoader(mod, x) && named.test(x[1] ?? x[2]))).map(([mod]) => mod);
 const fallback = [];         /* [file, reason] */
 const add = (n, why) => { if (!targets.has(n)) targets.set(n, why); };
 /* the packages and the docs, as the suites read them (about 6 s) */

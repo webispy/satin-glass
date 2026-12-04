@@ -21,6 +21,7 @@
     "@types/node": "^26.6.6",
     "axe-core": "4.14.1",
     "playwright": "1.65.1",
+    "postcss": "8.5.33",
     "tsup": "9.0.0",
     "tsx": "4.23.15",
     "typescript": "5.9.3"

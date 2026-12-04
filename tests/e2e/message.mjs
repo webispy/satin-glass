@@ -20,7 +20,7 @@ const open = async (q = '', width = 1280, opts = {}) => {
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost')) errs.push(m.text()); });
-  await p.goto(`${pw.ORIGIN}/?rm=1&${q}#/conversation`);
+  await p.goto(`${pw.GALLERY}/?rm=1&${q}#/conversation`);
   const demo = p.locator('[data-demo="messages"]');
   await demo.locator('article').first().waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -119,7 +119,7 @@ const tok = (el, name, prop = 'backgroundColor') => { const s = document.createE
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko#/lab`);
+  await p.goto(`${pw.GALLERY}/?rm=1&lang=ko#/lab`);
   await p.locator('[data-lab="message-check-user"] article').waitFor();
   await p.evaluate(() => document.fonts.ready);
   for (const speaker of ['user', 'assistant']) {

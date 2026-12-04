@@ -55,10 +55,10 @@ export function Selection() {
   /* the demos that show another locale show the one the page is not in */
   const otherLocale = t({ en: 'ko-KR', ko: 'en-US' });
   return (
-    <Page title={t({ en: 'Selection', ko: '선택' })} api={['Checkbox', 'RadioGroup', 'Radio', 'ChoiceList', 'Select', 'Combobox', 'DatePicker', 'Calendar', 'DateRangePicker', 'RangeCalendar', 'TimePicker', 'TimeWheel', 'WeekdayPicker', 'SelectOption', 'ChoiceOption']} intro={<L
+    <Page title={t({ en: 'Selection', ko: '선택' })} intro={<L
       en="Checkboxes, radios, choice lists, selects, date, range and time pickers, and comboboxes. Checkboxes and radios are real inputs, so form submission, the keyboard and screen readers work as usual."
       ko="체크박스, 라디오, 선택 목록, 셀렉트, 날짜·기간·시간 선택기, 콤보박스입니다. 체크박스와 라디오는 실제 input이라 폼 제출·키보드·스크린 리더가 그대로 동작합니다." />}>
-      <Section title={t({ en: 'Checkbox', ko: '체크박스' })} intro={<L
+      <Section id="checkbox" refs={['Checkbox']} title={t({ en: 'Checkbox', ko: '체크박스' })} intro={<L
         en="A set that is only partly chosen can show as indeterminate."
         ko="일부만 선택된 상태(indeterminate)도 표시할 수 있습니다." />}>
         <div className="grid grid--2">
@@ -78,7 +78,7 @@ export function Selection() {
         <Usage example={CheckboxExample} code={checkboxSrc} />
       </Section>
 
-      <Section title={t({ en: 'Radio', ko: '라디오' })} intro={<L
+      <Section id="radio" refs={['RadioGroup', 'Radio']} title={t({ en: 'Radio', ko: '라디오' })} intro={<L
         en="Moving focus with the arrow keys chooses at once, and Tab enters the group at the chosen option."
         ko="방향키로 포커스를 옮기면 바로 선택되고, Tab으로 그룹에 들어오면 선택된 항목에 포커스가 갑니다." />}>
         <Demo>
@@ -94,7 +94,7 @@ export function Selection() {
         </Demo>
       </Section>
 
-      <Section title={t({ en: 'Choice list', ko: '선택 목록' })} intro={<L
+      <Section id="choice-list" refs={['ChoiceList', 'ChoiceOption']} title={t({ en: 'Choice list', ko: '선택 목록' })} intro={<L
         en="As on a settings screen, the rows of the list are the options. A list takes one choice, or several with multiple. The title alone names an option; the line under it and the trailing slot are read as its description."
         ko="설정 화면처럼 목록의 행이 곧 선택지입니다. 하나만 선택하거나, multiple을 주면 여러 개를 선택합니다. 선택지의 이름은 제목뿐이고, 아래 줄과 행 끝의 내용(trailing)은 설명으로 읽힙니다." />}>
         <div className="grid grid--2">
@@ -124,7 +124,7 @@ export function Selection() {
         </div>
       </Section>
 
-      <Section title={t({ en: 'Select', ko: '셀렉트' })} intro={<L
+      <Section id="select" refs={['Select', 'SelectOption']} title={t({ en: 'Select', ko: '셀렉트' })} intro={<L
         en="Focus stays on the button while ↑↓ move through the options and Enter chooses, and typing jumps to the option that starts with those letters."
         ko="포커스는 버튼에 둔 채 ↑↓로 항목 사이를 이동하고 Enter로 선택하며, 글자를 입력하면 그 글자로 시작하는 항목으로 이동합니다." />}>
         <div className="grid grid--2">
@@ -155,7 +155,7 @@ export function Selection() {
         <Usage example={SelectExample} code={selectSrc} />
       </Section>
 
-      <Section title={t({ en: 'Filter select', ko: '필터 셀렉트' })} intro={<L
+      <Section id="filter-select" title={t({ en: 'Filter select', ko: '필터 셀렉트' })} intro={<L
         en='Small pill selects to line up above a list or a table (variant="filter"). Each shows its name with the current value, as in ‘Category All’, and screen readers read it that way.'
         ko="목록이나 표 위에 나란히 놓는 작은 필 셀렉트입니다(variant=&quot;filter&quot;). ‘분류 전체’처럼 이름과 현재 값을 함께 보여 주고, 스크린 리더도 그렇게 읽습니다." />}>
         <Demo data-demo="filter-select">
@@ -165,7 +165,7 @@ export function Selection() {
         </Demo>
       </Section>
 
-      <Section title={t({ en: 'Date', ko: '날짜' })} intro={<L
+      <Section id="date" refs={['DatePicker', 'Calendar']} title={t({ en: 'Date', ko: '날짜' })} intro={<L
         en='The arrow keys move a day or a week, PageUp/PageDown a month (with Shift, a year). Pressing the year or month at the top opens a grid to choose from; in the year grid, typing 1, 9, 8, 0 goes to 1980.'
         ko="방향키로 하루·한 주, PageUp/PageDown으로 한 달(Shift와 함께 누르면 1년)씩 이동합니다. 위쪽의 연도나 월을 누르면 고를 수 있는 그리드가 열리고, 연도 그리드에서 1·9·8·0을 차례로 입력하면 1980년으로 갑니다." />}>
         <div className="grid grid--2">
@@ -185,7 +185,7 @@ export function Selection() {
 
       <Combos />
 
-      <Section title={t({ en: 'Date range', ko: '기간' })} intro={<L
+      <Section id="date-range" refs={['DateRangePicker', 'RangeCalendar']} title={t({ en: 'Date range', ko: '기간' })} intro={<L
         en="The first day pressed is the start, the second the end; pressing a day before the start, or one the range cannot reach, starts again from that day. The line below says what to choose next and how long the range is."
         ko="첫 번째로 누른 날이 시작, 두 번째가 끝이고, 시작보다 앞선 날이나 기간으로 이을 수 없는 날을 누르면 그날부터 다시 시작합니다. 아래 줄은 지금 무엇을 선택할 차례인지와 기간의 길이를 알려 줍니다." />}>
         <div className="grid grid--2">
@@ -217,7 +217,7 @@ export function Selection() {
         <Usage example={DateRangeExample} code={dateRangeSrc} />
       </Section>
 
-      <Section title={t({ en: 'Time and weekdays', ko: '시간과 요일' })} intro={<L
+      <Section id="time-and-weekdays" refs={['TimePicker', 'TimeWheel', 'WeekdayPicker']} title={t({ en: 'Time and weekdays', ko: '시간과 요일' })} intro={<L
         en="Times are chosen on wheels: flick, drag or scroll a wheel, press a row, or use the up and down arrows or number keys. The weekday picker chooses several days, and describeWeekdays puts them into words, such as ‘Weekdays’ or ‘Mon, Wed, Fri’."
         ko="시간은 휠을 튕기거나 끌거나 스크롤하거나 칸을 눌러 선택하고, 키보드로는 위아래 방향키나 숫자 입력을 씁니다. 요일 선택기로는 여러 요일을 선택하고, describeWeekdays는 선택한 요일을 ‘주중’, ‘월, 수, 금’처럼 말로 바꿔 줍니다." />}>
         <div className="grid grid--2">
@@ -284,7 +284,7 @@ function Combos() {
   }, [q, d]);
   const chosen = d.PRODUCTS.find((x) => x.id === product)?.name;
   return (
-    <Section title={t({ en: 'Combobox', ko: '콤보박스 (Combobox)' })} intro={<L
+    <Section id="combobox" refs={['Combobox']} title={t({ en: 'Combobox', ko: '콤보박스 (Combobox)' })} intro={<L
       en='Typing leaves only the matching options, ↑↓ and Enter choose, and Esc or moving focus away brings back the value already chosen (leaving the field empty clears it). When a server does the filtering, filter="none" shows the options as they arrive.'
       ko="입력하면 맞는 항목만 남고 ↑↓와 Enter로 선택하며, Esc를 누르거나 포커스를 밖으로 옮기면 이미 선택한 값으로 돌아갑니다(입력란을 비운 채 벗어나면 값이 지워집니다). 서버에서 필터링할 때는 filter=&quot;none&quot;으로 받은 항목을 그대로 보여 줍니다." />}>
       <div className="grid grid--2">

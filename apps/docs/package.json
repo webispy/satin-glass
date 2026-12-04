@@ -2,7 +2,7 @@
   "name": "docs",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview", "typecheck": "tsc --noEmit -p ." },
+  "scripts": { "specs": "node ../../scripts/docs-specs.mjs", "dev": "pnpm specs && vite", "build": "pnpm specs && vite build", "preview": "vite preview", "typecheck": "pnpm specs && tsc --noEmit -p ." },
   "dependencies": {
     "@a2ui/react": "0.16.1",
     "@a2ui/web_core": "0.16.1",

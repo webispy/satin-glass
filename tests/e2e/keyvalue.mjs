@@ -20,7 +20,7 @@ const open = async (q = '', width = 1280) => {
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.ORIGIN}/?rm=1&${q}#/lists`);
+  await p.goto(`${pw.GALLERY}/?rm=1&${q}#/lists`);
   const place = p.locator('[data-demo="key-value"] dl'), req = p.locator('[data-demo="key-value-inspector"] dl');
   await req.waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -168,7 +168,7 @@ for (const dir of ['ltr', 'rtl']) {
 if (engine === 'chromium') for (const rm of ['0', '1']) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
   const p = await ctx.newPage();
-  await p.goto(`${pw.ORIGIN}/?rm=${rm}&lang=ko#/lists`);
+  await p.goto(`${pw.GALLERY}/?rm=${rm}&lang=ko#/lists`);
   const btn = p.getByRole('button', { name: '요청 ID 복사' });
   await btn.waitFor();
   await btn.scrollIntoViewIfNeeded();
@@ -187,7 +187,7 @@ if (engine === 'chromium') for (const rm of ['0', '1']) {
 if (engine === 'chromium') {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, forcedColors: 'active' });
   const p = await ctx.newPage();
-  await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko#/lists`);
+  await p.goto(`${pw.GALLERY}/?rm=1&lang=ko#/lists`);
   const dl = p.locator('[data-demo="key-value-inspector"] dl');
   await dl.waitFor();
   const fc = await dl.evaluate((d) => [getComputedStyle(d).outlineWidth, getComputedStyle(d.querySelectorAll('.sg-kv__row')[1], '::before').backgroundColor, getComputedStyle(d).color, getComputedStyle(document.body).backgroundColor]);

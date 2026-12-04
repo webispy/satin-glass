@@ -11,7 +11,7 @@ p.on('pageerror', (e) => errs.push(e.message));
 p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost') && !/https?:\/\/(?!localhost)/.test(m.text())) errs.push(m.text()); });
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const go = async (id) => { await p.goto(`${pw.ORIGIN}/${Q}#/${id}`); await p.waitForTimeout(600); };
+const go = async (id) => { await p.goto(`${pw.GALLERY}/${Q}#/${id}`); await p.waitForTimeout(600); };
 /* record a reading every frame in the page while `act` runs */
 const frames = (act, read, ms = 450) => p.evaluate(({ act, read, ms }) => new Promise((res) => {
   const a = new Function(`return (${act})`)(), r = new Function(`return (${read})`)();
@@ -257,7 +257,7 @@ for (const lang of ['en', 'ko']) {
   const w = lang === 'en'
     ? { own: 'Call to compare (B)', apple: 'Apple', banana: 'Banana', select: 'Select…', fruit: 'Fruit', date: 'Choose a date', dates: 'Choose dates', days: '3 days', time: 'Choose a time', toggle: 'Show suggestions' }
     : { own: '비교할 호출 (B)', apple: '사과', banana: '바나나', select: '선택…', fruit: '과일', date: '날짜 선택', dates: '기간 선택', days: '3일', time: '시간 선택', toggle: '목록 보기' };
-  await p.goto(`${pw.ORIGIN}/${Q ? `${Q}&` : '?'}lang=${lang}#/lab`);
+  await p.goto(`${pw.GALLERY}/${Q ? `${Q}&` : '?'}lang=${lang}#/lab`);
   const box = p.locator('[data-lab="names"]');
   await box.waitFor(); await box.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
   const fields = box.locator('button.sg-select');

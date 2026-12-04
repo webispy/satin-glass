@@ -9,7 +9,7 @@ const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch();
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const U = (id, q = '') => `${pw.ORIGIN}/${q}#/${id}`;
+const U = (id, q = '') => `${pw.GALLERY}/${q}#/${id}`;
 const errors = [];
 const newPage = async (opts = {}) => {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
@@ -807,7 +807,7 @@ for (const reduced of [false, true]) {
 /* ---------------------------------------------------------------- a panel in a scroll area is clipped like its anchor */
 {
   const q = await b.newPage({ viewport: { width: 1280, height: 1100 } });
-  await q.goto(`${pw.ORIGIN}/?mode=light#/showcase`); await q.waitForTimeout(800);
+  await q.goto(`${pw.GALLERY}/?mode=light#/showcase`); await q.waitForTimeout(800);
   await q.evaluate(() => document.querySelector('.phone').scrollIntoView({ block: 'center' }));
   const scr = q.locator('.phone__screen');
   await scr.evaluate((e) => { e.scrollTop = e.scrollHeight; }); await q.waitForTimeout(300);

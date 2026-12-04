@@ -58,10 +58,10 @@ export function Buttons() {
   const t = useT();
   const [loading, setLoading] = useState(false);
   return (
-    <Page title={t({ en: 'Buttons', ko: '버튼' })} api={['Button', 'IconButton', 'ButtonGroup']} intro={<L
+    <Page title={t({ en: 'Buttons', ko: '버튼' })} intro={<L
       en="Filled, tinted (the default), glass, plain and neutral. A button sinks slightly when pressed, and a glass button gathers light under the finger."
       ko="채움(filled) · 틴트(tinted, 기본) · 유리(glass) · 평면(plain) · 중립(neutral). 누르면 살짝 들어가고, 유리 버튼은 손가락 아래로 빛이 모입니다." />}>
-      <Section title={t({ en: 'Variants', ko: '변형' })}>
+      <Section id="variants" refs={['Button']} title={t({ en: 'Variants', ko: '변형' })}>
         <Demo>
           <Button variant="filled">{t({ en: 'Continue', ko: '계속' })}</Button>
           <Button>{t({ en: 'Save', ko: '저장' })}</Button>
@@ -73,7 +73,7 @@ export function Buttons() {
         </Demo>
         <Usage example={ButtonsVariants} code={buttonsVariantsSrc} />
       </Section>
-      <Section title={t({ en: 'Sizes and states', ko: '크기와 상태' })}>
+      <Section id="sizes-and-states" title={t({ en: 'Sizes and states', ko: '크기와 상태' })}>
         <Demo>
           <Button size="sm" variant="filled">{t({ en: 'Small', ko: '작게' })}</Button>
           <Button variant="filled">{t({ en: 'Medium', ko: '보통' })}</Button>
@@ -83,7 +83,7 @@ export function Buttons() {
           <Button variant="tinted" startIcon={<Plus />} shape="round">{t({ en: 'Add', ko: '추가' })}</Button>
         </Demo>
       </Section>
-      <Section title={t({ en: 'Icon buttons and groups', ko: '아이콘 버튼과 그룹' })} intro={<L
+      <Section id="icon-buttons" refs={['IconButton', 'ButtonGroup']} title={t({ en: 'Icon buttons and groups', ko: '아이콘 버튼과 그룹' })} intro={<L
         en="Icon buttons are rounded squares by default; shape=&quot;round&quot; makes them circles. A group shares one piece of glass, so glass never sits on glass."
         ko="아이콘 버튼은 둥근 사각형이 기본이고, 원형은 shape=&quot;round&quot;입니다. 그룹은 유리 한 장을 나눠 써서 유리 위에 유리가 겹치지 않습니다." />}>
         <Demo media>
@@ -112,10 +112,10 @@ export function Inputs() {
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
   return (
-    <Page title={t({ en: 'Inputs', ko: '입력' })} api={['TextField', 'NumberField', 'SearchField', 'Switch', 'Slider', 'Stepper', 'SegmentedControl', 'Chip', 'SegmentOption']} intro={<L
+    <Page title={t({ en: 'Inputs', ko: '입력' })} intro={<L
       en="Text fields, number fields, switches, sliders, steppers, segmented controls and chips. Each can be controlled or uncontrolled, except a toggle chip, which is always controlled (selected/onSelectedChange)."
       ko="텍스트 필드, 숫자 필드, 스위치, 슬라이더, 스테퍼, 세그먼트, 칩입니다. 모두 제어와 비제어 방식을 지원하지만, 토글 칩만 항상 제어 방식(selected/onSelectedChange)입니다." />}>
-      <Section title={t({ en: 'Text fields', ko: '텍스트 필드' })} intro={<L
+      <Section id="text-fields" refs={['TextField', 'SearchField']} title={t({ en: 'Text fields', ko: '텍스트 필드' })} intro={<L
         en="A multi-line field (multiline) starts three lines tall and grows and shrinks with the text. It has no upper limit unless maxRows is set; past that, the text scrolls inside it."
         ko="여러 줄 필드(multiline)는 세 줄 높이로 시작해 글에 맞춰 늘어나고 줄어듭니다. 상한은 없지만 maxRows를 주면 그 줄 수에서 멈추고, 넘치는 글은 필드 안에서 스크롤됩니다." />}>
         <div className="grid grid--2">
@@ -130,7 +130,7 @@ export function Inputs() {
         </div>
         <Usage example={InputsTextField} code={inputsTextFieldSrc} />
       </Section>
-      <Section title={t({ en: 'Number field', ko: '숫자 필드' })} intro={<L
+      <Section id="number-field" refs={['NumberField']} title={t({ en: 'Number field', ko: '숫자 필드' })} intro={<L
         en="A number typed into a field, written the language's way (1,234.5; 15%; €1,249.50) and shown plain while it is edited. For a small count tapped up and down, use a stepper."
         ko="숫자를 입력하는 필드로, 언어에 맞는 형식(1,234.5, 15%, €1,249.50)으로 보이고 편집할 때는 서식 없는 숫자로 바뀝니다. 버튼으로 조금씩 늘리고 줄이는 작은 수에는 스테퍼를 쓰세요." />}>
         <div className="grid grid--2">
@@ -145,7 +145,7 @@ export function Inputs() {
         </div>
         <Usage example={InputsNumber} code={inputsNumberSrc} />
       </Section>
-      <Section title={t({ en: 'Switch · slider · stepper', ko: '스위치 · 슬라이더 · 스테퍼' })} intro={<L
+      <Section id="switch-slider-stepper" refs={['Switch', 'Slider', 'Stepper']} title={t({ en: 'Switch · slider · stepper', ko: '스위치 · 슬라이더 · 스테퍼' })} intro={<L
         en="A switch turns on or off with a tap or by dragging its thumb. Grabbing a slider shows its value in a glass bubble."
         ko="스위치는 탭하거나 손잡이를 끌어서 켜고 끕니다. 슬라이더는 잡으면 유리 말풍선에 값이 뜹니다." />}>
         <Demo col>
@@ -156,7 +156,7 @@ export function Inputs() {
         </Demo>
         <Usage example={InputsControls} code={inputsControlsSrc} />
       </Section>
-      <Section title={t({ en: 'Segmented control', ko: '세그먼트' })} intro={<L
+      <Section id="segmented-control" refs={['SegmentedControl', 'SegmentOption']} title={t({ en: 'Segmented control', ko: '세그먼트' })} intro={<L
         en="The selection stretches like a droplet into the next segment, then gathers there. Dragging chooses too."
         ko="선택 표시가 물방울처럼 늘어나 다음 칸까지 이어졌다가 모입니다. 끌어서 선택할 수도 있습니다." />}>
         <Demo col>
@@ -165,7 +165,7 @@ export function Inputs() {
         </Demo>
         <Usage example={InputsSegmented} code={inputsSegmentedSrc} />
       </Section>
-      <Section title={t({ en: 'Chips', ko: '칩' })}>
+      <Section id="chips" refs={['Chip']} title={t({ en: 'Chips', ko: '칩' })}>
         <Demo>
           {t({
             en: [['hike', 'Hiking'], ['beach', 'Beach'], ['camp', 'Camping'], ['city', 'City'], ['view', 'Views']],
@@ -235,10 +235,10 @@ export function Navigation() {
   const [pg, setPg] = useState(6);
   const pageLabels = { previous: t({ en: 'Previous page', ko: '이전 페이지' }), next: t({ en: 'Next page', ko: '다음 페이지' }), page: (n: number) => t({ en: `Page ${n}`, ko: `${n} 페이지` }) };
   return (
-    <Page title={t({ en: 'Navigation', ko: '내비게이션' })} api={['TabBar', 'TabBarAction', 'Tabs', 'Pagination', 'AppBar', 'ScrollFade', 'Sidebar', 'SidebarItem', 'SidebarSection', 'PageControl']} intro={<L
+    <Page title={t({ en: 'Navigation', ko: '내비게이션' })} intro={<L
       en="Floating glass bars, tabs and pagination. Tabs divide a page into sections; pagination divides a long list."
       ko="떠 있는 유리 바, 탭, 페이지네이션입니다. 페이지 안의 구역은 탭으로, 긴 목록은 페이지네이션으로 나눕니다." />}>
-      <Section title={t({ en: 'Tab bar', ko: '탭 바' })} intro={<L
+      <Section id="tab-bar" refs={['TabBar', 'TabBarAction']} title={t({ en: 'Tab bar', ko: '탭 바' })} intro={<L
         en="On a tap, the selection flows like a droplet to the new tab, never leaving the bar. With draggable (off by default, on in this example) it also follows a finger along the bar."
         ko="탭하면 선택 표시가 물방울처럼 새 탭으로 옮겨 가며, 바 밖으로 나가지 않습니다. draggable을 켜면(기본은 꺼짐, 이 예시는 켬) 바 위에서 손가락을 끌 때도 따라갑니다." />}>
         <Demo media style={{ padding: 0, minHeight: 220 }}>
@@ -255,7 +255,7 @@ export function Navigation() {
         <Text variant="footnote" tone="tertiary" style={{ marginTop: 8 }}>{t({ en: 'Selected: ', ko: '선택: ' })}{tab}</Text>
         <Usage example={NavigationTabBar} code={navigationTabBarSrc} />
       </Section>
-      <Section title={t({ en: 'App bar', ko: '앱 바' })}>
+      <Section id="app-bar" refs={['AppBar']} title={t({ en: 'App bar', ko: '앱 바' })}>
         <Demo media style={{ padding: 0, minHeight: 160, alignItems: 'flex-start' }}>
           <Photo scene={4} style={{ position: 'absolute', inset: 0 }} />
           <div style={{ position: 'relative', width: '100%', color: 'var(--sg-label)' }}>
@@ -263,12 +263,12 @@ export function Navigation() {
           </div>
         </Demo>
       </Section>
-      <Section title={t({ en: 'Scroll fade', ko: '스크롤 페이드' })} intro={<L
+      <Section id="scroll-fade" refs={['ScrollFade']} title={t({ en: 'Scroll fade', ko: '스크롤 페이드' })} intro={<L
         en='ScrollFade fades scrolling content into the page’s background behind a bar or at the edge of a scrolling area, so it does not cut off sharply. Put it first in the scrolling area for the top edge (the default), or last with edge="bottom" for the bottom edge. It is 28 px tall unless the CSS variable --sg-scroll-fade-size is set. Under a floating bar, as under the tab bar here, set the variable to the sum of the bar’s distance from the edge, its height and about 40 px, so the fade reaches past the bar. Left at 0, --sg-scroll-fade-solid lets content show faintly through a translucent bar; set to the bar’s distance from the edge plus its height, it keeps the background solid behind the bar (the third switch).'
         ko='ScrollFade는 스크롤되는 내용이 떠 있는 바 아래나 스크롤 영역의 가장자리에서 뚝 잘리지 않고 페이지 배경색으로 녹아들게 합니다. 위쪽 가장자리(기본값)는 스크롤 영역 맨 앞에, 아래쪽 가장자리는 edge="bottom"을 주어 맨 끝에 둡니다. 높이는 CSS 변수 --sg-scroll-fade-size로 정하며 기본은 28px입니다. 이 예시의 탭 바처럼 떠 있는 바 아래에서는 바와 가장자리 사이의 거리, 바의 높이, 40px 정도를 더한 값으로 정해 페이드가 바 너머까지 이어지게 합니다. CSS 변수 --sg-scroll-fade-solid가 기본값 0이면 반투명한 바 뒤로 내용이 옅게 비치고, 바와 가장자리 사이의 거리와 바의 높이를 더한 값을 주면 바 뒤는 배경색으로 채워집니다(세 번째 스위치).' />}>
         <Demo center style={{ padding: 24 }}><ScrollFadeDemo /></Demo>
       </Section>
-      <Section title={t({ en: 'Sidebar · page control', ko: '사이드바 · 페이지 컨트롤' })} intro={<L
+      <Section id="sidebar-page-control" refs={['Sidebar', 'SidebarSection', 'SidebarItem', 'PageControl']} title={t({ en: 'Sidebar · page control', ko: '사이드바 · 페이지 컨트롤' })} intro={<L
         en="A sidebar floats as glass off the screen edge (the app places it); on a dense screen, attached makes it an opaque panel flush with the edge. Its header and footer stay in place while the list scrolls and sit outside the navigation landmark, so a search field there is not read as part of the navigation."
         ko="사이드바는 화면 가장자리에서 떨어져 떠 있는 유리 패널이고(위치는 앱이 정합니다), 정보가 많은 화면에서는 attached를 주어 가장자리에 붙은 불투명한 패널로 씁니다. 헤더(header)와 푸터(footer)는 목록을 스크롤해도 제자리에 있고 내비게이션 랜드마크 밖에 있어서, 거기 둔 검색란이 내비게이션의 일부로 읽히지 않습니다." />}>
         <div className="grid grid--2">
@@ -296,7 +296,7 @@ export function Navigation() {
         <AttachedSidebarDemo />
         <Usage example={NavigationSidebar} code={navigationSidebarSrc} />
       </Section>
-      <Section title={t({ en: 'Tabs', ko: '탭' })} intro={<L
+      <Section id="tabs" refs={['Tabs']} title={t({ en: 'Tabs', ko: '탭' })} intro={<L
         en="Tabs divide one page into sections, and the underline moves like the tab bar's droplet. Moving focus with the arrow keys selects at once; for manual selection, set activation=&quot;manual&quot;."
         ko="한 페이지 안의 구역을 나누며, 밑줄은 탭 바의 물방울처럼 움직입니다. 방향키로 포커스를 옮기면 바로 선택되고, 수동으로 선택하려면 activation=&quot;manual&quot;을 줍니다." />}>
         <Demo col data-demo="tabs">
@@ -329,7 +329,7 @@ export function Navigation() {
         </Demo>
         <Usage example={NavigationTabs} code={navigationTabsSrc} />
       </Section>
-      <Section title={t({ en: 'Pagination', ko: '페이지네이션' })} intro={<L
+      <Section id="pagination" refs={['Pagination']} title={t({ en: 'Pagination', ko: '페이지네이션' })} intro={<L
         en="Shows the first and last pages, the current page and its neighbours, and folds the gaps into …. In a narrow space it becomes ‘6 / 40’."
         ko="처음과 끝, 현재 페이지와 그 앞뒤 페이지를 보여 주고 사이는 …로 접습니다. 좁은 곳에서는 ‘6 / 40’으로 바뀝니다." />}>
         <Demo col data-demo="pagination">
@@ -455,7 +455,7 @@ function AppearancePage({ initial, onChange }: { initial: Mode; onChange: (m: Mo
 export function Lists() {
   const t = useT();
   return (
-    <Page title={t({ en: 'Lists and display', ko: '목록과 표시' })} api={['List', 'ListItem', 'ListSection', 'KeyValueList', 'AttachmentCard', 'NavigationStack', 'NavigationPage', 'Card', 'CardMedia', 'CardBody', 'Avatar', 'AvatarGroup', 'Badge', 'BadgeAnchor', 'Progress', 'Spinner']} intro={<L
+    <Page title={t({ en: 'Lists and display', ko: '목록과 표시' })} refs={['NavigationStack', 'NavigationPage', 'ListSection', 'Card', 'CardMedia', 'CardBody', 'Badge', 'BadgeAnchor', 'Progress', 'Spinner']} intro={<L
       en="Grouped lists, key-value lists, attachments, cards, avatars, badges and progress indicators."
       ko="그룹 목록, 키-값 목록, 첨부 파일, 카드, 아바타, 배지, 진행 표시입니다." />}>
       <div className="grid grid--2">
@@ -540,7 +540,7 @@ function Drawers() {
   const [kinds, setKinds] = useState<string[]>(['cafe']);
   const close = t({ en: 'Close', ko: '닫기' });
   return (
-    <Section title={t({ en: 'Drawer', ko: '드로어' })} intro={<L
+    <Section id="drawer" refs={['Drawer']} title={t({ en: 'Drawer', ko: '드로어' })} intro={<L
       en="A modal panel that comes in from an edge of the screen, for work that should not leave the current screen, such as filters or a detail view (for a side area that stays in view, use Sidebar). Side drawers follow the writing direction ('end', the default, or 'start'); top and bottom drawers are full-width tool panels such as a console or a log."
       ko="화면 가장자리에서 들어오는 모달 패널로, 필터나 상세 보기처럼 지금 화면을 떠나지 않고 할 일에 씁니다(계속 보이는 옆 영역에는 Sidebar를 씁니다). 옆 드로어는 글 방향을 따르며(기본값 'end', 또는 'start'), 위·아래 드로어는 콘솔이나 로그처럼 화면 전체 폭을 쓰는 도구 패널입니다." />}>
       <Demo data-demo="drawer">
@@ -640,7 +640,7 @@ function CompactLists() {
   ];
   const step = steps.find((s) => s.id === shown)!;
   return (
-    <Section title={t({ en: 'Compact rows and the selected row', ko: '촘촘한 행과 선택한 행' })} intro={<L
+    <Section id="compact-rows" refs={['List', 'ListItem']} title={t({ en: 'Compact rows and the selected row', ko: '촘촘한 행과 선택한 행' })} intro={<L
       en="For a side panel that lists many short items, density=&quot;compact&quot; lowers the minimum row height to 36 px (as in DataTable and KeyValueList), and separators={false} removes the hairlines between the rows. The row with selected={true} is the one the app shows now: it gets a check at the end, and its button or link gets aria-current=&quot;true&quot;. Set selected on every row that can be selected (true on the current one, false on the others), so the text and the trailing detail do not shift when the selection changes."
       ko="짧은 항목이 많은 사이드 패널에서는 density=&quot;compact&quot;로 행의 최소 높이를 36px로 줄이고(DataTable·KeyValueList와 같음), separators={false}로 행 사이의 구분선을 없앱니다. selected={true}인 행은 앱이 지금 보여 주는 행으로, 끝에 체크가 표시되고 행의 버튼이나 링크에 aria-current=&quot;true&quot;가 붙습니다. 선택할 수 있는 모든 행에 selected를 주면(현재 행은 true, 나머지는 false) 선택이 바뀌어도 글자와 끝의 내용이 움직이지 않습니다." />}>
       <div className="grid grid--2">
@@ -669,7 +669,7 @@ function CompactLists() {
 function KeyValues() {
   const t = useT();
   return (
-    <Section title={t({ en: 'Key-value list', ko: '키-값 목록' })} intro={<L
+    <Section id="key-value-list" refs={['KeyValueList']} title={t({ en: 'Key-value list', ko: '키-값 목록' })} intro={<L
       en="Labels and their values, for a detail panel or an inspector. A long value wraps (with overflow=&quot;truncate&quot;, it keeps to one line until pressed), and with copyable, each row with something to copy gets a copy button. Inside a card or a panel, plain drops the surface; the CSS variable --sg-kv-inset (16 px unless set) is how far the rows' text sits from the list's sides, so 0px lines it up with content the panel already pads."
       ko="상세 패널이나 인스펙터에서 라벨과 값을 짝지어 보여 줍니다. 긴 값은 줄바꿈되고(overflow=&quot;truncate&quot;를 주면 한 줄로 줄였다가 누르면 펼쳐집니다), copyable을 주면 복사할 값이 있는 행마다 복사 버튼이 생깁니다. 카드나 패널 안에서는 plain으로 표면을 없앱니다. 목록의 좌우 여백은 CSS 변수 --sg-kv-inset(기본 16px)으로 정하므로, 패널에 이미 여백이 있다면 0px로 맞춥니다." />}>
       <div className="grid grid--2">
@@ -733,7 +733,7 @@ function Attachments() {
   const shown = (k: string) => !gone.includes(k);
   const photoName = t({ en: 'Sunrise over Seongsan Ilchulbong, Jeju, summer 2026.jpg', ko: '제주 성산일출봉 해돋이, 2026년 여름 여행.jpg' });
   return (
-    <Section title={t({ en: 'Attachment card', ko: '첨부 파일 카드' })} intro={<L
+    <Section id="attachment-card" refs={['AttachmentCard']} title={t({ en: 'Attachment card', ko: '첨부 파일 카드' })} intro={<L
       en={<>A file attached to a message or a form, as a two-line card: the file name, and below it its type and size, how far its upload has gone, or why it failed. A file that uploads only when the message is sent uses <Code>status="queued"</Code>: it says so, with its size. Cancel, Retry and Remove appear only when their callbacks are set.</>}
       ko={<>메시지나 폼에 첨부한 파일을 두 줄 카드로 보여 줍니다. 파일 이름 아래에 종류와 크기, 업로드 진행률이나 실패 이유가 나옵니다. 메시지를 보낼 때 업로드되는 파일에는 <Code>status="queued"</Code>를 쓰며, 크기와 함께 ‘보낼 때 업로드’로 표시됩니다. 취소, 다시 시도, 제거 버튼은 해당 콜백을 준 것만 보입니다.</>} />}>
       <Demo col data-demo="attachment" caption={<L
@@ -770,7 +770,7 @@ function Attachments() {
 function ListIconSizes() {
   const t = useT();
   return (
-    <Section title={t({ en: 'Leading icon size', ko: '앞 아이콘 크기' })} intro={<L
+    <Section id="leading-icon-size" title={t({ en: 'Leading icon size', ko: '앞 아이콘 크기' })} intro={<L
       en="A list row's leading icon is 18 px in a 30 px box. The CSS variable --sg-list-leading-icon-size, set on the List or any element around it, changes that: an icon larger than 30 px grows the box, and the separator still starts at the text. Icons drawn on a 16 px grid stay sharp at 16 or 32 px; a larger icon reads best without a tile (plainLeading)."
       ko="목록 행의 앞 아이콘은 30px 상자 안에서 18px입니다. List나 그 바깥 요소에 CSS 변수 --sg-list-leading-icon-size를 주면 크기가 바뀝니다. 아이콘이 30px보다 크면 상자도 커지고, 구분선은 그대로 글자에서 시작합니다. 16px 격자에 그린 아이콘은 16px이나 32px에서 선명하고, 큰 아이콘은 타일 없이(plainLeading) 두는 편이 낫습니다." />}>
       <div className="grid grid--2">
@@ -801,7 +801,7 @@ function AvatarGroups() {
   const anchor = useRef<HTMLElement | null>(null);
   const groupLabels = { group: (n: number) => t({ en: `${n} people`, ko: `참여자 ${n}명` }), more: (n: number) => t({ en: `${n} more`, ko: `나머지 ${n}명` }) };
   return (
-    <Section title={t({ en: 'Avatar group', ko: '아바타 그룹' })} intro={<L
+    <Section id="avatar-group" refs={['AvatarGroup', 'Avatar']} title={t({ en: 'Avatar group', ko: '아바타 그룹' })} intro={<L
       en="Shows several people as overlapping faces and folds the rest into +N; the group reads as a head count, such as ‘8 people’, and each visible person by name. With onMoreClick, +N becomes a button that can open the full list."
       ko="여러 사람을 겹친 얼굴로 보여 주고 나머지는 +N으로 줄이며, 그룹은 ‘참여자 8명’처럼 인원으로, 보이는 사람은 각자 이름으로 읽힙니다. onMoreClick을 주면 +N이 버튼이 되어 전체 목록을 띄울 수 있습니다." />}>
       <div className="grid grid--2">
@@ -847,10 +847,10 @@ export function Overlays() {
   const menuBtn = useRef<HTMLButtonElement>(null), popBtn = useRef<HTMLButtonElement>(null);
   const toast = useToast();
   return (
-    <Page title={t({ en: 'Overlays', ko: '오버레이' })} api={['Menu', 'MenuItem', 'MenuRadioGroup', 'MenuLabel', 'Popover', 'Dialog', 'ActionSheet', 'Sheet', 'Drawer', 'ContextMenu', 'Toaster']} intro={<L
+    <Page title={t({ en: 'Overlays', ko: '오버레이' })} intro={<L
       en="Menus and popovers bloom from their anchor; sheets rise from the bottom and close when dragged down. The background is dimmed, never blurred."
       ko="메뉴와 팝오버는 앵커에서 피어나고, 시트는 아래에서 올라와 끌어내려 닫습니다. 배경은 흐리게 하지 않고 어둡게만 합니다." />}>
-      <Section title={t({ en: 'Menu · popover', ko: '메뉴 · 팝오버' })} intro={<L
+      <Section id="menu-popover" refs={['Menu', 'MenuItem', 'MenuRadioGroup', 'MenuLabel', 'Popover']} title={t({ en: 'Menu · popover', ko: '메뉴 · 팝오버' })} intro={<L
         en="Items where only one is chosen, such as a travel mode or a model, go in a MenuRadioGroup: screen readers then announce them as radio buttons in one group, not as separate checkboxes. Outside a group, an item with the checked option stays a checkbox, for settings that are on or off independently. A popover fits its content, up to 340 px wide; the width option sets its width instead (here 360 px). Either way it stays at least 12 px clear of the screen's edges."
         ko="이동 수단이나 모델처럼 하나만 고르는 항목은 MenuRadioGroup으로 묶습니다. 그러면 스크린 리더가 각각의 체크박스가 아니라 한 그룹의 라디오 버튼으로 읽습니다. 그룹 밖에서 checked 옵션을 준 항목은 체크박스로 남으니, 따로따로 켜고 끄는 설정에 씁니다. 팝오버는 내용에 맞춰 최대 340px까지 넓어집니다. width 옵션을 주면 그 너비가 됩니다(여기서는 360px). 어느 쪽이든 화면 가장자리와 최소 12px 간격을 둡니다." />}>
         <Demo>
@@ -875,7 +875,7 @@ export function Overlays() {
         </Demo>
         <Usage example={OverlaysMenu} code={overlaysMenuSrc} />
       </Section>
-      <Section title={t({ en: 'Dialog · action sheet · sheet', ko: '대화상자 · 액션 시트 · 시트' })}>
+      <Section id="dialogs-and-sheets" refs={['Dialog', 'ActionSheet', 'Sheet']} title={t({ en: 'Dialog · action sheet · sheet', ko: '대화상자 · 액션 시트 · 시트' })}>
         <Demo>
           <Button variant="tinted" tone="danger" onClick={() => setDialog(true)}>{t({ en: 'Delete place…', ko: '장소 삭제…' })}</Button>
           <Dialog open={dialog} onClose={() => setDialog(false)} icon={<Trash2 />} tone="danger" title={t({ en: 'Delete this place?', ko: '이 장소를 삭제할까요?' })}
@@ -903,7 +903,7 @@ export function Overlays() {
         <Usage example={OverlaysDialog} code={overlaysDialogSrc} />
       </Section>
       <Drawers />
-      <Section title={t({ en: 'Context menu · toast', ko: '컨텍스트 메뉴 · 토스트' })} intro={<L
+      <Section id="context-menu-toast" refs={['ContextMenu', 'Toaster']} title={t({ en: 'Context menu · toast', ko: '컨텍스트 메뉴 · 토스트' })} intro={<L
         en="A long press or a right-click (keyboard: Shift+F10) lifts the item and opens a menu beside it."
         ko="길게 누르거나 마우스 오른쪽 버튼을 클릭하면(키보드: Shift+F10) 항목이 떠오르고 메뉴가 옆에 나타납니다." />}>
         <Demo>

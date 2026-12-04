@@ -68,8 +68,13 @@ defects these checks would have found.
   (스크롤, 툴팁, 필터 바, 드로어), not coined words, and no translationese. One term per concept across pages; the
   docs call component props "options".
 - Every exported component option has JSDoc, unless the shared descriptions in `scripts/docs-props.mjs` cover it.
-  Regenerate the API tabs with `node scripts/docs-props.mjs`; CI runs it with `--check` and fails on a missing
+  Regenerate the reference's option tables with `node scripts/docs-props.mjs`; CI runs it with `--check` and fails on a missing
   description or a stale `apps/docs/src/generated/props.json`.
+- The docs site is three documents: the introduction at the root, the gallery (`gallery/`, the demos) and the
+  reference (`reference/`). A reference entry (one per component and type) is the option table from `props.json`
+  (above), then the component's spec — parts with their tokens, variants, states, motion, roles and keys — which
+  `scripts/docs-specs.mjs` generates whenever the docs app is started or built; the spec needs no regenerating by
+  hand. If a spec reads wrong, the script usually cannot place one of the rules: fix the script, not the stylesheet.
 - A visible label must stay inside the control's accessible name as a word (WCAG 2.5.3): "3 페이지", not "3페이지",
   for a page button showing "3". Check copy suggestions against this before applying them.
 - Prose is reviewed separately from code (this project uses Gemini through the `agy` CLI; see

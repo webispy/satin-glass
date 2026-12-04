@@ -21,7 +21,7 @@
 | `packages/core` | `@satin-glass/core` | 프레임워크 없는 동작(스프링, 포인터 광택, 물방울 선택 표시, 오버레이 배치·피어남·포커스·레이어 스택, 드래그·길게 누르기)과 컴포넌트 CSS(`styles.css`, 카테고리별 `css/*.css`, `styles.layer.css`) |
 | `packages/react` | `@satin-glass/react` | React 컴포넌트와 훅. 카테고리별 진입점(`/controls`, `/data` …)과 코어의 CSS를 함께 싣는다 |
 | `packages/a2ui` | `@satin-glass/a2ui` (비공개, 배포하지 않음) | A2UI 에이전트 화면(프로토콜 v1.0·v0.9.1, 기본 카탈로그)을 Satin Glass 컴포넌트로 그린다. 문서의 A2UI 페이지가 이 패키지를 쓴다 |
-| `apps/docs` | — | 문서·카탈로그 앱(Vite). 테마 전환과 실제 앱 형태의 쇼케이스 포함 |
+| `apps/docs` | — | 문서 사이트(Vite). 소개, 테마를 바꿔 가며 만져 보는 데모 갤러리, 모든 컴포넌트의 옵션과 명세를 담은 레퍼런스 |
 | `tests/e2e` | — | Playwright: 상호작용(Chromium·WebKit·Firefox), 성능(CPU 4배 감속), 스크린샷 |
 
 ## 사용
@@ -102,7 +102,7 @@ pnpm e2e:affected  # 작업 중과 push 전에: 바뀐 것의 스위트만 Chrom
 
 `e2e:changed`는 바뀐 파일을 카테고리에 대응시키고(컴포넌트는 카테고리 진입점과 import 관계, CSS는 파일 이름, 문서 페이지는 보여 주는 카테고리나 가져다 쓰는 컴포넌트, 문서 스타일시트는 바뀐 줄의 클래스를 쓰는 페이지), 그 카테고리를 다루는 스위트(각 파일의 `// covers:` 줄)를 세 엔진에서 실행한다. 렌더링 매트릭스·예외 상황·axe·동작 줄이기는 Chromium에서 한 번만 돌린다. 토큰, 코어 동작, foundation처럼 모든 카테고리가 의존하는 것이나 카테고리를 알 수 없는 파일이 바뀌면 전체를 실행한다. 기준은 브랜치에서는 main과의 분기점, main에서는 커밋하지 않은 변경이다. 릴리스 전에는 전체 `pnpm e2e`를 돌린다. 실행할 때마다 스위트별 전체 출력을 `tests/e2e/last-run.log`에 남기고, 실패한 스위트는 맨 끝에 모아 보여 준다.
 
-문서 앱은 URL로 표시 설정을 받는다(`?mode=dark&hc=1&rt=1&rm=1&motion=calm`). 예외 상황을 모아 둔 `#/lab` 페이지가 있다.
+문서 사이트는 URL로 표시 설정을 받는다(`?mode=dark&hc=1&rt=1&rm=1&motion=calm`). 예외 상황은 갤러리의 `#/lab` 페이지에 모아 두었다.
 
 설계 원칙과 결정 사항은 [`docs/design-language.md`](docs/design-language.md)에 있다.
 

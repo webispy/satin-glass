@@ -37,7 +37,7 @@ function useProductColumns() {
 export function TablePage() {
   const t = useT();
   return (
-    <Page title={t({ en: 'Tables', ko: '표' })} api={['DataTable', 'Column', 'ColumnChooser', 'FilterBar']} intro={<L
+    <Page title={t({ en: 'Tables', ko: '표' })} intro={<L
       en="A table for comparing numbers and choosing rows. One component covers a short list, column groups and summary rows, thousands of rows, and a table sorted and paged on a server."
       ko="숫자를 비교하고 행을 선택하는 표입니다. 짧은 목록부터 열 그룹과 요약 행, 수천 행, 서버가 정렬과 페이지네이션을 맡는 표까지 한 컴포넌트로 만듭니다." />}>
       <Basic />
@@ -56,7 +56,7 @@ function Basic() {
   const t = useT(), d = useData(), labels = useTableLabels(), c = useProductColumns();
   const [density, setDensity] = useState<'regular' | 'compact'>('regular');
   return (
-    <Section title={t({ en: 'Sorting', ko: '정렬' })} intro={<L
+    <Section id="sorting" refs={['DataTable', 'Column']} title={t({ en: 'Sorting', ko: '정렬' })} intro={<L
       en="Pressing a header sorts ascending, then descending, then not at all. A column read largest first can start descending (firstSort); empty values always sort last."
       ko="헤더를 누르면 오름차순 → 내림차순 → 정렬 해제 순서로 바뀝니다. 큰 값부터 보는 열은 내림차순부터 시작할 수 있고(firstSort), 빈 값은 늘 맨 뒤에 둡니다." />}>
       <Demo col data-demo="table-basic">
@@ -72,7 +72,7 @@ function Selection() {
   const t = useT(), d = useData(), labels = useTableLabels(), c = useProductColumns();
   const [sel, setSel] = useState<string[]>(['p2']);
   return (
-    <Section title={t({ en: 'Selecting rows', ko: '행 선택' })} intro={<L
+    <Section id="selecting-rows" title={t({ en: 'Selecting rows', ko: '행 선택' })} intro={<L
       en="The header checkbox is indeterminate while some rows are selected. Shift-click selects a range; from the keyboard, Space selects a row and Ctrl/Cmd+A selects them all."
       ko="일부만 선택하면 헤더 체크박스가 일부 선택 상태(indeterminate)가 됩니다. Shift+클릭으로 범위를 선택하고, 키보드로는 Space로 행을, Ctrl/Cmd+A로 모든 행을 선택합니다." />}>
       <Demo col data-demo="table-select">
@@ -101,7 +101,7 @@ function Filters() {
   const rows = d.PRODUCTS.filter((p) => (!q || p.name.toLocaleLowerCase(d.locale).includes(query)) && (cat === 'all' || p.category === cat) && (!inStock || p.stock > 0) && (!cheap || p.price < 30000));
   const clear = () => { setQ(''); setCat('all'); setInStock(false); setCheap(false); };
   return (
-    <Section title={t({ en: 'Filter bar (FilterBar)', ko: '필터 바 (FilterBar)' })} intro={<L
+    <Section id="filter-bar" refs={['FilterBar']} title={t({ en: 'Filter bar (FilterBar)', ko: '필터 바 (FilterBar)' })} intro={<L
       en="Search, filters, the applied count and Clear sit in one row above a table or a list. The app owns the filter state, the count and the reset; after Clear, the bar moves focus to the first control."
       ko="표나 목록 위에 검색, 필터, 적용 개수, 초기화를 한 줄로 놓습니다. 필터 상태와 적용 개수, 초기화 동작은 앱이 맡고, 초기화를 누르면 바가 첫 컨트롤로 포커스를 옮깁니다." />}>
       <Demo col data-demo="filterbar">
@@ -148,7 +148,7 @@ function Groups() {
     { key: 'reviews', header: t({ en: 'Reviews', ko: '후기 수' }), group: g.reviews, align: 'end', width: 84, sortable: true, firstSort: 'desc', render: (p, { pinned }) => (pinned ? '' : d.num(p.reviews)) },
   ];
   return (
-    <Section title={t({ en: 'Column groups · summary rows · frozen columns · choosing columns', ko: '열 그룹 · 요약 행 · 고정 열 · 열 선택' })} intro={<L
+    <Section id="column-groups" refs={['ColumnChooser']} title={t({ en: 'Column groups · summary rows · frozen columns · choosing columns', ko: '열 그룹 · 요약 행 · 고정 열 · 열 선택' })} intro={<L
       en="Adjacent columns share a group header, summary rows stay on top whatever the sort, and the first column stays when the table scrolls sideways. A ColumnChooser picks which columns show, though frozen columns (by default) and the last visible one cannot be hidden; columnLines draws vertical lines where the group changes or between every column."
       ko="이어진 열은 그룹 헤더를 함께 쓰고, 요약 행은 정렬과 상관없이 위에 고정되며, 가로로 스크롤해도 첫 열이 남습니다. 열 선택(ColumnChooser)으로 표시할 열을 고르되 고정 열(기본값)과 마지막 남은 열은 숨길 수 없고, columnLines로 그룹이 바뀌는 곳이나 모든 열 사이에 세로줄을 긋습니다." />}>
       <Demo col data-demo="table-groups">
@@ -176,7 +176,7 @@ function Cells() {
     { key: 'status', header: t({ en: 'Status', ko: '상태' }), width: 110, render: (p) => (p.paused ? <Tag>{t({ en: 'Paused', ko: '판매 중지' })}</Tag> : p.daysLeft !== null && p.daysLeft <= 7 ? <Tag tone="danger">{t({ en: 'Low stock', ko: '재고 부족' })}</Tag> : <Tag tone="success">{t({ en: 'On sale', ko: '판매 중' })}</Tag>) },
   ];
   return (
-    <Section title={t({ en: 'Inside cells', ko: '셀 안의 표시' })} intro={<L
+    <Section id="inside-cells" title={t({ en: 'Inside cells', ko: '셀 안의 표시' })} intro={<L
       en="A short bar beside a number compares sizes, and cell classes mark the best value (sg-cell-strong), values to look at (sg-cell-warning, sg-cell-danger) and values that matter less (sg-cell-muted). Weight or a tag's words change with the colour, so the meaning does not rest on colour alone."
       ko="숫자 옆 짧은 막대로 크기를 비교하고, 셀 클래스로 가장 좋은 값(sg-cell-strong), 살펴볼 값(sg-cell-warning·sg-cell-danger), 덜 중요한 값(sg-cell-muted)을 표시합니다. 색만으로 의미를 전하지 않도록 굵기나 태그 글자가 함께 바뀝니다." />}>
       <Demo col data-demo="table-cells">
@@ -196,7 +196,7 @@ function States() {
   useEffect(() => { if (!loading) return; const id = setTimeout(() => setLoading(false), 1600); return () => clearTimeout(id); }, [loading]);
   const rows = emptyOn ? [] : d.PRODUCTS.slice(0, 5);
   return (
-    <Section title={t({ en: 'Loading · empty', ko: '불러오는 중 · 빈 상태' })} intro={<L
+    <Section id="loading-and-empty" title={t({ en: 'Loading · empty', ko: '불러오는 중 · 빈 상태' })} intro={<L
       en="The first load shows row-shaped placeholders (skeletons); a reload dims the rows already there under a progress line. With no rows, the table says what is empty and what can be done."
       ko="처음 불러올 때는 행 모양의 스켈레톤을, 다시 불러올 때는 흐려진 행 위에 진행 표시줄을 보여 줍니다. 행이 없으면 무엇이 비었고 무엇을 할 수 있는지 알려 줍니다." />}>
       <Demo col data-demo="table-states">
@@ -246,7 +246,7 @@ function Server() {
   }, [page, sort, d]);
   const from = d.num((page - 1) * PAGE + 1), to = d.num(Math.min(page * PAGE, d.ORDERS.length)), all = d.num(d.ORDERS.length);
   return (
-    <Section title={t({ en: 'Sorted and paged by a server', ko: '서버 정렬과 페이지네이션' })} intro={<L
+    <Section id="server-sorting-and-paging" title={t({ en: 'Sorted and paged by a server', ko: '서버 정렬과 페이지네이션' })} intro={<L
       en="With manualSort the table only reports that the sort changed and shows the rows it is given. Pagination moves between pages, and the total row count (rowCount) is exposed to screen readers."
       ko="manualSort를 켜면 표는 정렬이 바뀌었다고 알리기만 하고, 받은 행을 그대로 보여 줍니다. 페이지 이동은 Pagination이 맡고, 전체 행 수(rowCount)는 스크린 리더에 알려 줍니다." />}>
       <Demo col data-demo="table-server">
@@ -267,7 +267,7 @@ function Virtual() {
   const [sel, setSel] = useState<string[]>([]);
   const cols = useMemo(() => orderColumns.map((c, i) => (i === 0 ? { ...c, sticky: true } : c)), [orderColumns]);
   return (
-    <Section title={t({ en: 'Thousands of rows', ko: '수천 행' })} intro={<L
+    <Section id="thousands-of-rows" title={t({ en: 'Thousands of rows', ko: '수천 행' })} intro={<L
       en="A table given a maxHeight draws only the rows in view once it has more than 80, showing still placeholders during a fast fling. A key that jumps far (such as Ctrl+End) draws that row first, then moves focus to it."
       ko="maxHeight로 높이를 정한 표는 80행이 넘으면 화면에 보이는 행만 그리고, 빠르게 스크롤하는 동안에는 움직이지 않는 플레이스홀더를 보여 줍니다. Ctrl+End처럼 키보드로 먼 행까지 가면 그 행을 그린 뒤 포커스를 옮깁니다." />}>
       <Demo col data-demo="table-virtual">

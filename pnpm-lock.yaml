@@ -17,6 +17,9 @@ importers:
       playwright:
         specifier: 1.65.1
         version: 1.65.1
+      postcss:
+        specifier: 8.5.33
+        version: 8.5.33
       tsup:
         specifier: 9.0.0
         version: 9.0.0(postcss@8.5.33)(tsx@4.23.15)(typescript@5.9.3)

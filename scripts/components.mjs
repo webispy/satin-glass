@@ -284,8 +284,9 @@ export function manifest() {
     const src = read(`${E2E}${f}`);
     if (!/^\/\/ covers: /m.test(src)) continue;   /* helpers and runners */
     /* the pages it opens (`#/id`, or an id passed to its own `go('table')`), or every page when it walks them all
-       (imports PAGES from pages.mjs; one that only narrows a list of its own with `within` opens that list) */
-    const visits = /import\s*\{[^}]*\bPAGES\b[^}]*\}\s*from\s*'\.\/pages\.mjs'/.test(src) ? null : new Set([...src.matchAll(/#\/([a-z0-9-]+)|['"`]([a-z0-9-]+)['"`]/g)].map((m) => m[1] ?? m[2]).filter((id) => routeSet.has(id)));
+       (imports PAGES, or WALK with the other documents' pages too, from pages.mjs; one that only narrows a list of its own
+       with `within` opens that list) */
+    const visits = /import\s*\{[^}]*\b(?:PAGES|WALK)\b[^}]*\}\s*from\s*'\.\/pages\.mjs'/.test(src) ? null : new Set([...src.matchAll(/#\/([a-z0-9-]+)|['"`]([a-z0-9-]+)['"`]/g)].map((m) => m[1] ?? m[2]).filter((id) => routeSet.has(id)));
     suiteRoutes[f] = visits ? [...visits].sort() : ['*'];
     const onPage = (n) => !visits || out[n].pages.some((p) => p === '*' || visits.has(p));
     const hit = new Set();

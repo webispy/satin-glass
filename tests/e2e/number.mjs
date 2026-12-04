@@ -15,7 +15,7 @@ const open = async (q = '', width = 1280) => {
   const p = await b.newPage({ viewport: { width, height: 900 } });
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.ORIGIN}/?rm=1&${q}#/inputs`);
+  await p.goto(`${pw.GALLERY}/?rm=1&${q}#/inputs`);
   const f = p.locator('.docs__page .demo [role=spinbutton]');
   await f.first().waitFor();
   await p.evaluate(() => document.fonts.ready);

@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Accordion, Button, CodeBlock, Menu, MenuItem, Tabs, Text } from '@satin-glass/react';
-import { Api } from './api';
-import { AppWindow, ChevronDown, FileCode2, ListTree, SquareTerminal } from 'lucide-react';
+import { Accordion, Button, CodeBlock, Menu, MenuItem, Text } from '@satin-glass/react';
+import { AppWindow, BookOpenText, ChevronDown, FileCode2, ListTree, SquareTerminal } from 'lucide-react';
 import { useT } from './i18n';
+import { useSite } from './frame';
 
-/** A docs page. With `api` it has two tabs, the demos and the API (#/page/api), and a contents list of the open tab:
-    a rail at the side on wide screens, a button in the floating top bar on narrower ones. */
-export function Page({ title, intro, api, children }: { title: string; intro?: ReactNode; api?: string[]; children: ReactNode }) {
-  const t = useT();
-  const [hash, setHash] = useState(() => location.hash);
-  useEffect(() => { const on = () => setHash(location.hash); addEventListener('hashchange', on); return () => removeEventListener('hashchange', on); }, []);
-  const [, id, sub] = hash.replace(/^#\/?/, '#/').split('/');
-  const tab: 'demos' | 'api' = api && sub === 'api' ? 'api' : 'demos';
+/** A docs page, with a contents list of its sections: a rail at the side on wide screens, a button in the floating
+    top bar on narrower ones. In the gallery a hash with a section (#/buttons/icon-buttons) opens the page at that
+    demo section; the reference links to its demos that way. `refs` are the exports the page demonstrates above its
+    first section (as Section's refs). */
+export function Page({ title, intro, refs, children }: { title: string; intro?: ReactNode; refs?: string[]; children: ReactNode }) {
   const body = useRef<HTMLDivElement>(null);
   return (
     <article className={['docs__page', 'docs__page--toc'].join(' ')}>
@@ -20,26 +17,18 @@ export function Page({ title, intro, api, children }: { title: string; intro?: R
         <header>
           <Text variant="display">{title}</Text>
           {intro && <Text variant="callout" tone="secondary" style={{ marginTop: 8 }}>{intro}</Text>}
+          {refs && refs.length > 0 && <Refs names={refs} />}
         </header>
-        <div ref={body}>
-          {api ? (
-            <Tabs className="docs__tabs" aria-label={t({ en: 'Page sections', ko: '페이지 구성' })} value={tab}
-              onChange={(v) => { location.hash = `#/${id}${v === 'api' ? '/api' : ''}`; }}
-              items={[
-                { value: 'demos', label: t({ en: 'Demos', ko: '데모' }), content: children },
-                { value: 'api', label: 'API', content: <Api names={api} /> },
-              ]} />
-          ) : children}
-        </div>
+        <div ref={body}>{children}</div>
       </div>
-      <Contents root={body} tab={tab} />
+      <Contents root={body} tab="page" />
     </article>
   );
 }
 
 /* the open tab's sections: what it holds, where the reader is (the last heading above the upper third of the view),
    and a jump to each. Headings are found in the rendered page, so a page lists nothing by hand. Wide screens list them
-   in a rail beside the page; narrower ones get a button in the floating top bar, so the list is in reach wherever the
+   in a rail beside the page; narrower ones get a button in the site's header, so the list is in reach wherever the
    page is scrolled, and the button names the section in view. */
 function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: string }) {
   const t = useT();
@@ -48,7 +37,28 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const [btn, setBtn] = useState<HTMLButtonElement | null>(null);
-  useEffect(() => setSlot(document.getElementById('docs-contents-slot')), []);
+  /* whether the rail shows: the main column at least 1240 px wide, as the stylesheet's container query */
+  const [rail, setRail] = useState(false);
+  useEffect(() => {
+    const main = document.querySelector('.docs__main');
+    if (!main) return;
+    const ro = new ResizeObserver(() => setRail(main.getBoundingClientRect().width >= 1240));
+    ro.observe(main);
+    return () => ro.disconnect();
+  }, []);
+  /* the button goes in the site's header, unless the rail shows: as the rail comes in, a menu open on the button
+     closes, and focus on either goes to the same place in the rail (the section in view) */
+  useEffect(() => {
+    const a = document.activeElement;
+    const held = rail && !!a && (a.closest('.docs__contents-btn') || a.closest('.docs__contents-menu'));
+    setOpen(false);
+    setSlot(rail ? null : document.getElementById('docs-contents-head'));
+    if (!held) return;
+    const to = () => (document.querySelector<HTMLElement>('.docs__toc a[aria-current]') ?? document.querySelector<HTMLElement>('.docs__toc a'))?.focus();
+    const f = requestAnimationFrame(() => requestAnimationFrame(to));
+    const late = setTimeout(() => { if (!document.activeElement?.closest('.docs__toc')) to(); }, 400);   /* after the menu has given focus back */
+    return () => { cancelAnimationFrame(f); clearTimeout(late); };
+  }, [rail]);
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -83,7 +93,16 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
     return () => { mo.disconnect(); removeEventListener('scroll', onScroll); };
   }, [root, tab]);
   if (heads.length < 2) return null;
-  const go = (hid: string) => document.getElementById(hid)?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const go = (hid: string) => {
+    const h = document.getElementById(hid);
+    if (!h) return;
+    /* motion as the reader set it: the docs' own reduce motion (?rm=1), or the system's */
+    const still = h.closest('[data-sg-reduce-motion]')?.getAttribute('data-sg-reduce-motion') === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    h.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+    /* focus goes with it, so the next Tab carries on from that section */
+    if (!h.hasAttribute('tabindex')) h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  };
   const label = t({ en: 'On this page', ko: '이 페이지에서' });
   const current = heads.find((h) => h.id === at);
   return (
@@ -97,13 +116,16 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
           ))}
         </ul>
       </nav>
+      {/* a plain button on the header's glass; its menu solid, as reduce transparency draws it: open over a page that
+          shows glass of its own it would be one large blurred surface too many (design-language §3, at most six), and
+          the sections stay legible over the text passing under it */}
       {slot && createPortal(
         <>
-          <Button ref={setBtn} variant="glass" className="docs__contents-btn" startIcon={<ListTree />} endIcon={<ChevronDown />}
+          <Button ref={setBtn} variant="plain" className="docs__contents-btn" startIcon={<ListTree />} endIcon={<ChevronDown />}
             aria-haspopup="menu" aria-expanded={open} aria-label={current ? `${label}: ${current.text}` : label} onClick={() => setOpen((v) => !v)}>
             <span className="docs__contents-cur">{current?.text ?? label}</span>
           </Button>
-          <Menu open={open} onClose={() => setOpen(false)} anchor={btn} placement="bottom-start" aria-label={label} className="docs__contents-menu">
+          <Menu open={open} onClose={() => setOpen(false)} anchor={btn} placement="bottom-start" aria-label={label} className="docs__contents-menu sg-reduce-transparency">
             {heads.map((h) => (
               <MenuItem key={h.id} aria-current={h.id === at ? 'location' : undefined} className={h.sub ? 'docs__contents-sub' : undefined} onSelect={() => go(h.id)}>{h.text}</MenuItem>
             ))}
@@ -113,13 +135,29 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
   );
 }
 
-export function Section({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
+/** A section of a page. In the gallery, `id` names it in links (#/buttons/icon-buttons; stable, never by position)
+    and `refs` are the exports it demonstrates, each linked to its reference entry; scripts/docs-specs.mjs reads both,
+    for the reference's links back to the demo. */
+export function Section({ title, intro, id, refs, children }: { title: string; intro?: ReactNode; id?: string; refs?: string[]; children: ReactNode }) {
   return (
-    <section className="section">
+    <section className="section" id={id ? `demo-${id}` : undefined}>
       <Text variant="title-3" as="h2">{title}</Text>
+      {refs && refs.length > 0 && <Refs names={refs} />}
       {intro && <Text variant="subhead" tone="secondary" as="p">{intro}</Text>}
       {children}
     </section>
+  );
+}
+
+/* the exports a demo section shows, each a link to its entry in the reference */
+function Refs({ names }: { names: string[] }) {
+  const t = useT(), site = useSite();
+  return (
+    <p className="section__refs">
+      <BookOpenText aria-hidden="true" />
+      <span>{t({ en: 'Options and spec:', ko: '옵션과 명세:' })}</span>
+      {names.map((n) => <a key={n} href={site('reference', `#/${n}`)}><code>{n}</code></a>)}
+    </p>
   );
 }
 

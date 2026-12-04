@@ -14,8 +14,10 @@ const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const U = (id, q = '') => `${pw.ORIGIN}/${q}#/${id}`;
+const U = (id, q = '') => `${pw.GALLERY}/${q}#/${id}`;
 const errors = [];
+/* the docs' sidebar with a head and no footer: the reference's (its search above the list; the gallery's has no head) */
+const DOCS_HEAD = `${pw.REFERENCE}/?lang=ko#/`;
 const open = async (url, opts = {}) => {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
   const p = await ctx.newPage();
@@ -110,9 +112,10 @@ const DEMO = '[data-demo="sidebar-attached"]';
   await p.context().close();
 }
 
-/* the docs' frame: sections named, a short window scrolls the whole panel and reaches the last item */
-for (const h of [900, 220]) {
-  const p = await open(U('navigation', '?lang=ko'), { viewport: { width: 1280, height: h } });
+/* the docs' frame: the gallery's sections named; in a short window the reference's sidebar (its search in the head)
+   scrolls as a whole, keeping its list usable, and the last item can be reached in both */
+for (const [doc, h] of [['gallery', 900], ['gallery', 220], ['reference', 220]]) {
+  const p = await open(doc === 'gallery' ? U('navigation', '?lang=ko') : `${pw.REFERENCE}/?lang=ko#/Button`, { viewport: { width: 1280, height: h } });
   const m = await p.evaluate(() => {
     const s = document.querySelector('.docs__nav .sg-sidebar'), f = s.querySelector('.sg-sidebar__frame'), n = s.querySelector('nav');
     const groups = [...n.querySelectorAll('[role="group"]')].map((g) => document.getElementById(g.getAttribute('aria-labelledby'))?.textContent);
@@ -121,15 +124,16 @@ for (const h of [900, 220]) {
     const last = [...n.querySelectorAll('.sg-sidebar__item')].at(-1).getBoundingClientRect();
     /* the list's box and what of its 10 px paddings the rim took at its ends (#244): the room it keeps */
     const ncs = getComputedStyle(n), rim = 20 - parseFloat(ncs.paddingTop) - parseFloat(ncs.paddingBottom);
-    return { groups, scrolls, nav: n.getBoundingClientRect().height + rim, lastIn: last.bottom <= innerHeight + 1 && last.top >= 0, header: (() => { const h = s.querySelector('.sg-sidebar__header'); return !!h && !!h.querySelector('.docs__brand') && !!h.querySelector('.docs__lang') && !n.contains(h); })() };
+    return { groups, scrolls, nav: n.getBoundingClientRect().height + rim, lastIn: last.bottom <= innerHeight + 1 && last.top >= 0, header: !s.querySelector('.sg-sidebar__header') && !!document.querySelector('.site-head .site-head__brand') && !!document.querySelector('.site-head .docs__lang') };
   });
   if (h === 900) {
-    ok('docs frame: every group is named (Korean)', m.groups.length >= 4 && m.groups.every(Boolean) && m.groups[0] === '가이드', JSON.stringify(m.groups));
-    ok('docs frame: the brand and language switch sit in the header, outside the landmark', m.header);
+    ok('docs frame: every group is named (Korean)', m.groups.length >= 4 && m.groups.every(Boolean) && m.groups[0] === '갤러리', JSON.stringify(m.groups));
+    ok('docs frame: the brand and language switch sit in the site header; the gallery\'s sidebar holds only its pages', m.header);
     ok('docs frame: a tall window scrolls only the list', !m.scrolls, JSON.stringify(m));
   } else {
-    ok('docs frame: a short window scrolls the whole panel, keeping the list at least 120 px (with the rim at its end)', m.scrolls && m.nav >= 119, JSON.stringify(m));
-    ok('docs frame: the last item can be reached in a short window', m.lastIn, JSON.stringify(m));
+    if (doc === 'reference') ok('docs frame: a short window scrolls the whole panel (the search above the list), keeping the list at least 120 px (with the rim at its end)', m.scrolls && m.nav >= 119, JSON.stringify(m));
+    else ok('docs frame: a short window keeps the list at least 120 px (with the rim at its end)', m.nav >= 119, JSON.stringify(m));
+    ok(`docs frame: the last item can be reached in a short window (${doc})`, m.lastIn, JSON.stringify(m));
   }
   await p.context().close();
 }
@@ -218,49 +222,58 @@ const sideRoom = (s, panel) => {
   return Math.min(one(cs.borderTopLeftRadius, r.left - pr.left, r.top - pr.top), one(cs.borderTopRightRadius, pr.right - r.right, r.top - pr.top),
     one(cs.borderBottomLeftRadius, r.left - pr.left, pr.bottom - r.bottom), one(cs.borderBottomRightRadius, pr.right - r.right, pr.bottom - r.bottom));
 };
+/* the content edge of a scroller, from the panel's edges: start, top, bottom */
+const edges = (s, panel) => { const r = s.getBoundingClientRect(), pr = panel.getBoundingClientRect(), cs = getComputedStyle(s), rtl = cs.direction === 'rtl';
+  const start = rtl ? pr.right - (r.left + s.clientLeft + s.clientWidth - parseFloat(cs.paddingRight)) : r.left + s.clientLeft + parseFloat(cs.paddingLeft) - pr.left;
+  const top = r.top + s.clientTop + parseFloat(cs.paddingTop) - pr.top, bottom = pr.bottom - (r.top + s.clientTop + s.clientHeight - parseFloat(cs.paddingBottom));
+  return [start, top, bottom].map((x) => Math.round(x * 10) / 10); };
 for (const dir of ['ltr', 'rtl']) for (const h of [900, 220]) {
-  const p = await open(U('navigation', '?lang=ko'), { viewport: { width: 1280, height: h } });
-  const g = await p.evaluate(async ({ dir, room }) => {
+  const p = await open(DOCS_HEAD, { viewport: { width: 1280, height: h } });
+  const g = await p.evaluate(async ({ dir, room, edges }) => {
     document.documentElement.dir = dir;
-    const roomF = eval(room), frame2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const demo = [...document.querySelectorAll('main .sg-sidebar')].find((s) => !s.classList.contains('sg-sidebar--attached'));
-    demo.style.height = '150px';
+    const roomF = eval(room), edgesF = eval(edges), frame2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     await frame2(); await frame2();
-    /* the content edge of a scroller, from the panel's edges: start, top, bottom */
-    const edges = (s, panel) => { const r = s.getBoundingClientRect(), pr = panel.getBoundingClientRect(), cs = getComputedStyle(s), rtl = cs.direction === 'rtl';
-      const start = rtl ? pr.right - (r.left + s.clientLeft + s.clientWidth - parseFloat(cs.paddingRight)) : r.left + s.clientLeft + parseFloat(cs.paddingLeft) - pr.left;
-      const top = r.top + s.clientTop + parseFloat(cs.paddingTop) - pr.top, bottom = pr.bottom - (r.top + s.clientTop + s.clientHeight - parseFloat(cs.paddingBottom));
-      return [start, top, bottom].map((x) => Math.round(x * 10) / 10); };
     const docs = document.querySelector('.docs__nav .sg-sidebar'), f = docs.querySelector('.sg-sidebar__frame'), n = docs.querySelector('nav');
     const head = docs.querySelector('.sg-sidebar__header'), hr = head.getBoundingClientRect(), hcs = getComputedStyle(head);
-    const att = document.querySelector('.sg-sidebar--attached nav');
-    /* a plain sidebar nested in the glass one's list takes none of its rim */
-    const nest = document.createElement('div'); nest.className = 'sg-sidebar'; nest.innerHTML = '<div class="sg-sidebar__frame"><nav class="sg-sidebar__scroll"></nav></div>';
-    n.prepend(nest); const ncs = getComputedStyle(nest.querySelector('nav')), nested = [ncs.margin, ncs.padding]; nest.remove();
     return {
-      nested,
       scrolls: f.hasAttribute('data-sg-scrolls'),
-      docs: { room: Math.round(roomF(f.hasAttribute('data-sg-scrolls') ? f : n, docs) * 100) / 100, list: edges(n, docs), headTop: Math.round((hr.top + parseFloat(hcs.paddingTop) - docs.getBoundingClientRect().top) * 10) / 10 },
-      demo: { room: Math.round(roomF(demo.querySelector('nav'), demo) * 100) / 100, list: edges(demo.querySelector('nav'), demo), over: demo.querySelector('nav').scrollHeight > demo.querySelector('nav').clientHeight },
-      attached: getComputedStyle(att).margin,
+      docs: { room: Math.round(roomF(f.hasAttribute('data-sg-scrolls') ? f : n, docs) * 100) / 100, list: edgesF(n, docs), headTop: Math.round((hr.top + parseFloat(hcs.paddingTop) - docs.getBoundingClientRect().top) * 10) / 10 },
     };
-  }, { dir, room: String(sideRoom) });
+  }, { dir, room: String(sideRoom), edges: String(edges) });
+  await p.context().close();
   if (h === 900) {
     ok(`rim (${dir}): the docs' list keeps off the panel's rounded bottom corners, its rows where they were`, !g.scrolls && g.docs.room > 0 && g.docs.list[0] === 10 && g.docs.list[2] === 10, JSON.stringify(g.docs));
-    ok(`rim (${dir}): a list alone in its panel keeps off all four corners, its rows where they were`, g.demo.over && g.demo.room > 0 && g.demo.list.every((x) => x === 10), JSON.stringify(g.demo));
-    ok(`rim (${dir}): the attached sidebar's list takes no rim, nor a plain one nested in the glass one`, g.attached === '0px' && g.nested[0] === '0px' && g.nested[1] === '10px', JSON.stringify([g.attached, g.nested]));
+    /* the navigation demo's list alone in its panel, the attached one, and a plain one nested in the glass one */
+    const q = await open(U('navigation', '?lang=ko'), { viewport: { width: 1280, height: h } });
+    const d = await q.evaluate(async ({ dir, room, edges }) => {
+      document.documentElement.dir = dir;
+      const roomF = eval(room), edgesF = eval(edges), frame2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const demo = [...document.querySelectorAll('main .sg-sidebar')].find((s) => !s.classList.contains('sg-sidebar--attached'));
+      demo.style.height = '150px';
+      await frame2(); await frame2();
+      const att = document.querySelector('.sg-sidebar--attached nav'), n = document.querySelector('.docs__nav .sg-sidebar nav');
+      const nest = document.createElement('div'); nest.className = 'sg-sidebar'; nest.innerHTML = '<div class="sg-sidebar__frame"><nav class="sg-sidebar__scroll"></nav></div>';
+      n.prepend(nest); const ncs = getComputedStyle(nest.querySelector('nav')), nested = [ncs.margin, ncs.padding]; nest.remove();
+      return {
+        nested,
+        demo: { room: Math.round(roomF(demo.querySelector('nav'), demo) * 100) / 100, list: edgesF(demo.querySelector('nav'), demo), over: demo.querySelector('nav').scrollHeight > demo.querySelector('nav').clientHeight },
+        attached: getComputedStyle(att).margin,
+      };
+    }, { dir, room: String(sideRoom), edges: String(edges) });
+    ok(`rim (${dir}): a list alone in its panel keeps off all four corners, its rows where they were`, d.demo.over && d.demo.room > 0 && d.demo.list.every((x) => x === 10), JSON.stringify(d.demo));
+    ok(`rim (${dir}): the attached sidebar's list takes no rim, nor a plain one nested in the glass one`, d.attached === '0px' && d.nested[0] === '0px' && d.nested[1] === '10px', JSON.stringify([d.attached, d.nested]));
+    await q.context().close();
   } else {
     ok(`rim (${dir}): a short window marks the frame, which keeps off the corners while it scrolls as a whole`, g.scrolls && g.docs.room > 0, JSON.stringify(g));
     ok(`rim (${dir}): while the frame scrolls, the rows stay where they were and the header's content no more than 2 px further down`, g.docs.list[0] === 10 && g.docs.headTop >= 10 && g.docs.headTop <= 12, JSON.stringify(g.docs));
   }
-  await p.context().close();
 }
 
-/* The handoff where the frame starts to scroll as a whole stays where it was with the rim: the docs' sidebar (a header,
-   no footer) scrolls only its list while the header leaves the list 120 px, and its frame from one pixel less; then,
+/* The handoff where the frame starts to scroll as a whole stays where it was with the rim: the docs' sidebar with a
+   head (the reference's: a header, no footer) scrolls only its list while the header leaves the list 120 px, and its frame from one pixel less; then,
    grown back, the list again (the mark follows both ways). */
 {
-  const p = await open(U('navigation', '?lang=ko'), { viewport: { width: 1280, height: 900 } });
+  const p = await open(DOCS_HEAD, { viewport: { width: 1280, height: 900 } });
   /* room: what the header leaves the list; a whole panel of 100 px (room 'panel 100') leaves it less than nothing */
   const at = (room) => p.evaluate(async (room) => {
     const s = document.querySelector('.docs__nav .sg-sidebar'), f = s.querySelector('.sg-sidebar__frame'), head = s.querySelector('.sg-sidebar__header');
@@ -287,7 +300,7 @@ if (engine === 'chromium') {
   for (const [h, which, ends] of [[600, 'nav', ['end']], [220, '.sg-sidebar__frame', ['start', 'end']]]) {
     const ctx = await sb.newContext({ viewport: { width: 1280, height: h }, deviceScaleFactor: 2 }), p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push(e.message));
-    await p.goto(U('navigation', '?lang=ko')); await p.waitForSelector('.docs__nav .sg-sidebar__item'); await p.waitForTimeout(500);
+    await p.goto(DOCS_HEAD); await p.waitForSelector('.docs__nav .sg-sidebar__item'); await p.waitForTimeout(500);
     const sel = `.docs__nav .sg-sidebar ${which}`;
     for (const end of ends) {
       const k = await p.evaluate(async ({ sel, end }) => {

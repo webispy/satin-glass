@@ -56,7 +56,7 @@ let hovered = 0;
 /* ---------------------------------------------------------------- fixtures: the check must catch what it is for */
 {
   const p = await b.newPage({ viewport: { width: 800, height: 600 } });
-  await p.goto(`${pw.ORIGIN}/?mode=light#/overview`); await p.waitForTimeout(500);
+  await p.goto(`${pw.GALLERY}/?mode=light#/overview`); await p.waitForTimeout(500);
   const fx = async (html) => p.evaluate(({ html, TOL, MIN, scan }) => {
     const host = document.createElement('div'); host.className = 'fx-host'; host.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99999';
     host.innerHTML = html; document.body.appendChild(host);
@@ -94,7 +94,7 @@ for (const mode of ['light', 'dark']) for (const [w, h] of [[1280, 900], [390, 8
   const p = await b.newPage({ viewport: { width: w, height: h }, colorScheme: mode });
   let seen = 0;
   for (const page of PAGES) {
-    await p.goto(`${pw.ORIGIN}/?mode=${mode}&rm=1#/${page}`);
+    await p.goto(`${pw.GALLERY}/?mode=${mode}&rm=1#/${page}`);
     /* the page in main (it loads lazily into an empty placeholder): a scan of the frame alone compares little */
     const mounted = await p.waitForFunction(() => document.querySelector('main .docs__page')?.childElementCount > 0, null, { timeout: 10000 }).then(() => true, () => false);
     if (!mounted) { ok(`concentric corners · ${page} · ${mode} · ${w}: the page mounted in main within 10 s`, false); continue; }
@@ -123,7 +123,7 @@ for (const mode of ['light', 'dark']) for (const [w, h] of [[1280, 900], [390, 8
 {
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
   const open = async (page, name, click, root) => {
-    await p.goto(`${pw.ORIGIN}/?mode=light&rm=1#/${page}`); await p.waitForTimeout(600);
+    await p.goto(`${pw.GALLERY}/?mode=light&rm=1#/${page}`); await p.waitForTimeout(600);
     await click(); await p.waitForTimeout(500);
     const { bad, pairs } = await p.evaluate(scan, { TOL, MIN, root });
     ok(`concentric corners · ${name} open`, bad.length === 0 && pairs > 0, pairs === 0 ? 'nothing compared' : bad.slice(0, 5).join(' ;; '));

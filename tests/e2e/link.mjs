@@ -16,7 +16,7 @@ for (const [name, q, min] of THEMES) {
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.ORIGIN}/?lang=ko&rm=1&${q}#/type`);
+  await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&${q}#/type`);
   const links = p.locator('.docs__page .demo .sg-link');
   await links.first().waitFor();
   /* geometry and wrapping read after the web font is in */
@@ -69,7 +69,7 @@ for (const [name, q, min] of THEMES) {
 /* the prose links of Getting started are links now, and a link wrapped over two lines keeps its focus ring */
 {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
-  await p.goto(`${pw.ORIGIN}/?lang=ko&rm=1#/start`);
+  await p.goto(`${pw.REFERENCE}/?lang=ko&rm=1#/guide/start`);
   const a = p.locator('.docs__page .sg-link').first();
   await a.waitFor();
   ok('link · Getting started: the prose links are Links', (await p.locator('.docs__page .sg-link').count()) >= 5);
@@ -85,7 +85,7 @@ for (const [name, q, min] of THEMES) {
 if (engine === 'chromium') {
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
   await p.emulateMedia({ forcedColors: 'active' });
-  await p.goto(`${pw.ORIGIN}/?lang=ko&rm=1&mode=light#/type`);
+  await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&mode=light#/type`);
   const a = p.locator('.docs__page .demo .sg-link').first();
   await a.waitFor();
   const c = await a.evaluate((el) => { const s = document.createElement('span'); s.style.color = 'LinkText'; document.body.appendChild(s); const want = getComputedStyle(s).color; s.remove(); return { got: getComputedStyle(el).color, want, line: getComputedStyle(el).textDecorationLine }; });
@@ -96,7 +96,7 @@ if (engine === 'chromium') {
      and a plain .sg-link outside any provider follows the system's high contrast */
   const q = await b.newPage({ viewport: { width: 1280, height: 900 } });
   await q.emulateMedia({ contrast: 'more' });
-  await q.goto(`${pw.ORIGIN}/?lang=ko&rm=1&mode=light&hc=1#/type`);
+  await q.goto(`${pw.GALLERY}/?lang=ko&rm=1&mode=light&hc=1#/type`);
   await q.locator('.docs__page .demo .sg-link').first().waitFor();
   const w = await q.evaluate(() => {
     const put = (host) => { const a = document.createElement('a'); a.className = 'sg-link'; a.href = '#/type'; a.textContent = 'x'; host.appendChild(a); return parseFloat(getComputedStyle(a).textDecorationThickness); };

@@ -1,8 +1,11 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-doc="home">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- before the app loads: the colour scheme a ?mode= link asks for (the system's otherwise), so a dark page does not
+       first show a light canvas; the app then paints the theme's own background -->
+  <script>(function () { var m = new URLSearchParams(location.search).get('mode'); document.documentElement.style.colorScheme = m === 'dark' ? 'dark' : m === 'light' ? 'light' : 'light dark'; })();</script>
   <title>Satin Glass</title>
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
@@ -11,6 +14,6 @@
 </head>
 <body>
   <div id="root"></div>
-  <script type="module" src="/src/main.tsx"></script>
+  <script type="module" src="/src/home/main.tsx"></script>
 </body>
 </html>

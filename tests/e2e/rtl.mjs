@@ -10,7 +10,7 @@ const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const U = (id) => `${pw.ORIGIN}/?lang=en#/${id}`;
+const U = (id) => `${pw.GALLERY}/?lang=en#/${id}`;
 const errors = [];
 const page = async (id) => {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });

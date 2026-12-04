@@ -35,7 +35,7 @@ async function open(width = 1440, { query = '', photos = false } = {}) {
     outside.push(url);
     return photos && r.request().resourceType() === 'image' ? r.fulfill({ status: 200, contentType: 'image/svg+xml', body: PHOTO(url) }) : r.abort();
   });
-  await p.goto(`${pw.ORIGIN}/${query}#/a2ui`);
+  await p.goto(`${pw.GALLERY}/${query}#/a2ui`);
   await p.waitForSelector('[data-demo="a2ui-gallery"] .a2ui-thumb');
   await p.locator('[data-demo="a2ui-gallery"]').scrollIntoViewIfNeeded();
   await p.waitForTimeout(400);
@@ -614,7 +614,7 @@ for (const query of ['', '?rm=1']) {
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
   await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
-  await p.goto(`${pw.ORIGIN}/#/lab`); await p.waitForSelector('[data-lab="a2ui-long-390"] [data-a2ui-surface]');
+  await p.goto(`${pw.GALLERY}/#/lab`); await p.waitForSelector('[data-lab="a2ui-long-390"] [data-a2ui-surface]');
   for (const w of [320, 390]) {
     const box = p.locator(`[data-lab="a2ui-long-${w}"]`);
     await box.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);

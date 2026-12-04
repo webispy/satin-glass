@@ -116,10 +116,10 @@ export function FeedbackPage() {
   /* the thinking demo's clock counts from when the page opened */
   const [mountedAt] = useState(() => Date.now());
   return (
-    <Page title={t({ en: 'Status and feedback', ko: '상태와 피드백' })} api={['Tag', 'Banner', 'EmptyState', 'Tooltip', 'Thinking', 'StreamingCaret', 'StreamStatus']} intro={<L
+    <Page title={t({ en: 'Status and feedback', ko: '상태와 피드백' })} intro={<L
       en="Elements that report status within the page: tags, banners, empty states, tooltips, and streaming components for an answer still being written. Toasts are on the Overlays page."
       ko="페이지 안에서 상태를 알려 주는 태그, 배너, 빈 상태, 툴팁, 아직 작성 중인 답변을 위한 스트리밍 컴포넌트입니다. 토스트는 오버레이 페이지에 있습니다." />}>
-      <Section title={t({ en: 'Tag', ko: '태그' })} intro={<L
+      <Section id="tag" refs={['Tag']} title={t({ en: 'Tag', ko: '태그' })} intro={<L
         en="A short status on a table cell or a card; it cannot be pressed (use a chip for that). Colour only reinforces the meaning, so the words alone must convey the status. The icon is 12 px; the CSS variable --sg-tag-icon-size, set on the tag or any element around it, changes that. Up to 16 px is advised, which leaves 3 px above and below the icon in the 22 px tag."
         ko="표의 셀이나 카드에 붙는 짧은 상태로, 누를 수 없습니다(누르는 요소에는 칩을 씁니다). 색은 의미를 거들 뿐이므로 글자만으로도 상태를 알 수 있어야 합니다. 아이콘은 12px이고, 태그나 그 바깥 요소에 CSS 변수 --sg-tag-icon-size를 주면 크기가 바뀝니다. 22px 높이의 태그에서 아이콘 위아래에 3px씩 여백이 남도록 16px 이하를 권장합니다." />}>
         <Demo col data-demo="tags">
@@ -139,7 +139,7 @@ export function FeedbackPage() {
         </Demo>
       </Section>
 
-      <Section title={t({ en: 'Banner', ko: '배너' })} intro={<L
+      <Section id="banner" refs={['Banner']} title={t({ en: 'Banner', ko: '배너' })} intro={<L
         en="A notice for a whole page or area, taking its own place in the page. Give a banner that appears later the live option, so that screen readers announce it."
         ko="페이지나 영역 전체에 해당하는 알림으로, 페이지 안에 자기 자리를 차지합니다. 나중에 나타나는 배너에는 live 옵션을 주어 스크린 리더에 알립니다." />}>
         <Demo col data-demo="banners">
@@ -154,7 +154,7 @@ export function FeedbackPage() {
         <Usage example={BannerExample} code={bannerSrc} />
       </Section>
 
-      <Section title={t({ en: 'Empty state', ko: '빈 상태' })} intro={<L
+      <Section id="empty-state" refs={['EmptyState']} title={t({ en: 'Empty state', ko: '빈 상태' })} intro={<L
         en='When an area meant for content is empty, an empty state says what is missing and what to do next. Inside a table or a card, use the small size (size="sm").'
         ko="내용이 있어야 할 자리가 비었을 때, 무엇이 비었고 무엇을 하면 되는지 알려 줍니다. 표나 카드 안에서는 size=&quot;sm&quot;으로 작게 씁니다." />}>
         <div className="grid grid--2">
@@ -168,7 +168,7 @@ export function FeedbackPage() {
         <Usage example={EmptyStateExample} code={emptyStateSrc} />
       </Section>
 
-      <Section title={t({ en: 'Tooltip', ko: '툴팁' })} intro={<L
+      <Section id="tooltip" refs={['Tooltip']} title={t({ en: 'Tooltip', ko: '툴팁' })} intro={<L
         en="Use a tooltip for controls that need a short explanation, such as icon-only buttons. Touch devices do not show tooltips, so never put anything essential in one."
         ko="아이콘만 있는 버튼처럼 짧은 설명이 필요한 컨트롤에 씁니다. 터치 기기에서는 뜨지 않으므로 꼭 필요한 정보는 담지 않습니다." />}>
         <Demo data-demo="tooltips">
@@ -186,7 +186,7 @@ export function FeedbackPage() {
         </Demo>
       </Section>
 
-      <Section title={t({ en: 'Streaming and thinking', ko: '스트리밍과 생각 영역' })} intro={<L
+      <Section id="streaming-and-thinking" refs={['Thinking', 'StreamingCaret', 'StreamStatus']} title={t({ en: 'Streaming and thinking', ko: '스트리밍과 생각 영역' })} intro={<L
         en={<>For an answer that arrives a piece at a time, such as a language model's. Thinking folds the model's reasoning under a header that shows a clock while it thinks, then how long it took or a summary. Without details, it is a status line that cannot be opened — a row like the others, or with <Code>plain</Code> a line in the run of the text for a whole turn: the current step in <Code>labels.thinking</Code> and its clock, with the details elsewhere. Thinking is not a live region; its clock is a timer that is not announced. The streaming caret marks the end of what has arrived: with a Markdown renderer such as react-markdown, a small rehype plugin adds a marker element in the places the caret example below shows, rendered as <Code>StreamingCaret</Code> through <Code>components</Code>. Keep one StreamStatus for the whole conversation: it tells screen readers when an answer starts and how it ends.</>}
         ko={<>언어 모델처럼 조금씩 도착하는 답변에 씁니다. 생각 영역(Thinking)은 모델의 추론을 머리글 아래에 접어 두고, 머리글에는 생각하는 동안 경과 시간을, 끝나면 걸린 시간이나 요약을 보여 줍니다. 펼칠 내용이 없으면 열 수 없는 상태 줄이 되는데, 기본은 다른 생각 영역과 같은 행 모양이고, <Code>plain</Code>을 주면 턴 전체의 상태를 글 흐름 속 한 줄로 보여 줍니다. 지금 하는 단계는 <Code>labels.thinking</Code>에 넣고 경과 시간이 그 뒤에 붙으며, 세부 내용은 다른 곳에 둡니다. 생각 영역은 어느 모양이든 라이브 영역이 아니고, 경과 시간은 알림을 내지 않는 타이머입니다. 스트리밍 캐럿(StreamingCaret)은 지금까지 도착한 내용의 끝을 표시합니다. react-markdown 같은 마크다운 렌더러에서는 작은 rehype 플러그인으로 아래 캐럿 예시의 자리에 마커 요소를 넣고, <Code>components</Code>에서 그 요소를 <Code>StreamingCaret</Code>으로 렌더링합니다. 상태 알림(StreamStatus)은 대화 전체에 하나만 두고, 답변이 시작되고 끝나는 것을 스크린 리더에 알립니다.</>} />}>
         <StreamDemo />

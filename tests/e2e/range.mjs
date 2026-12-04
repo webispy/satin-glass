@@ -34,7 +34,7 @@ const run = async (root, n) => {
   return null;
 };
 
-await p.goto(`${pw.ORIGIN}/${Q}#/selection`); await wait(900);
+await p.goto(`${pw.GALLERY}/${Q}#/selection`); await wait(900);
 
 /* ================================================================ RangeCalendar (nights, minLength 1, from today) */
 {

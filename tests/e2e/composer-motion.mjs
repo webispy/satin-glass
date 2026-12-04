@@ -22,7 +22,7 @@ for (const reduced of [false, true]) {
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.ORIGIN}/?lang=ko#/conversation`);
+  await p.goto(`${pw.GALLERY}/?lang=ko#/conversation`);
   const demo = p.locator('[data-demo="composer"]');
   await demo.locator('.sg-composer').waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -80,7 +80,7 @@ for (const reduced of [false, true]) {
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.ORIGIN}/?lang=ko&layout=float#/conversation-example`);
+  await p.goto(`${pw.GALLERY}/?lang=ko&layout=float#/conversation-example`);
   const ex = p.locator('[data-demo="conversation-example"]');
   await ex.locator('.sg-composer-dock .sg-composer').waitFor();
   await p.evaluate(() => document.fonts.ready);

@@ -21,7 +21,7 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   if (before) await before(p);
-  await p.goto(`${pw.ORIGIN}/?${q}#/feedback`);
+  await p.goto(`${pw.GALLERY}/?${q}#/feedback`);
   await p.locator('[data-demo="thinking"] .sg-thinking').first().waitFor();
   await p.evaluate(() => document.fonts.ready);
   return { p, ctx, errs };

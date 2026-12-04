@@ -30,7 +30,7 @@ const open = async (q = '', width = 1280, { init, ...opts } = {}) => {
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost')) errs.push(m.text()); });
-  await p.goto(`${pw.ORIGIN}/?${q}#/conversation`);
+  await p.goto(`${pw.GALLERY}/?${q}#/conversation`);
   await p.locator('[data-demo="messagelist"] .sg-messagelist__row').first().waitFor();
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(300);
@@ -566,7 +566,7 @@ if (PERF && engine === 'chromium') {
   const cdp = await p.context().newCDPSession(p);
   await p.route(/pretendard/i, (r) => r.abort());
   await p.addInitScript(() => { window.__long = 0; try { new PerformanceObserver((l) => { window.__long += l.getEntries().length; }).observe({ type: 'longtask', buffered: true }); } catch {} });
-  await p.goto(`${pw.ORIGIN}/?lang=ko#/conversation`);
+  await p.goto(`${pw.GALLERY}/?lang=ko#/conversation`);
   await p.locator('[data-demo-open]').scrollIntoViewIfNeeded();
   await p.waitForTimeout(800);
   /* the first positioned frame: from the moment the history is made (the demo marks it, after the press) to the first

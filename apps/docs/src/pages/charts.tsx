@@ -24,7 +24,7 @@ export function ChartsPage() {
   const t = useT();
   return (
     <Page title={t({ en: 'Charts and measures', ko: '차트와 지표' })}
-      api={['Stat', 'Meter', 'LineChart', 'BarChart', 'ScatterChart', 'DonutChart', 'Sparkline', 'BarMeter', 'IntervalPlot']} intro={<L
+      intro={<L
       en="Charts drawn in SVG, with series colours from theme tokens (--sg-chart-1…6). Moving between points with the keyboard reads each value aloud, and line, bar and scatter charts also give the full data as a table hidden from view."
       ko="SVG로 그린 차트로, 계열 색은 테마 토큰(--sg-chart-1…6)을 씁니다. 키보드로 점 사이를 옮겨 다니면 값을 읽어 주고, 선·막대·산점도 차트는 전체 데이터를 화면에 보이지 않는 표로도 제공합니다." />}>
       <Stats />
@@ -45,7 +45,7 @@ function Meters() {
   const storage = used >= 45 ? t({ en: 'Almost full', ko: '거의 다 찼어요' }) : used >= 30 ? t({ en: `${left} GB left · worth tidying up`, ko: `${left} GB 남았어요 · 정리하면 좋아요` }) : t({ en: `${left} GB left`, ko: `${left} GB 남았어요` });
   const storageLabel = t({ en: 'Storage', ko: '저장 공간' });
   return (
-    <Section title={t({ en: 'Meter', ko: '미터 (Meter)' })} intro={<L
+    <Section id="meter" refs={['Meter']} title={t({ en: 'Meter', ko: '미터 (Meter)' })} intro={<L
       en="A value within a fixed range, such as storage, a quota or a score, unlike Progress, where a task moves towards its end. Given low, high and optimum, it takes its colour from the band (good, warning or bad); pass status to say the same in words."
       ko="저장 공간, 할당량, 점수처럼 정해진 범위 안의 값으로, 작업이 끝을 향해 가는 진행(Progress)과는 다릅니다. low · high · optimum을 주면 구간에 따라 색이 정해지고(좋음 · 주의 · 나쁨), 같은 뜻을 글로도 전하려면 status 옵션을 넘깁니다." />}>
       <div className="grid grid--2">
@@ -75,7 +75,7 @@ function Stats() {
   const hint = t({ en: 'vs last week', ko: '지난주보다' });
   const recent = d.DAYS.slice(-14);
   return (
-    <Section title={t({ en: 'Stat', ko: '지표 (Stat)' })} intro={<L
+    <Section id="stat" refs={['Stat']} title={t({ en: 'Stat', ko: '지표 (Stat)' })} intro={<L
       en="The one number that matters most, how it changed and its recent trend. The change is stated in text as well as shown by arrow and colour. For a metric where a rise is bad, such as costs or returns, invert flips the colours."
       ko="가장 중요한 숫자 하나와 그 변화, 최근 흐름입니다. 변화는 화살표와 색뿐 아니라 텍스트로도 알려 줍니다. 비용이나 반품처럼 오르면 나쁜 지표는 invert로 색을 뒤집습니다." />}>
       <Demo col data-demo="stats">
@@ -96,7 +96,7 @@ function Lines() {
   const t = useT(), d = useData(), locale = useLocale();
   const [area, setArea] = useState<'line' | 'area'>('area');
   return (
-    <Section title={t({ en: 'Line · area', ko: '선 · 영역' })} intro={<L
+    <Section id="line-and-area" refs={['LineChart']} title={t({ en: 'Line · area', ko: '선 · 영역' })} intro={<L
       en="A crosshair and the values of every series follow the pointer. Press a legend entry to hide or show its series (the last one cannot be hidden)."
       ko="포인터를 따라 십자선과 모든 계열의 값이 뜹니다. 범례를 누르면 계열을 숨기거나 다시 보일 수 있습니다(마지막 하나는 숨길 수 없습니다)." />}>
       <Demo col data-demo="line">
@@ -119,7 +119,7 @@ function Bars() {
   const layoutOptions = [{ value: 'group' as const, label: t({ en: 'Grouped', ko: '묶음' }) }, { value: 'stack' as const, label: t({ en: 'Stacked', ko: '누적' }) }];
   const channels = [{ key: 'app', label: t({ en: 'App', ko: '앱' }) }, { key: 'web', label: t({ en: 'Web', ko: '웹' }) }, { key: 'store', label: t({ en: 'Store', ko: '매장' }) }];
   return (
-    <Section title={t({ en: 'Bars', ko: '막대' })} intro={<L
+    <Section id="bars" refs={['BarChart']} title={t({ en: 'Bars', ko: '막대' })} intro={<L
       en="Series stand side by side (grouped) or on top of each other (stacked). Values below zero hang below the zero line; stacked, positive values stack upwards and negative ones downwards."
       ko="계열을 나란히 놓거나(묶음) 쌓아서(누적) 보여 줍니다. 0보다 작은 값은 기준선 아래로 뻗고, 누적에서는 양수가 위로, 음수가 아래로 쌓입니다." />}>
       <Demo col data-demo="bar">
@@ -152,7 +152,7 @@ function Scatter() {
   const [scale, setScale] = useState<'log' | 'linear'>('log');
   const top = [...d.PRODUCTS].sort((a, b) => b.sold - a.sold).slice(0, 2).map((p) => p.name);
   return (
-    <Section title={t({ en: 'Scatter plot (ScatterChart)', ko: '산점도 (ScatterChart)' })} intro={<L
+    <Section id="scatter-plot" refs={['ScatterChart']} title={t({ en: 'Scatter plot (ScatterChart)', ko: '산점도 (ScatterChart)' })} intro={<L
       en="Each point plots two values of the same thing, such as price and units sold, and a log scale spaces out values that span several orders of magnitude. The pointer finds the nearest point, and the arrow keys step through the points from the left."
       ko="같은 대상의 두 값(가격과 판매량 등)을 점 하나로 나타내며, 값이 여러 자릿수에 걸칠 때는 로그 스케일로 간격을 고르게 펼칩니다. 포인터를 올리면 가장 가까운 점을 찾고, 방향키로는 왼쪽부터 점을 하나씩 옮겨 다닙니다." />}>
       <Demo col data-demo="scatter">
@@ -171,7 +171,7 @@ function Scatter() {
 function Donut() {
   const t = useT(), d = useData(), locale = useLocale();
   return (
-    <Section title={t({ en: 'Donut', ko: '도넛' })} intro={<L
+    <Section id="donut" refs={['DonutChart']} title={t({ en: 'Donut', ko: '도넛' })} intro={<L
       en="Each part's share of the whole. Point at a slice, or move between slices with the arrow keys, and its share appears in the centre. Use it for around five slices; with more, a bar chart is easier to read."
       ko="전체에서 각 부분이 차지하는 비율입니다. 조각에 포인터를 올리거나 방향키로 조각 사이를 옮겨 다니면 가운데에 그 비율이 나타납니다. 조각이 다섯 개 안팎일 때 쓰고, 그보다 많으면 막대 차트가 더 읽기 쉽습니다." />}>
       <Demo data-demo="donut">
@@ -186,7 +186,7 @@ function Small() {
   const top = d.PRODUCTS.filter((p) => !p.paused).sort((a, b) => b.sold - a.sold).slice(0, 5);
   const best = top[0].sold;
   return (
-    <Section title={t({ en: 'Small marks', ko: '작은 표시' })} intro={<L
+    <Section id="small-marks" refs={['Sparkline', 'BarMeter', 'IntervalPlot']} title={t({ en: 'Small marks', ko: '작은 표시' })} intro={<L
       en="Small figures that sit beside numbers. They are decoration, so screen readers skip them and the number beside them carries the meaning. A sparkline shows a trend, a bar meter (BarMeter) compares sizes, and an interval plot (IntervalPlot) shows a mean and a range against a reference line."
       ko="숫자 옆에 붙는 작은 차트입니다. 장식이므로 스크린 리더에는 숨기고, 의미는 옆의 숫자로 전합니다. 스파크라인은 흐름, 막대 미터(BarMeter)는 크기 비교, 구간 플롯(IntervalPlot)은 평균과 범위를 기준선과 함께 보여 줍니다." />}>
       <div className="grid grid--2">

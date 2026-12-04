@@ -42,7 +42,7 @@ const errs = [];
 const open = async (route, { width = 1280, q = 'rm=1' } = {}) => {
   const p = await b.newPage({ viewport: { width, height: 900 } });
   p.on('pageerror', (e) => errs.push(`${route}: ${e.message}`));
-  await p.goto(`${pw.ORIGIN}/?lang=ko&${q}#/${route}`);
+  await p.goto(`${pw.GALLERY}/?lang=ko&${q}#/${route}`);
   await p.waitForSelector('main .docs__page > *');
   await p.evaluate(() => document.fonts.ready);
   return p;
@@ -408,7 +408,7 @@ for (const width of [1280, 390]) {
 {
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
   p.on('pageerror', (e) => errs.push(`prefetch: ${e.message}`));
-  await p.goto(`${pw.ORIGIN}/?lang=ko&rm=1&prefetch=1#/start`);
+  await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&prefetch=1#/overview`);
   await p.waitForSelector('main .docs__page > *');
   /* the Tables page's own chunk, fetched before anyone opens it (the queue fetches one module at a time, on idle) */
   const tableIn = () => p.evaluate(() => performance.getEntriesByType('resource').some((e) => /\/assets\/table-[\w-]+\.js$/.test(e.name)));

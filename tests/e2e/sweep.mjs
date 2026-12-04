@@ -21,7 +21,9 @@ const mine = shares[k - 1].pages;
 /* fewer pages asked for (E2E_PAGES) than there are shares: this share has none, and passes saying so; every page
    and still none is a share count gone wrong, which fails */
 if (!mine.length) console.log(`share ${k}/${n}: no pages of the ${PAGES.length} asked for`);
-const SEL = ['button:not([disabled])', '[role=tab]', '[role=radio]', '[role=checkbox]', '[role=switch]', '[role=combobox]', '[role=slider]', 'summary'].map((s) => `main ${s}`).join(', ');
+/* the page's controls, and the two of the header's that serve the page (the menu of its document's pages and its
+   contents), which sat in the page's own top bar until the header took them */
+const SEL = [...['button:not([disabled])', '[role=tab]', '[role=radio]', '[role=checkbox]', '[role=switch]', '[role=combobox]', '[role=slider]', 'summary'].map((s) => `main ${s}`), '.site-head__menu', '.site-head .docs__contents-btn'].join(', ');
 const TOGGLES = new Set(['tab', 'radio', 'checkbox', 'switch']);
 class Hang extends Error {}
 
@@ -36,7 +38,7 @@ for (const id of mine) {
   /* console errors from the app; a resource the network failed to bring (a CDN font piece) is not the app's */
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`${where}: console ${m.text().slice(0, 160)}`); });
   p.on('dialog', (d) => d.dismiss());
-  const url = `${pw.ORIGIN}/#/${id}`;
+  const url = `${pw.GALLERY}/#/${id}`;
   /* a page that never loads, or stops answering before its controls are read, fails alone: the pages after it are
      still swept */
   const loaded = await p.goto(url).then(() => true, () => false);
@@ -199,8 +201,9 @@ for (const id of mine) {
   /* a control that went away, or is covered by what the last one opened, is not a failure by itself; but a page
      where most of the controls in sight could not be operated was not swept (it used to pass with one of many).
      Controls that were gone and not found again count as not operated, against the controls in reach at the first
-     scan */
-  ok(`${id} (${width} px): ${operated} of ${shown} controls in sight operated, no page errors and no hang`, errors.length === 0 && operated > 0 && operated * 2 >= shown, [...new Set(errors)].slice(0, 3).join(' | '));
+     scan. A page with no control in sight (none now: the header's menu or contents button is there on every page that has
+     sections, but a page could have neither) has nothing to operate and is judged on its errors and answering */
+  ok(`${id} (${width} px): ${operated} of ${shown} controls in sight operated, no page errors and no hang`, errors.length === 0 && (shown === 0 || (operated > 0 && operated * 2 >= shown)), [...new Set(errors)].slice(0, 3).join(' | '));
   if (threw.length) console.log(`  not operated: ${threw.slice(0, 5).join(' | ')}${threw.length > 5 ? ` (+${threw.length - 5})` : ''}`);
   if (again.length) console.log(`  operated only on the page loaded afresh: ${again.slice(0, 5).join(' | ')}${again.length > 5 ? ` (+${again.length - 5})` : ''}`);
   if (gone.length) console.log(`  gone before their turn: ${gone.slice(0, 5).join(' | ')}${gone.length > 5 ? ` (+${gone.length - 5})` : ''}`);
