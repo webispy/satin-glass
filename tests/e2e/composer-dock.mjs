@@ -1,9 +1,11 @@
 // ComposerDock (#16) on the docs "Conversation" page ("대화", the floating composer's demo: bottomInset 16, maxWidth
 // 560, a suggestion above the card and a notice under it) and the conversation example with ?layout=float: the floating
 // column is 16 px over the area's bottom, centred, as wide as min(560 px, the area less 12 px each side), at 1280 px
-// and at 390 px with no page scroll; the list ends at the column's bottom, and the room it keeps at its end
-// (--sg-messagelist-end-inset, the list's end padding) is the column's height, and at the end the last message clears
-// the column; writing six lines
+// and at 390 px with no page scroll; the list runs down to the area's bottom, ending as far from it as it starts from
+// its top (the frame's rim, 4 px), and the room it keeps at its end (--sg-messagelist-end-inset, the list's end
+// padding) is from the column's top to the area's bottom (the column and the bottom inset), and at the end the last
+// message clears the column; the floating shadow is a layer of the card's, grown up over a ledge's room, so the
+// ledge and the card cast one shape and it runs down their sides unbroken; writing six lines
 // grows the card and the list stays at its end after each; scrolled up, the suggestion hides (no pointer, out of the
 // Tab order) and Jump to latest sits 12 px above the card, the pointer meets it at its centre, focusing it by the
 // keyboard does not move the list (WebKit scrolls a focused button into view), and pressing it brings both back; with the focus in the
@@ -71,11 +73,14 @@ const atJump = (p, sel) => p.evaluate((sel) => {
   const m = await measure(p, DEMO);
   ok('1280: the column 16 px over the area\'s bottom (bottomInset)', near(m.root.bottom - m.col.bottom, 16, 0.5), JSON.stringify([m.root.bottom, m.col.bottom]));
   ok('1280: the column min(560, area − 24) wide (maxWidth), centred', near(m.col.width, Math.min(560, m.root.width - 24), 0.5) && near(m.col.left - m.root.left, m.root.right - m.col.right, 0.5), JSON.stringify([m.col, m.root.width]));
-  ok('1280: the room at the list\'s end is the column; the list pads its end by it and 8 px', near(m.inset, m.col.height, 1) && near(m.pad, m.inset + 8, 0.5), JSON.stringify([m.inset, m.col.height, m.pad]));
-  /* from 4 px under the top: the rim the demo's frame (a 16 px corner, --sg-messagelist-frame-radius) asks for */
-  ok('1280: the list fills the area behind the column, down to the column\'s bottom (not into the inset under it)', near(m.list.bottom, m.col.bottom, 0.5) && near(m.list.top, m.root.top + 4, 0.5), JSON.stringify([m.list, m.col.bottom, m.root]));
+  /* the room: the column and the bottom inset under it; the list's end padding, less its 4 px bottom rim */
+  ok('1280: the room at the list\'s end is the column and the inset under it; the list pads its end by it and 8 px, less its bottom rim', near(m.inset, m.root.bottom - m.col.top, 1) && near(m.pad, m.inset + 8 - 4, 0.5), JSON.stringify([m.inset, m.root.bottom - m.col.top, m.pad]));
+  /* 4 px from the top and the bottom: the rim the demo's frame (a 16 px corner, --sg-messagelist-frame-radius) asks
+     for, at both ends, so the scrollbar ends as far from the frame's bottom as it starts from its top (the owner saw
+     it end 16 px short, at the column's bottom) */
+  ok('1280: the list fills the area behind the column, 4 px from its top and its bottom alike', near(m.list.bottom, m.root.bottom - 4, 0.5) && near(m.list.top, m.root.top + 4, 0.5), JSON.stringify([m.list, m.root]));
   ok('1280: at the end, the last message clears the column', m.atEnd <= 1 && m.last.bottom <= m.col.top + 0.5, JSON.stringify({ atEnd: m.atEnd, last: m.last.bottom, col: m.col.top }));
-  ok('1280: focus scrolled into view keeps clear of the column and its fade (scroll padding: the room and 28 px)', near(m.scrollPad, m.inset + 28, 0.5), JSON.stringify([m.scrollPad, m.inset]));
+  ok('1280: focus scrolled into view keeps clear of the column and its fade (scroll padding: the room and 28 px, less the bottom rim)', near(m.scrollPad, m.inset + 28 - 4, 0.5), JSON.stringify([m.scrollPad, m.inset]));
 
   /* the card grows a line at a time: the room follows and the list stays at its end */
   const field = p.locator(`${DEMO} textarea:not([aria-hidden])`);
@@ -90,10 +95,10 @@ const atJump = (p, sel) => p.evaluate((sel) => {
        previous column's — layout never painted (measured frame by frame, #249) */
     await p.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const k = await measure(p, DEMO);
-    grew.push({ h: Math.round(k.col.height), inset: Math.round(k.inset), atEnd: Math.round(k.atEnd), clear: Math.round(k.col.top - k.last.bottom) });
+    grew.push({ h: Math.round(k.col.height), room: Math.round(k.root.bottom - k.col.top), inset: Math.round(k.inset), atEnd: Math.round(k.atEnd), clear: Math.round(k.col.top - k.last.bottom) });
   }
-  ok('the card grows six lines: the room is the column each time, the list at its end, the last message clear',
-    grew.at(-1).h > grew[0].h + 60 && grew.every((g) => near(g.inset, g.h, 1) && g.atEnd <= 1 && g.clear >= 0), JSON.stringify(grew));
+  ok('the card grows six lines: the room is the column and the inset each time, the list at its end, the last message clear',
+    grew.at(-1).h > grew[0].h + 60 && grew.every((g) => near(g.inset, g.room, 1) && g.atEnd <= 1 && g.clear >= 0), JSON.stringify(grew));
   await field.fill('');
   await p.waitForTimeout(100);
 
@@ -241,8 +246,8 @@ for (const width of [1280, 390]) {
   const where = await p.evaluate((s) => !!document.querySelector(`${s} .sg-composer-dock__above [data-suggestions="next"]`)
     && !!document.querySelector(`${s} .sg-composer-dock__below`), ex);
   ok(`${width}: the example, floating: the follow-up chips above the card, the notice under it`, where);
-  ok(`${width}: the example, floating: at the end the answer clears the column; the room is the column`,
-    m.atEnd <= 1 && m.last.bottom <= m.col.top + 0.5 && near(m.inset, m.col.height, 1),
+  ok(`${width}: the example, floating: at the end the answer clears the column; the room is the column and the inset`,
+    m.atEnd <= 1 && m.last.bottom <= m.col.top + 0.5 && near(m.inset, m.root.bottom - m.col.top, 1),
     JSON.stringify({ atEnd: m.atEnd, last: m.last?.bottom, col: m.col, inset: m.inset }));
   const rows = () => p.locator(`${ex} .sg-messagelist__row`).count();
   const before = await rows();
@@ -430,7 +435,7 @@ if (engine === 'chromium') {
    --sg-messagelist-frame-radius, and the list keeps off the corners it meets (the rim): read in every engine, its
    square corners lie inside the frame's curve at both ends, LTR and RTL, and its first message (or the history's
    controls) is where it is with the variable at 0 (the paddings give the rim back). The long history (.docs-chat--fill) meets all four corners, the
-   conversation example's list (under its header, no variable) keeps no margin. Then, with scrollbars in their own
+   conversation example's list (under its header, no variable) keeps no margin but the dock's 1 px at its bottom. Then, with scrollbars in their own
    gutter (Chromium), the thumb read at the top and at the end of each: its first rows as wide as its last, mirrored
    (a cap the curve cuts is narrower on the frame's side), judged on macOS as the pixel check above. */
 const frameRoom = (f, s) => {
@@ -470,7 +475,8 @@ for (const dir of ['ltr', 'rtl']) {
   await p.locator('[data-demo="conversation-example"] .sg-composer-dock').waitFor();
   await p.locator('[data-demo="conversation-example"] [data-suggestions] .sg-chip').first().click();
   const m = await p.locator('[data-demo="conversation-example"] .sg-messagelist').evaluate((l) => getComputedStyle(l).margin);
-  ok('a list whose frame sets no radius (the conversation example, under its header) keeps no margin', m === '0px', m);
+  /* but 1 px at its bottom in a dock, a hairline's width, so the fade leaves a frame's bottom edge whole */
+  ok('a list whose frame sets no radius (the conversation example, under its header) keeps no margin but the dock\'s 1 px at its bottom', m === '0px 0px 1px', m);
   await ctx.close();
 }
 if (engine === 'chromium') {
@@ -518,6 +524,73 @@ if (engine === 'chromium') {
   }
   await sb.close();
 }
+/* ---------------------------------------------------------------- the floating shadow: one shape with the ledge
+   The owner saw, in the conversation example with a file attached, the ledge's shadow end at the card's top edge
+   beside it and the card's begin there, fainter (it falls 8 px down): a step in the background beside the card's
+   top corners, and the card's sides looking unshadowed next to the ledge's. The shadow is now a layer of the
+   card's own (::before), its box grown up over the ledge's room, its corners the ledge's at the top and the card's
+   at the bottom; the card casts none itself. Read in every engine: the layer, then the pixels 6 px outside the side,
+   from the ledge's top to the card's bottom, in a screenshot: no step between two rows 2 px apart (it was 5-6) */
+for (const mode of ['light', 'dark']) {
+  const { p, ctx } = await open(1280, `lang=ko&layout=float&mode=${mode}`, 'conversation-example');
+  const ex = '[data-demo="conversation-example"]';
+  await p.locator(`${ex} .sg-composer-dock`).waitFor();
+  await p.locator(ex).getByRole('button', { name: '파일 첨부' }).click();
+  await p.locator(`${ex} .sg-composer__ledge[data-sg-fit]`).waitFor();
+  await p.waitForFunction((s) => !document.querySelector(`${s} .sg-composer__ledge`).getAnimations().length, ex);
+  const g = await p.evaluate((s) => {
+    const card = document.querySelector(`${s} .sg-composer-dock__main > .sg-composer`), ledge = card.querySelector('.sg-composer__ledge');
+    const r = (e) => e.getBoundingClientRect(), cl = getComputedStyle(card, '::before'), cc = getComputedStyle(card);
+    /* an outer shadow with a blur: a part that is not inset and has a third length over 0 */
+    const casts = (v) => v.split(/,(?![^(]*\))/).some((x) => !/inset/.test(x) && (x.match(/-?[\d.]+px/g) ?? []).length >= 3 && parseFloat(x.match(/-?[\d.]+px/g)[2]) > 0);
+    return { main: [r(card).top + parseFloat(cl.top), r(card).bottom - parseFloat(cl.bottom)], ledgeTop: r(ledge).top, cardBottom: r(card).bottom, layerShadow: casts(cl.boxShadow), cardShadow: casts(cc.boxShadow),
+      sides: [parseFloat(cl.left), parseFloat(cl.right)], corners: [cl.borderTopLeftRadius, cl.borderBottomLeftRadius], ledgeCorner: getComputedStyle(ledge, '::after').borderTopLeftRadius, cardCorner: cc.borderBottomLeftRadius,
+      side: [r(card).left, r(card).right] };
+  }, ex);
+  ok(`${mode}: the floating shadow is a layer of the card's, its box and corners, grown up over the ledge: one shape, the card casting none itself`,
+    g.layerShadow && !g.cardShadow && near(g.main[0], g.ledgeTop, 0.5) && near(g.main[1], g.cardBottom, 0.5) && g.sides.every((x) => x === 0)
+    && g.corners[0] === g.ledgeCorner && g.corners[1] === g.cardCorner, JSON.stringify(g));
+  const shot = await p.screenshot();
+  const step = await p.evaluate(async ({ data, g }) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+    const cv = new OffscreenCanvas(img.width, img.height), x = cv.getContext('2d'); x.drawImage(img, 0, 0);
+    const k = img.width / innerWidth, lum = (X, Y) => { const d = x.getImageData(Math.round(X * k), Math.round(Y * k), 1, 1).data; return (d[0] + d[1] + d[2]) / 3; };
+    let worst = 0, at = null;
+    for (const X of [g.side[0] - 6, g.side[1] + 6]) {
+      for (let Y = g.main[0] + 16; Y < g.cardBottom - 16; Y += 2) { const d = Math.abs(lum(X, Y + 2) - lum(X, Y)); if (d > worst) { worst = d; at = [X, Y]; } }
+    }
+    return { worst: Math.round(worst * 10) / 10, at };
+  }, { data: shot.toString('base64'), g });
+  ok(`${mode}: beside the card and its ledge, the shadow runs down unbroken (no step over 2 levels between rows 2 px apart)`, step.worst <= 2, JSON.stringify(step));
+  /* and painted: beside the ledge and beside the card, darker than with the layer's shadow off, by 3 levels at least
+     (a flat background would pass the check above too) */
+  const lumAt = async (buf, pts) => p.evaluate(async ({ data, pts }) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+    const cv = new OffscreenCanvas(img.width, img.height), x = cv.getContext('2d'); x.drawImage(img, 0, 0);
+    const k = img.width / innerWidth;
+    return pts.map(([X, Y]) => { const d = x.getImageData(Math.round(X * k), Math.round(Y * k), 1, 1).data; return (d[0] + d[1] + d[2]) / 3; });
+  }, { data: buf.toString('base64'), pts });
+  const pts = [[g.side[0] - 4, (g.main[0] + g.ledgeTop) / 2 + 12], [g.side[1] + 4, (g.main[0] + g.cardBottom) / 2], [g.side[0] - 4, (g.main[0] + g.cardBottom) / 2]];
+  const on = await lumAt(shot, pts);
+  const off = await p.addStyleTag({ content: '.sg-composer-dock__main > .sg-composer::before { box-shadow: none !important; }' })
+    .then(() => p.waitForTimeout(100)).then(() => p.screenshot()).then((b) => lumAt(b, pts));
+  const diffs = on.map((v, i) => Math.round(Math.abs(off[i] - v) * 10) / 10);
+  /* judged in light: over the dark background the shadow is a level or two at most */
+  if (mode === 'light') ok(`${mode}: the shadow is painted beside the ledge and both sides of the card (3 levels at least against none)`, diffs.every((d) => d >= 3), JSON.stringify({ on, off, diffs }));
+  await p.evaluate(() => document.querySelectorAll('style').forEach((x) => { if (x.textContent.includes('box-shadow: none !important')) x.remove(); }));
+  /* without a ledge, the card casts its own shadow again (an app's corners and overflow on it kept), and no layer */
+  if (mode === 'light') {
+    await p.locator(`${ex} .sg-composer__tray .sg-attachment button`).last().click();
+    await p.waitForFunction((s) => !document.querySelector(`${s} .sg-composer__ledge`), ex);
+    const c = await p.evaluate((s) => {
+      const card = document.querySelector(`${s} .sg-composer-dock__main > .sg-composer`);
+      return { own: /0px 8px 24px/.test(getComputedStyle(card).boxShadow) || /8px 24px/.test(getComputedStyle(card).boxShadow), layer: getComputedStyle(card, '::before').content };
+    }, ex);
+    ok('without a ledge, the card casts the floating shadow itself, and has no layer', c.own && (c.layer === 'none' || c.layer === 'normal'), JSON.stringify(c));
+  }
+  await ctx.close();
+}
+
 ok('no page errors', errs.length === 0, errs.join(' | '));
 await b.close();
 process.exit(failed ? 1 : 0);

@@ -480,6 +480,12 @@
    It holds the reason, then the facts (the app's note, the limit) at the line's end, wrapping to a line of their own
    where they do not fit beside it */
 .sg-composer:has(> .sg-composer__ledge[data-sg-fit]) { margin-block-start: var(--_sg-composer-ledge, calc(var(--sg-text-footnote-line) + 16px)); }
+/* how much of the ledge shows above the card, for the floating shadow's layer (below), on that layer alone: the
+   ledge's height at rest (an app's own top margin aside, the ledge sits on the card's edge), animated there with the
+   card's margin as it comes out and goes back: the ledge's height less how far down behind the card it is, below 0
+   while it is wholly behind (a reason back mid-exit) and read as 0 then; registered, so it moves frame by frame
+   (without @property it steps, and only the shadow's top does) */
+@property --_sg-composer-room { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .sg-composer__ledge {
   position: absolute; z-index: 0; inset-inline: 0; inset-block-end: 100%; box-sizing: border-box; margin: 0; padding: 8px 18px;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 16px; row-gap: 2px;
@@ -492,7 +498,6 @@
 .sg-composer__ledge:not([data-sg-fit]) { position: relative; inset: auto; flex: none; margin: calc(-1 * var(--_nest)) calc(-1 * var(--_nest)) 0; }
 .sg-composer__ledge:not([data-sg-fit])::before, .sg-composer__ledge:not([data-sg-fit])::after { inset: 0; -webkit-mask: none; mask: none; }
 .sg-composer__ledge:not([data-sg-fit])::before { --_ledge-shade: linear-gradient(transparent, transparent); }   /* the card's shade is drawn below the ledge's box */
-.sg-composer__ledge:not([data-sg-fit]) > .sg-composer__ledge-shadow { display: none; }
 /* after a reason, the facts sit at the line's end where both fit; on a line of their own (wrapped), at the text start
    (the ledge's space-between leaves a line's one item at its start) */
 .sg-composer__reason { flex: 0 1 auto; min-inline-size: 0; margin: 0; }
@@ -537,11 +542,6 @@
 .sg-composer__ledge::after {
   box-shadow: inset 1px 0 var(--_composer-edge, var(--sg-separator)), inset -1px 0 var(--_composer-edge, var(--sg-separator)), inset 0 1px var(--_composer-edge, var(--sg-separator));
 }
-/* floating in a dock: the ledge takes the floating shadow too, kept off the card: cast by a layer of its own under
-   the fill (the masked layers cannot cast one), as tall as the part above the card and clipped at the card's top
-   edge */
-.sg-composer__ledge-shadow { position: absolute; z-index: -2; inset: 0; pointer-events: none; border-radius: var(--sg-radius-lg) var(--sg-radius-lg) 0 0; }
-.sg-composer-dock__main > .sg-composer > .sg-composer__ledge > .sg-composer__ledge-shadow { box-shadow: var(--sg-shadow-md); clip-path: inset(-48px -48px 0 -48px); }
 @media (forced-colors: active) {
   .sg-composer { outline: 1px solid CanvasText; outline-offset: -1px; }
   .sg-composer[data-dropping] { outline: 2px dashed Highlight; outline-offset: -2px; }
@@ -597,8 +597,7 @@
    ring).
    The list must fill the frame by flex or grid: a height of 100% plus the margins runs past the frame's bottom.
    Inherited: a list inside the frame that does not meet its corners sets 0px on itself. --_ml-rim-be is the rim at
-   the bottom (a ComposerDock, whose content already ends above the frame's bottom, keeps only what its inset leaves
-   short). Registered (write 0px, not a bare 0, for a browser without @property) */
+   the bottom (a ComposerDock's list keeps 1 px at least there, below). Registered (write 0px, not a bare 0, for a browser without @property) */
 @property --sg-messagelist-frame-radius { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .sg-messagelist {
   --_ml-rim: calc(var(--sg-messagelist-frame-radius, 0px) * 3 / 8); --_ml-rim-b: calc(var(--sg-messagelist-frame-radius, 0px) / 4);
@@ -687,9 +686,8 @@
    12 px from the sides (the floating bars' inset, design language §1), --sg-composer-dock-bottom-inset (default 12 px)
    from the bottom and at most --sg-composer-dock-max-width (default 768 px) wide, centred. The app's content above the
    card (follow-up chips) is 12 px over it and the app's line under it (a notice) 8 px below it. One grid cell holds the
-   content, which ends at the column's bottom (nothing of the list under it: the frame around the dock keeps its edge
-   and corners, and the list's scrollbar ends there; 1 px over the area's bottom at least, a hairline's width, so a
-   column on the edge (a bottom inset of 0) leaves the frame's bottom edge beside the card), and the column. Behind the column the list fades its messages
+   content, which takes the whole area (a list's scrollbar ends as far from the bottom as it starts from the top), and
+   the column. The floating shadow is the column box's, around the card and a ledge above it as one shape. Behind the column the list fades its messages
    into the background (solid from the list's bottom to the card's middle, clear 28 px above the column; solid up to
    the column's top under reduced transparency and in forced colours, where a see-through band would wash over the
    text): a box drawn by the list's scroller (below), so it is under the list's scrollbar, never over it, and 12 px in
@@ -699,8 +697,8 @@
    default --sg-bg) are read and never declared, so they inherit; the React options write the first two on the dock.
    The first two are registered (a length; a length or percentage), so a bare 0 works where @property does. The dock
    measures the column (its height, and from its bottom to the card's top and middle) into private variables, and the
-   room the list keeps at its end is that height; the bottom inset is the content's end padding, live in CSS, so a
-   change of the inset alone (a safe area) needs no measuring. The column lets the pointer through between its
+   room the list keeps at its end is that height and the bottom inset, added in CSS, so a change of the inset alone (a
+   safe area) needs no measuring. The column lets the pointer through between its
    controls (a wheel there scrolls the list). The content above the card hides while the list shows Jump to latest (it belongs to the latest answer; the
    button takes its place, 12 px above the card), unless it is held: the focus is in it, or a menu it opened is open
    (read here; the dock adds data-sg-above-held only for a press that starts while it is held and would end that, so
@@ -715,7 +713,7 @@
 @property --sg-composer-dock-bottom-inset { syntax: "<length>"; inherits: true; initial-value: 12px; }
 @property --sg-composer-dock-max-width { syntax: "<length-percentage>"; inherits: true; initial-value: 768px; }
 .sg-composer-dock {
-  --sg-messagelist-end-inset: var(--_dock-h, 0px);
+  --sg-messagelist-end-inset: calc(var(--_dock-h, 0px) + var(--sg-composer-dock-bottom-inset, 12px));
   position: relative; isolation: isolate; display: grid; grid-template: 1fr / minmax(0, 1fr); min-inline-size: 0;
 }
 /* the content takes the area and gives it no size of its own (size containment): the dock's height is the app's, or
@@ -724,15 +722,25 @@
    ResizeObserver loop) */
 .sg-composer-dock__content {
   grid-area: 1 / 1; display: flex; flex-direction: column; min-block-size: 0; min-inline-size: 0; contain: size;
-  box-sizing: border-box; padding-block-end: max(1px, var(--sg-composer-dock-bottom-inset, 12px));
+  box-sizing: border-box;
 }
 .sg-composer-dock__content > .sg-messagelist { flex: 1 1 0; }
-/* in a rounded frame (--sg-messagelist-frame-radius): the content ends the bottom inset above the frame's bottom, so
-   the list's own bottom rim is only what that leaves short (a column on the edge, an inset of 0) */
-.sg-composer-dock__content > .sg-messagelist { --_ml-rim-be: max(0px, var(--_ml-rim-b) - max(1px, var(--sg-composer-dock-bottom-inset, 12px))); }
+/* the list runs down to the area's bottom, under the column, as it starts at its top: its bottom rim is its top one
+   (in a rounded frame, --sg-messagelist-frame-radius), so its scrollbar ends as far from the frame's bottom as it
+   starts from its top; 1 px at least, a hairline's width, so the fade leaves a frame's bottom edge whole. The dock's
+   own list, placed directly or in an app's wrapper; a list inside a message keeps its own. What the list keeps at its
+   end and the fade are measured from the list's bottom: the column's, plus the bottom inset, less this rim
+   (--_dock-lift, from the list's own rim, whatever radius it reads) */
+.sg-composer-dock__content .sg-messagelist, .sg-composer-dock__content .sg-messagelist .sg-composer-dock__content .sg-messagelist {
+  --_ml-rim-be: max(1px, var(--_ml-rim-b));
+  --_dock-lift: calc(var(--sg-composer-dock-bottom-inset, 12px) - var(--_ml-rim-be));
+}
+/* a list inside a message keeps its own rim (and the lift of none); a dock inside a message, its own again (above) */
+.sg-composer-dock__content .sg-messagelist .sg-messagelist { --_ml-rim-be: var(--_ml-rim-b); --_dock-lift: 0px; }
+.sg-composer-dock__content .sg-messagelist .sg-composer-dock__content .sg-messagelist .sg-messagelist { --_ml-rim-be: var(--_ml-rim-b); --_dock-lift: 0px; }
 .sg-composer-dock .sg-messagelist__list { isolation: isolate; }
 /* focus scrolled into view keeps clear of the fade above the column too (Jump to latest's room is larger), measured
-   from the column's bottom, less the list's bottom rim, which lifts the list's bottom above it */
+   from the list's bottom: its end room less its bottom rim */
 .sg-composer-dock .sg-messagelist:not([data-jump]) {
   scroll-padding-block-end: calc(var(--sg-messagelist-end-inset, 0px) + 28px - var(--_ml-rim-be, 0px));
 }
@@ -745,17 +753,17 @@
 .sg-composer-dock > .sg-composer-dock__content .sg-messagelist::after {
   --_dock-c: var(--sg-composer-dock-fade, var(--sg-bg));
   /* sized from the measured column, not the end inset: an app's own inset on the list changes the list's room only;
-     its heights, measured from the column's bottom, less the list's bottom rim (which lifts the list's bottom above
-     it), and its sides 12 px from the dock's, the list's side rim included */
-  --_dock-fade-h: calc(var(--_dock-h, 0px) + 28px - var(--_ml-rim-be, 0px));
+     its heights, measured from the column's bottom and moved to the list's (--_dock-lift: the bottom inset less the
+     list's bottom rim), and its sides 12 px from the dock's, the list's side rim included */
+  --_dock-fade-h: calc(var(--_dock-h, 0px) + 28px + var(--_dock-lift, 0px));
   /* the solid band (reduced transparency, forced colours): up to the visible column's top (the card's, while the
      content above is hidden), so a focus clear of Jump to latest is clear of the band too */
-  --_dock-band: calc(var(--_dock-band-at, var(--_dock-h, 0px)) - var(--_ml-rim-be, 0px));
+  --_dock-band: calc(var(--_dock-band-at, var(--_dock-h, 0px)) + var(--_dock-lift, 0px));
   --_dock-rt-fade: var(--_rt) linear-gradient(0deg, var(--_dock-c) var(--_dock-band), transparent 0);
   content: ""; display: block; position: sticky; z-index: 1; inset-block: calc(100% - var(--_dock-fade-h)) 0;
   block-size: var(--_dock-fade-h); margin: calc(-1 * var(--_dock-fade-h)) calc(12px - var(--_ml-rim, 0px)) 0; pointer-events: none;
   background: var(--_dock-rt-fade,
-    linear-gradient(0deg, var(--_dock-c) calc(var(--_dock-mid, 0px) - var(--_ml-rim-be, 0px)), color-mix(in srgb, var(--_dock-c) 0%, transparent)));
+    linear-gradient(0deg, var(--_dock-c) calc(var(--_dock-mid, 0px) + var(--_dock-lift, 0px)), color-mix(in srgb, var(--_dock-c) 0%, transparent)));
 }
 .sg-composer-dock__float {
   grid-area: 1 / 1; z-index: 3; align-self: end; justify-self: center; display: flex; flex-direction: column;
@@ -763,6 +771,34 @@
   margin-block-end: var(--sg-composer-dock-bottom-inset, 12px); pointer-events: none;
 }
 .sg-composer-dock__main { pointer-events: auto; }
+/* the floating shadow (--sg-shadow-md): the card's own. With a ledge, a layer of the card's casts it instead, under
+   it: the card's box and corners, grown up over the room the ledge shows (--_sg-composer-room, moving with it frame by
+   frame), so the ledge and the card cast one shape and the shadow runs down their sides unbroken (two shadows met at
+   the card's top edge: the ledge's, clipped there, and the card's, which falls 8 px and starts faint). Its top corners
+   are the ledge's once the room is past the difference, the card's below it, so they meet at no step as the room opens
+   (the library's corner: an app's own on the card is taken at rest, and in the frames as the ledge comes and goes the
+   library's stands for it). Only the layer's outside is drawn (a shadow), so nothing covers the card. Without a ledge
+   the card keeps its own, so an app's overflow on the card cannot clip it (a ledge outside its box would be clipped
+   with it anyway) */
+.sg-composer-dock__main > .sg-composer {
+  box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-lit-edge), var(--sg-shadow-md);
+}
+.sg-composer-dock__main > .sg-composer:not([data-dropping]):has(.sg-composer__field .sg-field__control:focus-within) {
+  box-shadow: inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft), var(--sg-shadow-md);
+}
+.sg-composer-dock__main > .sg-composer:has(> .sg-composer__ledge[data-sg-fit]) {
+  box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-lit-edge);
+}
+.sg-composer-dock__main > .sg-composer:has(> .sg-composer__ledge[data-sg-fit]):not([data-dropping]):has(.sg-composer__field .sg-field__control:focus-within) {
+  box-shadow: inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft);
+}
+.sg-composer-dock__main > .sg-composer:has(> .sg-composer__ledge[data-sg-fit])::before {
+  --_sg-composer-room: var(--_sg-composer-ledge, calc(var(--sg-text-footnote-line) + 16px));
+  content: ""; position: absolute; z-index: -1; inset: calc(-1 * max(0px, var(--_sg-composer-room, 0px))) 0 0; pointer-events: none;
+  border-radius: inherit; box-shadow: var(--sg-shadow-md);
+  border-start-start-radius: max(var(--sg-radius-lg), var(--_radius) - max(0px, var(--_sg-composer-room, 0px)));
+  border-start-end-radius: max(var(--sg-radius-lg), var(--_radius) - max(0px, var(--_sg-composer-room, 0px)));
+}
 .sg-composer-dock__above { margin-block-end: 12px; transition: opacity var(--sg-duration-fast) ease, visibility 0s; }
 .sg-composer-dock__below { margin-block-start: 8px; }
 :is(.sg-composer-dock__above, .sg-composer-dock__below)
@@ -782,19 +818,13 @@
    held, and by default): the room under the button, which MessageList reads (--_sg-ml-jump-at) */
 .sg-composer-dock:not([data-sg-above-held], :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
   :has(> .sg-composer-dock__float > .sg-composer-dock__above [aria-expanded="true"])) {
-  --_sg-ml-jump-at: var(--_dock-card, var(--_dock-h, 0px));
+  --_sg-ml-jump-at: calc(var(--_dock-card, var(--_dock-h, 0px)) + var(--sg-composer-dock-bottom-inset, 12px));
 }
 /* the content above hidden: the solid band stops at the card (the hidden content's room is still kept at the end) */
 .sg-composer-dock:not([data-sg-above-held], :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
   :has(> .sg-composer-dock__float > .sg-composer-dock__above [aria-expanded="true"])
   ):has(> .sg-composer-dock__content .sg-messagelist[data-jump]) {
   --_dock-band-at: var(--_dock-card, var(--_dock-h, 0px));
-}
-.sg-composer-dock__main > .sg-composer {
-  box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-lit-edge), var(--sg-shadow-md);
-}
-.sg-composer-dock__main > .sg-composer:not([data-dropping]):has(.sg-composer__field .sg-field__control:focus-within) {
-  box-shadow: inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft), var(--sg-shadow-md);
 }
 .sg-composer-dock__above .sg-chip {
   background: var(--sg-bg-elevated);
