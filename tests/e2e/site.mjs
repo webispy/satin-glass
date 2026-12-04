@@ -1,0 +1,333 @@
+// The docs site as three documents: the introduction at the root, the gallery (gallery/) and the reference
+// (reference/), with one header across them.
+//   · an old link (#/page or #page, from when the docs were one app at the root) goes on to where the same thing is
+//     now, keeping its query; #/ and #/overview stay on the introduction; a gallery section's hash (#/page/section)
+//     brings the section into view on opening, on another section's hash and on Back
+//   · the header: the open document marked; its links carry the language and display settings; fixed on wide
+//     screens, at every width (the page scrolls under it), in the same place on the three documents and across 900/901
+//     px; nothing scrolls sideways
+//   · the document takes the theme's background and colour scheme (what shows past the page's ends), and follows it
+//   · the page frame: the reading column starts in the same place on every page, with a contents rail or without,
+//     and never jumps back or narrows as the window widens, also with a scrollbar that takes room; the rail comes in
+//     beside it without moving it
+//   · the reference's rail: its search narrows the entries, says when nothing matches, the open entry is marked and
+//     brought into view as entries open; a former API tab's list starts whole
+//   · narrow screens: the header's menu opens the document's pages in a drawer that starts with the documents (on the
+//     introduction, a drawer of the documents), modal (Tab stays in it), which says whose pages
+//     they are and closes with Escape, focus back on the menu button; one left open while the window widens stays
+//     closed when it narrows again
+// usage: node tests/e2e/site.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
+// covers: navigation, controls   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
+// components: Sidebar, SearchField, SegmentedControl, Glass, Link   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+import * as pw from './pw.mjs';
+const engine = process.env.BROWSER || 'chromium';
+const b = await pw[engine].launch();
+let failed = 0;
+const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+const errors = [];
+const open = async (url, viewport = { width: 1280, height: 900 }) => {
+  const p = await b.newPage({ viewport });
+  p.on('pageerror', (e) => errors.push(`${url}: ${e.message}`));
+  await p.goto(url); await p.waitForTimeout(700);
+  return p;
+};
+const at = (p) => { const u = new URL(p.url()); return `${u.pathname}${u.search}${u.hash}`; };
+
+/* ---- old links ---- */
+{
+  const cases = [
+    ['/?lang=ko&mode=dark#/buttons', '/gallery/?lang=ko&mode=dark#/buttons'],
+    ['/?lang=ko#/table/api', '/reference/?lang=ko#/page/table'],
+    ['/?lang=ko#/start', '/reference/?lang=ko#/guide/start'],
+    ['/?lang=ko#/spec/Button', '/reference/?lang=ko#/Button'],
+    ['/?lang=ko#/spec', '/reference/?lang=ko#/'],
+    ['/?lang=ko#/overview', '/?lang=ko'],
+    /* without the slash, as the old router also took them */
+    ['/?lang=ko#buttons', '/gallery/?lang=ko#/buttons'],
+    ['/?lang=ko#table/api', '/reference/?lang=ko#/page/table'],
+  ];
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  p.on('pageerror', (e) => errors.push(`redirects: ${e.message}`));
+  for (const [from, to] of cases) {
+    await p.goto(`${pw.ORIGIN}${from}`);
+    const there = await p.waitForURL((u) => `${u.pathname}${u.search}${u.hash}` === to, { timeout: 5000 }).then(() => true, () => false);
+    ok(`old link ${from} → ${to}`, there, at(p));
+  }
+  /* an old link followed from the introduction itself (only the hash changes) */
+  await p.goto(`${pw.ORIGIN}/?lang=ko`); await p.waitForTimeout(500);
+  await p.evaluate(() => { location.hash = '#/charts'; });
+  ok('old link followed on the introduction: #/charts → the gallery', await p.waitForURL((u) => u.pathname === '/gallery/' && u.hash === '#/charts', { timeout: 5000 }).then(() => true, () => false), at(p));
+  /* a section of a gallery page: whenever the hash names one (opening, another section, Back), not only on opening */
+  /* where the section is, and whether the page is scrolled as far as it goes (a section near the end can come no higher) */
+  const top = (id = 'demo-icon-buttons') => p.evaluate((id) => ({ t: Math.round(document.getElementById(id)?.getBoundingClientRect().top ?? -9999), end: Math.abs(scrollY - (document.documentElement.scrollHeight - innerHeight)) < 2 }), id);
+  await p.goto(`${pw.GALLERY}/?lang=ko#/buttons/icon-buttons`); await p.waitForTimeout(900);
+  const t1 = await top();
+  await p.evaluate(() => { location.hash = '#/buttons/variants'; }); await p.waitForTimeout(600);
+  const t2 = await top('demo-variants');
+  await p.goBack(); await p.waitForTimeout(600);
+  const t3 = await top();
+  /* below the fixed header (64) and the top bar: a section's top lands within the upper part of the window */
+  /* below the fixed header (its bar ends at 64 px), not under it */
+  const near = (x) => x.t >= 64 && (x.t < 260 || x.end);
+  ok('gallery #/page/section: the section comes into view on opening, on another section\'s hash and on Back', near(t1) && near(t2) && near(t3), JSON.stringify([t1, t2, t3]));
+  /* a gallery page's former API tab: the page's demos */
+  await p.goto(`${pw.GALLERY}/?lang=ko#/buttons/api`); await p.waitForTimeout(700);
+  ok('gallery #/buttons/api: the page itself', new URL(p.url()).hash === '#/buttons' && (await p.locator('.docs__page').count()) === 1, at(p));
+  /* the same old link followed again: replaced again (the hash it kept was told of the first replacement) */
+  await p.evaluate(() => { location.hash = '#/buttons/api'; }); await p.waitForTimeout(500);
+  ok('gallery #/buttons/api twice: replaced each time', new URL(p.url()).hash === '#/buttons', at(p));
+  /* another page's section of the same name (material and buttons both have "variants"): the new page's, not the
+     last page's, which stays hidden in the document while the new one loads */
+  await p.goto(`${pw.GALLERY}/?lang=ko#/material/variants`); await p.waitForTimeout(700);
+  await p.evaluate(() => { location.hash = '#/buttons/variants'; }); await p.waitForTimeout(900);
+  const v = await p.evaluate(() => { const els = [...document.querySelectorAll('[id="demo-variants"]')].filter((e) => e.getClientRects().length); return { shown: els.length, top: els[0] ? Math.round(els[0].getBoundingClientRect().top) : null, y: scrollY }; });
+  ok('gallery: a section of the same name on the next page is the one brought into view', v.shown === 1 && v.top > 60 && v.top < 260, JSON.stringify(v));
+  await p.close();
+}
+
+/* ---- the header ---- */
+{
+  const p = await open(`${pw.GALLERY}/?lang=ko&mode=dark&hc=1#/buttons`);
+  const nav = await p.$$eval('.site-head__nav a', (as) => as.map((a) => ({ text: a.textContent, href: a.getAttribute('href'), current: a.getAttribute('aria-current') })));
+  ok('header: home, gallery, reference and GitHub, the gallery marked', nav.map((n) => n.text).join() === '홈,갤러리,레퍼런스,GitHub' && nav.filter((n) => n.current === 'page').map((n) => n.text).join() === '갤러리', JSON.stringify(nav));
+  const ref = nav.find((n) => n.text === '레퍼런스')?.href ?? '';
+  ok('header: a link to another document carries the language and display settings', /[?&]lang=ko/.test(ref) && /[?&]mode=dark/.test(ref) && /[?&]hc=1/.test(ref), ref);
+  await p.locator('.site-head__nav a', { hasText: '레퍼런스' }).click();
+  await p.waitForURL((u) => u.pathname === '/reference/', { timeout: 5000 }).catch(() => {});
+  await p.waitForSelector('.docs__page header', { timeout: 10000 });
+  const th = await p.evaluate(() => ({ theme: document.querySelector('#root > .sg-root')?.dataset.sgTheme, lang: document.documentElement.lang, cur: document.querySelector('.site-head__nav a[aria-current="page"]')?.textContent }));
+  ok('header: the reference opens in the same language and theme, marked as open', th.theme === 'dark-hc' && th.lang === 'ko' && th.cur === '레퍼런스', JSON.stringify(th));
+  /* the brand goes home */
+  await p.locator('.site-head__brand').click();
+  await p.waitForURL((u) => u.pathname === '/', { timeout: 5000 }).catch(() => {});
+  ok('header: the brand opens the introduction', new URL(p.url()).pathname === '/' && /[?&]mode=dark/.test(new URL(p.url()).search), at(p));
+  await p.close();
+}
+for (const w of [1280, 901, 900, 390]) {
+  const places = [];
+  for (const doc of ['/', '/gallery/#/buttons', '/reference/#/Button']) {
+    const p = await open(`${pw.ORIGIN}${doc.replace('#', '?lang=ko#')}${doc.includes('#') ? '' : '?lang=ko'}`, { width: w, height: 800 });
+    const top0 = await p.locator('.site-head__bar').evaluate((e) => e.getBoundingClientRect().top);
+    await p.evaluate(() => scrollTo(0, 400)); await p.waitForTimeout(200);
+    const r = await p.evaluate(() => ({ top: document.querySelector('.site-head__bar').getBoundingClientRect().top, sw: document.documentElement.scrollWidth, vw: innerWidth, y: scrollY }));
+    places.push(await p.evaluate(() => ['.site-head__bar', '.site-head__brand img', '.site-head__menu', '.docs__settings-btn'].map((s) => { const e = document.querySelector(s), r = e?.getBoundingClientRect(); return r && r.width ? [r.left, r.top, r.width, r.height].map(Math.round).join(' ') : '-'; }).join(' | ')));
+    ok(`header at ${w} px (${doc}): the page scrolled (so the next check means something)`, r.y >= 300, `scrollY ${r.y}`);
+    ok(`header at ${w} px (${doc}): stays put while the page scrolls`, r.top === top0, `${top0} → ${r.top}`);
+    ok(`header at ${w} px (${doc}): nothing scrolls sideways`, r.sw <= r.vw, `${r.sw} > ${r.vw}`);
+    await p.close();
+  }
+  /* moving between documents moves nothing in it: the bar, the brand, the menu and the settings in the same places */
+  ok(`header at ${w} px: the same on the three documents`, places.every((x) => x === places[0]), places.join(' / '));
+}
+/* nor across the 900/901 px boundary: the bar, the brand and the settings stay put while the menu gives way to the
+   document links */
+{
+  const p = await open(`${pw.GALLERY}/?lang=ko#/buttons`, { width: 900, height: 800 });
+  const at = () => p.evaluate(() => ['.site-head__bar', '.site-head__brand img'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.height].map(Math.round).join(' '); }).join(' | ') + ` | settings ${Math.round(innerWidth - document.querySelector('.docs__settings-btn').getBoundingClientRect().right)} from the end`);
+  const a = await at(); await p.setViewportSize({ width: 901, height: 800 }); await p.waitForTimeout(200); const c = await at();
+  const menu = await p.evaluate(() => !!document.querySelector('.site-head__menu')?.getBoundingClientRect().width);
+  ok('header across 900/901 px: nothing moves but the menu giving way to the document links', a === c && !menu, `${a} → ${c}${menu ? ' (menu still shown)' : ''}`);
+  await p.close();
+}
+/* the introduction's menu on a phone: a drawer of the documents, as the others' drawer starts */
+{
+  const p = await open(`${pw.ORIGIN}/?lang=ko`, { width: 390, height: 844 });
+  await p.locator('.site-head__menu').click(); await p.waitForTimeout(600);
+  const d = await p.evaluate(() => ({ dialog: document.querySelector('[role="dialog"]')?.getAttribute('aria-label') ?? document.querySelector('[role="dialog"]')?.textContent?.slice(0, 20), docs: [...document.querySelectorAll('[role="dialog"] .docs__sites a')].map((a) => a.textContent), current: document.querySelector('[role="dialog"] .docs__sites a[aria-current="page"]')?.textContent, github: !!document.querySelector('[role="dialog"] .docs__github') }));
+  ok('introduction at 390 px: the menu opens a drawer with the documents, the introduction marked, and GitHub', d.docs.join() === '홈,갤러리,레퍼런스' && d.current === '홈' && d.github, JSON.stringify(d));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(600);
+  const back = await p.evaluate(() => ({ open: !!document.querySelector('[role="dialog"]'), focus: document.activeElement?.classList.contains('site-head__menu') }));
+  ok('introduction: Escape closes it, focus back on the menu', !back.open && back.focus, JSON.stringify(back));
+  /* left open while the window widens past 900 px: it closes, and focus goes to the document links that took the
+     menu's place */
+  await p.locator('.site-head__menu').click(); await p.waitForTimeout(600);
+  await p.setViewportSize({ width: 1000, height: 844 }); await p.waitForTimeout(900);
+  const wide = await p.evaluate(() => ({ open: !!document.querySelector('[role="dialog"]'), focus: document.activeElement?.closest('.site-head__nav') ? document.activeElement.textContent : document.activeElement?.tagName }));
+  ok('introduction: a drawer left open while the window widens closes, focus on the open document\'s link', !wide.open && wide.focus === '홈', JSON.stringify(wide));
+  await p.close();
+}
+
+/* ---- the document's own colours: the theme's background, and its colour scheme ---- */
+{
+  const p = await open(`${pw.GALLERY}/?lang=ko&mode=dark#/buttons`);
+  const read = () => p.evaluate(() => {
+    const el = document.querySelector('#root > .sg-root'), probe = document.createElement('div');
+    probe.style.color = getComputedStyle(el).getPropertyValue('--sg-bg'); document.body.append(probe);
+    const want = getComputedStyle(probe).color; probe.remove();
+    return { html: getComputedStyle(document.documentElement).backgroundColor, want, scheme: getComputedStyle(document.documentElement).colorScheme };
+  });
+  const dark = await read();
+  ok('page colours: dark — the document takes the theme\'s background and a dark colour scheme', dark.html === dark.want && dark.scheme === 'dark', JSON.stringify(dark));
+  await p.locator('.site-head .docs__settings-btn').click(); await p.waitForTimeout(400);
+  await p.locator('.sg-popover').getByRole('radio', { name: /라이트/ }).first().click(); await p.waitForTimeout(400);
+  const light = await read();
+  ok('page colours: switched to light — the document follows', light.html === light.want && light.scheme === 'light' && light.html !== dark.html, JSON.stringify(light));
+  await p.close();
+}
+
+/* ---- the page frame ---- */
+{
+  const p = await open(`${pw.GALLERY}/?lang=ko#/buttons`, { width: 902, height: 900 });
+  const pages = [['gallery', `${pw.GALLERY}/?lang=ko#/buttons`, true], ['gallery', `${pw.GALLERY}/?lang=ko#/dashboard`, false], ['reference', `${pw.REFERENCE}/?lang=ko#/Button`, true]];
+  const col = () => p.evaluate(() => { const c = document.querySelector('.docs__content').getBoundingClientRect(), t = document.querySelector('.docs__toc'); return { left: Math.round(c.left), width: Math.round(c.width), right: Math.round(c.right), rail: !!t && getComputedStyle(t).display !== 'none' ? Math.round(t.getBoundingClientRect().left) : null }; });
+  const widths = [902, 1000, 1100, 1200, 1267, 1268, 1300, 1400, 1514, 1515, 1516, 1517, 1600, 1800, 2200];
+  const seen = {};
+  for (const [doc, url, rail] of pages) {
+    await p.goto(url); await p.waitForSelector('.docs__content header'); await p.waitForTimeout(500);
+    let prev = null; const back = [];
+    for (const w of widths) {
+      await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(80);
+      const m = await col();
+      (seen[w] ??= []).push(`${url.split('#')[1]} ${m.left}/${m.width}`);
+      if (prev && (m.left < prev.left || m.width < prev.width)) back.push(`${prev.w} → ${w}: left ${prev.left} → ${m.left}, width ${prev.width} → ${m.width}`);
+      if (rail && w >= 1516 && (m.rail === null || m.rail < m.right + 40)) back.push(`${w}: rail ${m.rail} against the column's end ${m.right}`);
+      if (w < 1516 && m.rail !== null) back.push(`${w}: rail shown`);
+      prev = { ...m, w };
+    }
+    ok(`page frame (${doc} ${url.split('#')[1]}): the column never moves back or narrows as the window widens${rail ? '; the rail comes in at 1516 px, 40 px clear' : ''}`, back.length === 0, back.slice(0, 4).join('; '));
+  }
+  const differ = Object.entries(seen).filter(([, xs]) => new Set(xs.map((x) => x.split(' ')[1])).size > 1);
+  ok('page frame: the column is in the same place on every page, with a rail or without', differ.length === 0, differ.slice(0, 3).map(([w, xs]) => `${w}: ${xs.join(', ')}`).join('; '));
+  await p.close();
+}
+
+/* a scrollbar that takes room (15 px, as on Windows or with macOS's scrollbars always shown) leaves the page that much
+   narrower than the window: the rail waits until its place fits beside the full column, measured on the main column,
+   so the column never narrows for it. The test browsers draw overlay scrollbars here, so the page gives up the 15 px
+   itself */
+{
+  const p = await b.newPage({ viewport: { width: 1500, height: 900 } });
+  await p.goto(`${pw.GALLERY}/?lang=ko#/buttons`); await p.waitForSelector('.docs__content header'); await p.waitForTimeout(500);
+  await p.addStyleTag({ content: '.docs { margin-inline-end: 15px; }' });
+  const bar = 15;
+  const seen = [];
+  for (const w of [1500, 1516, 1520, 1531, 1532, 1560]) {
+    await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(120);
+    seen.push(await p.evaluate((w) => { const c = document.querySelector('.docs__content').getBoundingClientRect(), t = document.querySelector('.docs__toc'); return { w, col: Math.round(c.width), rail: !!t && getComputedStyle(t).display !== 'none', button: !!document.querySelector('.site-head .docs__contents-btn') }; }, w));
+  }
+  const narrowed = seen.some((x, i) => i && x.col < seen[i - 1].col);
+  ok(`page frame with ${bar} px taken by a scrollbar: the column never narrows as the rail comes in; the rail or the contents button, never both or neither`, !seen[1].rail && !narrowed && seen.every((x) => x.rail !== x.button) && seen.at(-1).rail, JSON.stringify(seen));
+  await p.close();
+}
+
+/* ---- the reference's rail ---- */
+{
+  const p = await open(`${pw.REFERENCE}/?lang=ko#/DatePicker`);
+  const rail = () => p.evaluate(() => ({
+    names: [...document.querySelectorAll('.docs__nav .ref__name')].map((e) => e.textContent),
+    guides: !!document.querySelector('.docs__nav a[href="#/guide/start"]'),
+    current: document.querySelector('.docs__nav [aria-current="page"]')?.textContent ?? null,
+    none: document.querySelector('.docs__nav .ref__none')?.textContent ?? null,
+  }));
+  const r0 = await rail();
+  ok('reference rail: every component and type, the guides, the open entry marked', r0.names.length > 100 && r0.guides && r0.current === 'DatePicker', `${r0.names.length} names, current ${r0.current}`);
+  const inView = await p.evaluate(() => { const e = document.querySelector('.docs__nav [aria-current="page"]').getBoundingClientRect(), n = document.querySelector('.docs__nav nav').getBoundingClientRect(); return e.top >= n.top && e.bottom <= n.bottom; });
+  ok('reference rail: the open entry is scrolled into view', inView);
+  const search = p.locator('.docs__nav .ref__search input');
+  ok('reference rail: the search sits in the sidebar\'s head, outside the list', (await p.locator('.docs__nav .sg-sidebar__header .ref__search').count()) === 1 && (await p.locator('.docs__nav nav .ref__search').count()) === 0);
+  await search.fill('date'); await p.waitForTimeout(300);
+  const r1 = await rail();
+  ok('reference rail: a search narrows the entries (case aside), the guides out of the way', r1.names.length >= 2 && r1.names.every((n) => /date/i.test(n)) && !r1.guides, r1.names.join(', '));
+  await search.fill('zzzz'); await p.waitForTimeout(300);
+  const r2 = await rail();
+  ok('reference rail: nothing matching says so', r2.names.length === 0 && r2.none === '맞는 항목이 없습니다.', JSON.stringify(r2));
+  await search.fill(''); await p.waitForTimeout(300);
+  ok('reference rail: an empty search brings everything back', (await rail()).names.length === r0.names.length);
+  /* another entry opened (here by its hash, as the index, Back or the next link do): its row comes into the list's view */
+  const visible = () => p.evaluate(() => { const e = document.querySelector('.docs__nav [aria-current="page"]'); if (!e) return null; const r = e.getBoundingClientRect(), n = e.closest('nav').getBoundingClientRect(); return { name: e.textContent, inView: r.top >= n.top && r.bottom <= n.bottom }; });
+  for (const name of ['Accordion', 'WeekdayPicker', 'Button']) {
+    await p.evaluate((h) => { location.hash = h; }, `#/${name}`); await p.waitForTimeout(400);
+    const v = await visible();
+    ok(`reference rail: opening ${name} brings its row into view`, v?.name === name && v.inView, JSON.stringify(v));
+  }
+  /* a former API tab's list starts whole, whatever the index was last filtered to, and no row of the rail is marked */
+  await p.evaluate(() => { location.hash = '#/'; }); await p.waitForSelector('.specs__tools input');
+  await p.locator('.specs__tools input').fill('Button'); await p.waitForTimeout(300);
+  await p.evaluate(() => { location.hash = '#/page/table'; }); await p.waitForTimeout(600);
+  const legacy = await p.evaluate(() => ({ rows: [...document.querySelectorAll('.docs__page .specs__list .specs__name')].map((e) => e.textContent), marked: document.querySelector('.docs__nav [aria-current="page"]')?.textContent ?? null }));
+  ok('reference #/page/table: the former API tab\'s entries, whole, with no rail row marked', ['DataTable', 'Column', 'ColumnChooser', 'FilterBar'].every((n) => legacy.rows.includes(n)) && legacy.marked === null, JSON.stringify(legacy));
+  await p.close();
+}
+
+/* ---- the gallery's sections link to the reference's entries ---- */
+{
+  const p = await open(`${pw.GALLERY}/?lang=ko#/buttons`);
+  const link = p.locator('.docs__page a[href*="reference/"]', { hasText: 'IconButton' }).first();
+  ok('gallery: a section names its components, each a link to its reference entry', (await link.count()) === 1);
+  await link.click();
+  await p.waitForURL((u) => u.pathname === '/reference/' && u.hash === '#/IconButton', { timeout: 5000 }).catch(() => {});
+  await p.waitForSelector('.api__table', { timeout: 10000 }).catch(() => {});
+  ok('gallery: the link opens the entry', new URL(p.url()).hash === '#/IconButton' && (await p.locator('.api__table').count()) > 0, at(p));
+  await p.close();
+}
+
+/* ---- the contents button in the header ---- */
+/* on a phone: a section chosen from its menu lands below the header, its heading focused */
+{
+  const p = await open(`${pw.GALLERY}/?lang=ko#/buttons`, { width: 390, height: 844 });
+  await p.locator('.site-head .docs__contents-btn').click(); await p.waitForTimeout(500);
+  const items = p.locator('.docs__contents-menu [role="menuitem"]');
+  /* the second section: the last one sits too near the page's end to come up to the header */
+  const name = (await items.nth(1).textContent()).trim();
+  await items.nth(1).click(); await p.waitForTimeout(1200);
+  const r = await p.evaluate(() => { const h = document.activeElement; return { tag: h?.tagName, text: h?.textContent?.trim(), top: Math.round(h?.getBoundingClientRect().top ?? -1) }; });
+  ok('contents at 390 px: a section chosen from the menu lands below the header, its heading focused', r.tag === 'H2' && r.text === name && r.top >= 64 && r.top < 200, JSON.stringify(r));
+  await p.close();
+}
+/* as the window widens until the rail shows, focus on the button goes to the rail, at the section in view */
+{
+  const p = await open(`${pw.GALLERY}/?lang=ko#/buttons`, { width: 1400, height: 900 });
+  await p.locator('.site-head .docs__contents-btn').focus();
+  await p.setViewportSize({ width: 1700, height: 900 }); await p.waitForTimeout(900);
+  const r = await p.evaluate(() => ({ button: !!document.querySelector('.site-head .docs__contents-btn'), inRail: !!document.activeElement?.closest('.docs__toc'), at: document.activeElement?.textContent }));
+  ok('contents: focus on the header\'s button goes to the rail when the rail takes its place', !r.button && r.inRail, JSON.stringify(r));
+  await p.close();
+}
+
+/* a demo's right-to-left setting flips the frame's grid: the fixed sidebar goes with it, never over the page */
+{
+  const p = await open(`${pw.GALLERY}/?lang=ko#/conversation`, { width: 1280, height: 800 });
+  await p.evaluate(() => { document.documentElement.dir = 'rtl'; }); await p.waitForTimeout(300);
+  const r = await p.evaluate(() => { const n = document.querySelector('.docs__nav').getBoundingClientRect(), m = document.querySelector('.docs__main').getBoundingClientRect(); return { nav: [n.left, n.right], main: [m.left, m.right] }; });
+  ok('right to left: the fixed sidebar on the grid\'s start side, clear of the page', r.nav[1] === 1280 && r.main[1] <= r.nav[0], JSON.stringify(r));
+  await p.close();
+}
+
+/* ---- narrow screens: the document's pages in a drawer ---- */
+for (const [doc, url, title] of [['gallery', `${pw.GALLERY}/?lang=ko#/buttons`, '갤러리'], ['reference', `${pw.REFERENCE}/?lang=ko#/Button`, '레퍼런스']]) {
+  const p = await open(url, { width: 390, height: 844 });
+  const menu = p.locator('.site-head__menu');
+  await menu.click(); await p.waitForTimeout(500);
+  const d = await p.evaluate(() => ({ open: document.querySelector('.docs')?.dataset.navOpen, docs: [...document.querySelectorAll('.docs__nav .docs__sites a')].map((a) => a.textContent), current: document.querySelector('.docs__nav .docs__sites a[aria-current="page"]')?.textContent, github: !!document.querySelector('.docs__nav .docs__github'), focus: document.activeElement?.classList.contains('docs__nav-close') }));
+  ok(`${doc} at 390 px: the header's menu opens a drawer that starts with the documents, this one marked, and GitHub; focus on its close button`, d.open === 'true' && d.docs.join() === '홈,갤러리,레퍼런스' && d.current === title && d.github && d.focus, JSON.stringify(d));
+  /* modal: Shift+Tab from its first control and Tab from its last stay out of the header and the page behind */
+  const where = () => p.evaluate(() => { const e = document.activeElement; return e?.closest('#docs-nav') ? 'drawer' : e?.closest('.site-head') ? 'header' : e?.closest('main') ? 'page' : 'none'; });
+  await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(100);
+  const back = await where();
+  await p.locator('.docs__nav .sg-sidebar__item').last().focus(); await p.keyboard.press('Tab'); await p.waitForTimeout(100);
+  const fwd = await where();
+  const behind = await p.evaluate(() => ({ head: document.querySelector('.site-head').inert, main: document.querySelector('.docs__main').inert, modal: document.getElementById('docs-nav').getAttribute('aria-modal') }));
+  ok(`${doc} at 390 px: the open drawer is modal — Tab and Shift+Tab never reach the header or the page behind`, back !== 'header' && back !== 'page' && fwd !== 'header' && fwd !== 'page' && behind.head && behind.main && behind.modal === 'true', JSON.stringify({ back, fwd, ...behind }));
+  await p.locator('.docs__nav-close').focus();
+  await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+  const c = await p.evaluate(() => ({ open: document.querySelector('.docs')?.dataset.navOpen, focus: document.activeElement?.classList.contains('site-head__menu'), inert: document.getElementById('docs-nav').inert }));
+  ok(`${doc} at 390 px: Escape closes it, focus back on the menu button, its links out of reach`, c.open === 'false' && c.focus && c.inert, JSON.stringify(c));
+  /* left open while the window widens past it, it does not come back when the window narrows again */
+  await menu.click(); await p.waitForTimeout(400);
+  await p.setViewportSize({ width: 1280, height: 844 }); await p.waitForTimeout(300);
+  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(500);
+  const again = await p.evaluate(() => ({ open: document.querySelector('.docs')?.dataset.navOpen, head: document.querySelector('.site-head').inert }));
+  ok(`${doc}: a drawer left open while the window widened stays closed when it narrows again`, again.open === 'false' && !again.head, JSON.stringify(again));
+  /* Back while it is open (another page): it closes, and focus goes back to the menu button, not lost behind it */
+  await p.evaluate((h) => { location.hash = h; }, doc === 'gallery' ? '#/inputs' : '#/Switch'); await p.waitForTimeout(500);
+  await menu.click(); await p.waitForTimeout(500);
+  await p.goBack(); await p.waitForTimeout(600);
+  const backed = await p.evaluate(() => ({ open: document.querySelector('.docs')?.dataset.navOpen, focus: document.activeElement?.classList.contains('site-head__menu') ?? false }));
+  ok(`${doc}: Back with the drawer open closes it, focus on the menu button`, backed.open === 'false' && backed.focus, JSON.stringify(backed));
+  await p.close();
+}
+
+ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+await b.close();
+console.log(failed ? `\n${failed} FAILED` : '\nall passed');
+process.exit(failed ? 1 : 0);

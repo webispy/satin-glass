@@ -19,7 +19,7 @@ const open = async (q = '', width = 1280) => {
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.ORIGIN}/?rm=1&${q}#/type`);
+  await p.goto(`${pw.GALLERY}/?rm=1&${q}#/type`);
   const inline = p.locator('[data-demo="code"]'), block = p.locator('[data-demo="code-block"] figure');
   await block.waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -221,7 +221,7 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
 if (engine === 'chromium') {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, forcedColors: 'active' });
   const p = await ctx.newPage();
-  await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko#/type`);
+  await p.goto(`${pw.GALLERY}/?rm=1&lang=ko#/type`);
   const f = p.locator('[data-demo="code-block"] figure');
   await f.waitFor();
   const fc = await f.evaluate((x) => [getComputedStyle(x).outlineWidth, getComputedStyle(x.querySelector('figcaption')).borderBottomColor, getComputedStyle(x).color]);
@@ -306,7 +306,7 @@ for (const dir of ['ltr', 'rtl']) {
 if (engine === 'chromium') {
   const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
   const ctx = await sb.newContext({ viewport: { width: 390, height: 900 } }), p = await ctx.newPage();
-  await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko#/type`);
+  await p.goto(`${pw.GALLERY}/?rm=1&lang=ko#/type`);
   const pre = p.locator('[data-demo="code-block"] figure pre');
   await pre.waitFor(); await p.evaluate(() => document.fonts.ready);
   await pre.scrollIntoViewIfNeeded();

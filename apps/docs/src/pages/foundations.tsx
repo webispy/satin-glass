@@ -5,6 +5,7 @@ import { Home, Map, Bookmark, User, Footprints, Bike, Car } from 'lucide-react';
 import { Sun, Sparkles, MousePointer2, Braces } from 'lucide-react';
 import { Snippet, Demo, Page, Photo, Section, Usage, sceneTint } from '../shared';
 import { L, useT, type Pair } from '../i18n';
+import { useSite } from '../frame';
 import TypeLink from '../examples/type-link';
 import typeLinkSrc from '../examples/type-link?raw';
 import TypeCode from '../examples/type-code';
@@ -12,43 +13,6 @@ import typeCodeSrc from '../examples/type-code?raw';
 import TypeProse from '../examples/type-prose';
 import typeProseSrc from '../examples/type-prose?raw';
 
-const PRINCIPLES: { title: Pair; body: Pair }[] = [
-  { title: { en: 'Satin glass', ko: '새틴 유리' }, body: { en: 'Not clear glass that bends light, but a textured translucency that scatters it evenly. Colours and shapes behind show through softly, never warped as by a lens.', ko: '빛을 굴절시키는 맑은 유리가 아니라, 빛을 고르게 흩뜨리는 결 있는 반투명. 뒤의 색과 형태가 부드럽게 비치되, 렌즈처럼 휘지 않습니다.' } },
-  { title: { en: 'Two lights', ko: '두 개의 빛' }, body: { en: 'A fixed light from above gives form (a bright top edge, a shaded bottom edge, grooves and raised parts). A satin sheen that follows your finger brings it to life.', ko: '위에서 오는 고정된 빛이 형태를 만듭니다(밝은 윗변, 그늘진 아랫변, 홈과 볼록). 손끝을 따르는 새틴 광택이 생기를 줍니다.' } },
-  { title: { en: 'Surface tension', ko: '표면장력' }, body: { en: 'A selection stretches towards where it is going, like a drop of water, and clings once it arrives. It never leaves its own track, and the calmer the motion personality, the thicker it flows.', ko: '선택 표시는 물방울처럼 움직이는 쪽으로 늘어났다가 도착하면 달라붙습니다. 자기 레일을 벗어나지 않고, 모션 성격이 차분할수록 점성이 높습니다.' } },
-  { title: { en: 'Feel under the finger', ko: '손끝의 감촉' }, body: { en: 'Everything you press sinks a little, and light gathers under your finger. What you hold and what is selected is raised; the path it moves along is a groove.', ko: '눌리는 것은 모두 살짝 들어가고, 손가락 아래로 빛이 모입니다. 잡는 것과 선택한 것은 볼록, 그것이 움직이는 길은 홈입니다.' } },
-  { title: { en: 'Small, rare delights', ko: '작고 드문 기쁨' }, body: { en: 'One noticeable movement per action. Actions you repeat (scrolling, typing) get no effects.', ko: '한 번의 조작에 눈에 띄는 움직임은 하나. 반복하는 조작(스크롤, 입력)에는 효과를 얹지 않습니다.' } },
-  { title: { en: 'Smooth for everyone', ko: '누구에게나 매끄럽게' }, body: { en: 'High contrast turns depth into outlines, Reduce transparency into a textured opaque panel, Reduce motion into short movement that never overshoots. Keyboard focus is always visible, and 60 fps holds.', ko: '고대비에서는 윤곽선으로, 투명도 줄이기에서는 결 있는 불투명 판으로, 동작 줄이기에서는 짧고 넘치지 않는 움직임으로 바뀝니다. 키보드 포커스는 언제나 보이고, 60fps를 지킵니다.' } },
-];
-
-export function Overview() {
-  const t = useT();
-  return (
-    <Page title="Satin Glass" intro={<L
-      en="A React UI library built on satin glass, which scatters light softly. Every small movement stays with your fingertip, with the same smoothness for everyone."
-      ko="빛을 부드럽게 흩뜨리는 새틴 유리 위에 만든 React UI 라이브러리. 작은 움직임 하나까지 손끝에 붙도록, 그리고 누구에게나 같은 매끄러움으로." />}>
-      <Section title={t({ en: 'Principles', ko: '원칙' })} intro={<L
-        en="Every foundation and component decision should be explainable by these six. When two conflict, the earlier one wins, but the last is a minimum that always holds."
-        ko="모든 기초 항목과 컴포넌트의 결정은 이 여섯 가지로 설명할 수 있어야 합니다. 둘이 부딪히면 앞의 원칙을 따르되, 마지막 원칙은 언제나 지키는 최소 기준입니다." />}>
-        <div className="grid grid--3">
-          {PRINCIPLES.map((p) => (
-            <Card key={p.title.en} variant="outlined"><CardBody>
-              <Text variant="headline">{t(p.title)}</Text>
-              <Text variant="subhead" tone="secondary" style={{ marginTop: 4 }}>{t(p.body)}</Text>
-            </CardBody></Card>
-          ))}
-        </div>
-      </Section>
-      <Section title={t({ en: 'Install', ko: '설치' })}>
-        <Demo col>
-          <Code>npm i @satin-glass/react</Code>
-          <Code>import '@satin-glass/react/styles.css'</Code>
-          <Code>{'<ThemeProvider theme={createTheme({ mode: "system" })}>…</ThemeProvider>'}</Code>
-        </Demo>
-      </Section>
-    </Page>
-  );
-}
 
 export function Colors() {
   const t = useT();
@@ -93,9 +57,9 @@ export function Colors() {
 }
 
 export function Typography() {
-  const t = useT();
+  const t = useT(), site = useSite();
   return (
-    <Page title={t({ en: 'Typography', ko: '타이포그래피' })} api={['Text', 'Link', 'Code', 'CodeBlock', 'Prose']} intro={<L
+    <Page title={t({ en: 'Typography', ko: '타이포그래피' })} refs={['Text']} intro={<L
       en="Body text is 16 px (on the web), and letter spacing tightens as the size grows. The font is Pretendard, then the system font."
       ko="본문은 16px(웹 기준)이고, 크기가 커질수록 자간을 좁힙니다. 글꼴은 Pretendard를 먼저, 없으면 시스템 글꼴을 씁니다." />}>
       <Demo col>
@@ -106,11 +70,11 @@ export function Typography() {
           </div>
         ))}
       </Demo>
-      <Section title={t({ en: 'Links', ko: '링크' })} intro={<L
+      <Section id="links" refs={['Link']} title={t({ en: 'Links', ko: '링크' })} intro={<L
         en={<>A link in a sentence takes the sentence's font and is always underlined, so colour is not the only thing that sets it apart. <Code>tone="inherit"</Code> keeps the surrounding colour, for secondary text or a table cell; <Code>external</Code> adds an arrow for a link that leaves the app.</>}
         ko={<>문장 속의 링크는 문장의 글꼴을 따르고 늘 밑줄이 있어서, 색만으로 구분하지 않습니다. <Code>tone="inherit"</Code>는 주변 텍스트 색을 그대로 써서 보조 텍스트나 표 셀에 맞고, <Code>external</Code>은 앱 밖으로 나가는 링크에 화살표를 붙입니다.</>} />}>
         <Demo col>
-          <Text>{t({ en: 'Read the ', ko: '배포 전에 ' })}<Link href="#/a11y">{t({ en: 'accessibility guide', ko: '접근성 가이드' })}</Link>{t({ en: ' before you ship.', ko: '를 읽어 보세요.' })}</Text>
+          <Text>{t({ en: 'Read the ', ko: '배포 전에 ' })}<Link href={site('reference', '#/guide/a11y')}>{t({ en: 'accessibility guide', ko: '접근성 가이드' })}</Link>{t({ en: ' before you ship.', ko: '를 읽어 보세요.' })}</Text>
           <Text variant="footnote" tone="secondary">{t({ en: 'Icons from ', ko: '아이콘: ' })}<Link href="https://lucide.dev" external target="_blank" tone="inherit">Lucide</Link>{t({ en: ', ISC License.', ko: ', ISC 라이선스.' })}</Text>
         </Demo>
         <Usage example={TypeLink} code={typeLinkSrc} />
@@ -156,7 +120,7 @@ function highlightJson(json: string) {
 function CodeSection() {
   const t = useT();
   return (
-    <Section title={t({ en: 'Code', ko: '코드' })} intro={<L
+    <Section id="code" refs={['Code', 'CodeBlock']} title={t({ en: 'Code', ko: '코드' })} intro={<L
       en={<><Code>Code</Code> marks code in a sentence; <Code>CodeBlock</Code> holds code to read and copy, shown and copied exactly as given, so format it first. No highlighter is bundled: pass your highlighter's markup in <Code>highlighted</Code>, and it must read as the same text as <Code>code</Code>.</>}
       ko={<><Code>Code</Code>는 문장 속 코드를, <Code>CodeBlock</Code>은 읽고 복사할 코드를 담습니다. 코드는 받은 그대로 보여 주고 복사하므로 포맷은 앱이 먼저 합니다. 하이라이터는 들어 있지 않으니 쓰는 하이라이터의 마크업을 <Code>highlighted</Code>에 넘기되, <Code>code</Code>와 같은 텍스트로 읽혀야 합니다.</>} />}>
       <div className="grid grid--2">
@@ -222,7 +186,7 @@ function ProseSample({ size }: { size: 'md' | 'sm' }) {
 function ProseSection() {
   const t = useT();
   return (
-    <Section title={t({ en: 'Prose', ko: '리치 텍스트' })} intro={<L
+    <Section id="prose" refs={['Prose']} title={t({ en: 'Prose', ko: '리치 텍스트' })} intro={<L
       en={<>Text your app renders (from Markdown, a CMS or an answer) takes the library's typography inside <Code>Prose</Code> or a container with the class <Code>sg-prose</Code>; no parser is bundled. The rules have zero specificity, so your own classes win, and a library component inside the text (or anything under <Code>data-sg-prose-ignore</Code>) keeps its own look; only the focus ring of a scrolling code block or table is stronger. A wide table scrolls inside a <Code>sg-prose-table-scroll</Code> wrapper, and a column is aligned to the right only when the Markdown says so (<Code>---:</Code>): align other numeric columns in your renderer.</>}
       ko={<>앱이 렌더링하는 텍스트(마크다운, CMS, 답변)는 <Code>Prose</Code>로 감싸거나 컨테이너에 <Code>sg-prose</Code> 클래스를 붙이면 라이브러리의 타이포그래피를 따릅니다. 파서는 들어 있지 않습니다. 모든 규칙의 명시도가 0이라 앱이 붙인 클래스가 우선하고, 텍스트 안의 라이브러리 컴포넌트(와 <Code>data-sg-prose-ignore</Code> 아래)는 제 모양을 지킵니다. 스크롤되는 코드 블록과 표의 포커스 링만 예외로 더 강합니다. 넓은 표는 <Code>sg-prose-table-scroll</Code> 래퍼 안에서 스크롤되고, 열은 마크다운에서 지정할 때(<Code>---:</Code>)만 오른쪽으로 정렬되니 다른 숫자 열은 렌더러에서 정렬하세요.</>} />}>
       <div className="grid grid--2">
@@ -306,7 +270,7 @@ export function Motion() {
     <Page title={t({ en: 'Motion', ko: '모션' })} intro={<L
       en="Movement is built from five named springs, in one of three personalities. Change it for the whole app at the top right, or set it for one area by wrapping it in MotionScope."
       ko="움직임은 이름이 붙은 스프링 다섯 가지로 만들고, 그 성격(personality)을 세 가지 중에서 고릅니다. 오른쪽 위 설정에서 앱 전체의 성격을 바꾸거나, MotionScope로 감싼 영역만 따로 정할 수 있습니다." />}>
-      <Section title={t({ en: 'Personalities side by side', ko: '성격 비교' })} intro={<L
+      <Section id="personalities" refs={['MotionScope']} title={t({ en: 'Personalities side by side', ko: '성격 비교' })} intro={<L
         en="The same controls in each of the three personalities. Press the segments and tabs, drag the slider fast, and raise the stepper from 0: the badge pops in as it arrives, then bumps at each new number. With reduced motion, the badge fades in briefly and the number changes at once."
         ko="같은 컨트롤을 세 성격으로 나란히 놓았습니다. 세그먼트·탭을 눌러 보고, 슬라이더를 빠르게 끌어 보고, 스테퍼를 0에서 올려 보세요. 배지가 처음 생길 때 튀어나오고, 숫자가 바뀔 때마다 살짝 커졌다 돌아옵니다. 동작 줄이기에서는 배지가 짧게 페이드되어 나타나고 숫자는 바로 바뀝니다." />}>
         <div className="grid grid--3">{PERSONAS.map((p) => <MotionColumn key={p.id} motion={p.id} />)}</div>
@@ -491,13 +455,13 @@ export function Material() {
     <Page title={t({ en: 'Material', ko: '재질' })} intro={<L
       en="Satin glass scatters light evenly instead of bending it, so what is behind shows through softly, the same in every browser. A fixed light from above gives the edge a bright top and a shaded bottom, and a faint sheen spreads where the pointer (or finger) is."
       ko="새틴 유리는 빛을 굴절시키지 않고 고르게 흩뜨려서 뒤가 부드럽게 비치며, 모든 브라우저에서 같은 모습입니다. 위에서 오는 고정된 빛이 테두리의 밝은 윗변과 그늘진 아랫변을 만들고, 포인터(터치에서는 손가락)가 있는 곳에 옅은 광택이 번집니다." />}>
-      <Section title={t({ en: 'Variants', ko: '변형' })} intro={<L
+      <Section id="variants" refs={['Glass']} title={t({ en: 'Variants', ko: '변형' })} intro={<L
         en="regular · strong (panels) · subtle (secondary surfaces) · clear (over photos). Move the pointer over the cards."
         ko="regular · strong(패널) · subtle(보조 표면) · clear(사진 위). 포인터를 카드 위로 움직여 보세요." />}>
         <div ref={box}>
           <Photo scene={s} style={{ borderRadius: 'var(--sg-radius-xl)', padding: 28, minHeight: 320 }}>
             <div style={{ position: 'relative', zIndex: 1, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 16 }}>
-              {/* four samples: with the docs' sidebar and settings bar that is the six large glass surfaces the blur
+              {/* four samples: with the docs' header and sidebar that is the six large glass surfaces the blur
                   budget allows; the tint is a switch on the regular one */}
               {(['regular', 'strong', 'subtle', 'clear'] as const).map((v) => (
                 <Glass key={v} variant={v} pressable tint={v === 'regular' && tinted ? sceneTint(s) : undefined} style={{ padding: 18, minHeight: 120, borderRadius: 'var(--sg-radius-xl)' }}>

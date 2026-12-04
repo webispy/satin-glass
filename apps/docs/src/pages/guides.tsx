@@ -1,9 +1,10 @@
 import { Banner, Code, Link, Text } from '@satin-glass/react';
 import { Snippet, Page, Section } from '../shared';
 import { L, useT } from '../i18n';
+import { useSite } from '../frame';
 
 export function GettingStarted() {
-  const t = useT();
+  const t = useT(), site = useSite();
   return (
     <Page title={t({ en: 'Getting started', ko: '시작하기' })}
       intro={<L en="Install one package, load its styles, wrap the app in a theme, and use the components." ko="패키지 하나를 설치하고, 스타일을 불러오고, 앱을 테마로 감싼 뒤 컴포넌트를 씁니다." />}>
@@ -65,9 +66,9 @@ export function App() {
 
       <Section title={t({ en: 'Next', ko: '다음' })}>
         <div className="guide">
-          <Banner tone="info" title={t({ en: 'Each component page shows live demos, the code to use them and every option.', ko: '컴포넌트 페이지마다 실제로 동작하는 데모, 쓰는 코드, 모든 옵션이 있습니다.' })} />
-          <Text variant="subhead" tone="secondary" as="p"><L en={<>Start with <Link href="#/buttons">Buttons</Link> or <Link href="#/table">Tables</Link>; the <Link href="#/overview">Introduction</Link> explains the material and its light. <Link href="#/theming">Theming</Link> covers the settings and colours, <Link href="#/a11y">Accessibility</Link> what the components do and what they need from you.</>}
-            ko={<><Link href="#/buttons">버튼</Link>이나 <Link href="#/table">표</Link>부터 보세요. <Link href="#/overview">소개</Link>에서 재질과 빛을 설명합니다. 설정과 색은 <Link href="#/theming">테마</Link>에, 컴포넌트가 하는 것과 앱이 해 줘야 하는 것은 <Link href="#/a11y">접근성</Link>에 있습니다.</>} /></Text>
+          <Banner tone="info" title={t({ en: 'The gallery shows each component working, with the code to use it; this reference lists every option and the values each component is drawn with.', ko: '갤러리에는 컴포넌트마다 실제로 동작하는 데모와 쓰는 코드가, 이 레퍼런스에는 모든 옵션과 컴포넌트를 그리는 값이 있습니다.' })} />
+          <Text variant="subhead" tone="secondary" as="p"><L en={<>Start with <Link href={site('gallery', '#/buttons')}>Buttons</Link> or <Link href={site('gallery', '#/table')}>Tables</Link>; the <Link href={site('gallery', '#/material')}>Material</Link> page explains the glass and its light. <Link href="#/guide/theming">Theming</Link> covers the settings and colours, <Link href="#/guide/a11y">Accessibility</Link> what the components do and what they need from you.</>}
+            ko={<><Link href={site('gallery', '#/buttons')}>버튼</Link>이나 <Link href={site('gallery', '#/table')}>표</Link>부터 보세요. <Link href={site('gallery', '#/material')}>재질</Link> 페이지에서 유리와 빛을 설명합니다. 설정과 색은 <Link href="#/guide/theming">테마</Link>에, 컴포넌트가 하는 것과 앱이 해 줘야 하는 것은 <Link href="#/guide/a11y">접근성</Link>에 있습니다.</>} /></Text>
         </div>
       </Section>
     </Page>
@@ -91,7 +92,7 @@ function useThemeOptions() {
 }
 
 export function Theming() {
-  const t = useT(), rows = useThemeOptions();
+  const t = useT(), site = useSite(), rows = useThemeOptions();
   return (
     <Page title={t({ en: 'Theming', ko: '테마' })}
       intro={<L en="One ThemeProvider sets the appearance, contrast, transparency, motion, grooves and language for everything inside it, overlays included. Settings left as 'system' follow the user's device."
@@ -148,8 +149,8 @@ const theme = createTheme({ reduceMotion: true, reduceTransparency: true, motion
           <Banner tone="warning" title={t({ en: 'Check the contrast of colours you bring', ko: '직접 정한 색은 대비를 확인하세요' })}>
             {t({ en: 'The built-in themes are checked for WCAG contrast when the tokens are built; a colour set at run time is not. Keep text on it at 4.5:1 or more, and set it in each theme you use, high contrast included.', ko: '내장 테마는 토큰을 빌드할 때 WCAG 대비를 검사하지만, 런타임에 지정한 색은 검사하지 않습니다. 그 위 텍스트의 대비를 4.5:1 이상으로 맞추고, 고대비를 포함해 쓰는 테마마다 지정하세요.' })}
           </Banner>
-          <p><L en={<>The <Link href="#/colors">Colour</Link> page lists the palette and the semantic colours, each step with its contrast against white and black text.</>}
-            ko={<><Link href="#/colors">색</Link> 페이지에 팔레트와 시맨틱 컬러가 있고, 칸마다 흰·검은 글자와의 대비가 적혀 있습니다.</>} /></p>
+          <p><L en={<>The <Link href={site('gallery', '#/colors')}>Colour</Link> page lists the palette and the semantic colours, each step with its contrast against white and black text.</>}
+            ko={<><Link href={site('gallery', '#/colors')}>색</Link> 페이지에 팔레트와 시맨틱 컬러가 있고, 칸마다 흰·검은 글자와의 대비가 적혀 있습니다.</>} /></p>
         </div>
       </Section>
 

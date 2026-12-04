@@ -408,31 +408,14 @@
     "navigation.css"
    ],
    "pages": [
-    "a11y",
     "a2ui",
-    "buttons",
-    "charts",
-    "colors",
-    "conversation",
-    "conversation-example",
     "dashboard",
-    "display",
     "evaluation",
-    "feedback",
-    "inputs",
     "lab",
     "lists",
-    "material",
     "motion",
     "navigation",
-    "overlays",
-    "overview",
-    "selection",
-    "showcase",
-    "start",
-    "table",
-    "theming",
-    "type"
+    "showcase"
    ],
    "suites": [
     "data.mjs",
@@ -525,12 +508,9 @@
     "feedback.css"
    ],
    "pages": [
-    "a11y",
     "conversation-example",
     "dashboard",
-    "feedback",
-    "start",
-    "theming"
+    "feedback"
    ],
    "suites": [
     "conversation-example.mjs",
@@ -945,15 +925,13 @@
     "dashboard",
     "evaluation",
     "lab",
-    "lists",
-    "overview"
+    "lists"
    ],
    "suites": [
     "a2ui.mjs",
     "keyvalue.mjs",
     "parts.mjs",
-    "reduce-motion.mjs",
-    "settings.mjs"
+    "reduce-motion.mjs"
    ]
   },
   "CardBody": {
@@ -977,8 +955,7 @@
     "dashboard",
     "evaluation",
     "lab",
-    "lists",
-    "overview"
+    "lists"
    ],
    "suites": [
     "a2ui.mjs"
@@ -1375,23 +1352,7 @@
    "classes": [],
    "stylesheets": [],
    "pages": [
-    "a11y",
-    "a2ui",
-    "conversation",
-    "conversation-example",
-    "dashboard",
-    "display",
-    "evaluation",
-    "feedback",
-    "inputs",
-    "lab",
-    "lists",
-    "overlays",
-    "selection",
-    "showcase",
-    "start",
-    "table",
-    "theming"
+    "*"
    ],
    "suites": []
   },
@@ -1412,16 +1373,12 @@
     "foundation.css"
    ],
    "pages": [
-    "a11y",
     "colors",
     "conversation",
     "feedback",
     "lists",
     "material",
     "motion",
-    "overview",
-    "start",
-    "theming",
     "type"
    ],
    "suites": [
@@ -1492,9 +1449,7 @@
     "navigation",
     "overlays",
     "selection",
-    "start",
     "table",
-    "theming",
     "type"
    ],
    "suites": [
@@ -1929,9 +1884,7 @@
     "navigation",
     "overlays",
     "selection",
-    "start",
     "table",
-    "theming",
     "type"
    ],
    "suites": []
@@ -2572,14 +2525,14 @@
     "selection.css"
    ],
    "pages": [
-    "evaluation",
-    "overlays"
+    "*"
    ],
    "suites": [
     "blur-budget.mjs",
     "edge.mjs",
     "interact.mjs",
     "matrix.mjs",
+    "messagelist.mjs",
     "reduce-motion.mjs",
     "release-velocity.mjs",
     "rtl.mjs",
@@ -2694,6 +2647,7 @@
     "messagelist.mjs",
     "reduce-motion.mjs",
     "settings.mjs",
+    "site.mjs",
     "stream.mjs"
    ]
   },
@@ -2988,12 +2942,12 @@
     "conversation",
     "conversation-example",
     "display",
-    "start",
-    "theming",
+    "overview",
     "type"
    ],
    "suites": [
-    "link.mjs"
+    "link.mjs",
+    "site.mjs"
    ]
   },
   "List": {
@@ -3282,7 +3236,6 @@
     "overlays.css"
    ],
    "pages": [
-    "a11y",
     "a2ui",
     "buttons",
     "charts",
@@ -3303,9 +3256,7 @@
     "overview",
     "selection",
     "showcase",
-    "start",
     "table",
-    "theming",
     "type"
    ],
    "suites": [
@@ -3349,7 +3300,6 @@
     "overlays.css"
    ],
    "pages": [
-    "a11y",
     "a2ui",
     "buttons",
     "charts",
@@ -3370,9 +3320,7 @@
     "overview",
     "selection",
     "showcase",
-    "start",
     "table",
-    "theming",
     "type"
    ],
    "suites": [
@@ -3938,6 +3886,7 @@
     "matrix.mjs",
     "number.mjs",
     "reduce-motion.mjs",
+    "settings.mjs",
     "textarea.mjs"
    ]
   },
@@ -4167,6 +4116,7 @@
     "reduce-motion.mjs",
     "selection.mjs",
     "settings.mjs",
+    "site.mjs",
     "v05.mjs",
     "v06.mjs"
    ]
@@ -4227,6 +4177,7 @@
     "parts.mjs",
     "prose.mjs",
     "settings.mjs",
+    "site.mjs",
     "v05.mjs"
    ]
   },
@@ -4604,7 +4555,8 @@
     "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
-    "settings.mjs"
+    "settings.mjs",
+    "site.mjs"
    ]
   },
   "SearchIcon": {
@@ -4679,6 +4631,7 @@
     "interact.mjs",
     "matrix.mjs",
     "overflow.mjs",
+    "site.mjs",
     "touch.mjs"
    ]
   },
@@ -4970,7 +4923,8 @@
     "reduce-motion.mjs",
     "rtl.mjs",
     "settings.mjs",
-    "sidebar.mjs"
+    "sidebar.mjs",
+    "site.mjs"
    ]
   },
   "SidebarItem": {
@@ -5014,7 +4968,8 @@
     "*"
    ],
    "suites": [
-    "sidebar.mjs"
+    "sidebar.mjs",
+    "site.mjs"
    ]
   },
   "SidebarSection": {
@@ -5675,30 +5630,11 @@
     "navigation.css"
    ],
    "pages": [
-    "a11y",
     "a2ui",
-    "buttons",
-    "charts",
-    "colors",
-    "conversation",
-    "conversation-example",
     "dashboard",
-    "display",
     "evaluation",
-    "feedback",
-    "inputs",
     "lab",
-    "lists",
-    "material",
-    "motion",
-    "navigation",
-    "overlays",
-    "overview",
-    "selection",
-    "start",
-    "table",
-    "theming",
-    "type"
+    "navigation"
    ],
    "suites": [
     "data.mjs",
@@ -5759,7 +5695,6 @@
     "foundation.css"
    ],
    "pages": [
-    "a11y",
     "a2ui",
     "buttons",
     "charts",
@@ -5780,9 +5715,7 @@
     "overview",
     "selection",
     "showcase",
-    "start",
     "table",
-    "theming",
     "type"
    ],
    "suites": [
@@ -5910,7 +5843,8 @@
     "blur-budget.mjs",
     "interact.mjs",
     "prose.mjs",
-    "settings.mjs"
+    "settings.mjs",
+    "site.mjs"
    ]
   },
   "Thinking": {

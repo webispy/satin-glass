@@ -33,7 +33,7 @@ const open = async (q = '', width = 1280) => {
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost')) errs.push(m.text()); });
-  await p.goto(`${pw.ORIGIN}/?${q}#/conversation-example`);
+  await p.goto(`${pw.GALLERY}/?${q}#/conversation-example`);
   const ex = p.locator('[data-demo="conversation-example"]');
   await ex.locator('.sg-composer').waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -378,7 +378,12 @@ for (const [lang, width] of [['ko', 390], ['en', 390], ['ko', 320]]) {
   const gw = p.getByRole('separator', { name: '대화 폭' }), gh = p.getByRole('separator', { name: '대화 높이' });
   const chatW = () => ex.locator('.cx__chat').evaluate((c) => Math.round(c.getBoundingClientRect().width));
   const chatH = () => ex.locator('.cx__chat').evaluate((c) => Math.round(c.getBoundingClientRect().height));
-  const exW = await ex.evaluate((r) => Math.round(r.clientWidth)), w0 = await chatW();
+  /* the widest it goes: the docs' main area less the page's padding (no contents rail at 1280 px), which in the page's
+     frame is a little more than the example's column (the column stops at 928 px; the rest is the rail's place) */
+  const exW = await p.evaluate(() => {
+    const m = document.querySelector('.docs__main').getBoundingClientRect(), ps = getComputedStyle(document.querySelector('.docs__page'));
+    return Math.floor(m.width - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight));
+  }), w0 = await chatW();
   const vals = async (g) => [await g.getAttribute('aria-valuenow'), await g.getAttribute('aria-valuemin'), await g.getAttribute('aria-valuemax')];
   const [vw, vh] = [await vals(gw), await vals(gh)];
   ok('grips: the conversation\'s width and height grips, named separators, vertical and horizontal, their values there from the start',
@@ -461,7 +466,7 @@ for (const dir of ['ltr', 'rtl']) {
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.ORIGIN}/?lang=ko&rm=1&layout=float#/conversation-example`);
+  await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&layout=float#/conversation-example`);
   const ex = p.locator('[data-demo="conversation-example"]');
   await ex.locator('.sg-composer').waitFor();
   await p.evaluate((d) => { document.documentElement.dir = d; }, dir);

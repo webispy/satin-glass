@@ -14,6 +14,10 @@ export const LANG = process.env.E2E_LANG === 'en' ? 'en' : 'ko';
 // by hand reads the same variable, 4173 (`pnpm --filter docs preview`) when it is unset.
 export const PORT = process.env.E2E_PORT || '4173';
 export const ORIGIN = `http://localhost:${PORT}`;
+/* the docs are three documents: the introduction at the root (ORIGIN), the gallery of demos, and the reference (the
+   guides, and each component's options and spec) */
+export const GALLERY = `${ORIGIN}/gallery`;
+export const REFERENCE = `${ORIGIN}/reference`;
 const LOCALE = LANG === 'en' ? 'en-US' : 'ko-KR';
 
 // macOS 27 guards ~/Library/Application Support/Firefox, and Gecko reads that folder even when given a profile of its

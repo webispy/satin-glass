@@ -1,5 +1,6 @@
 /* A component's options, from the types (scripts/docs-props.mjs writes generated/props.json). The descriptions are
    the JSDoc on each prop, in English in both languages for now (marked lang="en" in the Korean pages). */
+import { Fragment } from 'react';
 import { Text } from '@satin-glass/react';
 import PROPS from './generated/props.json';
 import { useLang, useT } from './i18n';
@@ -8,17 +9,18 @@ type Prop = { name: string; type: string; required: boolean; default: string | n
 type Entry = { kind: 'component' | 'type'; category: string; description: string; props: Prop[]; inherits: string[] };
 const ALL = PROPS as Record<string, Entry>;
 
-export function ApiTable({ name }: { name: string }) {
+/** One component's or type's option table; `heading={false}` leaves out its name, for a page that already shows it. */
+export function ApiTable({ name, heading = true }: { name: string; heading?: boolean }) {
   const t = useT(), lang = useLang();
   const e = ALL[name];
   if (!e) return <Text tone="secondary">{name}: {t({ en: 'no type information', ko: '타입 정보 없음' })}</Text>;
   const en = lang === 'ko' ? 'en' : undefined;
   return (
     <div className="api" data-api={name}>
-      <Text variant="headline" as="h3" id={`api-${name}`}>
+      {heading && <Text variant="headline" as="h3" id={`api-${name}`}>
         <code>{name}</code>
         <span className="api__kind">{e.kind === 'type' ? t({ en: 'type', ko: '타입' }) : `@satin-glass/react/${e.category}`}</span>
-      </Text>
+      </Text>}
       {e.description && <p className="api__desc" lang={en}>{e.description}</p>}
       {e.props.length === 0 ? <p className="api__desc">{t({ en: 'No options of its own.', ko: '자체 옵션은 없습니다.' })}</p> : (
       <div className="api__scroll" tabIndex={0} role="region" aria-label={t({ en: `${name} options`, ko: `${name} 옵션` })}>
@@ -43,19 +45,9 @@ export function ApiTable({ name }: { name: string }) {
       </div>
       )}
       {e.inherits.length > 0 && (
-        <p className="api__inherits">{t({ en: 'Also takes the attributes of its root element', ko: '루트 요소의 속성도 받습니다' })}: {e.inherits.map((i) => <code key={i}>{i}</code>)}</p>
+        <p className="api__inherits">{t({ en: 'Also takes the attributes of its root element', ko: '루트 요소의 속성도 받습니다' })}: {/* a space between the names: without one the line cannot wrap, and a phone pans sideways */}
+          {e.inherits.map((i) => <Fragment key={i}>{' '}<code>{i}</code></Fragment>)}</p>
       )}
-    </div>
-  );
-}
-
-/** A page's API tab: one table per component or type. */
-export function Api({ names }: { names: string[] }) {
-  const t = useT();
-  return (
-    <div className="api-list">
-      <Text variant="subhead" tone="secondary" as="p">{t({ en: 'Every option, from the TypeScript types.', ko: 'TypeScript 타입에서 생성한 전체 옵션입니다.' })}</Text>
-      {names.map((n) => <ApiTable key={n} name={n} />)}
     </div>
   );
 }

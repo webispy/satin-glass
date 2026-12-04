@@ -1,32 +1,60 @@
 html, body { margin: 0; height: 100%; }
+/* the site's header (frame.tsx SiteHeader): on all three documents, held at the top at every width, in the same place;
+   what else sticks (the sidebar, the contents rail) and where a jump lands sit below it */
+:root { --site-head: 64px; }
+.site-head { position: fixed; top: 0; left: 0; right: 0; z-index: 40; padding: 12px 12px 0; pointer-events: none; }
+/* the bar: 52 px, the controls in it 40 px; it spans the window on every document, the brand where the sidebar's rows
+   start, so moving between documents moves nothing in it */
+.site-head__bar { pointer-events: auto; box-sizing: border-box; height: 52px; display: flex; align-items: center; gap: 28px; padding-inline: 10px 6px; }
+.site-head__brand { display: flex; align-items: center; gap: 10px; color: var(--sg-label); text-decoration: none; font-size: 17px; white-space: nowrap; border-radius: var(--sg-radius-sm); }
+.site-head__brand img { border-radius: var(--sg-radius-sm); }
+/* the documents: links, the open one in the label colour and underlined, as a site's top navigation marks its section */
+.site-head__nav { display: flex; align-self: stretch; gap: 22px; margin-inline-end: auto; }
+.site-head__nav a { position: relative; display: flex; align-items: center; padding-inline: 6px; margin-inline: -6px;   /* room for an inset focus ring, the spacing unchanged */ color: var(--sg-label-secondary); text-decoration: none; font-size: 15px; font-weight: 560; white-space: nowrap; }
+.site-head__nav a[aria-current] { color: var(--sg-label); font-weight: 650; }
+/* the ring drawn inside the link: on narrow screens the links sit in a row that scrolls sideways, which would clip one drawn outside */
+.site-head .site-head__nav a:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
+.site-head__nav a[aria-current]::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 8px; height: 2.5px; border-radius: var(--sg-radius-full); background: var(--sg-accent); }
+@media (hover: hover) { .site-head__nav a:not([aria-current]):hover { color: var(--sg-label); } }
+.site-head a:focus-visible { outline: var(--sg-focus-outline); outline-offset: 2px; border-radius: var(--sg-radius-xs); }
+@media (forced-colors: active) { .site-head__nav a[aria-current]::after { background: Highlight; } }
+.site-head__end { display: flex; align-items: center; gap: 10px; }
+/* the page's contents button, on a document's pages where the rail is hidden: after the document links, behind a
+   separator, taking the room up to the language switch (shared.tsx puts it here; empty, it takes none) */
+.site-head__nav:has(+ .site-head__contents:not(:empty)) { margin-inline-end: 0; }
+.site-head__contents { display: flex; min-width: 0; flex: 0 1 300px; margin-inline-end: auto; padding-inline-start: 20px; border-inline-start: 1px solid var(--sg-separator); }
+.site-head__contents:empty { display: none; }
+.site-head .docs__contents-btn { height: 36px; color: var(--sg-label); font-weight: 600; padding-inline: 10px; }
+.site-head .docs__contents-cur { font-size: 15px; }
+.site-head__end .sg-segmented { width: 160px; }
+/* fixed, not sticky: when the page rubber-bands at its ends (a trackpad's overscroll) the page moves and the header
+   stays; the space keeps its place in the page */
+.site-head__space { height: var(--site-head); }
+/* narrow screens: the same bar, one row: the brand's logo (its name read, not shown), the menu where the document links
+   are on wide screens (the document's pages and the documents, in a drawer), the page's contents taking the room, and
+   the settings (the language among them) */
+.site-head__menu { display: none; }
+@media (max-width: 900px) {
+  .site-head__bar { gap: 4px; }
+  .site-head__brand b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .site-head__menu { display: inline-flex; flex: none; margin-inline-start: 4px; }
+  .site-head__nav, .site-head__end .sg-segmented { display: none; }
+  .site-head__end { margin-inline-start: auto; }
+  .site-head__contents { flex: 1 1 auto; margin-inline: 4px 0; padding-inline-start: 8px; }
+  .site-head__contents .docs__contents-btn { width: 100%; height: 40px; }
+}
 body { background: var(--sg-bg); }
 #root { min-height: 100%; }
 
-.docs { min-height: 100vh; display: grid; grid-template-columns: 276px 1fr; }
-.docs__nav { position: sticky; top: 0; height: 100vh; padding: 12px; }
+.docs { min-height: calc(100vh - var(--site-head)); display: grid; grid-template-columns: 276px 1fr; }
+.docs__nav { position: fixed; top: var(--site-head); inset-inline-start: 0; width: 276px; height: calc(100vh - var(--site-head)); box-sizing: border-box; padding: 12px; }   /* fixed: the page rubber-bands, the sidebar stays; on the grid's start side (a demo's right-to-left setting flips the grid) */
+.docs__main { grid-column: 2; }   /* beside the fixed sidebar's column; one column on narrow screens (below), with no width between the two where neither holds */
 .docs__nav .sg-sidebar { height: 100%; width: 100%; }
-.docs__brand { display: flex; align-items: center; gap: 10px; padding: 8px 10px 6px; }
-.docs__brand > div { display: flex; flex-direction: column; }   /* two lines, 20 + 16: as tall as the logo, so their middles meet */
-.docs__logo { display: block; width: 36px; height: 36px; flex: none; }   /* assets/brand: the Satin Glass icon */
-.docs__brand b { font-size: 17px; line-height: 20px; letter-spacing: -0.01em; }
-.docs__brand small { display: block; font-size: 12px; line-height: 16px; color: var(--sg-label-tertiary); font-weight: 500; }
-.docs__main { min-width: 0; }
-.docs__top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 24px 0; pointer-events: none; }
-.docs__top > * { pointer-events: auto; }
-.docs__settings { display: flex; align-items: center; gap: 14px; --_radius: var(--sg-radius-full); border-radius: var(--_radius); padding: 6px 10px 6px 6px;   /* a capsule, concentric at both ends (design-language 9.2): the segmented controls are capsules here (32 tall: 16 + 6 = 22) and the switch at the far end sits 10 from every edge (12 + 10 = 22) */ font-size: 13px; font-weight: 560; color: var(--sg-label-secondary); }
-.docs__settings .sg-segmented { --_radius: var(--sg-radius-full); }
-.docs__settings label { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.docs__settings-btn { display: none; }
-/* below the width that holds the contents rail, the settings bar gives way to its button too: the top bar then holds
-   only 40 px glass buttons (menu, contents, settings), one height and shape on one line */
-@media (max-width: 1359.98px) {
-  .docs__settings--bar { display: none; }
-  .docs__settings-btn { display: inline-flex; flex: none; }
-}
+.docs__main { min-width: 0; padding-top: 12px; container: main / inline-size; }   /* the page frame below measures the room it has, not the window */
+.docs__settings-btn { flex: none; }
 .docs__page { max-width: 980px; margin: 0 auto; padding: 8px 32px 96px; }
 .docs__page > header, .docs__content > header { margin: 20px 0 28px; }
 .docs__page > header p, .docs__content > header p { max-width: none; }
-.docs__menu-btn { display: none; }
 .docs__scrim { display: none; }
 @media (max-width: 900px) { .docs__scrim { display: block; } }
 
@@ -66,9 +94,8 @@ body { background: var(--sg-bg); }
 .label-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; }
 .label-row > * { min-width: 0; }
 .demo > * { min-width: 0; max-width: 100%; }
-/* the language switch under the brand: it holds for every page; flex: none keeps the sidebar's column from
-   squeezing it to nothing */
-.docs__lang { flex: none; margin: 4px 12px 0; }
+/* the language switch in the site's header: flex: none keeps the header's row from squeezing it */
+.docs__lang { flex: none; }
 
 /* usage under a demo: its own card (the demo cards' radius, 22, so the two stack in one rhythm). Folded it is one
    header row; open, it holds two labelled panes — the preview on the card's surface (the example drawn as the demo
@@ -103,15 +130,19 @@ body { background: var(--sg-bg); }
 [data-sg-theme$="-hc"] .usage__preview { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 [data-sg-theme$="-hc"] .usage__preview-head { border-bottom-color: var(--sg-separator-strong); }
 
-/* pages with contents: the page and, on wide screens, a rail listing the open tab's sections */
-.docs__page--toc { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 40px; }
+/* Every page is one frame: the reading column, then the contents rail's place (40 px gap, 208 px), the same on a page
+   with a rail and one without, so moving between pages never moves the text. The column starts beside the sidebar
+   and widens to 928 px; the rail comes in once the column is full and its place fits: 1240 px of main column (a
+   1516 px window beside the 276 px sidebar, wider where a scrollbar takes room), measured on the column itself so
+   that a scrollbar's width cannot narrow the text for the rail. Wider, the frame centres, from zero slack, so it
+   drifts rather than jumps. Narrower, the top bar's contents button lists the sections. */
+.docs__page--toc { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 928px); column-gap: 40px; }
 .docs__content { min-width: 0; }
-.docs__tabs { margin: -8px 0 24px; }
 .docs__toc { display: none; }
-.docs__content section > h2, .api > h3 { scroll-margin-top: 84px; }   /* a jump lands below the floating settings bar */
-@media (min-width: 1360px) {
+.docs__content section > h2, .api > h3 { scroll-margin-top: calc(24px + var(--site-head)); }   /* a jump lands a little below the header */
+@container main (width >= 1240px) {
   .docs__page--toc { grid-template-columns: minmax(0, 1fr) 208px; }
-  .docs__toc { display: block; position: sticky; top: 80px; align-self: start; max-height: calc(100vh - 100px); overflow: auto; margin-top: 108px; padding-inline-start: 14px; border-inline-start: 1px solid var(--sg-separator); }
+  .docs__toc { display: block; position: sticky; top: calc(80px + var(--site-head)); align-self: start; max-height: calc(100vh - 100px - var(--site-head)); overflow: auto; margin-top: 108px; padding-inline-start: 14px; border-inline-start: 1px solid var(--sg-separator); }
 }
 .docs__toc p { margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: var(--sg-label-tertiary); }
 .docs__toc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -123,9 +154,7 @@ body { background: var(--sg-bg); }
 /* narrower screens: the contents as a button in the floating top bar, naming the section in view */
 /* its width comes from the screen alone (320 px, less when the bar is narrower), never from the section's name, so
    nothing in the bar moves while the page scrolls; a long name ends in an ellipsis */
-.docs__contents-slot { display: flex; flex: 0 1 320px; min-width: 0; margin-right: auto; }
 .docs__contents-btn { width: 100%; min-width: 0; justify-content: flex-start; }
-@media (min-width: 1360px) { .docs__contents-slot { display: none; } }   /* the rail lists them there (after the rule above, so it wins) */
 .docs__contents-cur { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
 .docs__contents-menu { max-height: min(70vh, 520px); }
 .docs__contents-menu [aria-current] { color: var(--sg-accent-text); font-weight: 650; }
@@ -194,17 +223,13 @@ body { background: var(--sg-bg); }
 
 @media (max-width: 900px) {
   .docs { grid-template-columns: 1fr; }
-  .docs__nav { position: fixed; z-index: 50; left: 0; top: 0; bottom: 0; width: 290px; transform: translateX(-110%); transition: transform var(--sg-spring-smooth-duration) var(--sg-spring-smooth); }
+  .docs__main { grid-column: auto; padding-top: 0; }
+  .docs__nav { position: fixed; z-index: 50; left: 0; right: auto; top: 0; bottom: 0; height: auto; width: 290px; transform: translateX(-110%); transition: transform var(--sg-spring-smooth-duration) var(--sg-spring-smooth); }
   .docs[data-nav-open="true"] .docs__nav { transform: none; }
   /* the page behind an open drawer dims; a tap on it closes the drawer */
   .docs__scrim { position: fixed; inset: 0; z-index: 49; background: rgb(0 0 0 / 0.32); opacity: 0; pointer-events: none; transition: opacity var(--sg-duration-base) ease; }
   .docs[data-nav-open="true"] .docs__scrim { opacity: 1; pointer-events: auto; }
-  .docs__nav-close { margin-left: auto; }
-  .docs__menu-btn { display: inline-flex; flex: none; }   /* the contents button (slot) follows it and takes the slack */
-  .docs__top { justify-content: space-between; padding: 12px 12px 0; }
   .docs__page { padding: 8px 16px 96px; }
-  .grid--3, .grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid--2 { grid-template-columns: minmax(0, 1fr); }
   .phone { width: 100%; max-width: 390px; height: 720px; border-radius: 36px; }
   .swatches { grid-template-columns: 54px repeat(11, 1fr); font-size: 9px; }
   .label-row { flex-wrap: wrap; }
@@ -234,8 +259,6 @@ body { background: var(--sg-bg); }
 .term { text-decoration: underline dotted 1.5px; text-underline-offset: 3px; text-decoration-color: var(--sg-label-tertiary); border-radius: 3px; cursor: help; }
 .term:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .tool-row { display: flex; gap: 4px; }
-@media (max-width: 1100px) { .stat-grid, .dash__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .stat-grid, .dash__kpis { grid-template-columns: minmax(0, 1fr); } }
 
 /* dashboard example: only layout here — every surface, control and colour comes from the components */
 .dash { display: flex; flex-direction: column; gap: 12px; }
@@ -260,8 +283,17 @@ body { background: var(--sg-bg); }
 .dash__facts dt { font-size: 12px; color: var(--sg-label-secondary); }
 .dash__facts dd { margin: 2px 0 0; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .dash__facts small { font-size: 12px; font-weight: 450; color: var(--sg-label-secondary); }
-@media (max-width: 900px) { .dash__charts { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) { .dash .grid--2 { grid-template-columns: minmax(0, 1fr); } }
+/* (after the grids' and the dashboard's own rules, so that these win.) The grids take their columns from the page's column, not the window: the sidebar comes in at 901 px and takes 276
+   px, so a window rule gave the column more cards just as it got narrower (two charts squeezed into 562 px). Its
+   containment does not touch fixed children (a full-screen chat stays on the window; checked in all three engines). */
+.docs__content { container: content / inline-size; }
+@container content (width < 760px) {
+  .grid--3, .grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash__charts { grid-template-columns: minmax(0, 1fr); }
+}
+@container content (width < 640px) { .dash .grid--2 { grid-template-columns: minmax(0, 1fr); } }
+@container content (width < 560px) { .grid--2 { grid-template-columns: minmax(0, 1fr); } }
+@container content (width < 480px) { .stat-grid, .dash__kpis { grid-template-columns: minmax(0, 1fr); } }
 /* the alarm demo's big time */
 .alarm-time { font-size: 30px; line-height: 36px; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; transition: opacity var(--sg-duration-fast) ease; }
 /* the settings navigation stack demo */
@@ -456,7 +488,6 @@ body { background: var(--sg-bg); }
 .demo-start { align-self: flex-start; }
 
 /* ---- API tables (api.tsx): a component's options from the types ---- */
-.api-list { display: flex; flex-direction: column; gap: 32px; }
 .api { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .api h3 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0; }
 .api h3 code { font-family: var(--sg-font-mono); font-size: 17px; }
@@ -569,3 +600,121 @@ button.a2ui-code__head:focus-visible { outline: var(--sg-focus-outline); outline
 .sg-list-item__leading .pixel-stack { --_px: var(--sg-list-leading-icon-size); }
 .pixel-stack > svg { display: block; width: 100%; height: 100%; }
 .pixel-stack > svg + svg { position: absolute; inset-inline-end: calc(var(--_px) / -8); bottom: calc(var(--_px) / -8); width: 50%; height: 50%; color: var(--sg-label); }
+/* spec sheets (pages/specs.tsx): the API table's frame, with a list of token values per cell; only the parts table
+   (five columns) keeps a minimum width and scrolls, the others wrap */
+.specs__tools { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; align-items: end; margin-top: 8px; }
+.specs__count { margin: 12px 0 0; color: var(--sg-label-secondary); font-size: 14px; }
+.specs__name { font-family: var(--sg-font-mono); font-size: 15px; }
+/* a ListItem with href keeps the link underline and colour (a library defect, in the audit as ListItem-href): undone
+   here until the library fixes it */
+.specs__list a.sg-list-item { color: inherit; text-decoration: none; }
+.spec__note { margin-block-start: 8px; }
+.specs__neighbours { display: flex; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--sg-separator); }
+.spec__table { min-width: 0; }
+.spec__table--wide { min-width: 720px; }
+.spec__table td:nth-child(3) { white-space: normal; }
+.spec__table td:nth-child(2) { width: auto; }
+.spec__table tbody th { width: 1%; }
+.spec__table:not(.spec__table--wide) tbody th { white-space: normal; overflow-wrap: anywhere; width: 30%; }
+.spec__values { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.spec__values li { overflow-wrap: anywhere; }
+.spec__facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; font-size: 13.5px; line-height: 20px; }
+.spec__facts dt { color: var(--sg-label-secondary); }
+.spec__facts dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.spec__tag { font-family: var(--sg-font-mono); font-size: 12.5px; }
+@media (max-width: 560px) { .spec__facts { grid-template-columns: 1fr; } .spec__facts dd { margin-block-end: 6px; } .specs__tools { grid-template-columns: 1fr; } }
+
+/* ---- the three documents (src/site.ts) ---- */
+/* the drawer's head (frame.tsx): which document's pages, and the close button */
+.docs__title { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 4px 4px 12px; }
+.docs__title b { font-size: 17px; line-height: 22px; }
+.docs__title > div { display: flex; flex-direction: column; }   /* two lines, 20 + 16: as tall as the logo, so their middles meet */
+.docs__title b { font-size: 17px; line-height: 20px; letter-spacing: -0.01em; }
+.docs__title small { display: block; font-size: 12px; line-height: 16px; color: var(--sg-label-tertiary); font-weight: 500; }
+/* a demo section's (or page's) links to the reference entries of what it shows */
+.section__refs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 0; color: var(--sg-label-secondary); font-size: 13px; line-height: 18px; }
+.section__refs > svg { width: 15px; height: 15px; flex: none; }
+.section__refs a { color: var(--sg-link-text); text-underline-offset: 3px; }
+.section__refs code { font-family: var(--sg-font-mono); font-size: 12.5px; }
+header .section__refs { margin-top: 12px; }
+
+/* the reference: the rail's search, its names in the code face; an entry's demo links and the values' basis */
+.ref__search { margin: 0; }   /* on the rows' edges: as far in from the sidebar's sides as they are */
+.ref__name { font-family: var(--sg-font-mono); font-size: 13px; }
+.ref__none { margin: 8px 12px; color: var(--sg-label-secondary); font-size: 14px; }
+.specs__demos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 14px; color: var(--sg-label-secondary); }
+.specs__demos > svg { width: 16px; height: 16px; flex: none; }
+.specs__demos code { font-family: var(--sg-font-mono); font-size: 12.5px; }
+.specs__basis { margin: 8px 0 16px; font-size: 13px; }
+/* a demo section opened by its link (#/buttons/icon-buttons) lands a little below the header */
+.section[id] { scroll-margin-top: calc(24px + var(--site-head)); }
+.specs__from { margin: 12px 0 0; }
+
+/* the introduction: a top bar, the title and lede, the two ways in side by side (stacked on a phone), install and the
+   principles; content up to 1120px */
+.home { min-height: 100vh; display: flex; flex-direction: column; }
+/* Korean breaks between words, not inside them */
+html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: keep-all; }
+.home__foot a { color: var(--sg-label-secondary); text-decoration: none; font-size: 15px; border-radius: var(--sg-radius-xs); }
+@media (hover: hover) { .home__foot a:hover { color: var(--sg-label); } }
+.home a:focus-visible { outline: var(--sg-focus-outline); outline-offset: 2px; }
+.home__main { flex: 1; width: min(1120px, 100% - 48px); margin: 0 auto; }
+.home__hero { padding: 56px 0 36px; }
+.home__title { font-size: clamp(44px, 7vw, 72px); line-height: 1.02; letter-spacing: -0.03em; }
+.home__lede { max-width: 34em; margin-top: 16px; text-wrap: pretty; }
+.home__meta { margin: 14px 0 0; color: var(--sg-label-tertiary); font-size: 14px; }
+.home__ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.home__way { display: flex; flex-direction: column; border-radius: var(--sg-radius-2xl); background: var(--sg-surface); box-shadow: var(--sg-shadow-sm), 0 0 0 1px var(--sg-separator); overflow: hidden; }
+/* the picture fills the top of the card; its corners follow the card's (concentric: same radius, no gap) */
+.home__shot { min-height: 280px; display: grid; place-items: center; padding: 24px 0; box-sizing: border-box; }
+.home__try { display: grid; gap: 14px; width: min(280px, 100% - 40px); padding: 16px; border-radius: var(--sg-radius-xl); }
+.home__try-row { display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
+.home__shot--ref { background: var(--sg-bg-grouped, var(--sg-bg)); border-bottom: 1px solid var(--sg-separator); }
+.home__sheet { width: min(340px, 100% - 40px); padding: 14px 18px; border-radius: var(--sg-radius-lg); background: var(--sg-surface); box-shadow: 0 0 0 1px var(--sg-separator); font-size: 13px; }
+.home__sheet code { font-family: var(--sg-font-mono); }
+.home__sheet-name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.home__sheet-name code { font-size: 15px; font-weight: 600; color: var(--sg-label); }
+.home__sheet-name span { color: var(--sg-label-tertiary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home__sheet dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; padding: 10px 0; border-block: 1px solid var(--sg-separator); }
+.home__sheet dt { color: var(--sg-label); }
+.home__sheet dd { margin: 0; color: var(--sg-accent-text); }
+.home__sheet-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.home__sheet-tags code { padding: 2px 8px; border-radius: var(--sg-radius-full); background: var(--sg-fill); font-size: 12px; color: var(--sg-label-secondary); }
+.home__way-text { display: grid; gap: 10px; justify-items: start; padding: 22px 24px 24px; }
+.home__way-text h2 { display: flex; align-items: center; gap: 10px; }
+.home__way-text h2 svg { width: 22px; height: 22px; color: var(--sg-accent-text); }
+.home__way-text .sg-button { margin-top: 6px; }
+.home__band { display: grid; gap: 12px; padding: 56px 0 0; }
+.home__install { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; }
+.home__principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 8px 0 0; padding: 0; list-style: none; }
+.home__principles .sg-card { height: 100%; }
+.home__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 48px max(24px, calc((100% - 1120px) / 2)) 32px; color: var(--sg-label-tertiary); font-size: 13px; }
+.home__foot span { margin-inline-start: auto; }
+@media (max-width: 900px) {
+  .home__principles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home__install { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .home__ways { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .home__principles { grid-template-columns: minmax(0, 1fr); }
+  .home__hero { padding-top: 32px; }
+  .home__main { width: calc(100% - 32px); }
+  .home__foot { padding-inline: 16px; }
+  .home__shot { min-height: 220px; }
+  .home__foot span { margin-inline-start: 0; }
+}
+
+/* the top of the drawer, on every document: the site's name, GitHub and the close button, then the three documents side
+   by side, the open one marked */
+.docs__sites { display: grid; grid-template-columns: repeat(3, 1fr); margin: 4px 0 8px; padding: 3px; border-radius: var(--sg-radius-md); background: var(--sg-fill); }
+.docs__sites a { display: flex; align-items: center; justify-content: center; min-height: 38px; border-radius: calc(var(--sg-radius-md) - 3px); color: var(--sg-label-secondary); text-decoration: none; font-size: 14px; font-weight: 560; }
+.docs__sites a[aria-current] { background: var(--sg-surface); color: var(--sg-label); font-weight: 650; box-shadow: var(--sg-shadow-sm); }
+/* high contrast: the marked one drawn round with the strong separator (its fill alone is too close to the track's) */
+[data-sg-theme$="-hc"] .docs__sites a[aria-current] { box-shadow: inset 0 0 0 1.5px var(--sg-separator-strong); }
+@media (forced-colors: active) { .docs__sites a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; } }
+.docs__sites a:focus-visible, .docs__github:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+.docs__github { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding-inline: 6px; color: var(--sg-label-secondary); text-decoration: none; font-size: 14px; font-weight: 560; border-radius: var(--sg-radius-xs); }
+.docs__github svg { width: 14px; height: 14px; }
+.docs__title b { margin-inline-end: auto; }

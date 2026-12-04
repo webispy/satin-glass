@@ -19,7 +19,7 @@ const listen = (page) => {
 listen(p);
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const go = async (id) => { await p.goto(`${pw.ORIGIN}/${Q}#/${id}`); await p.waitForTimeout(700); };
+const go = async (id) => { await p.goto(`${pw.GALLERY}/${Q}#/${id}`); await p.waitForTimeout(700); };
 const page = p.locator('.docs__page');
 /* record `read` every frame while `act` runs */
 const frames = (act, read, ms = 500) => p.evaluate(({ act, read, ms }) => new Promise((res) => {
@@ -289,7 +289,7 @@ await go('display');
   const t = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: engine !== 'firefox' });
   const q = await t.newPage();
   listen(q);
-  await q.goto(`${pw.ORIGIN}/${Q}#/display`); await q.waitForTimeout(700);
+  await q.goto(`${pw.GALLERY}/${Q}#/display`); await q.waitForTimeout(700);
   const th = q.locator('.docs__page').getByRole('button', { name: /한강 위로/ });
   await th.scrollIntoViewIfNeeded(); await th.tap(); await q.waitForTimeout(800);
   ok('touch: tap a thumbnail opens the viewer', (await q.getByRole('dialog').count()) === 1);

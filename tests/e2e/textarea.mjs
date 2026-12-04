@@ -40,7 +40,7 @@ for (const mode of ['native', 'fallback']) {
     const errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
     if (mode === 'fallback') await p.addInitScript(noFieldSizing);
-    await p.goto(`${pw.ORIGIN}/?lang=ko&rm=1#/inputs`);
+    await p.goto(`${pw.GALLERY}/?lang=ko&rm=1#/inputs`);
     const f = p.locator('.docs__page .demo textarea.sg-field__input:not([aria-hidden])').first();
     await f.waitFor();
     await p.evaluate(() => document.fonts.ready);
@@ -163,7 +163,7 @@ for (const mode of ['native', 'fallback']) {
   ok(`${tag}hidden while it changed: five lines once shown`, near(hidden, H(5)), `${hidden}`);
 
   /* the sheet's field has no limit */
-  await p.goto(`${pw.ORIGIN}/?lang=ko&rm=1#/overlays`);
+  await p.goto(`${pw.GALLERY}/?lang=ko&rm=1#/overlays`);
   await p.getByRole('button', { name: '장소 편집' }).click();
   const sf = p.getByRole('dialog').locator('textarea.sg-field__input:not([aria-hidden])');
   await sf.waitFor();
@@ -201,7 +201,7 @@ for (const mode of ['native', 'fallback']) {
   /* server markup before any script: the CSS alone sizes it (the fallback grows once its script runs) */
   if (mode === 'native') {
     const s = await b.newPage({ viewport: { width: 800, height: 900 } });
-    await s.goto(`${pw.ORIGIN}/?lang=ko&rm=1#/inputs`);
+    await s.goto(`${pw.GALLERY}/?lang=ko&rm=1#/inputs`);
     await s.locator('.docs__page .demo').first().waitFor();
     await s.evaluate(() => document.fonts.ready);
     const sz = await s.evaluate((html) => {

@@ -33,7 +33,7 @@ const until = async (f, ms = 3000) => {
     await wait(50);
   }
 };
-const go = async (route) => { await p.goto(`${pw.ORIGIN}/${Q}#/${route}`); await p.waitForSelector('main .docs__page > *'); await wait(600); };
+const go = async (route) => { await p.goto(`${pw.GALLERY}/${Q}#/${route}`); await p.waitForSelector('main .docs__page > *'); await wait(600); };
 const isFocused = (l) => l.evaluate((e) => e === document.activeElement);
 
 /* ================================================================ ColumnChooser */
@@ -93,7 +93,7 @@ await go('table');
    its height before), read from two pictures of the gutter (the thumb shown and made transparent), judged on macOS
    only as composer-dock.mjs and code.mjs do. */
 const chooserAt = async (pg, dir) => {
-  await pg.goto(`${pw.ORIGIN}/${Q}#/table`); await pg.waitForSelector('main .docs__page > *'); await pg.waitForTimeout(600);
+  await pg.goto(`${pw.GALLERY}/${Q}#/table`); await pg.waitForSelector('main .docs__page > *'); await pg.waitForTimeout(600);
   await pg.evaluate((d) => { document.documentElement.dir = d; }, dir);
   const btn = pg.locator('[data-demo="table-groups"] .sg-colchooser__button');
   await btn.evaluate((e) => e.scrollIntoView({ block: 'start' })); await pg.evaluate(() => scrollBy(0, -60));

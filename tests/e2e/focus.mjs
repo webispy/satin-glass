@@ -21,7 +21,7 @@ for (const [mode, qs, media] of MODES.filter((_, i) => i % n === k - 1)) {
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
   await p.emulateMedia({ reducedMotion: 'reduce', ...media });
   for (const page of PAGES) {
-    await p.goto(`${pw.ORIGIN}/${qs}#/${page}`); await p.waitForTimeout(700);
+    await p.goto(`${pw.GALLERY}/${qs}#/${page}`); await p.waitForTimeout(700);
     await p.mouse.move(2, 2);
     /* start from the page's own content, not the docs chrome */
     await p.evaluate(() => { const a = document.querySelector('.docs__page'); a?.setAttribute('tabindex', '-1'); a?.focus(); });

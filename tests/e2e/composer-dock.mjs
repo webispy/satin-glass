@@ -35,7 +35,7 @@ const open = async (width = 1280, q = '', hash = 'conversation') => {
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost')) errs.push(m.text()); });
-  await p.goto(`${pw.ORIGIN}/?rm=1&${q}#/${hash}`);
+  await p.goto(`${pw.GALLERY}/?rm=1&${q}#/${hash}`);
   await p.evaluate(() => document.fonts.ready);
   return { p, ctx };
 };
@@ -371,12 +371,12 @@ if (engine === 'chromium') {
     p.on('pageerror', (e) => errs.push(e.message));
     let sel, frame;
     if (where === 'demo') {
-      await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko#/conversation`);
+      await p.goto(`${pw.GALLERY}/?rm=1&lang=ko#/conversation`);
       sel = DEMO; frame = '.docs-dock';
       await p.locator(`${sel} .sg-composer`).waitFor();
       await p.locator(sel).scrollIntoViewIfNeeded();
     } else {
-      await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko&layout=float#/conversation-example`);
+      await p.goto(`${pw.GALLERY}/?rm=1&lang=ko&layout=float#/conversation-example`);
       sel = '[data-demo="conversation-example"]'; frame = '.cx__chat';
       await p.locator(`${sel} .sg-composer-dock`).waitFor();
       /* three turns: a list well taller than its view */
@@ -534,7 +534,7 @@ if (engine === 'chromium') {
   for (const dir of ['ltr', 'rtl']) {
     const ctx = await sb.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push(e.message));
-    await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko#/conversation`);
+    await p.goto(`${pw.GALLERY}/?rm=1&lang=ko#/conversation`);
     await p.locator(`${DEMO} .sg-composer`).waitFor();
     await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
     await p.locator('[data-demo-open]').click();
@@ -651,7 +651,7 @@ if (engine === 'chromium') {
   for (const [hash, sel, q] of [['conversation', DEMO, ''], ['conversation-example', '[data-demo="conversation-example"]', '&layout=float']]) for (const wide of [false, true]) for (const dir of ['ltr', 'rtl']) {
     const ctx = await sb.newContext({ viewport: { width: 390, height: 900 } });
     const p = await ctx.newPage();
-    await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko${q}#/${hash}`);
+    await p.goto(`${pw.GALLERY}/?rm=1&lang=ko${q}#/${hash}`);
     await p.locator(`${sel} .sg-composer`).waitFor();
     /* the example: enough turns to scroll (each answer over, the button back to Send, before the next) */
     if (hash === 'conversation-example') {

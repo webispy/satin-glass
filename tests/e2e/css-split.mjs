@@ -38,7 +38,7 @@ async function snapshot(css, page, qs, only, foreign) {
   await p.route(/\/assets\/.*\.css$/, (r) => r.fulfill({ contentType: 'text/css', body: css + '\n' + docsCss }));
   /* the web font arrives at a different moment on each load and moves every line; all variants use the fallback */
   await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
-  await p.goto(`${pw.ORIGIN}/${qs}#/${page}`);
+  await p.goto(`${pw.GALLERY}/${qs}#/${page}`);
   await p.evaluate(() => document.fonts.ready);
   /* wait until the page has stopped building itself: charts measure their box and draw a frame later, which took
      longer than a fixed second under load, and a snapshot taken before a chart drew compared a missing element

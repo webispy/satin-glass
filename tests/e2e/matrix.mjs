@@ -9,7 +9,7 @@ import * as pw from './pw.mjs';
 const out = process.argv[2];
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch();
-import { PAGES } from './pages.mjs';
+import { WALK } from './pages.mjs';
 const WIDTHS = [1280, 390];
 const all = [];
 for (const mode of ['light', 'dark']) for (const hc of [0, 1]) for (const rt of [0, 1]) for (const rm of [0, 1]) all.push({ mode, hc, rt, rm });
@@ -33,12 +33,13 @@ for (const c of combos) {
     p.on('pageerror', (e) => errs.push(e.message));
     /* our own errors only (a third-party CDN failing — the docs' web font — is not a defect of the library) */
     p.on('console', (m) => { if (m.type() !== 'error') return; const t = m.text(); if (!(m.location()?.url ?? '').includes('localhost') || /https?:\/\/(?!localhost)/.test(t)) return; errs.push(t); });
-    for (const id of PAGES) {
+    for (const { id, url, ready, fresh } of WALK) {
       errs.length = 0;
-      await p.goto(`${pw.ORIGIN}/${q}#/${id}`);
+      if (fresh) await p.goto('about:blank');
+      await p.goto(url(pw.ORIGIN, q));
       /* the page in main (it loads lazily into an empty placeholder) and in the language asked for: a scan of the frame
          alone, or of the other language, would pass without reading the page */
-      const mounted = await p.waitForFunction((lang) => document.querySelector('main .docs__page')?.childElementCount > 0 && document.documentElement.lang === lang, pw.LANG, { timeout: 10000 }).then(() => true, () => false);
+      const mounted = await p.waitForFunction(([lang, ready]) => ready.every((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length)) && document.documentElement.lang === lang, [pw.LANG, ready], { timeout: 10000 }).then(() => true, () => false);
       if (!mounted) { note('errors', `${tag} @${width} ${id}: not mounted in ${pw.LANG} within 10 s`); continue; }
       await p.waitForTimeout(450);
       const r = await p.evaluate(({ hc, rt }) => {
@@ -73,7 +74,9 @@ for (const c of combos) {
           if (cs.display === 'none' || cs.visibility === 'hidden') continue;
           const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
           if (!own) continue;
-          if (el.closest('.sg-visually-hidden')) continue;   /* screen-reader-only text is meant to be clipped */
+          /* screen-reader-only text is meant to be clipped: the class, or its pattern set by a media query (the site
+             header's brand name on a phone) */
+          if (el.closest('.sg-visually-hidden') || cs.clipPath === 'inset(50%)') continue;
           const rect = el.getBoundingClientRect();
           if (rect.width === 0 || rect.height === 0) continue;
           /* disabled text and decorative copies are exempt (WCAG 1.4.3) */
@@ -121,7 +124,7 @@ for (const k of ['errors', 'overflow', 'clipped', 'contrast', 'reduce-transparen
   for (const m of uniq.slice(0, 12)) console.log('   ', m);
 }
 if (out) (await import('node:fs')).writeFileSync(`${out}/matrix-${engine}${shards > 1 ? `-${shard}of${shards}` : ''}.json`, JSON.stringify(problems, null, 1));
-console.log(`${engine}${shards > 1 ? ` shard ${shard}/${shards}` : ''}: ${combos.length} combos × ${PAGES.length} pages × ${WIDTHS.length} widths`);
+console.log(`${engine}${shards > 1 ? ` shard ${shard}/${shards}` : ''}: ${combos.length} combos × ${WALK.length} pages × ${WIDTHS.length} widths`);
 console.log(failed ? `${failed} CHECKS FAILED` : 'ALL PASSED');
 await b.close();
 process.exitCode = failed ? 1 : 0;

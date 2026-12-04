@@ -15,14 +15,15 @@ const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { '
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
 const ORIGIN = process.env.DIST ? 'http://satin-glass.test' : `${pw.ORIGIN}`;
-const U = (id, q = '') => `${ORIGIN}/${q}#/${id}`;
+const U = (id, q = '') => `${ORIGIN}/gallery/${q}#/${id}`;
 const DIST = new URL('../../apps/docs/dist/', import.meta.url);
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', json: 'application/json', woff2: 'font/woff2' };
 const errors = [];
 const newPage = async (opts = {}) => {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
   if (process.env.DIST) await ctx.route(`${ORIGIN}/**`, async (r) => {
-    const path = new URL(r.request().url()).pathname.slice(1) || 'index.html';
+    let path = new URL(r.request().url()).pathname.slice(1);
+    if (!path || path.endsWith('/')) path += 'index.html';   /* a document is its folder's index.html */
     try { await r.fulfill({ body: await readFile(new URL(path, DIST)), contentType: TYPES[path.split('.').pop()] ?? 'application/octet-stream' }); } catch { await r.fulfill({ status: 404, body: '' }); }
   });
   const p = await ctx.newPage();

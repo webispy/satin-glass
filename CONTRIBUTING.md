@@ -72,8 +72,9 @@ Signed-off-by: Your Name <you@example.com>
    entry is how `e2e:changed` and `scripts/docs-props.mjs` find it).
 3. Put the words it writes itself (labels, accessible names, announcements) in `packages/react/src/messages.ts`, in
    English and Korean, and give every option JSDoc.
-4. Show it in the docs app: a section on its category page in both languages, a usage example in
-   `apps/docs/src/examples/`, and its name in that page's `<Page api={…}>`. Run `node scripts/docs-props.mjs`.
+4. Show it in the docs: a section on its category page of the gallery in both languages, with its name in the
+   section's `refs` (the section then links to its reference entry, and the entry back to the section), and a usage
+   example in `apps/docs/src/examples/`. Run `node scripts/docs-props.mjs`; its reference entry is generated.
    Add it to the category table in `README.md` and `README.ko.md`.
 5. Add unit tests for its behaviour. Once the design is chosen, add e2e for interaction and motion (see below).
    The suites that walk every page (`corners`, `blur-budget`, `focus`, `edge` with 320 px reflow, `axe`,
@@ -115,8 +116,9 @@ suite was picked for itself (it changed, or a helper it imports did). The runner
 `E2E_PAGES=charts,lab` (unset or empty: every page), and you can set it by hand too; a page the router does not have
 ends the run. Narrowed, the sweep and the stylesheet split run in no more shares than there are pages, `focus` walks
 the pages of its own list that are asked for (all of them when none is), and the checks that count over the whole
-walk (corners compared, pages with an API tab) are left out, since one page may have none; the corner fixtures and
-open panels, each page mounting, and the API tab found on a page known to have one stand for them.
+walk (corners compared) are left out, since one page may have none, and so are the introduction and the
+reference's pages, which those suites open only on a full walk; the corner fixtures and open panels, and
+each page mounting, stand for them.
 
 Every suite of the checks and motion phases that fails runs once more, alone, once both phases have ended
 (a timing suite runs again straight away, as before; `E2E_RETRY=0` turns both off), and fails the run only when

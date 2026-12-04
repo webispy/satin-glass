@@ -9,7 +9,7 @@ const errs = [];
 p.on('pageerror', (e) => errs.push(e.message));
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const go = async (id) => { await p.goto(`${pw.ORIGIN}/${Q}#/${id}`); await p.waitForTimeout(900); };
+const go = async (id) => { await p.goto(`${pw.GALLERY}/${Q}#/${id}`); await p.waitForTimeout(900); };
 const reduced = /rm=1/.test(Q);
 const demo = (id) => p.locator(`[data-demo="${id}"]`);
 /* until a reading stops changing (a wheel settling, a page sliding) */

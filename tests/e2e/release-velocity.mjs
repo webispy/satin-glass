@@ -29,7 +29,7 @@ const errs = [];
 p.on('pageerror', (e) => errs.push(e.message));
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const go = async (id) => { await p.goto(`${pw.ORIGIN}/${Q}#/${id}`); await p.waitForTimeout(1200); };
+const go = async (id) => { await p.goto(`${pw.GALLERY}/${Q}#/${id}`); await p.waitForTimeout(1200); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /* until the element's own motions have ended (a spring seeded with a fast release can run longer than at rest) */
 const rest = async (sel) => { for (let i = 0; i < 40; i++) { if (!(await p.evaluate((s) => { const e = document.querySelector(s); return !!e && e.getAnimations().some((a) => a.playState === 'running'); }, sel))) break; await p.waitForTimeout(100); } await p.waitForTimeout(200); };

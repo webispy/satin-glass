@@ -94,6 +94,7 @@ for (const b of ENGINES) motion.push([`strip browsing (wheel, pan, fling) · ${b
 perEngine(checks, 'edge cases', 'edge.mjs');
 perEngine(checks, 'right to left by the nearest dir', 'rtl.mjs');
 perEngine(checks, 'sidebar: sections, attached, header and footer', 'sidebar.mjs');
+perEngine(checks, 'the docs site: three documents, header, page frame', 'site.mjs');
 perEngine(checks, 'axe', 'axe.mjs');
 sharded(checks, 'render matrix', 'matrix.mjs', (b) => (b === 'chromium' ? 3 : 2));
 /* English, the default language, whose labels run longer: in the full run (every engine, no suites picked, not
@@ -296,7 +297,8 @@ if (process.env.E2E_LIST) {
    4189 (4190 is one browsers refuse). Either way the suites are handed the port this server got, so they never test
    another server's build. */
 const DOCS = fileURLToPath(new URL('../../apps/docs/', import.meta.url));
-if (!existsSync(`${DOCS}dist/index.html`)) {
+/* the three documents: the introduction, the gallery and the reference, each its own HTML file */
+if (!['index.html', 'gallery/index.html', 'reference/index.html'].every((f) => existsSync(`${DOCS}dist/${f}`))) {
   console.error('apps/docs/dist is not built: `pnpm e2e` builds it, or run `pnpm build && pnpm --filter docs build`');
   process.exit(1);
 }

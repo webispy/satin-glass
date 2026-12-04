@@ -20,7 +20,7 @@ p.on('pageerror', (e) => errs.push(e.message));
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
 const wait = (ms) => p.waitForTimeout(ms);
-const go = async (route) => { await p.goto(`${pw.ORIGIN}/${Q}#/${route}`); await wait(900); };
+const go = async (route) => { await p.goto(`${pw.GALLERY}/${Q}#/${route}`); await wait(900); };
 const focused = () => p.evaluate(() => { const a = document.activeElement; return a ? (a.getAttribute('aria-label') || a.textContent || '').trim().slice(0, 40) : ''; });
 
 /* ================================================================ Meter */
@@ -244,7 +244,7 @@ await go('selection');
   const cb = await pw[engine].launch(engine === 'chromium' ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {});
   const q = await cb.newPage({ viewport: { width: 1280, height: 900 } });
   q.on('pageerror', (e) => errs.push(e.message));
-  const open = async (route, h = 900) => { await q.setViewportSize({ width: 1280, height: h }); await q.goto(`${pw.ORIGIN}/${Q}#/${route}`); await q.waitForTimeout(900); };
+  const open = async (route, h = 900) => { await q.setViewportSize({ width: 1280, height: h }); await q.goto(`${pw.GALLERY}/${Q}#/${route}`); await q.waitForTimeout(900); };
   /* the scroller's corners against the panel's rounded rect: the least radial room left at any of them (negative:
      outside the curve), its gutter, and whether it scrolls */
   const rim = (panel, sc) => q.evaluate(([ps, ss]) => {
@@ -335,14 +335,14 @@ await go('selection');
   if (engine === 'chromium') {
     const f = await cb.newPage({ viewport: { width: 1280, height: 900 }, forcedColors: 'active' });
     f.on('pageerror', (e) => errs.push(e.message));
-    await f.goto(`${pw.ORIGIN}/${Q}#/overlays`); await f.waitForTimeout(900);
+    await f.goto(`${pw.GALLERY}/${Q}#/overlays`); await f.waitForTimeout(900);
     const sys = await f.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:100px;height:100px;overflow:scroll'; document.body.append(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; });
     await f.locator('[data-demo="drawer"] button', { hasText: '필터 열기' }).click(); await f.waitForTimeout(900);
     const fd = await f.evaluate(() => { const b = document.querySelector('.sg-drawer__body'), t = b.firstElementChild.getBoundingClientRect(), pr = b.parentElement.getBoundingClientRect(), pc = getComputedStyle(b.parentElement);
       return { gutter: b.offsetWidth - b.clientWidth, start: t.left - pr.left - parseFloat(pc.borderLeftWidth), end: pr.right - t.right - parseFloat(pc.borderRightWidth) }; });
     await f.keyboard.press('Escape'); await f.waitForTimeout(800);
     /* a list held to its least height (the window short, the field in the middle): one 40 px row, seen whole */
-    await f.goto(`${pw.ORIGIN}/${Q}#/selection`); await f.waitForTimeout(900);
+    await f.goto(`${pw.GALLERY}/${Q}#/selection`); await f.waitForTimeout(900);
     const fcity = f.getByRole('combobox', { name: '도시', exact: true });
     await f.setViewportSize({ width: 1280, height: 180 });
     await fcity.evaluate((el) => { const r = el.getBoundingClientRect(); scrollBy(0, r.top + r.height / 2 - innerHeight / 2); }); await f.waitForTimeout(300);

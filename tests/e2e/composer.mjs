@@ -40,7 +40,7 @@ const open = async (q = '', width = 1280, opts = {}, init) => {
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost')) errs.push(m.text()); });
   if (init) await p.addInitScript(init);
-  await p.goto(`${pw.ORIGIN}/?rm=1&${q}#/conversation`);
+  await p.goto(`${pw.GALLERY}/?rm=1&${q}#/conversation`);
   const demo = p.locator('[data-demo="composer"]'), mini = p.locator('[data-demo="composer-minimal"]');
   await demo.locator('.sg-composer').waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -576,7 +576,7 @@ for (const coarse of [false, true]) {
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko&layout=float-line#/conversation-example`);
+  await p.goto(`${pw.GALLERY}/?rm=1&lang=ko&layout=float-line#/conversation-example`);
   const card = p.locator('.sg-composer-dock__main > .sg-composer');
   await card.waitFor();
   const none = await card.evaluate((c) => [c.dataset.sgLayout, c.querySelector('.sg-composer__ledge'), c.querySelector('.sg-composer__limit'), getComputedStyle(c).marginTop]);
@@ -650,7 +650,7 @@ for (const dir of ['ltr', 'rtl']) {
   /* wide, so the reason starts on one line and the narrower composer below wraps it again */
   const { p, ctx, errs } = await open('lang=ko', 1280);
   /* with motion (open() reduces it): a rewrap must not move it either way */
-  await p.goto(`${pw.ORIGIN}/?lang=ko#/conversation`);
+  await p.goto(`${pw.GALLERY}/?lang=ko#/conversation`);
   const d = p.locator('[data-demo="composer-blocked"]');
   await d.locator('.sg-composer__ledge[data-sg-fit]').waitFor();
   await p.evaluate(() => document.fonts.ready);

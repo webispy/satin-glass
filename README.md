@@ -21,7 +21,7 @@ A React UI library built on a glass material that follows the light: frosted, gr
 | `packages/core` | `@satin-glass/core` | Framework-free behaviour (springs, the pointer sheen, the stretch-and-stick selection, overlay placement, bloom, focus and layer stacks, drag and long press) and the component CSS (`styles.css`, per-category `css/*.css`, `styles.layer.css`) |
 | `packages/react` | `@satin-glass/react` | React components and hooks, with per-category entry points (`/controls`, `/data` …) and the core's CSS |
 | `packages/a2ui` | `@satin-glass/a2ui` (private, not published) | Renders A2UI agent surfaces (protocol v1.0 and v0.9.1, the basic catalog) with Satin Glass components; the A2UI page in the docs is built on it |
-| `apps/docs` | — | Docs and catalogue app (Vite), with theme switching and an app-shaped showcase |
+| `apps/docs` | — | Docs site (Vite): an introduction, a gallery of live demos with theme switching, and a reference of every component's options and spec |
 | `tests/e2e` | — | Playwright: interactions (Chromium, WebKit, Firefox), performance (CPU slowed 4×), screenshots |
 
 ## Usage
@@ -102,7 +102,7 @@ pnpm e2e:affected  # while working and before a push: only the suites of what ch
 
 `e2e:changed` maps changed files to categories (components by their category entry point and imports, CSS by file name, docs pages by the category they show or the components they import, the docs stylesheet by the pages that use the classes on its changed lines) and runs the suites that cover those categories (the `// covers:` line in each file) in all three engines. The render matrix, edge cases, axe and reduced motion run once in Chromium. A change to something every category relies on (tokens, core behaviour, foundation) or to a file it cannot map runs everything. The base is the merge base with main on a branch, and uncommitted changes on main. Run the full `pnpm e2e` before a release. Every run writes each suite's full output to `tests/e2e/last-run.log` and names the failed suites last. A run serves the docs build on port 4173, or on the next free one up to 4189 when another run or a preview holds it (`E2E_PORT` sets it; a suite run by hand reads the same variable), and says when another e2e run shares the machine.
 
-The docs app takes display settings from the URL (`?mode=dark&hc=1&rt=1&rm=1&motion=calm`). The `#/lab` page collects edge cases.
+The docs site takes display settings from the URL (`?mode=dark&hc=1&rt=1&rm=1&motion=calm`). The gallery's `#/lab` page collects edge cases.
 
 The design principles and decisions are in [`docs/design-language.md`](docs/design-language.md) (Korean).
 

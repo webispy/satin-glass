@@ -18,7 +18,7 @@ const open = async (q = '', width = 1280, opts = {}) => {
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost')) errs.push(m.text()); });
-  await p.goto(`${pw.ORIGIN}/?rm=1&${q}#/type`);
+  await p.goto(`${pw.GALLERY}/?rm=1&${q}#/type`);
   const md = p.locator('[data-demo="prose"] .sg-prose'), sm = p.locator('[data-demo="prose-sm"] .sg-prose');
   await md.waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -216,7 +216,7 @@ for (const dir of ['ltr', 'rtl']) {
 if (engine === 'chromium') {
   const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
   const ctx = await sb.newContext({ viewport: { width: 390, height: 900 } }), p = await ctx.newPage();
-  await p.goto(`${pw.ORIGIN}/?rm=1&lang=ko#/type`);
+  await p.goto(`${pw.GALLERY}/?rm=1&lang=ko#/type`);
   const pre = p.locator('[data-demo="prose"] .sg-prose > pre');
   await pre.waitFor(); await p.evaluate(() => document.fonts.ready);
   await pre.scrollIntoViewIfNeeded();

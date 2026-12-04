@@ -16,7 +16,7 @@ let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
 
 const p = await b.newPage({ viewport: { width: 1000, height: 800 } });
-await p.goto(`${pw.ORIGIN}/?mode=light#/overview`); await p.waitForTimeout(700);
+await p.goto(`${pw.GALLERY}/?mode=light#/overview`); await p.waitForTimeout(700);
 
 /* ---------------------------------------------------------------- nested themes (CSS only) */
 const r = await p.evaluate(() => {
@@ -243,7 +243,7 @@ ok('JS: the nearest setting decides (inner false, outer true, none → system)',
   if (engine === 'chromium') {
     const cdp = await ctx.newCDPSession(q);
     await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-contrast', value: 'more' }] });
-    await q.goto(`${pw.ORIGIN}/#/overview`); await q.waitForTimeout(500);
+    await q.goto(`${pw.GALLERY}/#/overview`); await q.waitForTimeout(500);
     const d = await q.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--sg-depth-inset').trim());
     ok('system high contrast without a theme attribute: depth becomes outlines on :root', /1px/.test(d) && !/rgba/.test(d), d);
     /* a glass button under no theme follows the system's high contrast on hover too: as opaque as at rest (#95) */
@@ -282,7 +282,7 @@ ok('JS: the nearest setting decides (inner false, outer true, none → system)',
 
 /* ---------------------------------------------------------------- spacing and control text follow their tokens */
 {
-  await p.goto(`${pw.ORIGIN}/?mode=light#/material`); await p.waitForTimeout(500);
+  await p.goto(`${pw.GALLERY}/?mode=light#/material`); await p.waitForTimeout(500);
   const r = await p.evaluate(() => {
     const host = document.createElement('div');
     host.style.cssText = '--sg-text-control-size: 19px; --sg-text-label-size: 11px; --sg-space-3: 30px';
@@ -297,7 +297,7 @@ ok('JS: the nearest setting decides (inner false, outer true, none → system)',
 }
 
 /* ---------------------------------------------------------------- reduce transparency reaches portals */
-await p.goto(`${pw.ORIGIN}/?mode=light&rt=1#/overlays`); await p.waitForTimeout(700);
+await p.goto(`${pw.GALLERY}/?mode=light&rt=1#/overlays`); await p.waitForTimeout(700);
 await p.getByRole('button', { name: /길찾기/ }).first().click(); await p.waitForTimeout(500);
 const menu = await p.evaluate(() => {
   const m = document.querySelector('.sg-menu'); if (!m) return null;
@@ -306,54 +306,58 @@ const menu = await p.evaluate(() => {
 });
 ok('reduce transparency: an open menu is solid, with no backdrop blur', menu && menu.portalRT && (menu.filter === 'none' || menu.filter === '') && menu.alpha === 1, JSON.stringify(menu));
 
-/* the docs' language: the switch under the brand is there (it was once squeezed to nothing by the sidebar's column),
+/* the docs' language: the switch in the site's header is a full control (it was once squeezed to nothing),
    the browser's language decides first, a choice is kept across reloads, ?lang= wins, and <html lang> follows */
 {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
   const q = await ctx.newPage();
-  await q.goto(`${pw.ORIGIN}/#/table`); await q.waitForTimeout(900);
+  await q.goto(`${pw.GALLERY}/#/table`); await q.waitForTimeout(900);
   const sw = await q.locator('.docs__lang').evaluate((e) => ({ h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width }));
-  ok('docs language: the switch under the brand is a full control', sw.h >= 28 && sw.w >= 120, JSON.stringify(sw));
+  ok('docs language: the switch in the site header is a full control', sw.h >= 28 && sw.w >= 120, JSON.stringify(sw));
   ok('docs language: an English browser opens in English', (await q.evaluate(() => document.documentElement.lang)) === 'en');
   await q.locator('.docs__lang').getByRole('radio', { name: '한국어' }).click(); await q.waitForTimeout(400);
   ok('docs language: choosing Korean sets ?lang=ko and <html lang="ko">', (await q.evaluate(() => [new URL(location.href).searchParams.get('lang'), document.documentElement.lang].join())) === 'ko,ko');
-  await q.goto(`${pw.ORIGIN}/#/table`); await q.waitForTimeout(900);
+  await q.goto(`${pw.GALLERY}/#/table`); await q.waitForTimeout(900);
   ok('docs language: the choice is kept without ?lang=', (await q.evaluate(() => document.documentElement.lang)) === 'ko');
-  await q.goto(`${pw.ORIGIN}/?lang=en#/table`); await q.waitForTimeout(900);
+  await q.goto(`${pw.GALLERY}/?lang=en#/table`); await q.waitForTimeout(900);
   ok('docs language: ?lang= wins over the saved choice', (await q.evaluate(() => document.documentElement.lang)) === 'en');
   await ctx.close();
 }
 
-/* the docs' top bar: below 1360 px it holds only 40 px glass buttons (menu under 900, contents, settings) on one line;
-   from 1360 the settings bar and the contents rail. Nothing in it moves while the page scrolls, whatever section the
-   contents button names (its width once followed the name and pushed the settings bar on every scroll). */
-for (const [w, locale] of [[390, 'en-US'], [1000, 'ko-KR'], [1359, 'en-US'], [1360, 'ko-KR'], [1600, 'en-US']]) {
+/* the site's header, fixed at every width: under 901 px it holds the menu, the contents and the settings buttons on one
+   line (the menu and the contents 40 px, one middle); from 901 the document links take the menu's place and the
+   contents button follows them; from 1516 the contents rail takes its place. Nothing fixed moves while the page
+   scrolls, whatever section the contents button names (its width once followed the name). */
+for (const [w, locale] of [[390, 'en-US'], [1000, 'ko-KR'], [1515, 'en-US'], [1516, 'ko-KR'], [1800, 'en-US']]) {
   const ctx = await b.newContext({ viewport: { width: w, height: 800 }, locale });
   const q = await ctx.newPage();
-  await q.goto(`${pw.ORIGIN}/#/table`); await q.waitForTimeout(900);
-  const snap = () => q.evaluate(() => {
+  await q.goto(`${pw.GALLERY}/#/table`); await q.waitForTimeout(900);
+  const sel = { menu: '.site-head__menu', contents: '.site-head .docs__contents-btn', settingsBtn: '.site-head .docs__settings-btn', rail: '.docs__toc' };
+  const snap = () => q.evaluate((sel) => {
     const out = {};
-    for (const [k, sel] of Object.entries({ menu: '.docs__menu-btn', contents: '.docs__contents-btn', settingsBtn: '.docs__settings-btn', bar: '.docs__settings--bar', rail: '.docs__toc' })) {
-      const e = document.querySelector(sel);
+    for (const [k, x] of Object.entries(sel)) {
+      const e = document.querySelector(x);
       if (e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0) { const r = e.getBoundingClientRect(); out[k] = [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 2) / 2); }
     }
     out.name = document.querySelector('.docs__contents-cur')?.textContent ?? null;
     return out;
-  });
-  const wide = w >= 1360;
-  const want = wide ? 'bar,rail' : w <= 900 ? 'menu,contents,settingsBtn' : 'contents,settingsBtn';
+  }, sel);
+  const wide = w >= 1516, narrow = w <= 900;
+  const want = wide ? 'settingsBtn,rail' : narrow ? 'menu,contents,settingsBtn' : 'contents,settingsBtn';
   /* until what the width shows is there (the contents rail comes with the page's sections, later on a busy CI runner,
-     #113): a fixed wait read the bar without its rail */
-  const sel = { menu: '.docs__menu-btn', contents: '.docs__contents-btn', settingsBtn: '.docs__settings-btn', bar: '.docs__settings--bar', rail: '.docs__toc' };
+     #113) */
   const there = await q.waitForFunction((ss) => ss.every((x) => { const e = document.querySelector(x); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; }), want.split(',').map((k) => sel[k]), { timeout: 5000 }).then(() => true, () => false);
   const first = await snap();
-  const shown = ['menu', 'contents', 'settingsBtn', 'bar', 'rail'].filter((k) => first[k]).join(',');
-  ok(`docs top bar at ${w} px: ${want}`, there && shown === want, there ? shown : `${shown} (not all there in 5 s)`);
-  const btns = ['menu', 'contents', 'settingsBtn'].filter((k) => first[k]).map((k) => first[k]);
-  ok(`docs top bar at ${w} px: one height and one middle`, btns.every((r) => r[3] === btns[0][3] && r[1] + r[3] / 2 === btns[0][1] + btns[0][3] / 2), JSON.stringify(btns));
+  const shown = ['menu', 'contents', 'settingsBtn', 'rail'].filter((k) => first[k]).join(',');
+  ok(`docs header at ${w} px: ${want}`, there && shown === want, there ? shown : `${shown} (not all there in 5 s)`);
+  const btns = ['menu', 'contents'].filter((k) => first[k]).map((k) => first[k]);
+  ok(`docs header at ${w} px: the menu and contents buttons, one height and one middle`, btns.every((r) => r[3] === btns[0][3] && r[1] + r[3] / 2 === btns[0][1] + btns[0][3] / 2), JSON.stringify(btns));
   const H = await q.evaluate(() => document.documentElement.scrollHeight - innerHeight);
   let moved = '', names = new Set([first.name]);
   const unsettled = [];   /* scroll positions where the name never became the section in view */
+  /* fixed while the page scrolls: the header's buttons */
+  const still = ['menu', 'contents', 'settingsBtn'];
+  const ref = first;
   for (let k = 1; k <= 6; k++) {
     /* then until the contents button names the section the docs take to be in view here (the last heading above a
        third of the window, as shared.tsx reads it): it follows the scroll a little later, more so on a busy machine.
@@ -368,42 +372,57 @@ for (const [w, locale] of [[390, 'en-US'], [1000, 'ko-KR'], [1359, 'en-US'], [13
     }, null, { timeout: 3000 }).catch(() => { unsettled.push(`${k}/6`); });
     else await q.waitForTimeout(150);
     const s2 = await snap(); names.add(s2.name);
-    for (const key of ['menu', 'contents', 'settingsBtn', 'bar']) if (JSON.stringify(s2[key]) !== JSON.stringify(first[key])) moved ||= `${key} at ${k}/6`;
+    for (const key of still) if (JSON.stringify(s2[key]) !== JSON.stringify(ref[key])) moved ||= `${key} at ${k}/6`;
   }
-  ok(`docs top bar at ${w} px: nothing moves while the page scrolls`, !moved, moved);
-  if (!wide) ok(`docs top bar at ${w} px: the contents button names the section in view`, names.size >= 3 && !unsettled.length, [...names].join(' / ') + (unsettled.length ? ` (not the section in view at ${unsettled.join(', ')})` : ''));
+  ok(`docs header at ${w} px: nothing moves while the page scrolls`, !moved, moved);
+  if (!wide) ok(`docs header at ${w} px: the contents button names the section in view`, names.size >= 3 && !unsettled.length, [...names].join(' / ') + (unsettled.length ? ` (not the section in view at ${unsettled.join(', ')})` : ''));
   await ctx.close();
 }
 
-/* an anchored panel whose anchor goes away closes (it once jumped to the top left): the settings popover opened from
-   its button, then the window widened until the bar replaced the button; a select whose anchor stays keeps its list
-   open, beside it */
+/* an anchored panel whose anchor goes away closes (it once jumped to the top left): the contents menu opened from
+   its button, then the window widened until the contents rail replaced the button; a select whose anchor stays
+   keeps its list open, beside it */
 {
   const ctx = await b.newContext({ viewport: { width: 1000, height: 800 }, locale: 'ko-KR' });
   const q = await ctx.newPage();
   const panels = () => q.evaluate(() => [...document.querySelectorAll('.sg-popover, .sg-menu, .sg-listbox')].filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0).length);
-  await q.goto(`${pw.ORIGIN}/#/table`); await q.waitForTimeout(900);
-  await q.locator('.docs__settings-btn').click(); await q.waitForTimeout(500);
+  await q.goto(`${pw.GALLERY}/#/table`); await q.waitForTimeout(900);
+  await q.locator('.docs__contents-btn').click(); await q.waitForTimeout(500);
   const before = await panels();
   /* until it has closed (its exit, after the resize is seen, can outlast a fixed 700 ms on a busy CI runner, #113) */
-  await q.setViewportSize({ width: 1500, height: 800 });
-  /* closed: the popover gone from the page and its button no longer expanded (not only hidden) */
-  const closed = await q.waitForFunction(() => !document.querySelector('.sg-popover') && document.querySelector('.docs__settings-btn')?.getAttribute('aria-expanded') !== 'true', null, { timeout: 5000 }).then(() => true, () => false);
-  ok('anchored panel: closes when its anchor is hidden (settings popover, window widened)', before === 1 && closed && (await panels()) === 0, `${before} → ${await panels()}${closed ? '' : ' (still there after 5 s)'}`);
-  /* the bar's switches lay out their thumbs once shown (a ResizeObserver of their own): until they rest, at most 2 s */
-  await q.waitForFunction(() => { const ss = [...document.querySelectorAll('.docs__settings--bar .sg-switch')]; return ss.length === 3 && ss.every((s) => s.querySelector('.sg-switch__thumb').getBoundingClientRect().width >= 16); }, null, { timeout: 2000 }).catch(() => {});
-  /* the bar's switches mounted hidden (display: none at this width) and are shown now: each thumb rests 20 px wide
-     against the end its state says (they kept a sliver measured at 0 × 0) */
-  const thumbs = await q.evaluate(() => [...document.querySelectorAll('.docs__settings--bar .sg-switch')].map((s) => {
-    const r = s.getBoundingClientRect(), t = s.querySelector('.sg-switch__thumb').getBoundingClientRect(), on = s.getAttribute('aria-checked') === 'true';
-    return { w: Math.round(t.width), gap: Math.round(on ? r.right - t.right : t.left - r.left) };
-  }));
-  ok('switches mounted hidden rest in place once shown (settings bar after widening)', thumbs.length === 3 && thumbs.every((t) => t.w >= 16 && t.gap >= 1 && t.gap <= 4), JSON.stringify(thumbs));
+  await q.setViewportSize({ width: 1600, height: 800 });
+  /* closed: the menu gone from the page and its button no longer expanded (not only hidden) */
+  const closed = await q.waitForFunction(() => !document.querySelector('.docs__contents-menu') && document.querySelector('.docs__contents-btn')?.getAttribute('aria-expanded') !== 'true', null, { timeout: 5000 }).then(() => true, () => false);
+  ok('anchored panel: closes when its anchor is hidden (contents menu, window widened)', before === 1 && closed && (await panels()) === 0, `${before} → ${await panels()}${closed ? '' : ' (still there after 5 s)'}`);
   await q.setViewportSize({ width: 1300, height: 800 }); await q.waitForTimeout(400);
   const sel = q.locator('[data-demo="filterbar"] .sg-select'); await sel.scrollIntoViewIfNeeded(); await sel.click(); await q.waitForTimeout(500);
   await q.setViewportSize({ width: 1200, height: 800 }); await q.waitForTimeout(600);
   const gap = await q.evaluate(() => { const a = document.querySelector('[data-demo="filterbar"] .sg-select').getBoundingClientRect(), l = document.querySelector('.sg-listbox')?.getBoundingClientRect(); return l ? Math.round(l.top - a.bottom) : null; });
   ok('anchored panel: stays open beside an anchor that stays (select, window narrowed)', gap !== null && gap >= 0 && gap <= 16, String(gap));
+  await ctx.close();
+}
+
+/* switches mounted hidden (display: none, as a settings bar a narrow layout swaps for a button once was) and shown
+   later: each thumb rests 20 px wide against the end its state says (they kept a sliver measured at 0 × 0). The
+   switches of the inputs page mount inside a section hidden from the start, then the section is shown. */
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, locale: 'ko-KR' });
+  /* in the head once there is one: before the app's code runs, long before the page's own code loads */
+  await ctx.addInitScript(() => {
+    const add = () => { const st = document.createElement('style'); st.id = 'hide-switches'; st.textContent = '#demo-switch-slider-stepper { display: none !important; }'; document.head.append(st); };
+    if (document.head) add(); else document.addEventListener('readystatechange', add, { once: true });
+  });
+  const q = await ctx.newPage();
+  await q.goto(`${pw.GALLERY}/?rm=1#/inputs`); await q.waitForSelector('#demo-switch-slider-stepper .sg-switch', { state: 'attached' }); await q.waitForTimeout(500);
+  await q.evaluate(() => document.getElementById('hide-switches').remove());
+  /* they lay out their thumbs once shown (a ResizeObserver of their own): until they rest, at most 2 s */
+  const thumbs = () => q.evaluate(() => [...document.querySelectorAll('#demo-switch-slider-stepper .sg-switch')].map((s) => {
+    const r = s.getBoundingClientRect(), t = s.querySelector('.sg-switch__thumb').getBoundingClientRect(), on = s.getAttribute('aria-checked') === 'true';
+    return { w: Math.round(t.width), gap: Math.round(on ? r.right - t.right : t.left - r.left), on };
+  }));
+  await q.waitForFunction(() => [...document.querySelectorAll('#demo-switch-slider-stepper .sg-switch')].every((s) => s.querySelector('.sg-switch__thumb').getBoundingClientRect().width >= 16), null, { timeout: 2000 }).catch(() => {});
+  const t = await thumbs();
+  ok('switches mounted hidden rest in place once shown (inputs page, section shown after mounting)', t.length >= 2 && t.some((x) => x.on) && t.some((x) => !x.on) && t.every((x) => x.w >= 16 && x.gap >= 1 && x.gap <= 4), JSON.stringify(t));
   await ctx.close();
 }
 

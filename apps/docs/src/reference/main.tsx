@@ -1,0 +1,127 @@
+/* The reference (reference/): the guides, and one entry per exported component and type — its options and its spec —
+   chosen from a rail of them all, A to Z. The demos are in the gallery (gallery/), the introduction at the root.
+   Hashes: #/ the index, #/Button an entry, #/guide/start a guide, #/page/table a former API tab's entries. */
+import { StrictMode, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import '@satin-glass/react/styles.css';
+import '../docs.css';
+import { SearchField, SidebarItem, SidebarSection } from '@satin-glass/react';
+import { Accessibility, LayoutGrid, Rocket, SwatchBook, type LucideIcon } from 'lucide-react';
+import { LangProvider, useLang, useT, type Pair } from '../i18n';
+import { Frame, Themed } from '../frame';
+import { LEGACY_API } from '../legacy';
+import { COMPONENTS, Index, NAMES, Sheet, TYPES, TYPE_NAMES, TypeSheet, kept, own } from './entry';
+
+const guides = () => import('../pages/guides');
+const GUIDES: { id: string; label: Pair; icon: LucideIcon; el: ReturnType<typeof lazy> }[] = [
+  { id: 'start', label: { en: 'Getting started', ko: '시작하기' }, icon: Rocket, el: lazy(() => guides().then((m) => ({ default: m.GettingStarted }))) },
+  { id: 'theming', label: { en: 'Theming', ko: '테마' }, icon: SwatchBook, el: lazy(() => guides().then((m) => ({ default: m.Theming }))) },
+  { id: 'a11y', label: { en: 'Accessibility', ko: '접근성' }, icon: Accessibility, el: lazy(() => guides().then((m) => ({ default: m.Accessibility }))) },
+];
+/* the gallery pages whose former API tab #/page/<id> lists (their names, for the index's note) */
+const GALLERY_LABELS: Record<string, Pair> = {
+  buttons: { en: 'Buttons', ko: '버튼' }, inputs: { en: 'Inputs', ko: '입력' }, selection: { en: 'Selection', ko: '선택' },
+  navigation: { en: 'Navigation', ko: '내비게이션' }, lists: { en: 'Lists and display', ko: '목록과 표시' }, feedback: { en: 'Status and feedback', ko: '상태와 피드백' },
+  conversation: { en: 'Conversation', ko: '대화' }, overlays: { en: 'Overlays', ko: '오버레이' }, display: { en: 'Layout and media', ko: '레이아웃과 미디어' },
+  table: { en: 'Tables', ko: '표' }, charts: { en: 'Charts and measures', ko: '차트와 지표' }, type: { en: 'Typography', ko: '타이포그래피' },
+};
+
+const parts = (hash: string) => {
+  const [a = '', b = ''] = hash.replace(/^#\/?/, '').split('/');
+  const dec = (x: string) => { try { return decodeURIComponent(x); } catch { return ''; } };
+  return [dec(a), dec(b)] as const;
+};
+/* the rail's key for what is open: an entry's name, 'guide/<id>', or '' (the index) */
+const keyOf = (hash: string) => {
+  const [a, b] = parts(hash);
+  if (a === 'guide' && GUIDES.some((g) => g.id === b)) return `guide/${b}`;
+  if (own(COMPONENTS, a) || own(TYPES, a)) return a;
+  /* a former API tab's entries (#/page/table): no row of the rail is that page */
+  if (a === 'page' && own(LEGACY_API, b)) return `page/${b}`;
+  return '';
+};
+
+function useHashState() {
+  const [hash, setHash] = useState(() => location.hash);
+  useEffect(() => {
+    const on = () => {
+      /* back to the index from an entry: remember which, to put focus on its row */
+      const was = keyOf(hash), now = keyOf(location.hash);
+      if (was && !was.startsWith('guide/') && !now) kept.from = was;
+      kept.moved = true;
+      setHash(location.hash);
+    };
+    addEventListener('hashchange', on); return () => removeEventListener('hashchange', on);
+  }, [hash]);
+  return hash;
+}
+
+function View({ hash }: { hash: string }) {
+  const [a, b] = parts(hash);
+  if (a === 'guide') { const g = GUIDES.find((x) => x.id === b); if (g) { const G = g.el; return <Suspense fallback={<div className="docs__page" />}><G /></Suspense>; } }
+  if (a === 'page' && own(LEGACY_API, b)) return <Index key={`page/${b}`} only={LEGACY_API[b]} from={{ id: b, label: GALLERY_LABELS[b] ?? { en: b, ko: b } }} />;
+  if (own(COMPONENTS, a)) return <Sheet key={a} name={a} />;
+  if (own(TYPES, a)) return <TypeSheet key={a} name={a} />;
+  return <Index />;
+}
+
+/* the rail: the guides, then every component and every type, A to Z, narrowed by its search; the open one marked.
+   The open row is brought to the middle of the list when the reference opens on it, and again whenever it is out of
+   the list's view as another opens (from the index, Back, the next entry) or a search that hid it is cleared. The list
+   alone scrolls, so the search above it stays in view even when a short window scrolls the whole sidebar. The
+   sections are the list's own children (the sidebar watches them for its fades). */
+function Rail({ current, close, q }: { current: string; close: () => void; q: string }) {
+  const t = useT();
+  const k = q.trim().toLowerCase().replace(/\s+/g, '');
+  const comps = NAMES.filter((n) => !k || n.toLowerCase().includes(k)), types = TYPE_NAMES.filter((n) => !k || n.toLowerCase().includes(k));
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    const el = document.querySelector<HTMLElement>('.docs__nav [aria-current="page"]'), list = el?.closest('nav');
+    if (!el || !list) return;
+    const r = el.getBoundingClientRect(), lr = list.getBoundingClientRect();
+    if (first.current || r.top < lr.top || r.bottom > lr.bottom) list.scrollTop += r.top - lr.top - (lr.height - r.height) / 2;
+    first.current = false;
+  }, [current, k]);
+  return (
+    <>
+      {!k && (
+        <SidebarSection header={t({ en: 'Guides', ko: '가이드' })}>
+          <SidebarItem href="#/" icon={<LayoutGrid />} selected={current === ''} onClick={close}>{t({ en: 'All entries', ko: '전체 항목' })}</SidebarItem>
+          {GUIDES.map((g) => <SidebarItem key={g.id} href={`#/guide/${g.id}`} icon={<g.icon />} selected={current === `guide/${g.id}`} onClick={close}>{t(g.label)}</SidebarItem>)}
+        </SidebarSection>
+      )}
+      {comps.length > 0 && (
+        <SidebarSection header={t({ en: 'Components', ko: '컴포넌트' })}>
+          {comps.map((n) => <SidebarItem key={n} href={`#/${n}`} selected={current === n} onClick={close}><code className="ref__name">{n}</code></SidebarItem>)}
+        </SidebarSection>
+      )}
+      {types.length > 0 && (
+        <SidebarSection header={t({ en: 'Types', ko: '타입' })}>
+          {types.map((n) => <SidebarItem key={n} href={`#/${n}`} selected={current === n} onClick={close}><code className="ref__name">{n}</code></SidebarItem>)}
+        </SidebarSection>
+      )}
+      {!comps.length && !types.length && <p className="ref__none" role="status">{t({ en: 'Nothing matches.', ko: '맞는 항목이 없습니다.' })}</p>}
+    </>
+  );
+}
+
+function Reference() {
+  const hash = useHashState();
+  const t = useT(), lang = useLang();
+  const current = keyOf(hash);
+  /* the rail's search sits in the sidebar's head, so it stays in view however far the rail is scrolled */
+  const [q, setQ] = useState('');
+  const search = (
+    <div className="ref__search">
+      <SearchField aria-label={t({ en: 'Find a component or type', ko: '컴포넌트나 타입 찾기' })} placeholder={t({ en: 'Find a component or type…', ko: '컴포넌트나 타입 찾기…' })} value={q} onChange={(e) => setQ(e.target.value)} clearable onClear={() => setQ('')} />
+    </div>
+  );
+  return (
+    <Frame doc="reference" label={t({ en: 'Reference', ko: '레퍼런스' })} page={hash} extra={search} nav={(close) => <Rail current={current} close={close} q={q} />}>
+      <View key={lang} hash={hash} />
+    </Frame>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><LangProvider><Themed><Reference /></Themed></LangProvider></StrictMode>);

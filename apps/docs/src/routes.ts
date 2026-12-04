@@ -1,17 +1,17 @@
-/* Every docs page once: its hash, its name in both languages, its sidebar group and how to load it. The sidebar,
+/* Every gallery page once: its hash, its name in both languages, its sidebar group and how to load it. The sidebar,
    the router and the e2e page lists read this; pages load when first opened. Hashes never change (links and tests
-   use them); a page that moves keeps its old hash as an alias. */
+   use them); a page that moves keeps its old hash as an alias. The guides are in the reference (reference/). */
 import { createElement, lazy, useState, type ComponentType } from 'react';
 import {
-  Layers, Palette, Type, Waves, Sparkles, MousePointerClick, TextCursorInput, Navigation as NavIcon, List as ListIcon, PanelTop, Smartphone,
-  FlaskConical, ListChecks, Bot, MessagesSquare, MessageCircleMore, GalleryVerticalEnd, LayoutDashboard, Gauge, Table2, ChartLine, MessageSquareWarning, Rocket, SwatchBook, Accessibility,
+  LayoutGrid, Palette, Type, Waves, Sparkles, MousePointerClick, TextCursorInput, Navigation as NavIcon, List as ListIcon, PanelTop, Smartphone,
+  FlaskConical, ListChecks, Bot, MessagesSquare, MessageCircleMore, GalleryVerticalEnd, LayoutDashboard, Gauge, Table2, ChartLine, MessageSquareWarning,
   type LucideIcon,
 } from 'lucide-react';
 import type { Pair } from './i18n';
 
-export type GroupId = 'guides' | 'foundations' | 'components' | 'data' | 'examples';
+export type GroupId = 'home' | 'foundations' | 'components' | 'data' | 'examples';
 export const GROUPS: Record<GroupId, Pair> = {
-  guides: { en: 'Guides', ko: '가이드' },
+  home: { en: 'Gallery', ko: '갤러리' },
   foundations: { en: 'Foundations', ko: '기초' },
   components: { en: 'Components', ko: '컴포넌트' },
   data: { en: 'Data', ko: '데이터' },
@@ -56,10 +56,7 @@ const foundations = () => import('./pages/foundations');
 const components = () => import('./pages/components');
 
 export const ROUTES: Route[] = [
-  { id: 'start', label: { en: 'Getting started', ko: '시작하기' }, group: 'guides', icon: Rocket, el: page(() => import('./pages/guides'), 'GettingStarted') },
-  { id: 'theming', label: { en: 'Theming', ko: '테마' }, group: 'guides', icon: SwatchBook, el: page(() => import('./pages/guides'), 'Theming') },
-  { id: 'a11y', label: { en: 'Accessibility', ko: '접근성' }, group: 'guides', icon: Accessibility, el: page(() => import('./pages/guides'), 'Accessibility') },
-  { id: 'overview', label: { en: 'Introduction', ko: '소개' }, group: 'foundations', icon: Layers, el: page(foundations, 'Overview') },
+  { id: 'overview', label: { en: 'All pages', ko: '전체 보기' }, group: 'home', icon: LayoutGrid, el: page(() => import('./pages/gallery-home'), 'GalleryHome') },
   { id: 'material', label: { en: 'Material', ko: '재질' }, group: 'foundations', icon: Sparkles, el: page(foundations, 'Material') },
   { id: 'colors', label: { en: 'Colour', ko: '색' }, group: 'foundations', icon: Palette, el: page(foundations, 'Colors') },
   { id: 'type', label: { en: 'Typography', ko: '타이포그래피' }, group: 'foundations', icon: Type, el: page(foundations, 'Typography') },
@@ -84,5 +81,5 @@ export const ROUTES: Route[] = [
   { id: 'a2ui', label: { en: 'A2UI', ko: 'A2UI' }, group: 'examples', icon: Bot, el: page(() => import('./pages/a2ui'), 'A2ui') },
 ];
 
-/* a hash is the page, then an optional sub-page: #/table, #/table/api */
+/* a hash is the page, then an optional section of it: #/table, #/buttons/icon-buttons */
 export const routeFor = (hash: string) => { const id = hash.split('/')[0]; return ROUTES.find((r) => r.id === id || r.aliases?.includes(id)); };

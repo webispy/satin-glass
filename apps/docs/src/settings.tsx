@@ -1,7 +1,6 @@
 /* Display settings shared by the docs chrome and the showcase's own settings sheet. */
 import { createContext, useContext, type ReactNode } from 'react';
 import { List, ListItem, ListSection, SegmentedControl, Stack, Switch, type GrooveStyle, type ThemeMode } from '@satin-glass/react';
-import { Monitor, Moon, Sun } from 'lucide-react';
 import type { MotionName } from '@satin-glass/tokens';
 import { useLang, useSetLang, useT } from './i18n';
 
@@ -27,34 +26,12 @@ function useOptions() {
     /* each language named in itself, and marked so, so a screen reader says it in that language */
     LANGS: [{ value: 'en' as const, label: <span lang="en">English</span> }, { value: 'ko' as const, label: <span lang="ko">한국어</span> }],
     n: {
-      mode: t({ en: 'Appearance', ko: '화면 모드' }), motion: t({ en: 'Motion', ko: '모션' }), grooves: t({ en: 'Grooves', ko: '홈' }), lang: t({ en: 'Language', ko: '언어' }),
+      mode: t({ en: 'Appearance', ko: '화면 모드' }), motion: t({ en: 'Motion', ko: '모션' }), grooves: t({ en: 'Grooves', ko: '홈 모양' }), lang: t({ en: 'Language', ko: '언어' }),
       hc: t({ en: 'High contrast', ko: '고대비' }), rm: t({ en: 'Reduce motion', ko: '동작 줄이기' }), rt: t({ en: 'Reduce transparency', ko: '투명도 줄이기' }),
-      /* the bar's shorter words for the same switches (their accessible names stay the full ones) */
-      hcShort: t({ en: 'High contrast', ko: '고대비' }), rmShort: t({ en: 'Less motion', ko: '동작 줄이기' }), rtShort: t({ en: 'Opaque', ko: '투명도 줄이기' }),
       vdi: t({ en: 'On a remote desktop (VDI) or while sharing the screen, turning on both Reduce motion and Reduce transparency cuts stutter.', ko: '원격 데스크톱(VDI)이나 화면 공유 중에는 ‘동작 줄이기’와 ‘투명도 줄이기’를 함께 켜면 끊김이 줄어요.' }),
       screen: t({ en: 'Display', ko: '화면' }),
     },
   };
-}
-
-const MODE_ICONS = { light: Sun, dark: Moon, system: Monitor };
-
-/** One row, for a wide toolbar. */
-export function DisplaySettingsBar() {
-  const s = useDisplaySettings();
-  const { MODES, MOTIONS, GROOVES, n } = useOptions();
-  return (
-    <>
-      {/* appearance as icons (sun, moon, screen): the words name the segments and show as their tooltips */}
-      <SegmentedControl size="sm" iconOnly aria-label={n.mode} value={s.mode} onChange={s.setMode}
-        options={MODES.map((m) => { const Icon = MODE_ICONS[m.value]; return { ...m, icon: <Icon aria-hidden="true" /> }; })} />
-      <SegmentedControl size="sm" aria-label={n.motion} value={s.motion} onChange={s.setMotion} options={MOTIONS} />
-      <SegmentedControl size="sm" aria-label={n.grooves} value={s.grooves} onChange={s.setGrooves} options={GROOVES} />
-      <label>{n.hcShort} <Switch size="sm" checked={s.hc} onChange={s.setHc} aria-label={n.hc} /></label>
-      <label>{n.rmShort} <Switch size="sm" checked={s.rm} onChange={s.setRm} aria-label={n.rm} /></label>
-      <label>{n.rtShort} <Switch size="sm" checked={s.rt} onChange={s.setRt} aria-label={n.rt} /></label>
-    </>
-  );
 }
 
 /** Stacked, for a popover or a settings sheet. */

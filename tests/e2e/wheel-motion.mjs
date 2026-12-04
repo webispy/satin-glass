@@ -19,7 +19,7 @@ const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${co
 
 const p = await b.newPage({ viewport: { width: 1200, height: 900 } });
 p.on('pageerror', (e) => { failed++; console.log('FAIL page error —', e.message); });
-await p.goto(`${pw.ORIGIN}/?mode=light#/selection`); await p.waitForTimeout(900);
+await p.goto(`${pw.GALLERY}/?mode=light#/selection`); await p.waitForTimeout(900);
 const tw = p.locator('[data-demo="alarm"] .sg-timewheel');
 await tw.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
 const cols = tw.locator('.sg-wheel__scroller');

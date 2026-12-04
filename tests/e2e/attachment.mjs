@@ -24,7 +24,7 @@ const open = async (q = '', width = 1280, opts = {}) => {
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.ORIGIN}/?${q}#/lists`);
+  await p.goto(`${pw.GALLERY}/?${q}#/lists`);
   const demo = p.locator('[data-demo="attachment"]');
   await demo.locator('.sg-attachment').first().waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -392,7 +392,7 @@ for (const lang of ['ko', 'en']) {
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.ORIGIN}/?rm=1&lang=${lang}#/conversation`);
+  await p.goto(`${pw.GALLERY}/?rm=1&lang=${lang}#/conversation`);
   const demo = p.locator('[data-demo="composer-queued"]');
   await demo.locator('.sg-attachment').first().waitFor();
   await p.evaluate(() => document.fonts.ready);

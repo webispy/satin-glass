@@ -1,18 +1,18 @@
-// An axe accessibility scan of every docs page but the foundation specimens, in light and in dark high contrast:
+// An axe accessibility scan of every docs page but the foundation specimens (the gallery's, the introduction and the
+// reference's kinds of page), in light and in dark high contrast:
 // no serious or critical violations. Reads the docs in Korean unless E2E_LANG=en (pw.mjs); the full run does both.
 // usage: node tests/e2e/axe.mjs   (BROWSER=webkit|firefox, E2E_LANG=en; vite preview on :4173 or E2E_PORT)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
 import { readFileSync } from 'node:fs';
-import { PAGES, NARROWED } from './pages.mjs';
+import { PAGES, NARROWED, WALK } from './pages.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch();
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const U = (id, q = '') => `${pw.ORIGIN}/${q}#/${id}`;
 /* the page in main (it loads lazily into an empty placeholder) and in the language asked for: an audit of the frame
    alone, or of the other language, would pass without reading the page */
-const mounted = (p) => p.waitForFunction((lang) => document.querySelector('main .docs__page')?.childElementCount > 0 && document.documentElement.lang === lang, pw.LANG, { timeout: 10000 }).then(() => true, () => false);
+const mounted = (p, ready) => p.waitForFunction(([lang, ready]) => ready.every((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length)) && document.documentElement.lang === lang, [pw.LANG, ready], { timeout: 10000 }).then(() => true, () => false);
 const errors = [];
 /* a page that throws, or logs an error of its own, fails the scan as it failed edge cases before (where it ran) */
 const newPage = async () => {
@@ -27,14 +27,15 @@ const settle = (p, ms = 900) => p.waitForTimeout(ms);
   const axe = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
   const found = new Map();
   /* every page but the foundation specimens (colour swatches and type samples are shown, not read) */
-  const audit = PAGES.filter((x) => !['material', 'colors', 'type', 'motion'].includes(x));
+  const audit = WALK.filter((x) => !['material', 'colors', 'type', 'motion'].includes(x.id));
   /* every page walked, the list is never empty; only specimens asked for (E2E_PAGES), there is nothing to audit */
   if (!audit.length) { if (NARROWED) console.log(`(E2E_PAGES: ${PAGES.join(', ')}) only foundation specimens, which are not audited`); else ok('pages to audit', false); }
   for (const q of audit.length ? ['', '?mode=dark&hc=1'] : []) {
     const p = await newPage();
-    for (const id of audit) {
-      await p.goto(U(id, q));
-      if (!(await mounted(p))) { found.set(`not mounted in ${pw.LANG} within 10 s (${id}${q ? ' ' + q : ''})`, 'not audited'); continue; }
+    for (const { id, url, ready, fresh } of audit) {
+      if (fresh) await p.goto('about:blank');
+      await p.goto(url(pw.ORIGIN, q));
+      if (!(await mounted(p, ready))) { found.set(`not mounted in ${pw.LANG} within 10 s (${id}${q ? ' ' + q : ''})`, 'not audited'); continue; }
       await settle(p, 500);
       /* let entrance animations (fades) finish first — half-faded text would read as low contrast; endless ones
          (spinners, shimmer) are left running */
