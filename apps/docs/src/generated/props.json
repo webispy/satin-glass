@@ -32,7 +32,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "A vertical line between items in a row (aria-orientation vertical)."
+    "description": "A vertical line between items in a row (aria-orientation vertical): a flex or grid row stretches it to the row's height; it is never shorter than the font size (1em), which is its height anywhere else."
    }
   ],
   "inherits": [

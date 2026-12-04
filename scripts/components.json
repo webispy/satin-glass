@@ -2355,7 +2355,7 @@
    ]
   },
   "Divider": {
-   "src": "foundation.tsx:316-321",
+   "src": "foundation.tsx:316-322",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -5860,6 +5860,7 @@
    ],
    "suites": [
     "blur-budget.mjs",
+    "edge.mjs",
     "interact.mjs",
     "prose.mjs",
     "settings.mjs",
@@ -6315,7 +6316,7 @@
    ]
   },
   "VisuallyHidden": {
-   "src": "foundation.tsx:323-325",
+   "src": "foundation.tsx:324-326",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -8516,14 +8517,14 @@
    },
    {
     "name": "Divider",
-    "lines": "316-321",
+    "lines": "316-322",
     "owners": [
      "Divider"
     ]
    },
    {
     "name": "VisuallyHidden",
-    "lines": "323-325",
+    "lines": "324-326",
     "owners": [
      "VisuallyHidden"
     ]
