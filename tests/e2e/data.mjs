@@ -447,7 +447,10 @@ await go('table');
   await big.locator('tbody tr').first().locator('th').click();
   await p.keyboard.press('Control+End'); await p.waitForTimeout(300);
   const lastCell = await active(), lastRow = await p.evaluate(() => document.activeElement.closest('tr')?.getAttribute('aria-rowindex'));
-  ok('virtual table: Ctrl+End scrolls to the very last row and focuses its last cell', lastRow === '5001' && lastCell.c === 7, `row ${lastRow}, col ${lastCell.c}`);
+  /* in sight inside the scroller (WebKit under the docs' size containers once put the scroll back to the top as the
+     rows came in) */
+  const lastIn = await vbox.evaluate((b) => { const c = document.activeElement.closest('td, th').getBoundingClientRect(), r = b.getBoundingClientRect(); return c.top >= r.top - 0.5 && c.bottom <= r.top + b.clientHeight + 0.5 && c.left >= r.left - 0.5 && c.right <= r.left + b.clientWidth + 0.5; });
+  ok('virtual table: Ctrl+End scrolls to the very last row and focuses its last cell, in sight', lastRow === '5001' && lastCell.c === 7 && lastIn, `row ${lastRow}, col ${lastCell.c}, in sight ${lastIn}`);
   await p.keyboard.press('Control+Home'); await p.waitForTimeout(300);
   const ring = await p.evaluate(() => { const a = document.activeElement; return { sticky: a.classList.contains('sg-table__sticky--last'), shadow: getComputedStyle(a).boxShadow }; });
   ok('virtual table: a focused cell in the last frozen column shows its focus ring', ring.sticky ? ring.shadow !== 'none' && /inset/.test(ring.shadow) : true, JSON.stringify(ring));
