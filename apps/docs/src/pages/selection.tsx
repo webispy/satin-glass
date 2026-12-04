@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Avatar, Button, Calendar, Checkbox, ChoiceList, Combobox, DatePicker, DateRangePicker, RangeCalendar, type DateRange, List, ListItem, ListSection, Radio, RadioGroup, Select, Stack, Switch, Text, TimePicker, TimeWheel,
-  WeekdayPicker, describeWeekdays, useToast,
+  WeekdayPicker, Wheel, WheelGroup, describeWeekdays, useToast,
 } from '@satin-glass/react';
 import { Bike, Car, Footprints, Train, Ship, Moon, Sun, Monitor, Wifi, Bell, MapPin } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
@@ -56,8 +56,8 @@ export function Selection() {
   const otherLocale = t({ en: 'ko-KR', ko: 'en-US' });
   return (
     <Page title={t({ en: 'Selection', ko: '선택' })} intro={<L
-      en="Checkboxes, radios, choice lists, selects, date, range and time pickers, and comboboxes. Checkboxes and radios are real inputs, so form submission, the keyboard and screen readers work as usual."
-      ko="체크박스, 라디오, 선택 목록, 셀렉트, 날짜·기간·시간 선택기, 콤보박스입니다. 체크박스와 라디오는 실제 input이라 폼 제출·키보드·스크린 리더가 그대로 동작합니다." />}>
+      en="Checkboxes, radios, choice lists, selects, date, range and time pickers, wheels and comboboxes. Checkboxes and radios are real inputs, so form submission, the keyboard and screen readers work as usual."
+      ko="체크박스, 라디오, 선택 목록, 셀렉트, 날짜·기간·시간 선택기, 휠, 콤보박스입니다. 체크박스와 라디오는 실제 input이라 폼 제출·키보드·스크린 리더가 그대로 동작합니다." />}>
       <Section id="checkbox" refs={['Checkbox']} title={t({ en: 'Checkbox', ko: '체크박스' })} intro={<L
         en="A set that is only partly chosen can show as indeterminate."
         ko="일부만 선택된 상태(indeterminate)도 표시할 수 있습니다." />}>
@@ -81,7 +81,7 @@ export function Selection() {
       <Section id="radio" refs={['RadioGroup', 'Radio']} title={t({ en: 'Radio', ko: '라디오' })} intro={<L
         en="Moving focus with the arrow keys chooses at once, and Tab enters the group at the chosen option."
         ko="방향키로 포커스를 옮기면 바로 선택되고, Tab으로 그룹에 들어오면 선택된 항목에 포커스가 갑니다." />}>
-        <Demo>
+        <Demo style={{ alignItems: 'flex-start' }}>
           <RadioGroup label={t({ en: 'Travel mode', ko: '이동 수단' })} value={mode} onChange={setMode}>
             <Radio value="walk" label={t({ en: 'Walk', ko: '도보' })} description={t({ en: 'Includes stairs and slopes', ko: '계단·오르막 포함' })} />
             <Radio value="bike" label={t({ en: 'Bike', ko: '자전거' })} />
@@ -225,7 +225,10 @@ export function Selection() {
             <TimePicker label={t({ en: 'Meeting starts', ko: '회의 시작' })} locale={locale} value={meet} onChange={setMeet} minuteStep={5} name="meet" helperText={t({ en: 'In 5-minute steps', ko: '5분 단위' })} />
             <TimePicker label={t({ en: '24-hour clock', ko: '24시간제' })} locale={locale} hour12={false} defaultValue="18:45" />
             <TimePicker label={t({ en: 'Korean (ko-KR)', ko: '영어 표기 (en-US)' })} locale={otherLocale} defaultValue="21:15" />
-            <WeekdayPicker aria-label={t({ en: 'Opening days', ko: '영업일' })} locale={locale} defaultValue={[1, 2, 3, 4, 5]} weekStartsOn={1} size="sm" />
+            <Stack gap={1.5}>
+              <Text variant="footnote" tone="secondary" style={{ fontWeight: 620 }}>{t({ en: 'Opening days', ko: '영업일' })}</Text>
+              <WeekdayPicker aria-label={t({ en: 'Opening days', ko: '영업일' })} locale={locale} defaultValue={[1, 2, 3, 4, 5]} weekStartsOn={1} size="sm" />
+            </Stack>
           </Demo>
           <Demo col data-demo="alarm">
             <ListSection header={t({ en: 'Alarm', ko: '알람' })} footer={t({ en: `Repeat: ${describeWeekdays(al.days, { locale })}`, ko: `반복: ${describeWeekdays(al.days, { locale })}` })}>
@@ -239,7 +242,32 @@ export function Selection() {
           </Demo>
         </div>
       </Section>
+
+      <Wheels />
     </Page>
+  );
+}
+
+/* a wheel of an app's own: how long before an event to be reminded (a number and a unit, under one lens) */
+function Wheels() {
+  const t = useT();
+  const [lead, setLead] = useState<{ n: number; unit: 'min' | 'hour' | 'day' }>({ n: 10, unit: 'min' });
+  const units = { min: t({ en: ['minute', 'minutes'], ko: ['분', '분'] }), hour: t({ en: ['hour', 'hours'], ko: ['시간', '시간'] }), day: t({ en: ['day', 'days'], ko: ['일', '일'] }) };
+  const unit = units[lead.unit][lead.n === 1 ? 0 : 1];
+  return (
+    <Section id="wheel" refs={['Wheel', 'WheelGroup']} title={t({ en: 'Wheel', ko: '휠' })} intro={<L
+      en="The wheels the time picker is made of, for values of your own. A Wheel is one column of options, and WheelGroup puts columns side by side under one lens. On each column the arrow keys, PageUp/PageDown, Home/End and typing choose an option too."
+      ko="시간 선택기를 이루는 휠로 다른 값도 고를 수 있습니다. Wheel 하나가 항목 한 열이고, WheelGroup은 여러 열을 렌즈 하나 아래에 나란히 놓습니다. 열마다 방향키, PageUp/PageDown, Home/End, 글자 입력으로도 항목을 고를 수 있습니다." />}>
+      <Demo col center data-demo="wheel">
+        <WheelGroup aria-label={t({ en: 'Remind me before', ko: '미리 알림' })} style={{ width: 240, maxWidth: '100%', marginInline: 'auto' }}>
+          <Wheel aria-label={t({ en: 'How many', ko: '숫자' })} align="end" value={lead.n} onChange={(n) => setLead((l) => ({ ...l, n }))}
+            options={Array.from({ length: 30 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))} />
+          <Wheel aria-label={t({ en: 'Unit', ko: '단위' })} align="start" value={lead.unit} onChange={(unit) => setLead((l) => ({ ...l, unit }))}
+            options={(['min', 'hour', 'day'] as const).map((u) => ({ value: u, label: units[u][1] }))} />
+        </WheelGroup>
+        <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>{t({ en: `Remind me ${lead.n} ${unit} before`, ko: `${lead.n}${unit} 전에 알림` })}</Text>
+      </Demo>
+    </Section>
   );
 }
 
@@ -284,7 +312,7 @@ function Combos() {
   }, [q, d]);
   const chosen = d.PRODUCTS.find((x) => x.id === product)?.name;
   return (
-    <Section id="combobox" refs={['Combobox']} title={t({ en: 'Combobox', ko: '콤보박스 (Combobox)' })} intro={<L
+    <Section id="combobox" refs={['Combobox']} title={t({ en: 'Combobox', ko: '콤보박스' })} intro={<L
       en='Typing leaves only the matching options, ↑↓ and Enter choose, and Esc or moving focus away brings back the value already chosen (leaving the field empty clears it). When a server does the filtering, filter="none" shows the options as they arrive.'
       ko="입력하면 맞는 항목만 남고 ↑↓와 Enter로 선택하며, Esc를 누르거나 포커스를 밖으로 옮기면 이미 선택한 값으로 돌아갑니다(입력란을 비운 채 벗어나면 값이 지워집니다). 서버에서 필터링할 때는 filter=&quot;none&quot;으로 받은 항목을 그대로 보여 줍니다." />}>
       <div className="grid grid--2">
