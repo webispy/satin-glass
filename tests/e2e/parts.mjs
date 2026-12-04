@@ -324,7 +324,10 @@ for (const width of [1280, 390]) {
     const mid = (s) => { const x = e.querySelector(s)?.getBoundingClientRect(); return x && (x.left + x.width / 2 - track.left) / track.width; };
     const range = e.querySelector('.sg-interval__range')?.getBoundingClientRect();
     const shown = parseFloat(e.closest('li')?.querySelector('.mini-list__num')?.textContent ?? 'NaN');
-    return { shown, ref: mid('.sg-interval__ref'), dot: mid('.sg-interval__dot'), lo: range && (range.left - track.left) / track.width, hi: range && (range.right - track.left) / track.width, hidden: e.getAttribute('aria-hidden'), w: track.width };
+    /* how far the reference tick reaches past the point and its 2 px ring, above and below */
+    const rf = e.querySelector('.sg-interval__ref')?.getBoundingClientRect(), dt = e.querySelector('.sg-interval__dot').getBoundingClientRect();
+    return { shown, ref: mid('.sg-interval__ref'), dot: mid('.sg-interval__dot'), lo: range && (range.left - track.left) / track.width, hi: range && (range.right - track.left) / track.width, hidden: e.getAttribute('aria-hidden'), w: track.width,
+      past: rf && Math.min(dt.top - 2 - rf.top, rf.bottom - dt.bottom - 2) };
   }));
   ok('interval plot: the demo shows several', r.length >= 3, `${r.length}`);
   ok('interval plot: the track is the width asked for (150)', r.every((x) => Math.abs(x.w - 150) < 1), r.map((x) => x.w.toFixed(0)).join(','));
@@ -333,6 +336,7 @@ for (const width of [1280, 390]) {
   ok('interval plot: each point is at the mean its row shows', r.every((x) => Math.abs(x.dot - x.shown / 5) < 0.01), r.map((x) => `${x.shown}→${(x.dot * 5).toFixed(2)}`).join(' '));
   ok('interval plot: the point is inside its interval', r.every((x) => x.dot >= x.lo - 0.01 && x.dot <= x.hi + 0.01), r.map((x) => x.dot?.toFixed(2)).join(','));
   ok('interval plot: without a name it is hidden from assistive technology', r.every((x) => x.hidden === 'true'));
+  ok('interval plot: the reference tick shows above and below a point on it (the 2-day row)', r.every((x) => x.past >= 1.5), r.map((x) => x.past?.toFixed(1)).join(','));
   await p.close();
 }
 
