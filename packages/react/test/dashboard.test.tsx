@@ -353,6 +353,32 @@ describe('DataTable', () => {
     fireEvent.click(screen.getByRole('button', { name: /서버/ }));
     expect(names()).toEqual(['alpha', 'Beta', 'Gamma']);
   });
+  it('announces each sort, and turning it off', () => {
+    const { container } = render(<T />);
+    const live = () => container.querySelector('[aria-live]')!.textContent;
+    const cost = screen.getByRole('button', { name: /비용/ });
+    expect(live()).toBe('');
+    fireEvent.click(cost); expect(live()).toBe('비용 sorted ascending');
+    fireEvent.click(cost); expect(live()).toBe('비용 sorted descending');
+    fireEvent.click(cost); expect(live()).toBe('비용 no longer sorted');
+    /* another render (selection, a parent's) keeps the words until another sort replaces them */
+    fireEvent.click(screen.getByRole('button', { name: /점수/ })); fireEvent.click(screen.getByRole('button', { name: /점수/ })); fireEvent.click(screen.getByRole('button', { name: /점수/ }));
+    expect(live()).toBe('점수 no longer sorted');
+  });
+  it('a controlled sort turned off is announced, and stays so through other renders (StrictMode)', () => {
+    const { container, rerender } = render(<StrictMode><T sort={{ key: 'cost', dir: 'asc' }} /></StrictMode>);
+    rerender(<StrictMode><T sort={null} /></StrictMode>);
+    rerender(<StrictMode><T sort={null} density="compact" /></StrictMode>);
+    expect(container.querySelector('[aria-live]')!.textContent).toBe('비용 no longer sorted');
+  });
+  it('a missing value shows a dash and is read as "None" (no label on a role-less span)', () => {
+    const { container } = render(<T />);
+    const none = container.querySelector('.sg-table__none')!;
+    expect(none.getAttribute('aria-label')).toBeNull();
+    expect(none.querySelector('[aria-hidden="true"]')!.textContent).toBe('–');
+    expect(none.querySelector('.sg-visually-hidden')!.textContent).toBe('None');
+    expect(none.closest('td')!.textContent).toBe('–None');
+  });
   it('manual sort only reports', () => {
     const on = vi.fn();
     render(<T manualSort onSortChange={on} />);

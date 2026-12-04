@@ -30,7 +30,14 @@ const en = {
   pagination: { nav: 'Pagination', previous: 'Previous page', next: 'Next page', page: (n: number) => `Page ${n}` },
   stat: { up: 'Up', down: 'Down', flat: 'No change' },
   unavailable: 'Unavailable',
-  table: { selectAll: 'Select all rows', selectRow: 'Select row', empty: 'No data', sortedAsc: 'sorted ascending', sortedDesc: 'sorted descending', columns: 'Columns', showAll: 'Show all' },
+  table: {
+    selectAll: 'Select all rows', selectRow: 'Select row', empty: 'No data', sortedAsc: 'sorted ascending', sortedDesc: 'sorted descending',
+    /** announced after the column's name when its sort is turned off */
+    sortCleared: 'no longer sorted',
+    columns: 'Columns', showAll: 'Show all',
+    /** what a ColumnChooser button's count means, read after its name */
+    columnsShown: (shown: number, total: number) => `${shown} of ${total} shown`,
+  },
   timeline: { done: 'Completed', current: 'Current', upcoming: 'Upcoming' },
   /** copy buttons (KeyValueList): the button's name, what is said after a copy, and the field that holds the text
       when the browser refuses to copy it */
@@ -121,7 +128,10 @@ const ko: Messages = {
   pagination: { nav: '페이지 이동', previous: '이전 페이지', next: '다음 페이지', page: (n) => `${n} 페이지` },
   stat: { up: '증가', down: '감소', flat: '변화 없음' },
   unavailable: '알 수 없음',
-  table: { selectAll: '모든 행 선택', selectRow: '행 선택', empty: '데이터 없음', sortedAsc: '오름차순 정렬', sortedDesc: '내림차순 정렬', columns: '열', showAll: '모두 보기' },
+  table: {
+    selectAll: '모든 행 선택', selectRow: '행 선택', empty: '데이터 없음', sortedAsc: '오름차순 정렬', sortedDesc: '내림차순 정렬',
+    sortCleared: '정렬 해제', columns: '열', showAll: '모두 보기', columnsShown: (shown, total) => `${total}개 중 ${shown}개 표시`,
+  },
   timeline: { done: '완료', current: '진행 중', upcoming: '예정' },
   copy: { action: (label) => `${label} 복사`, done: '복사했습니다', failed: '복사하지 못했습니다. 값 아래 입력란에서 직접 복사하세요.', field: (label) => `복사할 ${label}` },
   keyValue: { empty: '없음', showAll: '전체 보기' },

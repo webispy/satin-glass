@@ -1462,7 +1462,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:583-636",
+   "src": "table.tsx:589-646",
    "category": "data",
    "uses": [
     "Button",
@@ -1480,7 +1480,9 @@
     "messages:plural",
     "messages:useLocaleOf",
     "messages:useMessages",
-    "utils:cx"
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useStableId"
    ],
    "core": [],
    "classes": [
@@ -1891,7 +1893,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:134-557",
+   "src": "table.tsx:134-563",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -9195,7 +9197,7 @@
    },
    {
     "name": "en",
-    "lines": "11-101",
+    "lines": "11-108",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9248,7 +9250,7 @@
    },
    {
     "name": "ko",
-    "lines": "104-169",
+    "lines": "111-179",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9301,7 +9303,7 @@
    },
    {
     "name": "messagesFor",
-    "lines": "171-172",
+    "lines": "181-182",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9354,7 +9356,7 @@
    },
    {
     "name": "useLocaleOf",
-    "lines": "174-178",
+    "lines": "184-188",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9407,7 +9409,7 @@
    },
    {
     "name": "useMessages",
-    "lines": "180-181",
+    "lines": "190-191",
     "owners": [
      "ActionSheet",
      "AvatarGroup",
@@ -10649,14 +10651,14 @@
    },
    {
     "name": "DataTable",
-    "lines": "134-557",
+    "lines": "134-563",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "583-636",
+    "lines": "589-646",
     "owners": [
      "ColumnChooser"
     ]
@@ -11005,6 +11007,7 @@
      "Checkbox",
      "ChoiceList",
      "CodeBlock",
+     "ColumnChooser",
      "Combobox",
      "Composer",
      "DataTable",
@@ -11044,6 +11047,7 @@
      "Checkbox",
      "ChoiceList",
      "CodeBlock",
+     "ColumnChooser",
      "Combobox",
      "Composer",
      "DataTable",

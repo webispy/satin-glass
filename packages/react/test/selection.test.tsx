@@ -496,6 +496,15 @@ describe('ColumnChooser', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
     expect(document.querySelector('output')!.textContent).toBe('');
   });
+  it('the count is a word of the name, and what it means is the description', async () => {
+    function H() { const [h, setH] = useState<string[]>(['cost']); return <ColumnChooser columns={cols} hidden={h} onHiddenChange={setH} label="열" />; }
+    render(<H />);
+    const b = screen.getByRole('button', { name: '열 3/4' });
+    expect(document.getElementById(b.getAttribute('aria-describedby')!)!.textContent).toBe('3 of 4 shown');
+    render(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><H /></ThemeProvider>);
+    const k = screen.getAllByRole('button', { name: '열 3/4' })[1];
+    expect(document.getElementById(k.getAttribute('aria-describedby')!)!.textContent).toBe('4개 중 3개 표시');
+  });
   /* without a sticky column nothing else keeps one shown: the guard itself */
   it('the last shown column cannot be hidden, one by one or with its group', async () => {
     const free: Column<R>[] = [{ key: 'mmlu', header: 'MMLU', group: '지식' }, { key: 'gpqa', header: 'GPQA', group: '지식' }, { key: 'cost', header: '비용' }];

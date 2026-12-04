@@ -1090,7 +1090,7 @@
 [data-sg-theme$="-hc"] .sg-table tbody th, [data-sg-theme$="-hc"] .sg-table tbody td { --_hline: var(--sg-separator-strong); }
 
 /* ---- ColumnChooser (0.6): a popover of checkboxes in the table's header groups; scrolls when the list is long ---- */
-.sg-colchooser__count { margin-inline-start: 6px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); font-weight: 560; }
+.sg-colchooser__count { margin-inline-start: 2px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); font-weight: 560; }   /* 6 px from the label with the space before it (a word of the name) */
 .sg-popover.sg-colchooser {
   display: flex; flex-direction: column; min-width: 220px; max-height: min(480px, calc(var(--_view-h, 100vh) - 24px), var(--_room-h, 100vh));
   --_min-room: 54px;   /* it scrolls: capped to the room on its side, never over its button (useAnchored, #240), down to Show all (32 px) with its ring above and below (4 + 4), the rim at both ends (12) and forced colours' 1 px borders (2) */

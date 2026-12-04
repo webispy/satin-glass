@@ -136,7 +136,7 @@ export function DataTable<T>({
   selected, defaultSelected = [], onSelectedChange, pinnedRows = [], columnLines = 'none', density = 'regular', maxHeight, loading, empty,
   onRowClick, rowCount, rowState, locale: localeProp, labels = {}, className, style,
 }: DataTableProps<T>) {
-  const locale = useLocaleOf(localeProp), t = messagesFor(locale).table;
+  const locale = useLocaleOf(localeProp), words = messagesFor(locale), t = words.table, none = words.keyValue.empty;
   const [sortState, setSort] = useControllable<SortState>(sort, defaultSort, onSortChange);
   const [sel, setSel] = useControllable<string[]>(selected, defaultSelected, onSelectedChange);
   const selSet = useMemo(() => new Set(sel), [sel]);
@@ -161,6 +161,11 @@ export function DataTable<T>({
       return sign * compareValues(a.v, b.v, collator) || a.i - b.i;
     }).map((x) => x.r);
   }, [rows, columns, sortState, manualSort, locale]);
+  /* the live region says the sort, or, once it is turned off, that the column sorted last is no longer sorted: the
+     last sorted key is kept until another sort (another render must not empty the region before it is read) */
+  const wasSorted = useRef<string | null>(null);
+  useEffect(() => { if (sortState) wasSorted.current = sortState.key; });
+  const headerText = (key: string) => { const h = allColumns.find((c) => c.key === key)?.header; return typeof h === 'string' || typeof h === 'number' ? String(h) : key; };
   const nextSort = (c: Column<T>) => {
     const first = c.firstSort ?? 'asc', other = first === 'asc' ? 'desc' : 'asc';
     if (!sortState || sortState.key !== c.key) return setSort({ key: c.key, dir: first });
@@ -466,8 +471,9 @@ export function DataTable<T>({
           <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row' } : {})} data-r={gridRow} data-c={colIdx} tabIndex={-1} data-align={c.align ?? 'start'}
             className={colClass(colIdx, ci)}
             style={stickyLeft[colIdx] !== undefined ? { left: stickyLeft[colIdx] } : undefined}>
-            {/* a missing value reads "–"; in a summary row an empty cell is "not applicable" and stays blank */}
-            {isEmpty(v) ? (pinned ? null : <span className="sg-table__none" aria-label="—">–</span>) : (v as ReactNode)}
+            {/* a missing value shows "–" and is read as "None" (an aria-label on a span without a role is not read); in
+                a summary row an empty cell is "not applicable" and stays blank */}
+            {isEmpty(v) ? (pinned ? null : <span className="sg-table__none"><span aria-hidden="true">–</span><span className="sg-visually-hidden">{none}</span></span>) : (v as ReactNode)}
           </Tag>
         );
       })}
@@ -551,7 +557,7 @@ export function DataTable<T>({
           {virtual && range.end < N && <tr aria-hidden="true" style={{ height: (N - range.end) * rowH }} />}
         </tbody>
       </table>
-      <span className="sg-visually-hidden" aria-live="polite">{sortState ? `${((h) => (typeof h === 'string' || typeof h === 'number' ? String(h) : sortState.key))(columns.find((c) => c.key === sortState.key)?.header)} ${sortState.dir === 'asc' ? labels.sortedAsc ?? t.sortedAsc : labels.sortedDesc ?? t.sortedDesc}` : ''}</span>
+      <span className="sg-visually-hidden" aria-live="polite">{sortState ? `${headerText(sortState.key)} ${sortState.dir === 'asc' ? labels.sortedAsc ?? t.sortedAsc : labels.sortedDesc ?? t.sortedDesc}` : wasSorted.current !== null ? `${headerText(wasSorted.current)} ${t.sortCleared}` : ''}</span>
     </div>
   );
 }
@@ -602,12 +608,16 @@ export function ColumnChooser<T>({ columns, hidden, onHiddenChange, label: label
   }
   const text = (h: ReactNode, key: string) => (typeof h === 'string' || typeof h === 'number' ? h : key);
   const count = labels.count?.(shown, columns.length) ?? `${shown}/${columns.length}`;
+  const id = useStableId('sg-colchooser');
   return (
     <>
+      {/* the count is a word of the name ("Columns 8/10", not "Columns8/10", which a margin alone gave), and what it
+          means is the button's description */}
       <Button ref={btn} type="button" variant={variant} size={size} startIcon={icon} className={cx('sg-colchooser__button', className)}
-        aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {label}{off.size > 0 && <span className="sg-colchooser__count">{count}</span>}
+        aria-haspopup="dialog" aria-expanded={open} aria-describedby={off.size > 0 ? `${id}-count` : undefined} onClick={() => setOpen((o) => !o)}>
+        {label}{off.size > 0 && <>{' '}<span className="sg-colchooser__count">{count}</span></>}
       </Button>
+      {off.size > 0 && <span id={`${id}-count`} hidden>{t.columnsShown(shown, columns.length)}</span>}
       <Popover open={open} onClose={() => setOpen(false)} anchor={btn.current} placement="bottom-end" aria-label={labels.panel ?? (typeof label === 'string' ? label : t.columns)} className="sg-colchooser">
         {sections.map((sec, i) => {
           const keys = sec.cols.filter(can).map((c) => c.key);
