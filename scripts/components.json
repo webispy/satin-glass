@@ -518,7 +518,7 @@
    ]
   },
   "BarChart": {
-   "src": "charts.tsx:1035-1220",
+   "src": "charts.tsx:1047-1232",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -614,7 +614,7 @@
    ]
   },
   "BarMeter": {
-   "src": "charts.tsx:1430-1438",
+   "src": "charts.tsx:1442-1450",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -2373,7 +2373,7 @@
    ]
   },
   "DonutChart": {
-   "src": "charts.tsx:1245-1357",
+   "src": "charts.tsx:1257-1369",
    "category": "data",
    "uses": [
     "useLocale"
@@ -2708,7 +2708,7 @@
    "suites": []
   },
   "IntervalPlot": {
-   "src": "charts.tsx:1460-1471",
+   "src": "charts.tsx:1472-1483",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -4383,7 +4383,7 @@
    ]
   },
   "ScatterChart": {
-   "src": "charts.tsx:773-1011",
+   "src": "charts.tsx:773-1023",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -5100,7 +5100,7 @@
    ]
   },
   "Sparkline": {
-   "src": "charts.tsx:1374-1414",
+   "src": "charts.tsx:1386-1426",
    "category": "data",
    "uses": [],
    "usedBy": [
@@ -7381,49 +7381,49 @@
    },
    {
     "name": "ScatterChart",
-    "lines": "773-1011",
+    "lines": "773-1023",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "barPath",
-    "lines": "1024-1033",
+    "lines": "1036-1045",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarChart",
-    "lines": "1035-1220",
+    "lines": "1047-1232",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "DonutChart",
-    "lines": "1245-1357",
+    "lines": "1257-1369",
     "owners": [
      "DonutChart"
     ]
    },
    {
     "name": "Sparkline",
-    "lines": "1374-1414",
+    "lines": "1386-1426",
     "owners": [
      "Sparkline"
     ]
    },
    {
     "name": "BarMeter",
-    "lines": "1430-1438",
+    "lines": "1442-1450",
     "owners": [
      "BarMeter"
     ]
    },
    {
     "name": "IntervalPlot",
-    "lines": "1460-1471",
+    "lines": "1472-1483",
     "owners": [
      "IntervalPlot"
     ]

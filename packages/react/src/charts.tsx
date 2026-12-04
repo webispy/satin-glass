@@ -906,20 +906,32 @@ export function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp
     const prevY = ySwitched ? [] : py0 === ay.lo && py1 === ay.hi ? ay.ticks : yAxis.outgoing(p);
     const gridY = (cY ? carriedLayer(cY, ay.ticks) : tickLayer(ay.ticks, prevY, p)).map(({ t, o }) => ({ t, o, at: ty(t), on: (!cY || o > 0.001) && inY(t) }));
     const gridX = (cX ? carriedLayer(cX, ax.ticks) : tickLayer(ax.ticks, prevX, p)).map(({ t, o }) => ({ t, o, at: tx(t), on: (!cX || o > 0.001) && inX(t) }));
-    /* names of the picked points: beside the point (left of it near the right edge); a name that would cover one
-       already placed moves down a line, so points close together keep both names readable */
-    const labels: { i: number; x: number; y: number; flip: boolean }[] = [];
-    for (const i of plotted) {
-      if (!onShow(data[i]) || !picked.has(name(i)) || measured === null) continue;
-      const [cx, cy] = pos(i), flip = cx > left + iw * 0.75, w = tw(name(i));
-      const lx = cx + (flip ? -10 : 10), x0 = flip ? lx - w : lx, x1 = flip ? lx : lx + w;
-      let ly = cy;
-      for (let n = 0; n < labels.length + 1; n++) {
-        const hit = labels.find((l) => { const w2 = tw(name(l.i)), a0 = l.flip ? l.x - w2 : l.x, a1 = l.flip ? l.x : l.x + w2; return a0 < x1 && x0 < a1 && Math.abs(l.y - ly) < 15; });
-        if (!hit) break;
-        ly = hit.y + 15;
-      }
-      labels.push({ i, x: lx, y: ly, flip });
+    /* names of the picked points: beside the point (left of it near the right edge). A name that would cover a name
+       already placed or another picked point goes to the point's other side, else above or below it, centred, within
+       the plot; on a narrow plot a name moved down a line would sit beside the next point and read as its name. Only
+       when none of those is free does it move down a line until it covers no name and no picked point */
+    const labels: { i: number; x: number; y: number; anchor: 'start' | 'end' | 'middle'; x0: number; x1: number }[] = [];
+    const named = measured === null ? [] : plotted.filter((i) => onShow(data[i]) && picked.has(name(i))).map((i) => [i, ...pos(i)] as const);
+    for (const [i, cx, cy] of named) {
+      const w = tw(name(i)), end = cx > left + iw * 0.75;
+      const at = (anchor: 'start' | 'end' | 'middle', x: number, y: number) =>
+        ({ i, x, y, anchor, x0: anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2, x1: anchor === 'start' ? x + w : anchor === 'end' ? x : x + w / 2 });
+      const side = (e: boolean, y = cy) => (e ? at('end', cx - 10, y) : at('start', cx + 10, y));
+      type Label = ReturnType<typeof at>;
+      const onName = (l: Label) => labels.some((o) => o.x0 < l.x1 && l.x0 < o.x1 && Math.abs(o.y - l.y) < 15);
+      /* a picked point (6.5 px) with a 1.5 px gap: the name's half height (7) and the point's reach (8) */
+      const onPoint = (l: Label) => named.some(([j, px, py]) => j !== i && px + 8 > l.x0 && px - 8 < l.x1 && Math.abs(py - l.y) < 15);
+      /* beside the point, a name only has to fit across (one at the plot's top or bottom stands half past it, as
+         before); above or below it, it has to fit both ways */
+      const across = (l: Label) => l.x0 >= left && l.x1 <= left + iw;
+      const inPlot = (l: Label) => across(l) && l.y - 7 >= top && l.y + 7 <= top + ih;
+      const first = side(end);
+      let l = [first, side(!end), at('middle', cx, cy - 16), at('middle', cx, cy + 16)]
+        .find((c, k) => (k < 2 ? across(c) : inPlot(c)) && !onName(c) && !onPoint(c));
+      /* on the side that fits across, if either does */
+      const e = across(first) || !across(side(!end)) ? end : !end;
+      if (!l) { l = side(e); while (onName(l) || onPoint(l)) l = side(e, l.y + 15); }
+      labels.push(l);
     }
     return { left, iw, pos, gridX, gridY, labels };
   };
@@ -946,7 +958,7 @@ export function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp
     for (const c of svg.querySelectorAll<SVGCircleElement>('circle[data-pop]')) { const [cx, cy] = D.pos(+(c.dataset.i ?? 0)); setAttrs(c, { cx, cy }); }
     const names = svg.querySelectorAll<SVGTextElement>('text[data-name]');
     if (names.length !== D.labels.length) return false;
-    D.labels.forEach((l, k) => setAttrs(names[k], { x: l.x, y: l.y, 'text-anchor': l.flip ? 'end' : 'start' }));
+    D.labels.forEach((l, k) => setAttrs(names[k], { x: l.x, y: l.y, 'text-anchor': l.anchor }));
     if (active !== null) paintTip(box.current, D.pos(active)[0], width);
     const tip = box.current?.querySelector<HTMLElement>(':scope > .sg-chart__tip');
     if (tip && active !== null) tip.style.top = `${D.pos(active)[1]}px`;
@@ -1001,7 +1013,7 @@ export function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp
               const [cx, cy] = pos(i), on = picked.has(name(i));
               return <circle key={i} data-pop data-i={i} className="sg-scatter__point" data-picked={on || undefined} data-active={active === i || undefined} cx={cx} cy={cy} r={on ? 6.5 : 5} style={{ fill: colorOf(data[i]) }} />;
             })}
-            {G.labels.map((l) => <text key={`l${l.i}`} data-name className="sg-scatter__label" x={l.x} y={l.y} dy="0.35em" textAnchor={l.flip ? 'end' : 'start'}>{name(l.i)}</text>)}
+            {G.labels.map((l) => <text key={`l${l.i}`} data-name className="sg-scatter__label" x={l.x} y={l.y} dy="0.35em" textAnchor={l.anchor}>{name(l.i)}</text>)}
           </g>
         </svg>}
         {active !== null && measured !== null && <Tip x={pos(active)[0]} y={pos(active)[1]} w={width} title={name(active)} rows={rowsFor(active)} />}
