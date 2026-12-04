@@ -6,7 +6,10 @@
    ============================================================================================ */
 .sg-appbar { position: sticky; top: 0; z-index: var(--sg-z-bar); padding: var(--sg-size-bar-inset) var(--sg-size-bar-inset) 0; pointer-events: none; }
 .sg-appbar__bar {
-  pointer-events: auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+  pointer-events: auto; display: grid; align-items: center; gap: 8px;
+  /* the sides keep what they hold, and share what the title leaves so it stays centred; a title that does not fit
+     takes the room left between them and ends in an ellipsis (it drew over the buttons) */
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
   height: var(--sg-size-bar); padding: 0 8px; --_radius: var(--sg-radius-xl);
 }
 /* see-through at the top of the page; the glass fades in as content scrolls under it (no hard swap) */
@@ -273,7 +276,10 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-nav__scroll { height: 100%; overflow-y: auto; overscroll-behavior: none contain; touch-action: pan-y; }   /* a sideways finger is the stack's (swipe back), not the browser's */
 .sg-nav__shade { position: absolute; inset: 0; z-index: calc(var(--sg-z-bar) + 1); background: var(--sg-scrim); opacity: 0; pointer-events: none; }
 .sg-navpage__body { display: flex; flex-direction: column; gap: 24px; padding: 12px var(--sg-size-bar-inset) 32px; }
-.sg-nav__back { max-width: 100%; min-width: 0; padding-left: 2px; padding-right: 8px; }
+/* the back label is the page below's title: a long one ends in an ellipsis at 40 % of the bar (the bar's sides keep
+   their content whole), so the page's own title keeps room beside it */
+.sg-navpage > .sg-appbar { container-type: inline-size; }
+.sg-nav__back { max-width: 40cqi; min-width: 0; padding-left: 2px; padding-right: 8px; }
 .sg-nav__back > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-nav__back svg { flex: none; }
 [data-sg-nav-title] { outline: none; border-radius: var(--sg-radius-xs); }

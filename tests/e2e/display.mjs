@@ -58,6 +58,18 @@ await go('display');
   ok('large title: back at the top, it is the large title again', (await read()).small === 0);
   const h1 = await sc.evaluate((e) => [...e.querySelectorAll('h1, h2')].filter((x) => x.getAttribute('aria-hidden') !== 'true').map((x) => x.tagName + ':' + x.textContent));
   ok('large title: screen readers hear the title once (the large copy is hidden)', h1.length === 1, h1.join(', '));
+  /* a title too long for the bar ends in an ellipsis between the buttons (it used to draw over them); a short one is
+     centred on the bar */
+  const fit = await sc.evaluate((e) => {
+    const bar = e.querySelector('.sg-appbar__bar'), t = bar.querySelector('.sg-appbar__title'), was = t.textContent;
+    const box = (x) => x.getBoundingClientRect(), lead = box(bar.querySelector('.sg-appbar__leading > *')), trail = box(bar.querySelector('.sg-appbar__trailing > *'));
+    const b = box(bar), short = box(t), centred = Math.abs((short.left + short.right) / 2 - (b.left + b.right) / 2);
+    t.textContent = 'Weekend day trips near Seoul: every walking route we have saved';
+    const r = box(t), out = { centred: +centred.toFixed(1), gaps: [+(r.left - lead.right).toFixed(1), +(trail.left - r.right).toFixed(1)], cut: t.scrollWidth > t.clientWidth };
+    t.textContent = was;
+    return out;
+  });
+  ok('app bar: a short title is centred; a long one ends in an ellipsis between the buttons', fit.centred < 1 && fit.gaps.every((g) => g >= 0) && fit.cut, JSON.stringify(fit));
 }
 
 /* ---------------------------------------------------------------- breadcrumbs */
