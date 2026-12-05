@@ -4,7 +4,8 @@
 // of the end; Jump to latest (bottom centre, 12 px in, glass, the count in its name) goes to the end, hands its focus to
 // the scroller and keeps focused content clear of it; older messages load on approach (once; the first try fails, the
 // button retries, a double press loads once) with the message in view held to 1 px, also while the tail streams; one
-// label per day; a 10 000-message history mounts a bounded window (aria-posinset/setsize), keeps a focused row, Tab and
+// label per day; a 10 000-message history mounts a bounded window (aria-posinset/setsize) and grows the page by the
+// list's frame, not by the messages in it, also after Show all (#255); it keeps a focused row, Tab and
 // Shift+Tab cross the window, Show all renders every row; a size change the observer has not reported yet (held by a
 // wrapper the page gets before it loads) meeting the reader's move, a scrollbar let go, an update or 1 000 earlier
 // messages, and a long scrollbar jump: the message read held to 1 px, the jump's destination drawn where the
@@ -246,10 +247,17 @@ if (!PERF) {
 if (!PERF) {
   /* ---------------- 10 000 messages */
   const { p, ctx, errs } = await open('lang=ko&rm=1');
+  /* the page's height grows by the list's frame, not by its history (#255): the rows' visually hidden text is placed
+     against the scroller, inside its clip, not against an ancestor outside it */
+  const pageH = () => p.evaluate(() => document.scrollingElement.scrollHeight);
+  const h0 = await pageH();
   await p.locator('[data-demo-open]').click();
   const s = p.locator(LONG);
   await s.scrollIntoViewIfNeeded();
   await frames(p, 4);
+  const grown = async () => { const [h, l] = await Promise.all([pageH(), s.evaluate((el) => ({ box: el.offsetHeight, content: el.scrollHeight }))]); return { grew: h - h0, ...l }; };
+  let g = await grown();
+  ok('10 000: the page grows by the list\'s frame, not by its history', g.grew <= g.box + 50 && g.content > 100000, JSON.stringify(g));
   const win = () => s.evaluate((el) => { const r = [...el.querySelectorAll('.sg-messagelist__row')]; return { rows: r.length, pos: r.map((x) => +x.getAttribute('aria-posinset')), size: r[0]?.getAttribute('aria-setsize'), dist: el.scrollHeight - el.clientHeight - el.scrollTop }; });
   let w = await win();
   ok('10 000: a bounded window at the end, aria-posinset/aria-setsize of the loaded set', w.rows > 0 && w.rows <= 40 && w.size === '10000' && w.pos.at(-1) === 10000 && w.pos.every((x, i) => i === 0 || x === w.pos[i - 1] + 1) && w.dist <= 1, JSON.stringify({ ...w, pos: [w.pos[0], w.pos.at(-1)] }));
@@ -317,6 +325,8 @@ if (!PERF) {
   await p.waitForFunction((sel) => { const r = document.querySelectorAll(sel + ' .sg-messagelist__row'); return r.length >= 10000 && !r[0].hasAttribute('aria-setsize'); }, LONG, { timeout: 60000 });
   const shown = await s.evaluate((el) => ({ rows: el.querySelectorAll('.sg-messagelist__row').length, pos: el.querySelector('.sg-messagelist__row').hasAttribute('aria-posinset'), spacers: el.querySelectorAll('.sg-messagelist__spacer').length, focus: document.activeElement === el, button: el.querySelector('.sg-messagelist__all') }));
   ok('Show all: every loaded row (a page that loads meanwhile too), no spacers or positions; the focus from the gone button on the scroller', shown.rows >= loaded && loaded >= 11000 && !shown.pos && shown.spacers === 0 && shown.focus && !shown.button, JSON.stringify({ ...shown, loaded }));
+  g = await grown();
+  ok('Show all: the page still grows by the list\'s frame alone', g.grew <= g.box + 50, JSON.stringify(g));
   ok('10 000: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }

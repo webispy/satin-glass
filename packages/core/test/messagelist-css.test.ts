@@ -214,3 +214,13 @@ describe('ComposerDock: one floating shadow around the ledge and the card', () =
     expect(css).not.toMatch(/sg-composer__ledge-shadow/);
   });
 });
+
+/* #255: the rows' visually hidden text (position: absolute) is placed against the scroller, inside its clip; placed
+   against an outer ancestor, that text made the page as tall as the history. Positioned without a z-index, the
+   scroller makes no stacking context, so Jump to latest and a ComposerDock's glow stack as before */
+describe('MessageList: the containing block of its messages', () => {
+  it('the scroller is positioned, and makes no stacking context', () => {
+    expect(decl(rule('.sg-messagelist'), 'position')).toBe('relative');
+    expect(decl(rule('.sg-messagelist'), 'z-index')).toBeUndefined();
+  });
+});

@@ -587,6 +587,12 @@
    by its border box, so a change of it is followed like a row that grew. */
 @property --sg-messagelist-end-inset { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .sg-messagelist { display: block; box-sizing: border-box; min-block-size: 0; min-inline-size: 0; overflow-x: hidden; overflow-y: auto; overflow-anchor: none; overscroll-behavior-y: contain; scroll-behavior: auto; outline: none; color: var(--sg-label); }
+/* the containing block of what its messages place absolutely (#255): the text they hide for screen readers (a
+   speaker's name, the copy button's status). Placed against an ancestor outside the scroller, that text sat where its
+   row is in the scroller's content but outside its clip, so it made the page itself as tall as the history (about
+   1.1 million px with 10 000 messages, a scrollbar thumb a few px tall). No z-index: no stacking context, so Jump to
+   latest and the glow stack as before */
+.sg-messagelist { position: relative; }
 /* the room at the end is counted from the frame's bottom: in a rounded frame, less the list's bottom rim (below) */
 :where(.sg-messagelist) { scroll-padding-block-end: max(0px, var(--sg-messagelist-end-inset, 0px) - var(--_ml-rim-be, 0px)); }
 /* in an app's rounded frame (#250): --sg-messagelist-frame-radius (default 0) is the radius of the frame's corners the
