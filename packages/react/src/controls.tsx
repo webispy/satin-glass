@@ -148,6 +148,11 @@ export type SwitchProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChang
   size?: 'sm' | 'md';
 };
 
+/* right to left as the styles draw it: the nearest dir="rtl" (foundation.css, --_sg-flip), not CSS direction alone,
+   so a drag or an arrow key moves the way the thumb is drawn. Read at each press and move: a dir changed mid-drag
+   turns the mapping with the drawing */
+const drawnRtl = (n: Element) => getComputedStyle(n).getPropertyValue('--_sg-flip').trim() === '-1';
+
 export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>(function Switch({ checked, defaultChecked = false, onChange, size = 'md', className, disabled, onClick, ...rest }, ref) {
   const [on, setOn] = useControllable(checked, defaultChecked, onChange);
   const el = useRef<HTMLButtonElement>(null);
@@ -190,7 +195,8 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
        leaves the rail. The push is sized so the deepest press is squash × 1.1 of its width (lively ≈ 15%). */
     const e = eng.current;
     e?.knock?.();
-    knob.style.transformOrigin = side === 'r' ? 'right center' : 'left center';
+    /* the edges are measured from the inline start, drawn from the right edge right to left (controls.css) */
+    knob.style.transformOrigin = (side === 'r') !== drawnRtl(b) ? 'right center' : 'left center';
     const { response, damping: z } = motionFor(b).pop, w = (2 * Math.PI) / response;
     const reachPeak = z < 1 ? Math.exp(-(z / Math.sqrt(1 - z * z)) * Math.atan(Math.sqrt(1 - z * z) / z)) : Math.exp(-1);
     const C = new Spring(0, 'pop', b); C.velocity = (s * 1.1 * w) / reachPeak;
@@ -278,7 +284,7 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
   useIsoLayoutEffect(() => {
     const b = el.current;
     if (!b || disabled) return;
-    let c0 = 0, startOn = false, box: DOMRect | null = null, engaged = false, holding = false;
+    let c0 = 0, startOn = false, box: DOMRect | null = null, engaged = false, holding = false, sign = 1;
     /* how far the pointer may stray before the switch lets go of it (the thumb then returns to where it was) */
     const SLOP_Y = 48, SLOP_X = 120;
     const off = drag(b, {
@@ -291,6 +297,8 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
         if (prefersReducedMotion(b)) e.reach = 0;
         const wide = e.T + e.reach;
         c0 = startOn ? e.W - e.pad - wide / 2 : e.pad + wide / 2;
+        /* the edges run from the inline start: right to left, a move to the left is towards on */
+        sign = drawnRtl(b) ? -1 : 1;
         box = b.getBoundingClientRect();
         setPressed(true);
       },
@@ -305,7 +313,10 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
         }
         if (!engaged) { engaged = true; setDraggingSw(true); }
         const wide = e.T + e.reach;
-        const c = Math.min(e.W - e.pad - wide / 2, Math.max(e.pad + wide / 2, c0 + dx));
+        /* the direction turned mid-drag: carry on from where the thumb is, the other way */
+        const now = drawnRtl(b) ? -1 : 1;
+        if (now !== sign) { c0 += (sign - now) * dx; sign = now; }
+        const c = Math.min(e.W - e.pad - wide / 2, Math.max(e.pad + wide / 2, c0 + sign * dx));
         /* the finger holds the thumb: both edges follow 1:1 */
         e.stop?.(); e.stop = null;
         e.L.jump(c - wide / 2); e.R.jump(c + wide / 2); render();
@@ -466,15 +477,18 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
   useIsoLayoutEffect(() => {
     const s = el.current;
     if (!s || disabled) return;
+    /* the share of the track from its start: from the right edge right to left (controls.css), read at each press */
+    let rtl = false;
     const at = (clientX: number) => {
       const r = s.getBoundingClientRect();
-      return Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+      return Math.min(1, Math.max(0, (rtl ? r.right - clientX : clientX - r.left) / r.width));
     };
     let x0 = 0, holding = false;
     const off = drag(s, {
       start: ({ x, event }) => {
         holding = true;
         x0 = x;
+        rtl = drawnRtl(s);
         setActive(true);
         clearTimeout(keyedTimer.current); setKeyed(false); keyedTo.current = null;
         /* the press is prevented (no text selection, no compatibility mouse events), so the slider takes the focus
@@ -493,6 +507,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
           const lag = motionFor(s).lag;
           if (lag > 0) m.pos.set({ response: lag, damping: 0.78 }); else { m.stop?.(); m.stop = null; }
         }
+        rtl = drawnRtl(s);
         const p = at(x);
         if (m.tracking) {
           m.finger = p * m.W;
@@ -530,7 +545,12 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     el.current?.removeAttribute('data-sg-pointer');
     if (disabled) return;
     const big = Math.max(step, (max - min) / 10);
-    const map: Record<string, number> = { ArrowRight: step, ArrowUp: step, ArrowLeft: -step, ArrowDown: -step, PageUp: big, PageDown: -big };
+    /* ← and → move the thumb the way they point: right to left the values rise to the left (as a range input's, and
+       as Chromium's accessibility Increase sends ← there); ↑ and ↓ raise and lower it either way. WebKit sends the
+       arrow of the browser's own direction for VoiceOver's increment: an English Safari on a right-to-left page
+       lowers the value with it (no event tells that arrow from a key) */
+    const ahead = drawnRtl(e.currentTarget) ? -step : step;
+    const map: Record<string, number> = { ArrowRight: ahead, ArrowUp: step, ArrowLeft: -ahead, ArrowDown: -step, PageUp: big, PageDown: -big };
     let nv: number | undefined;
     if (e.key in map) nv = snap(v + map[e.key]);
     else if (e.key === 'Home') nv = min;
