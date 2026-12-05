@@ -540,6 +540,131 @@ describe('Menu', () => {
   });
 });
 
+describe('Popover: focus back when its anchor has gone (Safari)', () => {
+  /* Safari does not focus a button on click: the focusable container around it (a page's <main tabindex=-1>) has the
+     focus instead, and the panel took the anchor for where the focus goes back. Once the anchor has gone, the focus is
+     not given to that container either: nothing was really focused there */
+  function S({ tool, open, keep, tab = -1 }: { tool: boolean; open: boolean; keep?: boolean; tab?: number }) {
+    const [a, setA] = useState<HTMLButtonElement | null>(null);
+    return (<main tabIndex={tab} data-testid="main">
+      {tool && <button ref={setA}>컬럼 폭</button>}<button>전체 화면</button>
+      {(tool || keep) && <Popover open={open} onClose={() => {}} anchor={a} aria-label="폭"><button>슬라이더</button></Popover>}
+    </main>);
+  }
+  /* the press; Safari focuses the container, and not as a keyboard focus (jsdom calls every focus :focus-visible) */
+  const notVisible = (e: HTMLElement) => { const m = e.matches.bind(e); e.matches = (q: string) => q === ':focus-visible' ? false : m(q); };
+  const safariPress = () => { const m = screen.getByTestId('main'); notVisible(m); m.focus(); };
+  for (const [keep, tab] of [[false, -1], [true, -1], [false, 0]] as const) it(`${keep ? 'the anchor removed first, then the panel' : 'the anchor and the panel removed together'} (container tabindex ${tab}): the focus is not put on the container`, async () => {
+    const { rerender } = render(<S tool open={false} tab={tab} />);
+    safariPress();
+    rerender(<S tool open tab={tab} />);
+    await screen.findByRole('dialog', { name: '폭' });
+    act(() => screen.getByText('슬라이더').focus());
+    if (keep) { rerender(<S tool={false} open keep tab={tab} />); await act(async () => {}); }
+    /* closed while mounted (open false), or taken out with its anchor */
+    rerender(keep ? <S tool={false} open={false} keep tab={tab} /> : <S tool={false} open={false} tab={tab} />);
+    await act(async () => {});
+    expect(document.activeElement).not.toBe(screen.getByTestId('main'));
+  });
+  for (const how of ['keys', 'press', 'programmatic, tabindex -1'] as const) it(`anchored to a part of the button that opened it (${how}): that part gone, the focus goes back to the button`, async () => {
+    function B({ part, open }: { part: boolean; open: boolean }) {
+      const [a, setA] = useState<HTMLSpanElement | null>(null);
+      return (<><button data-testid="opener" tabIndex={how === 'programmatic, tabindex -1' ? -1 : undefined}>{part && <span ref={setA}>▾</span>}열기</button>
+        <Popover open={open} onClose={() => {}} anchor={a} aria-label="부분"><button>안</button></Popover></>);
+    }
+    const { rerender } = render(<B part open={false} />);
+    if (how === 'press') notVisible(screen.getByTestId('opener'));   /* a browser that focuses the button it presses */
+    screen.getByTestId('opener').focus();
+    rerender(<B part open />);
+    await screen.findByRole('dialog', { name: '부분' });
+    act(() => screen.getByText('안').focus());
+    rerender(<B part={false} open />); await act(async () => {});
+    rerender(<B part={false} open={false} />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('opener')));
+  });
+  it('a container with no role focused from the keyboard, its anchor gone: the focus goes back to it, as before', async () => {
+    const { rerender } = render(<S tool open={false} tab={0} />);
+    screen.getByTestId('main').focus();
+    rerender(<S tool open tab={0} />);
+    await screen.findByRole('dialog', { name: '폭' });
+    act(() => screen.getByText('슬라이더').focus());
+    rerender(<S tool={false} open keep tab={0} />); await act(async () => {});
+    rerender(<S tool={false} open={false} keep tab={0} />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('main')));
+  });
+  it('the anchor given after it opened, the container tabbed to: the focus goes back to the container, as before', async () => {
+    function L({ tool, open, late }: { tool: boolean; open: boolean; late: boolean }) {
+      const [a, setA] = useState<HTMLButtonElement | null>(null);
+      return (<main tabIndex={0} data-testid="main">{tool && <button ref={setA}>컬럼 폭</button>}
+        <Popover open={open} onClose={() => {}} anchor={late ? a : null} aria-label="폭"><button>슬라이더</button></Popover></main>);
+    }
+    const { rerender } = render(<L tool open={false} late={false} />);
+    screen.getByTestId('main').focus();
+    rerender(<L tool open late={false} />);
+    act(() => screen.getByText('슬라이더').focus());
+    rerender(<L tool open late />); await act(async () => {});
+    rerender(<L tool={false} open late />); await act(async () => {});
+    rerender(<L tool={false} open={false} late />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('main')));
+  });
+  it('a group (role="GROUP toolbar": a structural role first) Safari focused, its anchor gone: not given the focus', async () => {
+    function G({ tool, open }: { tool: boolean; open: boolean }) {
+      const [a, setA] = useState<HTMLButtonElement | null>(null);
+      return (<div role="GROUP toolbar" aria-label="묶음" tabIndex={-1} data-testid="g">{tool && <button ref={setA}>도구</button>}
+        <Popover open={open} onClose={() => {}} anchor={a} aria-label="묶음 판"><button>안</button></Popover></div>);
+    }
+    const { rerender } = render(<G tool open={false} />);
+    const g = screen.getByTestId('g'); notVisible(g); g.focus();
+    rerender(<G tool open />);
+    await screen.findByRole('dialog', { name: '묶음 판' });
+    act(() => screen.getByText('안').focus());
+    rerender(<G tool={false} open />); await act(async () => {});
+    rerender(<G tool={false} open={false} />); await act(async () => {});
+    expect(document.activeElement).not.toBe(g);
+  });
+  it('a widget holding the anchor (a toolbar), the anchor gone: the focus goes back to the toolbar, as before', async () => {
+    function T({ tool, open }: { tool: boolean; open: boolean }) {
+      const [a, setA] = useState<HTMLButtonElement | null>(null);
+      return (<div role="future-toolbar toolbar" tabIndex={0} data-testid="bar">{tool && <button tabIndex={-1} ref={setA}>도구</button>}
+        <Popover open={open} onClose={() => {}} anchor={a} aria-label="도구 판"><button>안</button></Popover></div>);
+    }
+    const { rerender } = render(<T tool open={false} />);
+    notVisible(screen.getByTestId('bar')); screen.getByTestId('bar').focus();
+    rerender(<T tool open />);
+    await screen.findByRole('dialog', { name: '도구 판' });
+    act(() => screen.getByText('안').focus());
+    rerender(<T tool={false} open />); await act(async () => {});
+    rerender(<T tool={false} open={false} />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('bar')));
+  });
+  for (const [what, wrap] of [
+    ['a splitter (a focusable separator)', (k: ReactNode) => <div role="separator" aria-orientation="vertical" tabIndex={0} data-testid="w">{k}</div>],
+    ['a grid cell with no role of its own', (k: ReactNode) => <table role="grid"><tbody><tr><td tabIndex={0} data-testid="w">{k}</td></tr></tbody></table>],
+  ] as const) it(`${what} the pointer focused, its part gone: the focus goes back to it, as before`, async () => {
+    function W({ part, open }: { part: boolean; open: boolean }) {
+      const [a, setA] = useState<HTMLSpanElement | null>(null);
+      return (<>{wrap(part && <span ref={setA}>⋮</span>)}<Popover open={open} onClose={() => {}} anchor={a} aria-label="위젯 판"><button>안</button></Popover></>);
+    }
+    const { rerender } = render(<W part open={false} />);
+    const w = screen.getByTestId('w'); notVisible(w); w.focus();
+    rerender(<W part open />);
+    await screen.findByRole('dialog', { name: '위젯 판' });
+    act(() => screen.getByText('안').focus());
+    rerender(<W part={false} open />); await act(async () => {});
+    rerender(<W part={false} open={false} />);
+    await waitFor(() => expect(document.activeElement).toBe(w));
+  });
+  it('the anchor still there: the focus goes back to it', async () => {
+    const { rerender } = render(<S tool open={false} />);
+    safariPress();
+    rerender(<S tool open />);
+    await screen.findByRole('dialog', { name: '폭' });
+    act(() => screen.getByText('슬라이더').focus());
+    rerender(<S tool open={false} />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText('컬럼 폭')));
+  });
+});
+
 describe('Popover', () => {
   function T({ width }: { width?: number | string }) {
     const [a, setA] = useState<HTMLButtonElement | null>(null);
