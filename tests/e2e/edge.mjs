@@ -291,7 +291,8 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
   await p.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await p.mouse.down(); await p.waitForTimeout(1400); await p.mouse.up(); await settle(p, 300);
   const top = await bnd.locator('.sg-stepper__value [data-roll], .sg-stepper__value > span:last-child').last().textContent();
   ok('stepper: holding + repeats up to the max and stops (+ disabled), − is enabled', top?.trim() === '3' && await plus.isDisabled() && !(await minus.isDisabled()), `value ${top}`);
-  const pr = await bnd.locator('.sg-progress__bar').evaluateAll((bars) => bars.map((x) => +new DOMMatrix(getComputedStyle(x).transform).a.toFixed(3)));
+  /* the share shown: how far the bar's leading end is along the track */
+  const pr = await bnd.locator('.sg-progress__bar').evaluateAll((bars) => bars.map((x) => { const a = x.getBoundingClientRect(), b = x.parentElement.getBoundingClientRect(); return +Math.min(1, Math.max(0, (a.right - b.left) / b.width)).toFixed(2); }));
   ok('progress: out-of-range values are clamped (150 → full, −20 → empty)', pr[0] === 1 && pr[1] === 0, JSON.stringify(pr));
 
   /* long text: everything stays inside its box (or inside a track that scrolls) and truncates with an ellipsis */

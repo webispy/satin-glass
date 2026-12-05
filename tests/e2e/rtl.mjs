@@ -4,9 +4,9 @@
 // follows the direction its motion uses, and its back arrow turns round; grouped list rows, breadcrumbs and pagination
 // mirror (alignment, separators, arrows that point along the line); the drawer's header pads its start, and its body's
 // classic scrollbar stays at the inline end, with its room given back on that side (#242); a checkbox's real input stays
-// over its drawn box.
+// over its drawn box; a switch, a slider (fill, thumb, arrow keys, a press, a drag) and a progress bar mirror.
 // usage: node tests/e2e/rtl.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
-// covers: data, navigation, overlays, layout, foundation, selection   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
+// covers: data, navigation, overlays, layout, foundation, selection, controls   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
@@ -167,6 +167,106 @@ for (const dir of ['ltr', 'rtl']) {
     return { sel, ltr, rtl };
   }));
   ok('checkbox and radio: the real input lies over the drawn box, left to right and right to left', c.every((x) => x.ltr === 0 && x.rtl === 0), JSON.stringify(c));
+  await p.context().close();
+}
+
+{
+  /* a switch, a slider and a progress bar mirror (Slider-n1, Progress-n1): on is at the inline end, the slider and the
+     bar fill from the inline start, ← and → move the thumb the way they point, a press counts from the start, a drag
+     towards the end turns a switch on; an LTR section inside an RTL page stays left to right */
+  const p = await page('inputs');
+  const sec = p.locator('#demo-switch-slider-stepper');
+  const sws = sec.locator('.sg-switch'), sl = sec.locator('.sg-slider').first();
+  await sl.scrollIntoViewIfNeeded();
+  const frames = (n = 2) => p.evaluate((n) => new Promise((r) => { const f = () => (--n ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); }), n);
+  const look = () => p.evaluate(() => {
+    const sec = document.getElementById('demo-switch-slider-stepper');
+    const sw = [...sec.querySelectorAll('.sg-switch')].map((s) => { const r = s.getBoundingClientRect(), t = s.querySelector('.sg-switch__thumb').getBoundingClientRect();
+      return { on: s.getAttribute('aria-checked') === 'true', left: Math.round(t.left - r.left), right: Math.round(r.right - t.right) }; });
+    const s = sec.querySelector('.sg-slider'), tr = s.querySelector('.sg-slider__track').getBoundingClientRect(), fi = s.querySelector('.sg-slider__fill').getBoundingClientRect();
+    const th = s.querySelector('.sg-slider__thumb').getBoundingClientRect(), bu = s.querySelector('.sg-slider__bubble').getBoundingClientRect();
+    const v = +s.getAttribute('aria-valuenow'), min = +s.getAttribute('aria-valuemin'), max = +s.getAttribute('aria-valuemax'), share = (v - min) / (max - min);
+    const thumb = th.left + th.width / 2 - tr.left;
+    return { sw, v, fill: [Math.round(fi.left - tr.left), Math.round(tr.right - fi.right)], thumbFromStart: +(thumb / tr.width).toFixed(3), share: +share.toFixed(3),
+      bubbleOnThumb: Math.abs((bu.left + bu.width / 2) - (th.left + th.width / 2)) < 1 };
+  });
+  const ltr = await look();
+  await p.evaluate(() => { document.documentElement.dir = 'rtl'; }); await frames();
+  const rtl = await look();
+  await p.evaluate(() => { document.documentElement.dir = 'rtl'; document.getElementById('demo-switch-slider-stepper').setAttribute('dir', 'ltr'); }); await frames();
+  const nested = await look();
+  await p.evaluate(() => document.getElementById('demo-switch-slider-stepper').removeAttribute('dir')); await frames();
+  const side = (x, onRight) => (x.on === onRight ? x.left > x.right : x.left < x.right);
+  ok('switch: on is at the inline end (right, then left right to left; an LTR section stays)', ltr.sw.some((x) => x.on) && ltr.sw.some((x) => !x.on)
+    && ltr.sw.every((x) => side(x, true)) && rtl.sw.every((x) => side(x, false)) && nested.sw.every((x) => side(x, true)), JSON.stringify({ ltr: ltr.sw, rtl: rtl.sw, nested: nested.sw }));
+  ok('slider: the fill and the thumb run from the inline start, the bubble over the thumb', ltr.fill[0] === 0 && ltr.fill[1] > 0 && rtl.fill[1] === 0 && rtl.fill[0] > 0
+    && Math.abs(ltr.thumbFromStart - ltr.share) < 0.02 && Math.abs(rtl.thumbFromStart - (1 - rtl.share)) < 0.02 && ltr.bubbleOnThumb && rtl.bubbleOnThumb
+    && nested.fill[0] === 0, JSON.stringify({ ltr, rtl, nested: nested.fill }));
+  /* keys, right to left: → moves the thumb right, so the value falls; ← raises it; ↑ raises it either way */
+  await sl.focus();
+  const v0 = rtl.v;
+  await p.keyboard.press('ArrowRight'); const vr = +(await sl.getAttribute('aria-valuenow'));
+  await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); const vl = +(await sl.getAttribute('aria-valuenow'));
+  await p.keyboard.press('ArrowUp'); const vu = +(await sl.getAttribute('aria-valuenow'));
+  ok('slider (rtl): → lowers the value, ← raises it, ↑ raises it', vr < v0 && vl > vr && vu > vl, JSON.stringify({ v0, vr, vl, vu }));
+  /* a press 80 % of the way from the left is 20 % from the start right to left */
+  const tb = await sl.locator('.sg-slider__track').boundingBox();
+  const mn = +(await sl.getAttribute('aria-valuemin')), mx = +(await sl.getAttribute('aria-valuemax'));
+  await p.mouse.click(tb.x + tb.width * 0.8, tb.y + tb.height / 2); await frames(3);
+  const vp = +(await sl.getAttribute('aria-valuenow')), want = mn + 0.2 * (mx - mn);
+  ok('slider (rtl): a press counts from the right edge', Math.abs(vp - want) <= (mx - mn) * 0.02, JSON.stringify({ vp, want }));
+  /* a drag to the left raises it, and the thumb stays under the finger */
+  await p.mouse.move(tb.x + tb.width * 0.7, tb.y + tb.height / 2); await p.mouse.down();
+  for (let i = 1; i <= 10; i++) { await p.mouse.move(tb.x + tb.width * (0.7 - 0.04 * i), tb.y + tb.height / 2); await frames(1); }
+  const held = await sl.evaluate((s) => { const t = s.querySelector('.sg-slider__thumb').getBoundingClientRect(), r = s.querySelector('.sg-slider__track').getBoundingClientRect(); return +((t.left + t.width / 2 - r.left) / r.width).toFixed(2); });
+  await p.mouse.up(); await frames(3);
+  const vd = +(await sl.getAttribute('aria-valuenow')), wantD = mn + 0.7 * (mx - mn);
+  ok('slider (rtl): a drag to the left raises the value, the thumb with the finger', Math.abs(vd - wantD) <= (mx - mn) * 0.02 && Math.abs(held - 0.3) < 0.06, JSON.stringify({ vd, wantD, held }));
+  /* a drag towards the inline end (to the left) turns an off switch on */
+  const offSw = sws.nth((await sws.evaluateAll((a) => a.findIndex((s) => s.getAttribute('aria-checked') !== 'true'))));
+  const sb = await offSw.boundingBox();
+  await p.mouse.move(sb.x + sb.width - 8, sb.y + sb.height / 2); await p.mouse.down();
+  for (let i = 1; i <= 8; i++) { await p.mouse.move(sb.x + sb.width - 8 - (sb.width - 16) * i / 8, sb.y + sb.height / 2); await frames(1); }
+  await p.mouse.up(); await p.waitForTimeout(500);
+  /* a tap that turns it off: the knob meets the right end (off, right to left) and is pressed against it there */
+  /* after the knock of the drag above has ended (on a slow machine it outlasts a fixed wait), so only this one is seen */
+  const knock = await offSw.evaluate(async (s) => { const k = s.querySelector('.sg-switch__knob'), seen = new Set();
+    for (let i = 0; i < 240 && k.style.transform; i++) await new Promise(requestAnimationFrame);
+    s.click();
+    for (let i = 0; i < 30; i++) { await new Promise(requestAnimationFrame); if (k.style.transform) seen.add(k.style.transformOrigin); } return [...seen]; });
+  await offSw.evaluate((s) => s.click()); await p.waitForTimeout(500);
+  ok('switch (rtl): turned off, the knob squashes against the right end', knock.length > 0 && knock.every((o) => /^right/.test(o)), JSON.stringify(knock));
+  ok('switch (rtl): a drag to the left turns it on, and the thumb rests on the left', await offSw.getAttribute('aria-checked') === 'true'
+    && (await p.evaluate((s) => { const r = s.getBoundingClientRect(), t = s.querySelector('.sg-switch__thumb').getBoundingClientRect(); return t.left - r.left < r.right - t.right; }, await offSw.elementHandle())));
+  await p.context().close();
+}
+{
+  const p = await page('lists');
+  const pr = await p.evaluate(async () => {
+    const bars = [...document.querySelectorAll('.sg-progress')];
+    const det = bars.find((b) => b.hasAttribute('aria-valuenow') && +b.getAttribute('aria-valuenow') > 0 && +b.getAttribute('aria-valuenow') < +b.getAttribute('aria-valuemax'));
+    const ind = bars.find((b) => b.classList.contains('sg-progress--indeterminate'));
+    /* how far its leading end is along the track from each side, and whether it is the track's length (its round end
+       whole, not scaled) */
+    const lead = () => { const a = det.firstElementChild.getBoundingClientRect(), b = det.getBoundingClientRect();
+      return { fromLeft: +((a.right - b.left) / b.width).toFixed(2), fromRight: +((b.right - a.left) / b.width).toFixed(2), whole: Math.abs(a.width - b.width) < 0.5 }; };
+    /* the unknown bar at the start and the end of its sweep: off the track at the start side, then at the end side */
+    const sweep = () => { const bar = ind.firstElementChild, an = bar.getAnimations()[0]; an.pause();
+      const at = (t) => { an.currentTime = t; const a = bar.getBoundingClientRect(), b = ind.getBoundingClientRect(); return [+((a.left - b.left) / b.width).toFixed(3), +((a.right - b.left) / b.width).toFixed(3)]; };
+      const r = { start: at(0), end: at(1299) }; an.play(); return r; };
+    const want = +(det.getAttribute('aria-valuenow') / det.getAttribute('aria-valuemax')).toFixed(2);
+    const ltr = { det: lead(), want, sweep: sweep() };
+    document.documentElement.dir = 'rtl';
+    const rtl = { det: lead(), sweep: sweep() };
+    document.documentElement.dir = '';
+    return { ltr, rtl };
+  });
+  /* the sweep, as shares of the track from its left edge: left to right it starts wholly left of the track (its right
+     end at 0) and ends wholly right of it (its left end at 1); right to left the other way round */
+  const swept = (s, rtl) => (rtl ? s.start[0] >= 0.99 && s.end[1] <= 0.03 : s.start[1] <= 0.01 && s.end[0] >= 0.97);
+  ok('progress: the bar fills its share from the inline start, its round end whole; the unknown bar sweeps from just off the start to just off the end',
+    pr.ltr.det.whole && pr.rtl.det.whole && Math.abs(pr.ltr.det.fromLeft - pr.ltr.want) < 0.02 && Math.abs(pr.rtl.det.fromRight - pr.ltr.want) < 0.02
+    && swept(pr.ltr.sweep, false) && swept(pr.rtl.sweep, true), JSON.stringify(pr));
   await p.context().close();
 }
 

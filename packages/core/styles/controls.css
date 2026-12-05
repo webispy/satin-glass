@@ -108,9 +108,12 @@
 .sg-switch__thumb {
   --sg-sw-l: var(--_pad);
   --sg-sw-r: calc(var(--_pad) + var(--_t));
-  position: absolute; top: var(--_pad); left: 0;
+  position: absolute; top: var(--_pad);
   width: calc(var(--sg-sw-r) - var(--sg-sw-l)); height: var(--_t);
-  transform: translateX(var(--sg-sw-l));
+  /* the edges are measured from the inline start: right to left (foundation.css), from the right edge, so on is at
+     the left: the thumb's left edge is at W − r, its width r − l */
+  left: calc((1 - var(--_sg-flip, 1)) * 50%);
+  transform: translateX(calc((1 + var(--_sg-flip, 1)) / 2 * var(--sg-sw-l) + (var(--_sg-flip, 1) - 1) / 2 * var(--sg-sw-r)));
   /* the edges are driven by JS springs (React sets --sg-sw-l / --sg-sw-r inline every frame, keeping momentum
      across retargets); these CSS values are only the resting layout before scripts run */
 }
@@ -135,13 +138,15 @@
 .sg-slider:focus-visible:not([data-sg-pointer]) .sg-slider__thumb { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-slider[aria-disabled="true"] { opacity: 0.42; cursor: default; }
 .sg-slider__track { position: absolute; left: 0; right: 0; top: 13px; height: 6px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
-.sg-slider__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--sg-accent); transform-origin: left center; transform: scaleX(var(--_fp, 0)); }
+.sg-slider__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--sg-accent); transform-origin: var(--_sg-start, left) center; transform: scaleX(var(--_fp, 0)); }   /* from the inline start (foundation.css); its end is under the thumb */
 /* position (translate) and gel (transform) come from the JS spring every frame; the press swell (scale) is a CSS spring */
 .sg-slider__thumb {
-  position: absolute; top: 4px; left: 0; width: 24px; height: 24px; margin-left: -12px;
+  position: absolute; top: 4px; width: 24px; height: 24px; margin-left: -12px;
   border-radius: 50%; background: var(--sg-depth-handle-bg);
   box-shadow: var(--sg-depth-raised), var(--sg-depth-raised-edge);
-  translate: var(--_pos, 0px) 0;
+  /* --_pos is measured from the inline start: right to left (foundation.css), back from the right edge */
+  left: calc((1 - var(--_sg-flip, 1)) * 50%);
+  translate: calc(var(--_pos, 0px) * var(--_sg-flip, 1)) 0;
   transform: scale(var(--_gx, 1), var(--_gy, 1));
   scale: var(--_s, 1);
   transition: scale var(--sg-spring-snappy-duration) var(--sg-spring-snappy);
@@ -149,10 +154,10 @@
 }
 .sg-slider.is-active .sg-slider__thumb { --_s: var(--_rm-one, 1.18); }
 .sg-slider__bubble {
-  position: absolute; bottom: 30px; left: 0; min-width: 36px; height: 28px; padding: 0 9px;
+  position: absolute; bottom: 30px; left: calc((1 - var(--_sg-flip, 1)) * 50%); min-width: 36px; height: 28px; padding: 0 9px;
   display: grid; place-items: center; --_radius: var(--sg-radius-sm); --_shadow: var(--sg-shadow-md);
   font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap;
-  translate: calc(var(--_pos, 0px) - 50%) 0;
+  translate: calc(var(--_pos, 0px) * var(--_sg-flip, 1) - 50%) 0;
   transform: var(--_rm-none, translateY(6px) scale(0.85)); opacity: 0; transform-origin: center bottom;
   transition: opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy);
   pointer-events: none;
@@ -371,9 +376,14 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
    Progress, spinner, page control
    ============================================================================================ */
 .sg-progress { position: relative; width: 100%; min-width: 48px; height: 6px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
-.sg-progress__bar { position: absolute; inset: 0; border-radius: inherit; background: var(--sg-accent); transform-origin: left center; transform: scaleX(var(--_p, 0)); }   /* --_p is driven by a JS spring */
-.sg-progress--indeterminate .sg-progress__bar { width: var(--_rm-full, 40%); transform: var(--_rm-none, translateX(-100%)); animation: var(--_rm-pulse, sg-indeterminate 1.3s cubic-bezier(0.45, 0, 0.2, 1) infinite); }
-@keyframes sg-indeterminate { to { transform: translateX(250%); } }
+/* the whole track's length, slid in from the inline start as far as its share (--_p, driven by a JS spring): its round
+   end leads, whole, and the track's round clip shapes the other (a scale squashed the end, and a width is layout in
+   every frame). Right to left (foundation.css) it comes in from the right */
+.sg-progress__bar { position: absolute; inset: 0; border-radius: inherit; background: var(--sg-accent); transform: translateX(calc((var(--_p, 0) - 1) * 100% * var(--_sg-flip, 1))); }
+/* unknown: a 40 % bar from just off the start to just off the end, the other way right to left; placed by the same
+   direction as it moves */
+.sg-progress--indeterminate .sg-progress__bar { --_w: var(--_rm-full, 40%); right: auto; width: var(--_w); left: calc((1 - var(--_sg-flip, 1)) / 2 * (100% - var(--_w))); transform: var(--_rm-none, translateX(calc(-100% * var(--_sg-flip, 1)))); animation: var(--_rm-pulse, sg-indeterminate 1.3s cubic-bezier(0.45, 0, 0.2, 1) infinite); }
+@keyframes sg-indeterminate { to { transform: translateX(calc(250% * var(--_sg-flip, 1))); } }
 .sg-progress--sm { height: 4px; }
 
 .sg-spinner { --_s: 20px; width: var(--_s); height: var(--_s); flex: none; color: currentColor; animation: var(--_rm-spin, sg-spin 0.8s linear infinite); }

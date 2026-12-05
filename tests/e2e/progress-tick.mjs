@@ -7,7 +7,7 @@ const r = await p.locator('.grid--3 > *').nth(1).evaluate((col) => new Promise((
   const btn = [...col.querySelectorAll('button')].find((x) => x.textContent === '+30'); const bar = col.querySelector('.sg-progress__bar');
   const xs = []; let second = 0; const t0 = performance.now();
   btn.click(); setTimeout(() => { second = performance.now(); btn.click(); }, 110);
-  const f = () => { xs.push([performance.now(), new DOMMatrix(getComputedStyle(bar).transform).a]); if (performance.now() - t0 < 600) requestAnimationFrame(f); else res({ xs, second }); };
+  const f = () => { const a = bar.getBoundingClientRect(), t = bar.parentElement.getBoundingClientRect(); xs.push([performance.now(), (a.right - t.left) / t.width]); if (performance.now() - t0 < 600) requestAnimationFrame(f); else res({ xs, second }); };
   requestAnimationFrame(f);
 }));
 const v = r.xs.slice(1).map((x, i) => [x[0], (x[1] - r.xs[i][1]) / ((x[0] - r.xs[i][0]) / 1000)]);
