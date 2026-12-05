@@ -1,21 +1,60 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-12-06
+
+A floating composer dock and a fuller composer, selected and compact list rows, a radio group for menus, anchored panels that keep clear of a phone's keyboard, one scrollbar for every scroll area, and fixes from an audit of every component.
+
+### Breaking changes
+- **`ListItem`** with `href` and `onClick` now calls `onClick` on a click, before the link is followed, as `Button` and `Link` do. Drop `onClick` where it must not run. (#270)
+- **`Composer`**: `onFiles` is also called, with `[]` and the `DataTransfer`, for a drop that has file items but no files. Check the length before reading `files[0]`. (#196)
+- **`Composer`**: Attach now comes before `leading` (in the Tab order too), the control row scrolls on one line instead of wrapping, and `blockedReason` shows on a ledge above the card. Set `controlsOverflow="wrap"` (or `composerControlsOverflow: 'wrap'` in `createTheme`) to keep the wrapping row and the old order. (#251)
+- **`MessageList`** is now the containing block of anything its messages place absolutely. Put a menu or popover that must leave the list in a portal. (#255)
+- **Accessible names**: a `ChoiceList` option is named by its title alone (its description and `trailing` describe it); a badged `TabBar` tab reads "Saved 3", not "3 Saved"; an empty `DataTable` cell reads "None"; a `ColumnChooser` with hidden columns reads "Columns 8/10", not "Columns8/10". Update tests that find these by exact name. (#125, #268, #270)
+- **`PageControl`**: the focus roves on the dots; the group itself is no longer focusable and ignores keys sent to it. Focus the current dot (`aria-current="true"`) instead of the group. (#269)
+- **`Tag`, `ListItem`, `ChoiceList`**: icon slots size only an `<svg>` given directly or alone in one `<span>`. Pass the icon so, or size a deeper one yourself. (#131)
+
+### Added
+- `ComposerDock`: a `Composer` floating over a `MessageList`, with `above`, `below`, `bottomInset` and `maxWidth`. `MessageList` gains `--sg-messagelist-end-inset` and `--sg-messagelist-frame-radius`, and handles Page Up, Page Down, Space and Shift+Space itself. (#246, #250, #258, #263)
+- `Composer`: a notice ledge for `blockedReason`, `attachmentsSummary` and `attachmentsLimit` (a meter of files or bytes); `layout="inline"`; `controlsOverflow`. (#194, #251)
+- `AttachmentCard` `status="queued"`, for files that upload when the message is sent. (#194)
+- `Thinking` `plain`: a status line in the run of the text instead of a row. (#193)
+- `MenuRadioGroup`: single-choice menu items announced as radios. (#118)
+- `Popover` `width`. (#132)
+- `List` `density="compact"` and `separators={false}`; `ListItem` `selected`. (#124)
+- `ChoiceList` options take `trailing` and `plainIcon`. (#125)
+- `Breadcrumbs`: a `title` on each level, for the full text of a truncated one. (#133)
+- `Badge` `appear`. (#223)
+- CSS variables: `--sg-kv-inset` (#195); `--sg-tag-icon-size` and `--sg-list-leading-icon-size` (#131); `--sg-scroll-fade-size` and `--sg-scroll-fade-solid`, for a fade under a floating bar (#201); `--sg-badge-ring` (#269).
+- `@satin-glass/core` and `@satin-glass/tokens`: `viewRect()`; `place()`'s `shrink`; an initial velocity for `springTiming()`, `springAt()`, `springDuration()` and `springEasing()`. (#191, #218, #240)
+
+### Changed
+- Every scroll area draws one thin, grooveless scrollbar at 3:1 contrast: always in tables, code and conversations, on hover or focus in panels. (#207)
+- After a drag on `Sheet`, `Drawer` or `NavigationStack`, a snap-back, pop or dismissal carries on at the finger's speed. (#218)
+- `Badge` pops in only when it arrives in an empty slot, not with the page or a route. (#223)
+- Disabled fields and `WeekdayPicker` dim to 0.42, as other controls do; `SegmentedControl` greys disabled segments and uses 14 px text on small ones. (#269, #271)
+- `Composer`'s controls sit 6 px in; `CodeBlock`'s head buttons and `Drawer`'s close button follow their corners; `Thinking`'s head is an inset row. (#213, #217, #272)
+- A rectangle `Skeleton` has a 6 px radius; a link `ListItem` has no underline; `Prose` task boxes use the library's checkbox; a vertical `Divider` outside a row is 1em tall. (#269, #270)
+- `DataTable`'s sort arrow sits beside the title, and shows at rest on touch screens. (#268)
+- The light focus ring is `#5e6bfd`, 3:1 on grouped pages too; `MediaViewer` draws the dark theme's ring in a light app. (#150)
 
 ### Fixed
-- An overlay closed while hidden (`Suspense`, `Activity`) no longer returns the focus to an element under a modal opened meanwhile: the focus stays in that modal, or goes to the control the modal starts on. A `MediaViewer` the app removes during its closing animation leaves the focus where the app put it. (#115)
-- The light theme's focus ring is a shade darker (`#5e6bfd`), so it reaches 3:1 on a grouped page (it was 2.97:1) as well as on the page, cards, raised panels and selected table rows; the token build now checks all five. In a light app, `MediaViewer` now draws its dark theme's ring, not the page's. (#150)
-- `MessageList` no longer makes the page as tall as its history (about 1.1 million px with 10 000 messages): text its messages hide for screen readers (a speaker's name, the copy button's status) was placed against an ancestor outside the scroller. The list is now the containing block of anything its messages place absolutely, so such content scrolls and clips with the messages; place what must leave the list (a menu, a popover) in a portal. (#255)
-- Every component's scroll area draws one thin, grooveless scrollbar at 3:1 contrast: always shown in tables, code and conversations, on hover or focus in panels; forced colours keep the system's. (#207)
+- Anchored panels are placed in what the reader sees, above a phone's keyboard or in a pinch zoom; a list too tall for either side is capped rather than covering its field; a resize keeps a panel against its anchor. (#191, #240, #271)
+- Scroll areas keep the scrollbar off rounded corners, and `Drawer`, `Sheet` and `Dialog` reserve its gutter, so text does not rewrap; vertical scroll areas no longer bounce sideways. (#212, #242, #244, #245, #250)
+- Focus: an overlay closed while hidden leaves it in a modal opened meanwhile (#115); clicking blank space in a modal panel keeps it inside; a dismissed `Banner` moves it to the next control and a dismissed toast returns it; `Drawer` puts the first focus in its body. (#272)
+- Focus: a menu or popover whose anchor has gone no longer gives the focus to the container Safari focused in place of the clicked button. (#292)
+- `Toaster` pauses toasts while hovered or focused, and animates them out when dismissed or displaced; `Dialog` fits the visible screen; a tall `ActionSheet` scrolls; `MediaViewer`'s side buttons stay reachable by screen reader and keyboard on touch screens and narrow windows. (#272)
+- Date and time panels close on Tab past their ends; `TimePicker` stays empty when left untouched; type-ahead matches Korean initials. (#271)
+- Right to left, `Slider`, `Switch`, `Progress`, navigation arrows and list rows mirror. (#270, #283)
+- A `RadioGroup` with no value no longer draws every radio as chosen. (#278)
+- `Slider` shows no ring after a mouse press; `PageControl` dots are larger targets and a roving tab stop; `ThemeProvider` switches every colour in one frame. (#269)
+- Dragging a `Switch`, `SegmentedControl`, `PageControl` or `TabBar` no longer swipes its `Drawer`. (#211)
+- `AppBar` ends a long title before its buttons; `Pagination` goes compact before long counts spill. (#270)
+- Charts, meters, `Stat` and `DataTable`: fixes to loading height, labels, tooltips, round ends and announcements. (#267, #268)
+- `MessageList` no longer makes the page as tall as its history (#255), keeps "Jump to latest" solid in glass (#192), and scrolls smoothly by wheel, finishing its bounce past the end (#265, #275); a selected `Message` keeps its actions in place (#197).
 
-### Docs
-- The pages' explanations are shorter: what each component is for and what the app must know, without implementation detail.
-- Docs pages open at once, and the other pages' code is fetched while the browser is idle.
-- The docs show `CardMedia` (the place card on the Lists page) and `ScrollFade` (a new Navigation section).
+The docs site is three documents under one header: an introduction, a gallery and a reference with each component's options and spec; pages open at once, read on a phone and explain more briefly; `CardMedia`, `ScrollFade` and `Wheel` have demos. (#203, #206, #210, #266, #271, #284)
 
-### Tests and tooling
-- `pnpm e2e:affected` and pull-request CI run only the e2e suites and docs pages a change reaches; `main` still runs everything.
-- A failing e2e suite runs once more, alone, before it fails the run; a nightly macOS WebKit run covers the motion checks (#113); a new `parts` suite covers the small components no suite looked at.
+Tests and tooling: e2e and CI run only the suites a change reaches; a failing suite runs again; a `parts` suite covers small components; WebKit on macOS nightly; `main` published nightly to npm (`nightly`); releases from GitHub Actions. (#198, #199, #200, #204, #205, #225, #261)
 
 ## 0.7.0 — 2026-12-02
 
