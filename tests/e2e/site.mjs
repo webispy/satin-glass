@@ -61,16 +61,21 @@ const at = (p) => { const u = new URL(p.url()); return `${u.pathname}${u.search}
   ok('old link followed on the introduction: #/charts → the gallery', await p.waitForURL((u) => u.pathname === '/gallery/' && u.hash === '#/charts', { timeout: 5000 }).then(() => true, () => false), at(p));
   /* a section of a gallery page: whenever the hash names one (opening, another section, Back), not only on opening */
   /* where the section is, and whether the page is scrolled as far as it goes (a section near the end can come no higher) */
-  const top = (id = 'demo-icon-buttons') => p.evaluate((id) => ({ t: Math.round(document.getElementById(id)?.getBoundingClientRect().top ?? -9999), end: Math.abs(scrollY - (document.documentElement.scrollHeight - innerHeight)) < 2 }), id);
-  await p.goto(`${pw.GALLERY}/?lang=ko#/buttons/icon-buttons`); await p.waitForTimeout(900);
-  const t1 = await top();
-  await p.evaluate(() => { location.hash = '#/buttons/variants'; }); await p.waitForTimeout(600);
-  const t2 = await top('demo-variants');
-  await p.goBack(); await p.waitForTimeout(600);
-  const t3 = await top();
-  /* below the fixed header (64) and the top bar: a section's top lands within the upper part of the window */
-  /* below the fixed header (its bar ends at 64 px), not under it */
-  const near = (x) => x.t >= 64 && (x.t < 260 || x.end);
+  const top = (id = 'demo-icon-buttons') => p.evaluate((id) => ({ t: Math.round(document.getElementById(id)?.getBoundingClientRect().top ?? -9999), end: Math.abs(scrollY - (document.documentElement.scrollHeight - innerHeight)) < 2, vh: innerHeight }), id);
+  /* below the fixed header (its bar ends at 64 px), not under it, and in the upper part of the window; a section near
+     the end can come no higher than the page scrolled to its end, still in view */
+  const near = (x) => x.t >= 64 && (x.t < 260 || (x.end && x.t < x.vh - 80));
+  /* read once the section is in place, or after 5 s: the page finds it on a frame, and a slow runner's WebKit gives an
+     idle page a frame or two a second (it scrolled 1.6 s after opening, where a fixed 900 ms wait read it unscrolled) */
+  const settled = async (id) => { const until = Date.now() + 5000; let x = await top(id); while (!near(x) && Date.now() < until) { await p.waitForTimeout(100); x = await top(id); } return x; };
+  await p.goto(`${pw.GALLERY}/?lang=ko#/buttons/icon-buttons`);
+  /* the gallery's own handling of the hash on Back, not the browser restoring where the page was */
+  await p.evaluate(() => { history.scrollRestoration = 'manual'; });
+  const t1 = await settled();
+  await p.evaluate(() => { location.hash = '#/buttons/variants'; });
+  const t2 = await settled('demo-variants');
+  await p.goBack();
+  const t3 = await settled();
   ok('gallery #/page/section: the section comes into view on opening, on another section\'s hash and on Back', near(t1) && near(t2) && near(t3), JSON.stringify([t1, t2, t3]));
   /* a gallery page's former API tab: the page's demos */
   await p.goto(`${pw.GALLERY}/?lang=ko#/buttons/api`); await p.waitForTimeout(700);
@@ -81,8 +86,11 @@ const at = (p) => { const u = new URL(p.url()); return `${u.pathname}${u.search}
   /* another page's section of the same name (material and buttons both have "variants"): the new page's, not the
      last page's, which stays hidden in the document while the new one loads */
   await p.goto(`${pw.GALLERY}/?lang=ko#/material/variants`); await p.waitForTimeout(700);
-  await p.evaluate(() => { location.hash = '#/buttons/variants'; }); await p.waitForTimeout(900);
-  const v = await p.evaluate(() => { const els = [...document.querySelectorAll('[id="demo-variants"]')].filter((e) => e.getClientRects().length); return { shown: els.length, top: els[0] ? Math.round(els[0].getBoundingClientRect().top) : null, y: scrollY }; });
+  await p.evaluate(() => { location.hash = '#/buttons/variants'; });
+  const shownVariants = () => p.evaluate(() => { const els = [...document.querySelectorAll('[id="demo-variants"]')].filter((e) => e.getClientRects().length); return { shown: els.length, top: els[0] ? Math.round(els[0].getBoundingClientRect().top) : null, y: scrollY }; });
+  /* as above: once it is in place, up to 5 s */
+  let v = await shownVariants();
+  for (const until = Date.now() + 5000; !(v.shown === 1 && v.top > 60 && v.top < 260) && Date.now() < until;) { await p.waitForTimeout(100); v = await shownVariants(); }
   ok('gallery: a section of the same name on the next page is the one brought into view', v.shown === 1 && v.top > 60 && v.top < 260, JSON.stringify(v));
   await p.close();
 }
@@ -141,11 +149,21 @@ for (const w of [1280, 901, 900, 390]) {
   const back = await p.evaluate(() => ({ open: !!document.querySelector('[role="dialog"]'), focus: document.activeElement?.classList.contains('site-head__menu') }));
   ok('introduction: Escape closes it, focus back on the menu', !back.open && back.focus, JSON.stringify(back));
   /* left open while the window widens past 900 px: it closes, and focus goes to the document links that took the
-     menu's place */
-  await p.locator('.site-head__menu').click(); await p.waitForTimeout(600);
-  await p.setViewportSize({ width: 1000, height: 844 }); await p.waitForTimeout(900);
-  const wide = await p.evaluate(() => ({ open: !!document.querySelector('[role="dialog"]'), focus: document.activeElement?.closest('.site-head__nav') ? document.activeElement.textContent : document.activeElement?.tagName }));
-  ok('introduction: a drawer left open while the window widens closes, focus on the open document\'s link', !wide.open && wide.focus === '홈', JSON.stringify(wide));
+     menu's place, once the drawer has left (its exit takes longer on a slow runner: read up to 5 s) */
+  const where = () => p.evaluate(() => ({ open: !!document.querySelector('.docs__site-drawer'), focus: document.activeElement?.closest('.site-head__nav') ? document.activeElement.textContent : document.activeElement?.classList.contains('site-head__menu') ? 'menu' : document.activeElement?.tagName }));
+  const until = async (done) => { const end = Date.now() + 5000; let x = await where(); while (!done(x) && Date.now() < end) { await p.waitForTimeout(100); x = await where(); } return x; };
+  await p.locator('.site-head__menu').click();
+  const opened = await until((x) => x.open && x.focus !== 'menu');
+  await p.setViewportSize({ width: 1000, height: 844 });
+  const wide = await until((x) => !x.open && x.focus === '홈');
+  ok('introduction: a drawer left open while the window widens closes, focus on the open document\'s link', opened.open && !wide.open && wide.focus === '홈', JSON.stringify({ opened, wide }));
+  /* narrowed again while it is still leaving: the focus goes to the menu button, there again */
+  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
+  await p.locator('.site-head__menu').click(); await until((x) => x.open && x.focus !== 'menu');
+  await p.setViewportSize({ width: 1000, height: 844 }); await p.evaluate(() => new Promise(requestAnimationFrame));
+  await p.setViewportSize({ width: 390, height: 844 });
+  const back2 = await until((x) => !x.open && x.focus === 'menu');
+  ok('introduction: narrowed again while the drawer leaves, focus on the menu button', !back2.open && back2.focus === 'menu', JSON.stringify(back2));
   await p.close();
 }
 
@@ -330,14 +348,16 @@ for (const [doc, url, title] of [['gallery', `${pw.GALLERY}/?lang=ko#/buttons`, 
 }
 
 /* ---- the first Tab stop: past the header to the page, on each document, the address kept ---- */
+/* WebKit moves to buttons and links with Alt+Tab, as Safari does with Option+Tab (its Tab skips them by default) */
+const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
 for (const url of [`${pw.ORIGIN}/?lang=ko`, `${pw.GALLERY}/?lang=ko#/buttons`, `${pw.REFERENCE}/?lang=ko#/Button`]) {
   const p = await open(url, { width: 390, height: 844 });
   const hidden = await p.evaluate(() => document.querySelector('.skip-link').getBoundingClientRect().bottom <= 0);
-  await p.keyboard.press('Tab');
+  await p.keyboard.press(TAB);
   const first = await p.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return { skip: e.classList.contains('skip-link'), text: e.textContent, inView: r.top >= 0 && r.bottom <= innerHeight }; });
   const before = at(p);
   await p.keyboard.press('Enter'); await p.waitForTimeout(100);
-  await p.keyboard.press('Tab');
+  await p.keyboard.press(TAB);
   const next = await p.evaluate(() => !!document.activeElement?.closest('main') && !document.activeElement.closest('.site-head'));
   ok(`${new URL(url).pathname}: the first Tab stop, out of sight until then, skips to the page: the next Tab is in it, the address unchanged`,
     hidden && first.skip && first.inView && first.text === '본문으로 건너뛰기' && next && at(p) === before, JSON.stringify({ hidden, first, next, before, after: at(p) }));
