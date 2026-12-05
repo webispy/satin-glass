@@ -24,9 +24,9 @@ export const PAGES = NARROWED ? ALL_PAGES.filter((id) => asked.includes(id)) : A
 export const SITE_PAGES = NARROWED ? [] : [
   { id: 'home', path: '/', hash: '', ready: '.home__main' },
   { id: 'reference', path: '/reference/', hash: '#/', ready: 'main .docs__page .specs__list' },
-  { id: 'reference/Button', path: '/reference/', hash: '#/Button', ready: 'main .docs__page .api__table' },
-  { id: 'reference/DataTable', path: '/reference/', hash: '#/DataTable', ready: 'main .docs__page .api__table' },
-  { id: 'reference/Column', path: '/reference/', hash: '#/Column', ready: 'main .docs__page .api__table' },
+  { id: 'reference/Button', path: '/reference/', hash: '#/Button', ready: 'main .docs__page .api' },
+  { id: 'reference/DataTable', path: '/reference/', hash: '#/DataTable', ready: 'main .docs__page .api' },
+  { id: 'reference/Column', path: '/reference/', hash: '#/Column', ready: 'main .docs__page .api' },
   { id: 'reference/guide/start', path: '/reference/', hash: '#/guide/start', ready: 'main .docs__page section' },
   { id: 'reference/guide/theming', path: '/reference/', hash: '#/guide/theming', ready: 'main .docs__page section' },
   { id: 'reference/guide/a11y', path: '/reference/', hash: '#/guide/a11y', ready: 'main .docs__page section' },
