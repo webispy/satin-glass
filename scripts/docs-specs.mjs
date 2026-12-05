@@ -1,4 +1,4 @@
-// The docs' spec sheets (#/spec), read from the sources: for every exported component, what a designer or a tester
+// The docs' spec sheets (the reference, reference/#/Button), read from the sources: for every exported component, what a designer or a tester
 // checks it against — its parts with their corners, spacing, sizes, text and material as tokens (with the value each
 // token has in the default light theme and the lively motion), its variants, the states its stylesheet draws, how
 // each setting (high contrast, reduced transparency, reduced motion, forced colours…) redraws it, what moves and on
@@ -11,14 +11,26 @@
 // parsed with PostCSS) and packages/tokens/src (the token values).
 //
 // How a rule is placed: each selector of a rule is expanded over the alternatives of :is() and :where(), then read
-// as compounds. A rule belongs to a component when its last compound (the subject) holds one of the component's own
-// classes; a rule with a class of another component anywhere in the selector styles it inside that component and is
-// only named (`styledIn`). What else the compounds and the at-rules ask for decides where the declarations go:
-//   a state      :hover, :focus-visible, :disabled, [aria-checked="true"]… ([aria-pressed="false"] is "not selected")
+// as compounds. A rule belongs to a component when a compound holds one of the component's own classes: the last
+// such compound names the part, and what follows it (an element, another component's class, attributes alone) names a
+// part inside it (.sg-table tbody tr, .sg-drawer__header > [data-sg-close], .sg-badge-anchor > .sg-badge; a sibling
+// combinator stays in the name: li + li). A rule
+// with a class of another component up to that compound styles it inside that component and is only named
+// (`styledIn`). What else the compounds and the at-rules ask for decides where the declarations go:
+//   a state      :hover, :focus-visible, :disabled, [aria-checked="true"], .is-shown… ([aria-pressed="false"] is
+//                "not selected")
 //   a setting    forced colours, prefers-contrast, a high-contrast theme, reduced transparency or motion, right to left
-//   a variant    a modifier class, any other attribute or pseudo-class, a width or container query
-//   a part       a pseudo-element (::before) is a part of its own
-// and only declarations with none of these are the part's defaults.
+//   a variant    a modifier class, any other attribute or pseudo-class, a width or container query, the part inside
+//                another of its kind (a glass on a glass)
+//   a part       a pseudo-element (::before), and a place among siblings (:first-child) on the part or inside it, is
+//                a part of its own; on an element around it, a place is a variant
+// and only declarations with none of these are the part's defaults. A :not() that keeps a rule out of components'
+// own elements (Prose's [class^="sg-"]) is where it applies, not a condition. A custom property that is no token and
+// has a default (var(--sg-badge-ring, var(--sg-bg))) is shown as a hook: --sg-badge-ring (default bg). A modifier of the component's block that it never
+// writes is another component's (.sg-check--radio is Radio's, not Checkbox's): its rules are left out. One it always
+// writes (a whole argument of its only class list for that element, cx('sg-check', 'sg-check--radio', …)) is no
+// variant: its rules are the defaults. An input type a rule asks for ([type="checkbox"] on an input) is met or not by
+// the inputs the component renders.
 //   node scripts/docs-specs.mjs [--show Name,Name]
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -65,8 +77,11 @@ function show(value) {
   let v = value.replace(/\s+/g, ' ').trim(), i;
   for (let guard = 0; guard < 200 && (i = v.lastIndexOf('var(--sg-')) >= 0; guard++) {
     const end = closeOf(v, i + 3), name = v.slice(i + 4, end).split(',')[0].trim().slice(5);
+    /* a custom property that is no token and comes with a default (var(--sg-badge-ring, var(--sg-bg))) is a hook an
+       app or a container may set: named whole, with its default */
+    const fallback = splitTop(v.slice(i + 4, end), /,/).slice(1).join(', ');
     const text = name.startsWith('spring-') && !name.endsWith('-duration') ? `spring ${name.slice(7)}`
-      : TOKEN.has(name) ? `${name} (${TOKEN.get(name)})` : name;
+      : TOKEN.has(name) ? `${name} (${TOKEN.get(name)})` : fallback ? `--sg-${name} (default ${fallback})` : name;
     v = v.slice(0, i) + text + v.slice(end + 1);
   }
   return v.replace(/var\((--_[a-z0-9_-]+)\)/g, '$1');
@@ -126,6 +141,8 @@ function qualifiers(compound) {
   for (let i = 0; i < compound.length;) {
     const c = compound[i];
     if (c === '[') { const j = compound.indexOf(']', i); out.push(compound.slice(i, j + 1)); i = j + 1; continue; }
+    /* a state class the code sets (.is-shown, .is-active), not a class of the library's own (.sg-…) */
+    if (c === '.' && /^\.(is|has)-/.test(compound.slice(i))) { const m = /^\.[a-z0-9-]+/.exec(compound.slice(i)); out.push(m[0]); i += m[0].length; continue; }
     if (c === ':') {
       const m = /^::?[a-z-]+/.exec(compound.slice(i));
       let q = m[0], j = i + q.length;
@@ -137,22 +154,35 @@ function qualifiers(compound) {
   return out;
 }
 
+/* a place among siblings: a part of its own (the first dot's wider target), not a variant one could choose */
+const PLACE = /^:(first|last|only)-(child|of-type)$|^:nth-(last-)?(child|of-type)\(/;
 /* a qualifier as a state ('' for the enabled default), or null */
 const STATES = [
   [/^:hover$|^\[data-sg-lit\]$/, 'hover'],
-  [/^:active$|^\[data-(sg-)?press(ed|ing)/, 'pressed'],
+  [/^:active$|^\[data-(sg-)?press(ed|ing)|^\.is-pressed$/, 'pressed'],
+  [/^\.is-shown$/, 'shown'],
+  [/^\.is-keyed$/, 'keyed'],
   [/^:focus-visible$|^:focus-within$|^:focus$/, 'focus'],
   [/^:disabled$|^\[aria-disabled|^\[data-disabled|^\[disabled\]$|^:read-only$|^\[readonly\]$/, 'disabled'],
   [/^\[aria-invalid|^:invalid$|^:user-invalid$|^\[data-invalid/, 'invalid'],
   [/^\[aria-(checked|selected|pressed|current)|^:checked$|^\[data-(selected|checked|on|picked)\b|^\[data-state="?(on|checked)/, 'selected'],
-  [/^\[aria-expanded|^\[data-(open|expanded)\b|^\[open\]$|^:popover-open$/, 'open'],
+  [/^\[aria-expanded|^\[data-(open|expanded)\b|^\[open\]$|^:popover-open$|^\.is-open$/, 'open'],
   [/^\[data-(sg-)?(drag|dragging|panning)\b/, 'dragging'],
   [/^:placeholder-shown$|^:empty$|^\[data-empty/, 'empty'],
+  [/^\[hidden\]$|^\[data-hidden\b/, 'hidden'],
   [/^\[data-(loading|busy)\b|^\[aria-busy/, 'loading'],
-  [/^\[data-active\b/, 'active'],
+  [/^\[data-active\b|^\.is-active$/, 'active'],
+  /* a page pushed onto a navigation stack (depth 1 and on) */
+  [/^:not\(\[data-depth="?0"?\]\)$/, 'stacked'],
 ];
 function stateOf(q) {
   if (/^:indeterminate$|^\[aria-checked="?mixed/.test(q)) return 'mixed';
+  /* focus shown only when it did not come from a pointer: the focus state itself */
+  if (/^:not\(\[data-sg-pointer\]\)$/.test(q)) return '';
+  if (/^\[data-depth="?0"?\]$/.test(q)) return 'not stacked';
+  /* a rule that keeps out of components' own elements and opted-out subtrees (Prose: :not([class^="sg-"], …,
+     [data-sg-prose-ignore])) has no condition: that is where it applies */
+  if (/^:not\(/.test(q) && splitTop(q.slice(5, -1), /,/).every((a) => /\[class[\^*]=|\[data-sg-[a-z-]*ignore\]/.test(a))) return '';
   for (const [re, s] of STATES) if (re.test(q)) return /="?false"?\]$/.test(q) ? `not ${s}` : s;
   const not = /^:not\((.*)\)$/.exec(q);
   if (not && !/[\s,>+~]/.test(not[1]) && !/\.sg-/.test(not[1])) {
@@ -189,14 +219,21 @@ function settingOfAt(at) {
 /* the properties a sheet shows, by group */
 const GROUPS = {
   shape: /^(border(-[a-z]+)*-radius|width|height|min-width|min-height|max-width|max-height|inline-size|block-size|min-inline-size|min-block-size|max-inline-size|max-block-size|aspect-ratio)$/,
-  space: /^(padding(-[a-z]+)*|gap|row-gap|column-gap|margin(-[a-z]+)*|inset(-[a-z]+)*)$/,
+  space: /^(padding(-[a-z]+)*|gap|row-gap|column-gap|margin(-[a-z]+)*|inset(-[a-z]+)*|top|right|bottom|left)$/,
   type: /^(font|font-size|font-weight|line-height|letter-spacing|text-transform|font-variant-numeric|text-align)$/,
-  material: /^(background|background-color|backdrop-filter|-webkit-backdrop-filter|box-shadow|border|border-(top|bottom|left|right|block|inline)(-[a-z]+)?|border-color|border-width|outline|outline-offset|outline-color|color|opacity|filter|fill|stroke|stroke-width)$/,
+  material: /^(background|background-color|background-image|backdrop-filter|-webkit-backdrop-filter|box-shadow|border|border-(top|bottom|left|right|block|inline)(-[a-z]+)?|border-color|border-width|outline|outline-offset|outline-color|color|opacity|visibility|filter|fill|stroke|stroke-width)$/,
   motion: /^(transition|transition-[a-z-]+|animation|animation-[a-z-]+)$/,
 };
-/* a private variable set from a size, space, radius or text token, or in px (--_h: var(--sg-size-control-md)) */
-const SIZED = /var\(--sg-(size|space|radius|text)-|\dpx\b/;
-const groupOf = (p, v) => Object.keys(GROUPS).find((g) => GROUPS[g].test(p)) ?? (/^--_/.test(p) && SIZED.test(v) ? 'vars' : undefined);
+/* a private variable set from a size, space, radius, text or blur token, or in px (--_h: var(--sg-size-control-md)) */
+const SIZED = /var\(--sg-(size|space|radius|text|blur)\b|\dpx\b/;
+/* a private variable set from a colour token or a colour (--_c: var(--sg-success)): what a tone changes */
+const COLOURED = new RegExp(`var\\(--sg-(shadow-[a-z0-9-]+|${Object.keys(tokens.themes.light).filter((k) => /^[a-z0-9-]+$/.test(k)).join('|')})\\b|#[0-9a-f]{3,8}\\b|\\b(rgb|hsl|oklch|oklab|color-mix|color)\\(`, 'i');
+/* a private colour, fill or shadow emptied (--_fill: transparent; --_shadow: none), and a part taken away (display:
+   none), are material too */
+const groupOf = (p, v) => Object.keys(GROUPS).find((g) => GROUPS[g].test(p))
+  ?? (/^--_/.test(p) && SIZED.test(v) ? 'vars' : /^--_/.test(p) && COLOURED.test(v) ? 'material'
+    : /^--_/.test(p) && /^\s*(transparent|none)\s*$/.test(v) && /fill|solid|shadow|bg|colou?r|tint|ring|line/.test(p) ? 'material'
+    : p === 'display' ? 'material' : undefined);
 
 /* ---- the source of an export and the unexported code it reaches, for roles, ARIA and keys ---- */
 const FILES = manifest.files;
@@ -252,7 +289,10 @@ function a11yOf(name) {
   if (e.core.includes('trapFocus')) focus.push('trap');
   if (/restoreFocus|returnFocus|\.focus\(\)/.test(src) || e.core.some((c) => c === 'focusables' || c === 'canFocus')) focus.push('moves focus');
   /* roving: a tab stop that moves (tabIndex={current ? 0 : -1}), not an element only kept out of the tab order */
-  if (/rovingKeys|tabIndex=\{[^}\n]*\?\s*0\s*:\s*-1|tabIndex=\{[^}\n]*\?\s*-1\s*:\s*0/.test(src)) focus.push('roving tabindex');
+  /* tabIndex={i === stop ? 0 : -1}; not tabIndex={disabled ? -1 : 0}, an element only kept out of the tab order */
+  const moving = [...src.matchAll(/tabIndex=\{([^}\n]*)\}/g)].some(([, x]) => /-1/.test(x) && /\b0\b/.test(x)
+    && /(?<![?.])\?(?![?.])/.test(x) && !/disabled|\boff\b|inert/i.test(x.split(/(?<![?.])\?(?![?.])/)[0]));
+  if (/rovingKeys/.test(src) || moving) focus.push('roving tabindex');
   /* announces: a live region that is on (polite or assertive), a status or alert role, or an announcement call */
   if (/aria-live[=:]\s*\{?[^}\n]*\b(polite|assertive)\b|announce\(/.test(src) || roles.has('status') || roles.has('alert')) focus.push('announces');
   return { roles: [...roles].sort(byText), aria: [...aria].sort(byText), keys, focus };
@@ -271,13 +311,39 @@ const SHARED = /^sg-(glass|pressable|scrim|focus|vh|visually-hidden|lit|sheen|po
 const blockOf = (cls) => cls.replace(/(__|--).*$/, '');
 const ALL_CLASSES = [...new Set(RULES.flatMap((r) => [...r.selector.matchAll(/\.(sg-[a-z0-9_-]+)/g)].map((m) => m[1])))].sort(byText);
 
+const kebab = (n) => n.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 function sheet(name) {
   const e = manifest.exports[name], p = PROPS[name];
   const own = new Set(), shared = new Set();
+  /* a foundation class is summarised in the sheets that use it, but spelt out in its own (Glass: sg-glass) */
+  const owner = (k) => blockOf(k) === `sg-${kebab(name)}`;
   for (const c of e.classes) {
     const hit = c.endsWith('*') ? ALL_CLASSES.filter((k) => k.startsWith(c.slice(0, -1))) : [c];
-    for (const k of hit) (SHARED.test(k) ? shared : own).add(k);
+    for (const k of hit) (SHARED.test(k) && !owner(k) ? shared : own).add(k);
   }
+  const src = sourceOf(name);
+  /* the modifiers it always writes: where its own code has one class list for a class (cx('sg-check',
+     'sg-check--radio', className)) and the modifier is a plain argument of it, not behind a condition. Part of what it
+     is (a radio), not a variant */
+  const always = new Set();
+  const [file0, lines0] = e.src.split(':'), [a0, b0 = a0] = lines0.split('-').map(Number);
+  const mainSrc = read(`${SRC}${file0}`).split('\n').slice(a0 - 1, b0).join('\n');
+  for (const base of new Set([...own].filter((c) => !c.includes('--')))) {
+    /* every class list that names the class: cx(…) with it as a quoted argument, or a className="…" with it as a word.
+       With more than one (ListItem's button and its row), the modifier is not on every one */
+    const lists = [
+      ...[...mainSrc.matchAll(/\bcx\(/g)].map((m) => {
+        const open = m.index + m[0].length - 1;
+        return splitTop(mainSrc.slice(open + 1, closeOf(mainSrc, open)), /,/).map((a) => a.trim());
+      }).filter((args) => args.includes(`'${base}'`)),
+      ...[...mainSrc.matchAll(/className="([^"]*)"/g)].map((m) => m[1].split(' ').map((w) => `'${w}'`)).filter((args) => args.includes(`'${base}'`)),
+    ];
+    if (lists.length !== 1) continue;
+    /* a whole argument, not behind a condition (glass && cx('sg-pagecontrol--glass', …)) */
+    for (const a of lists[0]) { const m = new RegExp(`^'(${base}--[a-z0-9-]+)'$`).exec(a); if (m && own.has(m[1])) always.add(m[1]); }
+  }
+  /* the types of the inputs it renders, for a rule that asks for one */
+  const inputTypes = new Set([...src.matchAll(/<input\b[^>]*\btype=["']([a-z]+)["']/g)].map((m) => m[1]));
   /* the blocks of the exports it renders (Composer renders Button) are theirs: their sheets list those rules, unless
      nothing would be left (IconButton is a Button with a modifier) */
   const theirs = new Set(e.uses.filter((u) => manifest.exports[u]).flatMap((u) => manifest.exports[u].classes.map(blockOf)));
@@ -286,18 +352,60 @@ function sheet(name) {
   const blocks = new Set([...own].map(blockOf));
   const mine = (c) => own.has(c) || blocks.has(blockOf(c));
   const parts = new Map(), variants = new Map(), states = new Map(), adapts = new Map(), motion = [], settings = new Set(), styledIn = new Set();
+  const privateGroup = new Map();
+  /* display is shown only for a part that some rule takes away (display: none), with every value it has, so that
+     where it comes back is there too; flex or grid alone is layout, not what the part looks like */
+  const displays = [], hidden = new Set();
   const put = (map, key, prop, value) => { if (!map.has(key)) map.set(key, {}); map.get(key)[prop] = value; };
   for (const r of RULES) {
     const atSettings = r.at.map(settingOfAt);
     const atVariant = r.at.filter((a, i) => atSettings[i] === null);
     for (const sel of expand(r.selector)) {
-      const compounds = compoundsOf(sel), subject = compounds.at(-1) ?? '';
-      const subjectOwn = classesIn(subject).filter((c) => own.has(c));
-      if (!subjectOwn.length) continue;
-      const foreign = compounds.flatMap(classesIn).find((c) => !mine(c) && !SHARED.test(c));
+      const compounds = compoundsOf(sel);
+      /* the compound that names the part: the subject, or else the last one with a class of its own, the compounds
+         after it (an element, an attribute, another component's class) naming a part inside it */
+      let k = compounds.length - 1;
+      while (k >= 0 && !classesIn(compounds[k]).some((c) => own.has(c))) k--;
+      if (k < 0) continue;
+      const subjectOwn = classesIn(compounds[k]).filter((c) => own.has(c)), tail = compounds.slice(k + 1);
+      const foreign = compounds.slice(0, k + 1).flatMap(classesIn).find((c) => !mine(c) && !SHARED.test(c));
       if (foreign) { styledIn.add(blockOf(foreign)); continue; }
-      const part = subjectOwn.find((c) => !c.includes('--')) ?? blockOf(subjectOwn[0]);
-      const qs = compounds.flatMap(qualifiers);
+      /* a class of its block it never writes is another component's: a modifier of an element it writes (.sg-check--radio
+         in Checkbox), or an element in the part itself or inside it (the radio's dot). A modifier of an element a
+         container writes (.sg-sidebar--attached around a SidebarItem) is a variant; an element beside it or around it
+         (a card's media before CardBody) is context */
+      const unwritten = (c) => blocks.has(blockOf(c)) && !own.has(c);
+      if (compounds.flatMap(classesIn).some((c) => unwritten(c) && c.includes('--') && own.has(c.replace(/--.*$/, '')))) continue;
+      if (compounds.slice(k).flatMap(classesIn).some((c) => unwritten(c) && !c.includes('--'))) continue;
+      const context = compounds.flatMap(classesIn).filter((c) => unwritten(c) && c.includes('--'));
+      /* a place among siblings names the part on the part and inside it; on an element around it, it is a condition
+         (.sg-sidebar__section:first-child .sg-sidebar__section-header) */
+      const qsAll = compounds.flatMap((c, i) => qualifiers(c).filter((q) => i < k || !PLACE.test(q)));
+      /* [type] on an input, or on a compound with no element named (.sg-check__input[type='checkbox']) */
+      const TYPE = /^\[type=["']?([a-z]+)["']?\]$/;
+      /* only a type no button has, on an input or an element not named (a button[type="button"] is a condition) */
+      const INPUT = /^(checkbox|radio|range|text|search|number|email|password|tel|url|date|time|datetime-local|month|week|color|file)$/;
+      const inputTyped = (q) => INPUT.test(TYPE.exec(q)?.[1] ?? '');
+      const types = compounds.filter((c) => !/^[a-z]/.test(c) || /^input\b/.test(c)).flatMap(qualifiers).filter(inputTyped).map((q) => TYPE.exec(q)[1]);
+      if (inputTypes.size && types.some((t) => !inputTypes.has(t))) continue;
+      /* the element a modifier is on (.sg-stat__foot--loading is on sg-stat__foot) */
+      const anchor = subjectOwn.find((c) => !c.includes('--')) ?? subjectOwn[0].replace(/--.*$/, '');
+      /* a place among siblings is part of the part's name (.sg-pagecontrol__dot:first-child::before) */
+      const place = (c) => qualifiers(c).filter((q) => PLACE.test(q)).join('');
+      /* a part inside it is named by its element or class (tbody tr), or, with neither, by its attributes
+         ([data-sg-close]), which then are its name and no condition */
+      const bare = (c) => stripFns(c).replace(/\[[^\]]*\]/g, '').replace(/::?[a-z-]+(\([^)]*\))?/g, '').replace(/\.(is|has)-[a-z0-9-]+/g, '');
+      /* on an element named inside it, an attribute that is no state or setting says which element (a[href],
+         abbr[title]) and is part of the name too */
+      const plain = (q) => q.startsWith('[') && stateOf(q) === null && settingOfQualifier(q) === null;
+      const naming = new Set(tail.flatMap((c) => qualifiers(c).filter(plain)));
+      const named = (c) => qualifiers(c).filter((q) => naming.has(q)).join('');
+      /* a sibling combinator stays in the name (li + li is no nested li); descendant and child read alike */
+      let from = 0;
+      for (let i = 0; i <= k; i++) from = sel.indexOf(compounds[i], from) + compounds[i].length;
+      const joins = tail.map((c) => { const at0 = sel.indexOf(c, from), j = sel.slice(from, at0).trim(); from = at0 + c.length; return /^[+~]$/.test(j) ? ` ${j} ` : ' '; });
+      const part = `${anchor}${place(compounds[k])}` + tail.map((c, i) => `${joins[i]}${bare(c) + named(c) || '*'}${place(c)}`).join('');
+      const qs = qsAll.filter((q) => !inputTyped(q) && !naming.has(q));
       const pseudo = qs.find((q) => q.startsWith('::')) ?? '';
       const st = [], set = [...atSettings.filter(Boolean)], vary = [];
       for (const q of qs) {
@@ -308,8 +416,17 @@ function sheet(name) {
         if (x === '') continue;
         if (x) st.push(x); else vary.push(q);
       }
-      const mods = compounds.flatMap(classesIn).filter((c) => c.includes('--') && own.has(c) && c !== part);
-      if (mods.length) vary.unshift(mods.map((c) => `.${c}`).join(''));
+      const mods = compounds.flatMap(classesIn).filter((c) => c.includes('--') && own.has(c) && c !== anchor && !always.has(c));
+      /* a modifier that says it is loading (.sg-table--loading) is that state */
+      for (const c of mods.filter((c) => /--(loading|busy)$/.test(c))) st.push('loading');
+      const kinds = [...context, ...mods.filter((c) => !/--(loading|busy)$/.test(c))];
+      if (kinds.length) vary.unshift(kinds.map((c) => `.${c}`).join(''));
+      /* the part itself inside another of its kind (a glass on a glass); not one after another (.sg-list-row +
+         .sg-list-row), nor Prose's ":where(.sg-prose) .sg-prose p", the same root written twice for the selector match */
+      if (k > 0 && !tail.length && classesIn(compounds[k - 1]).includes(anchor)) {
+        const at0 = sel.lastIndexOf(compounds[k]), before = sel.lastIndexOf(compounds[k - 1], at0 - 1) + compounds[k - 1].length;
+        if (!/[+~]/.test(sel.slice(before, at0))) vary.unshift(`.${anchor} .${anchor}`);
+      }
       vary.push(...atVariant);
       for (const s of set) settings.add(s);
       for (const a of r.at) if (/hover:\s*hover/.test(a)) settings.add('hover-pointer');
@@ -317,6 +434,7 @@ function sheet(name) {
       for (const [prop, raw] of r.decls) {
         const g = groupOf(prop, raw);
         if (!g) continue;
+        if (prop.startsWith('--')) privateGroup.set(`${at}\u0000${prop}`, g);
         const value = show(raw);
         if (g === 'motion') {
           if (/^(transition|animation)$|-(duration|timing-function|name)$/.test(prop) && !/^none\b/.test(value))
@@ -324,21 +442,29 @@ function sheet(name) {
           continue;
         }
         const label = [at, (state || setting) && variant, state && setting && `(${state})`, prop].filter(Boolean).join(' ');
+        if (prop === 'display') {
+          if (/^\s*none\b/.test(raw)) hidden.add(at);
+          displays.push(() => hidden.has(at) && (setting ? put(adapts, setting, label, value) : state ? put(states, state, label, value)
+            : variant ? put(variants, variant, at === blockOf(at) && !/[\s:[]/.test(at) ? prop : `${at} ${prop}`, value) : put(parts, at, prop, value)));
+          continue;
+        }
         if (setting) put(adapts, setting, label, value);
         else if (state) put(states, state, label, value);
-        else if (variant) put(variants, variant, at === blockOf(at) ? prop : `${at} ${prop}`, value);
+        else if (variant) put(variants, variant, at === blockOf(at) && !/[\s:[]/.test(at) ? prop : `${at} ${prop}`, value);
         else put(parts, at, prop, value);
       }
     }
   }
-  const byGroup = (o) => { const out = {}; for (const [k, v] of Object.entries(o)) (out[groupOf(k, '1px')] ??= {})[k] = v; return out; };
+  for (const show of displays) show();
+  /* a private variable goes where its value put it (--_c: a colour is material) */
+  const byGroup = (cls, o) => { const out = {}; for (const [k, v] of Object.entries(o)) (out[privateGroup.get(`${cls}\u0000${k}`) ?? groupOf(k, '1px')] ??= {})[k] = v; return out; };
   const rank = (c) => (c === blockOf(c) ? 0 : c.includes('::') ? 2 : 1);
   const sorted = (map) => [...map].sort(([a], [b]) => byText(a, b));
   return {
     category: e.category,
     import: `@satin-glass/react/${e.category}`,
     description: p?.description ?? '',
-    parts: [...parts].sort(([a], [b]) => rank(a) - rank(b) || byText(a, b)).map(([cls, props]) => ({ cls, ...byGroup(props) })),
+    parts: [...parts].sort(([a], [b]) => rank(a) - rank(b) || byText(a, b)).map(([cls, props]) => ({ cls, ...byGroup(cls, props) })),
     variants: sorted(variants).map(([when, props]) => ({ when, props })),
     states: sorted(states).map(([state, props]) => ({ state, props })),
     adapts: sorted(adapts).map(([setting, props]) => ({ setting, props })),
