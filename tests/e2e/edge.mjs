@@ -670,23 +670,34 @@ for (const reduced of [false, true]) {
     await settle(p, 900);
 
     /* swiped away (a mouse drag: the sheet by its grabber, the drawer sideways) and re-opened as it leaves: the
-       drag's last transform, left inline for the exit to start from, does not hold the panel part way */
+       drag's last transform, left inline for the exit to start from, does not hold the panel part way. Re-opened a
+       frame after the release, its exit held where it is that frame (as above), so a runner that stops drawing for up
+       to 200 ms (WebKit on a CI runner, #113) cannot finish the exit before the press; one that has let it go by that
+       frame is tried again once it has gone, up to three times */
     const grab = name === 'sheet' ? '.sg-sheet__grabber' : name === 'drawer' ? '.sg-drawer__header' : null;
     if (!grab) continue;
-    await run('btn().click();'); await settle(p, 900);
-    await run('panel().dataset.probe = "1";');
-    const g = await p.locator(grab).boundingBox();
-    const x0 = g.x + g.width / 2, y0 = g.y + Math.min(8, g.height / 2);
-    await p.mouse.move(x0, y0); await p.mouse.down();
-    /* within the viewport: Playwright's Firefox reports a pointer moved past it at the wrong place */
-    for (let i = 1; i <= 8; i++) { await p.mouse.move(name === 'sheet' ? x0 : x0 + i * 20, name === 'sheet' ? y0 + i * 40 : y0); await p.waitForTimeout(16); }
-    await p.mouse.up();
-    const going = await run('await frame(); const b = box(panel()); btn().click(); return b;');
-    await settle(p, 1200);
-    const swiped = await run('return { ...box(panel()), probe: panel().dataset.probe };');
+    let going;
+    for (let tries = 0; tries < 3; tries++) {
+      await run('btn().click();'); await settle(p, 900);
+      await run('panel().dataset.probe = "1";');
+      const g = await p.locator(grab).boundingBox();
+      const x0 = g.x + g.width / 2, y0 = g.y + Math.min(8, g.height / 2);
+      await p.mouse.move(x0, y0); await p.mouse.down();
+      /* within the viewport: Playwright's Firefox reports a pointer moved past it at the wrong place */
+      for (let i = 1; i <= 8; i++) { await p.mouse.move(name === 'sheet' ? x0 : x0 + i * 20, name === 'sheet' ? y0 + i * 40 : y0); await p.waitForTimeout(16); }
+      await p.mouse.up();
+      going = await run(`await frame(); const el = panel();
+        if (!el) return { missed: 'gone' };
+        const b = box(el); hold(el); btn().click(); return b;`);
+      await settle(p, 1200);
+      if (!going.missed) break;
+      /* the next try from nothing open: the panel left */
+      await p.waitForFunction((sel) => !document.querySelector(sel), panelSel, { timeout: 5000 }).catch(() => {});
+    }
+    const swiped = going.missed ? null : await run('return { ...box(panel()), probe: panel().dataset.probe };');
     ok(`${name}: swiped away and re-opened as it leaves, it ends open where it rests`,
-      away(going) > 100 && swiped.probe === '1' && Math.abs(swiped.top - rest.top) <= 1 && Math.abs(swiped.left - rest.left) <= 1 && swiped.transform === 'none' && !swiped.inline,
-      JSON.stringify({ going: away(going), swiped }));
+      !going.missed && away(going) > 100 && swiped.probe === '1' && Math.abs(swiped.top - rest.top) <= 1 && Math.abs(swiped.left - rest.left) <= 1 && swiped.transform === 'none' && !swiped.inline,
+      JSON.stringify(going.missed ? { missed: `${going.missed} a frame after the release, in three tries`, going: going.top == null ? null : away(going) } : { going: away(going), swiped }));
     await p.keyboard.press('Escape'); await settle(p, 900);
   }
   await p.context().close();
