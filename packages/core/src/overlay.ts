@@ -210,8 +210,16 @@ const opener = (): HTMLElement | null => {
    dialog as the menu closed: gone, or still folding away and inert), where the layer that held it would have given
    focus back (the menu's button), and so on down. `give` moves focus there, and on down the chain when `el` refuses
    it. */
-function homeOf(el: HTMLElement | null): { home: () => HTMLElement | null; give: (blocked?: (h: HTMLElement) => boolean) => boolean } {
-  const up = el ? layerOf(el)?.back : undefined;
+function homeOf(el: HTMLElement | null): { home: () => HTMLElement | null; give: Give } {
+  /* read when needed: a trap set up under that layer later may take over where it gives the focus back (#104) */
+  const upL = el ? layerOf(el) : undefined;
+  /* once only: that layer's way back may lead here again (`el` in this trap's own layer, re-opened during its exit) */
+  let busy = false;
+  const up = upL && ((): HTMLElement | null => {
+    if (busy) return null;
+    busy = true;
+    try { return upL.back?.() ?? null; } finally { busy = false; }
+  });
   const home = () => (el && el.isConnected && !el.closest('[inert]') && !el.matches(':disabled') ? el : up?.() ?? null);
   /* down the chain of openers until one takes focus: the opener may be gone, and the one below it connected but
      hidden (a menu item inside a closed panel). The walk stops at a candidate `blocked` rules out (under a modal).
@@ -221,6 +229,7 @@ function homeOf(el: HTMLElement | null): { home: () => HTMLElement | null; give:
     for (let h = home(); h && !seen.has(h); h = h === el ? up?.() ?? null : layerOf(h)?.back?.() ?? null) {
       if (blocked?.(h)) return false;
       seen.add(h);
+      if (h === document.body) continue;   /* opened with nothing focused: no home to go back to */
       h.focus({ preventScroll: true });
       if (document.activeElement === h) return true;
     }
@@ -230,9 +239,18 @@ function homeOf(el: HTMLElement | null): { home: () => HTMLElement | null; give:
 }
 
 const traps: HTMLElement[] = [];
-/* one record per trap set up and not yet released, with the trap's way back in (the first stop it chose, else the
-   next stop that takes the focus, else the trap's root). Two traps on one root keep a record each */
-const entries: { root: HTMLElement; enter: () => HTMLElement | null }[] = [];
+/* where a trap gives the focus back. `blocked`: a place the focus must not go (under a modal), where it stops instead;
+   returns whether something took the focus */
+type Give = (blocked?: (h: HTMLElement) => boolean) => boolean;
+/* one record per trap set up and not yet released (two traps on one root keep a record each): its root; where it
+   starts (its initial element, else its first control, else itself); its way back in (that start, else the next stop
+   that takes the focus, else its root); and where it gives the focus back, changeable: a trap set up under one that
+   already has the focus (an overlay opened inside it that registered first, #104) takes over where that one would
+   give it back, and that one gives it to this trap instead, so closing the inner one leaves the focus in the outer
+   one, not on the page under it */
+const entries: { root: HTMLElement; first: () => HTMLElement; enter: (skip?: HTMLElement) => HTMLElement | null; give: { get: () => Give; set: (g: Give) => void }; before: () => WeakSet<Layer> }[] = [];
+/* the newest record of a trap on `root` */
+const entryOf = (root: HTMLElement) => { for (let k = entries.length - 1; k >= 0; k--) if (entries[k].root === root) return entries[k]; return undefined; };
 /* the layer a trap lies in: its own (the same element), else the nearest one holding it. Not one inside it (an inline
    panel opened from it), and not one beside it in a shared portal. Looked up when needed, so the order a trap and its
    layer were set up in does not matter. */
@@ -255,16 +273,22 @@ function coverSince(before: WeakSet<Layer>, root: HTMLElement): Layer | null {
   }
   return null;
 }
-/* puts the focus into layer `l`: through the top trap in it (that trap's first stop and fallbacks), else on the
-   layer's first stop, else on the layer's element */
-function enter(l: Layer) {
-  for (let k = entries.length - 1; k >= 0; k--) if (layerOfTrap(entries[k].root) === l && entries[k].enter()) return;
-  const box = l.el!;
-  for (const c of [...focusables(box), box]) {
-    if (c === box && !box.hasAttribute('tabindex')) box.tabIndex = -1;
-    c.focus({ preventScroll: true });
-    if (document.activeElement === c) return;
+/* the top layer that hides the page under it (as coverSince), whenever it was shown, other than those `root` holds
+   (the closing trap's own, and inline ones inside it, which go with it). A layer holding `root` counts: closing an
+   inline trap inside a dialog leaves the focus in that dialog */
+function topCover(root: HTMLElement): Layer | null {
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const l = stack[i];
+    if (!l.paused && l.inert && hostOf(l.el) && !root.contains(l.el!)) return l;
   }
+  return null;
+}
+/* puts the focus into layer `l`: through the top trap in it (that trap's first stop and fallbacks), else on the
+   layer's first control, also one reached by the arrow keys (a menu's items), else on the layer's element. Nothing
+   inside `skip` (a closing inline panel, about to go) */
+function enter(l: Layer, skip?: HTMLElement) {
+  for (let k = entries.length - 1; k >= 0; k--) if (layerOfTrap(entries[k].root) === l && entries[k].enter(skip)) return;
+  focusInto(l.el!, undefined, skip);
 }
 /** A focus trap's release, which gives focus back to where it was when the trap began; `resume()` puts focus back in
     the trap after its root was hidden (Suspense, Activity) and shown again, and returns the element it focused (null
@@ -272,11 +296,76 @@ function enter(l: Layer) {
     scrolling: a panel that scrolls brings them into view itself (#242), and only while they still hold the focus (an
     app's focus handler may have moved it on). */
 export type FocusTrap = (() => void) & { resume(): HTMLElement | null; readonly first: HTMLElement };
+/** The shown modal layer's element that `el` lies under (on the page, or in a layer below it), other than the layer of
+    `except`; null when none does. Where an anchored panel opened at once with a dialog around it gives the focus back:
+    not to the page under that dialog (#104). */
+export function modalCover(el: HTMLElement, except?: HTMLElement): HTMLElement | null {
+  const skip = except ? layerIndexOf(except) : -1;
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const l = stack[i];
+    if (i === skip || l.paused || !l.modal || !l.el) continue;
+    return layerIndexOf(el) < i ? l.el : null;
+  }
+  return null;
+}
+/* the opening of the overlay holding `el`: its layer's (an order it was pushed with comes first; the layer whose element
+   holds it, not one beside it in a shared portal; paused too, as hiding an overlay does not change where it was
+   opened), else its portal's (no layer yet, or already removed) */
+function orderOf(el: HTMLElement): LayerOrder | undefined {
+  for (let i = stack.length - 1; i >= 0; i--) if (stack[i].el?.contains(el)) return stack[i].order;
+  const h = hostOf(el);
+  return h ? hostOrder.get(h) : undefined;
+}
+/** Whether the overlay holding `el` was opened inside the one holding `outer` (its opening descends from that one's),
+    known from their portals before either has pushed a layer: an inner one whose effects came first. */
+export function openedInside(el: HTMLElement, outer: HTMLElement): boolean {
+  const o = orderOf(outer);
+  return !!o && descends(orderOf(el), o);
+}
+/** The element of the shown layer that the overlay holding `el` was opened inside: the nearest of its opening's
+    ancestors that has a shown layer; null when there is none. Where an anchored panel opened at once with a popover
+    around it gives the focus back: into that popover, not to the page (#104). */
+export function openedIn(el: HTMLElement): HTMLElement | null {
+  const o = orderOf(el);
+  for (let p = o?.parent ?? null; p; p = p.parent) {
+    for (let j = stack.length - 1; j >= 0; j--) if (stack[j].order === p && !stack[j].paused && stack[j].el) return stack[j].el;
+  }
+  return null;
+}
+/* into a layer's element: `start` (where its trap starts), else its first control that takes the focus, also one out
+   of the Tab order (a menu's items, reached by the arrow keys), else the element itself */
+const ROVING = '[tabindex="-1"]:not(:disabled):not([aria-disabled="true"])';
+const focusInto = (el: HTMLElement, start?: HTMLElement, skip?: HTMLElement): HTMLElement | null => {
+  for (const c of [start, ...focusables(el), ...el.querySelectorAll<HTMLElement>(ROVING), el]) {
+    if (!c || skip?.contains(c)) continue;
+    if (c === el && !el.hasAttribute('tabindex')) el.tabIndex = -1;
+    const was = document.activeElement;
+    c.focus({ preventScroll: true });
+    const a = document.activeElement as HTMLElement | null;
+    if (a === c) return c;
+    if (a !== was && a && a !== document.body) return a;   /* moved on by a focus handler */
+  }
+  return null;
+};
+/** Whether the layer holding `el` is under one that has the focus or that is a shown modal (an overlay opened inside
+    it whose effects came first, or a modal opened above it meanwhile): then it takes no focus as it opens or is shown
+    again. 'focus' when a layer above has the focus, 'modal' when only a modal is above it, false otherwise. */
+export function heldAbove(el: HTMLElement): 'focus' | 'modal' | false {
+  const i = layerIndexOf(el);
+  if (i < 0) return false;
+  const a = document.activeElement;
+  if (a && a !== document.body && layerIndexOf(a) > i) return 'focus';
+  return stack.slice(i + 1).some((l) => !l.paused && l.modal) ? 'modal' : false;
+}
 export function trapFocus(root: HTMLElement, initial?: HTMLElement | null): FocusTrap {
+  /* the focus already in a layer above this one (an overlay opened inside it, whose effects came first: both open at
+     once, or an Activity showing them again, #104) stays there; this one gives focus back where that one would */
+  const now = document.activeElement as HTMLElement | null, above = heldAbove(root);
+  const under = above !== false;
   const { home, give } = homeOf(opener());
   /* the layers shown as this trap begins: on release, a modal shown since (opened or shown again) above where the
      focus would go back keeps the focus */
-  const before = new WeakSet(stack.filter((l) => !l.paused));
+  let before = new WeakSet(stack.filter((l) => !l.paused));
   /* a layer opened above this one from inside it falls back here when its opener is gone */
   const own = layerOf(root);
   if (own && !own.back && own.el && (own.el === root || root.contains(own.el))) own.back = home;
@@ -284,19 +373,42 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null): Focu
   const firstOf = () => (initial && root.contains(initial) ? initial : null) ?? root.querySelector<HTMLElement>('[data-autofocus]') ?? focusables(root)[0] ?? root;
   const first = firstOf();
   if (first === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
-  first.focus({ preventScroll: true });
-  /* focus `to`, or when it no longer takes it (disabled while hidden), the first control that does, else the panel */
-  const land = (to: HTMLElement): HTMLElement | null => {
+  /* focus `to`, or when it no longer takes it (disabled while hidden), the first control that does, else the panel;
+     never one `blocked` rules out (under a modal) */
+  const land = (to: HTMLElement, blocked?: (h: HTMLElement) => boolean, self = true): HTMLElement | null => {
     for (const c of [to, ...focusables(root), root]) {
+      if (blocked?.(c) || (!self && c === root)) continue;
       if (c === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
+      const was = document.activeElement;
       c.focus({ preventScroll: true });
-      if (document.activeElement === c) return c;
+      const a = document.activeElement as HTMLElement | null;
+      if (a === c) return c;
+      /* a focus handler moved it on (to a field of its own choosing, or into a menu it opened): that is where it went */
+      if (a !== was && a && a !== document.body) return a;
     }
     return null;
   };
-  const entry = { root, enter: () => land(firstOf()) };
-  entries.push(entry);
   let released = false;
+  let giveNow: Give = give;
+  /* registered before anything is focused: a focus handler may set up a trap that looks for this one */
+  const entry = { root, first: firstOf, enter: (skip?: HTMLElement) => land(firstOf(), skip && ((c) => skip.contains(c)), false) ?? focusInto(root, undefined, skip), give: { get: () => giveNow, set: (g: Give) => { giveNow = g; } }, before: () => before };
+  entries.push(entry);
+  /* its first stop. One it chose itself (a mark, its first control) that refuses the focus (disabled for now) gives
+     way to the next that takes it; an `initial` the caller passed is tried alone, as that caller goes on through its
+     own ways in (a Drawer's body before its header) */
+  if (!under) { if (first === initial) first.focus({ preventScroll: true }); else land(first); }
+  else if (above === 'modal' && now && now !== document.body && !root.contains(now) && layerIndexOf(now) < layerIndexOf(root)) {
+    /* re-opened during its exit above a modal opened meanwhile, with an overlay still open inside it: the focus, left
+       in that modal (now under this one, and hidden), goes to the top shown modal layer, the one Escape now closes:
+       where its trap starts (an action sheet's Cancel), or its first control (a menu that only holds the scroll) */
+    const i0 = layerIndexOf(root);
+    for (let i = stack.length - 1; i > i0; i--) {
+      const l = stack[i];
+      if (l.paused || !l.modal || !l.el) continue;
+      enter(l);
+      break;
+    }
+  }
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'Tab') return;
     /* move focus ourselves: WebKit's default Tab skips buttons, which would let focus escape the trap */
@@ -304,6 +416,40 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null): Focu
     step(root, document.activeElement, e.shiftKey);
   };
   root.addEventListener('keydown', onKey);
+  if (above === 'focus') {
+    /* the nearest trap above this one, among those opened inside it: it gives the focus here from now on (while this
+       one is still set up), and this one gives it where that one would have */
+    const mineL = layerOfTrap(root), i0 = mineL ? stack.indexOf(mineL) : -1;
+    let inner: HTMLElement | undefined, at = Infinity;
+    for (const t of traps) {
+      const l = layerOfTrap(t), i = l ? stack.indexOf(l) : -1;
+      if (t !== root && i > i0 && i < at && mineL?.order && descends(l!.order, mineL.order)) { inner = t; at = i; }
+    }
+    const innerE = inner && entryOf(inner), rec = innerE?.give;
+    if (innerE && rec) {
+      giveNow = rec.get();
+      /* the way back is that one's, so what was shown when it began is too: a modal shown since then still covers it */
+      before = innerE.before();
+      /* this one gone: where this one gives it now (to a trap set up under it since, or on down). This setup, not
+         another on the same root; and not into it while a modal hides it */
+      const here = () => !released && !layerOfTrap(root)?.paused;
+      rec.set((blocked) => {
+        if (!here()) return giveNow(blocked);
+        return !!(land(firstOf(), blocked, false) ?? (blocked?.(root) ? null : focusInto(root)));
+      });
+      /* and a layer opened from inside that one, whose opener has gone, falls back here too (two Sheets in a Dialog,
+         the lower one closed first) */
+      const innerL = layerOfTrap(inner!), back = innerL?.back;
+      /* once this one is gone, the old way on down; once only, as that way may come back here through this layer */
+      let busy = false;
+      if (innerL) innerL.back = () => {
+        if (here()) return firstOf();
+        if (busy) return null;
+        busy = true;
+        try { return back?.() ?? null; } finally { busy = false; }
+      };
+    }
+  }
   const release = () => {
     /* once: a second call must not take a newer trap on the same root out, nor move the focus again */
     if (released) return;
@@ -319,17 +465,40 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null): Focu
        opened from inside this trap (an inline panel) and is still open. Focus already in or above that modal stays;
        else the chain of openers is walked down only as far as that modal, and with nothing there, the focus goes
        into the modal as its own trap would put it */
-    const cover = coverSince(before, root);
-    if (!cover) { give(); return; }
+    /* last: nothing took the focus, or what did is under a modal (one a focus handler on the way showed): into the
+       top modal that hides the page, if there is one, rather than left on <body> or under it. Never into this
+       closing root */
+    const settle = (cover?: Layer | null) => {
+      for (let n = 0; n < 3; n++) {
+        /* the top cover, or the one shown since when it is higher (an inline modal inside this root, still open) */
+        let t = topCover(root);
+        if (cover && stack.includes(cover) && (!t || stack.indexOf(cover) > stack.indexOf(t))) t = cover;
+        const now = document.activeElement;
+        if (!t) return;
+        /* already in it; but not in this closing root inside it, unless the cover itself is in there */
+        if (now && t.el!.contains(now) && (!root.contains(now) || root.contains(t.el!))) return;
+        if (now && now !== document.body && !root.contains(now) && layerIndexOf(now) >= stack.indexOf(t)) return;
+        /* entered again if a focus handler there shows another modal */
+        enter(t, root.contains(t.el!) ? undefined : root);
+      }
+    };
+    const since = coverSince(before, root), top = topCover(root);
+    /* a modal shown before this trap began but above the one shown since (a way back taken over from an overlay
+       opened inside this one, #104) covers it too */
+    const cover = since && top && stack.indexOf(top) > stack.indexOf(since) ? top : since;
+    if (!cover) {
+      /* not under a modal shown before it either (one the way back, taken over from an overlay opened inside this
+         one, #104, leads under) */
+      giveNow(top ? (h) => layerIndexOf(h) < stack.indexOf(top) : undefined);
+      settle();
+      return;
+    }
     const at = () => stack.indexOf(cover);
     /* focus in or above the cover stays. While the focus is inside this closing root, that holds only when the
        cover's own element contains it (an inline panel), not when the two merely share a portal */
     if (a && a !== document.body && (root.contains(a) ? cover.el!.contains(a) : layerIndexOf(a) >= at())) return;
-    if (give((h) => layerIndexOf(h) < at())) return;
-    /* an opener's focus handler may have moved the focus on or closed the cover: check both again */
-    const now = document.activeElement;
-    if (now && now !== document.body && !root.contains(now)) return;
-    if (at() >= 0) enter(cover);
+    giveNow((h) => layerIndexOf(h) < at());
+    settle(cover);
   };
   return Object.assign(release, {
     first,
@@ -362,8 +531,114 @@ export function tabFrom(from: HTMLElement, back = false): boolean {
 /* back: where the layer gives focus back to on closing, while that is still in the document; tab: its own Tab from
    an element inside it (see tabFrom); paused: its overlay is hidden for now (Suspense, Activity), so it keeps its place
    in the stack but locks nothing, hides nothing and takes no Escape until it is shown again */
-type Layer = { onEscape: () => void; modal: boolean; el: HTMLElement | null; inert: boolean; back?: () => HTMLElement | null; tab?: (from: HTMLElement, back: boolean) => boolean; paused?: boolean };
+type Layer = { onEscape: () => void; modal: boolean; el: HTMLElement | null; inert: boolean; back?: () => HTMLElement | null; tab?: (from: HTMLElement, back: boolean) => boolean; paused?: boolean; rank: number; own?: boolean; order?: LayerOrder };
 const stack: Layer[] = [];
+
+/* ---- the order of layers (#104). A layer's place is its opening's rank: openings are ranked in the order they are
+   first registered, an opening's ancestors (the overlays it was opened inside) before it. So an overlay opened inside
+   another is always above it, even when it registers first (React connects a child's effects before its parent's:
+   both open at once, or an Activity showing them again), and two unrelated overlays stay in the order they were
+   opened. An opening keeps its rank while it is set aside (paused, and taken down so: Activity hides an overlay by
+   pausing its layer, then removing it, and shows it again by pushing one) and comes back to its place. One whose
+   layers were all removed while shown was closed: when it pushes a layer again (re-opened during its exit, a tooltip
+   shown again as it fades, a long-lived portal's next layer) it is a new opening, above what was opened meanwhile. */
+/** An overlay opening's place among the layers (opaque): made with the opening it was opened inside, ranked when it,
+    or an opening inside it, first registers a layer. Pass it as `pushLayer`'s `opts.order`, or give it to the
+    overlay's portal with `setLayerOrder` so that every layer whose element is in that portal takes it. */
+export type LayerOrder = { readonly parent: LayerOrder | null };
+export const createLayerOrder = (parent: LayerOrder | null = null): LayerOrder => ({ parent });
+let nextRank = 0;
+const ranks = new WeakMap<LayerOrder, number>();
+const rankOf = (o: LayerOrder): number => {
+  let r = ranks.get(o);
+  /* not ranked yet, or ranked before its parent was renewed (re-opened during its exit while this one had no layer):
+     after its parent */
+  const p = o.parent ? rankOf(o.parent) : -1;
+  if (r === undefined || r < p) { r = nextRank++; ranks.set(o, r); }
+  return r;
+};
+const hostOrder = new WeakMap<HTMLElement, LayerOrder>();
+/* the portals given an order, for placing those that hold none of their opening's shown layers (see placeHosts) */
+const orderedHosts = new Set<HTMLElement>();
+/* openings whose layers were all removed while shown: renewed when they push one again */
+const closed = new WeakSet<LayerOrder>();
+/** Gives a portal (a child of <body>) its opening's order: a layer whose element is inside it takes that place unless
+    `pushLayer` is given its own, a layer pushed from inside it before this was called too. null forgets it. */
+export function setLayerOrder(host: HTMLElement, order: LayerOrder | null) {
+  if (!order) {
+    hostOrder.delete(host); orderedHosts.delete(host);
+    /* the layers it holds no longer belong to that opening: they keep their place, as layers without an order */
+    for (const l of stack) if (!l.own && l.el && hostOf(l.el) === host) l.order = undefined;
+    return;
+  }
+  hostOrder.set(host, order); orderedHosts.add(host);
+  /* layers pushed from inside it already (their effects ran before the portal's own) take its place now: a new one
+     when that opening was closed, as when they had been pushed with it */
+  let moved = false;
+  for (const l of stack) if (!l.own && l.el && hostOf(l.el) === host) { l.order = order; l.rank = rankOf(order); moved = true; }
+  if (moved && closed.has(order)) { closed.delete(order); renew(order); }
+  if (moved) stack.sort((x, y) => x.rank - y.rank);
+  placeHosts(host);
+  if (moved) syncHidden();
+}
+const descends = (o: LayerOrder | undefined, of: LayerOrder) => { for (let p = o?.parent ?? null; p; p = p.parent) if (p === of) return true; return false; };
+function renew(order: LayerOrder) {
+  const inner = stack.filter((l) => l.order && descends(l.order, order)).sort((x, y) => x.rank - y.rank);
+  ranks.delete(order);
+  const r = rankOf(order);
+  for (const l of stack) if (l.order === order) l.rank = r;
+  const seen = new Set<LayerOrder>();
+  for (const l of inner) { const o = l.order!; if (!seen.has(o)) { seen.add(o); ranks.delete(o); } l.rank = rankOf(o); }
+  stack.sort((x, y) => x.rank - y.rank);
+}
+/* paint order follows the stack: overlays share one z-index, so the later portal in <body> paints on top. Only
+   portals that carry an order (the library's own) are moved, and only among themselves. `entering` is the portal whose
+   layer has just come in or been shown again (its entrance and its focus under way) */
+function placeHosts(entering?: HTMLElement | null) {
+  /* each ordered host at the place of its topmost shown layer (a paused one holds no place) */
+  const top = new Map<HTMLElement, number>();
+  stack.forEach((l, i) => { const h = !l.paused && l.el && hostOf(l.el); if (h && hostOrder.has(h)) top.set(h, i); });
+  /* a portal given an opening's order that holds none of its shown layers (a context menu's scrim and lifted item,
+     beside the menu's own portal) goes just under the lowest portal that holds them */
+  const lowest = new Map<LayerOrder, number>();
+  for (const [h, i] of top) { const o = hostOrder.get(h)!; if (!(lowest.get(o)! <= i)) lowest.set(o, i); }
+  for (const h of orderedHosts) {
+    if (!h.isConnected) { orderedHosts.delete(h); continue; }
+    const i = top.has(h) ? undefined : lowest.get(hostOrder.get(h)!);
+    if (i !== undefined) top.set(h, i - 0.5);
+  }
+  const list = [...top.keys()].sort((x, y) => top.get(x)! - top.get(y)!);
+  if (list.length < 2) return;
+  /* the fewest moves, and not of what a move would cost: the most valued chain already in order stays where it is and
+     the rest go in around it. Without moveBefore a move takes a portal out of the document: an <iframe> in it loads
+     again and a <video> stops (kept above all), and its CSS transitions end (the entering portal's are under way) */
+  const keepsState = canMoveBefore();
+  const worth = list.map((h) => 1 + (h === entering ? 10 : 0) + (!keepsState && h.querySelector('iframe, video, audio, object, embed') ? 100 : 0));
+  const best: number[] = [], prev: number[] = [];
+  list.forEach((h, j) => {
+    best[j] = worth[j]; prev[j] = -1;
+    for (let i = 0; i < j; i++) if (best[i] + worth[j] > best[j] && list[i].compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING) { best[j] = best[i] + worth[j]; prev[j] = i; }
+  });
+  const stay = new Set<HTMLElement>();
+  for (let j = best.indexOf(Math.max(...best)); j >= 0; j = prev[j]) stay.add(list[j]);
+  let after: HTMLElement | null = null;
+  const first = list.find((h) => stay.has(h))!;
+  for (const h of list) {
+    if (!stay.has(h) && !(after && after.nextSibling === h)) move(h, after ? after.nextSibling : first);
+    after = h;
+  }
+}
+const canMoveBefore = () => typeof (Element.prototype as { moveBefore?: unknown }).moveBefore === 'function';
+/* moveBefore (where there is one) keeps an <iframe>'s document, media playing, animations and transitions running */
+function move(h: HTMLElement, before: Node | null) {
+  const a = document.activeElement as HTMLElement | null, had = a && h.contains(a) ? a : null;
+  const parent = h.parentNode as (ParentNode & Node & { moveBefore?: (n: Node, c: Node | null) => void }) | null;
+  if (!parent) return;
+  try { if (canMoveBefore()) { parent.moveBefore!(h, before); return; } } catch { /* not movable so: insert */ }
+  parent.insertBefore(h, before);
+  if (had && document.activeElement !== had) had.focus({ preventScroll: true });
+}
+
 /* the index of the layer that holds `node`: the top one whose element holds it, else (a scrim beside the panel in its
    portal) the top one whose portal holds it. By the element first, so two panels mounted in one container (a core
    user's own #overlays) are told apart. */
@@ -429,22 +704,34 @@ const onKeydown = (e: KeyboardEvent) => {
     overlay's element (any element inside its portal). `opts.back` says where the overlay gives focus back to on
     closing (a focus trap records its own); a layer opened from inside this one goes there when its opener is gone.
     `opts.tab` handles Tab from an element inside a layer that is not a focus trap (see `tabFrom`): true when it
-    moved focus, false to leave it to the browser. Returns the removal, whose `pause(true)` sets the layer aside while
+    moved focus, false to leave it to the browser. `opts.order` places it among the layers by its opening (see
+    `LayerOrder`; by default the order of its portal, else the order it is pushed in). Returns the removal, whose `pause(true)` sets the layer aside while
     its overlay is hidden (Suspense, Activity: it keeps its place, so layers above and below it stay in order, but locks,
     hides and takes nothing) and `pause(false)` brings it back. */
 export type LayerRemoval = (() => void) & { pause(on: boolean): void };
-export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement | null = null, opts: { inert?: boolean; back?: () => HTMLElement | null; tab?: (from: HTMLElement, back: boolean) => boolean } = {}): LayerRemoval {
-  const layer: Layer = { onEscape, modal, el, inert: opts.inert ?? modal, back: opts.back, tab: opts.tab };
+export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement | null = null, opts: { inert?: boolean; back?: () => HTMLElement | null; tab?: (from: HTMLElement, back: boolean) => boolean; order?: LayerOrder } = {}): LayerRemoval {
+  const host = el && hostOf(el), order = opts.order ?? (host ? hostOrder.get(host) : undefined);
+  /* its opening was closed (every layer removed), as when re-opened during its exit: a new opening, a new place, and
+     the overlays still open inside it come along above it */
+  if (order && closed.has(order)) { closed.delete(order); renew(order); }
+  const layer: Layer = { onEscape, modal, el, inert: opts.inert ?? modal, back: opts.back, tab: opts.tab, rank: order ? rankOf(order) : nextRank++, own: !!opts.order, order };
   if (!stack.length) document.addEventListener('keydown', onKeydown);
-  stack.push(layer); syncLock(); syncHidden();
+  /* in its rank's place: above every layer ranked before it, below any ranked after (an overlay opened inside it
+     that registered first) */
+  let at = stack.length;
+  while (at > 0 && stack[at - 1].rank > layer.rank) at--;
+  stack.splice(at, 0, layer); placeHosts(host); syncLock(); syncHidden();
   const remove = () => {
     const i = stack.indexOf(layer);
-    if (i >= 0) stack.splice(i, 1);
+    if (i < 0) return;
+    stack.splice(i, 1);
+    const o = layer.order;
+    if (o && !layer.paused && !stack.some((l) => l.order === o)) closed.add(o);
     if (!stack.length) document.removeEventListener('keydown', onKeydown);
-    syncLock(); syncHidden();
+    placeHosts(); syncLock(); syncHidden();
   };
   return Object.assign(remove, {
-    pause(on: boolean) { if (!!layer.paused === on || !stack.includes(layer)) return; layer.paused = on; syncLock(); syncHidden(); },
+    pause(on: boolean) { if (!!layer.paused === on || !stack.includes(layer)) return; layer.paused = on; placeHosts(on ? null : hostOf(layer.el)); syncLock(); syncHidden(); },
   });
 }
 /** Whether `target` is inside a layer opened above the layer whose element is `el` — a list opened from a popover
