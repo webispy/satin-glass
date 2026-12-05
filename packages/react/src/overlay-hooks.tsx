@@ -242,6 +242,27 @@ export function revealFocus(n: HTMLElement, el: Element | null, opening = false)
 }
 
 const left = new WeakMap<HTMLElement, { at: number }>();
+const visibleFocus = (e: Element) => { try { return e.matches(':focus-visible'); } catch { return true; } };
+/* what a focus can mean to come back to: a control, an editing area, a widget or composite widget by its role; not a
+   plain container (a page's <main tabindex=-1>, a section, a list, a group), which Safari focuses when a button inside
+   it is clicked. The role is the first token of `role` ARIA knows (a fallback list: role="group toolbar" is a group) */
+const CONTROL = 'button, a[href], input, select, textarea, summary, [contenteditable]:not([contenteditable="false"])';
+const WIDGET_ROLES = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'menuitem', 'menuitemcheckbox',
+  'menuitemradio', 'option', 'textbox', 'searchbox', 'combobox', 'slider', 'spinbutton', 'scrollbar', 'gridcell',
+  'columnheader', 'rowheader', 'row', 'treeitem', 'listbox', 'grid', 'treegrid', 'tree', 'menu', 'menubar', 'tablist',
+  'radiogroup', 'toolbar']);
+const OTHER_ROLES = new Set(['alert', 'alertdialog', 'application', 'article', 'banner', 'blockquote', 'caption', 'cell',
+  'code', 'complementary', 'contentinfo', 'definition', 'deletion', 'dialog', 'directory', 'document', 'emphasis', 'feed',
+  'figure', 'form', 'generic', 'group', 'heading', 'img', 'insertion', 'list', 'listitem', 'log', 'main', 'marquee', 'math',
+  'meter', 'navigation', 'none', 'note', 'paragraph', 'presentation', 'progressbar', 'region', 'rowgroup', 'search',
+  'separator', 'status', 'strong', 'subscript', 'superscript', 'table', 'tabpanel', 'term', 'time', 'timer', 'tooltip']);
+const isWidget = (e: Element) => {
+  if (e.matches(CONTROL)) return true;
+  const role = (e.getAttribute('role') ?? '').trim().toLowerCase().split(/\s+/).find((r) => WIDGET_ROLES.has(r) || OTHER_ROLES.has(r));
+  if (role) return WIDGET_ROLES.has(role) || (role === 'separator' && e.hasAttribute('tabindex'));   /* a splitter */
+  /* a grid's cells and rows need no role of their own */
+  return e.matches('td, th, tr') && !!e.closest('[role~="grid" i], [role~="treegrid" i]');
+};
 
 /** usePanelScroll's work on one scroller; returns what undoes it */
 export function watchPanelScroll(n: HTMLElement): () => void {
@@ -531,6 +552,8 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     hidden.current = false;   /* a new opening (StrictMode's second, or one after a close while hidden) */
     p.removeAttribute('inert');   /* re-opened mid-exit */
     before.current = focusFirst ? document.activeElement : null;
+    /* read now: the panel takes the focus once it opens, and an anchor given later is followed after that */
+    const keyed = before.current ? visibleFocus(before.current) : true;
     /* the element anchor the panel follows (null for a DOMRect or no anchor) */
     let el: HTMLElement | null = null, unfollow = () => {};
     /* the strip (data-sg-closes-anchored) whose scrolling took the anchor out of sight, if that closed the panel */
@@ -538,9 +561,16 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     const shut = (why: 'anchor' | 'backdrop') => { if (!hidden.current) close.current(why); };
     /* Safari does not focus a button on click (the page, or a focusable container around it, has focus instead):
        fall back to the anchor so focus still goes home */
+    /* whether the focus was on a plain container holding the anchor that the reader did not focus with the keyboard
+       (Safari's stand-in for the clicked button; :focus-visible tells a keyboard focus), decided against the first
+       element anchor while it is in the page: once that anchor has gone, that container is not where the focus goes
+       back (nothing is; the app or the browser decides). A control holding it (a button whose part is the anchor) and
+       a container the reader focused from the keyboard still are */
+    let stoodIn: boolean | null = null;
     const home = () => {
       const prev = before.current as HTMLElement | null;
       const b = (!prev || prev === document.body || (el && prev !== el && prev.contains(el))) && el ? el : prev;
+      if (b === prev && stoodIn && !el?.isConnected) return null;
       return b && b.isConnected ? b : null;
     };
     /* an anchored panel never makes the page inert: a context menu's lifted item and scrim live in their own portal */
@@ -590,6 +620,11 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     const follow = (to: Anchor) => {
       unfollow();
       el = to instanceof HTMLElement ? to : null;
+      if (el && stoodIn === null) {
+        const prev = before.current as HTMLElement | null;
+        stoodIn = !!prev && prev !== document.body && prev !== el && prev.contains(el) && !isWidget(prev)
+          && !keyed;
+      }
       const r = rectOf(to);
       /* the panel is portalled to the body, out of the anchor's writing direction: it takes the anchor's (or, for a
          point, the opener's), so start and end are placed by it, its contents run in it, and a menu opened from an
