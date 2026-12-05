@@ -14,8 +14,10 @@
 .sg-check--radio .sg-check__box { border-radius: 50%; }
 .sg-check:active:not([data-disabled="true"]) .sg-check__box { transform: var(--_rm-none, scale(0.9)); transition-duration: var(--sg-duration-instant); }
 .sg-check__input:focus-visible + .sg-check__box { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
-.sg-check__input:checked + .sg-check__box, .sg-check__input:indeterminate + .sg-check__box { background: var(--sg-accent); box-shadow: inset 0 0 0 1.5px var(--sg-accent); }
-.sg-check__input:checked:focus-visible + .sg-check__box, .sg-check__input:indeterminate:focus-visible + .sg-check__box { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+/* "part chosen" is a checkbox's: a radio is :indeterminate too while no radio of its group is chosen (a RadioGroup
+   with no value), and must not look chosen then. :where keeps the weight the high-contrast ring below is set against */
+.sg-check__input:checked + .sg-check__box, .sg-check__input:where([type="checkbox"]):indeterminate + .sg-check__box { background: var(--sg-accent); box-shadow: inset 0 0 0 1.5px var(--sg-accent); }
+.sg-check__input:checked:focus-visible + .sg-check__box, .sg-check__input:where([type="checkbox"]):indeterminate:focus-visible + .sg-check__box { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 /* the tick is drawn (stroke-dashoffset) on the snappy spring */
 .sg-check__mark { width: 16px; height: 16px; color: var(--sg-on-accent); fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 /* the tick draws in on the snappy spring, and only on the way in: unchecked it fades with the box (undrawing on a
@@ -27,7 +29,7 @@
 .sg-check__tick { stroke-dasharray: 20; stroke-dashoffset: var(--_rm-zero, 23); opacity: 0; transition: var(--_rm-fade-t, opacity var(--sg-duration-fast) ease, stroke-dashoffset 0s linear var(--sg-duration-fast)); }
 .sg-check__dash { opacity: 0; transform: var(--_rm-none, scaleX(0.3)); transform-origin: center; transition: var(--_rm-fade-t, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
 .sg-check__input:checked:not(:indeterminate) + .sg-check__box .sg-check__tick { stroke-dashoffset: var(--_rm-zero, 3); opacity: 1; transition: var(--_rm-fade-t, opacity 0s, stroke-dashoffset var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
-.sg-check__input:indeterminate + .sg-check__box .sg-check__dash { opacity: 1; transform: none; }
+.sg-check__input:where([type="checkbox"]):indeterminate + .sg-check__box .sg-check__dash { opacity: 1; transform: none; }
 /* radio: an inner dot grows on the snappy spring */
 .sg-check__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sg-on-accent); transform: var(--_rm-none, scale(0)); opacity: var(--_rm-zero, 1); transition: var(--_rm-fade-t, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
 .sg-check__input:checked + .sg-check__box .sg-check__dot { transform: var(--_rm-none, scale(1)); opacity: 1; }

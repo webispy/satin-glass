@@ -39,6 +39,11 @@ await go('selection');
   await p.getByRole('checkbox', { name: '화장실' }).click();
   const ind1 = await parent.evaluate((e) => e.indeterminate);
   ok('checkbox: "all" shows mixed, checks every child, and goes mixed again when one is cleared', ind0 && allChecked && ind1, `${ind0} → all ${allChecked} → ${ind1}`);
+  await p.waitForTimeout(300);
+  /* drawn as a chosen box is (one of its children still chosen), in whatever theme the page is in */
+  const mixed = await parent.evaluate((e) => ({ bg: getComputedStyle(e.nextElementSibling).backgroundColor, dash: +getComputedStyle(e.nextElementSibling.querySelector('.sg-check__dash')).opacity }));
+  const chosen = await p.locator('.sg-check__input').evaluateAll((xs) => { const x = xs.slice(1, 5).find((i) => i.checked); return x && getComputedStyle(x.nextElementSibling).backgroundColor; });
+  ok('checkbox: mixed is drawn filled, with the dash', !!chosen && mixed.bg === chosen && mixed.dash === 1, JSON.stringify({ ...mixed, chosen }));
 }
 /* ---------------- radio */
 {
@@ -49,6 +54,21 @@ await go('selection');
   ok('radio: ↓ moves to and selects the next (native radio group)', await p.getByRole('radio', { name: '자동차' }).isChecked());
   await p.keyboard.press('ArrowDown');
   ok('radio: a disabled radio is skipped by the arrows', !(await p.getByRole('radio', { name: '배 (운항 중단)' }).isChecked()));
+  /* a group with nothing chosen (a RadioGroup with no value): every radio of it is :indeterminate then, and none may
+     look chosen. Cleared here in the page, as such a group renders, and put back after */
+  const none = await p.getByRole('group', { name: '이동 수단' }).evaluate(async (g) => {
+    const ins = [...g.querySelectorAll('.sg-check__input')], was = ins.find((i) => i.checked);
+    /* an unchosen radio's box as it is drawn at rest (the arrows above have just moved the choice, and the box they
+       left eases out of the chosen colour), in whatever theme the page is in */
+    await new Promise((r) => setTimeout(r, 400));
+    const plain = getComputedStyle(ins.find((i) => !i.checked && !i.disabled).nextElementSibling).backgroundColor;
+    ins.forEach((i) => { i.checked = false; });
+    await new Promise((r) => setTimeout(r, 400));
+    const out = ins.map((i) => ({ ind: i.matches(':indeterminate'), bg: getComputedStyle(i.nextElementSibling).backgroundColor }));
+    if (was) was.checked = true;
+    return { plain, out };
+  });
+  ok('radio: with none of its group chosen, no radio looks chosen', none.out.length > 1 && none.out.every((r) => r.ind && r.bg === none.plain), JSON.stringify(none));
 }
 /* ---------------- choice list */
 {
