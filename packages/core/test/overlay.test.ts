@@ -236,6 +236,113 @@ describe('layer stack', () => {
     expect(t.contains(document.activeElement)).toBe(false);
     popM(); trap(); pop();
   });
+  /* #115: closed while hidden, under a modal opened meanwhile outside what was hidden: its opener lies under that
+     modal (aria-hidden), so the focus goes into the modal, not back to the opener */
+  it('a trap closed while hidden gives the focus to a modal opened above meanwhile, not to its opener', () => {
+    /* each in its own portal, as an app's page and two overlays are */
+    const opener = html('<button id="open">open</button>').firstElementChild as HTMLElement;
+    const t = html('<div id="t"><button id="in">in</button></div>').firstElementChild as HTMLElement;
+    const m = html('<div id="m"><button id="top">top</button></div>').firstElementChild as HTMLElement;
+    opener.focus();
+    const pop = pushLayer(() => {}, true, t);
+    const trap = trapFocus(t);
+    pop.pause(true);
+    opener.focus();   /* hidden, it let the focus go; the same button opens the other modal */
+    const popM = pushLayer(() => {}, true, m);
+    const trapM = trapFocus(m);
+    (document.activeElement as HTMLElement | null)?.blur();   /* on <body> (or still in the hidden panel) */
+    trap(); pop(); t.remove();
+    expect(document.activeElement).toBe(m.querySelector('#top'));
+    trapM(); popM();
+    expect(document.activeElement).toBe(opener);   /* that modal, closed, gives it back to the opener */
+  });
+  it('a trap closed while hidden goes home past a layer that only locks the scroll (it hides nothing)', () => {
+    const opener = html('<button id="open">open</button>').firstElementChild as HTMLElement;
+    const t = html('<div id="t"><button id="in">in</button></div>').firstElementChild as HTMLElement;
+    const menu = html('<div id="menu"><button id="item">item</button></div>').firstElementChild as HTMLElement;
+    opener.focus();
+    const pop = pushLayer(() => {}, true, t);
+    const trap = trapFocus(t);
+    pop.pause(true);
+    const popMenu = pushLayer(() => {}, true, menu, { inert: false });   /* a context menu: scroll lock only */
+    (document.activeElement as HTMLElement | null)?.blur();
+    trap(); pop();
+    expect(document.activeElement).toBe(opener);
+    popMenu();
+  });
+  it('the modal given the focus takes it where its own trap would: its chosen first stop', () => {
+    const opener = html('<button id="open">open</button>').firstElementChild as HTMLElement;
+    const t = html('<div id="t"><button id="in">in</button></div>').firstElementChild as HTMLElement;
+    const m = html('<div id="m"><button id="del">delete</button><button id="cancel">cancel</button></div>').firstElementChild as HTMLElement;
+    opener.focus();
+    const pop = pushLayer(() => {}, true, t);
+    const trap = trapFocus(t);
+    pop.pause(true);
+    const popM = pushLayer(() => {}, true, m);
+    const trapM = trapFocus(m, m.querySelector<HTMLElement>('#cancel'));   /* an action sheet starts on Cancel */
+    (document.activeElement as HTMLElement | null)?.blur();
+    trap(); pop();
+    expect(document.activeElement).toBe(m.querySelector('#cancel'));
+    trapM(); popM();
+  });
+  it('a trap closed while a modal opened from inside it holds the focus leaves the focus there', () => {
+    const opener = html('<button id="open">open</button>').firstElementChild as HTMLElement;
+    const t = html('<div id="t"><button id="in">in</button><div id="c"><button id="c1">1</button><button id="c2">2</button></div></div>').firstElementChild as HTMLElement;
+    const c = t.querySelector('#c') as HTMLElement;
+    opener.focus();
+    const pop = pushLayer(() => {}, true, t);
+    const trap = trapFocus(t);
+    const popC = pushLayer(() => {}, true, c);   /* an inline modal panel inside it, still open */
+    const trapC = trapFocus(c);
+    (c.querySelector('#c2') as HTMLElement).focus();
+    trap(); pop();
+    expect(document.activeElement).toBe(c.querySelector('#c2'));
+    trapC(); popC();
+  });
+  it('a modal hidden as a trap began and shown again since counts as opened since: the focus goes into it', () => {
+    const opener = html('<button id="open">open</button>').firstElementChild as HTMLElement;
+    const a = html('<div id="a"><button id="ain">a</button></div>').firstElementChild as HTMLElement;
+    const b = html('<div id="b"><button id="bin">b</button></div>').firstElementChild as HTMLElement;
+    const popA = pushLayer(() => {}, true, a);
+    const trapA = trapFocus(a);
+    popA.pause(true);
+    opener.focus();
+    const popB = pushLayer(() => {}, true, b);
+    const trapB = trapFocus(b);   /* opened from the page while A was hidden */
+    popA.pause(false); trapA.resume();   /* A shown again, over the page */
+    (document.activeElement as HTMLElement | null)?.blur();
+    popB(); trapB(); b.remove();
+    expect(a.contains(document.activeElement)).toBe(true);
+    popA(); trapA();
+  });
+  it('a release runs once: called again, it does not take a newer trap on the same root out', () => {
+    const opener = html('<button id="open">open</button>').firstElementChild as HTMLElement;
+    const t = html('<div id="t"><button id="x">x</button><button id="y">y</button></div>').firstElementChild as HTMLElement;
+    opener.focus();
+    const first = trapFocus(t);
+    first();
+    expect(document.activeElement).toBe(opener);
+    const second = trapFocus(t);
+    (t.querySelector('#y') as HTMLElement).focus();
+    first();   /* the old release again */
+    expect(document.activeElement).toBe(t.querySelector('#y'));
+    expect(tabFrom(t.querySelector('#y') as HTMLElement)).toBe(true);   /* the newer trap still takes Tab */
+    second();
+  });
+  it('a trap closed while a modal it opened is above still gives the focus home inside its own layer chain', () => {
+    const opener = html('<button id="open">open</button>').firstElementChild as HTMLElement;
+    const a = html('<div id="a"><button id="ain">a</button></div>').firstElementChild as HTMLElement;
+    const b = html('<div id="b"><button id="bin">b</button></div>').firstElementChild as HTMLElement;
+    opener.focus();
+    const popA = pushLayer(() => {}, true, a);
+    const trapA = trapFocus(a);
+    const popB = pushLayer(() => {}, true, b);
+    const trapB = trapFocus(b);   /* opened from inside A */
+    trapB(); popB();
+    expect(document.activeElement).toBe(a.querySelector('#ain'));
+    trapA(); popA();
+    expect(document.activeElement).toBe(opener);
+  });
   it('a trap set up before its layer is still left out of Tab while that layer is paused', () => {
     const root = html('<div id="t"><button id="x">x</button><button id="y">y</button></div>');
     const t = root.querySelector('#t') as HTMLElement;

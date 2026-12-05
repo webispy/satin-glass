@@ -268,9 +268,13 @@ export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onI
       if (t) t.style.visibility = '';
       hiddenThumb.current = null;
       const a = document.activeElement;
-      /* not from an element outside the viewer that had it before the close: one the focus was moved to while the
-         viewer was hidden (#79) is where someone put it */
-      if (t && document.contains(t) && (!a || a === document.body || !el.isConnected || el.contains(a) || a === returned)) t.focus({ preventScroll: true });
+      /* the thumbnail takes the focus back only from the viewer, from <body> or from where the trap's release put it
+         (the opener coming back). Not from an element outside the viewer focused while it was hidden (#79), nor from
+         a modal outside it that the release handed the focus to, and never when a modal now hides the thumbnail.
+         Where the focus is decides, not whether the viewer is still mounted: if the app removes the viewer during
+         its return, the focus falls to <body> (taken back here) or stays where the app put it (#115) */
+      const handedOn = !!a && !el.contains(a) && !!a.closest('[aria-modal="true"]');
+      if (t && document.contains(t) && !handedOn && !t.closest('[aria-hidden="true"], [inert]') && (!a || a === document.body || el.contains(a) || a === returned)) t.focus({ preventScroll: true });
     };
     if (prefersReducedMotion(el)) return fadeOwn(el, 1, 0, timing.leave).then(restore);
     const l = layer(), f = frame();
