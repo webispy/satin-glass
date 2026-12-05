@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- An overlay closed while hidden (`Suspense`, `Activity`) no longer returns the focus to an element under a modal opened meanwhile: the focus stays in that modal, or goes to the control the modal starts on. A `MediaViewer` the app removes during its closing animation leaves the focus where the app put it. (#115)
 - The light theme's focus ring is a shade darker (`#5e6bfd`), so it reaches 3:1 on a grouped page (it was 2.97:1) as well as on the page, cards, raised panels and selected table rows; the token build now checks all five. In a light app, `MediaViewer` now draws its dark theme's ring, not the page's. (#150)
 - `MessageList` no longer makes the page as tall as its history (about 1.1 million px with 10 000 messages): text its messages hide for screen readers (a speaker's name, the copy button's status) was placed against an ancestor outside the scroller. The list is now the containing block of anything its messages place absolutely, so such content scrolls and clips with the messages; place what must leave the list (a menu, a popover) in a portal. (#255)
 - Every component's scroll area draws one thin, grooveless scrollbar at 3:1 contrast: always shown in tables, code and conversations, on hover or focus in panels; forced colours keep the system's. (#207)

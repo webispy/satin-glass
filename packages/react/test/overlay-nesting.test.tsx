@@ -1953,6 +1953,28 @@ describe('an open overlay hidden by Suspense and shown again (#79)', () => {
     expect(locks).not.toContain('hidden');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'outside' }));
   });
+  /* #115: closed while hidden, with a modal opened meanwhile outside the boundary and the focus on <body>: its
+     opener lies under that modal, hidden from assistive technology, so the focus goes into the modal */
+  it('closed while hidden under a dialog opened meanwhile: the focus goes into that dialog, not to its opener', async () => {
+    gate.hold = false;
+    const view = (open: boolean, other: boolean) => <>
+      <button>opener</button>
+      <Dialog open={other} onClose={() => {}} title="other" actions={<button>ok</button>}>body</Dialog>
+      <Suspense fallback={<p>loading</p>}><Sheet open={open} onClose={() => {}} title="s">body <button>inside</button></Sheet><Gate /></Suspense></>;
+    screen.queryByRole('button', { name: 'opener' });
+    const { rerender } = render(view(false, false));
+    screen.getByRole('button', { name: 'opener' }).focus();
+    rerender(view(true, false)); await act(async () => {});
+    await hide(rerender, view(true, false));
+    gate.hold = true; rerender(view(true, true)); await act(async () => {});   /* a dialog opens outside */
+    const other = screen.getByRole('alertdialog');
+    expect(other.contains(document.activeElement)).toBe(true);
+    (document.activeElement as HTMLElement).blur();   /* the focus on <body> */
+    gate.hold = true; rerender(view(false, true)); await act(async () => {});   /* the hidden sheet is closed */
+    await reveal(rerender, view(false, true));
+    await waitFor(() => expect(topLayerCount()).toBe(1));
+    expect(other.contains(document.activeElement)).toBe(true);
+  });
   it('hidden while closing: it still goes', async () => {
     gate.hold = false;
     const view = (open: boolean) => <Suspense fallback={<p>loading</p>}><Sheet open={open} onClose={() => {}} title="s">body</Sheet><Gate /></Suspense>;

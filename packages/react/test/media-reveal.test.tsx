@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Activity, Suspense, type ReactElement } from 'react';
-import { MediaViewer, ThemeProvider, createTheme } from '../src';
+import { Dialog, MediaViewer, ThemeProvider, createTheme } from '../src';
 
 /* MediaViewer hidden by Suspense or Activity and shown again, or re-opened before its exit has ended (#105) */
 const items = [
@@ -109,5 +109,53 @@ describe('MediaViewer shown again (#105)', () => {
       expect(thumb.style.visibility).toBe('hidden');
       expect(dlg.contains(document.activeElement)).toBe(true);
     } finally { anim.mockRestore(); }
+  });
+  /* #115: the app removes the viewer while it returns to its thumbnail. Where the focus is decides: on <body> (the
+     viewer took it away), the thumbnail takes it; on a control the app focused meanwhile, it stays there */
+  for (const moved of [false, true]) it(`removed during its return: ${moved ? 'the focus the app moved stays' : 'the thumbnail takes the focus from <body>'}`, async () => {
+    restore = mockFrames();
+    let finish: () => void = () => {};
+    const anim = vi.spyOn(Element.prototype, 'animate').mockImplementation(function () {
+      return { finished: new Promise<void>((r) => { const prev = finish; finish = () => { prev(); r(); }; }), cancel() {}, finish() {}, onfinish: null, playState: 'running' } as unknown as Animation;
+    });
+    try {
+      const ui = (open: boolean, there = true) => <ThemeProvider theme={createTheme({ reduceMotion: false })}>
+        <button id="thumb">thumb</button><button id="other">other</button>
+        {there && <MediaViewer open={open} onClose={() => {}} items={items} getOrigin={() => document.getElementById('thumb')} aria-label="photos" />}</ThemeProvider>;
+      const { rerender } = render(ui(true));
+      await act(async () => {}); await settle();
+      const thumb = document.getElementById('thumb')!, other = document.getElementById('other')!;
+      rerender(ui(false)); await act(async () => {});   /* the return runs, not finished */
+      if (moved) other.focus(); else (document.activeElement as HTMLElement | null)?.blur();
+      rerender(ui(false, false)); await act(async () => {});   /* the app removes the viewer */
+      await act(async () => { finish(); await Promise.resolve(); await Promise.resolve(); });
+      expect(document.activeElement).toBe(moved ? other : thumb);
+    } finally { anim.mockRestore(); }
+  });
+  /* #115: hidden by Suspense, a dialog opened meanwhile outside it, then closed with the focus on <body>: the focus
+     goes into the dialog, and the return's end does not take it back to the thumbnail under that dialog */
+  it('closed while hidden under a dialog opened meanwhile: the thumbnail does not take the focus from the dialog', async () => {
+    restore = mockFrames();
+    let finish: () => void = () => {};
+    const anim = vi.spyOn(Element.prototype, 'animate').mockImplementation(function () {
+      return { finished: new Promise<void>((r) => { const prev = finish; finish = () => { prev(); r(); }; }), cancel() {}, finish() {}, onfinish: null, playState: 'running' } as unknown as Animation;
+    });
+    const hider = hiders.find((h) => h.name === 'Suspense')!;
+    try {
+      const ui = (open: boolean, other = false) => <ThemeProvider theme={createTheme({ reduceMotion: false })}>
+        <button id="thumb">thumb</button>
+        <Dialog open={other} onClose={() => {}} title="other" actions={<button>ok</button>}>body</Dialog>
+        {hider.wrap(true, <MediaViewer open={open} onClose={() => {}} items={items} getOrigin={() => document.getElementById('thumb')} aria-label="photos" />)}</ThemeProvider>;
+      const { rerender } = render(ui(true));
+      await act(async () => {}); await settle();
+      await hider.hide(rerender, () => ui(true));
+      gate.hold = true; rerender(ui(true, true)); await act(async () => {});   /* a dialog opens outside */
+      const other = screen.getByRole('alertdialog');
+      (document.activeElement as HTMLElement | null)?.blur();
+      gate.hold = true; rerender(ui(false, true)); await act(async () => {});   /* the hidden viewer is closed */
+      await hider.reveal(rerender, () => ui(false, true));
+      await act(async () => { finish(); await Promise.resolve(); await Promise.resolve(); });
+      expect(other.contains(document.activeElement)).toBe(true);
+    } finally { anim.mockRestore(); gate.hold = false; }
   });
 });

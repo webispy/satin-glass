@@ -210,23 +210,29 @@ const opener = (): HTMLElement | null => {
    dialog as the menu closed: gone, or still folding away and inert), where the layer that held it would have given
    focus back (the menu's button), and so on down. `give` moves focus there, and on down the chain when `el` refuses
    it. */
-function homeOf(el: HTMLElement | null): { home: () => HTMLElement | null; give: () => void } {
+function homeOf(el: HTMLElement | null): { home: () => HTMLElement | null; give: (blocked?: (h: HTMLElement) => boolean) => boolean } {
   const up = el ? layerOf(el)?.back : undefined;
   const home = () => (el && el.isConnected && !el.closest('[inert]') && !el.matches(':disabled') ? el : up?.() ?? null);
   /* down the chain of openers until one takes focus: the opener may be gone, and the one below it connected but
-     hidden (a menu item inside a closed panel) */
-  const give = () => {
+     hidden (a menu item inside a closed panel). The walk stops at a candidate `blocked` rules out (under a modal).
+     Returns whether a candidate took the focus */
+  const give = (blocked?: (h: HTMLElement) => boolean) => {
     const seen = new Set<HTMLElement>();
     for (let h = home(); h && !seen.has(h); h = h === el ? up?.() ?? null : layerOf(h)?.back?.() ?? null) {
+      if (blocked?.(h)) return false;
       seen.add(h);
       h.focus({ preventScroll: true });
-      if (document.activeElement === h) return;
+      if (document.activeElement === h) return true;
     }
+    return false;
   };
   return { home, give };
 }
 
 const traps: HTMLElement[] = [];
+/* one record per trap set up and not yet released, with the trap's way back in (the first stop it chose, else the
+   next stop that takes the focus, else the trap's root). Two traps on one root keep a record each */
+const entries: { root: HTMLElement; enter: () => HTMLElement | null }[] = [];
 /* the layer a trap lies in: its own (the same element), else the nearest one holding it. Not one inside it (an inline
    panel opened from it), and not one beside it in a shared portal. Looked up when needed, so the order a trap and its
    layer were set up in does not matter. */
@@ -237,6 +243,29 @@ const layerOfTrap = (root: HTMLElement): Layer | undefined => {
   for (const l of stack) if (l.el?.contains(root) && (!best || best.el!.contains(l.el))) best = l;
   return best;
 };
+/* the top layer that hides the page under it (shown, inert, in a portal: what syncHidden hides behind) and was
+   shown since a trap began, opened or shown again (not in `before`, the layers shown then: the trap's own, and those
+   its openers lie in, which the focus may go back down through); null when there is none. A layer holding `root`
+   (the trap closing) does not count, nor does a modal that only locks the scroll (a context menu), which hides
+   nothing */
+function coverSince(before: WeakSet<Layer>, root: HTMLElement): Layer | null {
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const l = stack[i];
+    if (!l.paused && l.inert && !before.has(l) && hostOf(l.el) && !l.el!.contains(root)) return l;
+  }
+  return null;
+}
+/* puts the focus into layer `l`: through the top trap in it (that trap's first stop and fallbacks), else on the
+   layer's first stop, else on the layer's element */
+function enter(l: Layer) {
+  for (let k = entries.length - 1; k >= 0; k--) if (layerOfTrap(entries[k].root) === l && entries[k].enter()) return;
+  const box = l.el!;
+  for (const c of [...focusables(box), box]) {
+    if (c === box && !box.hasAttribute('tabindex')) box.tabIndex = -1;
+    c.focus({ preventScroll: true });
+    if (document.activeElement === c) return;
+  }
+}
 /** A focus trap's release, which gives focus back to where it was when the trap began; `resume()` puts focus back in
     the trap after its root was hidden (Suspense, Activity) and shown again, and returns the element it focused (null
     when it left the focus where it was). `first`: the element it focused as it began. Both are focused without
@@ -245,11 +274,14 @@ const layerOfTrap = (root: HTMLElement): Layer | undefined => {
 export type FocusTrap = (() => void) & { resume(): HTMLElement | null; readonly first: HTMLElement };
 export function trapFocus(root: HTMLElement, initial?: HTMLElement | null): FocusTrap {
   const { home, give } = homeOf(opener());
+  /* the layers shown as this trap begins: on release, a modal shown since (opened or shown again) above where the
+     focus would go back keeps the focus */
+  const before = new WeakSet(stack.filter((l) => !l.paused));
   /* a layer opened above this one from inside it falls back here when its opener is gone */
   const own = layerOf(root);
   if (own && !own.back && own.el && (own.el === root || root.contains(own.el))) own.back = home;
   traps.push(root);
-  const firstOf = () => (initial?.isConnected ? initial : null) ?? root.querySelector<HTMLElement>('[data-autofocus]') ?? focusables(root)[0] ?? root;
+  const firstOf = () => (initial && root.contains(initial) ? initial : null) ?? root.querySelector<HTMLElement>('[data-autofocus]') ?? focusables(root)[0] ?? root;
   const first = firstOf();
   if (first === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
   first.focus({ preventScroll: true });
@@ -262,6 +294,9 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null): Focu
     }
     return null;
   };
+  const entry = { root, enter: () => land(firstOf()) };
+  entries.push(entry);
+  let released = false;
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'Tab') return;
     /* move focus ourselves: WebKit's default Tab skips buttons, which would let focus escape the trap */
@@ -270,10 +305,31 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null): Focu
   };
   root.addEventListener('keydown', onKey);
   const release = () => {
+    /* once: a second call must not take a newer trap on the same root out, nor move the focus again */
+    if (released) return;
+    released = true;
     root.removeEventListener('keydown', onKey);
     const t = traps.lastIndexOf(root);
     if (t >= 0) traps.splice(t, 1);
-    if (!document.activeElement || root.contains(document.activeElement) || document.activeElement === document.body) give();
+    entries.splice(entries.indexOf(entry), 1);
+    const a = document.activeElement;
+    if (!(!a || root.contains(a) || a === document.body)) return;
+    /* a modal shown since this trap began and hiding the page keeps the focus (#115). Either this trap was closed
+       while hidden (Suspense, Activity) and the modal was shown meanwhile outside the hidden tree, or the modal was
+       opened from inside this trap (an inline panel) and is still open. Focus already in or above that modal stays;
+       else the chain of openers is walked down only as far as that modal, and with nothing there, the focus goes
+       into the modal as its own trap would put it */
+    const cover = coverSince(before, root);
+    if (!cover) { give(); return; }
+    const at = () => stack.indexOf(cover);
+    /* focus in or above the cover stays. While the focus is inside this closing root, that holds only when the
+       cover's own element contains it (an inline panel), not when the two merely share a portal */
+    if (a && a !== document.body && (root.contains(a) ? cover.el!.contains(a) : layerIndexOf(a) >= at())) return;
+    if (give((h) => layerIndexOf(h) < at())) return;
+    /* an opener's focus handler may have moved the focus on or closed the cover: check both again */
+    const now = document.activeElement;
+    if (now && now !== document.body && !root.contains(now)) return;
+    if (at() >= 0) enter(cover);
   };
   return Object.assign(release, {
     first,
