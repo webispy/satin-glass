@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- `MessageList` no longer makes the page as tall as its history (about 1.1 million px with 10 000 messages): text its messages hide for screen readers (a speaker's name, the copy button's status) was placed against an ancestor outside the scroller. The list is now the containing block of anything its messages place absolutely, so such content scrolls and clips with the messages; place what must leave the list (a menu, a popover) in a portal. (#255)
 - Every component's scroll area draws one thin, grooveless scrollbar at 3:1 contrast: always shown in tables, code and conversations, on hover or focus in panels; forced colours keep the system's. (#207)
 
 ### Docs
