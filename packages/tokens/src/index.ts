@@ -51,7 +51,10 @@ const light = {
   'danger-fill': p.ruby[600],
   'badge-fill': p.ruby[600],   /* a count on an icon */
   'info': p.azure[600], 'info-soft': rgba(p.azure[500], 0.13), 'info-text': p.azure[700],
-  'focus-ring': p.iris[500],
+  /* between iris-500 (L 0.645) and 600 (0.565), at L 0.60 (#150): 3:1 or more on the page, a grouped page, a card, a
+     raised panel and a selected table row, the grouped page the lowest (3.62; iris-500 was 2.97 there), and lighter
+     than the accent, so it is not the colour of a chosen or filled control (it is drawn 2 px off it, on the ground) */
+  'focus-ring': toHex({ l: 0.6, c: HUES.iris.c, h: HUES.iris.h }),
   'scrim': rgba(p.slate[950], 0.3),
   'glass-fill': 'rgba(255, 255, 255, 0.6)',
   'glass-fill-strong': 'rgba(255, 255, 255, 0.78)',

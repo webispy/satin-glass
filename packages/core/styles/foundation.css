@@ -25,6 +25,10 @@
   --sg-focus-width: 2px; --sg-focus-offset: 2px;
   --sg-focus-outline: var(--sg-focus-width) solid var(--sg-focus-ring);
 }
+/* declared again wherever a theme is set on an element that is not a .sg-root (MediaViewer's dark theme): a var() in
+   a custom property resolves where it is declared, so the outline inherited from the root kept the root's ring, the
+   light one on the dark viewer (#150). Specificity 0: on a .sg-root itself the rule above stands */
+:where([data-sg-theme]) { --sg-focus-outline: var(--sg-focus-width) solid var(--sg-focus-ring); }
 .sg-root *, .sg-root *::before, .sg-root *::after { box-sizing: border-box; }
 
 /* text styles */

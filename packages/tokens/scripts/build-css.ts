@@ -141,7 +141,9 @@ const pairs: [string, string, number][] = [
   /* a text link sits in running text on any ground, a selected table row included (DataTable mixes 9% accent into the surface) */
   ['link-text', 'bg', 4.5], ['link-text', 'bg-grouped', 4.5], ['link-text', 'surface', 4.5], ['link-text', 'bg-elevated', 4.5], ['link-text', 'selected-row', 4.5], ['on-accent', 'accent', 4.5],
   ['danger-text', 'bg', 4.5], ['success-text', 'bg', 4.5], ['info-text', 'bg', 4.5], ['warning-text', 'bg', 4.5],
-  ['focus-ring', 'bg', 3],
+  /* the focus ring on every ground a focused control sits on (#150): the page, a grouped page, a card, a raised
+     panel and a selected table row */
+  ['focus-ring', 'bg', 3], ['focus-ring', 'bg-grouped', 3], ['focus-ring', 'surface', 3], ['focus-ring', 'bg-elevated', 3], ['focus-ring', 'selected-row', 3],
   /* data marks (lines, bars, slices) are non-text graphics: 3:1 against the card they sit on */
   ['chart-1', 'surface', 3], ['chart-2', 'surface', 3], ['chart-3', 'surface', 3], ['chart-4', 'surface', 3], ['chart-5', 'surface', 3], ['chart-6', 'surface', 3],
 ];
