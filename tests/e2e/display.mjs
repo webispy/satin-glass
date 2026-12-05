@@ -134,6 +134,12 @@ await go('display');
   ok('viewer: a modal dialog; focus on Close; the page behind cannot scroll; the thumbnail is hidden (the photo has left it)',
     (await dlg.count()) === 1 && (await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === '닫기'
     && (await p.evaluate(() => getComputedStyle(document.body).overflow)) === 'hidden' && (await thumb.evaluate((e) => getComputedStyle(e).visibility)) === 'hidden');
+  /* its controls draw the viewer's own (dark) focus ring, not the page's (#150): the outline is declared again where
+     the viewer sets its theme, so its var() reads the viewer's ring */
+  {
+    const r = await p.evaluate(() => { const s = document.createElement('span'); s.style.cssText = 'outline: var(--sg-focus-outline); color: var(--sg-focus-ring)'; document.activeElement.after(s); const c = getComputedStyle(s), out = [c.outlineColor, c.color, document.querySelector('.sg-media').dataset.sgTheme]; s.remove(); return out; });
+    ok('viewer: its focus ring is its own theme\'s ring', r[0] === r[1], JSON.stringify(r));
+  }
   ok('viewer: counter and caption', (await dlg.locator('.sg-media__count').textContent()) === '2 / 6' && (await dlg.locator('.sg-media__caption').textContent()).includes('세로'));
   /* the side buttons stand as far from the screen's edges as the top bar's (12 px, a floating bar's inset) */
   {
