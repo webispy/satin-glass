@@ -184,15 +184,33 @@ export function SiteHeader({ doc, inert, menu }: { doc: Doc; inert?: boolean; me
 function SiteMenu() {
   const t = useT();
   const [open, setOpen] = useState(false);
-  /* left open while the window widens past 900 px, it closes: its button is gone, so focus goes to the document links
-     that took its place (the open one) once the drawer has given it back */
+  /* left open while the window widens past 900 px, it closes */
   const narrow = useNarrow();
+  useEffect(() => { if (!narrow && open) setOpen(false); }, [narrow]);
+  /* however it closes, once the drawer has left the page: if the focus went nowhere (the drawer gives it back to its
+     button as its exit starts, and the button is hidden on a wide window), it goes to the menu button on a narrow
+     window, else to the document links that took its place (the open one). Watched until the drawer has gone, however
+     long its exit takes (a fixed 400 ms ran out first on a slow machine and lost the focus); opening it again ends the
+     watch */
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (narrow || !open) return;
-    setOpen(false);
-    const id = setTimeout(() => { if (!document.activeElement || document.activeElement === document.body || !(document.activeElement as HTMLElement).offsetParent) document.querySelector<HTMLElement>('.site-head__nav a[aria-current]')?.focus(); }, 400);
-    return () => clearTimeout(id);
-  }, [narrow]);
+    if (open) { wasOpen.current = true; return; }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    const land = () => {
+      const a = document.activeElement as HTMLElement | null;
+      if (a && a !== document.body && a.isConnected && a.getClientRects().length) return;
+      /* where the window is now (it may have narrowed again before the page drew it), and whichever of the two shows */
+      const ways = ['.site-head__nav a[aria-current]', '.site-head__menu'];
+      if (matchMedia('(max-width: 900px)').matches) ways.reverse();
+      for (const w of ways) { const el = document.querySelector<HTMLElement>(w); if (el?.getClientRects().length) { el.focus(); break; } }
+    };
+    const gone = () => !document.querySelector('.docs__site-drawer');
+    if (gone()) { land(); return; }
+    const mo = new MutationObserver(() => { if (gone()) { mo.disconnect(); land(); } });
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [open]);
   return (
     <>
       <IconButton className="site-head__menu" variant="plain" icon={<MenuIcon />} label={t({ en: 'Menu', ko: '메뉴' })} aria-expanded={open} onClick={() => setOpen(true)} />
