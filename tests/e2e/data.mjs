@@ -627,6 +627,9 @@ await go('charts');
   /* values below zero (#156). Each bar as drawn: the end on the zero line (where its path starts), its far end, its
      radius and which end is round (the arcs' sweep: 1 rounds the top, 0 the bottom), and the zero line */
   const signed = demo('bar-signed');
+  /* the pointer parked first: left on the 묶음 option above, the scroll can bring a bar of this chart under it, and a
+     pointermove there (WebKit on macOS sends one) makes that bar the active one, so the keys would go on from it */
+  await p.mouse.move(2, 2);
   await signed.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
   const drawn = (el) => {
     const zero = +el.querySelector('.sg-chart__axis').getAttribute('y1');

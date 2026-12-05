@@ -74,7 +74,12 @@ for (const reduced of [false, true]) {
    follows the ledge. The floating shadow is a layer of the card's (::before) grown up over the room the ledge shows
    (a registered length animated with the card's margin): every frame while a file's limit brings the ledge out and
    the file's removal takes it back (the conversation example, floating), the layer's top is the ledge's visible
-   top, so the shadow moves with it, one shape */
+   top, so the shadow moves with it, one shape. Within half a pixel (the first frame, before the press, at rest), or,
+   where it is more, within a third of the ledge's movement per frame since the last sample: in WebKit the ledge's
+   transform, which it runs on the compositor, reads ahead of the card's margin and the layer's room (paused at one
+   time, the three agree exactly; running, the ledge reads about a millisecond ahead on a Mac, 6 to 7 % of a frame's
+   movement, and up to 0.66 px ahead on the nightly's macOS runner), while a layer a frame behind is off by about a
+   whole frame's movement (a third is some 5.6 ms at a steady speed) */
 {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
   const p = await ctx.newPage();
@@ -87,9 +92,9 @@ for (const reduced of [false, true]) {
   const sample = () => p.evaluate(() => new Promise((done) => {
     const card = document.querySelector('[data-demo="conversation-example"] .sg-composer-dock__main > .sg-composer'), frames = [];
     const t0 = performance.now();
-    const tick = () => {
+    const tick = (now) => {
       const l = card.querySelector('.sg-composer__ledge');
-      if (l) frames.push({ main: card.getBoundingClientRect().top + parseFloat(getComputedStyle(card, '::before').top), ledge: l.getBoundingClientRect().top });
+      if (l) frames.push({ t: now, main: card.getBoundingClientRect().top + parseFloat(getComputedStyle(card, '::before').top), ledge: l.getBoundingClientRect().top });
       if (performance.now() - t0 < 1200) requestAnimationFrame(tick); else done(frames);
     };
     requestAnimationFrame(tick);
@@ -100,10 +105,17 @@ for (const reduced of [false, true]) {
   await p.waitForTimeout(3500);
   const outP = sample(); await ex.locator('.sg-composer__tray .sg-attachment button').last().click(); const goOut = await outP;
   const off = (f) => Math.max(0, ...f.map((x) => Math.abs(x.main - x.ledge)));
+  /* the largest share of a frame's movement the layer is off by, where it is off by more than half a pixel (per 60 Hz
+     frame of time passed, as above) */
+  const share = (f) => Math.max(0, ...f.slice(1).map((x, i) => {
+    const d = Math.abs(x.main - x.ledge), step = Math.abs(x.ledge - f[i].ledge) / Math.max(1, (x.t - f[i].t) / (1000 / 60));
+    return d <= 0.5 ? 0 : step > 0 ? d / step : Infinity;
+  }));
+  const at = (f) => ({ frames: f.length, first: Math.abs(f[0].main - f[0].ledge), off: off(f), share: share(f) === Infinity ? 'off while still' : share(f) });
   const moved = (f) => f.length > 1 && Math.abs(f.at(-1).ledge - f[0].ledge) > 10;
   ok(`floating: the shadow's layer keeps its top on the ledge's every frame, coming out and going back`,
-    moved(comeIn) && moved(goOut) && off(comeIn) <= 0.5 && off(goOut) <= 0.5,
-    JSON.stringify({ in: { frames: comeIn.length, off: off(comeIn) }, out: { frames: goOut.length, off: off(goOut) } }));
+    moved(comeIn) && moved(goOut) && [comeIn, goOut].every((f) => Math.abs(f[0].main - f[0].ledge) <= 0.5 && share(f) <= 1 / 3),
+    JSON.stringify({ in: at(comeIn), out: at(goOut) }));
   ok('floating: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
