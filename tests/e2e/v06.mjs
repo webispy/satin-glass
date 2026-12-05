@@ -113,10 +113,16 @@ for (const dir of ['ltr', 'rtl']) {
     const room = Math.min(one(pcs.borderTopLeftRadius, r.left - pr.left, r.top - pr.top), one(pcs.borderTopRightRadius, pr.right - r.right, r.top - pr.top),
       one(pcs.borderBottomLeftRadius, r.left - pr.left, pr.bottom - r.bottom), one(pcs.borderBottomRightRadius, pr.right - r.right, pr.bottom - r.bottom));
     const rtl = cs.direction === 'rtl', start = rtl ? pr.right - (r.left + s.clientLeft + s.clientWidth - parseFloat(cs.paddingRight)) : r.left + s.clientLeft + parseFloat(cs.paddingLeft) - pr.left;
-    const top = r.top + s.clientTop + parseFloat(cs.paddingTop) - pr.top, bottom = pr.bottom - (r.top + s.clientTop + s.clientHeight - parseFloat(cs.paddingBottom));
-    return { room: Math.round(room * 100) / 100, edges: [start, top, bottom].map((x) => Math.round(x * 10) / 10), scrolls: s.scrollHeight > s.clientHeight + 1 };
+    /* the block insets from the rectangles alone (no sideways scrollbar here): clientHeight is a whole pixel, which put
+       the bottom 0.1 px off where the list's height was a fraction (a CI runner's Firefox) */
+    const top = r.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop) - pr.top, bottom = pr.bottom - r.bottom + parseFloat(cs.borderBottomWidth) + parseFloat(cs.paddingBottom);
+    return { room: Math.round(room * 100) / 100, raw: [start, top, bottom], edges: [start, top, bottom].map((x) => Math.round(x * 10) / 10), scrolls: s.scrollHeight > s.clientHeight + 1 };
   });
-  ok(`column chooser (${dir}): its list keeps off the popover's rounded corners, the checkboxes where they were`, g.scrolls && g.room > 0 && g.edges[0] === 14 && g.edges[1] === 10 && g.edges[2] === 10, JSON.stringify(g));
+  /* the start inset, right to left, is read past the scrollbar's gutter (clientWidth, a whole pixel): within half a
+     pixel; the block insets, from rectangles, within rounding */
+  const near = (x, want, by) => Math.abs(x - want) <= by;
+  const { raw, ...shown } = g;
+  ok(`column chooser (${dir}): its list keeps off the popover's rounded corners, the checkboxes where they were`, g.scrolls && g.room > 0 && near(raw[0], 14, 0.5) && near(raw[1], 10, 0.05) && near(raw[2], 10, 0.05), JSON.stringify(shown));
   /* Tab through every control in the list: each one in order, its ring inside what the list shows */
   const cut = [], seen = [];
   const expected = await pg.evaluate(() => [...document.querySelectorAll('.sg-colchooser [data-sg-content] :is(input:not(:disabled), button)')].map((e) => e.closest('label')?.textContent.trim() || e.textContent.trim()));
