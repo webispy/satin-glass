@@ -470,6 +470,10 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     if (el) { rowEl.current.set(k, el); keyOfEl.current.set(el, k); observer()?.observe(el); }
   }, []);
   const lastTop = useRef(0), ownMove = useRef(false);
+  /* past the end (a fling's bounce, which WebKit on iOS reads as a position past it): the end it comes back to. The
+     way back up to there is the bounce, not the reader leaving the end, even where a message has grown under it; a
+     move down, a move above that end or the list's own write ends it */
+  const bounceTo = useRef<number | null>(null);
   /* the scroller's size as the observer last saw it (sampling reads the height too, so it keeps its own) */
   const seenBox = useRef({ w: 0, h: 0 });
   const raf = useRef(0);
@@ -495,7 +499,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   };
   const following$ = () => followRef.current;
   const clearance = () => committed.current.clear;
-  const writeTop = (v: number) => { const el = scroller.current!; el.scrollTop = v; lastTop.current = el.scrollTop; geo.current.top = lastTop.current; };
+  const writeTop = (v: number) => { const el = scroller.current!; el.scrollTop = v; lastTop.current = el.scrollTop; geo.current.top = lastTop.current; bounceTo.current = null; };
   const contentOf = (k: ItemKey) => rowEl.current.get(k)?.lastElementChild as HTMLElement | null | undefined;
   /* the first row drawn, in the page's order, that ends below y on the page (found by halving: every message may be
      drawn; a row with no box, hidden, is passed over) */
@@ -601,8 +605,12 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
           return undefined;
         }
       }
+      /* short of the end only: past it (a fling's bounce, read on iOS) the browser takes the list back itself, and a
+         write would cut the bounce off at the end; past the end the bounce comes back to (a message grown meanwhile),
+         the write waits until the bounce is over */
+      if (bounceTo.current !== null && el.scrollTop > bounceTo.current + 0.5) { missed.current = true; return undefined; }
       const max = el.scrollHeight - el.clientHeight;
-      if (Math.abs(el.scrollTop - max) > 0.5) writeTop(max);
+      if (max - el.scrollTop > 0.5) writeTop(max);
       if (pending.current === 'end') pending.current = null;
       return undefined;
     }
@@ -618,7 +626,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   };
   const schedule = () => { if (!raf.current && typeof requestAnimationFrame !== 'undefined') raf.current = requestAnimationFrame(() => { raf.current = 0; h.current.frame(); }); };
   /* the reader's move since the last look, read before anything else writes the position */
-  type Move = { delta: number; top: number; dist: number; zone: number; max: number };
+  type Move = { delta: number; top: number; dist: number; zone: number; max: number; back: boolean };
   const measure = (): Move | null => {
     const el = scroller.current;
     if (!el) return null;
@@ -626,23 +634,30 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     /* the list's own jump (Jump to latest, End) may move the page as it commits: not the reader */
     const delta = ownMove.current ? 0 : top - lastTop.current;
     lastTop.current = top; geo.current.top = top; geo.current.h = vh; geo.current.max = max;
+    if (top > max + 0.5) bounceTo.current = max;
+    else if (bounceTo.current !== null && (delta > 0.5 || top < bounceTo.current - 0.5)) bounceTo.current = null;
+    const back = delta < 0 && bounceTo.current !== null;
+    /* back at that end: the bounce is over */
+    if (bounceTo.current !== null && top <= bounceTo.current + 0.5) bounceTo.current = null;
     if (Math.abs(delta) > 0.5) {
-      /* the reader has the view now, and may still be moving it; an end pulled in by content shrinking is not them */
-      if (!(delta < 0 && top >= max - 0.5)) { pending.current = null; holdWrites(delta > 0 ? DOWN_MS : GESTURE_MS); }
+      /* the reader has the view now, and may still be moving it; an end pulled in by content shrinking is not them
+         (the browser keeps the position at the end), but the list coming back from past it is: a fling's bounce, which
+         WebKit on iOS reads as a position past the end */
+      if (!(delta < 0 && Math.abs(top - max) <= 0.5)) { pending.current = null; holdWrites(delta > 0 ? DOWN_MS : GESTURE_MS); }
     }
     /* the distance to the end of the messages (not of the room kept for the jump button); within `zone` of the top,
        earlier messages load: a view's height, or half the scroll range in a short list */
-    return { delta, top, dist: max - clearance() - top, zone: Math.min(vh, max / 2), max };
+    return { delta, top, dist: max - clearance() - top, zone: Math.min(vh, max / 2), max, back };
   };
   const react = (mv: Move | null) => {
     if (!mv) return;
-    const { delta, top, dist, zone, max } = mv;
+    const { delta, top, dist, zone, max, back } = mv;
     if (Math.abs(delta) > 0.5) {
-      /* a move up and away from the end leaves it (an end pulled in by content shrinking is not a move); a move down
-         into the end zone follows again */
-      if (delta < 0 && dist > 1) request(false);
+      /* a move up and away from the end leaves it (an end pulled in by content shrinking is not a move, nor the way
+         back from past the end); a move down into the end zone follows again */
+      if (delta < 0 && dist > 1 && !back) request(false);
       else if (delta > 0 && dist <= END_ZONE) request(true);   /* following already: an unanswered request is let go */
-      if (delta < 0 && dist > 1 && armed.current && top <= zone) { if (load()) armed.current = false; }
+      if (delta < 0 && dist > 1 && !back && armed.current && top <= zone) { if (load()) armed.current = false; }
     }
     if (top > zone && max > 0) armed.current = true;
     setBelow(dist > 1);

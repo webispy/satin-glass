@@ -447,6 +447,66 @@ describe('MessageList: following', () => {
     act(() => { vi.advanceTimersByTime(600); });
     expect([g.top, onFollowChange.mock.calls]).toEqual([800, []]);
   });
+  it('a fling back into the end: no write to the end while the list bounces past it (WebKit on iOS reads the bounce)', () => {
+    const { s, g, onFollowChange } = setup();
+    scrollTo(s, g, 400);
+    vi.mocked(performance.now).mockRestore();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const at = (top: number, ms = 16) => { g.top = top; fireEvent.scroll(s); flush(); act(() => { vi.advanceTimersByTime(ms); }); };
+    /* the fling: into the end zone (following again), past the end, then back */
+    at(600); at(690); at(730);
+    /* coming back, the bounce goes on as the hold of the last move down runs out: the list does not cut it short */
+    const back = [726, 718, 708].map((top) => { at(top, 200); return g.top; });
+    expect([onFollowChange.mock.calls, back]).toEqual([[[false], [true]], [726, 718, 708]]);
+    at(700, 600);
+    expect(g.top).toBe(700);
+    /* back at the end, the bounce is over: a move up leaves it */
+    at(650);
+    expect(onFollowChange.mock.calls).toEqual([[false], [true], [false]]);
+  });
+  it('past the end, held there longer than a move holds the list: no write back to the end', () => {
+    const { s, g } = setup();
+    scrollTo(s, g, 400);
+    vi.mocked(performance.now).mockRestore();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const at = (top: number, ms = 16) => { g.top = top; fireEvent.scroll(s); flush(); act(() => { vi.advanceTimersByTime(ms); }); };
+    at(690); at(730, 800);
+    expect(g.top).toBe(730);
+  });
+  it('a message arriving while the list is held past the end: no write until the bounce is back, then the new end', () => {
+    const { s, g, rerender, onFollowChange } = setup();
+    scrollTo(s, g, 400);
+    vi.mocked(performance.now).mockRestore();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const at = (top: number, ms = 16) => { g.top = top; fireEvent.scroll(s); flush(); act(() => { vi.advanceTimersByTime(ms); }); };
+    at(690); at(730, 800);
+    g.height = 1100;
+    rerender(<List items={make(11)} onFollowChange={onFollowChange} />);
+    flush(); act(() => { vi.advanceTimersByTime(600); });
+    expect(g.top).toBe(730);
+    const back = [720, 706].map((top) => { at(top, 200); return g.top; });
+    expect(back).toEqual([720, 706]);
+    at(700, 600);
+    expect([g.top, onFollowChange.mock.calls]).toEqual([800, [[false], [true]]]);
+  });
+  it('a message arriving while the list bounces back from past the end: followed once the bounce is over', () => {
+    const { s, g, rerender, onFollowChange } = setup();
+    scrollTo(s, g, 400);
+    vi.mocked(performance.now).mockRestore();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const at = (top: number, ms = 16) => { g.top = top; fireEvent.scroll(s); flush(); act(() => { vi.advanceTimersByTime(ms); }); };
+    at(690); at(730); at(726);
+    g.height = 1100;
+    rerender(<List items={make(11)} onFollowChange={onFollowChange} />);
+    flush();
+    const during = [718, 708].map((top) => { at(top, 200); return g.top; });
+    expect(during).toEqual([718, 708]);
+    at(700, 600);
+    expect([g.top, onFollowChange.mock.calls]).toEqual([800, [[false], [true]]]);
+    /* and a move up from there, the bounce over, leaves the end */
+    at(760);
+    expect(onFollowChange.mock.calls).toEqual([[false], [true], [false]]);
+  });
   it('End on the scroller follows again, even where it does not move the list', () => {
     const { s, onFollowChange } = setup({ follow: false });
     fireEvent.keyDown(s, { key: 'End' });
