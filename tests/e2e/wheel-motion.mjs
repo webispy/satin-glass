@@ -28,13 +28,16 @@ const MIN = 2, HOUR = 1;   /* ko: period · hour · minute */
 const set = (attrs) => tw.evaluate((e, a) => { for (const [k, v] of Object.entries(a)) v == null ? e.removeAttribute(k) : e.setAttribute(k, v); }, attrs);
 const place = (c, row) => cols.nth(c).evaluate((sc, row) => { sc.scrollTop = row * sc.firstElementChild.offsetHeight; }, row);
 const hover = async (c) => { const bx = await cols.nth(c).boundingBox(); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); };
-/* frames: [t, column scrollTop, top edge offset, bottom edge offset (px, + = down), transform set?] */
+/* frames: [t, column scrollTop, top edge offset, bottom edge offset (px, + = down), transform set?]. The edges are
+   read against the group's box, not the window: wheel events after a column's end can scroll the page (Firefox, where
+   the page below has room), and the whole wheel moving with it is not the lens moving */
 const record = (c, ms) => tw.evaluate((grp, [c, ms]) => new Promise((res) => {
   const lens = grp.querySelector('.sg-wheels__lens'), sc = grp.querySelectorAll('.sg-wheel__scroller')[c];
   const prev = lens.style.transform; lens.style.transform = '';
-  const r0 = lens.getBoundingClientRect(); lens.style.transform = prev;
+  const g0 = grp.getBoundingClientRect(), l0 = lens.getBoundingClientRect(); lens.style.transform = prev;
+  const r0 = { top: l0.top - g0.top, bottom: l0.bottom - g0.top };
   const out = [], t0 = performance.now();
-  const f = () => { const r = lens.getBoundingClientRect(), t = performance.now() - t0; out.push([t, sc.scrollTop, r.top - r0.top, r.bottom - r0.bottom, !!lens.style.transform]); if (t < ms) requestAnimationFrame(f); else res(out); };
+  const f = () => { const g = grp.getBoundingClientRect(), l = lens.getBoundingClientRect(), t = performance.now() - t0, r = { top: l.top - g.top, bottom: l.bottom - g.top }; out.push([t, sc.scrollTop, r.top - r0.top, r.bottom - r0.bottom, !!lens.style.transform]); if (t < ms) requestAnimationFrame(f); else res(out); };
   requestAnimationFrame(f);
 }), [c, ms]);
 const span = (fr, i) => [Math.min(...fr.map((x) => x[i])), Math.max(...fr.map((x) => x[i]))];
