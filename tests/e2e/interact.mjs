@@ -564,10 +564,19 @@ ok('toast: its action button works (and dismisses it)', (await p.locator('.sg-to
   await p.locator('.sg-toast').first().evaluate((e) => { e.dataset.e2eFirst = '1'; });
   for (let i = 0; i < 2; i++) { await plain.click(); await p.waitForTimeout(250); }
   await p.waitForTimeout(600);   /* the three have come in */
-  await p.evaluate(() => { window.__tf = []; const t0 = performance.now(); const f = () => { const o = [...document.querySelectorAll('.sg-toast')].find((x) => x.dataset.e2eFirst); if (o) window.__tf.push([Math.round(performance.now() - t0), +getComputedStyle(o).opacity]); if (performance.now() - t0 < 1500) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  /* every frame: the oldest's opacity, and whether an animation of its own takes it to 0 over 100 ms or more (its exit),
+     and whether the toast was still there when that animation came to its end (not cut short) */
+  await p.evaluate(() => { window.__tf = []; window.__exit = 0; window.__whole = null; const t0 = performance.now(); const f = () => { const o = [...document.querySelectorAll('.sg-toast')].find((x) => x.dataset.e2eFirst); if (o) { window.__tf.push([Math.round(performance.now() - t0), +getComputedStyle(o).opacity]);
+    for (const a of o.getAnimations()) { const k = a.effect?.getKeyframes?.() ?? [], d = +a.effect?.getTiming?.().duration || 0;
+      if (k.length && parseFloat(k.at(-1).opacity) === 0 && d >= 100 && !a.__e2e) { a.__e2e = true; window.__exit = Math.max(window.__exit, d); a.finished.then(() => { window.__whole = o.isConnected; }, () => { window.__whole = false; }); } } }
+    if (performance.now() - t0 < 1500) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await plain.click(); await p.waitForTimeout(800);
-  const tf = await p.evaluate(() => window.__tf), fading = tf.filter(([, o]) => o > 0.05 && o < 0.95).length;
-  ok('toasts: a fourth one makes the oldest leave as a toast leaves (fading over frames), not vanish', fading >= 3, `${fading} frames part faded, last seen at ${tf.at(-1)?.[0]} ms`);
+  /* by its exit, not by frames: an animation of its own fades it out over 100 ms or more, to its end, and then it has gone. A
+     runner that draws few frames (Firefox on a CI runner: two in the 200 ms fade) cannot show the fade frame by frame;
+     a toast cut from the stack has no exit. The frames part faded are reported */
+  const { tf, exit, whole } = await p.evaluate(() => ({ tf: window.__tf, exit: window.__exit, whole: window.__whole })), part = tf.filter(([, o]) => o > 0.05 && o < 0.95).length;
+  const gone = await p.evaluate(() => ![...document.querySelectorAll('.sg-toast')].some((x) => x.dataset.e2eFirst));
+  ok('toasts: a fourth one makes the oldest leave as a toast leaves (an exit that fades it), not vanish', exit >= 100 && whole === true && gone, `exit ${exit} ms, ${whole ? 'run to its end' : whole === false ? 'cut short' : 'not ended'}, then ${gone ? 'gone' : 'still there'}; ${part} frames part faded, last seen at ${tf.at(-1)?.[0]} ms`);
   await p.waitForTimeout(4500);
 }
 
@@ -709,19 +718,44 @@ await p.goto(`${pw.GALLERY}/#/motion`); await p.waitForTimeout(900);
   const kn = [await knob(0), await knob(1), await knob(2)];
   ok('personalities: the switch knob squashes against the end on arrival — none when calm, visible when lively', kn[0] > 0.999 && kn[1] < 0.9 && kn[2] < kn[1], kn.map((v) => v.toFixed(3)).join(' / '));
 
-  /* lively switch: as quick for its 20 px as the segmented drop is for its 90 — leading edge home ~100 ms after release */
+  /* lively switch: as quick for its 20 px as the segmented drop is for its 90 — leading edge home ~100 ms after release.
+     Timed by the first frame it is there, on a try whose frames came no more than 50 ms apart from the release to
+     300 ms after it; a runner that draws only a few frames a second there (Firefox on a CI runner, #113) times itself,
+     not the switch, so the try is made again, up to three times. With none so drawn, the frames either side of each
+     time bracket it: a bracket past its limit fails, and one across it fails too, reported as too sparse to tell */
   {
-    const sw = cols.nth(1).locator('.sg-switch'), r = await sw.boundingBox();
-    if ((await sw.getAttribute('aria-checked')) === 'true') { await sw.click(); await p.waitForTimeout(500); }
-    await sw.evaluate((s) => { window.__t = []; const th = s.querySelector('.sg-switch__thumb'), tr = s.getBoundingClientRect(); window.__rec = true;
-      s.addEventListener('pointerup', () => { window.__up = performance.now(); }, { once: true });
-      const f = () => { const q = th.getBoundingClientRect(); window.__t.push([performance.now(), tr.right - q.right, q.left - tr.left, q.width]); if (window.__rec) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    await p.mouse.move(r.x + 12, r.y + r.height / 2); await p.mouse.down(); await p.waitForTimeout(60); await p.mouse.up(); await p.waitForTimeout(600);
-    const { t, up } = await p.evaluate(() => { window.__rec = false; return { t: window.__t, up: window.__up }; });
-    const restW = t[t.length - 1][3];
-    const lead = t.find((f) => f[0] > up && f[1] < 2.6)?.[0] - up;
-    const whole = t.find((f) => f[0] > up && f[1] < 2.6 && Math.abs(f[3] - restW) < 1.2)?.[0] - up;
-    ok('switch (lively): leading edge home ≤ 130 ms, whole thumb ≤ 220 ms after release', lead <= 130 && whole <= 220, `lead ${lead?.toFixed(0)} ms, whole ${whole?.toFixed(0)} ms`);
+    let res, tries = 0;
+    for (; tries < 3; tries++) {
+      const sw = cols.nth(1).locator('.sg-switch'), r = await sw.boundingBox();
+      if ((await sw.getAttribute('aria-checked')) === 'true') { await sw.click(); await p.waitForTimeout(500); }
+      await sw.evaluate((s) => { window.__t = []; const th = s.querySelector('.sg-switch__thumb'), tr = s.getBoundingClientRect(); window.__rec = true;
+        s.addEventListener('pointerup', () => { window.__up = performance.now(); }, { once: true });
+        /* read once the frame's callbacks have run (the switch's springs step in one registered after this, which would
+           otherwise be read a frame late), dated by the frame; a read that comes after the next frame has begun is
+           dropped */
+        let n = 0;
+        const f = (ts) => { const id = ++n; setTimeout(() => { if (id !== n) return; const q = th.getBoundingClientRect(); window.__t.push([ts, tr.right - q.right, q.left - tr.left, q.width]); }, 0); if (window.__rec) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await p.mouse.move(r.x + 12, r.y + r.height / 2); await p.mouse.down(); await p.waitForTimeout(60); await p.mouse.up(); await p.waitForTimeout(600);
+      const { t, up } = await p.evaluate(() => { window.__rec = false; return { t: window.__t, up: window.__up }; });
+      const restW = t.at(-1)?.[3];
+      /* [the last frame not there, the first there], in ms after the release; never there: [the last frame, ∞] */
+      const bracket = (there) => { const i = t.findIndex((f) => f[0] > up && there(f)), lastBefore = (k) => Math.max(0, (t[k]?.[0] ?? up) - up);
+        return i < 0 ? [lastBefore(t.length - 1), Infinity] : [lastBefore(i - 1), t[i][0] - up]; };
+      const lead = bracket((f) => f[1] < 2.6), whole = bracket((f) => f[1] < 2.6 && Math.abs(f[3] - restW) < 1.2);
+      /* the gaps between frames from the release to 300 ms after it, the release and the first frame after the window
+         counted */
+      const at = [up, ...t.map((f) => f[0]).filter((x) => x > up && x < up + 300)], next = t.find((f) => f[0] >= up + 300)?.[0] ?? Infinity;
+      const gap = Math.max(...[...at.slice(1), next].map((x, i) => x - at[i]));
+      res = { lead, whole, gap };
+      if (gap <= 50) break;
+      await p.waitForTimeout(300);
+    }
+    const { lead, whole, gap } = res, dense = gap <= 50;
+    /* there by its limit on a frame drawn by then, either way; sparse, a bracket across a limit cannot tell */
+    const pass = lead[1] <= 130 && whole[1] <= 220, late = lead[0] > 130 || whole[0] > 220;
+    const ms = (b) => (b[1] === Infinity ? `not by ${b[0].toFixed(0)} ms` : dense ? `${b[1].toFixed(0)} ms` : `${b[0].toFixed(0)}–${b[1].toFixed(0)} ms`);
+    ok('switch (lively): leading edge home ≤ 130 ms, whole thumb ≤ 220 ms after release', pass,
+      `lead ${ms(lead)}, whole ${ms(whole)}, frames up to ${Number.isFinite(gap) ? gap.toFixed(0) : '–'} ms apart${tries ? `, tried ${Math.min(tries + 1, 3)} times` : ''}${!pass && !dense && !late ? ': too sparse to tell' : ''}`);
   }
 
   /* playful segmented: the drop never leaves the track, even with the bigger overshoot */
