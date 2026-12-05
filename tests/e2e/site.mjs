@@ -142,28 +142,34 @@ for (const w of [1280, 901, 900, 390]) {
 /* the introduction's menu on a phone: a drawer of the documents, as the others' drawer starts */
 {
   const p = await open(`${pw.ORIGIN}/?lang=ko`, { width: 390, height: 844 });
-  await p.locator('.site-head__menu').click(); await p.waitForTimeout(600);
-  const d = await p.evaluate(() => ({ dialog: document.querySelector('[role="dialog"]')?.getAttribute('aria-label') ?? document.querySelector('[role="dialog"]')?.textContent?.slice(0, 20), docs: [...document.querySelectorAll('[role="dialog"] .docs__sites a')].map((a) => a.textContent), current: document.querySelector('[role="dialog"] .docs__sites a[aria-current="page"]')?.textContent, github: !!document.querySelector('[role="dialog"] .docs__github') }));
-  ok('introduction at 390 px: the menu opens a drawer with the documents, the introduction marked, and GitHub', d.docs.join() === '홈,갤러리,레퍼런스' && d.current === '홈' && d.github, JSON.stringify(d));
-  await p.keyboard.press('Escape'); await p.waitForTimeout(600);
-  const back = await p.evaluate(() => ({ open: !!document.querySelector('[role="dialog"]'), focus: document.activeElement?.classList.contains('site-head__menu') }));
-  ok('introduction: Escape closes it, focus back on the menu', !back.open && back.focus, JSON.stringify(back));
-  /* left open while the window widens past 900 px: it closes, and focus goes to the document links that took the
-     menu's place, once the drawer has left (its exit takes longer on a slow runner: read up to 5 s) */
-  const where = () => p.evaluate(() => ({ open: !!document.querySelector('.docs__site-drawer'), focus: document.activeElement?.closest('.site-head__nav') ? document.activeElement.textContent : document.activeElement?.classList.contains('site-head__menu') ? 'menu' : document.activeElement?.tagName }));
+  /* where the drawer and the focus are, read until they are where they should be, up to 5 s: its entry and exit take
+     longer on a slow runner than a fixed wait (CI's WebKit read it still there 600 ms after Escape) */
+  const where = () => p.evaluate(() => ({ open: !!document.querySelector('.docs__site-drawer'), inside: !!document.querySelector('.docs__site-drawer')?.contains(document.activeElement), expanded: document.querySelector('.site-head__menu')?.getAttribute('aria-expanded'), focus: document.activeElement?.closest('.site-head__nav') ? document.activeElement.textContent : document.activeElement?.classList.contains('site-head__menu') ? 'menu' : document.activeElement?.tagName }));
   const until = async (done) => { const end = Date.now() + 5000; let x = await where(); while (!done(x) && Date.now() < end) { await p.waitForTimeout(100); x = await where(); } return x; };
   await p.locator('.site-head__menu').click();
-  const opened = await until((x) => x.open && x.focus !== 'menu');
+  const first = await until((x) => x.open && x.inside);
+  const d = await p.evaluate(() => ({ dialog: document.querySelector('[role="dialog"]')?.getAttribute('aria-label') ?? document.querySelector('[role="dialog"]')?.textContent?.slice(0, 20), docs: [...document.querySelectorAll('[role="dialog"] .docs__sites a')].map((a) => a.textContent), current: document.querySelector('[role="dialog"] .docs__sites a[aria-current="page"]')?.textContent, github: !!document.querySelector('[role="dialog"] .docs__github') }));
+  ok('introduction at 390 px: the menu opens a drawer with the documents, the introduction marked, and GitHub', first.inside && d.docs.join() === '홈,갤러리,레퍼런스' && d.current === '홈' && d.github, JSON.stringify({ ...d, inside: first.inside }));
+  await p.keyboard.press('Escape');
+  const back = await until((x) => !x.open && x.focus === 'menu');
+  ok('introduction: Escape closes it, focus back on the menu', !back.open && back.focus === 'menu', JSON.stringify(back));
+  /* left open while the window widens past 900 px: it closes, and focus goes to the document links that took the
+     menu's place, once the drawer has left */
+  await p.locator('.site-head__menu').click();
+  const opened = await until((x) => x.open && x.inside);
   await p.setViewportSize({ width: 1000, height: 844 });
   const wide = await until((x) => !x.open && x.focus === '홈');
-  ok('introduction: a drawer left open while the window widens closes, focus on the open document\'s link', opened.open && !wide.open && wide.focus === '홈', JSON.stringify({ opened, wide }));
+  ok('introduction: a drawer left open while the window widens closes, focus on the open document\'s link', opened.inside && !wide.open && wide.focus === '홈', JSON.stringify({ opened, wide }));
   /* narrowed again while it is still leaving: the focus goes to the menu button, there again */
-  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
-  await p.locator('.site-head__menu').click(); await until((x) => x.open && x.focus !== 'menu');
-  await p.setViewportSize({ width: 1000, height: 844 }); await p.evaluate(() => new Promise(requestAnimationFrame));
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.locator('.site-head__menu').click();
+  const again = await until((x) => x.open && x.inside);
+  await p.setViewportSize({ width: 1000, height: 844 });
+  /* closed, and still in the page as it leaves */
+  const leaving = await until((x) => x.expanded === 'false');
   await p.setViewportSize({ width: 390, height: 844 });
   const back2 = await until((x) => !x.open && x.focus === 'menu');
-  ok('introduction: narrowed again while the drawer leaves, focus on the menu button', !back2.open && back2.focus === 'menu', JSON.stringify(back2));
+  ok('introduction: narrowed again while the drawer leaves, focus on the menu button', again.inside && leaving.open && leaving.expanded === 'false' && !back2.open && back2.focus === 'menu', JSON.stringify({ again: again.inside, leaving, back2 }));
   await p.close();
 }
 
