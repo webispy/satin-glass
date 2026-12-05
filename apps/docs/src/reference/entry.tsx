@@ -39,6 +39,8 @@ const STATE: Record<string, Pair> = {
   'not selected': { en: 'Not selected', ko: '선택 안 됨' }, mixed: { en: 'Mixed', ko: '일부 선택' }, open: { en: 'Open', ko: '열림' },
   'not open': { en: 'Closed', ko: '닫힘' }, dragging: { en: 'Dragging', ko: '드래그 중' }, empty: { en: 'Empty', ko: '비어 있음' },
   'not empty': { en: 'Not empty', ko: '내용 있음' }, loading: { en: 'Loading', ko: '불러오는 중' }, active: { en: 'Active', ko: '활성' },
+  shown: { en: 'Shown', ko: '보임' }, keyed: { en: 'After a keyboard change', ko: '키보드로 바꾼 직후' }, hidden: { en: 'Hidden', ko: '숨김' },
+  stacked: { en: 'Pushed onto the stack', ko: '스택에 쌓임' }, 'not stacked': { en: 'First in the stack', ko: '스택의 첫 페이지' },
 };
 const SETTING: Record<string, Pair> = {
   'forced-colors': { en: 'Forced colours', ko: '강제 색상' }, 'high-contrast': { en: 'High contrast', ko: '고대비' },
