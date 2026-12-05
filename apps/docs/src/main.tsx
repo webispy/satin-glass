@@ -64,7 +64,7 @@ function Gallery() {
     return () => cancelAnimationFrame(f);
   }, [page]);
   return (
-    <Frame doc="gallery" label={t({ en: 'Gallery', ko: '갤러리' })} page={current.id} nav={(close) => (
+    <Frame doc="gallery" label={t({ en: 'Gallery', ko: '갤러리' })} title={current.id === 'overview' ? undefined : t(current.label)} page={current.id} nav={(close) => (
       <>
         {SECTIONS.map(({ group, routes }) => (
           <SidebarSection key={group} header={t(GROUPS[group])}>

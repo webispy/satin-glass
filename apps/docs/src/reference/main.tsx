@@ -77,7 +77,8 @@ function Rail({ current, close, q }: { current: string; close: () => void; q: st
   const comps = NAMES.filter((n) => !k || n.toLowerCase().includes(k)), types = TYPE_NAMES.filter((n) => !k || n.toLowerCase().includes(k));
   const first = useRef(true);
   useLayoutEffect(() => {
-    const el = document.querySelector<HTMLElement>('.docs__nav [aria-current="page"]'), list = el?.closest('nav');
+    /* the rail's row, not the drawer's link to this document above it (also the page in the drawer) */
+    const el = document.querySelector<HTMLElement>('.docs__nav .sg-sidebar__item[aria-current="page"]'), list = el?.closest('nav');
     if (!el || !list) return;
     const r = el.getBoundingClientRect(), lr = list.getBoundingClientRect();
     if (first.current || r.top < lr.top || r.bottom > lr.bottom) list.scrollTop += r.top - lr.top - (lr.height - r.height) / 2;
@@ -106,6 +107,13 @@ function Rail({ current, close, q }: { current: string; close: () => void; q: st
   );
 }
 
+/* the open page's name for the window's title: an entry's, a guide's, a former API tab's; none for the index */
+function titleOf(current: string, t: (p: Pair) => string) {
+  if (current.startsWith('guide/')) { const g = GUIDES.find((x) => `guide/${x.id}` === current); return g ? t(g.label) : undefined; }
+  if (current.startsWith('page/')) { const id = current.slice(5); return t(GALLERY_LABELS[id] ?? { en: id, ko: id }); }
+  return current || undefined;
+}
+
 function Reference() {
   const hash = useHashState();
   const t = useT(), lang = useLang();
@@ -114,11 +122,12 @@ function Reference() {
   const [q, setQ] = useState('');
   const search = (
     <div className="ref__search">
-      <SearchField aria-label={t({ en: 'Find a component or type', ko: '컴포넌트나 타입 찾기' })} placeholder={t({ en: 'Find a component or type…', ko: '컴포넌트나 타입 찾기…' })} value={q} onChange={(e) => setQ(e.target.value)} clearable onClear={() => setQ('')} />
+      {/* named for what it does, narrowing the list beside the page: the index has a search of its own over its entries */}
+      <SearchField aria-label={t({ en: 'Filter reference list', ko: '레퍼런스 목록 필터' })} placeholder={t({ en: 'Filter…', ko: '필터…' })} value={q} onChange={(e) => setQ(e.target.value)} clearable onClear={() => setQ('')} />
     </div>
   );
   return (
-    <Frame doc="reference" label={t({ en: 'Reference', ko: '레퍼런스' })} page={hash} extra={search} nav={(close) => <Rail current={current} close={close} q={q} />}>
+    <Frame doc="reference" label={t({ en: 'Reference', ko: '레퍼런스' })} title={titleOf(current, t)} page={hash} extra={search} nav={(close) => <Rail current={current} close={close} q={q} />}>
       <View key={lang} hash={hash} />
     </Frame>
   );

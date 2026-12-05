@@ -32,7 +32,7 @@ export function Page({ title, intro, refs, children }: { title: string; intro?: 
    page is scrolled, and the button names the section in view. */
 function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: string }) {
   const t = useT();
-  const [heads, setHeads] = useState<{ id: string; text: string; sub: boolean }[]>([]);
+  const [heads, setHeads] = useState<{ id: string; text: string; sub: boolean; href: string }[]>([]);
   const [at, setAt] = useState<string | null>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -72,7 +72,14 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
     const read = () => {
       const hs = [...el.querySelectorAll<HTMLElement>('section > h2, .api > h3')];
       hs.forEach((h, i) => { if (!h.id) h.id = `sec-${tab}-${i}`; });
-      setHeads(hs.map((h) => ({ id: h.id, text: (h.querySelector('code')?.textContent ?? h.textContent ?? '').trim(), sub: h.tagName === 'H3' })));
+      /* each link's address is one the document opens at that place: a gallery section's own (#/buttons/icon-buttons),
+         else the page's (a reference entry's headings have none); opened in a new tab or copied, #sec-… opened the
+         gallery's front page */
+      const hrefOf = (h: HTMLElement) => {
+        const sec = h.parentElement?.closest<HTMLElement>('section[id^="demo-"]');
+        return sec && h.parentElement === sec ? `${location.hash.split('/').slice(0, 2).join('/') || '#/'}/${sec.id.slice(5)}` : location.hash || '#/';
+      };
+      setHeads(hs.map((h) => ({ id: h.id, text: (h.querySelector('code')?.textContent ?? h.textContent ?? '').trim(), sub: h.tagName === 'H3', href: hrefOf(h) })));
     };
     read();
     /* read again only when a heading comes, goes or changes its text: a virtual table or a streaming log on the page
@@ -118,8 +125,8 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
         <p>{label}</p>
         <ul>
           {heads.map((h) => (
-            <li key={h.id}><a href={`#${h.id}`} aria-current={h.id === at ? 'location' : undefined} data-sub={h.sub || undefined}
-              onClick={(e) => { e.preventDefault(); go(h.id); }}>{h.text}</a></li>
+            <li key={h.id}><a href={h.href} aria-current={h.id === at ? 'location' : undefined} data-sub={h.sub || undefined}
+              onClick={(e) => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(h.id); }}>{h.text}</a></li>
           ))}
         </ul>
       </nav>

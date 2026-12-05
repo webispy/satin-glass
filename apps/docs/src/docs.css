@@ -2,6 +2,13 @@ html, body { margin: 0; height: 100%; }
 /* the site's header (frame.tsx SiteHeader): on all three documents, held at the top at every width, in the same place;
    what else sticks (the sidebar, the contents rail) and where a jump lands sit below it */
 :root { --site-head: 64px; }
+/* the first Tab stop: out of sight until it has focus, then over the header's start, solid (a control, not a surface) */
+.skip-link { position: fixed; top: 18px; inset-inline-start: 18px; z-index: 60; height: 40px; padding: 0 16px; border: 0; border-radius: var(--sg-radius-md);
+  background: var(--sg-surface); color: var(--sg-accent-text); font: inherit; font-size: 15px; font-weight: 600; box-shadow: var(--sg-shadow-md); cursor: pointer;
+  translate: 0 calc(-100% - 40px); }
+.skip-link:focus-visible { translate: none; outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.skip-link:focus:not(:focus-visible) { translate: none; }
+#content:focus { outline: none; }   /* focus moved there by the link above: the page itself, no ring around it */
 .site-head { position: fixed; top: 0; left: 0; right: 0; z-index: 40; padding: 12px 12px 0; pointer-events: none; }
 /* the bar: 52 px, the controls in it 40 px; it spans the window on every document, the brand where the sidebar's rows
    start, so moving between documents moves nothing in it */
@@ -512,6 +519,22 @@ body { background: var(--sg-bg); }
 .api__table td:nth-child(3) { white-space: nowrap; }
 .api__req { margin-inline-start: 6px; font-size: 11px; font-weight: 600; color: var(--sg-warning-text); }
 .api__none { color: var(--sg-label-tertiary); }
+/* narrower than the table (640 px, a phone): the options as a list, one under another, so what each does is in view
+   and not in a column off to the side (the table's place is measured: .api is the container) */
+.api { container: api / inline-size; }
+.api__list { display: none; margin: 0; padding: 0; list-style: none; border-radius: var(--sg-radius-md); box-shadow: inset 0 0 0 1px var(--sg-separator); }
+.api__list > li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--sg-separator); min-width: 0; }
+.api__list > li:last-child { border-bottom: 0; }
+.api__list p { margin: 0; }
+.api__name { font-size: 13.5px; font-weight: 500; line-height: 20px; }
+.api__meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; line-height: 18px; color: var(--sg-label-secondary); }
+.api__meta > span { min-width: 0; overflow-wrap: anywhere; }
+.api__about { font-size: 13.5px; line-height: 20px; }
+.api__list code { font-family: var(--sg-font-mono); font-size: 12.5px; }
+@container api (width < 640px) {
+  .api > .api__scroll { display: none; }
+  .api__list { display: block; }
+}
 [data-sg-theme$="-hc"] .api__scroll { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 
 /* A2UI experiment (#62): the surface, and beside it (below it under 760 px) what it sends back */

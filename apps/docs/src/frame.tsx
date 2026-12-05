@@ -150,6 +150,10 @@ export function SiteHeader({ doc, inert, menu }: { doc: Doc; inert?: boolean; me
   ];
   return (
     <>
+    {/* the first stop of Tab, shown only then: past the header and the sidebar's list (a hundred and more entries in the
+        reference) to the page. A button, not a link: the documents route by the hash, which a #main would change */}
+    <button type="button" className="skip-link" inert={inert || undefined}
+      onClick={() => document.getElementById('content')?.focus()}>{t({ en: 'Skip to content', ko: '본문으로 건너뛰기' })}</button>
     <header className="site-head" inert={inert || undefined}>
       {/* a glass bar floating 12 px from the edges, as the sidebar is: the page shows through it as it scrolls under */}
       <Glass className="site-head__bar">
@@ -222,9 +226,12 @@ function DrawerSites({ doc }: { doc: Doc }) {
     drawer on narrow screens, opened from the header's menu, with the documents at its top) and the page. The `nav`
     gets the function that closes the drawer, for a link chosen in it. `page` changes when the reader moves to another
     page: the drawer closes and the window goes to the top. */
-export function Frame({ doc, label, page, nav, extra, children }: { doc: Exclude<Doc, 'home'>; label: string; page: string; nav: (close: () => void) => ReactNode; extra?: ReactNode; children: ReactNode }) {
+export function Frame({ doc, label, title, page, nav, extra, children }: { doc: Exclude<Doc, 'home'>; label: string; title?: string; page: string; nav: (close: () => void) => ReactNode; extra?: ReactNode; children: ReactNode }) {
   const t = useT();
   const [navOpen, setNavOpen] = useState(false);
+  /* the window's title names the page open, then the document (a tab, the history, a screen reader's announcement of
+     the page tell them apart), in the reader's language */
+  useEffect(() => { document.title = [title, label, 'Satin Glass'].filter(Boolean).join(' · '); }, [title, label]);
   useEffect(() => { scrollTo(0, 0); closeNav(); }, [page]);
   /* the drawer closes from a tap outside it (scrim), its close button, Escape, or choosing a page — including the
      page already shown; focus goes into it on open and back to the menu button on close */
@@ -239,6 +246,15 @@ export function Frame({ doc, label, page, nav, extra, children }: { doc: Exclude
   useEffect(() => { if (!navOpen && back.current) { back.current = false; menuBtn.current?.focus(); } }, [navOpen]);
   /* a drawer left open when the window widens past it does not come back when it narrows again */
   useEffect(() => { if (!narrow) setNavOpen(false); }, [narrow]);
+  /* opened, the drawer shows the open page's row in the middle of its list (the reference lists over a hundred), as
+     far as the list's ends allow */
+  useLayoutEffect(() => {
+    if (!navOpen || !narrow) return;
+    const row = navEl.current?.querySelector<HTMLElement>('.sg-sidebar__item[aria-current="page"]'), list = row?.closest('nav');
+    if (!row || !list) return;
+    const r = row.getBoundingClientRect(), lr = list.getBoundingClientRect();
+    list.scrollTop += r.top - lr.top - (lr.height - r.height) / 2;
+  }, [navOpen, narrow]);
   useEffect(() => {
     if (!navOpen || !narrow) return;
     closeBtn.current?.focus();
@@ -274,7 +290,7 @@ export function Frame({ doc, label, page, nav, extra, children }: { doc: Exclude
         </Sidebar>
       </div>
       <div className="docs__scrim" aria-hidden="true" onClick={closeNav} />
-      <main className="docs__main" inert={(narrow && navOpen) || undefined}>
+      <main id="content" tabIndex={-1} className="docs__main" inert={(narrow && navOpen) || undefined}>
         {children}
       </main>
     </div>

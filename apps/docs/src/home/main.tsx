@@ -36,7 +36,7 @@ function Home() {
     <div className="home">
       <SiteHeader doc="home" />
 
-      <main className="home__main">
+      <main id="content" tabIndex={-1} className="home__main">
         <section className="home__hero" aria-labelledby="home-title">
           <Text variant="display" as="h1" id="home-title" className="home__title">Satin Glass</Text>
           <Text variant="title-3" as="p" tone="secondary" className="home__lede"><L

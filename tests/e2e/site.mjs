@@ -12,6 +12,8 @@
 //     beside it without moving it
 //   · the reference's rail: its search narrows the entries, says when nothing matches, the open entry is marked and
 //     brought into view as entries open; a former API tab's list starts whole
+//   · the first Tab stop skips to the page; the window's title names the page; a contents link is the section's own
+//     address; on a phone a reference entry's options are a list and its other tables stay
 //   · narrow screens: the header's menu opens the document's pages in a drawer that starts with the documents (on the
 //     introduction, a drawer of the documents), modal (Tab stays in it), which says whose pages
 //     they are and closes with Escape, focus back on the menu button; one left open while the window widens stays
@@ -324,6 +326,58 @@ for (const [doc, url, title] of [['gallery', `${pw.GALLERY}/?lang=ko#/buttons`, 
   await p.goBack(); await p.waitForTimeout(600);
   const backed = await p.evaluate(() => ({ open: document.querySelector('.docs')?.dataset.navOpen, focus: document.activeElement?.classList.contains('site-head__menu') ?? false }));
   ok(`${doc}: Back with the drawer open closes it, focus on the menu button`, backed.open === 'false' && backed.focus, JSON.stringify(backed));
+  await p.close();
+}
+
+/* ---- the first Tab stop: past the header to the page, on each document, the address kept ---- */
+for (const url of [`${pw.ORIGIN}/?lang=ko`, `${pw.GALLERY}/?lang=ko#/buttons`, `${pw.REFERENCE}/?lang=ko#/Button`]) {
+  const p = await open(url, { width: 390, height: 844 });
+  const hidden = await p.evaluate(() => document.querySelector('.skip-link').getBoundingClientRect().bottom <= 0);
+  await p.keyboard.press('Tab');
+  const first = await p.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return { skip: e.classList.contains('skip-link'), text: e.textContent, inView: r.top >= 0 && r.bottom <= innerHeight }; });
+  const before = at(p);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(100);
+  await p.keyboard.press('Tab');
+  const next = await p.evaluate(() => !!document.activeElement?.closest('main') && !document.activeElement.closest('.site-head'));
+  ok(`${new URL(url).pathname}: the first Tab stop, out of sight until then, skips to the page: the next Tab is in it, the address unchanged`,
+    hidden && first.skip && first.inView && first.text === '본문으로 건너뛰기' && next && at(p) === before, JSON.stringify({ hidden, first, next, before, after: at(p) }));
+  await p.close();
+}
+
+/* ---- the window's title: the page, then the document, in the reader's language ---- */
+{
+  const p = await open(`${pw.REFERENCE}/?lang=ko#/Button`);
+  const ref = await p.title();
+  await p.goto(`${pw.GALLERY}/?lang=en#/inputs`); await p.waitForTimeout(700);
+  const gal = await p.title();
+  ok('the window\'s title names the page, then the document', ref === 'Button · 레퍼런스 · Satin Glass' && gal === 'Inputs · Gallery · Satin Glass', JSON.stringify([ref, gal]));
+  /* a contents link's address opens the gallery at that section, in a new tab too */
+  await p.setViewportSize({ width: 1600, height: 900 }); await p.waitForTimeout(500);
+  const href = await p.evaluate(() => document.querySelectorAll('.docs__toc a')[2]?.getAttribute('href'));
+  await p.goto(`${pw.GALLERY}/?lang=en${href}`); await p.waitForTimeout(1200);
+  const top = await p.evaluate((h) => Math.round(document.getElementById(`demo-${h.split('/')[2]}`)?.getBoundingClientRect().top ?? -1), href);
+  ok('gallery: a contents link is the section\'s own address, which opens there', /^#\/inputs\/[\w-]+$/.test(href ?? '') && top > 0 && top < 200, JSON.stringify({ href, top }));
+  await p.close();
+}
+
+/* ---- a reference entry on a phone: its options one under another (no sideways table), its spec tables and the theming
+   guide's settings still there; the entry's description said once ---- */
+{
+  const p = await open(`${pw.REFERENCE}/?lang=ko#/Slider`, { width: 390, height: 844 });
+  const e = await p.evaluate(() => {
+    const shown = (el) => !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
+    const api = document.querySelector('.docs__page .api');
+    return { list: shown(api.querySelector('.api__list')), items: api.querySelectorAll('.api__list > li').length, table: shown(api.querySelector('.api__scroll')),
+      specs: [...document.querySelectorAll('.docs__page .api__scroll')].filter((x) => !x.closest('.api')).map(shown), descs: api.querySelectorAll('.api__desc').length,
+      wide: document.documentElement.scrollWidth > innerWidth };
+  });
+  await p.goto(`${pw.REFERENCE}/?lang=ko#/guide/theming`); await p.waitForTimeout(800);
+  const guide = await p.evaluate(() => [...document.querySelectorAll('.docs__page .api__scroll')].map((x) => getComputedStyle(x).display !== 'none'));
+  ok('reference at 390 px: an entry\'s options are a list, its spec tables and the theming settings table shown, nothing sideways, the description once',
+    e.list && e.items > 5 && !e.table && e.specs.length > 0 && e.specs.every(Boolean) && guide.length > 0 && guide.every(Boolean) && !e.wide && e.descs === 0, JSON.stringify({ e, guide }));
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.goto(`${pw.REFERENCE}/?lang=ko#/Slider`); await p.waitForTimeout(800);
+  const wide = await p.evaluate(() => { const api = document.querySelector('.docs__page .api'); return [getComputedStyle(api.querySelector('.api__scroll')).display !== 'none', getComputedStyle(api.querySelector('.api__list')).display !== 'none']; });
+  ok('reference at 1280 px: the options are the table', wide[0] && !wide[1], JSON.stringify(wide));
   await p.close();
 }
 
