@@ -199,9 +199,17 @@ if (typeof document !== 'undefined') {
     pressed = el ? { el, at: performance.now() } : null;
   }, true);
 }
-const opener = (): HTMLElement | null => {
-  const a = document.activeElement as HTMLElement | null;
-  const recent = pressed && document.contains(pressed.el) && performance.now() - pressed.at < 3000 ? pressed.el : null;
+const opener = (root: HTMLElement, from?: Element | null): HTMLElement | null => {
+  let a = document.activeElement as HTMLElement | null;
+  /* a control inside the overlay has the focus (an `autoFocus` field took it as the overlay mounted, before its trap
+     is set up), or nothing has: what the caller says had it before the overlay opened, if that is still there and
+     outside it (#291) */
+  if (from !== undefined && (!a || a === document.body || root.contains(a))) {
+    const f = from as HTMLElement | null;
+    a = f && f !== document.body && f.ownerDocument === document && f.isConnected && !root.contains(f) && typeof f.focus === 'function' ? f : null;
+  }
+  /* never a control inside the overlay */
+  const recent = pressed && document.contains(pressed.el) && !root.contains(pressed.el) && performance.now() - pressed.at < 3000 ? pressed.el : null;
   if (a && a !== document.body && !(recent && recent !== a && a.contains(recent))) return a;
   return recent ?? a;
 };
@@ -357,12 +365,22 @@ export function heldAbove(el: HTMLElement): 'focus' | 'modal' | false {
   if (a && a !== document.body && layerIndexOf(a) > i) return 'focus';
   return stack.slice(i + 1).some((l) => !l.paused && l.modal) ? 'modal' : false;
 }
-export function trapFocus(root: HTMLElement, initial?: HTMLElement | null): FocusTrap {
+/** Moves focus into `root` and keeps Tab inside it. Returns a release function that gives the focus back to the
+    element that had it when the trap began, even one inside `root`.
+    `from` is the element that had the focus before the overlay opened, read before its contents mounted. When it is
+    passed and, as the trap begins, nothing has the focus or an element inside `root` has it (an `autoFocus` field
+    focused as it mounted), the focus goes back to `from` instead: if it can take the focus, is in this document and
+    is outside `root` and not `<body>`. Otherwise (`from` null, gone, inside `root`), it goes nowhere and stays where
+    it is, unless a control was pressed (below).
+    Either way, a control outside `root`, still in the document and pressed a moment ago is where the focus goes back
+    when there is no other target, or when that target contains the control: Safari does not focus a button it clicks,
+    leaving the focus on `<body>` or on a focusable container around it. */
+export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?: Element | null): FocusTrap {
   /* the focus already in a layer above this one (an overlay opened inside it, whose effects came first: both open at
      once, or an Activity showing them again, #104) stays there; this one gives focus back where that one would */
   const now = document.activeElement as HTMLElement | null, above = heldAbove(root);
   const under = above !== false;
-  const { home, give } = homeOf(opener());
+  const { home, give } = homeOf(opener(root, from));
   /* the layers shown as this trap begins: on release, a modal shown since (opened or shown again) above where the
      focus would go back keeps the focus */
   let before = new WeakSet(stack.filter((l) => !l.paused));

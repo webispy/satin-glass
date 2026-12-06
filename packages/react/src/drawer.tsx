@@ -159,7 +159,7 @@ export function Drawer(props: DrawerProps) {
   };
   const [gripNow, setGripNow] = useState<{ now: number; lo: number; hi: number } | null>(null);
 
-  const { mounted } = useOverlayLifecycle(open, () => {
+  const { mounted } = useOverlayLifecycle(open, (from) => {
     const p = panel.current!;
     swiped.current = false;
     fling.clear();
@@ -174,7 +174,7 @@ export function Drawer(props: DrawerProps) {
       ...[...p.querySelectorAll<HTMLElement>('[data-autofocus]')].filter((m) => !m.matches(':disabled') && !m.closest('[inert]')),
       body && focusables(body)[0], p.querySelector<HTMLElement>('[data-sg-close]'),
     ].filter((e): e is HTMLElement => !!e);
-    const trap = trapFocus(p, ways[0] ?? null);
+    const trap = trapFocus(p, ways[0] ?? null, from);
     for (const w of ways.slice(1)) { if (p.contains(document.activeElement)) break; w.focus({ preventScroll: true }); }
     scroller.reveal(p.contains(document.activeElement) ? document.activeElement as HTMLElement : trap.first, true);
     const s = sign(p);

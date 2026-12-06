@@ -136,6 +136,75 @@ describe('trapFocus', () => {
     popDialog(); relDialog();
     expect(document.activeElement).toBe(opener);
   });
+  /* #291: a field inside the overlay that took the focus as it mounted (React's autoFocus runs before the overlay's
+     layout effect sets up its trap) is not where the focus goes back to: the caller says what had it before */
+  it('gives the focus back to `from`, what had it before the overlay opened, not to its own field focused on mounting', () => {
+    const trigger = html('<button id="t">open</button>').firstElementChild as HTMLElement;
+    trigger.focus();
+    const sheet = html('<div><button id="close">close</button><input id="q"></div>');
+    (sheet.querySelector('#q') as HTMLElement).focus();
+    const pop = pushLayer(() => {}, true, sheet); const release = trapFocus(sheet, null, trigger);
+    pop(); release();   /* still in the document: its exit runs */
+    expect(document.activeElement).toBe(trigger);
+  });
+  it('takes no `from` inside the overlay or out of the document, nor the focus inside it as the trap begins', () => {
+    for (const which of ['inside', 'gone', 'body'] as const) {
+      const sheet = html('<div><input id="field"><button id="ok">ok</button></div>'), ok = sheet.querySelector('#ok') as HTMLElement;
+      (sheet.querySelector('#field') as HTMLElement).focus();
+      const from = which === 'inside' ? ok : which === 'gone' ? document.createElement('button') : document.body;
+      const release = trapFocus(sheet, null, from);
+      ok.focus();
+      release();
+      expect(document.activeElement, which).toBe(ok);   /* nowhere to go back to: left where it is */
+      document.body.innerHTML = '';
+    }
+  });
+  it('with a `from` that has gone, gives the focus back to what has it as the trap begins, outside the overlay', () => {
+    /* a menu item opened it and the menu closed in the same commit; the menu gave its button the focus back */
+    const button = html('<button id="more">more</button>').firstElementChild as HTMLElement;
+    const item = document.createElement('button');
+    button.focus();
+    const dialog = html('<div><button id="ok">ok</button></div>');
+    const pop = pushLayer(() => {}, true, dialog); const release = trapFocus(dialog, null, item);
+    pop(); release();
+    expect(document.activeElement).toBe(button);
+  });
+  it('prefers the focus outside the overlay as the trap begins to `from` (a popover opened beside it took it meanwhile)', () => {
+    const trigger = html('<button id="t">open</button>').firstElementChild as HTMLElement;
+    const pop = html('<div><button id="p">in popover</button></div>'), inPop = pop.querySelector('#p') as HTMLElement;
+    inPop.focus();
+    const dialog = html('<div><button id="ok">ok</button></div>');
+    const layer = pushLayer(() => {}, true, dialog); const release = trapFocus(dialog, null, trigger);
+    layer(); release();
+    expect(document.activeElement).toBe(inPop);
+  });
+  it('takes neither a control pressed inside the overlay nor a `from` that cannot take the focus', () => {
+    const trigger = html('<button id="t">open</button>').firstElementChild as HTMLElement;
+    const sheet = html('<div><button id="in">in</button><input id="q"></div>'), inside = sheet.querySelector('#in') as HTMLElement;
+    trigger.focus();
+    inside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));   /* pressed a moment ago, inside it */
+    (sheet.querySelector('#q') as HTMLElement).focus();
+    const odd = document.body.appendChild(document.createElementNS('urn:test', 'x'));
+    const layer = pushLayer(() => {}, true, sheet); const release = trapFocus(sheet, null, odd);
+    (sheet.querySelector('#q') as HTMLElement).focus();
+    expect(() => { layer(); release(); }).not.toThrow();
+    expect(document.activeElement?.id).toBe('q');   /* nowhere to go back to: left where it is */
+  });
+  it('with `from` null (nothing had the focus), gives it back to the control pressed (Safari), else to none inside it', () => {
+    for (const pressedFirst of [true, false]) {
+      const trigger = html('<button id="t">open</button>').firstElementChild as HTMLElement;
+      if (pressedFirst) trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      else document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));   /* no control pressed */
+      const sheet = html('<div><button id="close">close</button><input id="q"></div>'), q = sheet.querySelector('#q') as HTMLElement;
+      q.focus();
+      const pop = pushLayer(() => {}, true, sheet); const release = trapFocus(sheet, null, null);
+      pop(); release();
+      /* with no opener, the focus is left where it is (on the trap's first stop) until the sheet unmounts */
+      if (pressedFirst) expect(document.activeElement).toBe(trigger);
+      else expect(document.activeElement?.id).toBe('close');
+      document.body.innerHTML = '';
+    }
+  });
 });
 
 describe('tabFrom', () => {
