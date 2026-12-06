@@ -263,7 +263,7 @@ function Wheels() {
           <Wheel aria-label={t({ en: 'How many', ko: '숫자' })} align="end" value={lead.n} onChange={(n) => setLead((l) => ({ ...l, n }))}
             options={Array.from({ length: 30 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))} />
           <Wheel aria-label={t({ en: 'Unit', ko: '단위' })} align="start" value={lead.unit} onChange={(unit) => setLead((l) => ({ ...l, unit }))}
-            options={(['min', 'hour', 'day'] as const).map((u) => ({ value: u, label: units[u][1] }))} />
+            options={(['min', 'hour', 'day'] as const).map((u) => ({ value: u, label: units[u][lead.n === 1 ? 0 : 1] }))} />
         </WheelGroup>
         <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>{t({ en: `Remind me ${lead.n} ${unit} before`, ko: `${lead.n}${unit} 전에 알림` })}</Text>
       </Demo>

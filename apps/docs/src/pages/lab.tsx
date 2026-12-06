@@ -252,7 +252,7 @@ export function Lab() {
           <Stepper label={t({ en: 'Bounded stepper', ko: '경계 스테퍼' })} value={n} onChange={setN} min={0} max={3} />
           <Progress value={150} label={t({ en: 'Progress over the maximum', ko: '최댓값을 넘는 진행률' })} />
           <Progress value={-20} label={t({ en: 'Negative progress', ko: '음수 진행률' })} />
-          <PageControl count={1} label={t({ en: 'One page', ko: '페이지 1개' })} />
+          <PageControl count={1} label={t({ en: 'Photo', ko: '사진' })} />
           <List data-lab="empty-list" />
           <SearchField placeholder={t({ en: 'Empty search', ko: '빈 검색' })} />
           <ButtonGroup><IconButton icon={<Bell />} label={t({ en: 'Notifications', ko: '알림' })} /><IconButton icon={<Trash2 />} label={t({ en: 'Delete', ko: '삭제' })} /></ButtonGroup>
