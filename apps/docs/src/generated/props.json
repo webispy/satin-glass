@@ -1971,7 +1971,7 @@
  "Card": {
   "kind": "component",
   "category": "layout",
-  "description": "",
+  "description": "A surface that groups content. With `interactive` it is one button, with `href` (or `component`) one link; without either it takes no action of its own and holds its controls inside.",
   "props": [
    {
     "name": "variant",
@@ -1982,32 +1982,73 @@
    },
    {
     "name": "as",
-    "type": "ElementType",
+    "type": "'div' | 'article' | 'section' | 'aside' | 'li' | 'figure' | 'header' | 'footer' | 'main' | 'nav'",
     "required": false,
     "default": null,
-    "description": "The element to render (default: 'button' when interactive, else 'div'), e.g. 'a' or 'article'."
+    "description": "The element to render on a card without an action (default 'div'): 'article', 'section', 'li' and the like (a button card is always a `<button>`). Not with `href` or `component`: a link card is an `<a>`, or the component given."
    },
    {
     "name": "interactive",
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "The whole card is one button (rendered as a button unless `as` says otherwise), pressed like one. Its text is the button's name, read as one: put no heading or other control inside (a heading in a button is not announced as one)."
+    "description": "Renders the whole card as a button. Its text is read together as the button's name: put no heading or other control inside (a heading in a button is not announced as a heading). With `href` or `component` it may be `true`, never `false`: a card with a destination is already a link."
+   },
+   {
+    "name": "onClick",
+    "type": "MouseEventHandler<HTMLButtonElement> | MouseEventHandler<HTMLAnchorElement>",
+    "required": false,
+    "default": null,
+    "description": "Runs when a button or link card is pressed. On a link card it runs before the link is followed, and `preventDefault()` keeps the page where it is."
+   },
+   {
+    "name": "href",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Where the card goes: the card is then a link, an `<a>` with a link's gestures (open in a new tab, copy the address)."
+   },
+   {
+    "name": "component",
+    "type": "\"a\"",
+    "required": false,
+    "default": null,
+    "description": "A router's link component to render in place of the `<a>` (default 'a' with `href`); Card then takes that component's options (`to`, …), and the component must render an `<a href>`."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Disables a button card so it cannot be pressed, dimmed like other controls. A link card cannot be disabled: render a card without `href` or `component` while the destination is not available."
+   },
+   {
+    "name": "type",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "A button card's type (default 'button'; pass 'submit' to submit a form); on a link card, the linked resource's media type."
+   },
+   {
+    "name": "labels",
+    "type": "{ opensInNewTab?: string; }",
+    "required": false,
+    "default": null,
+    "description": "Words in place of the built-in ones for the theme's locale: `opensInNewTab`, which screen readers announce after the name of a card with `target=\"_blank\"`."
    }
   ],
   "inherits": [
+   "AnchorHTMLAttributes",
    "AriaAttributes",
-   "Attributes",
    "ButtonHTMLAttributes",
    "DOMAttributes",
-   "HTMLAttributes",
-   "RefAttributes"
+   "HTMLAttributes"
   ]
  },
  "CardMedia": {
   "kind": "component",
   "category": "layout",
-  "description": "",
+  "description": "A picture across the card, edge to edge. It is decorative unless given an `alt` (default '').",
   "props": [],
   "inherits": [
    "AriaAttributes",
@@ -2019,7 +2060,7 @@
  "CardBody": {
   "kind": "component",
   "category": "layout",
-  "description": "",
+  "description": "The card's content, padded. Inside a button card it is a span (a button holds phrasing content only), elsewhere a div; it lays out the same either way.",
   "props": [],
   "inherits": [
    "AriaAttributes",
@@ -2030,7 +2071,7 @@
  "CardHeader": {
   "kind": "component",
   "category": "layout",
-  "description": "A card's title row: what the card shows, and controls that change it. Put a CardBody below.",
+  "description": "A card's title row: what the card shows, and controls that change it. Put a CardBody below. For a link card or a card without an action; use `actions` only on a card without an action (a link card holds no other control, and a button card no heading).",
   "props": [
    {
     "name": "title",
@@ -8791,6 +8832,78 @@
   "kind": "props",
   "category": "layout",
   "of": "Card"
+ },
+ "CardComponentProps": {
+  "kind": "type",
+  "category": "layout",
+  "description": "A link card rendered through another component, e.g. a router link: Card takes that component's options (`to`, …), and the component must render an `<a href>` and pass on to it the ref, `className`, children, events and ARIA attributes.",
+  "generics": "<C extends ComponentType<any>>",
+  "props": [
+   {
+    "name": "variant",
+    "type": "\"elevated\" | \"outlined\"",
+    "required": false,
+    "default": null,
+    "description": "Elevated (a shadow) or outlined (a hairline border, no shadow)."
+   },
+   {
+    "name": "interactive",
+    "type": "true",
+    "required": false,
+    "default": null,
+    "description": "With `href` or `component` it may be `true`, never `false`: a card with a destination is already a link."
+   },
+   {
+    "name": "labels",
+    "type": "{ opensInNewTab?: string; }",
+    "required": false,
+    "default": null,
+    "description": "Words in place of the built-in ones for the theme's locale: `opensInNewTab`, which screen readers announce after the name of a card with `target=\"_blank\"`."
+   },
+   {
+    "name": "dangerouslySetInnerHTML",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "Not taken: a link card renders its own hidden new-tab notice, so the content goes in `children`."
+   },
+   {
+    "name": "disabled",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "A link card cannot be disabled: render a card without `href` or `component` while the destination is not available."
+   },
+   {
+    "name": "aria-disabled",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "Not taken: see `disabled`."
+   },
+   {
+    "name": "as",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "Not with `href` or `component`: a link card is an `<a>`, or the component given."
+   },
+   {
+    "name": "component",
+    "type": "C",
+    "required": true,
+    "default": null,
+    "description": "The component to render in place of the `<a>`, such as a router's link; Card also takes that component's own options (`to`, …)."
+   },
+   {
+    "name": "ref",
+    "type": "Ref<HTMLElement>",
+    "required": false,
+    "default": null,
+    "description": "Ref to the rendered element; typed as `HTMLElement` like other cards, so a ref to the anchor also fits."
+   }
+  ],
+  "inherits": []
  },
  "CardHeaderProps": {
   "kind": "props",

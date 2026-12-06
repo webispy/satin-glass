@@ -156,6 +156,7 @@
    "ButtonProps",
    "ButtonVariant",
    "CalendarProps",
+   "CardComponentProps",
    "CardHeaderProps",
    "CardProps",
    "ChartDatum",
@@ -461,6 +462,7 @@
   "types": [
    "AccordionItem",
    "AccordionProps",
+   "CardComponentProps",
    "CardHeaderProps",
    "CardProps",
    "ListItemProps",
