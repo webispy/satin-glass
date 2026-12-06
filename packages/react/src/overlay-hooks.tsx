@@ -290,6 +290,50 @@ export function watchPanelScroll(n: HTMLElement): () => void {
 /** Shared lifecycle: mount → enter animation → (open) → exit animation → unmount. Hidden while open (Suspense,
     Activity), the overlay is paused through `release` and resumed when shown, if it is still open: it is the same
     opening, so enter does not run again (no second layer, no entrance nothing the hand did asked for). */
+/* The way back of each panel that gives the focus back, as it was taken down or hidden (#307): the element in it
+   that had the focus then (null if none did), where it would give the focus back, and the element it went back to
+   otherwise (`was`: its element anchor, else what had the focus as it opened), followed when that has left too, as
+   `to` then finds nowhere. A menu whose item both unmounts
+   it and mounts an overlay with an `autoFocus` field gives its button the focus back only in its passive cleanup,
+   after the field holds it, so the overlay saw the focus on <body> or on the item about to go. The panel's layout
+   cleanup runs in that commit while its DOM is attached, so it leaves its way back here. The overlay reads it as its
+   trap begins (its layout effect, after every removal of the commit), and only from a panel that has left the page:
+   one hidden by Suspense or Activity is still in it. Let go by the panel's own release, or when it is shown again */
+type WayBack = { el: Element | null; to: () => Element | null; was: Element | null; at: number };
+const leaving = new Map<HTMLElement, WayBack>();
+/* A record counts only in the commit that left it. A panel taken down while shown leaves it in that commit, and it
+   cannot outlive it: React runs a commit's passive effects (the panel's release) before it renders the next. One
+   hidden by Suspense or Activity leaves it as it is hidden, and keeps it (no release runs while hidden); taken down in a
+   later commit, it runs no layout cleanup, and its release comes after the overlay's enter. Two marks tell that record
+   from this commit's: the task it was left in (`at`, a count a microtask moves on; React commits synchronously), and
+   display: none on what holds the panel, which React sets on a hidden tree's portals after the layout cleanup (from
+   React 19.3, also below a hidden element; before that, only on a portal at the top of the hidden tree). Left
+   undecided: two commits in one task (flushSync twice) on React before 19.3, the menu below an element inside the
+   hidden tree; an overlay opened in the second then gives the focus back to that menu's button, still in the page */
+let tick = 0, ticking = false;
+const stamp = () => { if (!ticking) { ticking = true; queueMicrotask(() => { tick++; ticking = false; }); } return tick; };
+const hiddenOnWay = (p: HTMLElement) => { for (let e: HTMLElement | null = p; e; e = e.parentElement) if (e.style.display === 'none') return true; return false; };
+/* what had the focus, as an overlay saw it while opening, made into where the focus goes back once it closes: itself
+   while it is still in the page; else the way back of the panel that held it, or, seen on <body>, of the panel that
+   last held the focus as it left; followed on while that leads into another panel that has left (a menu opened
+   from a popover's button, both gone) */
+function wayBack(f: Element | null | undefined): Element | null | undefined {
+  const seen = new Set<WayBack>();
+  while (!f || f === document.body || !f.isConnected) {
+    const at = f && f !== document.body ? f : null;
+    let hit: WayBack | undefined;
+    for (const [p, w] of leaving) {
+      if (p.isConnected || seen.has(w) || w.at !== tick || hiddenOnWay(p)) continue;
+      if (at ? w.el === at || p.contains(at) : w.el) hit = w;
+    }
+    if (!hit) break;
+    seen.add(hit);
+    const to = hit.to();
+    f = to ?? (hit.was && !hit.was.isConnected ? hit.was : f);
+  }
+  return f;
+}
+
 export function useOverlayLifecycle(open: boolean, enter: (from: Element | null | undefined) => Promise<void> | void, exit: () => Promise<void>, release?: { hide(): void; show(): void }) {
   const { mounted, closing, done } = usePresence(open);
   /* 'idle' → 'open' → 'exiting' → idle. Re-opened while exiting (e.g. a click on another anchor closes and
@@ -324,7 +368,8 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
      open runs enter again. Passive, so hiding keeps the phase: a hidden exit still ends, and a reveal does not enter */
   useEffect(() => () => { phase.current = 'idle'; }, []);
   useIsoLayoutEffect(() => {
-    if (mounted && !closing && phase.current !== 'open') { phase.current = 'open'; enter(from.current); }
+    /* resolved once for the opening: StrictMode's second enter comes after the panel's release let its record go */
+    if (mounted && !closing && phase.current !== 'open') { phase.current = 'open'; from.current = wayBack(from.current); enter(from.current); }
   }, [mounted, closing]);
   useEffect(() => {
     if (!closing) return;
@@ -1135,6 +1180,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     const at = follow(anchor);
     document.addEventListener('pointerdown', outside, true);
     release.set(() => {
+      leaving.delete(p);
       pop();
       unfollow();
       anchored.current = null;
@@ -1156,9 +1202,14 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
        its anchor afresh (or closed, the anchor gone: checked there, after the rest of the commit's effects), and the
        focus back in the panel if it went nowhere meanwhile (after the placement, which may make it visible again) */
     }, {
-      hide: () => { hidden.current = true; pop.pause(true); },
+      hide: () => {
+        hidden.current = true; pop.pause(true);
+        /* taken down (or hidden): its way back, for an overlay that opened as it left (see wayBack) */
+        if (focusFirst) leaving.set(p, { el: p.contains(document.activeElement) ? document.activeElement : null, to: home, was: anchorOf.get(p) ?? recorded.get(p)?.el ?? null, at: stamp() });
+      },
       show: () => {
         hidden.current = false;
+        leaving.delete(p);
         pop.pause(false);
         const cur = anchored.current;
         replaceOnReveal(cur?.at instanceof HTMLElement ? cur.at : null, () => {

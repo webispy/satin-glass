@@ -1933,6 +1933,192 @@ describe('review follow-ups', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(document.activeElement).toBe(more);
   });
+
+  /* #307: the item both unmounts the menu and mounts an overlay whose field takes the focus in the same commit. The
+     menu gives its button the focus back only in its passive cleanup, after the overlay's field already holds it */
+  for (const [name, overlay] of [
+    ['Sheet', (close: () => void) => <Sheet open onClose={close} title="Rename"><input aria-label="name" autoFocus /></Sheet>],
+    ['Dialog', (close: () => void) => <Dialog open onClose={close} title="Rename"><input aria-label="name" autoFocus /></Dialog>],
+  ] as const) {
+    it(`${name} with an autoFocus field, mounted by an item of a menu that unmounts in the same commit, gives the focus back to the menu's button (#307)`, async () => {
+      function T() {
+        const ref = useRef<HTMLButtonElement>(null);
+        const [menu, setMenu] = useState(false), [open, setOpen] = useState(false);
+        return (<>
+          <button ref={ref} onClick={() => setMenu(true)}>more</button>
+          {menu && <Menu open onClose={() => setMenu(false)} anchor={ref.current} aria-label="actions"><MenuItem onSelect={() => { setMenu(false); setOpen(true); }}>rename</MenuItem></Menu>}
+          {open && overlay(() => setOpen(false))}
+        </>);
+      }
+      render(<T />);
+      const more = screen.getByText('more');
+      more.focus(); fireEvent.click(more);
+      const item = await screen.findByRole('menuitem', { name: 'rename' });
+      await waitFor(() => expect(document.activeElement).toBe(item));
+      fireEvent.click(item);
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('name')));
+      act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+      await waitFor(() => expect(screen.queryByLabelText('name')).toBeNull());
+      expect(document.activeElement).toBe(more);
+    });
+  }
+
+  it('a menu hidden by Suspense with the focus in it, then taken down in a later commit that opens an unrelated dialog: the dialog does not send the focus to that menu\'s button (#307)', async () => {
+    const gate = { hold: false, wake: () => {} };
+    function Gate() { if (gate.hold) throw new Promise<void>((r) => { gate.wake = r; }); return null; }
+    let anchor: HTMLButtonElement | null = null;
+    const view = (menu: boolean, dialog: boolean) => (<>
+      <button ref={(e) => { anchor = e; }}>more</button>
+      {menu && <Suspense fallback={<p>loading</p>}><Menu open onClose={() => {}} anchor={anchor} aria-label="actions"><MenuItem>rename</MenuItem></Menu><Gate /></Suspense>}
+      {dialog && <Dialog open onClose={() => {}} title="Other"><input aria-label="other" autoFocus /></Dialog>}
+    </>);
+    const { rerender } = render(view(false, false));
+    const more = screen.getByText('more');
+    more.focus();
+    rerender(view(true, false));
+    const item = await screen.findByRole('menuitem', { name: 'rename' });
+    await waitFor(() => expect(document.activeElement).toBe(item));
+    /* hidden by Suspense, the focus still in it: its record is left, the panel still in the page */
+    gate.hold = true; rerender(view(true, false)); await act(async () => {});
+    expect(screen.getByText('loading')).toBeTruthy();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    document.body.focus();
+    /* a later commit takes the hidden menu down and opens a dialog, the focus on <body> */
+    rerender(view(false, true)); await act(async () => {});
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('other')));
+    act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+    rerender(view(false, false)); await act(async () => {});
+    expect(document.activeElement).not.toBe(more);
+  });
+
+  it('a menu hidden by Suspense with the focus in it, then taken down in the next synchronous commit (flushSync, back to back) that opens an unrelated dialog: the dialog does not send the focus to that menu\'s button (#307)', async () => {
+    const gate = { hold: false, wake: () => {} };
+    function Gate() { if (gate.hold) throw new Promise<void>((r) => { gate.wake = r; }); return null; }
+    let anchor: HTMLButtonElement | null = null;
+    const view = (menu: boolean, dialog: boolean) => (<>
+      <button ref={(e) => { anchor = e; }}>more</button>
+      {menu && <Suspense fallback={<p>loading</p>}><Menu open onClose={() => {}} anchor={anchor} aria-label="actions"><MenuItem>rename</MenuItem></Menu><Gate /></Suspense>}
+      {dialog && <Dialog open onClose={() => {}} title="Other"><input aria-label="other" autoFocus /></Dialog>}
+    </>);
+    const { rerender } = render(view(false, false));
+    const more = screen.getByText('more');
+    more.focus();
+    rerender(view(true, false));
+    const item = await screen.findByRole('menuitem', { name: 'rename' });
+    await waitFor(() => expect(document.activeElement).toBe(item));
+    /* hidden by Suspense, the focus still in it: its record is left, the panel still in the page */
+    gate.hold = true;
+    act(() => {
+      flushSync(() => rerender(view(true, false)));
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      flushSync(() => rerender(view(false, true)));
+    });
+    await act(async () => {});
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('other')));
+    act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+    rerender(view(false, false)); await act(async () => {});
+    expect(document.activeElement).not.toBe(more);
+  });
+
+  it('the same under StrictMode: the replayed opening keeps the way back (#307)', async () => {
+    function T() {
+      const ref = useRef<HTMLButtonElement>(null);
+      const [menu, setMenu] = useState(false), [open, setOpen] = useState(false);
+      return (<>
+        <button ref={ref} onClick={() => setMenu(true)}>more</button>
+        {menu && <Menu open onClose={() => setMenu(false)} anchor={ref.current} aria-label="actions"><MenuItem onSelect={() => { setMenu(false); setOpen(true); }}>rename</MenuItem></Menu>}
+        {open && <Dialog open onClose={() => setOpen(false)} title="Rename"><input aria-label="name" autoFocus /></Dialog>}
+      </>);
+    }
+    render(<StrictMode><T /></StrictMode>);
+    const more = screen.getByText('more');
+    more.focus(); fireEvent.click(more);
+    const item = await screen.findByRole('menuitem', { name: 'rename' });
+    await waitFor(() => expect(document.activeElement).toBe(item));
+    fireEvent.click(item);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('name')));
+    act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+    await waitFor(() => expect(screen.queryByLabelText('name')).toBeNull());
+    expect(document.activeElement).toBe(more);
+  });
+
+  it('the same, with the overlay before the menu in the tree: it gives the focus back to the menu\'s button, not the item that went (#307)', async () => {
+    function T() {
+      const ref = useRef<HTMLButtonElement>(null);
+      const [menu, setMenu] = useState(false), [open, setOpen] = useState(false);
+      return (<>
+        {open && <Dialog open onClose={() => setOpen(false)} title="Rename"><input aria-label="name" autoFocus /></Dialog>}
+        <div>
+          <button ref={ref} onClick={() => setMenu(true)}>more</button>
+          {menu && <Menu open onClose={() => setMenu(false)} anchor={ref.current} aria-label="actions"><MenuItem onSelect={() => { setMenu(false); setOpen(true); }}>rename</MenuItem></Menu>}
+        </div>
+      </>);
+    }
+    render(<T />);
+    const more = screen.getByText('more');
+    more.focus(); fireEvent.click(more);
+    const item = await screen.findByRole('menuitem', { name: 'rename' });
+    await waitFor(() => expect(document.activeElement).toBe(item));
+    fireEvent.click(item);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('name')));
+    act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+    await waitFor(() => expect(screen.queryByLabelText('name')).toBeNull());
+    expect(document.activeElement).toBe(more);
+  });
+
+  it('a menu opened from a popover\'s button, both taken down as its item opens an overlay with an autoFocus field: the focus goes back to the popover\'s button (#307)', async () => {
+    function T() {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null);
+      const [pop, setPop] = useState(false), [menu, setMenu] = useState(false), [open, setOpen] = useState(false);
+      return (<>
+        <button ref={a} onClick={() => setPop(true)}>filters</button>
+        {pop && <Popover open onClose={() => setPop(false)} anchor={a.current} aria-label="filters">
+          <button ref={b} onClick={() => setMenu(true)}>more</button>
+          {menu && <Menu open onClose={() => setMenu(false)} anchor={b.current} aria-label="actions"><MenuItem onSelect={() => { setMenu(false); setPop(false); setOpen(true); }}>rename</MenuItem></Menu>}
+        </Popover>}
+        {open && <Sheet open onClose={() => setOpen(false)} title="Rename"><input aria-label="name" autoFocus /></Sheet>}
+      </>);
+    }
+    render(<T />);
+    const filters = screen.getByText('filters');
+    filters.focus(); fireEvent.click(filters);
+    const more = await screen.findByText('more');
+    more.focus(); fireEvent.click(more);
+    const item = await screen.findByRole('menuitem', { name: 'rename' });
+    await waitFor(() => expect(document.activeElement).toBe(item));
+    fireEvent.click(item);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('name')));
+    act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+    await waitFor(() => expect(screen.queryByLabelText('name')).toBeNull());
+    expect(document.activeElement).toBe(filters);
+  });
+
+  it('a menu opened from a popover\'s button, both taken down as its item opens an overlay with an autoFocus field, the menu opened with nothing focused (a press in Safari): the focus goes back to the popover\'s button (#307)', async () => {
+    function T() {
+      const a = useRef<HTMLButtonElement>(null), b = useRef<HTMLButtonElement>(null);
+      const [pop, setPop] = useState(false), [menu, setMenu] = useState(false), [open, setOpen] = useState(false);
+      return (<>
+        <button ref={a} onClick={() => setPop(true)}>filters</button>
+        {pop && <Popover open onClose={() => setPop(false)} anchor={a.current} aria-label="filters">
+          <button ref={b} onClick={() => setMenu(true)}>more</button>
+          {menu && <Menu open onClose={() => setMenu(false)} anchor={b.current} aria-label="actions"><MenuItem onSelect={() => { setMenu(false); setPop(false); setOpen(true); }}>rename</MenuItem></Menu>}
+        </Popover>}
+        {open && <Sheet open onClose={() => setOpen(false)} title="Rename"><input aria-label="name" autoFocus /></Sheet>}
+      </>);
+    }
+    render(<T />);
+    const filters = screen.getByText('filters');
+    filters.focus(); fireEvent.click(filters);
+    const more = await screen.findByText('more');
+    (document.activeElement as HTMLElement).blur(); fireEvent.click(more);
+    const item = await screen.findByRole('menuitem', { name: 'rename' });
+    await waitFor(() => expect(document.activeElement).toBe(item));
+    fireEvent.click(item);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('name')));
+    act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+    await waitFor(() => expect(screen.queryByLabelText('name')).toBeNull());
+    expect(document.activeElement).toBe(filters);
+  });
 });
 
 /* Suspense hiding a page that holds an open overlay (the docs show the loading page while the next page's module

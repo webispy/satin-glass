@@ -83,13 +83,17 @@
     "overlay-hooks:enterEdge",
     "overlay-hooks:exitEdge",
     "overlay-hooks:fades",
+    "overlay-hooks:hiddenOnWay",
+    "overlay-hooks:leaving",
     "overlay-hooks:moving",
     "overlay-hooks:shiftOf",
     "overlay-hooks:swipeExit",
     "overlay-hooks:takeOver",
+    "overlay-hooks:tick",
     "overlay-hooks:track",
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:useRelease",
+    "overlay-hooks:wayBack",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -1618,9 +1622,11 @@
     "overlay-hooks:framed",
     "overlay-hooks:gen",
     "overlay-hooks:gutterOf",
+    "overlay-hooks:hiddenOnWay",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
     "overlay-hooks:isWidget",
+    "overlay-hooks:leaving",
     "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
@@ -1636,6 +1642,8 @@
     "overlay-hooks:sampleView",
     "overlay-hooks:settle",
     "overlay-hooks:stale",
+    "overlay-hooks:stamp",
+    "overlay-hooks:tick",
     "overlay-hooks:toFrame",
     "overlay-hooks:useAnchored",
     "overlay-hooks:useOverlayLifecycle",
@@ -1643,6 +1651,7 @@
     "overlay-hooks:viewChanged",
     "overlay-hooks:visibleFocus",
     "overlay-hooks:vvState",
+    "overlay-hooks:wayBack",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -2129,9 +2138,11 @@
     "overlay-hooks:framed",
     "overlay-hooks:gen",
     "overlay-hooks:gutterOf",
+    "overlay-hooks:hiddenOnWay",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
     "overlay-hooks:isWidget",
+    "overlay-hooks:leaving",
     "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
@@ -2148,6 +2159,8 @@
     "overlay-hooks:sampleView",
     "overlay-hooks:settle",
     "overlay-hooks:stale",
+    "overlay-hooks:stamp",
+    "overlay-hooks:tick",
     "overlay-hooks:toFrame",
     "overlay-hooks:useAnchored",
     "overlay-hooks:useOverlayLifecycle",
@@ -2155,6 +2168,7 @@
     "overlay-hooks:viewChanged",
     "overlay-hooks:visibleFocus",
     "overlay-hooks:vvState",
+    "overlay-hooks:wayBack",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -2293,9 +2307,11 @@
     "overlay-hooks:framed",
     "overlay-hooks:gen",
     "overlay-hooks:gutterOf",
+    "overlay-hooks:hiddenOnWay",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
     "overlay-hooks:isWidget",
+    "overlay-hooks:leaving",
     "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
@@ -2312,6 +2328,8 @@
     "overlay-hooks:sampleView",
     "overlay-hooks:settle",
     "overlay-hooks:stale",
+    "overlay-hooks:stamp",
+    "overlay-hooks:tick",
     "overlay-hooks:toFrame",
     "overlay-hooks:useAnchored",
     "overlay-hooks:useOverlayLifecycle",
@@ -2319,6 +2337,7 @@
     "overlay-hooks:viewChanged",
     "overlay-hooks:visibleFocus",
     "overlay-hooks:vvState",
+    "overlay-hooks:wayBack",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -2413,12 +2432,16 @@
    "internals": [
     "glass-class:glassClass",
     "overlay-hooks:done",
+    "overlay-hooks:hiddenOnWay",
+    "overlay-hooks:leaving",
     "overlay-hooks:left",
     "overlay-hooks:revealFocus",
+    "overlay-hooks:tick",
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:usePanelScroll",
     "overlay-hooks:useRelease",
     "overlay-hooks:watchPanelScroll",
+    "overlay-hooks:wayBack",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -2592,18 +2615,22 @@
     "overlay-hooks:enterEdge",
     "overlay-hooks:exitEdge",
     "overlay-hooks:fades",
+    "overlay-hooks:hiddenOnWay",
+    "overlay-hooks:leaving",
     "overlay-hooks:left",
     "overlay-hooks:moving",
     "overlay-hooks:revealFocus",
     "overlay-hooks:shiftOf",
     "overlay-hooks:swipeExit",
     "overlay-hooks:takeOver",
+    "overlay-hooks:tick",
     "overlay-hooks:track",
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:usePanelScroll",
     "overlay-hooks:useRelease",
     "overlay-hooks:useSwipeRelease",
     "overlay-hooks:watchPanelScroll",
+    "overlay-hooks:wayBack",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -3242,8 +3269,12 @@
     "messages:useLocaleOf",
     "messages:useMessages",
     "overlay-hooks:done",
+    "overlay-hooks:hiddenOnWay",
+    "overlay-hooks:leaving",
+    "overlay-hooks:tick",
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:useRelease",
+    "overlay-hooks:wayBack",
     "utils:cx",
     "utils:noSubscribe",
     "utils:useClient",
@@ -3333,9 +3364,11 @@
     "overlay-hooks:framed",
     "overlay-hooks:gen",
     "overlay-hooks:gutterOf",
+    "overlay-hooks:hiddenOnWay",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
     "overlay-hooks:isWidget",
+    "overlay-hooks:leaving",
     "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
@@ -3351,6 +3384,8 @@
     "overlay-hooks:sampleView",
     "overlay-hooks:settle",
     "overlay-hooks:stale",
+    "overlay-hooks:stamp",
+    "overlay-hooks:tick",
     "overlay-hooks:toFrame",
     "overlay-hooks:useAnchored",
     "overlay-hooks:useOverlayLifecycle",
@@ -3358,6 +3393,7 @@
     "overlay-hooks:viewChanged",
     "overlay-hooks:visibleFocus",
     "overlay-hooks:vvState",
+    "overlay-hooks:wayBack",
     "overlays:MenuContext",
     "overlays:MenuRadioContext",
     "overlays:menuKeys",
@@ -4220,9 +4256,11 @@
     "overlay-hooks:framed",
     "overlay-hooks:gen",
     "overlay-hooks:gutterOf",
+    "overlay-hooks:hiddenOnWay",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
     "overlay-hooks:isWidget",
+    "overlay-hooks:leaving",
     "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
@@ -4238,6 +4276,8 @@
     "overlay-hooks:sampleView",
     "overlay-hooks:settle",
     "overlay-hooks:stale",
+    "overlay-hooks:stamp",
+    "overlay-hooks:tick",
     "overlay-hooks:toFrame",
     "overlay-hooks:useAnchored",
     "overlay-hooks:useOverlayLifecycle",
@@ -4245,6 +4285,7 @@
     "overlay-hooks:viewChanged",
     "overlay-hooks:visibleFocus",
     "overlay-hooks:vvState",
+    "overlay-hooks:wayBack",
     "overlays:onTab",
     "utils:cx",
     "utils:mergeRefs",
@@ -4873,9 +4914,11 @@
     "overlay-hooks:framed",
     "overlay-hooks:gen",
     "overlay-hooks:gutterOf",
+    "overlay-hooks:hiddenOnWay",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
     "overlay-hooks:isWidget",
+    "overlay-hooks:leaving",
     "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
@@ -4891,6 +4934,8 @@
     "overlay-hooks:sampleView",
     "overlay-hooks:settle",
     "overlay-hooks:stale",
+    "overlay-hooks:stamp",
+    "overlay-hooks:tick",
     "overlay-hooks:toFrame",
     "overlay-hooks:useAnchored",
     "overlay-hooks:useOverlayLifecycle",
@@ -4898,6 +4943,7 @@
     "overlay-hooks:viewChanged",
     "overlay-hooks:visibleFocus",
     "overlay-hooks:vvState",
+    "overlay-hooks:wayBack",
     "select:ChevronsIcon",
     "select:isGroup",
     "select:textOf",
@@ -5003,18 +5049,22 @@
     "overlay-hooks:enterEdge",
     "overlay-hooks:exitEdge",
     "overlay-hooks:fades",
+    "overlay-hooks:hiddenOnWay",
+    "overlay-hooks:leaving",
     "overlay-hooks:left",
     "overlay-hooks:moving",
     "overlay-hooks:revealFocus",
     "overlay-hooks:shiftOf",
     "overlay-hooks:swipeExit",
     "overlay-hooks:takeOver",
+    "overlay-hooks:tick",
     "overlay-hooks:track",
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:usePanelScroll",
     "overlay-hooks:useRelease",
     "overlay-hooks:useSwipeRelease",
     "overlay-hooks:watchPanelScroll",
+    "overlay-hooks:wayBack",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -6203,9 +6253,11 @@
     "overlay-hooks:framed",
     "overlay-hooks:gen",
     "overlay-hooks:gutterOf",
+    "overlay-hooks:hiddenOnWay",
     "overlay-hooks:inFrame",
     "overlay-hooks:inOrder",
     "overlay-hooks:isWidget",
+    "overlay-hooks:leaving",
     "overlay-hooks:left",
     "overlay-hooks:midView",
     "overlay-hooks:onFollow",
@@ -6222,6 +6274,8 @@
     "overlay-hooks:sampleView",
     "overlay-hooks:settle",
     "overlay-hooks:stale",
+    "overlay-hooks:stamp",
+    "overlay-hooks:tick",
     "overlay-hooks:toFrame",
     "overlay-hooks:useAnchored",
     "overlay-hooks:useOverlayLifecycle",
@@ -6229,6 +6283,7 @@
     "overlay-hooks:viewChanged",
     "overlay-hooks:visibleFocus",
     "overlay-hooks:vvState",
+    "overlay-hooks:wayBack",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -10301,8 +10356,93 @@
     ]
    },
    {
+    "name": "leaving",
+    "lines": "303",
+    "owners": [
+     "ActionSheet",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "MediaViewer",
+     "Menu",
+     "Popover",
+     "Select",
+     "Sheet",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "tick,ticking",
+    "lines": "304-313",
+    "owners": [
+     "ActionSheet",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "MediaViewer",
+     "Menu",
+     "Popover",
+     "Select",
+     "Sheet",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "stamp",
+    "lines": "314",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Menu",
+     "Popover",
+     "Select",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "hiddenOnWay",
+    "lines": "315",
+    "owners": [
+     "ActionSheet",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "MediaViewer",
+     "Menu",
+     "Popover",
+     "Select",
+     "Sheet",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "wayBack",
+    "lines": "316-335",
+    "owners": [
+     "ActionSheet",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "MediaViewer",
+     "Menu",
+     "Popover",
+     "Select",
+     "Sheet",
+     "TimePicker"
+    ]
+   },
+   {
     "name": "useOverlayLifecycle",
-    "lines": "290-343",
+    "lines": "337-388",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -10320,7 +10460,7 @@
    },
    {
     "name": "boxOf",
-    "lines": "350-362",
+    "lines": "395-407",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10333,7 +10473,7 @@
    },
    {
     "name": "midView",
-    "lines": "363-367",
+    "lines": "408-412",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10346,7 +10486,7 @@
    },
    {
     "name": "rectOf",
-    "lines": "368",
+    "lines": "413",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10359,7 +10499,7 @@
    },
    {
     "name": "sameView",
-    "lines": "369-370",
+    "lines": "414-415",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10372,7 +10512,7 @@
    },
    {
     "name": "fitIn",
-    "lines": "371-375",
+    "lines": "416-420",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10385,7 +10525,7 @@
    },
    {
     "name": "sameRect",
-    "lines": "376",
+    "lines": "421",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10398,7 +10538,7 @@
    },
    {
     "name": "anchorOf",
-    "lines": "378-381",
+    "lines": "423-426",
     "owners": [
      "Combobox",
      "Composer",
@@ -10413,7 +10553,7 @@
    },
    {
     "name": "openPanels",
-    "lines": "382-383",
+    "lines": "427-428",
     "owners": [
      "Combobox",
      "Composer",
@@ -10428,7 +10568,7 @@
    },
    {
     "name": "recorded",
-    "lines": "384-386",
+    "lines": "429-431",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10441,7 +10581,7 @@
    },
    {
     "name": "anchorsPanelIn",
-    "lines": "387-392",
+    "lines": "432-437",
     "owners": [
      "Composer",
      "MessageList"
@@ -10449,7 +10589,7 @@
    },
    {
     "name": "depthOf",
-    "lines": "393-402",
+    "lines": "438-447",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10462,7 +10602,7 @@
    },
    {
     "name": "inOrder",
-    "lines": "403-411",
+    "lines": "448-456",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10475,7 +10615,7 @@
    },
    {
     "name": "replacing",
-    "lines": "412",
+    "lines": "457",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10488,7 +10628,7 @@
    },
    {
     "name": "replaceOnReveal",
-    "lines": "413-416",
+    "lines": "458-461",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10501,7 +10641,7 @@
    },
    {
     "name": "followers",
-    "lines": "431",
+    "lines": "476",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10514,7 +10654,7 @@
    },
    {
     "name": "gen,settled,settling,frameId",
-    "lines": "432",
+    "lines": "477",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10527,7 +10667,7 @@
    },
    {
     "name": "framed",
-    "lines": "434",
+    "lines": "479",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10540,7 +10680,7 @@
    },
    {
     "name": "stale",
-    "lines": "435",
+    "lines": "480",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10553,7 +10693,7 @@
    },
    {
     "name": "settle",
-    "lines": "436-465",
+    "lines": "481-510",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10566,7 +10706,7 @@
    },
    {
     "name": "toFrame",
-    "lines": "466-468",
+    "lines": "511-513",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10579,7 +10719,7 @@
    },
    {
     "name": "inFrame",
-    "lines": "469-472",
+    "lines": "514-517",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10592,7 +10732,7 @@
    },
    {
     "name": "dropFrames",
-    "lines": "473-476",
+    "lines": "518-521",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10605,7 +10745,7 @@
    },
    {
     "name": "placeTree",
-    "lines": "477-488",
+    "lines": "522-533",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10618,7 +10758,7 @@
    },
    {
     "name": "vvState",
-    "lines": "489-492",
+    "lines": "534-537",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10631,7 +10771,7 @@
    },
    {
     "name": "gutterOf",
-    "lines": "493",
+    "lines": "538",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10644,7 +10784,7 @@
    },
    {
     "name": "classify",
-    "lines": "494-508",
+    "lines": "539-553",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10657,7 +10797,7 @@
    },
    {
     "name": "sampleView",
-    "lines": "509-516",
+    "lines": "554-561",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10670,7 +10810,7 @@
    },
    {
     "name": "counted",
-    "lines": "517-518",
+    "lines": "562-563",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10683,7 +10823,7 @@
    },
    {
     "name": "viewChanged",
-    "lines": "519-523",
+    "lines": "564-568",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10696,7 +10836,7 @@
    },
    {
     "name": "onWindowResize",
-    "lines": "524",
+    "lines": "569",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10709,7 +10849,7 @@
    },
    {
     "name": "onFollow",
-    "lines": "525-533",
+    "lines": "570-578",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -10722,7 +10862,7 @@
    },
    {
     "name": "onPanelTab",
-    "lines": "535-553",
+    "lines": "580-598",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -10731,7 +10871,7 @@
    },
    {
     "name": "AnchorSource",
-    "lines": "555-557",
+    "lines": "600-602",
     "owners": [
      "Combobox",
      "ContextMenu",
@@ -10745,7 +10885,7 @@
    },
    {
     "name": "useAnchored",
-    "lines": "559-1206",
+    "lines": "604-1257",
     "owners": [
      "Combobox",
      "DatePicker",
