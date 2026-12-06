@@ -328,6 +328,30 @@ await go('table');
   const mid = await cells.evaluate((t) => { const tr = t.querySelector('tbody tr'); const c = (el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return (b.top + b.bottom) / 2; }; return [c(tr.querySelector('.sg-cell-meter > :last-child')), c(tr.querySelector('th'))]; });
   ok('table: a meter cell\'s number is on the row\'s text line', Math.abs(mid[0] - mid[1]) <= 1, mid.map((v) => v.toFixed(1)).join(' vs '));
 
+  /* (#128) growing and wrapping columns: the value columns share the room the field column leaves; long values wrap
+     and the row grows by whole lines, its first line where a one-line row has it */
+  const cmp = p.getByRole('grid', { name: '요청 A와 B 비교', exact: true });
+  await cmp.scrollIntoViewIfNeeded();
+  const geo = await cmp.evaluate((t) => {
+    const box = t.closest('.sg-table'), w = [...t.querySelectorAll('thead th')].map((x) => x.getBoundingClientRect().width);
+    const rows = [...t.querySelectorAll('tbody tr')], h = rows.map((r) => r.getBoundingClientRect().height);
+    /* each cell's text, centred in its row (as one-line rows are) */
+    const off = (tr) => Math.max(...[...tr.children].map((c) => { const r = document.createRange(); r.selectNodeContents(c); const b = r.getBoundingClientRect(), t = tr.getBoundingClientRect(); return Math.abs((b.top + b.bottom) / 2 - (t.top + t.bottom) / 2); }));
+    return { box: box.clientWidth, w, h, line: rows.map(off), overflow: box.scrollWidth - box.clientWidth };
+  });
+  ok('table: grow — the field column keeps its width, the two value columns share the rest equally, nothing scrolls sideways',
+    Math.abs(geo.w[0] - 104) < 1 && Math.abs(geo.w[1] - geo.w[2]) < 1 && Math.abs(geo.w.reduce((a, b) => a + b, 0) - geo.box) < 2 && geo.overflow <= 0, JSON.stringify(geo.w) + ' in ' + geo.box);
+  /* odd widths: the shares in fractions of a pixel must still not overflow the box */
+  const vp = p.viewportSize(), over = [];
+  for (const w of [997, 1013, 390]) {
+    await p.setViewportSize({ width: w, height: vp.height }); await p.waitForTimeout(250);
+    over.push(await cmp.evaluate((t) => { const b = t.closest('.sg-table'); return [b.clientWidth, b.scrollWidth - b.clientWidth]; }));
+  }
+  await p.setViewportSize(vp); await p.waitForTimeout(250);
+  ok('table: grow — at odd widths (997, 1013) and at 390 px the columns fit the box, no sideways scroll', over.every(([, o]) => o <= 0), JSON.stringify(over));
+  ok('table: wrap — one-line rows keep 44 px; a row that wraps grows by 20 px lines; every cell\'s text is centred in its row',
+    geo.h[0] === 44 && geo.h.every((x) => (x - 44) % 20 === 0) && geo.h.some((x) => x > 44) && geo.line.every((y) => y < 1.5), JSON.stringify(geo.h) + ' ' + JSON.stringify(geo.line.map((y) => +y.toFixed(1))));
+
   /* selection */
   const sg = p.getByRole('grid', { name: '선택할 수 있는 상품 목록', exact: true });
   const boxes = sg.locator('tbody:last-of-type input[type=checkbox]');

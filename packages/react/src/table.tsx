@@ -42,8 +42,18 @@ export type Column<T> = {
   description?: ReactNode;
   /** consecutive columns with the same group share a header above them */
   group?: string;
-  /** width in px (default 120); the table is as wide as its columns and scrolls sideways when narrower */
+  /** width in px (default 120); the table is at least as wide as its columns and scrolls sideways when its
+      container is narrower. When the container is wider, the columns share the room left over in proportion to
+      their widths, or, if any shown column sets `grow`, only the growing columns widen */
   width?: number;
+  /** this column's share of the room left over when the table is wider than its columns: when any shown column has
+      a positive, finite `grow`, only those columns widen, in proportion to their `grow` values; the others keep
+      their widths (default 0) */
+  grow?: number;
+  /** the cell's text wraps onto more lines (breaking long IDs and JSON too) and the row grows to fit; any shown
+      column that wraps turns off row virtualisation, so every row is drawn (default false: one line, cut with an
+      ellipsis). Summary rows stay on one line */
+  wrap?: boolean;
   /** where the content sits; numbers usually go at the end, in tabular figures */
   align?: 'start' | 'center' | 'end';
   /** the header as plain text, for CSV, copying and what is announced about the column (default: `header` when it
@@ -98,9 +108,10 @@ export type DataTableProps<T> = {
   columnLines?: 'none' | 'groups' | 'all';
   /** summary rows above the data; not sorted, not selectable */
   pinnedRows?: T[];
-  /** row height for repeated rows: 44 px regular, 36 px compact */
+  /** row height for repeated rows: 44 px regular, 36 px compact (the minimum height when a column wraps) */
   density?: 'compact' | 'regular';
-  /** the table scrolls inside this height (sticky header; virtualised beyond ~80 rows) */
+  /** the table scrolls inside this height (sticky header; beyond ~80 rows only the rows in sight are drawn, unless
+      a shown column wraps) */
   maxHeight?: number | string;
   /** shows skeleton rows when there are none yet, or dims the rows with a progress line over them */
   loading?: boolean;
@@ -291,7 +302,31 @@ export function DataTable<T>({
   /* ---- columns: selection column first; sticky offsets */
   const cols = columns;
   const C = cols.length + (selectable ? 1 : 0);
-  const widths = [...(selectable ? [SEL_W] : []), ...cols.map((c) => c.width ?? DEFAULT_W)];
+  const bases = [...(selectable ? [SEL_W] : []), ...cols.map((c) => c.width ?? DEFAULT_W)];
+  /* (#128) growing columns share the room left over; the rest keep their widths, the checkbox column its 44 px. The
+     server and the first render use the widths (the browser spreads the room over every column then); the room is
+     measured before the first paint on the client */
+  const growRaw = (c: Column<T>) => (typeof c.grow === 'number' && Number.isFinite(c.grow) && c.grow > 0 ? c.grow : 0);
+  /* shares against the largest, so huge weights cannot overflow to Infinity */
+  const growMax = cols.reduce((a, c) => Math.max(a, growRaw(c)), 0);
+  const growOf = (c: Column<T>) => (growMax ? growRaw(c) / growMax : 0);
+  const G = cols.reduce((a, c) => a + growOf(c), 0);
+  const [boxW, setBoxW] = useState(0);
+  useIsoLayoutEffect(() => {
+    const b = box.current;
+    if (!G || !b) return;
+    /* the content box, rounded down so the columns never overflow by a fraction */
+    const cs = getComputedStyle(b);
+    /* the unrounded width, less the borders and a classic scrollbar (offsetWidth − clientWidth) and the padding */
+    setBoxW(Math.floor(b.getBoundingClientRect().width - (b.offsetWidth - b.clientWidth) - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)));
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => setBoxW(Math.floor(e.contentRect.width)));
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, [G > 0]);
+  const baseSum = bases.reduce((a, b) => a + b, 0);
+  const widths = G && boxW > baseSum ? bases.map((w, i) => { const col = selectable ? (i === 0 ? null : cols[i - 1]) : cols[i]; return col ? w + ((boxW - baseSum) * growOf(col)) / G : w; }) : bases;
+  const wraps = cols.some((c) => c.wrap);
   const stickyLeft: (number | undefined)[] = [];
   { let acc = 0, on = true; widths.forEach((w, i) => { const col = selectable ? (i === 0 ? null : cols[i - 1]) : cols[i]; const st = on && (col === null || col.sticky); stickyLeft.push(st ? acc : undefined); if (st) acc += w; else on = false; }); }
   const stickyCount = stickyLeft.filter((x) => x !== undefined).length;
@@ -304,7 +339,8 @@ export function DataTable<T>({
   const colClass = (colIdx: number, ci: number) => cx(stickyLeft[colIdx] !== undefined && 'sg-table__sticky', colIdx === lastSticky && 'sg-table__sticky--last', lineAfter(ci) && 'sg-table__vline');
 
   /* ---- virtual window */
-  const virtual = maxHeight !== undefined && sorted.length > VIRTUAL_FROM;
+  /* rows of one height only: a column that wraps draws every row */
+  const virtual = maxHeight !== undefined && sorted.length > VIRTUAL_FROM && !wraps;
   const [win, setWin] = useState({ start: 0, end: Math.min(sorted.length, 40) });
   const measure = () => {
     const b = box.current;
@@ -499,6 +535,20 @@ export function DataTable<T>({
     setCopied({ key: String(got.count), text: got.text, ok: true, n: ++copies.current });
   };
 
+  /* rows of their own heights (a column wraps, so every row is drawn): from row r (the header is -1), the last row
+     that still fits in the view below the header and the pinned rows, going down (dir 1) or up (-1), as the fixed
+     rows page; at least one row on, and the end when the rest fits. Grid rows are the pinned rows, then the body's */
+  const pageTo = (r: number, dir: 1 | -1) => {
+    const b = box.current, t = head.current?.parentElement as HTMLTableElement | undefined;
+    if (!b || !t) return r + dir * pageRows;
+    const trs = [...(pin.current?.rows ?? []), ...(t.tBodies[t.tBodies.length - 1]?.rows ?? [])];
+    const room = b.clientHeight - (head.current?.offsetHeight ?? 0) - (pin.current?.offsetHeight ?? 0);
+    if (r < 0 && dir < 0) return r;
+    let last = r, used = 0;
+    /* the pinned rows stay in sight (their height is already out of the room): they cost nothing */
+    for (let i = Math.max(0, r); i >= 0 && i < trs.length; i += dir) { if (i >= P) used += trs[i].offsetHeight; if (used > room) break; last = i; }
+    return last === r ? r + dir : last;
+  };
   const onKey = (e: KeyboardEvent<HTMLTableElement>) => {
     const from = (e.target as HTMLElement).closest<HTMLElement>('[data-r]');
     if (!from) return;
@@ -513,8 +563,8 @@ export function DataTable<T>({
     else if (k === 'ArrowUp') n = [r - 1, c];
     else if (k === 'Home') n = ctrl ? [P > 0 ? 0 : P, 0] : [r, 0];
     else if (k === 'End') n = ctrl ? [P + N - 1, C - 1] : [r, C - 1];
-    else if (k === 'PageDown') n = [Math.min(P + N - 1, r + pageRows), c];
-    else if (k === 'PageUp') n = [Math.max(r < P ? -1 : P, r - pageRows), c];
+    else if (k === 'PageDown') n = [Math.min(P + N - 1, wraps ? pageTo(r, 1) : r + pageRows), c];
+    else if (k === 'PageUp') n = [Math.max(r < P ? -1 : P, wraps ? pageTo(r, -1) : r - pageRows), c];
     else if (k === ' ' && selectable && r >= P && !(e.target as HTMLElement).matches('button, a')) { e.preventDefault(); toggleRow(r - P, e.shiftKey); return; }
     else if (k === 'Enter' && r >= P && onRowClick && (e.target as HTMLElement) === from) { e.preventDefault(); onRowClick(sorted[r - P]); return; }
     else if (ctrl && (k === 'a' || k === 'A') && selectable) { e.preventDefault(); setSel([...new Set([...sel, ...keys])]); return; }
@@ -605,7 +655,7 @@ export function DataTable<T>({
         const v = c.render ? c.render(row, { index: ri, selected: isSel, pinned }) : (row as Record<string, unknown>)[c.key];
         const Tag = colIdx === (selectable ? 1 : 0) ? 'th' : 'td';
         return (
-          <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row' } : {})} data-r={gridRow} data-c={colIdx} tabIndex={-1} data-align={c.align ?? 'start'}
+          <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row' } : {})} data-r={gridRow} data-c={colIdx} tabIndex={-1} data-align={c.align ?? 'start'} data-wrap={(c.wrap && !pinned) || undefined}
             className={colClass(colIdx, ci)}
             style={stickyLeft[colIdx] !== undefined ? { left: stickyLeft[colIdx] } : undefined}>
             {/* a missing value shows "–" and is read as "None" (an aria-label on a span without a role is not read); in
@@ -617,7 +667,7 @@ export function DataTable<T>({
     </>
   );
 
-  const minWidth = widths.reduce((a, b) => a + b, 0);
+  const minWidth = baseSum;
   const showSkeleton = loading && N === 0;
   const total = (rowCount ?? N) + P + (groups ? 2 : 1);
   return (

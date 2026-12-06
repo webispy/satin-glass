@@ -1063,6 +1063,9 @@
 .sg-table tbody tr { height: var(--_rh); }
 .sg-table tbody th, .sg-table tbody td { --_bg: var(--_row-bg); --_hline: var(--sg-separator); font-weight: inherit; color: var(--sg-label); }
 .sg-table tbody th { font-weight: 500; }
+/* (#128) a column that wraps: its text on as many lines as it needs (long ids and JSON break anywhere), the row
+   growing from its height; the padding keeps one line where it was (a 20 px line centred in the row's height) */
+.sg-table tbody :is(th, td)[data-wrap] { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; padding-block: calc((var(--_rh) - 20px) / 2); }
 @media (hover: hover) { .sg-table tbody tr:where(:not(.sg-table__fling)):hover > * { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-label) 3.5%); } }
 .sg-table tbody tr[aria-selected="true"] > * { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-accent) 9%); }
 .sg-table tbody tr[data-muted] > * { color: var(--sg-label-tertiary); }

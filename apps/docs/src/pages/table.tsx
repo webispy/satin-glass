@@ -45,6 +45,7 @@ export function TablePage() {
       <Filters />
       <Groups />
       <Cells />
+      <Compare />
       <States />
       <Server />
       <Virtual />
@@ -235,6 +236,36 @@ function useOrderColumns(): Column<Order>[] {
 }
 
 const PAGE = 20;
+/* (#128) a small table in a panel of any width: two requests side by side, their long values wrapping, the two value
+   columns sharing the room the field column leaves */
+type Diff = { field: string; a: string; b: string; changed?: boolean };
+function Compare() {
+  const t = useT();
+  const changed = t({ en: 'changed', ko: '변경됨' });
+  const rows: Diff[] = [
+    { field: 'model', a: 'gpt-large-2026-11', b: 'gpt-large-2026-11' },
+    { field: 'temperature', a: '0.2', b: '0.7', changed: true },
+    { field: 'request_id', a: 'req_01J1ZyBcbxPAhzmsYdHZufwT8k2', b: 'req_01J1ZyBe7d6phJ36q179d2Vv4m9', changed: true },
+    { field: 'tools', a: '["search", "calculator"]', b: '["search", "calculator", "weather_lookup", "unit_converter"]', changed: true },
+    { field: 'max_tokens', a: '1024', b: '1024' },
+  ];
+  const cols: Column<Diff>[] = [
+    { key: 'field', header: t({ en: 'Field', ko: '필드' }), width: 104, hideable: false, wrap: true,
+      render: (r) => <>{r.field}{r.changed && <Text variant="footnote" tone="secondary" as="span" style={{ whiteSpace: 'nowrap' }}> · {changed}</Text>}</> },
+    { key: 'a', header: t({ en: 'Request A', ko: '요청 A' }), width: 96, grow: 1, wrap: true },
+    { key: 'b', header: t({ en: 'Request B', ko: '요청 B' }), width: 96, grow: 1, wrap: true },
+  ];
+  return (
+    <Section id="fitting-a-panel" refs={['Column']} title={t({ en: 'Fitting a panel', ko: '패널에 맞추기' })} intro={<L
+      en="A table in a panel of changing width: with grow, the value columns share the room the field column leaves, and with wrap their long IDs and JSON run onto more lines instead of being cut off. Say which rows differ in words, as the field column does."
+      ko="폭이 바뀌는 패널 안의 표입니다. grow를 준 값 열은 필드 열이 남긴 폭을 나눠 갖고, wrap을 주면 긴 ID와 JSON이 잘리지 않고 여러 줄로 이어집니다. 달라진 행은 필드 열처럼 글로도 알려 주세요." />}>
+      <Demo col data-demo="table-compare">
+        <DataTable<Diff> aria-label={t({ en: 'Request A and B compared', ko: '요청 A와 B 비교' })} rows={rows} rowKey={(r) => r.field} columns={cols} />
+      </Demo>
+    </Section>
+  );
+}
+
 function Server() {
   const t = useT(), d = useData(), labels = useTableLabels(), orderColumns = useOrderColumns();
   const [page, setPage] = useState(1);

@@ -6611,14 +6611,14 @@
     "type": "\"regular\" | \"compact\"",
     "required": false,
     "default": "'regular'",
-    "description": "Row height for repeated rows: 44 px regular, 36 px compact."
+    "description": "Row height for repeated rows: 44 px regular, 36 px compact (the minimum height when a column wraps)."
    },
    {
     "name": "maxHeight",
     "type": "string | number",
     "required": false,
     "default": null,
-    "description": "The table scrolls inside this height (sticky header; virtualised beyond ~80 rows)."
+    "description": "The table scrolls inside this height (sticky header; beyond ~80 rows only the rows in sight are drawn, unless a shown column wraps)."
    },
    {
     "name": "loading",
@@ -9954,7 +9954,21 @@
     "type": "number",
     "required": false,
     "default": null,
-    "description": "Width in px (default 120); the table is as wide as its columns and scrolls sideways when narrower."
+    "description": "Width in px (default 120); the table is at least as wide as its columns and scrolls sideways when its container is narrower. When the container is wider, the columns share the room left over in proportion to their widths, or, if any shown column sets `grow`, only the growing columns widen."
+   },
+   {
+    "name": "grow",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "This column's share of the room left over when the table is wider than its columns: when any shown column has a positive, finite `grow`, only those columns widen, in proportion to their `grow` values; the others keep their widths (default 0)."
+   },
+   {
+    "name": "wrap",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The cell's text wraps onto more lines (breaking long IDs and JSON too) and the row grows to fit; any shown column that wraps turns off row virtualisation, so every row is drawn (default false: one line, cut with an ellipsis). Summary rows stay on one line."
    },
    {
     "name": "align",
