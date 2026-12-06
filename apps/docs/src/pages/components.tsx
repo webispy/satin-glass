@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, Button, ButtonGroup, Card, CardBody, CardMedia, Chip, ContextMenu, Dialog, Glass,
+  ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, StatusDot, Button, ButtonGroup, Card, CardBody, CardMedia, Chip, ContextMenu, Dialog, Glass,
   ChoiceList, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuRadioGroup, MenuSeparator, NavigationPage, NavigationStack, PageControl, Pagination, Popover, Progress, SearchField,
   ScrollFade, SegmentedControl, Sheet, Sidebar, SidebarItem, SidebarSection, Slider, Spinner, Stack, Stepper, Switch, Tab, TabBar, TabBarAction,
   Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField, KeyValueList, Tag, AttachmentCard, MediaViewer, Code,
@@ -455,9 +455,9 @@ function AppearancePage({ initial, onChange }: { initial: Mode; onChange: (m: Mo
 export function Lists() {
   const t = useT();
   return (
-    <Page title={t({ en: 'Lists and display', ko: '목록과 표시' })} refs={['NavigationStack', 'NavigationPage', 'useNavigation', 'ListSection', 'Card', 'CardMedia', 'CardBody', 'Badge', 'BadgeAnchor', 'Progress', 'Spinner']} intro={<L
-      en="Grouped lists, key-value lists, attachments, cards, avatars, badges and progress indicators."
-      ko="그룹 목록, 키-값 목록, 첨부 파일, 카드, 아바타, 배지, 진행 표시입니다." />}>
+    <Page title={t({ en: 'Lists and display', ko: '목록과 표시' })} refs={['NavigationStack', 'NavigationPage', 'useNavigation', 'ListSection', 'Card', 'CardMedia', 'CardBody', 'Badge', 'BadgeAnchor', 'StatusDot', 'Progress', 'Spinner']} intro={<L
+      en="Grouped lists, key-value lists, attachments, cards, avatars, badges, status marks and progress indicators."
+      ko="그룹 목록, 키-값 목록, 첨부 파일, 카드, 아바타, 배지, 상태 표시, 진행 표시입니다." />}>
       <div className="grid grid--2">
         <Stack gap={3}>
           <div data-demo="nav-stack">
@@ -479,6 +479,14 @@ export function Lists() {
             <BadgeAnchor badge={<Badge dot label={t({ en: 'Online', ko: '온라인' })} />}><Avatar name="Choi Yuna" /></BadgeAnchor>
           </Demo>
           <BadgeArrival />
+          <Demo col data-demo="statusdot">
+            {/* each row says its state in words, so the marks are hidden from screen readers; the last stands alone */}
+            {([['running', { en: 'Searching the web…', ko: '웹 검색 중…' }], ['done', { en: 'Read 3 files', ko: '파일 3개 읽음' }], ['failed', { en: 'Weather lookup failed', ko: '날씨 조회 실패' }], ['idle', { en: 'Send the summary (not run)', ko: '요약 보내기 (실행 안 함)' }]] as const).map(([status, text]) => (
+              <Stack key={status} direction="row" gap={2} align="center"><StatusDot status={status} /><Text variant="subhead">{t(text)}</Text></Stack>
+            ))}
+            {/* inside a line of text, standing alone: named */}
+            <Text variant="subhead" tone="secondary">OPENAI_API_KEY <StatusDot status="idle" label={t({ en: 'Not set', ko: '설정 안 됨' })} /></Text>
+          </Demo>
           <Demo col>
             <Progress value={64} label={t({ en: 'Download', ko: '다운로드' })} />
             <Progress label={t({ en: 'Syncing', ko: '동기화' })} />
