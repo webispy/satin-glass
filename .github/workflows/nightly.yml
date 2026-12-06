@@ -35,7 +35,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
         run: |
-          since="$(gh run list -R "$GITHUB_REPOSITORY" --workflow nightly.yml --branch "$GITHUB_REF_NAME" --event schedule --status success --limit 1 --json headSha -q '.[0].headSha // ""')"
+          # --status success together with --event schedule lists nothing, even with a scheduled night that passed:
+          # list the scheduled nights and take the latest that passed, among those started before this one (a rerun
+          # of an older night must not compare against a later one)
+          since="$(gh run list -R "$GITHUB_REPOSITORY" --workflow nightly.yml --branch "$GITHUB_REF_NAME" --event schedule --limit 200 --json databaseId,headSha,conclusion \
+            -q "map(select(.conclusion == \"success\" and .databaseId < $GITHUB_RUN_ID))[0].headSha // \"\"")"
           echo "since=$since" >> "$GITHUB_OUTPUT"
           if [ "$EVENT" = schedule ] && [ "$since" = "$GITHUB_SHA" ]; then
             echo "main is still at $GITHUB_SHA, which passed: nothing to run"; echo "run=" >> "$GITHUB_OUTPUT"
