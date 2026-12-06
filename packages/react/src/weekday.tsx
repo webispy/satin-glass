@@ -46,16 +46,22 @@ export type WeekdayPickerProps = {
   className?: string; style?: CSSProperties;
 };
 
-/** Toggles for the seven days; the value is the chosen days, sorted from Sunday. */
+/** Toggles for the seven days; the value is the chosen days, sorted from Sunday. Each button shows the day's narrow
+    label for the locale ("T"). Its accessible name starts with that label and adds the full name in parentheses when
+    they differ ("T (Thursday)"), so the name contains the label as a separate word and days with the same label have
+    different names. */
 export function WeekdayPicker({ value, defaultValue = [], onChange, locale: localeProp, weekStartsOn = 0, size = 'md', disabled, 'aria-label': label, className, style }: WeekdayPickerProps) {
   const [v, setV] = useControllable<number[]>(value, defaultValue, onChange);
   const locale = useLocaleOf(localeProp);
   const narrow = useMemo(() => names(locale, 'narrow'), [locale]), long = useMemo(() => names(locale, 'long'), [locale]);
+  /* the label as a word of its own, then the full name (WCAG 2.5.3 as the docs apply it: 화요일 alone holds 화 only
+     as part of a word, and "Thursday" does not contain "T" as one) */
+  const nameOf = (d: number) => (narrow[d] === long[d] ? long[d] : `${narrow[d]} (${long[d]})`);
   const set = new Set(v);
   return (
     <div role="group" aria-label={label} lang={localeProp} className={cx('sg-weekdays', size === 'sm' && 'sg-weekdays--sm', className)} style={style}>
       {order(weekStartsOn).map((d) => (
-        <button key={d} type="button" className="sg-weekday" aria-pressed={set.has(d)} aria-label={long[d]} disabled={disabled}
+        <button key={d} type="button" className="sg-weekday" aria-pressed={set.has(d)} aria-label={nameOf(d)} disabled={disabled}
           data-weekend={d === 0 || d === 6 || undefined}
           onClick={() => { const n = new Set(set); if (n.has(d)) n.delete(d); else n.add(d); setV([...n].sort((a, b) => a - b)); }}>
           <span aria-hidden="true">{narrow[d]}</span>

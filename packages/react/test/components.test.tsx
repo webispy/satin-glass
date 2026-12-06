@@ -756,8 +756,8 @@ describe('Locale', () => {
   });
   it("a component's own locale beats the provider's", () => {
     render(<ThemeProvider theme={ko}><WeekdayPicker aria-label="themed" /><WeekdayPicker aria-label="own" locale="en-US" /></ThemeProvider>);
-    expect(screen.getByRole('group', { name: 'themed' }).querySelector('button')!.getAttribute('aria-label')).toBe('일요일');
-    expect(screen.getByRole('group', { name: 'own' }).querySelector('button')!.getAttribute('aria-label')).toBe('Sunday');
+    expect(screen.getByRole('group', { name: 'themed' }).querySelector('button')!.getAttribute('aria-label')).toBe('일 (일요일)');
+    expect(screen.getByRole('group', { name: 'own' }).querySelector('button')!.getAttribute('aria-label')).toBe('S (Sunday)');
     /* an override is marked in its own language; the rest inherit the provider's lang */
     expect(screen.getByRole('group', { name: 'own' }).getAttribute('lang')).toBe('en-US');
     expect(screen.getByRole('group', { name: 'themed' }).hasAttribute('lang')).toBe(false);
