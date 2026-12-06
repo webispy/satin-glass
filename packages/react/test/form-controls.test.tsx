@@ -459,6 +459,50 @@ describe('Wheel keys, as a spinbutton (#301)', () => {
   });
 });
 
+describe('Wheel settling springs and scrolls they did not make (#299)', () => {
+  it('a mouse-wheel scroll the browser goes on playing once the wheel has begun settling stops the spring, and the wheel lands where the scroll ends', () => {
+    vi.useFakeTimers();
+    try {
+      const on = vi.fn();
+      render(<Wheel aria-label="m" options={Array.from({ length: 10 }, (_, i) => ({ value: i, label: String(i) }))} defaultValue={2} onChange={on} />);
+      const el = document.querySelector<HTMLElement>('.sg-wheel__scroller')!;
+      /* jsdom does not scroll: the scroller's position, as the browser would keep it (rows 36 px tall) */
+      let top = 72;
+      Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = v; } });
+      Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => 360 });
+      /* a notch of the mouse wheel: the browser starts its smooth scroll, then draws nothing for longer than the
+         wheel waits before settling (140 ms), so the wheel settles mid-scroll and its spring heads for row 2 */
+      fireEvent.wheel(el, { deltaY: 108 });
+      top = 80; fireEvent.scroll(el);
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(Math.abs(top - 72)).toBeLessThan(8);
+      /* the browser's scroll goes on to row 5: the hand is still turning, the spring lets go, and the wheel lands there */
+      top = 180; fireEvent.scroll(el);
+      act(() => { vi.advanceTimersByTime(600); });
+      expect(top).toBe(180);
+      expect(on).toHaveBeenLastCalledWith(5);
+    } finally { vi.useRealTimers(); }
+  });
+  it('a key\'s spring holds its row through a scroll it did not make (a layout change, say)', () => {
+    vi.useFakeTimers();
+    try {
+      const on = vi.fn();
+      render(<Wheel aria-label="m" options={Array.from({ length: 10 }, (_, i) => ({ value: i, label: String(i) }))} defaultValue={2} onChange={on} />);
+      const el = document.querySelector<HTMLElement>('.sg-wheel__scroller')!;
+      let top = 72;
+      Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = v; } });
+      Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => 360 });
+      fireEvent.keyDown(screen.getByRole('spinbutton'), { key: 'ArrowUp' });
+      expect(on).toHaveBeenLastCalledWith(3);
+      act(() => { vi.advanceTimersByTime(32); });
+      top = 150; fireEvent.scroll(el);
+      act(() => { vi.advanceTimersByTime(800); });
+      expect(top).toBe(108);
+      expect(on).toHaveBeenLastCalledWith(3);
+    } finally { vi.useRealTimers(); }
+  });
+});
+
 describe('TimePicker draft and first focus', () => {
   it('opened empty and closed by a click outside without turning a wheel, it stays empty (TimePicker-1)', async () => {
     const on = vi.fn();

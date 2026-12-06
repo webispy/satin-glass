@@ -144,7 +144,7 @@ export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label':
   const disabled = Boolean(ownDisabled || group?.disabled);
   const isOff = useRef(disabled); isOff.current = disabled;
   const [live, setLive] = useState(idx);
-  const s = useRef({ timer: 0, raf: 0, dragging: false, user: false, mounted: false, typed: '', typedAt: 0, target: -1, dragged: 0, waits: 0, anim: null as (() => void) | null, hand: false, touching: false, lastAt: -1, prevTop: 0,
+  const s = useRef({ timer: 0, raf: 0, dragging: false, user: false, mounted: false, typed: '', typedAt: 0, target: -1, dragged: 0, waits: 0, anim: null as (() => void) | null, hand: false, touching: false, lastAt: -1, prevTop: 0, wrote: NaN, yields: false,
     h: 0, fade: 0.3, fadeAt: -1e9, lens: null as HTMLElement | null }).current;
   const opts = useRef(options); opts.current = options;
   /* what the spinbutton reads as its value: the whole number each row shows (10 o'clock is 10, 1월 is 1, 2026년 is
@@ -209,15 +209,17 @@ export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label':
     if (s.lens?.isConnected) return s.lens;
     return (s.lens = (sc.current?.closest('.sg-wheels') ?? sc.current?.parentElement)?.querySelector<HTMLElement>(':scope > .sg-wheels__lens') ?? null);
   };
-  const go = (i: number, smooth: boolean) => {
+  /* `yields`: a spring that settles what a hand left (a mouse wheel's or a finger's scroll), which gives way if the
+     browser goes on scrolling (onScroll); any other (a key's, a click's, a drag's, a new value's) holds its row */
+  const go = (i: number, smooth: boolean, yields = false) => {
     const el = sc.current; if (!el) return;
-    s.target = i; stop();
+    s.target = i; stop(); s.yields = yields;
     const top = i * rowH();
     if (!smooth || prefersReducedMotion(el)) { el.scrollTop = top; paint(); if (smooth) land(i); return; }
-    const sp = new Spring(el.scrollTop, 'snappy', el); sp.target = top;
+    const sp = new Spring(el.scrollTop, 'snappy', el); sp.target = top; s.wrote = el.scrollTop;
     let arrived = false;
     s.anim = loop((dt) => {
-      sp.step(dt); el.scrollTop = sp.value; paint();
+      sp.step(dt); el.scrollTop = sp.value; s.wrote = el.scrollTop; paint();
       /* the row reaches the lens (its spring may still swing a touch past and back): the lens pops now, with that
          swing, not after the spring's tail — a click or a key then feels as quick as a turn of the wheel */
       if (!arrived && Math.abs(sp.value - top) < rowH() * 0.2) { arrived = true; if (s.hand) { const lens = lensOf(); if (lens) letGo(lens); } }
@@ -241,15 +243,22 @@ export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label':
     const el = sc.current; if (!el || s.dragging || s.touching || s.anim) return;
     const raw = clamp(Math.round(el.scrollTop / rowH())), i = enabled(raw);
     s.user = false;
-    if (i !== raw || Math.abs(el.scrollTop - i * rowH()) > 0.5) go(i, true); else land(i);
+    if (i !== raw || Math.abs(el.scrollTop - i * rowH()) > 0.5) go(i, true, true); else land(i);
   };
 
   useIsoLayoutEffect(() => {
     const el = sc.current; if (!el) return;
     const onScroll = () => {
       setLive(clamp(Math.round(el.scrollTop / rowH())));
-      /* the hand's direction (not the settling spring's, which may pull back the other way) */
-      const d = el.scrollTop - s.prevTop; s.prevTop = el.scrollTop;
+      /* a settling spring, and a scroll that is not its own: the browser is still playing what the hand did (on a slow
+         device it can draw nothing for longer than the 140 ms below, so the wheel began settling in a pause), and the
+         spring would pull the column back a row or two. The hand is still turning: the spring stops, before the lens is
+         told which way the column moves, and the wheel settles again once the scroll ends */
+      const theirs = !!s.anim && s.yields && Math.abs(el.scrollTop - s.wrote) > 1;
+      /* the hand's direction (not the settling spring's, which may pull back the other way): from where the spring last
+         put it, when the browser takes over from the spring */
+      const d = el.scrollTop - (theirs ? s.wrote : s.prevTop); s.prevTop = el.scrollTop;
+      if (theirs) { stop(); s.hand = true; }
       if (s.hand && Math.abs(d) > 0.3) { const lens = lensOf(); if (lens) turning(lens, s.anim ? 0 : Math.sign(d)); }
       if (s.anim) return;   /* our own spring: it paints and lands by itself */
       cancelAnimationFrame(s.raf); s.raf = requestAnimationFrame(paint);
@@ -315,6 +324,8 @@ export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label':
     s.h = measure();
     const ro = new ResizeObserver(() => {
       const h = measure(); if (h === s.h) return; s.h = h;
+      /* a spring on its way to a row heads for that row at the new height (its target was at the old one) */
+      if (s.anim && s.target >= 0) { go(s.target, true, s.yields); return; }
       if (!s.user && !s.dragging) { el.scrollTop = at.current * h; paint(); }
     });
     ro.observe(el);

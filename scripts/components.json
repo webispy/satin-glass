@@ -5989,7 +5989,7 @@
    ]
   },
   "TimePicker": {
-   "src": "wheel.tsx:511-586",
+   "src": "wheel.tsx:522-597",
    "category": "selection",
    "uses": [
     "Button",
@@ -6131,7 +6131,7 @@
    ]
   },
   "TimeWheel": {
-   "src": "wheel.tsx:452-485",
+   "src": "wheel.tsx:463-496",
    "category": "selection",
    "uses": [
     "Wheel",
@@ -6441,7 +6441,7 @@
    ]
   },
   "Wheel": {
-   "src": "wheel.tsx:138-386",
+   "src": "wheel.tsx:138-397",
    "category": "selection",
    "uses": [
     "useControllable"
@@ -6501,7 +6501,7 @@
    ]
   },
   "WheelGroup": {
-   "src": "wheel.tsx:388-402",
+   "src": "wheel.tsx:399-413",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -6661,7 +6661,7 @@
    "suites": []
   },
   "toTimeString": {
-   "src": "wheel.tsx:406-410",
+   "src": "wheel.tsx:417-421",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -11536,21 +11536,21 @@
    },
    {
     "name": "Wheel",
-    "lines": "138-386",
+    "lines": "138-397",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "WheelGroup",
-    "lines": "388-402",
+    "lines": "399-413",
     "owners": [
      "WheelGroup"
     ]
    },
    {
     "name": "pad",
-    "lines": "404-405",
+    "lines": "415-416",
     "owners": [
      "TimeWheel",
      "toTimeString"
@@ -11558,14 +11558,14 @@
    },
    {
     "name": "toTimeString",
-    "lines": "406-410",
+    "lines": "417-421",
     "owners": [
      "toTimeString"
     ]
    },
    {
     "name": "parse",
-    "lines": "411-414",
+    "lines": "422-425",
     "owners": [
      "TimePicker",
      "TimeWheel"
@@ -11573,7 +11573,7 @@
    },
    {
     "name": "timeLocale",
-    "lines": "415-430",
+    "lines": "426-441",
     "owners": [
      "TimePicker",
      "TimeWheel"
@@ -11581,21 +11581,21 @@
    },
    {
     "name": "TimeWheel",
-    "lines": "452-485",
+    "lines": "463-496",
     "owners": [
      "TimeWheel"
     ]
    },
    {
     "name": "ClockIcon",
-    "lines": "507-509",
+    "lines": "518-520",
     "owners": [
      "TimePicker"
     ]
    },
    {
     "name": "TimePicker",
-    "lines": "511-586",
+    "lines": "522-597",
     "owners": [
      "TimePicker"
     ]
