@@ -58,8 +58,10 @@ await go('display');
   ok(reduced ? 'large title (reduced motion): the small title only fades (no rising)' : 'large title: the small title rises into place while it fades in', mid && (reduced ? Math.abs(mid.rise) < 0.01 : mid.rise > 0.3), JSON.stringify(mid));
   await sc.evaluate((e) => new Promise((res) => { e.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(res)); }));
   ok('large title: back at the top, it is the large title again', (await read()).small === 0);
-  const h1 = await sc.evaluate((e) => [...e.querySelectorAll('h1, h2')].filter((x) => x.getAttribute('aria-hidden') !== 'true').map((x) => x.tagName + ':' + x.textContent));
-  ok('large title: screen readers hear the title once (the large copy is hidden)', h1.length === 1, h1.join(', '));
+  /* one heading, at the demo's level; the large copy is hidden and not a heading (#303) */
+  const h1 = await sc.evaluate((e) => [...e.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter((x) => !x.closest('[aria-hidden="true"]')).map((x) => x.tagName + ':' + x.textContent));
+  const largeCopy = await sc.evaluate((e) => { const l = e.querySelector('.sg-appbar__large'); return l && [l.tagName, l.getAttribute('aria-hidden')].join(':'); });
+  ok('large title: screen readers hear the title once (the large copy is hidden)', h1.length === 1 && largeCopy === 'DIV:true', `${h1.join(', ')} / ${largeCopy}`);
   /* a title too long for the bar ends in an ellipsis between the buttons (it used to draw over them); a short one is
      centred on the bar */
   const fit = await sc.evaluate((e) => {

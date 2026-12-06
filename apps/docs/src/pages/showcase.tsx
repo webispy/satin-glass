@@ -132,9 +132,10 @@ export function Showcase() {
       </Popover>
       <Sheet open={settings} onClose={() => setSettings(false)} title={t({ en: 'Settings', ko: '설정' })} trailing={<Button variant="plain" onClick={() => setSettings(false)}>{t({ en: 'Done', ko: '완료' })}</Button>}>
         <Stack gap={5}>
-          <DisplaySettingsList />
-          <ListSection header={t({ en: 'Units', ko: '단위' })}><SegmentedControl aria-label={t({ en: 'Units', ko: '단위' })} defaultValue="km" options={[{ value: 'km', label: t({ en: 'Kilometres', ko: '킬로미터' }) }, { value: 'mi', label: t({ en: 'Miles', ko: '마일' }) }]} /></ListSection>
-          <ListSection header={t({ en: 'Notifications', ko: '알림' })}><List>
+          {/* under the sheet's h2 title */}
+          <DisplaySettingsList level={3} />
+          <ListSection level={3} header={t({ en: 'Units', ko: '단위' })}><SegmentedControl aria-label={t({ en: 'Units', ko: '단위' })} defaultValue="km" options={[{ value: 'km', label: t({ en: 'Kilometres', ko: '킬로미터' }) }, { value: 'mi', label: t({ en: 'Miles', ko: '마일' }) }]} /></ListSection>
+          <ListSection level={3} header={t({ en: 'Notifications', ko: '알림' })}><List>
             <ListItem title={t({ en: 'Sunset alerts', ko: '일몰 알림' })} trailing={<Switch defaultChecked aria-label={t({ en: 'Sunset alerts', ko: '일몰 알림' })} />} />
             <ListItem title={t({ en: 'Suggest new places', ko: '새 장소 추천' })} trailing={<Switch aria-label={t({ en: 'Suggest new places', ko: '새 장소 추천' })} />} />
           </List></ListSection>

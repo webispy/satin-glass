@@ -2077,7 +2077,14 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "A heading above the list (an h3)."
+    "description": "A heading above the list, at `level`."
+   },
+   {
+    "name": "level",
+    "type": "2 | 3 | 4 | 5 | 6",
+    "required": false,
+    "default": "2",
+    "description": "The header's heading level (default 2, under the page's h1); 3 when nested under an h2."
    },
    {
     "name": "footer",
@@ -2775,7 +2782,14 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The page's title, in the bar as its h1."
+    "description": "The page's title, in the bar as its heading (at `level`); left out, the bar has no heading."
+   },
+   {
+    "name": "level",
+    "type": "1 | 2 | 3 | 4 | 5 | 6",
+    "required": false,
+    "default": "1",
+    "description": "The title's heading level (default 1); 2 or deeper when the bar heads part of a page, such as a pane or a page in a NavigationStack under an app's own h1."
    },
    {
     "name": "leading",
@@ -3118,6 +3132,13 @@
     "required": false,
     "default": null,
     "description": "A large title under the bar that hands over to the small one as the page scrolls."
+   },
+   {
+    "name": "level",
+    "type": "1 | 2 | 3 | 4 | 5 | 6",
+    "required": false,
+    "default": null,
+    "description": "The title's heading level (default 1); 2 or deeper when the stack sits in a page under an app's own h1."
    },
    {
     "name": "children",
@@ -6537,6 +6558,13 @@
     "required": false,
     "default": null,
     "description": "An icon before the button's text."
+   },
+   {
+    "name": "placement",
+    "type": "Placement",
+    "required": false,
+    "default": "'bottom-end'",
+    "description": "Where the panel opens from the button (default `'bottom-end'`: below it, their end edges aligned, mirrored in right-to-left layouts); it flips and shifts to stay on screen like any popover."
    },
    {
     "name": "labels",

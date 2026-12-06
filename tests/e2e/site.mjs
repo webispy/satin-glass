@@ -286,7 +286,7 @@ for (const w of [1280, 901, 900, 390]) {
 {
   const p = await open(`${pw.REFERENCE}/?lang=ko#/`);
   const index = () => p.evaluate(() => ({
-    sections: [...document.querySelectorAll('.docs__page section > h2')].map((h) => ({ title: h.textContent, names: [...h.parentElement.querySelectorAll('.specs__name')].map((e) => e.textContent) })),
+    sections: [...document.querySelectorAll('.docs__page section:not([class*="sg-"]) > h2')].map((h) => ({ title: h.textContent, names: [...h.parentElement.querySelectorAll('.specs__name')].map((e) => e.textContent) })),
     count: document.querySelector('.specs__count')?.textContent,
   }));
   const titles = (x) => x.sections.map((s) => s.title).join();
@@ -306,7 +306,7 @@ for (const w of [1280, 901, 900, 390]) {
   await after(() => search.fill(''));
   /* the sections' headings keep one id each, from their kind, however often the search hides and shows them (the
      contents button finds a heading by its id) */
-  const ids = await p.evaluate(() => [...document.querySelectorAll('.docs__page section > h2')].map((h) => h.id));
+  const ids = await p.evaluate(() => [...document.querySelectorAll('.docs__page section:not([class*="sg-"]) > h2')].map((h) => h.id));
   ok('reference index: after a search and its clearing, each section heading has its own id, from its kind', ids.join() === 'index-components,index-types,index-hooks,index-functions', ids.join());
   const pick = (name) => after(async () => { await p.locator('.specs__tools').getByRole('combobox').click(); await p.getByRole('option', { name }).click(); });
   await pick('데이터');

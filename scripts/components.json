@@ -167,7 +167,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:164-206",
+   "src": "layout.tsx:173-220",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -178,6 +178,7 @@
    "consumers": [],
    "internals": [
     "glass-class:glassClass",
+    "layout:shown",
     "utils:cx",
     "utils:mergeRefs",
     "utils:useIsoLayoutEffect"
@@ -1469,7 +1470,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:592-649",
+   "src": "table.tsx:596-653",
    "category": "data",
    "uses": [
     "Button",
@@ -1916,7 +1917,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:137-566",
+   "src": "table.tsx:138-567",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -3020,7 +3021,7 @@
    ]
   },
   "List": {
-   "src": "layout.tsx:24-34",
+   "src": "layout.tsx:30-40",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -3047,7 +3048,7 @@
    ]
   },
   "ListItem": {
-   "src": "layout.tsx:91-143",
+   "src": "layout.tsx:97-149",
    "category": "layout",
    "uses": [
     "CheckIcon",
@@ -3101,12 +3102,13 @@
    ]
   },
   "ListSection": {
-   "src": "layout.tsx:8-22",
+   "src": "layout.tsx:11-28",
    "category": "layout",
    "uses": [],
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "layout:shown",
     "utils:cx"
    ],
    "core": [],
@@ -3806,7 +3808,7 @@
    ]
   },
   "NavigationPage": {
-   "src": "navstack.tsx:266-282",
+   "src": "navstack.tsx:269-288",
    "category": "navigation",
    "uses": [
     "AppBar",
@@ -3816,12 +3818,14 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
     "navstack:PageCtx",
     "utils:cx",
     "utils:useIsoLayoutEffect"
    ],
    "core": [],
    "classes": [
+    "sg-nav-title",
     "sg-nav__back",
     "sg-navpage",
     "sg-navpage__body",
@@ -3842,7 +3846,7 @@
    ]
   },
   "NavigationStack": {
-   "src": "navstack.tsx:54-253",
+   "src": "navstack.tsx:55-254",
    "category": "navigation",
    "uses": [
     "useLocale"
@@ -4566,7 +4570,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:208-224",
+   "src": "layout.tsx:222-238",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -4970,7 +4974,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:241-310",
+   "src": "layout.tsx:252-321",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -5026,7 +5030,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:345-365",
+   "src": "layout.tsx:356-376",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -5071,7 +5075,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:319-329",
+   "src": "layout.tsx:330-340",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -6896,7 +6900,7 @@
    "suites": []
   },
   "useNavigation": {
-   "src": "navstack.tsx:32-39",
+   "src": "navstack.tsx:33-40",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -7084,6 +7088,7 @@
      "BadgeAnchor",
      "ChoiceList",
      "ListItem",
+     "NavigationPage",
      "SidebarItem",
      "TabBar",
      "Tabs"
@@ -8881,66 +8886,68 @@
   ],
   "layout.tsx": [
    {
-    "name": "ListSection",
-    "lines": "8-22",
-    "owners": [
-     "ListSection"
-    ]
-   },
-   {
-    "name": "List",
-    "lines": "24-34",
-    "owners": [
-     "List"
-    ]
-   },
-   {
-    "name": "ListItem",
-    "lines": "91-143",
-    "owners": [
-     "ListItem"
-    ]
-   },
-   {
-    "name": "AppBar",
-    "lines": "164-206",
-    "owners": [
-     "AppBar"
-    ]
-   },
-   {
-    "name": "ScrollFade",
-    "lines": "208-224",
-    "owners": [
-     "ScrollFade"
-    ]
-   },
-   {
     "name": "shown",
-    "lines": "226-228",
+    "lines": "8-9",
     "owners": [
+     "AppBar",
+     "ListSection",
      "Sidebar",
      "SidebarItem",
      "SidebarSection"
     ]
    },
    {
+    "name": "ListSection",
+    "lines": "11-28",
+    "owners": [
+     "ListSection"
+    ]
+   },
+   {
+    "name": "List",
+    "lines": "30-40",
+    "owners": [
+     "List"
+    ]
+   },
+   {
+    "name": "ListItem",
+    "lines": "97-149",
+    "owners": [
+     "ListItem"
+    ]
+   },
+   {
+    "name": "AppBar",
+    "lines": "173-220",
+    "owners": [
+     "AppBar"
+    ]
+   },
+   {
+    "name": "ScrollFade",
+    "lines": "222-238",
+    "owners": [
+     "ScrollFade"
+    ]
+   },
+   {
     "name": "Sidebar",
-    "lines": "241-310",
+    "lines": "252-321",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "319-329",
+    "lines": "330-340",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "345-365",
+    "lines": "356-376",
     "owners": [
      "SidebarItem"
     ]
@@ -9651,7 +9658,7 @@
   "navstack.tsx": [
    {
     "name": "NavCtx",
-    "lines": "28",
+    "lines": "29",
     "owners": [
      "NavigationStack",
      "useNavigation"
@@ -9659,7 +9666,7 @@
    },
    {
     "name": "PageCtx",
-    "lines": "30",
+    "lines": "31",
     "owners": [
      "NavigationPage",
      "NavigationStack"
@@ -9667,28 +9674,28 @@
    },
    {
     "name": "useNavigation",
-    "lines": "32-39",
+    "lines": "33-40",
     "owners": [
      "useNavigation"
     ]
    },
    {
     "name": "SHIFT",
-    "lines": "54",
+    "lines": "55",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "NavigationStack",
-    "lines": "54-253",
+    "lines": "55-254",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "NavigationPage",
-    "lines": "266-282",
+    "lines": "269-288",
     "owners": [
      "NavigationPage"
     ]
@@ -10850,70 +10857,70 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "111",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
     "lines": "112",
     "owners": [
      "DataTable"
     ]
    },
    {
-    "name": "FOCUSABLE",
+    "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
     "lines": "113",
     "owners": [
      "DataTable"
     ]
    },
    {
+    "name": "FOCUSABLE",
+    "lines": "114",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "INNER_TABBABLE",
-    "lines": "114-115",
+    "lines": "115-116",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "collators",
-    "lines": "117-118",
+    "lines": "118-119",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "collatorFor",
-    "lines": "119-123",
+    "lines": "120-124",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "isEmpty",
-    "lines": "124",
+    "lines": "125",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "compareValues",
-    "lines": "125-135",
+    "lines": "126-136",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "137-566",
+    "lines": "138-567",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "592-649",
+    "lines": "596-653",
     "owners": [
      "ColumnChooser"
     ]

@@ -35,12 +35,12 @@ function useOptions() {
 }
 
 /** Stacked, for a popover or a settings sheet. */
-export function DisplaySettingsList({ header }: { header?: string }) {
+export function DisplaySettingsList({ header, level }: { header?: string; level?: 2 | 3 }) {
   const s = useDisplaySettings(), lang = useLang(), setLang = useSetLang();
   const { MODES, MOTIONS, GROOVES, LANGS, n } = useOptions();
   return (
     <Stack gap={4}>
-      <ListSection header={header ?? n.screen}>
+      <ListSection header={header ?? n.screen} level={level}>
         <Stack gap={3} style={{ padding: '0 4px' }}>
           <SegmentedControl aria-label={n.lang} value={lang} onChange={setLang} options={LANGS} />
           <SegmentedControl aria-label={n.mode} value={s.mode} onChange={s.setMode} options={MODES} />

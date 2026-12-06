@@ -5,6 +5,10 @@ import { AppWindow, BookOpenText, ChevronDown, FileCode2, ListTree, SquareTermin
 import { useT } from './i18n';
 import { useSite } from './frame';
 
+/* the docs' own headings: a section's h2 (a library component's section, such as a ListSection in a demo, carries an
+   sg- class and its heading is the demo's, not the page's) and a reference entry's h3 */
+const DOC_HEADS = 'section:not([class*="sg-"]) > h2, .api > h3';
+
 /** A docs page, with a contents list of its sections: a rail at the side on wide screens, a button in the floating
     top bar on narrower ones. In the gallery a hash with a section (#/buttons/icon-buttons) opens the page at that
     demo section; the reference links to its demos that way. `refs` are the exports the page demonstrates above its
@@ -70,7 +74,7 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
     const el = root.current;
     if (!el) return;
     const read = () => {
-      const hs = [...el.querySelectorAll<HTMLElement>('section > h2, .api > h3')];
+      const hs = [...el.querySelectorAll<HTMLElement>(DOC_HEADS)];
       hs.forEach((h, i) => { if (!h.id) h.id = `sec-${tab}-${i}`; });
       /* each link's address is one the document opens at that place: a gallery section's own (#/buttons/icon-buttons),
          else the page's (a reference entry's headings have none); opened in a new tab or copied, #sec-… opened the
@@ -85,21 +89,24 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
     /* read again only when a heading comes, goes or changes its text: a virtual table or a streaming log on the page
        adds and removes nodes every frame, and reading each time rendered this list and its menu again in every frame
        of a scroll */
-    const HEAD = 'section > h2, .api > h3', HOLDS = 'h2, h3, section, .api';
-    const touches = (n: Node) => n.nodeType === 1 && ((n as Element).matches(HOLDS) || (n as Element).querySelector(HOLDS) !== null);
+    /* a docs section or reference entry, which holds the docs' headings (a component's own section does not) */
+    const BOX = 'section:not([class*="sg-"]), .api';
+    /* a node added to or taken from `parent` that is, or holds, one of the docs' headings: one taken out is detached,
+       so a heading itself is judged by the box it left */
+    const touches = (n: Node, parent: Node) => n.nodeType === 1 && (((n as Element).matches('h2, h3') && parent.nodeType === 1 && (parent as Element).matches(BOX)) || (n as Element).querySelector(DOC_HEADS) !== null);
     const mo = new MutationObserver((records) => {
       for (const r of records) {
-        /* inside a heading (its text, or a node in it), or a heading taken from its section */
+        /* inside one of the docs' headings (its text, or a node in it) */
         const at = r.target.nodeType === 1 ? r.target as Element : r.target.parentElement;
-        if (at?.closest(HEAD) || at?.matches('section, .api')) return read();
-        for (const list of [r.addedNodes, r.removedNodes]) for (let i = 0; i < list.length; i++) if (touches(list[i])) return read();
+        if (at?.closest(DOC_HEADS)) return read();
+        for (const list of [r.addedNodes, r.removedNodes]) for (let i = 0; i < list.length; i++) if (touches(list[i], r.target)) return read();
       }
     });
     mo.observe(el, { childList: true, subtree: true, characterData: true });
     const onScroll = () => {
       const line = innerHeight / 3;
       let cur: string | null = null;
-      for (const h of el.querySelectorAll<HTMLElement>('section > h2, .api > h3')) if (h.getBoundingClientRect().top < line) cur = h.id;
+      for (const h of el.querySelectorAll<HTMLElement>(DOC_HEADS)) if (h.getBoundingClientRect().top < line) cur = h.id;
       setAt(cur);
     };
     onScroll();

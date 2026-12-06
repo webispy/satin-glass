@@ -5,16 +5,22 @@ import { glassClass } from './glass-class';
 import { CheckIcon, ChevronRightIcon } from './icons';
 import { BadgeSlotProvider, useSlotHistory } from './badge-slot';
 
+/** content worth a slot or a line: 0 is content; null, undefined, booleans and '' are not (React draws nothing for them) */
+const shown = (n: ReactNode) => n !== undefined && n !== null && typeof n !== 'boolean' && n !== '';
+
 /* ================================================================================================ List */
-export function ListSection({ header, footer, children, className, ...rest }: HTMLAttributes<HTMLElement> & {
-  /** a heading above the list (an h3) */
+export function ListSection({ header, level = 2, footer, children, className, ...rest }: HTMLAttributes<HTMLElement> & {
+  /** a heading above the list, at `level` */
   header?: ReactNode;
+  /** the header's heading level (default 2, under the page's h1); 3 when nested under an h2 */
+  level?: 2 | 3 | 4 | 5 | 6;
   /** a note under the list: what the settings above do */
   footer?: ReactNode;
 }) {
+  const H = `h${level}` as 'h2';
   return (
     <section className={cx('sg-list-section', className)} {...rest}>
-      {header && <h3 className="sg-list-section__header">{header}</h3>}
+      {shown(header) && <H className="sg-list-section__header">{header}</H>}
       {children}
       {footer && <p className="sg-list-section__footer">{footer}</p>}
     </section>
@@ -144,8 +150,11 @@ export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(f
 
 /* ================================================================================================ AppBar */
 export type AppBarProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
-  /** the page's title, in the bar as its h1 */
+  /** the page's title, in the bar as its heading (at `level`); left out, the bar has no heading */
   title?: ReactNode;
+  /** the title's heading level (default 1); 2 or deeper when the bar heads part of a page, such as a pane or a page in
+      a NavigationStack under an app's own h1 */
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
   /** buttons at the start of the bar: back, a menu */
   leading?: ReactNode;
   /** buttons at the end of the bar: actions on the page */
@@ -161,9 +170,12 @@ export type AppBarProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
   attached?: boolean;
 };
 
-export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(function AppBar({ title, leading, trailing, largeTitle, transparentAtTop, scrollTarget, attached, className, children, ...rest }, ref) {
+export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(function AppBar({ title, level = 1, leading, trailing, largeTitle, transparentAtTop, scrollTarget, attached, className, children, ...rest }, ref) {
   const lightRef = useGlassLight(!attached);
-  const header = useRef<HTMLElement>(null), bar = useRef<HTMLDivElement>(null), large = useRef<HTMLHeadingElement>(null);
+  const header = useRef<HTMLElement>(null), bar = useRef<HTMLDivElement>(null), large = useRef<HTMLDivElement>(null);
+  const H = `h${level}` as 'h1';
+  /* a large title only with a title to show (no empty block with its margins) */
+  const hasTitle = shown(title), showLarge = !!largeTitle && hasTitle;
   /* Scroll-linked, written straight to the DOM (no React render per scroll event):
      --_p  0 → 1 while the large title slides under the bar: the large title fades out as the small one rises in,
            so the title hands over continuously instead of swapping at a threshold
@@ -177,7 +189,7 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
       const y = target instanceof Window ? target.scrollY : target.scrollTop;
       const atTop = y < 4;
       if (atTop !== top) { top = atTop; h.toggleAttribute('data-at-top', atTop); }
-      if (!largeTitle || !l) return;
+      if (!showLarge || !l) return;
       const br = b.getBoundingClientRect(), lr = l.getBoundingClientRect();
       const p = Math.min(1, Math.max(0, (br.bottom - lr.top) / Math.max(1, lr.height)));
       if (Math.abs(p - last) < 0.002) return;
@@ -189,18 +201,20 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
     target.addEventListener('scroll', read, { passive: true });
     addEventListener('resize', read);
     return () => { target.removeEventListener('scroll', read); removeEventListener('resize', read); };
-  }, [scrollTarget, largeTitle]);
+  }, [scrollTarget, showLarge]);
   return (
     <>
-      <header ref={mergeRefs(ref, header)} className={cx('sg-appbar', attached && 'sg-appbar--attached', className)} data-large={largeTitle || undefined} data-transparent-top={(transparentAtTop && !attached) || undefined} data-at-top="" {...rest}>
+      <header ref={mergeRefs(ref, header)} className={cx('sg-appbar', attached && 'sg-appbar--attached', className)} data-large={showLarge || undefined} data-transparent-top={(transparentAtTop && !attached) || undefined} data-at-top="" {...rest}>
         <div ref={mergeRefs(bar, lightRef)} className={cx('sg-appbar__bar', attached ? 'sg-appbar__bar--solid' : glassClass('regular'))}>
           <div className="sg-appbar__leading">{leading}</div>
-          <h1 className="sg-appbar__title">{title}</h1>
+          {/* one heading, the small title's, through the whole hand-over; with no title an empty cell keeps the grid */}
+          {hasTitle ? <H className="sg-appbar__title">{title}</H> : <div className="sg-appbar__title" />}
           <div className="sg-appbar__trailing">{trailing}</div>
         </div>
         {children}
       </header>
-      {largeTitle && <h2 ref={large} className="sg-appbar__large" aria-hidden="true">{title}</h2>}
+      {/* the large title is the heading's visual copy: hidden from assistive technology, not a heading of its own */}
+      {showLarge && <div ref={large} className="sg-appbar__large" aria-hidden="true">{title}</div>}
     </>
   );
 });
@@ -224,9 +238,6 @@ export function ScrollFade({ edge = 'top', className, style }: {
 }
 
 /* ================================================================================================ Sidebar */
-/** content worth a slot or a line: 0 is content; null, booleans and '' are not (React draws nothing for them) */
-const shown = (n: ReactNode) => n !== undefined && n !== null && typeof n !== 'boolean' && n !== '';
-
 export type SidebarProps = HTMLAttributes<HTMLElement> & {
   /** a floating glass panel; false puts the items straight on the page's background. Ignored when `attached` is set */
   glass?: boolean;

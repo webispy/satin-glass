@@ -259,7 +259,7 @@ export function Navigation() {
         <Demo media style={{ padding: 0, minHeight: 160, alignItems: 'flex-start' }}>
           <Photo scene={4} style={{ position: 'absolute', inset: 0 }} />
           <div style={{ position: 'relative', width: '100%', color: 'var(--sg-label)' }}>
-            <AppBar title={t({ en: 'Favourites', ko: '즐겨찾기' })} leading={<IconButton icon={<ChevronLeft />} label={t({ en: 'Back', ko: '뒤로' })} />} trailing={<><IconButton icon={<Share />} label={t({ en: 'Share', ko: '공유' })} /><IconButton icon={<Plus />} label={t({ en: 'Add', ko: '추가' })} /></>} style={{ position: 'relative' }} />
+            <AppBar level={3} title={t({ en: 'Favourites', ko: '즐겨찾기' })} leading={<IconButton icon={<ChevronLeft />} label={t({ en: 'Back', ko: '뒤로' })} />} trailing={<><IconButton icon={<Share />} label={t({ en: 'Share', ko: '공유' })} /><IconButton icon={<Plus />} label={t({ en: 'Add', ko: '추가' })} /></>} style={{ position: 'relative' }} />
           </div>
         </Demo>
       </Section>
@@ -358,8 +358,8 @@ function SettingsRoot() {
   const [notif, setNotif] = useState(true);
   const [mode, setMode] = useState<Mode>('system');
   return (
-    <NavigationPage title={t({ en: 'Settings', ko: '설정' })} largeTitle>
-      <ListSection header={t({ en: 'Account', ko: '계정' })} footer={t({ en: 'Notifications can be set separately on each device.', ko: '알림은 기기마다 따로 설정할 수 있어요.' })}>
+    <NavigationPage level={2} title={t({ en: 'Settings', ko: '설정' })} largeTitle>
+      <ListSection level={3} header={t({ en: 'Account', ko: '계정' })} footer={t({ en: 'Notifications can be set separately on each device.', ko: '알림은 기기마다 따로 설정할 수 있어요.' })}>
         <List>
           <ListItem leading={<User />} tileColor="var(--sg-iris-500)" title={t({ en: 'Profile', ko: '프로필' })} subtitle="hello@example.com" chevron onClick={() => nav.push(<ProfilePage />)} />
           <ListItem leading={<Bell />} tileColor="var(--sg-coral-500)" title={t({ en: 'Notifications', ko: '알림' })} trailing={<Switch checked={notif} onChange={setNotif} aria-label={t({ en: 'Notifications', ko: '알림' })} />} />
@@ -376,14 +376,14 @@ function SettingsRoot() {
 function OfflineMapsPage() {
   const t = useT();
   return (
-    <NavigationPage title={t({ en: 'Offline maps', ko: '오프라인 지도' })}><ListSection footer={t({ en: 'Downloaded maps work without a connection.', ko: '내려받은 지도는 연결이 없어도 볼 수 있어요.' })}><List><ListItem title={t({ en: 'Seoul', ko: '서울' })} subtitle="312 MB" /><ListItem title={t({ en: 'Busan', ko: '부산' })} subtitle="188 MB" /></List></ListSection></NavigationPage>
+    <NavigationPage level={2} title={t({ en: 'Offline maps', ko: '오프라인 지도' })}><ListSection footer={t({ en: 'Downloaded maps work without a connection.', ko: '내려받은 지도는 연결이 없어도 볼 수 있어요.' })}><List><ListItem title={t({ en: 'Seoul', ko: '서울' })} subtitle="312 MB" /><ListItem title={t({ en: 'Busan', ko: '부산' })} subtitle="188 MB" /></List></ListSection></NavigationPage>
   );
 }
 function ProfilePage() {
   const t = useT();
   const nav = useNavigation();
   return (
-    <NavigationPage title={t({ en: 'Profile', ko: '프로필' })}>
+    <NavigationPage level={2} title={t({ en: 'Profile', ko: '프로필' })}>
       <div style={{ display: 'grid', justifyItems: 'center', gap: 6, paddingTop: 4 }}>
         <Avatar name="Kim Minji" size={72} />
         <Text variant="headline">{t({ en: 'Kim Minji', ko: '김민지' })}</Text>
@@ -402,7 +402,7 @@ function SecurityPage() {
   const nav = useNavigation();
   const [twoStep, setTwoStep] = useState(true);
   return (
-    <NavigationPage title={t({ en: 'Account security', ko: '계정 보안' })}>
+    <NavigationPage level={2} title={t({ en: 'Account security', ko: '계정 보안' })}>
       <ListSection footer={t({ en: 'With two-step verification on, signing in on a new device also asks for a code.', ko: '2단계 인증을 켜면 새 기기에서 로그인할 때 확인 코드를 한 번 더 받아요.' })}>
         <List>
           <ListItem leading={<KeyRound />} tileColor="var(--sg-amber-500)" title={t({ en: 'Change password', ko: '비밀번호 변경' })} chevron onClick={() => nav.push(<PasswordPage />)} />
@@ -417,7 +417,7 @@ function PasswordPage() {
   const t = useT();
   const nav = useNavigation();
   return (
-    <NavigationPage title={t({ en: 'Change password', ko: '비밀번호 변경' })} trailing={<Button size="sm" variant="plain" onClick={() => nav.popToRoot()}>{t({ en: 'Done', ko: '완료' })}</Button>}>
+    <NavigationPage level={2} title={t({ en: 'Change password', ko: '비밀번호 변경' })} trailing={<Button size="sm" variant="plain" onClick={() => nav.popToRoot()}>{t({ en: 'Done', ko: '완료' })}</Button>}>
       <Stack gap={4}>
         <TextField label={t({ en: 'Current password', ko: '현재 비밀번호' })} type="password" />
         <TextField label={t({ en: 'New password', ko: '새 비밀번호' })} type="password" helperText={t({ en: '8 or more characters, mixing numbers and symbols', ko: '8자 이상, 숫자와 기호를 섞어서' })} />
@@ -428,7 +428,7 @@ function PasswordPage() {
 function DevicesPage() {
   const t = useT();
   return (
-    <NavigationPage title={t({ en: 'Signed-in devices', ko: '로그인한 기기' })}>
+    <NavigationPage level={2} title={t({ en: 'Signed-in devices', ko: '로그인한 기기' })}>
       <ListSection>
         <List>
           <ListItem leading={<Smartphone />} tileColor="var(--sg-iris-500)" title={t({ en: 'This phone', ko: '이 휴대폰' })} subtitle={t({ en: 'In use now', ko: '지금 사용 중' })} />
@@ -442,7 +442,7 @@ function AppearancePage({ initial, onChange }: { initial: Mode; onChange: (m: Mo
   const t = useT();
   const [m, setM] = useState(initial);
   return (
-    <NavigationPage title={t({ en: 'Appearance', ko: '화면 모드' })}>
+    <NavigationPage level={2} title={t({ en: 'Appearance', ko: '화면 모드' })}>
       <ChoiceList aria-label={t({ en: 'Appearance', ko: '화면 모드' })} value={m} onChange={(v) => { setM(v); onChange(v); }} options={[
         { value: 'light', label: t({ en: 'Light', ko: '라이트' }), icon: <Sun />, tileColor: 'var(--sg-amber-500)' },
         { value: 'dark', label: t({ en: 'Dark', ko: '다크' }), icon: <Moon />, tileColor: 'var(--sg-iris-700)' },
@@ -577,14 +577,14 @@ function Drawers() {
             <Text variant="title-3">{t({ en: 'Forest walk kit', ko: '숲길 산책 키트' })}</Text>
             <Text variant="subhead" tone="secondary">{t({ en: 'Order 2026-1120-0417 · Nov 20, 14:02', ko: '주문 2026-1120-0417 · 11월 20일 14:02' })}</Text>
           </Stack>
-          <ListSection header={t({ en: 'Payment and delivery', ko: '결제와 배송' })}>
+          <ListSection level={3} header={t({ en: 'Payment and delivery', ko: '결제와 배송' })}>
             <List>
               <ListItem title={t({ en: 'Amount paid', ko: '결제 금액' })} trailing={<Text variant="body" style={{ fontVariantNumeric: 'tabular-nums' }}>{t({ en: '₩48,900', ko: '48,900원' })}</Text>} />
               <ListItem title={t({ en: 'Paid with', ko: '결제 수단' })} trailing={<Text variant="body" tone="secondary">{t({ en: 'Card, in full', ko: '카드 일시불' })}</Text>} />
               <ListItem title={t({ en: 'Deliver to', ko: '받는 곳' })} subtitle={t({ en: '3F, 83-21 Wangsimni-ro, Seongdong-gu, Seoul', ko: '서울 성동구 왕십리로 83-21, 3층' })} />
             </List>
           </ListSection>
-          <ListSection header={t({ en: 'Progress', ko: '진행' })}>
+          <ListSection level={3} header={t({ en: 'Progress', ko: '진행' })}>
             <Timeline aria-label={t({ en: 'Delivery progress', ko: '배송 진행' })} labels={{ status: { done: t({ en: 'Done', ko: '완료' }), current: t({ en: 'In progress', ko: '진행 중' }), upcoming: t({ en: 'Upcoming', ko: '예정' }) } }}>
               <TimelineItem status="done" title={t({ en: 'Payment confirmed', ko: '결제 확인' })} time={t({ en: 'Nov 20, 14:05', ko: '11월 20일 14:05' })} />
               <TimelineItem status="current" title={t({ en: 'On the way', ko: '배송 중' })} description={t({ en: 'Hanbit Express · tracking 6021-4417-0093', ko: '한빛택배 · 운송장 6021-4417-0093' })} />
@@ -893,7 +893,7 @@ export function Overlays() {
             <Stack gap={4}>
               <TextField label={t({ en: 'Name', ko: '이름' })} defaultValue={t({ en: 'Heron Point', ko: '헤론 포인트' })} clearable />
               <TextField label={t({ en: 'Notes', ko: '메모' })} multiline defaultValue={t({ en: 'Park in the public car park left of the entrance.', ko: '주차는 입구 왼쪽 공영주차장.' })} />
-              <ListSection header={t({ en: 'Options', ko: '옵션' })}><List>
+              <ListSection level={3} header={t({ en: 'Options', ko: '옵션' })}><List>
                 <ListItem title={t({ en: 'Pin to map', ko: '지도에 고정' })} trailing={<Switch defaultChecked aria-label={t({ en: 'Pin to map', ko: '지도에 고정' })} />} />
                 <ListItem title={t({ en: 'Save offline', ko: '오프라인 저장' })} trailing={<Switch aria-label={t({ en: 'Save offline', ko: '오프라인 저장' })} />} />
               </List></ListSection>

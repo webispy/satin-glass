@@ -59,7 +59,7 @@ export function Display() {
         <Demo center data-demo="largetitle" style={{ padding: 24 }}>
           <div className="phone" style={{ height: 600 }}>
             <div ref={setScreen} className="phone__screen" data-scroll="largetitle">
-              <AppBar largeTitle transparentAtTop scrollTarget={screen} title={t({ en: 'Saved places', ko: '저장한 장소' })}
+              <AppBar level={3} largeTitle transparentAtTop scrollTarget={screen} title={t({ en: 'Saved places', ko: '저장한 장소' })}
                 leading={<IconButton icon={<ChevronLeft />} label={t({ en: 'Back', ko: '뒤로' })} />}
                 trailing={<IconButton icon={<Plus />} label={t({ en: 'Add place', ko: '장소 추가' })} onClick={() => toast({ title: t({ en: 'Add place', ko: '장소 추가' }) })} />} />
               <div style={{ padding: '4px 16px 16px' }}><SearchField placeholder={t({ en: 'Search places', ko: '장소 검색' })} aria-label={t({ en: 'Search places', ko: '장소 검색' })} /></div>
