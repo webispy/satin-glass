@@ -732,6 +732,10 @@ await p.goto(`${pw.GALLERY}/#/overlays`); await p.waitForTimeout(600);
      too little of it. It rises from where it was, more than 20 px, through places in between, with no step over 35 % of
      the way, 90 % of the way no sooner than 80 ms. It starts within 700 ms of the click, plus the longest gap
      between frames until it is seen (a frame drawn late sees it late) */
+  /* the toasts at rest first: a toast's entrance (a bouncy spring, longer when playful) still running would be held
+     with the glide, back at its start, and move the lower toast by its own offset. Not at rest within 1.5 s fails:
+     the upper toast would then be near the end of its 4 s, and could leave by itself rather than by the click */
+  const calm = await p.evaluate(() => Promise.race([Promise.all([...document.querySelectorAll('.sg-toast')].flatMap((e) => e.getAnimations()).map((a) => a.finished.catch(() => {}))).then(() => true), new Promise((r) => setTimeout(() => r(false), 1500))]));
   const { out: ys, held: fh } = await motionAfter(`(() => { let lower; return {
     act: () => { const list = [...document.querySelectorAll('.sg-toast')]; lower = list[list.length - 1]; window.__y0 = lower.getBoundingClientRect().top;
       const t0 = performance.now(); let last = t0; window.__glide = null; window.__gap = 0;
@@ -743,7 +747,7 @@ await p.goto(`${pw.GALLERY}/#/overlays`); await p.waitForTimeout(600);
     el: () => lower, read: () => lower.getBoundingClientRect().top }; })()`, 'translate', 2500);
   const [y0, glide] = await p.evaluate(() => [window.__y0, window.__glide]), fy = fh?.at ?? [];
   const flip = { y0: +y0.toFixed(1), from: +(fy[0] ?? NaN).toFixed(1), to: +(fy.at(-1) ?? NaN).toFixed(1), end: +ys.at(-1).toFixed(1), between: fy.length ? between(fy) : 0, leap: fy.length ? +leap(fy).toFixed(2) : null, t90: fy.length ? Math.round(pw.t90(fy, fh.ms)) : null, starts: glide ? Math.round(glide.after) : null, gap: glide ? Math.round(glide.gap) : null };
-  ok('toasts: when one leaves, the rest glide into place', fy.length > 0 && Math.abs(flip.from - y0) < 2 && flip.to < y0 - 20 && Math.abs(flip.end - flip.to) < 1 && flip.between >= 8 && flip.leap <= 0.35 && flip.t90 >= 80 && glide && glide.after <= 700 + glide.gap, JSON.stringify(flip));
+  ok('toasts: when one leaves, the rest glide into place', calm && fy.length > 0 && Math.abs(flip.from - y0) < 2 && flip.to < y0 - 20 && Math.abs(flip.end - flip.to) < 1 && flip.between >= 8 && flip.leap <= 0.35 && flip.t90 >= 80 && glide && glide.after <= 700 + glide.gap, JSON.stringify({ ...flip, calm }));
 }
 /* the app bar demo that is see-through at the top (the showcase's top bar is attached: one floating bar per screen) */
 await p.goto(`${pw.GALLERY}/${Q}#/display`); await p.waitForTimeout(700);
