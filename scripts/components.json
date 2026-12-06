@@ -1526,7 +1526,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:596-653",
+   "src": "table.tsx:730-787",
    "category": "data",
    "uses": [
     "Button",
@@ -1973,7 +1973,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:138-567",
+   "src": "table.tsx:241-701",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -1985,6 +1985,9 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "copy:CopyStatus",
+    "copy:focusIn",
+    "copy:isShadow",
     "messages:en",
     "messages:ko",
     "messages:messagesFor",
@@ -1992,13 +1995,20 @@
     "messages:plural",
     "messages:useLocaleOf",
     "table:FOCUSABLE",
+    "table:FORMULA",
     "table:INNER_TABBABLE",
     "table:ROW_H",
     "table:SEL_W",
+    "table:cellText",
     "table:collatorFor",
     "table:collators",
     "table:compareValues",
+    "table:field",
+    "table:headerTextOf",
     "table:isEmpty",
+    "table:record",
+    "table:shownColumns",
+    "table:sortRows",
     "utils:cx",
     "utils:idSafe",
     "utils:useIsoLayoutEffect",
@@ -6764,6 +6774,33 @@
    ],
    "suites": []
   },
+  "tableToCSV": {
+   "src": "table.tsx:219-239",
+   "category": "data",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "table:FORMULA",
+    "table:cellText",
+    "table:collatorFor",
+    "table:collators",
+    "table:compareValues",
+    "table:field",
+    "table:headerTextOf",
+    "table:isEmpty",
+    "table:record",
+    "table:shownColumns",
+    "table:sortRows"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "table"
+   ],
+   "suites": []
+  },
   "toISODate": {
    "src": "date.tsx:40-45",
    "category": "selection",
@@ -8174,6 +8211,7 @@
     "owners": [
      "AttachmentCard",
      "CodeBlock",
+     "DataTable",
      "KeyValueList",
      "MessageCopyButton"
     ]
@@ -8184,6 +8222,7 @@
     "owners": [
      "AttachmentCard",
      "CodeBlock",
+     "DataTable",
      "KeyValueList",
      "MessageCopyButton"
     ]
@@ -8202,6 +8241,7 @@
     "lines": "79-86",
     "owners": [
      "CodeBlock",
+     "DataTable",
      "KeyValueList",
      "MessageCopyButton"
     ]
@@ -9529,7 +9569,7 @@
    },
    {
     "name": "en",
-    "lines": "11-108",
+    "lines": "11-110",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9583,7 +9623,7 @@
    },
    {
     "name": "ko",
-    "lines": "111-179",
+    "lines": "113-182",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9637,7 +9677,7 @@
    },
    {
     "name": "messagesFor",
-    "lines": "181-182",
+    "lines": "184-185",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9691,7 +9731,7 @@
    },
    {
     "name": "useLocaleOf",
-    "lines": "184-188",
+    "lines": "187-191",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9745,7 +9785,7 @@
    },
    {
     "name": "useMessages",
-    "lines": "190-191",
+    "lines": "193-194",
     "owners": [
      "ActionSheet",
      "AvatarGroup",
@@ -11006,70 +11046,137 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "112",
+    "lines": "126",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
-    "lines": "113",
+    "lines": "127",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "FOCUSABLE",
-    "lines": "114",
+    "lines": "128",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "INNER_TABBABLE",
-    "lines": "115-116",
+    "lines": "129-130",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "collators",
-    "lines": "118-119",
+    "lines": "132-133",
     "owners": [
-     "DataTable"
+     "DataTable",
+     "tableToCSV"
     ]
    },
    {
     "name": "collatorFor",
-    "lines": "120-124",
+    "lines": "134-138",
     "owners": [
-     "DataTable"
+     "DataTable",
+     "tableToCSV"
     ]
    },
    {
     "name": "isEmpty",
-    "lines": "125",
+    "lines": "139",
     "owners": [
-     "DataTable"
+     "DataTable",
+     "tableToCSV"
     ]
    },
    {
     "name": "compareValues",
-    "lines": "126-136",
+    "lines": "140-150",
     "owners": [
-     "DataTable"
+     "DataTable",
+     "tableToCSV"
+    ]
+   },
+   {
+    "name": "shownColumns",
+    "lines": "152-157",
+    "owners": [
+     "DataTable",
+     "tableToCSV"
+    ]
+   },
+   {
+    "name": "sortRows",
+    "lines": "158-170",
+    "owners": [
+     "DataTable",
+     "tableToCSV"
+    ]
+   },
+   {
+    "name": "headerTextOf",
+    "lines": "171-172",
+    "owners": [
+     "DataTable",
+     "tableToCSV"
+    ]
+   },
+   {
+    "name": "cellText",
+    "lines": "173-183",
+    "owners": [
+     "DataTable",
+     "tableToCSV"
+    ]
+   },
+   {
+    "name": "FORMULA",
+    "lines": "184-186",
+    "owners": [
+     "DataTable",
+     "tableToCSV"
+    ]
+   },
+   {
+    "name": "record",
+    "lines": "187-188",
+    "owners": [
+     "DataTable",
+     "tableToCSV"
+    ]
+   },
+   {
+    "name": "field",
+    "lines": "189-193",
+    "owners": [
+     "DataTable",
+     "tableToCSV"
+    ]
+   },
+   {
+    "name": "tableToCSV",
+    "lines": "219-239",
+    "owners": [
+     "tableToCSV"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "138-567",
+    "lines": "241-701",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "596-653",
+    "lines": "730-787",
     "owners": [
      "ColumnChooser"
     ]

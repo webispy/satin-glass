@@ -1,7 +1,7 @@
 /* Data table: one table component from a plain sortable list up to thousands of rows or server paging. */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BarMeter, Button, Chip, ColumnChooser, DataTable, FilterBar, EmptyState, Pagination, SearchField, SegmentedControl, Select, Stack, Switch, Tag, Text, type Column, type SortState,
+  BarMeter, Button, Chip, ColumnChooser, DataTable, FilterBar, EmptyState, Pagination, SearchField, SegmentedControl, Select, Stack, Switch, Tag, Text, tableToCSV, type Column, type SortState,
 } from '@satin-glass/react';
 import { Columns3, PackageSearch } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
@@ -27,10 +27,10 @@ function useTableLabels() {
 function useProductColumns() {
   const t = useT(), d = useData();
   const name: Column<Product> = { key: 'name', header: t({ en: 'Product', ko: '상품' }), width: 200, sortable: true };
-  const category: Column<Product> = { key: 'category', header: t({ en: 'Category', ko: '분류' }), width: t({ en: 112, ko: 96 }), sortable: true, value: (p) => d.categoryLabel(p.category), render: (p) => d.categoryLabel(p.category) };
-  const price: Column<Product> = { key: 'price', header: t({ en: 'Price', ko: '가격' }), align: 'end', width: 104, sortable: true, render: (p) => d.won(p.price) };
-  const stock: Column<Product> = { key: 'stock', header: t({ en: 'Stock', ko: '재고' }), align: 'end', width: 84, sortable: true, render: (p) => d.num(p.stock) };
-  const sold: Column<Product> = { key: 'sold', header: t({ en: 'Units sold', ko: '판매량' }), align: 'end', width: 92, sortable: true, firstSort: 'desc', render: (p) => d.num(p.sold) };
+  const category: Column<Product> = { key: 'category', header: t({ en: 'Category', ko: '분류' }), width: t({ en: 112, ko: 96 }), sortable: true, value: (p) => d.categoryLabel(p.category), textValue: (p) => d.categoryLabel(p.category), render: (p) => d.categoryLabel(p.category) };
+  const price: Column<Product> = { key: 'price', header: t({ en: 'Price', ko: '가격' }), align: 'end', width: 104, sortable: true, textValue: (p) => p.price, render: (p) => d.won(p.price) };
+  const stock: Column<Product> = { key: 'stock', header: t({ en: 'Stock', ko: '재고' }), align: 'end', width: 84, sortable: true, textValue: (p) => p.stock, render: (p) => d.num(p.stock) };
+  const sold: Column<Product> = { key: 'sold', header: t({ en: 'Units sold', ko: '판매량' }), align: 'end', width: 92, sortable: true, firstSort: 'desc', textValue: (p) => p.sold, render: (p) => d.num(p.sold) };
   return { name, category, price, stock, sold };
 }
 
@@ -71,20 +71,29 @@ function Basic() {
 function Selection() {
   const t = useT(), d = useData(), labels = useTableLabels(), c = useProductColumns();
   const [sel, setSel] = useState<string[]>(['p2']);
+  /* the sort is held here, so the CSV comes out in the order the table shows */
+  const [sort, setSort] = useState<SortState>(null);
   return (
-    <Section id="selecting-rows" title={t({ en: 'Selecting rows', ko: '행 선택' })} intro={<L
-      en="The header checkbox is indeterminate while some rows are selected. Shift-click selects a range; from the keyboard, Space selects a row and Ctrl/Cmd+A selects them all."
-      ko="일부만 선택하면 헤더 체크박스가 일부 선택 상태(indeterminate)가 됩니다. Shift+클릭으로 범위를 선택하고, 키보드로는 Space로 행을, Ctrl/Cmd+A로 모든 행을 선택합니다." />}>
+    <Section id="selecting-rows" refs={['tableToCSV', 'TableCSVOptions']} title={t({ en: 'Selecting rows', ko: '행 선택' })} intro={<L
+      en="The header checkbox is indeterminate while some rows are selected. Shift-click selects a range; from the keyboard, Space selects a row and Ctrl/Cmd+A selects them all. With copyable, Ctrl/Cmd+C copies the selected rows (or the focused one) as text to paste into a spreadsheet, and tableToCSV writes the rows as CSV."
+      ko="일부만 선택하면 헤더 체크박스가 일부 선택 상태(indeterminate)가 됩니다. Shift+클릭으로 범위를 선택하고, 키보드로는 Space로 행을, Ctrl/Cmd+A로 모든 행을 선택합니다. copyable 옵션을 켜면 Ctrl/Cmd+C로 선택한 행(없으면 포커스가 있는 행)을 스프레드시트에 붙여 넣을 수 있는 텍스트로 복사하고, tableToCSV는 행을 CSV로 변환합니다." />}>
       <Demo col data-demo="table-select">
         <div className="table-bar" data-on={sel.length > 0 || undefined}>
           <Text variant="subhead" as="span">{sel.length ? t({ en: `${sel.length} selected`, ko: `${sel.length}개 선택됨` }) : t({ en: 'Select some products', ko: '상품을 선택해 보세요' })}</Text>
           <span className="table-bar__actions">
             <Button size="sm" variant="tinted" disabled={!sel.length}>{t({ en: 'Stop selling', ko: '판매 중지' })}</Button>
             <Button size="sm" variant="plain" disabled={!sel.length} onClick={() => setSel([])}>{t({ en: 'Clear selection', ko: '선택 해제' })}</Button>
+            <Button size="sm" variant="plain" onClick={() => {
+              /* the file is the app's to make: here a download of what the table shows */
+              const csv = tableToCSV(d.PRODUCTS.slice(0, 8), [c.name, c.category, c.price, c.stock], { sort, locale: d.locale, bom: true });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'products.csv'; a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href));
+            }}>{t({ en: 'Export CSV', ko: 'CSV 내보내기' })}</Button>
           </span>
         </div>
         <DataTable<Product> aria-label={t({ en: 'Products to select from', ko: '선택할 수 있는 상품 목록' })} rows={d.PRODUCTS.slice(0, 8)} rowKey={(p) => p.id} columns={[c.name, c.category, c.price, c.stock]}
-          selectable selected={sel} onSelectedChange={setSel} labels={{ ...labels, selectRow: (p) => t({ en: `Select ${p.name}`, ko: `${p.name} 선택` }) }} />
+          sort={sort} onSortChange={setSort} selectable copyable selected={sel} onSelectedChange={setSel} labels={{ ...labels, selectRow: (p) => t({ en: `Select ${p.name}`, ko: `${p.name} 선택` }) }} />
       </Demo>
     </Section>
   );

@@ -347,6 +347,27 @@ await go('table');
   ok('table: Space on a row selects it', (await sg.locator('tbody:last-of-type tr[aria-selected=true]').count()) === 1);
   await p.keyboard.press(' ');
 
+  /* copying (#33, copyable): Ctrl/Cmd+C copies the chosen rows as tab-separated text, in the order shown, else the
+     focused row; the browser's own copy event, heard at the document after the grid's */
+  await p.evaluate(() => { window.__copies = []; document.addEventListener('copy', (e) => window.__copies.push({ text: e.clipboardData.getData('text/plain'), done: e.defaultPrevented })); });
+  await boxes.nth(4).click(); await boxes.nth(1).click(); await p.waitForTimeout(80);
+  await sg.locator('tbody:last-of-type tr').nth(6).locator('th').click();
+  await p.keyboard.press('ControlOrMeta+c'); await p.waitForTimeout(150);
+  const chosenRows = await sg.evaluate((t) => [...t.querySelectorAll('tbody:last-of-type tr')].filter((tr) => tr.getAttribute('aria-selected') === 'true').map((tr) => [...tr.querySelectorAll('th, td')].slice(1).map((c) => c.textContent.trim())));
+  const c1 = await p.evaluate(() => window.__copies.at(-1));
+  const said1 = await demo('table-select').locator('[role="status"]').textContent();
+  const rowsOf = (text) => (text ?? '').split('\r\n').map((l) => l.split('\t'));
+  /* the text has the data (numbers bare), the cells their formatted look: compare the name and the category, and that
+     the price and the stock are the numbers the cells show */
+  const sameRows = (got, exp) => got.length === exp.length && got.every((r, i) => r[0] === exp[i][0] && r[1] === exp[i][1] && exp[i][2].replace(/\D/g, '') === r[2] && exp[i][3].replace(/\D/g, '') === r[3] && r.length === 4);
+  ok('table: Ctrl/Cmd+C copies the chosen rows, in order, tab-separated, and says so', !!c1?.done && sameRows(rowsOf(c1.text), chosenRows) && said1 === '행 2개를 복사했습니다', JSON.stringify({ c1, chosenRows, said1 }));
+  await demo('table-select').getByRole('button', { name: '선택 해제' }).click();
+  await sg.locator('tbody:last-of-type tr').nth(5).locator('th').click();
+  await p.keyboard.press('ControlOrMeta+c'); await p.waitForTimeout(150);
+  const c2 = await p.evaluate(() => window.__copies.at(-1));
+  const focused = await sg.evaluate((t) => [[...t.querySelectorAll('tbody:last-of-type tr')[5].querySelectorAll('th, td')].slice(1).map((c) => c.textContent.trim())]);
+  ok('table: with none chosen, the focused row', !!c2?.done && sameRows(rowsOf(c2.text), focused) && (await sg.locator('tbody:last-of-type tr[aria-selected=true]').count()) === 0, JSON.stringify({ c2, focused }));
+
   /* keyboard grid (groups, pinned rows, sticky column) */
   const gg = p.getByRole('grid', { name: '상품 판매와 재고', exact: true });
   await demo('table-groups').locator('.sg-colchooser__button').focus();   /* the column chooser, at the toolbar's end, comes just before the grid */
