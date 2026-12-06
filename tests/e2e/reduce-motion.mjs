@@ -167,10 +167,25 @@ async function check(label, setup) {
   await go('motion');
   /* the demo's count starts at 0, with no badge: the first press brings the badge (a fade, no pop), the second changes
      it (at once). Every frame for 350 ms: whether the badge is there, its text, the lowest and last opacity, and any
-     scale or offset; a sampler that finds no badge must fail, not pass as "still" */
-  const badgeFrames = () => p.evaluate(() => new Promise((res) => {
+     scale or offset; a sampler that finds no badge must fail, not pass as "still". The fade is also read from the
+     badge's animations right after the press (React renders a click's update, and runs its layout effects, in a
+     microtask after click() returns), not from the sampled frames: on a slow runner the first frame can come after
+     most of the 140 ms fade, so a sampled middle is not there to see (tests/e2e/FLAKES.md) */
+  const badgeFrames = () => p.evaluate(async () => {
     const col = document.querySelector('.grid--3 > *:nth-child(2)');
     col.querySelector('[aria-label$="개수"] [aria-label$="늘리기"]').click();
+    await Promise.resolve();
+    const b0 = col.querySelector('.sg-badge');
+    /* each animation as its properties' values, keyframe by keyframe ("opacity 0 → opacity 1"), and its delay and
+       duration: a fade that starts late, or skips most of its way with a negative delay, is not one to see; a scale,
+       translate or transform beside the opacity is a pop */
+    const anims = (b0 ? b0.getAnimations() : []).map((a) => {
+      const t = a.effect.getTiming();
+      const kf = a.effect.getKeyframes().map((k) => Object.entries(k).filter(([n]) => !['offset', 'computedOffset', 'easing', 'composite'].includes(n))
+        .map(([n, v]) => `${n} ${v}`).join(', ')).join(' → ');
+      return `${kf} (${t.delay} + ${t.duration} ms)`;
+    });
+    return new Promise((res) => {
     let frames = 0, found = 0, min = 1, last = null, text = null, scale = 0, move = 0; const t0 = performance.now();
     const f = () => {
       frames++;
@@ -179,16 +194,20 @@ async function check(label, setup) {
         found++; text = e.textContent;
         const cs = getComputedStyle(e), m = new DOMMatrix(cs.transform);
         last = +cs.opacity; min = Math.min(min, last);
-        scale = Math.max(scale, Math.abs(m.a - 1), Math.abs(m.d - 1)); move = Math.max(move, Math.abs(m.e), Math.abs(m.f));
+        const sc = cs.scale && cs.scale !== 'none' ? cs.scale.split(' ').map(Number) : [1];
+        scale = Math.max(scale, Math.abs(m.a - 1), Math.abs(m.d - 1), ...sc.map((v) => Math.abs(v - 1)));
+        const tr = cs.translate && cs.translate !== 'none' ? cs.translate.split(' ').map(parseFloat) : [0];
+        move = Math.max(move, Math.abs(m.e), Math.abs(m.f), ...tr.map(Math.abs));
       }
-      if (performance.now() - t0 < 350) requestAnimationFrame(f); else res({ frames, found, text, min: +min.toFixed(2), last, scale: +scale.toFixed(3), move: +move.toFixed(1) });
+      if (performance.now() - t0 < 350) requestAnimationFrame(f); else res({ anims, frames, found, text, min: +min.toFixed(2), last, scale: +scale.toFixed(3), move: +move.toFixed(1) });
     };
     requestAnimationFrame(f);
-  }));
+    });
+  });
   const arr = await badgeFrames();
-  ok(`${label}: badge — it arrives with a fade (0 → 1), no pop`, arr.found === arr.frames && arr.text === '1' && arr.min < 0.5 && arr.last === 1 && arr.scale < 0.005 && arr.move < 0.5, JSON.stringify(arr));
+  ok(`${label}: badge — it arrives with a fade (0 → 1), no pop`, arr.found === arr.frames && arr.text === '1' && /^opacity 0 → opacity 1 \(0 \+ (\d+) ms\)$/.test(arr.anims.join()) && +arr.anims[0].match(/(\d+) ms/)[1] >= 100 && arr.last === 1 && arr.scale < 0.005 && arr.move < 0.5, JSON.stringify(arr));
   const bdg = await badgeFrames();
-  ok(`${label}: badge — the count changes at once, without a bump or a fade`, bdg.found === bdg.frames && bdg.text === '2' && bdg.min === 1 && bdg.scale < 0.005 && bdg.move < 0.5, JSON.stringify(bdg));
+  ok(`${label}: badge — the count changes at once, without a bump or a fade`, bdg.found === bdg.frames && bdg.text === '2' && bdg.anims.length === 0 && bdg.min === 1 && bdg.scale < 0.005 && bdg.move < 0.5, JSON.stringify(bdg));
 
   await go('overlays');
   const dlg = await watch(`() => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '장소 삭제…').click()`, '.sg-dialog', 300);
