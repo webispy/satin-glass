@@ -1997,6 +1997,7 @@
     "data.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "rtl.mjs"
    ]
   },
@@ -5415,7 +5416,8 @@
    "suites": [
     "edge.mjs",
     "interact.mjs",
-    "reduce-motion.mjs"
+    "reduce-motion.mjs",
+    "ring-contrast.mjs"
    ]
   },
   "StreamStatus": {
