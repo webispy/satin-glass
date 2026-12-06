@@ -910,13 +910,29 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:1230-1233",
+   "src": "controls.tsx:1305-1372",
    "category": "layout",
-   "uses": [],
+   "uses": [
+    "useLocale"
+   ],
    "usedBy": [],
-   "consumers": [],
+   "consumers": [
+    "CardBody"
+   ],
    "internals": [
-    "utils:cx"
+    "controls:CARD_TAGS",
+    "controls:CardInButton",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:relFor",
+    "utils:useStableId"
    ],
    "core": [],
    "classes": [
@@ -942,12 +958,13 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:1235",
+   "src": "controls.tsx:1375-1381",
    "category": "layout",
    "uses": [],
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "controls:CardInButton",
     "utils:cx"
    ],
    "core": [],
@@ -969,7 +986,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:1246-1255",
+   "src": "controls.tsx:1392-1403",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -998,7 +1015,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:1234",
+   "src": "controls.tsx:1373-1374",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -3974,7 +3991,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1300-1349",
+   "src": "controls.tsx:1448-1497",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -4275,7 +4292,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:1257-1282",
+   "src": "controls.tsx:1405-1430",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -6828,6 +6845,7 @@
     "BarChart",
     "Breadcrumbs",
     "Calendar",
+    "Card",
     "Chip",
     "CodeBlock",
     "ColumnChooser",
@@ -7975,43 +7993,58 @@
     ]
    },
    {
+    "name": "CARD_TAGS",
+    "lines": "1217",
+    "owners": [
+     "Card"
+    ]
+   },
+   {
+    "name": "CardInButton",
+    "lines": "1296-1297",
+    "owners": [
+     "Card",
+     "CardBody"
+    ]
+   },
+   {
     "name": "Card",
-    "lines": "1230-1233",
+    "lines": "1305-1372",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "1234",
+    "lines": "1373-1374",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "1235",
+    "lines": "1375-1381",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "1246-1255",
+    "lines": "1392-1403",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "1257-1282",
+    "lines": "1405-1430",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "1300-1349",
+    "lines": "1448-1497",
     "owners": [
      "PageControl"
     ]
@@ -9289,6 +9322,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "Card",
      "Chip",
      "CodeBlock",
      "ColumnChooser",
@@ -9342,6 +9376,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "Card",
      "Chip",
      "CodeBlock",
      "ColumnChooser",
@@ -9395,6 +9430,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "Card",
      "Chip",
      "CodeBlock",
      "ColumnChooser",
@@ -9448,6 +9484,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "Card",
      "Chip",
      "CodeBlock",
      "ColumnChooser",
@@ -9501,6 +9538,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "Card",
      "Chip",
      "CodeBlock",
      "ColumnChooser",
@@ -9554,6 +9592,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "Card",
      "Chip",
      "CodeBlock",
      "ColumnChooser",
@@ -9604,6 +9643,7 @@
      "AvatarGroup",
      "Banner",
      "Breadcrumbs",
+     "Card",
      "Chip",
      "CodeBlock",
      "ColumnChooser",
@@ -11255,6 +11295,7 @@
     "name": "relFor",
     "lines": "78-89",
     "owners": [
+     "Card",
      "Link",
      "ListItem"
     ]
@@ -11267,6 +11308,7 @@
      "ActionSheet",
      "AttachmentCard",
      "Calendar",
+     "Card",
      "Checkbox",
      "ChoiceList",
      "CodeBlock",
@@ -11307,6 +11349,7 @@
      "ActionSheet",
      "AttachmentCard",
      "Calendar",
+     "Card",
      "Checkbox",
      "ChoiceList",
      "CodeBlock",

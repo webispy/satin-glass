@@ -1,5 +1,5 @@
 // @satin-glass/react/layout — pairs with css/layout.css
-export { type CardProps, Card, CardMedia, CardBody, type CardHeaderProps, CardHeader } from '../controls';
+export { type CardProps, type CardComponentProps, Card, CardMedia, CardBody, type CardHeaderProps, CardHeader } from '../controls';
 export { ListSection, List, type ListItemProps, ListItem } from '../layout';
 export * from '../accordion';
 export * from '../skeleton';

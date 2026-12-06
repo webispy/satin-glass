@@ -3,8 +3,8 @@ import { Card, CardBody, CardHeader, Stack, Text } from '@satin-glass/react';
 export default function Example() {
   return (
     <Stack direction="row" gap={4} align="flex-start" wrap>
-      {/* interactive: the whole card is one button, its text the button's name; spans, since a heading inside a
-          button is not announced as one */}
+      {/* interactive: the whole card is one button, its text the button's name; spans, since a button holds no
+          heading (CardBody is a span here too). A card that goes somewhere takes href instead and is a link */}
       <Card interactive style={{ width: 240 }} onClick={() => { /* open the place */ }}>
         <CardBody>
           <Text variant="headline" as="span">Sunset Hill</Text>
