@@ -277,7 +277,32 @@ export function Frame({ doc, label, title, page, nav, extra, children }: { doc: 
     if (!navOpen || !narrow) return;
     closeBtn.current?.focus();
     /* not an Escape that ends a composition (the reference's search, typing Korean) */
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); closeNav(); } };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); closeNav(); return; }
+      /* Tab goes round the drawer, past its last control to its first and back: the header and the page are inert,
+         so the browser would leave for its own toolbar. The drawer moves the focus itself, as WebKit's Tab skips
+         buttons and links (Option+Tab, Safari's Tab to every control, included); not while an IME is composing in
+         the reference's filter field */
+      if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.isComposing || e.keyCode === 229 || !navEl.current) return;
+      const nav = navEl.current, a = document.activeElement as HTMLElement | null;
+      const stops = [...nav.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')]
+        .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') && el.getClientRects().length > 0);
+      const n = stops.length, dir = e.shiftKey ? -1 : 1;
+      if (!n) return;
+      e.preventDefault();
+      /* from the focused stop, or from where a focused element that is not one (tabindex -1) lies among them */
+      let from = stops.indexOf(a!);
+      if (from < 0) {
+        const before = a && nav.contains(a) ? stops.filter((s) => s.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING).length : 0;
+        from = e.shiftKey ? before : before - 1;
+      }
+      /* the next stop that takes the focus: one that refuses it (hidden a moment ago) is passed over */
+      for (let k = 1; k <= n; k++) {
+        const c = stops[(((from + dir * k) % n) + n) % n];
+        c.focus();
+        if (document.activeElement === c) break;
+      }
+    };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, [navOpen, narrow]);
