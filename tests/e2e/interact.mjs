@@ -62,9 +62,16 @@ ok('button group: same height and corner as the buttons beside it', gh === ih &&
    Where a held Space makes the button :active (Chromium, WebKit; Firefox does not, for any pressable glass) */
 {
   const g = p.locator('.docs__page .sg-button--glass:not(.sg-button--icon)').first();
+  /* read once the transitions (the button's and its light's) have run their course, up to 2 s: the style is read
+     first, which starts any still pending (a runner drawing a frame every few hundred ms, WebKit on one CPU, #299, may
+     not have started them 150 ms after the key), then those running are waited for. Only the end states are judged,
+     as before */
+  const settled = (e) => { getComputedStyle(e).transform; getComputedStyle(e, '::after').opacity; return Promise.race([Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]); };
   await g.focus(); await p.keyboard.down('Space'); await p.waitForTimeout(150);
+  await g.evaluate(settled);
   const held = await g.evaluate((e) => ({ active: e.matches(':active'), sheen: getComputedStyle(e, '::after').opacity, scale: new DOMMatrix(getComputedStyle(e).transform).a }));
-  await p.keyboard.up('Space'); await p.waitForTimeout(500);
+  await p.keyboard.up('Space'); await p.waitForTimeout(150);
+  await g.evaluate(settled); await p.waitForTimeout(50);
   const rest = await g.evaluate((e) => getComputedStyle(e, '::after').opacity);
   if (held.active || (process.env.BROWSER || 'chromium') !== 'firefox')
     ok('glass button: held with Space it sinks and the light gathers, then lets go', +held.sheen > 0.99 && held.scale < 0.97 && +rest < 0.01, JSON.stringify({ ...held, rest }));
@@ -720,14 +727,23 @@ await p.goto(`${pw.GALLERY}/#/overlays`); await p.waitForTimeout(600);
   /* error toast (with an action) on top, a plain one below; dismissing the top one makes the other glide up */
   await p.getByRole('button', { name: '오류 토스트' }).click(); await p.waitForTimeout(120);
   await p.getByRole('button', { name: '토스트', exact: true }).click(); await p.waitForTimeout(600);
-  const flip = await p.evaluate(() => new Promise((res) => {
-    const list = [...document.querySelectorAll('.sg-toast')], lower = list[list.length - 1], y0 = lower.getBoundingClientRect().top;
-    list[0].querySelector('button').click();
-    const ys = []; const t0 = performance.now();
-    const f = () => { ys.push(lower.getBoundingClientRect().top); if (performance.now() - t0 < 700) requestAnimationFrame(f); else res({ y0, end: ys[ys.length - 1], between: ys.filter((y) => y < y0 - 2 && y > ys[ys.length - 1] + 2).length }); };
-    requestAnimationFrame(f);
-  }));
-  ok('toasts: when one leaves, the rest glide into place', flip.end < flip.y0 - 20 && flip.between >= 3, JSON.stringify(flip));
+  /* the glide is a Web Animation of the lower toast's translate, which starts once the other has gone: held at chosen
+     times (motionAfter) rather than read once a frame, as a runner drawing a frame every few hundred ms (#299) shows
+     too little of it. It rises from where it was, more than 20 px, through places in between, with no step over 35 % of
+     the way, 90 % of the way no sooner than 80 ms. It starts within 700 ms of the click, plus the longest gap
+     between frames until it is seen (a frame drawn late sees it late) */
+  const { out: ys, held: fh } = await motionAfter(`(() => { let lower; return {
+    act: () => { const list = [...document.querySelectorAll('.sg-toast')]; lower = list[list.length - 1]; window.__y0 = lower.getBoundingClientRect().top;
+      const t0 = performance.now(); let last = t0; window.__glide = null; window.__gap = 0;
+      const f = (ts) => { window.__gap = Math.max(window.__gap, ts - last); last = ts;
+        if (lower.getAnimations().some((a) => 'translate' in (a.effect.getKeyframes()[0] ?? {}))) window.__glide = { after: ts - t0, gap: window.__gap };
+        else if (ts - t0 < 3000) requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+      list[0].querySelector('button').click(); },
+    el: () => lower, read: () => lower.getBoundingClientRect().top }; })()`, 'translate', 2500);
+  const [y0, glide] = await p.evaluate(() => [window.__y0, window.__glide]), fy = fh?.at ?? [];
+  const flip = { y0: +y0.toFixed(1), from: +(fy[0] ?? NaN).toFixed(1), to: +(fy.at(-1) ?? NaN).toFixed(1), end: +ys.at(-1).toFixed(1), between: fy.length ? between(fy) : 0, leap: fy.length ? +leap(fy).toFixed(2) : null, t90: fy.length ? Math.round(pw.t90(fy, fh.ms)) : null, starts: glide ? Math.round(glide.after) : null, gap: glide ? Math.round(glide.gap) : null };
+  ok('toasts: when one leaves, the rest glide into place', fy.length > 0 && Math.abs(flip.from - y0) < 2 && flip.to < y0 - 20 && Math.abs(flip.end - flip.to) < 1 && flip.between >= 8 && flip.leap <= 0.35 && flip.t90 >= 80 && glide && glide.after <= 700 + glide.gap, JSON.stringify(flip));
 }
 /* the app bar demo that is see-through at the top (the showcase's top bar is attached: one floating bar per screen) */
 await p.goto(`${pw.GALLERY}/${Q}#/display`); await p.waitForTimeout(700);
@@ -747,10 +763,14 @@ await p.goto(`${pw.GALLERY}/${Q}#/display`); await p.waitForTimeout(700);
 await p.goto(`${pw.GALLERY}/#/motion`); await p.waitForTimeout(900);
 {
   const cols = p.locator('.grid--3 > *');
+  /* the drop and the knob are JS springs, which core's loop() advances at most 50 ms a frame (motion.ts): their
+     recordings run for 600 or 700 ms of a clock that approximates loop()'s (each gap between frames counted as
+     1-50 ms), not of wall-clock time, so on a runner drawing a frame every few hundred ms (WebKit on one CPU, #299)
+     the window still spans the move */
   const squash = async (i) => cols.nth(i).locator('.sg-segmented').evaluate((seg) => new Promise((res) => {
     const ind = seg.querySelector('.sg-segmented__indicator'); const items = seg.querySelectorAll('.sg-segmented__item');
-    let minSy = 1; const t0 = performance.now(); items[items.length - 1].click();
-    const f = () => { const m = new DOMMatrix(getComputedStyle(ind).transform); minSy = Math.min(minSy, m.d); if (performance.now() - t0 < 600) requestAnimationFrame(f); else { items[0].click(); res(minSy); } };
+    let minSy = 1, last = performance.now(), clock = 0; items[items.length - 1].click();
+    const f = (ts) => { clock += Math.min(50, Math.max(1, ts - last)); last = ts; setTimeout(() => { const m = new DOMMatrix(getComputedStyle(ind).transform); minSy = Math.min(minSy, m.d); if (clock < 600) requestAnimationFrame(f); else { items[0].click(); res(minSy); } }, 0); };
     requestAnimationFrame(f);
   }));
   const sq = [await squash(0), await squash(1), await squash(2)];
@@ -762,7 +782,11 @@ await p.goto(`${pw.GALLERY}/#/motion`); await p.waitForTimeout(900);
     await sl.locator('.sg-slider__thumb').evaluate((t) => { window.__peak = 1; window.__rec = true; const f = () => { window.__peak = Math.max(window.__peak, new DOMMatrix(getComputedStyle(t).transform).a); if (window.__rec) requestAnimationFrame(f); }; requestAnimationFrame(f); });
     await p.mouse.move(b.x + 8, b.y + b.height / 2); await p.mouse.down();
     for (let k = 1; k <= 8; k++) { await p.mouse.move(b.x + 8 + (b.width - 16) * k / 8, b.y + b.height / 2); await p.waitForTimeout(8); }
-    await p.mouse.up(); await p.waitForTimeout(700);
+    /* 700 ms after the release, timed on a clock that approximates loop()'s (each gap between frames counted as
+       1-50 ms, from when the wait begins) rather than on wall-clock time, so that even on a runner drawing a frame
+       every few hundred ms (#299) the thumb has relaxed by then */
+    await p.mouse.up();
+    await p.evaluate(() => new Promise((res) => { let last = performance.now(), clock = 0; const f = (ts) => { clock += Math.min(50, Math.max(1, ts - last)); last = ts; if (clock >= 700) res(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     const peak = await p.evaluate(() => { window.__rec = false; return window.__peak; });
     const rest = await sl.locator('.sg-slider__thumb').evaluate((t) => new DOMMatrix(getComputedStyle(t).transform).a);
     return [peak, rest];
@@ -772,51 +796,63 @@ await p.goto(`${pw.GALLERY}/#/motion`); await p.waitForTimeout(900);
 
   /* switch: the knob squashes against the end on arrival (calm: no squash) */
   const knob = async (i) => cols.nth(i).locator('.sg-switch').evaluate((sw) => new Promise((res) => {
-    const k = sw.querySelector('.sg-switch__knob'); let min = 1; const t0 = performance.now(); sw.click();
-    const f = () => { min = Math.min(min, new DOMMatrix(getComputedStyle(k).transform).a); if (performance.now() - t0 < 700) requestAnimationFrame(f); else res(min); };
+    const k = sw.querySelector('.sg-switch__knob'); let min = 1, last = performance.now(), clock = 0; sw.click();
+    const f = (ts) => { clock += Math.min(50, Math.max(1, ts - last)); last = ts; setTimeout(() => { min = Math.min(min, new DOMMatrix(getComputedStyle(k).transform).a); if (clock < 700) requestAnimationFrame(f); else res(min); }, 0); };
     requestAnimationFrame(f);
   }));
   const kn = [await knob(0), await knob(1), await knob(2)];
   ok('personalities: the switch knob squashes against the end on arrival — none when calm, visible when lively', kn[0] > 0.999 && kn[1] < 0.9 && kn[2] < kn[1], kn.map((v) => v.toFixed(3)).join(' / '));
 
   /* lively switch: as quick for its 20 px as the segmented drop is for its 90 — leading edge home ~100 ms after release.
-     Timed by the first frame it is there, on a try whose frames came no more than 50 ms apart from the release to
-     300 ms after it; a runner that draws only a few frames a second there (Firefox on a CI runner, #113) times itself,
-     not the switch, so the try is made again, up to three times. With none so drawn, the frames either side of each
-     time bracket it: a bracket past its limit fails, and one across it fails too, reported as too sparse to tell */
+     Timed by the first frame it is there, on a clock that follows loop()'s from the release: each gap between frames
+     counted as 1-50 ms, on every frame (a read that is dropped still counts its frame), as core's loop() steps the
+     switch's springs (motion.ts). A runner that draws only a few frames a second (Firefox on a CI runner, #113;
+     WebKit on one CPU, #299) slows the springs and that clock alike. It approximates loop()'s own: the first step
+     after the release is counted from the release, where the spring's may be counted from the frame before. The
+     recording runs until 450 ms of that clock have passed (up to 6 s), its last frame the thumb at rest. The frames
+     either side of each time bracket it: a bracket past its limit fails. A recording cut short, or a bracket across a
+     limit, is made again, three tries in all, and then fails too */
   {
     let res, tries = 0;
     for (; tries < 3; tries++) {
       const sw = cols.nth(1).locator('.sg-switch'), r = await sw.boundingBox();
       if ((await sw.getAttribute('aria-checked')) === 'true') { await sw.click(); await p.waitForTimeout(500); }
-      await sw.evaluate((s) => { window.__t = []; const th = s.querySelector('.sg-switch__thumb'), tr = s.getBoundingClientRect(); window.__rec = true;
+      await sw.evaluate((s) => { window.__t = []; window.__clock = -1; window.__up = undefined; const th = s.querySelector('.sg-switch__thumb'), tr = s.getBoundingClientRect(); window.__rec = true;
         s.addEventListener('pointerup', () => { window.__up = performance.now(); }, { once: true });
         /* read once the frame's callbacks have run (the switch's springs step in one registered after this, which would
-           otherwise be read a frame late), dated by the frame; a read that comes after the next frame has begun is
-           dropped */
-        let n = 0;
-        const f = (ts) => { const id = ++n; setTimeout(() => { if (id !== n) return; const q = th.getBoundingClientRect(); window.__t.push([ts, tr.right - q.right, q.left - tr.left, q.width]); }, 0); if (window.__rec) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-      await p.mouse.move(r.x + 12, r.y + r.height / 2); await p.mouse.down(); await p.waitForTimeout(60); await p.mouse.up(); await p.waitForTimeout(600);
-      const { t, up } = await p.evaluate(() => { window.__rec = false; return { t: window.__t, up: window.__up }; });
-      const restW = t.at(-1)?.[3];
+           otherwise be read a frame late), dated by the clock at that frame; a read that comes after the next frame
+           has begun is dropped. The clock, from the release, moves on at every frame */
+        let n = 0, prev = 0;
+        const f = (ts) => {
+          const up = window.__up;
+          if (up !== undefined && ts > up) { window.__clock = Math.max(0, window.__clock) + Math.min(50, Math.max(1, ts - Math.max(prev, up))); prev = ts; }
+          const id = ++n, at = window.__clock;
+          setTimeout(() => { if (id !== n) return; const q = th.getBoundingClientRect(); window.__t.push([at, tr.right - q.right, q.left - tr.left, q.width]); }, 0);
+          if (window.__rec) requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f); });
+      await p.mouse.move(r.x + 12, r.y + r.height / 2); await p.mouse.down(); await p.waitForTimeout(60); await p.mouse.up();
+      await p.waitForFunction(() => (window.__t.at(-1)?.[0] ?? -1) >= 450, null, { timeout: 6000 }).catch(() => {});
+      const t = await p.evaluate(() => { window.__rec = false; return window.__t; }), up = 0;
+      const full = (t.at(-1)?.[0] ?? -1) >= 450, restW = t.at(-1)?.[3];
       /* [the last frame not there, the first there], in ms after the release; never there: [the last frame, ∞] */
       const bracket = (there) => { const i = t.findIndex((f) => f[0] > up && there(f)), lastBefore = (k) => Math.max(0, (t[k]?.[0] ?? up) - up);
         return i < 0 ? [lastBefore(t.length - 1), Infinity] : [lastBefore(i - 1), t[i][0] - up]; };
       const lead = bracket((f) => f[1] < 2.6), whole = bracket((f) => f[1] < 2.6 && Math.abs(f[3] - restW) < 1.2);
-      /* the gaps between frames from the release to 300 ms after it, the release and the first frame after the window
-         counted */
+      /* the largest gap between frames read from the release to 300 ms after it, on that clock */
       const at = [up, ...t.map((f) => f[0]).filter((x) => x > up && x < up + 300)], next = t.find((f) => f[0] >= up + 300)?.[0] ?? Infinity;
       const gap = Math.max(...[...at.slice(1), next].map((x, i) => x - at[i]));
-      res = { lead, whole, gap };
-      if (gap <= 50) break;
+      res = { lead, whole, gap, full };
+      const across = (b, lim) => b[0] <= lim && b[1] > lim;
+      if (full && !across(lead, 130) && !across(whole, 220)) break;
       await p.waitForTimeout(300);
     }
-    const { lead, whole, gap } = res, dense = gap <= 50;
-    /* there by its limit on a frame drawn by then, either way; sparse, a bracket across a limit cannot tell */
-    const pass = lead[1] <= 130 && whole[1] <= 220, late = lead[0] > 130 || whole[0] > 220;
+    const { lead, whole, gap, full } = res, dense = gap <= 50;
+    /* there by its limit on a frame drawn by then, on a recording that ran its length */
+    const pass = full && lead[1] <= 130 && whole[1] <= 220, late = lead[0] > 130 || whole[0] > 220;
     const ms = (b) => (b[1] === Infinity ? `not by ${b[0].toFixed(0)} ms` : dense ? `${b[1].toFixed(0)} ms` : `${b[0].toFixed(0)}–${b[1].toFixed(0)} ms`);
     ok('switch (lively): leading edge home ≤ 130 ms, whole thumb ≤ 220 ms after release', pass,
-      `lead ${ms(lead)}, whole ${ms(whole)}, frames up to ${Number.isFinite(gap) ? gap.toFixed(0) : '–'} ms apart${tries ? `, tried ${Math.min(tries + 1, 3)} times` : ''}${!pass && !dense && !late ? ': too sparse to tell' : ''}`);
+      `lead ${ms(lead)}, whole ${ms(whole)}, frames up to ${Number.isFinite(gap) ? gap.toFixed(0) : '–'} ms apart${tries ? `, tried ${Math.min(tries + 1, 3)} times` : ''}${full ? '' : ', recording cut short'}${!pass && full && !late ? ': too sparse to tell' : ''}`);
   }
 
   /* playful segmented: the drop never leaves the track, even with the bigger overshoot */
