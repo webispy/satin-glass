@@ -1068,6 +1068,113 @@ export function StatusDot({ status, label, className, style }: StatusDotProps) {
   );
 }
 
+/* ================================================================================================ ChipGroup (#126) */
+/** one of a ChipGroup's choices */
+export type ChipOption<T extends string = string> = {
+  /** what the group's value becomes when this chip is chosen; submitted with forms */
+  value: T;
+  /** the chip's text; it names the chip */
+  label: ReactNode;
+  /** a decorative icon before the text */
+  icon?: ReactNode;
+  /** shown, but cannot be chosen and is skipped by the arrow keys */
+  disabled?: boolean;
+};
+export type ChipGroupProps<T extends string = string> = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'onChange' | 'defaultValue' | 'tabIndex'> & {
+  /** the choices, in order, with unique values */
+  options: readonly ChipOption<T>[];
+  /** the group's visible title, above the chips; it names the group */
+  label?: ReactNode;
+  /** the chosen value; `null` for none (controlled), left out for the group to keep its own */
+  value?: T | null;
+  /** the initial value when the group keeps its own (default: none) */
+  defaultValue?: T;
+  /** called with the value a click or key chooses, once, and only when it differs from the current value */
+  onChange?: (value: T) => void;
+  /** submitted with forms as `name=value` while a chip is chosen (and neither it nor the group is disabled) */
+  name?: string;
+  /** every chip is shown but cannot be newly chosen, with the chosen one kept; the group takes no focus */
+  disabled?: boolean;
+};
+/** Chips that choose one of many, wrapping across lines: a radio group with one tab stop (the chosen chip, or the
+    first when none is), where the arrow keys move and choose (←/→ follow the writing direction; ↑/↓ go back and
+    forward in order) and Space or Enter chooses the focused chip. Choosing the chosen chip again keeps it. Give it a
+    name: `label`, `aria-label` or `aria-labelledby`. A value not in `options` (one hidden by a filter, say) leaves no
+    chip chosen and is kept. */
+export function ChipGroup<T extends string = string>({ options, label, value, defaultValue, onChange, name, disabled, className, onKeyDown, ...props }: ChipGroupProps<T>) {
+  /* the group is never a tab stop of its own (its chips are), whatever an untyped caller passes */
+  const { tabIndex: _tab, ...rest } = props as typeof props & { tabIndex?: number };
+  const controlled = value !== undefined;
+  const [inner, setInner] = useState<T | null>(defaultValue ?? null);
+  const current = controlled ? value : inner;
+  const root = useRef<HTMLDivElement>(null);
+  const captionId = useStableId('sg-chip-group');
+  const off = (i: number) => !!disabled || !!options[i]?.disabled;
+  const at = options.findIndex((o) => o.value === current);
+  const stop = disabled ? -1 : tabStop(at, options.length, off);
+  const choose = (i: number) => {
+    const o = options[i];
+    if (!o || off(i) || o.value === current) return;
+    if (!controlled) setInner(o.value);
+    onChange?.(o.value);
+  };
+  /* a reset of the form it is in goes back to the default, unless the app cancelled it (controlled: the app's). Heard
+     on the group's own root (the document, or a shadow root, which a reset does not leave) */
+  const defaultRef = useRef(defaultValue); defaultRef.current = defaultValue;
+  useEffect(() => {
+    const host = root.current?.getRootNode() as Document | ShadowRoot | undefined;
+    if (controlled || !host) return;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const reset = (e: Event) => {
+      if (!root.current || e.target !== root.current.closest('form')) return;
+      const id = setTimeout(() => { timers.delete(id); if (!e.defaultPrevented) setInner(defaultRef.current ?? null); });
+      timers.add(id);
+    };
+    host.addEventListener('reset', reset, true);
+    return () => { host.removeEventListener('reset', reset, true); timers.forEach(clearTimeout); };
+  }, [controlled]);
+  const keys = (e: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(e);
+    if (e.defaultPrevented || disabled) return;
+    const step: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    if (!(e.key in step) && e.key !== 'Home' && e.key !== 'End') return;
+    const chips = [...(root.current?.querySelectorAll<HTMLElement>('.sg-chip-group__chips > [role="radio"]') ?? [])];
+    const from = chips.indexOf(e.target as HTMLElement);
+    if (from < 0) return;
+    e.preventDefault();
+    const n = options.length;
+    let i = -1;
+    if (e.key === 'Home' || e.key === 'End') {
+      const dir = e.key === 'Home' ? 1 : -1;
+      for (let k = 0, j = dir > 0 ? 0 : n - 1; k < n; k++, j += dir) if (!off(j)) { i = j; break; }
+    } else {
+      const rtl = (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && getComputedStyle(e.currentTarget).direction === 'rtl';
+      const d = step[e.key] * (rtl ? -1 : 1);
+      for (let k = 1; k <= n; k++) { const j = (((from + d * k) % n) + n) % n; if (!off(j)) { i = j; break; } }
+    }
+    if (i < 0) return;
+    chips[i]?.focus();
+    choose(i);
+  };
+  /* the name: the caller's aria-labelledby, then its aria-label, then the caption; blank ones count as absent */
+  const by = rest['aria-labelledby']?.trim() ? rest['aria-labelledby'] : undefined;
+  const named = by ?? (rest['aria-label']?.trim() ? undefined : label != null && label !== false ? captionId : undefined);
+  const chosen = at >= 0 && !off(at) ? options[at] : undefined;
+  return (
+    <div ref={root} role="radiogroup" className={cx('sg-chip-group', className)} {...rest}
+      aria-label={rest['aria-label']?.trim() ? rest['aria-label'] : undefined} aria-labelledby={named} aria-disabled={disabled || undefined} onKeyDown={keys}>
+      {label != null && label !== false && <span id={captionId} className="sg-chip-group__label">{label}</span>}
+      <div className="sg-chip-group__chips">
+        {options.map((o, i) => (
+          <Chip key={o.value} role="radio" aria-checked={o.value === current} tabIndex={i === stop ? 0 : -1} disabled={off(i)} onClick={() => choose(i)}
+            icon={o.icon == null || o.icon === false ? undefined : isValidElement<{ 'aria-hidden'?: boolean }>(o.icon) ? cloneElement(o.icon, { 'aria-hidden': true }) : <span aria-hidden="true">{o.icon}</span>}>{o.label}</Chip>
+        ))}
+      </div>
+      {name !== undefined && chosen && <input type="hidden" name={name} value={chosen.value} />}
+    </div>
+  );
+}
+
 
 /* the text a badge shows: its text nodes, skipping elements that are not rendered or not visible (hidden, display:
    none, visibility: hidden), with white space collapsed as the browser shows it. A walk, not innerText, which would

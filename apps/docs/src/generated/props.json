@@ -1467,6 +1467,67 @@
    "RefAttributes"
   ]
  },
+ "ChipGroup": {
+  "kind": "component",
+  "category": "controls",
+  "description": "Chips that choose one of many, wrapping across lines: a radio group with one tab stop (the chosen chip, or the first when none is), where the arrow keys move and choose (←/→ follow the writing direction; ↑/↓ go back and forward in order) and Space or Enter chooses the focused chip. Choosing the chosen chip again keeps it. Give it a name: `label`, `aria-label` or `aria-labelledby`. A value not in `options` (one hidden by a filter, say) leaves no chip chosen and is kept.",
+  "props": [
+   {
+    "name": "options",
+    "type": "readonly ChipOption<T>[]",
+    "required": true,
+    "default": null,
+    "description": "The choices, in order, with unique values."
+   },
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The group's visible title, above the chips; it names the group."
+   },
+   {
+    "name": "value",
+    "type": "T | null",
+    "required": false,
+    "default": null,
+    "description": "The chosen value; `null` for none (controlled), left out for the group to keep its own."
+   },
+   {
+    "name": "defaultValue",
+    "type": "T",
+    "required": false,
+    "default": null,
+    "description": "The initial value when the group keeps its own (default: none)."
+   },
+   {
+    "name": "onChange",
+    "type": "((value: T) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the value a click or key chooses, once, and only when it differs from the current value."
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Submitted with forms as `name=value` while a chip is chosen (and neither it nor the group is disabled)."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Every chip is shown but cannot be newly chosen, with the chosen one kept; the group takes no focus."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
+ },
  "Badge": {
   "kind": "component",
   "category": "controls",
@@ -8841,6 +8902,48 @@
   "kind": "props",
   "category": "controls",
   "of": "Chip"
+ },
+ "ChipOption": {
+  "kind": "type",
+  "category": "controls",
+  "description": "One of a ChipGroup's choices.",
+  "generics": "<T extends string = string>",
+  "props": [
+   {
+    "name": "value",
+    "type": "T",
+    "required": true,
+    "default": null,
+    "description": "What the group's value becomes when this chip is chosen; submitted with forms."
+   },
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The chip's text; it names the chip."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A decorative icon before the text."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shown, but cannot be chosen and is skipped by the arrow keys."
+   }
+  ],
+  "inherits": []
+ },
+ "ChipGroupProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "ChipGroup"
  },
  "StatusDotStatus": {
   "kind": "alias",

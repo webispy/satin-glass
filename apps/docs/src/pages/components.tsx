@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, StatusDot, Button, ButtonGroup, Card, CardBody, CardMedia, Chip, ContextMenu, Dialog, Glass,
+  ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, StatusDot, Button, ButtonGroup, Card, CardBody, CardMedia, Chip, ChipGroup, ContextMenu, Dialog, Glass,
   ChoiceList, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuRadioGroup, MenuSeparator, NavigationPage, NavigationStack, PageControl, Pagination, Popover, Progress, SearchField,
   ScrollFade, SegmentedControl, Sheet, Sidebar, SidebarItem, SidebarSection, Slider, Spinner, Stack, Stepper, Switch, Tab, TabBar, TabBarAction,
   Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField, KeyValueList, Tag, AttachmentCard, MediaViewer, Code,
@@ -165,7 +165,9 @@ export function Inputs() {
         </Demo>
         <Usage example={InputsSegmented} code={inputsSegmentedSrc} />
       </Section>
-      <Section id="chips" refs={['Chip']} title={t({ en: 'Chips', ko: '칩' })}>
+      <Section id="chips" refs={['Chip', 'ChipGroup']} title={t({ en: 'Chips', ko: '칩' })} intro={<L
+        en="Toggle chips each switch on and off on their own. A ChipGroup chooses one of many, too many for a segmented control: arrow keys move and choose, and the chips wrap across lines."
+        ko="토글 칩은 칩마다 따로 켜고 끕니다. ChipGroup은 세그먼트 컨트롤에 담기에는 너무 많은 선택지 중 하나를 고릅니다. 화살표 키로 이동하며 고르고, 칩이 넘치면 다음 줄로 넘어갑니다." />}>
         <Demo>
           {t({
             en: [['hike', 'Hiking'], ['beach', 'Beach'], ['camp', 'Camping'], ['city', 'City'], ['view', 'Views']],
@@ -175,6 +177,12 @@ export function Inputs() {
           ))}
           <Chip selected={tags.includes('ski')} onSelectedChange={(on) => setTags((t) => (on ? [...t, 'ski'] : t.filter((x) => x !== 'ski')))} disabled>{t({ en: 'Skiing', ko: '스키' })}</Chip>
           <Chip icon={<MapPin />} onRemove={() => {}}>{t({ en: 'Seoul', ko: '서울' })}</Chip>
+        </Demo>
+        <Demo data-demo="chip-group">
+          <ChipGroup label={t({ en: 'Task', ko: '작업' })} defaultValue="summarise" options={t({
+            en: [['summarise', 'Summarise'], ['translate', 'Translate'], ['review', 'Review code'], ['plan', 'Plan a trip'], ['draft', 'Draft an email'], ['explain', 'Explain a chart'], ['sql', 'Write SQL', true]] as const,
+            ko: [['summarise', '요약'], ['translate', '번역'], ['review', '코드 리뷰'], ['plan', '여행 계획'], ['draft', '메일 초안'], ['explain', '차트 설명'], ['sql', 'SQL 작성', true]] as const,
+          }).map(([value, label, disabled]) => ({ value, label, disabled }))} />
         </Demo>
       </Section>
     </Page>
