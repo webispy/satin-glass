@@ -7,7 +7,7 @@
    'gentle'), so they follow the motion personality; new data moves there on a spring per value that keeps its
    velocity when the data changes again mid-way. With reduced motion a chart fades in (140 ms) and data changes
    land at once. */
-import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, timing } from '@satin-glass/core';
 import { cx, useIsoLayoutEffect, useStableId, type Tone } from './utils';
 import { messagesFor, useLocaleOf } from './messages';
@@ -333,6 +333,55 @@ function paintTip(box: HTMLElement | null, x: number, w: number) {
   const tip = box?.querySelector<HTMLElement>(':scope > .sg-chart__tip');
   if (tip) { tip.style.left = `${x}px`; tip.style.transform = tipShift(x, w); }
 }
+/** a tick label's width: measured in the tick's own font, in its own document, when both are given and that document
+    can measure text (a canvas: no layout is read; digits as 0, the ticks' figures being tabular); otherwise near
+    enough (6.5 px a character; wide characters about an em) */
+const tickCtxs = new WeakMap<Document, CanvasRenderingContext2D | null>();
+const tickTextW = (t: string, font?: TickFont, doc?: Document) => {
+  if (font && doc) {
+    let c = tickCtxs.get(doc);
+    /* (a page without canvas text, as jsdom: the estimate) */
+    if (c === undefined) { c = doc.defaultView && 'CanvasRenderingContext2D' in doc.defaultView ? doc.createElement('canvas').getContext('2d') : null; tickCtxs.set(doc, c); }
+    if (c) {
+      c.font = font.font;
+      /* 'normal' is ignored by the canvas, which would keep the last chart's spacing */
+      if ('letterSpacing' in c) c.letterSpacing = font.spacing === 'normal' ? '0px' : font.spacing;
+      return c.measureText(t.replace(/\d/g, '0')).width;
+    }
+  }
+  return [...t].reduce((a, c) => a + (c.charCodeAt(0) > 0x1100 ? 11.5 : 6.5), 0);
+};
+type TickFont = { font: string; spacing: string };
+/** the font a chart's category labels are drawn in, read from one with text once it is there and again
+    whenever its size changes (a style or class change, a web font arriving: no read on every commit), and a count of
+    the web fonts loaded since, to measure them again with; undefined until a label is drawn */
+function useTickFont(box: RefObject<HTMLElement | null>, ready: boolean, data: unknown): [TickFont | undefined, number] {
+  const [font, setFont] = useState<TickFont>();
+  const [loads, setLoads] = useState(0);
+  useIsoLayoutEffect(() => {
+    /* a label with text (an empty one keeps its size whatever the font) */
+    const t = [...(box.current?.querySelectorAll('text[data-xl]') ?? [])].find((e) => e.textContent);
+    if (!ready || !t) return;
+    const read = () => {
+      const cs = getComputedStyle(t), f = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, sp = cs.letterSpacing;
+      setFont((o) => (o?.font === f && o.spacing === sp ? o : { font: f, spacing: sp }));
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(t);
+    return () => ro.disconnect();
+    /* the data again: the label it watched may have gone with a category */
+  }, [ready, data]);
+  useEffect(() => {
+    const fonts = box.current?.ownerDocument.fonts;
+    if (!fonts?.addEventListener) return;
+    const on = () => setLoads((n) => n + 1);
+    fonts.addEventListener('loadingdone', on);
+    return () => fonts.removeEventListener('loadingdone', on);
+  }, []);
+  return [font, loads];
+}
 /** how many categories share a category label at a plot width: as many labels as fit, one per `per` px */
 const strideAt = (iw: number, per: number, count: number) => Math.max(1, Math.ceil(count / Math.max(1, Math.floor(iw / per))));
 /** whether a category's label is mounted while the plot's width moves through `iws` (its ends and now: the gutter moves
@@ -558,7 +607,7 @@ export function LineChart({ data, x, series, area, curve = 'smooth', zero, heigh
   const morph = useMorph([y0, y1, ...series.flatMap((s) => bridged(data.map((d) => d[s.key]), y0)), leftTo], box, undefined, '', painter);
   const stepOf = (iw: number) => strideAt(iw, 72, data.length);
   /* a label's width, near enough (11.5 px figures; wide characters about an em) */
-  const labelW = (i: number) => [...xFormat(String(data[i][x]))].reduce((a, c) => a + (c.charCodeAt(0) > 0x1100 ? 11.5 : 6.5), 0);
+  const labelW = (i: number) => tickTextW(xFormat(String(data[i][x])));
   /* every step-th label, and the last one when it does not crowd the one before: drawn back from the plot's end, it
      takes its whole width from the room before it, so it shows when the gap left is at least half the gap between the
      others (a stride of three days left it 8 px from the one before), whether or not it falls on the stride. With two
@@ -1127,8 +1176,13 @@ export function BarChart({ data, x, series, stacked, height = 240, yFormat, xFor
   const painter = useRef<Painter | null>(null);
   const morph = useMorph([...head, leftTo], box, undefined, ticks.join(','), painter, JSON.stringify([data.length, series.map((s) => s.key)]));
   const V = vals.length, nAt = 2 + 2 * V, slot0 = 3 + 2 * V;
-  /* how many categories share one label: as many as the plot's width leaves room for */
-  const stepOf = (iw: number) => strideAt(iw, 64, data.length);
+  /* how many categories share one label: as many as the plot's width leaves room for, each label taking 64 px or, when
+     the widest is wider, its width and a 12 px gap (long names ran into each other) */
+  const [tickFont, fontLoads] = useTickFont(box, measured !== null && data.length > 0, data);
+  /* measured once per data, formatter and font (not on every hover); nothing is drawn before the width is known */
+  const per = useMemo(() => (measured === null ? 64 : data.reduce((a, d) => Math.max(a, tickTextW(xFormat(String(d[x])), tickFont, box.current?.ownerDocument) + 12), 64)),
+    [data, x, xFormat, tickFont, fontLoads, measured === null]);
+  const stepOf = (iw: number) => strideAt(iw, per, data.length);
   /* everything that moves, for one sample of the move: React renders it, and the painter writes it on every frame of a
      move (#85). The gutter moves with the scale. */
   const geom = (now: number[], from: number[], p: number) => {
@@ -1185,7 +1239,7 @@ export function BarChart({ data, x, series, stacked, height = 240, yFormat, xFor
   const G = geom(morph.now, morph.from, morph.p), moving = morph.p < 1;
   const { left, iw, band } = G;
   /* while it moves, every label the moving gutter can make room for is mounted, and the painter shows the ones it does */
-  const labelled = labelSteps(moving ? [Math.max(10, width - morph.from[morph.from.length - 1] - M.right), Math.max(10, width - leftTo - M.right), iw] : [iw], 64, data.length);
+  const labelled = labelSteps(moving ? [Math.max(10, width - morph.from[morph.from.length - 1] - M.right), Math.max(10, width - leftTo - M.right), iw] : [iw], per, data.length);
   const every = (i: number, k: number) => i % k === 0;
   /* the layout as last drawn: what a pointer is over (React's at rest, the painter's while it moves) */
   const geo = useRef(G);
