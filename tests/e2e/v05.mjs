@@ -125,12 +125,19 @@ await go('display');
   const trig = acc.locator('.sg-accordion__trigger');
   const closedIdx = await trig.evaluateAll((ts) => ts.findIndex((t) => t.getAttribute('aria-expanded') === 'false'));
   const t = trig.nth(closedIdx), region = acc.locator('.sg-accordion__region').nth(closedIdx);
-  await t.click(); await wait(1500);
+  /* at rest once its spring has run (it set an inline height) and handed the height back to the stylesheet (none left):
+     waited for, up to 6 s, rather than a fixed 1.5 s, as core's loop() advances a spring at most 50 ms a frame, so on a
+     runner drawing a frame every few hundred ms (WebKit on one CPU, #299) the move takes several times its duration.
+     With reduced motion it sets none: it opens and closes at once */
+  const reducedMotion = /rm=1/.test(Q);
+  const arm = () => region.evaluate((r) => { window.__acc = { ran: false }; window.__acc.mo = new MutationObserver(() => { if (r.style.height) window.__acc.ran = true; }); window.__acc.mo.observe(r, { attributes: true, attributeFilter: ['style'] }); });
+  const rest = () => region.evaluate((r) => new Promise((res) => { const t0 = performance.now(); const f = () => { if (!r.style.height || performance.now() - t0 > 6000) { window.__acc.mo.disconnect(); res(window.__acc.ran); } else requestAnimationFrame(f); }; f(); }));
+  await arm(); await t.click(); await wait(200); const ranOpen = await rest();
   const open = await region.evaluate((r) => ({ h: r.getBoundingClientRect().height, inl: r.style.height, con: r.querySelector('.sg-accordion__content')?.style.transform ?? '', inert: r.inert }));
-  ok('accordion: opens to rest — full height, no inline styles, reachable', await t.getAttribute('aria-expanded') === 'true' && open.h > 20 && !open.inl && !open.con && !open.inert, JSON.stringify(open));
-  await t.click(); await wait(1500);
+  ok('accordion: opens to rest — full height, no inline styles, reachable (on its spring; at once with reduced motion)', await t.getAttribute('aria-expanded') === 'true' && open.h > 20 && !open.inl && !open.con && !open.inert && ranOpen !== reducedMotion, JSON.stringify({ ...open, ran: ranOpen }));
+  await arm(); await t.click(); await wait(200); const ranShut = await rest();
   const shut = await region.evaluate((r) => ({ h: r.getBoundingClientRect().height, inl: r.style.height, inert: r.inert }));
-  ok('accordion: closes to rest — no height, no inline styles, inert', await t.getAttribute('aria-expanded') === 'false' && shut.h < 1 && !shut.inl && shut.inert, JSON.stringify(shut));
+  ok('accordion: closes to rest — no height, no inline styles, inert (on its spring; at once with reduced motion)', await t.getAttribute('aria-expanded') === 'false' && shut.h < 1 && !shut.inl && shut.inert && ranShut !== reducedMotion, JSON.stringify({ ...shut, ran: ranShut }));
   const single = p.locator('[data-demo="accordion-single"] .sg-accordion'), st = single.locator('.sg-accordion__trigger');
   await single.scrollIntoViewIfNeeded();
   await st.nth(0).click(); await wait(400); await st.nth(1).click(); await wait(1200);
