@@ -381,8 +381,9 @@ const sameRect = (a: DOMRect, b: DOMRect) => a.x === b.x && a.y === b.y && a.wid
 const anchorOf = new WeakMap<HTMLElement, HTMLElement | null>();
 /* the open anchored panels, so a virtual list can keep the rows they point at mounted (MessageList) */
 const openPanels = new Set<HTMLElement>();
-/* where each open panel recorded the focus as it opened */
-const recorded = new WeakMap<HTMLElement, Element | null>();
+/* where each open panel recorded the focus as it opened, and whether that focus was a keyboard's (:focus-visible,
+   read while it held the focus: a panel that inherits the element inherits this with it) */
+const recorded = new WeakMap<HTMLElement, { el: Element | null; keyed: boolean }>();
 /** whether an open anchored panel (a menu, a popover, a select's list…) points at an element inside `root`: a row
     holding one stays mounted while it is open, or the panel would close as its anchor left the document */
 export function anchorsPanelIn(root: Element): boolean {
@@ -574,19 +575,19 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     p.removeAttribute('inert');   /* re-opened mid-exit */
     before.current = focusFirst ? document.activeElement : null;
     /* read now: the panel takes the focus once it opens, and an anchor given later is followed after that */
-    const keyed = before.current ? visibleFocus(before.current) : true;
+    let keyed = before.current ? visibleFocus(before.current) : true;
     /* the focus in a panel opened inside this one (its effects first): not where this one gives it back, or a Tab
        from either would hand the focus to the other and on round; where that one would (#104) */
     /* the focus in this panel itself (StrictMode setting it up again, or re-opened during its exit): where it went back
        to before, not here, or a Tab from it would come back to it and on round */
-    if (before.current && p.contains(before.current)) before.current = recorded.get(p) ?? null;
+    if (before.current && p.contains(before.current)) { const r = recorded.get(p); before.current = r?.el ?? null; keyed = r?.keyed ?? true; }
     /* only one opened inside this one (its effects first): a menu opened later from a popover's button, inside it or
        beside it, goes back to that button */
     for (const q of openPanels) {
       if (q === p || !before.current || !q.contains(before.current) || !openedInside(q, p)) continue;
-      before.current = recorded.get(q) ?? null; break;
+      const r = recorded.get(q); before.current = r?.el ?? null; keyed = r?.keyed ?? true; break;
     }
-    recorded.set(p, before.current);
+    recorded.set(p, { el: before.current, keyed });
     /* the element anchor the panel follows (null for a DOMRect or no anchor) */
     let el: HTMLElement | null = null, unfollow = () => {};
     /* the strip (data-sg-closes-anchored) whose scrolling took the anchor out of sight, if that closed the panel */
@@ -597,21 +598,28 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     /* whether the focus was on a plain container holding the anchor that the reader did not focus with the keyboard
        (Safari's stand-in for the clicked button; :focus-visible tells a keyboard focus), decided against the first
        element anchor while it is in the page: once that anchor has gone, that container is not where the focus goes
-       back (nothing is; the app or the browser decides). A control holding it (a button whose part is the anchor) and
+       back: the focus goes into a panel or modal around this one if there is one (home, below), and otherwise nowhere
+       (the app or the browser decides). A control holding it (a button whose part is the anchor) and
        a container the reader focused from the keyboard still are */
     let stoodIn: boolean | null = null;
     const home = () => {
       const prev = before.current as HTMLElement | null;
       const b = (!prev || prev === document.body || (el && prev !== el && prev.contains(el))) && el ? el : prev;
+      /* Safari's stand-in container, once the anchor has gone, is nowhere to go back to (and is never chosen below) */
+      const rejected = b === prev && stoodIn && !el?.isConnected ? b : null;
+      const live = b && b.isConnected && !rejected ? b : null;
+      /* with a popover or another panel around it: into the nearest one, unless where it was is in that one or in a
+         layer above it (a dialog opened meanwhile), and while that one is not under a modal (#104) */
+      const outer = openedIn(p), outerCover = outer ? modalCover(outer, p) : null;
+      /* the first that can take the focus in `box`, or the box itself, but never the rejected container */
+      const into = (box: HTMLElement) => focusables(box).find((x) => x !== rejected) ?? (box !== rejected ? box : null);
+      if (outer && !(live && (outer.contains(live) || inLayerAbove(outer, live))) && !outerCover) {
+        const f = into(outer); if (f) return f;
+      }
       /* opened at once with a dialog around it (its effects first), it recorded the page as where focus was: into
-         that dialog instead (#104). Safari's stand-in container, once the anchor has gone, is nowhere to go back to */
-      const live = b && b.isConnected && !(b === prev && stoodIn && !el?.isConnected) ? b : null;
-      /* the same with a popover or another panel around it: into the nearest one, unless where it was is in that one
-         or in a layer above it (a dialog opened meanwhile), and while that one is not under a modal */
-      const outer = openedIn(p);
-      if (outer && !(live && (outer.contains(live) || inLayerAbove(outer, live))) && !modalCover(outer, p)) return focusables(outer)[0] ?? outer;
-      const cover = live ? modalCover(live, p) : null;
-      if (cover) return focusables(cover)[0] ?? cover;
+         that dialog instead (#104); so too with nothing left to go back to, under a modal */
+      const cover = live ? modalCover(live, p) : outerCover ?? (rejected ? modalCover(rejected, p) : null);
+      if (cover) { const f = into(cover); if (f) return f; }
       return live;
     };
     /* an anchored panel never makes the page inert: a context menu's lifted item and scrim live in their own portal */
