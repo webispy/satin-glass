@@ -37,13 +37,14 @@ const tok = (el, name, prop = 'backgroundColor') => { const s = document.createE
     const name = (a) => a.getAttribute('aria-labelledby').split(' ').map((id) => document.getElementById(id).textContent).join(', ');
     return {
       end: Math.abs(r(bubble).right - col.right) < 1, maxW: Math.abs(r(user2.querySelector('.sg-message__bubble')).width - Math.min(col.width * 0.8, 35 * 16)) < 1,
-      fill: bs.backgroundColor === tok(user, '--sg-fill'), radius: bs.borderTopLeftRadius,
+      fill: bs.backgroundColor === tok(user, '--sg-fill'), radius: bs.borderTopLeftRadius, type: `${bs.fontSize}/${bs.lineHeight}`,
       answer: Math.abs(r(asst.querySelector('.sg-message__body')).width - r(asst).width) < 1,
       notice: Math.abs((r(sys.querySelector('.sg-message__notice-text')).left + r(sys.querySelector('.sg-message__notice-text')).right) / 2 - (col.left + col.right) / 2) < 2,
       names: [name(sys), name(user), name(asst), name(user2)],
     };
   }, tok.toString());
   ok('user: a bubble at the end, the neutral fill, 16 px corners, a long one min(80% of the column, 35rem) wide', lay.end && lay.maxW && lay.fill && lay.radius === '16px', JSON.stringify(lay));
+  ok('user: the bubble\'s text is callout, 15/22, as the type table gives chat bubbles (#302)', lay.type === '15px/22px', lay.type);
   ok('assistant across the column; notice centred', lay.answer && lay.notice, JSON.stringify(lay));
   /* the names as assistive technology computes them */
   const named = await Promise.all(['시스템 오전 10:40', '나 오전 10:41', '어시스턴트 오전 10:42', '나 오전 10:43'].map((n) => demo.getByRole('article', { name: n, exact: true }).count()));

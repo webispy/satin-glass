@@ -13,10 +13,10 @@
    what it renders, and pasted or dropped files are handed to `onFiles` (a drop with its DataTransfer, for the folders
    in it). */
 import {
-  Fragment, forwardRef, memo, useEffect, useMemo, useRef, useState,
+  Children, Component, Fragment, forwardRef, isValidElement, memo, useEffect, useMemo, useRef, useState,
   type ChangeEvent, type ClipboardEvent, type CompositionEvent, type CSSProperties, type DragEvent, type FocusEvent, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
-import { createOverflowStrip, easing, glide, prefersReducedMotion, springTiming, timing, type OverflowStrip } from '@satin-glass/core';
+import { createOverflowStrip, easing, glide, motionFor, prefersReducedMotion, springTiming, timing, type OverflowStrip } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { Button, IconButton, Spinner, TextField, type TextAreaFieldProps } from './controls';
 import { messagesFor, useLocaleOf } from './messages';
@@ -185,6 +185,20 @@ const isEnter = (e: KeyboardEvent) => e.key === 'Enter' || e.code === 'Enter' ||
 
 /* a drag that carries files (text and links carry none) */
 const carriesFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
+
+/* Runs `run` just before React commits a change to the cards it watches (their keys: an added, removed or moved card,
+   or all of them gone with the tray, which it stays around), while the page still shows them, so the tray reads where they are drawn now (getSnapshotBeforeUpdate is the one
+   hook React calls before it changes the DOM). Renders the cards as they are. */
+const keysOf = (n: ReactNode): string => Children.toArray(n).map((c) => (!isValidElement(c) ? typeof c
+  : c.type === Fragment ? `${String(c.key)}(${keysOf((c.props as { children?: ReactNode }).children)})` : String(c.key))).join('\u0000');
+class BeforeCommit extends Component<{ run: { current: (() => void) | undefined }; watch: ReactNode; children: ReactNode }> {
+  getSnapshotBeforeUpdate(prev: Readonly<{ watch: ReactNode }>) {
+    if (keysOf(prev.watch) !== keysOf(this.props.watch)) this.props.run.current?.();
+    return null;
+  }
+  componentDidUpdate() {}
+  render() { return this.props.children; }
+}
 
 /** The message input of a conversation: a field that grows with its text, the app's controls and attachments, and
     one button that sends, or stops the answer while it streams. */
@@ -373,6 +387,8 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
      cards wait, and a mouse wheel scrolls it). When it scrolls it is a named stop in the Tab order, so it can be
      scrolled from the keyboard (Safari scrolls no area that holds nothing focusable) ---- */
   const hasTray = attachments != null && attachments !== false;
+  const hasTrayNow = useRef(hasTray); hasTrayNow.current = hasTray;
+  const beforeCommit = useRef<(() => void) | undefined>(undefined);   /* the tray's measure, run by BeforeCommit */   /* read by the tray's cleanup: gone, or the composer unmounting */
   /* the summary, with the tray only; a blank string or a boolean is none */
   const parts = summaryList(attachmentsSummary);
   const hasSummary = hasTray && parts.length > 0;
@@ -395,26 +411,224 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     const s = strip.current = createOverflowStrip(t, () => Array.from(l.children) as HTMLElement[]);
     /* read after layout, as the observer reports: a card added or removed (the list is as wide as its cards) or the
        tray resized */
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { setTrayScrolls(t.scrollWidth > t.clientWidth); s.refresh(); }) : null;
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { setTrayScrolls(t.scrollWidth > t.clientWidth); s.refresh(); measure(); }) : null;
     ro?.observe(t); ro?.observe(l);
     /* the cards as they are in the page, not as React children (a fragment or a component of the app's renders
        several): when one is added at the end it is brought into view, clear of the fade (the app adds files there);
        the first and last are watched again whenever the list changes */
     /* a card the keyboard is on keeps its place: a reveal elsewhere would carry its focus ring out of sight */
-    const focusIn = () => { const a = l.ownerDocument.activeElement; return !!a && a !== l && l.contains(a); };
-    const mo = typeof MutationObserver === 'function' ? new MutationObserver((records) => {
+    const focusIn = () => { const a = (l.getRootNode() as Document | ShadowRoot).activeElement; return !!a && a !== l && l.contains(a); };
+    /* the focus on a card that goes (its remove button pressed, by keyboard or pointer) is not dropped on the page: it
+       moves to the same control of the card that takes its place (the next one still there, in the order the cards
+       had), else of the one before, else to the text field when the tray goes (#312). `held`: the control and its card,
+       by identity; let go when the focus leaves for somewhere else (a blur to the page is told from a removal once
+       the task is over: a removal is handled in it) */
+    let held: { el: HTMLElement; card: Element } | null = null, order: Element[] = Array.from(l.children);
+    const STOP = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])';
+    /* not `instanceof HTMLElement`: a composer portalled into another frame has that frame's elements */
+    const stops = (c: Element) => [c, ...Array.from(c.querySelectorAll(STOP))].filter((e): e is HTMLElement => typeof (e as HTMLElement).focus === 'function' && e.matches(STOP) && e.getAttribute('tabindex') !== '-1' && !e.matches(':disabled'));
+    const actionOf = (e: Element) => e.getAttribute('data-sg-action') ?? (e.matches('.sg-attachment__main--action') ? 'open' : null);
+    const cardOf = (e: Node | null) => { let c = e as Element | null; while (c && c.parentElement !== l) c = c.parentElement; return c; };
+    const onIn = (e: globalThis.FocusEvent) => { const c = cardOf(e.target as Node); held = c ? { el: e.target as HTMLElement, card: c } : null; };
+    const onOut = (e: globalThis.FocusEvent) => {
+      const to = e.relatedTarget as Node | null, el = e.target;
+      if (to) { if (!l.contains(to)) held = null; return; }
+      /* this record only: one made since (the control focused again) is kept */
+      const rec = held;
+      setTimeout(() => { if (rec && held === rec && rec.el === el && rec.el.isConnected && lost()) held = null; }, 0);
+    };
+    const lost = () => { const a = l.ownerDocument.activeElement; return !a || a === l.ownerDocument.body; };
+    const take = (e: HTMLElement | null | undefined) => { if (!e) return false; e.focus(); return (e.getRootNode() as Document | ShadowRoot).activeElement === e; };
+    const handOff = () => {
+      if (!held || !lost()) return;
+      const { el, card } = held;
+      if (el.isConnected && l.contains(el) && take(el)) return;   /* moved (a keyed reorder): back to it */
+      const was = stops(card), fromEnd = Math.max(0, was.length - 1 - was.indexOf(el)), at = order.indexOf(card), act = actionOf(el);
+      const there = (c: Element) => c.parentElement === l;
+      /* its own card first, when it is still there (the control moved, then refused the focus) */
+      const next = [card, ...order.slice(at + 1), ...order.slice(0, Math.max(0, at)).reverse()].filter(there);
+      /* the same control: an AttachmentCard's by what it does (Open, Cancel, Retry, Remove: a card with Retry has one
+         more), an app's by its place from the end; else any that takes the focus (one hidden, inert or disabled does
+         not) */
+      for (const c of next) {
+        const all = stops(c), same = act ? all.find((e) => actionOf(e) === act) : undefined;
+        if (all.length && ((same && take(same)) || take(all[Math.max(0, all.length - 1 - fromEnd)]) || all.some(take))) return;
+      }
+      take(area.current);
+    };
+    l.addEventListener('focusin', onIn); l.addEventListener('focusout', onOut);
+    /* a control focused before these listeners (autoFocus, a focus moved in the same commit) */
+    { const a = (l.getRootNode() as Document | ShadowRoot).activeElement, c = a && cardOf(a); if (a && c) held = { el: a as HTMLElement, card: c }; }
+    /* a card removed: the cards slide to their new places from where they were drawn (smooth, the return to place;
+       none under reduced motion), and the card fades where it was, a copy drawn in the composer over the place it
+       left (#302). The slide is the personality's smooth response without its overshoot (as the charts' morph): past
+       its place a card would run into the one before it, 8 px away. Geometry in the tray's own pixels (a scaled
+       sheet draws them smaller): `place`, each card's position in the tray's scrolled frame without its slide, as
+       last laid out, and the tray's box in the composer's frame (the last card's copy is placed by it once the tray
+       has gone) */
+    const place = new Map<Element, { x: number; y: number; w: number; h: number }>(), slides = new Map<Element, { a: Animation; dx: number; batch: number }>(), ghosts = new Set<HTMLElement>();
+    let batch = 0, scroll = t.scrollLeft, tray = { x: 0, y: 0, w: 0, h: 0 }, trayAt = { left: 0, top: 0, k: 1 }, hostAt = { left: 0, top: 0 };
+    const scaleOf = (r: DOMRect) => (t.offsetWidth && r.width ? r.width / t.offsetWidth : 1);
+    /* a card's slide offset as drawn. In the page, its computed transform (read with its box: WebKit's animation
+       progress can run ahead of the style the page was drawn with, 1-2 px mid-slide). A removed card has no computed
+       style: it is where a card that started sliding with it is, in proportion (the same timing), else its
+       animation's progress */
+    const txOf = (c: Element) => { const m = /^matrix\(([^)]+)\)$/.exec(getComputedStyle(c).transform); return m ? Number(m[1].split(',')[4]) || 0 : 0; };
+    const slideOf = (c: Element) => {
+      const s = slides.get(c);
+      if (!s) return 0;
+      if (c.isConnected) return txOf(c);
+      const same = (a: Animation, b: Animation) => { const x = a.effect?.getTiming(), y = b.effect?.getTiming(); return !!x && !!y && x.duration === y.duration && x.easing === y.easing; };
+      for (const [o, v] of slides) if (o !== c && o.isConnected && v.batch === s.batch && v.dx && same(v.a, s.a)) return s.dx * (txOf(o) / v.dx);
+      const p = s.a.effect?.getComputedTiming().progress;
+      return typeof p === 'number' ? s.dx * (1 - p) : 0;
+    };
+    const measure = () => {
+      const host = cardRef.current, tr = t.getBoundingClientRect(), k = scaleOf(tr);
+      place.clear(); scroll = t.scrollLeft; order = Array.from(l.children);
+      for (const c of order) { const r = c.getBoundingClientRect(); place.set(c, { x: (r.left - tr.left) / k + scroll - slideOf(c), y: (r.top - tr.top) / k, w: r.width / k, h: r.height / k }); }
+      if (host) { const hr = host.getBoundingClientRect(); tray = { x: (tr.left - hr.left) / k - host.clientLeft + host.scrollLeft, y: (tr.top - hr.top) / k - host.clientTop + host.scrollTop, w: t.clientWidth, h: t.clientHeight }; }
+      /* and on the page, for a composer that moves as the tray goes (a ComposerDock keeps its bottom: its top comes down) */
+      const v = l.ownerDocument.defaultView, sx = v?.scrollX ?? 0, sy = v?.scrollY ?? 0;
+      trayAt = { left: tr.left + sx, top: tr.top + sy, k };
+      if (host) { const hr = host.getBoundingClientRect(); hostAt = { left: hr.left + sx, top: hr.top + sy }; }
+    };
+    const onScroll = () => { scroll = t.scrollLeft; };
+    /* the tray itself a Tab stop (it scrolls) with the focus: a tray cleared then hands it to the field too. A blur
+       while the tray is still there lets go (the next task, as for the cards) */
+    let trayHeld = false;
+    const onTrayIn = (e: globalThis.FocusEvent) => { trayHeld = e.target === t; };
+    const onTrayOut = (e: globalThis.FocusEvent) => { if (e.target === t) setTimeout(() => { if (t.isConnected && !t.contains((t.getRootNode() as Document | ShadowRoot).activeElement)) trayHeld = false; }, 0); };
+    t.addEventListener('focusin', onTrayIn); t.addEventListener('focusout', onTrayOut);
+    t.addEventListener('scroll', onScroll, { passive: true });
+    const protos = new Map<string, object>(), doc = l.ownerDocument, EMBED = 'iframe, object, embed, video, audio, frame';
+    const custom = (e: Element) => {
+      if (e.namespaceURI !== 'http://www.w3.org/1999/xhtml') return false;
+      if (e.localName.includes('-')) return true;
+      let p = protos.get(e.localName);
+      if (!p) protos.set(e.localName, p = Object.getPrototypeOf(doc.createElement(e.localName)) as object);
+      return Object.getPrototypeOf(e) !== p;
+    };
+    const fadeAway = (g: Element, vx: number) => {
+      const host = cardRef.current, was = place.get(g);
+      if (!host || !host.isConnected || !was || typeof (g as HTMLElement).animate !== 'function') return;
+      /* no copy of a card holding custom elements, autonomous or customised built-ins (<button is>): a copy would
+         connect them again, running the app's own code. One is told by its prototype, not its name */
+      if ([g, ...Array.from(g.querySelectorAll('*'))].some(custom)) return;
+      /* nor of one embedding a page or media: a copy would load it again */
+      if (g.matches(EMBED) || g.querySelector(EMBED)) return;
+      const ghost = g.cloneNode(true) as HTMLElement;
+      ghost.setAttribute('aria-hidden', 'true'); ghost.setAttribute('inert', ''); ghost.removeAttribute('id');
+      ghost.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+      /* out of any form: a control in the copy neither adds a value nor holds up a submit. Its form is an id no element
+         in its tree has */
+      const root = host.getRootNode() as Document | ShadowRoot;
+      let none = 'sg-composer-gone';
+      while (root.getElementById?.(none)) none += '-';
+      /* and nameless, so a copied radio joins no group outside a form (one checked would uncheck the app's own) */
+      for (const f of [ghost, ...Array.from(ghost.querySelectorAll('*'))]) if (f.matches('input, select, textarea, button, fieldset, output, object')) { f.setAttribute('form', none); f.removeAttribute('name'); }
+      /* as it was drawn in the tray: its corners, its box (frozen: the composer is not the tray), its place, clipped
+         to the tray's view */
+      Object.assign(ghost.style, {
+        position: 'absolute', margin: '0', pointerEvents: 'none', transform: 'none', boxSizing: 'border-box',
+        left: `${tray.x + vx}px`, top: `${tray.y + was.y}px`, width: `${was.w}px`, height: `${was.h}px`, minWidth: '0', maxWidth: 'none', maxInlineSize: 'none',
+        clipPath: `inset(${Math.max(0, -was.y)}px ${Math.max(0, vx + was.w - tray.w)}px ${Math.max(0, was.y + was.h - tray.h)}px ${Math.max(0, -vx)}px)`,
+      });
+      ghost.style.setProperty('--_radius', 'var(--_sg-composer-inner)');
+      /* first in the composer, so the cards sliding into its place are drawn over it, not under a fading copy */
+      host.insertBefore(ghost, host.firstChild); ghosts.add(ghost);
+      const a = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.leave, easing: easing.exit, fill: 'forwards' });
+      const drop = () => { ghost.remove(); ghosts.delete(ghost); };
+      a.finished.then(drop, drop);
+    };
+    /* the composer moved since the positions were read (a ComposerDock keeps its bottom: a taller card or the whole tray
+       gone brings its top down): the tray's old place in the composer as it stands now, and copies still fading moved
+       back by as much */
+    const rebase = () => {
+      const host = cardRef.current, v = l.ownerDocument.defaultView;
+      if (!host) return;
+      const hr = host.getBoundingClientRect(), k = trayAt.k, sx = v?.scrollX ?? 0, sy = v?.scrollY ?? 0;
+      tray = { ...tray, x: (trayAt.left - sx - hr.left) / k - host.clientLeft + host.scrollLeft, y: (trayAt.top - sy - hr.top) / k - host.clientTop + host.scrollTop };
+      const dx = (hr.left + sx - hostAt.left) / k, dy = (hr.top + sy - hostAt.top) / k;
+      if (dx || dy) for (const g of ghosts) { g.style.left = `${parseFloat(g.style.left) - dx}px`; g.style.top = `${parseFloat(g.style.top) - dy}px`; }
+      hostAt = { left: hr.left + sx, top: hr.top + sy };
+    };
+    const settle = (gone: Element[]) => {
+      const still = prefersReducedMotion(l);
+      rebase();
+      /* where everything was drawn, read before any slide is cancelled; then the slides cancelled together, so the new
+         places (the scroll clamped at the tray's end included) are read with none of them */
+      const drawn = new Map<Element, number>();
+      for (const c of [...Array.from(l.children), ...gone]) { const was = place.get(c); if (was) drawn.set(c, was.x - scroll + slideOf(c)); }
+      for (const v of slides.values()) v.a.cancel();
+      slides.clear();
+      batch++;
+      for (const g of gone) { const vx = drawn.get(g); if (vx !== undefined) fadeAway(g, vx); }
+      if (still) return;
+      const tr = t.getBoundingClientRect(), k = scaleOf(tr);
+      const now = Array.from(l.children).map((c) => [c, (c.getBoundingClientRect().left - tr.left) / k] as const);
+      for (const [c, x] of now) {
+        const from = drawn.get(c);
+        if (from === undefined || typeof (c as HTMLElement).animate !== 'function') continue;   /* a card added in the same change */
+        const dx = from - x;
+        if (Math.abs(dx) < 0.5) continue;
+        const a = (c as HTMLElement).animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { ...springTiming({ response: motionFor(c).smooth.response, damping: 1 }, c), fill: 'backwards' });
+        slides.set(c, { a, dx, batch });
+        a.finished.then(() => { if (slides.get(c)?.a === a) slides.delete(c); }, () => {});
+      }
+    };
+    const onRecords = (records: MutationRecord[]) => {
+      /* a change BeforeCommit did not see (cards an app's own component holds, its keys the same): the tray's place on
+         the page read now (it is where it was, unless the change itself moved the composer) */
+      if (!fresh && t.isConnected) {
+        const v = l.ownerDocument.defaultView, sx = v?.scrollX ?? 0, sy = v?.scrollY ?? 0, tr = t.getBoundingClientRect(), host = cardRef.current;
+        trayAt = { left: tr.left + sx, top: tr.top + sy, k: scaleOf(tr) };
+        if (host) { const hr = host.getBoundingClientRect(); hostAt = { left: hr.left + sx, top: hr.top + sy }; }
+      }
+      fresh = false;
       s.refresh();
+      /* removed, not moved (a keyed reorder puts it back in the same change) */
+      const gone = records.flatMap((r) => Array.from(r.removedNodes)).filter((n): n is Element => n.nodeType === 1 && n.parentNode !== l);
+      /* the focus first, while the cards are at their new places, not yet sliding: the tray brings the focused card
+         into view by where it ends, not where its slide starts */
+      if (records.some((r) => r.removedNodes.length)) handOff();
+      if (gone.length) settle(gone);
+      measure();
       /* a card moved (removed and inserted again in one change, as a keyed reorder does) is not a new one */
       const removed = new Set(records.flatMap((r) => Array.from(r.removedNodes)));
       const added = records.flatMap((r) => Array.from(r.addedNodes)).filter((n) => !removed.has(n) && n.parentNode === l);
       const last = l.lastElementChild as HTMLElement | null;
       if (last && added.includes(last) && !focusIn()) s.reveal(last);
-    }) : null;
+    };
+    const mo = typeof MutationObserver === 'function' ? new MutationObserver(onRecords) : null;
+    /* read again just before React commits a new set of cards (BeforeCommit): an ancestor scrolled, or the page moved,
+       since the last layout change moves the tray without resizing anything. A change React committed earlier in the
+       same task, not yet seen by the observer, is handled first, with the places and order it was made from */
+    let fresh = false;
+    const before = () => { const r = mo?.takeRecords(); if (r?.length) onRecords(r); measure(); fresh = true; };
+    beforeCommit.current = before;
     /* a tray that appears once the composer is on the page (files dropped on an empty one) shows its last card; one
        rendered with the composer starts at the beginning */
     if (shown.current && !focusIn()) s.reveal(l.lastElementChild as HTMLElement | null, false);
+    measure();
     mo?.observe(l, { childList: true });
-    return () => { ro?.disconnect(); mo?.disconnect(); s.destroy(); strip.current = null; };
+    return () => {
+      ro?.disconnect(); mo?.disconnect(); s.destroy(); strip.current = null;
+      l.removeEventListener('focusin', onIn); l.removeEventListener('focusout', onOut); t.removeEventListener('scroll', onScroll);
+      t.removeEventListener('focusin', onTrayIn); t.removeEventListener('focusout', onTrayOut);
+      if (beforeCommit.current === before) beforeCommit.current = undefined;
+      /* the tray gone with the composer still there (its last card removed): that card fades where it was, and the
+         focus that was on it goes to the text field. A composer going takes its copies with it */
+      const gone = !hasTrayNow.current;
+      const drawn = new Map(Array.from(l.children).map((c) => [c, (place.get(c)?.x ?? 0) - scroll + slideOf(c)] as const));
+      for (const v of slides.values()) v.a.cancel();
+      if (gone) {
+        rebase();
+        for (const [c, vx] of drawn) fadeAway(c, vx);
+        if ((held || trayHeld) && lost()) take(area.current);
+      }
+      else for (const g of ghosts) g.remove();
+    };
   }, [hasTray]);
   useEffect(() => { shown.current = true; }, []);
   /* the tray focused (or the row of controls, when it is a stop itself): the arrow keys move it an item at a time, Home
@@ -1010,7 +1224,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
           {ledgeOf(hasNotice ? notice : lastLedge.current, hasNotice)}
         </div>
       )}
-      {hasTray && (
+      <BeforeCommit run={beforeCommit} watch={attachments}>{hasTray && (
         <div ref={trayRef} className="sg-composer__tray"
           {...(trayScrolls || trayFocus
             ? {
@@ -1026,7 +1240,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
           onKeyDown={trayKey}>
           <div ref={listRef} className="sg-composer__tray-list">{attachments}</div>
         </div>
-      )}
+      )}</BeforeCommit>
       {/* the field is always this row's second child, so a change of layout never mounts it again (the draft, the
           selection and the focus stay); Send is always its last */}
       <div ref={bodyRef} className="sg-composer__body" {...group}>

@@ -1088,10 +1088,22 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     const b = jumpEl.current, el = scroller.current;
     if (b && el && b.contains(document.activeElement)) el.focus({ preventScroll: true });
     if (!b || typeof b.animate !== 'function') { setJumpMounted(false); return; }
-    let live = true;
-    const a = b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.leave, easing: easing.exit, fill: 'forwards' });
-    Promise.resolve(a.finished).then(() => { if (live) setJumpMounted(false); }, () => {});
-    return () => { live = false; a.cancel?.(); };
+    /* from where its fade-in had got to (in a dock it waits for the content above to go first, #302): one that had not
+       shown yet goes at once */
+    const from = Number(getComputedStyle(b).opacity);
+    if (!(from > 0.01)) { setJumpMounted(false); return; }
+    let live = true, done = false;
+    const a = b.animate([{ opacity: from }, { opacity: 0 }], { duration: timing.leave * from, easing: easing.exit, fill: 'forwards' });
+    Promise.resolve(a.finished).then(() => { done = true; if (live) setJumpMounted(false); }, () => {});
+    /* shown again on its way out (the reader left the end again): back from where it is, not at once in full */
+    return () => {
+      live = false;
+      const now = done ? 1 : Number(getComputedStyle(b).opacity);
+      /* one opacity animation through the reversal: an entrance it interrupted is dropped too, so none ends below 1 */
+      if (!done) for (const x of b.getAnimations?.() ?? []) if (x !== a && 'opacity' in (((x as Animation).effect as KeyframeEffect | null)?.getKeyframes?.()[0] ?? {})) x.cancel();
+      a.cancel?.();
+      if (b.isConnected && now < 0.99) b.animate([{ opacity: now }, { opacity: 1 }], { duration: timing.appear * (1 - now), easing: 'ease-out' });
+    };
   }, [shown, jumpMounted]);
   /* the button out of the scroller's view: where little of the list is left to see (a floating composer taller than
      the room above it), the room under the button puts it above the view's top. It is hidden then (out of the Tab
@@ -1125,6 +1137,60 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   });
   /* the history controls change size as they load and fail: observed, so the messages in view hold */
   const headRef = useCallback((el: HTMLDivElement | null) => { headEl.current = el; if (el) observer()?.observe(el); }, []);
+  /* a load that fails from the button, which keeps the focus: the failure's line appears under it and the messages
+     in view hold their place, which pushes the button up out of view. Once the list has held them (this observer is
+     made after the list's, so it reads what the list has put there) the list moves back just enough to show the button
+     whole, its focus ring's room kept, through the list's own writer (so the move is not read as the reader's).
+     Armed by the failure only: no other change of the history controls' size moves the list (#302) */
+  const failFix = useRef(false);
+  const headShown = Boolean(onLoadOlder);   /* the load button is there only with it */
+  useIsoLayoutEffect(() => {
+    const b = headEl.current?.querySelector('.sg-messagelist__load');
+    /* only for a button still at least partly in view: one the reader has scrolled away from while the request ran
+       stays where they left it */
+    const el = scroller.current, br = b?.getBoundingClientRect(), vr = el?.getBoundingClientRect();
+    failFix.current = failed && !!b && b.contains((b.getRootNode() as Document | ShadowRoot).activeElement) && !!br && !!vr && br.bottom > vr.top && br.top < vr.bottom;
+  }, [failed]);
+  useIsoLayoutEffect(() => {
+    const head = headEl.current, el = scroller.current;
+    if (!headShown || !head || !el || typeof ResizeObserver === 'undefined') return;
+    const o = new ResizeObserver(() => {
+      if (!failFix.current) return;
+      failFix.current = false;
+      const b = head.querySelector('.sg-messagelist__load');
+      if (!b || !b.contains((b.getRootNode() as Document | ShadowRoot).activeElement)) return;
+      /* in the scroller's own pixels (a scaled surface draws them smaller); 4: the focus ring's room */
+      const r = el.getBoundingClientRect(), k = el.offsetHeight && r.height ? r.height / el.offsetHeight : 1;
+      const over = (r.top - b.getBoundingClientRect().top) / k + el.clientTop + 4;
+      if (over > 0) writeTop(Math.max(0, el.scrollTop - over));
+    });
+    o.observe(head);
+    return () => o.disconnect();
+  }, [headShown]);
+  /* earlier messages put above the load button while it holds the focus (pressed, or the reader near the top): once
+     that commit has been laid out and the list has held the messages in view, the button is above the view (wholly,
+     or its focus ring cut at the top), where the reader is not. The focus goes to the scroller, as it does when the
+     button goes. A prepend only: the first message before is still there, with new ones before it (a first message
+     removed or moved is not one) */
+  const seenIndex = useRef(model.index), pendingFocus = useRef(0);
+  const holds = (b: Element | null | undefined): b is Element => !!b && b.contains((b.getRootNode() as Document | ShadowRoot).activeElement);
+  useIsoLayoutEffect(() => {
+    const before = seenIndex.current, first = model.keys.find((k) => before.has(k));
+    seenIndex.current = model.index;
+    /* a prepend: new messages before the one that was first, which is still the first of those that were there (the
+       messages before it are new by how it was found; a reorder or the first one removed is not a prepend) */
+    const at = first === undefined ? -1 : model.index.get(first)!;
+    if (at <= 0 || before.get(first!) !== 0) return;
+    if (pendingFocus.current) return;   /* one already waits for the frame (a later commit does not cancel it) */
+    pendingFocus.current = requestAnimationFrame(() => {
+      pendingFocus.current = 0;
+      const el = scroller.current, b = el?.querySelector('.sg-messagelist__load');
+      if (!el || !holds(b)) return;
+      const r = el.getBoundingClientRect(), k = el.offsetHeight && r.height ? r.height / el.offsetHeight : 1;
+      if ((b.getBoundingClientRect().top - r.top) / k < el.clientTop + 4) el.focus({ preventScroll: true });   /* in its own pixels; 4: the ring */
+    });
+  }, [model.keys]);
+  useEffect(() => () => cancelAnimationFrame(pendingFocus.current), []);
 
   /* the scroller, kept through a change of the forwarded ref (React detaches the old one first: the commit's own
      handlers, which run before the ref is attached again, still have it). A callback ref's cleanup (React 19) is kept

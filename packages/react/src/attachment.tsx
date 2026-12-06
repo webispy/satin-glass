@@ -319,9 +319,9 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
   const runGone = useCallback((n: number) => setRun((r) => (r?.n === n ? null : r)), []);
 
   const buttons: ReactNode[] = [];
-  if (status === 'uploading' && onCancel) buttons.push(<IconButton key="cancel" ref={refFor('cancel')} size="sm" className="sg-attachment__button" label={(labels.cancel ?? w.cancel)(label)} icon={<CloseIcon />} onClick={() => onCancel()} />);
-  if (status === 'error' && onRetry) buttons.push(<IconButton key="retry" ref={refFor('retry')} size="sm" className="sg-attachment__button" label={(labels.retry ?? w.retry)(label)} icon={<RetryGlyph />} onClick={() => onRetry()} />);
-  if (status !== 'uploading' && onRemove) buttons.push(<IconButton key="remove" ref={refFor('remove')} size="sm" className="sg-attachment__button" label={(labels.remove ?? w.remove)(label)} icon={<CloseIcon />} onClick={() => onRemove()} />);
+  if (status === 'uploading' && onCancel) buttons.push(<IconButton key="cancel" ref={refFor('cancel')} data-sg-action="cancel" size="sm" className="sg-attachment__button" label={(labels.cancel ?? w.cancel)(label)} icon={<CloseIcon />} onClick={() => onCancel()} />);
+  if (status === 'error' && onRetry) buttons.push(<IconButton key="retry" ref={refFor('retry')} data-sg-action="retry" size="sm" className="sg-attachment__button" label={(labels.retry ?? w.retry)(label)} icon={<RetryGlyph />} onClick={() => onRetry()} />);
+  if (status !== 'uploading' && onRemove) buttons.push(<IconButton key="remove" ref={refFor('remove')} data-sg-action="remove" size="sm" className="sg-attachment__button" label={(labels.remove ?? w.remove)(label)} icon={<CloseIcon />} onClick={() => onRemove()} />);
 
   /* a disclosure: the button shows and hides the app's preview (only with onOpen and a link not taking its place) */
   const disclosure = href == null && Boolean(onOpen) && typeof expanded === 'boolean';

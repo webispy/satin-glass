@@ -94,8 +94,7 @@ body { background: var(--sg-bg); }
 /* the long history fills its frame: the list meets the rounded corners, so it keeps off them (the frame's radius) */
 .docs-chat--fill { --sg-messagelist-frame-radius: var(--sg-radius-lg); }
 .docs-chat__follow { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--sg-separator); font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label-secondary); }
-.docs-chat__composer { display: flex; align-items: center; gap: 8px; padding: 16px; border-top: 1px solid var(--sg-separator); }
-.docs-chat__field { flex: 1; min-width: 0; }
+.docs-chat__composer { padding: 16px; border-top: 1px solid var(--sg-separator); }
 /* the floating composer's demo: a box of bounded height on the page's background, as a conversation */
 .docs-dock { display: flex; flex-direction: column; height: 460px; border-radius: var(--sg-radius-lg); background: var(--sg-bg); box-shadow: inset 0 0 0 1px var(--sg-separator); overflow: hidden; --sg-messagelist-frame-radius: var(--sg-radius-lg); }
 .docs-dock > .sg-composer-dock { flex: 1 1 0; }

@@ -625,6 +625,65 @@ describe('MessageList: older history', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Load earlier messages' }));
     expect([load.mock.calls.length, status.textContent]).toEqual([2, '']);
   });
+  it('earlier messages put above the focused load button, now above the view: the focus goes to the scroller; a failure, or a load that adds nothing above, keeps it (#302)', async () => {
+    let d = deferred();
+    const load = vi.fn(() => d.promise);
+    const { container, rerender } = render(<List items={make(5, 10)} hasOlder onLoadOlder={load} />);
+    const b = screen.getByRole('button', { name: 'Load earlier messages' }), scroller = container.querySelector('.sg-messagelist') as HTMLElement;
+    act(() => b.focus());
+    fireEvent.click(b);
+    await act(async () => { d.reject(new Error('offline')); await d.promise.catch(() => {}); });
+    flush();
+    expect(document.activeElement).toBe(b);
+    /* the button above the scroller's top, as earlier messages would push it */
+    vi.spyOn(b, 'getBoundingClientRect').mockReturnValue({ top: -600, bottom: -568, left: 0, right: 100, width: 100, height: 32, x: 0, y: -600, toJSON() {} } as DOMRect);
+    d = deferred();
+    fireEvent.click(b);
+    await act(async () => { d.resolve(); await d.promise; });
+    flush();
+    expect(document.activeElement).toBe(b);   /* settled, but nothing was put above yet */
+    rerender(<List items={[...make(5, 0), ...make(5, 10)]} hasOlder onLoadOlder={load} />);
+    flush();
+    expect(document.activeElement).toBe(scroller);
+  });
+  it('the first message removed (not a prepend): the focus stays on the button', () => {
+    const { rerender } = render(<List items={make(5, 10)} hasOlder onLoadOlder={() => {}} />);
+    const b = screen.getByRole('button', { name: 'Load earlier messages' });
+    act(() => b.focus());
+    vi.spyOn(b, 'getBoundingClientRect').mockReturnValue({ top: -600, bottom: -568, left: 0, right: 100, width: 100, height: 32, x: 0, y: -600, toJSON() {} } as DOMRect);
+    rerender(<List items={make(4, 11)} hasOlder onLoadOlder={() => {}} />);
+    flush();
+    expect(document.activeElement).toBe(b);
+  });
+  it('a reorder that moves the first message down is not a prepend: the focus stays on the button', () => {
+    const { rerender } = render(<List items={make(5, 10)} hasOlder onLoadOlder={() => {}} />);
+    const b = screen.getByRole('button', { name: 'Load earlier messages' });
+    act(() => b.focus());
+    vi.spyOn(b, 'getBoundingClientRect').mockReturnValue({ top: -600, bottom: -568, left: 0, right: 100, width: 100, height: 32, x: 0, y: -600, toJSON() {} } as DOMRect);
+    const xs = make(5, 10);
+    rerender(<List items={[xs[1], xs[0], ...xs.slice(2)]} hasOlder onLoadOlder={() => {}} />);
+    flush();
+    expect(document.activeElement).toBe(b);
+  });
+  it('a prepend, then an append before the next frame: the focus still moves once the frame comes', () => {
+    const { container, rerender } = render(<List items={make(5, 10)} hasOlder onLoadOlder={() => {}} />);
+    const b = screen.getByRole('button', { name: 'Load earlier messages' });
+    act(() => b.focus());
+    vi.spyOn(b, 'getBoundingClientRect').mockReturnValue({ top: -600, bottom: -568, left: 0, right: 100, width: 100, height: 32, x: 0, y: -600, toJSON() {} } as DOMRect);
+    rerender(<List items={[...make(5, 0), ...make(5, 10)]} hasOlder onLoadOlder={() => {}} />);
+    rerender(<List items={[...make(5, 0), ...make(6, 10)]} hasOlder onLoadOlder={() => {}} />);
+    flush();
+    expect(document.activeElement).toBe(container.querySelector('.sg-messagelist'));
+  });
+  it('earlier messages put above while the button is still in view: it keeps the focus', () => {
+    const { rerender } = render(<List items={make(5, 10)} hasOlder onLoadOlder={() => {}} />);
+    const b = screen.getByRole('button', { name: 'Load earlier messages' });
+    act(() => b.focus());
+    vi.spyOn(b, 'getBoundingClientRect').mockReturnValue({ top: 8, bottom: 40, left: 0, right: 100, width: 100, height: 32, x: 0, y: 8, toJSON() {} } as DOMRect);
+    rerender(<List items={[...make(5, 0), ...make(5, 10)]} hasOlder onLoadOlder={() => {}} />);
+    flush();
+    expect(document.activeElement).toBe(b);
+  });
   it('a throw is a failure; loadingOlder holds it busy; no promise frees it on the next turn', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const load = vi.fn(() => { throw new Error('x'); });

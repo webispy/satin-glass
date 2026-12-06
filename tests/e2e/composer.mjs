@@ -473,6 +473,13 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320]]) {
   const page = await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth);
   ok(`${w} px (${lang}): one row that scrolls (its end faded), Attach 6 px from the start and the button whole (40 × 40) 6 px from the end; every control on the button's centre (≤ 0.5 px); no page scroll`,
     m.overflow === 'scroll' && m.scrolls && m.end && !m.start && m.sw === 40 && m.sh === 40 && near(m.endGap, 6, 0.5) && near(m.attachStart, 6, 0.5) && m.centres.every((x) => Math.abs(x) <= 0.5) && m.beforeSend && m.afterAttach && page, JSON.stringify({ ...m, page }));
+  /* the offline reason: balanced lines, no word left alone on the last (#302) */
+  const lines = await p.locator('[data-demo="composer-blocked"] .sg-composer__reason').evaluate((r) => {
+    const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT), at = {};
+    for (let n; (n = w.nextNode());) for (let i = 0; i < n.length; i++) { const g = document.createRange(); g.setStart(n, i); g.setEnd(n, i + 1); const t = Math.round(g.getBoundingClientRect().top); at[t] = (at[t] ?? '') + n.data[i]; }
+    return Object.values(at).map((x) => x.trim());
+  });
+  ok(`${w} px (${lang}): the offline reason's last line at least a third as long as its longest`, lines.length === 1 || lines.at(-1).length * 3 >= Math.max(...lines.map((x) => x.length)), JSON.stringify(lines));
   ok(`${w} px (${lang}): no page errors`, errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
@@ -749,6 +756,17 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
   const inner = q.includes('hc') ? (q.includes('dark') ? 'dark' : 'light') : (q.includes('dark') ? 'dark-hc' : 'light-hc');
   const ci = await demo.evaluate(look, [!q.includes('hc'), inner]);
   ok(`${q}: inside a ${inner} theme the edge follows that theme`, ci[1], JSON.stringify(ci));
+  /* the attachment limit's fill against its track, composited on the card: at least 3:1 (#302: 2:1 in dark high
+     contrast with the accent) */
+  const lim = await demo.page().locator('[data-demo="composer-queued"] .sg-composer__limit-fill').evaluate((f) => {
+    const rgba = (c) => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m[3] ?? 1]; };
+    const over = (a, b) => a.slice(0, 3).map((x, i) => x * a[3] + b[i] * (1 - a[3]));
+    const lum = (c) => { const [r, g, b] = c.map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const card = rgba(getComputedStyle(f.closest('.sg-composer')).backgroundColor), track = over(rgba(getComputedStyle(f.parentElement).backgroundColor), card), fill = over(rgba(getComputedStyle(f).backgroundColor), track);
+    const [a, b] = [lum(fill), lum(track)].sort((x, y) => y - x);
+    return +((a + 0.05) / (b + 0.05)).toFixed(2);
+  });
+  ok(`${q}: the attachment limit's fill at least 3:1 against its track`, lim >= 3, String(lim));
   ok(`${q}: no page errors`, errs.length === 0, errs.join(' | '));
   await ctx.close();
 }

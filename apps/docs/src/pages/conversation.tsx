@@ -1,6 +1,6 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { AttachmentCard, Avatar, Button, Chip, Code, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text, TextField } from '@satin-glass/react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { AttachmentCard, Avatar, Button, Chip, Code, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text } from '@satin-glass/react';
 import { Cpu, ListChecks, ListTree, Pencil, SquareCheck, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -359,9 +359,8 @@ function LiveList() {
     en: 'Here is a longer answer, so you can try it. While it streams, the list stays at the end as the text grows. Scroll up a little and it stops following: the answer goes on below, and Jump to latest appears (with a count if more messages arrive). Scroll back to the end, or press the button, and it follows again. Earlier messages load as you come near the top, and the message you were reading stays where it was. Each day starts with its date; today and yesterday are shown as "Today" and "Yesterday".',
     ko: "직접 해 볼 수 있도록 조금 긴 답변입니다. 답변이 들어오는 동안 글이 늘어나도 목록은 끝에 머뭅니다. 위로 조금 스크롤하면 따라가기를 멈춥니다. 답변은 아래에서 계속 이어지고, 최신 메시지로 이동 버튼이 나타납니다(그사이 새 메시지가 오면 개수도 함께 표시합니다). 끝으로 다시 스크롤하거나 버튼을 누르면 다시 따라갑니다. 맨 위에 가까워지면 이전 메시지를 불러오고, 읽던 메시지는 그 자리에 그대로 있습니다. 날마다 첫 메시지 위에 날짜가 표시되고, 오늘과 어제는 '오늘'과 '어제'로 표시합니다.",
   });
-  const send = (e: FormEvent) => {
-    e.preventDefault();
-    const k = n.current++, text = draft.trim() || t({ en: 'Show me how it follows.', ko: '어떻게 따라가는지 보여 주세요.' });
+  const send = (sent: string) => {
+    const k = n.current++, text = sent.trim();
     setDraft('');
     clearInterval(timer.current);
     setItems((xs) => [...xs, { id: `u${k}`, speaker: 'user', text, at: Date.now() }, { id: `a${k}`, speaker: 'assistant', text: '', at: Date.now() }]);
@@ -395,10 +394,9 @@ function LiveList() {
       <MessageList items={items} itemKey={(m) => m.id} renderItem={renderItem} dateOf={(m) => m.at} timeZone={zone()}
         follow={paused ? false : follow} onFollowChange={(v) => { if (!paused) setFollow(v); }}
         hasOlder={hasOlder} onLoadOlder={loadOlder} className="docs-chat__list" />
-      <form className="docs-chat__composer" onSubmit={send}>
-        <TextField aria-label={t({ en: 'Message', ko: '메시지' })} placeholder={t({ en: 'Message', ko: '메시지' })} value={draft} onChange={(e) => setDraft(e.target.value)} fieldClassName="docs-chat__field" />
-        <Button type="submit" variant="filled">{t({ en: 'Send', ko: '보내기' })}</Button>
-      </form>
+      <div className="docs-chat__composer">
+        <Composer layout="inline" placeholder={t({ en: 'Message', ko: '메시지' })} value={draft} onChange={(e) => setDraft(e.currentTarget.value)} onSend={send} />
+      </div>
     </div>
   );
 }

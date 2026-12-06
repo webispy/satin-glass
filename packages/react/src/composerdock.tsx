@@ -198,9 +198,24 @@ export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerD
       win?.addEventListener('pointercancel', up, true);
     };
     el.addEventListener('pointerdown', down);
+    /* the same for the keyboard: the focus moved from the content above to Jump to latest (Shift+Tab) holds it for as
+       long as that button has the focus, so it keeps its place and stays drawn. The mark is on the button
+       (data-sg-kept, set before the focus lands, so the button is still drawn to take it) and goes when it loses the
+       focus: a button that goes takes it with it, and leaves nothing held */
+    const out = (e: FocusEvent) => {
+      const slot = el.querySelector('.sg-composer-dock__above'), jump = (e.relatedTarget as Element | null)?.closest?.('.sg-messagelist__jump-button');
+      if (slot && jump && slot.contains(e.target as Node)) {
+        jump.setAttribute('data-sg-kept', '');
+        /* a focus move that did not land (the button refused it) leaves nothing marked */
+        setTimeout(() => { if ((jump.getRootNode() as Document | ShadowRoot).activeElement !== jump) jump.removeAttribute('data-sg-kept'); }, 0);
+      }
+      else if ((e.target as Element).matches?.('.sg-messagelist__jump-button[data-sg-kept]')) (e.target as Element).removeAttribute('data-sg-kept');
+    };
+    el.addEventListener('focusout', out);
     return () => {
       clearTimeout(timer);
       el.removeEventListener('pointerdown', down);
+      el.removeEventListener('focusout', out);
       win?.removeEventListener('pointerup', up, true);
       win?.removeEventListener('pointercancel', up, true);
       el.removeAttribute('data-sg-above-held');
