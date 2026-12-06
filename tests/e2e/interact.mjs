@@ -214,12 +214,22 @@ await sl.scrollIntoViewIfNeeded();
 const slb = await sl.boundingBox();
 await p.mouse.move(slb.x + slb.width * 0.2, slb.y + slb.height / 2); await p.mouse.down();
 await p.mouse.move(slb.x + slb.width * 0.8, slb.y + slb.height / 2, { steps: 8 });
-await p.waitForTimeout(220); /* the bubble fades in over 140 ms */
+/* the bubble fades in over 140 ms: waited for while held, up to 3 s, as a runner drawing a frame every few hundred ms
+   (#299) has not started the fade 220 ms after the drag */
+await p.waitForTimeout(220);
+const bubble = sl.locator('.sg-slider__bubble');
+/* read in the same frame as the slider's held state, before the screenshot (at one CPU a WebKit screenshot took long
+   enough for the bubble to be gone by a later read) */
+const { shown, bubbleOp } = await bubble.evaluate((e) => new Promise((res) => {
+  const t0 = performance.now();
+  const f = () => { const o = +getComputedStyle(e).opacity, held = e.closest('.sg-slider').classList.contains('is-active');
+    if (held && o > 0.5) res({ shown: true, bubbleOp: o }); else if (performance.now() - t0 > 3000) res({ shown: false, bubbleOp: o, held }); else requestAnimationFrame(f); };
+  f();
+}));
 await shot('slider-drag');
-const bubbleOp = await p.locator('.sg-slider__bubble').first().evaluate((e) => getComputedStyle(e).opacity);
 await p.mouse.up();
 const sv = +(await sl.getAttribute('aria-valuenow'));
-ok('slider: drag sets the value, bubble shows while held', sv >= 75 && sv <= 85 && +bubbleOp > 0.5, `value ${sv}, bubble ${bubbleOp}`);
+ok('slider: drag sets the value, bubble shows while held', sv >= 75 && sv <= 85 && shown && +bubbleOp > 0.5, `value ${sv}, bubble ${bubbleOp}, shown within 3 s ${shown}`);
 await sl.focus(); await p.keyboard.press('End');
 ok('slider: End key → max', (await sl.getAttribute('aria-valuenow')) === '100');
 /* a press with the mouse focuses the slider without the keyboard ring (the press focuses it by script, which reads as
@@ -479,8 +489,10 @@ await p.getByRole('button', { name: '장소 편집' }).click(); await p.waitForT
 await p.locator('.sg-sheet__header').getByRole('button', { name: '취소' }).click(); await p.waitForTimeout(600);
 ok('sheet: header Cancel closes it', (await sheet.count()) === 0);
 await p.getByRole('button', { name: '장소 편집' }).click(); await p.waitForTimeout(700);
+/* closed once its exit has run: waited for up to 3 s (a slow runner, #299, plays the exit past 600 ms) */
 await p.locator('.sg-sheet__header').getByRole('button', { name: '완료' }).click(); await p.waitForTimeout(600);
-ok('sheet: header Done closes it (and toasts)', (await sheet.count()) === 0 && (await p.locator('.sg-toast').count()) >= 1);
+const sheetGone = await sheet.first().waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false);
+ok('sheet: header Done closes it (and toasts)', sheetGone && (await sheet.count()) === 0 && (await p.locator('.sg-toast').count()) >= 1);
 
 await p.getByRole('button', { name: '공유 옵션…' }).click(); await p.waitForTimeout(600); await shot('actionsheet');
 ok('action sheet: opens with focus on Cancel', await p.evaluate(() => document.activeElement?.hasAttribute('data-cancel')));
@@ -641,8 +653,10 @@ await shot('popover-switch');
 ok('popover: tapping another ⓘ while one is open opens the new one', second && second !== first && vis > 0.95, `${first?.slice(0, 6)} → ${second?.slice(0, 6)}, opacity ${vis}`);
 await infos.nth(3).click(); await p.waitForTimeout(600);
 ok('popover: …and again', (await p.locator('.sg-popover').count()) === 1 && (await p.locator('.sg-popover').textContent()).includes('별빛'));
+/* closed once its exit has run: waited for up to 3 s (a slow runner, #299, plays the exit past 400 ms) */
 await p.keyboard.press('Escape'); await p.waitForTimeout(400);
-ok('popover: Esc still closes after switching', (await p.locator('.sg-popover').count()) === 0);
+const popGone = await p.locator('.sg-popover').first().waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false);
+ok('popover: Esc still closes after switching', popGone && (await p.locator('.sg-popover').count()) === 0);
 
 /* ---------- motion audit: every state change moves, nothing jumps ---------- */
 /* sample a numeric reading every frame for `ms` after running `act` in the page; returns distinct rounded values */
