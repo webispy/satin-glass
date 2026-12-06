@@ -978,6 +978,39 @@ describe('Sheet', () => {
       expect(document.activeElement).toBe(page);
     } finally { anim.mockRestore(); }
   });
+  /* #308: a Popover opened from a button in the Sheet, a Dialog from a button in the Popover; all three closed in one
+     update. The Popover's way back (its anchor in the Sheet) is still connected while the Sheet's exit runs */
+  it('closed together with a Popover opened from it and a Dialog opened from that, gives the focus back to the page button (#308)', async () => {
+    const anim = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({ finished: new Promise(() => {}), cancel() {}, finish() {}, playState: 'running', effect: { getTiming: () => ({ fill: 'both' }) } }) as unknown as Animation);
+    try {
+      function T() {
+        const opts = useRef<HTMLButtonElement>(null);
+        const [sheet, setSheet] = useState(false), [pop, setPop] = useState(false), [dialog, setDialog] = useState(false);
+        return (<>
+          <button onClick={() => setSheet(true)}>필터</button>
+          <Sheet open={sheet} onClose={() => setSheet(false)} title="필터"><button ref={opts} onClick={() => setPop(true)}>옵션</button></Sheet>
+          <Popover open={pop} onClose={() => setPop(false)} anchor={opts.current} aria-label="옵션"><button onClick={() => setDialog(true)}>초기화</button></Popover>
+          <Dialog open={dialog} onClose={() => setDialog(false)} title="초기화할까요?"
+            actions={<Button onClick={() => { setSheet(false); setPop(false); setDialog(false); }}>확인</Button>} />
+        </>);
+      }
+      render(<T />);
+      const page = screen.getByRole('button', { name: '필터' });
+      page.focus();
+      act(() => { page.click(); });
+      const opts = screen.getByRole('button', { name: '옵션' });
+      opts.focus();
+      act(() => { opts.click(); });
+      await act(async () => {});
+      const reset = screen.getByRole('button', { name: '초기화' });
+      reset.focus();
+      act(() => { reset.click(); });
+      await act(async () => {});
+      act(() => { screen.getByRole('button', { name: '확인' }).click(); });   /* closes all three; the exits run on */
+      await act(async () => {});
+      expect(document.activeElement).toBe(page);
+    } finally { anim.mockRestore(); }
+  });
   it('mounted open with a Dialog open inside it, each with an autoFocus field: closing both gives the focus back to the trigger', async () => {
     function T() {
       const [shown, setShown] = useState(false), [inner, setInner] = useState(true);
