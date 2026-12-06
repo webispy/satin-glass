@@ -31,39 +31,84 @@ for (const reduced of [false, true]) {
   await demo.getByRole('button', { name: '빠름' }).click();
   await p.getByRole('menuitemradio', { name: '빠름' }).click();
   await p.evaluate(() => { document.documentElement.style.overflowAnchor = 'none'; document.querySelector('[data-demo="composer"] .sg-composer').scrollIntoView({ block: 'center' }); });
-  /* every frame while Plan first turns the block on, then off */
-  const sample = () => p.evaluate(() => new Promise((done) => {
+  /* every frame from the press on Plan first (turning the block on, then off) to 1.2 s after it, and the last one
+     before it: timed from the press, not from the call, as the press itself can take most of a second on a slow
+     runner (Playwright waits for the button to hold still over two frames). The movement itself is judged on its
+     animations (the card's and the ledge's, found right after the press commits, or on a later frame), held at
+     chosen times by pw.SCRUB, all at the same moment: on a slow runner (WebKit on one CPU, #299) frames come 50-500
+     ms apart, too few to show a movement of 160-650 ms */
+  const sample = () => p.evaluate((src) => new Promise((done) => {
+    const scrub = new Function(`return ${src}`)();
     const c = document.querySelector('[data-demo="composer"] .sg-composer'), frames = [];
-    const t0 = performance.now();
-    const tick = (now) => {
+    const now = () => {
       const r = c.querySelector('.sg-composer__ledge'), cr = c.getBoundingClientRect();
       const rr = r?.getBoundingClientRect(), cs = r && getComputedStyle(r);
-      const ty = cs && cs.transform !== 'none' ? new DOMMatrix(cs.transform).m42 : 0;
-      frames.push({ t: now, top: cr.top, margin: parseFloat(getComputedStyle(c).marginTop), op: cs ? +cs.opacity : null, seam: rr ? +(rr.bottom - ty - cr.top).toFixed(2) : null });
-      if (performance.now() - t0 < 1000) requestAnimationFrame(tick); else done(frames);
+      const m = cs && cs.transform !== 'none' ? new DOMMatrix(cs.transform) : new DOMMatrix(), ty = m.m42;
+      /* the clip (ledgeClip in composer.tsx: its straight edge at y, its corners' ends at y + the card's radius; the
+         path's 15th and 17th numbers, and its 6th, 8th, 24th and 26th): how far it is off the card's top edge as the
+         ledge stands (h - ty down its box), the most of any of those six; and anything but a vertical slide (any other
+         entry of the transform, or the individual scale, translate and rotate properties) */
+      const n = cs && cs.clipPath !== 'none' ? (cs.clipPath.match(/-?[\d.]+/g) ?? []).map(Number) : null, rad = parseFloat(getComputedStyle(c).borderTopLeftRadius) || 0;
+      const clip = n ? Math.max(...[14, 16].map((i) => Math.abs(n[i] - (r.offsetHeight - ty))), ...[5, 7, 23, 25].map((i) => Math.abs(n[i] - (r.offsetHeight - ty) - rad))) : null;
+      const id = new DOMMatrix().toFloat64Array(), other = !!cs && ([...m.toFloat64Array()].some((v, i) => i !== 13 && Math.abs(v - id[i]) > 1e-3)
+        || !['none', ''].includes(cs.scale) || !['none', ''].includes(cs.translate) || !['none', ''].includes(cs.rotate));
+      return { top: cr.top, margin: parseFloat(getComputedStyle(c).marginTop), op: cs ? +cs.opacity : null, ty, clip, other, seam: rr ? +(rr.bottom - ty - cr.top).toFixed(2) : null };
+    };
+    let t0 = null, before = null, held = null;
+    const waited = performance.now();
+    /* the card's and the ledge's animations; held and read once, the first time the ledge has one (of its opacity: a
+       slide and a fade both run it) */
+    const hold = () => {
+      if (held) return;
+      const l = c.querySelector('.sg-composer__ledge'), anims = [c, l].flatMap((e) => (e ? e.getAnimations() : []));
+      if (l?.getAnimations().some((a) => 'opacity' in (a.effect.getKeyframes()[0] ?? {}))) held = { anims: anims.map(scrub.describe), ms: Math.round(scrub.end(anims)), at: scrub(anims, now) };
+    };
+    /* after the page's own click handling (a listener on the window runs after React's on its root), and after the
+       commit that it queues as a microtask */
+    addEventListener('click', () => { t0 = performance.now(); queueMicrotask(hold); }, { once: true });
+    const tick = (t) => {
+      if (t0 === null) before = now(); else { hold(); frames.push({ t, ...now() }); }
+      if (t0 === null ? performance.now() - waited < 10000 : performance.now() - t0 < 1200) requestAnimationFrame(tick); else done({ before, frames, held });
     };
     requestAnimationFrame(tick);
-  }));
+  }), pw.SCRUB);
   const plan = demo.getByRole('button', { name: '먼저 계획' });
   const inP = sample(); await plan.click(); const appear = await inP;
   const outP = sample(); await plan.click(); const disappear = await outP;
-  /* per 60 Hz frame of time passed: an engine that skips a frame (Firefox under load) moves twice as far in one */
-  const steps = (f) => f.slice(1).map((x, i) => Math.abs(x.top - f[i].top) / Math.max(1, (x.t - f[i].t) / (1000 / 60)));
+  /* the properties the animations run, and the readings held along them */
+  const propsOf = (m) => [...new Set((m.held?.anims ?? []).flatMap((a) => Object.keys(a.props)))].sort().join();
+  const at = (m) => m.held?.at ?? [];
+  const between = (xs, a, b) => xs.filter((x) => x > Math.min(a, b) + 0.5 && x < Math.max(a, b) - 0.5).length;
+  /* the largest share of the way between two consecutive held readings */
+  const leap = (xs) => { const way = Math.abs(xs.at(-1) - xs[0]) || 1; return Math.max(...xs.slice(1).map((x, i) => Math.abs(x - xs[i]) / way)); };
+  /* the two in step: at every held moment the ledge is as far down behind the card as the room is short of its
+     height `h` (out of step, it would stand above its room or leave a gap under it), clipped at the card's top edge,
+     and moved by nothing else */
+  const inStep = (rs, h) => rs.every((r) => Math.abs(r.ty - (h - r.margin)) <= 0.5 && r.clip !== null && r.clip <= 0.5 && !r.other);
+  const detail = (m) => JSON.stringify({ anims: m.held?.anims, ms: m.held?.ms, t90: m.held && pw.t90(m.held.at.map((r) => r.margin), m.held.ms), at: at(m).map((r) => [+r.top.toFixed(1), +r.margin.toFixed(1), r.op === null ? null : +r.op.toFixed(2), r.seam]), before: m.before && +m.before.top.toFixed(1), frames: m.frames.length, end: m.frames.at(-1) });
   const tag = reduced ? 'reduced motion' : 'full motion';
   if (!reduced) {
-    ok(`ledge (${tag}): it comes out as the room opens over several frames, the card never jumping (≤ 10 px a frame), the ledge's resting edge on the card's top every frame, and ends at its height`,
-      steps(appear).filter((x) => x > 0.01).length >= 8 && Math.max(...steps(appear)) <= 10 && appear.every((f) => f.seam === null || Math.abs(f.seam) <= 0.5) && appear.at(-1).margin > 30 && appear.at(-1).op === 1,
-      JSON.stringify({ moving: steps(appear).filter((x) => x > 0.01).length, max: Math.max(...steps(appear)), end: appear.at(-1) }));
-    const zero = disappear.findIndex((f) => f.margin === 0);
-    /* and over several frames: no one sample covers more than 40 % of the way (a snap across a skipped frame) */
-    const travel = Math.abs(disappear.at(-1).top - disappear[0].top), raw = disappear.slice(1).map((x, i) => Math.abs(x.top - disappear[i].top));
-    ok(`ledge (${tag}): it goes back as the room closes over several frames (≤ 10 px a frame, no sample over 40 % of the way), then leaves the page; no frame after with room again (no flash)`,
-      Math.max(...steps(disappear)) <= 10 && raw.filter((x) => x > 0.01).length >= 4 && Math.max(...raw) <= 0.4 * travel && zero > 2 && disappear.slice(zero).every((f) => f.margin === 0) && disappear.at(-1).op === null,
-      JSON.stringify({ zero, max: Math.max(...steps(disappear)), moving: raw.filter((x) => x > 0.01).length, biggest: Math.max(...raw), travel, end: disappear.at(-1) }));
+    /* coming out: the room (the card's top margin) and the ledge's slide and fade, and nothing else; held along the
+       way, the card starts where it was before the press, the room opens through values in between with no leap over
+       35 % of the way, and the ledge's resting edge stays on the card's top with the ledge as far down as the room
+       is short of it: the two move as one */
+    const a = at(appear), m = a.map((r) => r.margin);
+    ok(`ledge (${tag}): it comes out as the room opens, one movement (no jump at its start, through values in between, the ledge as far down as the room is short and its resting edge on the card's top all the way), and ends at its height`,
+      propsOf(appear) === 'clipPath,marginTop,opacity,transform' && a.length && Math.abs(a[0].top - appear.before.top) <= 0.5 && m[0] === 0 && m.at(-1) > 30 && between(m, m[0], m.at(-1)) >= 4 && leap(m) <= 0.35 && pw.t90(m, appear.held.ms) >= 80 && inStep(a, m.at(-1))
+      && a.every((r) => r.seam === null || Math.abs(r.seam) <= 0.5) && appear.frames.every((f) => f.seam === null || Math.abs(f.seam) <= 0.5) && appear.frames.at(-1).margin > 30 && appear.frames.at(-1).op === 1,
+      detail(appear));
+    /* going back: the same, reversed, then off the page with no frame after with room again (no flash) */
+    const d = at(disappear), n = d.map((r) => r.margin), zero = disappear.frames.findIndex((f) => f.margin === 0);
+    ok(`ledge (${tag}): it goes back as the room closes, one movement (through values in between, in step with the room as it comes out), then leaves the page; no frame after with room again (no flash)`,
+      propsOf(disappear) === 'clipPath,marginTop,opacity,transform' && d.length && Math.abs(d[0].top - disappear.before.top) <= 0.5 && n[0] > 30 && n.at(-1) === 0 && between(n, n[0], 0) >= 4 && leap(n) <= 0.35 && pw.t90(n, disappear.held.ms) >= 80 && inStep(d, n[0])
+      && d.every((r) => r.seam === null || Math.abs(r.seam) <= 0.5) && zero >= 0 && disappear.frames.slice(zero).every((f) => f.margin === 0) && disappear.frames.at(-1).op === null,
+      detail(disappear));
   } else {
-    const ops = appear.filter((f) => f.op !== null).map((f) => f.op);
-    ok(`ledge (${tag}): no movement (the room at once, the ledge never translated) but a short fade`,
-      appear.every((f) => f.seam === null || Math.abs(f.seam) <= 0.5) && ops.some((o) => o > 0 && o < 1) && ops.at(-1) === 1 && disappear.at(-1).op === null, JSON.stringify({ ops: ops.slice(0, 6) }));
+    /* no room animation and the ledge never moved: an opacity animation alone fades it in place, in and out */
+    const fades = (m, from, to) => { const a = at(m), o = a.map((r) => r.op); return propsOf(m) === 'opacity' && a.length && Math.abs(o[0] - from) < 0.01 && Math.abs(o.at(-1) - to) < 0.01 && o.filter((x) => x > 0.02 && x < 0.98).length >= 3 && pw.t90(o, m.held.ms) >= 50 && a.every((r) => r.ty === 0 && !r.other && r.margin === a[0].margin); };
+    ok(`ledge (${tag}): no movement (the room at once, the ledge never translated) but a short fade, in and out`,
+      fades(appear, 0, 1) && fades(disappear, 1, 0) && appear.frames.every((f) => f.seam === null || Math.abs(f.seam) <= 0.5) && appear.frames.at(-1).op === 1 && disappear.frames.at(-1).op === null,
+      JSON.stringify({ in: detail(appear), out: detail(disappear) }));
   }
   ok(`ledge (${tag}): one shown with the page does not move`, still === 0, String(still));
   ok(`ledge (${tag}): no page errors`, errs.length === 0, errs.join(' | '));

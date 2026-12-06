@@ -70,3 +70,28 @@ const withLocale = (type) => new Proxy(type, {
 export const chromium = withLocale(playwright.chromium);
 export const webkit = withLocale(playwright.webkit);
 export const firefox = withLocale(playwright.firefox);
+
+/* Page side, for a check of a short motion (rebuild it in the page with `new Function(`return ${pw.SCRUB}`)()`):
+   `scrub(anims, read)` holds the Web Animations `anims` (CSS transitions among them) at each fraction `at` of the
+   longest one's time (by default every 2.5 % of it), all at the same moment, and reads `read()` at each; then puts
+   each back where it was and lets it run on, so what the page does when they end (finished promises, a transition's
+   end) still happens in its own time. `scrub.describe(a)` gives an animation as its properties' first and last
+   keyframe values, its delay, duration and easing; `scrub.end(anims)` that longest time in ms. On a slow runner
+   (WebKit on one CPU, #299: frames 50-500 ms apart) a motion of a few hundred ms gets too few frames to judge it by
+   them; held at chosen times it shows what it draws there whatever the frame rate: a steps() snap leaves no value in
+   between, a jump at the start one large step, and two animations out of step readings that do not hold together */
+export const SCRUB = String(function scrub(anims, read, at = Array.from({ length: 41 }, (_, i) => i / 40)) {
+  const end = Math.max(...anims.map((a) => { const t = a.effect.getComputedTiming(); return (a.effect.getTiming().delay || 0) + t.activeDuration; }));
+  const was = anims.map((a) => [a.currentTime, a.playState]);
+  for (const a of anims) a.pause();
+  const out = at.map((f) => { for (const a of anims) a.currentTime = f * end; return read(); });
+  anims.forEach((a, i) => { a.currentTime = was[i][0]; if (was[i][1] === 'running') a.play(); else if (was[i][1] === 'finished') a.finish(); });
+  return out;
+}).replace(/^function scrub/, 'Object.assign(function scrub') + `, { describe: (a) => {
+  const k = a.effect.getKeyframes(), t = a.effect.getTiming(), props = {};
+  for (const n of Object.keys(k[0] ?? {})) if (!['offset', 'computedOffset', 'easing', 'composite'].includes(n)) props[n] = [k[0][n], k.at(-1)[n]];
+  return { props, delay: t.delay, duration: Math.round(+t.duration), easing: t.easing };
+}, end: (anims) => Math.max(...anims.map((a) => (a.effect.getTiming().delay || 0) + a.effect.getComputedTiming().activeDuration)) })`;
+/* Node side: when readings `xs`, held evenly over `ms` (as scrub does by default), first reach 90 % of the way from
+   the first to the last, in ms: a motion run through too fast shows here, as one that snaps shows in the values */
+export const t90 = (xs, ms) => { const a = xs[0], b = xs.at(-1), i = xs.findIndex((x) => Math.abs(x - a) >= 0.9 * Math.abs(b - a)); return i < 0 ? Infinity : (i / (xs.length - 1)) * ms; };

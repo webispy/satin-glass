@@ -617,6 +617,29 @@ const sampleAfter = (fnSrc, ms = 450) => p.evaluate(({ fnSrc, ms }) => new Promi
   requestAnimationFrame(f);
 }), { fnSrc, ms });
 const distinct = (a) => new Set(a.map((v) => Math.round(v))).size;
+/* as sampleAfter, and the motion itself: all of `el()`'s animations (CSS transitions among them), once one of them
+   runs property `prop`, found right after `act` (once its event's handlers and React's commit have run, a microtask later) or else on
+   a frame, held at chosen times by pw.SCRUB and read with `read` at each. On a slow runner (WebKit on one CPU, #299)
+   frames come 50-500 ms apart, too few to see a short motion frame by frame */
+const motionAfter = (fnSrc, prop, ms = 450) => p.evaluate(({ fnSrc, prop, src, ms }) => new Promise((res) => {
+  const { act, read, el, on } = new Function(`return (${fnSrc})`)();
+  const scrub = new Function(`return ${src}`)();
+  const out = []; let held = null;
+  const hold = () => {
+    if (held) return;
+    const anims = el()?.getAnimations() ?? [];
+    if (anims.some((a) => prop in (a.effect.getKeyframes()[0] ?? {}))) held = { anims: anims.map(scrub.describe), ms: Math.round(scrub.end(anims)), at: scrub(anims, read) };
+  };
+  /* an act whose effect waits on an event the page handles (a scroll): after the page's own listener */
+  if (on) on().addEventListener('scroll', () => queueMicrotask(hold), { once: true });
+  const t0 = performance.now(); act(); queueMicrotask(hold);
+  const f = () => { hold(); out.push(read()); if (performance.now() - t0 < ms) requestAnimationFrame(f); else res({ out, held }); };
+  requestAnimationFrame(f);
+}), { fnSrc, prop, src: pw.SCRUB, ms });
+/* how many held readings lie between the first and the last, and the largest share of the way between two
+   consecutive ones */
+const between = (xs) => xs.filter((x) => x > Math.min(xs[0], xs.at(-1)) + 0.01 && x < Math.max(xs[0], xs.at(-1)) - 0.01).length;
+const leap = (xs) => { const way = Math.abs(xs.at(-1) - xs[0]) || 1; return Math.max(...xs.slice(1).map((x, i) => Math.abs(x - xs[i]) / way)); };
 
 await p.goto(`${pw.GALLERY}/#/inputs`); await p.waitForTimeout(600);
 {
@@ -654,9 +677,13 @@ await p.goto(`${pw.GALLERY}/#/inputs`); await p.waitForTimeout(600);
     return { cancel: s.querySelector('.sg-search__cancel').getBoundingClientRect().width, field: s.querySelector('.sg-field__control').getBoundingClientRect().right, notes: notes.getBoundingClientRect().right };
   });
   ok('search field: hidden Cancel takes no room (the field ends where the notes field does)', rest.cancel === 0 && Math.abs(rest.field - rest.notes) < 0.5, JSON.stringify(rest));
-  const ws = await sampleAfter(`({ act: () => document.querySelector('.docs__page .sg-search input').focus(), read: () => document.querySelector('.docs__page .sg-search__cancel').getBoundingClientRect().width })`);
-  const end = ws[ws.length - 1];
-  ok('search field: Cancel slides in from no width (width grows over several frames)', ws[0] < 1 && ws.filter((w) => w > 1 && w < end - 1).length >= 3 && end > 40, `first ${ws[0].toFixed(1)}, frames between ${ws.filter((w) => w > 1 && w < end - 1).length}, end ${end.toFixed(0)}`);
+  const { out: ws, held: ch } = await motionAfter(`({ act: () => document.querySelector('.docs__page .sg-search input').focus(), read: () => document.querySelector('.docs__page .sg-search__cancel').getBoundingClientRect().width, el: () => document.querySelector('.docs__page .sg-search__cancel') })`, 'maxWidth');
+  const end = ws[ws.length - 1], cw = ch?.at ?? [];
+  /* from no width (hidden, it takes none: above), held along its transitions it widens through values in between,
+     with no leap over 35 % of the way (a snap or a jump at the start; it grows fastest early, 23 % in one step, as
+     its max-width passes the width of its text), 90 % of the way no sooner than 80 ms (not run through at once) */
+  ok('search field: Cancel slides in from no width (width grows through values in between)', cw.length > 0 && cw[0] < 1 && cw.at(-1) > 40 && between(cw) >= 8 && leap(cw) <= 0.35 && pw.t90(cw, ch.ms) >= 80 && end > 40,
+    `widths held ${cw.map((w) => w.toFixed(1)).join(' ')}, leap ${cw.length ? leap(cw).toFixed(2) : '-'}, 90 % at ${cw.length ? pw.t90(cw, ch.ms) : '-'} ms, end ${end.toFixed(0)}, ${JSON.stringify(ch?.anims.map((x) => [Object.keys(x.props).join(), x.duration, x.delay]))}`);
   await p.locator('.docs__page .sg-search input').blur();
 }
 await p.goto(`${pw.GALLERY}/#/overlays`); await p.waitForTimeout(600);
@@ -676,10 +703,15 @@ await p.goto(`${pw.GALLERY}/#/overlays`); await p.waitForTimeout(600);
 /* the app bar demo that is see-through at the top (the showcase's top bar is attached: one floating bar per screen) */
 await p.goto(`${pw.GALLERY}/${Q}#/display`); await p.waitForTimeout(700);
 {
-  const bgs = await sampleAfter(`({ act: () => document.querySelector('.phone__screen[data-scroll="largetitle"]').scrollTo(0, 400), read: () => parseFloat(getComputedStyle(document.querySelector('.phone__screen[data-scroll="largetitle"] .sg-appbar__bar')).backgroundColor.split(',')[3] || '1') })`, 500);
-  const mid = bgs.filter((a) => a > 0.02 && a < 0.98).length;
+  const { out: bgs, held: bh } = await motionAfter(`({ act: () => document.querySelector('.phone__screen[data-scroll="largetitle"]').scrollTo(0, 400), on: () => document.querySelector('.phone__screen[data-scroll="largetitle"]'), read: () => { const c = getComputedStyle(document.querySelector('.phone__screen[data-scroll="largetitle"] .sg-appbar__bar')).backgroundColor, i = c.slice(c.indexOf('(') + 1, -1), q = i.includes('/') ? i.split('/')[1] : (i.split(',')[3] ?? (c === 'transparent' ? '0' : '1')); return q.trim().endsWith('%') ? parseFloat(q) / 100 : parseFloat(q); }, el: () => document.querySelector('.phone__screen[data-scroll="largetitle"] .sg-appbar__bar') })`, 'backgroundColor', 500);
   if (/rt=1/.test(Q)) ok('app bar (reduce transparency): solid from the start — nothing to see through', bgs.every((a) => a > 0.98), `alphas ${[...new Set(bgs.map((a) => a.toFixed(2)))].join(',')}`);
-  else ok('app bar: the glass fades in when content scrolls under it', mid >= 3, `frames in between ${mid}`);
+  else {
+    /* held along its transitions, the fill's alpha (read from rgb()/rgba() with a comma or a slash) rises from clear
+       through values in between, with no leap over 35 % of the way, 90 % of the way no sooner than 80 ms */
+    const al = bh?.at ?? [];
+    ok('app bar: the glass fades in when content scrolls under it (its fill through values in between)', al.length > 0 && al[0] < 0.02 && al.at(-1) > 0.1 && between(al) >= 8 && leap(al) <= 0.35 && pw.t90(al, bh.ms) >= 80 && bgs[bgs.length - 1] > 0.1,
+      `alphas held ${al.map((a) => a.toFixed(2)).join(' ')}, 90 % at ${al.length ? pw.t90(al, bh.ms) : '-'} ms, last ${bgs[bgs.length - 1]}`);
+  }
 }
 
 /* ---------- motion personalities: calm / lively / playful really differ ---------- */

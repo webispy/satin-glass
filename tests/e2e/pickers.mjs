@@ -65,8 +65,33 @@ await go('selection');
   const a = demo('alarm'), foot = () => a.locator('.sg-list-section__footer').textContent();
   const sat = a.getByRole('button', { name: '토요일' }), sun = a.getByRole('button', { name: '일요일' });
   ok('weekdays: Monday–Friday read as "주중"', (await foot()) === '반복: 주중', await foot());
-  const fill = await sat.evaluate((el) => new Promise((res) => { const out = []; const t0 = performance.now(); el.click(); const f = () => { out.push(new DOMMatrix(getComputedStyle(el, '::before').transform).a); if (performance.now() - t0 < 400) requestAnimationFrame(f); else res(out); }; requestAnimationFrame(f); }));
-  ok('weekdays: a chosen day is pressed and its fill grows in (reduced motion: fades)', (await sat.getAttribute('aria-pressed')) === 'true' && (reduced || fill.filter((x) => x > 0.45 && x < 0.97).length >= 2), `fill scale frames ${fill.map((x) => x.toFixed(2)).slice(0, 8).join(' ')}`);
+  /* the fill (the day's ::before) after the click: its scale every frame for 400 ms, and its transitions,
+     found once React has committed the click (a microtask after it) or else on a frame, held at chosen times by
+     pw.SCRUB with its scale and opacity read at each. On a slow runner (WebKit on one CPU, #299) frames come 50-500 ms
+     apart, too few to see a spring of a few hundred ms grow frame by frame */
+  const fill = await sat.evaluate((el, src) => new Promise((res) => {
+    const scrub = new Function(`return ${src}`)();
+    const read = () => { const cs = getComputedStyle(el, '::before'); return [new DOMMatrix(cs.transform).a, +cs.opacity]; };
+    const out = []; let held = null;
+    /* the ::before's own animations: of this day, not of anything inside it */
+    const hold = () => {
+      if (held) return;
+      const anims = el.getAnimations({ subtree: true }).filter((a) => a.effect.target === el && a.effect.pseudoElement === '::before');
+      if (anims.length) held = { anims: anims.map(scrub.describe), ms: Math.round(scrub.end(anims)), at: scrub(anims, read) };
+    };
+    const t0 = performance.now(); el.click(); queueMicrotask(hold);
+    const f = () => { hold(); out.push(read()[0]); if (performance.now() - t0 < 400) requestAnimationFrame(f); else res({ out, held }); };
+    requestAnimationFrame(f);
+  }), pw.SCRUB);
+  /* held along the way: the fill grows from small (0.4) through scales in between to full size (90 % of the way no
+     sooner than 80 ms), fading in from clear through opacities in between and fully opaque from halfway; with reduced
+     motion it only fades, through opacities in between, at full size all the way */
+  const sc = (fill.held?.at ?? []).map(([s]) => s), op = (fill.held?.at ?? []).map(([, o]) => o);
+  const grows = sc.length > 0 && sc[0] < 0.45 && Math.abs(sc.at(-1) - 1) < 0.01 && sc.filter((x) => x > 0.45 && x < 0.97).length >= 3 && pw.t90(sc, fill.held.ms) >= 80
+    && op[0] < 0.02 && op.filter((o) => o > 0.02 && o < 0.98).length >= 2 && op.at(-1) === 1 && op.slice(Math.ceil(op.length / 2)).every((o) => o === 1);
+  const fades = op.length > 0 && op[0] < 0.02 && op.at(-1) === 1 && op.filter((o) => o > 0.02 && o < 0.98).length >= 3 && pw.t90(op, fill.held.ms) >= 50 && sc.every((x) => Math.abs(x - 1) < 0.001);
+  ok('weekdays: a chosen day is pressed and its fill grows in (reduced motion: fades)', (await sat.getAttribute('aria-pressed')) === 'true' && (reduced ? fades : grows),
+    `held: scale ${sc.map((x) => x.toFixed(2)).join(' ')}; opacity ${op.map((x) => x.toFixed(2)).join(' ')}; ${JSON.stringify(fill.held?.anims.map((a) => [Object.keys(a.props).join(), a.duration, a.delay]))}`);
   ok('weekdays: describeWeekdays names the days', (await foot()) === '반복: 월, 화, 수, 목, 금, 토', await foot());
   await sun.click(); await p.waitForTimeout(100);
   ok('weekdays: all seven read as "매일"', (await foot()) === '반복: 매일', await foot());
