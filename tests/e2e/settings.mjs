@@ -366,7 +366,7 @@ for (const [w, locale] of [[390, 'en-US'], [1000, 'ko-KR'], [1515, 'en-US'], [15
     if (!wide) await q.waitForFunction(() => {
       const line = innerHeight / 3;
       let want = null;
-      for (const h of document.querySelectorAll('.docs__page section > h2, .docs__page .api > h3')) if (h.getBoundingClientRect().top < line) want = (h.querySelector('code')?.textContent ?? h.textContent ?? '').trim();
+      for (const h of document.querySelectorAll('.docs__page section:not([class*="sg-"]) > h2, .docs__page .api > h3')) if (h.getBoundingClientRect().top < line) want = (h.querySelector('code')?.textContent ?? h.textContent ?? '').trim();
       const cur = document.querySelector('.docs__contents-cur')?.textContent ?? null;
       return cur !== null && (want === null || cur === want);
     }, null, { timeout: 3000 }).catch(() => { unsettled.push(`${k}/6`); });

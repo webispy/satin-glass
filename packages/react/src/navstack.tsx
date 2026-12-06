@@ -8,7 +8,8 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { animate, drag, fade, prefersReducedMotion, springTiming, timing } from '@satin-glass/core';
 import { cx, stackSeeds, useIsoLayoutEffect } from './utils';
-import { AppBar } from './layout';
+import { AppBar, type AppBarProps } from './layout';
+import { emptySlot } from './badge-slot';
 import { Button } from './controls';
 import { ChevronLeftIcon } from './icons';
 import { INERT } from './inert';
@@ -259,14 +260,17 @@ export type NavigationPageProps = {
   trailing?: ReactNode;
   /** a large title under the bar that hands over to the small one as the page scrolls */
   largeTitle?: boolean;
+  /** the title's heading level (default 1); 2 or deeper when the stack sits in a page under an app's own h1 */
+  level?: AppBarProps['level'];
   children?: ReactNode;
   className?: string; style?: CSSProperties;
 };
 
 /** One page of a NavigationStack: a bar with the title and a back button (from the second page on), then content. */
-export function NavigationPage({ title, trailing, largeTitle, children, className, style }: NavigationPageProps) {
+export function NavigationPage({ title, trailing, largeTitle, level, children, className, style }: NavigationPageProps) {
   const info = useContext(PageCtx);
   if (!info) throw new Error('NavigationPage: not inside a NavigationStack');
+  const hasTitle = !emptySlot(title) && title !== '';
   useIsoLayoutEffect(() => { info.setTitle(info.index, title); }, [title, info.index]);
   const back = info.index > 0 ? (
     <Button variant="plain" size="sm" className="sg-nav__back" startIcon={<ChevronLeftIcon />} onClick={info.pop}>
@@ -274,8 +278,10 @@ export function NavigationPage({ title, trailing, largeTitle, children, classNam
     </Button>
   ) : null;
   return (
-    <div className={cx('sg-navpage', className)} style={style}>
-      <AppBar title={<span tabIndex={-1} data-sg-nav-title="">{title}</span>} leading={back} trailing={trailing} scrollTarget={info.scroller} transparentAtTop largeTitle={largeTitle} />
+    /* with no title (nothing, a boolean or ''; 0 is one) the bar has no heading, and the page itself is where the focus
+       goes when it opens */
+    <div className={cx('sg-navpage', className)} style={style} {...(hasTitle ? null : { tabIndex: -1, 'data-sg-nav-title': '' })}>
+      <AppBar title={hasTitle ? <span tabIndex={-1} data-sg-nav-title="">{title}</span> : null} leading={back} trailing={trailing} scrollTarget={info.scroller} transparentAtTop largeTitle={largeTitle} level={level} />
       <div className="sg-navpage__body">{children}</div>
     </div>
   );

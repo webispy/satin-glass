@@ -151,7 +151,7 @@ body { background: var(--sg-bg); }
 .docs__page--toc { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 928px); column-gap: 40px; }
 .docs__content { min-width: 0; }
 .docs__toc { display: none; }
-.docs__content section > h2, .api > h3 { scroll-margin-top: calc(24px + var(--site-head)); }   /* a jump lands a little below the header */
+.docs__content section:not([class*="sg-"]) > h2, .api > h3 { scroll-margin-top: calc(24px + var(--site-head)); }   /* a jump lands a little below the header */
 @container main (width >= 1240px) {
   .docs__page--toc { grid-template-columns: minmax(0, 1fr) 208px; }
   .docs__toc { display: block; position: sticky; top: calc(80px + var(--site-head)); align-self: start; max-height: calc(100vh - 100px - var(--site-head)); overflow: auto; margin-top: 108px; padding-inline-start: 14px; border-inline-start: 1px solid var(--sg-separator); }

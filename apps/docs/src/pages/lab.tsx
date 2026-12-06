@@ -317,7 +317,7 @@ export function Lab() {
           <Dialog open={dlg} onClose={() => setDlg(false)} title={t({ en: 'Rapid-press dialog', ko: '연타 대화상자' })} dismissible actions={<Button variant="filled" onClick={() => setDlg(false)}>{t({ en: 'Close', ko: '닫기' })}</Button>}>{t({ en: 'Content', ko: '내용' })}</Dialog>
         </Demo>
       </Section>
-      <ListSection header={t({ en: 'End', ko: '끝' })}><Stack><Text tone="tertiary">—</Text></Stack></ListSection>
+      <ListSection level={3} header={t({ en: 'End', ko: '끝' })}><Stack><Text tone="tertiary">—</Text></Stack></ListSection>
     </Page>
   );
 }

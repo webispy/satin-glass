@@ -98,14 +98,14 @@ export function Selection() {
         en="As on a settings screen, the rows of the list are the options. A list takes one choice, or several with multiple. The title alone names an option; the line under it and the trailing slot are read as its description."
         ko="설정 화면처럼 목록의 행이 곧 선택지입니다. 하나만 선택하거나, multiple을 주면 여러 개를 선택합니다. 선택지의 이름은 제목뿐이고, 아래 줄과 행 끝의 내용(trailing)은 설명으로 읽힙니다." />}>
         <div className="grid grid--2">
-          <ListSection header={t({ en: 'Appearance', ko: '화면 모드' })}>
+          <ListSection level={3} header={t({ en: 'Appearance', ko: '화면 모드' })}>
             <ChoiceList aria-label={t({ en: 'Appearance', ko: '화면 모드' })} value={appearance} onChange={setAppearance} options={[
               { value: 'light', label: t({ en: 'Light', ko: '라이트' }), icon: <Sun />, tileColor: 'var(--sg-amber-500)' },
               { value: 'dark', label: t({ en: 'Dark', ko: '다크' }), icon: <Moon />, tileColor: 'var(--sg-iris-700)' },
               { value: 'system', label: t({ en: 'System', ko: '시스템 설정' }), description: t({ en: 'Follows the device setting', ko: '기기 설정을 따라요' }), icon: <Monitor />, tileColor: 'var(--sg-slate-500)' },
             ]} />
           </ListSection>
-          <ListSection header={t({ en: 'Notify me about', ko: '알림 받을 항목' })} footer={t({ en: `${notif.length} selected`, ko: `${notif.length}개 선택` })}>
+          <ListSection level={3} header={t({ en: 'Notify me about', ko: '알림 받을 항목' })} footer={t({ en: `${notif.length} selected`, ko: `${notif.length}개 선택` })}>
             <ChoiceList multiple aria-label={t({ en: 'Notify me about', ko: '알림 받을 항목' })} value={notif} onChange={setNotif} options={[
               { value: 'sunset', label: t({ en: '30 minutes before sunset', ko: '일몰 30분 전' }) },
               { value: 'weather', label: t({ en: 'Weather alerts', ko: '날씨 경보' }) },
@@ -113,7 +113,7 @@ export function Selection() {
               { value: 'beta', label: t({ en: 'Beta features', ko: '베타 기능' }), description: t({ en: 'Coming soon', ko: '준비 중' }), disabled: true },
             ]} />
           </ListSection>
-          <ListSection header={t({ en: 'Route to the trailhead', ko: '등산로 입구까지' })} footer={t({ en: 'Plain icons without a tile, and the time each route takes at the end of the row.', ko: '타일 없는 아이콘을 쓰고, 행 끝에 걸리는 시간을 보여 줍니다.' })}>
+          <ListSection level={3} header={t({ en: 'Route to the trailhead', ko: '등산로 입구까지' })} footer={t({ en: 'Plain icons without a tile, and the time each route takes at the end of the row.', ko: '타일 없는 아이콘을 쓰고, 행 끝에 걸리는 시간을 보여 줍니다.' })}>
             <ChoiceList aria-label={t({ en: 'Route to the trailhead', ko: '등산로 입구까지' })} value={route} onChange={setRoute} options={[
               { value: 'walk', label: t({ en: 'Walk', ko: '도보' }), icon: <Footprints />, plainIcon: true, trailing: t({ en: '48 min', ko: '48분' }) },
               { value: 'bike', label: t({ en: 'Bike', ko: '자전거' }), description: t({ en: 'Shared bikes at the station', ko: '역 앞 공유 자전거' }), icon: <Bike />, plainIcon: true, trailing: t({ en: '17 min', ko: '17분' }) },
@@ -231,7 +231,7 @@ export function Selection() {
             </Stack>
           </Demo>
           <Demo col data-demo="alarm">
-            <ListSection header={t({ en: 'Alarm', ko: '알람' })} footer={t({ en: `Repeat: ${describeWeekdays(al.days, { locale })}`, ko: `반복: ${describeWeekdays(al.days, { locale })}` })}>
+            <ListSection level={3} header={t({ en: 'Alarm', ko: '알람' })} footer={t({ en: `Repeat: ${describeWeekdays(al.days, { locale })}`, ko: `반복: ${describeWeekdays(al.days, { locale })}` })}>
               <List>
                 <ListItem title={<span className="alarm-time" style={{ opacity: al.on ? 1 : 0.5 }}>{new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, +al.time.slice(0, 2), +al.time.slice(3)))}</span>}
                   trailing={<Switch checked={al.on} onChange={(on) => putAlarm({ on })} aria-label={t({ en: 'Alarm on', ko: '알람 켜기' })} />} />

@@ -386,6 +386,20 @@ await go('charts');
   await pg.close();
 }
 
+/* a screen narrower than the panel's 220 px and its two 12 px margins (#303): the panel takes the width inside the
+   margins, in both directions, and its rows still fit (no sideways scroll) */
+for (const dir of ['ltr', 'rtl']) {
+  const pg = await b.newPage({ viewport: { width: 236, height: 700 } });
+  pg.on('pageerror', (e) => errs.push(e.message));
+  await chooserAt(pg, dir);
+  const g = await pg.evaluate(() => {
+    const r = document.querySelector('.sg-colchooser').getBoundingClientRect(), s = document.querySelector('.sg-colchooser [data-sg-content]');
+    return { left: +r.left.toFixed(1), right: +r.right.toFixed(1), width: +r.width.toFixed(1), view: document.documentElement.clientWidth, sideways: s.scrollWidth - s.clientWidth };
+  });
+  ok(`column chooser at 236 px (${dir}): within the 12 px margins on both sides, its rows fitting`, g.left >= 11.5 && g.right <= g.view - 11.5 && g.width <= 220 && g.sideways <= 1, JSON.stringify(g));
+  await pg.close();
+}
+
 ok('no page errors', errs.length === 0, errs.join(' | ').slice(0, 200));
 await b.close();
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');   /* the end line CI reads to tell a finished run from one that stopped */

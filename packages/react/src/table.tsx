@@ -19,6 +19,7 @@ import { Skeleton } from './skeleton';
 import { Checkbox } from './selection';
 import { Button, type ButtonVariant } from './controls';
 import { Popover } from './overlays';
+import type { Placement } from '@satin-glass/core';
 import { messagesFor, useLocaleOf, useMessages } from './messages';
 
 /** a sort's direction: ascending or descending */
@@ -585,11 +586,14 @@ export type ColumnChooserProps<T> = {
   size?: 'sm' | 'md';
   /** an icon before the button's text */
   icon?: ReactNode;
+  /** where the panel opens from the button (default `'bottom-end'`: below it, their end edges aligned, mirrored in
+      right-to-left layouts); it flips and shifts to stay on screen like any popover */
+  placement?: Placement;
   labels?: { panel?: string; showAll?: string; count?: (shown: number, total: number) => string };
   className?: string;
 };
 
-export function ColumnChooser<T>({ columns, hidden, onHiddenChange, label: labelProp, variant = 'neutral', size = 'sm', icon, labels = {}, className }: ColumnChooserProps<T>) {
+export function ColumnChooser<T>({ columns, hidden, onHiddenChange, label: labelProp, variant = 'neutral', size = 'sm', icon, placement = 'bottom-end', labels = {}, className }: ColumnChooserProps<T>) {
   const t = useMessages().table, label = labelProp ?? t.columns;
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
@@ -621,7 +625,7 @@ export function ColumnChooser<T>({ columns, hidden, onHiddenChange, label: label
         {label}{off.size > 0 && <>{' '}<span className="sg-colchooser__count">{count}</span></>}
       </Button>
       {off.size > 0 && <span id={`${id}-count`} hidden>{t.columnsShown(shown, columns.length)}</span>}
-      <Popover open={open} onClose={() => setOpen(false)} anchor={btn.current} placement="bottom-end" aria-label={labels.panel ?? (typeof label === 'string' ? label : t.columns)} className="sg-colchooser">
+      <Popover open={open} onClose={() => setOpen(false)} anchor={btn.current} placement={placement} aria-label={labels.panel ?? (typeof label === 'string' ? label : t.columns)} className="sg-colchooser">
         {sections.map((sec, i) => {
           const keys = sec.cols.filter(can).map((c) => c.key);
           const on = keys.filter((k) => !off.has(k)).length;

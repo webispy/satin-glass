@@ -1124,7 +1124,10 @@
 /* ---- ColumnChooser (0.6): a popover of checkboxes in the table's header groups; scrolls when the list is long ---- */
 .sg-colchooser__count { margin-inline-start: 2px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); font-weight: 560; }   /* 6 px from the label with the space before it (a word of the name) */
 .sg-popover.sg-colchooser {
-  display: flex; flex-direction: column; min-width: 220px; max-height: min(480px, calc(var(--_view-h, 100vh) - 24px), var(--_room-h, 100vh));
+  display: flex; flex-direction: column; min-width: min(220px, calc(100% - 24px)); max-height: min(480px, calc(var(--_view-h, 100vh) - 24px), var(--_room-h, 100vh));
+  /* 220 px wide unless the screen is narrower: then the width inside the 12 px margins (#303). 100 % is the panel's
+     containing block: the viewport-wide portal it is placed in, or the viewport when it is fixed to a pinned anchor;
+     neither counts a classic scrollbar, which 100vw would */
   --_min-room: 54px;   /* it scrolls: capped to the room on its side, never over its button (useAnchored, #240), down to Show all (32 px) with its ring above and below (4 + 4), the rim at both ends (12) and forced colours' 1 px borders (2) */
   padding: 0; --_rim: 4px; --_rim-b: 6px;
 }
