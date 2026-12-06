@@ -320,42 +320,55 @@ for (const w of [1280, 901, 900, 390]) {
 }
 
 /* ---- narrow screens: the document's pages in a drawer ---- */
+/* WebKit moves to buttons and links with Alt+Tab, as Safari does with Option+Tab (its Tab skips them by default) */
+const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
 for (const [doc, url, title] of [['gallery', `${pw.GALLERY}/?lang=ko#/buttons`, '갤러리'], ['reference', `${pw.REFERENCE}/?lang=ko#/Button`, '레퍼런스']]) {
   const p = await open(url, { width: 390, height: 844 });
   const menu = p.locator('.site-head__menu');
-  await menu.click(); await p.waitForTimeout(500);
-  const d = await p.evaluate(() => ({ open: document.querySelector('.docs')?.dataset.navOpen, docs: [...document.querySelectorAll('.docs__nav .docs__sites a')].map((a) => a.textContent), current: document.querySelector('.docs__nav .docs__sites a[aria-current="page"]')?.textContent, github: !!document.querySelector('.docs__nav .docs__github'), focus: document.activeElement?.classList.contains('docs__nav-close') }));
-  ok(`${doc} at 390 px: the header's menu opens a drawer that starts with the documents, this one marked, and GitHub; focus on its close button`, d.open === 'true' && d.docs.join() === '홈,갤러리,레퍼런스' && d.current === title && d.github && d.focus, JSON.stringify(d));
-  /* modal: Shift+Tab from its first control and Tab from its last stay out of the header and the page behind */
-  const where = () => p.evaluate(() => { const e = document.activeElement; return e?.closest('#docs-nav') ? 'drawer' : e?.closest('.site-head') ? 'header' : e?.closest('main') ? 'page' : 'none'; });
-  await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(100);
-  const back = await where();
-  await p.locator('.docs__nav .sg-sidebar__item').last().focus(); await p.keyboard.press('Tab'); await p.waitForTimeout(100);
-  const fwd = await where();
-  const behind = await p.evaluate(() => ({ head: document.querySelector('.site-head').inert, main: document.querySelector('.docs__main').inert, modal: document.getElementById('docs-nav').getAttribute('aria-modal') }));
-  ok(`${doc} at 390 px: the open drawer is modal — Tab and Shift+Tab never reach the header or the page behind`, back !== 'header' && back !== 'page' && fwd !== 'header' && fwd !== 'page' && behind.head && behind.main && behind.modal === 'true', JSON.stringify({ back, fwd, ...behind }));
+  /* where the drawer and the focus are, read until they are where they should be, up to 5 s: on a slow runner the
+     drawer's entry and exit, and a resize, take longer than any fixed wait (#298) */
+  const state = () => p.evaluate(() => {
+    const a = document.activeElement, nav = document.getElementById('docs-nav');
+    return { open: document.querySelector('.docs')?.dataset.navOpen, at: a?.closest('#docs-nav') ? 'drawer' : a?.closest('.site-head') ? 'header' : a?.closest('main') ? 'page' : a?.tagName ?? 'none', close: !!a?.classList.contains('docs__nav-close'), menu: !!a?.classList.contains('site-head__menu'), end: a?.matches('.docs__nav .docs__github') ? 'first' : a && a === [...document.querySelectorAll('.docs__nav .sg-sidebar__item')].at(-1) ? 'last' : null, head: document.querySelector('.site-head').inert, main: document.querySelector('.docs__main').inert, inert: nav.inert, role: nav.getAttribute('role'), modal: nav.getAttribute('aria-modal'), current: document.querySelector('.docs__nav .sg-sidebar__item[aria-current="page"]')?.textContent ?? null, href: document.querySelector('.docs__nav .sg-sidebar__item[aria-current="page"]')?.getAttribute('href') ?? null, narrow: !!document.querySelector('.site-head__menu')?.getClientRects().length };
+  });
+  const until = async (done) => { const end = Date.now() + 5000; let x = await state(); while (!done(x) && Date.now() < end) { await p.waitForTimeout(100); x = await state(); } return x; };
+  await menu.click();
+  const opened = await until((x) => x.open === 'true' && x.close);
+  const d = await p.evaluate(() => ({ docs: [...document.querySelectorAll('.docs__nav .docs__sites a')].map((a) => a.textContent), current: document.querySelector('.docs__nav .docs__sites a[aria-current="page"]')?.textContent, github: !!document.querySelector('.docs__nav .docs__github') }));
+  ok(`${doc} at 390 px: the header's menu opens a drawer that starts with the documents, this one marked, and GitHub; focus on its close button`, opened.open === 'true' && opened.close && d.docs.join() === '홈,갤러리,레퍼런스' && d.current === title && d.github, JSON.stringify({ ...d, focus: opened.close }));
+  /* modal (#297): Tab from its last control (the last page in its list) goes to its first (GitHub), and Shift+Tab from
+     the first to the last, never to the header, the page behind or the browser's toolbar */
+  await p.locator('.docs__nav .sg-sidebar__item').last().focus(); await p.keyboard.press(TAB);
+  const fwd = await until((x) => x.end === 'first');
+  await p.locator('.docs__nav .docs__github').focus(); await p.keyboard.press(`Shift+${TAB}`);
+  const back = await until((x) => x.end === 'last');
+  ok(`${doc} at 390 px: the open drawer is a modal dialog — Tab from its last control goes to its first, Shift+Tab back to the last; the header and the page are inert`, fwd.end === 'first' && back.end === 'last' && fwd.head && fwd.main && fwd.role === 'dialog' && fwd.modal === 'true', JSON.stringify({ fwd: fwd.end ?? fwd.at, back: back.end ?? back.at, head: fwd.head, main: fwd.main, role: fwd.role, modal: fwd.modal }));
   await p.locator('.docs__nav-close').focus();
-  await p.keyboard.press('Escape'); await p.waitForTimeout(500);
-  const c = await p.evaluate(() => ({ open: document.querySelector('.docs')?.dataset.navOpen, focus: document.activeElement?.classList.contains('site-head__menu'), inert: document.getElementById('docs-nav').inert }));
-  ok(`${doc} at 390 px: Escape closes it, focus back on the menu button, its links out of reach`, c.open === 'false' && c.focus && c.inert, JSON.stringify(c));
+  await p.keyboard.press('Escape');
+  const c = await until((x) => x.open === 'false' && x.menu && x.inert);
+  ok(`${doc} at 390 px: Escape closes it, focus back on the menu button, its links out of reach`, c.open === 'false' && c.menu && c.inert, JSON.stringify(c));
   /* left open while the window widens past it, it does not come back when the window narrows again */
-  await menu.click(); await p.waitForTimeout(400);
-  await p.setViewportSize({ width: 1280, height: 844 }); await p.waitForTimeout(300);
-  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(500);
-  const again = await p.evaluate(() => ({ open: document.querySelector('.docs')?.dataset.navOpen, head: document.querySelector('.site-head').inert }));
-  ok(`${doc}: a drawer left open while the window widened stays closed when it narrows again`, again.open === 'false' && !again.head, JSON.stringify(again));
+  await menu.click();
+  const reopened = await until((x) => x.open === 'true' && x.close);
+  await p.setViewportSize({ width: 1280, height: 844 });
+  const wide = await until((x) => !x.narrow && x.open === 'false');
+  await p.setViewportSize({ width: 390, height: 844 });
+  const again = await until((x) => x.narrow && x.inert && !x.head);
+  ok(`${doc}: a drawer left open while the window widened stays closed when it narrows again`, reopened.open === 'true' && !wide.narrow && wide.open === 'false' && again.narrow && again.inert && again.open === 'false' && !again.head, JSON.stringify({ reopened: reopened.open, wide: wide.open, ...again }));
   /* Back while it is open (another page): it closes, and focus goes back to the menu button, not lost behind it */
-  await p.evaluate((h) => { location.hash = h; }, doc === 'gallery' ? '#/inputs' : '#/Switch'); await p.waitForTimeout(500);
-  await menu.click(); await p.waitForTimeout(500);
-  await p.goBack(); await p.waitForTimeout(600);
-  const backed = await p.evaluate(() => ({ open: document.querySelector('.docs')?.dataset.navOpen, focus: document.activeElement?.classList.contains('site-head__menu') ?? false }));
-  ok(`${doc}: Back with the drawer open closes it, focus on the menu button`, backed.open === 'false' && backed.focus, JSON.stringify(backed));
+  const there = doc === 'gallery' ? '#/inputs' : '#/Switch';
+  const home = (await state()).current;
+  await p.evaluate((h) => { location.hash = h; }, there);
+  const moved = await until((x) => x.href === there);
+  await menu.click();
+  const openThere = await until((x) => x.open === 'true' && x.close);
+  await p.goBack();
+  const backed = await until((x) => x.open === 'false' && x.menu && x.current === home);
+  ok(`${doc}: Back with the drawer open closes it, focus on the menu button`, home != null && moved.href === there && openThere.open === 'true' && backed.open === 'false' && backed.menu && backed.current === home, JSON.stringify({ home, moved: moved.href, open: openThere.open, ...backed }));
   await p.close();
 }
 
 /* ---- the first Tab stop: past the header to the page, on each document, the address kept ---- */
-/* WebKit moves to buttons and links with Alt+Tab, as Safari does with Option+Tab (its Tab skips them by default) */
-const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
 for (const url of [`${pw.ORIGIN}/?lang=ko`, `${pw.GALLERY}/?lang=ko#/buttons`, `${pw.REFERENCE}/?lang=ko#/Button`]) {
   const p = await open(url, { width: 390, height: 844 });
   const hidden = await p.evaluate(() => document.querySelector('.skip-link').getBoundingClientRect().bottom <= 0);
