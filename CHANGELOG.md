@@ -1,10 +1,5 @@
 # Changelog
 
-## Unreleased
-
-### Fixed
-- `Wheel` now lands on the final row of a mouse-wheel or touch scroll even when the browser pauses between scroll events, as it may on a slow device, instead of being pulled back a row or two. (#299)
-
 ## 0.8.0 — 2026-12-06
 
 A floating composer dock and a fuller composer, selected and compact list rows, a radio group for menus, anchored panels that keep clear of a phone's keyboard, one scrollbar for every scroll area, and fixes from an audit of every component.
