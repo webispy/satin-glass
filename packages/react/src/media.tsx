@@ -195,7 +195,7 @@ export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onI
       full: 'inset(0px 0px round 0px)',
     };
   };
-  const { mounted } = useOverlayLifecycle(open, () => {
+  const { mounted } = useOverlayLifecycle(open, (opener) => {
     const el = root.current!;
     opening.current++;
     swiped.current = false; setChrome(true);
@@ -216,7 +216,7 @@ export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onI
        photo drawn zoomed that the keys took to be at 1 (#105) */
     resetZ();
     tx.current = new Spring(-atRef.current * (b.w + GAP), 'smooth', el); paintT(-atRef.current * (b.w + GAP));
-    trap = trapFocus(el, el.querySelector<HTMLElement>('[data-sg-close]'));
+    trap = trapFocus(el, el.querySelector<HTMLElement>('[data-sg-close]'), opener);
     hideThumb(atRef.current);
     const l = layer();
     backdrop.current!.style.opacity = '';
