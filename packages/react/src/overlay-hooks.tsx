@@ -327,6 +327,10 @@ export function useOverlayLifecycle(open: boolean, enter: () => Promise<void> | 
   return { mounted, closing };
 }
 
+/** what an anchored panel (Menu, Popover) opens next to: an element, which it follows, or a box in viewport
+    coordinates (a point, for a menu opened where the pointer was). Null or undefined is none: a panel opened with none
+    is placed against a zero-size point at the centre of the view, with its usual placement and offset (a
+    'bottom-start' menu opens just below the centre); an open panel whose anchor becomes none keeps the one it had */
 export type Anchor = HTMLElement | DOMRect | null | undefined;
 /* an element anchor's box without its own scale, about the centre of the one on screen: a pressable anchor shrinks
    about its centre while pressed, and an iOS tap opens the panel while it still is, so its drawn box would place the

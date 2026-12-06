@@ -17,6 +17,7 @@ import { Button } from './controls';
 import { onPanelTab, useAnchored } from './overlay-hooks';
 import { messagesFor, useLocaleOf } from './messages';
 
+/** one row of a Wheel (its `options`) */
 export type WheelOption<T> = {
   /** the value this option stands for: what `value` and `onChange` carry when it is chosen */
   value: T;
@@ -24,6 +25,7 @@ export type WheelOption<T> = {
       starts with a whole number (10, 05, 1월, 2026년), that number is the column's numeric value for assistive
       technology */
   label: string;
+  /** shown, but passed over: the wheel does not stop on it, and typing does not find it */
   disabled?: boolean;
 };
 export type WheelProps<T> = {
@@ -385,7 +387,10 @@ export function WheelGroup({ children, rows = 5, disabled = false, 'aria-label':
 
 /* ================================================================================================ Time */
 const pad = (n: number) => String(n).padStart(2, '0');
-/** "HH:mm" (24 h) from hours and minutes */
+/** "HH:mm" (24 h) from hours and minutes: the value TimeWheel and TimePicker take and give.
+    @param h the hour, 0–23
+    @param m the minute, 0–59
+    @returns the time with each part zero-padded, e.g. '07:05' */
 export const toTimeString = (h: number, m: number) => `${pad(h)}:${pad(m)}`;
 const parse = (t?: string | null) => {
   const m = /^(\d{1,2}):(\d{2})/.exec(t ?? '');

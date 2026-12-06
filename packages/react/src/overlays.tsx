@@ -239,6 +239,7 @@ export function MenuItem({ icon, hint, tone = 'default', disabled, checked: chec
     </button>
   );
 }
+/** A line between groups of items in a Menu or ContextMenu (role separator). */
 export const MenuSeparator = () => <div className="sg-menu__sep" role="separator" />;
 export type MenuLabelProps = {
   children: ReactNode;
@@ -370,7 +371,19 @@ export function Popover({ open, onClose, anchor, placement = 'bottom', width, ch
 }
 
 /* ================================================================================================ Action sheet */
-export type ActionSheetAction = { label: ReactNode; onSelect?: () => void; tone?: 'default' | 'danger'; icon?: ReactNode; disabled?: boolean };
+/** one row of an ActionSheet (its `actions`) */
+export type ActionSheetAction = {
+  /** the row's text */
+  label: ReactNode;
+  /** called when the row is chosen, after the sheet has asked to close (onClose with 'action') */
+  onSelect?: () => void;
+  /** 'danger' draws the row in the danger colour, for a destructive action */
+  tone?: 'default' | 'danger';
+  /** an icon before the label */
+  icon?: ReactNode;
+  /** the row cannot be chosen */
+  disabled?: boolean;
+};
 export type ActionSheetProps = {
   open: boolean; onClose: (reason: CloseReason) => void;
   /** a quiet heading above the actions; it names the sheet */
@@ -524,10 +537,29 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
 }
 
 /* ================================================================================================ Toast */
-export type ToastOptions = { title: ReactNode; description?: ReactNode; tone?: 'info' | 'success' | 'danger'; icon?: ReactNode; action?: { label: string; onClick: () => void }; duration?: number };
+/** What a toast shows and for how long: the argument of the function useToast returns */
+export type ToastOptions = {
+  /** the main line */
+  title: ReactNode;
+  /** a smaller line under the title */
+  description?: ReactNode;
+  /** 'info' (default), 'success' or 'danger', each with its own icon; a 'danger' toast is announced at once (role
+      alert), the others politely (role status) */
+  tone?: 'info' | 'success' | 'danger';
+  /** an icon in place of the tone's own */
+  icon?: ReactNode;
+  /** a button on the toast: pressing it calls `onClick`, then dismisses the toast */
+  action?: { label: string; onClick: () => void };
+  /** how long it stays, in ms (default 4000); the timer pauses while the pointer is over the toasts or focus is
+      inside one. Infinity keeps it until it is dismissed or pushed out by newer toasts (at most three show at once) */
+  duration?: number;
+};
 /* out: on its way out (pushed past the three shown, or dismissed by the app), so it leaves as a toast leaves */
 type ToastItem = ToastOptions & { id: number; out?: boolean };
 const ToastCtx = /* @__PURE__ */ createContext<(t: ToastOptions) => () => void>(() => () => {});
+/** Shows toasts in the nearest Toaster: `const toast = useToast(); const dismiss = toast({ title: 'Saved' })`.
+    @returns a function that shows a toast and returns a function that dismisses that toast. Outside a Toaster both
+    do nothing */
 export const useToast = () => useContext(ToastCtx);
 /* what a toast needs from its toaster: whether its clock is held (the pointer is over the toasts or the focus is in
    one, WCAG 2.2.1), and where to give the focus back when it leaves with the focus in it */

@@ -10,6 +10,7 @@ import { useAnchored } from './overlay-hooks';
 import { CheckIcon, ChevronDownIcon } from './icons';
 import { useMessages } from './messages';
 
+/** one choice of a Select or Combobox (in its `options`) */
 export type SelectOption<T extends string = string> = {
   /** the value this option stands for: what `value` and `onChange` carry when it is chosen */
   value: T;
@@ -19,11 +20,18 @@ export type SelectOption<T extends string = string> = {
   description?: ReactNode;
   /** an icon before the label, in the list and in the field once chosen */
   icon?: ReactNode;
+  /** shown, but cannot be chosen; the arrow keys pass it by */
   disabled?: boolean;
   /** text used for type-to-select when the label is not a string */
   textValue?: string;
 };
-export type SelectGroup<T extends string = string> = { label: ReactNode; options: SelectOption<T>[] };
+/** a named group of choices in a Select or Combobox (in its `options`) */
+export type SelectGroup<T extends string = string> = {
+  /** the group's heading in the list, which names the group */
+  label: ReactNode;
+  /** the choices in the group, in order */
+  options: SelectOption<T>[];
+};
 
 export type SelectProps<T extends string = string> = {
   /** the choices, in order, and named groups of them ({ label, options }) */

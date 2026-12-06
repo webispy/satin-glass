@@ -38,7 +38,11 @@ type OmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 /** A Link rendered through another component, e.g. a router link: Link takes that component's options (`to`, …), and
     the component must render an `<a href>` and pass on to it the ref, `className`, children, events and ARIA
     attributes. If `className` or `children` is a function of the component's state (as in a NavLink), it stays one. */
-export type LinkComponentProps<C extends ComponentType<any>> = LinkOwnProps & NoInnerHtml & { component: C } & OmitEach<ComponentPropsWithRef<C>, NotOwn>;
+export type LinkComponentProps<C extends ComponentType<any>> = LinkOwnProps & NoInnerHtml & {
+  /** the component to render in place of the `<a>`, such as a router's link; Link also takes that component's own
+      options (`to`, …) */
+  component: C;
+} & OmitEach<ComponentPropsWithRef<C>, NotOwn>;
 
 const Arrow = () => (
   <svg className="sg-link__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

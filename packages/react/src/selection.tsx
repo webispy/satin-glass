@@ -109,6 +109,7 @@ export const Radio = /* @__PURE__ */ forwardRef<HTMLInputElement, RadioProps>(fu
 });
 
 /* ================================================================================================ ChoiceList */
+/** one row of a ChoiceList (its `options`) */
 export type ChoiceOption<T extends string = string> = {
   /** the value this option stands for: what `value` and `onChange` carry when it is chosen */
   value: T;
@@ -128,6 +129,7 @@ export type ChoiceOption<T extends string = string> = {
       description truncate, so keep it short in every language. It sits inside the option's button, so it must not
       contain a control */
   trailing?: ReactNode;
+  /** shown, but cannot be chosen; Tab and the arrow keys pass it by */
   disabled?: boolean;
 };
 type ChoiceBase<T extends string> = {

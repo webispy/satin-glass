@@ -19,6 +19,7 @@ import { cx, useIsoLayoutEffect, type Tone } from './utils';
 import { CheckIcon } from './icons';
 import { useMessages } from './messages';
 
+/** a TimelineItem's place in a sequence of steps: done (a tick), current or upcoming (an empty ring) */
 export type TimelineStatus = 'done' | 'current' | 'upcoming';
 type Labels = { status?: Partial<Record<TimelineStatus, string>> };
 const LabelsCtx = /* @__PURE__ */ createContext<Labels | undefined>(undefined);
@@ -225,7 +226,7 @@ type ItemBase = {
 export type TimelineItemProps = ItemBase & (
   /** a step in a sequence */
   | {
-      /** makes it a step: done (a check), current (aria-current="step") or upcoming (an empty ring); not with tone or icon */
+      /** makes it a step: done (a tick), current (aria-current="step") or upcoming (an empty ring); not with tone or icon */
       status: TimelineStatus; tone?: never; icon?: never }
   /** an event in a log */
   | {

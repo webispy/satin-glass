@@ -1,17 +1,18 @@
 /* The reference's entries (reference/#/Button): one per exported component for an app developer looking up an option
    and for a designer or tester checking a build against the design language — its options first, then its parts with
    their tokens, variants, states, how each setting redraws it, motion, accessibility, and where it is shown and
-   tested; and the index of them all. scripts/docs-specs.mjs reads all of it from the stylesheets and the code into
-   generated/specs.json when the docs start or build. Each entry links to its demo in the gallery. */
+   tested; one per type (its fields, or its definition), per hook and per function (its signatures, parameters and
+   what it returns); and the index of them all. scripts/docs-specs.mjs reads all of it from the stylesheets and the
+   code into generated/specs.json when the docs start or build, and scripts/docs-props.mjs from the types into
+   generated/props.json. Each entry links to its demo in the gallery, where a demo names it. */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, List, ListItem, SearchField, Select, Text } from '@satin-glass/react';
 import { PanelsTopLeft } from 'lucide-react';
 import SPECS from '../generated/specs.json';
-import PROPS from '../generated/props.json';
-import { ApiTable } from '../api';
+import { ALL, ApiTable, CodeLines, Params, Returns, TypeText } from '../api';
 import { Page, Section } from '../shared';
 import { useSite } from '../frame';
-import { useLang, useT, type Pair } from '../i18n';
+import { L, useLang, useT, type Pair } from '../i18n';
 
 type Props = Record<string, string>;
 type Part = { cls: string; shape?: Props; vars?: Props; space?: Props; type?: Props; material?: Props };
@@ -23,10 +24,31 @@ type Spec = {
   a11y: { roles: string[]; aria: string[]; keys: string[]; focus: string[] };
   settings: string[]; styledIn: string[]; stylesheets: string[]; pages: string[]; suites: string[];
 };
-export const { components: COMPONENTS, types: TYPES } = SPECS as unknown as { components: Record<string, Spec>; types: Record<string, { category: string; demos: Demo[] }> };
-const OPTIONS = PROPS as unknown as Record<string, { props: { required: boolean; name: string }[] }>;
+type Other = { kind: 'type' | 'alias' | 'hook' | 'function'; category: string; demos: Demo[] };
+const specs = SPECS as unknown as {
+  components: Record<string, Spec>; types: Record<string, Other>; hooks: Record<string, Other>; functions: Record<string, Other>;
+};
+/* each without a prototype, like ALL: an export named toString is looked up as itself */
+const bare = <T,>(o: Record<string, T>): Record<string, T> => Object.assign(Object.create(null), o);
+export const COMPONENTS = bare(specs.components), TYPES = bare(specs.types), HOOKS = bare(specs.hooks), FUNCTIONS = bare(specs.functions);
+const OPTIONS = ALL as unknown as Record<string, { props?: { required: boolean; name: string }[] }>;
 export const NAMES = Object.keys(COMPONENTS);   /* in English export-name order (the generator sorts them) */
 export const TYPE_NAMES = Object.keys(TYPES);
+
+/* the index's and the rail's sections, in this order; a name is in one of them */
+export type GroupId = 'components' | 'types' | 'hooks' | 'functions';
+export const GROUPS: { id: GroupId; label: Pair; one: Pair; names: string[] }[] = [
+  { id: 'components', label: { en: 'Components', ko: '컴포넌트' }, one: { en: 'component', ko: '컴포넌트' }, names: NAMES },
+  { id: 'types', label: { en: 'Types', ko: '타입' }, one: { en: 'type', ko: '타입' }, names: TYPE_NAMES },
+  { id: 'hooks', label: { en: 'Hooks', ko: '훅' }, one: { en: 'hook', ko: '훅' }, names: Object.keys(HOOKS) },
+  { id: 'functions', label: { en: 'Functions', ko: '함수' }, one: { en: 'function', ko: '함수' }, names: Object.keys(FUNCTIONS) },
+];
+const SOURCES: Record<GroupId, Record<string, { category: string; demos: Demo[] }>> = { components: COMPONENTS, types: TYPES, hooks: HOOKS, functions: FUNCTIONS };
+/** The section an entry is in, or null for a name that has no entry. */
+export const groupOf = (name: string): GroupId | null => GROUPS.find((g) => own(SOURCES[g.id], name))?.id ?? null;
+const categoryOf = (name: string) => SOURCES[groupOf(name)!][name].category;
+/* English counts: "1 hook", "8 hooks" */
+const many = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
 export const CATEGORY: Record<string, Pair> = {
   foundation: { en: 'Foundation', ko: '기초' }, controls: { en: 'Controls', ko: '컨트롤' }, layout: { en: 'Layout', ko: '레이아웃' },
@@ -74,44 +96,53 @@ export function Index({ only, from }: { only?: string[]; from?: { id: string; la
     return () => cancelAnimationFrame(f);
   }, []);
   useEffect(() => { if (!only) { kept.q = q; kept.cat = cat; } }, [q, cat]);
-  const match = (n: string, c: string) => (!only || only.includes(n)) && (cat === 'all' || c === cat) && (!q.trim() || n.toLowerCase().includes(q.trim().toLowerCase().replace(/\s+/g, '')));
-  const shown = NAMES.filter((n) => match(n, COMPONENTS[n].category));
-  const types = TYPE_NAMES.filter((n) => match(n, TYPES[n].category));
-  const letters = [...new Set(shown.map((n) => n[0]))];
+  const match = (n: string) => (!only || only.includes(n)) && (cat === 'all' || categoryOf(n) === cat) && (!q.trim() || n.toLowerCase().includes(q.trim().toLowerCase().replace(/\s+/g, '')));
+  const groups = GROUPS.map((g) => ({ ...g, names: g.names.filter(match) }));
   const en = lang === 'ko' ? 'en' : undefined;
+  const row = (n: string) => {
+    const d = ALL[n] && 'description' in ALL[n] ? ALL[n].description : '';
+    return <ListItem key={n} href={`#/${n}`} chevron title={<code className="specs__name">{n}</code>}
+      subtitle={<>{t(CATEGORY[categoryOf(n)])}{d && <> · <span lang={en}>{d}</span></>}</>} />;
+  };
+  const INTRO: Record<GroupId, Pair | null> = {
+    components: null,
+    types: { en: 'The shapes that options, hooks and functions accept and return: an object type with its fields, any other type with its definition.', ko: '옵션, 훅, 함수가 주고받는 값의 형태입니다. 객체 타입은 필드를, 그 밖의 타입은 정의를 보여 줍니다.' },
+    hooks: { en: 'Called while a component renders or inside another hook, as React\'s own hooks are.', ko: 'React 훅처럼 컴포넌트 렌더링 중이나 다른 훅 안에서 호출합니다.' },
+    functions: { en: 'Plain functions: they read no theme or context, so they run anywhere.', ko: '테마나 컨텍스트를 읽지 않는 일반 함수라서 어디서든 호출할 수 있습니다.' },
+  };
   return (
     <Page title={t({ en: 'Reference', ko: '레퍼런스' })} intro={t({
-      en: 'One entry per component and type: its options, then its parts and tokens, variants, states, settings, motion and accessibility, generated from the types, the stylesheets and the code. Values are those of the default light theme and the Lively motion personality.',
-      ko: '컴포넌트와 타입마다 한 항목씩, 옵션과 함께 부위와 토큰, 변형, 상태, 설정, 모션, 접근성을 정리했습니다. 타입, 스타일시트, 코드에서 생성하며, 값은 기본 라이트 테마와 ‘생동’ 모션 성격 기준입니다.',
+      en: 'One entry per component, type, hook and function. A component\'s entry has its options, then its parts and tokens, variants, states, settings, motion and accessibility; a type\'s has its fields or its definition; a hook\'s or a function\'s has its signature, parameters and return value. All of it is generated from the types, the stylesheets and the code. Values are those of the default light theme and the Lively motion personality.',
+      ko: '컴포넌트, 타입, 훅, 함수마다 한 항목씩 정리했습니다. 컴포넌트 항목에는 옵션, 부위와 토큰, 변형, 상태, 설정, 모션, 접근성이 있고, 타입 항목에는 필드나 정의가, 훅과 함수 항목에는 시그니처, 매개변수, 반환값이 있습니다. 모두 타입, 스타일시트, 코드에서 생성하며, 값은 기본 라이트 테마와 ‘생동’ 모션 성격 기준입니다.',
     })}>
       {only && from && (
         <Text as="p" tone="secondary" className="specs__from">{t({ en: 'The entries the API tab of the gallery’s ', ko: '갤러리 ' })}<Link href={site('gallery', `#/${from.id}`)}>{t(from.label)}</Link>{t({ en: ' page used to list. ', ko: ' 페이지의 API 탭에 있던 항목입니다. ' })}<Link href="#/">{t({ en: 'All entries', ko: '전체 항목' })}</Link></Text>
       )}
       <div className="specs__tools">
-        <SearchField aria-label={t({ en: 'Find a component or type', ko: '컴포넌트나 타입 찾기' })} placeholder="Button, DataTable…" value={q} onChange={(e) => setQ(e.target.value)} clearable onClear={() => setQ('')} />
+        <SearchField aria-label={t({ en: 'Find a component, type, hook or function', ko: '컴포넌트, 타입, 훅, 함수 찾기' })} placeholder="Button, useToast…" value={q} onChange={(e) => setQ(e.target.value)} clearable onClear={() => setQ('')} />
         <Select aria-label={t({ en: 'Category', ko: '카테고리' })} value={cat} onChange={(v) => setCat(v)}
           options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, ...Object.entries(CATEGORY).map(([k, v]) => ({ value: k, label: t(v) }))]} />
       </div>
-      <p className="specs__count" aria-live="polite">{t({ en: `${shown.length} ${shown.length === 1 ? 'component' : 'components'}, ${types.length} ${types.length === 1 ? 'type' : 'types'}`, ko: `컴포넌트 ${shown.length}개, 타입 ${types.length}개` })}</p>
+      <p className="specs__count" aria-live="polite">{t({
+        en: groups.map((g) => many(g.names.length, g.one.en)).join(', '),
+        ko: groups.map((g) => `${g.one.ko} ${g.names.length}개`).join(', '),
+      })}</p>
       <div ref={list} onClickCapture={() => { kept.scroll = scrollY; }}>
-      {letters.map((l) => (
-        <Section key={l} title={l}>
-          <List className="specs__list">
-            {shown.filter((n) => n[0] === l).map((n) => (
-              <ListItem key={n} href={`#/${n}`} chevron
-                title={<code className="specs__name">{n}</code>}
-                subtitle={<>{t(CATEGORY[COMPONENTS[n].category])}{COMPONENTS[n].description && <> · <span lang={en}>{COMPONENTS[n].description}</span></>}</>} />
-            ))}
-          </List>
+      {groups.filter((g) => g.names.length > 0).map((g) => (
+        <Section key={g.id} headingId={`index-${g.id}`} title={t(g.label)} intro={INTRO[g.id] ? t(INTRO[g.id]!) : undefined}>
+          {/* the components, many, under their initials */}
+          {g.id === 'components'
+            ? [...new Set(g.names.map((n) => n[0]))].map((l) => (
+              <Fragment key={l}>
+                <h3 className="specs__letter">{l}</h3>
+                <List className="specs__list">{g.names.filter((n) => n[0] === l).map(row)}</List>
+              </Fragment>
+            ))
+            : <List className="specs__list">{g.names.map(row)}</List>}
         </Section>
       ))}
-      {types.length > 0 && (
-        <Section title={t({ en: 'Types', ko: '타입' })} intro={t({ en: 'Shapes that component options take (a column, a list item): their fields only.', ko: '컴포넌트 옵션이 받는 객체 타입(열, 목록의 항목)입니다. 필드만 있습니다.' })}>
-          <List className="specs__list">{types.map((n) => <ListItem key={n} href={`#/${n}`} chevron title={<code className="specs__name">{n}</code>} subtitle={t(CATEGORY[TYPES[n].category])} />)}</List>
-        </Section>
-      )}
       </div>
-      {!shown.length && !types.length && <Text tone="secondary">{t({ en: 'Nothing matches.', ko: '맞는 항목이 없습니다.' })}</Text>}
+      {groups.every((g) => !g.names.length) && <Text tone="secondary">{t({ en: 'Nothing matches.', ko: '맞는 항목이 없습니다.' })}</Text>}
     </Page>
   );
 }
@@ -132,9 +163,10 @@ function Demos({ demos }: { demos: Demo[] }) {
     </p>
   );
 }
+/* the entries before and after this one in its section of the index */
 function Neighbours({ name }: { name: string }) {
   const t = useT();
-  const list = COMPONENTS[name] ? NAMES : TYPE_NAMES, i = list.indexOf(name), prev = list[i - 1], next = list[i + 1];
+  const list = GROUPS.find((g) => g.id === groupOf(name))?.names ?? [], i = list.indexOf(name), prev = list[i - 1], next = list[i + 1];
   return (
     <nav className="specs__neighbours" aria-label={t({ en: 'Previous and next entries', ko: '이전·다음 항목' })}>
       {prev ? <Link href={`#/${prev}`}>← <code>{prev}</code></Link> : <span />}
@@ -174,13 +206,18 @@ function useFocusTitle() {
 }
 
 export function Sheet({ name }: { name: string }) {
-  const t = useT(), lang = useLang(), site = useSite(), s = COMPONENTS[name];
+  const t = useT(), site = useSite(), s = COMPONENTS[name];
   const ref = useFocusTitle();
   const options = OPTIONS[name]?.props ?? [];
-  const en = lang === 'ko' ? 'en' : undefined;
+  const e = ALL[name], parent = e?.kind === 'component' ? e.childOf : undefined;
   return (
-    <Page title={name} intro={<>{s.description && <span lang={en}>{s.description} </span>}<code className="spec__tag">{`import { ${name} } from '${s.import}'`}</code></>}>
+    <Page title={name} intro={<Head name={name} />}>
       <div ref={ref}><Demos demos={s.demos} /></div>
+      {parent && (
+        <Text as="p" className="specs__child"><L
+          en={<>Written as a direct child of <Link href={`#/${parent}`}><code>{parent}</code></Link>, which reads its options and draws it; <code>{name}</code> renders nothing on its own.</>}
+          ko={<><Link href={`#/${parent}`}><code>{parent}</code></Link>의 직접 자식으로 씁니다. <code>{parent}</code>가 옵션을 읽어 그리며, <code>{name}</code> 자체는 아무것도 렌더링하지 않습니다.</>} /></Text>
+      )}
       <Text as="p" tone="secondary" className="specs__basis">{t({ en: 'Values below are those of the default light theme and the Lively motion personality.', ko: '아래 값은 기본 라이트 테마와 ‘생동’ 모션 성격 기준입니다.' })}</Text>
       <Section title={t({ en: 'Options', ko: '옵션' })}><ApiTable name={name} heading={false} /></Section>
 
@@ -257,13 +294,64 @@ export function Sheet({ name }: { name: string }) {
   );
 }
 
+/* an entry's head under its name: what kind of entry it is, its description (the JSDoc, in English) and its import */
+function Head({ name }: { name: string }) {
+  const t = useT(), lang = useLang();
+  const g = groupOf(name)!, e = ALL[name], desc = e && 'description' in e ? e.description : '';
+  const category = SOURCES[g][name].category;
+  return (
+    <>
+      <span className="specs__kind">{t(GROUPS.find((x) => x.id === g)!.one)}</span>
+      {desc && <span lang={lang === 'ko' ? 'en' : undefined}>{desc} </span>}
+      <code className="spec__tag">{`import ${g === 'types' ? 'type ' : ''}{ ${name} } from '@satin-glass/react/${category}'`}</code>
+    </>
+  );
+}
+
+/** A type's entry: an object type's fields, or any other type's definition. */
 export function TypeSheet({ name }: { name: string }) {
-  const t = useT(), s = TYPES[name];
+  const t = useT(), s = TYPES[name], e = ALL[name];
   const ref = useFocusTitle();
   return (
-    <Page title={name} intro={t({ en: 'A type that component options take: its fields.', ko: '컴포넌트 옵션이 받는 타입입니다. 필드를 보여 줍니다.' })}>
+    <Page title={name} intro={<Head name={name} />}>
       <div ref={ref}><Demos demos={s.demos} /></div>
-      <Section title={t({ en: 'Fields', ko: '필드' })}><ApiTable name={name} heading={false} /></Section>
+      {e?.kind === 'alias'
+        ? <Section title={t({ en: 'Definition', ko: '정의' })}><CodeLines code={e.definition} self={name} /></Section>
+        : (
+          <Section title={t({ en: 'Fields', ko: '필드' })}>
+            {e?.kind === 'type' && e.generics && <p className="api__desc spec__generics"><code className="api__type">{name}<TypeText text={e.generics} self={name} /></code></p>}
+            <ApiTable name={name} heading={false} />
+          </Section>
+        )}
+      <Neighbours name={name} />
+    </Page>
+  );
+}
+
+/** A hook's or a function's entry: its signature, its parameters (none: no table) and what it returns; with several
+    signatures (overloads), a section for each with its own parameters and return value. */
+export function CallableSheet({ name }: { name: string }) {
+  const t = useT(), e = ALL[name], s = HOOKS[name] ?? FUNCTIONS[name];
+  const ref = useFocusTitle();
+  if (!e || (e.kind !== 'hook' && e.kind !== 'function')) return null;
+  return (
+    <Page title={name} intro={<Head name={name} />}>
+      <div ref={ref}><Demos demos={s.demos} /></div>
+      {e.signatures.length === 1 ? (
+        <>
+          <Section title={t({ en: 'Signature', ko: '시그니처' })}><CodeLines code={e.signatures[0].code} self={name} /></Section>
+          {e.signatures[0].params.length > 0 && <Section title={t({ en: 'Parameters', ko: '매개변수' })}><Params name={name} sig={e.signatures[0]} /></Section>}
+          <Section title={t({ en: 'Returns', ko: '반환값' })}><Returns name={name} sig={e.signatures[0]} /></Section>
+        </>
+      ) : e.signatures.map((sig, i) => (
+        <Section key={sig.code} title={t({ en: `Signature ${i + 1} of ${e.signatures.length}`, ko: `시그니처 ${i + 1}/${e.signatures.length}` })}>
+          <CodeLines code={sig.code} self={name} />
+          <h3 className="specs__sub">{t({ en: 'Parameters', ko: '매개변수' })}</h3>
+          <Params name={name} sig={sig} which={` (${i + 1})`} />
+          <h3 className="specs__sub">{t({ en: 'Returns', ko: '반환값' })}</h3>
+          <Returns name={name} sig={sig} />
+        </Section>
+      ))}
       <Neighbours name={name} />
     </Page>
   );

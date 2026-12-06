@@ -11,9 +11,16 @@ const names = (locale: string, style: 'narrow' | 'short' | 'long') => {
 };
 const order = (weekStartsOn: number) => Array.from({ length: 7 }, (_, i) => (i + weekStartsOn) % 7);
 
-/** "Every day" / "Weekdays" / "Weekends" / "Mon, Wed, Fri" (or "매일" / "주중" / "주말" / "월, 수, 금" for 'ko-KR');
-    `never` for none. A plain function, so it reads no theme: pass `locale` (from useLocale() in a component); the
-    default is 'en-US' */
+/** Describes a set of days as people say it: "Every day", "Weekdays", "Weekends" or "Mon, Wed, Fri", or
+    `options.never` when there are none. The phrases are built in for English and Korean (other locales get English);
+    the day names follow any locale. A plain function, so it reads no theme: pass `options.locale` (from useLocale()
+    in a component); the default is 'en-US'.
+    @param days the days, as in Date#getDay (0 = Sunday); in any order, repeats and numbers outside 0–6 ignored
+    @param options how to write them
+    @param options.locale the language of the words and day names (a BCP 47 tag)
+    @param options.weekStartsOn the day the list of names starts from: 0 = Sunday, 1 = Monday
+    @param options.never the text for no days (default "Never", in the locale's words)
+    @returns the days in words */
 export function describeWeekdays(days: number[], { locale = 'en-US', weekStartsOn = 0, never }: { locale?: string; weekStartsOn?: 0 | 1; never?: string } = {}): string {
   const t = messagesFor(locale).weekdays;
   const set = new Set(days.filter((d) => d >= 0 && d <= 6));

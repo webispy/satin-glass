@@ -19,6 +19,8 @@ import { CheckIcon, ChevronDownIcon, ClearIcon, CloseIcon } from './icons';
 import type { SelectGroup, SelectOption } from './select';
 import { useMessages } from './messages';
 
+/** why a Combobox's text changed (onInputChange): typing ('input'), choosing an option ('select'), the clear button
+    ('clear'), or a reset to the chosen value's text ('restore') */
 export type ComboboxInputReason = 'input' | 'select' | 'clear' | 'restore';
 type ComboboxCommon<T extends string> = {
   /** options and named groups, as Select; a rich (non-string) label needs textValue to be typed and matched */

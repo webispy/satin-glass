@@ -62,6 +62,7 @@ body { background: var(--sg-bg); }
 .docs__page { max-width: 980px; margin: 0 auto; padding: 8px 32px 96px; }
 .docs__page > header, .docs__content > header { margin: 20px 0 28px; }
 .docs__page > header p, .docs__content > header p { max-width: none; }
+.docs__content > header > :first-child { overflow-wrap: anywhere; }   /* a long entry name (LinkComponentProps) breaks rather than widen a phone's page */
 .docs__scrim { display: none; }
 @media (max-width: 900px) { .docs__scrim { display: block; } }
 
@@ -631,7 +632,7 @@ button.a2ui-code__head:focus-visible { outline: var(--sg-focus-outline); outline
 /* spec sheets (pages/specs.tsx): the API table's frame, with a list of token values per cell; only the parts table
    (five columns) keeps a minimum width and scrolls, the others wrap */
 .specs__tools { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; align-items: end; margin-top: 8px; }
-.specs__count { margin: 12px 0 0; color: var(--sg-label-secondary); font-size: 14px; }
+.specs__count { margin: 12px 0 16px; color: var(--sg-label-secondary); font-size: 14px; }
 .specs__name { font-family: var(--sg-font-mono); font-size: 15px; }
 .spec__note { margin-block-start: 8px; }
 .specs__neighbours { display: flex; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--sg-separator); }
@@ -674,6 +675,26 @@ header .section__refs { margin-top: 12px; }
 /* a demo section opened by its link (#/buttons/icon-buttons) lands a little below the header */
 .section[id] { scroll-margin-top: calc(24px + var(--site-head)); }
 .specs__from { margin: 12px 0 0; }
+/* the index's components under their initials; an entry's kind before its description, and a declarative child's note */
+.specs__letter { margin: 20px 0 6px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--sg-label-secondary); }
+.section > h2 + .specs__letter { margin-top: 8px; }
+.specs__kind { margin-inline-end: 8px; font-size: 13px; font-weight: 600; color: var(--sg-label-tertiary); }
+.specs__child { margin: 12px 0 0; font-size: 14px; }
+.specs__child code { font-family: var(--sg-font-mono); font-size: 13px; }
+/* a signature or a definition: code that wraps inside its block (keeping its indent), so a long one never widens the
+   page; type names in it, and in the option tables, link to their entries */
+.api__code { margin: 0; padding: 12px 14px; border-radius: var(--sg-radius-md); background: var(--sg-groove-soft); box-shadow: inset 0 0 0 1px var(--sg-separator); font-family: var(--sg-font-mono); font-size: 13px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; tab-size: 2; }
+.api__code + .api__code { margin-top: 8px; }
+[data-sg-theme$="-hc"] .api__code { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+.api__ref { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; border-radius: 2px; }
+.api__ref:focus-visible { outline: var(--sg-focus-outline); outline-offset: 1px; }
+@media (hover: hover) { .api__ref:hover { text-decoration-thickness: 2px; } }
+.api__returns { display: flex; flex-direction: column; gap: 6px; }
+.api__returns p { margin: 0; }
+.api__returns code { font-family: var(--sg-font-mono); font-size: 13px; }
+.spec__generics { margin-bottom: 8px; }
+.specs__sub { margin: 16px 0 8px; font-size: 15px; line-height: 20px; font-weight: 600; }   /* an overload's parameters and return value */
+.spec__generics code { font-family: var(--sg-font-mono); font-size: 13px; }
 
 /* the introduction: a top bar, the title and lede, the two ways in side by side (stacked on a phone), install and the
    principles; content up to 1120px */

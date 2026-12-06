@@ -6,8 +6,17 @@ import { ChevronRightIcon } from './icons';
 import { Menu, MenuItem } from './overlays';
 import { useMessages } from './messages';
 
+/** one level of a Breadcrumbs trail (its `items`) */
 export type Crumb = {
-  label: ReactNode; href?: string; onClick?: (e: MouseEvent) => void; icon?: ReactNode;
+  /** the level's name */
+  label: ReactNode;
+  /** where the level links to; without it the level is a button (give it `onClick`). The last level is the current
+      page, never a link */
+  href?: string;
+  /** called when the level is pressed, or chosen from the "…" menu when folded */
+  onClick?: (e: MouseEvent) => void;
+  /** an icon before the label */
+  icon?: ReactNode;
   /** a hover hint (the native title) on the level, and on its item in the "…" menu when folded, for the full text of a
       long label that the trail truncates with an ellipsis. Shown whether or not the label is truncated; no title is set
       when omitted. Screen readers already read the whole label; keyboard and touch cannot trigger a title, so keep

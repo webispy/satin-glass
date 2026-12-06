@@ -77,7 +77,7 @@ function Home() {
             </div>
             <div className="home__way-text">
               <Text variant="title-2" as="h2" id="way-reference"><BookOpenText aria-hidden="true" /> {t({ en: 'Reference', ko: '레퍼런스' })}</Text>
-              <Text tone="secondary"><L en="Every component and the types its options take, A–Z, plus the guides. Each component gives its options and spec: parts and tokens, states, motion, roles and keys." ko="모든 컴포넌트와 그 옵션에 쓰는 타입을 A–Z로. 옵션과 명세(부위와 토큰, 상태, 모션, 역할과 키)를 보여 주고, 가이드도 함께 담았습니다." /></Text>
+              <Text tone="secondary"><L en="Every component, type, hook and function, A–Z, plus the guides. Each component lists its options and spec: parts and tokens, states, motion, roles and keys; each type, its fields or definition; each hook and function, its signature." ko="모든 컴포넌트, 타입, 훅, 함수를 A–Z로. 컴포넌트는 옵션과 명세(부위와 토큰, 상태, 모션, 역할과 키)를, 타입은 필드나 정의를, 훅과 함수는 시그니처를 보여 주고, 가이드도 함께 담았습니다." /></Text>
               <Button href={site('reference')} variant="tinted" endIcon={<ArrowRight />}>{t({ en: 'Open the reference', ko: '레퍼런스 열기' })}</Button>
             </div>
           </article>

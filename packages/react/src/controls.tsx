@@ -31,6 +31,8 @@ export function Spinner({ size = 20, label, className, style }: {
 }
 
 /* ================================================================================================ Button */
+/** a button's look, from most to least emphasis: filled, tinted, glass (translucent, over content), neutral, plain (no
+    background) */
 export type ButtonVariant = 'filled' | 'tinted' | 'glass' | 'plain' | 'neutral';
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** the look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background) */
@@ -652,6 +654,7 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
 });
 
 /* ================================================================================================ Segmented control */
+/** one segment of a SegmentedControl (its `options`) */
 export type SegmentOption<T extends string> = {
   /** the value this option stands for: what `value` and `onChange` carry when it is chosen */
   value: T;
@@ -660,6 +663,7 @@ export type SegmentOption<T extends string> = {
   label: ReactNode;
   /** an icon before the label (required on every option with `iconOnly`) */
   icon?: ReactNode;
+  /** the segment cannot be chosen: a press, a drag and the arrow keys pass it by */
   disabled?: boolean;
 };
 export type SegmentedControlProps<T extends string> = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'aria-label' | 'children'> & {
@@ -715,13 +719,26 @@ export function SegmentedControl<T extends string>({ options, value, defaultValu
 }
 
 /* ================================================================================================ TabBar */
-export type TabProps = { value: string; label: ReactNode; icon?: ReactNode; badge?: ReactNode; disabled?: boolean };
-/** Declarative child of TabBar (rendered by TabBar). */
+export type TabProps = {
+  /** the value this tab stands for: what TabBar's `value` and `onChange` carry when it is selected */
+  value: string;
+  /** the tab's text, under its icon; with TabBar's `showLabels={false}` it still names the tab for screen readers */
+  label: ReactNode;
+  /** the icon above the label */
+  icon?: ReactNode;
+  /** a mark on the tab's icon, such as a Badge with a count */
+  badge?: ReactNode;
+  /** the tab cannot be selected: a press, a drag and the arrow keys pass it by */
+  disabled?: boolean;
+};
+/** One tab of a TabBar, written as its direct child. TabBar reads its options and draws the tab: Tab renders nothing
+    on its own. */
 export function Tab(_: TabProps): null { return null; }
 
 export type TabBarProps = Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'defaultValue' | 'aria-label' | 'children'> & {
   value?: string; defaultValue?: string; onChange?: (v: string) => void;
-  /** the tabs: one or more `Tab` elements, in the order they are shown */
+  /** the tabs: one or more `Tab` elements, in the order they are shown (TabBar reads their options and draws them; a
+      Tab renders nothing on its own) */
   children: ReactElement<TabProps> | ReactElement<TabProps>[];
   /** an action at the end of the bar, after a hairline (e.g. search): a TabBarAction. It is not a tab, so the
       selection never travels to it */

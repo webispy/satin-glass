@@ -9,12 +9,17 @@ import { glassClass } from './glass-class';
 import { cx, mergeRefs, useClient } from './utils';
 
 /* ================================================================================================ Theme */
+/** light or dark colours, or 'system' to follow the device (prefers-color-scheme) */
 export type ThemeMode = 'light' | 'dark' | 'system';
+/** standard or more contrast (the high-contrast themes), or 'system' to follow the device (prefers-contrast: more) */
 export type ThemeContrast = 'standard' | 'more' | 'system';
-/** how level −1 parts (rails, fields, troughs) are drawn: cut in, or a flat tint */
+/** how level −1 parts (rails, fields, troughs) are drawn: cut in ('inset'), or a flat tint ('flat') */
 export type GrooveStyle = 'inset' | 'flat';
+/** the settings a ThemeProvider takes as its `theme`; createTheme fills in the required ones */
 export type Theme = {
+  /** light or dark colours, or 'system' (createTheme's default) to follow the device */
   mode: ThemeMode;
+  /** standard or more contrast, or 'system' (createTheme's default) to follow the device */
   contrast: ThemeContrast;
   /** solid surfaces instead of glass ('system' follows prefers-reduced-transparency). The `sg-reduce-transparency`
       class on a ThemeProvider counts as true, panels in portals included. On any other element it reaches its
@@ -43,24 +48,52 @@ export type Theme = {
   composerControlsOverflow?: 'scroll' | 'wrap';
 };
 /** the theme with every 'system' setting resolved: what its element (and its portals) actually show */
-export type ResolvedTheme = Theme & { scheme: 'light' | 'dark'; name: 'light' | 'dark' | 'light-hc' | 'dark-hc'; reducedTransparency: boolean; reducedMotion: boolean; grooves: GrooveStyle; locale: string };
+export type ResolvedTheme = Theme & {
+  /** the colours shown: `mode` with 'system' resolved */
+  scheme: 'light' | 'dark';
+  /** the theme drawn: the scheme, with '-hc' under more contrast (the element's data-sg-theme) */
+  name: 'light' | 'dark' | 'light-hc' | 'dark-hc';
+  /** whether surfaces are solid instead of glass: `reduceTransparency` with 'system' resolved (or the
+      `sg-reduce-transparency` class on the provider) */
+  reducedTransparency: boolean;
+  /** whether motion is reduced: `reduceMotion` with 'system' resolved */
+  reducedMotion: boolean;
+  /** the groove style in effect: this theme's `grooves`, else an outer ThemeProvider's, else 'inset' */
+  grooves: GrooveStyle;
+  /** the language in effect: this theme's `locale`, else an outer ThemeProvider's, else 'en-US' */
+  locale: string;
+};
 
+/** Builds a complete Theme from the settings given: required settings left out follow the system ('system' for mode,
+    contrast, reduced transparency and reduced motion), with the pointer light on. Optional settings left unset
+    (`motion`, `grooves`, `locale`…) stay unset, so a ThemeProvider inherits them from an outer one.
+    @param t the settings to apply; any left out take the defaults above
+    @returns the theme, for a ThemeProvider's `theme` */
 export function createTheme(t: Partial<Theme> = {}): Theme {
   return { mode: 'system', contrast: 'system', reduceTransparency: 'system', reduceMotion: 'system', light: true, ...t };
 }
 
 const ThemeCtx = /* @__PURE__ */ createContext<ResolvedTheme>({ ...createTheme(), scheme: 'light', name: 'light', reducedTransparency: false, reducedMotion: false, grooves: 'inset', locale: 'en-US' });
+/** The theme in effect: the nearest ThemeProvider's, with its 'system' settings resolved. Outside any ThemeProvider,
+    it returns a light, standard-contrast theme with the pointer light on, nothing reduced and the locale 'en-US'.
+    @returns the resolved theme; it changes, and the component renders again, when the provider's theme or a system
+    preference it follows changes */
 export const useTheme = () => useContext(ThemeCtx);
 /* the locale some provider above set, if any: only a set one becomes `lang` (else the page's own lang stands) */
 const LangCtx = /* @__PURE__ */ createContext<string | undefined>(undefined);
-/** The locale in effect: the nearest ThemeProvider's `locale`, else 'en-US'. Components with a `locale` prop prefer
-    their own. Not read from the browser: the server and the client must render the same words */
+/** The locale in effect: the innermost ThemeProvider above that sets a `locale`, else 'en-US'. Components with a
+    `locale` option prefer their own. Not read from the browser: the server and the client must render the same text
+    and formats
+    @returns a BCP 47 tag, such as 'ko-KR' */
 export const useLocale = (): string => useContext(ThemeCtx).locale;
 /* whether a ThemeProvider is above: without one a portal writes no settings, so the page's own (system) ones apply */
 const ProvidedCtx = /* @__PURE__ */ createContext(false);
 
 /* the motion personality in effect (overlays rendered in a portal read it from here) */
 const MotionCtx = /* @__PURE__ */ createContext<MotionName | undefined>(undefined);
+/** The motion personality in effect: the innermost MotionScope or ThemeProvider above that sets one (a MotionScope's
+    `motion`, a ThemeProvider's `theme.motion`).
+    @returns 'calm', 'lively' or 'playful'; undefined when nothing above sets one (components then move as 'lively') */
 export const useMotion = () => useContext(MotionCtx);
 
 export type MotionScopeProps = {
@@ -177,7 +210,10 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
   );
 });
 
-/** Renders into document.body but keeps the surrounding theme. */
+/** Renders its children into document.body, for a panel that must not be clipped or covered by the page around it.
+    Inside a ThemeProvider it keeps the surrounding theme: scheme, contrast, motion personality, reduced transparency,
+    reduced motion, groove style and language, and the nearest ThemeProvider's own `theme.tokens` (not an outer
+    one's). Renders nothing on the server or during hydration; mounts right after. */
 export function Portal({ children, className }: { children: ReactNode; className?: string }) {
   const t = useTheme();
   const motion = useMotion();
@@ -203,9 +239,10 @@ export function Portal({ children, className }: { children: ReactNode; className
 /* P (which declares `as`, each component in its own words) and the props of the element or component rendered */
 type PolyProps<E extends ElementType, P> = P & Omit<ComponentPropsWithoutRef<E>, keyof P | 'as'>;
 
+/** how dense glass is: regular, strong (panels to read from), subtle, clear (over photos) */
 export type GlassVariant = 'regular' | 'strong' | 'subtle' | 'clear';
 /** how high the glass sits: floating (level 3: bars, menus, panels, toasts) or an overlay over a scrim (level 4:
-    sheets, dialogs). The variant is only how dense it is */
+    sheets, dialogs). Density is set separately by GlassVariant */
 export type GlassLevel = 'float' | 'overlay';
 export type GlassOwnProps = {
   /** how dense the glass is: regular, strong (panels to read from), subtle, clear (over photos) */
@@ -223,9 +260,12 @@ export type GlassOwnProps = {
   pressable?: boolean;
 };
 
-/** Hook form: registers an element with the pointer light. `enabled` says whether the element takes the light at all
-    (a control that is glass only in one variant); `own` is the element's own option, which wins over the nearest
-    theme's `light` (the usual precedence: the component, then the ThemeProvider). */
+/** Registers an element with the pointer light. `enabled` says whether the element takes the light at all
+    (e.g. a control that is glass only in one variant); `own` is the element's own option, which wins over the nearest
+    theme's `light` (the usual precedence: the component, then the ThemeProvider).
+    @param enabled whether the element takes the light at all
+    @param own the element's own setting (a component's `light` option); unset, the theme's `light` decides
+    @returns a callback ref: pass it as the element's `ref` */
 export function useGlassLight(enabled = true, own?: boolean) {
   const t = useTheme();
   const [el, setEl] = useState<HTMLElement | null>(null);

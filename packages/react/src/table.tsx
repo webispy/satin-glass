@@ -21,9 +21,12 @@ import { Button, type ButtonVariant } from './controls';
 import { Popover } from './overlays';
 import { messagesFor, useLocaleOf, useMessages } from './messages';
 
+/** a sort's direction: ascending or descending */
 export type SortDir = 'asc' | 'desc';
+/** how a DataTable is sorted: the column's `key` and the direction, or null for the rows' own order */
 export type SortState = { key: string; dir: SortDir } | null;
 
+/** one column of a DataTable (its `columns`), for rows of type T */
 export type Column<T> = {
   /** identifies the column (sorting, hiding, React keys); also the row field shown when there is no `render` */
   key: string;

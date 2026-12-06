@@ -1,4 +1,87 @@
 {
+ "useControllable": {
+  "kind": "hook",
+  "category": "foundation",
+  "description": "A value that is controlled when `value` is given and uncontrolled otherwise, as the components' own `value`, `defaultValue` and `onChange` options are. Not for a value that is itself a function: React would call it as an initialiser or an updater.",
+  "signatures": [
+   {
+    "code": "useControllable<T>(\n  value: T | undefined,\n  defaultValue: T,\n  onChange?: (v: T) => void,\n): [T, (v: T) => void]",
+    "params": [
+     {
+      "name": "value",
+      "type": "T | undefined",
+      "required": true,
+      "default": null,
+      "description": "The controlled value; undefined leaves the hook to keep the value itself."
+     },
+     {
+      "name": "defaultValue",
+      "type": "T",
+      "required": true,
+      "default": null,
+      "description": "The starting value while uncontrolled."
+     },
+     {
+      "name": "onChange",
+      "type": "(v: T) => void",
+      "required": false,
+      "default": null,
+      "description": "Called with the new value whenever the setter is called, controlled or not."
+     }
+    ],
+    "returns": {
+     "type": "[T, (v: T) => void]",
+     "description": "The current value, and a function that sets it: it keeps the new value when uncontrolled, and calls `onChange` either way."
+    }
+   }
+  ]
+ },
+ "useImageTint": {
+  "kind": "hook",
+  "category": "foundation",
+  "description": "Average colour of an image (for tinted glass over media), read from a 16 × 16 canvas whenever `src` changes.",
+  "signatures": [
+   {
+    "code": "useImageTint(src: string | undefined): string | undefined",
+    "params": [
+     {
+      "name": "src",
+      "type": "string | undefined",
+      "required": true,
+      "default": null,
+      "description": "The image's URL; a cross-origin image needs CORS for its pixels to be read."
+     }
+    ],
+    "returns": {
+     "type": "string | undefined",
+     "description": "The colour as rgb(…), once the image has loaded and its pixels have been read; undefined until then. Changing `src` keeps the previous colour until the new image has been read."
+    }
+   }
+  ]
+ },
+ "createTheme": {
+  "kind": "function",
+  "category": "foundation",
+  "description": "Builds a complete Theme from the settings given: required settings left out follow the system ('system' for mode, contrast, reduced transparency and reduced motion), with the pointer light on. Optional settings left unset (`motion`, `grooves`, `locale`…) stay unset, so a ThemeProvider inherits them from an outer one.",
+  "signatures": [
+   {
+    "code": "createTheme(t: Partial<Theme> = {}): Theme",
+    "params": [
+     {
+      "name": "t",
+      "type": "Partial<Theme>",
+      "required": false,
+      "default": "{}",
+      "description": "The settings to apply; any left out take the defaults above."
+     }
+    ],
+    "returns": {
+     "type": "Theme",
+     "description": "The theme, for a ThemeProvider's `theme`."
+    }
+   }
+  ]
+ },
  "MotionScope": {
   "kind": "component",
   "category": "foundation",
@@ -21,6 +104,60 @@
    }
   ],
   "inherits": []
+ },
+ "Portal": {
+  "kind": "component",
+  "category": "foundation",
+  "description": "Renders its children into document.body, for a panel that must not be clipped or covered by the page around it. Inside a ThemeProvider it keeps the surrounding theme: scheme, contrast, motion personality, reduced transparency, reduced motion, groove style and language, and the nearest ThemeProvider's own `theme.tokens` (not an outer one's). Renders nothing on the server or during hydration; mounts right after.",
+  "props": [
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The content.",
+    "common": true
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   }
+  ],
+  "inherits": []
+ },
+ "useGlassLight": {
+  "kind": "hook",
+  "category": "foundation",
+  "description": "Registers an element with the pointer light. `enabled` says whether the element takes the light at all (e.g. a control that is glass only in one variant); `own` is the element's own option, which wins over the nearest theme's `light` (the usual precedence: the component, then the ThemeProvider).",
+  "signatures": [
+   {
+    "code": "useGlassLight(\n  enabled: boolean = true,\n  own?: boolean,\n): Dispatch<SetStateAction<HTMLElement | null>>",
+    "params": [
+     {
+      "name": "enabled",
+      "type": "boolean",
+      "required": false,
+      "default": "true",
+      "description": "Whether the element takes the light at all."
+     },
+     {
+      "name": "own",
+      "type": "boolean",
+      "required": false,
+      "default": null,
+      "description": "The element's own setting (a component's `light` option); unset, the theme's `light` decides."
+     }
+    ],
+    "returns": {
+     "type": "Dispatch<SetStateAction<HTMLElement | null>>",
+     "description": "A callback ref: pass it as the element's `ref`."
+    }
+   }
+  ]
  },
  "Divider": {
   "kind": "component",
@@ -50,6 +187,51 @@
    "AriaAttributes",
    "DOMAttributes",
    "HTMLAttributes"
+  ]
+ },
+ "useTheme": {
+  "kind": "hook",
+  "category": "foundation",
+  "description": "The theme in effect: the nearest ThemeProvider's, with its 'system' settings resolved. Outside any ThemeProvider, it returns a light, standard-contrast theme with the pointer light on, nothing reduced and the locale 'en-US'.",
+  "signatures": [
+   {
+    "code": "useTheme(): ResolvedTheme",
+    "params": [],
+    "returns": {
+     "type": "ResolvedTheme",
+     "description": "The resolved theme; it changes, and the component renders again, when the provider's theme or a system preference it follows changes."
+    }
+   }
+  ]
+ },
+ "useLocale": {
+  "kind": "hook",
+  "category": "foundation",
+  "description": "The locale in effect: the innermost ThemeProvider above that sets a `locale`, else 'en-US'. Components with a `locale` option prefer their own. Not read from the browser: the server and the client must render the same text and formats.",
+  "signatures": [
+   {
+    "code": "useLocale(): string",
+    "params": [],
+    "returns": {
+     "type": "string",
+     "description": "A BCP 47 tag, such as 'ko-KR'."
+    }
+   }
+  ]
+ },
+ "useMotion": {
+  "kind": "hook",
+  "category": "foundation",
+  "description": "The motion personality in effect: the innermost MotionScope or ThemeProvider above that sets one (a MotionScope's `motion`, a ThemeProvider's `theme.motion`).",
+  "signatures": [
+   {
+    "code": "useMotion(): MotionName | undefined",
+    "params": [],
+    "returns": {
+     "type": "MotionName | undefined",
+     "description": "'calm', 'lively' or 'playful'; undefined when nothing above sets one (components then move as 'lively')."
+    }
+   }
   ]
  },
  "ThemeProvider": {
@@ -972,43 +1154,6 @@
    "HTMLAttributes",
    "RefAttributes"
   ]
- },
- "SegmentOption": {
-  "kind": "type",
-  "category": "controls",
-  "description": "",
-  "props": [
-   {
-    "name": "value",
-    "type": "T",
-    "required": true,
-    "default": null,
-    "description": "The value this option stands for: what `value` and `onChange` carry when it is chosen."
-   },
-   {
-    "name": "label",
-    "type": "ReactNode",
-    "required": true,
-    "default": null,
-    "description": "The segment's text; with `iconOnly` it names the segment for assistive technology, and a string label is also its tooltip."
-   },
-   {
-    "name": "icon",
-    "type": "ReactNode",
-    "required": false,
-    "default": null,
-    "description": "An icon before the label (required on every option with `iconOnly`)."
-   },
-   {
-    "name": "disabled",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Cannot be used, and says so to assistive technology.",
-    "common": true
-   }
-  ],
-  "inherits": []
  },
  "SegmentedControl": {
   "kind": "component",
@@ -2342,7 +2487,7 @@
    },
    {
     "name": "labels",
-    "type": "Labels",
+    "type": "{ status?: Partial<Record<TimelineStatus, string>> }",
     "required": false,
     "default": null,
     "description": "What a screen reader hears for each status (default Completed / Current / Upcoming)."
@@ -2442,7 +2587,7 @@
     "type": "TimelineStatus",
     "required": false,
     "default": null,
-    "description": "Makes it a step: done (a check), current (aria-current=\"step\") or upcoming (an empty ring); not with tone or icon."
+    "description": "Makes it a step: done (a tick), current (aria-current=\"step\") or upcoming (an empty ring); not with tone or icon."
    },
    {
     "name": "tone",
@@ -2460,6 +2605,50 @@
    }
   ],
   "inherits": []
+ },
+ "Tab": {
+  "kind": "component",
+  "category": "navigation",
+  "description": "One tab of a TabBar, written as its direct child. TabBar reads its options and draws the tab: Tab renders nothing on its own.",
+  "props": [
+   {
+    "name": "value",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The value this tab stands for: what TabBar's `value` and `onChange` carry when it is selected."
+   },
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The tab's text, under its icon; with TabBar's `showLabels={false}` it still names the tab for screen readers."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The icon above the label."
+   },
+   {
+    "name": "badge",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A mark on the tab's icon, such as a Badge with a count."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The tab cannot be selected: a press, a drag and the arrow keys pass it by."
+   }
+  ],
+  "inherits": [],
+  "childOf": "TabBar"
  },
  "TabBar": {
   "kind": "component",
@@ -2502,7 +2691,7 @@
     "type": "ReactElement<TabProps, string | JSXElementConstructor<any>> | ReactElement<TabProps, string | JSXElementConstructor<any>>[]",
     "required": true,
     "default": null,
-    "description": "The tabs: one or more `Tab` elements, in the order they are shown."
+    "description": "The tabs: one or more `Tab` elements, in the order they are shown (TabBar reads their options and draws them; a Tab renders nothing on its own)."
    },
    {
     "name": "action",
@@ -2831,6 +3020,21 @@
   ],
   "inherits": []
  },
+ "useNavigation": {
+  "kind": "hook",
+  "category": "navigation",
+  "description": "Gives the controls inside a page the NavigationStack it is in, to push and pop pages. Throws when called outside a NavigationStack.",
+  "signatures": [
+   {
+    "code": "useNavigation(): NavigationApi",
+    "params": [],
+    "returns": {
+     "type": "NavigationApi",
+     "description": "The nearest NavigationStack's actions (push, pop, popToRoot) and its depth."
+    }
+   }
+  ]
+ },
  "NavigationStack": {
   "kind": "component",
   "category": "navigation",
@@ -3012,6 +3216,43 @@
    }
   ],
   "inherits": []
+ },
+ "pageWindow": {
+  "kind": "function",
+  "category": "navigation",
+  "description": "The page numbers to show: 1 … 4 5 [6] 7 8 … 20 (gaps as null). Always the same length while the current page moves through the middle, so the buttons do not jump around under the pointer. Pagination uses it; it is exported for a pager drawn another way.",
+  "signatures": [
+   {
+    "code": "pageWindow(\n  page: number,\n  count: number,\n  siblings: number = 1,\n): (number | null)[]",
+    "params": [
+     {
+      "name": "page",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "The current page, counted from 1."
+     },
+     {
+      "name": "count",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "How many pages there are."
+     },
+     {
+      "name": "siblings",
+      "type": "number",
+      "required": false,
+      "default": "1",
+      "description": "How many pages to show on each side of the current one."
+     }
+    ],
+    "returns": {
+     "type": "(number | null)[]",
+     "description": "The page numbers in order, with null where a gap (…) goes; every page when they all fit."
+    }
+   }
+  ]
  },
  "Pagination": {
   "kind": "component",
@@ -3339,122 +3580,6 @@
    "RefAttributes"
   ]
  },
- "ChoiceOption": {
-  "kind": "type",
-  "category": "selection",
-  "description": "",
-  "props": [
-   {
-    "name": "value",
-    "type": "T",
-    "required": true,
-    "default": null,
-    "description": "The value this option stands for: what `value` and `onChange` carry when it is chosen."
-   },
-   {
-    "name": "label",
-    "type": "ReactNode",
-    "required": true,
-    "default": null,
-    "description": "The row's title; it alone names the option."
-   },
-   {
-    "name": "description",
-    "type": "ReactNode",
-    "required": false,
-    "default": null,
-    "description": "A second, smaller line under the title, read as the option's description."
-   },
-   {
-    "name": "icon",
-    "type": "ReactNode",
-    "required": false,
-    "default": null,
-    "description": "An icon in a coloured tile at the start of the row, or plain with `plainIcon`; 18 px unless the CSS variable `--sg-list-leading-icon-size` is set on the list or around it, as for ListItem's `leading`."
-   },
-   {
-    "name": "tileColor",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The icon tile's colour, any CSS colour (default: the accent)."
-   },
-   {
-    "name": "plainIcon",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "The icon without a tile, in the accent colour (`tileColor` is then ignored)."
-   },
-   {
-    "name": "trailing",
-    "type": "ReactNode",
-    "required": false,
-    "default": null,
-    "description": "Short detail text or a Badge at the end of the row, before the check mark (\"12 min\", \"Coming soon\"); read after `description` as the option's description, not its name. It keeps its width while the title and the description truncate, so keep it short in every language. It sits inside the option's button, so it must not contain a control."
-   },
-   {
-    "name": "disabled",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Cannot be used, and says so to assistive technology.",
-    "common": true
-   }
-  ],
-  "inherits": []
- },
- "SelectOption": {
-  "kind": "type",
-  "category": "selection",
-  "description": "",
-  "props": [
-   {
-    "name": "value",
-    "type": "T",
-    "required": true,
-    "default": null,
-    "description": "The value this option stands for: what `value` and `onChange` carry when it is chosen."
-   },
-   {
-    "name": "label",
-    "type": "ReactNode",
-    "required": true,
-    "default": null,
-    "description": "The option's text, also shown in the field once chosen."
-   },
-   {
-    "name": "description",
-    "type": "ReactNode",
-    "required": false,
-    "default": null,
-    "description": "A second, smaller line under the label, in the list only."
-   },
-   {
-    "name": "icon",
-    "type": "ReactNode",
-    "required": false,
-    "default": null,
-    "description": "An icon before the label, in the list and in the field once chosen."
-   },
-   {
-    "name": "disabled",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Cannot be used, and says so to assistive technology.",
-    "common": true
-   },
-   {
-    "name": "textValue",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Text used for type-to-select when the label is not a string."
-   }
-  ],
-  "inherits": []
- },
  "Select": {
   "kind": "component",
   "category": "selection",
@@ -3777,6 +3902,29 @@
    }
   ],
   "inherits": []
+ },
+ "toISODate": {
+  "kind": "function",
+  "category": "selection",
+  "description": "A day as an ISO 8601 date, \"2026-12-06\", in local time (unlike Date#toISOString, which uses UTC): the value DatePicker writes to its hidden form field.",
+  "signatures": [
+   {
+    "code": "toISODate(d: Date): string",
+    "params": [
+     {
+      "name": "d",
+      "type": "Date",
+      "required": true,
+      "default": null,
+      "description": "The day; its time of day is ignored."
+     }
+    ],
+    "returns": {
+     "type": "string",
+     "description": "A 'YYYY-MM-DD' string; years outside 0–9999 have a sign and six digits ('-000001'), as ISO 8601 expanded years do."
+    }
+   }
+  ]
  },
  "Calendar": {
   "kind": "component",
@@ -4706,35 +4854,35 @@
   ],
   "inherits": []
  },
- "WheelOption": {
-  "kind": "type",
+ "toTimeString": {
+  "kind": "function",
   "category": "selection",
-  "description": "",
-  "props": [
+  "description": "\"HH:mm\" (24 h) from hours and minutes: the value TimeWheel and TimePicker take and give.",
+  "signatures": [
    {
-    "name": "value",
-    "type": "T",
-    "required": true,
-    "default": null,
-    "description": "The value this option stands for: what `value` and `onChange` carry when it is chosen."
-   },
-   {
-    "name": "label",
-    "type": "string",
-    "required": true,
-    "default": null,
-    "description": "The row's text, read as the value; typing its first letters on the column jumps to it. When every row's text starts with a whole number (10, 05, 1월, 2026년), that number is the column's numeric value for assistive technology."
-   },
-   {
-    "name": "disabled",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Cannot be used, and says so to assistive technology.",
-    "common": true
+    "code": "toTimeString(h: number, m: number): string",
+    "params": [
+     {
+      "name": "h",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "The hour, 0–23."
+     },
+     {
+      "name": "m",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "The minute, 0–59."
+     }
+    ],
+    "returns": {
+     "type": "string",
+     "description": "The time with each part zero-padded, e.g. '07:05'."
+    }
    }
-  ],
-  "inherits": []
+  ]
  },
  "TimePicker": {
   "kind": "component",
@@ -4880,6 +5028,57 @@
   "inherits": [
    "Attributes",
    "RefAttributes"
+  ]
+ },
+ "describeWeekdays": {
+  "kind": "function",
+  "category": "selection",
+  "description": "Describes a set of days as people say it: \"Every day\", \"Weekdays\", \"Weekends\" or \"Mon, Wed, Fri\", or `options.never` when there are none. The phrases are built in for English and Korean (other locales get English); the day names follow any locale. A plain function, so it reads no theme: pass `options.locale` (from useLocale() in a component); the default is 'en-US'.",
+  "signatures": [
+   {
+    "code": "describeWeekdays(\n  days: number[],\n  options: { locale?: string; weekStartsOn?: 0 | 1; never?: string } = {},\n): string",
+    "params": [
+     {
+      "name": "days",
+      "type": "number[]",
+      "required": true,
+      "default": null,
+      "description": "The days, as in Date#getDay (0 = Sunday); in any order, repeats and numbers outside 0–6 ignored."
+     },
+     {
+      "name": "options",
+      "type": "{ locale?: string; weekStartsOn?: 0 | 1; never?: string }",
+      "required": false,
+      "default": "{}",
+      "description": "How to write them."
+     },
+     {
+      "name": "options.locale",
+      "type": "string",
+      "required": false,
+      "default": "'en-US'",
+      "description": "The language of the words and day names (a BCP 47 tag)."
+     },
+     {
+      "name": "options.weekStartsOn",
+      "type": "0 | 1",
+      "required": false,
+      "default": "0",
+      "description": "The day the list of names starts from: 0 = Sunday, 1 = Monday."
+     },
+     {
+      "name": "options.never",
+      "type": "string",
+      "required": false,
+      "default": null,
+      "description": "The text for no days (default \"Never\", in the locale's words)."
+     }
+    ],
+    "returns": {
+     "type": "string",
+     "description": "The days in words."
+    }
+   }
   ]
  },
  "WeekdayPicker": {
@@ -5561,6 +5760,13 @@
   ],
   "inherits": []
  },
+ "MenuSeparator": {
+  "kind": "component",
+  "category": "overlays",
+  "description": "A line between groups of items in a Menu or ContextMenu (role separator).",
+  "props": [],
+  "inherits": []
+ },
  "MenuLabel": {
   "kind": "component",
   "category": "overlays",
@@ -5583,6 +5789,21 @@
    }
   ],
   "inherits": []
+ },
+ "useToast": {
+  "kind": "hook",
+  "category": "overlays",
+  "description": "Shows toasts in the nearest Toaster: `const toast = useToast(); const dismiss = toast({ title: 'Saved' })`.",
+  "signatures": [
+   {
+    "code": "useToast(): (t: ToastOptions) => () => void",
+    "params": [],
+    "returns": {
+     "type": "(t: ToastOptions) => () => void",
+     "description": "A function that shows a toast and returns a function that dismisses that toast. Outside a Toaster both do nothing."
+    }
+   }
+  ]
  },
  "Drawer": {
   "kind": "component",
@@ -5659,21 +5880,21 @@
    },
    {
     "name": "minHeight",
-    "type": "Length",
+    "type": "number | string",
     "required": false,
     "default": null,
     "description": "The minimum height the grip allows (default: the header plus a few lines)."
    },
    {
     "name": "maxHeight",
-    "type": "Length",
+    "type": "number | string",
     "required": false,
     "default": null,
     "description": "The maximum height the grip allows (default: the screen)."
    },
    {
     "name": "defaultHeight",
-    "type": "Length",
+    "type": "number | string",
     "required": false,
     "default": null,
     "description": "The starting height when uncontrolled; what the user sets is kept while the drawer stays mounted."
@@ -5694,14 +5915,14 @@
    },
    {
     "name": "width",
-    "type": "Length",
+    "type": "number | string",
     "required": false,
     "default": null,
     "description": "The width of a start / end drawer: px or any CSS length."
    },
    {
     "name": "height",
-    "type": "Length",
+    "type": "number | string",
     "required": false,
     "default": null,
     "description": "The height of a top / bottom drawer: px or any CSS length (default half the screen); with `resizable`, set it to control the height (use with `onHeightChange`)."
@@ -6323,104 +6544,42 @@
   ],
   "inherits": []
  },
- "Column": {
-  "kind": "type",
+ "niceTicks": {
+  "kind": "function",
   "category": "data",
-  "description": "",
-  "props": [
+  "description": "Rounded axis ticks in steps of 1, 2, 2.5 or 5 × 10ⁿ. The charts use it for their value axes.",
+  "signatures": [
    {
-    "name": "key",
-    "type": "string",
-    "required": true,
-    "default": null,
-    "description": "Identifies the column (sorting, hiding, React keys); also the row field shown when there is no `render`."
-   },
-   {
-    "name": "header",
-    "type": "ReactNode",
-    "required": true,
-    "default": null,
-    "description": "The column's title in the header."
-   },
-   {
-    "name": "subheader",
-    "type": "ReactNode",
-    "required": false,
-    "default": null,
-    "description": "Second header line: units, sample size…"
-   },
-   {
-    "name": "description",
-    "type": "ReactNode",
-    "required": false,
-    "default": null,
-    "description": "What the column means (shown on hover / focus of the header)."
-   },
-   {
-    "name": "group",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Consecutive columns with the same group share a header above them."
-   },
-   {
-    "name": "width",
-    "type": "number",
-    "required": false,
-    "default": null,
-    "description": "Width in px (default 120); the table is as wide as its columns and scrolls sideways when narrower."
-   },
-   {
-    "name": "align",
-    "type": "\"center\" | \"end\" | \"start\"",
-    "required": false,
-    "default": null,
-    "description": "Where the content sits; numbers usually go at the end, in tabular figures."
-   },
-   {
-    "name": "sortable",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "The header becomes a button that sorts by this column (ascending, descending, off)."
-   },
-   {
-    "name": "firstSort",
-    "type": "SortDir",
-    "required": false,
-    "default": null,
-    "description": "First direction when sorting by this column (numbers where higher is better: 'desc')."
-   },
-   {
-    "name": "value",
-    "type": "((row: T) => unknown)",
-    "required": false,
-    "default": null,
-    "description": "Value to sort by (default: row[key])."
-   },
-   {
-    "name": "render",
-    "type": "((row: T, ctx: { index: number; selected: boolean; pinned: boolean; }) => ReactNode)",
-    "required": false,
-    "default": null,
-    "description": "The cell's content (default: `row[key]`); `pinned` is true in a summary row."
-   },
-   {
-    "name": "sticky",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Stays in view when the table scrolls sideways (leading columns only)."
-   },
-   {
-    "name": "hideable",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Can be hidden from a ColumnChooser (default: yes, except sticky columns — they say which row is which)."
+    "code": "niceTicks(min: number, max: number, count: number = 5): number[]",
+    "params": [
+     {
+      "name": "min",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "The smallest value to show."
+     },
+     {
+      "name": "max",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "The largest value to show (the two may come in either order)."
+     },
+     {
+      "name": "count",
+      "type": "number",
+      "required": false,
+      "default": "5",
+      "description": "About how many steps to divide the domain into (below 1 counts as 1)."
+     }
+    ],
+    "returns": {
+     "type": "number[]",
+     "description": "The ticks, from below `min` (or at it) to above `max` (or at it): two at least, or none when `count` is NaN; [0, 1] when an end is not finite."
+    }
    }
-  ],
-  "inherits": []
+  ]
  },
  "LineChart": {
   "kind": "component",
@@ -6478,7 +6637,7 @@
    },
    {
     "name": "yFormat",
-    "type": "Fmt",
+    "type": "(v: number) => string",
     "required": false,
     "default": null,
     "description": "Writes the values on the axis, in the tooltip and in the table (default: the locale's numbers, compact from 10,000)."
@@ -6622,14 +6781,14 @@
    },
    {
     "name": "xFormat",
-    "type": "Fmt",
+    "type": "(v: number) => string",
     "required": false,
     "default": null,
     "description": "Writes the x values (axis, tooltip, table; default: the locale's numbers, compact from 10,000)."
    },
    {
     "name": "yFormat",
-    "type": "Fmt",
+    "type": "(v: number) => string",
     "required": false,
     "default": null,
     "description": "Writes the y values (axis, tooltip, table; default: the locale's numbers, compact from 10,000)."
@@ -6762,7 +6921,7 @@
    },
    {
     "name": "yFormat",
-    "type": "Fmt",
+    "type": "(v: number) => string",
     "required": false,
     "default": null,
     "description": "Writes the values on the axis, in the tooltip and in the table (default: the locale's numbers, compact from 10,000)."
@@ -6833,7 +6992,7 @@
    },
    {
     "name": "format",
-    "type": "Fmt",
+    "type": "(v: number) => string",
     "required": false,
     "default": null,
     "description": "Writes the values in the legend, the middle and what is read out (default: the locale's numbers, compact from 10,000)."
@@ -7405,7 +7564,7 @@
    },
    {
     "name": "labels",
-    "type": "MessageWords",
+    "type": "{ you?: string; assistant?: string; system?: string; sending?: string; notSent?: string; retry?: string; actions?: string }",
     "required": false,
     "default": null,
     "description": "Words of its own, over the locale's: who spoke when there is no author (\"You\", \"Assistant\", \"System\"), the delivery line (\"Sending\", \"Not sent\"), its Retry button, and the actions group's name."
@@ -7573,7 +7732,7 @@
    },
    {
     "name": "labels",
-    "type": "MessageListWords",
+    "type": "{ conversation?: string; jumpToLatest?: string; newMessages?: (count: number, formatted: string) => string; loadOlder?: string; loadingOlder?: string; loadOlderFailed?: string; showAll?: string; today?: string; yesterday?: string }",
     "required": false,
     "default": "{}",
     "description": "Words of its own, over the locale's: the scroller's name (an `aria-labelledby` or `aria-label` wins), the jump button and its count, the earlier-messages button, its loading text and failure, Show all, and Today / Yesterday."
@@ -7636,7 +7795,7 @@
    },
    {
     "name": "status",
-    "type": "Status",
+    "type": "'done' | 'queued' | 'uploading' | 'error'",
     "required": false,
     "default": "'done'",
     "description": "'done' (default): the type and size; 'queued': \"Uploads when sent\" and the size, for a file waiting to upload (when the message is sent, or put back after a failure); 'uploading': the progress, with a bar along the bottom edge; 'error': the failure, with a danger icon and edge."
@@ -7895,7 +8054,7 @@
    },
    {
     "name": "labels",
-    "type": "ComposerWords",
+    "type": "{ field?: string; send?: string; stop?: string; sending?: string; answering?: string; stopping?: string; attach?: string; hintEnter?: string; hintMod?: string; empty?: string; group?: string; attachments?: string; limit?: string; limitOver?: string; limitOverNotice?: string }",
     "required": false,
     "default": "{}",
     "description": "Words of its own, over the locale's: the field's name, the button's names (\"Send\", \"Stop answering\", \"Sending\", \"Answering\", \"Stopping\"), the Attach button's, the shortcut hints read with the field, the description of an empty draft's button, the row's group name, the name of the attachment tray (given when it scrolls), the name of the attachment limit, and the words shown past it: `limitOverNotice` with no `blockedReason` (\"Over the attachment limit\"), `limitOver` beside one (\"Over the limit\")."
@@ -7971,6 +8130,64 @@
    "DOMAttributes",
    "HTMLAttributes",
    "RefAttributes"
+  ]
+ },
+ "meterTone": {
+  "kind": "function",
+  "category": "data",
+  "description": "The tone HTML's <meter> would give: optimum band → success, the next band → warning, the far band → danger. Meter uses it when it has no `tone` of its own.",
+  "signatures": [
+   {
+    "code": "meterTone(\n  value: number,\n  min: number,\n  max: number,\n  low?: number,\n  high?: number,\n  optimum?: number,\n): Tone | null",
+    "params": [
+     {
+      "name": "value",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "The value, clamped between `min` and `max`."
+     },
+     {
+      "name": "min",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "The lower end of the range."
+     },
+     {
+      "name": "max",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "The upper end of the range."
+     },
+     {
+      "name": "low",
+      "type": "number",
+      "required": false,
+      "default": null,
+      "description": "Where the low band ends (default `min`)."
+     },
+     {
+      "name": "high",
+      "type": "number",
+      "required": false,
+      "default": null,
+      "description": "Where the high band starts (default `max`)."
+     },
+     {
+      "name": "optimum",
+      "type": "number",
+      "required": false,
+      "default": null,
+      "description": "The best value, which says which band is good (default the middle of the range)."
+     }
+    ],
+    "returns": {
+     "type": "Tone | null",
+     "description": "'success', 'warning' or 'danger'; null when none of `low`, `high` or `optimum` is given."
+    }
+   }
   ]
  },
  "Meter": {
@@ -8095,5 +8312,1552 @@
    }
   ],
   "inherits": []
+ },
+ "Tone": {
+  "kind": "alias",
+  "category": "foundation",
+  "description": "Semantic colours shared by tags, banners, meters, sparklines: one vocabulary across components.",
+  "definition": "type Tone = 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger'"
+ },
+ "ThemeMode": {
+  "kind": "alias",
+  "category": "foundation",
+  "description": "Light or dark colours, or 'system' to follow the device (prefers-color-scheme).",
+  "definition": "type ThemeMode = 'light' | 'dark' | 'system'"
+ },
+ "ThemeContrast": {
+  "kind": "alias",
+  "category": "foundation",
+  "description": "Standard or more contrast (the high-contrast themes), or 'system' to follow the device (prefers-contrast: more).",
+  "definition": "type ThemeContrast = 'standard' | 'more' | 'system'"
+ },
+ "GrooveStyle": {
+  "kind": "alias",
+  "category": "foundation",
+  "description": "How level −1 parts (rails, fields, troughs) are drawn: cut in ('inset'), or a flat tint ('flat').",
+  "definition": "type GrooveStyle = 'inset' | 'flat'"
+ },
+ "Theme": {
+  "kind": "type",
+  "category": "foundation",
+  "description": "The settings a ThemeProvider takes as its `theme`; createTheme fills in the required ones.",
+  "props": [
+   {
+    "name": "mode",
+    "type": "ThemeMode",
+    "required": true,
+    "default": null,
+    "description": "Light or dark colours, or 'system' (createTheme's default) to follow the device."
+   },
+   {
+    "name": "contrast",
+    "type": "ThemeContrast",
+    "required": true,
+    "default": null,
+    "description": "Standard or more contrast, or 'system' (createTheme's default) to follow the device."
+   },
+   {
+    "name": "reduceTransparency",
+    "type": "boolean | \"system\"",
+    "required": true,
+    "default": null,
+    "description": "Solid surfaces instead of glass ('system' follows prefers-reduced-transparency). The `sg-reduce-transparency` class on a ThemeProvider counts as true, panels in portals included. On any other element it reaches its descendants up to the next ThemeProvider, which decides for itself; panels in portals take their provider's setting, so they follow such a class only where no ThemeProvider is above them (from html or body)."
+   },
+   {
+    "name": "light",
+    "type": "boolean",
+    "required": true,
+    "default": null,
+    "description": "Pointer-following highlight on glass."
+   },
+   {
+    "name": "tokens",
+    "type": "Record<string, string>",
+    "required": false,
+    "default": null,
+    "description": "CSS variable overrides, e.g. { accent: '#0a7' } → --sg-accent."
+   },
+   {
+    "name": "motion",
+    "type": "MotionName",
+    "required": false,
+    "default": null,
+    "description": "Motion personality: 'calm' | 'lively' (default) | 'playful'."
+   },
+   {
+    "name": "reduceMotion",
+    "type": "boolean | \"system\"",
+    "required": true,
+    "default": null,
+    "description": "Reduce motion: true = always (e.g. a remote desktop / VDI session), false = never, 'system' = follow prefers-reduced-motion."
+   },
+   {
+    "name": "grooves",
+    "type": "GrooveStyle",
+    "required": false,
+    "default": null,
+    "description": "Grooves (rails, fields, segmented and stepper troughs): 'inset' (default) cuts them in; 'flat' draws the same parts as a flat tint. Only level −1 changes: handles, glass and shadows stay. Unset inherits the outer theme."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The language, a BCP 47 tag ('ko-KR', 'en-US', 'ja-JP'): how dates, times and numbers are written, how text sorts, and the words components write themselves. Formats follow any locale; built-in words exist in English and Korean (other languages get English). Set it once for the app; a component's own `locale` prop wins, and unset inherits the outer theme, then 'en-US'. The element gets it as `lang`, and so do its portals."
+   },
+   {
+    "name": "composerControlsOverflow",
+    "type": "\"wrap\" | \"scroll\"",
+    "required": false,
+    "default": null,
+    "description": "The Composer's row of controls (stacked) when they do not fit on one line: 'scroll' (default) keeps one line that scrolls sideways, its ends faded where more wait; 'wrap' wraps them onto further lines. A Composer's own `controlsOverflow` wins; unset inherits the outer theme."
+   }
+  ],
+  "inherits": []
+ },
+ "ResolvedTheme": {
+  "kind": "type",
+  "category": "foundation",
+  "description": "The theme with every 'system' setting resolved: what its element (and its portals) actually show.",
+  "props": [
+   {
+    "name": "mode",
+    "type": "ThemeMode",
+    "required": true,
+    "default": null,
+    "description": "Light or dark colours, or 'system' (createTheme's default) to follow the device."
+   },
+   {
+    "name": "contrast",
+    "type": "ThemeContrast",
+    "required": true,
+    "default": null,
+    "description": "Standard or more contrast, or 'system' (createTheme's default) to follow the device."
+   },
+   {
+    "name": "reduceTransparency",
+    "type": "boolean | \"system\"",
+    "required": true,
+    "default": null,
+    "description": "Solid surfaces instead of glass ('system' follows prefers-reduced-transparency). The `sg-reduce-transparency` class on a ThemeProvider counts as true, panels in portals included. On any other element it reaches its descendants up to the next ThemeProvider, which decides for itself; panels in portals take their provider's setting, so they follow such a class only where no ThemeProvider is above them (from html or body)."
+   },
+   {
+    "name": "light",
+    "type": "boolean",
+    "required": true,
+    "default": null,
+    "description": "Pointer-following highlight on glass."
+   },
+   {
+    "name": "tokens",
+    "type": "Record<string, string>",
+    "required": false,
+    "default": null,
+    "description": "CSS variable overrides, e.g. { accent: '#0a7' } → --sg-accent."
+   },
+   {
+    "name": "motion",
+    "type": "MotionName",
+    "required": false,
+    "default": null,
+    "description": "Motion personality: 'calm' | 'lively' (default) | 'playful'."
+   },
+   {
+    "name": "reduceMotion",
+    "type": "boolean | \"system\"",
+    "required": true,
+    "default": null,
+    "description": "Reduce motion: true = always (e.g. a remote desktop / VDI session), false = never, 'system' = follow prefers-reduced-motion."
+   },
+   {
+    "name": "grooves",
+    "type": "\"inset\" | \"flat\"",
+    "required": true,
+    "default": null,
+    "description": "The groove style in effect: this theme's `grooves`, else an outer ThemeProvider's, else 'inset'."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The language in effect: this theme's `locale`, else an outer ThemeProvider's, else 'en-US'."
+   },
+   {
+    "name": "composerControlsOverflow",
+    "type": "\"wrap\" | \"scroll\"",
+    "required": false,
+    "default": null,
+    "description": "The Composer's row of controls (stacked) when they do not fit on one line: 'scroll' (default) keeps one line that scrolls sideways, its ends faded where more wait; 'wrap' wraps them onto further lines. A Composer's own `controlsOverflow` wins; unset inherits the outer theme."
+   },
+   {
+    "name": "scheme",
+    "type": "\"light\" | \"dark\"",
+    "required": true,
+    "default": null,
+    "description": "The colours shown: `mode` with 'system' resolved."
+   },
+   {
+    "name": "name",
+    "type": "\"light\" | \"dark\" | \"light-hc\" | \"dark-hc\"",
+    "required": true,
+    "default": null,
+    "description": "The theme drawn: the scheme, with '-hc' under more contrast (the element's data-sg-theme)."
+   },
+   {
+    "name": "reducedTransparency",
+    "type": "boolean",
+    "required": true,
+    "default": null,
+    "description": "Whether surfaces are solid instead of glass: `reduceTransparency` with 'system' resolved (or the `sg-reduce-transparency` class on the provider)."
+   },
+   {
+    "name": "reducedMotion",
+    "type": "boolean",
+    "required": true,
+    "default": null,
+    "description": "Whether motion is reduced: `reduceMotion` with 'system' resolved."
+   }
+  ],
+  "inherits": []
+ },
+ "MotionScopeProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "MotionScope"
+ },
+ "ThemeProviderProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "ThemeProvider"
+ },
+ "GlassVariant": {
+  "kind": "alias",
+  "category": "foundation",
+  "description": "How dense glass is: regular, strong (panels to read from), subtle, clear (over photos).",
+  "definition": "type GlassVariant = 'regular' | 'strong' | 'subtle' | 'clear'"
+ },
+ "GlassLevel": {
+  "kind": "alias",
+  "category": "foundation",
+  "description": "How high the glass sits: floating (level 3: bars, menus, panels, toasts) or an overlay over a scrim (level 4: sheets, dialogs). Density is set separately by GlassVariant.",
+  "definition": "type GlassLevel = 'float' | 'overlay'"
+ },
+ "GlassOwnProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "Glass"
+ },
+ "TextProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "Text"
+ },
+ "StackProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "Stack"
+ },
+ "LinkProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "Link"
+ },
+ "LinkComponentProps": {
+  "kind": "type",
+  "category": "foundation",
+  "description": "A Link rendered through another component, e.g. a router link: Link takes that component's options (`to`, …), and the component must render an `<a href>` and pass on to it the ref, `className`, children, events and ARIA attributes. If `className` or `children` is a function of the component's state (as in a NavLink), it stays one.",
+  "generics": "<C extends ComponentType<any>>",
+  "props": [
+   {
+    "name": "tone",
+    "type": "\"accent\" | \"inherit\"",
+    "required": false,
+    "default": null,
+    "description": "The text colour: 'accent' (default) uses the link colour; 'inherit' takes the surrounding text's (for a link in secondary text or a table cell), so the underline alone marks it and the parent's colour sets the contrast."
+   },
+   {
+    "name": "external",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The link leaves the app: adds an arrow after the text. It does not change where the link opens (use `target` for that)."
+   },
+   {
+    "name": "labels",
+    "type": "{ opensInNewTab?: string; }",
+    "required": false,
+    "default": null,
+    "description": "Words in place of the built-in ones for the theme's locale: `opensInNewTab`, which screen readers announce after the name of a link with `target=\"_blank\"`."
+   },
+   {
+    "name": "dangerouslySetInnerHTML",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "Not taken: Link draws its own children (the arrow, the new-tab notice), so the text goes in `children`."
+   },
+   {
+    "name": "component",
+    "type": "C",
+    "required": true,
+    "default": null,
+    "description": "The component to render in place of the `<a>`, such as a router's link; Link also takes that component's own options (`to`, …)."
+   }
+  ],
+  "inherits": []
+ },
+ "CodeProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "Code"
+ },
+ "ProseOwnProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "Prose"
+ },
+ "ProseProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "Prose"
+ },
+ "ButtonVariant": {
+  "kind": "alias",
+  "category": "controls",
+  "description": "A button's look, from most to least emphasis: filled, tinted, glass (translucent, over content), neutral, plain (no background).",
+  "definition": "type ButtonVariant = 'filled' | 'tinted' | 'glass' | 'plain' | 'neutral'"
+ },
+ "ButtonProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "Button"
+ },
+ "IconButtonProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "IconButton"
+ },
+ "SwitchProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "Switch"
+ },
+ "SliderProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "Slider"
+ },
+ "StepperProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "Stepper"
+ },
+ "SegmentOption": {
+  "kind": "type",
+  "category": "controls",
+  "description": "One segment of a SegmentedControl (its `options`).",
+  "generics": "<T extends string>",
+  "props": [
+   {
+    "name": "value",
+    "type": "T",
+    "required": true,
+    "default": null,
+    "description": "The value this option stands for: what `value` and `onChange` carry when it is chosen."
+   },
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The segment's text; with `iconOnly` it names the segment for assistive technology, and a string label is also its tooltip."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon before the label (required on every option with `iconOnly`)."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The segment cannot be chosen: a press, a drag and the arrow keys pass it by."
+   }
+  ],
+  "inherits": []
+ },
+ "SegmentedControlProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "SegmentedControl"
+ },
+ "TextFieldProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "TextField"
+ },
+ "TextAreaFieldProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "TextField"
+ },
+ "SearchFieldProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "SearchField"
+ },
+ "ChipProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "Chip"
+ },
+ "AvatarProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "Avatar"
+ },
+ "AvatarGroupProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "AvatarGroup"
+ },
+ "PageControlProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "PageControl"
+ },
+ "FilterBarProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "FilterBar"
+ },
+ "NumberFieldProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "NumberField"
+ },
+ "NumberFormatOptions": {
+  "kind": "alias",
+  "category": "controls",
+  "description": "The `Intl.NumberFormat` options NumberField takes: the ones whose output it can also read back. `style` picks what the number is (default 'decimal'); a percent's value is the fraction (0.15 shows as 15%); a currency needs its ISO 4217 code, an Intl unit its sanctioned name ('kilogram').",
+  "definition": "type NumberFormatOptions = {\n  minimumFractionDigits?: number;\n  maximumFractionDigits?: number;\n  useGrouping?: boolean;\n  signDisplay?: 'auto' | 'exceptZero' | 'negative' | 'always';\n} & ({\n  style?: 'decimal' | 'percent';\n} | {\n  style: 'currency';\n  currency: string;\n  currencyDisplay?: 'symbol' | 'narrowSymbol' | 'code';\n} | {\n  style: 'unit';\n  unit: string;\n  unitDisplay?: 'short' | 'narrow';\n})"
+ },
+ "CardProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "Card"
+ },
+ "CardHeaderProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "CardHeader"
+ },
+ "ListItemProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "ListItem"
+ },
+ "AccordionItem": {
+  "kind": "type",
+  "category": "layout",
+  "description": "One section of an Accordion (its `items`).",
+  "props": [
+   {
+    "name": "value",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The key that `value` and `onChange` list while this section is open; unique in the accordion."
+   },
+   {
+    "name": "title",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The heading, which opens and closes the section."
+   },
+   {
+    "name": "meta",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "Quiet text at the end of the heading (a count, a date)."
+   },
+   {
+    "name": "content",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "What the section shows when open."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The heading cannot be pressed: the section stays as it is."
+   }
+  ],
+  "inherits": []
+ },
+ "AccordionProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "Accordion"
+ },
+ "SkeletonProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "Skeleton"
+ },
+ "MediaItem": {
+  "kind": "type",
+  "category": "layout",
+  "description": "One photo (or rendered item) of a MediaViewer (its `items`).",
+  "props": [
+   {
+    "name": "src",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Image URL (or use `render` for anything else: an SVG, a canvas, a video)."
+   },
+   {
+    "name": "alt",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The text alternative: what the item shows, read by screen readers."
+   },
+   {
+    "name": "caption",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A line shown under the item."
+   },
+   {
+    "name": "width",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "Natural size; read from the image when it loads if not given (render: defaults to 4:3)."
+   },
+   {
+    "name": "height",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "Natural height, with `width`."
+   },
+   {
+    "name": "render",
+    "type": "(() => ReactNode)",
+    "required": false,
+    "default": null,
+    "description": "Draws the item in place of an image from `src`."
+   }
+  ],
+  "inherits": []
+ },
+ "MediaViewerProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "MediaViewer"
+ },
+ "TimelineStatus": {
+  "kind": "alias",
+  "category": "layout",
+  "description": "A TimelineItem's place in a sequence of steps: done (a tick), current or upcoming (an empty ring).",
+  "definition": "type TimelineStatus = 'done' | 'current' | 'upcoming'"
+ },
+ "TimelineProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "Timeline"
+ },
+ "TimelineItemProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "TimelineItem"
+ },
+ "TabProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "Tab"
+ },
+ "TabBarProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "TabBar"
+ },
+ "AppBarProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "AppBar"
+ },
+ "SidebarProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "Sidebar"
+ },
+ "SidebarSectionProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "SidebarSection"
+ },
+ "SidebarItemProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "SidebarItem"
+ },
+ "Crumb": {
+  "kind": "type",
+  "category": "navigation",
+  "description": "One level of a Breadcrumbs trail (its `items`).",
+  "props": [
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The level's name."
+   },
+   {
+    "name": "href",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Where the level links to; without it the level is a button (give it `onClick`). The last level is the current page, never a link."
+   },
+   {
+    "name": "onClick",
+    "type": "((e: MouseEvent) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when the level is pressed, or chosen from the \"…\" menu when folded."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon before the label."
+   },
+   {
+    "name": "title",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "A hover hint (the native title) on the level, and on its item in the \"…\" menu when folded, for the full text of a long label that the trail truncates with an ellipsis. Shown whether or not the label is truncated; no title is set when omitted. Screen readers already read the whole label; keyboard and touch cannot trigger a title, so keep essential text visible on the page as well."
+   }
+  ],
+  "inherits": []
+ },
+ "BreadcrumbsProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "Breadcrumbs"
+ },
+ "NavigationApi": {
+  "kind": "type",
+  "category": "navigation",
+  "description": "What useNavigation returns: the stack's actions and how deep it is.",
+  "props": [
+   {
+    "name": "push",
+    "type": "(page: ReactNode) => void",
+    "required": true,
+    "default": null,
+    "description": "Push a page onto the stack (an element, usually a NavigationPage or a component that renders one)."
+   },
+   {
+    "name": "pop",
+    "type": "() => void",
+    "required": true,
+    "default": null,
+    "description": "Go back one page."
+   },
+   {
+    "name": "popToRoot",
+    "type": "() => void",
+    "required": true,
+    "default": null,
+    "description": "Go back to the first page."
+   },
+   {
+    "name": "depth",
+    "type": "number",
+    "required": true,
+    "default": null,
+    "description": "How many pages are above the first (0 on the first page)."
+   }
+  ],
+  "inherits": []
+ },
+ "NavigationStackProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "NavigationStack"
+ },
+ "NavigationPageProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "NavigationPage"
+ },
+ "TabItem": {
+  "kind": "type",
+  "category": "navigation",
+  "description": "One tab of Tabs (its `items`).",
+  "generics": "<T extends string = string>",
+  "props": [
+   {
+    "name": "value",
+    "type": "T",
+    "required": true,
+    "default": null,
+    "description": "The value this tab stands for: what `value` and `onChange` carry when it is selected; unique, and kept for as long as the tab exists."
+   },
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The tab's text."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon before the label."
+   },
+   {
+    "name": "badge",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "After the label: a number or string becomes a neutral Badge; any other node is shown as it is."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The tab cannot be selected; the arrow keys pass it by."
+   },
+   {
+    "name": "content",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "What the panel below shows while this tab is selected."
+   }
+  ],
+  "inherits": []
+ },
+ "TabsProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "Tabs"
+ },
+ "PaginationProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "Pagination"
+ },
+ "CheckboxProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "Checkbox"
+ },
+ "RadioGroupProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "RadioGroup"
+ },
+ "RadioProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "Radio"
+ },
+ "ChoiceOption": {
+  "kind": "type",
+  "category": "selection",
+  "description": "One row of a ChoiceList (its `options`).",
+  "generics": "<T extends string = string>",
+  "props": [
+   {
+    "name": "value",
+    "type": "T",
+    "required": true,
+    "default": null,
+    "description": "The value this option stands for: what `value` and `onChange` carry when it is chosen."
+   },
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The row's title; it alone names the option."
+   },
+   {
+    "name": "description",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A second, smaller line under the title, read as the option's description."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon in a coloured tile at the start of the row, or plain with `plainIcon`; 18 px unless the CSS variable `--sg-list-leading-icon-size` is set on the list or around it, as for ListItem's `leading`."
+   },
+   {
+    "name": "tileColor",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The icon tile's colour, any CSS colour (default: the accent)."
+   },
+   {
+    "name": "plainIcon",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The icon without a tile, in the accent colour (`tileColor` is then ignored)."
+   },
+   {
+    "name": "trailing",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "Short detail text or a Badge at the end of the row, before the check mark (\"12 min\", \"Coming soon\"); read after `description` as the option's description, not its name. It keeps its width while the title and the description truncate, so keep it short in every language. It sits inside the option's button, so it must not contain a control."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shown, but cannot be chosen; Tab and the arrow keys pass it by."
+   }
+  ],
+  "inherits": []
+ },
+ "ChoiceListProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "ChoiceList"
+ },
+ "SelectOption": {
+  "kind": "type",
+  "category": "selection",
+  "description": "One choice of a Select or Combobox (in its `options`).",
+  "generics": "<T extends string = string>",
+  "props": [
+   {
+    "name": "value",
+    "type": "T",
+    "required": true,
+    "default": null,
+    "description": "The value this option stands for: what `value` and `onChange` carry when it is chosen."
+   },
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The option's text, also shown in the field once chosen."
+   },
+   {
+    "name": "description",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A second, smaller line under the label, in the list only."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon before the label, in the list and in the field once chosen."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shown, but cannot be chosen; the arrow keys pass it by."
+   },
+   {
+    "name": "textValue",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Text used for type-to-select when the label is not a string."
+   }
+  ],
+  "inherits": []
+ },
+ "SelectGroup": {
+  "kind": "type",
+  "category": "selection",
+  "description": "A named group of choices in a Select or Combobox (in its `options`).",
+  "generics": "<T extends string = string>",
+  "props": [
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The group's heading in the list, which names the group."
+   },
+   {
+    "name": "options",
+    "type": "SelectOption<T>[]",
+    "required": true,
+    "default": null,
+    "description": "The choices in the group, in order."
+   }
+  ],
+  "inherits": []
+ },
+ "SelectProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "Select"
+ },
+ "ComboboxInputReason": {
+  "kind": "alias",
+  "category": "selection",
+  "description": "Why a Combobox's text changed (onInputChange): typing ('input'), choosing an option ('select'), the clear button ('clear'), or a reset to the chosen value's text ('restore').",
+  "definition": "type ComboboxInputReason = 'input' | 'select' | 'clear' | 'restore'"
+ },
+ "ComboboxProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "Combobox"
+ },
+ "CalendarProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "Calendar"
+ },
+ "DatePickerProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "DatePicker"
+ },
+ "DateRange": {
+  "kind": "type",
+  "category": "selection",
+  "description": "A range of days, as RangeCalendar and DateRangePicker choose it.",
+  "props": [
+   {
+    "name": "start",
+    "type": "Date",
+    "required": true,
+    "default": null,
+    "description": "The first day."
+   },
+   {
+    "name": "end",
+    "type": "Date",
+    "required": true,
+    "default": null,
+    "description": "The last day: the same day as `start`, or later."
+   }
+  ],
+  "inherits": []
+ },
+ "RangeCalendarProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "RangeCalendar"
+ },
+ "DateRangePickerProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "DateRangePicker"
+ },
+ "WheelOption": {
+  "kind": "type",
+  "category": "selection",
+  "description": "One row of a Wheel (its `options`).",
+  "generics": "<T>",
+  "props": [
+   {
+    "name": "value",
+    "type": "T",
+    "required": true,
+    "default": null,
+    "description": "The value this option stands for: what `value` and `onChange` carry when it is chosen."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The row's text, read as the value; typing its first letters on the column jumps to it. When every row's text starts with a whole number (10, 05, 1월, 2026년), that number is the column's numeric value for assistive technology."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shown, but passed over: the wheel does not stop on it, and typing does not find it."
+   }
+  ],
+  "inherits": []
+ },
+ "WheelProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "Wheel"
+ },
+ "TimeWheelProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "TimeWheel"
+ },
+ "TimePickerProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "TimePicker"
+ },
+ "WeekdayPickerProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "WeekdayPicker"
+ },
+ "TooltipProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "Tooltip"
+ },
+ "Anchor": {
+  "kind": "alias",
+  "category": "overlays",
+  "description": "What an anchored panel (Menu, Popover) opens next to: an element, which it follows, or a box in viewport coordinates (a point, for a menu opened where the pointer was). Null or undefined is none: a panel opened with none is placed against a zero-size point at the centre of the view, with its usual placement and offset (a 'bottom-start' menu opens just below the centre); an open panel whose anchor becomes none keeps the one it had.",
+  "definition": "type Anchor = HTMLElement | DOMRect | null | undefined"
+ },
+ "CloseReason": {
+  "kind": "alias",
+  "category": "overlays",
+  "description": "Why an overlay asks to close; 'backdrop': a press outside it (or Tab leaving a menu or popover); 'anchor': the element an anchored panel points at is no longer on screen (it was hidden — a responsive layout swapping one control for another — or removed, or an opt-in scrolling strip, such as the Composer's row of controls, scrolled it out of sight).",
+  "definition": "type CloseReason = 'escape' | 'backdrop' | 'action' | 'swipe' | 'select' | 'anchor'"
+ },
+ "DialogProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "Dialog"
+ },
+ "SheetProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "Sheet"
+ },
+ "MenuItemProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "MenuItem"
+ },
+ "MenuLabelProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "MenuLabel"
+ },
+ "MenuRadioGroupProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "MenuRadioGroup"
+ },
+ "MenuProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "Menu"
+ },
+ "PopoverProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "Popover"
+ },
+ "ActionSheetAction": {
+  "kind": "type",
+  "category": "overlays",
+  "description": "One row of an ActionSheet (its `actions`).",
+  "props": [
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The row's text."
+   },
+   {
+    "name": "onSelect",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when the row is chosen, after the sheet has asked to close (onClose with 'action')."
+   },
+   {
+    "name": "tone",
+    "type": "\"default\" | \"danger\"",
+    "required": false,
+    "default": null,
+    "description": "'danger' draws the row in the danger colour, for a destructive action."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon before the label."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The row cannot be chosen."
+   }
+  ],
+  "inherits": []
+ },
+ "ActionSheetProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "ActionSheet"
+ },
+ "ContextMenuProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "ContextMenu"
+ },
+ "ToastOptions": {
+  "kind": "type",
+  "category": "overlays",
+  "description": "What a toast shows and for how long: the argument of the function useToast returns.",
+  "props": [
+   {
+    "name": "title",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The main line."
+   },
+   {
+    "name": "description",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A smaller line under the title."
+   },
+   {
+    "name": "tone",
+    "type": "\"danger\" | \"success\" | \"info\"",
+    "required": false,
+    "default": null,
+    "description": "'info' (default), 'success' or 'danger', each with its own icon; a 'danger' toast is announced at once (role alert), the others politely (role status)."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon in place of the tone's own."
+   },
+   {
+    "name": "action",
+    "type": "{ label: string; onClick: () => void; }",
+    "required": false,
+    "default": null,
+    "description": "A button on the toast: pressing it calls `onClick`, then dismisses the toast."
+   },
+   {
+    "name": "duration",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "How long it stays, in ms (default 4000); the timer pauses while the pointer is over the toasts or focus is inside one. Infinity keeps it until it is dismissed or pushed out by newer toasts (at most three show at once)."
+   }
+  ],
+  "inherits": []
+ },
+ "DrawerPlacement": {
+  "kind": "alias",
+  "category": "overlays",
+  "description": "Which edge a Drawer opens from, and how far it reaches from that edge (a number is px, a string any CSS length; never more than the screen allows).",
+  "definition": "type DrawerPlacement = ({\n  resizable?: false;\n  minHeight?: never;\n  maxHeight?: never;\n  defaultHeight?: never;\n  onHeightChange?: never;\n} & {\n  side?: 'start' | 'end';\n  width?: number | string;\n  height?: never;\n}) | ({\n  side: 'top' | 'bottom';\n  width?: never;\n} & (({\n  resizable?: false;\n  minHeight?: never;\n  maxHeight?: never;\n  defaultHeight?: never;\n  onHeightChange?: never;\n} & {\n  height?: number | string;\n}) | {\n  resizable: true;\n  minHeight?: number | string;\n  maxHeight?: number | string;\n} & ({\n  height: number | string;\n  defaultHeight?: never;\n  onHeightChange: (height: number) => void;\n} | {\n  height?: never;\n  defaultHeight?: number | string;\n  onHeightChange?: (height: number) => void;\n})))"
+ },
+ "DrawerProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "Drawer"
+ },
+ "BannerProps": {
+  "kind": "props",
+  "category": "feedback",
+  "of": "Banner"
+ },
+ "EmptyStateProps": {
+  "kind": "props",
+  "category": "feedback",
+  "of": "EmptyState"
+ },
+ "TagProps": {
+  "kind": "props",
+  "category": "feedback",
+  "of": "Tag"
+ },
+ "StreamingCaretProps": {
+  "kind": "props",
+  "category": "feedback",
+  "of": "StreamingCaret"
+ },
+ "StreamState": {
+  "kind": "alias",
+  "category": "feedback",
+  "description": "The state of a streamed answer: none in progress, being written, finished, stopped by the reader, or failed.",
+  "definition": "type StreamState = 'idle' | 'streaming' | 'done' | 'stopped' | 'error'"
+ },
+ "StreamStatusProps": {
+  "kind": "props",
+  "category": "feedback",
+  "of": "StreamStatus"
+ },
+ "ThinkingProps": {
+  "kind": "props",
+  "category": "feedback",
+  "of": "Thinking"
+ },
+ "SortDir": {
+  "kind": "alias",
+  "category": "data",
+  "description": "A sort's direction: ascending or descending.",
+  "definition": "type SortDir = 'asc' | 'desc'"
+ },
+ "SortState": {
+  "kind": "alias",
+  "category": "data",
+  "description": "How a DataTable is sorted: the column's `key` and the direction, or null for the rows' own order.",
+  "definition": "type SortState = { key: string; dir: SortDir } | null"
+ },
+ "Column": {
+  "kind": "type",
+  "category": "data",
+  "description": "One column of a DataTable (its `columns`), for rows of type T.",
+  "generics": "<T>",
+  "props": [
+   {
+    "name": "key",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Identifies the column (sorting, hiding, React keys); also the row field shown when there is no `render`."
+   },
+   {
+    "name": "header",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The column's title in the header."
+   },
+   {
+    "name": "subheader",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "Second header line: units, sample size…"
+   },
+   {
+    "name": "description",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "What the column means (shown on hover / focus of the header)."
+   },
+   {
+    "name": "group",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Consecutive columns with the same group share a header above them."
+   },
+   {
+    "name": "width",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "Width in px (default 120); the table is as wide as its columns and scrolls sideways when narrower."
+   },
+   {
+    "name": "align",
+    "type": "\"center\" | \"end\" | \"start\"",
+    "required": false,
+    "default": null,
+    "description": "Where the content sits; numbers usually go at the end, in tabular figures."
+   },
+   {
+    "name": "sortable",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The header becomes a button that sorts by this column (ascending, descending, off)."
+   },
+   {
+    "name": "firstSort",
+    "type": "SortDir",
+    "required": false,
+    "default": null,
+    "description": "First direction when sorting by this column (numbers where higher is better: 'desc')."
+   },
+   {
+    "name": "value",
+    "type": "((row: T) => unknown)",
+    "required": false,
+    "default": null,
+    "description": "Value to sort by (default: row[key])."
+   },
+   {
+    "name": "render",
+    "type": "((row: T, ctx: { index: number; selected: boolean; pinned: boolean; }) => ReactNode)",
+    "required": false,
+    "default": null,
+    "description": "The cell's content (default: `row[key]`); `pinned` is true in a summary row."
+   },
+   {
+    "name": "sticky",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Stays in view when the table scrolls sideways (leading columns only)."
+   },
+   {
+    "name": "hideable",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Can be hidden from a ColumnChooser (default: yes, except sticky columns — they say which row is which)."
+   }
+  ],
+  "inherits": []
+ },
+ "DataTableProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "DataTable"
+ },
+ "ColumnChooserProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "ColumnChooser"
+ },
+ "ChartSeries": {
+  "kind": "type",
+  "category": "data",
+  "description": "One line, group of bars or set of points in a chart (its `series`), or one group of a ScatterChart (its `groups`).",
+  "props": [
+   {
+    "name": "key",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "In `series`, the field of each datum that holds this series' values; in a ScatterChart's `groups`, the value of the `group` field that puts a point in this group (`group=\"region\"`: a point { region: 'west' } is in the group whose key is 'west')."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Its name in the legend, the tooltip and screen-reader announcements."
+   },
+   {
+    "name": "color",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Any CSS colour (default: the chart palette, in the series' order)."
+   }
+  ],
+  "inherits": []
+ },
+ "ChartDatum": {
+  "kind": "alias",
+  "category": "data",
+  "description": "One row of a chart's `data`: a record of fields by name, holding each series' value (a number; null or undefined for a gap) and the category or x value it is drawn at.",
+  "definition": "type ChartDatum = Record<string, string | number | null | undefined>"
+ },
+ "LineChartProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "LineChart"
+ },
+ "ScatterChartProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "ScatterChart"
+ },
+ "BarChartProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "BarChart"
+ },
+ "DonutSlice": {
+  "kind": "type",
+  "category": "data",
+  "description": "One slice of a DonutChart (its `data`).",
+  "props": [
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Its name in the legend and screen-reader announcements."
+   },
+   {
+    "name": "value",
+    "type": "number",
+    "required": true,
+    "default": null,
+    "description": "Its amount; its share is this value divided by the total (a negative value counts as 0)."
+   },
+   {
+    "name": "color",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Any CSS colour (default: the chart palette, in the slices' order)."
+   }
+  ],
+  "inherits": []
+ },
+ "DonutChartProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "DonutChart"
+ },
+ "SparklineProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "Sparkline"
+ },
+ "BarMeterProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "BarMeter"
+ },
+ "IntervalPlotProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "IntervalPlot"
+ },
+ "StatProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "Stat"
+ },
+ "KeyValueItem": {
+  "kind": "type",
+  "category": "data",
+  "description": "One row of a KeyValueList (its `items`): a term and its value.",
+  "props": [
+   {
+    "name": "id",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "A unique, stable key for the row; give one when rows are added, removed or reordered (default: the row's index)."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The term, as plain text; it also names the row's copy button (\"Copy Run ID\")."
+   },
+   {
+    "name": "value",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The description: text, a number or any node (an icon beside its text, a tag). Empty (null, undefined, '' or a boolean) shows a dash, read as \"None\"; 0 is a value."
+   },
+   {
+    "name": "copyText",
+    "type": "string | false",
+    "required": false,
+    "default": null,
+    "description": "The exact text the copy button writes (default: the value, when it is a non-empty string or a number; a node value has no button without it); false: no copy button on this row."
+   },
+   {
+    "name": "mono",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "This row's value in the monospace font (default: the list's `mono`)."
+   },
+   {
+    "name": "overflow",
+    "type": "\"truncate\" | \"wrap\"",
+    "required": false,
+    "default": null,
+    "description": "This row's long value (default: the list's `overflow`); truncation applies to a string or number value, a node always wraps."
+   }
+  ],
+  "inherits": []
+ },
+ "KeyValueListProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "KeyValueList"
+ },
+ "CodeBlockProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "CodeBlock"
+ },
+ "MessageProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "Message"
+ },
+ "MessageCopyButtonProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "MessageCopyButton"
+ },
+ "MessageListProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "MessageList"
+ },
+ "AttachmentCardProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "AttachmentCard"
+ },
+ "ComposerProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "Composer"
+ },
+ "ComposerDockProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "ComposerDock"
+ },
+ "MeterProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "Meter"
  }
 }
