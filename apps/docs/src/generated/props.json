@@ -5118,7 +5118,7 @@
  "WeekdayPicker": {
   "kind": "component",
   "category": "selection",
-  "description": "Toggles for the seven days; the value is the chosen days, sorted from Sunday.",
+  "description": "Toggles for the seven days; the value is the chosen days, sorted from Sunday. Each button shows the day's narrow label for the locale (\"T\"). Its accessible name starts with that label and adds the full name in parentheses when they differ (\"T (Thursday)\"), so the name contains the label as a separate word and days with the same label have different names.",
   "props": [
    {
     "name": "value",

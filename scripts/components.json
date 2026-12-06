@@ -6448,7 +6448,7 @@
    ]
   },
   "WeekdayPicker": {
-   "src": "weekday.tsx:49-66",
+   "src": "weekday.tsx:49-72",
    "category": "selection",
    "uses": [
     "useControllable",
@@ -6475,6 +6475,7 @@
     "selection"
    ],
    "suites": [
+    "pickers.mjs",
     "wheel-motion.mjs"
    ]
   },
@@ -11497,7 +11498,7 @@
    },
    {
     "name": "WeekdayPicker",
-    "lines": "49-66",
+    "lines": "49-72",
     "owners": [
      "WeekdayPicker"
     ]

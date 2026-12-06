@@ -1,5 +1,6 @@
 // Wheels, time and weekday pickers, the calendar's month / year wheels, and the navigation stack.
 // usage: node tests/e2e/pickers.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173); Q for settings)
+// components: WeekdayPicker   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 // covers: selection, navigation   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium', Q = process.env.Q || '';
