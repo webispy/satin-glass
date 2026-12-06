@@ -101,6 +101,10 @@ const ownsDrag = (t: EventTarget | null, panel: HTMLElement) => {
   return false;
 };
 
+/** A modal panel that opens from an edge of the screen. When it opens, focus moves to the element marked
+    `data-autofocus`, otherwise to the first control in its body, and failing that to its close button (never to the
+    header's other buttons, such as Reset). Tab stays inside it. When it closes,
+    focus goes back to the control that had it before, if that can still take it. */
 export function Drawer(props: DrawerProps) {
   const { open, onClose, side = 'end', title, leading, trailing, children, width = 360, dismissible = true, labels, className, 'aria-label': ariaLabel } = props;
   const m = useMessages();

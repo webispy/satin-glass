@@ -512,7 +512,10 @@ function openTags(src, tag) {
   }
   return out;
 }
-const demos = {};   /* 'IconButton' -> [{ page, section, label }], the first its main demo */
+/* a single-quoted JS string's text: its escapes (\\', \\u2013, \\u{1F600}, \\x41, \\n) as the page renders them */
+const unescape = (s) => s.replace(/\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(.))/g, (_, cp, u, x, c) =>
+  cp || u || x ? String.fromCodePoint(parseInt(cp || u || x, 16)) : ({ n: '\n', t: '\t', r: '\r', 0: '\0' })[c] ?? c);
+const demos = {};   /* 'IconButton' -> [{ page, section, label, title }], the first its main demo */
 for (const f of readdirSync(`${ROOT}apps/docs/src/pages`).filter((x) => x.endsWith('.tsx')).sort(byText)) {
   const src = read(`apps/docs/src/pages/${f}`), mod = f.replace(/\.tsx$/, '');
   /* every function in the file, with its body (to the next function): a section may sit in a helper the page renders
@@ -528,10 +531,12 @@ for (const f of readdirSync(`${ROOT}apps/docs/src/pages`).filter((x) => x.endsWi
   /* a page's own refs (exports it shows above its first section) come after its sections' */
   for (const tag of [...openTags(src, 'Section'), ...openTags(src, 'Page')]) {
     const refs = tag.text.match(/\brefs=\{\[([^\]]*)\]\}/), id = tag.text.match(/\bid="([\w-]+)"/);
+    /* the section's own title in both languages (t({ en, ko })), shown in the link; its id when written otherwise */
+    const title = tag.text.match(/\btitle=\{t\(\{ en: '((?:[^'\\]|\\.)*)', ko: '((?:[^'\\]|\\.)*)' \}\)\}/);
     if (!refs) continue;
     const fn = fns.filter((x) => x.at < tag.index).at(-1)?.name, page = fn && pageOf(fn);
     if (!page) continue;
-    for (const [, n] of refs[1].matchAll(/'(\w+)'/g)) (demos[n] ??= []).push({ page, section: id?.[1] ?? null, label: pageLabel[page] });
+    for (const [, n] of refs[1].matchAll(/'(\w+)'/g)) (demos[n] ??= []).push({ page, section: id?.[1] ?? null, label: pageLabel[page], title: id && title ? { en: unescape(title[1]), ko: unescape(title[2]) } : null });
   }
 }
 

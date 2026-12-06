@@ -15,7 +15,7 @@ import { useLang, useT, type Pair } from '../i18n';
 
 type Props = Record<string, string>;
 type Part = { cls: string; shape?: Props; vars?: Props; space?: Props; type?: Props; material?: Props };
-export type Demo = { page: string; section: string | null; label: Pair };
+export type Demo = { page: string; section: string | null; label: Pair; title: Pair | null };
 type Spec = {
   category: string; import: string; description: string; demos: Demo[];
   parts: Part[]; variants: { when: string; props: Props }[]; states: { state: string; props: Props }[]; adapts: { setting: string; props: Props }[];
@@ -126,7 +126,7 @@ function Demos({ demos }: { demos: Demo[] }) {
       <span>{t({ en: 'See it working:', ko: '동작 보기:' })}</span>
       {demos.map((d, i) => (
         <Fragment key={`${d.page}/${d.section}`}>{i > 0 && ', '}
-          <Link href={site('gallery', `#/${d.page}${d.section ? `/${d.section}` : ''}`)}>{t({ en: `Gallery › ${d.label.en}`, ko: `갤러리 › ${d.label.ko}` })}{d.section && <> › <code>{d.section}</code></>}</Link>
+          <Link href={site('gallery', `#/${d.page}${d.section ? `/${d.section}` : ''}`)}>{t({ en: `Gallery › ${d.label.en}`, ko: `갤러리 › ${d.label.ko}` })}{d.title ? ` › ${t(d.title)}` : d.section && <> › <code>{d.section}</code></>}</Link>
         </Fragment>
       ))}
     </p>

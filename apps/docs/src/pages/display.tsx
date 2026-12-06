@@ -89,7 +89,7 @@ export function Display() {
         </Demo>
       </Section>
 
-      <Section id="timeline" refs={['Timeline', 'TimelineItem']} title={t({ en: 'Timeline', ko: '타임라인 (Timeline)' })} intro={<L
+      <Section id="timeline" refs={['Timeline', 'TimelineItem']} title={t({ en: 'Timeline', ko: '타임라인' })} intro={<L
         en="Lays out events in order along one line. For steps, as in an order, done, current and upcoming differ in shape; a list where events pile up, such as an activity log, marks them with coloured dots or icons."
         ko="순서가 있는 일을 한 줄로 잇습니다. 주문처럼 단계가 있으면 완료·진행 중·예정을 모양으로 구별하고, 활동 기록처럼 일이 쌓이는 목록은 색이 있는 점이나 아이콘으로 표시합니다." />}>
         <div className="grid grid--2">

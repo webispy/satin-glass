@@ -284,6 +284,10 @@ for (const w of [1280, 901, 900, 390]) {
   await p.waitForURL((u) => u.pathname === '/reference/' && u.hash === '#/IconButton', { timeout: 5000 }).catch(() => {});
   await p.waitForSelector('.api__table', { timeout: 10000 }).catch(() => {});
   ok('gallery: the link opens the entry', new URL(p.url()).hash === '#/IconButton' && (await p.locator('.api__table').count()) > 0, at(p));
+  /* and back: the entry's link to its demo names the gallery's page and section by their titles, in the reader's
+     language (#300) */
+  const demo = await p.locator('.specs__demos a').first().evaluate((a) => ({ text: a.textContent, href: a.getAttribute('href') }));
+  ok('reference: an entry\'s link to its demo names the page and the section by their titles', demo.text === '갤러리 › 버튼 › 아이콘 버튼과 그룹' && /gallery\/.*#\/buttons\/icon-buttons$/.test(demo.href), JSON.stringify(demo));
   await p.close();
 }
 

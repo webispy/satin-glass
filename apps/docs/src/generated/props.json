@@ -5014,7 +5014,7 @@
  "Dialog": {
   "kind": "component",
   "category": "overlays",
-  "description": "",
+  "description": "A modal dialog over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its first control, or to the dialog itself when it has none. Tab stays inside it. When it closes, focus goes back to the control that had it before, if that can still take it.",
   "props": [
    {
     "name": "open",
@@ -5096,7 +5096,7 @@
  "Sheet": {
   "kind": "component",
   "category": "overlays",
-  "description": "",
+  "description": "A modal sheet over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its first control, or to the sheet itself when it has none. Tab stays inside it. When it closes, focus goes back to the control that had it before, if that can still take it.",
   "props": [
    {
     "name": "open",
@@ -5587,7 +5587,7 @@
  "Drawer": {
   "kind": "component",
   "category": "overlays",
-  "description": "",
+  "description": "A modal panel that opens from an edge of the screen. When it opens, focus moves to the element marked `data-autofocus`, otherwise to the first control in its body, and failing that to its close button (never to the header's other buttons, such as Reset). Tab stays inside it. When it closes, focus goes back to the control that had it before, if that can still take it.",
   "props": [
    {
     "name": "open",

@@ -33,6 +33,9 @@ export type DialogProps = {
   className?: string;
 };
 
+/** A modal dialog over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its
+    first control, or to the dialog itself when it has none. Tab stays inside it. When it closes, focus goes back to the
+    control that had it before, if that can still take it. */
 export function Dialog({ open, onClose, title, children, icon, tone = 'accent', actions, dismissible = false, role = 'alertdialog', className }: DialogProps) {
   const panel = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const id = useStableId('sg-dialog');
@@ -93,6 +96,9 @@ export type SheetProps = {
   'aria-label'?: string;
 };
 
+/** A modal sheet over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its
+    first control, or to the sheet itself when it has none. Tab stays inside it. When it closes, focus goes back to the
+    control that had it before, if that can still take it. */
 export function Sheet({ open, onClose, title, leading, trailing, children, height = 'auto', adaptive = true, dismissible = true, className, 'aria-label': ariaLabel }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const id = useStableId('sg-sheet');
