@@ -38,6 +38,12 @@ const open = async (q = '', width = 1280, { init, ...opts } = {}) => {
   return { p, ctx, errs };
 };
 const LIVE = '[data-demo="messagelist"] .sg-messagelist', LONG = '[data-demo="messagelist-long"] .sg-messagelist';
+/* the chat demo's Composer sends only a draft: one is typed first when the field is empty */
+const sendIn = async (p, text = '어떻게 따라가는지 보여 주세요.') => {
+  const d = p.locator('[data-demo="messagelist"]'), f = d.getByRole('textbox', { name: '메시지' });
+  if (!(await f.inputValue())) await f.fill(text);
+  await d.getByRole('button', { name: '보내기' }).click();
+};
 /* the distance to the end, and whether Jump to latest is shown */
 const state = (p, sel = LIVE) => p.evaluate((sel) => { const s = document.querySelector(sel), clear = s.querySelector('.sg-messagelist__clear')?.offsetHeight ?? 0; return { dist: s.scrollHeight - s.clientHeight - s.scrollTop, distC: s.scrollHeight - clear - s.clientHeight - s.scrollTop, top: s.scrollTop, jump: !!s.querySelector('.sg-messagelist__jump-button:not([aria-hidden])'), rows: s.querySelectorAll('.sg-messagelist__row').length }; }, sel);
 const frames = (p, n = 3) => p.evaluate((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
@@ -93,7 +99,7 @@ if (!PERF) {
 
   /* send: the person's message and an answer streaming in; the list stays at the end through every layout */
   const top0 = st.top;
-  await p.locator('[data-demo="messagelist"]').getByRole('button', { name: '보내기' }).click();
+  await sendIn(p);
   await watchEnd(p);
   await p.waitForTimeout(1500);
   /* a starved runner may have grown the answer only once by then: wait for a second layout (up to 5 s more) */
@@ -115,7 +121,7 @@ if (!PERF) {
   ok('Jump to latest: bottom centre, 12 px in, glass, arrow hidden; room as tall as it and its 12 px kept at the end', Math.abs(jb.bottom - 12) <= 1 && Math.abs(jb.centre) <= 1 && jb.glass && jb.text === '최신 메시지로 이동' && jb.arrow === 'true' && jb.clear >= jb.h + 12, JSON.stringify(jb));
   /* a new message while away: counted on the button, in its name */
   await p.locator('[data-demo="messagelist"]').getByRole('textbox', { name: '메시지' }).fill('하나 더');
-  await p.locator('[data-demo="messagelist"]').getByRole('button', { name: '보내기' }).click();
+  await sendIn(p);
   await p.waitForTimeout(300);
   const counted = await p.getByRole('button', { name: '최신 메시지로 이동 새 메시지 2개', exact: true }).count();
   ok('two messages sent while away: "새 메시지 2개" in the button\'s name', counted === 1, String(await s.locator('.sg-messagelist__jump-button').textContent()));
@@ -160,7 +166,7 @@ if (!PERF) {
   await p.keyboard.press('End');
   await settle(p);
   st = await state(p);
-  await p.locator('[data-demo="messagelist"]').getByRole('button', { name: '보내기' }).click();
+  await sendIn(p);
   await watchEnd(p);
   await p.waitForTimeout(800);
   const afterEnd = await endWatched(p), st2 = await state(p);
@@ -173,7 +179,7 @@ if (!PERF) {
   await wheelOver(p, LIVE, -200);
   await settle(p);
   await p.locator('[data-demo="messagelist"]').getByRole('textbox', { name: '메시지' }).fill('하나 더');
-  await p.locator('[data-demo="messagelist"]').getByRole('button', { name: '보내기' }).click();
+  await sendIn(p);
   await p.waitForTimeout(5000);
   const acts = s.locator('.sg-messagelist__row .sg-message__actions button');
   const n = await acts.count();
@@ -222,7 +228,7 @@ if (!PERF) {
   const now = await s.locator('.sg-messagelist__row').count();
   ok('retry: one page loaded for a double press, the status cleared, the message in view held (≤ 1 px)', now === before + 6 && res !== null && Math.abs(res) <= 1 && await s.locator('.sg-messagelist__status').textContent() === '', JSON.stringify({ before, now, res, a2 }));
   /* the next page while an answer streams at the end */
-  await p.locator('[data-demo="messagelist"]').getByRole('button', { name: '보내기' }).click();
+  await sendIn(p);
   await p.waitForTimeout(400);
   /* to the top at once: a wheel scrolls smoothly in WebKit and Firefox, and on a slow runner the load it starts near
      the top (900 ms) had ended before the view settled, so there was nothing left to measure; a jump starts it and
@@ -558,6 +564,47 @@ if (!PERF) {
     const fcPane = await inPane(p, 'sg-glass', () => jumpLook(p));
     ok('forced colours: in a glass pane, the button keeps its system border and draws no rim', fcPane.border[0] === 'solid' && fcPane.rim === 'none', JSON.stringify({ border: fcPane.border, rim: fcPane.rim }));
     ok('forced colours: no page errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  }
+  /* the load button pressed from the keyboard (#302): when the failure's line appears under it, it stays whole in view
+     (not pushed up out of it as the messages hold their place); once a retry loads the earlier messages above it, the
+     focus goes to the scroller rather than staying on the button, now far above the view */
+  {
+    const { p, ctx, errs } = await open('lang=ko');
+    const s = p.locator(LIVE), btn = s.locator('.sg-messagelist__load');
+    await s.evaluate((el) => { el.scrollTop = 0; });
+    await p.waitForTimeout(300);
+    const where = () => s.evaluate((el) => { const b = el.querySelector('.sg-messagelist__load'), r = b.getBoundingClientRect(), t = el.getBoundingClientRect().top + el.clientTop; return { top: +(r.top - t).toFixed(1), bottom: +(r.bottom - t).toFixed(1), focus: document.activeElement === b ? 'button' : document.activeElement === el ? 'scroller' : document.activeElement?.tagName }; });
+    await btn.focus();
+    await p.keyboard.press('Enter');
+    await p.waitForFunction((sel) => document.querySelector(sel + ' .sg-messagelist__status')?.textContent === '이전 메시지를 불러오지 못했습니다', LIVE, { timeout: 4000 });
+    await p.waitForTimeout(200);
+    const failedAt = await where();
+    const view = await s.evaluate((el) => el.clientHeight);
+    ok('load failed from the keyboard: the focused button whole in view, its ring\'s room kept (4 px from the top, its end inside)', failedAt.top >= 3.5 && failedAt.bottom <= view && failedAt.focus === 'button', JSON.stringify({ ...failedAt, view }));
+    await p.keyboard.press('Enter');
+    await p.waitForFunction((sel) => !document.querySelector(sel + ' .sg-messagelist__load')?.hasAttribute('aria-disabled'), LIVE, { timeout: 4000 });
+    await p.waitForTimeout(300);
+    const loadedAt = await where();
+    ok('loaded from the keyboard, the button pushed above the view: the focus on the scroller', loadedAt.bottom <= 0 && loadedAt.focus === 'scroller', JSON.stringify(loadedAt));
+    ok('load from the keyboard: no page errors', errs.length === 0, errs.join(' | '));
+    await ctx.close();
+  }
+  /* pressed from the keyboard, then the reader scrolls down while it loads: the failure leaves them where they are,
+     the button out of view (it is put back only while still in view) */
+  {
+    const { p, ctx, errs } = await open('lang=ko');
+    const s = p.locator(LIVE), btn = s.locator('.sg-messagelist__load');
+    await s.evaluate((el) => { el.scrollTop = 0; });
+    await p.waitForTimeout(300);
+    await btn.focus();
+    await p.keyboard.press('Enter');
+    const to = await s.evaluate((el) => { el.scrollTop = 600; return el.scrollTop; });
+    await p.waitForFunction((sel) => document.querySelector(sel + ' .sg-messagelist__status')?.textContent === '이전 메시지를 불러오지 못했습니다', LIVE, { timeout: 4000 });
+    await p.waitForTimeout(300);
+    const r = await s.evaluate((el) => ({ top: el.scrollTop, focus: el.ownerDocument.activeElement?.matches('.sg-messagelist__load') }));
+    ok('load failed after the reader scrolled away: they stay where they are (the button not brought back)', to > 200 && r.top > to - 80 && r.focus, JSON.stringify({ to, ...r }));
+    ok('load failed after scrolling away: no page errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
   }
   await b.close();

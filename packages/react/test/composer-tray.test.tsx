@@ -73,6 +73,153 @@ describe('Composer tray', () => {
     expect([tray()!.hasAttribute('tabindex'), tray()!.hasAttribute('role')]).toEqual([false, false]);
     vi.restoreAllMocks();
   });
+  /* #312: the focus on a card's control is not dropped on the page when the card goes */
+  const cards = (names: string[]) => names.map((n) => <div key={n} data-card={n}><button type="button">open {n}</button><button type="button">remove {n}</button></div>);
+  const btn = (c: HTMLElement, name: string) => Array.from(c.querySelectorAll('button')).find((b) => b.textContent === name) as HTMLElement;
+  it('a card removed with the focus on its remove button hands it to the next card\'s, else the one before, else the field', async () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={cards(['a', 'b', 'c'])} />);
+    await settle();
+    act(() => btn(container, 'remove b').focus());
+    rerender(<Composer onSend={() => {}} attachments={cards(['a', 'c'])} />);
+    await settle();
+    expect(document.activeElement).toBe(btn(container, 'remove c'));
+    rerender(<Composer onSend={() => {}} attachments={cards(['a'])} />);
+    await settle();
+    expect(document.activeElement).toBe(btn(container, 'remove a'));
+    rerender(<Composer onSend={() => {}} attachments={false} />);
+    await settle();
+    expect(document.activeElement).toBe(container.querySelector('textarea'));
+  });
+  it('the same control of the next card: its first, when the first was focused', async () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={cards(['a', 'b'])} />);
+    await settle();
+    act(() => btn(container, 'open a').focus());
+    rerender(<Composer onSend={() => {}} attachments={cards(['b'])} />);
+    await settle();
+    expect(document.activeElement).toBe(btn(container, 'open b'));
+  });
+  it('the next card by the order the cards had: earlier removals in between do not shift it', async () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={cards(['a', 'b', 'c', 'd'])} />);
+    await settle();
+    act(() => btn(container, 'remove b').focus());
+    rerender(<Composer onSend={() => {}} attachments={cards(['b', 'c', 'd'])} />);
+    await settle();
+    expect(document.activeElement).toBe(btn(container, 'remove b'));
+    rerender(<Composer onSend={() => {}} attachments={cards(['c', 'd'])} />);
+    await settle();
+    expect(document.activeElement).toBe(btn(container, 'remove c'));
+  });
+  it('a card that is a button itself: the next card takes the focus', async () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={['a', 'b'].map((n) => <button key={n} type="button" data-card={n}>{n}</button>)} />);
+    await settle();
+    act(() => (container.querySelector('[data-card="a"]') as HTMLElement).focus());
+    rerender(<Composer onSend={() => {}} attachments={[<button key="b" type="button" data-card="b">b</button>]} />);
+    await settle();
+    expect(document.activeElement).toBe(container.querySelector('[data-card="b"]'));
+  });
+  it('a blur to the page lets go: a later removal does not take the focus back', async () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={cards(['a', 'b', 'c'])} />);
+    await settle();
+    act(() => btn(container, 'remove b').focus());
+    act(() => btn(container, 'remove b').blur());
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    rerender(<Composer onSend={() => {}} attachments={cards(['b', 'c'])} />);
+    await settle();
+    expect(document.activeElement).toBe(document.body);
+  });
+  it('blurred and focused again in one task: the newer record is kept, and a removal hands the focus on', async () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={cards(['a', 'b'])} />);
+    await settle();
+    act(() => { btn(container, 'remove a').focus(); btn(container, 'remove a').blur(); btn(container, 'remove a').focus(); });
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    rerender(<Composer onSend={() => {}} attachments={cards(['b'])} />);
+    await settle();
+    expect(document.activeElement).toBe(btn(container, 'remove b'));
+  });
+  it("an AttachmentCard's control by what it does: Open goes to the next card's Open, though that card has Retry too", async () => {
+    const { AttachmentCard } = await import('../src/attachment');
+    const files = (names: string[]) => names.map((n) => <AttachmentCard key={n} name={`${n}.pdf`} onOpen={() => {}} onRemove={() => {}} onRetry={() => {}} status={n === 'b' ? 'error' : 'done'} error="offline" />);
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={files(['a', 'b'])} />);
+    await settle();
+    act(() => (container.querySelector('.sg-attachment__main--action') as HTMLElement).focus());
+    rerender(<Composer onSend={() => {}} attachments={files(['b'])} />);
+    await settle();
+    expect(document.activeElement).toBe(container.querySelector('.sg-attachment__main--action'));
+  });
+  it('a control focused before the tray listens (autoFocus) is still handed on', async () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={[<div key="a"><button type="button" autoFocus>remove a</button></div>, ...cards(['b'])]} />);
+    await settle();
+    expect(document.activeElement?.textContent).toBe('remove a');
+    rerender(<Composer onSend={() => {}} attachments={cards(['b'])} />);
+    await settle();
+    expect(document.activeElement).toBe(btn(container, 'remove b'));
+  });
+  it("a removed card's copy fades in its place, but not a card holding a custom element (a copy would connect it again)", async () => {
+    const animate = vi.fn(() => ({ finished: new Promise(() => {}), cancel() {}, effect: null }));
+    const was = HTMLElement.prototype.animate;
+    HTMLElement.prototype.animate = animate as unknown as typeof was;
+    let connected = 0;
+    if (!customElements.get('sg-test-up')) customElements.define('sg-test-up', class extends HTMLButtonElement { connectedCallback() { connected++; } }, { extends: 'button' });
+    try {
+      const up = (n: string) => <div key={n} data-card={n}><button type="button" {...{ is: 'sg-test-up' }}>{n}</button></div>;
+      const { container, rerender } = render(<Composer onSend={() => {}} attachments={[card('a'), up('b'), card('c')]} />);
+      await settle();
+      rerender(<Composer onSend={() => {}} attachments={[up('b'), card('c')]} />);
+      await settle();
+      expect(container.querySelectorAll('.sg-composer > [data-card="a"][inert]')).toHaveLength(1);
+      const before = connected;
+      rerender(<Composer onSend={() => {}} attachments={[card('c')]} />);
+      await settle();
+      expect(container.querySelector('.sg-composer > [data-card="b"]')).toBeNull();
+      expect(connected).toBe(before);
+    } finally { HTMLElement.prototype.animate = was; }
+  });
+  it('two removals committed in one task, before the observer has seen the first: the focus still goes to the next card', async () => {
+    const { flushSync } = await import('react-dom');
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={cards(['a', 'b', 'c', 'd'])} />);
+    await settle();
+    act(() => btn(container, 'remove b').focus());
+    act(() => {
+      flushSync(() => rerender(<Composer onSend={() => {}} attachments={cards(['a', 'c', 'd'])} />));
+      flushSync(() => rerender(<Composer onSend={() => {}} attachments={cards(['a', 'c'])} />));
+    });
+    await settle();
+    expect(document.activeElement).toBe(btn(container, 'remove c'));
+  });
+  it("a removed card's copy has no names: a copied radio joins no group", async () => {
+    const animate = vi.fn(() => ({ finished: new Promise(() => {}), cancel() {}, effect: null }));
+    const was = HTMLElement.prototype.animate;
+    HTMLElement.prototype.animate = animate as unknown as typeof was;
+    try {
+      const pick = (n: string) => <div key={n} data-card={n}><input type="radio" name="kind" value={n} defaultChecked={n === 'a'} /></div>;
+      const { container, rerender } = render(<Composer onSend={() => {}} attachments={[pick('a'), pick('b')]} />);
+      await settle();
+      rerender(<Composer onSend={() => {}} attachments={[pick('b')]} />);
+      await settle();
+      const copy = container.querySelector('.sg-composer > [data-card="a"]');
+      expect(copy).not.toBeNull();
+      expect(copy!.querySelector('input')!.hasAttribute('name')).toBe(false);
+    } finally { HTMLElement.prototype.animate = was; }
+  });
+  it('the tray itself holding the focus (it scrolls, a Tab stop) when the app clears it: the focus goes to the field', async () => {
+    const { container, rerender } = render(<Composer onSend={() => {}} attachments={cards(['a'])} />);
+    await settle();
+    const tray = container.querySelector('.sg-composer__tray') as HTMLElement;
+    tray.tabIndex = 0;
+    act(() => tray.focus());
+    rerender(<Composer onSend={() => {}} attachments={null} />);
+    await settle();
+    expect(document.activeElement).toBe(container.querySelector('textarea'));
+  });
+  it('a card removed while the focus is elsewhere leaves the focus where it is', async () => {
+    const { container, rerender } = render(<><input aria-label="outside" /><Composer onSend={() => {}} attachments={cards(['a', 'b'])} /></>);
+    await settle();
+    act(() => btn(container, 'remove a').focus());
+    act(() => (container.querySelector('input') as HTMLElement).focus());
+    rerender(<><input aria-label="outside" /><Composer onSend={() => {}} attachments={cards(['b'])} /></>);
+    await settle();
+    expect(document.activeElement).toBe(container.querySelector('input'));
+  });
 });
 
 /* the row of the app's controls (stacked, 'scroll'): the same strip, asked by the composer what to bring into view */

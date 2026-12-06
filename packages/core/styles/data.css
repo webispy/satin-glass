@@ -180,6 +180,7 @@
 .sg-message--assistant > .sg-message__body { align-self: stretch; }
 .sg-message__text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .sg-message__bubble {
+  font-size: var(--sg-text-callout-size); line-height: var(--sg-text-callout-line);   /* callout, as the type table gives chat bubbles (#302) */
   --_bubble-rt: var(--_rt) var(--sg-surface); --_bubble-rt-edge: var(--_rt) inset 0 0 0 1px var(--sg-separator-strong);
   max-inline-size: min(80%, 35rem); box-sizing: border-box; padding: 10px 14px; border-radius: var(--sg-radius-lg);
   background: var(--_bubble-rt, var(--_msg-bubble)); box-shadow: var(--_bubble-rt-edge, var(--_msg-bubble-edge)); color: var(--sg-label);
@@ -298,8 +299,15 @@
 .sg-attachment__meta { display: flex; align-items: flex-start; gap: 4px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
 .sg-attachment__meta > svg { flex: none; inline-size: 14px; block-size: 14px; margin-block: 2px; }
 .sg-attachment__meta-text { min-width: 0; overflow-wrap: anywhere; }
-/* a disclosure's chevron at the end of the text, turning to point up while the preview is shown */
-.sg-attachment__chevron { flex: none; inline-size: 16px; block-size: 16px; margin-block-start: 2px; color: var(--sg-label-secondary); transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }   /* turns as the other chevrons (Combobox, the calendar chip) */
+/* a disclosure's chevron at the end of the text, turning to point up while the preview is shown. Centred where an action
+   button's glyph is (a small control 6 px in from the end, centred on the first row), so the cards' end glyphs line up
+   in a column (#302) */
+.sg-attachment__chevron { flex: none; inline-size: 16px; block-size: 16px;
+  margin-block-start: calc(max(4px, (var(--_row) - var(--sg-size-control-sm)) / 2) + var(--sg-size-control-sm) / 2 - 8px - var(--_nest) + 1px);   /* the actions' top margin and half a control, less half the glyph and the main part's top padding */
+  /* only as the card's end glyph (no actions after it) on a card wide enough for one row: a narrow card stacks its
+     actions in a row below, with no column to line up with, and its name keeps the room (the percentage is the main
+     part's content, the card less its start and end padding) */
+  margin-inline-end: calc(clamp(0px, (100% + var(--_nest) + 8px - var(--_stack) + 0.5px) * 999, 6px + (var(--sg-size-control-sm) - 16px) / 2 - 8px) * (1 - min(var(--_actions, 0), 1))); color: var(--sg-label-secondary); transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }   /* turns as the other chevrons (Combobox, the calendar chip) */
 [aria-expanded="true"] > .sg-attachment__chevron { transform: rotate(180deg); }
 .sg-attachment[data-status="error"] .sg-attachment__meta { color: var(--sg-danger-text); }
 .sg-attachment__actions {
@@ -358,17 +366,18 @@
    real outline, so forced colours keep it. An unavailable button is dimmed by its colours, not by opacity, so its
    focus ring (it stays focusable) is drawn at full strength. A tray that scrolls is a stop in the Tab order with an
    inset ring. High contrast (by the nearest theme boundary, or the system's setting with no theme): the strong
-   hairline and the reason in the text colour; forced colours: system outlines on the card and the button, and the
+   hairline, the reason in the text colour and the attachment limit's fill in the accent text colour (the accent is
+   2:1 on dark high contrast's groove, #302); forced colours: system outlines on the card and the button, and the
    system's focus colour around the card while the field has the focus. */
-:where(:root, [data-sg-theme]) { --_composer-edge: var(--sg-separator); --_composer-reason: var(--sg-label-secondary); }
+:where(:root, [data-sg-theme]) { --_composer-edge: var(--sg-separator); --_composer-reason: var(--sg-label-secondary); --_composer-limit: var(--sg-accent); }
 /* the ledge, a layer behind the card (below it, above the page): in light the fill's tint over the surface, a shade
    darker than the card; in dark, where height is told by light, between the page and the card, darker than the card
    (the fill over the surface would be lighter: a layer above it) */
 :where(:root, [data-sg-theme]) { --_composer-ledge-bg: linear-gradient(var(--sg-fill), var(--sg-fill)) var(--sg-surface); }
 :where([data-sg-theme^="dark"]) { --_composer-ledge-bg: linear-gradient(color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)), color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg))); }
 @media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme])) { --_composer-ledge-bg: linear-gradient(color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)), color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg))); } }
-:where([data-sg-theme$="-hc"]) { --_composer-edge: var(--sg-separator-strong); --_composer-reason: var(--sg-label); }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_composer-edge: var(--sg-separator-strong); --_composer-reason: var(--sg-label); } }
+:where([data-sg-theme$="-hc"]) { --_composer-edge: var(--sg-separator-strong); --_composer-reason: var(--sg-label); --_composer-limit: var(--sg-accent-text); }
+@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_composer-edge: var(--sg-separator-strong); --_composer-reason: var(--sg-label); --_composer-limit: var(--sg-accent-text); } }
 .sg-composer {
   --_sg-composer-h: var(--sg-size-control-md); --_nest: 6px;
   --_radius: calc(var(--_sg-composer-h) / 2 + var(--_nest));
@@ -426,7 +435,7 @@
 .sg-composer__limit-words { white-space: normal; }
 .sg-composer__limit-words::after { content: "·"; margin-inline-start: 6px; }
 .sg-composer__limit-track { position: relative; display: block; flex: none; block-size: 4px; inline-size: 40px; margin-inline-start: 2px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
-.sg-composer__limit-fill { display: block; block-size: 100%; border-radius: inherit; background: var(--sg-accent); }
+.sg-composer__limit-fill { display: block; block-size: 100%; border-radius: inherit; background: var(--_composer-limit, var(--sg-accent)); }
 .sg-composer__limit[data-state="over"] { color: var(--sg-danger-text); }
 .sg-composer__limit[data-state="over"] .sg-composer__limit-fill { background: var(--sg-danger); }
 /* 'scroll': Attach at the start; the app's controls in one line that scrolls sideways (core's overflow strip: the
@@ -503,7 +512,7 @@
 .sg-composer__ledge:not([data-sg-fit])::before { --_ledge-shade: linear-gradient(transparent, transparent); }   /* the card's shade is drawn below the ledge's box */
 /* after a reason, the facts sit at the line's end where both fit; on a line of their own (wrapped), at the text start
    (the ledge's space-between leaves a line's one item at its start) */
-.sg-composer__reason { flex: 0 1 auto; min-inline-size: 0; margin: 0; }
+.sg-composer__reason { flex: 0 1 auto; min-inline-size: 0; margin: 0; text-wrap: balance; }   /* a short notice: no word left alone on its last line */
 .sg-composer__facts { flex: 0 1 auto; display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 6px; min-inline-size: 0; }
 /* the app's note (its parts with " · " between them; a long one wraps at spaces), then the limit, a middle dot after
    the note (so a limit wrapped to a line of its own does not start with one) */
@@ -661,8 +670,13 @@
   position: absolute; inset-block-end: max(4px, 12px - var(--_ml-rim-be, 0px) + var(--_sg-ml-jump-at, var(--sg-messagelist-end-inset, 0px)));
   inset-inline: 12px;
   margin-inline: auto; inline-size: fit-content; max-inline-size: calc(100% - 24px);
-  pointer-events: auto; --_shadow: var(--sg-shadow-md); animation: sg-fade-in-plain var(--sg-duration-fast) ease-out backwards;
+  pointer-events: auto; --_shadow: var(--sg-shadow-md);
+  /* fades in; in a dock, where it takes the content above's place, the dock gives it another entrance that first
+     waits for that to go, hidden: not pressed, not a Tab stop. Its own names, so a change of place starts it again */
+  animation: var(--_sg-ml-jump-in, sg-fade-in-plain var(--sg-duration-fast) ease-out backwards);
 }
+@keyframes sg-ml-jump-in { from { opacity: 0; } }
+@keyframes sg-ml-jump-wait { from, to { visibility: hidden; } }
 /* in a glass pane (#192): glass inside glass draws flat (foundation.css), but this button floats over the messages
    moving under it, not on the pane, and drawn flat its label sat on their text. It stays one layer (no blur of its
    own) and draws as under reduced transparency: the solid elevated fill, hovered with 6 % of its ink (not the glass
@@ -713,7 +727,8 @@
    controls (a wheel there scrolls the list). The content above the card hides while the list shows Jump to latest (it belongs to the latest answer; the
    button takes its place, 12 px above the card), unless it is held: the focus is in it, or a menu it opened is open
    (read here; the dock adds data-sg-above-held only for a press that starts while it is held and would end that, so
-   Jump to latest does not move under the pointer pressing it; held, Jump to latest sits above the whole column). Hidden, it
+   Jump to latest does not move under the pointer pressing it, and marks Jump data-sg-kept when the focus moves to it
+   from the content above, held until it loses the focus; held, Jump to latest sits above the whole column). Hidden, it
    fades and leaves the Tab order once faded, and takes no pointer from the start; its room stays, so the end does not
    move as it goes. Chips in the content above float over moving text as Jump to latest does (§3.2): an opaque fill, the
    composer's hairline and the small shadow; chosen, their tint over that fill; unavailable, dimmed by colour, not
@@ -835,26 +850,35 @@
   border-start-start-radius: max(var(--sg-radius-lg), var(--_radius) - max(0px, var(--_sg-composer-room, 0px)));
   border-start-end-radius: max(var(--sg-radius-lg), var(--_radius) - max(0px, var(--_sg-composer-room, 0px)));
 }
-.sg-composer-dock__above { margin-block-end: 12px; transition: opacity var(--sg-duration-fast) ease, visibility 0s; }
+/* back once Jump to latest has gone from its place (it leaves in timing.leave, 110 ms, within the fast duration), so the
+   two never draw over each other (#302) */
+.sg-composer-dock__above { margin-block-end: 12px; transition: opacity var(--sg-duration-fast) ease var(--sg-duration-fast), visibility 0s var(--sg-duration-fast); }
 .sg-composer-dock__below { margin-block-start: 8px; }
 :is(.sg-composer-dock__above, .sg-composer-dock__below)
   :is(a[href], button, input, select, textarea, label, summary, [tabindex], [contenteditable="true"]) {
   pointer-events: auto;
 }
-.sg-composer-dock:not([data-sg-above-held]):has(> .sg-composer-dock__content .sg-messagelist[data-jump])
+.sg-composer-dock:not([data-sg-above-held], :has(.sg-messagelist__jump-button[data-sg-kept])):has(> .sg-composer-dock__content .sg-messagelist[data-jump])
   > .sg-composer-dock__float > .sg-composer-dock__above:not(:focus-within, :has([aria-expanded="true"])) {
   visibility: hidden; opacity: 0;
   transition: opacity var(--sg-duration-fast) ease, visibility 0s var(--sg-duration-fast);
 }
-.sg-composer-dock:not([data-sg-above-held]):has(> .sg-composer-dock__content .sg-messagelist[data-jump])
+.sg-composer-dock:not([data-sg-above-held], :has(.sg-messagelist__jump-button[data-sg-kept])):has(> .sg-composer-dock__content .sg-messagelist[data-jump])
   > .sg-composer-dock__float > .sg-composer-dock__above:not(:focus-within, :has([aria-expanded="true"])) * {
   pointer-events: none;
 }
 /* Jump to latest 12 px above the card, where the content above it hides (above the whole column while that is
    held, and by default): the room under the button, which MessageList reads (--_sg-ml-jump-at) */
-.sg-composer-dock:not([data-sg-above-held], :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
+.sg-composer-dock:not([data-sg-above-held], :has(.sg-messagelist__jump-button[data-sg-kept]), :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
   :has(> .sg-composer-dock__float > .sg-composer-dock__above [aria-expanded="true"])) {
   --_sg-ml-jump-at: calc(var(--_dock-card, var(--_dock-h, 0px)) + var(--sg-composer-dock-bottom-inset, 12px));
+}
+/* there, in the place of the content above it: it fades in once that has faded out. Also when it was showing above
+   the column and the content above lets go (the focus leaves it): the new names start the entrance again, so it waits
+   for the content to fade out rather than drawing over it in its new place */
+.sg-composer-dock:not([data-sg-above-held], :has(.sg-messagelist__jump-button[data-sg-kept]), :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
+  :has(> .sg-composer-dock__float > .sg-composer-dock__above [aria-expanded="true"])):has(> .sg-composer-dock__float > .sg-composer-dock__above) {
+  --_sg-ml-jump-in: sg-ml-jump-in var(--sg-duration-fast) ease-out var(--sg-duration-fast) backwards, sg-ml-jump-wait var(--sg-duration-fast) step-end;
 }
 .sg-composer-dock__above .sg-chip {
   background: var(--sg-bg-elevated);

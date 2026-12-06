@@ -286,6 +286,19 @@ const geometry = (c) => {
 {
   const { ctx, demo, errs } = await open('rm=1&lang=ko');
   const b = demo.locator('[data-card="notes"] .sg-attachment__main--action');
+  /* the chevron, the end glyph of a card with no actions, centred where the remove glyph of the next card is (#302) */
+  const centres = await demo.evaluate((d) => [null, '48px', '56px'].map((size) => {
+    const stack = d.querySelector('.sg-attachment').parentElement;
+    if (size) stack.style.setProperty('--sg-size-control-sm', size);
+    const out = ['.sg-attachment__chevron', '[data-card="pdf"] .sg-attachment__button svg'].map((sel) => {
+      const g = d.querySelector(sel), c = g.closest('.sg-attachment').getBoundingClientRect(), r = g.getBoundingClientRect();
+      return [+(c.right - (r.left + r.right) / 2).toFixed(1), +((r.top + r.bottom) / 2 - c.top).toFixed(1)];
+    });
+    stack.style.removeProperty('--sg-size-control-sm');
+    return out;
+  }));
+  ok('disclosure: the chevron centred where a remove glyph is (from the card\'s end and top, ≤ 0.5 px), with small controls of 32, 48 and 56 px',
+    centres.every(([a, b]) => Math.abs(a[0] - b[0]) <= 0.5 && Math.abs(a[1] - b[1]) <= 0.5), JSON.stringify(centres));
   const before = await b.evaluate((x) => [x.getAttribute('aria-expanded'), x.getAttribute('aria-controls'), document.getElementById('attachment-preview').hidden]);
   await b.click();
   const after = await b.evaluate((x) => new Promise((done) => setTimeout(() => done([x.getAttribute('aria-expanded'), document.getElementById('attachment-preview').hidden, getComputedStyle(x.querySelector('.sg-attachment__chevron')).transform !== 'none']), 300)));
@@ -464,6 +477,170 @@ if (engine === 'chromium') {
   });
   ok('forced colours: the card outlined, the fill in Highlight, the failure’s icon and words painted', fc[0] === 'solid' && fc[1] === '1px' && fc[2] && fc[3] && fc[4], JSON.stringify(fc));
   ok('forced colours: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* a card removed from the composer's tray (#302, #312): the focus on its remove button goes to the next card's, then
+   the one before, then the field; the card after it slides from where it was drawn to its new place (no jump, no
+   overshoot), the removed one fades where it was and is gone after; under reduced motion the card is at its place at
+   once */
+for (const rm of [false, true]) {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.GALLERY}/?lang=ko${rm ? '&rm=1' : ''}#/conversation`);
+  const demo = p.locator('[data-demo="composer-queued"]');
+  await demo.locator('.sg-attachment').nth(1).waitFor();
+  await demo.scrollIntoViewIfNeeded();
+  const was = await demo.evaluate((d) => [...d.querySelectorAll('.sg-composer__tray-list > *')].map((c) => c.getBoundingClientRect().left));
+  /* each removed card's box as drawn when its button is activated (the click, in the task that removes it), and each
+     copy's box as it is put in the composer */
+  await demo.evaluate((d) => {
+    const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((x) => +x.toFixed(1)); };
+    window.__drawn = []; window.__ghosts = [];
+    document.addEventListener('click', (e) => { const c = e.target.closest?.('.sg-composer__tray-list > *'); if (c) window.__drawn.push(box(c)); }, true);
+    new MutationObserver((rs) => { for (const r of rs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.matches('.sg-attachment')) window.__ghosts.push(box(n)); }).observe(d.querySelector('.sg-composer'), { childList: true });
+  });
+  const same = (a, b) => !!a && !!b && a.every((x, i) => Math.abs(x - b[i]) <= 0.5);
+  await demo.locator('button[aria-label$="제거"]').first().focus();
+  await p.keyboard.press('Enter');
+  const run = await demo.evaluate((d, src) => {
+    const scrub = new Function(`return ${src}`)();
+    const c = d.querySelector('.sg-composer__tray-list > *'), ghost = d.querySelector('.sg-composer > .sg-attachment');
+    const anims = [...c.getAnimations(), ...(ghost ? ghost.getAnimations() : [])];
+    const now = { left: c.getBoundingClientRect().left, ghost: Boolean(ghost), ghostInert: ghost ? ghost.hasAttribute('inert') && ghost.getAttribute('aria-hidden') === 'true' : null, slides: c.getAnimations().length };
+    const xs = anims.length ? scrub(anims, () => [c.getBoundingClientRect().left, ghost ? +getComputedStyle(ghost).opacity : null]) : [];
+    return { ...now, xs };
+  }, pw.SCRUB);
+  await p.waitForTimeout(400);
+  const after = await demo.evaluate((d) => ({ left: d.querySelector('.sg-composer__tray-list > *').getBoundingClientRect().left, ghosts: d.querySelectorAll('.sg-composer > .sg-attachment').length, focus: document.activeElement.getAttribute('aria-label') }));
+  const target = was[0];
+  if (!rm) {
+    const lefts = run.xs.map((x) => x[0]), op = run.xs.map((x) => x[1]).filter((x) => x !== null);
+    ok('tray removal: the next card starts where it was drawn and ends at the removed card\'s place, moving one way only (no overshoot)',
+      Math.abs(lefts[0] - was[1]) <= 1 && Math.abs(lefts.at(-1) - target) <= 0.5 && lefts.every((x, i) => i === 0 || x <= lefts[i - 1] + 0.5) && lefts.every((x) => x >= target - 0.5), JSON.stringify(lefts.filter((_, i) => i % 8 === 0).map(Math.round)));
+    ok('tray removal: the removed card fades where it was (inert, hidden from the tree) and is gone after', run.ghost && run.ghostInert && op[0] > 0.9 && op.at(-1) < 0.05 && after.ghosts === 0, JSON.stringify([run.ghost, run.ghostInert, op[0], op.at(-1), after.ghosts]));
+  } else ok('tray removal, reduced motion: the next card at its place at once, no slide', run.slides === 0 && Math.abs(run.left - target) <= 0.5 && after.ghosts === 0, JSON.stringify(run));
+  ok(`tray removal${rm ? ', reduced motion' : ''}: the focus on the next card's remove button`, after.focus === 'whiteboard.png 제거', after.focus);
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(400);
+  ok(`tray removal${rm ? ', reduced motion' : ''}: the last card removed, the focus on the field`, await p.evaluate(() => document.activeElement.matches('[data-demo="composer-queued"] textarea')), await p.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
+  const boxes = await p.evaluate(() => ({ drawn: window.__drawn, ghosts: window.__ghosts, left: document.querySelectorAll('[data-demo="composer-queued"] .sg-composer > .sg-attachment').length }));
+  ok(`tray removal${rm ? ', reduced motion' : ''}: each removed card's copy drawn where the card was (the last one too, once the tray has gone; ≤ 0.5 px), and gone after`,
+    boxes.ghosts.length === 2 && boxes.drawn.length === 2 && boxes.ghosts.every((g, i) => same(g, boxes.drawn[i])) && boxes.left === 0, JSON.stringify(boxes));
+  ok(`tray removal${rm ? ', reduced motion' : ''}: no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* two quick removals at the scrolled end of a tray that scrolls (#302): the second while the first's slide still runs.
+   The first copy is drawn where its card was. The second card was moving: what the page drew last is a frame behind
+   the moment the copy is placed (WebKit reads styles at the time asked), so its copy is checked against the card
+   beside it, read in the same moment: the cards' gap between them kept, no jump between the two. The cards end at
+   their places at rest, nothing left behind */
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.GALLERY}/?lang=ko#/conversation`);
+  const demo = p.locator('[data-demo="composer-queued"]');
+  await demo.locator('.sg-attachment').nth(1).waitFor();
+  await demo.scrollIntoViewIfNeeded();
+  for (let i = 0; i < 3; i++) await demo.getByRole('button', { name: '파일 첨부' }).click();
+  await p.waitForTimeout(600);
+  await demo.evaluate((d) => {
+    const t = d.querySelector('.sg-composer__tray'); t.scrollLeft = t.scrollWidth;
+    const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((x) => +x.toFixed(1)); };
+    window.__drawn = []; window.__ghosts = [];
+    document.addEventListener('click', (e) => { const c = e.target.closest?.('.sg-composer__tray-list > *'); if (c) window.__drawn.push(box(c)); }, true);
+    window.__gaps = [];
+    new MutationObserver((rs) => { for (const r of rs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.matches('.sg-attachment')) {
+      window.__ghosts.push(box(n));
+      const prev = d.querySelector('.sg-composer__tray-list').lastElementChild;
+      window.__gaps.push(+(n.getBoundingClientRect().left - prev.getBoundingClientRect().right).toFixed(1));
+    } }).observe(d.querySelector('.sg-composer'), { childList: true });
+  });
+  await p.waitForTimeout(300);
+  const scrolls = await demo.evaluate((d) => { const t = d.querySelector('.sg-composer__tray'), [a, b] = d.querySelectorAll('.sg-composer__tray-list > *'); return [t.scrollWidth > t.clientWidth, d.querySelectorAll('.sg-composer__tray-list > *').length, +(b.getBoundingClientRect().left - a.getBoundingClientRect().right).toFixed(1)]; });
+  await demo.locator('button[aria-label$="제거"]').last().focus();
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(60);
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(800);
+  const res = await demo.evaluate((d) => ({ drawn: window.__drawn, ghosts: window.__ghosts, gaps: window.__gaps, left: d.querySelectorAll('.sg-composer > .sg-attachment').length, cards: d.querySelectorAll('.sg-composer__tray-list > *').length,
+    moving: [...d.querySelectorAll('.sg-composer__tray-list > *')].some((c) => c.getAnimations().length || getComputedStyle(c).transform !== 'none') }));
+  const same = (a, b) => !!a && !!b && a.every((x, i) => Math.abs(x - b[i]) <= 0.5);
+  ok('two quick removals at a scrolled tray\'s end: the first copy where its card was drawn, the second a gap from the card beside it as at rest (≤ 0.5 px), the rest at rest, nothing left',
+    scrolls[0] && scrolls[1] === 5 && res.cards === 3 && res.ghosts.length === 2 && same(res.ghosts[0], res.drawn[0]) && res.gaps.every((g) => Math.abs(g - scrolls[2]) <= 0.5)
+    && Math.abs(res.ghosts[1][1] - res.drawn[1][1]) <= 0.5 && res.left === 0 && !res.moving, JSON.stringify({ scrolls, ...res }));
+  ok('two quick removals: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* the page moved under the tray before a card is removed (content put above it, nothing scrolled or resized): the
+   copy is still drawn where the card was, its place read just before the removal (#302) */
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.GALLERY}/?lang=ko#/conversation`);
+  const demo = p.locator('[data-demo="composer-queued"]');
+  await demo.locator('.sg-attachment').nth(1).waitFor();
+  await demo.scrollIntoViewIfNeeded();
+  await p.waitForTimeout(300);
+  await demo.evaluate((d) => {
+    const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((x) => +x.toFixed(1)); };
+    window.__drawn = []; window.__ghosts = [];
+    document.addEventListener('click', (e) => { const c = e.target.closest?.('.sg-composer__tray-list > *'); if (c) window.__drawn.push(box(c)); }, true);
+    new MutationObserver((rs) => { for (const r of rs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.matches('.sg-attachment')) window.__ghosts.push(box(n)); }).observe(d.querySelector('.sg-composer'), { childList: true });
+    const top = d.querySelector('.sg-composer').getBoundingClientRect().top;
+    const pad = document.createElement('div'); pad.style.height = '80px'; d.querySelector('.sg-composer').before(pad);
+    window.__moved = +(d.querySelector('.sg-composer').getBoundingClientRect().top - top).toFixed(1);
+  });
+  await p.waitForTimeout(100);
+  await demo.locator('button[aria-label$="제거"]').first().click();
+  await p.waitForTimeout(400);
+  const r = await p.evaluate(() => ({ moved: window.__moved, drawn: window.__drawn, ghosts: window.__ghosts }));
+  const same = (a, c) => !!a && !!c && a.every((x, i) => Math.abs(x - c[i]) <= 0.5);
+  ok('the page moved 80 px or more before a removal: the copy still where its card was drawn (≤ 0.5 px)', r.moved >= 80 && r.ghosts.length === 1 && same(r.ghosts[0], r.drawn[0]), JSON.stringify(r));
+  /* again for the last card, the tray going with it */
+  await demo.evaluate((d) => { const pad = document.createElement('div'); pad.style.height = '80px'; d.querySelector('.sg-composer').before(pad); });
+  await p.waitForTimeout(100);
+  await demo.locator('button[aria-label$="제거"]').first().click();
+  await p.waitForTimeout(400);
+  const r2 = await p.evaluate(() => ({ drawn: window.__drawn, ghosts: window.__ghosts, tray: !!document.querySelector('[data-demo="composer-queued"] .sg-composer__tray') }));
+  ok('the page moved again before the last card is removed: its copy still where it was drawn (≤ 0.5 px), the tray gone', !r2.tray && r2.ghosts.length === 2 && same(r2.ghosts[1], r2.drawn[1]), JSON.stringify(r2));
+  ok('the page moved before a removal: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* the last card removed in a floating composer (the conversation example, ?layout=float): the tray goes and the
+   composer, which keeps its bottom, comes down; the card's copy is still drawn where the card was (#302) */
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.GALLERY}/?lang=ko&layout=float#/conversation-example`);
+  const root = p.locator('.sg-composer-dock').first();
+  await root.getByRole('button', { name: '파일 첨부' }).click();
+  await root.locator('button[aria-label$="제거"]').first().waitFor({ timeout: 8000 });
+  await p.waitForTimeout(300);
+  await p.evaluate(() => {
+    const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((x) => +x.toFixed(1)); };
+    window.__drawn = []; window.__ghosts = [];
+    document.addEventListener('click', (e) => { const c = e.target.closest?.('.sg-composer__tray-list > *'); if (c) window.__drawn.push(box(c)); }, true);
+    new MutationObserver((rs) => { for (const r of rs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.matches('.sg-attachment')) window.__ghosts.push(box(n)); }).observe(document.querySelector('.sg-composer-dock .sg-composer'), { childList: true });
+  });
+  await root.locator('button[aria-label$="제거"]').first().focus();
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(400);
+  const r = await p.evaluate(() => ({ drawn: window.__drawn, ghosts: window.__ghosts, field: document.activeElement.matches('.sg-composer-dock textarea'), left: document.querySelectorAll('.sg-composer-dock .sg-composer > .sg-attachment').length }));
+  const same = (a, b) => !!a && !!b && a.every((x, i) => Math.abs(x - b[i]) <= 0.5);
+  ok('floating composer, the last card removed: its copy drawn where it was (≤ 0.5 px) as the composer comes down, gone after; the focus on the field', r.ghosts.length === 1 && same(r.ghosts[0], r.drawn[0]) && r.left === 0 && r.field, JSON.stringify(r));
+  ok('floating composer, the last card removed: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 

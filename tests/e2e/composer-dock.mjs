@@ -729,5 +729,107 @@ for (const [hash, sel, q, width, dir, widest] of [['conversation-example', EXF, 
   await ctx.close();
 }
 ok('no page errors', errs.length === 0, errs.join(' | '));
+/* at 390 px, Jump to latest takes the place of the chips above the card: the two fades in turn, never both drawn
+   (#302: they overlapped for 30–200 ms), when the reader leaves the end and when they come back. Held at chosen times
+   (pw.SCRUB), not by frames */
+{
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.GALLERY}/?lang=ko#/conversation`);
+  await p.evaluate(() => document.fonts.ready);
+  const d = p.locator('[data-demo="composer-dock"]');
+  await d.locator('.sg-composer-dock__above').waitFor();
+  await d.scrollIntoViewIfNeeded();
+  await p.waitForTimeout(400);
+  const turn = (away) => d.evaluate((root, [src, away]) => new Promise((done) => {
+    const scrub = new Function(`return ${src}`)();
+    const l = root.querySelector('.sg-messagelist');
+    if (away) { l.scrollTop = Math.max(0, l.scrollTop - 400); l.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true })); } else l.scrollTop = l.scrollHeight;
+    /* once both have started (the button comes into the page, or starts to leave) */
+    const t0 = performance.now();
+    const look = () => {
+      const a = root.querySelector('.sg-composer-dock__above'), j = root.querySelector('.sg-messagelist__jump-button');
+      const anims = [...(a ? a.getAnimations() : []), ...(j ? j.getAnimations() : [])];
+      if ((anims.length < 2 || !j) && performance.now() - t0 < 1500) { requestAnimationFrame(look); return; }
+      done(scrub(anims, () => [+getComputedStyle(a).opacity, +getComputedStyle(j).opacity]));
+    };
+    requestAnimationFrame(look);
+  }), [pw.SCRUB, away]);
+  for (const away of [true, false]) {
+    const xs = await turn(away);
+    const both = xs.filter(([a, j]) => a > 0.05 && j > 0.05);
+    const [from, to] = away ? [[1, 0], [0, 1]] : [[0, 1], [1, 0]];
+    ok(`390 px, ${away ? 'leaving the end' : 'back at the end'}: the chips and Jump to latest fade in turn, never both drawn`,
+      both.length === 0 && Math.abs(xs[0][0] - from[0]) < 0.1 && Math.abs(xs.at(-1)[0] - to[0]) < 0.1 && Math.abs(xs.at(-1)[1] - to[1]) < 0.1, JSON.stringify(xs.filter((_, i) => i % 5 === 0)));
+    await p.waitForTimeout(500);
+  }
+  /* Jump to latest showing above the column while a chip holds the focus; the focus leaves the chips: they fade out
+     and Jump comes down into their place. It starts its entrance again there, waiting for them, so the two are never
+     drawn together (sol, #302 review) */
+  {
+    await d.locator('.sg-composer-dock__above .sg-chip, .sg-composer-dock__above button').first().focus();
+    await d.evaluate((root) => { const l = root.querySelector('.sg-messagelist'); l.scrollTop = Math.max(0, l.scrollTop - 400); l.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true })); });
+    await p.waitForTimeout(600);
+    const before = await d.evaluate((root) => { const a = root.querySelector('.sg-composer-dock__above'), j = root.querySelector('.sg-messagelist__jump-button'); return [+getComputedStyle(a).opacity, j ? +getComputedStyle(j).opacity : -1]; });
+    const xs = await d.evaluate((root, src) => new Promise((done) => {
+      const scrub = new Function(`return ${src}`)();
+      root.ownerDocument.activeElement.blur();
+      const t0 = performance.now();
+      const look = () => {
+        const a = root.querySelector('.sg-composer-dock__above'), j = root.querySelector('.sg-messagelist__jump-button');
+        const anims = [...(a ? a.getAnimations() : []), ...(j ? j.getAnimations() : [])];
+        if ((anims.length < 2 || !j) && performance.now() - t0 < 1500) { requestAnimationFrame(look); return; }
+        done(scrub(anims, () => [+getComputedStyle(a).opacity, +getComputedStyle(j).opacity]));
+      };
+      requestAnimationFrame(look);
+    }), pw.SCRUB);
+    const both = xs.filter(([a, j]) => a > 0.05 && j > 0.05);
+    ok('390 px, Jump to latest above the column, the focus leaves the chips: they fade out first, then Jump fades in in their place, never both drawn',
+      before[0] > 0.95 && before[1] > 0.95 && both.length === 0 && xs.at(-1)[0] < 0.05 && xs.at(-1)[1] > 0.95, JSON.stringify({ before, xs: xs.filter((_, i) => i % 5 === 0) }));
+    await d.evaluate((root) => { const l = root.querySelector('.sg-messagelist'); l.scrollTop = l.scrollHeight; });
+    await p.waitForTimeout(600);
+  }
+  /* the focus moved from a chip to Jump to latest while it shows above the column (Shift+Tab): Jump keeps its place,
+     drawn, with the focus, for as long as it has it (sol, #302 review) */
+  {
+    await d.locator('.sg-composer-dock__above .sg-chip, .sg-composer-dock__above button').first().focus();
+    await d.evaluate((root) => { const l = root.querySelector('.sg-messagelist'); l.scrollTop = Math.max(0, l.scrollTop - 400); l.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true })); });
+    await p.waitForTimeout(600);
+    const r = await d.evaluate((root) => new Promise((done) => {
+      const j = root.querySelector('.sg-messagelist__jump-button'), top0 = j.getBoundingClientRect().top, seen = [];
+      j.focus();
+      const t0 = performance.now();
+      const tick = () => {
+        const st = getComputedStyle(j);
+        seen.push([+(j.getBoundingClientRect().top - top0).toFixed(1), st.visibility, +(+st.opacity).toFixed(2), root.ownerDocument.activeElement === j]);
+        if (performance.now() - t0 < 400) requestAnimationFrame(tick); else done(seen);
+      };
+      requestAnimationFrame(tick);
+    }));
+    ok('390 px, the focus from a chip to Jump to latest above the column: it keeps its place, drawn, with the focus',
+      r.length > 5 && r.every(([dy, vis, op, f]) => Math.abs(dy) <= 0.5 && vis === 'visible' && op > 0.95 && f), JSON.stringify(r.filter((_, i) => i % 4 === 0)));
+    await d.evaluate((root) => { root.ownerDocument.activeElement.blur(); const l = root.querySelector('.sg-messagelist'); l.scrollTop = l.scrollHeight; });
+    await p.waitForTimeout(600);
+  }
+  /* a quick reversal: back at the end while Jump to latest still waits to fade in. It is never drawn (it goes from
+     where its fade had got to, nothing), and never pressed or reached by Tab while it waits */
+  const flash = await d.evaluate((root) => new Promise((done) => {
+    const l = root.querySelector('.sg-messagelist'), seen = [];
+    l.scrollTop = Math.max(0, l.scrollTop - 400); l.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true }));
+    let waited = null;
+    const t0 = performance.now();
+    const tick = () => {
+      const j = root.querySelector('.sg-messagelist__jump-button');
+      if (j) { seen.push(+getComputedStyle(j).opacity); if (waited === null) waited = getComputedStyle(j).visibility; }
+      if (j && performance.now() - t0 > 40 && l.scrollTop < l.scrollHeight - l.clientHeight - 1) l.scrollTop = l.scrollHeight;
+      if (performance.now() - t0 < 700) requestAnimationFrame(tick); else done({ most: Math.max(0, ...seen), waited, gone: !root.querySelector('.sg-messagelist__jump-button') });
+    };
+    requestAnimationFrame(tick);
+  }));
+  ok('390 px, back at the end while Jump to latest waits: it is never drawn, hidden (not pressed, not a Tab stop) while it waits, and gone after', flash.most <= 0.05 && flash.waited === 'hidden' && flash.gone, JSON.stringify(flash));
+  await ctx.close();
+}
+
 await b.close();
 process.exit(failed ? 1 : 0);

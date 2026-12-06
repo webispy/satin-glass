@@ -203,6 +203,22 @@ describe('ComposerDock: the content above, held through a press', () => {
       expect(held()).toBe(false);
     } finally { vi.useRealTimers(); }
   });
+  it('the focus moved from it to Jump to latest (Shift+Tab): Jump marked, for CSS to hold it while it has the focus', () => {
+    const { container } = render(
+      <ComposerDock composer={<button type="button">card</button>} above={<button type="button">chip</button>}>
+        <button type="button" className="sg-messagelist__jump-button">jump</button><button type="button">other</button>
+      </ComposerDock>,
+    );
+    const root = container.firstElementChild as HTMLElement;
+    const [jump, other, chip] = [...container.querySelectorAll('button')];
+    act(() => chip.focus());
+    act(() => jump.focus());
+    expect([jump.hasAttribute('data-sg-kept'), root.hasAttribute('data-sg-above-held')]).toEqual([true, false]);
+    act(() => other.focus());
+    expect(jump.hasAttribute('data-sg-kept')).toBe(false);
+    act(() => jump.focus());   /* not from the content above: nothing to keep */
+    expect(jump.hasAttribute('data-sg-kept')).toBe(false);
+  });
   it('a press while it is not held marks nothing', () => {
     const { jump, held } = setup();
     act(() => press(jump));

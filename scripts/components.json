@@ -1672,7 +1672,7 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:189-1059",
+   "src": "composer.tsx:203-1273",
    "category": "data",
    "uses": [
     "Button",
@@ -1686,6 +1686,7 @@
    "consumers": [],
    "internals": [
     "composer:AttachGlyph",
+    "composer:BeforeCommit",
     "composer:ComposerField",
     "composer:MIN_FIELD",
     "composer:SendGlyph",
@@ -1693,6 +1694,7 @@
     "composer:carriesFiles",
     "composer:isEnter",
     "composer:isPart",
+    "composer:keysOf",
     "composer:summaryList",
     "composer:summaryParts",
     "messages:en",
@@ -1716,18 +1718,23 @@
     "createOverflowStrip",
     "easing",
     "glide",
+    "motionFor",
     "prefersReducedMotion",
     "springTiming",
     "timing"
    ],
    "classes": [
+    "sg-action",
     "sg-anchor-out",
+    "sg-attachment__main--action",
     "sg-button--icon",
     "sg-button__spinner",
     "sg-composer",
     "sg-composer-empty",
+    "sg-composer-gone",
     "sg-composer-group",
     "sg-composer-hint",
+    "sg-composer-inner",
     "sg-composer-ledge",
     "sg-composer-limit",
     "sg-composer-name",
@@ -1785,7 +1792,7 @@
    ]
   },
   "ComposerDock": {
-   "src": "composerdock.tsx:51-225",
+   "src": "composerdock.tsx:51-240",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -1809,7 +1816,9 @@
     "sg-composer-dock__content",
     "sg-composer-dock__float",
     "sg-composer-dock__main",
-    "sg-messagelist"
+    "sg-kept",
+    "sg-messagelist",
+    "sg-messagelist__jump-button"
    ],
    "stylesheets": [
     "data.css",
@@ -1820,6 +1829,7 @@
     "conversation-example"
    ],
    "suites": [
+    "attachment.mjs",
     "composer-dock.mjs",
     "composer-motion.mjs",
     "composer.mjs",
@@ -3583,7 +3593,7 @@
    ]
   },
   "MessageList": {
-   "src": "messagelist.tsx:259-1222",
+   "src": "messagelist.tsx:259-1288",
    "category": "data",
    "uses": [
     "AlertIcon",
@@ -7683,8 +7693,22 @@
     ]
    },
    {
+    "name": "keysOf",
+    "lines": "189-193",
+    "owners": [
+     "Composer"
+    ]
+   },
+   {
+    "name": "BeforeCommit",
+    "lines": "194-201",
+    "owners": [
+     "Composer"
+    ]
+   },
+   {
     "name": "Composer",
-    "lines": "189-1059",
+    "lines": "203-1273",
     "owners": [
      "Composer"
     ]
@@ -7714,7 +7738,7 @@
    },
    {
     "name": "ComposerDock",
-    "lines": "51-225",
+    "lines": "51-240",
     "owners": [
      "ComposerDock"
     ]
@@ -9207,7 +9231,7 @@
    },
    {
     "name": "MessageList",
-    "lines": "259-1222",
+    "lines": "259-1288",
     "owners": [
      "MessageList"
     ]
