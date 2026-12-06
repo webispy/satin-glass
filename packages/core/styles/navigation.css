@@ -310,7 +310,7 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 @media (hover: hover) { .sg-tabs__tab:hover:not(:disabled) { color: var(--sg-label); } }
 .sg-tabs__tab[aria-selected="true"] { color: var(--sg-label); font-weight: 650; }
 .sg-tabs__tab:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
-.sg-tabs__tab:disabled { opacity: 0.45; cursor: default; }
+.sg-tabs__tab:disabled { opacity: 0.42; cursor: default; }   /* as every other control dimmed whole (#303) */
 .sg-tabs__badge { flex: none; }
 /* a tab is as wide as its label in both weights (resting and selected): selecting one never nudges the others */
 .sg-tabs__label[data-label]::before, .sg-tabs__label[data-label]::after { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 560; }
