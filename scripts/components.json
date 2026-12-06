@@ -310,7 +310,7 @@
    ]
   },
   "Avatar": {
-   "src": "controls.tsx:1152-1166",
+   "src": "controls.tsx:1182-1196",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -341,7 +341,7 @@
    ]
   },
   "AvatarGroup": {
-   "src": "controls.tsx:1187-1207",
+   "src": "controls.tsx:1217-1237",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -378,7 +378,7 @@
    ]
   },
   "Badge": {
-   "src": "controls.tsx:1060-1128",
+   "src": "controls.tsx:1090-1158",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -429,7 +429,7 @@
    ]
   },
   "BadgeAnchor": {
-   "src": "controls.tsx:1129-1139",
+   "src": "controls.tsx:1159-1169",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -914,7 +914,7 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:1305-1372",
+   "src": "controls.tsx:1335-1402",
    "category": "layout",
    "uses": [
     "useLocale"
@@ -962,7 +962,7 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:1375-1381",
+   "src": "controls.tsx:1405-1411",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -990,7 +990,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:1392-1403",
+   "src": "controls.tsx:1422-1433",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1019,7 +1019,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:1373-1374",
+   "src": "controls.tsx:1403-1404",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -3998,7 +3998,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1448-1497",
+   "src": "controls.tsx:1478-1527",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -4299,7 +4299,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:1405-1430",
+   "src": "controls.tsx:1435-1460",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -5401,6 +5401,34 @@
     "matrix.mjs"
    ]
   },
+  "StatusDot": {
+   "src": "controls.tsx:1054-1069",
+   "category": "controls",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-statusdot",
+    "sg-statusdot__core",
+    "sg-statusdot__disc",
+    "sg-statusdot__ink",
+    "sg-statusdot__ring",
+    "sg-statusdot__svg"
+   ],
+   "stylesheets": [
+    "controls.css"
+   ],
+   "pages": [
+    "lists"
+   ],
+   "suites": [
+    "parts.mjs"
+   ]
+  },
   "Stepper": {
    "src": "controls.tsx:606-654",
    "category": "controls",
@@ -5860,6 +5888,7 @@
    "suites": [
     "edge.mjs",
     "keyvalue.mjs",
+    "parts.mjs",
     "stream.mjs"
    ]
   },
@@ -7981,57 +8010,64 @@
     ]
    },
    {
+    "name": "StatusDot",
+    "lines": "1054-1069",
+    "owners": [
+     "StatusDot"
+    ]
+   },
+   {
     "name": "renderedText",
-    "lines": "1042-1059",
+    "lines": "1072-1089",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "Badge",
-    "lines": "1060-1128",
+    "lines": "1090-1158",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "BadgeAnchor",
-    "lines": "1129-1139",
+    "lines": "1159-1169",
     "owners": [
      "BadgeAnchor"
     ]
    },
    {
     "name": "AVATAR_HUES",
-    "lines": "1141",
+    "lines": "1171",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "Avatar",
-    "lines": "1152-1166",
+    "lines": "1182-1196",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "AvatarGroup",
-    "lines": "1187-1207",
+    "lines": "1217-1237",
     "owners": [
      "AvatarGroup"
     ]
    },
    {
     "name": "CARD_TAGS",
-    "lines": "1217",
+    "lines": "1247",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardInButton",
-    "lines": "1296-1297",
+    "lines": "1326-1327",
     "owners": [
      "Card",
      "CardBody"
@@ -8039,42 +8075,42 @@
    },
    {
     "name": "Card",
-    "lines": "1305-1372",
+    "lines": "1335-1402",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "1373-1374",
+    "lines": "1403-1404",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "1375-1381",
+    "lines": "1405-1411",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "1392-1403",
+    "lines": "1422-1433",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "1405-1430",
+    "lines": "1435-1460",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "1448-1497",
+    "lines": "1478-1527",
     "owners": [
      "PageControl"
     ]
@@ -11231,6 +11267,7 @@
      "Spinner",
      "Stack",
      "Stat",
+     "StatusDot",
      "Stepper",
      "StreamingCaret",
      "Switch",

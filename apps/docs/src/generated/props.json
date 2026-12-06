@@ -1537,6 +1537,44 @@
   ],
   "inherits": []
  },
+ "StatusDot": {
+  "kind": "component",
+  "category": "controls",
+  "description": "A small mark for the state of a row: a tool call running, done or failed; a key set or missing. It sits on the text line; the ring of a running mark breathes (stays still under reduced motion). It announces nothing when the state changes: the row or a live region reports the new state once.",
+  "props": [
+   {
+    "name": "status",
+    "type": "StatusDotStatus",
+    "required": true,
+    "default": null,
+    "description": "The state: 'idle' an empty ring (not run, or nothing there), 'running' a ring that breathes around a dot, 'done' a disc with a tick, 'failed' a disc with an exclamation mark. Shape as well as colour sets them apart."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The state in words, for a mark that stands alone (\"Key missing\", \"Search failed\"): it is then an image with that name. Left out or blank, the mark is hidden from screen readers, for a row whose text already says the state."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   }
+  ],
+  "inherits": []
+ },
  "Avatar": {
   "kind": "component",
   "category": "controls",
@@ -7709,7 +7747,7 @@
    },
    {
     "name": "status",
-    "type": "\"sending\" | \"sent\" | \"failed\"",
+    "type": "\"failed\" | \"sending\" | \"sent\"",
     "required": false,
     "default": null,
     "description": "The delivery state ('sent', the default, shows nothing; 'sending'; 'failed', with a Retry button when `onRetry` is given)."
@@ -8803,6 +8841,17 @@
   "kind": "props",
   "category": "controls",
   "of": "Chip"
+ },
+ "StatusDotStatus": {
+  "kind": "alias",
+  "category": "controls",
+  "description": "A row's state, each with its own shape and tone: not run or unset, running, done or failed.",
+  "definition": "type StatusDotStatus = 'idle' | 'running' | 'done' | 'failed'"
+ },
+ "StatusDotProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "StatusDot"
  },
  "AvatarProps": {
   "kind": "props",

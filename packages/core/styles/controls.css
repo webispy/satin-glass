@@ -363,6 +363,24 @@ textarea.sg-field__input {
 /* the ring parts the badge from what it marks in the colour under it: the page, or what a container says it paints
    (--sg-badge-ring; a card sets its surface, layout.css) */
 .sg-badge-anchor > .sg-badge { position: absolute; top: -4px; right: -4px; box-shadow: 0 0 0 2px var(--sg-badge-ring, var(--sg-bg)); }
+/* StatusDot (#127): a 12 px mark on the text line, its shape and tone the state's. The ring of a running mark breathes
+   (opacity only, the size stays) for as long as the work goes on, as a spinner turns; reduced motion holds it at full
+   strength. The svg's rule weighs (0,2,1), over an icon slot's (a ListItem's leading, (0,1,1)). Forced colours: ink
+   and paper, the shapes still apart */
+.sg-statusdot { display: inline-block; flex: none; inline-size: 12px; block-size: 12px; vertical-align: -0.1em; }
+.sg-statusdot > svg.sg-statusdot__svg { display: block; inline-size: 100%; block-size: 100%; overflow: visible; }
+.sg-statusdot__ring { fill: none; stroke: var(--sg-label-tertiary); stroke-width: 1.5; }
+.sg-statusdot[data-status="running"] .sg-statusdot__ring { stroke: var(--sg-accent-text); animation: var(--_rm-none, sg-statusdot-breathe 2s ease-in-out infinite); }
+.sg-statusdot__core { fill: var(--sg-accent-text); }   /* a mark on the surface, as text: the fill colour is too dark on dark high contrast */
+.sg-statusdot__disc { fill: var(--sg-success); }
+.sg-statusdot[data-status="failed"] .sg-statusdot__disc { fill: var(--sg-danger); }
+.sg-statusdot__ink { fill: none; stroke: var(--sg-on-accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes sg-statusdot-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }   /* the solid dot keeps the state readable at the dimmest */
+@media (forced-colors: active) {
+  .sg-statusdot__ring, .sg-statusdot[data-status="running"] .sg-statusdot__ring { stroke: CanvasText; }
+  .sg-statusdot__core, .sg-statusdot__disc, .sg-statusdot[data-status="failed"] .sg-statusdot__disc { fill: CanvasText; }
+  .sg-statusdot__ink { stroke: Canvas; }
+}
 
 .sg-avatar { --_s: 40px; position: relative; flex: none; display: inline-grid; place-items: center; width: var(--_s); height: var(--_s); border-radius: 50%; overflow: hidden; background: var(--_bg, var(--sg-iris-200)); color: var(--_fg, var(--sg-iris-800)); font-size: calc(var(--_s) * 0.38); font-weight: 650; letter-spacing: -0.01em; user-select: none; }
 .sg-avatar img { width: 100%; height: 100%; object-fit: cover; }
