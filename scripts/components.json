@@ -1,7 +1,7 @@
 {
  "exports": {
   "Accordion": {
-   "src": "accordion.tsx:41-121",
+   "src": "accordion.tsx:46-126",
    "category": "layout",
    "uses": [
     "ChevronDownIcon",
@@ -26,6 +26,7 @@
    "classes": [
     "sg-acc",
     "sg-accordion",
+    "sg-accordion--inset",
     "sg-accordion__chevron",
     "sg-accordion__content",
     "sg-accordion__heading",
@@ -2737,7 +2738,8 @@
     "reduce-motion.mjs",
     "settings.mjs",
     "site.mjs",
-    "stream.mjs"
+    "stream.mjs",
+    "v05.mjs"
    ]
   },
   "IconButton": {
@@ -6992,7 +6994,7 @@
   "accordion.tsx": [
    {
     "name": "Accordion",
-    "lines": "41-121",
+    "lines": "46-126",
     "owners": [
      "Accordion"
     ]

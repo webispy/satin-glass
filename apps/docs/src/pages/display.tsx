@@ -108,8 +108,8 @@ export function Display() {
       </Section>
 
       <Section id="accordion" refs={['Accordion']} title={t({ en: 'Accordion', ko: '아코디언' })} intro={<L
-        en="Folds away content people seldom need. To allow only one open at a time, set multiple={false}."
-        ko="자주 보지 않는 내용을 접어 둡니다. 하나만 열리게 하려면 multiple={false}를 줍니다." />}>
+        en="Folds away content people seldom need. To allow only one open at a time, set multiple={false}. On hover or press, a heading is tinted from separator to separator; with variant=&quot;inset&quot;, as in the second demo, the tint stops 4 px short of each separator with rounded corners, and the heading keeps its height."
+        ko="자주 보지 않는 내용을 접어 둡니다. 하나만 열리게 하려면 multiple={false}를 줍니다. 제목 행에 마우스를 올리거나 누르면 배경색이 구분선까지 채워집니다. 두 번째 예시처럼 variant=&quot;inset&quot;을 주면 배경의 위아래에 4px 여백이 생기고 모서리가 둥글어집니다. 제목 행의 높이는 그대로입니다." />}>
         <div className="grid grid--2">
           <Demo col data-demo="accordion">
             <Accordion defaultValue={['ship']} items={[
@@ -129,7 +129,7 @@ export function Display() {
             ]} />
           </Demo>
           <Demo col data-demo="accordion-single">
-            <Accordion multiple={false} level={4} items={[
+            <Accordion multiple={false} level={4} variant="inset" items={[
               { value: 'a', title: t({ en: 'I want to cancel my order', ko: '주문을 취소하고 싶어요' }), content: <Text variant="subhead" tone="secondary" as="p">{t({ en: 'Before it is prepared for shipping, you can cancel it from your order history.', ko: '배송 준비 전이면 주문 내역에서 바로 취소할 수 있어요.' })}</Text> },
               { value: 'b', title: t({ en: 'Where do I get a receipt?', ko: '영수증은 어디서 받나요?' }), content: <Text variant="subhead" tone="secondary" as="p">{t({ en: 'Download it from ‘Receipt’ in the order details.', ko: '주문 상세의 ‘영수증’에서 내려받을 수 있어요.' })}</Text> },
               { value: 'c', title: t({ en: 'Can I change the delivery address?', ko: '배송지를 바꿀 수 있나요?' }), content: <Text variant="subhead" tone="secondary" as="p">{t({ en: 'Yes, until the order’s status changes to Shipping.', ko: '배송 중으로 바뀌기 전까지 바꿀 수 있어요.' })}</Text> },

@@ -151,6 +151,31 @@ await go('display');
   const ring = await p.evaluate(() => { const t = document.activeElement, cs = getComputedStyle(t), r = t.getBoundingClientRect(), a = t.closest('.sg-accordion').getBoundingClientRect(), o = parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth);
     return { focused: t.matches('.sg-accordion__trigger:focus-visible'), style: cs.outlineStyle, w: parseFloat(cs.outlineWidth), out: [+(a.left - (r.left - o)).toFixed(1), +((r.right + o) - a.right).toFixed(1)] }; });
   ok('accordion: the focus ring stays inside the accordion', ring.focused && ring.style !== 'none' && ring.w >= 1 && ring.out.every((x) => x <= 0), JSON.stringify(ring));
+  /* inset (#221, the second demo): the tint stands 4 px off each separator with the control radius, and the heading is
+     as tall as a flush one with its title in place, on one line and on two. Measured on the same heading with the
+     look switched (the class only), so the content is the same; a flush accordion nested inside keeps its own look */
+  const geo = await p.evaluate(() => {
+    const acc = document.querySelector('[data-demo="accordion-single"] .sg-accordion');
+    const h = acc.querySelector('.sg-accordion__heading'), b = h.querySelector('.sg-accordion__trigger'), t = b.querySelector('.sg-accordion__title');
+    const probe = document.createElement('div'); probe.style.borderRadius = 'var(--sg-radius-md)'; acc.append(probe);
+    const radiusMd = getComputedStyle(probe).borderTopLeftRadius; probe.remove();
+    const read = () => { const hr = h.getBoundingClientRect(), br = b.getBoundingClientRect(), tr = t.getBoundingClientRect();
+      return { h: +hr.height.toFixed(1), gap: [+(br.top - hr.top).toFixed(1), +(hr.bottom - br.bottom).toFixed(1)], text: +(tr.top - hr.top).toFixed(1), radius: getComputedStyle(b).borderTopLeftRadius }; };
+    const both = () => { const inset = read(); acc.classList.remove('sg-accordion--inset'); const flush = read(); acc.classList.add('sg-accordion--inset'); return { inset, flush }; };
+    const was = acc.classList.contains('sg-accordion--inset'), one = both();
+    const text = t.textContent; t.textContent = `${text} ${text} ${text}`; const two = both(); t.textContent = text;
+    /* a flush accordion inside (its root class only: it is not one of the outer's own items) */
+    const inner = document.createElement('div'); inner.className = 'sg-accordion';
+    inner.innerHTML = '<div class="sg-accordion__item"><h4 class="sg-accordion__heading"><button type="button" class="sg-accordion__trigger">x</button></h4></div>';
+    acc.querySelector('.sg-accordion__content').append(inner);
+    const ih = inner.querySelector('.sg-accordion__heading'), ib = inner.querySelector('.sg-accordion__trigger');
+    const nested = { pad: getComputedStyle(ih).paddingTop, radius: getComputedStyle(ib).borderTopLeftRadius }; inner.remove();
+    return { was, radiusMd, one, two, lines: [Math.round(t.getBoundingClientRect().height)], nested };
+  });
+  const same = (g) => Math.abs(g.inset.h - g.flush.h) < 0.6 && Math.abs(g.inset.text - g.flush.text) < 0.6 && g.flush.h >= 47.5
+    && g.inset.gap.every((x) => Math.abs(x - 4) < 0.6) && g.flush.gap.every((x) => Math.abs(x) < 0.6) && g.inset.radius === geo.radiusMd && g.flush.radius === '0px';
+  ok('accordion: inset rows stand 4 px off the separators with the control radius, as tall as flush ones with the title in place (one line and two); a nested flush accordion keeps its look',
+    geo.was && same(geo.one) && same(geo.two) && geo.two.flush.h > geo.one.flush.h + 10 && geo.nested.pad === '0px' && geo.nested.radius === '0px', JSON.stringify(geo));
 }
 
 /* ================================================================ Drawer */
