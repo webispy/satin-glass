@@ -470,9 +470,10 @@ if (engine === 'chromium') {
     /* painted: the icon's stroke and the words in a colour that is not see-through and not the card's own */
     const ground = getComputedStyle(err).backgroundColor, text = err.querySelector('.sg-attachment__meta-text');
     const seen = (col) => col && col !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(col) && col !== ground;
-    const stroke = icon && getComputedStyle(icon.querySelector('path')).stroke;
+    /* every shape of the mark (the failure glyph's circle and its exclamation mark) */
+    const shapes = icon ? [...icon.querySelectorAll('path, circle')] : [], strokes = shapes.map((s) => getComputedStyle(s).stroke), stroke = strokes[0];
     return [getComputedStyle(c).outlineStyle, getComputedStyle(c).outlineWidth, getComputedStyle(c.querySelector('.sg-attachment__fill')).backgroundColor === hl,
-      Boolean(icon && icon.getBoundingClientRect().width === 14 && seen(stroke) && getComputedStyle(icon).visibility === 'visible' && +getComputedStyle(icon).opacity === 1),
+      Boolean(icon && icon.getBoundingClientRect().width === 14 && shapes.length >= 2 && strokes.every(seen) && getComputedStyle(icon).visibility === 'visible' && +getComputedStyle(icon).opacity === 1),
       text.getBoundingClientRect().width > 0 && seen(getComputedStyle(text).color), { stroke, color: getComputedStyle(text).color, ground }];
   });
   ok('forced colours: the card outlined, the fill in Highlight, the failure’s icon and words painted', fc[0] === 'solid' && fc[1] === '1px' && fc[2] && fc[3] && fc[4], JSON.stringify(fc));

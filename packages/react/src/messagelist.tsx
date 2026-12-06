@@ -19,7 +19,7 @@ import { flushSync } from 'react-dom';
 import { easing, timing } from '@satin-glass/core';
 import { cx, useIsoLayoutEffect } from './utils';
 import { Button, Spinner } from './controls';
-import { AlertIcon } from './icons';
+import { ErrorIcon } from './icons';
 import { messagesFor, useLocaleOf } from './messages';
 import { anchorsPanelIn } from './overlay-hooks';
 
@@ -1266,7 +1266,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
           )}
           {onLoadOlder && (
             <div role="status" className="sg-messagelist__status">
-              {failed && canLoad && !loading && <><AlertIcon className="sg-messagelist__alert" /><span>{labels.loadOlderFailed ?? words.loadOlderFailed}</span></>}
+              {failed && canLoad && !loading && <><ErrorIcon className="sg-messagelist__alert" /><span>{labels.loadOlderFailed ?? words.loadOlderFailed}</span></>}
             </div>
           )}
         </div>

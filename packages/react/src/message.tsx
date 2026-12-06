@@ -7,7 +7,7 @@
 import { forwardRef, useCallback, useRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { Button, IconButton } from './controls';
-import { AlertIcon, CheckIcon } from './icons';
+import { CheckIcon, ErrorIcon } from './icons';
 import { useMessages } from './messages';
 import { CopyGlyph, CopyStatus, ManualCopy, focusIn, useCopy } from './copy';
 
@@ -164,7 +164,7 @@ export const Message = /* @__PURE__ */ forwardRef<HTMLElement, MessageProps>(fun
               {!head && timeEl}
               {delivery && (
                 <span className="sg-message__status">
-                  {status === 'sending' ? <ClockGlyph /> : <AlertIcon className="sg-message__alert" />}
+                  {status === 'sending' ? <ClockGlyph /> : <ErrorIcon className="sg-message__alert" />}
                   <span>{status === 'sending' ? labels.sending ?? words.sending : labels.notSent ?? words.notSent}</span>
                 </span>
               )}

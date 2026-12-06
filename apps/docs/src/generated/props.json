@@ -551,7 +551,7 @@
  "InfoIcon": {
   "kind": "component",
   "category": "foundation",
-  "description": "",
+  "description": "A circle with an \"i\", for information. Default for `info` in Banner and Toast.",
   "props": [],
   "inherits": [
    "AriaAttributes",
@@ -564,7 +564,7 @@
  "AlertIcon": {
   "kind": "component",
   "category": "foundation",
-  "description": "",
+  "description": "A triangle with an exclamation mark, for caution. Default for `warning` in Banner.",
   "props": [],
   "inherits": [
    "AriaAttributes",
@@ -577,7 +577,20 @@
  "SuccessIcon": {
   "kind": "component",
   "category": "foundation",
-  "description": "",
+  "description": "A circle with a tick, for something done. Default for `success` in Banner and Toast.",
+  "props": [],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "RefAttributes",
+   "SVGAttributes"
+  ]
+ },
+ "ErrorIcon": {
+  "kind": "component",
+  "category": "foundation",
+  "description": "A circle with an exclamation mark, for something that failed: an attachment that did not upload, a message that was not sent, or earlier messages that did not load.",
   "props": [],
   "inherits": [
    "AriaAttributes",
