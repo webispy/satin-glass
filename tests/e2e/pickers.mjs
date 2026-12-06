@@ -254,15 +254,42 @@ await go('lists');
   /* Safari does not focus a clicked button, so there is no row to go back to: the page's title takes focus instead */
   const webkitFocus = (t) => (engine === 'webkit' ? t : '\u0000');
   ok('navigation stack: starts on its first page', (await title()) === '설정' && (await pages()) === 1);
-  const path = await p.evaluate(() => new Promise((res) => {
-    const box = document.querySelector('[data-demo="nav-stack"]');
+  /* the new page's slide, a Web Animation of its transform: held at every 2.5 % of its time (pw.SCRUB) once the push has
+     started it, and read there, as a runner drawing a frame every few hundred ms (#299) shows too little of it. It
+     comes in from the trailing edge (the stack's width away) to its place through eight or more places in between,
+     with no step over 35 % of the way either way, no swing past its place over 6 % of the way (its spring is the
+     personality's smooth one: 3.8 % at the most, lively), and 90 % of the way taken in 80 ms or more (not a snap).
+     Then, the move over (the stack no longer marked as moving), the page rests in its place. With reduced motion
+     there is no transform animation: the page fades in (an opacity animation), in its place in each of its first six observed
+     frames */
+  const path = await p.evaluate((src) => new Promise((res) => {
+    const scrub = new Function(`return ${src}`)(), box = document.querySelector('[data-demo="nav-stack"]'), nav = box.querySelector('.sg-nav');
     const row = [...box.querySelectorAll('button')].find((x) => x.textContent.startsWith('프로필')); row.focus(); row.click();
-    const out = []; const t0 = performance.now();
-    const f = () => { const top = box.querySelectorAll('.sg-nav__page')[1]; if (top) out.push(Math.round(top.getBoundingClientRect().left - box.getBoundingClientRect().left)); if (performance.now() - t0 < 700) requestAnimationFrame(f); else res(out); };
+    const at = (top) => Math.round(top.getBoundingClientRect().left - nav.getBoundingClientRect().left);
+    const kind = (top, prop) => top.getAnimations().filter((a) => prop in (a.effect.getKeyframes()[0] ?? {}));
+    const width = Math.round(nav.getBoundingClientRect().width), seen = [];
+    let frames = 0, faded = false;
+    const f = () => {
+      const top = box.querySelectorAll('.sg-nav__page')[1];
+      if (top) {
+        const slide = kind(top, 'transform');
+        if (slide.length) { res({ width, ms: scrub.end(slide), xs: scrub(slide, () => at(top)) }); return; }
+        faded ||= kind(top, 'opacity').length > 0; seen.push(at(top));
+        if (seen.length >= 6) { res({ width, none: true, faded, xs: seen }); return; }
+      }
+      if (++frames < 30) requestAnimationFrame(f); else res({ width, xs: seen });
+    };
     requestAnimationFrame(f);
-  }));
-  await p.waitForTimeout(300);
-  ok('navigation stack: push slides the page in from the trailing edge (reduced motion: fades in place)', (await title()) === '프로필' && (reduced ? path.every((x) => x === 0) : path.filter((x) => x > 0 && x < 300).length >= 3 && path.at(-1) === 0), path.slice(0, 10).join(' '));
+  }), pw.SCRUB);
+  /* the move over: the stack no longer marked as moving, the page at rest in its place */
+  const settled = await p.waitForFunction(() => !document.querySelector('[data-demo="nav-stack"] .sg-nav').hasAttribute('data-moving'), null, { timeout: 4000 }).then(() => true, () => false);
+  const restsAt = await p.evaluate(() => { const box = document.querySelector('[data-demo="nav-stack"]'), nav = box.querySelector('.sg-nav'), top = box.querySelectorAll('.sg-nav__page')[1]; return top ? Math.round(top.getBoundingClientRect().left - nav.getBoundingClientRect().left) : null; });
+  const xs = path.xs, way = Math.abs((xs[0] ?? 0) - (xs.at(-1) ?? 0)) || 1, t90 = path.ms ? pw.t90(xs, path.ms) : 0;
+  const slid = xs.length > 2 && Math.abs(xs[0] - path.width) <= 2 && xs.at(-1) === 0 && Math.min(...xs) >= -0.06 * way && new Set(xs.filter((x) => x > 0 && x < xs[0])).size >= 8
+    && Math.max(...xs.slice(1).map((x, i) => Math.abs(xs[i] - x) / way)) <= 0.35 && t90 >= 80;
+  const faded = path.none && path.faded && xs.length >= 6 && xs.every((x) => x === 0);
+  ok('navigation stack: push slides the page in from the trailing edge (reduced motion: fades in place)', (await title()) === '프로필' && settled && restsAt === 0 && (reduced ? faded : slid),
+    `${xs.filter((_, i) => i % 4 === 0).join(' ')} (width ${path.width}, 90 % in ${Math.round(t90)} ms, at rest ${restsAt}${reduced ? `, faded ${!!path.faded}` : ''})`);
   ok('navigation stack: the back button is named after the page below', (await n.locator('.sg-nav__page:not([inert]) .sg-nav__back').textContent()).includes('설정'));
   ok('navigation stack: focus moves to the new page title', (await p.evaluate(() => document.activeElement?.textContent)) === '프로필');
   await n.getByRole('button', { name: '계정 보안' }).click(); await p.waitForTimeout(800);
