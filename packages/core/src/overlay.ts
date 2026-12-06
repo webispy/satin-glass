@@ -218,6 +218,34 @@ const opener = (root: HTMLElement, from?: Element | null): HTMLElement | null =>
    dialog as the menu closed: gone, or still folding away and inert), where the layer that held it would have given
    focus back (the menu's button), and so on down. `give` moves focus there, and on down the chain when `el` refuses
    it. */
+/* Overlays closed while their exit runs, by their element: the layer as it was when removed (not when set aside by a
+   pause), for its way back (#308). */
+const gone = new WeakMap<HTMLElement, Layer>();
+/* A way back that a layer gave (another overlay's `back`, such as a popover's anchor) may lead into an overlay that
+   has closed since: still connected while its exit runs, about to go. On, then, to where that overlay gives the focus
+   back, and so on (a Dialog opened from a Popover opened from a Sheet, all three closed at once: past the Sheet's
+   button to the page's). Not into the trap's own root, and not past an overlay opened again (a layer for its element
+   is on the stack and shown: one set aside, by Activity, is not open). */
+/* the closed layers being followed now, across nested walks (a layer's back() is a trap's home(), which walks on):
+   coming back to one, there is nowhere to go (a way back that leads into an overlay already being left) */
+const following = new Set<Layer>();
+function onward(h: HTMLElement | null, root?: HTMLElement): HTMLElement | null {
+  const mine: Layer[] = [];
+  try {
+    while (h && !(root && root.contains(h))) {
+      let l: Layer | undefined;
+      for (let e: HTMLElement | null = h; e && !l; e = e.parentElement) {
+        const g = gone.get(e);
+        if (g && !stack.includes(g) && !stack.some((x) => x.el === e && !x.paused)) l = g;
+      }
+      if (!l) break;
+      if (following.has(l)) return null;
+      following.add(l); mine.push(l);
+      h = l.back?.() ?? null;
+    }
+    return h;
+  } finally { for (const l of mine) following.delete(l); }
+}
 function homeOf(el: HTMLElement | null, root?: HTMLElement): { home: () => HTMLElement | null; give: Give } {
   /* read when needed: a trap set up under that layer later may take over where it gives the focus back (#104) */
   const upL = el ? layerOf(el) : undefined;
@@ -233,14 +261,14 @@ function homeOf(el: HTMLElement | null, root?: HTMLElement): { home: () => HTMLE
      but about to go with the overlay (#290). Only an overlay whose element holds `el` (not one that merely shares its
      portal), and never for an `el` inside the trap's own root (a panel that stays, the focus back on its own field) */
   const closed = () => !!upL && !!upL.el?.contains(el) && !(root && root.contains(el))
-    && !stack.includes(upL) && !stack.some((l) => l.el === upL.el);
-  const home = () => (el && el.isConnected && !el.closest('[inert]') && !el.matches(':disabled') && !closed() ? el : up?.() ?? null);
+    && !stack.some((l) => (l === upL || l.el === upL.el) && !l.paused);
+  const home = () => (el && el.isConnected && !el.closest('[inert]') && !el.matches(':disabled') && !closed() ? el : onward(up?.() ?? null, root));
   /* down the chain of openers until one takes focus: the opener may be gone, and the one below it connected but
      hidden (a menu item inside a closed panel). The walk stops at a candidate `blocked` rules out (under a modal).
      Returns whether a candidate took the focus */
   const give = (blocked?: (h: HTMLElement) => boolean) => {
     const seen = new Set<HTMLElement>();
-    for (let h = home(); h && !seen.has(h); h = h === el ? up?.() ?? null : layerOf(h)?.back?.() ?? null) {
+    for (let h = home(); h && !seen.has(h); h = onward(h === el ? up?.() ?? null : layerOf(h)?.back?.() ?? null, root)) {
       if (blocked?.(h)) return false;
       seen.add(h);
       if (h === document.body) continue;   /* opened with nothing focused: no home to go back to */
@@ -741,6 +769,8 @@ export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement 
   /* its opening was closed (every layer removed), as when re-opened during its exit: a new opening, a new place, and
      the overlays still open inside it come along above it */
   if (order && closed.has(order)) { closed.delete(order); renew(order); }
+  /* opened again: what it recorded as it closed before is not this opening's way back */
+  if (el) gone.delete(el);
   const layer: Layer = { onEscape, modal, el, inert: opts.inert ?? modal, back: opts.back, tab: opts.tab, rank: order ? rankOf(order) : nextRank++, own: !!opts.order, order };
   if (!stack.length) document.addEventListener('keydown', onKeydown);
   /* in its rank's place: above every layer ranked before it, below any ranked after (an overlay opened inside it
@@ -752,6 +782,9 @@ export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement 
     const i = stack.indexOf(layer);
     if (i < 0) return;
     stack.splice(i, 1);
+    /* closed: unless set aside, or another registration still shown holds its element (that one decides when it
+       goes; one set aside does not, and will leave no record of its own) */
+    if (layer.el && !layer.paused && !stack.some((l) => l.el === layer.el && !l.paused)) gone.set(layer.el, layer);
     const o = layer.order;
     if (o && !layer.paused && !stack.some((l) => l.order === o)) closed.add(o);
     if (!stack.length) document.removeEventListener('keydown', onKeydown);

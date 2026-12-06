@@ -125,6 +125,100 @@ describe('trapFocus', () => {
     popTop(); relTop();
     expect(document.activeElement).toBe(a);
   });
+  /* #308: a way back that two closed overlays give each other leads nowhere, and does not loop */
+  it('a way back that leads round two closed overlays stops, rather than focusing a control in either', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    const one = html('<div><button id="x">x</button></div>'), x = one.querySelector('#x') as HTMLElement;
+    const two = html('<div><button id="y">y</button></div>'), y = two.querySelector('#y') as HTMLElement;
+    const popOne = pushLayer(() => {}, false, one, { back: () => y });
+    const popTwo = pushLayer(() => {}, false, two, { back: () => x });
+    x.focus();
+    const dialog = html('<div><button id="ok">ok</button></div>');
+    const popDialog = pushLayer(() => {}, true, dialog); const relDialog = trapFocus(dialog);
+    popOne(); popTwo();   /* both closed, still connected while their exits run */
+    popDialog();
+    expect(() => relDialog()).not.toThrow();
+    expect([x, y]).not.toContain(document.activeElement);
+    page.remove();
+  });
+  /* #308: an overlay opened again forgets the way back it had as it closed before; set aside (Activity) and removed,
+     it is not taken for that earlier opening */
+  it('an overlay re-opened and then set aside is not followed to the way back of its earlier opening', () => {
+    const first = html('<button id="a">a</button>').firstElementChild as HTMLElement;
+    const sheet = html('<div><button id="s">s</button></div>'), s = sheet.querySelector('#s') as HTMLElement;
+    pushLayer(() => {}, true, sheet, { back: () => first })();   /* opened from `first`, closed */
+    const again = pushLayer(() => {}, true, sheet);            /* opened again */
+    const pop = html('<div><button id="q">q</button></div>'), q = pop.querySelector('#q') as HTMLElement;
+    const popPop = pushLayer(() => {}, false, pop, { back: () => s });
+    q.focus();
+    const dialog = html('<div><button id="ok">ok</button></div>');
+    const popDialog = pushLayer(() => {}, true, dialog); const relDialog = trapFocus(dialog);
+    popPop();
+    again.pause(true); again();   /* set aside, then taken down, as Activity does */
+    popDialog(); relDialog();
+    expect(document.activeElement).not.toBe(first);
+  });
+  it('…nor when the earlier registration goes while the later one still holds the element', () => {
+    const first = html('<button id="a">a</button>').firstElementChild as HTMLElement;
+    const sheet = html('<div><button id="s">s</button></div>'), s = sheet.querySelector('#s') as HTMLElement;
+    const old = pushLayer(() => {}, true, sheet, { back: () => first });
+    const again = pushLayer(() => {}, true, sheet);   /* registered again before the first went */
+    const pop = html('<div><button id="q">q</button></div>'), q = pop.querySelector('#q') as HTMLElement;
+    const popPop = pushLayer(() => {}, false, pop, { back: () => s });
+    q.focus();
+    const dialog = html('<div><button id="ok">ok</button></div>');
+    const popDialog = pushLayer(() => {}, true, dialog); const relDialog = trapFocus(dialog);
+    popPop();
+    old();
+    again.pause(true); again();
+    popDialog(); relDialog();
+    expect(document.activeElement).not.toBe(first);
+  });
+  it('an overlay closed while an earlier registration of its element is set aside still leaves its way back', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    const sheet = html('<div><button id="s">s</button></div>'), s = sheet.querySelector('#s') as HTMLElement;
+    const old = pushLayer(() => {}, true, sheet);
+    old.pause(true);                                     /* set aside (Activity) */
+    const now = pushLayer(() => {}, true, sheet, { back: () => page });
+    const pop = html('<div><button id="q">q</button></div>'), q = pop.querySelector('#q') as HTMLElement;
+    const popPop = pushLayer(() => {}, false, pop, { back: () => s });
+    q.focus();
+    const dialog = html('<div><button id="ok">ok</button></div>');
+    const popDialog = pushLayer(() => {}, true, dialog); const relDialog = trapFocus(dialog);
+    popPop(); now(); old();   /* the popover and the sheet closed, the set-aside registration taken down */
+    popDialog(); relDialog();
+    expect(document.activeElement).toBe(page);
+  });
+  it('…also while that set-aside registration is still there as the focus goes back', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    const sheet = html('<div><button id="s">s</button></div>'), s = sheet.querySelector('#s') as HTMLElement;
+    const old = pushLayer(() => {}, true, sheet);
+    old.pause(true);
+    const now = pushLayer(() => {}, true, sheet, { back: () => page });
+    const pop = html('<div><button id="q">q</button></div>'), q = pop.querySelector('#q') as HTMLElement;
+    const popPop = pushLayer(() => {}, false, pop, { back: () => s });
+    q.focus();
+    const dialog = html('<div><button id="ok">ok</button></div>');
+    const popDialog = pushLayer(() => {}, true, dialog); const relDialog = trapFocus(dialog);
+    popPop(); now();
+    popDialog(); relDialog();
+    expect(document.activeElement).toBe(page);
+    old();
+  });
+  it('an opener in an overlay set aside and then opened again and closed is not where the focus goes back', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    const sheet = html('<div><button id="s">s</button></div>'), s = sheet.querySelector('#s') as HTMLElement;
+    const old = pushLayer(() => {}, true, sheet, { back: () => page });
+    s.focus();
+    const dialog = html('<div><button id="ok">ok</button></div>');
+    const popDialog = pushLayer(() => {}, true, dialog); const relDialog = trapFocus(dialog);   /* opened from `s` */
+    old.pause(true);
+    const now = pushLayer(() => {}, true, sheet, { back: () => page });
+    now();   /* that sheet closed, its exit running: `s` still connected */
+    popDialog(); relDialog();
+    expect(document.activeElement).not.toBe(s);
+    old();
+  });
   /* #290: the sheet's control is still connected and takes focus while the sheet's exit runs */
   it('closing two modals together, gives the focus past an opener whose overlay has closed, to the one below it', () => {
     const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
