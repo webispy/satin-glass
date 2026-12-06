@@ -1,5 +1,5 @@
 /* Internal overlay plumbing shared by the overlay components (not part of the public API). */
-import { createContext, useCallback, useContext, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { createContext, useCallback, useContext, useEffect, useInsertionEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   animate, bloomIn, bloomOut, canFocus, easing, prefersReducedMotion, timing, type SpringName, type SpringParams, dirOf,
   focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, place, pushLayer, tabFrom, type Placement, viewRect,
@@ -269,12 +269,27 @@ export function watchPanelScroll(n: HTMLElement): () => void {
 /** Shared lifecycle: mount → enter animation → (open) → exit animation → unmount. Hidden while open (Suspense,
     Activity), the overlay is paused through `release` and resumed when shown, if it is still open: it is the same
     opening, so enter does not run again (no second layer, no entrance nothing the hand did asked for). */
-export function useOverlayLifecycle(open: boolean, enter: () => Promise<void> | void, exit: () => Promise<void>, release?: { hide(): void; show(): void }) {
+export function useOverlayLifecycle(open: boolean, enter: (from: Element | null | undefined) => Promise<void> | void, exit: () => Promise<void>, release?: { hide(): void; show(): void }) {
   const { mounted, closing, done } = usePresence(open);
   /* 'idle' → 'open' → 'exiting' → idle. Re-opened while exiting (e.g. a click on another anchor closes and
      re-opens in two events): the exit is abandoned and enter runs again, so the overlay never gets stuck. */
   const phase = useRef<'idle' | 'open' | 'exiting'>('idle');
   const wanted = useRef(open); wanted.current = open;
+  /* what had the focus before the overlay opened, for its focus trap to give it back to when a control in the overlay
+     has taken it by then (an `autoFocus` field, focused in the commit that mounts it, before enter runs, #291). Read
+     in each commit from the one that opens it until enter runs, in an insertion effect: before the layout work of that
+     commit, so before such a field is focused, in whichever commit its contents mount (this one when open from the
+     start; the next when opened later, see usePresence; once hydrated, or once an Activity hidden meanwhile shows it).
+     Re-opened during its exit, only in the commit that re-opens it: its contents are still there, and one that mounts
+     then may take the focus before the next. Let go once closed. undefined where it was not read */
+  const from = useRef<Element | null | undefined>(undefined);
+  const wasOpen = useRef(false);
+  useInsertionEffect(() => {
+    const opening = open && !wasOpen.current;
+    wasOpen.current = open;
+    if (!open) from.current = undefined;
+    else if (phase.current === 'idle' || (phase.current === 'exiting' && opening)) from.current = document.activeElement;
+  });
   /* the scroll lock held for the exit animation, given back if the overlay is hidden before that ends */
   const held = useRef<() => void>(() => {});
   /* hidden (or unmounting): paused; shown again while still open: resumed. A layout effect, which Suspense and
@@ -288,7 +303,7 @@ export function useOverlayLifecycle(open: boolean, enter: () => Promise<void> | 
      open runs enter again. Passive, so hiding keeps the phase: a hidden exit still ends, and a reveal does not enter */
   useEffect(() => () => { phase.current = 'idle'; }, []);
   useIsoLayoutEffect(() => {
-    if (mounted && !closing && phase.current !== 'open') { phase.current = 'open'; enter(); }
+    if (mounted && !closing && phase.current !== 'open') { phase.current = 'open'; enter(from.current); }
   }, [mounted, closing]);
   useEffect(() => {
     if (!closing) return;

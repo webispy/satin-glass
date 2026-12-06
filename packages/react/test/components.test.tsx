@@ -2,10 +2,10 @@ import { renderToString } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
-import { Suspense, startTransition, use, useRef, useState, type ReactNode } from 'react';
+import { Activity, Suspense, startTransition, use, useRef, useState, type ReactNode } from 'react';
 import { Button, IconButton, Switch, Slider, SegmentedControl, TextField, Dialog, Menu, MenuItem, MenuRadioGroup, MenuSeparator, Popover, TabBar, Tab, Stepper, ThemeProvider, createTheme, Chip, Portal, Tabs,
   Sheet, ActionSheet, Avatar, Badge, Card, useLocale, Toaster, Banner, Meter, Stat, Pagination, WeekdayPicker, DataTable, describeWeekdays,
-  Sidebar, SidebarSection, SidebarItem, List, ListItem, PageControl } from '../src';
+  Sidebar, SidebarSection, SidebarItem, List, ListItem, PageControl, SearchField } from '../src';
 
 describe('Button', () => {
   it('a glass button is pressable glass (the light gathers when pressed, from the keyboard too), not while it cannot be pressed', () => {
@@ -748,6 +748,89 @@ describe('Sheet', () => {
     const y = parseFloat(panel.style.transform.replace('translateY(', ''));
     expect(y).toBeGreaterThan(0); expect(y).toBeLessThan(30);
     fireEvent.pointerUp(window, { pointerId: 2, clientX: 100, clientY: 200 });
+  });
+  /* #291: React focuses an autoFocus field as it mounts, before the sheet's trap is set up */
+  it('closed, gives the focus back to its trigger, not to its own autoFocus field', async () => {
+    function T() {
+      const [open, setOpen] = useState(false), [q, setQ] = useState('');
+      return (<>
+        <button onClick={() => setOpen(true)}>검색 열기</button>
+        <Sheet open={open} onClose={() => setOpen(false)} title="검색">
+          <SearchField value={q} onChange={(e) => setQ(e.target.value)} placeholder="장소 검색" autoFocus />
+        </Sheet>
+      </>);
+    }
+    render(<T />);
+    const trigger = screen.getByRole('button', { name: '검색 열기' });
+    trigger.focus();
+    act(() => { trigger.click(); });
+    expect(document.activeElement).toBe(screen.getByPlaceholderText('장소 검색'));
+    act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+  });
+  it('opened while hidden by Activity and shown from another control, gives the focus back to that control', async () => {
+    const close = vi.fn();
+    const view = (mode: 'visible' | 'hidden', field: boolean) => (<>
+      <button>가</button><button>나</button>
+      <Activity mode={mode}><Sheet open onClose={close} title="숨김">{field && <input aria-label="칸" autoFocus />}</Sheet></Activity>
+    </>);
+    const { rerender } = render(view('hidden', false));
+    screen.getByRole('button', { name: '가' }).focus();
+    rerender(view('hidden', false));
+    const b = screen.getByRole('button', { name: '나' });
+    b.focus();
+    rerender(view('visible', true));   /* shown, with a field that takes the focus as it mounts */
+    expect(document.activeElement).toBe(screen.getByLabelText('칸'));
+    act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+    expect(close).toHaveBeenCalledWith('escape');
+    rerender(<><button>가</button><button>나</button></>);
+    expect(document.activeElement).toBe(b);
+  });
+  it('re-opened during its exit with an autoFocus field that mounts again, gives the focus back to its trigger', async () => {
+    const anim = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({ finished: new Promise(() => {}), cancel() {}, finish() {}, playState: 'running', effect: { getTiming: () => ({ fill: 'both' }) } }) as unknown as Animation);
+    try {
+      const view = (open: boolean) => (<>
+        <button>열기</button>
+        <Sheet open={open} onClose={() => {}} title="다시">{open && <input aria-label="칸" autoFocus />}</Sheet>
+      </>);
+      const { rerender } = render(view(false));
+      const trigger = screen.getByRole('button', { name: '열기' });
+      trigger.focus();
+      rerender(view(true)); await act(async () => {});
+      expect(document.activeElement).toBe(screen.getByLabelText('칸'));
+      rerender(view(false)); await act(async () => {});   /* its exit runs (never ends here) */
+      expect(document.activeElement).toBe(trigger);
+      rerender(view(true)); await act(async () => {});    /* again, mid-exit: the field mounts and takes the focus */
+      expect(document.activeElement).toBe(screen.getByLabelText('칸'));
+      rerender(view(false)); await act(async () => {});
+      expect(document.activeElement).toBe(trigger);
+    } finally { anim.mockRestore(); }
+  });
+  it('mounted open with a Dialog open inside it, each with an autoFocus field: closing both gives the focus back to the trigger', async () => {
+    function T() {
+      const [shown, setShown] = useState(false), [inner, setInner] = useState(true);
+      return (<>
+        <button onClick={() => setShown(true)}>열기</button>
+        {shown && (
+          <Sheet open onClose={() => setShown(false)} title="바깥">
+            <input aria-label="바깥 칸" autoFocus />
+            <Dialog open={inner} onClose={() => setInner(false)} title="안쪽" dismissible actions={<Button>확인</Button>}><input aria-label="안쪽 칸" autoFocus /></Dialog>
+          </Sheet>
+        )}
+      </>);
+    }
+    render(<T />);
+    const trigger = screen.getByRole('button', { name: '열기' });
+    trigger.focus();
+    act(() => { trigger.click(); });
+    expect(document.activeElement).toBe(screen.getByLabelText('안쪽 칸'));
+    act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.getByRole('dialog', { name: '바깥' }).contains(document.activeElement)).toBe(true);   /* left in the sheet (#104) */
+    act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement).toBe(trigger);
   });
 });
 
