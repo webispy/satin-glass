@@ -554,6 +554,26 @@ describe('Popover: focus back when its anchor has gone (Safari)', () => {
   /* the press; Safari focuses the container, and not as a keyboard focus (jsdom calls every focus :focus-visible) */
   const notVisible = (e: HTMLElement) => { const m = e.matches.bind(e); e.matches = (q: string) => q === ':focus-visible' ? false : m(q); };
   const safariPress = () => { const m = screen.getByTestId('main'); notVisible(m); m.focus(); };
+  it('two popovers opened together from that press, the inner one focusing its field: the outer one, its anchor gone, does not put the focus on the container either', async () => {
+    /* the inner one's effects run first: it records the container (not a keyboard's focus) and focuses its field; the
+       outer one inherits the container from it, with how it was focused, not the field's :focus-visible */
+    function N({ tool, open }: { tool: boolean; open: boolean }) {
+      const [a, setA] = useState<HTMLButtonElement | null>(null), [b, setB] = useState<HTMLButtonElement | null>(null);
+      return (<main tabIndex={-1} data-testid="main">
+        {tool && <button ref={setA}>도구</button>}<button>다른</button>
+        <Popover open={open} onClose={() => {}} anchor={a} aria-label="바깥"><button ref={setB}>안쪽 열기</button>
+          <Popover open={open} onClose={() => {}} anchor={b} aria-label="안쪽"><input aria-label="값" /></Popover></Popover>
+      </main>);
+    }
+    const { rerender } = render(<N tool open={false} />);
+    safariPress();
+    rerender(<N tool open />);
+    await screen.findByRole('dialog', { name: '안쪽' });
+    act(() => screen.getByLabelText('값').focus());
+    rerender(<N tool={false} open={false} />);
+    await act(async () => {});
+    expect(document.activeElement).not.toBe(screen.getByTestId('main'));
+  });
   for (const [keep, tab] of [[false, -1], [true, -1], [false, 0]] as const) it(`${keep ? 'the anchor removed first, then the panel' : 'the anchor and the panel removed together'} (container tabindex ${tab}): the focus is not put on the container`, async () => {
     const { rerender } = render(<S tool open={false} tab={tab} />);
     safariPress();
