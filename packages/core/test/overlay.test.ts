@@ -125,6 +125,57 @@ describe('trapFocus', () => {
     popTop(); relTop();
     expect(document.activeElement).toBe(a);
   });
+  /* #290: the sheet's control is still connected and takes focus while the sheet's exit runs */
+  it('closing two modals together, gives the focus past an opener whose overlay has closed, to the one below it', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    page.focus();
+    const sheet = html('<div><button id="b">b</button></div>'), b = sheet.querySelector('#b') as HTMLElement;
+    const popSheet = pushLayer(() => {}, true, sheet); const relSheet = trapFocus(sheet, b);
+    const dialog = html('<div><button id="ok">ok</button></div>');   /* beside the sheet, not inside it */
+    const popDialog = pushLayer(() => {}, true, dialog); const relDialog = trapFocus(dialog);
+    popSheet(); relSheet();   /* the confirmation closes both, the sheet first */
+    popDialog(); relDialog();
+    expect(document.activeElement).toBe(page);
+  });
+  it('still gives the focus back to an opener beside the closed overlay in one portal, or inside the trap\'s own panel', () => {
+    /* beside an inline dialog in <main> (a layer matched by its portal, not by its element) */
+    const main = html('<button id="p">p</button><section><button id="ok">ok</button></section>');
+    const page = main.querySelector('#p') as HTMLElement, panel = main.querySelector('section') as HTMLElement;
+    page.focus();
+    let pop = pushLayer(() => {}, true, panel); let release = trapFocus(panel, main.querySelector('#ok'));
+    pop(); release();
+    expect(document.activeElement).toBe(page);
+    /* the focus in a panel that stays: back to its own field */
+    const field = document.createElement('input'); panel.prepend(field);
+    field.focus();
+    pop = pushLayer(() => {}, true, panel); release = trapFocus(panel, main.querySelector('#ok'));
+    pop(); release();
+    expect(document.activeElement).toBe(field);
+  });
+  it('an inline dialog inside a sheet that closed first gives the focus past the sheet\'s button', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    page.focus();
+    const sheet = html('<div><button id="b">b</button><div id="d"><button id="ok">ok</button></div></div>');
+    const b = sheet.querySelector('#b') as HTMLElement, inline = sheet.querySelector('#d') as HTMLElement;
+    const popSheet = pushLayer(() => {}, true, sheet); const relSheet = trapFocus(sheet, b);
+    const popDialog = pushLayer(() => {}, true, inline); const relDialog = trapFocus(inline);
+    popSheet(); relSheet();   /* the sheet first, while the dialog inside it holds the focus */
+    popDialog(); relDialog();
+    expect(document.activeElement).toBe(page);
+  });
+  it('an opener in an overlay re-opened in its place (during its exit) still takes the focus back', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    page.focus();
+    const sheet = html('<div><button id="b">b</button></div>'), b = sheet.querySelector('#b') as HTMLElement;
+    let popSheet = pushLayer(() => {}, true, sheet); const relSheet = trapFocus(sheet, b);
+    const dialog = html('<div><button id="ok">ok</button></div>');
+    const popDialog = pushLayer(() => {}, true, dialog); const relDialog = trapFocus(dialog);
+    popSheet(); relSheet();
+    popSheet = pushLayer(() => {}, true, sheet);   /* opened again, the same panel */
+    popDialog(); relDialog();
+    expect(document.activeElement).toBe(b);
+    popSheet();
+  });
   it('a dialog opened from a dialog that has itself closed goes back to the first one\'s opener', () => {
     const opener = html('<button id="o">o</button>').firstElementChild as HTMLElement;
     opener.focus();

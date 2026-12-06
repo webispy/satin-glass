@@ -807,6 +807,32 @@ describe('Sheet', () => {
       expect(document.activeElement).toBe(trigger);
     } finally { anim.mockRestore(); }
   });
+  /* #290: the Sheet's button stays connected and focusable while the Sheet's exit runs */
+  it('closed together with a Dialog opened from it beside it, gives the focus back to the page button', async () => {
+    const anim = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({ finished: new Promise(() => {}), cancel() {}, finish() {}, playState: 'running', effect: { getTiming: () => ({ fill: 'both' }) } }) as unknown as Animation);
+    try {
+      function T() {
+        const [sheet, setSheet] = useState(false), [dialog, setDialog] = useState(false);
+        return (<>
+          <button onClick={() => setSheet(true)}>필터</button>
+          <Sheet open={sheet} onClose={() => setSheet(false)} title="필터"><button onClick={() => setDialog(true)}>초기화</button></Sheet>
+          <Dialog open={dialog} onClose={() => setDialog(false)} title="초기화할까요?"
+            actions={<Button onClick={() => { setDialog(false); setSheet(false); }}>확인</Button>} />
+        </>);
+      }
+      render(<T />);
+      const page = screen.getByRole('button', { name: '필터' });
+      page.focus();
+      act(() => { page.click(); });
+      const reset = screen.getByRole('button', { name: '초기화' });
+      reset.focus();
+      act(() => { reset.click(); });
+      await act(async () => {});
+      act(() => { screen.getByRole('button', { name: '확인' }).click(); });   /* closes both; the sheet's exit runs on */
+      await act(async () => {});
+      expect(document.activeElement).toBe(page);
+    } finally { anim.mockRestore(); }
+  });
   it('mounted open with a Dialog open inside it, each with an autoFocus field: closing both gives the focus back to the trigger', async () => {
     function T() {
       const [shown, setShown] = useState(false), [inner, setInner] = useState(true);

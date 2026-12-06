@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- Closing a modal together with the overlay it was opened from (for example, a confirmation `Dialog` that closes the `Sheet` it came from) gives the focus back to the control that opened that overlay, not to the control inside it: that control was still in the page during the overlay's exit, so the focus fell to `<body>` once the overlay unmounted. (#290)
 - A `Sheet`, `Dialog`, `Drawer`, `ActionSheet` or `MediaViewer` with a control that takes the focus as it opens (`autoFocus`) gives the focus back on close to what had it before, not to that control (returning the focus there left it on the page's `<body>` once the overlay unmounted). In `@satin-glass/core`, `trapFocus` takes the element that had the focus before as a third argument, `from`. (#291)
 - An overlay closed while hidden (`Suspense`, `Activity`) no longer returns the focus to an element under a modal opened meanwhile: the focus stays in that modal, or goes to the control the modal starts on. A `MediaViewer` the app removes during its closing animation leaves the focus where the app put it. (#115)
 - The light theme's focus ring is a shade darker (`#5e6bfd`), so it reaches 3:1 on a grouped page (it was 2.97:1) as well as on the page, cards, raised panels and selected table rows; the token build now checks all five. In a light app, `MediaViewer` now draws its dark theme's ring, not the page's. (#150)
