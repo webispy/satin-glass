@@ -103,11 +103,11 @@ await settle();
 /* ---------------------------------------------------------------- keys and clicks */
 await place(MIN, 30); await settle();
 await cols.nth(MIN).focus();
-r = record(MIN, 900); await p.keyboard.press('ArrowDown'); fr = await r;
-ok('ArrowDown: the same gesture (bottom squeeze, pop, home) and one row on', span(fr, 3)[0] < -5 && span(fr, 3)[1] > 0.8 && rest(fr) && Math.round(fr.at(-1)[1] / 36) === 31, `bottom ${span(fr, 3).map((x) => x.toFixed(1))}, rest ${rest(fr)}, row ${(fr.at(-1)[1] / 36).toFixed(2)}`);
-await settle();
 r = record(MIN, 900); await p.keyboard.press('ArrowUp'); fr = await r;
-ok('ArrowUp: the top edge squeezes', span(fr, 2)[1] > 5 && rest(fr));
+ok('ArrowUp (up a value, the next row up into the lens): the same gesture (bottom squeeze, pop, home) and one row on', span(fr, 3)[0] < -5 && span(fr, 3)[1] > 0.8 && rest(fr) && Math.round(fr.at(-1)[1] / 36) === 31, `bottom ${span(fr, 3).map((x) => x.toFixed(1))}, rest ${rest(fr)}, row ${(fr.at(-1)[1] / 36).toFixed(2)}`);
+await settle();
+r = record(MIN, 900); await p.keyboard.press('ArrowDown'); fr = await r;
+ok('ArrowDown: the top edge squeezes', span(fr, 2)[1] > 5 && rest(fr));
 await settle();
 const rowBox = await cols.nth(MIN).locator('.sg-wheel__item').nth(28).boundingBox();
 r = record(MIN, 1000); await p.mouse.click(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2); fr = await r;

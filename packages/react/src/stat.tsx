@@ -66,11 +66,12 @@ export function Stat({ label, value, delta, direction, invert, hint, trend, icon
       {loading ? (
         /* each skeleton takes the height of the part it stands for (the value's line, the sparkline's), so the card
            keeps its height while it loads and nothing below it moves; the foot is laid out as it will be, unseen
-           (a hint can wrap to a second line), with its skeleton over it */
+           (a hint can wrap to a second line), with its skeleton over it. The value's and the sparkline's are blocks, with
+           a skeleton's own corners (xs); the foot's is a line of text, with a text line's */
         <>
-          <Skeleton width="55%" height={30} style={{ margin: '6px 0 4px' }} />
+          <Skeleton variant="rect" width="55%" height={30} style={{ margin: '6px 0 4px' }} />
           {(delta !== undefined || hint) && <div className="sg-stat__foot sg-stat__foot--loading" aria-hidden="true"><Skeleton width="40%" height={12} className="sg-stat__foot-skeleton" style={{ margin: 0 }} />{foot}</div>}
-          {trend && trend.length > 1 && <Skeleton height={32} style={{ margin: '8px 0 -6px' }} />}
+          {trend && trend.length > 1 && <Skeleton variant="rect" height={32} style={{ margin: '8px 0 -6px' }} />}
         </>
       ) : (
         <>

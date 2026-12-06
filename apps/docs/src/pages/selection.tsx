@@ -256,8 +256,8 @@ function Wheels() {
   const unit = units[lead.unit][lead.n === 1 ? 0 : 1];
   return (
     <Section id="wheel" refs={['Wheel', 'WheelGroup']} title={t({ en: 'Wheel', ko: '휠' })} intro={<L
-      en="The wheels the time picker is made of, for values of your own. A Wheel is one column of options, and WheelGroup puts columns side by side under one lens. On each column the arrow keys, PageUp/PageDown, Home/End and typing choose an option too."
-      ko="시간 선택기를 이루는 휠로 다른 값도 고를 수 있습니다. Wheel 하나가 항목 한 열이고, WheelGroup은 여러 열을 렌즈 하나 아래에 나란히 놓습니다. 열마다 방향키, PageUp/PageDown, Home/End, 글자 입력으로도 항목을 고를 수 있습니다." />}>
+      en="The wheels the time picker is made of, for values of your own. A Wheel is one column of options, and WheelGroup puts columns side by side under one lens. On each column the arrow keys, PageUp/PageDown, Home/End and typing choose an option too: ↑ and PageUp raise the value, bringing the next option up into the lens, ↓ and PageDown lower it, and Home and End go to the lowest and the highest."
+      ko="시간 선택기를 이루는 휠로 다른 값도 고를 수 있습니다. Wheel 하나가 항목 한 열이고, WheelGroup은 여러 열을 렌즈 하나 아래에 나란히 놓습니다. 열마다 방향키, PageUp/PageDown, Home/End, 글자 입력으로도 항목을 고를 수 있습니다. ↑와 PageUp은 값을 높여 다음 항목을 렌즈로 올리고, ↓와 PageDown은 값을 낮추며, Home과 End는 최솟값과 최댓값으로 이동합니다." />}>
       <Demo col center data-demo="wheel">
         <WheelGroup aria-label={t({ en: 'Remind me before', ko: '미리 알림' })} style={{ width: 240, maxWidth: '100%', marginInline: 'auto' }}>
           <Wheel aria-label={t({ en: 'How many', ko: '숫자' })} align="end" value={lead.n} onChange={(n) => setLead((l) => ({ ...l, n }))}

@@ -22,8 +22,9 @@ export type WheelOption<T> = {
   /** the value this option stands for: what `value` and `onChange` carry when it is chosen */
   value: T;
   /** the row's text, read as the value; typing its first letters on the column jumps to it. When every row's text
-      starts with a whole number (10, 05, 1월, 2026년), that number is the column's numeric value for assistive
-      technology */
+      starts with a whole number (10, 05, 1월, 2026년) and the numbers strictly increase or strictly decrease down the
+      column, that number is the column's numeric value for assistive technology; otherwise the value is the row's
+      position, announced as its text */
   label: string;
   /** shown, but passed over: the wheel does not stop on it, and typing does not find it */
   disabled?: boolean;
@@ -147,12 +148,15 @@ export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label':
     h: 0, fade: 0.3, fadeAt: -1e9, lens: null as HTMLElement | null }).current;
   const opts = useRef(options); opts.current = options;
   /* what the spinbutton reads as its value: the whole number each row shows (10 o'clock is 10, 1월 is 1, 2026년 is
-     2026, −5 is −5), when every row starts with one; else (오전 / 오후, 1.5, 1,000) the row's place, with the row's text
-     as the value text */
+     2026, −5 is −5), when every row starts with one and they only rise or only fall down the column; else (오전 /
+     오후, 1.5, 1,000, a 12-hour clock's 12, 1 … 11) the row's place, with the row's text as the value text */
   const nums = useMemo(() => {
     const n = options.map((o) => { const m = /^\s*([-−]?)(\d+)(?![\d.,])/.exec(o.label); return m ? (m[1] ? -1 : 1) * +m[2] : NaN; });
-    return n.length > 0 && n.every(Number.isSafeInteger) ? n : null;
+    const rise = n.every((x, i) => i === 0 || x > n[i - 1]), fall = n.every((x, i) => i === 0 || x < n[i - 1]);
+    return n.length > 0 && n.every(Number.isSafeInteger) && (rise || fall) ? n : null;
   }, [options]);
+  /* which way down the column the value grows: 1 (00 to 59, a row's place), or -1 for numbers that fall (2026, 2025 …) */
+  const order = nums && nums.length > 1 && nums[1] < nums[0] ? -1 : 1;
   const cur = useRef(v); cur.current = v;
   const set = useRef(setV); set.current = setV;
 
@@ -317,22 +321,34 @@ export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label':
     return () => ro.disconnect();
   }, []);
 
-  const step = (i: number, dir: number) => {
-    const n = enabled(clamp(i), dir);
+  /* to row i, or the nearest that can be chosen beyond it in `dir`; nothing at all (no motion) when there is none, or
+     it is the row already there. The lens squeezes the way the rows actually travel */
+  const step = (i: number, dir: number, from: number) => {
+    let n = enabled(clamp(i), dir);
+    /* a page past the last row that can be chosen stops on it (a DatePicker's months up to its max), never behind where
+       it started: a key that raises the value does not lower it */
+    if (opts.current[n]?.disabled) { n = enabled(clamp(i), -dir); if (dir && Math.sign(n - from) !== dir) return; }
+    if (n === from || opts.current[n]?.disabled) return;
     s.hand = true;
-    { const lens = lensOf(); if (lens) turning(lens, dir); }
+    /* the way the rows go from where they are now, not from where the last key sent them (a jump still under way);
+       none when they are already there */
+    const el = sc.current, travel = n - (el ? el.scrollTop / rowH() : from);
+    { const lens = lensOf(); if (lens && Math.abs(travel) > 0.05) turning(lens, Math.sign(travel)); }
     go(n, true); setLive(n);
     const o = opts.current[n]; if (o && !Object.is(o.value, cur.current)) set.current(o.value);
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
     const k = e.key, at = s.target >= 0 ? s.target : idx;   /* from where it is heading: quick presses add up */
-    if (k === 'ArrowUp') step(at - 1, -1);
-    else if (k === 'ArrowDown') step(at + 1, 1);
-    else if (k === 'PageUp') step(at - pageStep, -1);
-    else if (k === 'PageDown') step(at + pageStep, 1);
-    else if (k === 'Home') step(0, 1);
-    else if (k === 'End') step(opts.current.length - 1, -1);
+    /* as a spinbutton: Up and Page Up raise the value, Down and Page Down lower it, Home and End go to the lowest and the
+       highest; in a column whose value grows downwards (minutes, 오전 then 오후), Up brings the next row up into the lens */
+    const last = opts.current.length - 1;
+    if (k === 'ArrowUp') step(at + order, order, at);
+    else if (k === 'ArrowDown') step(at - order, -order, at);
+    else if (k === 'PageUp') step(at + order * pageStep, order, at);
+    else if (k === 'PageDown') step(at - order * pageStep, -order, at);
+    else if (k === 'Home') step(order > 0 ? 0 : last, order, at);
+    else if (k === 'End') step(order > 0 ? last : 0, -order, at);
     else if ((k === 'Enter' || k === ' ') && onCommit) onCommit();
     else if (k.length === 1 && /\S/.test(k) && !e.metaKey && !e.ctrlKey && !e.altKey) {
       /* type-ahead: "1", "9", "8" → the first row starting with "198" */
@@ -343,7 +359,7 @@ export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label':
       const find = (f: (l: string) => string) => opts.current.findIndex((o) => !o.disabled && startsWithTyped(f(o.label.toLowerCase()), s.typed));
       let hit = find((l) => l);
       if (hit < 0) hit = find((l) => l.replace(/^0+(?=\d)/, ''));
-      if (hit >= 0) step(hit, 0);
+      if (hit >= 0) step(hit, 0, at);
     } else return;
     e.preventDefault();
   };
@@ -492,12 +508,13 @@ const ClockIcon = () => (
   <svg className="sg-select__chevrons" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
 );
 
-/** A field that opens time wheels in an anchored panel. The wheels change a draft, shown in the field while the
-    panel is open; Done or Enter takes it (onChange fires once), Cancel or Escape drops the draft and keeps the time as
-    it was (or none). Leaving the panel otherwise (a click outside, or Tab past its last stop or Shift+Tab before its
-    first, as from a popover) takes the draft once a wheel has moved it, and drops one still where it opened: opening
-    an empty field and clicking away leaves it empty. Opening without a value starts the draft at `openTo` (or now);
-    focus starts on the hour wheel, whatever side of it the locale puts the period. */
+/** A field that opens time wheels in an anchored panel. The wheels change a draft, shown in the field while the panel
+    is open once a wheel has moved (an empty field keeps its placeholder until then); Done or Enter takes it (onChange
+    fires once), Cancel or Escape drops the draft and keeps the time as it was (or none). Leaving the panel otherwise (a
+    click outside, or Tab past its last stop or Shift+Tab before its first, as from a popover) takes the draft once a
+    wheel has moved it, and drops one still where it opened: opening an empty field and clicking away leaves it empty.
+    Opening without a value starts the draft at `openTo` (or now); focus starts on the hour wheel, whatever side of it
+    the locale puts the period. */
 export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePickerProps>(function TimePicker(
   { value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error, disabled, name, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel }, ref,
 ) {
@@ -530,7 +547,9 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   };
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
-  const t = parse(open ? draft : v);
+  /* the field shows the draft once a wheel has moved it: until then the value (or the placeholder), which is what a
+     click outside or Tab away would leave */
+  const t = parse(open && draft !== opened.current ? draft : v);
   const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label);
   const n = pickerName(fid, label, ariaLabel, L.labels.choose, t != null, placeholder);
   return (
