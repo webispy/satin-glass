@@ -1093,7 +1093,9 @@
 .sg-table__busy span::after { content: ""; position: absolute; inset: 0; width: var(--_rm-full, 30%); background: var(--sg-accent); transform: var(--_rm-none, translateX(-100%)); animation: var(--_rm-pulse, sg-indeterminate-busy 1.3s cubic-bezier(0.45, 0, 0.2, 1) infinite); }
 @keyframes sg-indeterminate-busy { to { transform: translateX(340%); } }   /* a 30 % bar from just off the left edge to just off the right */
 .sg-table tbody tr { transition: opacity var(--sg-duration-base) ease; }   /* on the base rule: rows fade back when loading ends, too */
-.sg-table--loading tbody tr:not([aria-hidden]) { opacity: 0.55; }
+/* the row holding the focus stays whole: dimmed, its focus ring fell to 1.95:1 on a selected row (#286) */
+.sg-table--loading tbody tr:not([aria-hidden], :focus-within) { opacity: 0.55; }
+.sg-table--loading tbody tr:focus-within { transition: none; }   /* whole from the first frame the focus lands in it */
 .sg-table .sg-skeleton { max-width: 100%; }
 .sg-table [data-align="end"] .sg-skeleton { margin-left: auto; }
 .sg-table [data-align="center"] .sg-skeleton { margin-inline: auto; }

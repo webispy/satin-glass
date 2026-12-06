@@ -104,6 +104,7 @@ if (!QUICK && !PICKED && !ONLY && !process.env.E2E_CHANGED && ENGINES.includes('
   checks.push(['axe · chromium en', 'axe.mjs', { BROWSER: 'chromium', E2E_LANG: 'en' }]);
 }
 perEngine(checks, 'data components & dashboard', 'data.mjs');
+perEngine(checks, 'focus ring contrast: stepper, loading table', 'ring-contrast.mjs');
 perEngine(checks, 'settings decide at the nearest boundary', 'settings.mjs');
 perEngine(checks, 'A2UI gallery', 'a2ui.mjs');
 /* every control on every page, there and back: no page error, no hang — by page in shares; phone width once, in Chromium */

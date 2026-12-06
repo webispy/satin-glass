@@ -234,8 +234,13 @@
    ============================================================================================ */
 .sg-stepper { display: inline-flex; align-items: center; height: var(--sg-size-control-md); --_radius: var(--sg-radius-md); --_nest: 2px; padding: var(--_nest); border-radius: var(--_radius); background: var(--sg-groove-soft); box-shadow: var(--sg-depth-inset); user-select: none; -webkit-user-select: none; }
 .sg-stepper__btn { appearance: none; border: 0; margin: 0; width: 36px; height: calc(var(--sg-size-control-md) - 2 * var(--_nest)); display: grid; place-items: center; border-radius: calc(var(--_radius) - var(--_nest)); background: none; color: var(--sg-label); cursor: pointer; transition: background-color var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }
-@media (hover: hover) { .sg-stepper__btn:hover:not(:disabled) { background: var(--sg-fill-hover); } }
-.sg-stepper__btn:active:not(:disabled) { transform: var(--_rm-none, scale(0.9)); background: var(--sg-fill-strong); }
+/* hover and press fills only without the keyboard's ring: under the inset ring they took it below 3:1 on a grouped page
+   (2.95 hovered, 2.88 pressed, #286); a focused button keeps its resting fill, and a press still shows by its scale */
+@media (hover: hover) { .sg-stepper__btn:hover:not(:disabled, :focus-visible) { background: var(--sg-fill-hover); } }
+.sg-stepper__btn:active:not(:disabled) { transform: var(--_rm-none, scale(0.9)); }
+.sg-stepper__btn:active:not(:disabled, :focus-visible) { background: var(--sg-fill-strong); }
+/* and the ring never shows over a hover fill still fading out: keyboard focus under a resting pointer drops it at once */
+.sg-stepper__btn:focus-visible { transition-property: transform; }
 .sg-stepper__btn:disabled { color: var(--sg-label-disabled); cursor: default; }
 .sg-stepper__btn:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
 .sg-stepper__btn svg { width: 16px; height: 16px; }
