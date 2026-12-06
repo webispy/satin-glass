@@ -2360,6 +2360,13 @@
     "description": "Heading level of the titles (default 3)."
    },
    {
+    "name": "variant",
+    "type": "\"inset\" | \"flush\"",
+    "required": false,
+    "default": "'flush'",
+    "description": "Where a heading's hover and press tint meets the separators: 'flush' (default) fills the space between them, as list and table rows do; 'inset' stops 4 px short of each, rounded with the control radius, as a Thinking row does. The heading is at least 48 px tall either way and its title stays in place, even when it wraps, so switching variants shifts nothing."
+   },
+   {
     "name": "className",
     "type": "string",
     "required": false,

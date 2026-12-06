@@ -33,12 +33,17 @@ export type AccordionProps = {
   value?: string[]; defaultValue?: string[]; onChange?: (open: string[]) => void;
   /** heading level of the titles (default 3) */
   level?: 2 | 3 | 4 | 5 | 6;
+  /** where a heading's hover and press tint meets the separators: 'flush' (default) fills the space between them, as
+      list and table rows do; 'inset' stops 4 px short of each, rounded with the control radius, as a Thinking row
+      does. The heading is at least 48 px tall either way and its title stays in place, even when it wraps, so
+      switching variants shifts nothing */
+  variant?: 'flush' | 'inset';
   className?: string; style?: CSSProperties;
 };
 
 type Run = { s: Spring; P: Spring; stop: (() => void) | null; open: boolean };
 
-export function Accordion({ items, multiple = true, value, defaultValue = [], onChange, level = 3, className, style }: AccordionProps) {
+export function Accordion({ items, multiple = true, value, defaultValue = [], onChange, level = 3, variant = 'flush', className, style }: AccordionProps) {
   const [open, setOpen] = useControllable<string[]>(value, defaultValue, onChange);
   const id = useStableId('sg-acc');
   const root = useRef<HTMLDivElement>(null);
@@ -98,7 +103,7 @@ export function Accordion({ items, multiple = true, value, defaultValue = [], on
   useIsoLayoutEffect(() => () => { for (const r of runs.current.values()) r.stop?.(); }, []);
 
   return (
-    <div ref={root} className={cx('sg-accordion', className)} style={style}>
+    <div ref={root} className={cx('sg-accordion', variant === 'inset' && 'sg-accordion--inset', className)} style={style}>
       {items.map((it, i) => {
         const on = open.includes(it.value);
         return (
