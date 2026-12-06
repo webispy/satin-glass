@@ -9,14 +9,29 @@ const b = await pw[process.env.BROWSER || 'chromium'].launch();
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
 
-/* trace a reading every frame for `ms` after `act` runs in the page → [[t, value], …] */
-/* 700 ms: long enough to see a calm move come to rest on a slow runner */
-const trace = (p, act, read, ms = 700) => p.evaluate(({ act, read, ms }) => new Promise((res) => {
+/* every frame's reading for `ms` (700 by default) after `act` runs in the page → [[t, value], …], each with its time from
+   the act. With `{ loop: true }`, for a motion
+   that core's loop() runs (a JS spring), the time is the loop's own clock, as loop() counts it (motion.ts): each gap
+   between frame callbacks' times, held to 1-50 ms. A runner that draws a frame every few hundred ms (WebKit on one
+   CPU, #299) slows the motion and that clock alike, so the move is timed on the clock that drives it, not the wall's.
+   The recording then runs on, up to 4 s, until the reading has stood still for three frames, and the reading is taken
+   once more 600 ms later (`out.after`). Each reading is taken just after its frame's callbacks (a 0 ms timeout from
+   the frame), so it shows what the spring drew in that frame, not the frame before */
+const trace = (p, act, read, ms = 700, { loop = false } = {}) => p.evaluate(({ act, read, ms, loop }) => new Promise((res) => {
   const a = new Function(`return (${act})`)(), r = new Function(`return (${read})`)();
-  const out = []; const t0 = performance.now(); a();
-  const f = () => { out.push([performance.now() - t0, r()]); if (performance.now() - t0 < ms) requestAnimationFrame(f); else res(out); };
+  const out = []; const t0 = performance.now(); let last = t0, clock = 0; a();
+  const still = () => out.length >= 4 && out.slice(-3).every(([, v]) => JSON.stringify(v) === JSON.stringify(out.at(-4)[1]));
+  const f = (ts) => {
+    clock += Math.min(50, Math.max(1, ts - last)); last = ts;
+    const at = loop ? clock : ts - t0;
+    setTimeout(() => {
+      out.push([at, r()]);
+      if (performance.now() - t0 < ms || (loop && !still() && performance.now() - t0 < 4000)) requestAnimationFrame(f);
+      else if (loop) setTimeout(() => res({ out, after: r() }), 600); else res({ out });
+    }, 0);
+  };
   requestAnimationFrame(f);
-}), { act, read, ms });
+}), { act, read, ms, loop }).then(({ out, after }) => Object.assign(out, { after }));
 /* a calm move: one direction only, never past the end, done within `limit` ms of starting to move (timed from the
    last still frame, not from the click: how soon the first frame comes is the machine's, not the motion's), and at
    rest when the recording ends (its last three frames still), so the last frame is where it went, not where it was.
@@ -53,12 +68,12 @@ async function check(label, setup) {
   for (let tries = 0; tries < 3; tries++) {
     if (tries) { await p.evaluate(() => document.querySelectorAll('.sg-tabbar__bar .sg-tabbar__item')[0].click()); await p.waitForTimeout(500); }
     tab = await trace(p, `() => document.querySelectorAll('.sg-tabbar__bar .sg-tabbar__item')[3].click()`,
-      `() => { const i = document.querySelector('.sg-tabbar__indicator'), r = i.getBoundingClientRect(); return [r.left, r.width, new DOMMatrix(getComputedStyle(i).transform).d]; }`);
-    tl = tab.map(([t, v]) => [t, v[0]]); ct = calm(tl);
+      `() => { const i = document.querySelector('.sg-tabbar__indicator'), r = i.getBoundingClientRect(), o = document.querySelectorAll('.sg-tabbar__bar .sg-tabbar__item')[3].getBoundingClientRect(); return [r.left, r.width, new DOMMatrix(getComputedStyle(i).transform).d, r.left + r.width / 2 - (o.left + o.width / 2)]; }`, 700, { loop: true });
+    tl = tab.map(([t, v]) => [t, v[0]]); ct = { ...calm(tl), after: +(tab.after[0] - tl.at(-1)[1]).toFixed(2), off: +tab.after[3].toFixed(2) };
     if (!ct.stall) break;
   }
   const tw = tab.map(([, v]) => v[1]), tsq = tab.map(([, v]) => 1 - v[2]);
-  ok(`${label}: tab selection slides briefly, rigid (no stretch, no squash, no overshoot)`, ct.ok && ct.moved >= 2 && Math.max(...tw) - Math.min(...tw) <= 1 && Math.max(...tsq) < 0.001, JSON.stringify({ ...ct, widthRange: +(Math.max(...tw) - Math.min(...tw)).toFixed(2) }));
+  ok(`${label}: tab selection slides briefly, rigid (no stretch, no squash, no overshoot)`, ct.ok && ct.moved >= 2 && Math.abs(ct.after) < 0.5 && Math.abs(ct.off) < 1 && Math.max(...tw) - Math.min(...tw) <= 1 && Math.max(...tsq) < 0.001, JSON.stringify({ ...ct, widthRange: +(Math.max(...tw) - Math.min(...tw)).toFixed(2) }));
 
   await go('inputs');
   /* a real tap: press, release */
@@ -66,18 +81,23 @@ async function check(label, setup) {
   const sw = p.locator('.docs__page .sg-switch').first();
   await sw.scrollIntoViewIfNeeded();
   const r = await sw.boundingBox();
-  await sw.evaluate((s) => { window.__t = []; const th = s.querySelector('.sg-switch__thumb'), t0 = performance.now(); window.__rec = true;
-    const f = () => { const q = th.getBoundingClientRect(); window.__t.push([performance.now() - t0, q.left, q.width]); if (window.__rec) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-  const t0 = await p.evaluate(() => performance.now());
+  /* the thumb, a JS spring, every frame on loop()'s clock (as trace() with { loop: true }), until 500 ms after the
+     release and then until it has stood still for three frames, up to 4 s */
+  await sw.evaluate((s) => { window.__t = []; const th = s.querySelector('.sg-switch__thumb'); let last = performance.now(), clock = 0; window.__rec = true;
+    const f = (ts) => { clock += Math.min(50, Math.max(1, ts - last)); last = ts; const at = clock; setTimeout(() => { const q = th.getBoundingClientRect(), o = s.getBoundingClientRect(); window.__t.push([at, q.left, q.width, q.left - o.left, o.right - q.right]); if (window.__rec) requestAnimationFrame(f); }, 0); }; requestAnimationFrame(f); });
   await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await p.waitForTimeout(70); await p.mouse.up(); await p.waitForTimeout(500);
+  await p.waitForFunction(() => { const t = window.__t; return t.length >= 4 && t.slice(-3).every((x) => Math.abs(x[1] - t.at(-4)[1]) < 0.01); }, null, { timeout: 3500 }).catch(() => {});
   const swt = await p.evaluate(() => { window.__rec = false; return window.__t; });
-  void t0;
-  const widths = swt.map((f) => f[2]), cs = calm(swt.map(([t, x]) => [t, x]), 600);
-  ok(`${label}: switch tap slides once — no widening on press, no back-and-forth`, cs.back === 0 && cs.past === 0 && cs.moved >= 2 && Math.max(...widths) - Math.min(...widths) <= 0.6, JSON.stringify({ ...cs, widthRange: +(Math.max(...widths) - Math.min(...widths)).toFixed(2) }));
+  /* it ends at rest at the other end, as far in from that side as it started from its own */
+  const widths = swt.map((f) => f[2]), cs = calm(swt.map(([t, x]) => [t, x]), 600), sides = [swt[0][3], swt[0][4], swt.at(-1)[3], swt.at(-1)[4]].map((v) => +v.toFixed(2));
+  const swEnd = Math.abs(sides[0] - sides[3]) < 0.5 || Math.abs(sides[1] - sides[2]) < 0.5;
+  ok(`${label}: switch tap slides once — no widening on press, no back-and-forth`, cs.back === 0 && cs.past === 0 && cs.moved >= 2 && cs.rest && swEnd && Math.max(...widths) - Math.min(...widths) <= 0.6, JSON.stringify({ ...cs, sides, widthRange: +(Math.max(...widths) - Math.min(...widths)).toFixed(2) }));
 
-  const sl = await trace(p, `() => { const s = document.querySelector('.docs__page .sg-slider'); s.focus(); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })); }`, `() => document.querySelector('.docs__page .sg-slider__thumb').getBoundingClientRect().left`);
-  const csl = calm(sl);
-  ok(`${label}: slider glides briefly without overshoot`, csl.ok && csl.moved >= 2, JSON.stringify(csl));
+  const sl = await trace(p, `() => { const s = document.querySelector('.docs__page .sg-slider'); s.focus(); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })); }`, `() => document.querySelector('.docs__page .sg-slider__thumb').getBoundingClientRect().left`, 700, { loop: true });
+  /* at the start: Home sets the minimum value, and the thumb's centre comes to rest on the track's left edge */
+  const home = await p.evaluate(() => { const s = document.querySelector('.docs__page .sg-slider'), th = s.querySelector('.sg-slider__thumb').getBoundingClientRect(), tr = s.querySelector('.sg-slider__track').getBoundingClientRect(); return { min: s.getAttribute('aria-valuenow') === s.getAttribute('aria-valuemin'), off: +(th.left + th.width / 2 - tr.left).toFixed(2) }; });
+  const csl = { ...calm(sl), after: +(sl.after - sl.at(-1)[1]).toFixed(2), ...home };
+  ok(`${label}: slider glides briefly without overshoot`, csl.ok && csl.moved >= 2 && Math.abs(csl.after) < 0.5 && csl.min && Math.abs(csl.off) < 1, JSON.stringify(csl));
 
   const st = await trace(p, `() => document.querySelector('.docs__page [aria-label$="늘리기"]').click()`, `() => { const s = document.querySelector('.docs__page .sg-stepper__value [data-roll]'); return s ? new DOMMatrix(getComputedStyle(s).transform).f : 0; }`, 250);
   ok(`${label}: stepper number fades (no rolling)`, st.every(([, y]) => Math.abs(y) < 0.5), `max offset ${Math.max(...st.map(([, y]) => Math.abs(y))).toFixed(1)}`);
@@ -155,9 +175,26 @@ async function check(label, setup) {
   ok(`${label}: card — no press-in`, Math.abs(cs2 - 1) < 0.005, `scale ${cs2}`);
 
   await go('navigation');
-  const dots = await trace(p, `() => document.querySelectorAll('.docs__page .sg-pagecontrol__dot')[4].click()`, `() => document.querySelectorAll('.docs__page .sg-pagecontrol__dot')[4].getBoundingClientRect().width`);
-  const cd = calm(dots);
-  ok(`${label}: page control — the dot widens briefly, no overshoot`, cd.ok, JSON.stringify(cd));
+  /* a CSS transition of its width: the one the click starts on the clicked dot (none it had before), held at every
+     2.5 % of its time (pw.SCRUB) once the click has been handled, and timed on the held widths, as a runner drawing a frame every
+     few hundred ms (#299) shows too little of it. It widens from its width before the click by more than 5 px, through
+     ten or more different widths in between (of the 39 held between its ends), with no step over 35 % of the way, on
+     an easing that is not stepped */
+  const dots = await p.evaluate((src) => new Promise((res) => {
+    const scrub = new Function(`return ${src}`)(), all = document.querySelectorAll('.docs__page .sg-pagecontrol__dot'), dot = all[4];
+    const read = () => dot.getBoundingClientRect().width, before = new Set(dot.getAnimations()), was = read();
+    let tries = 0;
+    const hold = () => {
+      const anims = dot.getAnimations().filter((a) => !before.has(a) && 'width' in (a.effect.getKeyframes()[0] ?? {}));
+      if (anims.length) { const ms = scrub.end(anims), easing = anims.flatMap((a) => [a.effect.getTiming().easing, ...a.effect.getKeyframes().map((k) => k.easing)]).filter(Boolean), at = scrub(anims, read); res({ was, easing, at: at.map((v, i) => [(i / (at.length - 1)) * ms, v]) }); }
+      else if (++tries < 10) requestAnimationFrame(hold); else res({ was, easing: [], at: [[0, read()]] });
+    };
+    dot.click(); queueMicrotask(hold);
+  }), pw.SCRUB);
+  const dw = dots.at.map(([, v]) => v), dway = Math.abs(dw.at(-1) - dw[0]) || 1;
+  const cd = { ...calm(dots.at), from: +dw[0].toFixed(2), to: +dw.at(-1).toFixed(2), was: +dots.was.toFixed(2), widths: new Set(dw.filter((v) => v > dw[0] + 0.5 && v < dw.at(-1) - 0.5).map((v) => v.toFixed(1))).size,
+    leap: +Math.max(...dw.slice(1).map((v, i) => Math.abs(v - dw[i]) / dway)).toFixed(2), stepped: dots.easing.some((e) => /steps|step-/.test(e)) };
+  ok(`${label}: page control — the dot widens briefly, through widths in between, no overshoot`, cd.ok && Math.abs(cd.from - cd.was) < 0.5 && cd.to > cd.from + 5 && cd.widths >= 10 && cd.leap <= 0.35 && !cd.stepped, JSON.stringify(cd));
   const tabIcon = p.locator('.sg-tabbar__item').nth(1); await tabIcon.scrollIntoViewIfNeeded(); const ti = await tabIcon.boundingBox();
   await p.mouse.move(ti.x + ti.width / 2, ti.y + ti.height / 2); await p.mouse.down(); await p.waitForTimeout(150);
   const tis = await tabIcon.locator('.sg-tabbar__icon').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
