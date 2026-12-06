@@ -218,7 +218,7 @@ const opener = (root: HTMLElement, from?: Element | null): HTMLElement | null =>
    dialog as the menu closed: gone, or still folding away and inert), where the layer that held it would have given
    focus back (the menu's button), and so on down. `give` moves focus there, and on down the chain when `el` refuses
    it. */
-function homeOf(el: HTMLElement | null): { home: () => HTMLElement | null; give: Give } {
+function homeOf(el: HTMLElement | null, root?: HTMLElement): { home: () => HTMLElement | null; give: Give } {
   /* read when needed: a trap set up under that layer later may take over where it gives the focus back (#104) */
   const upL = el ? layerOf(el) : undefined;
   /* once only: that layer's way back may lead here again (`el` in this trap's own layer, re-opened during its exit) */
@@ -228,7 +228,13 @@ function homeOf(el: HTMLElement | null): { home: () => HTMLElement | null; give:
     busy = true;
     try { return upL.back?.() ?? null; } finally { busy = false; }
   });
-  const home = () => (el && el.isConnected && !el.closest('[inert]') && !el.matches(':disabled') ? el : up?.() ?? null);
+  /* `el` inside another overlay that has closed since (its layer gone, and no layer for that overlay's element on
+     the stack, as there is once it is opened again): `el` is still in the document while the overlay's exit runs,
+     but about to go with the overlay (#290). Only an overlay whose element holds `el` (not one that merely shares its
+     portal), and never for an `el` inside the trap's own root (a panel that stays, the focus back on its own field) */
+  const closed = () => !!upL && !!upL.el?.contains(el) && !(root && root.contains(el))
+    && !stack.includes(upL) && !stack.some((l) => l.el === upL.el);
+  const home = () => (el && el.isConnected && !el.closest('[inert]') && !el.matches(':disabled') && !closed() ? el : up?.() ?? null);
   /* down the chain of openers until one takes focus: the opener may be gone, and the one below it connected but
      hidden (a menu item inside a closed panel). The walk stops at a candidate `blocked` rules out (under a modal).
      Returns whether a candidate took the focus */
@@ -380,7 +386,7 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
      once, or an Activity showing them again, #104) stays there; this one gives focus back where that one would */
   const now = document.activeElement as HTMLElement | null, above = heldAbove(root);
   const under = above !== false;
-  const { home, give } = homeOf(opener(root, from));
+  const { home, give } = homeOf(opener(root, from), root);
   /* the layers shown as this trap begins: on release, a modal shown since (opened or shown again) above where the
      focus would go back keeps the focus */
   let before = new WeakSet(stack.filter((l) => !l.paused));
@@ -716,6 +722,7 @@ const onKeydown = (e: KeyboardEvent) => {
   top.onEscape();
 };
 
+export type LayerRemoval = (() => void) & { pause(on: boolean): void };
 /** Puts an overlay on the layer stack: Escape goes to the top one, a modal one locks the page's scroll and (unless
     `opts.inert` is false: an anchored menu that only holds the scroll) hides the rest of the page from assistive
     technology. `el` is the
@@ -723,10 +730,12 @@ const onKeydown = (e: KeyboardEvent) => {
     closing (a focus trap records its own); a layer opened from inside this one goes there when its opener is gone.
     `opts.tab` handles Tab from an element inside a layer that is not a focus trap (see `tabFrom`): true when it
     moved focus, false to leave it to the browser. `opts.order` places it among the layers by its opening (see
-    `LayerOrder`; by default the order of its portal, else the order it is pushed in). Returns the removal, whose `pause(true)` sets the layer aside while
-    its overlay is hidden (Suspense, Activity: it keeps its place, so layers above and below it stay in order, but locks,
-    hides and takes nothing) and `pause(false)` brings it back. */
-export type LayerRemoval = (() => void) & { pause(on: boolean): void };
+    `LayerOrder`; by default the order of its portal, else the order it is pushed in). Returns the removal. Calling it
+    says the overlay is closing: while no layer for `el` is on the stack, a control inside `el` (still in the page
+    while the overlay's exit runs) is no longer where a focus trap gives the focus back, unless the control is inside
+    that trap's own root. The removal's `pause(true)` sets the layer aside while its overlay is hidden
+    (Suspense, Activity: it keeps its place, so layers above and below it stay in order, but locks, hides and takes
+    nothing) and `pause(false)` brings it back. */
 export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement | null = null, opts: { inert?: boolean; back?: () => HTMLElement | null; tab?: (from: HTMLElement, back: boolean) => boolean; order?: LayerOrder } = {}): LayerRemoval {
   const host = el && hostOf(el), order = opts.order ?? (host ? hostOrder.get(host) : undefined);
   /* its opening was closed (every layer removed), as when re-opened during its exit: a new opening, a new place, and
