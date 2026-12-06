@@ -341,6 +341,10 @@ textarea.sg-field__input {
 .sg-chip:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-chip[aria-pressed="true"], .sg-chip[aria-checked="true"] { background: var(--sg-accent-soft); color: var(--sg-accent-on-soft); }
 [data-sg-theme$="-hc"] .sg-chip[aria-pressed="true"], [data-sg-theme$="-hc"] .sg-chip[aria-checked="true"] { box-shadow: var(--sg-selection-outline); }   /* chosen: an outline, not the tint alone */
+/* ChipGroup (#126): the title over the chips (as a radio group's legend), the chips wrapping 8 px apart */
+.sg-chip-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sg-chip-group__label { font-size: 13px; line-height: 18px; font-weight: 620; color: var(--sg-label-secondary); }
+.sg-chip-group__chips { display: flex; flex-wrap: wrap; gap: var(--sg-space-2); }
 .sg-chip { max-width: 100%; }
 .sg-chip__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sg-chip svg { width: 16px; height: 16px; }

@@ -225,9 +225,13 @@ describe.each<V>(['1.0', '0.9'])('protocol v%s', (v) => {
       feed(...picker({ variant: 'mutuallyExclusive', displayStyle: 'chips' }));
       const group = screen.getByRole('radiogroup', { name: 'Size' });
       const radios = screen.getAllByRole('radio');
+      expect(group).toBeTruthy();
       expect(radios.map((r) => r.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
-      fireEvent.keyDown(group, { key: 'ArrowRight' });
+      /* from the focused chip, the chosen one */
+      radios[1].focus();
+      fireEvent.keyDown(radios[1], { key: 'ArrowRight' });
       expect(pick(session)).toEqual(['c']);
+      expect(document.activeElement).toBe(radios[2]);
     });
     it('many, as a list, filtered: the hidden choice is kept once', () => {
       const { feed, session } = mount();
@@ -798,6 +802,9 @@ describe.each<V>(['1.0', '0.9'])('a short exclusive choice in v%s', (v) => {
     expect(container.querySelector('.sg-segmented[role="radiogroup"]')).not.toBeNull();
     feed(data(v, { billing: [] }));
     expect(container.querySelector('.sg-segmented[role="radiogroup"]')).toBeNull();
+    /* the chips, named by the picker, with none chosen (not the value they last had) */
+    const group = screen.getByRole('radiogroup', { name: 'Billing' });
+    expect([...group.querySelectorAll('[role="radio"]')].map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'false']);
   });
 });
 

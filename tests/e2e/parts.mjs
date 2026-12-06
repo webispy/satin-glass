@@ -19,6 +19,9 @@
 //     reduced motion holds still at full strength; in forced colours every mark takes the text colour and the tick
 //     the background's (Chromium); in each of the four themes the tick and the exclamation reach 3:1 on their discs and
 //     the rings 3:1 on the surface; hidden from assistive technology beside the row's words, named when it stands alone.
+//   ChipGroup (Inputs): at 390 px the chips wrap onto more lines, 8 px apart, under the title that names the group;
+//     Tab enters at the chosen chip, → and ↓ move and choose in order across the line break, End skips the disabled
+//     last chip, Tab leaves the group; a click on another chip chooses it.
 //   CardHeader (Dashboard, the daily chart's card): at 1280 and 390 px, the title is a heading (h3) at the start, the
 //     description under it, and the actions (its metric control, shown) at the end, without covering the title or
 //     overflowing the header or the card.
@@ -38,7 +41,7 @@
 //     column is portalled with that personality.
 // usage: node tests/e2e/parts.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: foundation, controls, layout, navigation, overlays, data
-// components: BadgeAnchor, CardHeader, StatusDot, CardMedia, IntervalPlot, MenuLabel, MenuRadioGroup, MenuSeparator, MotionScope, ScrollFade   (for `pnpm e2e:affected`)
+// components: BadgeAnchor, CardHeader, StatusDot, ChipGroup, CardMedia, IntervalPlot, MenuLabel, MenuRadioGroup, MenuSeparator, MotionScope, ScrollFade   (for `pnpm e2e:affected`)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch();
@@ -127,6 +130,37 @@ if (engine === 'chromium') {
   });
   const ink = new Set([fc.ring, fc.core, fc.idle, fc.done, fc.failed]);
   ok('status dot: forced colours — every mark in the text colour, the tick and exclamation in the background colour', ink.size === 1 && fc.ring === fc.text && fc.ink === fc.bg && fc.ink !== fc.done, JSON.stringify(fc));
+  await p.close();
+}
+
+/* ---- ChipGroup ---- */
+{
+  const p = await open('inputs', { width: 390 });
+  const g = p.locator('[data-demo="chip-group"] [role="radiogroup"]');
+  await g.scrollIntoViewIfNeeded();
+  const geo = await g.evaluate((el) => {
+    const cs = [...el.querySelectorAll('[role="radio"]')].map((c) => c.getBoundingClientRect());
+    const tops = [...new Set(cs.map((b) => Math.round(b.top)))];
+    const sameLine = cs.slice(1).map((b, i) => (Math.round(b.top) === Math.round(cs[i].top) ? +(b.left - cs[i].right).toFixed(1) : null)).filter((x) => x !== null);
+    return { lines: tops.length, gaps: [...new Set(sameLine)], rowGap: tops.length > 1 ? Math.round(tops[1] - cs.find((b) => Math.round(b.top) === tops[0]).bottom) : null };
+  });
+  ok('chip group: wraps at 390 px, chips 8 px apart in a line and between lines', geo.lines > 1 && geo.gaps.every((x) => Math.abs(x - 8) < 0.6) && geo.rowGap === 8, JSON.stringify(geo));
+  ok('chip group: a radio group named by its title', (await p.getByRole('radiogroup', { name: '작업' }).count()) === 1);
+  const state = () => g.evaluate((el) => ({ focus: document.activeElement?.textContent, checked: el.querySelector('[aria-checked="true"]')?.textContent, stops: [...el.querySelectorAll('[role="radio"]')].filter((c) => c.tabIndex === 0).length }));
+  /* Tab in from the chip before the group's chips (the demo above ends with a remove button) */
+  await p.locator('.sg-chip__remove').last().focus();
+  await p.keyboard.press('Tab');
+  const s0 = await state();
+  await p.keyboard.press('ArrowRight'); const s1 = await state();
+  await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); const s2 = await state();
+  await p.keyboard.press('End'); const s3 = await state();
+  await p.keyboard.press('Tab'); const out = await g.evaluate((el) => el.contains(document.activeElement));
+  ok('chip group: Tab enters at the chosen chip, → and ↓ move and choose across the line break, End skips the disabled chip, Tab leaves',
+    s0.focus === '요약' && s0.checked === '요약' && s1.focus === '번역' && s1.checked === '번역' && s2.focus === '메일 초안' && s2.checked === '메일 초안' && s3.checked === '차트 설명' && s3.stops === 1 && !out,
+    JSON.stringify([s0, s1, s2, s3, out]));
+  await g.getByRole('radio', { name: '코드 리뷰' }).click();
+  const s4 = await state();
+  ok('chip group: a click chooses, the chosen chip the one tab stop', s4.checked === '코드 리뷰' && s4.stops === 1, JSON.stringify(s4));
   await p.close();
 }
 

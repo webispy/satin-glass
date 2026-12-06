@@ -1,8 +1,8 @@
 /* Button, TextField, CheckBox, Slider, ChoicePicker and DateTimeInput of the A2UI basic catalog, drawn with Satin
    controls. Values are two-way bound through the binder's setters. A field's check messages show once the user has
    left it; a button its checks disable says why at once. */
-import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Button, Checkbox, Chip, ChoiceList, DatePicker, SegmentedControl, Radio, RadioGroup, SearchField, Slider, Stack, Text, TextField, TimePicker, VisuallyHidden } from '@satin-glass/react';
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button, Checkbox, Chip, ChipGroup, ChoiceList, DatePicker, SegmentedControl, Radio, RadioGroup, SearchField, Slider, Stack, Text, TextField, TimePicker, VisuallyHidden } from '@satin-glass/react';
 import { fieldBox, grow, ids, InButtonContext, FieldScopeContext, pathsIn, resolvePaths, revealFields, useAgentName, useEnv, useFieldErrors, useSlot, type Rendered } from './shared';
 import { checkText } from '../words';
 import { markTrustedGesture } from '../urls';
@@ -221,7 +221,7 @@ export function A2uiChoicePicker(r: Rendered<{ label?: unknown; variant?: string
   if (segment) {
     body = <SegmentedControl {...named} options={all.map((o) => ({ value: o.value, label: o.label }))} value={chosen[0]} onChange={(x) => set([x])} />;
   } else if (props.displayStyle === 'chips') {
-    body = one ? <RadioChips options={shown} value={chosen[0]} onChange={(v) => set([v])} {...named} /> : (
+    body = one ? <ChipGroup options={shown} value={chosen[0] ?? null} onChange={(v) => set([v])} {...named} /> : (
       <div role="group" {...named} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {shown.map((o) => <Chip key={o.value} selected={chosen.includes(o.value)} onSelectedChange={(on) => set(on ? [...chosen, o.value] : chosen.filter((v) => v !== o.value))}>{o.label}</Chip>)}
       </div>
@@ -256,28 +256,6 @@ export function A2uiChoicePicker(r: Rendered<{ label?: unknown; variant?: string
       )}
       {fe.message}{describe}
     </Stack>
-  );
-}
-
-/* chips that choose one: a radio group (one tab stop on the chosen chip, arrow keys move and choose) */
-function RadioChips({ options, value, onChange, ...rest }: { options: { value: string; label: string }[]; value?: string; onChange: (v: string) => void } & Record<`aria-${string}`, unknown>) {
-  const stop = options.some((o) => o.value === value) ? value : options[0]?.value;
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-    if (!(e.key in keys) && e.key !== 'Home' && e.key !== 'End') return;
-    e.preventDefault();
-    const rtl = getComputedStyle(e.currentTarget).direction === 'rtl' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight');
-    const i = options.findIndex((o) => o.value === stop);
-    const n = e.key === 'Home' ? 0 : e.key === 'End' ? options.length - 1 : (i + keys[e.key] * (rtl ? -1 : 1) + options.length) % options.length;
-    onChange(options[n].value);
-    (e.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')[n])?.focus();
-  };
-  return (
-    <div role="radiogroup" {...(rest as object)} onKeyDown={onKey} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-      {options.map((o) => (
-        <Chip key={o.value} role="radio" aria-checked={o.value === value} tabIndex={o.value === stop ? 0 : -1} onClick={() => onChange(o.value)}>{o.label}</Chip>
-      ))}
-    </div>
   );
 }
 
