@@ -45,11 +45,11 @@ export function Dialog({ open, onClose, title, children, icon, tone = 'accent', 
   const release = useRelease();
   /* Escape calls the latest onClose, not the one from the render the dialog opened in */
   const close = useRef(onClose); close.current = onClose;
-  const { mounted } = useOverlayLifecycle(open, () => {
+  const { mounted } = useOverlayLifecycle(open, (from) => {
     const p = panel.current!;
     scrim.current?.classList.add('is-open');
     const pop = pushLayer(() => close.current('escape'), true, p);
-    const trap = trapFocus(p); scroller.reveal(trap.first, true);
+    const trap = trapFocus(p, null, from); scroller.reveal(trap.first, true);
     release.set(() => { pop(); trap(); }, { hide: () => pop.pause(true), show: () => { pop.pause(false); scroller.reveal(trap.resume()); } });
     return bloomIn(p, { x: p.offsetWidth / 2, y: p.offsetHeight / 2 }, 0.9);
   }, () => {
@@ -117,13 +117,13 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
   const bloomed = useRef<HTMLElement | null>(null);   /* the panel element that bloomed last (a new mount is a new one) */
   const unbloom = (p: HTMLElement) => { if (bloomed.current === p) { bloomed.current = null; p.getAnimations().forEach((a) => a.cancel()); } };
 
-  const { mounted } = useOverlayLifecycle(open, () => {
+  const { mounted } = useOverlayLifecycle(open, (from) => {
     const p = panel.current!;
     swiped.current = false;
     fling.clear();
     scrim.current?.classList.add('is-open');
     const pop = pushLayer(() => { fling.decline(); close.current('escape'); }, true, p);
-    const trap = trapFocus(p); scroller.reveal(trap.first, true);
+    const trap = trapFocus(p, null, from); scroller.reveal(trap.first, true);
     /* drag the grabber or header down to dismiss */
     const handle = p.querySelector<HTMLElement>('[data-sg-drag]') ?? p;
     let y = 0, d = 0, began: Element | null = null;
@@ -407,11 +407,11 @@ export function ActionSheet({ open, onClose, title, message, actions, cancelLabe
   const id = useStableId('sg-as');
   const l1 = useGlassLight();
   const close = useRef(onClose); close.current = onClose;   /* Escape calls the latest onClose */
-  const { mounted } = useOverlayLifecycle(open, () => {
+  const { mounted } = useOverlayLifecycle(open, (from) => {
     const b = box.current!;
     scrim.current?.classList.add('is-open');
     const pop = pushLayer(() => close.current('escape'), true, b);
-    const trap = trapFocus(b, b.querySelector<HTMLElement>('[data-cancel]'));
+    const trap = trapFocus(b, b.querySelector<HTMLElement>('[data-cancel]'), from);
     release.set(() => { pop(); trap(); }, { hide: () => pop.pause(true), show: () => { pop.pause(false); trap.resume(); } });
     return enterEdge(b, 'translateY(calc(100% + 24px))', 'smooth');   /* re-opened mid-exit: from where it is (#106) */
   }, () => {
