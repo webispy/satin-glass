@@ -12,14 +12,19 @@ import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from './icons';
 import { useOverlayLifecycle, useRelease, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
 
+/** one photo (or rendered item) of a MediaViewer (its `items`) */
 export type MediaItem = {
   /** image URL (or use `render` for anything else: an SVG, a canvas, a video) */
   src?: string;
+  /** the text alternative: what the item shows, read by screen readers */
   alt: string;
+  /** a line shown under the item */
   caption?: ReactNode;
   /** natural size; read from the image when it loads if not given (render: defaults to 4:3) */
   width?: number;
+  /** natural height, with `width` */
   height?: number;
+  /** draws the item in place of an image from `src` */
   render?: () => ReactNode;
 };
 

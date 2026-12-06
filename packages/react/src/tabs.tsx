@@ -14,7 +14,22 @@ import { Badge } from './controls';
 import { BadgeSlot } from './badge-slot';
 import { useBridge } from './use-bridge';
 
-export type TabItem<T extends string = string> = { value: T; label: ReactNode; icon?: ReactNode; badge?: ReactNode; disabled?: boolean; content?: ReactNode };
+/** one tab of Tabs (its `items`) */
+export type TabItem<T extends string = string> = {
+  /** the value this tab stands for: what `value` and `onChange` carry when it is selected; unique, and kept for as long
+      as the tab exists */
+  value: T;
+  /** the tab's text */
+  label: ReactNode;
+  /** an icon before the label */
+  icon?: ReactNode;
+  /** after the label: a number or string becomes a neutral Badge; any other node is shown as it is */
+  badge?: ReactNode;
+  /** the tab cannot be selected; the arrow keys pass it by */
+  disabled?: boolean;
+  /** what the panel below shows while this tab is selected */
+  content?: ReactNode;
+};
 export type TabsProps<T extends string = string> = {
   /** the tabs, in order, each `value` unique and kept for as long as its tab exists; a selected item's `content`
       shows in the panel below (without any, render the panel yourself); a number or string `badge` becomes a

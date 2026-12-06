@@ -11,7 +11,19 @@ import { cx, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { ChevronDownIcon } from './icons';
 import { INERT } from './inert';
 
-export type AccordionItem = { value: string; title: ReactNode; meta?: ReactNode; content: ReactNode; disabled?: boolean };
+/** one section of an Accordion (its `items`) */
+export type AccordionItem = {
+  /** the key that `value` and `onChange` list while this section is open; unique in the accordion */
+  value: string;
+  /** the heading, which opens and closes the section */
+  title: ReactNode;
+  /** quiet text at the end of the heading (a count, a date) */
+  meta?: ReactNode;
+  /** what the section shows when open */
+  content: ReactNode;
+  /** the heading cannot be pressed: the section stays as it is */
+  disabled?: boolean;
+};
 export type AccordionProps = {
   /** the sections, top to bottom; each `value` is the key that `value` / `onChange` list when it is open, and `meta`
       is quiet text at the end of the heading */

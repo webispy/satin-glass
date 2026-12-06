@@ -217,7 +217,7 @@ export function Selection() {
         <Usage example={DateRangeExample} code={dateRangeSrc} />
       </Section>
 
-      <Section id="time-and-weekdays" refs={['TimePicker', 'TimeWheel', 'WeekdayPicker']} title={t({ en: 'Time and weekdays', ko: '시간과 요일' })} intro={<L
+      <Section id="time-and-weekdays" refs={['TimePicker', 'TimeWheel', 'WeekdayPicker', 'describeWeekdays']} title={t({ en: 'Time and weekdays', ko: '시간과 요일' })} intro={<L
         en="Times are chosen on wheels: flick, drag or scroll a wheel, press a row, or use the up and down arrows or number keys. The weekday picker chooses several days, and describeWeekdays puts them into words, such as ‘Weekdays’ or ‘Mon, Wed, Fri’."
         ko="시간은 휠을 튕기거나 끌거나 스크롤하거나 칸을 눌러 선택하고, 키보드로는 위아래 방향키나 숫자 입력을 씁니다. 요일 선택기로는 여러 요일을 선택하고, describeWeekdays는 선택한 요일을 ‘주중’, ‘월, 수, 금’처럼 말로 바꿔 줍니다." />}>
         <div className="grid grid--2">

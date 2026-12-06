@@ -50,7 +50,7 @@ export const StreamingCaret = /* @__PURE__ */ forwardRef<HTMLSpanElement, Stream
 });
 
 /* ================================================================================================ StreamStatus */
-/** Where an answer is: none in progress, being written, finished, stopped by the reader, or failed. */
+/** The state of a streamed answer: none in progress, being written, finished, stopped by the reader, or failed. */
 export type StreamState = 'idle' | 'streaming' | 'done' | 'stopped' | 'error';
 
 export type StreamStatusProps = {

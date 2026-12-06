@@ -238,7 +238,7 @@ export function Navigation() {
     <Page title={t({ en: 'Navigation', ko: '내비게이션' })} intro={<L
       en="Floating glass bars, tabs and pagination. Tabs divide a page into sections; pagination divides a long list."
       ko="떠 있는 유리 바, 탭, 페이지네이션입니다. 페이지 안의 구역은 탭으로, 긴 목록은 페이지네이션으로 나눕니다." />}>
-      <Section id="tab-bar" refs={['TabBar', 'TabBarAction']} title={t({ en: 'Tab bar', ko: '탭 바' })} intro={<L
+      <Section id="tab-bar" refs={['TabBar', 'Tab', 'TabBarAction']} title={t({ en: 'Tab bar', ko: '탭 바' })} intro={<L
         en="On a tap, the selection flows like a droplet to the new tab, never leaving the bar. With draggable (off by default, on in this example) it also follows a finger along the bar."
         ko="탭하면 선택 표시가 물방울처럼 새 탭으로 옮겨 가며, 바 밖으로 나가지 않습니다. draggable을 켜면(기본은 꺼짐, 이 예시는 켬) 바 위에서 손가락을 끌 때도 따라갑니다." />}>
         <Demo media style={{ padding: 0, minHeight: 220 }}>
@@ -455,7 +455,7 @@ function AppearancePage({ initial, onChange }: { initial: Mode; onChange: (m: Mo
 export function Lists() {
   const t = useT();
   return (
-    <Page title={t({ en: 'Lists and display', ko: '목록과 표시' })} refs={['NavigationStack', 'NavigationPage', 'ListSection', 'Card', 'CardMedia', 'CardBody', 'Badge', 'BadgeAnchor', 'Progress', 'Spinner']} intro={<L
+    <Page title={t({ en: 'Lists and display', ko: '목록과 표시' })} refs={['NavigationStack', 'NavigationPage', 'useNavigation', 'ListSection', 'Card', 'CardMedia', 'CardBody', 'Badge', 'BadgeAnchor', 'Progress', 'Spinner']} intro={<L
       en="Grouped lists, key-value lists, attachments, cards, avatars, badges and progress indicators."
       ko="그룹 목록, 키-값 목록, 첨부 파일, 카드, 아바타, 배지, 진행 표시입니다." />}>
       <div className="grid grid--2">
@@ -904,7 +904,7 @@ export function Overlays() {
         <Usage example={OverlaysDialog} code={overlaysDialogSrc} />
       </Section>
       <Drawers />
-      <Section id="context-menu-toast" refs={['ContextMenu', 'Toaster']} title={t({ en: 'Context menu · toast', ko: '컨텍스트 메뉴 · 토스트' })} intro={<L
+      <Section id="context-menu-toast" refs={['ContextMenu', 'Toaster', 'useToast']} title={t({ en: 'Context menu · toast', ko: '컨텍스트 메뉴 · 토스트' })} intro={<L
         en="A long press or a right-click (keyboard: Shift+F10) lifts the item and opens a menu beside it."
         ko="길게 누르거나 마우스 오른쪽 버튼을 클릭하면(키보드: Shift+F10) 항목이 떠오르고 메뉴가 옆에 나타납니다." />}>
         <Demo>

@@ -14,21 +14,24 @@ import { ChevronLeftIcon } from './icons';
 import { INERT } from './inert';
 import { useMessages } from './messages';
 
+/** what useNavigation returns: the stack's actions and how deep it is */
 export type NavigationApi = {
-  /** open a page on top (an element, usually a NavigationPage or a component that renders one) */
+  /** push a page onto the stack (an element, usually a NavigationPage or a component that renders one) */
   push: (page: ReactNode) => void;
-  /** back one page */
+  /** go back one page */
   pop: () => void;
-  /** back to the first page */
+  /** go back to the first page */
   popToRoot: () => void;
-  /** 0 on the first page */
+  /** how many pages are above the first (0 on the first page) */
   depth: number;
 };
 const NavCtx = /* @__PURE__ */ createContext<NavigationApi | null>(null);
 type PageInfo = { index: number; back: ReactNode | null; scroller: HTMLElement | null; setTitle: (i: number, t: ReactNode) => void; backLabel: string; pop: () => void };
 const PageCtx = /* @__PURE__ */ createContext<PageInfo | null>(null);
 
-/** The stack that a page is in (push / pop from rows and buttons inside it). */
+/** Gives the controls inside a page the NavigationStack it is in, to push and pop pages. Throws when called outside a
+    NavigationStack.
+    @returns the nearest NavigationStack's actions (push, pop, popToRoot) and its depth */
 export function useNavigation(): NavigationApi {
   const n = useContext(NavCtx);
   if (!n) throw new Error('useNavigation: not inside a NavigationStack');

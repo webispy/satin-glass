@@ -151,11 +151,12 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
 
 /** A section of a page. In the gallery, `id` names it in links (#/buttons/icon-buttons; stable, never by position)
     and `refs` are the exports it demonstrates, each linked to its reference entry; scripts/docs-specs.mjs reads both,
-    for the reference's links back to the demo. */
-export function Section({ title, intro, id, refs, children }: { title: string; intro?: ReactNode; id?: string; refs?: string[]; children: ReactNode }) {
+    for the reference's links back to the demo. `headingId` gives the heading a stable id where sections come and go
+    (the reference's index, filtered), so that the contents list never finds two headings with one id. */
+export function Section({ title, intro, id, headingId, refs, children }: { title: string; intro?: ReactNode; id?: string; headingId?: string; refs?: string[]; children: ReactNode }) {
   return (
     <section className="section" id={id ? `demo-${id}` : undefined}>
-      <Text variant="title-3" as="h2">{title}</Text>
+      <Text variant="title-3" as="h2" id={headingId}>{title}</Text>
       {refs && refs.length > 0 && <Refs names={refs} />}
       {intro && <Text variant="subhead" tone="secondary" as="p">{intro}</Text>}
       {children}
@@ -169,7 +170,7 @@ function Refs({ names }: { names: string[] }) {
   return (
     <p className="section__refs">
       <BookOpenText aria-hidden="true" />
-      <span>{t({ en: 'Options and spec:', ko: '옵션과 명세:' })}</span>
+      <span>{t({ en: 'In the reference:', ko: '레퍼런스:' })}</span>
       {names.map((n) => <a key={n} href={site('reference', `#/${n}`)}><code>{n}</code></a>)}
     </p>
   );

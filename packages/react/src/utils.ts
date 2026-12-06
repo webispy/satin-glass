@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSy
 
 export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-/** Meaning colours shared by tags, banners, meters, sparklines: one vocabulary across components. */
+/** Semantic colours shared by tags, banners, meters, sparklines: one vocabulary across components. */
 export type Tone = 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger';
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
@@ -45,7 +45,14 @@ export function stackSeeds(vx: number, x: number, drawnW: number, nowW: number, 
     |d| = 0.25 at the least (where the drawing is 1 px out, twice the pointer's speed) */
 export const resisted = (v: number, d: number): number => v / Math.sqrt(Math.max(0.25, Math.abs(d)));
 
-/** Controlled when `value` is given, uncontrolled otherwise. */
+/** A value that is controlled when `value` is given and uncontrolled otherwise, as the components' own `value`,
+    `defaultValue` and `onChange` options are. Not for a value that is itself a function: React would call it as an
+    initialiser or an updater.
+    @param value the controlled value; undefined leaves the hook to keep the value itself
+    @param defaultValue the starting value while uncontrolled
+    @param onChange called with the new value whenever the setter is called, controlled or not
+    @returns the current value, and a function that sets it: it keeps the new value when uncontrolled, and calls
+    `onChange` either way */
 export function useControllable<T>(value: T | undefined, defaultValue: T, onChange?: (v: T) => void): [T, (v: T) => void] {
   const [inner, setInner] = useState(defaultValue);
   const controlled = value !== undefined;
@@ -115,7 +122,10 @@ export function usePresence(open: boolean): { mounted: boolean; closing: boolean
   return { mounted: mounted && client, closing, done };
 }
 
-/** Average colour of an image (for tinted glass over media). Computed once on a 16 × 16 canvas. */
+/** Average colour of an image (for tinted glass over media), read from a 16 × 16 canvas whenever `src` changes.
+    @param src the image's URL; a cross-origin image needs CORS for its pixels to be read
+    @returns the colour as rgb(…), once the image has loaded and its pixels have been read; undefined until then.
+    Changing `src` keeps the previous colour until the new image has been read */
 export function useImageTint(src: string | undefined): string | undefined {
   const [tint, setTint] = useState<string>();
   useEffect(() => {

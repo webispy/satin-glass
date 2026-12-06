@@ -1,5 +1,6 @@
-/* The reference (reference/): the guides, and one entry per exported component and type — its options and its spec —
-   chosen from a rail of them all, A to Z. The demos are in the gallery (gallery/), the introduction at the root.
+/* The reference (reference/): the guides, and one entry per export — a component's options and its spec, a type's
+   fields or definition, a hook's or a function's signature — chosen from a rail of them all, in four sections (components,
+   types, hooks, functions), each A to Z. The demos are in the gallery (gallery/), the introduction at the root.
    Hashes: #/ the index, #/Button an entry, #/guide/start a guide, #/page/table a former API tab's entries. */
 import { StrictMode, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -11,7 +12,7 @@ import { Accessibility, LayoutGrid, Rocket, SwatchBook, type LucideIcon } from '
 import { LangProvider, useLang, useT, type Pair } from '../i18n';
 import { Frame, Themed } from '../frame';
 import { LEGACY_API } from '../legacy';
-import { COMPONENTS, Index, NAMES, Sheet, TYPES, TYPE_NAMES, TypeSheet, kept, own } from './entry';
+import { CallableSheet, GROUPS, Index, Sheet, TypeSheet, groupOf, kept, own } from './entry';
 
 const guides = () => import('../pages/guides');
 const GUIDES: { id: string; label: Pair; icon: LucideIcon; el: ReturnType<typeof lazy> }[] = [
@@ -36,7 +37,7 @@ const parts = (hash: string) => {
 const keyOf = (hash: string) => {
   const [a, b] = parts(hash);
   if (a === 'guide' && GUIDES.some((g) => g.id === b)) return `guide/${b}`;
-  if (own(COMPONENTS, a) || own(TYPES, a)) return a;
+  if (groupOf(a)) return a;
   /* a former API tab's entries (#/page/table): no row of the rail is that page */
   if (a === 'page' && own(LEGACY_API, b)) return `page/${b}`;
   return '';
@@ -61,12 +62,15 @@ function View({ hash }: { hash: string }) {
   const [a, b] = parts(hash);
   if (a === 'guide') { const g = GUIDES.find((x) => x.id === b); if (g) { const G = g.el; return <Suspense fallback={<div className="docs__page" />}><G /></Suspense>; } }
   if (a === 'page' && own(LEGACY_API, b)) return <Index key={`page/${b}`} only={LEGACY_API[b]} from={{ id: b, label: GALLERY_LABELS[b] ?? { en: b, ko: b } }} />;
-  if (own(COMPONENTS, a)) return <Sheet key={a} name={a} />;
-  if (own(TYPES, a)) return <TypeSheet key={a} name={a} />;
+  const g = groupOf(a);
+  if (g === 'components') return <Sheet key={a} name={a} />;
+  if (g === 'types') return <TypeSheet key={a} name={a} />;
+  if (g) return <CallableSheet key={a} name={a} />;
   return <Index />;
 }
 
-/* the rail: the guides, then every component and every type, A to Z, narrowed by its search; the open one marked.
+/* the rail: the guides, then the components, the types, the hooks and the functions, each A to Z, narrowed by its
+   search; the open one marked.
    The open row is brought to the middle of the list when the reference opens on it, and again whenever it is out of
    the list's view as another opens (from the index, Back, the next entry) or a search that hid it is cleared. The list
    alone scrolls, so the search above it stays in view even when a short window scrolls the whole sidebar. The
@@ -74,7 +78,7 @@ function View({ hash }: { hash: string }) {
 function Rail({ current, close, q }: { current: string; close: () => void; q: string }) {
   const t = useT();
   const k = q.trim().toLowerCase().replace(/\s+/g, '');
-  const comps = NAMES.filter((n) => !k || n.toLowerCase().includes(k)), types = TYPE_NAMES.filter((n) => !k || n.toLowerCase().includes(k));
+  const groups = GROUPS.map((g) => ({ ...g, names: g.names.filter((n) => !k || n.toLowerCase().includes(k)) }));
   const first = useRef(true);
   useLayoutEffect(() => {
     /* the rail's row, not the drawer's link to this document above it (also the page in the drawer) */
@@ -92,17 +96,12 @@ function Rail({ current, close, q }: { current: string; close: () => void; q: st
           {GUIDES.map((g) => <SidebarItem key={g.id} href={`#/guide/${g.id}`} icon={<g.icon />} selected={current === `guide/${g.id}`} onClick={close}>{t(g.label)}</SidebarItem>)}
         </SidebarSection>
       )}
-      {comps.length > 0 && (
-        <SidebarSection header={t({ en: 'Components', ko: '컴포넌트' })}>
-          {comps.map((n) => <SidebarItem key={n} href={`#/${n}`} selected={current === n} onClick={close}><code className="ref__name">{n}</code></SidebarItem>)}
+      {groups.filter((g) => g.names.length > 0).map((g) => (
+        <SidebarSection key={g.id} header={t(g.label)}>
+          {g.names.map((n) => <SidebarItem key={n} href={`#/${n}`} selected={current === n} onClick={close}><code className="ref__name">{n}</code></SidebarItem>)}
         </SidebarSection>
-      )}
-      {types.length > 0 && (
-        <SidebarSection header={t({ en: 'Types', ko: '타입' })}>
-          {types.map((n) => <SidebarItem key={n} href={`#/${n}`} selected={current === n} onClick={close}><code className="ref__name">{n}</code></SidebarItem>)}
-        </SidebarSection>
-      )}
-      {!comps.length && !types.length && <p className="ref__none" role="status">{t({ en: 'Nothing matches.', ko: '맞는 항목이 없습니다.' })}</p>}
+      ))}
+      {groups.every((g) => !g.names.length) && <p className="ref__none" role="status">{t({ en: 'Nothing matches.', ko: '맞는 항목이 없습니다.' })}</p>}
     </>
   );
 }

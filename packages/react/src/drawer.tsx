@@ -67,8 +67,8 @@ type Resizable = {
           set (the height is then controlled) */
       onHeightChange?: (height: number) => void }
 );
-/** where it comes from, and its size across that edge (a number is px, a string any CSS length; never more than the
-    screen allows) */
+/** Which edge a Drawer opens from, and how far it reaches from that edge (a number is px, a string any CSS length;
+    never more than the screen allows) */
 export type DrawerPlacement =
   /** 'end' (default) or 'start', following the writing direction; width default 360 px */
   | (Fixed & {

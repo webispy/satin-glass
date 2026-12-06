@@ -3,8 +3,9 @@
 // token has in the default light theme and the lively motion), its variants, the states its stylesheet draws, how
 // each setting (high contrast, reduced transparency, reduced motion, forced colours…) redraws it, what moves and on
 // which spring, the roles, ARIA attributes and keys its code handles, and the docs pages and e2e suites that show and
-// check it. Nothing is kept by hand: apps/docs runs this before it starts, builds or typechecks, and the output
-// (apps/docs/src/generated/specs.json) is not committed.
+// check it. The reference's other entries — types (object types and aliases), hooks and functions — get their
+// category and the demos that name them here; what they hold is in props.json. Nothing is kept by hand: apps/docs runs
+// this before it starts, builds or typechecks, and the output (apps/docs/src/generated/specs.json) is not committed.
 //
 // Sources: scripts/components.json (where each export is, the classes it writes, its pages and suites — CI keeps it
 // current), apps/docs/src/generated/props.json (its options), packages/core/styles/*.css (the rules for its classes,
@@ -515,7 +516,7 @@ function openTags(src, tag) {
 /* a single-quoted JS string's text: its escapes (\\', \\u2013, \\u{1F600}, \\x41, \\n) as the page renders them */
 const unescape = (s) => s.replace(/\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(.))/g, (_, cp, u, x, c) =>
   cp || u || x ? String.fromCodePoint(parseInt(cp || u || x, 16)) : ({ n: '\n', t: '\t', r: '\r', 0: '\0' })[c] ?? c);
-const demos = {};   /* 'IconButton' -> [{ page, section, label, title }], the first its main demo */
+const demos = Object.create(null);   /* 'IconButton' -> [{ page, section, label, title }], the first its main demo */
 for (const f of readdirSync(`${ROOT}apps/docs/src/pages`).filter((x) => x.endsWith('.tsx')).sort(byText)) {
   const src = read(`apps/docs/src/pages/${f}`), mod = f.replace(/\.tsx$/, '');
   /* every function in the file, with its body (to the next function): a section may sit in a helper the page renders
@@ -540,16 +541,18 @@ for (const f of readdirSync(`${ROOT}apps/docs/src/pages`).filter((x) => x.endsWi
   }
 }
 
-/* ---- every exported component (props.json lists them with their options), and the props-like types ---- */
+/* ---- every exported component (props.json lists them with their options), and the reference's other entries: the
+   types (object types and aliases, together), the hooks and the functions ---- */
 const names = Object.keys(PROPS).filter((n) => PROPS[n].kind === 'component' && manifest.exports[n]).sort(byText);
-const components = {};
+const components = Object.create(null);
 for (const n of names) components[n] = { ...sheet(n), demos: demos[n] ?? [] };
-const types = Object.fromEntries(Object.keys(PROPS).filter((n) => PROPS[n].kind === 'type').sort(byText)
-  .map((n) => [n, { category: PROPS[n].category, demos: demos[n] ?? [] }]));
-const out = { components, types };
+const entries = (...kinds) => Object.assign(Object.create(null), Object.fromEntries(Object.keys(PROPS).filter((n) => kinds.includes(PROPS[n].kind)).sort(byText)
+  .map((n) => [n, { kind: PROPS[n].kind, category: PROPS[n].category, demos: demos[n] ?? [] }])));
+const types = entries('type', 'alias'), hooks = entries('hook'), functions = entries('function');
+const out = { components, types, hooks, functions };
 
 const shown = process.argv.indexOf('--show');
-if (shown > 0) { for (const n of process.argv[shown + 1].split(',')) console.log(JSON.stringify(components[n] ?? types[n], null, 1)); process.exit(0); }
+if (shown > 0) { for (const n of process.argv[shown + 1].split(',')) console.log(JSON.stringify(components[n] ?? types[n] ?? hooks[n] ?? functions[n], null, 1)); process.exit(0); }
 mkdirSync(`${ROOT}apps/docs/src/generated`, { recursive: true });
 writeFileSync(`${ROOT}${OUT}`, JSON.stringify(out, null, 1) + '\n');
-console.log(`wrote ${names.length} spec sheets`);
+console.log(`wrote ${names.length} spec sheets, and ${Object.keys(types).length} types, ${Object.keys(hooks).length} hooks and ${Object.keys(functions).length} functions`);

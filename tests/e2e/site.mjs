@@ -12,6 +12,9 @@
 //     beside it without moving it
 //   · the reference's rail: its search narrows the entries, says when nothing matches, the open entry is marked and
 //     brought into view as entries open; a former API tab's list starts whole
+//   · the reference's index: components, types, hooks and functions, each a section; its search and category narrow
+//     them all; Back from an entry puts the focus on its row; a hook, a type alias and a declarative child (Tab) open
+//     directly with what their kind has; on a phone a long signature or definition wraps inside its block
 //   · the first Tab stop skips to the page; the window's title names the page; a contents link is the section's own
 //     address; on a phone a reference entry's options are a list and its other tables stay
 //   · narrow screens: the header's menu opens the document's pages in a drawer that starts with the documents (on the
@@ -27,6 +30,9 @@ const b = await pw[engine].launch();
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
 const errors = [];
+/* a reference entry, once its title and its first part are drawn (up to 10 s): whether it opened, for the check that
+   reads it to fail on */
+const entry = (p, name) => p.waitForFunction((n) => document.querySelector('.docs__content header')?.firstElementChild?.textContent === n && document.querySelector('.docs__page .api, .docs__page .api__code'), name, { timeout: 10000 }).then(() => true, () => false);
 const open = async (url, viewport = { width: 1280, height: 900 }) => {
   const p = await b.newPage({ viewport });
   p.on('pageerror', (e) => errors.push(`${url}: ${e.message}`));
@@ -246,7 +252,7 @@ for (const w of [1280, 901, 900, 390]) {
     none: document.querySelector('.docs__nav .ref__none')?.textContent ?? null,
   }));
   const r0 = await rail();
-  ok('reference rail: every component and type, the guides, the open entry marked', r0.names.length > 100 && r0.guides && r0.current === 'DatePicker', `${r0.names.length} names, current ${r0.current}`);
+  ok('reference rail: every entry, the guides, the open entry marked', r0.names.length > 100 && r0.guides && r0.current === 'DatePicker', `${r0.names.length} names, current ${r0.current}`);
   const inView = await p.evaluate(() => { const e = document.querySelector('.docs__nav [aria-current="page"]').getBoundingClientRect(), n = document.querySelector('.docs__nav nav').getBoundingClientRect(); return e.top >= n.top && e.bottom <= n.bottom; });
   ok('reference rail: the open entry is scrolled into view', inView);
   const search = p.locator('.docs__nav .ref__search input');
@@ -272,6 +278,75 @@ for (const w of [1280, 901, 900, 390]) {
   await p.evaluate(() => { location.hash = '#/page/table'; }); await p.waitForTimeout(600);
   const legacy = await p.evaluate(() => ({ rows: [...document.querySelectorAll('.docs__page .specs__list .specs__name')].map((e) => e.textContent), marked: document.querySelector('.docs__nav [aria-current="page"]')?.textContent ?? null }));
   ok('reference #/page/table: the former API tab\'s entries, whole, with no rail row marked', ['DataTable', 'Column', 'ColumnChooser', 'FilterBar'].every((n) => legacy.rows.includes(n)) && legacy.marked === null, JSON.stringify(legacy));
+  await p.close();
+}
+
+/* ---- the reference's index: the components, the types, the hooks and the functions, each a section; its search and
+   its category narrow them all; Back from an entry of any kind puts the focus on its row ---- */
+{
+  const p = await open(`${pw.REFERENCE}/?lang=ko#/`);
+  const index = () => p.evaluate(() => ({
+    sections: [...document.querySelectorAll('.docs__page section > h2')].map((h) => ({ title: h.textContent, names: [...h.parentElement.querySelectorAll('.specs__name')].map((e) => e.textContent) })),
+    count: document.querySelector('.specs__count')?.textContent,
+  }));
+  const titles = (x) => x.sections.map((s) => s.title).join();
+  const all = await index(), hooks = all.sections[2]?.names ?? [];
+  ok('reference index: the components, types, hooks and functions, each a section in that order; the hooks are use…', titles(all) === '컴포넌트,타입,훅,함수' && all.sections.every((s) => s.names.length > 0) && hooks.every((n) => /^use[A-Z]/.test(n)) && all.sections[3].names.every((n) => !/^use[A-Z]/.test(n)), JSON.stringify({ titles: titles(all), count: all.count }));
+  const search = p.locator('.specs__tools input');
+  /* each change of the search or the category, read once the count under it has changed (up to 5 s) */
+  const count = () => p.evaluate(() => document.querySelector('.specs__count')?.textContent);
+  const after = async (act) => { const was = await count(); await act(); await p.waitForFunction((b) => document.querySelector('.specs__count')?.textContent !== b, was, { timeout: 5000 }).catch(() => {}); };
+  /* "useT", not "use": MenuSeparator has "use" in it */
+  await after(() => search.fill('useT'));
+  const h = await index();
+  ok('reference index: a search that finds only hooks shows them alone, and the count says so', titles(h) === '훅' && h.sections[0].names.join() === 'useTheme,useToast' && h.count === '컴포넌트 0개, 타입 0개, 훅 2개, 함수 0개', JSON.stringify(h));
+  await after(() => search.fill('tick'));
+  const f = await index();
+  ok('reference index: a search that finds only a function shows it alone', titles(f) === '함수' && f.sections[0].names.join() === 'niceTicks', JSON.stringify(f));
+  await after(() => search.fill(''));
+  /* the sections' headings keep one id each, from their kind, however often the search hides and shows them (the
+     contents button finds a heading by its id) */
+  const ids = await p.evaluate(() => [...document.querySelectorAll('.docs__page section > h2')].map((h) => h.id));
+  ok('reference index: after a search and its clearing, each section heading has its own id, from its kind', ids.join() === 'index-components,index-types,index-hooks,index-functions', ids.join());
+  const pick = (name) => after(async () => { await p.locator('.specs__tools').getByRole('combobox').click(); await p.getByRole('option', { name }).click(); });
+  await pick('데이터');
+  const d = await index(), of = (t) => d.sections.find((s) => s.title === t)?.names ?? [];
+  ok('reference index: a category narrows every section (data: no hooks; its types and functions)', titles(d) === '컴포넌트,타입,함수' && of('타입').includes('ChartSeries') && !of('타입').includes('ToastOptions') && of('함수').join() === 'meterTone,niceTicks' && of('컴포넌트').includes('DataTable'), JSON.stringify({ titles: titles(d), types: of('타입'), functions: of('함수') }));
+  await pick('전체');
+  /* Back from a hook's entry: the index as it was, the focus on the hook's row */
+  await p.locator('.docs__page .specs__list a[href="#/useToast"]').click();
+  const opened = await entry(p, 'useToast');
+  await p.waitForFunction(() => document.title.startsWith('useToast · '), null, { timeout: 5000 }).catch(() => {});
+  const title = await p.title();
+  await p.goBack();
+  await p.waitForFunction(() => document.activeElement?.getAttribute('href') === '#/useToast', null, { timeout: 5000 }).catch(() => {});
+  const back = await p.evaluate(() => ({ href: document.activeElement?.getAttribute('href') ?? null, row: !!document.activeElement?.closest('.docs__page .specs__list'), hash: location.hash }));
+  ok('reference: a hook\'s entry names itself in the window\'s title; Back to the index puts the focus on its row', opened && title === 'useToast · 레퍼런스 · Satin Glass' && back.href === '#/useToast' && back.row && back.hash === '#/', JSON.stringify({ title, ...back }));
+  await p.close();
+}
+/* opened directly: a hook (its signature, a link to the type it takes, what it returns, no parameter table), a type
+   alias (its definition) and a declarative child (its options and a link to the component that reads it), each marked
+   in the rail */
+{
+  const p = await open(`${pw.REFERENCE}/?lang=ko#/useToast`);
+  const read = () => p.evaluate(() => ({
+    title: document.querySelector('.docs__content header')?.firstElementChild?.textContent,
+    kind: document.querySelector('.docs__content header .specs__kind')?.textContent,
+    code: [...document.querySelectorAll('.docs__page .api__code')].map((c) => c.textContent),
+    links: [...document.querySelectorAll('.docs__page .api__code .api__ref, .docs__page .api__returns .api__ref')].map((a) => a.getAttribute('href')),
+    returns: !!document.querySelector('.docs__page .api__returns .api__desc'),
+    options: [...document.querySelectorAll('.docs__page .api__table tbody th code')].map((c) => c.textContent),
+    parent: document.querySelector('.docs__page .specs__child a')?.getAttribute('href') ?? null,
+    rail: document.querySelector('.docs__nav [aria-current="page"]')?.textContent ?? null,
+  }));
+  const hook = { opened: await entry(p, 'useToast'), ...await read() };
+  ok('reference #/useToast: a hook — its signature, ToastOptions linked, what it returns, no parameter table, marked in the rail', hook.opened && hook.title === 'useToast' && hook.kind === '훅' && hook.code.length === 1 && hook.code[0].startsWith('useToast(): ') && hook.links.includes('#/ToastOptions') && hook.returns && hook.options.length === 0 && hook.rail === 'useToast', JSON.stringify(hook));
+  await p.goto(`${pw.REFERENCE}/?lang=ko#/CloseReason`);
+  const alias = { opened: await entry(p, 'CloseReason'), ...await read() };
+  ok('reference #/CloseReason: a type alias — its definition, no table', alias.opened && alias.title === 'CloseReason' && alias.kind === '타입' && alias.code.length === 1 && alias.code[0].startsWith("type CloseReason = 'escape' | ") && alias.options.length === 0 && alias.rail === 'CloseReason', JSON.stringify(alias));
+  await p.goto(`${pw.REFERENCE}/?lang=ko#/Tab`);
+  const tab = { opened: await entry(p, 'Tab'), ...await read() };
+  ok('reference #/Tab: a declarative child — its options, and a link to TabBar, which reads them', tab.opened && tab.title === 'Tab' && tab.kind === '컴포넌트' && ['value', 'label', 'icon', 'badge', 'disabled'].every((n) => tab.options.includes(n)) && tab.parent === '#/TabBar' && tab.rail === 'Tab', JSON.stringify(tab));
   await p.close();
 }
 
@@ -400,6 +475,35 @@ for (const url of [`${pw.ORIGIN}/?lang=ko`, `${pw.GALLERY}/?lang=ko#/buttons`, `
   await p.goto(`${pw.GALLERY}/?lang=en${href}`); await p.waitForTimeout(1200);
   const top = await p.evaluate((h) => Math.round(document.getElementById(`demo-${h.split('/')[2]}`)?.getBoundingClientRect().top ?? -1), href);
   ok('gallery: a contents link is the section\'s own address, which opens there', /^#\/inputs\/[\w-]+$/.test(href ?? '') && top > 0 && top < 200, JSON.stringify({ href, top }));
+  await p.close();
+}
+
+/* ---- a function's entry on a phone: its signature, whose longest written line is wider than its block, wraps inside
+   the block (more lines drawn than written), its parameters one under another; a type's one-line definition wraps
+   likewise; nothing scrolls sideways ---- */
+{
+  const p = await open(`${pw.REFERENCE}/?lang=ko#/describeWeekdays`, { width: 390, height: 844 });
+  const read = (name) => entry(p, name).then((opened) => p.evaluate((opened) => {
+    const shown = (el) => !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
+    const api = document.querySelector('.docs__page .api'), main = document.querySelector('.docs__content').getBoundingClientRect();
+    return {
+      opened,
+      code: [...document.querySelectorAll('.docs__page .api__code')].map((c) => {
+        const r = c.getBoundingClientRect(), cs = getComputedStyle(c);
+        /* lines drawn: the text's height (padding aside) over the line height */
+        const drawn = Math.round((c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / parseFloat(cs.lineHeight));
+        return { written: c.textContent.split('\n').length, drawn, inside: r.left >= main.left - 0.5 && r.right <= main.right + 0.5, fits: c.scrollWidth <= c.clientWidth };
+      }),
+      list: shown(api?.querySelector('.api__list')), table: shown(api?.querySelector('.api__scroll')),
+      wide: document.documentElement.scrollWidth > innerWidth,
+    };
+  }, opened));
+  const sig = await read('describeWeekdays');
+  await p.goto(`${pw.REFERENCE}/?lang=ko#/CloseReason`);
+  const def = await read('CloseReason');
+  const wraps = (x) => x.opened && x.code.length === 1 && x.code[0].inside && x.code[0].fits && x.code[0].drawn > x.code[0].written && !x.wide;
+  ok('reference at 390 px: a long signature and a long definition wrap inside their blocks (more lines drawn than written), the parameters a list, nothing sideways',
+    wraps(sig) && sig.list && !sig.table && wraps(def), JSON.stringify({ sig, def }));
   await p.close();
 }
 

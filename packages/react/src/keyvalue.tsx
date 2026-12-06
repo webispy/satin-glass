@@ -9,6 +9,7 @@ import { IconButton } from './controls';
 import { useMessages } from './messages';
 import { CopyGlyph, CopyStatus, ManualCopy, focusIn, useCopy, type CopyState } from './copy';
 
+/** one row of a KeyValueList (its `items`): a term and its value */
 export type KeyValueItem = {
   /** a unique, stable key for the row; give one when rows are added, removed or reordered
       (default: the row's index) */

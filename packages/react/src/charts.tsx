@@ -13,7 +13,19 @@ import { cx, useIsoLayoutEffect, useStableId, type Tone } from './utils';
 import { messagesFor, useLocaleOf } from './messages';
 
 /* ------------------------------------------------------------------------------------------------ shared */
-export type ChartSeries = { key: string; label: string; color?: string };
+/** one line, group of bars or set of points in a chart (its `series`), or one group of a ScatterChart (its `groups`) */
+export type ChartSeries = {
+  /** in `series`, the field of each datum that holds this series' values; in a ScatterChart's `groups`, the value of
+      the `group` field that puts a point in this group (`group="region"`: a point { region: 'west' } is in the
+      group whose key is 'west') */
+  key: string;
+  /** its name in the legend, the tooltip and screen-reader announcements */
+  label: string;
+  /** any CSS colour (default: the chart palette, in the series' order) */
+  color?: string;
+};
+/** one row of a chart's `data`: a record of fields by name, holding each series' value (a number; null or undefined
+    for a gap) and the category or x value it is drawn at */
 export type ChartDatum = Record<string, string | number | null | undefined>;
 type Fmt = (v: number) => string;
 
@@ -85,7 +97,12 @@ function tickFormat(ticks: number[], locale: string): Fmt {
    1e10 + 0.00035 has gaps below 0.0001) */
 const STEP = new WeakMap<number[], number>();
 
-/** "Nice" axis: rounds the domain out to 1 / 2 / 2.5 / 5 × 10ⁿ steps. */
+/** Rounded axis ticks in steps of 1, 2, 2.5 or 5 × 10ⁿ. The charts use it for their value axes.
+    @param min the smallest value to show
+    @param max the largest value to show (the two may come in either order)
+    @param count about how many steps to divide the domain into (below 1 counts as 1)
+    @returns the ticks, from below `min` (or at it) to above `max` (or at it): two at least, or none when `count` is
+    NaN; [0, 1] when an end is not finite */
 export function niceTicks(min: number, max: number, count = 5): number[] {
   if (!isFinite(min) || !isFinite(max)) return [0, 1];
   if (min > max) [min, max] = [max, min];
@@ -1249,7 +1266,15 @@ export function BarChart({ data, x, series, stacked, height = 240, yFormat, xFor
 }
 
 /* ------------------------------------------------------------------------------------------------ DonutChart */
-export type DonutSlice = { label: string; value: number; color?: string };
+/** one slice of a DonutChart (its `data`) */
+export type DonutSlice = {
+  /** its name in the legend and screen-reader announcements */
+  label: string;
+  /** its amount; its share is this value divided by the total (a negative value counts as 0) */
+  value: number;
+  /** any CSS colour (default: the chart palette, in the slices' order) */
+  color?: string;
+};
 export type DonutChartProps = {
   /** the slices, clockwise from the top; each one's share is its value over the total (negative values count as 0) */
   data: DonutSlice[];
