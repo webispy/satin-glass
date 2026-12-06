@@ -20,6 +20,12 @@ export const ClearIcon = (p: P) => (
     <path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6" stroke="var(--sg-surface, #fff)" strokeWidth="1.8" strokeLinecap="round" />
   </svg>
 );
+/** A circle with an "i", for information. Default for `info` in Banner and Toast. */
 export const InfoIcon = (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></svg>;
+/** A triangle with an exclamation mark, for caution. Default for `warning` in Banner. */
 export const AlertIcon = (p: P) => <svg {...base(p)}><path d="M12 4.5l8.5 15h-17z" /><path d="M12 10v4M12 17h.01" /></svg>;
+/** A circle with a tick, for something done. Default for `success` in Banner and Toast. */
 export const SuccessIcon = (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="8.5" /><path d="M8.3 12.3l2.6 2.6 4.8-5.2" /></svg>;
+/** A circle with an exclamation mark, for something that failed: an attachment that did not upload, a message that
+    was not sent, or earlier messages that did not load. */
+export const ErrorIcon = (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5v5.5M12 16.5h.01" /></svg>;

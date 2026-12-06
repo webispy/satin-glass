@@ -9,7 +9,7 @@
 import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { IconButton } from './controls';
-import { AlertIcon, ChevronDownIcon, CloseIcon } from './icons';
+import { ChevronDownIcon, CloseIcon, ErrorIcon } from './icons';
 import { messagesFor, useLocaleOf } from './messages';
 import { focusIn } from './copy';
 import { useSpringFollow } from './use-spring-follow';
@@ -342,7 +342,7 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
         {/* a space between the two lines' words, as the name has one (label-in-name compares the text as read) */}
         {' '}
         <span id={metaId} className="sg-attachment__meta">
-          {status === 'error' && <AlertIcon />}
+          {status === 'error' && <ErrorIcon />}
           <span className="sg-attachment__meta-text">{meta}</span>
         </span>
       </span>

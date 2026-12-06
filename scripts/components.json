@@ -147,14 +147,11 @@
    ]
   },
   "AlertIcon": {
-   "src": "icons.tsx:24",
+   "src": "icons.tsx:25-26",
    "category": "foundation",
    "uses": [],
    "usedBy": [
-    "AttachmentCard",
     "Banner",
-    "Message",
-    "MessageList",
     "Toaster"
    ],
    "consumers": [],
@@ -226,9 +223,9 @@
    "src": "attachment.tsx:212-384",
    "category": "data",
    "uses": [
-    "AlertIcon",
     "ChevronDownIcon",
     "CloseIcon",
+    "ErrorIcon",
     "IconButton",
     "useLocale"
    ],
@@ -2617,6 +2614,31 @@
     "data.mjs"
    ]
   },
+  "ErrorIcon": {
+   "src": "icons.tsx:29-31",
+   "category": "foundation",
+   "uses": [],
+   "usedBy": [
+    "AttachmentCard",
+    "Message",
+    "MessageList"
+   ],
+   "consumers": [],
+   "internals": [
+    "icons:base"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "conversation",
+    "conversation-example",
+    "feedback",
+    "lab",
+    "lists"
+   ],
+   "suites": []
+  },
   "FilterBar": {
    "src": "filterbar.tsx:22-52",
    "category": "controls",
@@ -2733,7 +2755,7 @@
    ]
   },
   "InfoIcon": {
-   "src": "icons.tsx:23",
+   "src": "icons.tsx:23-24",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -3472,9 +3494,9 @@
    "src": "message.tsx:81-190",
    "category": "data",
    "uses": [
-    "AlertIcon",
     "Button",
     "CheckIcon",
+    "ErrorIcon",
     "useLocale"
    ],
    "usedBy": [],
@@ -3596,8 +3618,8 @@
    "src": "messagelist.tsx:259-1288",
    "category": "data",
    "uses": [
-    "AlertIcon",
     "Button",
+    "ErrorIcon",
     "Spinner",
     "useLocale"
    ],
@@ -5454,7 +5476,7 @@
    ]
   },
   "SuccessIcon": {
-   "src": "icons.tsx:25",
+   "src": "icons.tsx:27-28",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -8691,6 +8713,7 @@
      "ClearIcon",
      "CloseIcon",
      "CopyIcon",
+     "ErrorIcon",
      "InfoIcon",
      "MinusIcon",
      "PlusIcon",
@@ -8770,23 +8793,30 @@
    },
    {
     "name": "InfoIcon",
-    "lines": "23",
+    "lines": "23-24",
     "owners": [
      "InfoIcon"
     ]
    },
    {
     "name": "AlertIcon",
-    "lines": "24",
+    "lines": "25-26",
     "owners": [
      "AlertIcon"
     ]
    },
    {
     "name": "SuccessIcon",
-    "lines": "25",
+    "lines": "27-28",
     "owners": [
      "SuccessIcon"
+    ]
+   },
+   {
+    "name": "ErrorIcon",
+    "lines": "29-31",
+    "owners": [
+     "ErrorIcon"
     ]
    }
   ],
