@@ -494,8 +494,37 @@ ok('action sheet: Cancel closes', (await p.locator('.sg-actionsheet').count()) =
   await p.keyboard.press('ArrowUp'); await p.waitForTimeout(150);
   const last = await p.evaluate(() => { const l = document.querySelector('.sg-actionsheet__list'), a = document.activeElement, r = a.getBoundingClientRect(), lr = l.getBoundingClientRect(); return a.closest('.sg-actionsheet__list') && r.top >= lr.top - 0.5 && r.bottom <= lr.bottom + 0.5; });
   ok('action sheet: taller than the screen, it stays in view and its rows scroll (Up from the close row brings the last into view)', m.top >= 0 && m.bottom <= m.vh && m.title >= m.top && m.cancel <= m.bottom && m.scrolls && m.scrolled > 0 && last, JSON.stringify({ ...m, last }));
+  /* Home goes to the first action: it comes with the heading above it, not alone at the top of the list (#301) */
+  await p.keyboard.press('Home'); await p.waitForTimeout(150);
+  const first = await p.evaluate(() => { const l = document.querySelector('.sg-actionsheet__list'), a = document.activeElement, h = l.querySelector('.sg-actionsheet__head'), lr = l.getBoundingClientRect(), ar = a.getBoundingClientRect();
+    return { first: a === l.querySelector('.sg-actionsheet__action:not(:disabled)'), head: Math.round(h.getBoundingClientRect().top - lr.top), whole: ar.bottom <= lr.bottom + 0.5 }; });
+  ok('action sheet: on a short screen the first action, reached by Home from the last, brings the heading back with it', first.first && first.head === 0 && first.whole, JSON.stringify(first));
+  /* a press is not a keyboard move: scrolled to the first action, the heading out of view, a click near the action's
+     top edge still lands on it (the list does not move under the pointer) and chooses it */
+  await p.keyboard.press('Escape'); await p.waitForTimeout(600);
+  await p.getByRole('button', { name: '공유 옵션…' }).click(); await p.waitForTimeout(700);
+  const at = await p.evaluate(() => { const l = document.querySelector('.sg-actionsheet__list'), a = l.querySelector('.sg-actionsheet__action'); l.scrollTop = a.offsetTop - l.offsetTop; const r = a.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 4, top: l.scrollTop }; });
+  await p.mouse.click(at.x, at.y); await p.waitForTimeout(700);
+  const chose = await p.evaluate(() => !document.querySelector('.sg-actionsheet'));
+  ok('action sheet: on a short screen a click on the first action, the heading scrolled away, chooses it (the list stays put)', at.top > 0 && chose, JSON.stringify({ ...at, chose }));
   await p.keyboard.press('Escape'); await p.waitForTimeout(600);
   await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(300);
+}
+
+/* visually hidden text far down a scroll area that is not positioned, its containing block an outer box: pinned to that
+   box's corner, inside the scroll area's frame, not 50 000 px down at its place in the flow, where it made a page as
+   tall as a long list (#255, #301) */
+{
+  const at = await p.evaluate(() => {
+    const outer = document.createElement('div');
+    outer.style.cssText = 'position: relative; height: 300px; overflow: auto';
+    outer.innerHTML = '<div style="height: 120px; overflow: auto"><div style="height: 50000px"></div><span class="sg-visually-hidden">far down</span></div>';
+    document.body.append(outer);
+    const top = Math.round(outer.querySelector('span').getBoundingClientRect().top - outer.getBoundingClientRect().top);
+    outer.remove();
+    return top;
+  });
+  ok('visually hidden text at the end of a long, unpositioned scroll area stays at its containing block\'s corner, inside the scroll area\'s frame', at >= 0 && at <= 120, `${at} px down`);
 }
 
 const photo = p.getByRole('button', { name: '노을 사진' });

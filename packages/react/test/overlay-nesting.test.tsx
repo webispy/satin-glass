@@ -1463,6 +1463,65 @@ describe('ContextMenu', () => {
     await screen.findByRole('menu');
     expect((document.querySelector('.sg-lift') as HTMLElement).style.borderRadius).toBe('22px');
   });
+  it('a child that takes the focus announces Shift+F10 and the Menu key after its own shortcuts, with no aria-haspopup; one that cannot is left alone (#301)', () => {
+    const { unmount } = render(<ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row"><button type="button" aria-keyshortcuts="Delete">photo</button></ContextMenu>);
+    const b = screen.getByText('photo');
+    expect(b.getAttribute('aria-keyshortcuts')).toBe('Delete Shift+F10 ContextMenu');
+    expect(b.hasAttribute('aria-haspopup')).toBe(false);
+    unmount();
+    render(<ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row"><div>card</div></ContextMenu>);
+    expect(screen.getByText('card').hasAttribute('aria-keyshortcuts')).toBe(false);
+  });
+  it('keeps the announced keys up to date as the same child is disabled, enabled or given keys of its own, and gives its own back (#301)', async () => {
+    const Row = ({ off, keys }: { off?: boolean; keys?: string }) => <ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row"><button type="button" disabled={off} aria-keyshortcuts={keys}>photo</button></ContextMenu>;
+    const { rerender, unmount } = render(<Row off />);
+    const b = screen.getByText('photo');
+    const keys = async () => { await act(async () => {}); return b.getAttribute('aria-keyshortcuts'); };   /* the observer's turn */
+    expect(await keys()).toBeNull();
+    rerender(<Row />);
+    expect(await keys()).toBe('Shift+F10 ContextMenu');
+    rerender(<Row keys="Delete" />);
+    expect(await keys()).toBe('Delete Shift+F10 ContextMenu');
+    rerender(<Row keys="Delete" off />);
+    expect(await keys()).toBe('Delete');
+    rerender(<Row keys="Delete" />);
+    expect(await keys()).toBe('Delete Shift+F10 ContextMenu');
+    unmount();
+    expect(b.getAttribute('aria-keyshortcuts')).toBe('Delete');
+  });
+  it('a change of the child\'s own keys is its own, even one that matches what was written, or a removal while disabled (#301)', async () => {
+    const Row = ({ off, keys }: { off?: boolean; keys?: string }) => <ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row"><button type="button" disabled={off} aria-keyshortcuts={keys}>photo</button></ContextMenu>;
+    const { rerender } = render(<Row />);
+    const b = screen.getByText('photo');
+    const keys = async () => { await act(async () => {}); return b.getAttribute('aria-keyshortcuts'); };
+    rerender(<Row keys="Shift+F10 ContextMenu" />);
+    rerender(<Row keys="Shift+F10 ContextMenu" off />);
+    expect(await keys()).toBe('Shift+F10 ContextMenu');
+    rerender(<Row keys="Delete" off />);
+    expect(await keys()).toBe('Delete');
+    rerender(<Row off />);
+    expect(await keys()).toBeNull();
+  });
+  it('an editing host (contentEditable) announces them too', () => {
+    render(<ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row"><div contentEditable suppressContentEditableWarning>note</div></ContextMenu>);
+    expect(screen.getByText('note').getAttribute('aria-keyshortcuts')).toBe('Shift+F10 ContextMenu');
+  });
+  it('contenteditable="FALSE" is not an editing host (the value is not case-sensitive)', () => {
+    render(<ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row"><div contentEditable={'FALSE' as unknown as boolean}>plain</div></ContextMenu>);
+    expect(screen.getByText('plain').hasAttribute('aria-keyshortcuts')).toBe(false);
+  });
+  it('unbound in the same turn as its own keys change, the child keeps its newest keys', () => {
+    const Row = ({ keys }: { keys: string }) => <ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row"><button type="button" aria-keyshortcuts={keys}>photo</button></ContextMenu>;
+    const { rerender, unmount } = render(<Row keys="Delete" />);
+    const b = screen.getByText('photo');
+    rerender(<Row keys="Escape" />);
+    unmount();
+    expect(b.getAttribute('aria-keyshortcuts')).toBe('Escape');
+  });
+  it('a row of a roving list (tabIndex -1) announces them too', () => {
+    render(<ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row"><div role="row" tabIndex={-1}>r</div></ContextMenu>);
+    expect(screen.getByText('r').getAttribute('aria-keyshortcuts')).toBe('Shift+F10 ContextMenu');
+  });
   it('follows a child whose element is replaced', async () => {
     function Row({ editing }: { editing: boolean }) { return editing ? <div tabIndex={0}>row</div> : <span tabIndex={0}>row</span>; }
     const { rerender } = render(<ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row"><Row editing={false} /></ContextMenu>);

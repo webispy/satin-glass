@@ -412,6 +412,53 @@ describe('Wheel value for assistive technology (Wheel-2)', () => {
   });
 });
 
+describe('Wheel keys, as a spinbutton (#301)', () => {
+  const opts = (labels: string[], disabled: number[] = []) => labels.map((label, i) => ({ value: i, label, disabled: disabled.includes(i) }));
+  const col = () => screen.getByRole('spinbutton');
+  it('Up raises the value (the next row down a rising column), Down lowers it; Home and End go to the lowest and highest', () => {
+    const on = vi.fn();
+    render(<Wheel aria-label="m" options={opts(['00', '05', '10', '15'])} defaultValue={1} onChange={on} />);
+    fireEvent.keyDown(col(), { key: 'ArrowUp' });
+    expect(on).toHaveBeenLastCalledWith(2);
+    fireEvent.keyDown(col(), { key: 'Home' });
+    expect(on).toHaveBeenLastCalledWith(0);
+    fireEvent.keyDown(col(), { key: 'End' });
+    expect(on).toHaveBeenLastCalledWith(3);
+  });
+  it('in a column whose numbers fall (years, newest first), Up goes to the row above, and Home to the last row', () => {
+    const on = vi.fn();
+    render(<Wheel aria-label="y" options={opts(['2026', '2025', '2024'])} defaultValue={1} onChange={on} />);
+    expect(col().getAttribute('aria-valuenow')).toBe('2025');
+    fireEvent.keyDown(col(), { key: 'ArrowUp' });
+    expect(on).toHaveBeenLastCalledWith(0);
+    fireEvent.keyDown(col(), { key: 'Home' });
+    expect(on).toHaveBeenLastCalledWith(2);
+  });
+  it('numbers that neither only rise nor only fall are read by the row\'s place, with the text as the value text', () => {
+    render(<Wheel aria-label="h" options={opts(['12', '1', '2'])} defaultValue={0} />);
+    expect([col().getAttribute('aria-valuenow'), col().getAttribute('aria-valuemin'), col().getAttribute('aria-valuemax'), col().getAttribute('aria-valuetext')]).toEqual(['0', '0', '2', '12']);
+  });
+  it('a page past the last row that can be chosen stops on it, not short of it (a DatePicker\'s months up to its max)', () => {
+    const on = vi.fn();
+    render(<Wheel aria-label="m" options={opts(['00', '05', '10', '15', '20', '25'], [4, 5])} defaultValue={1} onChange={on} />);
+    fireEvent.keyDown(col(), { key: 'PageUp' });
+    expect(on).toHaveBeenLastCalledWith(3);
+  });
+  it('on a row that has become disabled, a key that raises the value never lowers it', () => {
+    const on = vi.fn();
+    render(<Wheel aria-label="m" options={opts(['0', '1', '2'], [2])} value={2} onChange={on} />);
+    fireEvent.keyDown(col(), { key: 'ArrowUp' });
+    expect(on).not.toHaveBeenCalled();
+  });
+  it('a key with nowhere to go (the end, or only disabled rows beyond) changes nothing', () => {
+    const on = vi.fn();
+    render(<Wheel aria-label="m" options={opts(['a', 'b', 'c'], [2])} defaultValue={1} onChange={on} />);
+    fireEvent.keyDown(col(), { key: 'ArrowUp' });
+    fireEvent.keyDown(col(), { key: 'End' });
+    expect(on).not.toHaveBeenCalled();
+  });
+});
+
 describe('TimePicker draft and first focus', () => {
   it('opened empty and closed by a click outside without turning a wheel, it stays empty (TimePicker-1)', async () => {
     const on = vi.fn();
@@ -419,18 +466,32 @@ describe('TimePicker draft and first focus', () => {
     const field = screen.getByRole('button', { name: /회의/ });
     fireEvent.click(field);
     await screen.findByRole('dialog');
-    expect(field.textContent).toMatch(/\d:\d\d/);   /* the draft shows while open */
+    /* the untouched draft is not shown as a value: the placeholder stays, as a click outside would leave it (#301) */
+    expect(field.textContent).not.toMatch(/\d:\d\d/);
+    expect(field.querySelector('.sg-select__placeholder')).not.toBeNull();
     fireEvent.pointerDown(screen.getByRole('button', { name: '바깥' }));
     await waitFor(() => expect(field.getAttribute('aria-expanded')).toBe('false'));
     expect(on).not.toHaveBeenCalled();
     expect((document.querySelector('input[name="meet"]') as HTMLInputElement).value).toBe('');
+  });
+  it('a turned wheel shows its draft in the field; turned back to where it opened, the placeholder again (#301)', async () => {
+    render(<TimePicker aria-label="회의" locale="ko-KR" openTo="09:00" />);
+    const field = screen.getByRole('button', { name: /회의/ });
+    fireEvent.click(field);
+    await screen.findByRole('dialog');
+    const hour = screen.getByRole('spinbutton', { name: '시' });
+    fireEvent.keyDown(hour, { key: 'ArrowUp' });
+    await waitFor(() => expect(field.textContent).toMatch(/10:00/));
+    expect(field.getAttribute('aria-labelledby')).toBeTruthy();
+    fireEvent.keyDown(hour, { key: 'ArrowDown' });
+    await waitFor(() => expect(field.querySelector('.sg-select__placeholder')).not.toBeNull());
   });
   it('a turned wheel is taken by a click outside', async () => {
     const on = vi.fn();
     render(<><TimePicker aria-label="회의" locale="ko-KR" openTo="09:00" onChange={on} /><button type="button">바깥</button></>);
     fireEvent.click(screen.getByRole('button', { name: /회의/ }));
     await screen.findByRole('dialog');
-    fireEvent.keyDown(screen.getByRole('spinbutton', { name: '시' }), { key: 'ArrowDown' });
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: '시' }), { key: 'ArrowUp' });   /* up a value: 9 → 10 */
     fireEvent.pointerDown(screen.getByRole('button', { name: '바깥' }));
     await waitFor(() => expect(on).toHaveBeenCalledWith('10:00'));
   });

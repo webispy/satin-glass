@@ -224,3 +224,14 @@ describe('MessageList: the containing block of its messages', () => {
     expect(decl(rule('.sg-messagelist'), 'z-index')).toBeUndefined();
   });
 });
+
+/* #301: any scroll area, positioned or not: visually hidden text is pinned to its containing block's corner, not left at
+   its place in the flow, where far down a long list it lay outside the scroll area's clip and grew the page */
+describe('visually hidden text: pinned to its containing block', () => {
+  const foundation = readFileSync(join(import.meta.dirname, '../styles/foundation.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const body = [...foundation.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].trim() === '.sg-visually-hidden').map((m) => m[2]).join(';');
+  it('out of flow, at the start corner, with no margin to carry it outside', () => {
+    expect(decl(body, 'position')).toBe('absolute !important');
+    expect([decl(body, 'inset-block-start'), decl(body, 'inset-inline-start'), decl(body, 'margin')]).toEqual(['0', '0', '0']);
+  });
+});

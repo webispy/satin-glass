@@ -4887,7 +4887,7 @@
  "TimePicker": {
   "kind": "component",
   "category": "selection",
-  "description": "A field that opens time wheels in an anchored panel. The wheels change a draft, shown in the field while the panel is open; Done or Enter takes it (onChange fires once), Cancel or Escape drops the draft and keeps the time as it was (or none). Leaving the panel otherwise (a click outside, or Tab past its last stop or Shift+Tab before its first, as from a popover) takes the draft once a wheel has moved it, and drops one still where it opened: opening an empty field and clicking away leaves it empty. Opening without a value starts the draft at `openTo` (or now); focus starts on the hour wheel, whatever side of it the locale puts the period.",
+  "description": "A field that opens time wheels in an anchored panel. The wheels change a draft, shown in the field while the panel is open once a wheel has moved (an empty field keeps its placeholder until then); Done or Enter takes it (onChange fires once), Cancel or Escape drops the draft and keeps the time as it was (or none). Leaving the panel otherwise (a click outside, or Tab past its last stop or Shift+Tab before its first, as from a popover) takes the draft once a wheel has moved it, and drops one still where it opened: opening an empty field and clicking away leaves it empty. Opening without a value starts the draft at `openTo` (or now); focus starts on the hour wheel, whatever side of it the locale puts the period.",
   "props": [
    {
     "name": "defaultValue",
@@ -5717,7 +5717,7 @@
     "type": "ReactElement<unknown, string | JSXElementConstructor<any>>",
     "required": true,
     "default": null,
-    "description": "A single element; long press, right click, Shift+F10 or the Menu key open the menu."
+    "description": "A single element; a long press, a right-click, Shift+F10 or the Menu key opens the menu. One that can take focus (a button, a link, a row with tabIndex) gets aria-keyshortcuts=\"Shift+F10 ContextMenu\" added to its own; one that cannot opens the menu by pointer only, so offer its actions on a focusable control as well (an actions button, say)."
    },
    {
     "name": "previewSelector",
@@ -9305,7 +9305,7 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "The row's text, read as the value; typing its first letters on the column jumps to it. When every row's text starts with a whole number (10, 05, 1월, 2026년), that number is the column's numeric value for assistive technology."
+    "description": "The row's text, read as the value; typing its first letters on the column jumps to it. When every row's text starts with a whole number (10, 05, 1월, 2026년) and the numbers strictly increase or strictly decrease down the column, that number is the column's numeric value for assistive technology; otherwise the value is the row's position, announced as its text."
    },
    {
     "name": "disabled",

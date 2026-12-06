@@ -29,10 +29,10 @@ await go('selection');
   const rest = () => still(() => a.evaluate((x) => [...x.querySelectorAll('.sg-wheel__scroller')].map((e) => e.scrollTop).join(',') + x.querySelector('.alarm-time').textContent), 4000).then(() => p.waitForTimeout(250));
   const hour = a.getByRole('spinbutton', { name: '시' }), minute = a.getByRole('spinbutton', { name: '분' }), period = a.getByRole('spinbutton', { name: '오전/오후' });
   const t0 = await shown();
-  await hour.focus(); await p.keyboard.press('ArrowDown'); await rest();
-  ok('wheel: ArrowDown moves one row and the value follows', (await shown()) === '오전 8:30' && (await hour.getAttribute('aria-valuetext')) === '8', `${t0} → ${await shown()}`);
-  await pageKey(hour, 'PageUp'); await rest();
-  ok('wheel: PageUp jumps several rows (3 hours)', (await shown()) === '오전 5:30', await shown());
+  await hour.focus(); await p.keyboard.press('ArrowUp'); await rest();
+  ok('wheel: ArrowUp raises the value one row (as a spinbutton) and the value follows', (await shown()) === '오전 8:30' && (await hour.getAttribute('aria-valuetext')) === '8', `${t0} → ${await shown()}`);
+  await pageKey(hour, 'PageDown'); await rest();
+  ok('wheel: PageDown lowers it several rows (3 hours)', (await shown()) === '오전 5:30', await shown());
   await minute.focus(); await p.keyboard.type('45'); await rest();
   ok('wheel: typing digits goes to that row', (await shown()) === '오전 5:45', await shown());
   /* the mouse wheel scrolls the column; it lands on a row, in the band */
@@ -53,7 +53,7 @@ await go('selection');
   for (let i = 1; i <= 12; i++) { await p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2 - i * 6); await p.waitForTimeout(16); }
   await p.waitForTimeout(150); await p.mouse.up(); await rest(); await p.waitForTimeout(150);
   ok('wheel: dragging with the mouse turns it by as many rows as it moved (the release is not a click on the grabbed row)', (await shown()) === `오전 9${mm}` && await aligned(a.locator('.sg-wheel').nth(1)), await shown());
-  await period.focus(); await p.keyboard.press('ArrowDown'); await rest();
+  await period.focus(); await p.keyboard.press('ArrowUp'); await rest();
   ok('wheel: the period column turns 오전 into 오후 (same hour)', (await shown()) === `오후 9${mm}`, await shown());
   /* the drum: the row in the band is solid, rows further away fade */
   const op = await a.locator('.sg-wheel').nth(1).evaluate((w) => { const sc = w.querySelector('.sg-wheel__scroller'), h = sc.firstElementChild.offsetHeight, i = Math.round(sc.scrollTop / h); return [0, 1, 2].map((d) => +getComputedStyle(sc.children[i + d].firstElementChild).opacity); });
@@ -118,9 +118,12 @@ await go('selection');
   ok('time picker: opened and left untouched (a click outside, Tab out), an empty field stays empty; Tab goes on to the next field',
     outside === '시간 선택' && tabbed === '시간 선택' && (await hidden0()) === '' && (await panel.count()) === 0 && next === '18:45', `${outside} / ${tabbed} / focus ${next}`);
   await field.click(); await p.waitForTimeout(500);
-  const v1 = await field.textContent(), focused = await p.evaluate(() => document.activeElement?.getAttribute('aria-label'));
-  ok('time picker: opening starts at a time (now, on the 5-minute step) and focuses the hour wheel, though 오전/오후 comes first', /^(오전|오후) \d{1,2}:\d[05]$/.test(v1.trim()) && focused === '시' && (await panel.count()) === 1, `${v1} / ${focused}`);
-  const hour0 = +v1.trim().split(/[ :]/)[1];
+  /* the wheels start at a time; the field keeps its placeholder until one moves (#301): leaving now would leave it empty */
+  const wheels = () => panel.locator('[role=spinbutton]').evaluateAll((es) => Object.fromEntries(es.map((e) => [e.getAttribute('aria-label'), e.getAttribute('aria-valuetext')])));
+  const w0 = await wheels(), v1 = `${w0['오전/오후']} ${w0['시']}:${w0['분']}`, held = (await field.textContent()).trim();
+  const focused = await p.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  ok('time picker: opening starts the wheels at a time (now, on the 5-minute step), the field still showing its placeholder, and focuses the hour wheel, though 오전/오후 comes first', /^(오전|오후) \d{1,2}:\d[05]$/.test(v1) && held === '시간 선택' && focused === '시' && (await panel.count()) === 1, `${v1} / ${held} / ${focused}`);
+  const hour0 = +w0['시'];
   const typedHour = hour0 === 7 ? 8 : 7;
   await p.keyboard.type(String(typedHour)); await p.waitForTimeout(600);
   const typed = (await field.textContent()).trim();
@@ -131,7 +134,7 @@ await go('selection');
     hr[1] === String(typedHour) && hr[2] === '1-12' && hr[3] === String(typedHour) && mi[1] === String(+mi[3]) && mi[2] === '0-55' && pm[2] === '0-1' && /^오[전후]$/.test(pm[3]), cols.join(' | '));
   /* step toward the side that has room: the field opens at the current time, which may sit on a wheel's last row
      (12 o'clock, :55) */
-  const stepFocused = () => p.evaluate(() => { const a = document.activeElement; return +a.getAttribute('aria-valuenow') < +a.getAttribute('aria-valuemax') ? 'ArrowDown' : 'ArrowUp'; });
+  const stepFocused = () => p.evaluate(() => { const a = document.activeElement; return +a.getAttribute('aria-valuenow') < +a.getAttribute('aria-valuemax') ? 'ArrowUp' : 'ArrowDown'; });
   const v1b = await field.textContent();
   await p.keyboard.press(await stepFocused()); await p.waitForTimeout(400);
   const v2 = await field.textContent();
@@ -223,7 +226,7 @@ await go('selection');
   const year = panel.getByRole('spinbutton', { name: '연도' });
   ok('wheel option: opens on the wheels (1990), the year wheel focused', (await year.getAttribute('aria-valuetext')) === '1990년' && (await year.evaluate((e) => e === document.activeElement)), await year.getAttribute('aria-valuetext'));
   await p.keyboard.type('1980'); await p.waitForTimeout(700);
-  await p.keyboard.press('Tab'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(600);
+  await p.keyboard.press('Tab'); await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(600);
   ok('wheel option: typing a year, then the month wheel beside it (1월 → 3월)', (await chipText()) === '1980년 3월', await chipText());
   await p.keyboard.press('Enter'); await p.waitForTimeout(600);
   ok('wheel option: Enter returns to the days of that month', (await panel.locator('.sg-calendar__grid').count()) === 1 && /^1980-03-/.test(await p.evaluate(() => document.activeElement?.getAttribute('data-date') ?? '')));

@@ -1,6 +1,6 @@
 import {
   Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
-  type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
+  type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { animate, bloomIn, bloomOut, canFocus, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing } from '@satin-glass/core';
 import { cx, mergeRefs, releaseSeed, resisted, useIsoLayoutEffect, usePresence, useStableId } from './utils';
@@ -427,6 +427,15 @@ export function ActionSheet({ open, onClose, title, message, actions, cancelLabe
     if (t === null || !rows.length) return;
     e.preventDefault(); rows[(t + rows.length) % rows.length].focus();
   };
+  /* the first row reached from the keyboard (Home, a wrap, Tab) brings the heading back with it on a short screen, as
+     much of it as fits with the row whole: the browser's own scroll shows the row alone. Not when a press focuses it:
+     the row would move from under the pointer before the click */
+  const onFocus = (e: FocusEvent<HTMLDivElement>) => {
+    const list = e.currentTarget, first = list.querySelector<HTMLElement>('.sg-actionsheet__action:not(:disabled)');
+    if (e.target !== first || !first || !first.matches(':focus-visible')) return;
+    const bottom = first.getBoundingClientRect().bottom - list.getBoundingClientRect().top + list.scrollTop;
+    list.scrollTop = Math.max(0, bottom - list.clientHeight);
+  };
   return (
     <Portal>
       <div ref={scrim} className="sg-scrim" onClick={() => onClose('backdrop')} />
@@ -435,7 +444,7 @@ export function ActionSheet({ open, onClose, title, message, actions, cancelLabe
             the heading and the rows scroll together above the close row, which stays */}
         <div ref={mergeRefs(box, l1)} className={cx('sg-actionsheet', glassClass('strong', false, 'overlay'))} role="dialog" aria-modal="true" tabIndex={-1}
           aria-labelledby={title ? `${id}-t` : labelledBy} aria-label={title || labelledBy ? undefined : ariaLabel} onKeyDown={onKeyDown}>
-          <div className="sg-actionsheet__list">
+          <div className="sg-actionsheet__list" onFocus={onFocus}>
             {(title || message) && (
               <div className="sg-actionsheet__head">
                 {title && <p id={`${id}-t`} className="sg-actionsheet__title">{title}</p>}
@@ -460,7 +469,10 @@ export function ActionSheet({ open, onClose, title, message, actions, cancelLabe
 export type ContextMenuProps = {
   /** the menu's content: MenuItem, MenuLabel and MenuSeparator elements */
   menu: ReactNode;
-  /** a single element; long press, right click, Shift+F10 or the Menu key open the menu */
+  /** a single element; a long press, a right-click, Shift+F10 or the Menu key opens the menu. One that can take focus
+      (a button, a link, a row with tabIndex) gets aria-keyshortcuts="Shift+F10 ContextMenu" added to its own; one
+      that cannot opens the menu by pointer only, so offer its actions on a focusable control as well (an actions
+      button, say) */
   children: ReactElement;
   /** element inside the child to lift (defaults to the whole child) */
   previewSelector?: string;
@@ -495,7 +507,35 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
       const ctx = (e: MouseEvent) => { e.preventDefault(); opener.current(); };
       const key = (e: globalThis.KeyboardEvent) => { if ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu') { e.preventDefault(); opener.current(); } };
       t.addEventListener('contextmenu', ctx); t.addEventListener('keydown', key);
-      off = () => { offLong(); t.removeEventListener('contextmenu', ctx); t.removeEventListener('keydown', key); };
+      /* a child that can take the focus (tabIndex -1 too: a row of a roving list) announces the keys that open the menu,
+         after its own (aria-keyshortcuts), and gets its own back when it leaves; kept up to date as the same element
+         is disabled, enabled or given other keys of its own. No aria-haspopup: its ordinary press does something else
+         (opens the photo) */
+      /* `own`: the child's own keys, as its props last set them; `mine`: the changes this effect made, whose records
+         are passed over in order (any other change to the attribute is the child's) */
+      let own = t.getAttribute('aria-keyshortcuts'), mine = 0;
+      const announce = () => {
+        const keys = (own ?? '').split(/\s+/).filter(Boolean);
+        const focusable = t.hasAttribute('tabindex') || t.tabIndex >= 0 || (t.isContentEditable ?? /^(|true|plaintext-only)$/i.test(t.getAttribute('contenteditable') ?? 'false'));   /* jsdom has no isContentEditable */
+        if (focusable && !t.matches(':disabled')) for (const k of ['Shift+F10', 'ContextMenu']) if (!keys.includes(k)) keys.push(k);
+        const next = keys.length ? keys.join(' ') : null;
+        if (next === t.getAttribute('aria-keyshortcuts')) return;
+        mine++;
+        if (next === null) t.removeAttribute('aria-keyshortcuts'); else t.setAttribute('aria-keyshortcuts', next);
+      };
+      const read = (records: MutationRecord[]) => {
+        for (const r of records) {
+          if (r.attributeName !== 'aria-keyshortcuts') continue;
+          if (mine > 0) mine--; else own = t.getAttribute('aria-keyshortcuts');
+        }
+      };
+      const watch = new MutationObserver((records) => { read(records); announce(); });
+      watch.observe(t, { attributes: true, attributeFilter: ['aria-keyshortcuts', 'disabled', 'tabindex', 'contenteditable'] });
+      announce();   /* after the watch starts, so that its own first change is among the records it passes over */
+      off = () => {
+        read(watch.takeRecords()); offLong(); watch.disconnect();   /* a change in the same turn as the unbinding counts */ t.removeEventListener('contextmenu', ctx); t.removeEventListener('keydown', key);
+        if (own === null) t.removeAttribute('aria-keyshortcuts'); else t.setAttribute('aria-keyshortcuts', own);
+      };
     };
     bind();
     const mo = new MutationObserver(bind);

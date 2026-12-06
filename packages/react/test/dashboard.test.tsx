@@ -177,6 +177,8 @@ describe('Stat / Tag / CardHeader', () => {
     /* the value's line (2 + 38), the foot's (over the foot itself, laid out unseen: a hint can wrap), the sparkline
        (32, with its 8 / -6 margins) */
     expect(heights(container)).toEqual([['30px', '6px 0px 4px'], ['12px', '0px'], ['32px', '8px 0px -6px']]);
+    /* the value's and the sparkline's are blocks with a skeleton's corners; the foot's is a line of text (#301) */
+    expect([...container.querySelectorAll('.sg-skeleton')].map((x) => x.className.match(/sg-skeleton--(\w+)/)?.[1])).toEqual(['rect', 'text', 'rect']);
     const foot = container.querySelector('.sg-stat__foot--loading')!;
     expect([foot.getAttribute('aria-hidden'), foot.querySelector('.sg-stat__hint')!.textContent]).toEqual(['true', '지난주보다']);
     rerender(<Stat label="방문" value="1" loading />);
