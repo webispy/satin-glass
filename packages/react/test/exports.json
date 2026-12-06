@@ -130,6 +130,7 @@
    "meterTone",
    "niceTicks",
    "pageWindow",
+   "tableToCSV",
    "toISODate",
    "toTimeString",
    "useControllable",
@@ -256,6 +257,7 @@
    "TabBarProps",
    "TabItem",
    "TabProps",
+   "TableCSVOptions",
    "TabsProps",
    "TagProps",
    "TextAreaFieldProps",
@@ -350,7 +352,8 @@
    "Sparkline",
    "Stat",
    "meterTone",
-   "niceTicks"
+   "niceTicks",
+   "tableToCSV"
   ],
   "types": [
    "AttachmentCardProps",
@@ -378,7 +381,8 @@
    "SortDir",
    "SortState",
    "SparklineProps",
-   "StatProps"
+   "StatProps",
+   "TableCSVOptions"
   ]
  },
  "./feedback": {

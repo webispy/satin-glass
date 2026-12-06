@@ -7,10 +7,12 @@
    - thousands of rows: inside a maxHeight the body is virtualised (fixed row height per density)
    - WAI-ARIA grid: one tab stop, arrow keys between cells, Home/End, Ctrl+Home/End, PageUp/PageDown;
      a cell with a single control (link, button, checkbox) hands focus to it
-   - loading (skeleton rows / dimmed rows with a progress line) and an empty state */
+   - loading (skeleton rows / dimmed rows with a progress line) and an empty state
+   - (#33) the rows as text: tableToCSV writes what the table shows (its columns, sort and pinned rows) as CSV, and with
+     `copyable` Ctrl/Cmd+C copies the chosen rows (else the focused one) as tab-separated text */
 import {
   Fragment, useEffect, useMemo, useRef, useState,
-  type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode,
+  type ClipboardEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
 import { cx, useControllable, useIsoLayoutEffect, useStableId } from './utils';
@@ -21,6 +23,7 @@ import { Button, type ButtonVariant } from './controls';
 import { Popover } from './overlays';
 import type { Placement } from '@satin-glass/core';
 import { messagesFor, useLocaleOf, useMessages } from './messages';
+import { CopyStatus, focusIn, type CopyState } from './copy';
 
 /** a sort's direction: ascending or descending */
 export type SortDir = 'asc' | 'desc';
@@ -43,6 +46,13 @@ export type Column<T> = {
   width?: number;
   /** where the content sits; numbers usually go at the end, in tabular figures */
   align?: 'start' | 'center' | 'end';
+  /** the header as plain text, for CSV, copying and what is announced about the column (default: `header` when it
+      is text, else `key`); include the visible header's words */
+  headerText?: string;
+  /** the cell as plain text for CSV and copying, or a number written as it is (default: the row's field `key`, with
+      dates in ISO 8601). A column with `render` and no `textValue` gives an empty field, so a cell that hides its raw
+      value does not leak it */
+  textValue?: (row: T, ctx: { pinned: boolean; locale: string }) => string | number;
   /** the header becomes a button that sorts by this column (ascending, descending, off) */
   sortable?: boolean;
   /** first direction when sorting by this column (numbers where higher is better: 'desc') */
@@ -105,7 +115,11 @@ export type DataTableProps<T> = {
   /** BCP 47 locale for the default text sort and the words the table writes (default: the ThemeProvider's `locale`,
       else 'en-US') */
   locale?: string;
-  labels?: { selectAll?: string; selectRow?: (row: T) => string; empty?: string; sortedAsc?: string; sortedDesc?: string };
+  /** Ctrl/Cmd+C (and the browser's Copy command) copies the selected rows, or the focused row when none are
+      selected, as tab-separated text without a header, the visible columns in order, and announces how many were
+      copied. A text selection or a field being edited keeps its own copy behaviour (default: false) */
+  copyable?: boolean;
+  labels?: { selectAll?: string; selectRow?: (row: T) => string; empty?: string; sortedAsc?: string; sortedDesc?: string; copied?: (count: number) => string };
   className?: string; style?: CSSProperties;
 };
 
@@ -135,10 +149,99 @@ function compareValues(a: unknown, b: unknown, collator: Intl.Collator): number 
   return collator.compare(String(a), String(b));
 }
 
+/* ---- the rows as text (#33), shared by tableToCSV and copying */
+const shownColumns = <T,>(all: readonly Column<T>[], hidden?: readonly string[]): Column<T>[] => {
+  if (!hidden?.length) return all as Column<T>[];
+  const off = new Set(hidden);
+  return all.filter((c) => !off.has(c.key));
+};
+/* stable; empty values last whichever the direction; a sort by a column not shown leaves the rows' own order */
+function sortRows<T>(rows: readonly T[], columns: readonly Column<T>[], sort: SortState, locale: string): T[] {
+  if (!sort) return rows as T[];
+  const col = columns.find((c) => c.key === sort.key);
+  if (!col) return rows as T[];
+  const get = col.value ?? ((r: T) => (r as Record<string, unknown>)[col.key]);
+  const sign = sort.dir === 'asc' ? 1 : -1, collator = collatorFor(locale);
+  return rows.map((r, i) => ({ r, i, v: get(r) })).sort((a, b) => {
+    const ea = isEmpty(a.v), eb = isEmpty(b.v);
+    if (ea || eb) return ea === eb ? a.i - b.i : ea ? 1 : -1;
+    return sign * compareValues(a.v, b.v, collator) || a.i - b.i;
+  }).map((x) => x.r);
+}
+const headerTextOf = <T,>(c: Column<T> | undefined, key: string): string =>
+  c?.headerText ?? (typeof c?.header === 'string' || typeof c?.header === 'number' ? String(c.header) : key);
+/* a cell's text, or a number kept as one (it is never taken for a formula) */
+function cellText<T>(c: Column<T>, row: T, pinned: boolean, locale: string): string | number {
+  if (c.textValue) { const v = c.textValue(row, { pinned, locale }); return typeof v === 'number' && !Number.isFinite(v) ? '' : v; }
+  if (c.render) return '';
+  const v = (row as Record<string, unknown>)[c.key];
+  if (typeof v === 'number') return Number.isFinite(v) ? v : '';
+  if (v instanceof Date) return isNaN(v.getTime()) ? '' : v.toISOString();
+  if (typeof v === 'string') return v;
+  if (typeof v === 'boolean') return String(v);
+  return '';
+}
+/* text a spreadsheet would run as a formula (=, +, -, @, their full-width forms, after any spaces or control
+   characters, or a leading tab or carriage return): an apostrophe in front keeps it text */
+const FORMULA = /^(?:[\t\r]|[\s\u0000-\u001f]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
+/* one record; a record of one empty field is written "" (else it reads as no record, or a trailing line break) */
+const record = (fields: string[], sep: string) => (fields.length === 1 && fields[0] === '' ? '""' : fields.join(sep));
+function field(v: string | number, sep: string, guard: boolean): string {
+  let t = typeof v === 'number' ? String(v) : guard && FORMULA.test(v) ? `'${v}` : v;
+  if (t.includes(sep) || /["\r\n]/.test(t)) t = `"${t.replace(/"/g, '""')}"`;
+  return t;
+}
+
+/** what tableToCSV writes */
+export type TableCSVOptions<T> = {
+  /** keys of columns left out, as in the table's `hiddenColumns` */
+  hiddenColumns?: readonly string[];
+  /** the table's sort (default: the rows' own order); a sort by a hidden column is ignored, as in the table */
+  sort?: SortState;
+  /** treats the rows as already sorted (by a server, say), so `sort` is not applied (default: false) */
+  manualSort?: boolean;
+  /** the pinned summary rows, written before the data in their order, as the table shows them */
+  pinnedRows?: readonly T[];
+  /** BCP 47 locale for sorting text, and passed to each column's `textValue` (default: 'en-US') */
+  locale?: string;
+  /** the delimiter between fields (default: ','); ';' for spreadsheets set to a decimal comma (numbers are still
+      written with a decimal point), '\t' for tab-separated text */
+  separator?: ',' | ';' | '\t';
+  /** writes the column headers first (default: true) */
+  header?: boolean;
+  /** starts with a byte order mark, for spreadsheets that otherwise misread UTF-8 (default: false) */
+  bom?: boolean;
+  /** puts an apostrophe before text a spreadsheet would run as a formula (starting with =, +, - or an at sign) to
+      guard against CSV injection; a best effort, not a guarantee for every spreadsheet. Numbers are left as they are. Turn it off for
+      exact text between programs (default: true) */
+  escapeFormulas?: boolean;
+};
+/** The rows as CSV (RFC 4180: quoted where needed, CRLF between records, no trailing CRLF), as a DataTable shows
+    them: the visible columns in order, the pinned rows, then the data rows in the table's sort order. It reads the
+    data, not the rendered DOM, so rows a virtualised table has not rendered are included; filter the rows first, as
+    for the table. Pass the sort and locale the table uses (a controlled `sort`) to match what is on screen. Returns
+    an empty string when there are no columns. The app makes the file (a Blob, a download, a server response).
+    @param rows the rows, filtered as for the table, in their original order
+    @param columns the table's columns (all of them; `hiddenColumns` leaves some out)
+    @param options the view to match and the CSV's format (see TableCSVOptions)
+    @returns the CSV text */
+export function tableToCSV<T>(rows: readonly T[], columns: readonly Column<T>[], options: TableCSVOptions<T> = {}): string {
+  const { hiddenColumns, sort = null, manualSort, pinnedRows = [], locale = 'en-US', separator = ',', header = true, bom = false, escapeFormulas = true } = options;
+  const cols = shownColumns(columns, hiddenColumns);
+  if (!cols.length) return '';
+  const body = manualSort ? rows : sortRows(rows, cols, sort, locale);
+  const line = (row: T, pinned: boolean) => record(cols.map((c) => field(cellText(c, row, pinned, locale), separator, escapeFormulas)), separator);
+  const out: string[] = [];
+  if (header) out.push(record(cols.map((c) => field(headerTextOf(c, c.key), separator, escapeFormulas)), separator));
+  for (const r of pinnedRows) out.push(line(r, true));
+  for (const r of body) out.push(line(r, false));
+  return (bom ? '\uFEFF' : '') + out.join('\r\n');
+}
+
 export function DataTable<T>({
   rows, columns: allColumns, hiddenColumns, rowKey, 'aria-label': label, sort, defaultSort = null, onSortChange, manualSort, selectable,
   selected, defaultSelected = [], onSelectedChange, pinnedRows = [], columnLines = 'none', density = 'regular', maxHeight, loading, empty,
-  onRowClick, rowCount, rowState, locale: localeProp, labels = {}, className, style,
+  onRowClick, rowCount, rowState, locale: localeProp, copyable, labels = {}, className, style,
 }: DataTableProps<T>) {
   const locale = useLocaleOf(localeProp), words = messagesFor(locale), t = words.table, none = words.keyValue.empty;
   const [sortState, setSort] = useControllable<SortState>(sort, defaultSort, onSortChange);
@@ -147,29 +250,18 @@ export function DataTable<T>({
   const box = useRef<HTMLDivElement>(null), head = useRef<HTMLTableSectionElement>(null), pin = useRef<HTMLTableSectionElement>(null);
   const id = useStableId('sg-table');
   const rowH = ROW_H[density];
-  const columns = useMemo(() => { if (!hiddenColumns?.length) return allColumns; const off = new Set(hiddenColumns); return allColumns.filter((c) => !off.has(c.key)); }, [allColumns, hiddenColumns]);
+  const columns = useMemo(() => shownColumns(allColumns, hiddenColumns), [allColumns, hiddenColumns]);
   /* hiding the sorted column ends that sort (rows would stay ordered by something no longer on screen) */
   const sortHidden = !!sortState && !!hiddenColumns?.includes(sortState.key);
   useEffect(() => { if (sortHidden) setSort(null); }, [sortHidden]);
 
   /* ---- sorting (stable; empty values last whichever the direction) */
-  const sorted = useMemo(() => {
-    if (manualSort || !sortState) return rows;
-    const col = columns.find((c) => c.key === sortState.key);
-    if (!col) return rows;
-    const get = col.value ?? ((r: T) => (r as Record<string, unknown>)[col.key]);
-    const sign = sortState.dir === 'asc' ? 1 : -1, collator = collatorFor(locale);
-    return rows.map((r, i) => ({ r, i, v: get(r) })).sort((a, b) => {
-      const ea = isEmpty(a.v), eb = isEmpty(b.v);
-      if (ea || eb) return ea === eb ? a.i - b.i : ea ? 1 : -1;
-      return sign * compareValues(a.v, b.v, collator) || a.i - b.i;
-    }).map((x) => x.r);
-  }, [rows, columns, sortState, manualSort, locale]);
+  const sorted = useMemo(() => (manualSort ? rows : sortRows(rows, columns, sortState, locale)), [rows, columns, sortState, manualSort, locale]);
   /* the live region says the sort, or, once it is turned off, that the column sorted last is no longer sorted: the
      last sorted key is kept until another sort (another render must not empty the region before it is read) */
   const wasSorted = useRef<string | null>(null);
   useEffect(() => { if (sortState) wasSorted.current = sortState.key; });
-  const headerText = (key: string) => { const h = allColumns.find((c) => c.key === key)?.header; return typeof h === 'string' || typeof h === 'number' ? String(h) : key; };
+  const headerText = (key: string) => headerTextOf(allColumns.find((c) => c.key === key), key);
   const nextSort = (c: Column<T>) => {
     const first = c.firstSort ?? 'asc', other = first === 'asc' ? 'desc' : 'asc';
     if (!sortState || sortState.key !== c.key) return setSort({ key: c.key, dir: first });
@@ -366,6 +458,47 @@ export function DataTable<T>({
     if (focused.current && !focused.current.isConnected && (!a || a === document.body)) target(el).focus({ preventScroll: true });
   });
   const pageRows = Math.max(1, Math.floor(((box.current?.clientHeight ?? 400) - (head.current?.offsetHeight ?? 0)) / rowH) - 1);
+  /* ---- copying (#33): the chosen rows, or with none the focused one, as tab-separated text without a header; the
+     browser's own copy event (Ctrl/Cmd+C, Edit › Copy), so no clipboard permission is asked for */
+  const [copied, setCopied] = useState<CopyState>(null);
+  const copies = useRef(0);
+  const editing = (t: Element | null) => !!t?.closest('textarea, select, [contenteditable]:not([contenteditable="false"])')
+    || (t instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'submit', 'reset'].includes(t.type));
+  /* the chosen rows shown, in order; with none chosen at all, the focused row. Chosen rows a filter hides do not let
+     the focused row stand in for them: the copy is then the browser's */
+  const rowsText = (cell: HTMLElement | null) => {
+    let out: [T, boolean][] = [];
+    if (selSet.size) out = sorted.filter((r, i) => selSet.has(keys[i])).map((r) => [r, false]);
+    else if (cell) {
+      const r = +cell.dataset.r!;
+      if (r >= 0 && r < P) out = [[pinnedRows[r], true]];
+      else if (r >= P && r - P < sorted.length) out = [[sorted[r - P], false]];
+    }
+    if (!out.length || !cols.length) return null;
+    return { count: out.length, text: out.map(([row, pinned]) => record(cols.map((c) => field(cellText(c, row, pinned, locale), '\t', true)), '\t')).join('\r\n') };
+  };
+  /* this grid's cell around a node, also from inside a shadow root in a cell (its host is in the cell) */
+  const ownCell = (grid: HTMLElement, n: Element | null) => {
+    for (let el = n; el; el = ((el.getRootNode() as ShadowRoot).host ?? null)) {
+      if (grid.contains(el)) { const c = el.closest<HTMLElement>('[data-r]'); return c && c.closest('[role="grid"]') === grid ? c : null; }
+    }
+    return null;
+  };
+  const onCopy = (e: ClipboardEvent<HTMLTableElement>) => {
+    const grid = e.currentTarget, doc = grid.ownerDocument, sel = doc.getSelection();
+    /* the real path (into shadow roots): an editor on it, or a grid inside this one, keeps the copy */
+    const path = e.nativeEvent.composedPath().filter((n): n is Element => n instanceof Element);
+    const inner = path.slice(0, Math.max(0, path.indexOf(grid)));
+    const focused = focusIn(grid);
+    if (!copyable || e.defaultPrevented || (sel && !sel.isCollapsed && sel.toString() !== '') || editing(focused)
+      || inner.some((n) => editing(n) || n.getAttribute('role') === 'grid')) return;
+    const got = rowsText(ownCell(grid, focused) ?? ownCell(grid, inner[0] ?? null));
+    if (!got) return;
+    e.clipboardData.setData('text/plain', got.text);
+    e.preventDefault();
+    setCopied({ key: String(got.count), text: got.text, ok: true, n: ++copies.current });
+  };
+
   const onKey = (e: KeyboardEvent<HTMLTableElement>) => {
     const from = (e.target as HTMLElement).closest<HTMLElement>('[data-r]');
     if (!from) return;
@@ -491,7 +624,7 @@ export function DataTable<T>({
     /* tabIndex -1: Firefox makes a scrolling box a tab stop of its own; here the grid's single tab stop scrolls it */
     <div ref={box} tabIndex={-1} className={cx('sg-table', `sg-table--${density}`, loading && 'sg-table--loading', virtual && 'sg-table--virtual', maxHeight !== undefined && 'sg-table--scroll-y', className)} style={{ maxHeight, ...style, ['--_rh' as string]: `${rowH}px`, ['--_pin-h' as string]: `${P * rowH}px`, ['--_stick-w' as string]: `${stickyW}px` } as CSSProperties}
       onScroll={onScroll} onPointerDown={flinging ? endFling : undefined} aria-busy={loading || undefined}>
-      <table role="grid" aria-label={label} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={{ minWidth }} onKeyDown={onKey}
+      <table role="grid" aria-label={label} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={{ minWidth }} onKeyDown={onKey} onCopy={onCopy}
         onBlur={(e) => {
           /* focus left the grid (a click elsewhere, Tab away): the grid no longer holds it, and must not take it
              back when that cell scrolls out of the window later. A cell taken out of the document loses focus
@@ -561,6 +694,7 @@ export function DataTable<T>({
           {virtual && range.end < N && <tr aria-hidden="true" style={{ height: (N - range.end) * rowH }} />}
         </tbody>
       </table>
+      {copyable && <CopyStatus state={copied} done={copied ? (labels.copied ?? t.copied)(+copied.key) : ''} failed="" />}
       <span className="sg-visually-hidden" aria-live="polite">{sortState ? `${headerText(sortState.key)} ${sortState.dir === 'asc' ? labels.sortedAsc ?? t.sortedAsc : labels.sortedDesc ?? t.sortedDesc}` : wasSorted.current !== null ? `${headerText(wasSorted.current)} ${t.sortCleared}` : ''}</span>
     </div>
   );

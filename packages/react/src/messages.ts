@@ -37,6 +37,8 @@ const en = {
     columns: 'Columns', showAll: 'Show all',
     /** what a ColumnChooser button's count means, read after its name */
     columnsShown: (shown: number, total: number) => `${shown} of ${total} shown`,
+    /** said after a copy from a copyable DataTable */
+    copied: (count: number) => (count === 1 ? '1 row copied' : `${count} rows copied`),
   },
   timeline: { done: 'Completed', current: 'Current', upcoming: 'Upcoming' },
   /** copy buttons (KeyValueList): the button's name, what is said after a copy, and the field that holds the text
@@ -131,6 +133,7 @@ const ko: Messages = {
   table: {
     selectAll: '모든 행 선택', selectRow: '행 선택', empty: '데이터 없음', sortedAsc: '오름차순 정렬', sortedDesc: '내림차순 정렬',
     sortCleared: '정렬 해제', columns: '열', showAll: '모두 보기', columnsShown: (shown, total) => `${total}개 중 ${shown}개 표시`,
+    copied: (count) => `행 ${count}개를 복사했습니다`,
   },
   timeline: { done: '완료', current: '진행 중', upcoming: '예정' },
   copy: { action: (label) => `${label} 복사`, done: '복사했습니다', failed: '복사하지 못했습니다. 값 아래 입력란에서 직접 복사하세요.', field: (label) => `복사할 ${label}` },

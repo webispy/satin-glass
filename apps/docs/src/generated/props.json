@@ -6459,6 +6459,43 @@
    "RefAttributes"
   ]
  },
+ "tableToCSV": {
+  "kind": "function",
+  "category": "data",
+  "description": "The rows as CSV (RFC 4180: quoted where needed, CRLF between records, no trailing CRLF), as a DataTable shows them: the visible columns in order, the pinned rows, then the data rows in the table's sort order. It reads the data, not the rendered DOM, so rows a virtualised table has not rendered are included; filter the rows first, as for the table. Pass the sort and locale the table uses (a controlled `sort`) to match what is on screen. Returns an empty string when there are no columns. The app makes the file (a Blob, a download, a server response).",
+  "signatures": [
+   {
+    "code": "tableToCSV<T>(\n  rows: readonly T[],\n  columns: readonly Column<T>[],\n  options: TableCSVOptions<T> = {},\n): string",
+    "params": [
+     {
+      "name": "rows",
+      "type": "readonly T[]",
+      "required": true,
+      "default": null,
+      "description": "The rows, filtered as for the table, in their original order."
+     },
+     {
+      "name": "columns",
+      "type": "readonly Column<T>[]",
+      "required": true,
+      "default": null,
+      "description": "The table's columns (all of them; `hiddenColumns` leaves some out)."
+     },
+     {
+      "name": "options",
+      "type": "TableCSVOptions<T>",
+      "required": false,
+      "default": "{}",
+      "description": "The view to match and the CSV's format (see TableCSVOptions)."
+     }
+    ],
+    "returns": {
+     "type": "string",
+     "description": "The CSV text."
+    }
+   }
+  ]
+ },
  "DataTable": {
   "kind": "component",
   "category": "data",
@@ -6626,8 +6663,15 @@
     "description": "BCP 47 locale for the default text sort and the words the table writes (default: the ThemeProvider's `locale`, else 'en-US')."
    },
    {
+    "name": "copyable",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Ctrl/Cmd+C (and the browser's Copy command) copies the selected rows, or the focused row when none are selected, as tab-separated text without a header, the visible columns in order, and announces how many were copied. A text selection or a field being edited keeps its own copy behaviour (default: false)."
+   },
+   {
     "name": "labels",
-    "type": "{ selectAll?: string; selectRow?: ((row: T) => string) | undefined; empty?: string; sortedAsc?: string; sortedDesc?: string; }",
+    "type": "{ selectAll?: string; selectRow?: ((row: T) => string) | undefined; empty?: string; sortedAsc?: string; sortedDesc?: string; copied?: (count: number) => string; }",
     "required": false,
     "default": "{}",
     "description": "Text the component writes itself (names for assistive technology, button text…), for translation; by default in English, or Korean under a Korean locale.",
@@ -9920,6 +9964,20 @@
     "description": "Where the content sits; numbers usually go at the end, in tabular figures."
    },
    {
+    "name": "headerText",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The header as plain text, for CSV, copying and what is announced about the column (default: `header` when it is text, else `key`); include the visible header's words."
+   },
+   {
+    "name": "textValue",
+    "type": "((row: T, ctx: { pinned: boolean; locale: string; }) => string | number)",
+    "required": false,
+    "default": null,
+    "description": "The cell as plain text for CSV and copying, or a number written as it is (default: the row's field `key`, with dates in ISO 8601). A column with `render` and no `textValue` gives an empty field, so a cell that hides its raw value does not leak it."
+   },
+   {
     "name": "sortable",
     "type": "boolean",
     "required": false,
@@ -9968,6 +10026,78 @@
   "kind": "props",
   "category": "data",
   "of": "DataTable"
+ },
+ "TableCSVOptions": {
+  "kind": "type",
+  "category": "data",
+  "description": "What tableToCSV writes.",
+  "generics": "<T>",
+  "props": [
+   {
+    "name": "hiddenColumns",
+    "type": "readonly string[]",
+    "required": false,
+    "default": null,
+    "description": "Keys of columns left out, as in the table's `hiddenColumns`."
+   },
+   {
+    "name": "sort",
+    "type": "SortState",
+    "required": false,
+    "default": null,
+    "description": "The table's sort (default: the rows' own order); a sort by a hidden column is ignored, as in the table."
+   },
+   {
+    "name": "manualSort",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Treats the rows as already sorted (by a server, say), so `sort` is not applied (default: false)."
+   },
+   {
+    "name": "pinnedRows",
+    "type": "readonly T[]",
+    "required": false,
+    "default": null,
+    "description": "The pinned summary rows, written before the data in their order, as the table shows them."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "BCP 47 locale for sorting text, and passed to each column's `textValue` (default: 'en-US')."
+   },
+   {
+    "name": "separator",
+    "type": "\",\" | \";\" | \"\\t\"",
+    "required": false,
+    "default": null,
+    "description": "The delimiter between fields (default: ','); ';' for spreadsheets set to a decimal comma (numbers are still written with a decimal point), '\\t' for tab-separated text."
+   },
+   {
+    "name": "header",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Writes the column headers first (default: true)."
+   },
+   {
+    "name": "bom",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Starts with a byte order mark, for spreadsheets that otherwise misread UTF-8 (default: false)."
+   },
+   {
+    "name": "escapeFormulas",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Puts an apostrophe before text a spreadsheet would run as a formula (starting with =, +, - or an at sign) to guard against CSV injection; a best effort, not a guarantee for every spreadsheet. Numbers are left as they are. Turn it off for exact text between programs (default: true)."
+   }
+  ],
+  "inherits": []
  },
  "ColumnChooserProps": {
   "kind": "props",
