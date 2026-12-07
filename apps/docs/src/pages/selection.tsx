@@ -50,8 +50,12 @@ export function Selection() {
   const toast = useToast();
   const all = am.length === AMENITIES.length, some = am.length > 0 && !all;
   const maxDate = new Date(); maxDate.setMonth(maxDate.getMonth() + 3);
-  /* a few sold-out nights in the next weeks (the hotel demo) */
-  const soldOut = (d: Date) => { const n = Math.round((d.getTime() - Date.now()) / 864e5); return n === 9 || n === 10 || n === 23; };
+  /* a few sold-out nights in the next weeks (the hotel demo): two together, and two alone three days apart, so that
+     whatever the day, some month shows one alone with free nights either side in it (with one alone, on about two days
+     a month it was the first or last of its month, and the range suite found none to try) */
+  /* counted in calendar days, so that a change to or from summer time never puts two on one offset */
+  const dayOf = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
+  const soldOut = (d: Date) => { const n = dayOf(d) - dayOf(new Date()); return n === 9 || n === 10 || n === 23 || n === 26; };
   /* the demos that show another locale show the one the page is not in */
   const otherLocale = t({ en: 'ko-KR', ko: 'en-US' });
   return (
