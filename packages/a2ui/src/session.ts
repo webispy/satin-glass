@@ -187,7 +187,7 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
     const session: A2uiSession = {
       process,
       get surfaces() { return state.snapshot; },
-      /* web_core 0.16.1 lists every registered catalog under every version; each version gets its own here */
+      /* web_core (0.16.1, 0.17.0) lists every registered catalog under every version; each version gets its own here */
       capabilities: () => Object.fromEntries(committed.current.versions.map((v) => [WIRE[v], { supportedCatalogIds: [BASIC_CATALOG_IDS[v]] }])),
       dataModel: (version) => (state.live.retired ? undefined : state.live.proc.getClientDataModel(WIRE[version])),
       reset: () => { if (state.ended) { report({ kind: 'input', message: 'reset() was called after the session ended; nothing was done.' }); return; } swap(); },

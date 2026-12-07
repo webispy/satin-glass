@@ -1,10 +1,10 @@
 name: Publish release
 
-# Publishes a stable release of @satin-glass/tokens, core and react to npm under the `latest` dist-tag, then tags the
+# Publishes a stable release of @satin-glass/tokens, core, react and a2ui to npm under the `latest` dist-tag, then tags the
 # commit `vX.Y.Z` and makes its GitHub release. Run by hand only (Actions → Publish release → Run workflow, on main),
 # once the release commit is main's head (CONTRIBUTING.md, Releases); nightlies stay with publish-nightly.yml.
 #   - Version: the `version` input, X.Y.Z. It must be what main's head says it is: the subject `release: X.Y.Z`, the
-#     version of all three packages, and a `## X.Y.Z — YYYY-MM-DD` section in CHANGELOG.md, which becomes the release
+#     version of every package, and a `## X.Y.Z — YYYY-MM-DD` section in CHANGELOG.md, which becomes the release
 #     notes after an install line. Nothing is bumped or written here.
 #   - Auth: npm trusted publishing (OIDC). No token is stored; each package's npm settings trust this file
 #     (publish-release.yml) in the environment `npm-release`, whose required reviewer (the owner) approves each
@@ -19,9 +19,9 @@ name: Publish release
 #   - Re-runs: a stop part way is finished by running again. "Re-run failed jobs" on that run, while its artifacts are
 #     kept (30 days), sends the same tarballs; a new run of the same version on the same commit packs afresh. Either
 #     way, a version already on npm with the same contents is skipped, and one with other contents stops the run unless
-#     npm says it came from this very commit (an earlier attempt's own pack). Once all three are out from that commit,
+#     npm says it came from this very commit (an earlier attempt's own pack). Once all four are out from that commit,
 #     a new run goes straight to the tag and the release, and once those are there too, it reports the release done.
-#     react goes last, so its `latest` never points past a set that is not all there. A tag already on another commit,
+#     a2ui goes last, so its `latest` never points past a set that is not all there. A tag already on another commit,
 #     a version on npm from another commit, or a `latest` newer than this version (checked again after the approval)
 #     stops the run.
 #   - Set up once (CONTRIBUTING.md, Releases): the environment `npm-release` (only main may deploy, the owner as
@@ -48,7 +48,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PACKAGES: tokens core react   # in publishing order; a2ui is private
+  PACKAGES: tokens core react a2ui   # in publishing order
 
 jobs:
   gate:
@@ -143,7 +143,11 @@ jobs:
               [ "${m#* }" = "$SHA" ] || fail "$id is already on npm, not from $short (gitHead: ${m#* })"
               out=$((out + 1))
             fi
-            latest="$(npm view "@satin-glass/$p" dist-tags.latest)" || fail "npm view @satin-glass/$p failed"
+            # a package not on npm yet has no `latest`
+            err="$(mktemp)"
+            if latest="$(npm view "@satin-glass/$p" dist-tags.latest 2>"$err")"; then :
+            elif grep -q E404 "$err"; then latest=""
+            else cat "$err" >&2; fail "npm view @satin-glass/$p failed"; fi
             if [ -n "$latest" ]; then
               c="$(cmp "$VERSION" "$latest")"
               case "$c" in newer | same) ;; older) fail "@satin-glass/$p's latest is $latest, newer than $VERSION" ;; *) fail "comparing $VERSION with $latest failed" ;; esac
@@ -262,21 +266,30 @@ jobs:
             t="satin-glass-$p-$VERSION.tgz"
             [ -f "$t" ] || { echo "::error::missing $t"; ls; exit 1; }
             tar -xzOf "$t" package/package.json > m.json
+            tar -tzf "$t" > files.txt
             node -e '
               const m = require("./m.json"), [name, version, sha] = process.argv.slice(1);
               const bad = [];
               if (m.name !== name) bad.push(`name ${m.name}`);
               if (m.version !== version) bad.push(`version ${m.version}`);
               if (m.gitHead !== sha) bad.push(`gitHead ${m.gitHead}`);
+              /* a dependency is the exact version; the peer of a2ui on react is its caret range (an app keeps one react) */
+              const caret = name === "@satin-glass/a2ui" ? "@satin-glass/react" : null;
               for (const k of ["dependencies", "peerDependencies", "optionalDependencies"])
-                for (const [d, r] of Object.entries(m[k] || {})) if (d.startsWith("@satin-glass/") && r !== version) bad.push(`${k} ${d}@${r}`);
+                for (const [d, r] of Object.entries(m[k] || {})) if (d.startsWith("@satin-glass/") && r !== (k === "peerDependencies" && d === caret ? `^${version}` : version)) bad.push(`${k} ${d}@${r}`);
+              if (caret && m.peerDependencies?.[caret] !== `^${version}`) bad.push(`no peer ${caret}`);
               if (m.private) bad.push("private");
+              /* every file the manifest points at is in the tarball (a pattern with * is not checked) */
+              const files = new Set(require("fs").readFileSync("files.txt", "utf8").split("\n"));
+              const targets = (x) => typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(targets) : [];
+              for (const f of [m.main, m.module, m.types, ...targets(m.exports)].filter((f) => f && !f.includes("*")))
+                if (!files.has(`package/${f.replace(/^\.\//, "")}`)) bad.push(`missing ${f}`);
               if (bad.length) { console.error(`${name}: ${bad.join(", ")}`); process.exit(1); }
             ' "@satin-glass/$p" "$VERSION" "$SHA"
             d="$(openssl dgst -sha512 -binary "$t" | openssl base64 -A)"; [ -n "$d" ]
             echo "$t $d" >> manifest.txt
           done
-          rm m.json
+          rm m.json files.txt
           cat manifest.txt
       - uses: actions/upload-artifact@v7
         with:
@@ -358,7 +371,10 @@ jobs:
           }
           # npm's `latest` may have moved on while the run waited for approval: never move it back
           for p in $PACKAGES; do
-            latest="$(npm view "@satin-glass/$p" dist-tags.latest)" || { echo "::error::npm view @satin-glass/$p failed"; exit 1; }
+            err="$(mktemp)"
+            if latest="$(npm view "@satin-glass/$p" dist-tags.latest 2>"$err")"; then :
+            elif grep -q E404 "$err"; then continue   # not on npm yet: no `latest` to move back
+            else cat "$err" >&2; echo "::error::npm view @satin-glass/$p failed"; exit 1; fi
             [ -n "$latest" ] || continue
             older="$(node -e 'const [a, b] = process.argv.slice(1).map((v) => v.split(/[.-]/).slice(0, 3).map(Number)); console.log((a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) < 0)' "$VERSION" "$latest")"
             [ "$older" = false ] || { echo "::error::@satin-glass/$p's latest is now $latest, newer than $VERSION"; exit 1; }
@@ -403,7 +419,7 @@ jobs:
   release:
     name: Tag and release on GitHub
     needs: [gate, publish]
-    # after a publish, or straight from the gate when all three are already out from this commit
+    # after a publish, or straight from the gate when all four are already out from this commit
     if: >-
       !cancelled() && inputs.dry_run == false && needs.gate.result == 'success' && needs.gate.outputs.release == 'true' &&
       (needs.publish.result == 'success' || (needs.gate.outputs.publish == 'false' && needs.publish.result == 'skipped'))

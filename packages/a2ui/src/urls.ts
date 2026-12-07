@@ -24,18 +24,28 @@ export function mediaUrl(raw: unknown, use: Exclude<UrlUse, 'open'>, allow: Allo
   return url && ['http:', 'https:', 'data:'].includes(url.protocol) && allow(url, use) ? url.href : undefined;
 }
 
-/* the last trusted press of an A2UI button: a script's synthetic click is not one (event.isTrusted is false) */
-let trustedAt = -Infinity;
-const GESTURE_MS = 1000;
-/** @internal called by the button component on a trusted click */
-export const markTrustedGesture = () => { trustedAt = typeof performance !== 'undefined' ? performance.now() : Date.now(); };
+/* a trusted press of an A2UI button (a script's synthetic click is not one: event.isTrusted is false) lets its own
+   action open one URL, and only while that action runs: web_core resolves an action's function call, its nested
+   calls included, inside the click, so the trust ends with it. A time window would also let another surface's
+   action, or an agent's message handled in that time, open a URL on the strength of this press. Every button's
+   action runs in its own scope: a script's click made while another press's action runs (from an app's callback,
+   say) gets none of that press's trust, and one click reaching two buttons (bubbling) is one press */
+let pressOpens = 0;
+const pressed = new WeakSet<object>();
+/** @internal runs a button's action for its click: a trusted click's action may open one URL while it runs (the
+    first button the click reaches only), any other click's action none */
+export function inPress<T>(click: { readonly isTrusted: boolean }, run: () => T): T {
+  const was = pressOpens;
+  pressOpens = click.isTrusted && !pressed.has(click) ? 1 : 0;
+  if (click.isTrusted) pressed.add(click);
+  try { return run(); } finally { pressOpens = was; }
+}
 
-/** opens the URL in a new tab if the policy allows it, the action came from a trusted press of an A2UI button less
-    than a second ago, and (where the browser can tell) the user's gesture is still live; whether it did */
+/** opens the URL in a new tab if the policy allows it, the action runs inside a trusted press of an A2UI button (one
+    URL a press), and (where the browser can tell) the user's gesture is still live; whether it did */
 export function openUrl(raw: unknown, allow: AllowUrl): boolean {
-  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  if (now - trustedAt > GESTURE_MS) return false;
-  trustedAt = -Infinity;   // one press opens one URL
+  if (pressOpens < 1) return false;
+  pressOpens = 0;   // one press opens one URL
   const url = typeof raw === 'string' ? resolve(raw.trim()) : undefined;
   if (!url || !['https:', 'http:', 'mailto:', 'tel:'].includes(url.protocol) || !allow(url, 'open')) return false;
   /* web_core marks every action call as user-activated, a script's synthetic click included; the browser knows

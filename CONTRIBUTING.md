@@ -152,7 +152,7 @@ run.
 
 ## Releases
 
-The three packages are versioned together. A release is one commit, `release: X.Y.Z`: the version in every
+The four packages are versioned together. A release is one commit, `release: X.Y.Z`: the version in every
 `packages/*/package.json`, the new section of `CHANGELOG.md` (headed `## X.Y.Z — YYYY-MM-DD`), and the status line
 in both READMEs. The changelog section is written then, from the commits and merged pull requests since the last tag
 (`git log <last-tag>..main`, `gh pr list --state merged`), as release notes: `Breaking changes` first, each with
@@ -164,30 +164,30 @@ reduced setting; the render matrix and the axe scan with the docs in English) an
 
 Once that commit is `main`'s head, run `.github/workflows/publish-release.yml` from the Actions tab (Publish release →
 Run workflow, on `main`) with the version, `X.Y.Z`. Nothing is published from a terminal. The workflow checks that the
-head commit is `release: X.Y.Z`, that all three packages are at that version, that `CHANGELOG.md` has its section, that
+head commit is `release: X.Y.Z`, that all four packages are at that version, that `CHANGELOG.md` has its section, that
 the tag `vX.Y.Z` is not on another commit and the version on npm is not from another commit, that npm's `latest` is not
 newer, that CI on the commit's push passed (it waits for CI), and that the Nightly WebKit run on macOS has not failed on
 the commit (it does not wait for that run). It then builds, tests and packs, and waits for the owner to approve the
 `npm-release` environment; that approval takes the place of the 2FA prompt of a publish from a terminal. It publishes
-tokens, core and react under `latest` through npm trusted publishing (no token, with provenance), then creates the
+the packages under `latest` through npm trusted publishing (no token, with provenance), then creates the
 annotated tag `vX.Y.Z` on the commit and the GitHub release, titled `X.Y.Z`, whose notes are an install line followed by
 the changelog section. Tick `dry_run` to check and pack only: nothing is published, tagged or released. If a run stops
 part way, "Re-run failed jobs" on that run, or a new run of the same version on the same commit, finishes it: what is
 already on npm from that commit is skipped, and an existing tag or release on it is kept.
 
 Set up once, right before the first release through the workflow: in GitHub, an environment `npm-release` that only
-`main` may deploy to, with the owner as required reviewer; on npmjs.com, for each of the three packages, a second
+`main` may deploy to, with the owner as required reviewer; on npmjs.com, for each package, a second
 trusted publisher next to the nightly one (Settings → Trusted publishing → GitHub Actions) with owner `webispy`,
 repository `satin-glass`, workflow `publish-release.yml` and environment `npm-release`, with "Allow npm publish" on.
 As with the nightly binding below, a new binding lapses unless a publish through it succeeds within two days, and a
 dry run does not exercise it.
 
-Between releases, `.github/workflows/publish-nightly.yml` publishes the three packages under the `nightly` dist-tag
+Between releases, `.github/workflows/publish-nightly.yml` publishes the packages under the `nightly` dist-tag
 each night `main` has changed (02:30 in Seoul), from a commit that passed both CI on its push and the Nightly WebKit
 run on macOS: `0.7.0` gives `0.7.1-nightly.<day>.g<commit>`, installed with `npm i @satin-glass/react@nightly`. It
 never moves `latest`. It publishes through npm trusted publishing (no token). Set up once: in GitHub, an environment
 `npm-nightly` that only `main` may deploy to (no required reviewers: they would hold the scheduled run); on npmjs.com,
-for each of the three packages, Settings → Trusted publishing → GitHub Actions with owner `webispy`, repository
+for each package, Settings → Trusted publishing → GitHub Actions with owner `webispy`, repository
 `satin-glass`, workflow `publish-nightly.yml` and environment `npm-nightly`, with "Allow npm publish" on. A new
 binding lapses unless a publish through it succeeds within two days, and a dry run does not exercise it. Run the
 workflow by hand from the Actions tab to publish the current `main` straight away, to try the latest code: it waits
@@ -195,3 +195,13 @@ for CI on the commit's push to pass, but not for the Nightly WebKit run (a WebKi
 blocks it). Tick `dry_run` to check and pack only. If a publish stops part way, "Re-run failed jobs" on that run
 sends the same tarballs while `main` is still on that commit (within the 14-day artifact retention); versions already
 out are skipped. A nightly is a preview, not a release: the full `pnpm e2e` above is still what a release needs.
+
+A new package is published once by hand before its trusted publishers can be added, since they are set on the
+package's own npm settings page. Run the nightly workflow by hand (not a dry run): it publishes the packages before the
+new one in order, then fails at the new one. Download that run's artifact and, from a terminal (with 2FA), run `npm
+publish satin-glass-<package>-<version>.tgz --tag nightly --access public`; the versions it depends on are on npm by
+then. That one version has no provenance. Then add the package's nightly trusted publisher as above once `main` has a
+commit the next run will publish (the binding lapses unless a publish through it succeeds within two days, and a run
+that finds its version already on npm does not use it). Add its release trusted publisher right before the next
+release. A first publish may also point `latest` at that nightly (a
+package always has a `latest`); the release moves it.

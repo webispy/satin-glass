@@ -3,7 +3,16 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ThemeProvider } from '@satin-glass/react';
 import { A2uiSurfaces, useA2ui, type A2uiReport, type A2uiSession } from '../src';
 import { a11y, components, create, data, frame, mount, path, remove, tick, type V } from './helpers';
-import { markTrustedGesture } from '../src/urls';
+
+/* jsdom cannot dispatch a trusted click: inside asPress, the clicks a test makes count as a user's presses (each click
+   one press, seen by every button it reaches) where the button reads the click's trust; the rest of urls.ts is real */
+const trust = vi.hoisted(() => ({ on: false, standIn: new WeakMap<object, { isTrusted: boolean }>() }));
+vi.mock('../src/urls', async (importOriginal) => {
+  const m = await importOriginal<typeof import('../src/urls')>();
+  const real = (e: object) => trust.standIn.get(e) ?? trust.standIn.set(e, { isTrusted: true }).get(e)!;
+  return { ...m, inPress: <T,>(e: { isTrusted: boolean }, run: () => T) => m.inPress(trust.on ? real(e) : e, run) };
+});
+const asPress = (run: () => void) => { trust.on = true; try { run(); } finally { trust.on = false; } };
 import { safePattern } from '../src/patterns';
 import { against } from '../src/components/inputs';
 
@@ -98,7 +107,7 @@ it('does not open a URL when the browser says no gesture is live', async () => {
   try {
     const { feed } = mount({ onReport: () => {} });
     feed(create('1.0'), components('1.0', [{ id: 'root', component: 'Button', child: 't', action: { functionCall: { '@call': 'openUrl', args: { url: 'https://x.example' } } } }, { id: 't', component: 'Text', text: 'Go' }]));
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Go' })); await Promise.resolve(); });
+    await act(async () => { asPress(() => fireEvent.click(screen.getByRole('button', { name: 'Go' }))); await Promise.resolve(); });
     expect(open).not.toHaveBeenCalled();
   } finally { delete (navigator as { userActivation?: unknown }).userActivation; open.mockRestore(); }
 });
@@ -146,9 +155,12 @@ describe.each<V>(['1.0', '0.9'])('v%s', (v) => {
     /* a script's click (not trusted) opens nothing, even for an allowed URL */
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Allowed' })); await Promise.resolve(); });
     expect(opened).toEqual([]);
-    /* a trusted press (marked as the button does for a real click) opens an allowed URL, once */
-    await act(async () => { markTrustedGesture(); fireEvent.click(screen.getByRole('button', { name: 'Allowed' })); await Promise.resolve(); });
-    await act(async () => { markTrustedGesture(); fireEvent.click(screen.getByRole('button', { name: 'Refused' })); await Promise.resolve(); });
+    /* a user's press opens an allowed URL; the app's policy refuses the other */
+    await act(async () => { asPress(() => fireEvent.click(screen.getByRole('button', { name: 'Allowed' }))); await Promise.resolve(); });
+    await act(async () => { asPress(() => fireEvent.click(screen.getByRole('button', { name: 'Refused' }))); await Promise.resolve(); });
+    expect(opened).toEqual(['https://ok.example/x']);
+    /* the trust ends with the press: a script's click right after it opens nothing */
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Allowed' })); await Promise.resolve(); });
     expect(opened).toEqual(['https://ok.example/x']);
     open.mockRestore();
   });

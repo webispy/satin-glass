@@ -77,7 +77,7 @@ export const ROUTES: Route[] = [
   { id: 'evaluation', label: { en: 'Model evaluation', ko: '모델 평가' }, group: 'examples', icon: Gauge, el: page(() => import('./pages/evaluation'), 'Evaluation') },
   { id: 'conversation-example', label: { en: 'Conversation example', ko: '대화 예제' }, group: 'examples', icon: MessageCircleMore, el: page(() => import('./pages/conversation-example'), 'ConversationExample') },
   { id: 'lab', label: { en: 'Edge-case lab', ko: '예외 상황 랩' }, group: 'examples', icon: FlaskConical, el: page(() => import('./pages/lab'), 'Lab') },
-  /* @satin-glass/a2ui, experimental and unpublished (#62) */
+  /* @satin-glass/a2ui, experimental (#62) */
   { id: 'a2ui', label: { en: 'A2UI', ko: 'A2UI' }, group: 'examples', icon: Bot, el: page(() => import('./pages/a2ui'), 'A2ui') },
 ];
 
