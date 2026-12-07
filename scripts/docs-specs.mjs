@@ -278,6 +278,8 @@ function a11yOf(name) {
     if (new RegExp(`<${el}\\b`).test(src)) roles.add(role);
   }
   for (const m of src.matchAll(/<input\b[^>]*\btype=["'](checkbox|radio)["']/g)) roles.add(m[1]);
+  /* a heading, written out (<h2>) or at a level given (`h${level}`: ListSection, Accordion, EmptyState) */
+  if (/<h[1-6]\b|`h\$\{\s*\w+\s*\}`/.test(src)) roles.add('heading');
   const aria = new Set([...src.matchAll(/['"]?(aria-[a-z]+)['"]?\s*[=:]/g)].map((m) => m[1]));
   const keys = KEYS.filter((k) => new RegExp(`['"]${k}['"]|[{,]\\s*${k}\\s*:`).test(src));   /* 'Home', or { Home: … } */
   if (!keys.some((k) => k.startsWith('Arrow')) && /startsWith\(['"]Arrow|['"]Arrow['"]/.test(src)) keys.unshift('Arrow keys');

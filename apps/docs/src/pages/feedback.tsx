@@ -155,11 +155,11 @@ export function FeedbackPage() {
       </Section>
 
       <Section id="empty-state" refs={['EmptyState']} title={t({ en: 'Empty state', ko: '빈 상태' })} intro={<L
-        en='When an area meant for content is empty, an empty state says what is missing and what to do next. Inside a table or a card, use the small size (size="sm").'
-        ko="내용이 있어야 할 자리가 비었을 때, 무엇이 비었고 무엇을 하면 되는지 알려 줍니다. 표나 카드 안에서는 size=&quot;sm&quot;으로 작게 씁니다." />}>
+        en='When an area meant for content is empty, an empty state says what is missing and what to do next. When it stands for a page or a section of its own, give its title a heading level (level). Inside a table, or a card that already has a title, use the small size (size="sm") and no level.'
+        ko="내용이 있어야 할 자리가 비었을 때, 무엇이 비었고 무엇을 하면 되는지 알려 줍니다. 페이지나 섹션 전체를 차지할 때는 제목에 헤딩 레벨(level)을 줍니다. 표 안이나 이미 제목이 있는 카드 안에서는 size=&quot;sm&quot;으로 작게 쓰고 level은 주지 않습니다." />}>
         <div className="grid grid--2">
           <Demo center data-demo="empty">
-            <EmptyState icon={<Inbox />} title={t({ en: 'No orders yet', ko: '아직 주문이 없어요' })} description={t({ en: 'Once you publish products, new orders will collect here.', ko: '상품을 공개하면 들어온 주문이 여기에 쌓여요.' })} actions={<><Button size="sm">{t({ en: 'Publish products', ko: '상품 공개하기' })}</Button><Button size="sm" variant="neutral">{t({ en: 'Help', ko: '도움말' })}</Button></>} />
+            <EmptyState icon={<Inbox />} level={3} title={t({ en: 'No orders yet', ko: '아직 주문이 없어요' })} description={t({ en: 'Once you publish products, new orders will collect here.', ko: '상품을 공개하면 들어온 주문이 여기에 쌓여요.' })} actions={<><Button size="sm">{t({ en: 'Publish products', ko: '상품 공개하기' })}</Button><Button size="sm" variant="neutral">{t({ en: 'Help', ko: '도움말' })}</Button></>} />
           </Demo>
           <Demo center data-demo="empty-sm">
             <EmptyState size="sm" icon={<PackageSearch />} title={t({ en: 'No products match ‘linen shirt’', ko: '‘리넨 셔츠’와 맞는 상품이 없어요' })} description={t({ en: 'Check the spelling or try another name.', ko: '철자를 확인하거나 다른 이름으로 찾아보세요.' })} actions={<Button size="sm" variant="plain">{t({ en: 'Clear search', ko: '검색어 지우기' })}</Button>} />
