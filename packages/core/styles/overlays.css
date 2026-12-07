@@ -149,6 +149,8 @@
 .sg-toast[data-tone="danger"] .sg-toast__icon { color: var(--sg-danger-text); }
 .sg-toast__text { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 520; padding: 6px 4px 6px 0; }
 .sg-toast__text small { display: block; font-size: 13px; line-height: 18px; font-weight: 450; color: var(--sg-label-secondary); }
+/* the dismiss button: the end of the row, its glyph quieter than the action beside it */
+.sg-button.sg-toast__close { flex: none; margin-inline-start: -4px; color: var(--sg-label-secondary); }   /* .sg-button.: beats the button's own margin in any load order */
 
 /* anchored panels clip but never scroll themselves (their content does): while the bloom's content offset overhangs
    the panel, nothing (scrollIntoView, focus(), find-in-page) can scroll it and drag the glass rim along */
