@@ -942,9 +942,26 @@
 .sg-chart__tip { position: absolute; z-index: 2; pointer-events: none; min-width: 140px; padding: 8px 10px; white-space: nowrap; }
 .sg-chart__tip-title { font-weight: 650; margin-bottom: 4px; }
 .sg-chart__tip-row { display: flex; align-items: center; gap: 6px; color: var(--sg-label-secondary); }
-.sg-chart__tip-row b { margin-left: auto; padding-left: 12px; color: var(--sg-label); font-weight: 650; font-variant-numeric: tabular-nums; }
+.sg-chart__tip-row b { margin-inline-start: auto; padding-inline-start: 12px; color: var(--sg-label); font-weight: 650; font-variant-numeric: tabular-nums; }
 .sg-chart__caption { margin-top: 8px; font-size: 13px; color: var(--sg-label-secondary); }
 .sg-chart__axis-title { fill: var(--sg-label-secondary); font-size: 12px; font-weight: 560; }
+/* horizontal bars (#129): the category names in a column at the inline start, as wide as the longest up to
+   min(40%, 14rem), each wrapping (inside a long id too) to two lines and then cut short; the plot takes the rest. A
+   row's name and bars share its height, which charts.tsx sets; the bars grow sideways out of the zero line */
+.sg-chart__plot[data-orientation="horizontal"] { display: grid; grid-template-columns: fit-content(min(40%, 14rem)) minmax(0, 1fr); column-gap: 12px; align-items: start; }
+.sg-chart__cat { display: flex; align-items: center; min-width: 0; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); letter-spacing: var(--sg-text-footnote-tracking); }
+.sg-chart__cat > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }   /* Korean breaks between words, as it is written; a long id anywhere */
+.sg-chart__cat[data-lines="1"] > span { -webkit-line-clamp: 1; }
+.sg-chart__cat > span[data-skip] { visibility: hidden; max-height: 0; }   /* a name not drawn in rows too low for each: it still sizes the column */   /* rows a given height makes too low for two lines */
+.sg-chart__cat[data-active] { color: var(--sg-label); }
+.sg-chart__cats, .sg-chart__area { position: relative; min-width: 0; }   /* over the active row's band */
+.sg-chart__rowband { position: absolute; inset-inline: 0; border-radius: var(--sg-radius-xs); background: var(--sg-fill); pointer-events: none; }
+@media (forced-colors: active) { .sg-chart__rowband { outline: 2px solid Highlight; outline-offset: -2px; } }   /* fills are dropped there */
+.sg-chart__plot[data-orientation="horizontal"] .sg-chart__col { transform-origin: var(--sg-chart-zero, 0) 0; }
+/* the tooltip under or over its row wraps within the plot's width, the full name included */
+.sg-chart__plot[data-orientation="horizontal"] .sg-chart__tip { white-space: normal; min-width: min(140px, 100%); max-width: 100%; }
+.sg-chart__plot[data-orientation="horizontal"] :is(.sg-chart__tip-title, .sg-chart__tip-row) { word-break: keep-all; overflow-wrap: anywhere; }
+.sg-chart__plot[data-orientation="horizontal"] .sg-chart__tip-row b { min-width: 0; }
 /* scatter (0.6): points ringed in the card colour so they stay apart where they crowd; picked points larger and
    named, the rest recede; the active point (pointer or keys) gets a ring */
 .sg-scatter__point { stroke: var(--sg-surface); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; transition: opacity var(--sg-duration-fast) ease; }

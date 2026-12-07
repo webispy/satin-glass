@@ -7124,13 +7124,6 @@
     "description": "Keys above the plot that hide and show series (with two or more)."
    },
    {
-    "name": "height",
-    "type": "number",
-    "required": false,
-    "default": "240",
-    "description": "The plot's height in px; the width follows the container."
-   },
-   {
     "name": "locale",
     "type": "string",
     "required": false,
@@ -7178,6 +7171,20 @@
     "required": false,
     "default": null,
     "description": "One bar per category with the series stacked in it, instead of side by side."
+   },
+   {
+    "name": "orientation",
+    "type": "\"vertical\" | \"horizontal\"",
+    "required": false,
+    "default": "'vertical'",
+    "description": "Which way the bars run: 'vertical' (default), upright bars over the categories; or 'horizontal', a row per category, top to bottom, for long category names. Horizontal, the names sit in a column at the inline start as wide as the longest, at most min(40%, 14rem), each wrapping to two lines and then cut short (the tooltip, the keyboard readout and the screen-reader table give it whole); positive values run towards the inline end and negative ones towards the inline start (mirrored in right-to-left text), the value axis is along the bottom, and ↑/↓ move between categories."
+   },
+   {
+    "name": "height",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The plot's height in px; the width follows the container. Vertical, it defaults to 240. Horizontal and left out, it follows the categories: a row per category sized for the series declared (48 px for two), so hiding one leaves the rows in place; when given, it is exact and the rows share it."
    }
   ],
   "inherits": []

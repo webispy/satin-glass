@@ -352,15 +352,15 @@ const tickTextW = (t: string, font?: TickFont, doc?: Document) => {
   return [...t].reduce((a, c) => a + (c.charCodeAt(0) > 0x1100 ? 11.5 : 6.5), 0);
 };
 type TickFont = { font: string; spacing: string };
-/** the font a chart's category labels are drawn in, read from one with text once it is there and again
-    whenever its size changes (a style or class change, a web font arriving: no read on every commit), and a count of
-    the web fonts loaded since, to measure them again with; undefined until a label is drawn */
-function useTickFont(box: RefObject<HTMLElement | null>, ready: boolean, data: unknown): [TickFont | undefined, number] {
+/** the font a chart's category labels (or the labels `sel` finds) are drawn in, read from one with text once it is
+    there and again whenever its size changes (a style or class change, a web font arriving: no read on every commit),
+    and a count of the web fonts loaded since, to measure them again with; undefined until a label is drawn */
+function useTickFont(box: RefObject<HTMLElement | null>, ready: boolean, data: unknown, sel = 'text[data-xl]'): [TickFont | undefined, number] {
   const [font, setFont] = useState<TickFont>();
   const [loads, setLoads] = useState(0);
   useIsoLayoutEffect(() => {
     /* a label with text (an empty one keeps its size whatever the font) */
-    const t = [...(box.current?.querySelectorAll('text[data-xl]') ?? [])].find((e) => e.textContent);
+    const t = [...(box.current?.querySelectorAll(sel) ?? [])].find((e) => e.textContent);
     if (!ready || !t) return;
     const read = () => {
       const cs = getComputedStyle(t), f = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, sp = cs.letterSpacing;
@@ -532,9 +532,10 @@ function plotKeys(e: KeyboardEvent, count: number, active: Active, set: (a: Acti
 type TipRow = { color: string; label: string; value: string };
 /* beside the point, on the side with more room */
 const tipShift = (x: number, w: number) => `translate(${x > w * 0.6 ? 'calc(-100% - 12px)' : '12px'}, -50%)`;
-function Tip({ x, y, w, title, rows }: { x: number; y: number; w: number; title: string; rows: TipRow[] }) {
+/* `place`: where it goes instead of beside a point (horizontal bars put it under or over the row) */
+function Tip({ x, y, w, title, rows, place }: { x: number; y: number; w: number; title: string; rows: TipRow[]; place?: CSSProperties }) {
   return (
-    <div className="sg-chart__tip" aria-hidden="true" style={{ left: x, top: y, transform: tipShift(x, w) }}>
+    <div className="sg-chart__tip" aria-hidden="true" style={place ?? { left: x, top: y, transform: tipShift(x, w) }}>
       <div className="sg-chart__tip-title">{title}</div>
       {rows.map((r) => <div key={r.label} className="sg-chart__tip-row">{r.color && <span className="sg-chart__swatch" style={{ background: r.color }} />}{r.label}<b>{r.value}</b></div>)}
     </div>
@@ -1102,7 +1103,7 @@ export function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp
 }
 
 /* ------------------------------------------------------------------------------------------------ BarChart */
-export type BarChartProps = Omit<LineChartProps, 'area' | 'curve' | 'zero' | 'data'> & {
+export type BarChartProps = Omit<LineChartProps, 'area' | 'curve' | 'zero' | 'data' | 'height'> & {
   /** one object per category, in order: its label under `x` and each series' value under the series' key; a value
       that is not a finite number (null, missing, NaN) draws no bar. Bars stand on a zero line: a negative value draws
       a bar below it (stacked, negative values stack down from zero and positive ones up), and the axis then reaches
@@ -1110,6 +1111,17 @@ export type BarChartProps = Omit<LineChartProps, 'area' | 'curve' | 'zero' | 'da
   data: ChartDatum[];
   /** one bar per category with the series stacked in it, instead of side by side */
   stacked?: boolean;
+  /** which way the bars run: 'vertical' (default), upright bars over the categories; or 'horizontal', a row per
+      category, top to bottom, for long category names. Horizontal, the names sit in a column at the inline start as
+      wide as the longest, at most min(40%, 14rem), each wrapping to two lines and then cut short (the tooltip, the
+      keyboard readout and the screen-reader table give it whole); positive values run towards the inline end and
+      negative ones towards the inline start (mirrored in right-to-left text), the value axis is along the bottom, and
+      ↑/↓ move between categories */
+  orientation?: 'vertical' | 'horizontal';
+  /** the plot's height in px; the width follows the container. Vertical, it defaults to 240. Horizontal and left
+      out, it follows the categories: a row per category sized for the series declared (48 px for two), so hiding one
+      leaves the rows in place; when given, it is exact and the rows share it */
+  height?: number;
 };
 
 /* a bar on the zero line: square where it meets the line, its far corners rounded by r (as far as its size allows):
@@ -1123,7 +1135,73 @@ function barPath(x: number, y: number, w: number, h: number, r: number, down = f
   return `M${x},${y + h}V${y + r}a${r},${r} 0 0 1 ${r},${-r}h${w - 2 * r}a${r},${r} 0 0 1 ${r},${r}V${y + h}Z`;
 }
 
-export function BarChart({ data, x, series, stacked, height = 240, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style }: BarChartProps) {
+/* a bar along a row from the zero line: square where it meets the line, its far end's corners rounded by r (as far as
+   its size allows): the right ones, or the left ones (`left`) for a bar running leftwards, as barPath does upright */
+function barPathH(x: number, y: number, w: number, h: number, r: number, left = false): string {
+  if (w <= 0 || h <= 0) return '';
+  r = Math.max(0, Math.min(r, h / 2, w));
+  if (left) return `M${x + w},${y}H${x + r}a${r},${r} 0 0 0 ${-r},${r}V${y + h - r}a${r},${r} 0 0 0 ${r},${r}H${x + w}Z`;
+  return `M${x},${y}H${x + w - r}a${r},${r} 0 0 1 ${r},${r}V${y + h - r}a${r},${r} 0 0 1 ${-r},${r}H${x}Z`;
+}
+
+/* What both orientations of a bar chart move (useMorph), per category × series in the order of `series`: */
+/** the reach of the shown bars (the scale spans zero and every one of them: each category's highest and lowest value,
+    or stacked, its sum of positive values and its sum of negative ones, #156), and what moves, per category × series:
+    each bar's signed value, its share of the stack (the value when stacked, 0 side by side) and where it sits across
+    its category, as fractions (stacked, every series spans the whole bar; grouped, the shown series share it and a
+    hidden one closes to nothing where it was) */
+function barModel(data: ChartDatum[], series: ChartSeries[], hidden: Set<string>, stacked: boolean | undefined) {
+  const shown = series.filter((s) => !hidden.has(s.key));
+  /* NaN and ±Infinity are gaps, as in LineChart (one NaN made the peak NaN and the axis 0–1) */
+  const num = (d: ChartDatum, k: string) => { const v = d[k]; return isNum(v) ? v : 0; };
+  const reach = data.map((d) => {
+    let up = 0, dn = 0;
+    for (const s of shown) {
+      const v = num(d, s.key);
+      if (!stacked) { up = Math.max(up, v); dn = Math.min(dn, v); } else if (v > 0) up += v; else dn += v;
+    }
+    return [dn, up];
+  });
+  /* nothing but zeros and gaps: 0 to 1 */
+  const lo = Math.min(0, extent(reach.map((r) => r[0]))[0]), hi = Math.max(0, extent(reach.map((r) => r[1]))[1]);
+  const vals: number[] = [], shares: number[] = [];
+  data.forEach((d) => { series.forEach((s) => { const v = hidden.has(s.key) ? 0 : num(d, s.key); vals.push(v); shares.push(stacked ? v : 0); }); });
+  const slots: number[] = [];
+  series.forEach((s) => {
+    const before = shown.filter((o) => series.indexOf(o) < series.indexOf(s)).length;
+    if (stacked) slots.push(0, 1);
+    else slots.push(before / Math.max(1, shown.length), hidden.has(s.key) ? 0 : 1 / Math.max(1, shown.length));
+  });
+  return { shown, lo, hi, vals, shares, slots };
+}
+/** a category's pieces at one sample of a move, in data units: where each starts (`base`) and ends. Stacked, each value
+    goes on the end of the stack of its own sign (positive away from zero one way, negative the other). What a piece
+    adds to its stack is its share as it moves, never more than its value, and nothing while the two differ in sign: a
+    value crossing zero has closed to nothing as it leaves one stack and joins the other (#156) */
+function stackPieces(now: number[], i: number, series: ChartSeries[], V: number) {
+  let up = 0, dn = 0;
+  return series.map((s, si) => {
+    const k = i * series.length + si, v = now[2 + k], c = now[2 + V + k], down = v < 0;
+    const base = down ? dn : up, end = base + v;
+    const add = (c > 0 && v > 0) || (c < 0 && v < 0) ? Math.sign(v) * Math.min(Math.abs(c), Math.abs(v)) : 0;   /* signs, not c × v (1e-200² is 0) */
+    if (down) dn += add; else up += add;
+    return { key: s.key, si, base, end, down };
+  });
+}
+/** the data table for screen readers, the same in both orientations: memoised on the data and the formatters (the
+    defaults are kept at module level, but an app's inline one is new on every render) */
+function useBarTable(label: string, series: ChartSeries[], data: ChartDatum[], x: string, xFormat: (v: string) => string, fmt: Fmt) {
+  const cell = (v: ChartDatum[string]) => (isNum(v) ? fmt(v) : '—');
+  return useMemo(() => srTable(label, series.map((s) => s.label), data.map((d) => ({ head: xFormat(String(d[x])), cells: series.map((s) => cell(d[s.key])) }))), [label, series, data, x, xFormat, fmt]);   // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+export function BarChart({ orientation = 'vertical', legend = true, ...rest }: BarChartProps) {
+  /* two layouts of one chart; switching between them starts the chart again (its entrance plays, the legend's choices
+     reset), as a new chart. The height's default is each layout's own */
+  return orientation === 'horizontal' ? <BarRows {...rest} legend={legend} /> : <BarColumns {...rest} legend={legend} />;
+}
+
+function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style }: BarChartProps) {
   const locale = useLocaleOf(localeProp);
   const fmt = yFormat ?? defaultFmt(locale), xFormat = xFormatProp ?? asIs;
   const [box, measured] = useWidth<HTMLDivElement>();
@@ -1135,20 +1213,8 @@ export function BarChart({ data, x, series, stacked, height = 240, yFormat, xFor
   /* a point the data no longer has is let go, so it does not come back when the data grows again */
   if (activeState !== null && active === null) setActive(null);
   const [kbd, setKbd] = useState(false);
-  const shown = series.filter((s) => !hidden.has(s.key));
-  /* NaN and ±Infinity are gaps, as in LineChart (one NaN made the peak NaN and the axis 0–1) */
-  const num = (d: ChartDatum, k: string) => { const v = d[k]; return isNum(v) ? v : 0; };
-  /* the scale spans zero and every shown bar: each category's highest and lowest value, or stacked, its sum of positive
-     values and its sum of negative ones (#156). Nothing but zeros and gaps: 0 to 1 */
-  const reach = data.map((d) => {
-    let up = 0, dn = 0;
-    for (const s of shown) {
-      const v = num(d, s.key);
-      if (!stacked) { up = Math.max(up, v); dn = Math.min(dn, v); } else if (v > 0) up += v; else dn += v;
-    }
-    return [dn, up];
-  });
-  const lo = Math.min(0, extent(reach.map((r) => r[0]))[0]), hi = Math.max(0, extent(reach.map((r) => r[1]))[1]);
+  /* the scale spans zero and every shown bar (barModel) */
+  const { shown, lo, hi, vals, shares, slots } = barModel(data, series, hidden, stacked);
   /* one step over the whole span, so 0 is always a tick and the zero line has its label */
   const ticks = niceTicks(lo, hi || (lo < 0 ? 0 : 1), Math.max(2, Math.round(height / 56)));
   const bot = ticks[0], top = ticks[ticks.length - 1];
@@ -1156,18 +1222,9 @@ export function BarChart({ data, x, series, stacked, height = 240, yFormat, xFor
      stacked, 0 side by side) move as one (useMorph). The stacks are built from these at each frame, not moved from the
      old stack to the new: a value crossing zero closes up in its stack and grows out of the other one, rather than
      sliding through the pieces between (#156). With values of one sign it moves as before, also when the layout and
-     the values change together (each share moves in a straight line, as each bar's ends did) */
-  const vals: number[] = [], shares: number[] = [];
-  data.forEach((d) => { series.forEach((s) => { const v = hidden.has(s.key) ? 0 : num(d, s.key); vals.push(v); shares.push(stacked ? v : 0); }); });
-  /* where each series' bar sits across its category, as fractions (no pixels, so a resize still redraws at once):
-     stacked, every series spans the whole bar; grouped, the shown series share it and a hidden one closes to nothing
-     where it was. With "stackedness" they move with the heights, so switching layouts is one motion. */
-  const slots: number[] = [];
-  series.forEach((s) => {
-    const before = shown.filter((o) => series.indexOf(o) < series.indexOf(s)).length;
-    if (stacked) slots.push(0, 1);
-    else slots.push(before / Math.max(1, shown.length), hidden.has(s.key) ? 0 : 1 / Math.max(1, shown.length));
-  });
+     the values change together (each share moves in a straight line, as each bar's ends did). Where each series' bar
+     sits across its category is in fractions (no pixels, so a resize still redraws at once); with "stackedness" they
+     move with the heights, so switching layouts is one motion. */
   /* the ticks are part of the move (a new step between the same ends, as a change of height can make, fades in), and
      the labels know which move changed them; the gutter for the labels moves with the rest */
   const head = [bot, top, ...vals, ...shares, stacked ? 1 : 0, ...slots], move = `${ticks.join(',')}|${head.join(',')}`;
@@ -1202,19 +1259,12 @@ export function BarChart({ data, x, series, stacked, height = 240, yFormat, xFor
     /* nothing is drawn until the width is known (the server, the first render) */
     const cols = (measured === null ? [] : data).map((_, i) => {
       const x0 = left + i * band + (band - inner) / 2;
-      /* stacked, each value goes on the end of the stack of its own sign (positive up, negative down). What a piece adds
-         to its stack is its share as it moves, never more than its value, and nothing while the two differ in sign: a
-         value crossing zero has closed to nothing as it leaves one stack and joins the other */
-      let up = 0, dn = 0;
-      const segs = series.map((s, si) => {
-        const k = i * series.length + si, v = now[2 + k], c = now[2 + V + k], down = v < 0;
-        const base = down ? dn : up, end = base + v;
-        const add = (c > 0 && v > 0) || (c < 0 && v < 0) ? Math.sign(v) * Math.min(Math.abs(c), Math.abs(v)) : 0;   /* signs, not c × v (1e-200² is 0) */
-        if (down) dn += add; else up += add;
+      /* stacked, positive values stack up and negative ones down (stackPieces) */
+      const segs = stackPieces(now, i, series, V).map(({ key, si, base, end, down }) => {
         const y = Y(Math.max(base, end)), h = Math.max(0, Y(Math.min(base, end)) - y);
         const st = now[slot0 + si * 2], sw = now[slot0 + si * 2 + 1];
         const w = Math.max(0, sw * inner - gapX);
-        return { key: s.key, si, base, down, y, h, x: x0 + st * inner + gapX / 2, w, live: !hidden.has(s.key) || h > 0.5 || w > 0.5 };
+        return { key, si, base, down, y, h, x: x0 + st * inner + gapX / 2, w, live: !hidden.has(key) || h > 0.5 || w > 0.5 };
       });
       /* each stack's far end: the top of the one standing on the zero line, the bottom of the one hanging below it (from
          every piece with a height, so the roundness passes to the next piece as smoothly as the outer one shrinks) */
@@ -1291,8 +1341,7 @@ export function BarChart({ data, x, series, stacked, height = 240, yFormat, xFor
   const rowsFor = (i: number) => (stacked ? [...shown.filter((s) => !below(i)(s)).reverse(), ...shown.filter(below(i))] : shown)
     .map((s) => ({ color: s.color ?? COLOR(series.indexOf(s)), label: s.label, value: cell(data[i][s.key]) }));
   const announce = kbd && active !== null ? `${xFormat(String(data[active][x]))}: ${rowsFor(active).map((r) => `${r.label} ${r.value}`).join(', ')}` : '';
-  /* keyed on the formatters too: the defaults are kept at module level, but an app's inline one is new on every render */
-  const table = useMemo(() => srTable(label, series.map((s) => s.label), data.map((d) => ({ head: xFormat(String(d[x])), cells: series.map((s) => cell(d[s.key])) }))), [label, series, data, x, xFormat, fmt]);
+  const table = useBarTable(label, series, data, x, xFormat, fmt);
   return (
     <ChartChrome label={label} locale={locale} series={series} hidden={hidden} toggle={toggle} legend={legend} announce={announce} caption={caption} className={className} style={style}
       table={table}>
@@ -1314,6 +1363,250 @@ export function BarChart({ data, x, series, stacked, height = 240, yFormat, xFor
           <line data-axis className="sg-chart__axis" x1={left} x2={left + iw} y1={G.base} y2={G.base} />
         </svg>}
         {active !== null && <Tip x={tipAt(left, band)} y={M.top + ih / 2} w={width} title={xFormat(String(data[active][x]))} rows={rowsFor(active)} />}
+      </div>
+    </ChartChrome>
+  );
+}
+
+/* ---- horizontal bars (#129): a row per category, for category names too long to stand under upright bars. The names
+   are HTML in a column at the inline start (they wrap, which SVG text cannot), as wide as the longest up to
+   min(40%, 14rem) (data.css); the plot beside it is measured, and its width is all the value axis has. */
+/* A row's size, as the study chose it (#129): 16 px a bar and 2 px between two, so a group of n series spans n × 18 px
+   (1 px of each bar's 2 px share on either side), with 6 px more above and below: 48 px for two series. At least
+   40 px, so a name wrapped to its two lines (18 px each) has room. From the series declared, not the ones shown:
+   hiding one in the legend leaves every row where it is (the group closes up within it). A stack is 24 px thick, or
+   what the row has inside its edges. Then the value axis: 26 px for its labels, as under upright bars */
+const ROW = { bar: 16, gap: 2, edge: 6, min: 40, stack: 24, axis: 26 };
+const rowBand = (n: number) => Math.max(ROW.min, 2 * ROW.edge + Math.max(1, n) * (ROW.bar + ROW.gap));
+/** the value axis's ticks across a plot `iw` px wide: as many as their labels leave room for (about one per 64 px at
+    most), each centred on its gridline, the end ones held inside the plot, never closer than 8 px (as LineChart's
+    dates). Label widths as tickTextW gives them: in the ticks' own font once one is drawn, estimated before */
+function rowTicks(lo: number, hi: number, iw: number, locale: string, own: Fmt | undefined, textW: (t: string) => number): number[] {
+  for (let c = Math.max(2, Math.round(iw / 64)); ; c--) {
+    const t = niceTicks(lo, hi, c);
+    if (c <= 1) return t;
+    const f = own ?? tickFormat(t, locale), a = t[0], b = t[t.length - 1];
+    let end = -Infinity, fits = true;
+    for (const v of t) {
+      /* in halves, as geom: −1e308 to 1e308 is past the largest number */
+      const w = textW(f(v)), at = Math.max(0, Math.min(iw - w, ((v / 2 - a / 2) / (b / 2 - a / 2 || 1)) * iw - w / 2));
+      if (at < end + 8) { fits = false; break; }
+      end = at + w;
+    }
+    if (fits) return t;
+  }
+}
+/** which of the ticks' labels to draw: all of them when they fit (rowTicks), or at its coarsest step, when they still
+    do not, as many as fit taken zero first, then the ends (the gridlines all stay) */
+function rowTickLabels(t: number[], iw: number, f: (v: number) => string, textW: (t: string) => number): Set<number> | null {
+  const a = t[0], b = t[t.length - 1];
+  const span = (v: number) => { const w = textW(f(v)), at = Math.max(0, Math.min(iw - w, ((v / 2 - a / 2) / (b / 2 - a / 2 || 1)) * iw - w / 2)); return [at - 4, at + w + 4]; };
+  const all = t.map(span);
+  if (all.every((x, i) => i === 0 || x[0] >= all[i - 1][1])) return null;
+  const keep: number[][] = [], shown = new Set<number>();
+  for (const v of [...t.filter((v) => v === 0), a, b, ...t]) {
+    if (shown.has(v)) continue;
+    const x = span(v);
+    if (keep.every((k) => x[1] <= k[0] || x[0] >= k[1])) { keep.push(x); shown.add(v); }
+  }
+  return shown;
+}
+
+function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style }: BarChartProps) {
+  const locale = useLocaleOf(localeProp);
+  const fmt = yFormat ?? defaultFmt(locale), xFormat = xFormatProp ?? asIs;
+  /* the plot beside the names */
+  const [box, measured] = useWidth<HTMLDivElement>();
+  const width = measured ?? 0, iw = Math.max(10, width);
+  const g = useRef<SVGGElement>(null);
+  const [hidden, toggle] = useHidden(series);
+  const [activeState, setActive] = useState<Active>(null);
+  const n = data.length, active = within(activeState, n);
+  /* a row the data no longer has is let go, so it does not come back when the data grows again */
+  if (activeState !== null && active === null) setActive(null);
+  const [kbd, setKbd] = useState(false);
+  /* right to left, the value axis mirrors (the names' column moves to the right by itself: the grid follows the
+     text's direction). Read once the width is known and after each commit, before it is painted (a style read, no
+     layout), so a page that turns its direction round is followed at its next render */
+  const [rtl, setRtl] = useState(false);
+  useIsoLayoutEffect(() => {
+    const el = box.current;
+    if (!el || measured === null) return;
+    /* (a page that computes no direction, as jsdom: the nearest dir attribute) */
+    const r = (getComputedStyle(el).direction || el.closest('[dir]')?.getAttribute('dir')) === 'rtl';
+    if (r !== rtl) setRtl(r);
+  });
+  const { shown, lo, hi, vals, shares, slots } = barModel(data, series, hidden, stacked);
+  /* a row per category (rowBand); with a height given, the rows share what the axis leaves. Known without the width, so
+     the server and the first render reserve the height the chart is drawn at */
+  const band = heightProp === undefined ? rowBand(series.length) : Math.max(0, heightProp - ROW.axis) / Math.max(1, n);
+  /* rows lower than a line of a name: every `stride`-th name is drawn, so none overlap (all are in the tooltip, the
+     readout and the table); the others are kept, unseen and no taller than nothing, so the column is as wide as ever */
+  const stride = Math.max(1, Math.ceil(18 / band));
+  const rowsH = Math.max(1, n) * band, height = heightProp ?? rowsH + ROW.axis;
+  /* one step over the whole span, so 0 is always a tick and the zero line has its gridline; as many as the plot's width
+     has room for, their labels measured in their own font (read from one drawn) */
+  const [tickFont, fontLoads] = useTickFont(box, measured !== null, data, 'text.sg-chart__tick');
+  /* each label measured once per font, not on every hover or frame */
+  const widths = useMemo(() => new Map<string, number>(), [tickFont, fontLoads]);
+  const textW = (t: string) => { let w = widths.get(t); if (w === undefined) { w = tickTextW(t, tickFont, box.current?.ownerDocument); widths.set(t, w); } return w; };
+  const ticks = useMemo(() => rowTicks(lo, hi || (lo < 0 ? 0 : 1), iw, locale, yFormat, textW), [lo, hi, iw, locale, yFormat, tickFont, fontLoads]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const t0 = ticks[0], t1 = ticks[ticks.length - 1];
+  const labelled = useMemo(() => rowTickLabels(ticks, iw, yFormat ?? tickFormat(ticks, locale), textW), [ticks, iw, locale, yFormat]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* the moving parts are the upright bars' (barModel), and the span of the group across its row, so a series hidden
+     in the legend closes up within the row as the others move */
+  const head = [t0, t1, ...vals, ...shares, stacked ? 1 : 0, ...slots], move = `${ticks.join(',')}|${head.join(',')}`;
+  const axis = useAxisLabels(ticks, locale, yFormat, move), tickLabel = axis.label;
+  const painter = useRef<Painter | null>(null);
+  /* the ticks follow the width and their font: the first layout once both are known is drawn at once (a new shape), not
+     moved into from the one before; a later resize moves the scale as the scatter chart's does */
+  const morph = useMorph([...head, shown.length * (ROW.bar + ROW.gap)], box, undefined, ticks.join(','), painter, JSON.stringify([n, series.map((s) => s.key), measured === null, !tickFont]));
+  const V = vals.length, nAt = 2 + 2 * V, slot0 = 3 + 2 * V;
+  /* what a row has for its bars: inside its edges, or about three quarters of a row narrower than that (a given height
+     shared by many rows) */
+  const room = band - Math.min(2 * ROW.edge, band * 0.28), wS = Math.min(ROW.stack, room);
+  /* everything that moves, for one sample of the move: React renders it, and the painter writes it on every frame of a
+     move (#85) */
+  const geom = (now: number[], from: number[], p: number) => {
+    const [s0, s1] = now;
+    /* px from the axis's low end (in halves, as upright: −1e308 to 1e308 is past the largest number; held within a
+       million px), then on the screen: mirrored right to left */
+    const L = (v: number) => Math.max(-1e6, Math.min(1e6, ((v / 2 - s0 / 2) / (s1 / 2 - s0 / 2 || 1)) * iw));
+    const X = (v: number) => (rtl ? iw - L(v) : L(v));
+    /* the ticks this move is leaving fade out: when the scale's ends move, or when its step changed with them in place.
+       Each label is centred on its gridline, the end ones held inside the plot */
+    const grid = tickLayer(ticks, from[0] === t0 && from[1] === t1 && !axis.changedWith(move) ? ticks : axis.outgoing(p), p).map(({ t, o }) => {
+      const at = X(t), w = textW(tickLabel(t));
+      /* one the scale has passed (shrinking towards the others) is not drawn outside the plot */
+      return { t, o: at < -0.5 || at > iw + 0.5 ? 0 : o, x: at, tx: Math.max(w / 2, Math.min(iw - w / 2, at)) };
+    });
+    const nS = now[nAt], span = now[now.length - 1];
+    const inner = Math.min(room, span + (wS - span) * nS);
+    const z = L(0);
+    /* nothing is drawn until the width is known (the server, the first render) */
+    const rows = (measured === null ? [] : data).map((_, i) => {
+      const y0 = i * band + (band - inner) / 2;
+      /* positive values towards the inline end and negative ones towards the start, each sign stacked from zero */
+      const segs = stackPieces(now, i, series, V).map(({ key, si, base, end, down }) => {
+        const a = L(Math.min(base, end)), w = Math.max(0, L(Math.max(base, end)) - a);
+        const st = now[slot0 + si * 2], sw = now[slot0 + si * 2 + 1];
+        /* the 2 px between bars, at most a quarter of a bar's share, so bars in low rows keep a thickness */
+        const gapY = Math.min(ROW.gap, (sw * inner) / 4) * (1 - nS), h = Math.max(0, sw * inner - gapY);
+        return { key, si, base, down, a, w, y: y0 + st * inner + gapY / 2, h, live: !hidden.has(key) || w > 0.5 || h > 0.5 };
+      });
+      /* each stack's far end, as upright (the roundness passes to the next piece as the outer one shrinks) */
+      const shows = segs.filter((q) => q.live && q.w > 0);
+      const far = Math.max(...shows.filter((q) => !q.down).map((q) => q.a + q.w), z);
+      const near = Math.min(...shows.filter((q) => q.down).map((q) => q.a), z);
+      return segs.map(({ key, si, base, down, a, w, y, h, live }) => {
+        /* a quarter of the bar's thickness: 4 px on a 16 px bar, 6 px on a stack */
+        const R = Math.min(6, h / 4);
+        const r = R * (1 - nS) + Math.max(0, R - (down ? a - near : far - (a + w))) * nS;
+        /* the 2 px seam on the zero-line side of a piece that sits on another, as upright */
+        const gap = Math.min(2 * nS, w, Math.abs(z - L(base)));
+        const sx = down ? a : a + gap, sw = w - gap;
+        return { key, si, live, d: barPathH(rtl ? iw - sx - sw : sx, y, sw, h, r, down !== rtl) };
+      });
+    });
+    return { grid, zero: X(0), rows };
+  };
+  const G = geom(morph.now, morph.from, morph.p), moving = morph.p < 1;
+  /* draws a sample into what React mounted; false when it needs something that is not there (React renders instead) */
+  const draw = (now: number[], from: number[], p: number): boolean => {
+    const svg = box.current?.querySelector('svg');
+    if (!svg) return true;
+    const D = geom(now, from, p);
+    for (const { t, o, x: at, tx } of D.grid) {
+      const gl = svg.querySelector(`g[data-grid="${t}"]`);
+      if (!gl) return false;
+      setAttrs(gl, { opacity: o < 1 ? o.toFixed(3) : null });
+      setAttrs(gl.firstElementChild, { x1: at, x2: at });
+      setAttrs(gl.lastElementChild, { x: tx });
+    }
+    const bars = new Map<string, Element>();
+    for (const el of svg.querySelectorAll<SVGPathElement>('path[data-bar]')) bars.set(`${el.dataset.i}|${el.dataset.k}`, el);
+    for (let i = 0; i < D.rows.length; i++) for (const q of D.rows[i]) {
+      const el = bars.get(`${i}|${q.key}`);
+      if (el) setAttrs(el, { d: q.d }); else if (q.live) return false;
+    }
+    setAttrs(svg.querySelector('[data-axis]'), { x1: D.zero, x2: D.zero });
+    g.current?.style.setProperty('--sg-chart-zero', `${D.zero}px`);
+    return true;
+  };
+  usePainter(painter, draw, morph.sample, moving);
+  /* entrance: each category's bars grow sideways out of the zero line as one (a stack's pieces stay together), one row
+     after another, as upright bars rise */
+  useIsoLayoutEffect(() => {
+    const el = g.current;
+    if (!el || measured === null) return;
+    if (prefersReducedMotion(el)) { fade(el as unknown as HTMLElement, 0, 1, timing.appear); return; }
+    el.querySelectorAll<SVGGElement>('g[data-col]').forEach((r) => {
+      const i = +(r.dataset.i ?? 0);
+      animate(r, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 'bouncy', { delay: Math.min(i * 28, 300), fill: 'backwards' });
+    });
+  }, [measured !== null]);
+  /* the row under the pointer, names included; none below the rows (the axis) */
+  const rowAt = (e: React.PointerEvent) => {
+    if (!(band > 0)) return null;
+    const i = Math.floor((e.clientY - (e.currentTarget as HTMLElement).getBoundingClientRect().top) / band);
+    return i >= 0 && i < n ? i : null;
+  };
+  const point = (e: React.PointerEvent) => { setKbd(false); setActive(rowAt(e)); };
+  const cell = (v: ChartDatum[string]) => (isNum(v) ? fmt(v) : '—');
+  /* the series in their order, as they stand in the row */
+  const rowsFor = (i: number) => shown.map((s) => ({ color: s.color ?? COLOR(series.indexOf(s)), label: s.label, value: cell(data[i][s.key]) }));
+  const name = (i: number) => xFormat(String(data[i][x]));
+  const announce = kbd && active !== null ? `${name(active)}: ${rowsFor(active).map((r) => `${r.label} ${r.value}`).join(', ')}` : '';
+  const table = useBarTable(label, series, data, x, xFormat, fmt);
+  /* the tooltip under the row, or over it in the plot's lower half, from the plot's inline start; it wraps within the
+     plot's width (data.css), so it stays inside the chart at any width */
+  const tipPlace = (i: number, over: boolean): CSSProperties => (over ? { insetInlineStart: 0, top: i * band - 4, transform: 'translateY(-100%)' } : { insetInlineStart: 0, top: (i + 1) * band + 4 });
+  /* the side it goes: under the row in the plot's upper half, over it in the lower, unless the window has no room
+     there and the other side has more (measured once per row shown, not per frame). A row picked by key is brought
+     into view first, as a focused item would be */
+  const [over, setOver] = useState<{ i: number; over: boolean } | null>(null);
+  /* each time a row is shown again its side is measured again (the page may have scrolled) */
+  if (active === null && over !== null) setOver(null);
+  const overNow = active === null ? false : over?.i === active ? over.over : active >= n / 2;
+  useIsoLayoutEffect(() => {
+    const el = box.current?.parentElement;
+    if (active === null || !el) return;
+    if (kbd) el.querySelector('.sg-chart__rowband')?.scrollIntoView?.({ block: 'nearest' });
+    const tip = el.querySelector<HTMLElement>('.sg-chart__tip'), row = el.querySelector('.sg-chart__rowband');
+    if (!tip || !row || over?.i === active) return;
+    const t = tip.getBoundingClientRect(), rr = row.getBoundingClientRect(), vh = el.ownerDocument.documentElement.clientHeight;
+    const below = vh - rr.bottom, above = rr.top, need = t.height + 4;
+    const flip = overNow ? above < need && below > above : below < need && above > below;
+    setOver({ i: active, over: flip ? !overNow : overNow });
+  }, [active, kbd]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <ChartChrome label={label} locale={locale} series={series} hidden={hidden} toggle={toggle} legend={legend} announce={announce} caption={caption} className={className} style={style}
+      table={table}>
+      {/* a touch that lifts leaves the row it tapped shown; tapping elsewhere (a blur) lets it go, and so does a touch
+          the page takes over to scroll (pointercancel) */}
+      <div className="sg-chart__plot" data-orientation="horizontal" tabIndex={0} role="img" aria-label={label}
+        onPointerMove={point} onPointerDown={point} onPointerLeave={(e) => { if (e.pointerType !== 'touch') setActive(null); }} onPointerCancel={() => setActive(null)} onBlur={() => setActive(null)}
+        onKeyDown={(e) => { setKbd(true); plotKeys(e, n, active, setActive); }}>
+        {/* the active row, its name included, behind both columns */}
+        {active !== null && <div data-band className="sg-chart__rowband" aria-hidden="true" style={{ top: active * band, height: band }} />}
+        <div className="sg-chart__cats" aria-hidden="true">
+          {data.map((_, i) => <div key={i} className="sg-chart__cat" data-active={active === i || undefined} data-lines={band < ROW.min ? 1 : undefined} style={{ height: band }}><span data-skip={i % stride === 0 ? undefined : ''}>{name(i)}</span></div>)}
+        </div>
+        <div ref={box} className="sg-chart__area">
+          {measured === null ? <div style={{ height }} /> : <svg width={width} height={height} aria-hidden="true">
+            {G.grid.map(({ t, o, x: at, tx }) => <g key={t} data-grid={t} opacity={o < 1 ? o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={at} x2={at} y1={0} y2={rowsH} /><text className="sg-chart__tick" x={tx} y={height - 6} textAnchor="middle">{labelled && !labelled.has(t) ? '' : tickLabel(t)}</text></g>)}
+            <g ref={g} style={{ '--sg-chart-zero': `${G.zero}px` } as CSSProperties}>
+              {G.rows.map((segs, i) => (
+                <g key={i} data-col data-i={i} className="sg-chart__col">
+                  {/* a piece that has closed to nothing is let go once the move ends (while it moves, it stays for the painter) */}
+                  {segs.filter((q) => q.live || moving).map(({ key, si, d }) => <path key={key} data-bar data-i={i} data-k={key} className="sg-chart__bar" d={d} style={{ fill: series[si].color ?? COLOR(si) }} />)}
+                </g>
+              ))}
+            </g>
+            <line data-axis className="sg-chart__axis" x1={G.zero} x2={G.zero} y1={0} y2={rowsH} />
+          </svg>}
+          {active !== null && <Tip x={0} y={0} w={width} title={name(active)} rows={rowsFor(active)} place={tipPlace(active, overNow)} />}
+        </div>
       </div>
     </ChartChrome>
   );
