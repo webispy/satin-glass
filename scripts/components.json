@@ -314,7 +314,7 @@
    ]
   },
   "Avatar": {
-   "src": "controls.tsx:1289-1303",
+   "src": "controls.tsx:1293-1307",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -345,7 +345,7 @@
    ]
   },
   "AvatarGroup": {
-   "src": "controls.tsx:1324-1344",
+   "src": "controls.tsx:1328-1348",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -382,7 +382,7 @@
    ]
   },
   "Badge": {
-   "src": "controls.tsx:1197-1265",
+   "src": "controls.tsx:1201-1269",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -433,7 +433,7 @@
    ]
   },
   "BadgeAnchor": {
-   "src": "controls.tsx:1266-1276",
+   "src": "controls.tsx:1270-1280",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -934,7 +934,7 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:1442-1509",
+   "src": "controls.tsx:1446-1513",
    "category": "layout",
    "uses": [
     "useLocale"
@@ -982,7 +982,7 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:1512-1518",
+   "src": "controls.tsx:1516-1522",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1010,7 +1010,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:1529-1540",
+   "src": "controls.tsx:1533-1544",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1039,7 +1039,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:1510-1511",
+   "src": "controls.tsx:1514-1515",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1144,7 +1144,8 @@
     "Calendar",
     "Combobox",
     "Select",
-    "Thinking"
+    "Thinking",
+    "ToolCall"
    ],
    "consumers": [],
    "internals": [
@@ -1282,7 +1283,7 @@
    ]
   },
   "ChipGroup": {
-   "src": "controls.tsx:1099-1176",
+   "src": "controls.tsx:1103-1180",
    "category": "controls",
    "uses": [
     "Chip"
@@ -2999,6 +3000,7 @@
     "foundation.css"
    ],
    "pages": [
+    "conversation",
     "conversation-example",
     "lists"
    ],
@@ -4122,7 +4124,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1585-1634",
+   "src": "controls.tsx:1589-1638",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -4440,7 +4442,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:1542-1567",
+   "src": "controls.tsx:1546-1571",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -5557,10 +5559,12 @@
    ]
   },
   "StatusDot": {
-   "src": "controls.tsx:1054-1069",
+   "src": "controls.tsx:1055-1073",
    "category": "controls",
    "uses": [],
-   "usedBy": [],
+   "usedBy": [
+    "ToolCall"
+   ],
    "consumers": [],
    "internals": [
     "utils:cx"
@@ -5571,17 +5575,21 @@
     "sg-statusdot__core",
     "sg-statusdot__disc",
     "sg-statusdot__ink",
+    "sg-statusdot__mark",
     "sg-statusdot__ring",
     "sg-statusdot__svg"
    ],
    "stylesheets": [
-    "controls.css"
+    "controls.css",
+    "data.css"
    ],
    "pages": [
+    "conversation",
     "lists"
    ],
    "suites": [
-    "parts.mjs"
+    "parts.mjs",
+    "toolcall.mjs"
    ]
   },
   "Stepper": {
@@ -5632,7 +5640,7 @@
    ]
   },
   "StreamStatus": {
-   "src": "stream.tsx:71-118",
+   "src": "stream.tsx:57-104",
    "category": "feedback",
    "uses": [
     "useLocale"
@@ -5640,13 +5648,13 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "elapsed:wordsLocale",
     "messages:en",
     "messages:ko",
     "messages:messagesFor",
     "messages:objectParticle",
     "messages:plural",
-    "messages:useLocaleOf",
-    "stream:wordsLocale"
+    "messages:useLocaleOf"
    ],
    "core": [],
    "classes": [
@@ -5664,7 +5672,7 @@
    ]
   },
   "StreamingCaret": {
-   "src": "stream.tsx:42-50",
+   "src": "stream.tsx:28-36",
    "category": "feedback",
    "uses": [],
    "usedBy": [],
@@ -6173,7 +6181,7 @@
    ]
   },
   "Thinking": {
-   "src": "stream.tsx:202-308",
+   "src": "stream.tsx:141-185",
    "category": "feedback",
    "uses": [
     "ChevronDownIcon",
@@ -6183,6 +6191,15 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "elapsed:ElapsedClock",
+    "elapsed:MAX_DELAY",
+    "elapsed:activeIn",
+    "elapsed:formatDuration",
+    "elapsed:settle",
+    "elapsed:spanOf",
+    "elapsed:usable",
+    "elapsed:useFold",
+    "elapsed:wordsLocale",
     "inert:INERT",
     "inert:inertValue",
     "messages:en",
@@ -6191,13 +6208,6 @@
     "messages:objectParticle",
     "messages:plural",
     "messages:useLocaleOf",
-    "stream:MAX_DELAY",
-    "stream:ThinkingClock",
-    "stream:activeIn",
-    "stream:formatDuration",
-    "stream:settle",
-    "stream:usable",
-    "stream:wordsLocale",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -6589,6 +6599,79 @@
     "messagelist.mjs",
     "reduce-motion.mjs",
     "settings.mjs"
+   ]
+  },
+  "ToolCall": {
+   "src": "toolcall.tsx:70-149",
+   "category": "data",
+   "uses": [
+    "ChevronDownIcon",
+    "StatusDot",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "elapsed:ElapsedClock",
+    "elapsed:MAX_DELAY",
+    "elapsed:activeIn",
+    "elapsed:formatDuration",
+    "elapsed:formatSpan",
+    "elapsed:settle",
+    "elapsed:spanOf",
+    "elapsed:usable",
+    "elapsed:useFold",
+    "elapsed:wordsLocale",
+    "inert:INERT",
+    "inert:inertValue",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [
+    "Spring",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-toolcall",
+    "sg-toolcall__chevron",
+    "sg-toolcall__content",
+    "sg-toolcall__count",
+    "sg-toolcall__error",
+    "sg-toolcall__head",
+    "sg-toolcall__heading",
+    "sg-toolcall__line",
+    "sg-toolcall__name",
+    "sg-toolcall__panel",
+    "sg-toolcall__section",
+    "sg-toolcall__summary",
+    "sg-toolcall__time",
+    "sg-toolcall__title",
+    "sg-toolcall__took",
+    "sg-toolcall__trigger",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "conversation"
+   ],
+   "suites": [
+    "matrix.mjs",
+    "toolcall.mjs"
    ]
   },
   "Tooltip": {
@@ -6994,6 +7077,7 @@
     "Thinking",
     "TimePicker",
     "TimeWheel",
+    "ToolCall",
     "WeekdayPicker",
     "Wheel"
    ],
@@ -7113,6 +7197,7 @@
     "TimeWheel",
     "TimelineItem",
     "Toaster",
+    "ToolCall",
     "WeekdayPicker"
    ],
    "consumers": [],
@@ -8273,70 +8358,70 @@
    },
    {
     "name": "StatusDot",
-    "lines": "1054-1069",
+    "lines": "1055-1073",
     "owners": [
      "StatusDot"
     ]
    },
    {
     "name": "ChipGroup",
-    "lines": "1099-1176",
+    "lines": "1103-1180",
     "owners": [
      "ChipGroup"
     ]
    },
    {
     "name": "renderedText",
-    "lines": "1179-1196",
+    "lines": "1183-1200",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "Badge",
-    "lines": "1197-1265",
+    "lines": "1201-1269",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "BadgeAnchor",
-    "lines": "1266-1276",
+    "lines": "1270-1280",
     "owners": [
      "BadgeAnchor"
     ]
    },
    {
     "name": "AVATAR_HUES",
-    "lines": "1278",
+    "lines": "1282",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "Avatar",
-    "lines": "1289-1303",
+    "lines": "1293-1307",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "AvatarGroup",
-    "lines": "1324-1344",
+    "lines": "1328-1348",
     "owners": [
      "AvatarGroup"
     ]
    },
    {
     "name": "CARD_TAGS",
-    "lines": "1354",
+    "lines": "1358",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardInButton",
-    "lines": "1433-1434",
+    "lines": "1437-1438",
     "owners": [
      "Card",
      "CardBody"
@@ -8344,42 +8429,42 @@
    },
    {
     "name": "Card",
-    "lines": "1442-1509",
+    "lines": "1446-1513",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "1510-1511",
+    "lines": "1514-1515",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "1512-1518",
+    "lines": "1516-1522",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "1529-1540",
+    "lines": "1533-1544",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "1542-1567",
+    "lines": "1546-1571",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "1585-1634",
+    "lines": "1589-1638",
     "owners": [
      "PageControl"
     ]
@@ -8798,6 +8883,88 @@
     ]
    }
   ],
+  "elapsed.tsx": [
+   {
+    "name": "wordsLocale",
+    "lines": "14-15",
+    "owners": [
+     "StreamStatus",
+     "Thinking",
+     "ToolCall"
+    ]
+   },
+   {
+    "name": "activeIn",
+    "lines": "17-22",
+    "owners": [
+     "Thinking",
+     "ToolCall"
+    ]
+   },
+   {
+    "name": "MAX_DELAY",
+    "lines": "24-25",
+    "owners": [
+     "Thinking",
+     "ToolCall"
+    ]
+   },
+   {
+    "name": "usable",
+    "lines": "27",
+    "owners": [
+     "Thinking",
+     "ToolCall"
+    ]
+   },
+   {
+    "name": "spanOf",
+    "lines": "29-30",
+    "owners": [
+     "Thinking",
+     "ToolCall"
+    ]
+   },
+   {
+    "name": "formatDuration",
+    "lines": "33-40",
+    "owners": [
+     "Thinking",
+     "ToolCall"
+    ]
+   },
+   {
+    "name": "formatSpan",
+    "lines": "42-51",
+    "owners": [
+     "ToolCall"
+    ]
+   },
+   {
+    "name": "ElapsedClock",
+    "lines": "53-79",
+    "owners": [
+     "Thinking",
+     "ToolCall"
+    ]
+   },
+   {
+    "name": "settle",
+    "lines": "83-88",
+    "owners": [
+     "Thinking",
+     "ToolCall"
+    ]
+   },
+   {
+    "name": "useFold",
+    "lines": "90-154",
+    "owners": [
+     "Thinking",
+     "ToolCall"
+    ]
+   }
+  ],
   "feedback.tsx": [
    {
     "name": "warmUntil",
@@ -9206,7 +9373,8 @@
     "owners": [
      "Accordion",
      "NavigationStack",
-     "Thinking"
+     "Thinking",
+     "ToolCall"
     ]
    },
    {
@@ -9215,7 +9383,8 @@
     "owners": [
      "Accordion",
      "NavigationStack",
-     "Thinking"
+     "Thinking",
+     "ToolCall"
     ]
    }
   ],
@@ -9700,6 +9869,7 @@
      "TimeWheel",
      "TimelineItem",
      "Toaster",
+     "ToolCall",
      "describeWeekdays"
     ]
    },
@@ -9754,12 +9924,13 @@
      "TimeWheel",
      "TimelineItem",
      "Toaster",
+     "ToolCall",
      "describeWeekdays"
     ]
    },
    {
     "name": "en",
-    "lines": "11-110",
+    "lines": "11-117",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9808,12 +9979,13 @@
      "TimeWheel",
      "TimelineItem",
      "Toaster",
+     "ToolCall",
      "describeWeekdays"
     ]
    },
    {
     "name": "ko",
-    "lines": "113-182",
+    "lines": "120-194",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9862,12 +10034,13 @@
      "TimeWheel",
      "TimelineItem",
      "Toaster",
+     "ToolCall",
      "describeWeekdays"
     ]
    },
    {
     "name": "messagesFor",
-    "lines": "184-185",
+    "lines": "196-197",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9916,12 +10089,13 @@
      "TimeWheel",
      "TimelineItem",
      "Toaster",
+     "ToolCall",
      "describeWeekdays"
     ]
    },
    {
     "name": "useLocaleOf",
-    "lines": "187-191",
+    "lines": "199-203",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -9970,12 +10144,13 @@
      "TimeWheel",
      "TimelineItem",
      "Toaster",
+     "ToolCall",
      "WeekdayPicker"
     ]
    },
    {
     "name": "useMessages",
-    "lines": "193-194",
+    "lines": "205-206",
     "owners": [
      "ActionSheet",
      "AvatarGroup",
@@ -11278,72 +11453,22 @@
   ],
   "stream.tsx": [
    {
-    "name": "wordsLocale",
-    "lines": "20-21",
-    "owners": [
-     "StreamStatus",
-     "Thinking"
-    ]
-   },
-   {
-    "name": "activeIn",
-    "lines": "24-29",
-    "owners": [
-     "Thinking"
-    ]
-   },
-   {
-    "name": "MAX_DELAY",
-    "lines": "31-32",
-    "owners": [
-     "Thinking"
-    ]
-   },
-   {
     "name": "StreamingCaret",
-    "lines": "42-50",
+    "lines": "28-36",
     "owners": [
      "StreamingCaret"
     ]
    },
    {
     "name": "StreamStatus",
-    "lines": "71-118",
+    "lines": "57-104",
     "owners": [
      "StreamStatus"
     ]
    },
    {
-    "name": "usable",
-    "lines": "155",
-    "owners": [
-     "Thinking"
-    ]
-   },
-   {
-    "name": "formatDuration",
-    "lines": "157-164",
-    "owners": [
-     "Thinking"
-    ]
-   },
-   {
-    "name": "ThinkingClock",
-    "lines": "166-191",
-    "owners": [
-     "Thinking"
-    ]
-   },
-   {
-    "name": "settle",
-    "lines": "195-200",
-    "owners": [
-     "Thinking"
-    ]
-   },
-   {
     "name": "Thinking",
-    "lines": "202-308",
+    "lines": "141-185",
     "owners": [
      "Thinking"
     ]
@@ -11551,6 +11676,15 @@
     ]
    }
   ],
+  "toolcall.tsx": [
+   {
+    "name": "ToolCall",
+    "lines": "70-149",
+    "owners": [
+     "ToolCall"
+    ]
+   }
+  ],
   "use-bridge.ts": [
    {
     "name": "itemsOf",
@@ -11636,6 +11770,7 @@
      "TimePicker",
      "Timeline",
      "Toaster",
+     "ToolCall",
      "Tooltip",
      "Wheel"
     ]
@@ -11740,6 +11875,7 @@
      "Timeline",
      "TimelineItem",
      "Toaster",
+     "ToolCall",
      "Tooltip",
      "WeekdayPicker",
      "Wheel",
@@ -11811,6 +11947,7 @@
      "Thinking",
      "TimePicker",
      "Toaster",
+     "ToolCall",
      "Tooltip"
     ]
    },
@@ -11862,6 +11999,7 @@
      "TextField",
      "Thinking",
      "TimePicker",
+     "ToolCall",
      "Tooltip"
     ]
    },
@@ -11904,6 +12042,7 @@
      "TextField",
      "Thinking",
      "TimePicker",
+     "ToolCall",
      "Tooltip"
     ]
    },

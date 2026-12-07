@@ -68,6 +68,13 @@ const en = {
   /** Thinking: the header while thinking, around how long it took ("12 seconds", "1 minute 5 seconds"), and when
       there is no duration to give */
   thinking: { active: 'Thinking…', thoughtFor: (duration: string) => `Thought for ${duration}`, complete: 'Thinking complete' },
+  /** the agent components (#19–#21): a state in words (read in a row's description), and a tool call's details */
+  agent: {
+    status: { pending: 'Not started', running: 'Running', waiting: 'Waiting for you', done: 'Done', failed: 'Failed', skipped: 'Not run' },
+    input: 'Arguments', output: 'Result',
+    /** a group of repeated calls, read in the description after the state (the name keeps the ×2 it shows) */
+    calls: (n: number) => plural(n, 'call', 'calls'),
+  },
   /** Composer: the field's name, its one button's names (send, stop the answer, a send being handed off, an answer
       that cannot be stopped, an answer being stopped), the Attach button, the shortcut read with the field (one per
       send key), what an empty draft's button says, the row's group name, the attachment tray's name (when it
@@ -152,6 +159,11 @@ const ko: Messages = {
   },
   stream: { answering: '답변을 작성하고 있습니다', done: '답변을 완료했습니다', stopped: '답변 작성을 중지했습니다', error: '답변을 완료하지 못했습니다' },
   thinking: { active: '생각 중…', thoughtFor: (duration) => `${duration} 동안 생각함`, complete: '생각 완료' },
+  agent: {
+    status: { pending: '시작 전', running: '실행 중', waiting: '응답 대기 중', done: '완료', failed: '실패', skipped: '실행 안 함' },
+    input: '인수', output: '결과',
+    calls: (n) => `${n}회 호출`,
+  },
   composer: {
     field: '메시지', send: '보내기', stop: '답변 중지', sending: '보내는 중', answering: '답변 중', stopping: '중지 중', attach: '파일 첨부',
     hintEnter: 'Enter로 보내고 Shift+Enter로 줄을 바꿉니다.', hintMod: 'Ctrl+Enter 또는 Command+Enter로 보내고 Enter로 줄을 바꿉니다.',

@@ -1601,14 +1601,14 @@
  "StatusDot": {
   "kind": "component",
   "category": "controls",
-  "description": "A small mark for the state of a row: a tool call running, done or failed; a key set or missing. It sits on the text line; the ring of a running mark breathes (stays still under reduced motion). It announces nothing when the state changes: the row or a live region reports the new state once.",
+  "description": "A small mark for the state of a row: a tool call running, done or failed; a plan's step waiting for the user or skipped; a key set or missing. It sits on the text line; the ring of a running mark breathes (stays still under reduced motion). It announces nothing when the state changes: the row or a live region reports the new state once.",
   "props": [
    {
     "name": "status",
     "type": "StatusDotStatus",
     "required": true,
     "default": null,
-    "description": "The state: 'idle' an empty ring (not run, or nothing there), 'running' a ring that breathes around a dot, 'done' a disc with a tick, 'failed' a disc with an exclamation mark. Shape as well as colour sets them apart."
+    "description": "The state: 'idle' an empty ring (not started, or nothing there), 'running' a ring that breathes around a dot, 'waiting' a still ring with two pause bars (stopped for the user), 'done' a disc with a tick, 'failed' a disc with an exclamation mark, 'skipped' an empty ring struck through (did not run, or will not). Shape as well as colour sets them apart."
    },
    {
     "name": "label",
@@ -7752,6 +7752,132 @@
    "RefAttributes"
   ]
  },
+ "ToolCall": {
+  "kind": "component",
+  "category": "data",
+  "description": "A call an agent made to a tool: a row with its state, name, main argument and time, folding out its arguments, result and other details. Repeated calls of one tool are a ToolCall with `count`, the calls inside it.",
+  "props": [
+   {
+    "name": "name",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The tool's name, in the monospace font."
+   },
+   {
+    "name": "status",
+    "type": "ToolCallStatus",
+    "required": true,
+    "default": null,
+    "description": "The call's state (required: a call loaded from history is never shown running by default)."
+   },
+   {
+    "name": "count",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "2 or more: a group of repeated calls of this tool (\"read_file ×2\"), with the calls nested as children; its `status` and times are the group's, given by the app. Left out (or under 2), one call."
+   },
+   {
+    "name": "summary",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The main argument, on the row after the name in one line (an ellipsis when it does not fit); none when left out."
+   },
+   {
+    "name": "error",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Why it failed, on a line under the row (shown while `status` is 'failed')."
+   },
+   {
+    "name": "startedAt",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "When it started, in Unix epoch milliseconds; while running, the row's clock counts from it (no clock when left out)."
+   },
+   {
+    "name": "endedAt",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "When it ended, in Unix epoch milliseconds; with `startedAt`, the time it took is shown once it has finished (no time when either is left out)."
+   },
+   {
+    "name": "clockOffset",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The server's clock minus this device's, in milliseconds (default 0), for a `startedAt` from the server: the running clock reads the same after a reload on a device whose clock is off."
+   },
+   {
+    "name": "input",
+    "type": "ToolCallSection",
+    "required": false,
+    "default": null,
+    "description": "The arguments, under the heading \"Arguments\", with how long they took when given."
+   },
+   {
+    "name": "output",
+    "type": "ToolCallSection",
+    "required": false,
+    "default": null,
+    "description": "The result, under the heading \"Result\", with how long it took when given."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "Other details, before the arguments: a compact KeyValueList (the call that asked for it, where it ran), or the calls of a group. Without these, `input` and `output`, the row does not open."
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Whether the details are shown (controlled; see `defaultOpen`)."
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Whether the details are shown at first, when `open` is not set (default false, even while running)."
+   },
+   {
+    "name": "onOpenChange",
+    "type": "((open: boolean) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the new value when the row is pressed."
+   },
+   {
+    "name": "labels",
+    "type": "{ status?: Partial<Record<ToolCallStatus, string>>; input?: string; output?: string; calls?: (n: number) => string; }",
+    "required": false,
+    "default": "{}",
+    "description": "Words of its own over the locale's built-in ones: each state, the two headings, and the number of calls (each key left out keeps the built-in word)."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words and of the times (default: the theme's, else 'en-US')."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "MessageCopyButton": {
   "kind": "component",
   "category": "data",
@@ -9007,7 +9133,7 @@
   "kind": "alias",
   "category": "controls",
   "description": "A row's state, each with its own shape and tone: not run or unset, running, done or failed.",
-  "definition": "type StatusDotStatus = 'idle' | 'running' | 'done' | 'failed'"
+  "definition": "type StatusDotStatus = 'idle' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped'"
  },
  "StatusDotProps": {
   "kind": "props",
@@ -10295,6 +10421,39 @@
   "kind": "props",
   "category": "data",
   "of": "CodeBlock"
+ },
+ "ToolCallStatus": {
+  "kind": "alias",
+  "category": "data",
+  "description": "A tool call's state: running, done, failed, or skipped (it never ran: skipped, or cancelled before it started).",
+  "definition": "type ToolCallStatus = 'running' | 'done' | 'failed' | 'skipped'"
+ },
+ "ToolCallSection": {
+  "kind": "type",
+  "category": "data",
+  "description": "One part of a call's details: what it holds, and how long that part took.",
+  "props": [
+   {
+    "name": "content",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The part itself: a CodeBlock (`<CodeBlock label=\"JSON\" code={text} />`), a KeyValueList or text."
+   },
+   {
+    "name": "durationMs",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "How long this part took, in milliseconds; shown after its heading (none when left out)."
+   }
+  ],
+  "inherits": []
+ },
+ "ToolCallProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "ToolCall"
  },
  "MessageProps": {
   "kind": "props",

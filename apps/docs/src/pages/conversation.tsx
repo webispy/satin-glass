@@ -1,6 +1,6 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { AttachmentCard, Avatar, Button, Chip, Code, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text } from '@satin-glass/react';
+import { AttachmentCard, Avatar, Button, Chip, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text, ToolCall } from '@satin-glass/react';
 import { Cpu, ListChecks, ListTree, Pencil, SquareCheck, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -11,6 +11,8 @@ import conversationComposerSrc from '../examples/conversation-composer?raw';
 import ConversationMessageList from '../examples/conversation-message-list';
 import conversationMessageListSrc from '../examples/conversation-message-list?raw';
 import ConversationComposerDock from '../examples/conversation-composer-dock';
+import ConversationToolCall from '../examples/conversation-tool-call';
+import conversationToolCallSrc from '../examples/conversation-tool-call?raw';
 import conversationComposerDockSrc from '../examples/conversation-composer-dock?raw';
 
 function Messages() {
@@ -65,6 +67,38 @@ function Messages() {
         </Stack>
       </Demo>
       <Usage example={ConversationMessage} code={conversationMessageSrc} />
+    </Section>
+  );
+}
+
+/* a call that runs while the page is open (3 s, then done), so the clock and the change of state can be seen; Run again
+   starts it over */
+function ToolCalls() {
+  const t = useT();
+  const [run, setRun] = useState(() => ({ at: Date.now(), n: 0 }));
+  const [done, setDone] = useState(false);
+  useEffect(() => { setDone(false); const id = setTimeout(() => setDone(true), 3_000); return () => clearTimeout(id); }, [run]);
+  const json = (o: unknown) => <CodeBlock label="JSON" code={JSON.stringify(o, null, 2)} />;
+  return (
+    <Section id="tool-call" refs={['ToolCall']} title={t({ en: 'Tool call', ko: '도구 호출' })} intro={<L
+      en={<>A call an agent makes to a tool, as a row in its turn: its state, the tool's name, its main argument, and a clock while it runs or the time it took. With details (the arguments, the result, where it ran) the row opens; it starts closed, even while it runs, and finishing does not close what the reader opened. Repeated calls of one tool are one row with <Code>count</Code>, the calls inside it. The state and the times are the app's: <Code>status</Code> is required, so a call loaded from history is never shown running.</>}
+      ko={<>에이전트의 도구 호출 하나를 턴 안의 한 행으로 보여 줍니다. 상태, 도구 이름, 주요 인수, 실행 중에는 타이머, 끝나면 걸린 시간이 나옵니다. 상세(인수, 결과, 실행한 곳)가 있으면 행을 펼칠 수 있습니다. 실행 중에도 처음에는 닫혀 있고, 호출이 끝나도 사용자가 열어 둔 상세는 닫히지 않습니다. 같은 도구를 여러 번 호출했으면 <Code>count</Code>를 지정한 행 하나에 담고, 그 안에 각 호출을 넣습니다. 상태와 시간은 앱이 정합니다. <Code>status</Code>는 필수 옵션이므로, 기록에서 불러온 호출이 실행 중으로 보이는 일은 없습니다.</>} />}>
+      <Demo col data-demo="tool-call" caption={<L en="Run again restarts the test run: its clock counts up, and after 3 seconds it is done." ko="다시 실행을 누르면 테스트가 처음부터 다시 시작됩니다. 타이머가 올라가다가 3초 뒤에 완료됩니다." />}>
+        <div style={{ width: '100%', maxWidth: 560 }}>
+          <ToolCall name="read_file" status="done" summary="src/app.ts" startedAt={0} endedAt={380}
+            input={{ content: json({ path: 'src/app.ts' }), durationMs: 12 }} output={{ content: json({ bytes: 2048, lines: 64 }), durationMs: 368 }} />
+          <ToolCall name="search" status="done" count={2} summary={t({ en: 'tool call', ko: '도구 호출' })} startedAt={0} endedAt={1_240}>
+            <ToolCall name="search" status="done" summary={t({ en: 'tool call', ko: '도구 호출' })} startedAt={0} endedAt={610} />
+            <ToolCall name="search" status="done" summary={t({ en: 'status dot', ko: '상태 표시' })} startedAt={630} endedAt={1_240} />
+          </ToolCall>
+          <ToolCall key={run.n} name="run_tests" status={done ? 'done' : 'running'} summary="pnpm test" startedAt={run.at} endedAt={done ? run.at + 3_000 : undefined}
+            output={{ content: <Text variant="subhead">{done ? t({ en: '128 passed', ko: '128개 통과' }) : t({ en: 'Running…', ko: '실행 중…' })}</Text> }} />
+          <ToolCall name="git_push" status="failed" summary="origin main" startedAt={0} endedAt={2_400} error={t({ en: 'Rejected: the branch has moved on. Pull first.', ko: '거부됨: 브랜치가 앞서 있습니다. 먼저 pull 하세요.' })} />
+          <ToolCall name="deploy" status="skipped" summary={t({ en: 'Stopped before it ran', ko: '실행 전에 중지됨' })} />
+        </div>
+        <Button size="sm" variant="neutral" style={{ alignSelf: 'flex-start' }} onClick={() => setRun((r) => ({ at: Date.now(), n: r.n + 1 }))}>{t({ en: 'Run again', ko: '다시 실행' })}</Button>
+      </Demo>
+      <Usage example={ConversationToolCall} code={conversationToolCallSrc} />
     </Section>
   );
 }
@@ -541,6 +575,7 @@ export function Conversation() {
       en={<>Components for a conversation with a person or an assistant: messages, the list that holds them, and the composer. The text inside an answer is the app's, styled with Prose; the <Link href="#/conversation-example">Conversation example</Link> puts them together on one screen.</>}
       ko={<>사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 메시지, 메시지를 담는 목록, 입력란이 있습니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입히며, <Link href="#/conversation-example">대화 예제</Link>에서 한 화면에 조합한 모습을 볼 수 있습니다.</>} />}>
       <Messages />
+      <ToolCalls />
       <MessageLists />
       <Composers />
       <ComposerDocks />

@@ -1040,10 +1040,11 @@ export const Chip = /* @__PURE__ */ forwardRef<HTMLElement, ChipProps>(function 
 });
 /* ================================================================================================ StatusDot (#127) */
 /** a row's state, each with its own shape and tone: not run or unset, running, done or failed */
-export type StatusDotStatus = 'idle' | 'running' | 'done' | 'failed';
+export type StatusDotStatus = 'idle' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped';
 export type StatusDotProps = {
-  /** the state: 'idle' an empty ring (not run, or nothing there), 'running' a ring that breathes around a dot, 'done' a
-      disc with a tick, 'failed' a disc with an exclamation mark. Shape as well as colour sets them apart */
+  /** the state: 'idle' an empty ring (not started, or nothing there), 'running' a ring that breathes around a dot,
+      'waiting' a still ring with two pause bars (stopped for the user), 'done' a disc with a tick, 'failed' a disc with an
+      exclamation mark, 'skipped' an empty ring struck through (did not run, or will not). Shape as well as colour sets them apart */
   status: StatusDotStatus;
   /** the state in words, for a mark that stands alone ("Key missing", "Search failed"): it is then an image with that
       name. Left out or blank, the mark is hidden from screen readers, for a row whose text already says the state */
@@ -1051,7 +1052,8 @@ export type StatusDotProps = {
   className?: string;
   style?: CSSProperties;
 };
-/** A small mark for the state of a row: a tool call running, done or failed; a key set or missing. It sits on the
+/** A small mark for the state of a row: a tool call running, done or failed; a plan's step waiting for the user or
+    skipped; a key set or missing. It sits on the
     text line; the ring of a running mark breathes (stays still under reduced motion). It announces nothing when the
     state changes: the row or a live region reports the new state once. */
 export function StatusDot({ status, label, className, style }: StatusDotProps) {
@@ -1063,6 +1065,8 @@ export function StatusDot({ status, label, className, style }: StatusDotProps) {
         {status === 'running' && <><circle className="sg-statusdot__ring" cx="6" cy="6" r="5.25" /><circle className="sg-statusdot__core" cx="6" cy="6" r="2.25" /></>}
         {status === 'done' && <><circle className="sg-statusdot__disc" cx="6" cy="6" r="6" /><path className="sg-statusdot__ink" d="M3.5 6.2l1.7 1.7 3.3-3.6" /></>}
         {status === 'failed' && <><circle className="sg-statusdot__disc" cx="6" cy="6" r="6" /><path className="sg-statusdot__ink" d="M6 3.2v3M6 8.9v.01" /></>}
+        {status === 'waiting' && <><circle className="sg-statusdot__ring" cx="6" cy="6" r="5.25" /><path className="sg-statusdot__mark" d="M4.6 4v4M7.4 4v4" /></>}
+        {status === 'skipped' && <><circle className="sg-statusdot__ring" cx="6" cy="6" r="5.25" /><path className="sg-statusdot__mark" d="M2.6 9.4l6.8-6.8" /></>}
       </svg>
     </span>
   );

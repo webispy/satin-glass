@@ -381,9 +381,13 @@ textarea.sg-field__input {
 .sg-statusdot__disc { fill: var(--sg-success); }
 .sg-statusdot[data-status="failed"] .sg-statusdot__disc { fill: var(--sg-danger); }
 .sg-statusdot__ink { fill: none; stroke: var(--sg-on-accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* waiting (stopped for the user, who acts next: the accent) and skipped (will not run: the ring's own grey) are still:
+   only running breathes. Their marks are strokes on the ring's line width */
+.sg-statusdot__mark { fill: none; stroke: var(--sg-label-tertiary); stroke-width: 1.5; stroke-linecap: round; }
+.sg-statusdot[data-status="waiting"] .sg-statusdot__ring, .sg-statusdot[data-status="waiting"] .sg-statusdot__mark { stroke: var(--sg-accent-text); }
 @keyframes sg-statusdot-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }   /* the solid dot keeps the state readable at the dimmest */
 @media (forced-colors: active) {
-  .sg-statusdot__ring, .sg-statusdot[data-status="running"] .sg-statusdot__ring { stroke: CanvasText; }
+  .sg-statusdot__ring, .sg-statusdot[data-status="running"] .sg-statusdot__ring, .sg-statusdot__mark, .sg-statusdot[data-status="waiting"] :is(.sg-statusdot__ring, .sg-statusdot__mark) { stroke: CanvasText; }
   .sg-statusdot__core, .sg-statusdot__disc, .sg-statusdot[data-status="failed"] .sg-statusdot__disc { fill: CanvasText; }
   .sg-statusdot__ink { stroke: Canvas; }
 }
