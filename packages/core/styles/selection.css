@@ -14,6 +14,20 @@
 .sg-check--radio .sg-check__box { border-radius: 50%; }
 .sg-check:active:not([data-disabled="true"]) .sg-check__box { transform: var(--_rm-none, scale(0.9)); transition-duration: var(--sg-duration-instant); }
 .sg-check__input:focus-visible + .sg-check__box { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+/* under the pointer (over the box or its label) an empty box's ring darkens, as a button's surface does; a chosen
+   box keeps its fill, which already says it is chosen (#303). Not on touch, not when disabled (by the control or a
+   fieldset). The ring is set at each theme boundary, so high contrast, from a theme or from the system with no theme,
+   keeps a 2 px ring in the label colour, and a normal theme nested in it gets its own. Only the switch is set there
+   (space toggles: --_chk-hc empty in high contrast, --_chk-n empty elsewhere); the ring is built on the box, so a
+   label colour set closer to it is the one used */
+:root, [data-sg-theme] { --_chk-hc: initial; --_chk-n: ; }
+[data-sg-theme$="-hc"] { --_chk-hc: ; --_chk-n: initial; }
+@media (prefers-contrast: more) { :root:not([data-sg-theme]) { --_chk-hc: ; --_chk-n: initial; } }
+@media (hover: hover) {
+  .sg-check:hover:not([data-disabled="true"]) > .sg-check__input:enabled:not(:checked, :where([type="checkbox"]):indeterminate) + .sg-check__box {
+    box-shadow: inset 0 0 0 var(--_chk-hc, 1.5px)var(--_chk-n, 2px) var(--_chk-hc, var(--sg-label-secondary))var(--_chk-n, var(--sg-label));
+  }
+}
 /* "part chosen" is a checkbox's: a radio is :indeterminate too while no radio of its group is chosen (a RadioGroup
    with no value), and must not look chosen then. :where keeps the weight the high-contrast ring below is set against */
 .sg-check__input:checked + .sg-check__box, .sg-check__input:where([type="checkbox"]):indeterminate + .sg-check__box { background: var(--sg-accent); box-shadow: inset 0 0 0 1.5px var(--sg-accent); }

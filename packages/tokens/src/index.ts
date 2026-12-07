@@ -50,6 +50,9 @@ const light = {
   /* filled danger surfaces with white text (badges, destructive filled buttons) */
   'danger-fill': p.ruby[600],
   'badge-fill': p.ruby[600],   /* a count on an icon */
+  /* the badge's 1 px inner edge: where the fill alone is under 3:1 against the card or page it sits on, a lighter
+     red draws the shape (dark themes, #303); elsewhere none, so a fill an app sets has no red edge */
+  'badge-rim': 'transparent',
   'info': p.azure[600], 'info-soft': rgba(p.azure[500], 0.13), 'info-text': p.azure[700],
   /* between iris-500 (L 0.645) and 600 (0.565), at L 0.60 (#150): 3:1 or more on the page, a grouped page, a card, a
      raised panel and a selected table row, the grouped page the lowest (3.62; iris-500 was 2.97 there), and lighter
@@ -114,6 +117,7 @@ const dark: Semantic = {
   'danger': p.ruby[500], 'danger-soft': rgba(p.ruby[400], 0.18), 'danger-text': p.ruby[300], 'danger-on-soft': p.ruby[200],
   'danger-fill': p.ruby[600],
   'badge-fill': p.ruby[700],   /* a step calmer on a dark bar: the light theme's red glared there */
+  'badge-rim': p.ruby[400],   /* ruby-700 is 2.33:1 on a dark card: the rim is 6.5:1 (#303) */
   'info': p.azure[500], 'info-soft': rgba(p.azure[400], 0.18), 'info-text': p.azure[300],
   'focus-ring': p.iris[400],
   'scrim': 'rgba(0, 0, 0, 0.5)',

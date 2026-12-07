@@ -1544,7 +1544,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:783-840",
+   "src": "table.tsx:810-867",
    "category": "data",
    "uses": [
     "Button",
@@ -2005,7 +2005,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:255-754",
+   "src": "table.tsx:255-781",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -2053,6 +2053,7 @@
     "sg-check__input",
     "sg-check__mark",
     "sg-check__tick",
+    "sg-more-end",
     "sg-table",
     "sg-table--*",
     "sg-table--loading",
@@ -11470,14 +11471,14 @@
    },
    {
     "name": "DataTable",
-    "lines": "255-754",
+    "lines": "255-781",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "783-840",
+    "lines": "810-867",
     "owners": [
      "ColumnChooser"
     ]

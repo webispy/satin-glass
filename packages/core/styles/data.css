@@ -1039,6 +1039,20 @@
 /* a table without a height scrolls sideways only: no vertical scroller (a horizontal scrollbar that takes room would
    otherwise add a vertical one), and vertical swipes go to the page (iOS kept them inside, with its own indicator) */
 .sg-table:not(.sg-table--scroll-y) { overflow-y: hidden; }
+/* (#303) more columns past the inline end: that edge fades over 24 px, as Tabs and the Sidebar fade where more waits.
+   The fade ends at the vertical scrollbar's gutter and leaves the horizontal one whole (--_sb-w, --_sb-h: measured
+   by DataTable); its direction is the nearest dir's (--_tbl-end). Off while the keyboard is in the grid, so a focused
+   cell at the edge is never faded, and in forced colours (system colours stay whole) */
+@media (forced-colors: none) {
+  .sg-table[data-sg-more-end]:not(:has(:focus-visible)) {
+    --_fade-end: calc(100% - var(--_sb-w, 0px));
+    -webkit-mask-image: linear-gradient(to var(--_tbl-end), #000 calc(var(--_fade-end) - 24px), transparent var(--_fade-end), #000 var(--_fade-end)), linear-gradient(#000, #000);
+            mask-image: linear-gradient(to var(--_tbl-end), #000 calc(var(--_fade-end) - 24px), transparent var(--_fade-end), #000 var(--_fade-end)), linear-gradient(#000, #000);
+    -webkit-mask-size: 100% 100%, 100% var(--_sb-h, 0px); mask-size: 100% 100%, 100% var(--_sb-h, 0px);
+    -webkit-mask-position: 0 0, 0 100%; mask-position: 0 0, 0 100%;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  }
+}
 .sg-table--scroll-y { overscroll-behavior-y: contain; }   /* focusable only by script / click (tabIndex -1), never a visible stop */
 .sg-table table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
 .sg-table--compact table { font-size: 13px; }
