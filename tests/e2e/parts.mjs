@@ -142,9 +142,11 @@ if (engine === 'chromium') {
     const cs = [...el.querySelectorAll('[role="radio"]')].map((c) => c.getBoundingClientRect());
     const tops = [...new Set(cs.map((b) => Math.round(b.top)))];
     const sameLine = cs.slice(1).map((b, i) => (Math.round(b.top) === Math.round(cs[i].top) ? +(b.left - cs[i].right).toFixed(1) : null)).filter((x) => x !== null);
-    return { lines: tops.length, gaps: [...new Set(sameLine)], rowGap: tops.length > 1 ? Math.round(tops[1] - cs.find((b) => Math.round(b.top) === tops[0]).bottom) : null };
+    /* the lines' own edges, not their rounded tops: a line at a half pixel (WebKit on Linux) read 8.5 px, then 9 */
+    const first = cs.find((b) => Math.round(b.top) === tops[0]), next = cs.find((b) => Math.round(b.top) === tops[1]);
+    return { lines: tops.length, gaps: [...new Set(sameLine)], rowGap: next ? +(next.top - first.bottom).toFixed(1) : null };
   });
-  ok('chip group: wraps at 390 px, chips 8 px apart in a line and between lines', geo.lines > 1 && geo.gaps.every((x) => Math.abs(x - 8) < 0.6) && geo.rowGap === 8, JSON.stringify(geo));
+  ok('chip group: wraps at 390 px, chips 8 px apart in a line and between lines', geo.lines > 1 && geo.gaps.every((x) => Math.abs(x - 8) < 0.6) && geo.rowGap !== null && Math.abs(geo.rowGap - 8) < 0.6, JSON.stringify(geo));
   ok('chip group: a radio group named by its title', (await p.getByRole('radiogroup', { name: '작업' }).count()) === 1);
   const state = () => g.evaluate((el) => ({ focus: document.activeElement?.textContent, checked: el.querySelector('[aria-checked="true"]')?.textContent, stops: [...el.querySelectorAll('[role="radio"]')].filter((c) => c.tabIndex === 0).length }));
   /* Tab in from the chip before the group's chips (the demo above ends with a remove button) */
