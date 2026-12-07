@@ -1,0 +1,242 @@
+// TaskList (#21) on the docs "Conversation" page ("작업 목록"): an ordered list of steps; rows 36 px with the status mark
+// 14 px from the start and the time 32 px from the end (the check's room kept on every selectable row), in both
+// directions and without subgrid; a neutral line joins each mark to the next, 3 px clear of both, and the last step has
+// none; each row is a button named by its title and described by its state, its time in words and its description,
+// the selected one aria-current="true" with the check; Tab stops on each step, focus alone selects nothing, Enter and
+// Space select; the running step's clock ticks and, once it is done, the time taken replaces it and the next one waits
+// with its own clock; a step added opens over several frames, one removed folds away first, and one given back while
+// it folds opens again from its height; without the check, the times end 8 px from the end; what a step did (its tool
+// calls) sits under the row, their marks under the step's title; at 390 px nothing runs out of the card; the four
+// themes (contrast of the title, a pending title, the time and the description) and forced colours.
+// usage: node tests/e2e/tasklist.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
+// covers: data, controls, css
+import * as pw from './pw.mjs';
+const engine = process.env.BROWSER || 'chromium';
+/* WebKit on macOS moves Tab through text fields only; Alt+Tab goes through every control, as Safari's option does */
+const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
+const b = await pw[engine].launch();
+let failed = 0;
+const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+
+const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}) => {
+  const ctx = await b.newContext({ viewport: { width, height: 900 }, ...ctxOpts });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.GALLERY}/?${q}#/conversation`);
+  await p.locator('[data-demo="task-list"] .sg-tasklist__item').first().waitFor();
+  await p.evaluate(() => document.fonts.ready);
+  await p.locator('[data-demo="task-list"]').scrollIntoViewIfNeeded();
+  return { p, ctx, errs, demo: p.locator('[data-demo="task-list"]') };
+};
+
+/* the steps: row height, the mark's centre from the row's start edge, where the time ends from its end edge */
+const rowsOf = (demo, dir = 'ltr') => demo.evaluate((d, dir) => [...d.querySelectorAll('.sg-tasklist > .sg-tasklist__item')].map((li) => {
+  const h = li.querySelector(':scope > .sg-tasklist__head'), hr = h.getBoundingClientRect();
+  const dot = h.querySelector('.sg-statusdot').getBoundingClientRect(), tm = h.querySelector(':scope > .sg-tasklist__time, :scope > .sg-tasklist__line > .sg-tasklist__time')?.getBoundingClientRect();
+  const mid = dot.left + dot.width / 2;
+  return { h: Math.round(hr.height), dot: Math.round((dir === 'ltr' ? mid - hr.left : hr.right - mid) * 10) / 10, end: tm ? Math.round(dir === 'ltr' ? hr.right - tm.right : tm.left - hr.left) : null, status: li.dataset.status };
+}), dir);
+
+/* ---- rows, the line, names and descriptions, selection ---- */
+{
+  const { p, ctx, errs, demo } = await open();
+  /* the demo's run ends 3 s after it starts, which a slow page load can use up: start it again, then read at once */
+  await demo.getByRole('button', { name: '다시 실행' }).click();
+  const rows = await rowsOf(demo);
+  ok('rows: 36 px, the mark 14 px from the start, the time 32 px from the end on every row that has one',
+    rows.length === 5 && rows.every((r) => r.h === 36 && r.dot === 14) && rows.filter((r) => r.end !== null).length === 2 && rows.filter((r) => r.end !== null).every((r) => r.end === 32), JSON.stringify(rows));
+  ok('rows: an ordered list named 계획', await demo.evaluate((d) => { const ol = d.querySelector('.sg-tasklist'); return ol.tagName === 'OL' && ol.getAttribute('aria-label') === '계획'; }));
+  /* the line: from 3 px under each mark to 3 px over the next; none after the last */
+  const line = await demo.evaluate((d) => {
+    const items = [...d.querySelectorAll('.sg-tasklist > .sg-tasklist__item')], dots = items.map((li) => li.querySelector(':scope > .sg-tasklist__head .sg-statusdot').getBoundingClientRect());
+    return items.map((li, i) => {
+      const s = getComputedStyle(li, '::before');
+      if (s.display === 'none') return null;
+      const r = li.getBoundingClientRect(), top = r.top + parseFloat(s.top), bottom = r.bottom - parseFloat(s.bottom), x = r.left + parseFloat(s.insetInlineStart ?? s.left) + parseFloat(s.borderInlineStartWidth) / 2;
+      return [Math.round((top - dots[i].bottom) * 10) / 10, dots[i + 1] ? Math.round((dots[i + 1].top - bottom) * 10) / 10 : 'none', Math.round((x - (dots[i].left + dots[i].width / 2)) * 10) / 10, s.borderInlineStartStyle];
+    });
+  });
+  ok('the line: 3 px clear of each mark, through the mark\'s centre, solid; none after the last step',
+    line.slice(0, -1).every((l) => l && l[0] === 3 && l[1] === 3 && Math.abs(l[2]) <= 0.25 && l[3] === 'solid') && line.at(-1) === null, JSON.stringify(line));
+  const names = await demo.evaluate((d) => [...d.querySelectorAll('.sg-tasklist > .sg-tasklist__item')].map((li) => {
+    const said = (e) => { const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+    const btn = li.querySelector(':scope > .sg-tasklist__head > button');
+    return [said(btn), btn.getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id)?.textContent).join(' | '), btn.getAttribute('aria-current')];
+  }));
+  ok('names: the titles; descriptions: the state, the time in words, the description; the selected step current',
+    JSON.stringify(names[0]) === JSON.stringify(['저장소 읽기', '완료, 12초', null]) && names[1][0] === '수정 코드 작성' && names[1][1] === '실행 중 | 파일 5개 중 2개' && names[1][2] === 'true'
+      && names[2][1] === '시작 전' && names[3][1] === '시작 전' && names[4][1] === '실행 안 함 | 이번 변경에는 포함되지 않음', JSON.stringify(names));
+  const checks = await demo.evaluate((d) => [...d.querySelectorAll('.sg-tasklist > .sg-tasklist__item > .sg-tasklist__head .sg-tasklist__check')].map((c) => [c.hasAttribute('data-on'), Math.round(c.getBoundingClientRect().width), getComputedStyle(c).opacity]));
+  ok('the check: its room on every step, shown on the selected one only', checks.length === 5 && checks.every((c, i) => c[1] === 16 && c[0] === (i === 1) && (c[2] === '1') === (i === 1)), JSON.stringify(checks));
+  /* the clock outside the button, a timer; the time taken in the row, hidden */
+  const times = await demo.evaluate((d) => { const items = d.querySelectorAll('.sg-tasklist > .sg-tasklist__item'); const tk = items[0].querySelector('.sg-tasklist__time'), ck = items[1].querySelector(':scope > .sg-tasklist__head > .sg-tasklist__time'); return [tk.getAttribute('aria-hidden'), tk.closest('button') !== null, ck.getAttribute('role'), ck.closest('button') === null]; });
+  ok('times: the time taken hidden inside the button, the clock a timer outside it', JSON.stringify(times) === JSON.stringify(['true', true, 'timer', true]), JSON.stringify(times));
+  /* keyboard: a stop on every step; focus selects nothing; Enter and Space select */
+  const shown = () => demo.getByText(/^선택한 단계:/).textContent();
+  const btns = demo.locator('.sg-tasklist > .sg-tasklist__item > .sg-tasklist__head > button');
+  await btns.nth(0).focus();
+  const stops = [];
+  for (let i = 0; i < 7; i++) { stops.push(await p.evaluate(() => { const a = document.activeElement; return a?.closest('.sg-toolcall') ? `tool:${a.querySelector('.sg-toolcall__name')?.textContent}` : a?.querySelector('.sg-tasklist__name')?.textContent ?? a?.textContent?.trim(); })); await p.keyboard.press(TAB); }
+  ok('keyboard: Tab stops on each step in turn, and on the tool call with details between them',
+    JSON.stringify(stops.slice(0, 6)) === JSON.stringify(['저장소 읽기', 'tool:read_file', '수정 코드 작성', 'push 전에 묻기', '테스트 실행', '배포']) && stops[6] === '다시 실행', JSON.stringify(stops));
+  await btns.nth(3).focus();
+  const before = await shown();
+  await p.keyboard.press('Enter');
+  const afterEnter = await shown();
+  await btns.nth(4).focus(); await p.keyboard.press('Space');
+  const afterSpace = await shown();
+  const cur = await btns.evaluateAll((bs) => bs.map((x) => x.getAttribute('aria-current')));
+  ok('keyboard: focus alone selects nothing, Enter and Space select', before === '선택한 단계: 수정 코드 작성' && afterEnter === '선택한 단계: 테스트 실행' && afterSpace === '선택한 단계: 배포' && JSON.stringify(cur) === JSON.stringify([null, null, null, null, 'true']), JSON.stringify({ before, afterEnter, afterSpace, cur }));
+  const ring = await btns.nth(4).evaluate((x) => { const s = getComputedStyle(x); return [x.matches(':focus-visible'), s.outlineStyle, parseFloat(s.outlineOffset) <= 0]; });
+  ok('the focus ring inside the row', ring[0] && ring[1] === 'solid' && ring[2], JSON.stringify(ring));
+  /* what a step did: the tool calls under its row, their marks under the step's title */
+  const kids = await demo.evaluate((d) => { const li = d.querySelector('.sg-tasklist > .sg-tasklist__item'); const title = li.querySelector('.sg-tasklist__name').getBoundingClientRect(); return [...li.querySelectorAll(':scope > .sg-tasklist__children > .sg-toolcall > .sg-toolcall__head .sg-statusdot')].map((x) => Math.round(x.getBoundingClientRect().left - title.left)); });
+  ok('what a step did: its tool calls\' marks start under the step\'s title', kids.length === 2 && kids.every((x) => x === 0), JSON.stringify(kids));
+  ok('rows: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- the running step, then the waiting one ---- */
+{
+  const { p, ctx, errs, demo } = await open();
+  await demo.getByRole('button', { name: '다시 실행' }).click();
+  const run = demo.locator('.sg-tasklist > .sg-tasklist__item').nth(1);
+  const ticks = [];
+  for (let i = 0; i < 5; i++) { ticks.push(await run.locator(':scope > .sg-tasklist__head > .sg-tasklist__time').textContent()); await p.waitForTimeout(450); }
+  ok('running: a m:ss clock that counts up', ticks.every((t) => /^\d+:\d\d$/.test(t)) && ticks.at(-1) > ticks[0], JSON.stringify(ticks));
+  await p.waitForFunction(() => document.querySelectorAll('[data-demo="task-list"] .sg-tasklist > .sg-tasklist__item')[1].dataset.status === 'done', null, { timeout: 6000 });
+  const after = await demo.evaluate((d) => { const items = d.querySelectorAll('.sg-tasklist > .sg-tasklist__item'); const t1 = items[1].querySelector('.sg-tasklist__time'), t2 = items[2].querySelector('.sg-tasklist__time'); return [t1?.tagName, t1?.textContent, items[2].dataset.status, t2?.getAttribute('role'), /^\d+:\d\d$/.test(t2?.textContent ?? '')]; });
+  ok('done: the time taken replaces the clock; the next step waits with its own clock', JSON.stringify(after) === JSON.stringify(['SPAN', '3초', 'waiting', 'timer', true]), JSON.stringify(after));
+  ok('running: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- a step added opens, one removed folds away (motion on) ---- */
+{
+  const { p, ctx, errs, demo } = await open('lang=ko');
+  const watch = (label) => demo.evaluate((d, label) => new Promise((res) => {
+    const ol = d.querySelector('.sg-tasklist'), out = [], t0 = performance.now();
+    [...d.querySelectorAll('button')].find((x) => x.textContent === label).click();
+    const f = () => {
+      const li = ol.querySelector(':scope > [data-key$="notes"]');   /* the key as Children.toArray gives it (".$notes") */
+      out.push(li ? Math.round(li.getBoundingClientRect().height * 10) / 10 : null);
+      if (performance.now() - t0 < 3000 && (li === null ? out.length < 3 : li.style.height !== '' || out.length < 3)) requestAnimationFrame(f);
+      else res({ out, rest: li ? Math.round(li.getBoundingClientRect().height) : null, kept: li?.style.height ?? null });
+    };
+    requestAnimationFrame(f);
+  }), label);
+  const add = await watch('단계 추가');
+  const mid = add.out.filter((v) => v !== null && v > 0 && v < 39.5);
+  ok('added: the row opens over several frames and rests whole', mid.length >= 3 && add.out.slice(0, 4).every((v, i, a) => i === 0 || v >= a[i - 1]) && add.rest === 40 && add.kept === '', JSON.stringify(add));
+  const drop = await watch('단계 빼기');
+  const folding = drop.out.filter((v) => v !== null && v > 0 && v < 39.5);
+  ok('removed: the row folds over several frames, then goes', folding.length >= 3 && drop.out.at(-1) === null, JSON.stringify(drop));
+  /* given back while it folds: it opens again from where it is and rests whole */
+  const back = await demo.evaluate((d) => new Promise((res) => {
+    const btn = (t) => [...d.querySelectorAll('button')].find((x) => x.textContent === t);
+    btn('단계 추가').click();
+    setTimeout(() => {
+      btn('단계 빼기').click();
+      setTimeout(() => {
+        const li = d.querySelector('.sg-tasklist > [data-key$="notes"]'), mid = li.getBoundingClientRect().height;
+        btn('단계 추가').click();
+        const t0 = performance.now(), out = [];
+        const f = () => { const x = d.querySelector('.sg-tasklist > [data-key$="notes"]'); out.push(x ? Math.round(x.getBoundingClientRect().height) : null); if (x && x.style.height !== '' && performance.now() - t0 < 3000) requestAnimationFrame(f); else res({ mid: Math.round(mid), first: out[0], out: out.slice(0, 6), rest: out.at(-1), phase: x?.dataset.phase ?? null, inert: x?.inert, kept: x?.style.height }); };
+        requestAnimationFrame(f);
+      }, 120);
+    }, 700);
+  }));
+  ok('given back while it folds: it opens again from its height and rests whole, not inert', back.mid > 0 && back.mid < 40 && back.first !== null && back.first >= back.mid - 6 && back.rest === 40 && back.phase === null && back.inert === false && back.kept === '', JSON.stringify(back));
+  ok('rows in and out: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- right to left, and no subgrid (Chrome and Edge before 117, forced by applying the fallback's rules) ---- */
+for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) {
+  const { p, ctx, errs, demo } = await open();
+  await demo.getByRole('button', { name: '다시 실행' }).click();
+  await demo.evaluate((d, [dir, fallback]) => {
+    d.dir = dir;
+    if (!fallback) return;
+    const walk = (owner) => { const list = owner.cssRules; for (let i = 0; i < list.length; i++) { const r = list[i]; if (r.conditionText && /not\s*\(grid-template-columns:\s*subgrid\)/.test(r.conditionText)) { const inner = [...r.cssRules].map((x) => x.cssText); inner.forEach((x, k) => owner.insertRule(x, i + 1 + k)); i += inner.length; } else if (r.cssRules) walk(r); } };
+    for (const sh of document.styleSheets) { try { walk(sh); } catch {} }
+  }, [dir, fallback]);
+  const rows = await rowsOf(demo, dir);
+  const clear = await demo.evaluate((d, dir) => [...d.querySelectorAll('.sg-tasklist > .sg-tasklist__item > .sg-tasklist__head')].every((h) => {
+    const tm = h.querySelector('.sg-tasklist__time'), ti = h.querySelector('.sg-tasklist__name'), ch = h.querySelector('.sg-tasklist__check');
+    if (!tm) return true;
+    const a = tm.getBoundingClientRect(), t = ti.getBoundingClientRect(), c = ch.getBoundingClientRect();
+    return dir === 'ltr' ? t.right <= a.left + 0.5 && a.right <= c.left + 0.5 : t.left >= a.right - 0.5 && a.left >= c.right - 0.5;
+  }), dir);
+  const name = `${dir}${fallback ? ', no subgrid' : ''}`;
+  ok(`${name}: rows 36 px, the mark 14 px from the start, the time 32 px from the end, clear of the title and the check`,
+    rows.every((r) => r.h === 36 && r.dot === 14) && rows.filter((r) => r.end !== null).length === 2 && rows.filter((r) => r.end !== null).every((r) => r.end === 32) && clear, JSON.stringify({ rows, clear }));
+  ok(`${name}: no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- steps that cannot be selected (no check): the clock and the time taken end 8 px from the end ---- */
+for (const fallback of [false, true]) {
+  const { p, ctx, errs, demo } = await open();
+  await demo.getByRole('button', { name: '다시 실행' }).click();
+  const ends = await demo.evaluate((d, fallback) => {
+    if (fallback) { const walk = (owner) => { const list = owner.cssRules; for (let i = 0; i < list.length; i++) { const r = list[i]; if (r.conditionText && /not\s*\(grid-template-columns:\s*subgrid\)/.test(r.conditionText)) { const inner = [...r.cssRules].map((x) => x.cssText); inner.forEach((x, k) => owner.insertRule(x, i + 1 + k)); i += inner.length; } else if (r.cssRules) walk(r); } }; for (const sh of document.styleSheets) { try { walk(sh); } catch {} } }
+    /* as a list rendered without `selected`: no check, no room for it */
+    for (const li of d.querySelectorAll('.sg-tasklist > .sg-tasklist__item')) { li.removeAttribute('data-selectable'); li.querySelector(':scope > .sg-tasklist__head .sg-tasklist__check')?.remove(); }
+    return [...d.querySelectorAll('.sg-tasklist > .sg-tasklist__item > .sg-tasklist__head')].map((h) => { const t = h.querySelector('.sg-tasklist__time'); return t ? Math.round(h.getBoundingClientRect().right - t.getBoundingClientRect().right) : null; }).filter((x) => x !== null);
+  }, fallback);
+  ok(`no check${fallback ? ', no subgrid' : ''}: the clock and the time taken end 8 px from the end`, ends.length === 2 && ends.every((x) => x === 8), JSON.stringify(ends));
+  ok(`no check${fallback ? ', no subgrid' : ''}: no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- 390 px ---- */
+{
+  const { p, ctx, errs, demo } = await open('rm=1&lang=ko', 390);
+  const fit = await demo.evaluate((d) => { const card = d.getBoundingClientRect(); return [...d.querySelectorAll('.sg-tasklist__head, .sg-tasklist__time, .sg-tasklist__check, .sg-tasklist__desc, .sg-toolcall__head')].every((x) => { const r = x.getBoundingClientRect(); return r.width === 0 || (r.left >= card.left - 0.5 && r.right <= card.right + 0.5); }); });
+  const cut = await demo.evaluate((d) => {
+    const n = d.querySelector('.sg-tasklist__name'); n.textContent = '저장소의 모든 파일과 그 기록을 읽고 바꿀 곳을 정리해 계획을 세우기, 그리고 더 길게';
+    const st = getComputedStyle(n); return [n.scrollWidth > n.clientWidth, st.textOverflow, Math.round(n.closest('.sg-tasklist__head').getBoundingClientRect().height)];
+  });
+  ok('390 px: everything inside its card', fit);
+  ok('390 px: a long title ends in an ellipsis on one line', cut[0] && cut[1] === 'ellipsis' && cut[2] === 36, JSON.stringify(cut));
+  ok('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
+  ok('390 px: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- the four themes: contrast of a title, a pending title, the time and a description ---- */
+for (const [mode, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light hc', 'mode=light&hc=1'], ['dark hc', 'mode=dark&hc=1']]) {
+  const { p, ctx, errs, demo } = await open(`rm=1&lang=ko&${q}`);
+  const res = await demo.evaluate((d) => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d', { willReadFrequently: true });
+    const rgb = (c) => { g.clearRect(0, 0, 1, 1); g.fillStyle = '#000'; g.fillStyle = c; g.fillRect(0, 0, 1, 1); const x = g.getImageData(0, 0, 1, 1).data; return [x[0], x[1], x[2], x[3] / 255]; };
+    const lum = ([r, gg, bb]) => [r, gg, bb].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const bgOf = (e) => { for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c[3] > 0.99) return c; } return [255, 255, 255, 1]; };
+    const ratio = (e) => { const f = rgb(getComputedStyle(e).color), bg = bgOf(e); const mix = f.map((v, i) => (i < 3 ? v * f[3] + bg[i] * (1 - f[3]) : 1)); const [a, z] = [lum(mix), lum(bg)].sort((x, y) => y - x); return Math.round(((a + 0.05) / (z + 0.05)) * 100) / 100; };
+    const items = d.querySelectorAll('.sg-tasklist > .sg-tasklist__item');
+    return [ratio(items[0].querySelector('.sg-tasklist__name')), ratio(items[3].querySelector('.sg-tasklist__name')), ratio(items[0].querySelector('.sg-tasklist__time')), ratio(d.querySelector('.sg-tasklist__desc'))];
+  });
+  const hc = mode.includes('hc');
+  ok(`${mode}: a title 7:1; a pending title, the time and a description ${hc ? '7' : '4.5'}:1`, res[0] >= 7 && res.slice(1).every((r) => r >= (hc ? 7 : 4.5)), JSON.stringify(res));
+  ok(`${mode}: no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- forced colours (emulated in Chromium) ---- */
+if (engine === 'chromium') {
+  const { p, ctx, demo } = await open('rm=1&lang=ko', 1280, { forcedColors: 'active' });
+  const fc = await demo.evaluate((d) => {
+    const sys = document.createElement('span'); sys.style.cssText = 'color: GrayText; forced-color-adjust: none'; document.body.append(sys); const gray = getComputedStyle(sys).color;
+    sys.style.color = 'CanvasText'; const text = getComputedStyle(sys).color; sys.remove();
+    const li = d.querySelector('.sg-tasklist > .sg-tasklist__item');
+    return { gray, text, line: getComputedStyle(li, '::before').borderInlineStartColor, check: getComputedStyle(d.querySelector('.sg-tasklist__check[data-on]')).color };
+  });
+  ok('forced colours: the line in GrayText, the check in CanvasText', fc.line === fc.gray && fc.check === fc.text, JSON.stringify(fc));
+  await ctx.close();
+}
+
+await b.close();
+console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
+process.exit(failed ? 1 : 0);

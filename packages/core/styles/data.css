@@ -975,6 +975,64 @@
   .sg-toolcall__chevron { color: CanvasText; }
 }
 
+/* ---------------------------------------------------------------- TaskList (#21)
+   An agent's plan: a step a row, as a ToolCall's (36 px, no separators, the control radius on a button's hover fill):
+   its status mark, its title (the callout size, semibold; secondary while not started or skipped), then the clock or
+   the time taken, and ListItem's check room when steps can be selected. A neutral line joins the marks, from under one
+   to over the next (3 px clear of each), down the gutter past a step's description and what it did. What it did sits
+   20 px in, so a ToolCall's mark there stands under the step's title (8 + 12 + 8 px). The time column is laid out
+   through subgrid, so the running clock (outside the button) stands over it, as ToolCall's. */
+.sg-tasklist { list-style: none; margin: 0; padding: 0; color: var(--sg-label); }
+.sg-tasklist__item { position: relative; padding-bottom: 4px; }
+.sg-tasklist__item::before { content: ''; position: absolute; inset-inline-start: 13.25px; top: 27px; bottom: -9px; border-inline-start: 1.5px solid var(--sg-separator); pointer-events: none; }
+.sg-tasklist__item:last-child::before { display: none; }
+:where([data-sg-theme$="-hc"]) .sg-tasklist__item::before { border-color: var(--sg-separator-strong); }
+.sg-tasklist__head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+.sg-tasklist__item[data-selectable] > .sg-tasklist__head { grid-template-columns: minmax(0, 1fr) auto auto; }
+.sg-tasklist__line {
+  grid-row: 1; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; box-sizing: border-box; min-height: 36px; padding: 6px 8px;
+  font-size: var(--sg-text-callout-size); line-height: 20px; color: var(--sg-label); text-align: start;
+}
+.sg-tasklist__trigger {
+  appearance: none; border: 0; margin: 0; width: 100%; background: none; font-family: inherit; cursor: pointer;
+  border-radius: var(--sg-radius-md);
+  transition: background-color var(--sg-duration-instant) ease;
+}
+@media (hover: hover) { .sg-tasklist__trigger:hover { background: var(--sg-fill); } }
+.sg-tasklist__trigger:active { background: var(--sg-fill-strong); }
+.sg-tasklist__trigger:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }   /* inside: rows stack 4 px apart */
+.sg-tasklist__title { grid-column: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sg-tasklist__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.sg-tasklist__item:is([data-status="pending"], [data-status="skipped"]) > .sg-tasklist__head .sg-tasklist__name { color: var(--sg-label-secondary); }
+.sg-tasklist__time {
+  grid-row: 1; grid-column: 2; pointer-events: none; text-align: end; white-space: nowrap; unicode-bidi: isolate;
+  font-size: 13px; line-height: 18px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary);
+}
+.sg-tasklist__item[data-clock] > .sg-tasklist__head > .sg-tasklist__time { min-width: 5ch; }
+/* the clock is in the head's last column when there is no check: it ends where the line's padding does */
+.sg-tasklist__item:not([data-selectable]) > .sg-tasklist__head > .sg-tasklist__time { margin-inline-end: 8px; }
+.sg-tasklist__check { grid-column: 3; flex: none; width: 16px; height: 16px; color: var(--sg-accent-text); opacity: 0; transform: var(--_rm-none, scale(0.5)); transition: var(--_rm-none, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
+.sg-tasklist__check[data-on] { opacity: 1; transform: none; }
+.sg-tasklist__desc { margin: 0; padding-block: 0 4px; padding-inline: 28px 8px; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); overflow-wrap: anywhere; }
+.sg-tasklist__children { padding-inline-start: 20px; }
+/* no subgrid (Chrome and Edge before 117): the row is a flex line, as ToolCall's; a row with a clock keeps a room as
+   wide as the clock's up to 99:59 (5ch) and the clock is placed over it, 8 px from the row's end (32 px past the
+   check's room) */
+@supports not (grid-template-columns: subgrid) {
+  .sg-tasklist__line { display: flex; gap: 8px; }
+  .sg-tasklist__title { flex: 1; }
+  .sg-tasklist__line > .sg-tasklist__time { order: 1; flex: none; }
+  .sg-tasklist__check { order: 2; }
+  .sg-tasklist__item[data-clock] > .sg-tasklist__head > .sg-tasklist__line::before { content: ''; order: 1; flex: none; width: 5ch; font-size: 13px; }
+  .sg-tasklist__head > .sg-tasklist__time { position: absolute; inset-inline-end: 8px; inset-block: 0; display: flex; align-items: center; justify-content: flex-end; }
+  .sg-tasklist__item:not([data-selectable]) > .sg-tasklist__head > .sg-tasklist__time { margin-inline-end: 0; }   /* placed by its inset here */
+  .sg-tasklist__item[data-selectable] > .sg-tasklist__head > .sg-tasklist__time { inset-inline-end: 32px; }
+}
+@media (forced-colors: active) {
+  .sg-tasklist__item::before { border-color: GrayText; }
+  .sg-tasklist__check { color: CanvasText; }
+}
+
 /* ---- the copy glyph (KeyValueList, CodeBlock): the mark, and a check after a copy, cross-faded ---- */
 .sg-copy-glyph { display: grid; width: 16px; height: 16px; }
 .sg-copy-glyph > svg { grid-area: 1 / 1; width: 16px; height: 16px; transition: var(--_rm-none, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
