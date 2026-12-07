@@ -8,7 +8,7 @@ import { cx, mergeRefs, useIsoLayoutEffect, usePresence, useStableId } from './u
 import { Portal } from './foundation';
 import { useMessages } from './messages';
 import { IconButton } from './controls';
-import { AlertIcon, CloseIcon, InfoIcon, SuccessIcon } from './icons';
+import { AlertIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon } from './icons';
 
 /* ================================================================================================ Tooltip */
 /* scanning a toolbar: while a tooltip is open, or within 400 ms of one closing, the next one shows at once — and
@@ -133,7 +133,7 @@ export type BannerProps = {
   className?: string; style?: CSSProperties;
 };
 
-const TONE_ICON = { info: <InfoIcon />, success: <SuccessIcon />, warning: <AlertIcon />, danger: <AlertIcon />, neutral: <InfoIcon /> };
+const TONE_ICON = { info: <InfoIcon />, success: <SuccessIcon />, warning: <AlertIcon />, danger: <ErrorIcon />, neutral: <InfoIcon /> };
 
 /* the gap closes on a short critically damped spring: a height must not overshoot */
 /* dismissed with the focus in it (its close button): the focus goes on to the next control after it, else the one

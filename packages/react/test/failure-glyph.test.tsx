@@ -4,7 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { AlertIcon, AttachmentCard, ErrorIcon, InfoIcon, Message, MessageList } from '../src';
+import { AlertIcon, AttachmentCard, Banner, ErrorIcon, InfoIcon, Message, MessageList } from '../src';
 
 const inner = (el: Element | null | undefined) => el?.innerHTML;
 const glyph = (icon: ReactElement) => { const d = document.createElement('div'); d.innerHTML = renderToStaticMarkup(icon); return inner(d.firstElementChild); };
@@ -33,5 +33,17 @@ describe('the failure glyph', () => {
     await act(async () => { screen.getByRole('button', { name: /earlier/i }).click(); });
     await act(() => Promise.resolve());
     expect(inner(container.querySelector('.sg-messagelist__alert'))).toBe(glyph(<ErrorIcon />));
+  });
+});
+
+describe('Banner', () => {
+  it('danger draws the failure glyph, warning keeps the caution triangle', () => {
+    const icon = (tone: 'danger' | 'warning') => inner(render(<Banner tone={tone} title="T" />).container.querySelector('.sg-banner__icon svg'));
+    expect(icon('danger')).toBe(glyph(<ErrorIcon />));
+    expect(icon('warning')).toBe(glyph(<AlertIcon />));
+  });
+  it('an icon given still replaces the tone\'s', () => {
+    const { container } = render(<Banner tone="danger" title="T" icon={<AlertIcon />} />);
+    expect(inner(container.querySelector('.sg-banner__icon svg'))).toBe(glyph(<AlertIcon />));
   });
 });
