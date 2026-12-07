@@ -333,7 +333,8 @@ function enter(l: Layer, skip?: HTMLElement) {
   focusInto(l.el!, undefined, skip);
 }
 /** A focus trap's release, which gives focus back to where it was when the trap began; `resume()` puts focus back in
-    the trap after its root was hidden (Suspense, Activity) and shown again, and returns the element it focused (null
+    the trap after its root was hidden (Suspense, Activity) and shown again, on the control that had it last (else the
+    first), and returns the element it focused (null
     when it left the focus where it was). `first`: the element it focused as it began. Both are focused without
     scrolling: a panel that scrolls brings them into view itself (#242), and only while they still hold the focus (an
     app's focus handler may have moved it on). */
@@ -368,11 +369,27 @@ export function openedInside(el: HTMLElement, outer: HTMLElement): boolean {
     ancestors that has a shown layer; null when there is none. Where an anchored panel opened at once with a popover
     around it gives the focus back: into that popover, not to the page (#104). */
 export function openedIn(el: HTMLElement): HTMLElement | null {
-  const o = orderOf(el);
+  return shownAround(orderOf(el));
+}
+/* the element of the nearest shown layer among the ancestors of the opening `o` */
+function shownAround(o: LayerOrder | undefined): HTMLElement | null {
   for (let p = o?.parent ?? null; p; p = p.parent) {
     for (let j = stack.length - 1; j >= 0; j--) if (stack[j].order === p && !stack[j].paused && stack[j].el) return stack[j].el;
   }
   return null;
+}
+/** Internal to the React package. Where the focus goes back from the overlay holding `el`, opened inside the one
+    holding `outer` in its own portal, by its own way, before any trap around it took that over (null: nowhere).
+    Undefined when `el` is in no such overlay. A popover opened at once with a dialog inside it
+    (the dialog's effects first, so the focus is already in the dialog) takes this for where it was opened from: the
+    dialog's opener, not the dialog's button (#104). */
+export function wayBackIn(el: Element, outer: HTMLElement): HTMLElement | null | undefined {
+  const inside = (l: Layer) => !!l.el && l.el !== outer && !outer.contains(l.el) && openedInside(l.el, outer);
+  const holder = [...stack].reverse().find((l) => inside(l) && l.el!.contains(el));
+  if (!holder) return undefined;
+  /* the way back it had of its own, before the traps around it (opened at once with it) took it over: theirs lead
+     into each other, and the first of them out to where they were all opened from */
+  return (holder.first ?? holder.back)?.() ?? null;
 }
 /* into a layer's element: `start` (where its trap starts), else its first control that takes the focus, also one out
    of the Tab order (a menu's items, reached by the arrow keys), else the element itself */
@@ -422,6 +439,8 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
   const own = layerOf(root);
   if (own && !own.back && own.el && (own.el === root || root.contains(own.el))) own.back = home;
   traps.push(root);
+  /* where it was opened, read now: a root removed with its portal (unmounted) has none to read when released */
+  const order = orderOf(root);
   const firstOf = () => (initial && root.contains(initial) ? initial : null) ?? root.querySelector<HTMLElement>('[data-autofocus]') ?? focusables(root)[0] ?? root;
   const first = firstOf();
   if (first === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
@@ -468,6 +487,10 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     step(root, document.activeElement, e.shiftKey);
   };
   root.addEventListener('keydown', onKey);
+  /* the last element in the root that had the focus: shown again (resume), the focus goes back there (#104) */
+  let lastIn: HTMLElement | null = document.activeElement instanceof HTMLElement && document.activeElement !== root && root.contains(document.activeElement) ? document.activeElement : null;
+  const onFocusIn = (e: FocusEvent) => { if (e.target instanceof HTMLElement && e.target !== root) lastIn = e.target; };
+  root.addEventListener('focusin', onFocusIn);
   if (above === 'focus') {
     /* the nearest trap above this one, among those opened inside it: it gives the focus here from now on (while this
        one is still set up), and this one gives it where that one would have */
@@ -494,6 +517,8 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
       const innerL = layerOfTrap(inner!), back = innerL?.back;
       /* once this one is gone, the old way on down; once only, as that way may come back here through this layer */
       let busy = false;
+      /* its own way back, before any trap around it takes it over (see wayBackIn) */
+      if (innerL) innerL.first ??= back;
       if (innerL) innerL.back = () => {
         if (here()) return firstOf();
         if (busy) return null;
@@ -507,11 +532,20 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     if (released) return;
     released = true;
     root.removeEventListener('keydown', onKey);
+    root.removeEventListener('focusin', onFocusIn);
     const t = traps.lastIndexOf(root);
     if (t >= 0) traps.splice(t, 1);
     entries.splice(entries.indexOf(entry), 1);
+    /* an opening let go as a new one of the same overlay begins (closeHidden): that one gives the focus its way */
+    if (closingQuietly) return;
     const a = document.activeElement;
     if (!(!a || root.contains(a) || a === document.body)) return;
+    /* opened inside another overlay that is still shown (a popover open with a dialog inside it from the start, the
+       dialog's effects first, so it took the page's control as its opener): its way back leads out of that overlay,
+       so the focus goes into it instead, as an anchored panel's does (#104). Only for one without a trap of its own
+       (a trap around it has already taken this one's way back over), and not when that one is under a modal */
+    const outer = shownAround(order), h = outer && !traps.includes(outer) ? home() : null;
+    if (outer && !traps.includes(outer) && !(h && (outer.contains(h) || layerIndexOf(h) >= layerIndexOf(outer))) && !modalCover(outer, root) && focusInto(outer)) return;
     /* a modal shown since this trap began and hiding the page keeps the focus (#115). Either this trap was closed
        while hidden (Suspense, Activity) and the modal was shown meanwhile outside the hidden tree, or the modal was
        opened from inside this trap (an inline panel) and is still open. Focus already in or above that modal stays;
@@ -562,9 +596,11 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
       /* a modal opened above it meanwhile (outside what was hidden) keeps the focus: this one is under it */
       const mineL = layerOfTrap(root), i = mineL ? stack.indexOf(mineL) : -1;
       if (i >= 0 && stack.slice(i + 1).some((l) => !l.paused && l.modal)) return null;
-      /* what it holds may have changed while hidden: a control gone or disabled gives way to the next, and with
-         nothing to focus left, the panel itself takes it */
-      return land(firstOf());
+      /* the control that had the focus last, if it is still there and can take it; what it holds may have changed
+         while hidden: a control gone or disabled gives way to the first, and with nothing to focus left, the panel
+         itself takes it */
+      const back = lastIn && root.contains(lastIn) && !lastIn.closest('[inert]') && !lastIn.matches(':disabled') ? lastIn : null;
+      return land(back ?? firstOf());
     },
   });
 }
@@ -583,7 +619,7 @@ export function tabFrom(from: HTMLElement, back = false): boolean {
 /* back: where the layer gives focus back to on closing, while that is still in the document; tab: its own Tab from
    an element inside it (see tabFrom); paused: its overlay is hidden for now (Suspense, Activity), so it keeps its place
    in the stack but locks nothing, hides nothing and takes no Escape until it is shown again */
-type Layer = { onEscape: () => void; modal: boolean; el: HTMLElement | null; inert: boolean; back?: () => HTMLElement | null; tab?: (from: HTMLElement, back: boolean) => boolean; paused?: boolean; rank: number; own?: boolean; order?: LayerOrder };
+type Layer = { onEscape: () => void; modal: boolean; el: HTMLElement | null; inert: boolean; back?: () => HTMLElement | null; first?: () => HTMLElement | null; tab?: (from: HTMLElement, back: boolean) => boolean; paused?: boolean; rank: number; own?: boolean; order?: LayerOrder };
 const stack: Layer[] = [];
 
 /* ---- the order of layers (#104). A layer's place is its opening's rank: openings are ranked in the order they are
@@ -785,8 +821,9 @@ export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement 
     /* closed: unless set aside, or another registration still shown holds its element (that one decides when it
        goes; one set aside does not, and will leave no record of its own) */
     if (layer.el && !layer.paused && !stack.some((l) => l.el === layer.el && !l.paused)) gone.set(layer.el, layer);
+    /* closed, unless taken down while set aside (to be shown again in its place), outside a close (closeHidden) */
     const o = layer.order;
-    if (o && !layer.paused && !stack.some((l) => l.order === o)) closed.add(o);
+    if (o && (!layer.paused || closingHidden) && !stack.some((l) => l.order === o)) closed.add(o);
     if (!stack.length) document.removeEventListener('keydown', onKeydown);
     placeHosts(); syncLock(); syncHidden();
   };
@@ -801,6 +838,16 @@ export function inLayerAbove(el: HTMLElement, target: Node | null): boolean {
   return i >= 0 && !!target && layerIndexOf(target) > i;
 }
 export const topLayerCount = () => stack.length;
+let closingHidden = false, closingQuietly = false;
+/** Internal to the React package. Runs `f`, in which a layer removed while set aside (hidden) is closed: its opening
+    is over, and opened again it ranks above what was opened meanwhile, not in its old place. For an overlay closed
+    while an Activity hid it (#104). `quiet`: a focus trap released in `f` leaves the focus where it is (the overlay
+    was opened again meanwhile, and that opening gives it back its own way). */
+export function closeHidden(f: () => void, quiet = false) {
+  const was = [closingHidden, closingQuietly];
+  closingHidden = true; closingQuietly = quiet;
+  try { f(); } finally { [closingHidden, closingQuietly] = was; }
+}
 
 /** Keeps the page's scroll lock (if there is one) until the returned release is called — for an overlay's exit
     animation. Unlocking brings the scrollbar back, which narrows the window: a centred panel still fading out

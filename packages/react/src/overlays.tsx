@@ -42,7 +42,7 @@ export function Dialog({ open, onClose, title, children, icon, tone = 'accent', 
   const id = useStableId('sg-dialog');
   const lightRef = useGlassLight();
   const scroller = usePanelScroll();
-  const release = useRelease();
+  const release = useRelease(panel);
   /* Escape calls the latest onClose, not the one from the render the dialog opened in */
   const close = useRef(onClose); close.current = onClose;
   const { mounted } = useOverlayLifecycle(open, (from) => {
@@ -105,7 +105,7 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
   const id = useStableId('sg-sheet');
   const lightRef = useGlassLight();
   const scroller = usePanelScroll();
-  const release = useRelease();
+  const release = useRelease(panel);
   const swiped = useRef(false);
   const fling = useSwipeRelease(open);
   const close = useRef(onClose); close.current = onClose;
@@ -403,7 +403,7 @@ export type ActionSheetProps = {
 export function ActionSheet({ open, onClose, title, message, actions, cancelLabel: cancelProp, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy }: ActionSheetProps) {
   const words = useMessages(), cancelLabel = cancelProp ?? words.cancel;
   const box = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
-  const release = useRelease();
+  const release = useRelease(box);
   const id = useStableId('sg-as');
   const l1 = useGlassLight();
   const close = useRef(onClose); close.current = onClose;   /* Escape calls the latest onClose */

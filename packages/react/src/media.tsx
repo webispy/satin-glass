@@ -71,7 +71,7 @@ export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onI
   const [sized, setSized] = useState(0);
   const [chrome, setChrome] = useState(true);
   const [zoomed, setZoomed] = useState(false);
-  const release = useRelease();
+  const release = useRelease(root);
   const close = useRef(onClose); close.current = onClose;
   const atRef = useRef(at); atRef.current = at;
   const swiped = useRef(false);

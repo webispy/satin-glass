@@ -40,7 +40,7 @@ const xOf = (tr: string) => Number(/translate\(([-\d.]+)px/.exec(tr)?.[1] ?? NaN
 
 describe('MediaViewer shown again (#105)', () => {
   for (const h of hiders) {
-    it(`${h.name}: a zoomed photo is drawn as the keys take it: zoomed and panned, or (entered again) at 1`, async () => {
+    it(`${h.name}: a zoomed photo is still zoomed, and the keys pan it`, async () => {
       restore = mockFrames();
       const ui = (shown: boolean) => <ThemeProvider theme={createTheme({ reduceMotion: false })}>
         <button id="thumb">thumb</button>{h.wrap(shown, <MediaViewer open onClose={() => {}} items={items} getOrigin={() => document.getElementById('thumb')} aria-label="photos" />)}</ThemeProvider>;
@@ -51,15 +51,7 @@ describe('MediaViewer shown again (#105)', () => {
       const zoomedAt = frameOf().style.transform;
       expect(zoomedAt).toContain('scale(');
       await h.hide(rerender, ui); await h.reveal(rerender, ui); await settle();
-      if (h.name === 'Activity') {
-        /* Activity disconnects every effect, so the opening enters again (#104): the photo is then at 1, drawn so,
-           and the arrow pages, as the viewer takes it to be (the photo looked zoomed while the keys paged it) */
-        expect(frameOf().style.transform).toBe('');
-        expect(screen.getByRole('dialog').hasAttribute('data-zoomed')).toBe(false);
-        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' }); await settle();
-        expect(document.querySelector('.sg-media__count')!.textContent).toBe('2 / 2');
-        return;
-      }
+      /* Activity too: the opening is kept, not entered again (#104) */
       expect(frameOf().style.transform).toBe(zoomedAt);
       expect(screen.getByRole('dialog').hasAttribute('data-zoomed')).toBe(true);
       /* the arrow pans the zoomed photo: it does not page to the next one */
