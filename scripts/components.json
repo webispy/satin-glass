@@ -148,6 +148,7 @@
     "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "settings.mjs"
    ]
   },
@@ -1972,7 +1973,8 @@
     "edge.mjs",
     "interact.mjs",
     "matrix.mjs",
-    "reduce-motion.mjs"
+    "reduce-motion.mjs",
+    "ring-contrast.mjs"
    ]
   },
   "CopyIcon": {
@@ -3496,6 +3498,7 @@
     "matrix.mjs",
     "messagelist.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "selection.mjs",
     "settings.mjs",
     "v05.mjs",
@@ -3560,6 +3563,7 @@
     "edge.mjs",
     "interact.mjs",
     "parts.mjs",
+    "ring-contrast.mjs",
     "v05.mjs"
    ]
   },
@@ -4435,6 +4439,7 @@
     "parts.mjs",
     "prose.mjs",
     "range.mjs",
+    "ring-contrast.mjs",
     "selection.mjs",
     "settings.mjs",
     "site.mjs",
