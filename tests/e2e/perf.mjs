@@ -240,6 +240,13 @@ await p.keyboard.press('Escape'); await p.waitForTimeout(700);
 await measure('sheet open', await tap(p.getByRole('button', { name: '장소 편집' })), 900);
 await expect('sheet open', shown(p.getByRole('dialog')));
 await p.keyboard.press('Escape'); await p.waitForTimeout(600);
+/* the page's first toast likewise: its press took 27.7 ms at x4 against 10.3 ms for a later one (12.6 ms of it a forced
+   style and layout of the first render), and the frame reporters saw one frame dropped there in all three runs (#253) */
+await measure('toast in (first on the page)', await tap(p.getByRole('button', { name: '토스트', exact: true })), 700, p, cdp, { first: true });
+await expect('toast in (first)', shown(p.locator('.sg-toast')));
+/* closed, or gone by itself if the trace took long enough for its 4 s to run out */
+await p.locator('.sg-toast:not([inert]) .sg-toast__close').first().click({ timeout: 1000 }).catch(() => {});
+await p.waitForFunction(() => !document.querySelector('.sg-toast'), null, { timeout: 8000 }); await p.waitForTimeout(500);
 await measure('toast in', await tap(p.getByRole('button', { name: '토스트', exact: true })));
 await expect('toast in', shown(p.locator('.sg-toast')));
 await p.goto(`${GALLERY}/#/inputs`); await p.waitForTimeout(800);
