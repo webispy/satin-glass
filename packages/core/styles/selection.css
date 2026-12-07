@@ -104,9 +104,16 @@
   display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border-radius: calc(var(--_radius) - var(--_nest));
   color: var(--sg-label); font-size: var(--sg-text-item-size); line-height: var(--sg-text-item-line); font-weight: var(--sg-text-item-weight); letter-spacing: var(--sg-text-item-tracking); cursor: pointer; scroll-margin: calc(var(--_nest) - var(--_rim-b, 0px));
 }
-.sg-option[data-active] { background: var(--sg-fill-strong); }
+/* the active option. Moved to by the pointer it has the fill; by the keyboard (data-active="keys", which select.tsx and
+   combobox.tsx set) it also carries the focus ring, since the focus stays on the trigger or the input and the fill is
+   not 3:1 (#355). As a menu's focused row (overlays.css), the ring lies on an opaque plate, the raised ground with the
+   fill over it, at once; 1 px in from the option's edge, so the plate is on both sides of it and the ring never meets
+   the glass. Forced colours draw the outline in either case (their fills are gone) */
+.sg-option[data-active] { background: var(--sg-fill-strong); outline: var(--sg-focus-width) solid transparent; outline-offset: calc(-1 * var(--sg-focus-width)); }
+.sg-option[data-active="keys"] { background-color: var(--sg-bg-elevated); background-image: linear-gradient(var(--sg-fill-strong), var(--sg-fill-strong)); outline-color: var(--sg-focus-ring); outline-offset: -3px; }
+@media (forced-colors: active) { .sg-option[data-active="keys"] { background-image: none; } }
 /* a tap answers before the list closes (touch has no hover) */
-.sg-option:active:not([aria-disabled="true"]) { background: var(--sg-fill-strong); }
+.sg-option:active:not([aria-disabled="true"]):not([data-active="keys"]) { background: var(--sg-fill-strong); }   /* pressed while the keys' ring is on it: the plate stays under the ring */
 @media (forced-colors: active) { .sg-option:active:not([aria-disabled="true"]) { outline: 2px solid Highlight; outline-offset: -2px; } }
 .sg-option[aria-disabled="true"] { color: var(--sg-label-disabled); cursor: default; }
 .sg-option svg:not(.sg-option__check) { width: 18px; height: 18px; flex: none; }

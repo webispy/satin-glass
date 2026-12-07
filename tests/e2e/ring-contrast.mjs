@@ -7,11 +7,12 @@
 // resting pointer and held down, on an opaque plate.
 // And where the ring lies on glass (#355): a DatePicker day (and a chosen one) and year cell, the focused wheel column, a
 // TabBar item (selected or not) and action, a floating Sidebar item (current or not), the glass over black and over
-// white: the ring against the pixels on both sides, a band of the raised ground (none in high contrast).
+// white: the ring against the pixels on both sides, a band of the raised ground (none in high contrast). And a Select's
+// or a Combobox's option the keys moved to (the focus stays on the trigger): ringed on a plate; under the pointer, not.
 // And from the first frame: keyboard focus that lands under a resting pointer, or in a dimmed row, shows its ring on
 // the final ground at once (no fill or opacity still fading under it).
 // usage: node tests/e2e/ring-contrast.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
-// components: Stepper, DataTable, ContextMenu, ActionSheet, DatePicker, TabBar, Sidebar   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: Stepper, DataTable, ContextMenu, ActionSheet, DatePicker, TabBar, Sidebar, Select, Combobox   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 // covers: css
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
@@ -208,6 +209,33 @@ for (const [name, q] of THEMES) {
     await open(/휠로 선택/); await p.keyboard.press('Shift'); await p.locator('.sg-wheel__scroller').last().focus(); await p.waitForTimeout(250);
     const wheel = p.locator('.sg-wheel:has(> .sg-wheel__scroller:focus-visible)');
     await sheet(wheel, colour); glass.wheel = await sides(p, wheel, { pseudo: '::after', edge: 'end' });
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    /* Select and Combobox: the focus stays on the trigger or the input; the option the keys moved to carries the ring,
+       on a plate, and one the pointer moved to has the fill alone */
+    const select = p.getByRole('combobox', { name: '이동 수단', exact: true });
+    await select.scrollIntoViewIfNeeded(); await select.focus(); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(500);
+    await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150);
+    const keyed = p.locator('.sg-option[data-active="keys"]');
+    await sheet(keyed, colour); glass['select option'] = await sides(p, keyed);
+    /* the ringed row is the one the trigger names as active */
+    if (await keyed.getAttribute('id') !== await select.getAttribute('aria-activedescendant')) glass['select option'].r = 0;
+    const at = await p.locator('.sg-option').evaluateAll((os) => os.findIndex((o) => !o.hasAttribute('data-active') && !o.hasAttribute('aria-disabled')));
+    const other = p.locator('.sg-option').nth(at), ob = await other.boundingBox();
+    await p.mouse.move(ob.x + ob.width / 2, ob.y + ob.height / 2); await p.mouse.move(ob.x + ob.width / 2 + 4, ob.y + ob.height / 2); await p.waitForTimeout(150);
+    const pointed = await other.evaluate((e) => ({ active: e.getAttribute('data-active'), ring: getComputedStyle(e).outlineColor }));
+    glass['pointer option'] = { r: pointed.active === '' && /rgba\(0, 0, 0, 0\)|transparent/.test(pointed.ring) ? 99 : 0, ...pointed };
+    /* the keys bring the ring back to the option under the resting pointer, which is then held down: the plate stays */
+    await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(150);
+    await p.mouse.down(); await p.waitForTimeout(150);
+    const held = await other.evaluate((e) => ({ keys: e.getAttribute('data-active') === 'keys', pressed: e.matches(':active') }));
+    glass['option held down'] = { ...(await sides(p, keyed)), ...held };
+    if (!held.keys || !held.pressed) glass['option held down'].r = 0;
+    await p.keyboard.press('Escape'); await p.waitForTimeout(100); await p.mouse.up(); await p.mouse.move(5, 5); await p.waitForTimeout(400);
+    const combo = p.getByRole('combobox', { name: '도시', exact: true });
+    await combo.scrollIntoViewIfNeeded(); await combo.focus(); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(500);
+    await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150);
+    await sheet(keyed, colour); glass['combobox option'] = await sides(p, keyed);
+    if (await keyed.getAttribute('id') !== await combo.getAttribute('aria-activedescendant')) glass['combobox option'].r = 0;
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&${q}#/navigation`); await p.waitForTimeout(600);
     for (const [k, sel] of [['tab', '.sg-tabbar__item:not([aria-selected="true"])'], ['selected tab', '.sg-tabbar__item[aria-selected="true"]'], ['tab bar action', '.sg-tabbar__action'],
