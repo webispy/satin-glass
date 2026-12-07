@@ -1,6 +1,8 @@
 // Frame pacing while each interaction animates, CPU throttled ×4 (Chromium, headless). usage: node tests/e2e/perf.mjs
 import os from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { chromium, GALLERY } from './pw.mjs';
+import { CATEGORIES, FROM, TO, judge } from './presented.mjs';
 /* Rendered on the GPU, as in every user's browser: software rendering (SwiftShader, Playwright's default headless) pays
    a large backdrop blur on the CPU compositor, and its frames say more about the test machine than about the library.
    PERF_RENDER=software measures that way (where no GPU is available). The limits are set on an M1 MacBook Air: CPU
@@ -29,6 +31,54 @@ await p.addInitScript(() => {
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.__long++; window.__longAt.push(e.startTime); } }).observe({ type: 'longtask', buffered: true }); } catch {}
 });
 let failed = 0;
+/* #253, in the shadow for now: what reached the screen, by Chromium's frame reporters (presented.mjs), printed after
+   each sample with the verdict it would give. The rAF sampler still decides, and nothing about the reporters may
+   change that: a trace that cannot start, stop or be read leaves the sample unjudged by them, and tracing off for the
+   rest of the run. `shadow` counts what they would fail and what they could not judge */
+const shadow = { fail: [], invalid: [], controls: true, off: '', cost: [] };
+/* a deadline for the browser's tracing calls: Playwright's stop waits for the browser to say the trace is complete,
+   and a trace that never completes would hold the suite */
+const within = (promise, what, ms = 10_000) => {
+  let timer;
+  return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${what} took over ${ms / 1000} s`)), ms); })]).finally(() => clearTimeout(timer));
+};
+/* a trace around `run`, which ends at the sampler's old boundary (CPU back to ×1); kept going 120 ms more, at ×1, so
+   that the sample's last frames have their outcome. The action's own error wins over the trace's. Any failure turns
+   tracing off for the rest of the run; one that leaves the browser's recording state unknown (a start or stop that
+   timed out) says so, since a trace left recording costs the later samples a little. PERF_TRACES=<dir> keeps each
+   sample's trace there */
+const off = (why) => { shadow.off ||= why; };
+async function traced(name, run) {
+  let started = false;
+  if (!shadow.off) {
+    try { await within(b.startTracing(undefined, { categories: CATEGORIES }), 'starting a trace'); started = true; } catch (e) {
+      const late = / took over /.test(e.message);
+      off(`tracing did not start (${e.message.split('\n')[0]})${late ? '; it may still be recording' : ''}`);
+      if (late) await within(b.stopTracing(), 'stopping a trace').catch(() => {});
+    }
+  }
+  const stop = async () => {
+    if (!started) return null;
+    try { return await within(b.stopTracing(), 'stopping a trace'); } catch (e) { off(`tracing did not stop (${e.message.split('\n')[0]}); it may still be recording`); return null; }
+  };
+  let out;
+  try { out = await run(); } catch (e) { await stop(); throw e; }
+  if (!started) return { out, events: null };
+  const t = performance.now();
+  await new Promise((ok) => setTimeout(ok, 120));
+  const buf = await stop();
+  shadow.cost.push(performance.now() - t);
+  if (!buf) return { out, events: null };
+  if (process.env.PERF_TRACES) {
+    try { writeFileSync(`${process.env.PERF_TRACES}/${name.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 60)}.json`, buf); } catch (e) { console.log(`  (trace not kept: ${e.message.split('\n')[0]})`); }
+  }
+  let events = null;
+  try { events = JSON.parse(buf.toString()).traceEvents; } catch {}
+  if (!Array.isArray(events)) { off('a trace could not be read'); return { out, events: null }; }
+  return { out, events };
+}
+const presented = (events, opts) => !shadow.controls ? { invalid: 'the controls failed', pass: false }
+  : !events ? { invalid: shadow.off || 'no trace', pass: false } : judge(events, opts);
 /* a press at the control's centre, the point found before measuring. Playwright's locator.click() scrolls, checks the
    target and marks it with events inside the page first: work that ran in the measured window at CPU ×4 and counted
    as the library's (a first tab bar tap dropped 1–3 frames that way, and none when pressed at its point) */
@@ -50,23 +100,30 @@ const shown = (loc) => async () => (await loc.count()) > 0;
    it starts within the first three frames, the one late frame only among them and no longer than 100 ms (50–67 ms
    measured); everything after them is judged as any other sample */
 async function measure(name, act, ms = 700, page = p, session = cdp, { first = false } = {}) {
-  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  /* the sampler's first frame is the baseline; the input goes in after it, and every interval from there counts, the
-     input's own handling included (sent before the first frame, it fell in an interval that was left out) */
-  await page.evaluate((ms) => new Promise((ready) => {
-    const s = window.__sample = { d: [] }, l0 = window.__long, a0 = window.__longAt.length;
-    s.result = new Promise((done) => {
-      requestAnimationFrame((t0) => {
-        let last = t0;
-        const f = (now) => { s.d.push(now - last); last = now; if (now - t0 < ms) requestAnimationFrame(f); else done({ d: s.d, long: window.__long - l0, t0, longAt: window.__longAt.slice(a0) }); };
-        requestAnimationFrame(f);
-        ready();
+  const { out: r, events } = await traced(name, async () => {
+    await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    /* the sampler's first frame is the baseline; the input goes in after it, and every interval from there counts, the
+       input's own handling included (sent before the first frame, it fell in an interval that was left out). Its frame
+       time and the last one mark the window of the frame reporters, in the trace's clock */
+    await page.evaluate(({ ms, FROM, TO }) => new Promise((ready) => {
+      const s = window.__sample = { d: [] }, l0 = window.__long, a0 = window.__longAt.length;
+      s.result = new Promise((done) => {
+        requestAnimationFrame((t0) => {
+          let last = t0;
+          performance.mark(FROM, { startTime: t0 });
+          const f = (now) => { s.d.push(now - last); last = now; if (now - t0 < ms) requestAnimationFrame(f); else { performance.mark(TO, { startTime: now }); done({ d: s.d, long: window.__long - l0, t0, longAt: window.__longAt.slice(a0) }); } };
+          requestAnimationFrame(f);
+          ready();
+        });
       });
-    });
-  }), ms);
-  await act();
-  const r = await page.evaluate(() => window.__sample.result);
-  await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    }), { ms, FROM, TO });
+    try {
+      await act();
+      return await page.evaluate(() => window.__sample.result);
+    } finally {
+      await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    }
+  });
   const d = [...r.d].sort((a, b) => a - b), max = d[d.length - 1], p90 = d[Math.floor(d.length * 0.9)], drops = d.filter((x) => x > 25).length;
   const info = name.includes('informational');
   /* the first three frames of a first press: where its warm-up may land */
@@ -74,8 +131,55 @@ async function measure(name, act, ms = 700, page = p, session = cdp, { first = f
   const warmUp = first && (late < 0 || (late < 3 && r.d[late] <= 100)) && r.longAt.every((t) => t < early);
   const pass = info || (drops <= 1 && (r.long === 0 || warmUp));
   if (!pass) failed++;
+  const j = presented(events, { first, long: r.longAt.map((t) => t - r.t0).filter((t) => t >= 0) });
+  const would = j.invalid ? 'cannot judge' : j.pass ? 'would pass' : 'would fail';
+  if (!info && would === 'would fail') shadow.fail.push(name);
+  if (j.invalid) shadow.invalid.push(`${name}: ${j.invalid}`);
   console.log(`${info ? 'INFO' : pass ? 'PASS' : 'FAIL'} ${name}: ${r.d.length} frames, p90 ${p90.toFixed(1)} ms, max ${max.toFixed(1)} ms, >25ms ${drops}, long tasks ${r.long}${first ? ` (first: late frame ${late < 0 ? 'none' : `no. ${late + 1}`}, long tasks from ${r.longAt.map((t) => Math.round(t - r.t0)).join(', ') || '-'} ms, ${Math.round(early - r.t0)} ms allowed)` : ''}`);
+  console.log(`  presented: ${j.invalid ? `cannot judge (${j.invalid})` : `${j.opportunities} frames, dropped ${j.dropped}${j.stalls > 1 ? ` in ${j.stalls} stalls` : ''}${j.warmUp ? ' (the first press\'s warm-up)' : ''}, partial ${j.partial} (${j.rawPartial} reporters), long tasks ${j.long}`}; ${would}`);
 }
+/* the frame reporters' controls, on a page of their own before any sample: a box a script moves every frame is
+   judged clean, and the same box with the main thread held for 150 ms is judged to have dropped frames. When either
+   goes the other way, or cannot be measured, the reporters do not see what they should, and no verdict below counts */
+{
+  let c, cs, abandoned = false;
+  const controls = async () => {
+    c = await b.newPage({ viewport: { width: 600, height: 400 } });
+    cs = await c.context().newCDPSession(c);
+    await c.setContent('<div id="box" style="width: 80px; height: 80px; background: #68f"></div>');
+    await c.evaluate(() => { const el = document.getElementById('box'); const f = (t) => { el.style.transform = `translateX(${(t / 4) % 400}px)`; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await c.waitForTimeout(300);
+    const control = async (hold) => (await traced(`control ${hold}`, async () => {
+      await cs.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      try {
+        await within(c.evaluate(({ FROM, TO, hold }) => new Promise((done) => requestAnimationFrame((t0) => {
+          performance.mark(FROM, { startTime: t0 });
+          if (hold) setTimeout(() => { const end = performance.now() + hold; while (performance.now() < end); }, 100);
+          const f = (now) => { if (now - t0 < 500) requestAnimationFrame(f); else { performance.mark(TO, { startTime: now }); done(); } };
+          requestAnimationFrame(f);
+        })), { FROM, TO, hold }), 'a control');
+      } finally {
+        await within(cs.send('Emulation.setCPUThrottlingRate', { rate: 1 }), 'a control\'s CPU reset').catch(() => {});
+      }
+    })).events;
+    const smooth = presented(await control(0)), held = presented(await control(150));
+    if (abandoned) return;
+    shadow.controls = !smooth.invalid && smooth.dropped === 0 && !held.invalid && held.dropped >= 3;
+    console.log(`presented, controls: a box moving every frame ${smooth.invalid ?? `dropped ${smooth.dropped} of ${smooth.opportunities}`}; held 150 ms ${held.invalid ?? `dropped ${held.dropped} of ${held.opportunities}`}${shadow.controls ? '' : ' — the frame reporters are not seen as expected'}`);
+  };
+  /* one deadline over all of it, on a page of its own: controls that stop answering cannot hold the suite */
+  try {
+    await within(controls(), 'the controls', 30_000);
+  } catch (e) {
+    abandoned = true;
+    shadow.controls = false;
+    console.log(`presented, controls: could not be measured (${e.message.split('\n')[0]})`);
+  } finally {
+    await within(c?.close() ?? Promise.resolve(), 'closing the controls\' page').catch(() => {});
+  }
+}
+/* with the controls failed no verdict counts, so no sample is traced */
+if (!shadow.controls) { shadow.invalid.push('the controls'); off('the controls failed'); }
 await p.goto(`${GALLERY}/#/navigation`); await p.waitForTimeout(800);
 /* the first mouse event on this page is followed, about 200-350 ms later, by one main frame of 35-50 ms in which the
    renderer waits (under 1 ms of its CPU) — also at CPU ×1, with no click, and not on the overview page or a plain one.
@@ -206,6 +310,9 @@ await p.goto(`${GALLERY}/#/table`); await p.waitForTimeout(1200);
   const v = p.locator('[data-demo=table-virtual] .sg-table'); await v.scrollIntoViewIfNeeded(); const vr = await v.boundingBox();
   await measure('virtual table, 5,000 rows: fast wheel scrolling', async () => { await p.mouse.move(vr.x + vr.width / 2, vr.y + 200); for (let i = 0; i < 16; i++) await p.mouse.wheel(0, 400); }, 900);
 }
+if (shadow.off) console.log(`presented: ${shadow.off}; the samples after it were not judged by the frame reporters`);
+if (shadow.cost.length) { const c = [...shadow.cost].sort((a, b) => a - b); console.log(`presented: each sample's trace took ${Math.round(c[c.length >> 1])} ms after it (median; at most ${Math.round(c.at(-1))} ms)`); }
+console.log(`presented (shadow, #253): ${shadow.fail.length} would fail${shadow.fail.length ? `: ${shadow.fail.join('; ')}` : ''}; ${shadow.invalid.length} could not be judged${shadow.invalid.length ? `: ${shadow.invalid.join('; ')}` : ''}`);
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
 await b.close();
 process.exitCode = failed ? 1 : 0;
