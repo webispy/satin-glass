@@ -96,19 +96,30 @@
   --_w: 50px; --_h: 30px; --_t: 26px; --_pad: 2px; --_reach: 6px;
   position: relative; flex: none; display: inline-block;
   width: var(--_w); height: var(--_h); padding: 0; margin: 0; border: 0;
-  border-radius: var(--sg-radius-full);
-  background: var(--sg-groove); box-shadow: var(--sg-depth-inset);   /* the rail is a groove; the knob is raised */
+  border-radius: var(--sg-radius-full); isolation: isolate;
+  background: none;
   cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--sg-duration-base) var(--sg-ease-out);
 }
-.sg-switch[aria-checked="true"], .sg-switch[data-drag="on"] { background: var(--sg-accent); }
-.sg-switch[data-drag="off"] { background: var(--sg-groove); }
+/* the rail is a groove (off) or the accent (on), each a layer of its own that fades by opacity, under the raised knob.
+   With the rail's background colour eased instead, Chrome on an M1 drew one frame of the old colour 200-320 ms after
+   about 3% of toggles, either way (composited frames, while the thumb moved); with the two layers, none in 240.
+   Each layer is all of one state, so a translucent accent shows what is under the switch, as it did */
+.sg-switch::before, .sg-switch::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; box-shadow: var(--sg-depth-inset);
+  transition: opacity var(--sg-duration-base) var(--sg-ease-out);
+}
+.sg-switch::before { background: var(--sg-groove); }
+.sg-switch::after { background: var(--sg-accent); opacity: 0; }
+.sg-switch[aria-checked="true"]::before, .sg-switch[data-drag="on"]::before { opacity: 0; }
+.sg-switch[aria-checked="true"]::after, .sg-switch[data-drag="on"]::after { opacity: 1; }
+.sg-switch[data-drag="off"]::before { opacity: 1; }
+.sg-switch[data-drag="off"]::after { opacity: 0; }
 .sg-switch:disabled { opacity: 0.42; cursor: default; }
 .sg-switch:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-switch__thumb {
   --sg-sw-l: var(--_pad);
   --sg-sw-r: calc(var(--_pad) + var(--_t));
-  position: absolute; top: var(--_pad);
+  position: absolute; z-index: 1; top: var(--_pad);
   width: calc(var(--sg-sw-r) - var(--sg-sw-l)); height: var(--_t);
   /* the edges are measured from the inline start: right to left (foundation.css), from the right edge, so on is at
      the left: the thumb's left edge is at W − r, its width r − l */
