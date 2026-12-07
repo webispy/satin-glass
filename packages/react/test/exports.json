@@ -120,6 +120,7 @@
    "Timeline",
    "TimelineItem",
    "Toaster",
+   "ToolCall",
    "Tooltip",
    "VisuallyHidden",
    "WeekdayPicker",
@@ -275,6 +276,9 @@
    "TimelineStatus",
    "ToastOptions",
    "Tone",
+   "ToolCallProps",
+   "ToolCallSection",
+   "ToolCallStatus",
    "TooltipProps",
    "WeekdayPickerProps",
    "WheelOption",
@@ -351,6 +355,7 @@
    "ScatterChart",
    "Sparkline",
    "Stat",
+   "ToolCall",
    "meterTone",
    "niceTicks",
    "tableToCSV"
@@ -382,7 +387,10 @@
    "SortState",
    "SparklineProps",
    "StatProps",
-   "TableCSVOptions"
+   "TableCSVOptions",
+   "ToolCallProps",
+   "ToolCallSection",
+   "ToolCallStatus"
   ]
  },
  "./feedback": {

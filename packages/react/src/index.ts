@@ -30,6 +30,7 @@ export * from './timeline';
 export * from './table';
 export * from './keyvalue';
 export * from './codeblock';
+export * from './toolcall';
 export * from './message';
 export * from './messagelist';
 export * from './attachment';

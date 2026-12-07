@@ -20,16 +20,19 @@ describe('StatusDot', () => {
     expect(img.tabIndex).toBe(-1);
   });
   it('each state draws its own shape, the same on the server', () => {
-    const shapes = (['idle', 'running', 'done', 'failed'] as const).map((status) => {
+    const shapes = (['idle', 'running', 'done', 'failed', 'waiting', 'skipped'] as const).map((status) => {
       const html = renderToString(createElement(StatusDot, { status }));
       const { container } = render(<StatusDot status={status} />);
       expect(container.innerHTML).toBe(html);
       cleanup();
       return [...html.matchAll(/class="sg-statusdot__(\w+)"/g)].map((m) => m[1]).join('+');
     });
-    expect(shapes).toEqual(['svg+ring', 'svg+ring+core', 'svg+disc+ink', 'svg+disc+ink']);
+    expect(shapes).toEqual(['svg+ring', 'svg+ring+core', 'svg+disc+ink', 'svg+disc+ink', 'svg+ring+mark', 'svg+ring+mark']);
     /* the tick and the exclamation are different glyphs */
     const ink = (status: 'done' | 'failed') => render(<StatusDot status={status} />).container.querySelector('.sg-statusdot__ink')!.getAttribute('d');
     expect(ink('done')).not.toBe(ink('failed'));
+    /* the pause bars and the strike are different marks */
+    const mark = (status: 'waiting' | 'skipped') => render(<StatusDot status={status} />).container.querySelector('.sg-statusdot__mark')!.getAttribute('d');
+    expect(mark('waiting')).not.toBe(mark('skipped'));
   });
 });

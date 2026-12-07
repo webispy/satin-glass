@@ -911,6 +911,70 @@
   }
 }
 
+/* ---------------------------------------------------------------- ToolCall (#19)
+   A row in an agent's turn: the status mark, the tool's name in the monospace font (×n for repeated calls), its main
+   argument in the secondary colour, then the clock or the time taken, and a chevron when it has details. 36 px rows
+   (many calls stack in one turn), no separators, the control radius on its hover fill. The time taken sits in the
+   row's middle column (hidden from screen readers); the running clock is outside the button (its name stays the same
+   as the call runs), laid over that column through subgrid, as Thinking's clock, with room for 10:00. The details
+   are indented to the name (8 + 12 + 8 px) and fold with Thinking's motion (script). An error is a line under the
+   row, in the body colour (the mark is the danger sign). */
+.sg-toolcall { color: var(--sg-label); }
+.sg-toolcall__head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; }
+.sg-toolcall__line {
+  grid-row: 1; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; box-sizing: border-box; min-height: 36px; padding: 6px 8px;
+  font-size: 14px; line-height: 20px; color: var(--sg-label); text-align: start;
+}
+/* a row with nothing to open keeps the chevron's room, so its time stands where the others' do */
+.sg-toolcall__line:not(button)::after { content: ''; grid-column: 3; width: 16px; }
+.sg-toolcall__trigger {
+  appearance: none; border: 0; margin: 0; width: 100%; background: none; font-family: inherit; cursor: pointer;
+  border-radius: var(--sg-radius-md);
+  transition: background-color var(--sg-duration-instant) ease;
+}
+@media (hover: hover) { .sg-toolcall__trigger:hover { background: var(--sg-fill); } }
+.sg-toolcall__trigger:active { background: var(--sg-fill-strong); }
+.sg-toolcall__trigger:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }   /* inside: rows stack 0 px apart */
+.sg-toolcall__title { grid-column: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sg-toolcall__title > .sg-statusdot { vertical-align: 0; }
+.sg-toolcall__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--sg-font-mono); font-size: 13px; }
+.sg-toolcall__count { flex: none; margin-inline-start: -4px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
+.sg-toolcall__summary { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sg-label-secondary); }
+.sg-toolcall__chevron { grid-column: 3; flex: none; width: 16px; height: 16px; color: var(--sg-label-tertiary); }
+.sg-toolcall[data-open] > .sg-toolcall__head .sg-toolcall__chevron { transform: rotate(180deg); }
+.sg-toolcall__time {
+  grid-row: 1; grid-column: 2; pointer-events: none; text-align: end; white-space: nowrap; unicode-bidi: isolate;
+  font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary);
+}
+.sg-toolcall[data-status="running"] > .sg-toolcall__head > .sg-toolcall__time { min-width: 5ch; }
+.sg-toolcall__error { margin: 0; padding-block: 0 6px; padding-inline: 28px 8px; font-size: 13px; line-height: 18px; color: var(--sg-label); overflow-wrap: anywhere; }
+.sg-toolcall__panel { height: 0; overflow: hidden; }
+.sg-toolcall[data-open] > .sg-toolcall__panel { height: auto; }
+.sg-toolcall__content { display: flow-root; padding-block: 2px 12px; padding-inline: 28px 8px; }
+.sg-toolcall__content > * + * { margin-block-start: 10px; }
+.sg-toolcall[data-open] > .sg-toolcall__panel > .sg-toolcall__content { --_rm-fade-in: var(--_rm) sg-fade-in-plain var(--sg-duration-fast) ease backwards; animation: var(--_rm-fade-in, none); }
+/* nested calls (a group's) start 20 px in, their own 28 px indent under the group's name, and reach the row's end:
+   their times end where the group's does */
+.sg-toolcall__content > .sg-toolcall { margin-inline: -8px; }
+.sg-toolcall__content > .sg-toolcall + .sg-toolcall { margin-block-start: 0; }
+.sg-toolcall__heading { display: flex; gap: 6px; margin-block-end: 6px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--sg-label-secondary); }
+.sg-toolcall__took { font-weight: 450; font-variant-numeric: tabular-nums; }
+/* no subgrid (Chrome and Edge before 117): the row is a flex line of the title, the time taken (its own width) and
+   the chevron's room; a running row keeps a room as wide as the clock's (its font, 5ch) and the clock is placed over
+   it, 32 px from the row's end (the padding, the chevron and the gap), as Thinking's. Child combinators: the calls of
+   a group keep their own */
+@supports not (grid-template-columns: subgrid) {
+  .sg-toolcall > .sg-toolcall__head > .sg-toolcall__line { display: flex; gap: 8px; }
+  .sg-toolcall > .sg-toolcall__head > .sg-toolcall__line > .sg-toolcall__title { flex: 1; }
+  .sg-toolcall > .sg-toolcall__head > .sg-toolcall__line > .sg-toolcall__time { order: 1; flex: none; }
+  .sg-toolcall > .sg-toolcall__head > .sg-toolcall__line > .sg-toolcall__chevron, .sg-toolcall > .sg-toolcall__head > .sg-toolcall__line::after { order: 2; flex: none; }
+  .sg-toolcall[data-status="running"] > .sg-toolcall__head > .sg-toolcall__line::before { content: ''; order: 1; flex: none; width: 5ch; font-size: 13px; }
+  .sg-toolcall > .sg-toolcall__head > .sg-toolcall__time { position: absolute; inset-inline-end: 32px; inset-block: 0; display: flex; align-items: center; justify-content: flex-end; }
+}
+@media (forced-colors: active) {
+  .sg-toolcall__chevron { color: CanvasText; }
+}
+
 /* ---- the copy glyph (KeyValueList, CodeBlock): the mark, and a check after a copy, cross-faded ---- */
 .sg-copy-glyph { display: grid; width: 16px; height: 16px; }
 .sg-copy-glyph > svg { grid-area: 1 / 1; width: 16px; height: 16px; transition: var(--_rm-none, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
