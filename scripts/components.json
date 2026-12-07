@@ -227,6 +227,7 @@
     "matrix.mjs",
     "pickers.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "touch.mjs"
    ]
   },
@@ -850,6 +851,7 @@
     "messagelist.mjs",
     "reduce-motion.mjs",
     "requests.mjs",
+    "ring-contrast.mjs",
     "settings.mjs"
    ]
   },
@@ -1007,6 +1009,7 @@
     "pickers.mjs",
     "range.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "selection.mjs"
    ]
   },
@@ -1833,6 +1836,7 @@
     "edge.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "selection.mjs",
     "v05.mjs",
     "v06.mjs"
@@ -2347,6 +2351,7 @@
     "pickers.mjs",
     "range.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "selection.mjs",
     "touch.mjs",
     "v05.mjs",
@@ -2519,6 +2524,7 @@
     "pickers.mjs",
     "range.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "selection.mjs",
     "touch.mjs",
     "v05.mjs",
@@ -2600,6 +2606,7 @@
     "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "settings.mjs",
     "v05.mjs"
    ]
@@ -2804,6 +2811,7 @@
     "messagelist.mjs",
     "reduce-motion.mjs",
     "release-velocity.mjs",
+    "ring-contrast.mjs",
     "rtl.mjs",
     "settings.mjs",
     "v05.mjs"
@@ -2940,6 +2948,7 @@
     "matrix.mjs",
     "messagelist.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "settings.mjs",
     "site.mjs",
     "stream.mjs",
@@ -4280,7 +4289,8 @@
     "edge.mjs",
     "interact.mjs",
     "matrix.mjs",
-    "reduce-motion.mjs"
+    "reduce-motion.mjs",
+    "ring-contrast.mjs"
    ]
   },
   "Pagination": {
@@ -4470,6 +4480,7 @@
     "matrix.mjs",
     "messagelist.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "selection.mjs",
     "settings.mjs",
     "site.mjs",
@@ -4992,6 +5003,7 @@
     "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "settings.mjs",
     "site.mjs"
    ]
@@ -5226,6 +5238,7 @@
     "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "selection.mjs",
     "settings.mjs",
     "textarea.mjs",
@@ -5330,6 +5343,7 @@
     "matrix.mjs",
     "reduce-motion.mjs",
     "release-velocity.mjs",
+    "ring-contrast.mjs",
     "settings.mjs",
     "touch.mjs",
     "v05.mjs"
@@ -5385,6 +5399,7 @@
     "messagelist.mjs",
     "overflow.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "rtl.mjs",
     "settings.mjs",
     "sidebar.mjs",
@@ -5432,6 +5447,7 @@
     "*"
    ],
    "suites": [
+    "ring-contrast.mjs",
     "sidebar.mjs",
     "site.mjs"
    ]
@@ -5563,6 +5579,7 @@
     "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "rtl.mjs",
     "settings.mjs",
     "touch.mjs"
@@ -5975,6 +5992,7 @@
     "overflow.mjs",
     "parts.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "touch.mjs"
    ]
   },
@@ -6061,6 +6079,7 @@
     "overflow.mjs",
     "parts.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "touch.mjs"
    ]
   },
@@ -6088,7 +6107,8 @@
    "suites": [
     "data.mjs",
     "interact.mjs",
-    "reduce-motion.mjs"
+    "reduce-motion.mjs",
+    "ring-contrast.mjs"
    ]
   },
   "Tabs": {
@@ -6679,6 +6699,7 @@
     "matrix.mjs",
     "pickers.mjs",
     "reduce-motion.mjs",
+    "ring-contrast.mjs",
     "selection.mjs",
     "touch.mjs",
     "v05.mjs",
@@ -6904,6 +6925,7 @@
     "messagelist.mjs",
     "reduce-motion.mjs",
     "requests.mjs",
+    "ring-contrast.mjs",
     "settings.mjs"
    ]
   },
@@ -7144,6 +7166,7 @@
    ],
    "suites": [
     "pickers.mjs",
+    "ring-contrast.mjs",
     "touch.mjs",
     "wheel-motion.mjs"
    ]

@@ -165,10 +165,16 @@
 }
 @media (hover: hover) { .sg-day:hover:not([aria-disabled="true"]):not([aria-pressed="true"]) { background: var(--sg-fill); } }
 .sg-day:active:not([aria-disabled="true"]) { transform: var(--_rm-none, scale(0.9)); }
-.sg-day:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+/* (#355) the ring lies outside the day, on the panel's glass, and so on whatever the glass shows: it is drawn with the
+   theme's raised ground on both sides (1 px, the 2 px ring, 1 px: the footprint the ring always had), which the token
+   build checks the ring against in every theme. Raised over its neighbours (every day is at 1), so a later day does
+   not cover the backing where the days touch. Forced colours drop the shadow and keep the system outline; high
+   contrast, whose glass is opaque, has no band (foundation.css) */
+.sg-day:focus-visible { z-index: 2; outline: var(--sg-focus-outline); outline-offset: 1px; box-shadow: 0 0 0 4px var(--_sg-focus-back, var(--sg-bg-elevated)); }
 .sg-day[data-outside] { color: var(--sg-label-tertiary); }
 .sg-day[data-today] { color: var(--sg-accent-text); font-weight: 750; }
 .sg-day[data-today]::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.sg-day[aria-pressed="true"]:focus-visible { box-shadow: 0 0 0 4px var(--_sg-focus-back, var(--sg-bg-elevated)), var(--sg-depth-raised-accent); }   /* the backing over the depth's shadows */
 .sg-day[aria-pressed="true"] { background: var(--sg-accent); background-image: var(--sg-depth-sheen-accent); box-shadow: var(--sg-depth-raised-accent); color: var(--sg-on-accent); font-weight: 700; }
 .sg-day[aria-pressed="true"]::after { background: var(--sg-on-accent); }
 .sg-day[aria-disabled="true"] { color: var(--sg-label-disabled); cursor: default; text-decoration: line-through; text-decoration-thickness: 1px; }
@@ -186,6 +192,7 @@
 /* in a range the chosen days' accent is a face behind the number (the number never moves; the face opens from its
    centre) */
 .sg-calendar__grid[aria-multiselectable] .sg-day[aria-pressed="true"] { background: none; box-shadow: none; }
+.sg-calendar__grid[aria-multiselectable] .sg-day[aria-pressed="true"]:focus-visible { box-shadow: 0 0 0 4px var(--_sg-focus-back, var(--sg-bg-elevated)); }
 .sg-day__face {
   position: absolute; inset: 0; z-index: -1; border-radius: 50%; pointer-events: none;
   background: var(--sg-accent); background-image: var(--sg-depth-sheen-accent); box-shadow: var(--sg-depth-raised-accent);
@@ -263,10 +270,14 @@
    faded like other disabled controls */
 .sg-wheels[data-disabled], .sg-wheel[data-disabled]:not(.sg-wheels > .sg-wheel) { opacity: 0.42; }
 .sg-wheel[data-disabled] .sg-wheel__scroller { overflow-y: hidden; cursor: default; touch-action: none; }
-/* keyboard focus rings the band of the focused column */
+/* keyboard focus rings the band of the focused column. (#355) The ring is on the glass beside the lens, so it is drawn
+   with the theme's raised ground on both sides (a frame, 1 px, the 2 px ring, 1 px, inside the band's edge; its middle
+   stays clear, so the lens and the digits show through). Kept in high contrast too, where the ring meets the lens's
+   edge at about 3:1 without it */
 .sg-wheel:has(> .sg-wheel__scroller:focus-visible)::after {
   content: ""; position: absolute; z-index: 2; left: 0; right: 0; top: calc(50% - var(--_row, 36px) / 2); height: var(--_row, 36px);
-  border-radius: calc(var(--_radius) - var(--_nest)); outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); pointer-events: none;
+  border-radius: calc(var(--_radius) - var(--_nest)); outline: var(--sg-focus-outline); outline-offset: -3px; pointer-events: none;
+  box-shadow: inset 0 0 0 4px var(--sg-bg-elevated);
 }
 .sg-wheels__sep { position: relative; z-index: 1; align-self: center; padding-bottom: 2px; font-size: 20px; line-height: 24px; font-weight: 600; color: var(--sg-label); }
 .sg-timewheel { width: fit-content; min-width: 216px; max-width: 100%; margin-inline: auto; padding-inline: 14px; }   /* as wide as its columns: no empty groove on either side */
@@ -323,8 +334,10 @@
 }
 @media (hover: hover) { .sg-calendar__cell:hover:not([aria-disabled="true"]):not([aria-selected="true"]) { background: var(--sg-fill-hover); } }
 .sg-calendar__cell:active:not([aria-disabled="true"]) { transform: var(--_rm-none, scale(0.965)); }
-.sg-calendar__cell:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.sg-calendar__cell:focus-visible { z-index: 1; outline: var(--sg-focus-outline); outline-offset: 1px; box-shadow: 0 0 0 4px var(--_sg-focus-back, var(--sg-bg-elevated)); }   /* backed as a day's (above) */
 .sg-calendar__cell[data-current] { color: var(--sg-accent-text); box-shadow: inset 0 0 0 1.5px var(--sg-accent-text); }
+.sg-calendar__cell:focus-visible::before, .sg-day:focus-visible > .sg-day__face { box-shadow: var(--_sg-focus-lift, none); }   /* its shadow would fall on the band (foundation.css) */
+.sg-calendar__cell[data-current]:focus-visible { box-shadow: inset 0 0 0 1.5px var(--sg-accent-text), 0 0 0 4px var(--_sg-focus-back, var(--sg-bg-elevated)); }
 .sg-calendar__cell[aria-selected="true"] { color: var(--sg-on-accent); font-weight: 700; }
 .sg-calendar__cell[aria-selected="true"]::before { opacity: 1; transform: none; }
 .sg-calendar__cell[aria-disabled="true"] { color: var(--sg-label-disabled); cursor: default; }

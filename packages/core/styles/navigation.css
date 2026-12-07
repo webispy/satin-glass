@@ -114,7 +114,11 @@
 .sg-tabbar__icon { position: relative; display: inline-flex; transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }
 .sg-tabbar__item[aria-selected="true"], .sg-tabbar__item[data-hover] { color: var(--sg-accent-text); }
 .sg-tabbar__item:active .sg-tabbar__icon { transform: var(--_rm-none, scale(0.9)); }
-.sg-tabbar__item:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* (#355) the ring lies on the bar's glass: it is drawn with the theme's raised ground on both sides (a frame inside the
+   item's edge, 1 px, the 2 px ring, 1 px), which the token build checks the ring against in every theme. The middle
+   stays clear, so the drop shows through as it travels. Forced colours drop the shadow and keep the system outline;
+   high contrast has no band (foundation.css) */
+.sg-tabbar__item:focus-visible { outline: var(--sg-focus-outline); outline-offset: -3px; box-shadow: inset 0 0 0 4px var(--_sg-focus-back, var(--sg-bg-elevated)); }
 /* badge: sits on the glyph's top-right corner, only its inner edge overlapping (4 px), with a ring that
    cuts it out of the glyph; tab-bar size (16 px, 10 px digits) so it reads as a mark, not a button */
 .sg-tabbar__icon > .sg-badge { position: absolute; top: -5px; left: calc(100% - 7px); height: 16px; min-width: 16px; padding: 0 4.5px; font-size: 10px; letter-spacing: 0; box-shadow: var(--_rim), 0 0 0 1.5px color-mix(in oklab, var(--sg-glass-fill-strong), var(--sg-label) 6%); }   /* its ring is the bar's own glass, so it parts the badge from the glyph without reading as an outline (an opaque ring was a dark border in dark themes) */
@@ -129,7 +133,7 @@
 }
 @media (hover: hover) { .sg-tabbar__action:hover { background: var(--sg-fill); } }
 .sg-tabbar__action:active .sg-tabbar__icon { transform: var(--_rm-none, scale(0.9)); }
-.sg-tabbar__action:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+.sg-tabbar__action:focus-visible { outline: var(--sg-focus-outline); outline-offset: -3px; box-shadow: inset 0 0 0 4px var(--_sg-focus-back, var(--sg-bg-elevated)); }   /* backed as a tab's (above) */
 .sg-tabbar__action svg { width: 24px; height: 24px; }
 /* compact: icons only */
 /* the label stays in the accessibility tree (visually hidden), so a tab's name is its label (+ badge) as in the full bar */
@@ -144,7 +148,7 @@
    --sg-size-bar-inset), or attached: an opaque surface flush with the start edge, for dense screens (8.4)
    ============================================================================================ */
 /* the glass clips; an inner element scrolls (a scrolling glass would let its pointer highlight grow the scroll area) */
-.sg-sidebar { display: flex; flex-direction: column; width: 260px; --_radius: var(--sg-radius-xl); }
+.sg-sidebar { display: flex; flex-direction: column; width: 260px; --_radius: var(--sg-radius-xl); --_sb-ring-back: initial; --_sb-ring-in: initial; }   /* (#355) the ring's band, cleared on every sidebar: below */
 /* the frame scrolls only when the header and footer leave the list less than its minimum (a short window, large
    text): the list keeps at least 120 px (or the whole frame when shorter), then everything scrolls together and every
    row and control stays reachable */
@@ -229,7 +233,12 @@
 :where(.sg-sidebar--attached) .sg-sidebar__item[aria-current="page"] { background: var(--sg-accent-soft); color: var(--sg-accent-on-soft); }
 :where([data-sg-theme$="-hc"] .sg-sidebar--attached) .sg-sidebar__item[aria-current="page"] { background: var(--sg-glass-selection); }
 /* (both by :where, at the base rule's weight, so the forced-colours rule below still wins) */
-.sg-sidebar__item:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* (#355) on a floating (glass) sidebar the ring is backed as a tab bar item's: the raised ground on both sides of it, the
+   item's own fill showing in the middle (high contrast: no band, the selection outline at the edge). Set on the glass
+   sidebar's own frame and cleared on every sidebar, so an attached or plain one, nested or not, keeps its plain ring */
+.sg-sidebar.sg-glass > .sg-sidebar__frame > * { --_sb-ring-back: var(--_sg-focus-back, var(--sg-bg-elevated)); --_sb-ring-in: -3px; }
+.sg-sidebar__item:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--_sb-ring-in, calc(-1 * var(--sg-focus-width))); box-shadow: inset 0 0 0 4px var(--_sb-ring-back, transparent); }
+.sg-sidebar__item[aria-current="page"]:focus-visible { box-shadow: var(--sg-selection-outline), inset 0 0 0 4px var(--_sb-ring-back, transparent); }
 .sg-sidebar__item svg { width: 18px; height: 18px; flex: none; }
 .sg-sidebar__count { flex: none; margin-inline-start: auto; font-size: 13px; color: var(--sg-label-tertiary); font-variant-numeric: tabular-nums; }
 /* forced colours drop the tint and the box-shadow outline: the current item takes the system's selection colours,
@@ -237,6 +246,7 @@
 @media (forced-colors: active) {
   .sg-sidebar__item[aria-current="page"] { background: Highlight; color: HighlightText; box-shadow: none; forced-color-adjust: none; }
   .sg-sidebar__item[aria-current="page"]:focus-visible { outline-color: HighlightText; }
+  .sg-sidebar__item[aria-current="page"]:focus-visible { box-shadow: none; }   /* the item keeps its colours (forced-color-adjust: none), so its band is taken off here */
   /* no fade in forced colours: the system colours stay whole, outlines included */
   .sg-sidebar__scroll[data-sg-more-start], .sg-sidebar__scroll[data-sg-more-end] { -webkit-mask-image: none; mask-image: none; }
   .sg-sidebar__item[aria-current="page"] :is(.sg-sidebar__subtitle, .sg-sidebar__count) { color: HighlightText; }
