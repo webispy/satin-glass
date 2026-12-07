@@ -149,6 +149,34 @@ await go('display');
       return { prev: Math.round(r('.sg-media__nav--prev').left), next: Math.round(w - r('.sg-media__nav--next').right), close: Math.round(w - r('.sg-media__actions').right) }; });
     ok('viewer: the side buttons are as far from the edges as the top bar\'s', g.prev === g.close && g.next === g.close, JSON.stringify(g));
   }
+  /* a button over the photo with keyboard focus (#286): an opaque plate (the theme's raised ground, no blur or light)
+     under a ring drawn 2 px inside its edge, at least 3:1 whatever the photo is */
+  {
+    /* forward from Close (Shift+Tab would wrap through the focus trap, a scripted focus that WebKit does not show) */
+    for (let i = 0; i < 8 && !(await p.evaluate(() => document.activeElement?.classList.contains('sg-media__nav--prev'))); i++) await p.keyboard.press('Tab');
+    await p.waitForTimeout(50);
+    const f = await p.evaluate(() => {
+      const a = document.activeElement, c = getComputedStyle(a), s = document.createElement('span');
+      s.style.background = 'var(--sg-bg-elevated)'; a.after(s); const plate = getComputedStyle(s).backgroundColor; s.remove();
+      const lum = (x) => { const [r, g, b] = x.match(/[\d.]+/g).slice(0, 3).map((v) => { v = +v / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const [hi, lo] = [lum(c.outlineColor), lum(c.backgroundColor)].sort((m, n) => n - m);
+      return { prev: a.classList.contains('sg-media__nav--prev'), fv: a.matches(':focus-visible'), bg: c.backgroundColor, plate, image: c.backgroundImage, blur: c.backdropFilter,
+        offset: c.outlineOffset, ring: `${c.outlineStyle} ${c.outlineWidth}`, opacity: c.opacity, light: getComputedStyle(a, '::after').opacity, contrast: +((hi + 0.05) / (lo + 0.05)).toFixed(2) };
+    });
+    ok('viewer: a side button with keyboard focus is an opaque plate under an inset ring, 3:1 or more over any photo (#286)',
+      f.prev && f.fv && f.bg === f.plate && f.image === 'none' && f.blur === 'none' && f.offset === '-4px' && f.ring === 'solid 2px' && f.opacity === '1' && f.light === '0' && f.contrast >= 3, JSON.stringify(f));
+    /* with the chrome hidden (a tap on the photo), Tab shows the top bar at once, not fading in under Close's ring */
+    await p.evaluate(() => {   /* a touch tap (a mouse click keeps the bars), with focus on the viewer itself */
+      document.querySelector('.sg-media').focus();
+      const st = document.querySelector('.sg-media__stage'), o = { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: 640, clientY: 400 };
+      st.dispatchEvent(new PointerEvent('pointerdown', o)); st.dispatchEvent(new PointerEvent('pointerup', o));
+    });
+    await p.waitForTimeout(700);
+    const hidden = await p.evaluate(() => document.querySelector('.sg-media').dataset.chrome);
+    await p.keyboard.press('Tab');
+    const bar = await p.evaluate(() => new Promise((res) => requestAnimationFrame(() => res([document.activeElement?.getAttribute('aria-label'), +getComputedStyle(document.querySelector('.sg-media__bar')).opacity]))));
+    ok('viewer: from hidden chrome, Tab shows the top bar at once under the focused button\'s ring (#286)', hidden === 'hidden' && bar[0] === '닫기' && bar[1] === 1, JSON.stringify({ hidden, bar }));
+  }
   /* paging */
   const trackX = () => p.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.sg-media__track')).transform).e);
   const x0 = await trackX();

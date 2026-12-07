@@ -148,6 +148,29 @@
 .sg-media[data-chrome="hidden"] .sg-media__bar > * { pointer-events: none; }
 .sg-media[data-chrome="hidden"] .sg-media__caption { opacity: 0; transform: var(--_rm-none, translateY(8px)); }
 .sg-media[data-chrome="hidden"] .sg-media__nav { opacity: 0; pointer-events: none; }
+/* (#286) a button over the photo with keyboard focus: no one colour keeps 3:1 against every photo, so the ring goes
+   inside the button (2 px in from its edge, clear of a high-contrast rim) over an opaque plate, the theme's raised
+   ground, which the token build checks the ring against in every theme. For the buttons without a fill of their own:
+   glass (whose blur, depth gradient and light are turned off while it has focus; its rim stays) and plain (an app's IconButton left at its default).
+   The plate appears at once (§5: a fade under a ring already drawn would dip under 3:1); a press still moves (only the
+   transform keeps its transition). Hover keeps the plate. Forced colours draw their own Canvas and system outline */
+.sg-media .sg-button:is(.sg-button--glass, .sg-button--plain):focus-visible:not(:disabled) {
+  --_glass-bg: var(--sg-bg-elevated); --_glass-hover: var(--sg-bg-elevated);
+  background-color: var(--sg-bg-elevated); background-image: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; transition-property: transform;
+  outline-offset: calc(-2 * var(--sg-focus-width));
+}
+/* clear glass uses white ink over its own dark fill; on this plate it takes the theme's label colour. The light (::after)
+   goes at once */
+.sg-media .sg-button.sg-button--glass:focus-visible:not(:disabled) { color: var(--sg-label); }
+.sg-media .sg-button.sg-button--glass:focus-visible:not(:disabled)::after { opacity: 0; transition: none; }
+/* a focused button that is unavailable for now (loading: aria-disabled) dims its contents, not its plate and ring */
+.sg-media .sg-button:is(.sg-button--glass, .sg-button--plain):focus-visible[aria-disabled="true"] { opacity: 1; }
+.sg-media .sg-button:is(.sg-button--glass, .sg-button--plain):focus-visible[aria-disabled="true"] > * { opacity: 0.42; }
+/* reached by the keyboard while the chrome is hidden, a side button or the top bar shows at once, not fading in under
+   the ring (a closing viewer's fade is inline and still wins) */
+.sg-media .sg-media__nav:focus-visible:not(:disabled) { opacity: 1; transition-property: transform; }
+.sg-media .sg-media__bar:has(:focus-visible) { opacity: 1; transform: none; transition: none; }
 
 /* ---------------------------------------------------------------- Accordion */
 .sg-accordion { border-top: 1px solid var(--sg-separator); }
