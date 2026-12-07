@@ -1076,6 +1076,7 @@
     "Message",
     "MessageCopyButton",
     "Select",
+    "TaskItem",
     "TimelineItem"
    ],
    "consumers": [],
@@ -5568,6 +5569,7 @@
    "category": "controls",
    "uses": [],
    "usedBy": [
+    "TaskItem",
     "ToolCall"
    ],
    "consumers": [],
@@ -5594,6 +5596,7 @@
    ],
    "suites": [
     "parts.mjs",
+    "tasklist.mjs",
     "toolcall.mjs"
    ]
   },
@@ -6007,6 +6010,104 @@
    "suites": [
     "data.mjs",
     "edge.mjs"
+   ]
+  },
+  "TaskItem": {
+   "src": "tasklist.tsx:78-128",
+   "category": "data",
+   "uses": [
+    "CheckIcon",
+    "StatusDot",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "elapsed:ElapsedClock",
+    "elapsed:MAX_DELAY",
+    "elapsed:formatDuration",
+    "elapsed:formatSpan",
+    "elapsed:spanOf",
+    "elapsed:usable",
+    "elapsed:wordsLocale",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "tasklist:WordsCtx",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-tasklist",
+    "sg-tasklist__check",
+    "sg-tasklist__children",
+    "sg-tasklist__desc",
+    "sg-tasklist__head",
+    "sg-tasklist__item",
+    "sg-tasklist__line",
+    "sg-tasklist__name",
+    "sg-tasklist__time",
+    "sg-tasklist__title",
+    "sg-tasklist__trigger",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "conversation"
+   ],
+   "suites": [
+    "matrix.mjs",
+    "tasklist.mjs"
+   ]
+  },
+  "TaskList": {
+   "src": "tasklist.tsx:40-49",
+   "category": "data",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [
+    "TaskItem"
+   ],
+   "internals": [
+    "elapsed:activeIn",
+    "rows:FOCUSABLE",
+    "rows:POP_ONLY",
+    "rows:flatten",
+    "rows:useRows",
+    "tasklist:WordsCtx",
+    "utils:cx",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [
+    "Spring",
+    "animate",
+    "loop",
+    "motionFor",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-statusdot",
+    "sg-tasklist",
+    "sg-tasklist__item"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css"
+   ],
+   "pages": [
+    "conversation"
+   ],
+   "suites": [
+    "tasklist.mjs",
+    "toolcall.mjs"
    ]
   },
   "Text": {
@@ -6446,7 +6547,7 @@
    ]
   },
   "Timeline": {
-   "src": "timeline.tsx:42-211",
+   "src": "timeline.tsx:38-141",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -6454,9 +6555,13 @@
     "TimelineItem"
    ],
    "internals": [
+    "elapsed:activeIn",
+    "rows:FOCUSABLE",
+    "rows:POP_ONLY",
+    "rows:flatten",
+    "rows:useRows",
     "timeline:LabelsCtx",
     "timeline:MARK",
-    "timeline:POP_ONLY",
     "utils:cx",
     "utils:useIsoLayoutEffect"
    ],
@@ -6485,7 +6590,7 @@
    ]
   },
   "TimelineItem": {
-   "src": "timeline.tsx:240-261",
+   "src": "timeline.tsx:170-191",
    "category": "layout",
    "uses": [
     "CheckIcon",
@@ -6688,6 +6793,7 @@
    ],
    "suites": [
     "matrix.mjs",
+    "tasklist.mjs",
     "toolcall.mjs"
    ]
   },
@@ -7208,6 +7314,7 @@
     "Stepper",
     "StreamStatus",
     "TabBar",
+    "TaskItem",
     "TextField",
     "Thinking",
     "TimePicker",
@@ -8906,6 +9013,7 @@
     "lines": "14-15",
     "owners": [
      "StreamStatus",
+     "TaskItem",
      "Thinking",
      "ToolCall"
     ]
@@ -8914,7 +9022,9 @@
     "name": "activeIn",
     "lines": "17-22",
     "owners": [
+     "TaskList",
      "Thinking",
+     "Timeline",
      "ToolCall"
     ]
    },
@@ -8922,6 +9032,7 @@
     "name": "MAX_DELAY",
     "lines": "24-25",
     "owners": [
+     "TaskItem",
      "Thinking",
      "ToolCall"
     ]
@@ -8930,6 +9041,7 @@
     "name": "usable",
     "lines": "27",
     "owners": [
+     "TaskItem",
      "Thinking",
      "ToolCall"
     ]
@@ -8938,6 +9050,7 @@
     "name": "spanOf",
     "lines": "29-30",
     "owners": [
+     "TaskItem",
      "Thinking",
      "ToolCall"
     ]
@@ -8946,6 +9059,7 @@
     "name": "formatDuration",
     "lines": "33-40",
     "owners": [
+     "TaskItem",
      "Thinking",
      "ToolCall"
     ]
@@ -8954,6 +9068,7 @@
     "name": "formatSpan",
     "lines": "42-51",
     "owners": [
+     "TaskItem",
      "ToolCall"
     ]
    },
@@ -8961,6 +9076,7 @@
     "name": "ElapsedClock",
     "lines": "53-79",
     "owners": [
+     "TaskItem",
      "Thinking",
      "ToolCall"
     ]
@@ -9880,6 +9996,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "TaskItem",
      "TextField",
      "Thinking",
      "TimePicker",
@@ -9935,6 +10052,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "TaskItem",
      "TextField",
      "Thinking",
      "TimePicker",
@@ -9990,6 +10108,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "TaskItem",
      "TextField",
      "Thinking",
      "TimePicker",
@@ -10045,6 +10164,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "TaskItem",
      "TextField",
      "Thinking",
      "TimePicker",
@@ -10100,6 +10220,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "TaskItem",
      "TextField",
      "Thinking",
      "TimePicker",
@@ -10155,6 +10276,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "TaskItem",
      "TextField",
      "Thinking",
      "TimePicker",
@@ -11382,6 +11504,40 @@
     ]
    }
   ],
+  "rows.tsx": [
+   {
+    "name": "POP_ONLY",
+    "lines": "23-25",
+    "owners": [
+     "TaskList",
+     "Timeline"
+    ]
+   },
+   {
+    "name": "flatten",
+    "lines": "27-31",
+    "owners": [
+     "TaskList",
+     "Timeline"
+    ]
+   },
+   {
+    "name": "FOCUSABLE",
+    "lines": "38",
+    "owners": [
+     "TaskList",
+     "Timeline"
+    ]
+   },
+   {
+    "name": "useRows",
+    "lines": "40-133",
+    "owners": [
+     "TaskList",
+     "Timeline"
+    ]
+   }
+  ],
   "select.tsx": [
    {
     "name": "ChevronsIcon",
@@ -11683,10 +11839,34 @@
     ]
    }
   ],
+  "tasklist.tsx": [
+   {
+    "name": "WordsCtx",
+    "lines": "25",
+    "owners": [
+     "TaskItem",
+     "TaskList"
+    ]
+   },
+   {
+    "name": "TaskList",
+    "lines": "40-49",
+    "owners": [
+     "TaskList"
+    ]
+   },
+   {
+    "name": "TaskItem",
+    "lines": "78-128",
+    "owners": [
+     "TaskItem"
+    ]
+   }
+  ],
   "timeline.tsx": [
    {
     "name": "LabelsCtx",
-    "lines": "25",
+    "lines": "26",
     "owners": [
      "Timeline",
      "TimelineItem"
@@ -11694,28 +11874,21 @@
    },
    {
     "name": "MARK",
-    "lines": "37",
-    "owners": [
-     "Timeline"
-    ]
-   },
-   {
-    "name": "POP_ONLY",
-    "lines": "37-40",
+    "lines": "38",
     "owners": [
      "Timeline"
     ]
    },
    {
     "name": "Timeline",
-    "lines": "42-211",
+    "lines": "38-141",
     "owners": [
      "Timeline"
     ]
    },
    {
     "name": "TimelineItem",
-    "lines": "240-261",
+    "lines": "170-191",
     "owners": [
      "TimelineItem"
     ]
@@ -11810,6 +11983,7 @@
      "Switch",
      "TabBar",
      "Tabs",
+     "TaskList",
      "TextField",
      "Thinking",
      "TimePicker",
@@ -11911,6 +12085,8 @@
      "TabBarAction",
      "Tabs",
      "Tag",
+     "TaskItem",
+     "TaskList",
      "Text",
      "TextField",
      "ThemeProvider",
@@ -12041,6 +12217,7 @@
      "SidebarSection",
      "Sparkline",
      "Tabs",
+     "TaskItem",
      "TextField",
      "Thinking",
      "TimePicker",
@@ -12085,6 +12262,7 @@
      "SidebarSection",
      "Sparkline",
      "Tabs",
+     "TaskItem",
      "TextField",
      "Thinking",
      "TimePicker",

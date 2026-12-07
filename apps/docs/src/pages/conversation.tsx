@@ -1,6 +1,6 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { AttachmentCard, Avatar, Button, Chip, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, Text, ToolCall } from '@satin-glass/react';
+import { AttachmentCard, Avatar, Button, Chip, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, TaskItem, TaskList, Text, ToolCall } from '@satin-glass/react';
 import { Cpu, ListChecks, ListTree, Pencil, SquareCheck, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -13,6 +13,8 @@ import conversationMessageListSrc from '../examples/conversation-message-list?ra
 import ConversationComposerDock from '../examples/conversation-composer-dock';
 import ConversationToolCall from '../examples/conversation-tool-call';
 import conversationToolCallSrc from '../examples/conversation-tool-call?raw';
+import ConversationTaskList from '../examples/conversation-task-list';
+import conversationTaskListSrc from '../examples/conversation-task-list?raw';
 import conversationComposerDockSrc from '../examples/conversation-composer-dock?raw';
 
 function Messages() {
@@ -99,6 +101,53 @@ function ToolCalls() {
         <Button size="sm" variant="neutral" style={{ alignSelf: 'flex-start' }} onClick={() => setRun((r) => ({ at: Date.now(), n: r.n + 1 }))}>{t({ en: 'Run again', ko: '다시 실행' })}</Button>
       </Demo>
       <Usage example={ConversationToolCall} code={conversationToolCallSrc} />
+    </Section>
+  );
+}
+
+/* a plan that runs while the page is open: the second step finishes 3 s after Run again and the next one waits for
+   the user; Add a step and Remove the step open and fold the last row */
+function Tasks() {
+  const t = useT();
+  const [run, setRun] = useState(() => ({ at: Date.now(), n: 0 }));
+  const [done, setDone] = useState(false);
+  const [extra, setExtra] = useState(false);
+  const [selected, setSelected] = useState('fix');
+  useEffect(() => { setDone(false); const id = setTimeout(() => setDone(true), 3_000); return () => clearTimeout(id); }, [run]);
+  const step = (key: string) => ({ selected: selected === key, onClick: () => setSelected(key) });
+  const titles: Record<string, string> = {
+    read: t({ en: 'Read the repository', ko: '저장소 읽기' }), fix: t({ en: 'Write the fix', ko: '수정 코드 작성' }), ask: t({ en: 'Ask before pushing', ko: 'push 전에 묻기' }),
+    test: t({ en: 'Run the tests', ko: '테스트 실행' }), deploy: t({ en: 'Deploy', ko: '배포' }), notes: t({ en: 'Write the release notes', ko: '릴리스 노트 작성' }),
+  };
+  return (
+    <Section id="task-list" refs={['TaskList', 'TaskItem']} title={t({ en: 'Task list', ko: '작업 목록' })} intro={<L
+      en={<>An agent's plan, step by step: each step's state, its title, and a clock while it runs or waits for the user, or the time it took. Several steps can run at once, so a neutral line joins them, with no current step. What a step did goes under it, each tool call opening and folding on its own. With <Code>onClick</Code> a step is a button for selecting it, independently of its state: the app shows that step's details. The state and the times are the app's.</>}
+      ko={<>에이전트의 계획을 단계별로 보여 줍니다. 단계마다 상태, 제목, 실행 중이거나 사용자의 응답을 기다리는 동안은 타이머, 끝나면 걸린 시간이 나옵니다. 여러 단계가 동시에 실행될 수 있으므로, 단계 사이는 중립색 선으로 잇고 현재 단계를 따로 두지 않습니다. 단계가 한 일은 그 아래에 놓이고, 도구 호출은 각자 접고 펼 수 있습니다. <Code>onClick</Code>을 지정하면 단계가 버튼이 되어, 상태와 상관없이 그 단계를 선택할 수 있습니다. 앱은 선택한 단계의 상세를 보여 줍니다. 상태와 시간은 앱이 정합니다.</>} />}>
+      <Demo col data-demo="task-list" caption={<L en="Run again restarts the second step: its clock counts up, and after 3 seconds it is done and the next one waits for you. Add a step opens a row at the end." ko="다시 실행을 누르면 두 번째 단계가 처음부터 다시 시작됩니다. 타이머가 올라가다가 3초 뒤에 완료되고, 다음 단계가 응답을 기다립니다. 단계 추가를 누르면 끝에 행이 펼쳐집니다." />}>
+        <div style={{ width: '100%', maxWidth: 560 }}>
+          <TaskList aria-label={t({ en: 'Plan', ko: '계획' })}>
+            <TaskItem key="read" {...step('read')} title={titles.read} status="done" startedAt={0} endedAt={12_400}>
+              <ToolCall name="read_file" status="done" count={2} summary="README.md" startedAt={0} endedAt={1_240}>
+                <ToolCall name="read_file" status="done" summary="README.md" startedAt={0} endedAt={610} />
+                <ToolCall name="read_file" status="done" summary="package.json" startedAt={630} endedAt={1_240} />
+              </ToolCall>
+              <ToolCall name="search" status="done" summary="TaskList" startedAt={0} endedAt={380} />
+            </TaskItem>
+            <TaskItem key="fix" {...step('fix')} title={titles.fix} status={done ? 'done' : 'running'} startedAt={run.at} endedAt={done ? run.at + 3_000 : undefined}
+              description={done ? t({ en: '5 of 5 files', ko: '파일 5개 중 5개' }) : t({ en: '2 of 5 files', ko: '파일 5개 중 2개' })} />
+            <TaskItem key="ask" {...step('ask')} title={titles.ask} status={done ? 'waiting' : 'pending'} startedAt={done ? run.at + 3_000 : undefined} />
+            <TaskItem key="test" {...step('test')} title={titles.test} />
+            <TaskItem key="deploy" {...step('deploy')} title={titles.deploy} status="skipped" description={t({ en: 'Not part of this change', ko: '이번 변경에는 포함되지 않음' })} />
+            {extra && <TaskItem key="notes" {...step('notes')} title={titles.notes} />}
+          </TaskList>
+        </div>
+        <Text variant="subhead" style={{ color: 'var(--sg-label-secondary)' }}>{t({ en: 'Selected: ', ko: '선택한 단계: ' })}{titles[selected] ?? ''}</Text>
+        <Stack direction="row" gap={2} wrap>
+          <Button size="sm" variant="neutral" onClick={() => setRun((r) => ({ at: Date.now(), n: r.n + 1 }))}>{t({ en: 'Run again', ko: '다시 실행' })}</Button>
+          <Button size="sm" variant="neutral" onClick={() => setExtra((x) => !x)}>{extra ? t({ en: 'Remove the step', ko: '단계 빼기' }) : t({ en: 'Add a step', ko: '단계 추가' })}</Button>
+        </Stack>
+      </Demo>
+      <Usage example={ConversationTaskList} code={conversationTaskListSrc} />
     </Section>
   );
 }
@@ -576,6 +625,7 @@ export function Conversation() {
       ko={<>사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 메시지, 메시지를 담는 목록, 입력란이 있습니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입히며, <Link href="#/conversation-example">대화 예제</Link>에서 한 화면에 조합한 모습을 볼 수 있습니다.</>} />}>
       <Messages />
       <ToolCalls />
+      <Tasks />
       <MessageLists />
       <Composers />
       <ComposerDocks />

@@ -7878,6 +7878,140 @@
    "RefAttributes"
   ]
  },
+ "TaskList": {
+  "kind": "component",
+  "category": "data",
+  "description": "An agent's plan: its steps in order, each with a live state, the time it took, and what it did under it.",
+  "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The list's accessible name (or `aria-labelledby`, the id of a heading that names it)."
+   },
+   {
+    "name": "aria-labelledby",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Identifies the element (or elements) that labels the current element."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The steps: TaskItems, each with its own `key` (a step added opens, one removed folds away)."
+   },
+   {
+    "name": "labels",
+    "type": "{ status?: Partial<Record<TaskStatus, string>>; }",
+    "required": false,
+    "default": null,
+    "description": "Words of its own over the locale's built-in ones for each state, which a screen reader hears after a step's title (each key left out keeps the built-in word)."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words and of the times (default: the theme's, else 'en-US')."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
+ },
+ "TaskItem": {
+  "kind": "component",
+  "category": "data",
+  "description": "One step of a TaskList.",
+  "props": [
+   {
+    "name": "title",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "What the step does, as the row's name."
+   },
+   {
+    "name": "status",
+    "type": "TaskStatus",
+    "required": false,
+    "default": null,
+    "description": "The step's state (default 'pending')."
+   },
+   {
+    "name": "description",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "More about the step, in a line under the row (read after its state and time); none when left out."
+   },
+   {
+    "name": "startedAt",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "When it started, in Unix epoch milliseconds; while running or waiting, the row's clock counts from it (no clock when left out)."
+   },
+   {
+    "name": "endedAt",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "When it ended, in Unix epoch milliseconds; with `startedAt`, the time it took is shown once it is done or has failed (no time when either is left out)."
+   },
+   {
+    "name": "clockOffset",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The server's clock minus this device's, in milliseconds (default 0), for a `startedAt` from the server: the clock reads the same after a reload on a device whose clock is off."
+   },
+   {
+    "name": "selected",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Whether this is the step the app shows (true on it, false on the others): every step that can be selected keeps room for the check, which shows on the selected one (aria-current=\"true\"); left out, no room is kept."
+   },
+   {
+    "name": "onClick",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Makes the row a button, called when it is pressed (Enter, Space or a click); without it the row is text."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "What the step did, always shown under the row: its ToolCalls (each opening and folding on its own), a note, a request."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   }
+  ],
+  "inherits": []
+ },
  "MessageCopyButton": {
   "kind": "component",
   "category": "data",
@@ -10454,6 +10588,22 @@
   "kind": "props",
   "category": "data",
   "of": "ToolCall"
+ },
+ "TaskStatus": {
+  "kind": "alias",
+  "category": "data",
+  "description": "A step's state: not started yet, running, waiting for the user, done, failed, or skipped (it never ran: skipped, or cancelled before it started).",
+  "definition": "type TaskStatus = 'pending' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped'"
+ },
+ "TaskListProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "TaskList"
+ },
+ "TaskItemProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "TaskItem"
  },
  "MessageProps": {
   "kind": "props",

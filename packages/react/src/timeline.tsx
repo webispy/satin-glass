@@ -13,11 +13,12 @@
    An item added (a new event at the top of a log) opens its row on the smooth spring, the line reaching down to the
    next as it does, and its mark pops in; one removed folds its row away first. Reduced motion: it fades in, and goes
    at once. */
-import { Children, cloneElement, createContext, isValidElement, useContext, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { animate, loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
+import { createContext, useContext, useRef, type CSSProperties, type ReactNode } from 'react';
+import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { cx, useIsoLayoutEffect, type Tone } from './utils';
 import { CheckIcon } from './icons';
 import { useMessages } from './messages';
+import { useRows } from './rows';
 
 /** a TimelineItem's place in a sequence of steps: done (a tick), current or upcoming (an empty ring) */
 export type TimelineStatus = 'done' | 'current' | 'upcoming';
@@ -35,38 +36,10 @@ export type TimelineProps = {
 };
 
 const MARK = 24;   /* the marker box; its centre is where the dot sits */
-/* a pop that ends where the element rests: hold the start while it waits, then leave nothing behind (a finished
-   animation kept in place keeps a compositing layer) */
-const POP_ONLY: KeyframeAnimationOptions = { fill: 'backwards' };
 
 export function Timeline({ children, labels, className, style, ...aria }: TimelineProps) {
   const list = useRef<HTMLOListElement>(null), bead = useRef<HTMLLIElement>(null);
   const last = useRef<number | null>(null);
-  /* items that came and went: the ones removed stay, folding away, until their row is gone */
-  const kids = Children.toArray(children).filter(isValidElement) as ReactElement<TimelineItemProps>[];
-  const keys = kids.map((k) => String(k.key));
-  const seen = useRef<{ keys: string[]; els: Map<string, ReactElement<TimelineItemProps>> } | null>(null);
-  const leaving = useRef(new Map<string, { el: ReactElement<TimelineItemProps>; after: string | null }>());
-  const entering = useRef(new Set<string>());
-  const [, redraw] = useState(0);
-  if (seen.current) {
-    const prev = seen.current;
-    for (const [i, k] of prev.keys.entries()) {
-      if (keys.includes(k) || leaving.current.has(k)) continue;
-      const after = prev.keys.slice(0, i).reverse().find((x) => keys.includes(x)) ?? null;
-      leaving.current.set(k, { el: prev.els.get(k)!, after });
-    }
-    for (const k of keys) {
-      if (leaving.current.delete(k)) continue;   /* back before it had gone */
-      if (!prev.keys.includes(k)) entering.current.add(k);
-    }
-  }
-  seen.current = { keys, els: new Map(kids.map((k) => [String(k.key), k])) };
-  const shown: ReactElement[] = kids.map((k) => cloneElement(k, { itemKey: String(k.key) } as Partial<TimelineItemProps>));
-  for (const [k, { el, after }] of leaving.current) {
-    const at = after === null ? 0 : shown.findIndex((x) => String(x.key) === after) + 1;
-    shown.splice(at, 0, cloneElement(el, { key: k, itemKey: k, phase: 'leave' } as Partial<TimelineItemProps>));
-  }
 
   /* the current step moved: the dot travels to it. One spring for the dot, kept across moves: a new step chosen while
      it travels turns it from where it is, at the speed it has. Every step's look follows the dot — done above it,
@@ -151,52 +124,9 @@ export function Timeline({ children, labels, className, style, ...aria }: Timeli
   });
   useIsoLayoutEffect(() => () => { dot.current?.stop?.(); dot.current?.ring?.(); }, []);
 
-  /* rows that came open, rows that went fold away */
-  const rows = useRef(new Map<string, () => void>());
-  useIsoLayoutEffect(() => {
-    const ol = list.current;
-    if (!ol) return;
-    const reduced = prefersReducedMotion(ol), sq = motionFor(ol).squash;
-    for (const li of Array.from(ol.querySelectorAll<HTMLElement>(':scope > .sg-timeline__item'))) {
-      const k = li.dataset.key!, leave = li.dataset.phase === 'leave';
-      if (!leave && !entering.current.has(k)) continue;
-      if (!leave) entering.current.delete(k);
-      rows.current.get(k)?.();
-      if (reduced) {
-        if (leave) { leaving.current.delete(k); redraw((n) => n + 1); }
-        else li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, fill: 'backwards' });
-        continue;
-      }
-      /* a finished animation left in place (the mark's pop) keeps a layer of its own, which Safari does not clip with the
-         folding row: it showed as a broken afterimage. Nothing of it is visible any more, so it goes */
-      if (leave) for (const a of li.getAnimations({ subtree: true })) a.cancel();
-      const full = li.scrollHeight, pad = parseFloat(getComputedStyle(li).paddingBottom) || 0;
-      const from = leave ? li.getBoundingClientRect().height : 0;
-      const s = new Spring(from, 'smooth', ol); s.target = leave ? 0 : full;
-      /* the gap under a row is its padding: it opens and folds with the row, so a row can reach none */
-      const size = (h: number) => { li.style.height = `${h.toFixed(2)}px`; li.style.paddingBottom = `${(pad * Math.min(1, h / (full || 1))).toFixed(2)}px`; };
-      li.style.overflow = 'hidden'; size(from);
-      const mark = li.querySelector<HTMLElement>('.sg-timeline__marker');
-      if (!leave && mark) mark.style.transform = 'scale(0.4)';
-      let popped = leave;
-      const done = () => { li.style.overflow = ''; li.style.height = ''; li.style.paddingBottom = ''; if (mark) mark.style.transform = ''; rows.current.delete(k); };
-      const stop = loop((dt) => {
-        s.step(dt);
-        const shut = leave && s.value <= 0.5;
-        if (shut) s.jump(0);
-        size(Math.max(0, s.value));
-        /* the mark pops in once its row has room for it */
-        if (!popped && mark && s.value >= Math.min(full, 26)) { popped = true; mark.style.transform = ''; animate(mark, [{ transform: `scale(${(0.6 - sq).toFixed(2)})` }, { transform: 'none' }], 'pop', POP_ONLY); }
-        if (!shut && !s.settled) return;
-        /* a row that went stays folded until React takes it out: clearing its size first showed it whole again for a
-           frame before the render (the screen flashed on a phone) */
-        if (leave) { rows.current.delete(k); leaving.current.delete(k); redraw((n) => n + 1); } else done();
-        return false;
-      });
-      rows.current.set(k, () => { stop(); done(); });
-    }
-  });
-  useIsoLayoutEffect(() => () => { for (const stop of rows.current.values()) stop(); }, []);
+  /* items that came and went: the ones removed stay, folding away, until their row is gone (after the dot's effect,
+     which measures the rows as they are) */
+  const shown = useRows(children, list, 'sg-timeline__item', '.sg-timeline__marker');
 
   return (
     <LabelsCtx.Provider value={labels}>

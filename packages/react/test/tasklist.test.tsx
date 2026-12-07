@@ -1,0 +1,154 @@
+/* TaskList (#21): a list of steps whose rows are named by their titles and described by their state and time; a
+   button only with onClick, selection apart from the state (aria-current and the end check, room kept on every
+   selectable row); the clock outside the name, empty on the server; what a step did always shown; English and Korean. */
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { TaskList, TaskItem, ThemeProvider, createTheme } from '../src';
+
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+const desc = (el: Element) => el.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)!.textContent).join(' | ');
+
+describe('TaskList', () => {
+  it('one step with nothing else set: a pending row in an ordered list, its state heard after its title, no tab stop', () => {
+    const { container } = render(<TaskList><TaskItem title="Run tests" /></TaskList>);
+    const ol = container.querySelector('ol.sg-tasklist')!;
+    expect(ol.children).toHaveLength(1);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(ol.querySelector('.sg-tasklist__line')!.textContent).toBe(' Run tests, Not started');
+    expect(ol.querySelector('.sg-tasklist__item')!.getAttribute('data-status')).toBe('pending');
+    expect(ol.querySelector('.sg-statusdot')!.getAttribute('data-status')).toBe('idle');
+    expect(ol.querySelector('.sg-statusdot')!.getAttribute('aria-hidden')).toBe('true');
+    expect(ol.querySelector('.sg-tasklist__check')).toBeNull();
+    expect(ol.querySelector('.sg-tasklist__time')).toBeNull();
+  });
+
+  it('selectable steps: buttons named by their titles, described by state, time and description; the selected one current, with the check', () => {
+    const pick = vi.fn();
+    const { container } = render(
+      <TaskList aria-label="Plan">
+        <TaskItem key="a" title="Read the repo" status="done" startedAt={1000} endedAt={13_500} selected={false} onClick={() => pick('a')} />
+        <TaskItem key="b" title="Write the fix" status="running" startedAt={1000} description="2 of 5 files" selected onClick={() => pick('b')} />
+      </TaskList>,
+    );
+    expect(screen.getByRole('list', { name: 'Plan' })).toBeTruthy();
+    const [a, b] = screen.getAllByRole('button');
+    expect(a.textContent).toBe(' Read the repo12 sec');
+    expect(desc(a)).toBe('Done, 12 seconds');
+    expect(desc(b)).toBe('Running | 2 of 5 files');
+    expect(a.getAttribute('aria-current')).toBeNull();
+    expect(b.getAttribute('aria-current')).toBe('true');
+    /* the check's room on every selectable row, shown on the selected one */
+    const checks = container.querySelectorAll('.sg-tasklist__check');
+    expect(checks).toHaveLength(2);
+    expect(checks[0].hasAttribute('data-on')).toBe(false);
+    expect(checks[1].hasAttribute('data-on')).toBe(true);
+    /* the time taken is in the row, hidden; the running clock is outside the button, a timer that is not announced */
+    const took = a.querySelector('.sg-tasklist__time')!;
+    expect(took.getAttribute('aria-hidden')).toBe('true');
+    const clock = container.querySelectorAll('.sg-tasklist__item')[1].querySelector(':scope > .sg-tasklist__head > .sg-tasklist__time')!;
+    expect(b.contains(clock)).toBe(false); expect(clock.getAttribute('role')).toBe('timer'); expect(clock.getAttribute('aria-live')).toBe('off');
+    /* pressing selects; focus alone does not */
+    b.focus(); expect(pick).not.toHaveBeenCalled();
+    fireEvent.click(a); expect(pick).toHaveBeenCalledWith('a');
+  });
+
+  it('a clock only while running or waiting with a start; the time taken only once done or failed', () => {
+    const { container, rerender } = render(<TaskList><TaskItem title="Ask before push" status="waiting" startedAt={1000} /></TaskList>);
+    expect(container.querySelector('[role="timer"]')).toBeTruthy();
+    rerender(<TaskList><TaskItem title="Ask before push" status="waiting" /></TaskList>);
+    expect(container.querySelector('.sg-tasklist__time')).toBeNull();
+    rerender(<TaskList><TaskItem title="Ask before push" status="skipped" startedAt={1000} endedAt={2000} /></TaskList>);
+    expect(container.querySelector('.sg-tasklist__time')).toBeNull();
+    rerender(<TaskList><TaskItem title="Ask before push" status="failed" startedAt={1000} endedAt={1380} /></TaskList>);
+    expect(container.querySelector('.sg-tasklist__time')!.textContent).toBe('380 ms');
+    expect(container.querySelector('.sg-tasklist__line')!.textContent).toBe(' Ask before push380 ms, Failed, 380 milliseconds');
+    /* reversed times are left out */
+    rerender(<TaskList><TaskItem title="Ask before push" status="done" startedAt={2000} endedAt={1000} /></TaskList>);
+    expect(container.querySelector('.sg-tasklist__time')).toBeNull();
+  });
+
+  it('what a step did is always shown, under its row', () => {
+    const { container } = render(<TaskList><TaskItem title="Read" status="done"><p>read_file</p></TaskItem></TaskList>);
+    expect(container.querySelector('.sg-tasklist__children')!.textContent).toBe('read_file');
+  });
+
+  it('the clock is empty on the server; hydrated, it ticks and the descriptions resolve', async () => {
+    const el = createElement(TaskList, null, createElement(TaskItem, { title: 'Run', status: 'running', startedAt: Date.now() - 65_000, onClick: () => {} }));
+    const html = renderToString(el);
+    const box = document.createElement('div'); box.innerHTML = html; document.body.append(box);
+    expect(box.querySelector('[role="timer"]')!.textContent).toBe('');
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const root = await act(async () => hydrateRoot(box, el));
+    expect(errors).not.toHaveBeenCalled(); errors.mockRestore();
+    expect(box.querySelector('[role="timer"]')!.textContent).toMatch(/^1:0\d$/);
+    expect(desc(box.querySelector('button')!)).toBe('Running');
+    act(() => root.unmount()); box.remove();
+  });
+
+  it('a step that is not a button is current itself', () => {
+    const { container } = render(<TaskList><TaskItem title="Review" selected /></TaskList>);
+    expect(container.querySelector('li')!.getAttribute('aria-current')).toBe('true');
+    expect(container.querySelector('.sg-tasklist__check')!.hasAttribute('data-on')).toBe(true);
+  });
+
+  it('Korean words from the theme, and the app\'s own words over them', () => {
+    const { container, rerender } = render(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><TaskList><TaskItem title="배포" status="skipped" /></TaskList></ThemeProvider>);
+    const hidden = () => container.querySelector('.sg-tasklist__line .sg-visually-hidden')!;
+    expect(hidden().textContent).toBe(', 실행 안 함');
+    expect(hidden().querySelector('span')!.getAttribute('lang')).toBe('ko-KR');
+    rerender(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><TaskList labels={{ status: { skipped: '취소됨' } }}><TaskItem title="배포" status="skipped" /></TaskList></ThemeProvider>);
+    expect(hidden().textContent).toBe(', 취소됨');
+    expect(hidden().querySelector('span')!.hasAttribute('lang')).toBe(false);
+  });
+
+  /* rows in and out (the motion runs on jsdom's animation frames) */
+  const keysOf = (c: Element) => [...c.querySelectorAll('ol > li')].map((li) => `${(li as HTMLElement).dataset.key!.replace(/^.*\$/, '')}${li.getAttribute('data-phase') ? '-' : ''}`);
+  const until = async (ok: () => boolean) => { for (let i = 0; i < 300 && !ok(); i++) await act(() => new Promise((r) => setTimeout(r, 20))); return ok(); };
+  const plan = (ks: string[]) => <TaskList>{ks.map((k) => <TaskItem key={k} title={k} onClick={() => {}} />)}</TaskList>;
+
+  it('two steps removed together fold away in their places, inert, then go', async () => {
+    const { container, rerender } = render(plan(['a', 'b', 'c', 'd']));
+    rerender(plan(['a', 'd']));
+    expect(keysOf(container)).toEqual(['a', 'b-', 'c-', 'd']);
+    expect([...container.querySelectorAll('li[data-phase]')].every((li) => (li as HTMLElement).inert)).toBe(true);
+    expect(await until(() => keysOf(container).join() === 'a,d')).toBe(true);
+  });
+
+  it('a step given back while it folds opens again and comes to rest', async () => {
+    const { container, rerender } = render(plan(['a', 'b', 'c']));
+    rerender(plan(['a', 'c']));
+    await act(() => new Promise((r) => setTimeout(r, 40)));
+    rerender(plan(['a', 'b', 'c']));
+    const b = () => container.querySelector<HTMLElement>('li[data-key$="b"]')!;
+    expect(keysOf(container)).toEqual(['a', 'b', 'c']);
+    expect(b().inert).toBe(false);
+    expect(await until(() => b().style.height === '' && b().style.overflow === '')).toBe(true);
+  });
+
+  it('the focus in a step that goes moves to the next step', () => {
+    const { rerender } = render(plan(['a', 'b', 'c']));
+    screen.getByRole('button', { name: 'b' }).focus();
+    rerender(plan(['a', 'c']));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'c' }));
+  });
+
+  it('a fragment\'s steps are rows of their own; removed, they go (reduced motion: at once)', async () => {
+    const view = (more: boolean) => (
+      <div data-sg-reduce-motion="true">
+        <TaskList>
+          <TaskItem key="a" title="a" />
+          {more && <><TaskItem key="b" title="b" /><TaskItem key="c" title="c" /></>}
+          <TaskItem key="d" title="d" />
+        </TaskList>
+      </div>
+    );
+    const { container, rerender } = render(view(true));
+    expect(keysOf(container)).toEqual(['a', 'b', 'c', 'd']);
+    rerender(view(false));
+    expect(await until(() => keysOf(container).join() === 'a,d')).toBe(true);
+  });
+});
