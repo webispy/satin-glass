@@ -580,10 +580,19 @@ ok('context menu: Esc closes and the lift goes away', (await p.locator('.sg-menu
 }
 
 await p.getByRole('button', { name: '토스트', exact: true }).click(); await p.waitForTimeout(500); await shot('toast');
-ok('toast: appears as a status message', (await p.locator('.sg-toast[role=status]').count()) >= 1);
+/* said through the Toaster's own status region, there before the toast came (#311); the toast itself has no role */
+await p.waitForTimeout(200);
+const said = await p.evaluate(() => { const r = document.querySelector('.sg-portal--toasts > [role="status"]'); return { text: r?.textContent ?? null, own: document.querySelector('.sg-toast')?.getAttribute('role') ?? null }; });
+ok('toast: said once through the Toaster\'s status region, its words in it; the toast has no role of its own', said.text === '오프라인 지도를 받았어요. 서울 · 312 MB.' && said.own === null, JSON.stringify(said));
 await p.getByRole('button', { name: '오류 토스트' }).click(); await p.waitForTimeout(500);
+const alerted = await p.evaluate(() => document.querySelector('.sg-portal--toasts > [role="alert"]')?.textContent ?? null);
+ok('error toast: said through the alert region, its action\'s name with it', alerted === '연결이 끊겼어요. 다시 시도.', JSON.stringify(alerted));
+/* an action and no duration: it stays until dismissed (#303) */
+await p.mouse.move(5, 600); await p.waitForTimeout(4600);
+const errToast = p.locator('.sg-toast').filter({ hasText: '연결이 끊겼어요' });
+ok('error toast with an action: still there after 4.6 s', (await errToast.count()) === 1);
 const n0 = await p.locator('.sg-toast').count();
-await p.locator('.sg-toast').getByRole('button', { name: '다시 시도' }).click(); await p.waitForTimeout(500);
+await errToast.getByRole('button', { name: '다시 시도' }).click(); await p.waitForTimeout(500);
 ok('toast: its action button works (and dismisses it)', (await p.locator('.sg-toast').count()) < n0);
 /* WCAG 2.2.1: the toasts' 4 s stop while the pointer is over them or the focus is in one; the focus in a toast that
    leaves goes back where it came from, not to the page */
@@ -591,19 +600,23 @@ ok('toast: its action button works (and dismisses it)', (await p.locator('.sg-to
   /* the pointer off the toasts first (it clicked the action of one): they are held under it */
   await p.mouse.move(5, 600);
   await p.waitForFunction(() => !document.querySelector('.sg-toast'), null, { timeout: 6000 }).catch(() => {});
-  const err = p.getByRole('button', { name: '오류 토스트' });
+  const err = p.getByRole('button', { name: '토스트', exact: true });
   await err.click(); await p.waitForTimeout(400);
   const t = p.locator('.sg-toast').first(), tb = await t.boundingBox();
   await p.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2); await p.waitForTimeout(4600);
   const held = await p.locator('.sg-toast').count();
   await p.mouse.move(5, 600); await p.waitForTimeout(4600);
   ok('toast: held while the pointer is over it, gone once it has left and the rest of its time has run', held === 1 && (await p.locator('.sg-toast').count()) === 0, `${held} after 4.6 s under the pointer`);
+  /* its dismiss button: named by the built-in word, described by the toast's title (#303) */
   await err.focus(); await err.press('Enter'); await p.waitForTimeout(400);
-  await p.locator('.sg-toast').getByRole('button', { name: '다시 시도' }).focus(); await p.waitForTimeout(4600);
+  const close = p.locator('.sg-toast').getByRole('button', { name: '닫기' });
+  const desc = await close.evaluate((b) => document.getElementById(b.getAttribute('aria-describedby'))?.textContent);
+  ok('toast: a dismiss button, "닫기", described by the toast\'s title', desc === '오프라인 지도를 받았어요', JSON.stringify(desc));
+  await close.focus(); await p.waitForTimeout(4600);
   const kept = await p.locator('.sg-toast').count();
   await p.keyboard.press('Enter'); await p.waitForTimeout(500);
   const back = await p.evaluate(() => document.activeElement?.textContent?.trim());
-  ok('toast: held while the focus is in it; leaving, it gives the focus back where it came from', kept === 1 && back === '오류 토스트', `${kept} after 4.6 s, focus on "${back}"`);
+  ok('toast: held while the focus is in it; dismissed, it gives the focus back where it came from', kept === 1 && (await p.locator('.sg-toast').count()) === 0 && back === '토스트', `${kept} after 4.6 s, focus on "${back}"`);
   /* a fourth: the oldest leaves as a toast leaves (up and away over a few frames), not cut from the stack */
   await p.mouse.move(5, 600);
   await p.waitForFunction(() => !document.querySelector('.sg-toast'), null, { timeout: 6000 }).catch(() => {});
@@ -748,7 +761,8 @@ await p.goto(`${pw.GALLERY}/#/overlays`); await p.waitForTimeout(600);
      between frames until it is seen (a frame drawn late sees it late) */
   /* the toasts at rest first: a toast's entrance (a bouncy spring, longer when playful) still running would be held
      with the glide, back at its start, and move the lower toast by its own offset. Not at rest within 1.5 s fails:
-     the upper toast would then be near the end of its 4 s, and could leave by itself rather than by the click */
+     the lower toast would then be near the end of its 4 s (the upper one, with an action, stays), and the timing
+     would no longer be the click's */
   const calm = await p.evaluate(() => Promise.race([Promise.all([...document.querySelectorAll('.sg-toast')].flatMap((e) => e.getAnimations()).map((a) => a.finished.catch(() => {}))).then(() => true), new Promise((r) => setTimeout(() => r(false), 1500))]));
   const { out: ys, held: fh } = await motionAfter(`(() => { let lower; return {
     act: () => { const list = [...document.querySelectorAll('.sg-toast')]; lower = list[list.length - 1]; window.__y0 = lower.getBoundingClientRect().top;

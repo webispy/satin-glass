@@ -590,7 +590,7 @@
  "ErrorIcon": {
   "kind": "component",
   "category": "foundation",
-  "description": "A circle with an exclamation mark, for something that failed: an attachment that did not upload, a message that was not sent, or earlier messages that did not load. Default for `danger` in Banner.",
+  "description": "A circle with an exclamation mark, for something that failed: an attachment that did not upload, a message that was not sent, or earlier messages that did not load. Default for `danger` in Banner and Toast.",
   "props": [],
   "inherits": [
    "AriaAttributes",
@@ -9963,7 +9963,7 @@
     "type": "\"danger\" | \"success\" | \"info\"",
     "required": false,
     "default": null,
-    "description": "'info' (default), 'success' or 'danger', each with its own icon; a 'danger' toast is announced at once (role alert), the others politely (role status)."
+    "description": "'info' (default), 'success' or 'danger', each with its own icon. Once shown, a 'danger' toast is announced assertively (the Toaster's alert region) and the others politely (its status region): the title, the description, then the action's label."
    },
    {
     "name": "icon",
@@ -9977,14 +9977,14 @@
     "type": "{ label: string; onClick: () => void; }",
     "required": false,
     "default": null,
-    "description": "A button on the toast: pressing it calls `onClick`, then dismisses the toast."
+    "description": "A button on the toast: pressing it calls `onClick`, then dismisses the toast. A toast with an action stays until it is dismissed unless a finite `duration` is given; with one, make the action reachable another way too, as someone may not get to it in time."
    },
    {
     "name": "duration",
     "type": "number",
     "required": false,
     "default": null,
-    "description": "How long it stays, in ms (default 4000); the timer pauses while the pointer is over the toasts or focus is inside one. Infinity keeps it until it is dismissed or pushed out by newer toasts (at most three show at once)."
+    "description": "How long it stays, in ms (default 4000, or until dismissed for a toast with an action); the timer pauses while the pointer is over the toasts or focus is inside one. Infinity keeps it until it is dismissed. At most three show at once: a fourth sends away the oldest timed toast that does not hold the focus, or waits its turn when every one shown stays until dismissed or holds the focus."
    }
   ],
   "inherits": []

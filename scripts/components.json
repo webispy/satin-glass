@@ -156,8 +156,7 @@
    "category": "foundation",
    "uses": [],
    "usedBy": [
-    "Banner",
-    "Toaster"
+    "Banner"
    ],
    "consumers": [],
    "internals": [
@@ -167,7 +166,9 @@
    "classes": [],
    "stylesheets": [],
    "pages": [
-    "*"
+    "conversation-example",
+    "dashboard",
+    "feedback"
    ],
    "suites": []
   },
@@ -758,6 +759,7 @@
     "foundation.css",
     "layout.css",
     "navigation.css",
+    "overlays.css",
     "selection.css"
    ],
    "pages": [
@@ -1427,7 +1429,8 @@
     "Chip",
     "Combobox",
     "Drawer",
-    "MediaViewer"
+    "MediaViewer",
+    "Toaster"
    ],
    "consumers": [],
    "internals": [
@@ -2754,7 +2757,8 @@
     "AttachmentCard",
     "Banner",
     "Message",
-    "MessageList"
+    "MessageList",
+    "Toaster"
    ],
    "consumers": [],
    "internals": [
@@ -2764,12 +2768,7 @@
    "classes": [],
    "stylesheets": [],
    "pages": [
-    "conversation",
-    "conversation-example",
-    "dashboard",
-    "feedback",
-    "lab",
-    "lists"
+    "*"
    ],
    "suites": []
   },
@@ -2868,7 +2867,8 @@
     "Drawer",
     "KeyValueList",
     "MediaViewer",
-    "MessageCopyButton"
+    "MessageCopyButton",
+    "Toaster"
    ],
    "consumers": [],
    "internals": [
@@ -6526,11 +6526,13 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:624-691",
+   "src": "overlays.tsx:648-745",
    "category": "overlays",
    "uses": [
-    "AlertIcon",
     "Button",
+    "CloseIcon",
+    "ErrorIcon",
+    "IconButton",
     "InfoIcon",
     "Portal",
     "SuccessIcon",
@@ -6550,11 +6552,17 @@
     "messages:plural",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "overlays:SHOWN",
     "overlays:ToastCtx",
     "overlays:ToastView",
+    "overlays:seat",
+    "overlays:spoken",
+    "overlays:stays",
     "utils:cx",
+    "utils:idSafe",
     "utils:mergeRefs",
-    "utils:useIsoLayoutEffect"
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
    ],
    "core": [
     "animate",
@@ -6573,10 +6581,14 @@
     "sg-portal--toasts",
     "sg-pressable",
     "sg-toast",
+    "sg-toast__close",
+    "sg-toast__desc",
     "sg-toast__icon",
     "sg-toast__text",
+    "sg-toast__title",
     "sg-toaster",
-    "sg-toaster--bottom"
+    "sg-toaster--bottom",
+    "sg-visually-hidden"
    ],
    "stylesheets": [
     "controls.css",
@@ -7273,7 +7285,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:616-619",
+   "src": "overlays.tsx:640-643",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -11265,8 +11277,29 @@
     ]
    },
    {
+    "name": "SHOWN",
+    "lines": "621",
+    "owners": [
+     "Toaster"
+    ]
+   },
+   {
+    "name": "stays",
+    "lines": "622-623",
+    "owners": [
+     "Toaster"
+    ]
+   },
+   {
+    "name": "seat",
+    "lines": "624-638",
+    "owners": [
+     "Toaster"
+    ]
+   },
+   {
     "name": "ToastCtx",
-    "lines": "615",
+    "lines": "639",
     "owners": [
      "Toaster",
      "useToast"
@@ -11274,21 +11307,28 @@
    },
    {
     "name": "useToast",
-    "lines": "616-619",
+    "lines": "640-643",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "624-691",
+    "lines": "648-745",
+    "owners": [
+     "Toaster"
+    ]
+   },
+   {
+    "name": "spoken",
+    "lines": "747-760",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "693-757",
+    "lines": "762-840",
     "owners": [
      "Toaster"
     ]
@@ -11999,6 +12039,7 @@
      "TextField",
      "Thinking",
      "TimePicker",
+     "Toaster",
      "ToolCall",
      "Tooltip"
     ]
@@ -12042,6 +12083,7 @@
      "TextField",
      "Thinking",
      "TimePicker",
+     "Toaster",
      "ToolCall",
      "Tooltip"
     ]
