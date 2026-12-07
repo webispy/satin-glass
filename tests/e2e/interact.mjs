@@ -767,7 +767,9 @@ await p.goto(`${pw.GALLERY}/#/overlays`); await p.waitForTimeout(600);
 await p.goto(`${pw.GALLERY}/${Q}#/display`); await p.waitForTimeout(700);
 {
   const { out: bgs, held: bh } = await motionAfter(`({ act: () => document.querySelector('.phone__screen[data-scroll="largetitle"]').scrollTo(0, 400), on: () => document.querySelector('.phone__screen[data-scroll="largetitle"]'), read: () => { const c = getComputedStyle(document.querySelector('.phone__screen[data-scroll="largetitle"] .sg-appbar__bar')).backgroundColor, i = c.slice(c.indexOf('(') + 1, -1), q = i.includes('/') ? i.split('/')[1] : (i.split(',')[3] ?? (c === 'transparent' ? '0' : '1')); return q.trim().endsWith('%') ? parseFloat(q) / 100 : parseFloat(q); }, el: () => document.querySelector('.phone__screen[data-scroll="largetitle"] .sg-appbar__bar') })`, 'backgroundColor', 500);
-  if (/rt=1/.test(Q)) ok('app bar (reduce transparency): solid from the start — nothing to see through', bgs.every((a) => a > 0.98), `alphas ${[...new Set(bgs.map((a) => a.toFixed(2)))].join(',')}`);
+  /* reduced transparency (#303): unpainted at the top too, where nothing is under the bar yet; the solid plate comes in
+     when content reaches it, where the glass would (the settings suite checks the material: no blur, alpha 0 and 255) */
+  if (/rt=1/.test(Q)) ok('app bar (reduce transparency): unpainted at the top, solid once content is under it', bgs[0] < 0.02 && bgs.at(-1) > 0.98, `alphas ${[...new Set(bgs.map((a) => a.toFixed(2)))].join(',')}`);
   else {
     /* held along its transitions, the fill's alpha (read from rgb()/rgba() with a comma or a slash) rises from clear
        through values in between, with no leap over 35 % of the way, 90 % of the way no sooner than 80 ms */
