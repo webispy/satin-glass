@@ -5,10 +5,13 @@
 // transparent (focus and the state held), so the ratio is what the eye gets, insets, separators and opacity included.
 // Also: a keyboard-focused row in a glass menu or action sheet over a black page (light: 2.48 before), at rest, under a
 // resting pointer and held down, on an opaque plate.
+// And where the ring lies on glass (#355): a DatePicker day (and a chosen one) and year cell, the focused wheel column, a
+// TabBar item (selected or not) and action, a floating Sidebar item (current or not), the glass over black and over
+// white: the ring against the pixels on both sides, a band of the raised ground (none in high contrast).
 // And from the first frame: keyboard focus that lands under a resting pointer, or in a dimmed row, shows its ring on
 // the final ground at once (no fill or opacity still fading under it).
 // usage: node tests/e2e/ring-contrast.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
-// components: Stepper, DataTable, ContextMenu, ActionSheet   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: Stepper, DataTable, ContextMenu, ActionSheet, DatePicker, TabBar, Sidebar   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 // covers: css
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
@@ -39,6 +42,44 @@ const ringRatio = async (p, loc) => {
   return { r: ratio(lit, under), lit, under };
 };
 const ringShown = (e) => { const s = getComputedStyle(e); return e.matches(':focus-visible') && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2; };
+
+/* (#355) the ring against its neighbours on both sides, in a line of pixels across one edge (top, bottom or the end
+   side, through its middle; of the element or of its ::after): the run in the ring's colour (antialiased pixels near
+   it, no channel more than 48 off), which must be no wider than the 2 px ring and its antialiasing (a run merged with
+   another outline is not backed), then the pixel just outside the run on each side. The glass is put over a plain
+   colour: a fixed sheet over its box, just before it */
+const sheet = (loc, colour) => loc.evaluate((e, colour) => {
+  document.querySelectorAll('[data-e2e-ground]').forEach((x) => x.remove());
+  const g = e.closest('.sg-glass'), r = g.getBoundingClientRect(), k = document.createElement('div'); k.dataset.e2eGround = '';
+  k.style.cssText = `position:fixed;left:${r.left - 20}px;top:${r.top - 20}px;width:${r.width + 40}px;height:${r.height + 40}px;background:${colour};pointer-events:none`;
+  g.before(k);
+}, colour);
+const sides = async (p, loc, { pseudo, edge = 'top' } = {}) => {
+  const g = await loc.evaluate((e, [pseudo, edge]) => {
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e, pseudo || null);
+    const box = pseudo ? { top: r.top + parseFloat(s.top), left: r.left + parseFloat(s.left), w: r.width - parseFloat(s.left) - parseFloat(s.right), h: parseFloat(s.height) } : { top: r.top, left: r.left, w: r.width, h: r.height };
+    const color = s.outlineColor.match(/\d+/g).slice(0, 3).map(Number);
+    if (edge === 'end') return { x: Math.round(box.left + box.w), y: Math.round(box.top + box.h / 2), across: 'x', color };
+    return { x: Math.round(box.left + box.w / 2), y: Math.round(edge === 'top' ? box.top : box.top + box.h), across: 'y', color };
+  }, [pseudo, edge]);
+  /* 12 px across the edge, from outside to inside */
+  const clip = g.across === 'y' ? { x: g.x, y: g.y - 6, width: 1, height: 12 } : { x: g.x - 6, y: g.y, width: 12, height: 1 };
+  const raw = await p.evaluate(async (b64) => {
+    const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const x = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d'); x.drawImage(bmp, 0, 0);
+    const d = x.getImageData(0, 0, bmp.width, bmp.height).data; return [...Array(bmp.width * bmp.height)].map((_, i) => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
+  }, (await p.screenshot({ clip })).toString('base64'));
+  const px = edge === 'top' ? raw : raw.reverse();   /* outside first */
+  const near = (c) => !!c && c.every((v, i) => Math.abs(v - g.color[i]) <= 48);
+  /* the ring is 3 px outside the edge to 3 px inside it (3–8 of 12) */
+  let lo = [3, 4, 5, 6, 7, 8].find((i) => near(px[i]));
+  if (lo === undefined) return { r: 0, ring: 'not found', px: px.map((c) => c.join(',')).join(' ') };
+  let hi = lo; while (near(px[hi + 1])) hi++; while (near(px[lo - 1])) lo--;
+  if (!px[lo - 1] || !px[hi + 1]) return { r: 0, ring: 'runs off the line' };
+  if (hi - lo + 1 > 3) return { r: 0, ring: `${hi - lo + 1} px wide`, px: px.map((c) => c.join(',')).join(' ') };
+  const out = ratio(px[lo], px[lo - 1]), inn = ratio(px[hi], px[hi + 1]);
+  return { r: Math.min(out, inn), out: +out.toFixed(2), in: +inn.toFixed(2) };   /* r unrounded: it is what is judged */
+};
 
 const THEMES = [['light', 'mode=light'], ['dark', 'mode=dark'], ['light-hc', 'mode=light&hc=1'], ['dark-hc', 'mode=dark&hc=1']];
 for (const [name, q] of THEMES) {
@@ -142,6 +183,43 @@ for (const [name, q] of THEMES) {
   ok(`${name}: over a black page, the keyboard-focused row of a glass menu (under a resting pointer) and of an action sheet (at rest and held) keeps its ring at 3:1`,
     m.ring && m.hover && a.ring && m.r >= 3 && a.r >= 3 && (!ah || (ah.ring && ah.r >= 3)),
     JSON.stringify({ menu: { ...fmt(m), ring: m.ring, hover: m.hover }, sheet: { ...fmt(a), ring: a.ring }, held: ah ? { ...fmt(ah), ring: ah.ring } : 'not :active from keys here' }));
+  /* (#355) rings on glass, the glass over black and over white */
+  await p.evaluate(() => document.querySelector('[data-e2e-black]')?.remove());   /* the menus' black page (a hash change keeps the document) */
+  for (const colour of ['#000', '#fff']) {
+    const glass = {};
+    await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&${q}#/selection`); await p.reload(); await p.waitForTimeout(600);
+    const open = async (name) => { const f = p.getByRole('button', { name }).first(); await f.scrollIntoViewIfNeeded(); await f.focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(600); };
+    const focused = (sel) => p.locator(`${sel}:focus-visible`);
+    /* a day; then the chosen one, from below too (its depth's shadows fall there) */
+    await open(/방문 날짜/); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(250);
+    await sheet(focused('.sg-day'), colour); glass.day = await sides(p, focused('.sg-day'));
+    await p.keyboard.press('Enter'); await p.waitForTimeout(500); await open(/방문 날짜/); await p.waitForTimeout(250);
+    const chosen = p.locator('.sg-day[aria-pressed="true"]:focus-visible');
+    await sheet(chosen, colour); glass['chosen day'] = await sides(p, chosen); glass['chosen day, below'] = await sides(p, chosen, { edge: 'bottom' });
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    /* a year cell, and the chosen one from below */
+    await open(/^생년월일/);
+    const cell = focused('.sg-calendar__cell');
+    await sheet(cell, colour); glass['chosen cell, below'] = await sides(p, cell, { edge: 'bottom' });
+    await p.keyboard.press('ArrowRight'); await p.waitForTimeout(250);
+    glass.cell = await sides(p, cell);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    /* the last wheel column: across its end side, where the lens stops short and the glass shows */
+    await open(/휠로 선택/); await p.keyboard.press('Shift'); await p.locator('.sg-wheel__scroller').last().focus(); await p.waitForTimeout(250);
+    const wheel = p.locator('.sg-wheel:has(> .sg-wheel__scroller:focus-visible)');
+    await sheet(wheel, colour); glass.wheel = await sides(p, wheel, { pseudo: '::after', edge: 'end' });
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&${q}#/navigation`); await p.waitForTimeout(600);
+    for (const [k, sel] of [['tab', '.sg-tabbar__item:not([aria-selected="true"])'], ['selected tab', '.sg-tabbar__item[aria-selected="true"]'], ['tab bar action', '.sg-tabbar__action'],
+      ['sidebar item', '.sg-sidebar.sg-glass .sg-sidebar__item:not([aria-current])'], ['current sidebar item', '.sg-sidebar.sg-glass .sg-sidebar__item[aria-current="page"]']]) {
+      const it = p.locator(`.docs__page ${sel}`).first();
+      await it.scrollIntoViewIfNeeded(); await p.keyboard.press('Shift'); await it.focus(); await p.waitForTimeout(250);
+      await sheet(it, colour); glass[k] = await sides(p, it);
+    }
+    await p.evaluate(() => document.querySelectorAll('[data-e2e-ground]').forEach((x) => x.remove()));
+    ok(`${name}: over ${colour === '#000' ? 'black' : 'white'}, a focused day, month cell, wheel column, tab and floating sidebar item keep their ring at 3:1 on both sides`,
+      Object.values(glass).every((g) => g.r >= 3), JSON.stringify(glass));
+  }
   ok(`${name}: no page errors`, errs.length === 0, errs.join(' | '));
   await p.close();
 }

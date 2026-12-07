@@ -29,6 +29,15 @@
    a custom property resolves where it is declared, so the outline inherited from the root kept the root's ring, the
    light one on the dark viewer (#150). Specificity 0: on a .sg-root itself the rule above stands */
 :where([data-sg-theme]) { --sg-focus-outline: var(--sg-focus-width) solid var(--sg-focus-ring); }
+/* (#355) the raised ground drawn on both sides of a ring that lies on glass (the components' :focus-visible rules read
+   it, falling back to --sg-bg-elevated). None in high contrast: the glass there is opaque, and the band would cover the
+   outline that marks a selected tab or sidebar item. A nested theme sets it again */
+:where([data-sg-theme$="-hc"]) { --_sg-focus-back: transparent; --_sg-focus-lift: var(--sg-depth-raised-accent); }
+:where([data-sg-theme]:not([data-sg-theme$="-hc"])) { --_sg-focus-back: var(--sg-bg-elevated); --_sg-focus-lift: none; }
+/* and the depth of an accent face inside such a ring (a chosen month cell's or range day's), which a stacking context
+   paints over the band: none while it holds the focus, except in high contrast, where that depth is its outline.
+   The system's high contrast with no theme set takes the high-contrast tokens on the root (tokens), and so these */
+@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_sg-focus-back: transparent; --_sg-focus-lift: var(--sg-depth-raised-accent); } }
 .sg-root *, .sg-root *::before, .sg-root *::after { box-sizing: border-box; }
 
 /* text styles */
