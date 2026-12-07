@@ -590,7 +590,7 @@
  "ErrorIcon": {
   "kind": "component",
   "category": "foundation",
-  "description": "A circle with an exclamation mark, for something that failed: an attachment that did not upload, a message that was not sent, or earlier messages that did not load.",
+  "description": "A circle with an exclamation mark, for something that failed: an attachment that did not upload, a message that was not sent, or earlier messages that did not load. Default for `danger` in Banner.",
   "props": [],
   "inherits": [
    "AriaAttributes",

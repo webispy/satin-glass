@@ -27,5 +27,5 @@ export const AlertIcon = (p: P) => <svg {...base(p)}><path d="M12 4.5l8.5 15h-17
 /** A circle with a tick, for something done. Default for `success` in Banner and Toast. */
 export const SuccessIcon = (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="8.5" /><path d="M8.3 12.3l2.6 2.6 4.8-5.2" /></svg>;
 /** A circle with an exclamation mark, for something that failed: an attachment that did not upload, a message that
-    was not sent, or earlier messages that did not load. */
+    was not sent, or earlier messages that did not load. Default for `danger` in Banner. */
 export const ErrorIcon = (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5v5.5M12 16.5h.01" /></svg>;

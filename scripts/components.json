@@ -474,6 +474,7 @@
    "uses": [
     "AlertIcon",
     "CloseIcon",
+    "ErrorIcon",
     "IconButton",
     "InfoIcon",
     "SuccessIcon",
@@ -2749,6 +2750,7 @@
    "uses": [],
    "usedBy": [
     "AttachmentCard",
+    "Banner",
     "Message",
     "MessageList"
    ],
@@ -2762,6 +2764,7 @@
    "pages": [
     "conversation",
     "conversation-example",
+    "dashboard",
     "feedback",
     "lab",
     "lists"
