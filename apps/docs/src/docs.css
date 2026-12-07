@@ -258,7 +258,7 @@ body { background: var(--sg-bg); }
 /* data pages: a selection bar above a table, a pager below, a list of small marks, a term with an explanation */
 .table-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 36px; color: var(--sg-label-secondary); }
 .table-bar[data-on] { color: var(--sg-label); }
-.table-bar__actions { display: flex; gap: 6px; margin-left: auto; }
+.table-bar__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; min-width: 0; }
 .table-pager, .dash__pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .mini-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .mini-list li { display: flex; align-items: center; gap: 12px; min-height: 40px; border-bottom: 1px solid var(--sg-separator); font-size: 14px; }
