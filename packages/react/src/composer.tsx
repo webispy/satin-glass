@@ -471,15 +471,28 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     const scaleOf = (r: DOMRect) => (t.offsetWidth && r.width ? r.width / t.offsetWidth : 1);
     /* a card's slide offset as drawn. In the page, its computed transform (read with its box: WebKit's animation
        progress can run ahead of the style the page was drawn with, 1-2 px mid-slide). A removed card has no computed
-       style: it is where a card that started sliding with it is, in proportion (the same timing), else its
-       animation's progress */
-    const txOf = (c: Element) => { const m = /^matrix\(([^)]+)\)$/.exec(getComputedStyle(c).transform); return m ? Number(m[1].split(',')[4]) || 0 : 0; };
+       style: it is where a card that started sliding with it is, in proportion (the same timing), the nearest such
+       card in the order first (the one its copy stands beside: WebKit on Linux gives cards on one slide offsets a step
+       of about 1 px apart at the same moment, so a copy placed by a card further off can stand that far from its
+       neighbour), else its animation's progress */
+    /* read once per card while the places are taken (settle): WebKit's progress moves on between two reads in one task,
+       and a copy placed by its neighbour's offset must match the one that neighbour starts its new slide from */
+    let readOnce: Map<Element, number> | null = null;
+    const txOf = (c: Element) => {
+      const v = readOnce?.get(c);
+      if (v !== undefined) return v;
+      const m = /^matrix\(([^)]+)\)$/.exec(getComputedStyle(c).transform), x = m ? Number(m[1].split(',')[4]) || 0 : 0;
+      readOnce?.set(c, x);
+      return x;
+    };
     const slideOf = (c: Element) => {
       const s = slides.get(c);
       if (!s) return 0;
       if (c.isConnected) return txOf(c);
       const same = (a: Animation, b: Animation) => { const x = a.effect?.getTiming(), y = b.effect?.getTiming(); return !!x && !!y && x.duration === y.duration && x.easing === y.easing; };
-      for (const [o, v] of slides) if (o !== c && o.isConnected && v.batch === s.batch && v.dx && same(v.a, s.a)) return s.dx * (txOf(o) / v.dx);
+      const at = order.indexOf(c), far = (o: Element) => (at < 0 || order.indexOf(o) < 0 ? Infinity : Math.abs(order.indexOf(o) - at));
+      const mates = Array.from(slides).filter(([o, v]) => o !== c && o.parentNode === l && v.batch === s.batch && v.dx && same(v.a, s.a)).sort(([a], [b]) => far(a) - far(b));
+      if (mates.length) { const [o, v] = mates[0]; return s.dx * (txOf(o) / v.dx); }
       const p = s.a.effect?.getComputedTiming().progress;
       return typeof p === 'number' ? s.dx * (1 - p) : 0;
     };
@@ -559,7 +572,9 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       /* where everything was drawn, read before any slide is cancelled; then the slides cancelled together, so the new
          places (the scroll clamped at the tray's end included) are read with none of them */
       const drawn = new Map<Element, number>();
-      for (const c of [...Array.from(l.children), ...gone]) { const was = place.get(c); if (was) drawn.set(c, was.x - scroll + slideOf(c)); }
+      readOnce = new Map();
+      try { for (const c of [...Array.from(l.children), ...gone]) { const was = place.get(c); if (was) drawn.set(c, was.x - scroll + slideOf(c)); } }
+      finally { readOnce = null; }
       for (const v of slides.values()) v.a.cancel();
       slides.clear();
       batch++;

@@ -567,14 +567,22 @@ for (const rm of [false, true]) {
   await demo.locator('button[aria-label$="제거"]').last().focus();
   await p.keyboard.press('Enter');
   await p.waitForTimeout(60);
+  /* the first removal's slide still running when the second comes (else the case is not the one checked) */
+  const midSlide = await demo.evaluate((d) => [...d.querySelectorAll('.sg-composer__tray-list > *')].some((c) => c.getAnimations().some((a) => a.playState === 'running')));
   await p.keyboard.press('Enter');
-  await p.waitForTimeout(800);
+  /* at rest, as a slow runner draws it later than it is timed: no slide running and no copy left, within 3 s */
+  const rested = await demo.evaluate((d) => new Promise((done) => {
+    const until = performance.now() + 3000;
+    const still = () => !d.querySelector('.sg-composer > .sg-attachment') && [...d.querySelectorAll('.sg-composer__tray-list > *')].every((c) => !c.getAnimations().some((a) => a.playState === 'running' || a.pending));
+    const tick = () => (still() ? done(true) : performance.now() > until ? done(false) : requestAnimationFrame(tick));
+    tick();
+  }));
   const res = await demo.evaluate((d) => ({ drawn: window.__drawn, ghosts: window.__ghosts, gaps: window.__gaps, left: d.querySelectorAll('.sg-composer > .sg-attachment').length, cards: d.querySelectorAll('.sg-composer__tray-list > *').length,
     moving: [...d.querySelectorAll('.sg-composer__tray-list > *')].some((c) => c.getAnimations().length || getComputedStyle(c).transform !== 'none') }));
   const same = (a, b) => !!a && !!b && a.every((x, i) => Math.abs(x - b[i]) <= 0.5);
   ok('two quick removals at a scrolled tray\'s end: the first copy where its card was drawn, the second a gap from the card beside it as at rest (≤ 0.5 px), the rest at rest, nothing left',
     scrolls[0] && scrolls[1] === 5 && res.cards === 3 && res.ghosts.length === 2 && same(res.ghosts[0], res.drawn[0]) && res.gaps.every((g) => Math.abs(g - scrolls[2]) <= 0.5)
-    && Math.abs(res.ghosts[1][1] - res.drawn[1][1]) <= 0.5 && res.left === 0 && !res.moving, JSON.stringify({ scrolls, ...res }));
+    && Math.abs(res.ghosts[1][1] - res.drawn[1][1]) <= 0.5 && res.left === 0 && !res.moving && midSlide && rested, JSON.stringify({ scrolls, midSlide, rested, ...res }));
   ok('two quick removals: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
