@@ -1317,3 +1317,48 @@
 .sg-colchooser__item--nested { padding-inline-start: 30px !important; }
 .sg-colchooser__item--nested .sg-check__input { inset-inline-start: 30px; }
 .sg-colchooser__foot { display: flex; justify-content: flex-end; padding-top: 4px; }
+
+/* ---- ApprovalRequest and QuestionRequest (#20): an outlined card while it asks (the surface, a 1 px separator, the
+   card radius 16), its head a row of the waiting mark, the title (callout, semibold) and how long it has waited
+   (13 px, secondary, at the end); then the description, what it is about, the suggestions, the answer field and the
+   buttons, 12 px apart. Its buttons' words wrap (an "always" grant shows all it covers). Answered, it is a record as
+   a ToolCall row (36 px at least, 8 px in): the mark, the verdict (semibold) and its subject (secondary), parted by a
+   middle dot, or the question (secondary), an arrow and the answer (its lines kept). The dot and the arrow are not
+   read (a pause is heard there) ---- */
+.sg-request {
+  display: grid; gap: 12px; min-width: 0; padding: 14px 16px 16px; border-radius: var(--sg-radius-lg);
+  background: var(--sg-surface); box-shadow: inset 0 0 0 1px var(--sg-separator); color: var(--sg-label);
+  /* answered, its outline and surface fade as it folds to the record (requests.tsx) */
+  transition: var(--_rm-none, background-color var(--sg-duration-base) ease, box-shadow var(--sg-duration-base) ease);
+}
+.sg-request__head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sg-request__head > .sg-statusdot { flex: none; }
+.sg-request__title {
+  flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere;
+  font-size: var(--sg-text-callout-size); line-height: var(--sg-text-callout-line); letter-spacing: var(--sg-text-callout-tracking); font-weight: 600;
+}
+.sg-request__time { flex: none; min-width: 5ch; text-align: end; white-space: nowrap; unicode-bidi: isolate; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); }
+.sg-request__desc { margin: -6px 0 0; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); overflow-wrap: anywhere; }
+.sg-request__body { min-width: 0; }
+.sg-request__suggestions, .sg-request__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sg-request__suggestions > .sg-button, .sg-request__actions > .sg-button { height: auto; min-height: var(--_h); padding-block: 10px; white-space: normal; text-align: start; }
+.sg-request__suggestions > .sg-button { padding-block: 6px; }
+.sg-request__suggestions > .sg-button > span:not(.sg-button__spinner), .sg-request__actions > .sg-button > span:not(.sg-button__spinner) { overflow: visible; overflow-wrap: anywhere; }
+.sg-request__error { display: flex; gap: 6px; margin: -4px 0 0; font-size: 13px; line-height: 18px; color: var(--sg-label); overflow-wrap: anywhere; }
+.sg-request__alert { flex: none; width: 16px; height: 16px; margin-block-start: 1px; color: var(--sg-danger); }
+.sg-request--record {
+  display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; min-height: 36px; padding: 9px 8px;
+  border-radius: var(--sg-radius-md); background-color: transparent; box-shadow: inset 0 0 0 1px transparent;
+  font-size: 14px; line-height: 18px; color: var(--sg-label-secondary);
+}
+.sg-request--record > .sg-statusdot { flex: none; align-self: center; }
+.sg-request__verdict { color: var(--sg-label); font-weight: 600; overflow-wrap: anywhere; }
+.sg-request__subject, .sg-request__question { min-width: 0; overflow-wrap: anywhere; }
+.sg-request__answer { min-width: 0; color: var(--sg-label); font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
+.sg-request__sep { display: inline-block; margin-inline-end: 8px; font-weight: 400; color: var(--sg-label-tertiary); white-space: normal; }
+/* the arrow points the reading way: turned under dir="rtl" (foundation.css, writing direction) */
+.sg-request__answer > .sg-request__sep { transform: scaleX(var(--_sg-flip, 1)); }
+@media (forced-colors: active) {
+  .sg-request:not(.sg-request--record) { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-request__alert { color: CanvasText; }
+}

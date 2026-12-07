@@ -8012,6 +8012,188 @@
   ],
   "inherits": []
  },
+ "ApprovalRequest": {
+  "kind": "component",
+  "category": "data",
+  "description": "Asks the user before an agent acts: shows what it will do and with what, offers Allow once, Always allow (when the app gives a scope) and Deny, and becomes a one-line record of the decision, left in the conversation.",
+  "props": [
+   {
+    "name": "title",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "What the agent will do, in a few words (\"Push to main\"): the card's title and, once decided, the record's."
+   },
+   {
+    "name": "description",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "More about what the agent will do, under the title; none when left out."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "What it will do it with: the command or the arguments (a CodeBlock, a KeyValueList), under the description."
+   },
+   {
+    "name": "alwaysScope",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "What an \"always\" grant covers, as the app words it (\"git push in this repository\"): the button reads \"Always allow\" with it, in full, and an \"always\" record names it. Left out or blank, the card offers only Allow once and Deny."
+   },
+   {
+    "name": "askedAt",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "When the agent asked, in Unix epoch milliseconds: the card's clock counts from it (no clock when left out)."
+   },
+   {
+    "name": "clockOffset",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The server's clock minus this device's, in milliseconds (default 0), for an `askedAt` from the server."
+   },
+   {
+    "name": "pending",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The app is sending the decision: the status dot turns to running, the pressed button spins, and no button acts until it is cleared."
+   },
+   {
+    "name": "error",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Why the decision could not be sent, under the buttons (which stay, for a retry); not shown while `pending`, and none when left out or blank."
+   },
+   {
+    "name": "labels",
+    "type": "{ needed?: string; once?: string; always?: (scope: string) => string; deny?: string; decided?: Partial<Record<ApprovalDecision, string>>; decidedAlways?: (scope: string) => string; }",
+    "required": false,
+    "default": "{}",
+    "description": "Words of its own over the locale's built-in ones (each key left out keeps the built-in word)."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words and of the clock (default: the theme's, else 'en-US')."
+   },
+   {
+    "name": "decision",
+    "type": "ApprovalDecision",
+    "required": false,
+    "default": null,
+    "description": "The decision, once made (from `onDecide`, or loaded with the conversation): the card is then its record. Left out, the card asks."
+   },
+   {
+    "name": "onDecide",
+    "type": "((decision: ApprovalDecision) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the decision when a button is pressed; the app sends it and gives it back as `decision` (required while the card asks)."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "QuestionRequest": {
+  "kind": "component",
+  "category": "data",
+  "description": "An agent's question to the user: suggested answers as buttons, an answer of their own, or Skip, and a one-line record of the question and the response left in the conversation.",
+  "props": [
+   {
+    "name": "question",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "What the agent asks (\"Which branch should I push to?\"): the card's title and, once answered, the record's."
+   },
+   {
+    "name": "suggestions",
+    "type": "readonly string[]",
+    "required": false,
+    "default": null,
+    "description": "Suggested answers, as buttons that answer at once (blank and repeated ones are ignored); none when left out."
+   },
+   {
+    "name": "askedAt",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "When the agent asked, in Unix epoch milliseconds: the card's clock counts from it (no clock when left out)."
+   },
+   {
+    "name": "clockOffset",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The server's clock minus this device's, in milliseconds (default 0), for an `askedAt` from the server."
+   },
+   {
+    "name": "pending",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The app is sending the response: the status dot turns to running, the pressed button (Send, for Enter) spins, and no response can be sent until it is cleared (the field keeps its text, read-only)."
+   },
+   {
+    "name": "error",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Why the response could not be sent, under the buttons (the field and the buttons stay, for a retry); not shown while `pending`, and none when left out or blank."
+   },
+   {
+    "name": "labels",
+    "type": "{ needed?: string; answer?: string; send?: string; skip?: string; skipped?: string; }",
+    "required": false,
+    "default": "{}",
+    "description": "Words of its own over the locale's built-in ones (each key left out keeps the built-in word)."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words and of the clock (default: the theme's, else 'en-US')."
+   },
+   {
+    "name": "response",
+    "type": "QuestionResponse",
+    "required": false,
+    "default": null,
+    "description": "The response, once given (from `onRespond`, or loaded with the conversation): the card is then its record. Left out, the card asks."
+   },
+   {
+    "name": "onRespond",
+    "type": "((response: QuestionResponse) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the response (required while the card asks): a suggestion pressed, the field's text sent (Send, or Enter; Shift+Enter adds a line; nothing is sent while an IME is composing or when the text is blank), or Skip. The app sends it and gives it back as `response`."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "MessageCopyButton": {
   "kind": "component",
   "category": "data",
@@ -10604,6 +10786,28 @@
   "kind": "props",
   "category": "data",
   "of": "TaskItem"
+ },
+ "ApprovalDecision": {
+  "kind": "alias",
+  "category": "data",
+  "description": "What the user decided: allow this once, allow it always (within the `alwaysScope` the app named), or deny it.",
+  "definition": "type ApprovalDecision = 'once' | 'always' | 'deny'"
+ },
+ "QuestionResponse": {
+  "kind": "alias",
+  "category": "data",
+  "description": "What the user did with a question: answered it (with a suggestion or their own words), or skipped it.",
+  "definition": "type QuestionResponse = { kind: 'answer'; text: string } | { kind: 'skip' }"
+ },
+ "ApprovalRequestProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "ApprovalRequest"
+ },
+ "QuestionRequestProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "QuestionRequest"
  },
  "MessageProps": {
   "kind": "props",
