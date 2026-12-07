@@ -74,6 +74,17 @@ const en = {
     input: 'Arguments', output: 'Result',
     /** a group of repeated calls, read in the description after the state (the name keeps the ×2 it shows) */
     calls: (n: number) => plural(n, 'call', 'calls'),
+    /** ApprovalRequest: what a screen reader hears before the card's title, its buttons ("always" with what the grant
+        covers, as the app words it), and the record each decision leaves */
+    approval: {
+      needed: 'Approval needed', once: 'Allow once', always: (scope: string) => `Always allow ${scope}`, deny: 'Deny',
+      decided: { once: 'Allowed once', always: 'Always allowed', deny: 'Denied' },
+      /** an "always" record when the card knows what it covers */
+      decidedAlways: (scope: string) => `Always allowed: ${scope}`,
+    },
+    /** QuestionRequest: what a screen reader hears before the question, the answer field's label, Skip, and the record
+        of a skipped question (Send is the composer's) */
+    question: { needed: 'Answer needed', answer: 'Your answer', skip: 'Skip', skipped: 'Skipped' },
   },
   /** Composer: the field's name, its one button's names (send, stop the answer, a send being handed off, an answer
       that cannot be stopped, an answer being stopped), the Attach button, the shortcut read with the field (one per
@@ -163,6 +174,12 @@ const ko: Messages = {
     status: { pending: '시작 전', running: '실행 중', waiting: '응답 대기 중', done: '완료', failed: '실패', skipped: '실행 안 함' },
     input: '인수', output: '결과',
     calls: (n) => `${n}회 호출`,
+    approval: {
+      needed: '승인 필요', once: '한 번 허용', always: (scope) => `${scope} 항상 허용`, deny: '거부',
+      decided: { once: '한 번 허용함', always: '항상 허용함', deny: '거부함' },
+      decidedAlways: (scope) => `항상 허용함: ${scope}`,
+    },
+    question: { needed: '응답 필요', answer: '답변', skip: '건너뛰기', skipped: '건너뜀' },
   },
   composer: {
     field: '메시지', send: '보내기', stop: '답변 중지', sending: '보내는 중', answering: '답변 중', stopping: '중지 중', attach: '파일 첨부',

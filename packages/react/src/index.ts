@@ -32,6 +32,7 @@ export * from './keyvalue';
 export * from './codeblock';
 export * from './toolcall';
 export * from './tasklist';
+export * from './requests';
 export * from './message';
 export * from './messagelist';
 export * from './attachment';

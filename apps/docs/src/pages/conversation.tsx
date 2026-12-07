@@ -1,6 +1,6 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { AttachmentCard, Avatar, Button, Chip, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, Stack, Switch, TaskItem, TaskList, Text, ToolCall } from '@satin-glass/react';
+import { ApprovalRequest, AttachmentCard, Avatar, Button, Chip, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, QuestionRequest, Stack, Switch, TaskItem, TaskList, Text, ToolCall, type ApprovalDecision, type QuestionResponse } from '@satin-glass/react';
 import { Cpu, ListChecks, ListTree, Pencil, SquareCheck, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -16,6 +16,8 @@ import conversationToolCallSrc from '../examples/conversation-tool-call?raw';
 import ConversationTaskList from '../examples/conversation-task-list';
 import conversationTaskListSrc from '../examples/conversation-task-list?raw';
 import conversationComposerDockSrc from '../examples/conversation-composer-dock?raw';
+import ConversationRequests from '../examples/conversation-requests';
+import conversationRequestsSrc from '../examples/conversation-requests?raw';
 
 function Messages() {
   const t = useT();
@@ -148,6 +150,65 @@ function Tasks() {
         </Stack>
       </Demo>
       <Usage example={ConversationTaskList} code={conversationTaskListSrc} />
+    </Section>
+  );
+}
+
+/* an agent stopping for the user: Ask again brings both requests back (new requests, said once by the page's
+   announcer, as a conversation's would); each answer takes 0.8 s to send, and with "Fail the next send" on, it fails.
+   A send belongs to the requests it was made for: asking again drops the ones still on their way */
+function Requests() {
+  const t = useT();
+  const [ask, setAsk] = useState(() => ({ at: Date.now() - 12_000, n: 0 }));
+  const [decision, setDecision] = useState<ApprovalDecision>();
+  const [response, setResponse] = useState<QuestionResponse>();
+  const [busy, setBusy] = useState<{ approval?: boolean; question?: boolean }>({});
+  const [errors, setErrors] = useState<{ approval?: string; question?: string }>({});
+  const [fail, setFail] = useState(false);
+  const [said, setSaid] = useState('');
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const failed = t({ en: 'Could not reach the agent. Try again.', ko: '에이전트에 연결하지 못했습니다. 다시 시도하세요.' });
+  /* the app sends the answer; the card shows its record once the app has it */
+  const send = <T,>(which: 'approval' | 'question', set: (v: T) => void) => (v: T) => {
+    const fails = fail;
+    if (fails) setFail(false);
+    setBusy((b) => ({ ...b, [which]: true })); setErrors((e) => ({ ...e, [which]: undefined }));
+    timers.current.push(setTimeout(() => {
+      setBusy((b) => ({ ...b, [which]: false }));
+      if (fails) setErrors((e) => ({ ...e, [which]: failed })); else set(v);
+    }, 800));
+  };
+  const title = t({ en: 'Push to main', ko: 'main에 push' }), question = t({ en: 'Which branch should I push to?', ko: '어느 브랜치에 push할까요?' });
+  const again = () => {
+    timers.current.forEach(clearTimeout); timers.current = [];
+    setAsk((a) => ({ at: Date.now(), n: a.n + 1 })); setDecision(undefined); setResponse(undefined); setErrors({}); setBusy({});
+    /* new requests are said once, by the conversation's one announcer (not the cards): emptied first, so the same
+       words asked again are said again */
+    setSaid('');
+    timers.current.push(setTimeout(() => setSaid(`${t({ en: 'Approval needed', ko: '승인 필요' })}: ${title}. ${t({ en: 'Answer needed', ko: '응답 필요' })}: ${question}`), 100));
+  };
+  return (
+    <Section id="requests" refs={['ApprovalRequest', 'QuestionRequest']} title={t({ en: 'Approval and question requests', ko: '승인 요청과 질문' })} intro={<L
+      en={<>Where an agent stops for the user: to ask before it acts, or to ask a question. While it waits, the request is a card with how long it has waited; once answered, it is a one-line record left in the conversation. What was decided is the app's: answering calls <Code>onDecide</Code> or <Code>onRespond</Code>, and the card shows the record once the app gives the answer back as <Code>decision</Code> or <Code>response</Code>, which is also how a reload shows it. A card does not take focus when it arrives and announces nothing: the conversation's one announcer says each new request once.</>}
+      ko={<>에이전트가 사용자를 기다리는 지점입니다. 실행하기 전에 허락을 구하거나 질문합니다. 기다리는 동안에는 기다린 시간이 표시된 카드이고, 응답하면 대화에 한 줄짜리 기록으로 남습니다. 결정과 응답은 앱이 관리합니다. 사용자가 응답하면 <Code>onDecide</Code>나 <Code>onRespond</Code>가 호출되고, 앱이 그 값을 <Code>decision</Code>이나 <Code>response</Code>로 돌려주면 카드가 기록으로 바뀝니다. 새로고침한 뒤에도 같은 방법으로 기록이 보입니다. 카드는 나타날 때 포커스를 가져가지 않고 스스로 알리지 않습니다. 새 요청은 대화의 알림 영역 한 곳에서 한 번만 알립니다.</>} />}>
+      <Demo col data-demo="requests" caption={<L en="Each answer takes 0.8 seconds to send. Ask again brings both requests back; with Fail the next send on, the next answer fails and the request stays for a retry." ko="응답을 보내는 데 0.8초가 걸립니다. 다시 묻기를 누르면 두 요청이 다시 나타나고, 다음 전송 실패를 켜면 다음 응답이 실패해 요청 카드가 그대로 남고 다시 시도할 수 있습니다." />}>
+        <div style={{ width: '100%', maxWidth: 560, display: 'grid', gap: 12 }}>
+          <ApprovalRequest key={`a${ask.n}`} title={title} description={t({ en: 'The agent wants to run this command.', ko: '에이전트가 이 명령을 실행하려고 합니다.' })}
+            askedAt={ask.at} alwaysScope={t({ en: 'git push in this repository', ko: '이 저장소의 git push' })}
+            decision={decision} pending={busy.approval} error={errors.approval} onDecide={send('approval', setDecision)}>
+            <CodeBlock code="git push origin main" />
+          </ApprovalRequest>
+          <QuestionRequest key={`q${ask.n}`} question={question} suggestions={['main', 'release/1.2']} askedAt={ask.at}
+            response={response} pending={busy.question} error={errors.question} onRespond={send('question', setResponse)} />
+        </div>
+        <Stack direction="row" gap={3} align="center" wrap>
+          <Button size="sm" variant="neutral" onClick={again}>{t({ en: 'Ask again', ko: '다시 묻기' })}</Button>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Text>{t({ en: 'Fail the next send', ko: '다음 전송 실패' })}</Text><Switch checked={fail} onChange={setFail} /></label>
+        </Stack>
+        <div role="status" className="sg-visually-hidden" data-announcer>{said}</div>
+      </Demo>
+      <Usage example={ConversationRequests} code={conversationRequestsSrc} />
     </Section>
   );
 }
@@ -626,6 +687,7 @@ export function Conversation() {
       <Messages />
       <ToolCalls />
       <Tasks />
+      <Requests />
       <MessageLists />
       <Composers />
       <ComposerDocks />

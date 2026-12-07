@@ -227,6 +227,73 @@
     "touch.mjs"
    ]
   },
+  "ApprovalRequest": {
+   "src": "requests.tsx:160-208",
+   "category": "data",
+   "uses": [
+    "Button",
+    "ErrorIcon",
+    "StatusDot",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "elapsed:ElapsedClock",
+    "elapsed:MAX_DELAY",
+    "elapsed:activeIn",
+    "elapsed:usable",
+    "elapsed:wordsLocale",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "requests:Apart",
+    "requests:Failure",
+    "requests:Head",
+    "requests:useRecord",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [
+    "Spring",
+    "animate",
+    "loop",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-request",
+    "sg-request--record",
+    "sg-request__actions",
+    "sg-request__alert",
+    "sg-request__body",
+    "sg-request__desc",
+    "sg-request__error",
+    "sg-request__head",
+    "sg-request__sep",
+    "sg-request__subject",
+    "sg-request__time",
+    "sg-request__title",
+    "sg-request__verdict",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "conversation"
+   ],
+   "suites": [
+    "matrix.mjs",
+    "requests.mjs"
+   ]
+  },
   "AttachmentCard": {
    "src": "attachment.tsx:212-384",
    "category": "data",
@@ -312,7 +379,8 @@
     "composer.mjs",
     "conversation-example.mjs",
     "interact.mjs",
-    "matrix.mjs"
+    "matrix.mjs",
+    "requests.mjs"
    ]
   },
   "Avatar": {
@@ -722,6 +790,7 @@
     "useGlassLight"
    ],
    "usedBy": [
+    "ApprovalRequest",
     "ColumnChooser",
     "Composer",
     "FilterBar",
@@ -729,6 +798,7 @@
     "Message",
     "MessageList",
     "NavigationPage",
+    "QuestionRequest",
     "SearchField",
     "TimePicker",
     "Toaster"
@@ -776,6 +846,7 @@
     "matrix.mjs",
     "messagelist.mjs",
     "reduce-motion.mjs",
+    "requests.mjs",
     "settings.mjs"
    ]
   },
@@ -1548,7 +1619,8 @@
     "interact.mjs",
     "keyvalue.mjs",
     "matrix.mjs",
-    "prose.mjs"
+    "prose.mjs",
+    "requests.mjs"
    ]
   },
   "ColumnChooser": {
@@ -1878,7 +1950,8 @@
     "conversation-example.mjs",
     "corners.mjs",
     "edge.mjs",
-    "matrix.mjs"
+    "matrix.mjs",
+    "requests.mjs"
    ]
   },
   "ComposerDock": {
@@ -2757,10 +2830,12 @@
    "category": "foundation",
    "uses": [],
    "usedBy": [
+    "ApprovalRequest",
     "AttachmentCard",
     "Banner",
     "Message",
     "MessageList",
+    "QuestionRequest",
     "Toaster"
    ],
    "consumers": [],
@@ -3011,7 +3086,8 @@
     "conversation-example.mjs",
     "interact.mjs",
     "keyvalue.mjs",
-    "matrix.mjs"
+    "matrix.mjs",
+    "requests.mjs"
    ]
   },
   "LineChart": {
@@ -3718,7 +3794,8 @@
     "conversation-example.mjs",
     "matrix.mjs",
     "message.mjs",
-    "messagelist.mjs"
+    "messagelist.mjs",
+    "requests.mjs"
    ]
   },
   "MessageCopyButton": {
@@ -3769,7 +3846,8 @@
    "suites": [
     "a2ui.mjs",
     "conversation-example.mjs",
-    "matrix.mjs"
+    "matrix.mjs",
+    "requests.mjs"
    ]
   },
   "MessageList": {
@@ -4517,6 +4595,74 @@
     "prose.mjs"
    ]
   },
+  "QuestionRequest": {
+   "src": "requests.tsx:243-345",
+   "category": "data",
+   "uses": [
+    "Button",
+    "ErrorIcon",
+    "StatusDot",
+    "TextField",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "elapsed:ElapsedClock",
+    "elapsed:MAX_DELAY",
+    "elapsed:activeIn",
+    "elapsed:usable",
+    "elapsed:wordsLocale",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "requests:Apart",
+    "requests:Failure",
+    "requests:Head",
+    "requests:useRecord",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [
+    "Spring",
+    "animate",
+    "loop",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-request",
+    "sg-request--record",
+    "sg-request__actions",
+    "sg-request__alert",
+    "sg-request__answer",
+    "sg-request__error",
+    "sg-request__field",
+    "sg-request__head",
+    "sg-request__question",
+    "sg-request__sep",
+    "sg-request__suggestions",
+    "sg-request__time",
+    "sg-request__title",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "conversation"
+   ],
+   "suites": [
+    "matrix.mjs",
+    "requests.mjs"
+   ]
+  },
   "Radio": {
    "src": "selection.tsx:90-109",
    "category": "selection",
@@ -4899,6 +5045,7 @@
     "interact.mjs",
     "matrix.mjs",
     "overflow.mjs",
+    "requests.mjs",
     "site.mjs",
     "touch.mjs"
    ]
@@ -5569,6 +5716,8 @@
    "category": "controls",
    "uses": [],
    "usedBy": [
+    "ApprovalRequest",
+    "QuestionRequest",
     "TaskItem",
     "ToolCall"
    ],
@@ -5596,6 +5745,7 @@
    ],
    "suites": [
     "parts.mjs",
+    "requests.mjs",
     "tasklist.mjs",
     "toolcall.mjs"
    ]
@@ -6065,6 +6215,7 @@
    ],
    "suites": [
     "matrix.mjs",
+    "requests.mjs",
     "tasklist.mjs"
    ]
   },
@@ -6106,6 +6257,7 @@
     "conversation"
    ],
    "suites": [
+    "requests.mjs",
     "tasklist.mjs",
     "toolcall.mjs"
    ]
@@ -6170,6 +6322,7 @@
    ],
    "usedBy": [
     "Composer",
+    "QuestionRequest",
     "SearchField"
    ],
    "consumers": [],
@@ -6720,6 +6873,7 @@
     "matrix.mjs",
     "messagelist.mjs",
     "reduce-motion.mjs",
+    "requests.mjs",
     "settings.mjs"
    ]
   },
@@ -6793,6 +6947,7 @@
    ],
    "suites": [
     "matrix.mjs",
+    "requests.mjs",
     "tasklist.mjs",
     "toolcall.mjs"
    ]
@@ -7274,6 +7429,7 @@
    ],
    "usedBy": [
     "ActionSheet",
+    "ApprovalRequest",
     "AttachmentCard",
     "AvatarGroup",
     "Banner",
@@ -7305,6 +7461,7 @@
     "PageControl",
     "Pagination",
     "Progress",
+    "QuestionRequest",
     "RangeCalendar",
     "ScatterChart",
     "SearchField",
@@ -9012,6 +9169,8 @@
     "name": "wordsLocale",
     "lines": "14-15",
     "owners": [
+     "ApprovalRequest",
+     "QuestionRequest",
      "StreamStatus",
      "TaskItem",
      "Thinking",
@@ -9022,6 +9181,8 @@
     "name": "activeIn",
     "lines": "17-22",
     "owners": [
+     "ApprovalRequest",
+     "QuestionRequest",
      "TaskList",
      "Thinking",
      "Timeline",
@@ -9032,6 +9193,8 @@
     "name": "MAX_DELAY",
     "lines": "24-25",
     "owners": [
+     "ApprovalRequest",
+     "QuestionRequest",
      "TaskItem",
      "Thinking",
      "ToolCall"
@@ -9041,6 +9204,8 @@
     "name": "usable",
     "lines": "27",
     "owners": [
+     "ApprovalRequest",
+     "QuestionRequest",
      "TaskItem",
      "Thinking",
      "ToolCall"
@@ -9076,6 +9241,8 @@
     "name": "ElapsedClock",
     "lines": "53-79",
     "owners": [
+     "ApprovalRequest",
+     "QuestionRequest",
      "TaskItem",
      "Thinking",
      "ToolCall"
@@ -9956,6 +10123,7 @@
     "lines": "7",
     "owners": [
      "ActionSheet",
+     "ApprovalRequest",
      "AttachmentCard",
      "AvatarGroup",
      "Banner",
@@ -9987,6 +10155,7 @@
      "PageControl",
      "Pagination",
      "Progress",
+     "QuestionRequest",
      "RangeCalendar",
      "ScatterChart",
      "SearchField",
@@ -10012,6 +10181,7 @@
     "lines": "8-9",
     "owners": [
      "ActionSheet",
+     "ApprovalRequest",
      "AttachmentCard",
      "AvatarGroup",
      "Banner",
@@ -10043,6 +10213,7 @@
      "PageControl",
      "Pagination",
      "Progress",
+     "QuestionRequest",
      "RangeCalendar",
      "ScatterChart",
      "SearchField",
@@ -10065,9 +10236,10 @@
    },
    {
     "name": "en",
-    "lines": "11-117",
+    "lines": "11-128",
     "owners": [
      "ActionSheet",
+     "ApprovalRequest",
      "AttachmentCard",
      "AvatarGroup",
      "Banner",
@@ -10099,6 +10271,7 @@
      "PageControl",
      "Pagination",
      "Progress",
+     "QuestionRequest",
      "RangeCalendar",
      "ScatterChart",
      "SearchField",
@@ -10121,9 +10294,10 @@
    },
    {
     "name": "ko",
-    "lines": "120-194",
+    "lines": "131-211",
     "owners": [
      "ActionSheet",
+     "ApprovalRequest",
      "AttachmentCard",
      "AvatarGroup",
      "Banner",
@@ -10155,6 +10329,7 @@
      "PageControl",
      "Pagination",
      "Progress",
+     "QuestionRequest",
      "RangeCalendar",
      "ScatterChart",
      "SearchField",
@@ -10177,9 +10352,10 @@
    },
    {
     "name": "messagesFor",
-    "lines": "196-197",
+    "lines": "213-214",
     "owners": [
      "ActionSheet",
+     "ApprovalRequest",
      "AttachmentCard",
      "AvatarGroup",
      "Banner",
@@ -10211,6 +10387,7 @@
      "PageControl",
      "Pagination",
      "Progress",
+     "QuestionRequest",
      "RangeCalendar",
      "ScatterChart",
      "SearchField",
@@ -10233,9 +10410,10 @@
    },
    {
     "name": "useLocaleOf",
-    "lines": "199-203",
+    "lines": "216-220",
     "owners": [
      "ActionSheet",
+     "ApprovalRequest",
      "AttachmentCard",
      "AvatarGroup",
      "Banner",
@@ -10267,6 +10445,7 @@
      "PageControl",
      "Pagination",
      "Progress",
+     "QuestionRequest",
      "RangeCalendar",
      "ScatterChart",
      "SearchField",
@@ -10289,7 +10468,7 @@
    },
    {
     "name": "useMessages",
-    "lines": "205-206",
+    "lines": "222-223",
     "owners": [
      "ActionSheet",
      "AvatarGroup",
@@ -11504,6 +11683,54 @@
     ]
    }
   ],
+  "requests.tsx": [
+   {
+    "name": "useRecord",
+    "lines": "31-101",
+    "owners": [
+     "ApprovalRequest",
+     "QuestionRequest"
+    ]
+   },
+   {
+    "name": "Head",
+    "lines": "103-113",
+    "owners": [
+     "ApprovalRequest",
+     "QuestionRequest"
+    ]
+   },
+   {
+    "name": "Failure",
+    "lines": "115-117",
+    "owners": [
+     "ApprovalRequest",
+     "QuestionRequest"
+    ]
+   },
+   {
+    "name": "Apart",
+    "lines": "119-120",
+    "owners": [
+     "ApprovalRequest",
+     "QuestionRequest"
+    ]
+   },
+   {
+    "name": "ApprovalRequest",
+    "lines": "160-208",
+    "owners": [
+     "ApprovalRequest"
+    ]
+   },
+   {
+    "name": "QuestionRequest",
+    "lines": "243-345",
+    "owners": [
+     "QuestionRequest"
+    ]
+   }
+  ],
   "rows.tsx": [
    {
     "name": "POP_ONLY",
@@ -11941,6 +12168,7 @@
      "Accordion",
      "ActionSheet",
      "AppBar",
+     "ApprovalRequest",
      "AttachmentCard",
      "Badge",
      "BadgeAnchor",
@@ -11970,6 +12198,7 @@
      "PageControl",
      "Popover",
      "Progress",
+     "QuestionRequest",
      "ScatterChart",
      "SegmentedControl",
      "Select",
@@ -12001,6 +12230,7 @@
      "Accordion",
      "ActionSheet",
      "AppBar",
+     "ApprovalRequest",
      "AttachmentCard",
      "Avatar",
      "AvatarGroup",
@@ -12059,6 +12289,7 @@
      "Portal",
      "Progress",
      "Prose",
+     "QuestionRequest",
      "Radio",
      "RadioGroup",
      "RangeCalendar",
@@ -12140,6 +12371,7 @@
     "owners": [
      "ActionSheet",
      "AppBar",
+     "ApprovalRequest",
      "AttachmentCard",
      "Button",
      "ButtonGroup",
@@ -12158,6 +12390,7 @@
      "NumberField",
      "PageControl",
      "Popover",
+     "QuestionRequest",
      "Select",
      "Sheet",
      "Sidebar",
@@ -12187,6 +12420,7 @@
     "owners": [
      "Accordion",
      "ActionSheet",
+     "ApprovalRequest",
      "AttachmentCard",
      "Calendar",
      "Card",
@@ -12209,6 +12443,7 @@
      "Message",
      "Meter",
      "NumberField",
+     "QuestionRequest",
      "Radio",
      "RadioGroup",
      "Select",
@@ -12232,6 +12467,7 @@
     "owners": [
      "Accordion",
      "ActionSheet",
+     "ApprovalRequest",
      "AttachmentCard",
      "Calendar",
      "Card",
@@ -12254,6 +12490,7 @@
      "Message",
      "Meter",
      "NumberField",
+     "QuestionRequest",
      "Radio",
      "RadioGroup",
      "Select",
