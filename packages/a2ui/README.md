@@ -1,10 +1,17 @@
 # @satin-glass/a2ui
 
-**Experimental, not yet published** ([#62](https://github.com/webispy/satin-glass/issues/62)).
+**Experimental** ([#62](https://github.com/webispy/satin-glass/issues/62)): this package is published and versioned with the other Satin Glass packages, but its options may still change in a minor release.
+
+```sh
+npm i @satin-glass/a2ui @satin-glass/react @a2ui/react@0.17.0 @a2ui/web_core@0.17.0 zod@^3.25.76
+```
+
+`@a2ui/react` and `@a2ui/web_core` are peer dependencies pinned to the exact version this package is tested with. `@satin-glass/react` is a peer dependency of the same version or a later patch: install the two Satin Glass packages from the same channel (`@nightly` with `@nightly`).
 
 Draws [A2UI](https://a2ui.org) agent surfaces with Satin Glass controls. It covers protocol v1.0 and v0.9.1, and all 18 components of each version's basic catalog. `@a2ui/web_core` handles the protocol: messages, data bindings, checks and actions. This package only draws the surfaces, in the app's theme and language.
 
 ```tsx
+import '@satin-glass/react/styles.css';
 import { A2uiSurfaces, useA2ui } from '@satin-glass/a2ui';
 
 function AgentReply({ send }: { send: (envelope: unknown) => void }) {
@@ -61,7 +68,7 @@ Where the catalog leaves the look open, the surfaces take Satin Glass's, so an a
 - **Icons.** The app gives the icons. A name the app did not give draws a neutral glyph and raises a report.
 - **URLs.**
   - Media URLs pass web_core's sanitiser, then `allowUrl`. By default `https:`, same-origin and `data:` media URLs (`image/`, `video/`, `audio/`) are allowed.
-  - `openUrl` allows only `http:`, `https:`, `mailto:` and `tel:` URLs that also pass `allowUrl` (by default `https:`, same-origin, `mailto:` and `tel:`). It runs at most once per trusted press of an A2UI button, within a second of that press and, where the browser can tell, while the user's gesture is still live. A script's click opens nothing.
+  - `openUrl` allows only `http:`, `https:`, `mailto:` and `tel:` URLs that also pass `allowUrl` (by default `https:`, same-origin, `mailto:` and `tel:`). It opens at most one URL per real press of an A2UI button, only while that button's action runs (its nested calls included) and, where the browser can tell, while the user's gesture is still active. A script's click opens nothing, even one made while a button's action runs; nor does an action that reaches `openUrl` later (after an agent's function returns, for example).
 - **Patterns.** An agent's regular expressions (v0.9.1 `validationRegexp`, and the `regex` check in both versions) run only when their work is bounded. Backreferences, lookaround and `(?...)` groups other than `(?:...)` are not allowed, and neither is a repeated group that holds a repetition or an alternation. At most two unbounded repetitions are allowed, and bounded ones (with an upper bound of at most 1,000) may multiply to at most 256 ways. Patterns are at most 200 characters and run on text of at most 256 characters (longer text fails the check). Any other pattern is reported; it fails a `regex` check and is skipped for `validationRegexp`.
 - **Narrow rows (a Satin adaptation).** The catalog says a Row lays its children out side by side, and the reference renderers keep them on one line. Here a Column or Card with a `weight` that is a Row's own child keeps a minimum width (15rem, or the whole row when it is narrower), so a narrow Row stacks such panels rather than squeezing them (WCAG 1.4.10 reflow). Weighted text, icons and buttons stay side by side.
 - **No styling from the agent.**

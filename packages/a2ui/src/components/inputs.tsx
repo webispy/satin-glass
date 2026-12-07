@@ -5,7 +5,7 @@ import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useStat
 import { Button, Checkbox, Chip, ChipGroup, ChoiceList, DatePicker, SegmentedControl, Radio, RadioGroup, SearchField, Slider, Stack, Text, TextField, TimePicker, VisuallyHidden } from '@satin-glass/react';
 import { fieldBox, grow, ids, InButtonContext, FieldScopeContext, pathsIn, resolvePaths, revealFields, useAgentName, useEnv, useFieldErrors, useSlot, type Rendered } from './shared';
 import { checkText } from '../words';
-import { markTrustedGesture } from '../urls';
+import { inPress } from '../urls';
 import { MAX_TEXT, safePattern } from '../patterns';
 
 /* ---- Button: primary → filled, default → tinted, borderless → plain */
@@ -53,8 +53,7 @@ export function A2uiButton(r: Rendered<{ child?: string; variant?: keyof typeof 
       <Button ref={(el: HTMLButtonElement | null) => { self.current = el; ref(el); }} variant={BUTTON[props.variant ?? 'default'] ?? 'tinted'} aria-disabled={blocked || undefined} aria-describedby={ids(described, reason ? why : undefined)} {...aria}
         onClick={(e) => {
           if (blocked) { e.preventDefault(); e.stopPropagation(); refuse(); return; }
-          if (e.nativeEvent.isTrusted) markTrustedGesture();
-          void props.action?.();
+          inPress(e.nativeEvent, () => void props.action?.());
         }}>
         <InButtonContext.Provider value={true}>{props.child ? buildChild(props.child) : null}</InButtonContext.Provider>
       </Button>

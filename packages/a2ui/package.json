@@ -1,7 +1,6 @@
 {
   "name": "@satin-glass/a2ui",
   "version": "0.8.0",
-  "private": true,
   "description": "Renders A2UI agent surfaces (protocol v1.0 and v0.9.1, the basic catalog) with Satin Glass controls.",
   "keywords": [
     "react",
@@ -21,6 +20,9 @@
   },
   "author": "Inho Oh",
   "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -39,16 +41,16 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@a2ui/react": "0.16.1",
-    "@a2ui/web_core": "0.16.1",
+    "@a2ui/react": "0.17.0",
+    "@a2ui/web_core": "0.17.0",
     "@satin-glass/react": "workspace:^",
     "react": ">=18.2",
     "react-dom": ">=18.2",
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@a2ui/react": "0.16.1",
-    "@a2ui/web_core": "0.16.1",
+    "@a2ui/react": "0.17.0",
+    "@a2ui/web_core": "0.17.0",
     "@satin-glass/react": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",

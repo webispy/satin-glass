@@ -1,6 +1,6 @@
 name: Publish nightly
 
-# Publishes @satin-glass/tokens, core and react to npm under the `nightly` dist-tag, each night main has changed, from
+# Publishes @satin-glass/tokens, core, react and a2ui to npm under the `nightly` dist-tag, each night main has changed, from
 # a commit that passed CI on its push and the Nightly (WebKit on macOS) run. Stable releases go through
 # publish-release.yml (CONTRIBUTING.md, Releases); this never touches `latest`, git tags or commits.
 #   - Version: the next patch's prerelease of the released version, dated by the commit (Seoul) and named by it:
@@ -17,7 +17,7 @@ name: Publish nightly
 #     only.
 #   - Partly published (tokens out, react failed): use "Re-run failed jobs" on that run, while its artifact is kept
 #     (14 days) and its commit is still main's head: the same tarballs go out. A version already on npm with the same
-#     contents is skipped, a different one stops the run; react goes last, so `@nightly` of react never points past a
+#     contents is skipped, a different one stops the run; a2ui goes last, so `@nightly` of a2ui never points past a
 #     set that is not all there. ("Re-run all jobs" would pack again and clash with the kept artifact.) A `nightly` tag left elsewhere fails the run with the command to repair it (owner, with 2FA).
 
 on:
@@ -38,7 +38,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PACKAGES: tokens core react   # in publishing order; a2ui is private
+  PACKAGES: tokens core react a2ui   # in publishing order
 
 jobs:
   gate:
@@ -147,8 +147,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # the version: the released one (all three agree, and it is npm's `latest`), its next patch, the commit's day
-      # in Seoul and the commit itself
+      # the version: the released one (every package agrees, and it is npm's `latest` of each released package), its
+      # next patch, the commit's day in Seoul and the commit itself. A package not released yet (not on npm, or its
+      # `latest` a nightly: a first publish sets `latest` too) is not compared
       - id: v
         env:
           SHA: ${{ needs.gate.outputs.sha }}
@@ -157,7 +158,18 @@ jobs:
           base="$(node -p 'require("./packages/react/package.json").version')"
           for p in $PACKAGES; do
             [ "$(node -p "require('./packages/$p/package.json').version")" = "$base" ] || { echo "::error::packages disagree on the version"; exit 1; }
-            [ "$(npm view "@satin-glass/$p" dist-tags.latest)" = "$base" ] || { echo "::error::@satin-glass/$p's latest on npm is not $base"; exit 1; }
+            err="$(mktemp)"
+            if latest="$(npm view "@satin-glass/$p" dist-tags.latest 2>"$err")"; then :
+            elif grep -q E404 "$err"; then latest=""
+            else cat "$err" >&2; echo "::error::npm view @satin-glass/$p failed"; exit 1; fi
+            if [ -z "$latest" ]; then echo "@satin-glass/$p: not on npm yet"; continue; fi
+            case "$latest" in
+              *-*)   # a first publish under `nightly` sets `latest` too; once a release is out, `latest` is a release
+                if npm view "@satin-glass/$p" versions --json | node -e 'process.exit([].concat(JSON.parse(require("fs").readFileSync(0, "utf8") || "[]")).some((v) => !v.includes("-")) ? 1 : 0)'
+                then echo "@satin-glass/$p: not released yet (latest: $latest)"; continue
+                else echo "::error::@satin-glass/$p has a release but its latest is $latest"; exit 1; fi ;;
+            esac
+            [ "$latest" = "$base" ] || { echo "::error::@satin-glass/$p's latest on npm is not $base"; exit 1; }
           done
           day="$(TZ=Asia/Seoul git show -s --format=%cd --date=format-local:%Y%m%d "$SHA")"
           version="$(node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); console.log(`${a}.${b}.${c+1}`)' "$base")-nightly.$day.g${SHA:0:12}"
@@ -184,20 +196,29 @@ jobs:
             t="satin-glass-$p-$VERSION.tgz"
             [ -f "$t" ] || { echo "::error::missing $t"; ls; exit 1; }
             tar -xzOf "$t" package/package.json > m.json
+            tar -tzf "$t" > files.txt
             node -e '
               const m = require("./m.json"), [name, version, sha] = process.argv.slice(1);
               const bad = [];
               if (m.name !== name) bad.push(`name ${m.name}`);
               if (m.version !== version) bad.push(`version ${m.version}`);
               if (m.gitHead !== sha) bad.push(`gitHead ${m.gitHead}`);
+              /* a dependency is the exact version; the peer of a2ui on react is its caret range (an app keeps one react) */
+              const caret = name === "@satin-glass/a2ui" ? "@satin-glass/react" : null;
               for (const k of ["dependencies", "peerDependencies", "optionalDependencies"])
-                for (const [d, r] of Object.entries(m[k] || {})) if (d.startsWith("@satin-glass/") && r !== version) bad.push(`${k} ${d}@${r}`);
+                for (const [d, r] of Object.entries(m[k] || {})) if (d.startsWith("@satin-glass/") && r !== (k === "peerDependencies" && d === caret ? `^${version}` : version)) bad.push(`${k} ${d}@${r}`);
+              if (caret && m.peerDependencies?.[caret] !== `^${version}`) bad.push(`no peer ${caret}`);
               if (m.private) bad.push("private");
+              /* every file the manifest points at is in the tarball (a pattern with * is not checked) */
+              const files = new Set(require("fs").readFileSync("files.txt", "utf8").split("\n"));
+              const targets = (x) => typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(targets) : [];
+              for (const f of [m.main, m.module, m.types, ...targets(m.exports)].filter((f) => f && !f.includes("*")))
+                if (!files.has(`package/${f.replace(/^\.\//, "")}`)) bad.push(`missing ${f}`);
               if (bad.length) { console.error(`${name}: ${bad.join(", ")}`); process.exit(1); }
             ' "@satin-glass/$p" "$VERSION" "$SHA"
             echo "$t $(openssl dgst -sha512 -binary "$t" | openssl base64 -A)" >> manifest.txt
           done
-          rm m.json
+          rm m.json files.txt
           cat manifest.txt
       - uses: actions/upload-artifact@v7
         with:

@@ -20,7 +20,7 @@ A React UI library built on a glass material that follows the light: frosted, gr
 | `packages/tokens` | `@satin-glass/tokens` | OKLCH palette, four themes (light, dark and two high-contrast), spacing, radius, type and motion tokens, built into `tokens.css` and TS values. The build checks WCAG contrast |
 | `packages/core` | `@satin-glass/core` | Framework-free behaviour (springs, the pointer sheen, the stretch-and-stick selection, overlay placement, bloom, focus and layer stacks, drag and long press) and the component CSS (`styles.css`, per-category `css/*.css`, `styles.layer.css`) |
 | `packages/react` | `@satin-glass/react` | React components and hooks, with per-category entry points (`/controls`, `/data` …) and the core's CSS |
-| `packages/a2ui` | `@satin-glass/a2ui` (private, not published) | Renders A2UI agent surfaces (protocol v1.0 and v0.9.1, the basic catalog) with Satin Glass components; the A2UI page in the docs is built on it |
+| `packages/a2ui` | `@satin-glass/a2ui` (experimental) | Renders A2UI agent surfaces (protocol v1.0 and v0.9.1, the basic catalog) with Satin Glass components; the A2UI page in the docs is built on it |
 | `apps/docs` | — | Docs site (Vite): an introduction, a gallery of live demos with theme switching, and a reference of every component's options and spec |
 | `tests/e2e` | — | Playwright: interactions (Chromium, WebKit, Firefox), performance (CPU slowed 4×), screenshots |
 
@@ -74,7 +74,7 @@ import { DataTable, LineChart } from '@satin-glass/react/data';
 - Only `foundation.css` has to come first; the other category files can load in any order. The `css-split` e2e suite checks, on every docs page, that loading them in reverse, or loading only the files a category needs per the table above, gives the same computed styles as the single file.
 - **CSS layers**: if your app orders its own layers (a utility CSS framework, for example), use `@satin-glass/react/styles.layer.css`. Everything sits in `@layer satin-glass`, so unlayered app styles win regardless of specificity. Put a category file in the layer yourself: `@import '@satin-glass/react/css/controls.css' layer(satin-glass);`.
 - **Without React**: use `@satin-glass/tokens/tokens.css` (CSS variables) and `@satin-glass/core` (springs, the pointer sheen, the stretch-and-stick selection, overlay placement). The same CSS is in `@satin-glass/core/styles.css` and `@satin-glass/core/css/*`.
-- The three packages are versioned together.
+- The packages are versioned together.
 
 Pretendard is the recommended font. It is not bundled; load it from a CDN or host it yourself, as the docs app does by bundling the `pretendard` package.
 
