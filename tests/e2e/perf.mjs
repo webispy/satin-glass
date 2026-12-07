@@ -81,7 +81,8 @@ const presented = (events, opts) => !shadow.controls ? { invalid: 'the controls 
   : !events ? { invalid: shadow.off || 'no trace', pass: false } : judge(events, opts);
 /* a press at the control's centre, the point found before measuring. Playwright's locator.click() scrolls, checks the
    target and marks it with events inside the page first: work that ran in the measured window at CPU ×4 and counted
-   as the library's (a first tab bar tap dropped 1–3 frames that way, and none when pressed at its point) */
+   as the library's (a first tab bar tap dropped 1–3 frames that way, and none when pressed at its point, in that
+   comparison; the first click below has a stall of its own) */
 async function tap(loc) {
   await loc.scrollIntoViewIfNeeded();
   const b = await loc.boundingBox();
@@ -182,10 +183,13 @@ async function measure(name, act, ms = 700, page = p, session = cdp, { first = f
 if (!shadow.controls) { shadow.invalid.push('the controls'); off('the controls failed'); }
 await p.goto(`${GALLERY}/#/navigation`); await p.waitForTimeout(800);
 /* the first mouse event on this page is followed, about 200-350 ms later, by one main frame of 35-50 ms in which the
-   renderer waits (under 1 ms of its CPU) — also at CPU ×1, with no click, and not on the overview page or a plain one.
-   A click in that time drops the frame; one 300 ms or more after the pointer first moved does not, and nor does a tap
-   by touch (judged below). Not raster, and not the pointer light, the sheen, the backdrop filters, the tab bar's styles
-   or any one section of the page (#87). Recorded, not judged (design language 3.7, exceptions) */
+   renderer waits — also at CPU ×1, with no click (traced there: 37.7 ms, 2.3 ms of the thread's CPU, no trace event
+   inside). A click in that time drops the frame; one 300 ms or more after the pointer first moved does not, and nor does
+   a tap by touch (judged below). On the M1 Air it is the test browser's, not the page's (#87): in Playwright's
+   chrome-headless-shell, macOS `sample` (1 ms) put 28 samples of the renderer's main thread in GetCurrentKeyModifiers,
+   which was connecting to the window server and checking its permission with tccd, synchronously. Its caller is not
+   symbolised; a hover update under the pointer, which reads the keys held, is the likely one. In Google Chrome,
+   headed, no BeginMainFrame passed 8 ms after the first click in 4 loads. Recorded, not judged */
 const tabs = p.locator('.sg-tabbar__item');
 await measure('tab bar: first click after load (informational, #87)', await tap(tabs.nth(2)));
 await expect('tab bar: first click', on(tabs.nth(2)));
