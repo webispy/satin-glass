@@ -107,3 +107,27 @@ describe('DataTable grow, edges', () => {
     expect(widthsOf(container)).toEqual([100, 100].map((w) => w + (432 - 32 - 200) / 2));
   });
 });
+
+describe('DataTable highlighted rows', () => {
+  const cols: Column<R>[] = [{ key: 'a', header: 'A' }, { key: 'b', header: 'B' }];
+  it('marks the rows rowState names, with muted alongside; pinned rows and the rest stay plain', () => {
+    const { container } = render(<DataTable aria-label="T" rows={rows.slice(0, 3)} rowKey={(r) => r.id} columns={cols} selectable defaultSelected={['1']}
+      pinnedRows={[rows[1]]} rowState={(r) => (r.id === '1' ? { highlighted: true, muted: true } : r.id === '2' ? { highlighted: false } : undefined)} />);
+    const body = [...container.querySelectorAll('tbody:last-of-type tr')];
+    const hl = container.querySelectorAll('tr[data-highlighted]');
+    expect(hl).toHaveLength(1);
+    expect(hl[0].getAttribute('data-muted')).toBe('true');
+    /* selection is its own attribute: both hold on the same row */
+    expect(hl[0].getAttribute('aria-selected')).toBe('true');
+    expect(body.filter((tr) => tr.hasAttribute('data-highlighted'))).toHaveLength(1);
+    expect(container.querySelector('.sg-table__pinned tr[data-highlighted]')).toBeNull();
+  });
+  it('adds no ARIA state or words: the mark is the app’s to say', () => {
+    const plain = render(<DataTable aria-label="T" rows={rows.slice(0, 2)} rowKey={(r) => r.id} columns={cols} />).container.textContent;
+    cleanup();
+    const { container } = render(<DataTable aria-label="T" rows={rows.slice(0, 2)} rowKey={(r) => r.id} columns={cols} rowState={() => ({ highlighted: true })} />);
+    expect(container.textContent).toBe(plain);
+    const tr = container.querySelector('tr[data-highlighted]')!;
+    expect([...tr.attributes].map((a) => a.name).filter((n) => n.startsWith('aria-') && n !== 'aria-rowindex')).toEqual([]);
+  });
+});

@@ -1067,6 +1067,18 @@
    growing from its height; the padding keeps one line where it was (a 20 px line centred in the row's height) */
 .sg-table tbody :is(th, td)[data-wrap] { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; padding-block: calc((var(--_rh) - 20px) / 2); }
 @media (hover: hover) { .sg-table tbody tr:where(:not(.sg-table__fling)):hover > * { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-label) 3.5%); } }
+/* (#128) a highlighted row (rowState → highlighted, a row that changed, say): the info tint laid over the row's own
+   ground (so sticky cells stay opaque, and hover still shades under it), and a 3 px bar at the start of its first
+   data cell so the mark is not colour alone. Selection's tint wins over it while the bar stays. Both are tokens, so
+   high contrast (system or theme, nested or not) strengthens them with the rest. Pinned rows take no highlight */
+.sg-table tbody tr[data-highlighted] > * { --_hl-tint: var(--sg-info-soft);
+  background: linear-gradient(var(--_hline), var(--_hline)) left bottom / 100% 1px no-repeat, linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, linear-gradient(var(--_hl-tint), var(--_hl-tint)), var(--_bg); }
+.sg-table tbody tr[data-highlighted][aria-selected="true"] > * { --_hl-tint: transparent; }
+.sg-table tbody tr[data-highlighted] > th {
+  background: linear-gradient(var(--sg-info-text), var(--sg-info-text)) var(--_tbl-start) top / 3px 100% no-repeat, linear-gradient(var(--_hline), var(--_hline)) left bottom / 100% 1px no-repeat, linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, linear-gradient(var(--_hl-tint), var(--_hl-tint)), var(--_bg); }
+@media (forced-colors: active) {   /* tints and the bar's gradient are dropped: a real border in the text colour */
+  .sg-table tbody tr[data-highlighted] > th { border-inline-start: 3px solid CanvasText; padding-inline-start: 9px; }
+}
 .sg-table tbody tr[aria-selected="true"] > * { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-accent) 9%); }
 .sg-table tbody tr[data-muted] > * { color: var(--sg-label-tertiary); }
 .sg-table__row--action { cursor: pointer; }
