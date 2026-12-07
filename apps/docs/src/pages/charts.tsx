@@ -5,7 +5,7 @@ import {
 } from '@satin-glass/react';
 import { CircleDollarSign, MousePointerClick, RotateCcw, ShoppingBag } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
-import { L, useLocale, useT } from '../i18n';
+import { L, useLang, useLocale, useT } from '../i18n';
 import { useData, type ShopData } from '../data';
 import ChartsStat from '../examples/charts-stat';
 import chartsStatSrc from '../examples/charts-stat?raw';
@@ -142,7 +142,48 @@ function Bars() {
             caption={t({ en: 'Units short of the books at each month’s count: every value is below zero, so the zero line is at the top.', ko: '매달 실사에서 장부보다 모자란 수량입니다. 모든 값이 0보다 작아 0 기준선이 맨 위에 있습니다.' })} />
         </Demo>
       </div>
+      <HorizontalBars />
     </Section>
+  );
+}
+
+/* campaigns with long names, one a tracking code with no spaces (it wraps inside the code too): orders from each in
+   the app and on the web, and the change from the month before */
+const CAMPAIGNS: { en: string; ko: string; app: number; web: number; dApp: number; dWeb: number }[] = [
+  { en: 'Spring sale · free delivery over ₩30,000', ko: '봄 세일 · 3만 원 이상 무료 배송', app: 1240, web: 860, dApp: 310, dWeb: 120 },
+  { en: 'Newsletter · returning customers', ko: '뉴스레터 · 재구매 고객', app: 420, web: 690, dApp: 40, dWeb: 85 },
+  { en: 'Instagram · new arrivals carousel', ko: '인스타그램 · 신상품 캐러셀', app: 780, web: 240, dApp: 150, dWeb: -30 },
+  { en: 'Search ads · brand keywords', ko: '검색 광고 · 브랜드 키워드', app: 350, web: 920, dApp: -20, dWeb: 60 },
+  { en: 'Search ads · generic keywords (kitchen and dining)', ko: '검색 광고 · 일반 키워드(주방·식탁)', app: 210, web: 540, dApp: -45, dWeb: -110 },
+  { en: 'Referral programme · ₩5,000 credit', ko: '친구 추천 · 5천 원 적립금', app: 530, web: 180, dApp: 95, dWeb: 20 },
+  { en: 'spring_sale_2026_retargeting_cart_abandoners', ko: 'spring_sale_2026_retargeting_cart_abandoners', app: 310, web: 470, dApp: 60, dWeb: 140 },
+  { en: 'Bundle offer · mugs and coasters', ko: '묶음 할인 · 머그와 코스터', app: 190, web: 260, dApp: -70, dWeb: -40 },
+  { en: 'Push notification · restock alert', ko: '푸시 알림 · 재입고 알림', app: 640, web: 0, dApp: 180, dWeb: 0 },
+  { en: 'YouTube · unboxing review partnership', ko: '유튜브 · 언박싱 리뷰 협업', app: 270, web: 330, dApp: 30, dWeb: -15 },
+];
+
+function HorizontalBars() {
+  const t = useT(), lang = useLang(), locale = useLocale();
+  const [layout, setLayout] = useState<'group' | 'stack'>('group');
+  const [measure, setMeasure] = useState<'orders' | 'change'>('orders');
+  const data = useMemo(() => CAMPAIGNS.map((c) => ({ name: c[lang], app: measure === 'orders' ? c.app : c.dApp, web: measure === 'orders' ? c.web : c.dWeb })), [lang, measure]);
+  /* a change reads with its sign: +310, −45 */
+  const change = useMemo(() => { const f = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }); return (v: number) => f.format(v); }, [locale]);
+  return (
+    <Demo col data-demo="bar-horizontal" style={{ marginTop: 16 }}>
+      <Text variant="subhead" tone="secondary">{t({
+        en: 'Horizontal (orientation="horizontal"), for long category names: each name sits in a column at the start, wraps to two lines and is then cut short, while the tooltip gives it in full. ↑ and ↓ move between rows.',
+        ko: '가로 막대(orientation="horizontal")는 범주 이름이 길 때 씁니다. 이름은 시작 쪽 열에 두 줄까지 줄바꿈된 뒤 잘리며, 툴팁에는 전체 이름이 나옵니다. ↑와 ↓로 행 사이를 이동합니다.',
+      })}</Text>
+      <Stack direction="row" gap={2} wrap>
+        <SegmentedControl size="sm" aria-label={t({ en: 'Campaign figure', ko: '캠페인 수치' })} value={measure} onChange={setMeasure} options={[{ value: 'orders', label: t({ en: 'Orders', ko: '주문' }) }, { value: 'change', label: t({ en: 'Change from last month', ko: '전월 대비 증감' }) }]} />
+        <SegmentedControl size="sm" aria-label={t({ en: 'Layout of the campaign bars', ko: '캠페인 막대 배치' })} value={layout} onChange={setLayout} options={[{ value: 'group', label: t({ en: 'Grouped', ko: '묶음' }) }, { value: 'stack', label: t({ en: 'Stacked', ko: '누적' }) }]} />
+      </Stack>
+      <BarChart orientation="horizontal" aria-label={measure === 'orders' ? t({ en: 'Orders by campaign, app and web', ko: '캠페인별 앱·웹 주문' }) : t({ en: 'Change in orders from last month by campaign, app and web', ko: '캠페인별 앱·웹 주문의 전월 대비 증감' })}
+        data={data} x="name" stacked={layout === 'stack'} locale={locale} yFormat={measure === 'change' ? change : undefined}
+        series={[{ key: 'app', label: t({ en: 'App', ko: '앱' }) }, { key: 'web', label: t({ en: 'Web', ko: '웹' }) }]}
+        caption={t({ en: 'Last 30 days. The push notification went to the app only.', ko: '최근 30일. 푸시 알림은 앱에만 보냈습니다.' })} />
+    </Demo>
   );
 }
 

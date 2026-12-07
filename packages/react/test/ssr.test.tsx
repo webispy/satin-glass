@@ -246,11 +246,14 @@ describe('hydration', () => {
     const h = await hydrate((L) => createElement('div', null,
       createElement(L.LineChart, { data: DATA, x: 'm', series: SERIES, area: true, 'aria-label': 'Trend' }),
       createElement(L.BarChart, { data: DATA, x: 'm', series: SERIES, 'aria-label': 'Totals' }),
+      /* horizontal (#129): the names are written on the server, the bars once the plot beside them is measured */
+      createElement(L.BarChart, { data: DATA, x: 'm', series: SERIES, orientation: 'horizontal', 'aria-label': 'Totals by row' }),
       createElement(L.Sparkline, { values: [1, 3, 2, 5], 'aria-label': 'Recent' })));
     try {
       expect(h.recoverable.map(String)).toEqual([]);
       expect(h.errors).toEqual([]);
-      expect(h.container.querySelectorAll(`svg[width="${WIDTH}"]`).length).toBe(3);
+      expect(h.container.querySelectorAll(`svg[width="${WIDTH}"]`).length).toBe(4);
+      expect(h.container.querySelector('[data-orientation="horizontal"] svg')!.getAttribute('height')).toBe(String(3 * 48 + 26));
     } finally { h.cleanup(); }
   });
 

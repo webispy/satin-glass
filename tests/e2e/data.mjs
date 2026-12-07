@@ -772,6 +772,32 @@ await go('charts');
   ok('bar chart, all below zero: 0 is the top tick, the zero line along the top, every bar hanging from it',
     all.ticks.at(-1)[0] === 0 && Math.abs(all.zero - 10) < 0.01 && all.bars.length === 12 && all.bars.every((q) => q.down && Math.abs(q.near - all.zero) < 0.01), JSON.stringify({ zero: all.zero, ticks: all.ticks.map((t) => t[2]) }));
 
+  /* horizontal bars (#129): a 48 px row per campaign (two series), the names in a column at the start as wide as the
+     longest up to min(40%, 14rem), at most two lines, never over a bar; the value ticks apart. ↓ reads a row with its
+     whole name, and the tooltip under or over the row stays inside the plot */
+  {
+    const hb = demo('bar-horizontal'); await hb.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+    const g = await hb.evaluate((el) => {
+      const plot = el.querySelector('.sg-chart__plot').getBoundingClientRect(), col = el.querySelector('.sg-chart__cats').getBoundingClientRect();
+      const names = [...el.querySelectorAll('.sg-chart__cat')].map((c) => ({ h: c.getBoundingClientRect().height, s: c.firstElementChild.getBoundingClientRect() }));
+      const bars = [...el.querySelectorAll('path[data-bar]')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
+      const ticks = [...el.querySelectorAll('text.sg-chart__tick')].map((t) => t.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+      return { rows: names.map((n) => n.h), lines: Math.max(...names.map((n) => n.s.height)), col: col.width, cap: Math.min(plot.width * 0.4, 224),
+        gap: Math.min(...bars.map((b) => b.left)) - Math.max(...names.map((n) => n.s.right)), tickGap: Math.min(...ticks.slice(1).map((t, i) => t.left - ticks[i].right)) };
+    });
+    ok('bar chart, horizontal: a 48 px row per category, names in a column of at most min(40%, 14rem) on two lines at most, clear of the bars, ticks apart',
+      g.rows.length === 10 && g.rows.every((h) => Math.abs(h - 48) < 0.01) && g.col <= g.cap + 0.5 && g.lines <= 36.5 && g.gap >= 11.5 && g.tickGap >= 6, JSON.stringify(g));
+    const hplot = hb.locator('.sg-chart__plot');
+    /* the pointer parked off the chart, so no row is picked under it before the keys */
+    await p.mouse.move(0, 0); await hplot.focus();
+    for (let i = 0; i < 7; i++) await p.keyboard.press('ArrowDown');
+    const read = await hb.locator('[aria-live]').textContent();
+    const tip = await hb.evaluate((el) => { const a = el.querySelector('.sg-chart__area').getBoundingClientRect(), t = el.querySelector('.sg-chart__tip').getBoundingClientRect(); return { inside: t.left >= a.left - 0.5 && t.right <= a.right + 0.5, title: el.querySelector('.sg-chart__tip-title').textContent }; });
+    ok('bar chart, horizontal: ↓ reads the row with its whole name and each value; the tooltip names it in full inside the plot',
+      read === 'spring_sale_2026_retargeting_cart_abandoners: 앱 310, 웹 470' && tip.inside && tip.title === 'spring_sale_2026_retargeting_cart_abandoners', `${read} ${JSON.stringify(tip)}`);
+    await p.keyboard.press('Escape'); await hplot.blur();
+  }
+
   const ring = demo('donut').locator('.sg-donut__ring');
   await ring.focus(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150);
   ok('donut: arrow keys pick a slice; the centre and the announcement say its share', (await demo('donut').locator('.sg-donut__label').textContent()) === '의류' && (await demo('donut').locator('[aria-live]').textContent()).includes('의류'));
