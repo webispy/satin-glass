@@ -6227,6 +6227,13 @@
     "description": "What is missing: \"No results\"."
    },
    {
+    "name": "level",
+    "type": "2 | 3 | 4 | 5 | 6",
+    "required": false,
+    "default": null,
+    "description": "The title's heading level, when the empty state stands for a page, a pane or a section of its own (2 under the page's h1). Left out, the title is not a heading: inside a table cell, a list or a card that already has a title, a heading would add a level that is not there. With a level, `title` is text (phrasing content), not a heading of its own."
+   },
+   {
     "name": "description",
     "type": "ReactNode",
     "required": false,

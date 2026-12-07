@@ -216,6 +216,11 @@ export type EmptyStateProps = {
   icon?: ReactNode;
   /** what is missing: "No results" */
   title: ReactNode;
+  /** the title's heading level, when the empty state stands for a page, a pane or a section of its own (2 under the
+      page's h1). Left out, the title is not a heading: inside a table cell, a list or a card that already has a title,
+      a heading would add a level that is not there. With a level, `title` is text (phrasing content), not a heading
+      of its own */
+  level?: 2 | 3 | 4 | 5 | 6;
   /** why, or what to do about it */
   description?: ReactNode;
   /** buttons that fix it: create the first item, clear the filters */
@@ -226,11 +231,12 @@ export type EmptyStateProps = {
 };
 
 /** What to show where content would be: what is missing and what to do about it. */
-export function EmptyState({ icon, title, description, actions, size = 'md', className, style }: EmptyStateProps) {
+export function EmptyState({ icon, title, level, description, actions, size = 'md', className, style }: EmptyStateProps) {
+  const T = level ? (`h${level}` as 'h2') : 'div';
   return (
     <div className={cx('sg-empty', size === 'sm' && 'sg-empty--sm', className)} style={style}>
       {icon && <div className="sg-empty__icon" aria-hidden="true">{icon}</div>}
-      <div className="sg-empty__title">{title}</div>
+      <T className="sg-empty__title">{title}</T>
       {description && <div className="sg-empty__desc">{description}</div>}
       {actions && <div className="sg-empty__actions">{actions}</div>}
     </div>

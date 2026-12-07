@@ -124,6 +124,15 @@ describe('Banner / EmptyState', () => {
     expect(screen.getByText('결과 없음')).toBeTruthy();
     expect(screen.getByRole('button', { name: '초기화' })).toBeTruthy();
   });
+  it('empty state: left out, the title is no heading; level makes it one at that level, with the same class', () => {
+    const { rerender, container } = render(<EmptyState title="결과 없음" />);
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(container.querySelector('div.sg-empty__title')?.textContent).toBe('결과 없음');
+    rerender(<EmptyState title="결과 없음" level={2} />);
+    expect(screen.getByRole('heading', { level: 2, name: '결과 없음' }).className).toBe('sg-empty__title');
+    rerender(<EmptyState title="결과 없음" level={4} />);
+    expect(screen.getByRole('heading', { level: 4 })).toBeTruthy();
+  });
 });
 
 describe('Pagination', () => {
