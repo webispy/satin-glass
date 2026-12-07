@@ -121,8 +121,11 @@ export type DataTableProps<T> = {
   onRowClick?: (row: T) => void;
   /** total rows on the server (for screen readers when paging) */
   rowCount?: number;
-  /** extra props per row: muted (e.g. too few samples) */
-  rowState?: (row: T) => { muted?: boolean } | undefined;
+  /** per-row state for `rows` (not `pinnedRows`): `muted` dims the row's text (e.g. too few samples); `highlighted`
+   * marks it with a tint and a bar at the start of its first data cell (e.g. a row that changed). Selection keeps its
+   * own tint over a highlighted row while the bar stays. Neither state is announced: say what it means in a cell
+   * too, in words ("Changed") */
+  rowState?: (row: T) => { muted?: boolean; highlighted?: boolean } | undefined;
   /** BCP 47 locale for the default text sort and the words the table writes (default: the ThemeProvider's `locale`,
       else 'en-US') */
   locale?: string;
@@ -734,7 +737,7 @@ export function DataTable<T>({
             const ri = range.start + k, key = keys[ri], isSel = selSet.has(key), st = rowState?.(row);
             return (
               <Fragment key={key}>
-                <tr aria-rowindex={(groups ? 3 : 2) + P + ri} aria-selected={selectable ? isSel : undefined} data-muted={st?.muted || undefined}
+                <tr aria-rowindex={(groups ? 3 : 2) + P + ri} aria-selected={selectable ? isSel : undefined} data-muted={st?.muted || undefined} data-highlighted={st?.highlighted || undefined}
                   className={cx(onRowClick && 'sg-table__row--action')} onClick={onRowClickCapture(row)}>
                   {renderCells(row, ri, P + ri, false, isSel)}
                 </tr>

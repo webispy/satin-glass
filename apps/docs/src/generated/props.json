@@ -6650,10 +6650,10 @@
    },
    {
     "name": "rowState",
-    "type": "((row: T) => { muted?: boolean; } | undefined)",
+    "type": "((row: T) => { muted?: boolean; highlighted?: boolean; } | undefined)",
     "required": false,
     "default": null,
-    "description": "Extra props per row: muted (e.g. too few samples)."
+    "description": "Per-row state for `rows` (not `pinnedRows`): `muted` dims the row's text (e.g. too few samples); `highlighted` marks it with a tint and a bar at the start of its first data cell (e.g. a row that changed). Selection keeps its own tint over a highlighted row while the bar stays. Neither state is announced: say what it means in a cell too, in words (\"Changed\")."
    },
    {
     "name": "locale",

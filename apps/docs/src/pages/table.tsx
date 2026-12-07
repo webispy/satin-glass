@@ -237,7 +237,7 @@ function useOrderColumns(): Column<Order>[] {
 
 const PAGE = 20;
 /* (#128) a small table in a panel of any width: two requests side by side, their long values wrapping, the two value
-   columns sharing the room the field column leaves */
+   columns sharing the room the field column leaves, the changed rows highlighted and said in words */
 type Diff = { field: string; a: string; b: string; changed?: boolean };
 function Compare() {
   const t = useT();
@@ -257,10 +257,11 @@ function Compare() {
   ];
   return (
     <Section id="fitting-a-panel" refs={['Column']} title={t({ en: 'Fitting a panel', ko: '패널에 맞추기' })} intro={<L
-      en="A table in a panel of changing width: with grow, the value columns share the room the field column leaves, and with wrap their long IDs and JSON run onto more lines instead of being cut off. Say which rows differ in words, as the field column does."
-      ko="폭이 바뀌는 패널 안의 표입니다. grow를 준 값 열은 필드 열이 남긴 폭을 나눠 갖고, wrap을 주면 긴 ID와 JSON이 잘리지 않고 여러 줄로 이어집니다. 달라진 행은 필드 열처럼 글로도 알려 주세요." />}>
+      en="A table in a panel of changing width: with grow, the value columns share the room the field column leaves, and with wrap their long IDs and JSON run onto more lines instead of being cut off. rowState's highlighted marks the rows that differ; say so in words too, as the field column does, because the mark is not announced."
+      ko="폭이 바뀌는 패널 안의 표입니다. grow를 준 값 열은 필드 열이 남긴 폭을 나눠 갖고, wrap을 주면 긴 ID와 JSON이 잘리지 않고 여러 줄로 이어집니다. rowState의 highlighted는 달라진 행을 표시합니다. 이 표시는 스크린 리더가 읽지 않으니, 필드 열처럼 글로도 알려 주세요." />}>
       <Demo col data-demo="table-compare">
-        <DataTable<Diff> aria-label={t({ en: 'Request A and B compared', ko: '요청 A와 B 비교' })} rows={rows} rowKey={(r) => r.field} columns={cols} />
+        <DataTable<Diff> aria-label={t({ en: 'Request A and B compared', ko: '요청 A와 B 비교' })} rows={rows} rowKey={(r) => r.field} columns={cols}
+          rowState={(r) => (r.changed ? { highlighted: true } : undefined)} />
       </Demo>
     </Section>
   );
