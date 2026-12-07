@@ -326,8 +326,11 @@ if (engine === 'chromium') {
         return out;
       }, [shown.toString('base64'), hidden.toString('base64')]);
       const first = rows.findIndex((n) => n > 0), last = rows.length - 1 - [...rows].reverse().findIndex((n) => n > 0);
-      const head = rows.slice(first, first + 12), tail = rows.slice(Math.max(first, last - 11), last + 1).reverse();
-      const whole = first >= 0 && last - first >= 40 && head.every((n, i) => Math.abs(n - tail[i]) <= 1);
+      /* the rows of each end compared; the thumb needs both ends whole and apart (its length follows the list's, which
+         grows with every page, so no more than that is asked of it) */
+      const END = 12;
+      const head = rows.slice(first, first + END), tail = rows.slice(Math.max(first, last - END + 1), last + 1).reverse();
+      const whole = first >= 0 && last - first + 1 >= 2 * END && head.every((n, i) => Math.abs(n - tail[i]) <= 1);
       const detail = JSON.stringify({ first, last, head, tail, bar: k.w });
       if (process.platform !== 'darwin') console.log(`INFO sidebar thumb (${which}, scrolled to the ${end}): judged on macOS only (here: ${process.platform}) — ${detail}`);
       else ok(`sidebar thumb (${which === 'nav' ? 'the list' : 'the frame'}, scrolled to the ${end}): its two ends alike (the glass's curve cuts neither)`, whole, detail);
