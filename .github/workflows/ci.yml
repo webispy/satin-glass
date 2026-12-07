@@ -61,6 +61,8 @@ jobs:
         run: node --test scripts/selection.test.mjs
       - name: Release notes come from one changelog section (scripts/release-notes.test.mjs)
         run: node --test scripts/release-notes.test.mjs
+      - name: The performance suite reads Chromium's frame reporters whole or not at all (scripts/presented.test.mjs)
+        run: node --test scripts/presented.test.mjs
 
   # which e2e jobs run (scripts/ci-plan.mjs): on a pull request, in Chromium, only the suites of what it changes,
   # picked by tests/e2e/affected.mjs (the components its changed lines reach, the docs pages it changes; what cannot
