@@ -1677,7 +1677,7 @@
    ]
   },
   "Combobox": {
-   "src": "combobox.tsx:85-302",
+   "src": "combobox.tsx:85-307",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -5086,7 +5086,7 @@
    ]
   },
   "Select": {
-   "src": "select.tsx:72-255",
+   "src": "select.tsx:72-259",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -8403,7 +8403,7 @@
    },
    {
     "name": "Combobox",
-    "lines": "85-302",
+    "lines": "85-307",
     "owners": [
      "Combobox"
     ]
@@ -11852,7 +11852,7 @@
    },
    {
     "name": "Select",
-    "lines": "72-255",
+    "lines": "72-259",
     "owners": [
      "Select"
     ]

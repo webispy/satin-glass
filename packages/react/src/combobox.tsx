@@ -107,6 +107,10 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  /* keys: the active option was last moved by the keyboard (not the pointer), so it carries the focus ring (#355): the
+     focus stays on the trigger (aria-activedescendant), and a fill alone is not 3:1. Each opening starts without */
+  const [keys, setKeys] = useState(false);
+  useEffect(() => { if (!open) setKeys(false); }, [open]);
   /* a value set from outside shows its text (unless someone is typing); so does its name arriving later (options
      loaded after the value), and a choice the (controlled) parent did not take goes back to the value's text.
      lastV / lastT: the value and text last shown, which a choice or a clear sets itself (no second 'restore') */
@@ -188,8 +192,9 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   };
 
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (disabled || e.nativeEvent.isComposing || e.keyCode === 229) return;   /* an IME is composing: its keys */
     const k = e.key;
+    if (!disabled && k !== 'Tab' && k !== 'Escape') setKeys(true);   /* an IME's keys too: what they type moves the active option */
+    if (disabled || e.nativeEvent.isComposing || e.keyCode === 229) return;   /* an IME is composing: its keys */
     if (k === 'ArrowDown' || k === 'ArrowUp') {
       e.preventDefault();
       if (!open) openAt(selectedIndex >= 0 ? selectedIndex : k === 'ArrowUp' ? enabled[enabled.length - 1] ?? -1 : enabled[0] ?? -1);
@@ -223,10 +228,10 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
     const i = ++n;
     return (
       <div key={o.value} id={optId(i)} role="option" aria-selected={isOn(o.value)} aria-disabled={o.disabled || undefined}
-        data-active={i === active ? '' : undefined} className="sg-option"
-        onPointerMove={() => { if (!o.disabled && active !== i) setActive(i); }}
+        data-active={i === active ? (keys ? 'keys' : '') : undefined} className="sg-option"
+        onPointerMove={() => { if (!o.disabled && (active !== i || keys)) { setActive(i); setKeys(false); } }}
         onMouseDown={(e) => e.preventDefault() /* focus stays in the input */}
-        onClick={() => choose(i)}>
+        onClick={() => { setKeys(false); choose(i); }}>
         {o.icon}
         <span className="sg-option__text">
           <span className="sg-option__label">{typeof o.label === 'string' ? <Marked text={o.label} q={q} /> : o.label}</span>
@@ -263,7 +268,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
             aria-label={own} aria-invalid={invalid || undefined} aria-describedby={cx(!!help && `${fid}-help`, multi && list.length > 0 && `${fid}-chosen`) || undefined}
             disabled={disabled} placeholder={multi && list.length ? undefined : placeholder} value={text}
             onChange={(e) => { setText(e.currentTarget.value, 'input'); setEditing(true); setOpen(true); }}
-            onClick={() => { if (!open) openAt(selectedIndex >= 0 ? selectedIndex : enabled[0] ?? -1); }}
+            onClick={() => { if (!open) { setKeys(false); openAt(selectedIndex >= 0 ? selectedIndex : enabled[0] ?? -1); } }}
             onKeyDown={onKey}
             onBlur={() => leave()} />
           </Values>
@@ -272,7 +277,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
           )}
           <button type="button" className="sg-combobox__toggle" tabIndex={-1} disabled={disabled} aria-label={labels?.toggle ?? m.combobox.toggle} aria-expanded={open} aria-controls={open ? listId : undefined}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => { if (open) restore(); else { openAt(selectedIndex >= 0 ? selectedIndex : enabled[0] ?? -1); input.current?.focus({ preventScroll: true }); } }}>
+            onClick={() => { if (open) restore(); else { setKeys(false); openAt(selectedIndex >= 0 ? selectedIndex : enabled[0] ?? -1); input.current?.focus({ preventScroll: true }); } }}>
             <ChevronDownIcon />
           </button>
         </div>

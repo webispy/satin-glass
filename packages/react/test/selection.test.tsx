@@ -106,6 +106,29 @@ describe('ChoiceList', () => {
 
 describe('Select', () => {
   const opts = [{ value: 'apple', label: 'Apple' }, { value: 'banana', label: 'Banana', disabled: true }, { value: 'cherry', label: 'Cherry' }, { value: 'cocoa', label: 'Cocoa' }];
+  /* #355: the option the keys moved to carries the focus ring (data-active="keys"); one the pointer moved to, opened by
+     the pointer or clicked, has the fill alone (data-active="") */
+  it('marks the active option as the keys\' or the pointer\'s', async () => {
+    render(<Select aria-label="과일" options={opts} />);
+    const cb = screen.getByRole('combobox', { name: '과일' });
+    const act0 = () => document.getElementById(cb.getAttribute('aria-activedescendant')!)!;
+    cb.focus();
+    fireEvent.keyDown(cb, { key: 'ArrowDown' });
+    await screen.findByRole('listbox');
+    expect(act0().getAttribute('data-active')).toBe('keys');
+    const cherry = screen.getByRole('option', { name: /Cherry/ });
+    fireEvent.pointerMove(cherry);
+    expect(act0()).toBe(cherry); expect(cherry.getAttribute('data-active')).toBe('');
+    fireEvent.keyDown(cb, { key: 'ArrowDown' });
+    expect(act0().getAttribute('data-active')).toBe('keys');
+    fireEvent.keyDown(cb, { key: 'Escape' }); act(() => { fireEvent.keyDown(document, { key: 'Escape' }); });
+    await waitFor(() => expect(cb.getAttribute('aria-expanded')).toBe('false'));
+    /* a key that left the list closed (a search that found nothing) does not mark a pointer opening */
+    fireEvent.keyDown(cb, { key: 'z' });
+    fireEvent.click(cb);
+    await screen.findByRole('listbox');
+    expect(act0().getAttribute('data-active')).toBe('');
+  });
   it('is a combobox that opens a listbox with ↓, moves with arrows (skipping disabled) and chooses with Enter', async () => {
     const on = vi.fn();
     render(<Select aria-label="과일" options={opts} onChange={on} />);

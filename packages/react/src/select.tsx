@@ -81,6 +81,9 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
   const selected = selectedIndex >= 0 ? flat[selectedIndex] : null;
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  /* keys: the active option was last moved by the keyboard (not the pointer), so it carries the focus ring (#355): the
+     focus stays on the trigger (aria-activedescendant), and a fill alone is not 3:1. Each opening starts without */
+  const [keys, setKeys] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const auto = useStableId('sg-select');
   const fid = id ?? auto, listId = `${fid}-list`, optId = (i: number) => `${fid}-o${i}`;
@@ -93,7 +96,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
   const openAt = (i: number) => { setActive(i); setOpen(true); };
   /* a search lasts one opening: closing ends it, and opening by key or click starts none (only typing does) */
   const fresh = () => { typed.current.buf = ''; };
-  useEffect(() => { if (!open) fresh(); }, [open]);
+  useEffect(() => { if (!open) { fresh(); setKeys(false); } }, [open]);
   const choose = (i: number) => {
     const o = flat[i];
     if (!o || o.disabled) return;
@@ -127,6 +130,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return;
     const k = e.key;
+    if (k !== 'Tab' && k !== 'Escape') setKeys(true);
     if (!open) {
       if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter' || k === ' ') {
         e.preventDefault(); fresh();
@@ -184,10 +188,10 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
     const i = ++n;
     return (
       <div key={o.value} id={optId(i)} role="option" aria-selected={o.value === v} aria-disabled={o.disabled || undefined}
-        data-active={i === active ? '' : undefined} className="sg-option"
-        onPointerMove={() => { if (!o.disabled && active !== i) setActive(i); }}
+        data-active={i === active ? (keys ? 'keys' : '') : undefined} className="sg-option"
+        onPointerMove={() => { if (!o.disabled && (active !== i || keys)) { setActive(i); setKeys(false); } }}
         onMouseDown={(e) => e.preventDefault() /* focus stays on the button */}
-        onClick={() => choose(i)}>
+        onClick={() => { setKeys(false); choose(i); }}>
         {o.icon}
         <span className="sg-option__text"><span className="sg-option__label">{o.label}</span>{o.description && <span className="sg-option__desc">{o.description}</span>}</span>
         <CheckIcon className="sg-option__check" />
@@ -211,7 +215,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
       disabled={disabled}
       className={cx('sg-select', variant === 'inline' && 'sg-select--inline', variant === 'filter' && 'sg-select--filter', variant !== 'inline' ? className : undefined)}
       style={variant !== 'inline' ? style : undefined}
-      onClick={() => (open ? setOpen(false) : (fresh(), openAt(selectedIndex >= 0 ? selectedIndex : enabled[0])))}
+      onClick={() => (open ? setOpen(false) : (fresh(), setKeys(false), openAt(selectedIndex >= 0 ? selectedIndex : enabled[0])))}   /* opened by the pointer (Enter and Space open it from onKey): no ring, whatever key came before */
       onKeyDown={onKey}
     >
       {/* the pill's label names it by reference; hidden from the content, it stays out of the value */}
