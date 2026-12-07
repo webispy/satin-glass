@@ -463,6 +463,33 @@ export function DataTable<T>({
     ro.observe(h);
     return () => ro.disconnect();
   }, [groups]);
+  /* (#303) more columns past the inline end: that edge fades (data.css; its direction is CSS's). Sticky columns hold
+     the start, so only the end. The scroll range and the scrollbars' gutters are read when the box or
+     the table changes size (first when the observer reports them, so a mount forces no layout); a scroll reads only
+     scrollLeft, and only when it moved. Right to left it is 0 at the start and negative towards the end, so a negative
+     one asks the direction (a style read, no layout; it can change with no resize): left to right it is an overscroll
+     past the start (Safari), which reads as the start */
+  useEffect(() => {
+    const b = box.current, tbl = b?.querySelector(':scope > table');
+    if (!b || typeof ResizeObserver === 'undefined') return;
+    let range = 0, x = NaN;
+    const mark = () => {
+      const sl = b.scrollLeft, nx = sl >= 0 ? sl : getComputedStyle(b).direction === 'rtl' ? -sl : 0;
+      if (nx === x) return;
+      x = nx; b.toggleAttribute('data-sg-more-end', x < range - 0.5);
+    };
+    const size = () => {
+      const cs = getComputedStyle(b);
+      const bx = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0), by = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+      const sw = Math.max(0, b.offsetWidth - b.clientWidth - bx), sh = Math.max(0, b.offsetHeight - b.clientHeight - by);
+      range = b.scrollWidth - b.clientWidth; x = NaN;
+      b.style.setProperty('--_sb-w', `${sw}px`); b.style.setProperty('--_sb-h', `${sh}px`);
+      mark();
+    };
+    b.addEventListener('scroll', mark, { passive: true });
+    const ro = new ResizeObserver(size); ro.observe(b); if (tbl) ro.observe(tbl);
+    return () => { b.removeEventListener('scroll', mark); ro.disconnect(); };
+  }, []);
   const focused = useRef<HTMLElement | null>(null);
   /* roving tab stop: only the current cell (or its single control) is tabbable. Two native queries per render —
      controls not yet taken out of the tab order, and the previous stop — instead of walking every cell (a 60 × 20

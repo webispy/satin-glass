@@ -359,14 +359,16 @@ textarea.sg-field__input {
 .sg-chip--static { cursor: default; }
 .sg-chip--static:active { transform: none; }
 
-.sg-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--sg-radius-full); background: var(--sg-badge-fill); color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
-.sg-badge--accent { background: var(--sg-accent); color: var(--sg-on-accent); }
-.sg-badge--neutral { background: var(--sg-fill-strong); color: var(--sg-label); }
+.sg-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--sg-radius-full); background: var(--sg-badge-fill); color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
+  --_rim: inset 0 0 0 1px var(--sg-badge-rim, transparent); box-shadow: var(--_rim); }   /* the rim draws the shape where the fill is too dark for the ground (#303) */
+.sg-badge--accent { background: var(--sg-accent); color: var(--sg-on-accent); --_rim: 0 0 0 0 transparent; }
+.sg-badge--neutral { background: var(--sg-fill-strong); color: var(--sg-label); --_rim: 0 0 0 0 transparent; }
 .sg-badge--dot { min-width: 8px; width: 8px; height: 8px; padding: 0; }
+@media (forced-colors: active) { .sg-badge { outline: 1px solid CanvasText; outline-offset: -1px; } }   /* fills and shadows are dropped there: the shape stays */
 .sg-badge-anchor { position: relative; display: inline-flex; }
 /* the ring parts the badge from what it marks in the colour under it: the page, or what a container says it paints
    (--sg-badge-ring; a card sets its surface, layout.css) */
-.sg-badge-anchor > .sg-badge { position: absolute; top: -4px; right: -4px; box-shadow: 0 0 0 2px var(--sg-badge-ring, var(--sg-bg)); }
+.sg-badge-anchor > .sg-badge { position: absolute; top: -4px; right: -4px; box-shadow: var(--_rim), 0 0 0 2px var(--sg-badge-ring, var(--sg-bg)); }
 /* StatusDot (#127): a 12 px mark on the text line, its shape and tone the state's. The ring of a running mark breathes
    (opacity only, the size stays) for as long as the work goes on, as a spinner turns; reduced motion holds it at full
    strength. The svg's rule weighs (0,2,1), over an icon slot's (a ListItem's leading, (0,1,1)). Forced colours: ink
@@ -418,16 +420,18 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
 .sg-spinner .sg-spinner__track { opacity: 0.2; }
 @keyframes sg-spin { to { transform: rotate(360deg); } }
 
-.sg-pagecontrol { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--sg-radius-full); touch-action: none; user-select: none; contain: layout; }
+.sg-pagecontrol { display: inline-flex; align-items: center; min-inline-size: max-content; gap: 17px; height: 28px; padding: 0 10px; border-radius: var(--sg-radius-full); touch-action: none; user-select: none; contain: layout; }
 .sg-pagecontrol--glass { --_radius: var(--sg-radius-full); --_shadow: var(--sg-shadow-sm); }
-.sg-pagecontrol__dot { appearance: none; border: 0; padding: 0; margin: 0; width: 7px; height: 7px; border-radius: var(--sg-radius-full); background: currentColor; color: var(--sg-label); opacity: 0.28; cursor: pointer; transition: width var(--sg-spring-snappy-duration) var(--sg-spring-snappy), opacity var(--sg-duration-fast) ease; }
+.sg-pagecontrol__dot { appearance: none; flex: none; border: 0; padding: 0; margin: 0; width: 7px; height: 7px; border-radius: var(--sg-radius-full); background: currentColor; color: var(--sg-label); opacity: 0.28; cursor: pointer; transition: width var(--sg-spring-snappy-duration) var(--sg-spring-snappy), opacity var(--sg-duration-fast) ease; }
 .sg-pagecontrol__dot[aria-current="true"] { width: 20px; opacity: 1; color: var(--sg-accent-text); }
 .sg-pagecontrol--on-media .sg-pagecontrol__dot { color: #fff; opacity: 0.5; }
 .sg-pagecontrol--on-media .sg-pagecontrol__dot[aria-current="true"] { color: #fff; opacity: 1; }
 /* a dot is drawn 7 px but takes the pointer over the control's whole height and up to its neighbours (half the gap
-   each side; the end dots to the capsule's ends), so a tap between two dots or beside one still lands on one */
+   each side; the end dots to the capsule's ends), so a tap between two dots or beside one still lands on one. Dots
+   sit 24 px apart, centre to centre, so each target is 24 × 28 px (WCAG 2.5.8; at 13 px apart the 24 px circles of
+   the spacing exception overlapped, #303) */
 .sg-pagecontrol__dot { position: relative; }
-.sg-pagecontrol__dot::before { content: ""; position: absolute; inset-block: calc((7px - 28px) / 2); inset-inline: -3px; }
+.sg-pagecontrol__dot::before { content: ""; position: absolute; inset-block: calc((7px - 28px) / 2); inset-inline: -8.5px; }
 .sg-pagecontrol__dot:first-child::before { inset-inline-start: -10px; }
 .sg-pagecontrol__dot:last-child::before { inset-inline-end: -10px; }
 /* the focus is on the current dot (PageControl moves it with the arrow keys) */

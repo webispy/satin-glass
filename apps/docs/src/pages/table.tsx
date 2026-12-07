@@ -5,6 +5,7 @@ import {
 } from '@satin-glass/react';
 import { Columns3, PackageSearch } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
+import { useNarrow } from '../frame';
 import { L, useT } from '../i18n';
 import { useData, type Order, type Product } from '../data';
 import TableBasic from '../examples/table-basic';
@@ -133,6 +134,7 @@ function Filters() {
 
 function Groups() {
   const t = useT(), d = useData(), labels = useTableLabels(), c = useProductColumns();
+  const phone = useNarrow('(max-width: 600px)');
   const [hidden, setHidden] = useState<string[]>(['returnRate', 'reviews']);
   const [lines, setLines] = useState<'none' | 'groups' | 'all'>('groups');
   const rows = d.PRODUCTS.filter((p) => !p.paused);
@@ -146,7 +148,9 @@ function Groups() {
   const g = { sales: t({ en: 'Sales', ko: '판매' }), stock: t({ en: 'Stock', ko: '재고' }), reviews: t({ en: 'Reviews', ko: '후기' }) };
   const last30 = t({ en: 'last 30 days', ko: '최근 30일' });
   const cols: Column<Product>[] = [
-    { ...c.name, sticky: true, render: (p, { pinned }) => (pinned ? <b>{p.name}</b> : p.name) },
+    /* on a phone the frozen column takes 128 px, not 200, and its names wrap rather than being cut: the columns that
+       scroll keep more of the screen (#303) */
+    { ...c.name, sticky: true, ...(phone && { width: 128, wrap: true }), render: (p, { pinned }) => (pinned ? <b>{p.name}</b> : p.name) },
     { ...c.category, render: (p, { pinned }) => (pinned ? '' : d.categoryLabel(p.category)) },
     { ...c.price, render: (p) => n(p.price, d.won) },
     { key: 'sold', header: t({ en: 'Units', ko: '판매량' }), subheader: last30, group: g.sales, align: 'end', width: 100, sortable: true, firstSort: 'desc', render: (p) => d.num(p.sold) },

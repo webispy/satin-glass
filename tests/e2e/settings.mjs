@@ -59,7 +59,8 @@ const deep = async () => p.evaluate(() => {
         <div class="sg-reduce-transparency"><i class="sg-glass t" id="t3"></i></div>
         <div data-sg-reduce-transparency="system"><i class="sg-glass t" id="t4"></i></div></div></div>
     <div data-sg-theme="light" data-sg-reduce-transparency="true"><i class="sg-glass sg-glass--clear" data-tint style="--sg-tint:#369" id="tc"></i>
-      <div class="sg-appbar" data-transparent-top data-at-top><div class="sg-glass sg-appbar__bar" id="bar"></div></div></div>
+      <div class="sg-appbar" data-transparent-top data-at-top><div class="sg-glass sg-appbar__bar" id="bar"></div></div>
+      <div class="sg-appbar" data-transparent-top><div class="sg-glass sg-appbar__bar" id="bar2"></div></div></div>
     <i class="sg-glass m t" id="pg"></i>`;
   document.body.appendChild(d);
   const cs = (id, pe) => getComputedStyle(document.getElementById(id), pe);
@@ -67,6 +68,7 @@ const deep = async () => p.evaluate(() => {
   const blur = (id) => { const s = cs(id); return (s.backdropFilter || s.webkitBackdropFilter || 'none') !== 'none'; };
   /* solid: the fill's alpha is 1 */
   const solid = (id) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#0000'; c.fillStyle = cs(id).backgroundColor; c.fillRect(0, 0, 1, 1); return c.getImageData(0, 0, 1, 1).data[3] === 255; };
+  const alpha = (id) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#0000'; c.fillStyle = cs(id).backgroundColor; c.fillRect(0, 0, 1, 1); return c.getImageData(0, 0, 1, 1).data[3]; };
   /* luma and alpha of the same sample: a transparent background reads as black, so a dark plate needs both */
   const luma = (id) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = cs(id).backgroundColor; c.fillRect(0, 0, 1, 1); const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data; return { l: Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b), a }; };
   const out = {
@@ -74,7 +76,9 @@ const deep = async () => p.evaluate(() => {
     spin: ['sp1', 'sp2', 'sp3'].map((id) => cs(id).animationDuration),
     blur: ['t1', 't2', 't3', 't4', 'pg'].map(blur),
     solid: ['t1', 't2', 't3', 't4', 'pg'].map(solid),
-    clearTint: luma('tc'), bar: [solid('bar'), blur('bar')],
+    clearTint: luma('tc'), bar: [alpha('bar'), blur('bar'), alpha('bar2'), blur('bar2')],
+    /* nothing else painted at the top: the depth layer, the rim and the sheen (#303) */
+    barTop: (() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#0000'; c.fillStyle = cs('bar').getPropertyValue('--sg-bar-depth').trim() || '#0000'; c.fillRect(0, 0, 1, 1); return [c.getImageData(0, 0, 1, 1).data[3], cs('bar', '::before').opacity, cs('bar', '::after').opacity]; })(),
   };
   d.remove(); return out;
 });
@@ -85,7 +89,7 @@ const deep = async () => p.evaluate(() => {
   ok('reduced transparency at any depth: true → false → class (no blur, blur, no blur; system and the page: blur)', v.blur.join() === 'false,true,false,true,true', v.blur.join());
   ok('reduced transparency at any depth: solid where reduced, see-through elsewhere', v.solid.join() === 'true,false,true,false,false', v.solid.join());
   ok('reduced transparency: tinted clear glass keeps its dark plate under white ink (light theme)', v.clearTint.l < 60 && v.clearTint.a === 255, `luma ${v.clearTint.l}, alpha ${v.clearTint.a}`);
-  ok('reduced transparency: an app bar see-through at the top is solid, with no blur', v.bar.join() === 'true,false', v.bar.join());
+  ok('reduced transparency: an app bar see-through at the top stays unpainted there, and is solid without blur once content is under it', v.bar.join() === '0,false,255,false' && v.barTop.join() === '0,0,0', `${v.bar.join()} · top ${v.barTop.join()}`);
 
   /* a glass button hovered with reduced transparency stays solid: hover shades its solid fill, it does not mix in the
      translucent highlight (#90); without it, hover still lifts toward the highlight */

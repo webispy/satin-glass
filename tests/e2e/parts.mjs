@@ -407,14 +407,16 @@ const fadeAndBar = (fade, bar) => {
      (on a dark card it read as a black border), and in a card a card's; each demo badge names what it means */
   const ring = await anchors.evaluateAll((as) => as.map((a) => {
     const b = a.querySelector('.sg-badge'), under = getComputedStyle(a.closest('.demo')).backgroundColor;
-    return { ring: getComputedStyle(b).boxShadow.startsWith(under), role: b.getAttribute('role'), name: b.getAttribute('aria-label') };
+    /* the outer ring, after the badge's own inset rim (#303) */
+    const outer = (bs) => bs.split(/,(?![^(]*\))/).map((x) => x.trim()).find((x) => !x.includes('inset')) ?? '';
+    return { ring: outer(getComputedStyle(b).boxShadow).startsWith(under), role: b.getAttribute('role'), name: b.getAttribute('aria-label') };
   }));
   const inCard = await p.evaluate(() => {
     const card = document.createElement('div'); card.className = 'sg-card'; card.innerHTML = '<span class="sg-badge-anchor"><span>x</span><span class="sg-badge">1</span></span>';
     document.querySelector('.docs__page').append(card);
     const r = [getComputedStyle(card).backgroundColor, getComputedStyle(card.querySelector('.sg-badge')).boxShadow]; card.remove(); return r;
   });
-  ok('badge anchor: the ring takes the surface it sits on (the demo, a card) and the demo badges are named', ring.every((x) => x.ring && x.role === 'img' && x.name) && inCard[1].startsWith(inCard[0]), JSON.stringify({ ring, inCard }));
+  ok('badge anchor: the ring takes the surface it sits on (the demo, a card) and the demo badges are named', ring.every((x) => x.ring && x.role === 'img' && x.name) && inCard[1].split(/,(?![^(]*\))/).map((x) => x.trim()).find((x) => !x.includes('inset'))?.startsWith(inCard[0]), JSON.stringify({ ring, inCard }));
   await p.close();
 }
 

@@ -145,6 +145,8 @@ const pairs: [string, string, number][] = [
      panel and a selected table row */
   ['focus-ring', 'bg', 3], ['focus-ring', 'bg-grouped', 3], ['focus-ring', 'surface', 3], ['focus-ring', 'bg-elevated', 3], ['focus-ring', 'selected-row', 3],
   /* data marks (lines, bars, slices) are non-text graphics: 3:1 against the card they sit on */
+  /* a badge's shape (a count or a dot) against the card and the page: its rim, which is its fill where no rim shows */
+  ['badge-rim', 'surface', 3], ['badge-rim', 'bg', 3],
   ['chart-1', 'surface', 3], ['chart-2', 'surface', 3], ['chart-3', 'surface', 3], ['chart-4', 'surface', 3], ['chart-5', 'surface', 3], ['chart-6', 'surface', 3],
 ];
 /* a few pairs need a composited background (translucent fill over the surface) or plain white text */
@@ -173,6 +175,8 @@ for (const t of Object.keys(themes) as ThemeName[]) {
   for (const [, bg] of pairs) if (bg.includes('@')) { const [f, u] = bg.split('@'); th[bg] = composite(th[f], th[u]); }
   /* DataTable's selected row: color-mix(in srgb, surface, accent 9%) */
   th['selected-row'] = mix(th['surface'], th['accent'], 0.09);
+  /* a badge with no rim: its fill is its shape */
+  if (th['badge-rim'] === 'transparent') th['badge-rim'] = th['badge-fill'];
   const row = pairs.filter(([fg, bg]) => t.endsWith('hc') || !hcOnly.has(`${fg}/${bg}`)).map(([fg, bg, min]) => {
     const r = contrast(th[fg], th[bg]);
     const target = t.endsWith('hc') && !hcOnly.has(`${fg}/${bg}`) ? Math.max(min, min >= 4.5 ? 7 : 4.5) : min;
