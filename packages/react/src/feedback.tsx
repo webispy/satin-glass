@@ -45,6 +45,8 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
   const timer = useRef(0);
   const id = useStableId('sg-tip');
   const wanted = useRef(open); wanted.current = open;
+  /* taken down while open: set up again, it was already shown */
+  const kept = useRef(false);
   const show = (now = false) => {
     if (disabled) return;
     clearTimeout(timer.current);
@@ -64,9 +66,13 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
     const at = place({ width: t.offsetWidth, height: t.offsetHeight }, r, placement, 6, 8, dirOf(a));
     t.style.left = `${at.x + scrollX}px`; t.style.top = `${at.y + scrollY}px`; t.dataset.side = at.side;
     const off = { top: [0, 4], bottom: [0, -4], left: [4, 0], right: [-4, 0] }[at.side];
-    t.getAnimations().forEach((x) => x.cancel());
-    if (prefersReducedMotion(t)) fade(t, 0, 1, timing.appear);
-    else animate(t, [{ opacity: 0, transform: `translate(${off[0]}px, ${off[1]}px)` }, { opacity: 1, transform: 'none' }], 'snappy');
+    /* shown again still open (an Activity hid it): it stays, without appearing again (#104) */
+    const again = kept.current; kept.current = false;
+    if (!again) {
+      t.getAnimations().forEach((x) => x.cancel());
+      if (prefersReducedMotion(t)) fade(t, 0, 1, timing.appear);
+      else animate(t, [{ opacity: 0, transform: `translate(${off[0]}px, ${off[1]}px)` }, { opacity: 1, transform: 'none' }], 'snappy');
+    }
     const pop = pushLayer(() => setOpen(false), false, t);
     const close = () => { clearTimeout(timer.current); instant.current = true; setOpen(false); };
     if (shown) shown();
@@ -75,13 +81,14 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
     shown = close;
     /* taken down while still open (an Activity hiding it, or unmounting) is not a close: shown again, it keeps its
        place; hidden (open false), it was closed, and shown again it is a new opening, above what came meanwhile */
-    return () => { if (wanted.current) pop.pause(true); pop(); if (shown === close) shown = null; warmUntil = performance.now() + 400; };
+    return () => { kept.current = wanted.current; if (wanted.current) pop.pause(true); pop(); if (shown === close) shown = null; warmUntil = performance.now() + 400; };
   }, [open && mounted]);
   useEffect(() => {
     if (!closing) return;
     const t = tip.current;
-    /* another one already open (it opened before this effect ran): this one goes at once, as when it takes over */
-    if (!t || instant.current || shown) { instant.current = false; done(); return; }
+    /* another one already open (it opened before this effect ran): this one goes at once, as when it takes over; and
+       one closed while hidden (taken down open, not set up again): it goes without a fade that answers nothing */
+    if (!t || instant.current || shown || kept.current) { instant.current = false; kept.current = false; done(); return; }
     let alive = true;
     const now = () => { if (!alive) return; alive = false; if (fading === now) fading = null; t.getAnimations().forEach((a) => a.cancel()); done(); };
     fading = myFade.current = now;

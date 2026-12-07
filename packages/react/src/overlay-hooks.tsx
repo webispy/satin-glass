@@ -1,8 +1,8 @@
 /* Internal overlay plumbing shared by the overlay components (not part of the public API). */
-import { createContext, useCallback, useContext, useEffect, useInsertionEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { createContext, useCallback, useContext, useEffect, useInsertionEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import {
   animate, bloomIn, bloomOut, canFocus, easing, prefersReducedMotion, timing, type SpringName, type SpringParams, dirOf,
-  focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, place, pushLayer, tabFrom, type Placement, viewRect,
+  focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, place, pushLayer, tabFrom, type Placement, viewRect, wayBackIn, closeHidden,
 } from '@satin-glass/core';
 import { useIsoLayoutEffect, usePresence } from './utils';
 
@@ -19,10 +19,12 @@ export type OverlayPause = { hide(): void; show(): void };
 
 /** Holds an overlay's cleanup (scroll lock, focus trap, listeners). Runs it at most once per opening — on close,
     or on unmount if the overlay disappears while open (route change, a parent removing it mid-animation). While
-    the overlay is hidden it is paused instead (`pause`, run by useOverlayLifecycle): Suspense and Activity take a
-    hidden tree's layout effects down but keep its passive ones, this one among them (#79). */
-export function useRelease() {
+    the overlay is hidden it is paused instead (`pause`, run by useOverlayLifecycle): Suspense takes a hidden tree's
+    layout effects down (#79), Activity its passive ones too (#104), and neither unmounts it. `root`: the overlay's
+    outermost element, which tells those apart from an unmount. */
+export function useRelease(root?: RefObject<HTMLElement | null>) {
   const fn = useRef<() => void>(() => {});
+  let calm = false;
   const paused = useRef<OverlayPause | null>(null);
   const api = useRef({
     set(f: () => void, pause?: OverlayPause) {
@@ -30,11 +32,30 @@ export function useRelease() {
       fn.current = () => { if (done) return; done = true; paused.current = null; f(); };
       paused.current = pause ?? null;
     },
-    run() { fn.current(); fn.current = () => {}; },
+    /* quiet: the overlay was opened again meanwhile, and that opening gives the focus back its own way */
+    run(quiet = false) { const q = calm; calm = quiet; try { fn.current(); } finally { calm = q; } fn.current = () => {}; },
+    quiet() { return calm; },
     hide() { paused.current?.hide(); },
     show() { paused.current?.show(); },
+    /* its effects taken down while its panel is still in the document: an Activity hiding it (which takes down passive
+       effects too) or StrictMode's simulated remount, not an unmount, which removes the panel first. Kept paused, so
+       shown again it resumes where it was rather than opening again (#104) */
+    kept() { return !!seen.current?.isConnected; },
   }).current;
-  useEffect(() => () => api.run(), []);
+  /* the panel as last laid out: its ref is let go before the passive cleanups, under Activity too. Let go once the
+     panel has left (closed) */
+  const seen = useRef<HTMLElement | null>(null);
+  useIsoLayoutEffect(() => { seen.current = root?.current ?? (seen.current?.isConnected ? seen.current : null); });
+  useEffect(() => () => { if (!api.kept()) api.run(); }, []);
+  /* kept while hidden, until the hidden tree is removed: React runs no layout or passive cleanup for that (it ran
+     them as it hid the tree), but does run insertion effects' cleanups, which Activity leaves set up. Let go then as
+     on an unmount, after the commit (the focus moves only if it was on nothing) */
+  /* Not when set up again at once (a Fast Refresh runs the cleanup and the setup again, the panel kept) */
+  const setups = useRef(0);
+  useInsertionEffect(() => {
+    const n = ++setups.current;
+    return () => { queueMicrotask(() => { if (setups.current === n) api.run(); }); };
+  }, []);
   return api;
 }
 
@@ -334,7 +355,7 @@ function wayBack(f: Element | null | undefined): Element | null | undefined {
   return f;
 }
 
-export function useOverlayLifecycle(open: boolean, enter: (from: Element | null | undefined) => Promise<void> | void, exit: () => Promise<void>, release?: { hide(): void; show(): void }) {
+export function useOverlayLifecycle(open: boolean, enter: (from: Element | null | undefined) => Promise<void> | void, exit: () => Promise<void>, release?: { hide(): void; show(): void; run?(quiet?: boolean): void; kept?(): boolean }) {
   const { mounted, closing, done } = usePresence(open);
   /* 'idle' → 'open' → 'exiting' → idle. Re-opened while exiting (e.g. a click on another anchor closes and
      re-opens in two events): the exit is abandoned and enter runs again, so the overlay never gets stuck. */
@@ -349,40 +370,100 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
      then may take the focus before the next. Let go once closed. undefined where it was not read */
   const from = useRef<Element | null | undefined>(undefined);
   const wasOpen = useRef(false);
+  /* closed while its effects were taken down (an Activity hiding it): that opening is over, and is let go when shown
+     again; opened again meanwhile, that is a new opening, from where the focus is now */
+  const stale = useRef(false);
   useInsertionEffect(() => {
     const opening = open && !wasOpen.current;
     wasOpen.current = open;
-    if (!open) from.current = undefined;
+    if (!open && hidden.current && phase.current === 'open') { stale.current = true; phase.current = 'idle'; }
+    if (!open) { from.current = undefined; pinned.current = false; }
+    /* opened while its effects are down (hidden, or mounted hidden): where the focus was then, unless it is on a
+       control when shown (where the reader is as it appears, #291); not <body>, in the commit showing it or the one
+       after, which mounts its contents, until it enters */
+    else if (pinned.current && !opening && phase.current === 'idle') {
+      /* the latest commit's read: the one showing it, or the one after (a control focused in a hidden commit and
+         let go since is not where the reader is) */
+      const a = document.activeElement;
+      shownFrom.current = a && a !== document.body ? a : null;
+      return;
+    }
+    else if (!up.current && phase.current === 'idle') { from.current = document.activeElement; pinned.current = true; shownFrom.current = null; return; }
     else if (phase.current === 'idle' || (phase.current === 'exiting' && opening)) from.current = document.activeElement;
   });
+  /* hidden: its layout effects taken down (Suspense, Activity). up: set up (false before they first run too) */
+  const hidden = useRef(false), up = useRef(false), pinned = useRef(false), shownFrom = useRef<Element | null>(null);
   /* the scroll lock held for the exit animation, given back if the overlay is hidden before that ends */
   const held = useRef<() => void>(() => {});
   /* hidden (or unmounting): paused; shown again while still open: resumed. A layout effect, which Suspense and
-     Activity take down and set up again, where passive ones stay */
-  const hidden = useRef(false);
+     Activity both take down and set up again (Activity its passive ones too: see useRelease) */
   useIsoLayoutEffect(() => {
+    if (stale.current) {
+      stale.current = false;
+      /* that opening let go; opened again meanwhile, without giving the focus back (to the first opening's opener):
+         the new opening goes back to its own */
+      closeHidden(() => release?.run?.(wanted.current), wanted.current);
+    }
+    up.current = true;
     if (hidden.current) { hidden.current = false; if (wanted.current && phase.current === 'open') release?.show(); }
-    return () => { hidden.current = true; release?.hide(); held.current(); };
+    return () => { up.current = false; hidden.current = true; release?.hide(); held.current(); };
   }, []);
-  /* unmounted (or StrictMode's simulated remount, which also releases the opening): start over, so a remount that is
-     open runs enter again. Passive, so hiding keeps the phase: a hidden exit still ends, and a reveal does not enter */
-  useEffect(() => () => { phase.current = 'idle'; }, []);
+  /* unmounted: start over, so a remount that is open runs enter again. Not while the panel is still in the document
+     (an Activity hiding it, which takes passive effects down too, or StrictMode's simulated remount): the opening is
+     kept, paused, and shown again it resumes rather than entering again (#104) */
+  useEffect(() => () => { if (!release?.kept?.()) phase.current = 'idle'; }, []);
   useIsoLayoutEffect(() => {
-    /* resolved once for the opening: StrictMode's second enter comes after the panel's release let its record go */
-    if (mounted && !closing && phase.current !== 'open') { phase.current = 'open'; from.current = wayBack(from.current); enter(from.current); }
+    /* resolved once for the opening. Only while it is open: closed while hidden, it is shown again still mounted, and
+       not yet closing until its presence catches up */
+    if (mounted && !closing && wanted.current && phase.current !== 'open') {
+      phase.current = 'open';
+      /* not when the focus is on nothing now: React may show it again without rendering it (the same element), and
+         that read is then a hidden commit's */
+      const now = document.activeElement;
+      if (pinned.current && shownFrom.current && now && now !== document.body) from.current = shownFrom.current;
+      pinned.current = false; shownFrom.current = null;
+      from.current = wayBack(from.current); enter(from.current);
+    }
   }, [mounted, closing]);
+  /* the exit under way: kept while an Activity hides it (its passive effects taken down with the panel still there),
+     so shown again it is not played again, and one that ended meanwhile ends the closing */
+  type Exit = { alive: boolean; ended: boolean; on: boolean; hold: () => void };
+  const leavingNow = useRef<Exit | null>(null);
   useEffect(() => {
-    if (!closing) return;
-    phase.current = 'exiting';
-    /* the page stays locked until the exit animation is over (no sideways jump when the scrollbar returns) */
-    const hold = holdScrollLock();
-    held.current = hold;
-    let alive = true;
-    exit().then(() => {
-      if (alive && phase.current === 'exiting') { phase.current = 'idle'; done(); }
-      requestAnimationFrame(() => hold());   /* once the panel has left the screen */
-    });
-    return () => { alive = false; hold(); };
+    if (!closing) {
+      /* opened again: that exit is abandoned */
+      const r = leavingNow.current;
+      if (r) { r.alive = false; r.hold(); leavingNow.current = null; }
+      return;
+    }
+    let r = leavingNow.current;
+    /* opened again meanwhile (while hidden): its presence turns round in this commit; nothing ends */
+    if (r?.ended) { leavingNow.current = null; if (!wanted.current) done(); return; }
+    if (!r) {
+      /* never entered (closed while hidden, before it was first shown, or that opening let go as it was shown again):
+         it ends without an exit, which would answer no action of the reader's */
+      if (phase.current === 'idle') { if (!wanted.current) done(); return; }
+      phase.current = 'exiting';
+      /* the page stays locked until the exit animation is over (no sideways jump when the scrollbar returns) */
+      const hold = holdScrollLock();
+      held.current = hold;
+      const e: Exit = r = leavingNow.current = { alive: true, ended: false, on: true, hold };
+      exit().then(() => {
+        if (e.alive && phase.current === 'exiting') {
+          phase.current = 'idle';
+          if (e.on) { leavingNow.current = null; done(); } else e.ended = true;
+        }
+        requestAnimationFrame(() => hold());   /* once the panel has left the screen */
+      });
+    }
+    const cur = r;
+    cur.on = true;
+    return () => {
+      cur.on = false;
+      if (release?.kept?.()) return;
+      cur.alive = false; cur.hold();
+      if (leavingNow.current === cur) leavingNow.current = null;
+    };
   }, [closing]);
   return { mounted, closing };
 }
@@ -604,7 +685,7 @@ export const AnchorSource = /* @__PURE__ */ createContext<(() => Element | null)
 export function useAnchored(open: boolean, anchor: Anchor, placement: Placement, onClose: (r: CloseReason) => void, focusFirst: ((p: HTMLElement) => void) | null, opts: { matchWidth?: boolean; lockScroll?: boolean; tab?: 'close' | 'edge' } = {}) {
   const panel = useRef<HTMLDivElement>(null);
   const source = useContext(AnchorSource), sourceRef = useRef(source); sourceRef.current = source;
-  const release = useRelease();
+  const release = useRelease(panel);
   const close = useRef(onClose); close.current = onClose;
   const before = useRef<Element | null>(null);
   /* while open: what the panel is placed against, and how to place it against another */
@@ -614,17 +695,19 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
      anchor ref the hidden render read as null is not a reason to close; shown again, it is placed afresh against the
      anchor it had, and closes then if that did not come back */
   const hidden = useRef(false);
-  const life = useOverlayLifecycle(open, () => {
+  const life = useOverlayLifecycle(open, (from) => {
     const p = panel.current!;
-    hidden.current = false;   /* a new opening (StrictMode's second, or one after a close while hidden) */
+    hidden.current = false;   /* a new opening (one after a close while hidden) */
     p.removeAttribute('inert');   /* re-opened mid-exit */
-    before.current = focusFirst ? document.activeElement : null;
+    /* the focus on nothing as it opens (the commit that opened it may have been hidden): where it was then */
+    const now = document.activeElement;
+    before.current = !focusFirst ? null : (!now || now === document.body) && from instanceof HTMLElement && from.isConnected && !p.contains(from) ? from : now;
     /* read now: the panel takes the focus once it opens, and an anchor given later is followed after that */
     let keyed = before.current ? visibleFocus(before.current) : true;
     /* the focus in a panel opened inside this one (its effects first): not where this one gives it back, or a Tab
        from either would hand the focus to the other and on round; where that one would (#104) */
-    /* the focus in this panel itself (StrictMode setting it up again, or re-opened during its exit): where it went back
-       to before, not here, or a Tab from it would come back to it and on round */
+    /* the focus in this panel itself (re-opened during its exit): where it went back to before, not here, or a Tab
+       from it would come back to it and on round */
     if (before.current && p.contains(before.current)) { const r = recorded.get(p); before.current = r?.el ?? null; keyed = r?.keyed ?? true; }
     /* only one opened inside this one (its effects first): a menu opened later from a popover's button, inside it or
        beside it, goes back to that button */
@@ -632,7 +715,20 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       if (q === p || !before.current || !q.contains(before.current) || !openedInside(q, p)) continue;
       const r = recorded.get(q); before.current = r?.el ?? null; keyed = r?.keyed ?? true; break;
     }
+    /* or a dialog opened inside this one, at once with it: where that one gives the focus back (#104) */
+    if (before.current && !p.contains(before.current)) {
+      const w = wayBackIn(before.current, p);
+      if (w !== undefined) before.current = w;
+    }
     recorded.set(p, { el: before.current, keyed });
+    /* the item that had the focus last: shown again with the focus gone nowhere, it goes back there (#104) */
+    let lastIn: HTMLElement | null = null, hadFocus = false, moved = false;
+    /* while hidden with the focus: whether the reader put it anywhere meanwhile (the browser letting it go to <body>
+       as the panel hides is no focusin) */
+    const onMoved = () => { moved = true; };
+    const unwatch = () => document.removeEventListener('focusin', onMoved, true);
+    const onFocusIn = (e: FocusEvent) => { if (e.target instanceof HTMLElement && e.target !== p) lastIn = e.target; };
+    p.addEventListener('focusin', onFocusIn);
     /* the element anchor the panel follows (null for a DOMRect or no anchor) */
     let el: HTMLElement | null = null, unfollow = () => {};
     /* the strip (data-sg-closes-anchored) whose scrolling took the anchor out of sight, if that closed the panel */
@@ -1186,6 +1282,8 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       anchored.current = null;
       anchorOf.delete(p); openPanels.delete(p);
       document.removeEventListener('pointerdown', outside, true);
+      p.removeEventListener('focusin', onFocusIn); unwatch();
+      if (release.quiet()) return;
       const b = home();
       /* closed because a strip scrolled the anchor out of sight, with the focus in the panel, on the anchor (a select
          keeps it there) or nowhere: the strip may take the focus somewhere in view (the Composer's field) rather than
@@ -1204,11 +1302,15 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     }, {
       hide: () => {
         hidden.current = true; pop.pause(true);
+        hadFocus = !!lastIn && p.contains(document.activeElement); moved = false;
+        if (hadFocus) document.addEventListener('focusin', onMoved, true);
         /* taken down (or hidden): its way back, for an overlay that opened as it left (see wayBack) */
         if (focusFirst) leaving.set(p, { el: p.contains(document.activeElement) ? document.activeElement : null, to: home, was: anchorOf.get(p) ?? recorded.get(p)?.el ?? null, at: stamp() });
       },
       show: () => {
         hidden.current = false;
+        /* from here on, focus moves are the showing's own (the panels around this one, shown after it) */
+        unwatch();
         leaving.delete(p);
         pop.pause(false);
         const cur = anchored.current;
@@ -1220,7 +1322,20 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
           }
           c.to(c.at);
           /* not under a dialog opened above it meanwhile, whose opening hid this panel's portal */
-          if (focusFirst && (!document.activeElement || document.activeElement === document.body) && !p.closest('[aria-hidden="true"]')) focusFirst(p);
+          /* the focus gone nowhere; or in this panel as it was hidden, and not put anywhere by the reader since (the
+             panels around this one, shown again with it, put it in themselves: they do not know of this one) */
+          /* not under a layer above it that has the focus (another menu opened as this one was shown) */
+          const a = document.activeElement;
+          if (focusFirst && (!a || a === document.body || (hadFocus && !moved)) && !heldAbove(p) && !p.closest('[aria-hidden="true"]')) {
+            const last = lastIn && p.contains(lastIn) && !lastIn.closest('[inert]') && !lastIn.matches(':disabled') && !lastIn.matches('[aria-disabled="true"]') ? lastIn : null;
+            /* taken, even if a focus handler then moved it on (where it went stays). Refused (hidden or gone): the first */
+            let took = !!last && document.activeElement === last;   /* already there: focusing it again fires nothing */
+            const mark = () => { took = true; };
+            last?.addEventListener('focus', mark);
+            last?.focus({ preventScroll: true });
+            last?.removeEventListener('focus', mark);
+            if (!took && !(last && document.activeElement === last)) focusFirst(p);
+          }
         });
       },
     });

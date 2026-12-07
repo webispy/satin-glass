@@ -16,7 +16,7 @@
    16 px, Home / End). The header still drags the drawer away. The height is kept across openings (uncontrolled), or
    controlled with height + onHeightChange. */
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { animate, drag, fade, focusables, prefersReducedMotion, pushLayer, springTiming, trapFocus, timing, easing, motionFor } from '@satin-glass/core';
+import { animate, drag, fade, focusables, inLayerAbove, prefersReducedMotion, pushLayer, springTiming, trapFocus, timing, easing, motionFor } from '@satin-glass/core';
 import { cx, mergeRefs, releaseSeed, resisted, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -118,7 +118,7 @@ export function Drawer(props: DrawerProps) {
   const id = useStableId('sg-drawer');
   const lightRef = useGlassLight();
   const scroller = usePanelScroll();
-  const release = useRelease();
+  const release = useRelease(panel);
   const swiped = useRef(false);
   const fling = useSwipeRelease(open);
   const close = useRef(onClose); close.current = onClose;
@@ -175,7 +175,10 @@ export function Drawer(props: DrawerProps) {
       body && focusables(body)[0], p.querySelector<HTMLElement>('[data-sg-close]'),
     ].filter((e): e is HTMLElement => !!e);
     const trap = trapFocus(p, ways[0] ?? null, from);
-    for (const w of ways.slice(1)) { if (p.contains(document.activeElement)) break; w.focus({ preventScroll: true }); }
+    /* until one takes it; not when an overlay opened inside this one holds it (a Dialog open with it from the start,
+       its effects first, in its own portal, #104) */
+    const held = () => p.contains(document.activeElement) || inLayerAbove(p, document.activeElement);
+    for (const w of ways.slice(1)) { if (held()) break; w.focus({ preventScroll: true }); }
     scroller.reveal(p.contains(document.activeElement) ? document.activeElement as HTMLElement : trap.first, true);
     const s = sign(p);
     let x = 0, raw = 0, began: Element | null = null;
