@@ -15,6 +15,9 @@
 .sg-scrim { position: fixed; inset: 0; background: var(--sg-scrim); opacity: 0; transition: opacity var(--sg-duration-base) ease; }
 .sg-scrim--clear { background: transparent; }
 .sg-scrim.is-open { opacity: 1; }
+/* closing (no longer .is-open), it fades out with its panel and is no longer a target: a press on the page meanwhile
+   reaches the page, not a scrim that is going (the context menu's sets this inline too) */
+.sg-scrim:not(.is-open) { pointer-events: none; }
 
 /* ---- Dialog (alert) ---- */
 .sg-dialog-wrap { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; pointer-events: none; }
