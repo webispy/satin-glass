@@ -141,9 +141,12 @@ if (!PERF) {
   await frames(p, 3);
   const away = await state(p);
   await wheelOver(p, LIVE, away.dist - 10);
-  await frames(p, 4);
-  st = await state(p);
-  ok('moving back down near the end follows again (the button goes)', away.jump && !st.jump && st.dist <= 1, JSON.stringify({ away, st }));
+  /* the answer may grow while a hold keeps the list's own writes back (the failures read the view where it ends, top
+     616, with the end 24 px further: a line grown), and the list catches up once the hold is over: read frame by
+     frame until it is at the end, for up to 2 s (a loaded runner) */
+  const trail = [];
+  for (const until = Date.now() + 2000; ;) { await frames(p, 1); st = await state(p); trail.push(Math.round(st.dist)); if ((!st.jump && st.dist <= 1) || Date.now() > until) break; }
+  ok('moving back down near the end follows again (the button goes)', away.jump && !st.jump && st.dist <= 1, JSON.stringify({ away, st, trail }));
   /* keyboard: the scroller takes focus; ArrowUp on it leaves the end (WebKit takes the keys a moment after a focus
      given by script, and scrolls by them smoothly: until it has moved, or 3 s) */
   /* the answers finished first: WebKit drops a key's smooth scroll while the content under it changes */
