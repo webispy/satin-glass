@@ -1,0 +1,36 @@
+{
+  "about": "The terms the docs use, one per concept, in English and Korean (AGENTS.md, Docs and words). `en` and `ko` are the terms to use. `not` lists variants that are wrong wherever they appear: node scripts/glossary.mjs --check fails on them in the Korean docs. `avoid` lists variants that are usually wrong but can be right for another concept or in a quotation: the prose review flags them, CI does not. `names` holds the rules for accessible names, which are built strings and checked by the reviewers and the tests, not by the script.",
+  "terms": [
+    { "en": "option", "ko": "옵션", "not": ["프롭"], "note": "a component prop; 속성 stays right for an HTML attribute or a CSS property" },
+    { "en": "screen reader", "ko": "스크린 리더", "not": ["화면 낭독기"] },
+    { "en": "accessible name", "ko": "접근성 이름" },
+    { "en": "focus", "ko": "포커스", "avoid": ["초점"], "note": "keyboard focus; 초점 is right for a camera or a lens" },
+    { "en": "dialog", "ko": "대화상자", "not": ["다이얼로그"] },
+    { "en": "drawer", "ko": "드로어", "avoid": ["서랍"], "note": "the panel that slides in from an edge (Drawer); 서랍 stays right for a piece of furniture" },
+    { "en": "sheet", "ko": "시트" },
+    { "en": "popover", "ko": "팝오버" },
+    { "en": "tooltip", "ko": "툴팁" },
+    { "en": "toast", "ko": "토스트" },
+    { "en": "badge", "ko": "배지", "not": ["뱃지"] },
+    { "en": "checkbox", "ko": "체크박스", "not": ["체크 상자"] },
+    { "en": "combobox", "ko": "콤보박스", "not": ["콤보 상자"] },
+    { "en": "switch", "ko": "스위치" },
+    { "en": "label", "ko": "라벨", "not": ["레이블"] },
+    { "en": "placeholder", "ko": "플레이스홀더" },
+    { "en": "filter bar", "ko": "필터 바", "not": ["필터바"] },
+    { "en": "tab bar", "ko": "탭 바", "not": ["탭바"] },
+    { "en": "app bar", "ko": "앱 바", "not": ["앱바"] },
+    { "en": "sidebar", "ko": "사이드바", "not": ["사이드 바"] },
+    { "en": "pagination", "ko": "페이지네이션", "not": ["페이지 매김"], "note": "the component and the technique; moving between pages is 페이지 이동" },
+    { "en": "scroll", "ko": "스크롤" },
+    { "en": "line wrapping", "ko": "줄바꿈" },
+    { "en": "glass", "ko": "유리", "avoid": ["글래스"], "note": "the material; 글래스 stays right inside a name such as Satin Glass, which is not translated" },
+    { "en": "reduced motion", "ko": "동작 줄이기", "not": ["모션 줄이기", "움직임 줄이기"] },
+    { "en": "reduced transparency", "ko": "투명도 줄이기" },
+    { "en": "high contrast", "ko": "고대비", "note": "the theme's setting; the operating system's own setting may keep its own name" },
+    { "en": "right to left (RTL)", "ko": "오른쪽에서 왼쪽" }
+  ],
+  "names": [
+    { "rule": "A visible label stays inside the control's accessible name as a word (WCAG 2.5.3): put a space between the label and a word the Korean name adds.", "visible": "3", "ok": "3 페이지", "not": "3페이지" }
+  ]
+}

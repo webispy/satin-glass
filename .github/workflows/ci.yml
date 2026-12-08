@@ -56,6 +56,8 @@ jobs:
         run: node scripts/docs-props.mjs --check
       - name: Component manifest matches the sources (scripts/components.mjs)
         run: node scripts/components.mjs --check
+      - name: The Korean docs use the glossary's terms (docs/glossary.json)
+        run: node scripts/glossary.mjs --check
       - run: pnpm test
       - name: The e2e pick widens where it cannot trace a change (scripts/selection.test.mjs)
         run: node --test scripts/selection.test.mjs
