@@ -114,6 +114,50 @@ describe('TaskList', () => {
     act(() => root.unmount()); box.remove();
   });
 
+  it('titles wrap unless set otherwise: the step\'s own wrap, then its list\'s, then true; a nested list starts again', () => {
+    const trunc = (c: Element, key: string) => c.querySelector(`li[data-key$="${key}"]`)!.hasAttribute('data-truncate');
+    const { container, rerender } = render(<TaskList><TaskItem key="a" title="A" /><TaskItem key="b" title="B" wrap={false} /></TaskList>);
+    expect([trunc(container, 'a'), trunc(container, 'b')]).toEqual([false, true]);
+    rerender(<TaskList wrap={false}><TaskItem key="a" title="A" /><TaskItem key="b" title="B" wrap /></TaskList>);
+    expect([trunc(container, 'a'), trunc(container, 'b')]).toEqual([true, false]);
+    rerender(
+      <TaskList wrap={false}>
+        <TaskItem key="a" title="A">
+          <TaskList><TaskItem key="n" title="Nested" /></TaskList>
+        </TaskItem>
+      </TaskList>,
+    );
+    expect([trunc(container, 'a'), trunc(container, 'n')]).toEqual([true, false]);
+    /* a step outside any list wraps */
+    cleanup();
+    const lone = render(<TaskItem title="Alone" />).container;
+    expect(lone.querySelector('li')!.hasAttribute('data-truncate')).toBe(false);
+  });
+
+  it('the name is the whole title either way, and the list is exposed as a list', () => {
+    const long = 'Compare the costs in reports/2026-q4/costs.xlsx with last quarter and write down what changed';
+    render(<TaskList aria-label="Jobs" wrap={false}><TaskItem title={long} status="done" startedAt={0} endedAt={2_000} onClick={() => {}} /></TaskList>);
+    const btn = screen.getByRole('button', { name: long });
+    expect(desc(btn)).toBe('Done, 2 seconds');
+    expect(screen.getByRole('list', { name: 'Jobs' }).getAttribute('role')).toBe('list');
+    /* a wrapper passing its own optional role on keeps the list's when it has none */
+    cleanup();
+    const { container } = render(<TaskList role={undefined}><TaskItem title="A" /></TaskList>);
+    expect(container.querySelector('ol')!.getAttribute('role')).toBe('list');
+  });
+
+  it('wrap is the same on the server and through hydration', async () => {
+    const el = <TaskList wrap={false}><TaskItem key="a" title="A" /><TaskItem key="b" title="B" wrap /></TaskList>;
+    const html = renderToString(el);
+    const box = document.createElement('div'); box.innerHTML = html; document.body.append(box);
+    expect([...box.querySelectorAll('li')].map((li) => li.hasAttribute('data-truncate'))).toEqual([true, false]);
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const root = await act(async () => hydrateRoot(box, el));
+    expect(errors).not.toHaveBeenCalled(); errors.mockRestore();
+    expect([...box.querySelectorAll('li')].map((li) => li.hasAttribute('data-truncate'))).toEqual([true, false]);
+    act(() => root.unmount()); box.remove();
+  });
+
   it('a step that is not a button is current itself', () => {
     const { container } = render(<TaskList><TaskItem title="Review" selected /></TaskList>);
     expect(container.querySelector('li')!.getAttribute('aria-current')).toBe('true');

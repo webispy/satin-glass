@@ -2,6 +2,8 @@
    once, failures, skips, waits for the user, and a selection (the step whose details the app shows) apart from the
    state: Timeline keeps one current step and its travelling dot, so this is its own list.
    An <ol>; each step is a row of its status mark, its title, then a clock while it runs or waits, or the time it took.
+   The title wraps (#380), with the status mark, the time and the check staying on its first line; `wrap={false}` keeps it to one
+   line, ending in an ellipsis. A plan that nothing tracks is a plain <ol>, not a TaskList (#379).
    A neutral line joins the marks (no accent for a way travelled: several steps can run at once). With `onClick` the
    row is a native button (Tab moves between them, Enter or Space selects; focus alone selects nothing), and with
    `selected` it keeps ListItem's end check room, the check showing on the selected step (aria-current="true").
@@ -22,7 +24,7 @@ import { useRows, type RowPhase } from './rows';
     or by the run around it ending), or unknown (the record does not say how it ended) */
 export type TaskStatus = 'pending' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped' | 'stopped' | 'unknown';
 
-type Words = { labels?: TaskListProps['labels']; locale?: string };
+type Words = { labels?: TaskListProps['labels']; locale?: string; wrap?: boolean };
 const WordsCtx = /* @__PURE__ */ createContext<Words>({});
 
 export type TaskListProps = Omit<HTMLAttributes<HTMLOListElement>, 'children'> & {
@@ -33,18 +35,23 @@ export type TaskListProps = Omit<HTMLAttributes<HTMLOListElement>, 'children'> &
   labels?: { status?: Partial<Record<TaskStatus, string>> };
   /** the locale of the built-in words and of the times (default: the theme's, else 'en-US') */
   locale?: string;
+  /** whether the steps' titles wrap (default true); false keeps each to one line, ending in an ellipsis, for a compact
+      list whose full titles are shown elsewhere. A step's own `wrap` comes first; a TaskList inside a step does not
+      inherit this list's */
+  wrap?: boolean;
   /** the list's accessible name (or `aria-labelledby`, the id of a heading that names it) */
   'aria-label'?: string;
   'aria-labelledby'?: string;
 };
 
 /** An agent's plan: its steps in order, each with a live state, the time it took, and what it did under it. */
-export function TaskList({ children, labels, locale, className, ...rest }: TaskListProps) {
+export function TaskList({ children, labels, locale, wrap = true, role = 'list', className, ...rest }: TaskListProps) {
   const list = useRef<HTMLOListElement>(null);
   const shown = useRows(children, list, 'sg-tasklist__item', '.sg-statusdot');
   return (
-    <WordsCtx.Provider value={{ labels, locale }}>
-      <ol ref={list} className={cx('sg-tasklist', className)} {...rest}>{shown}</ol>
+    <WordsCtx.Provider value={{ labels, locale, wrap }}>
+      {/* role="list": Safari stops exposing a list whose markers are taken away */}
+      <ol ref={list} role={role} className={cx('sg-tasklist', className)} {...rest}>{shown}</ol>
     </WordsCtx.Provider>
   );
 }
@@ -52,6 +59,8 @@ export function TaskList({ children, labels, locale, className, ...rest }: TaskL
 export type TaskItemProps = {
   /** what the step does, as the row's name */
   title: string;
+  /** whether this step's title wraps; left out, it follows its TaskList's `wrap` (default true) */
+  wrap?: boolean;
   /** the step's state (default 'pending', a step known not to have started; 'unknown' for a record that does not
       say how it ended). 'stopped' and 'unknown' are the app's to give: the row does not infer them from its times */
   status?: TaskStatus;
@@ -81,8 +90,9 @@ export type TaskItemProps = {
 /** One step of a TaskList. */
 export function TaskItem(props: TaskItemProps) {
   /* itemKey and phase are the list's (useRows), not options */
-  const { title, status = 'pending', description, startedAt, endedAt, clockOffset, selected, onClick, children, itemKey, phase, className, style } = props as TaskItemProps & RowPhase;
-  const { labels, locale } = useContext(WordsCtx);
+  const { title, wrap: ownWrap, status = 'pending', description, startedAt, endedAt, clockOffset, selected, onClick, children, itemKey, phase, className, style } = props as TaskItemProps & RowPhase;
+  const { labels, locale, wrap: listWrap } = useContext(WordsCtx);
+  const wrap = ownWrap ?? listWrap ?? true;
   const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
   const words = messagesFor(loc).agent;
   const id = useStableId('sg-tasklist');
@@ -112,7 +122,7 @@ export function TaskItem(props: TaskItemProps) {
   return (
     /* a step that is not a button is current itself (the list item, as ListItem's row) */
     <li className={cx('sg-tasklist__item', className)} style={style} data-key={itemKey} data-phase={phase} data-status={status}
-      data-selectable={selected !== undefined || undefined} data-clock={clock || undefined} aria-current={onClick ? undefined : current}>
+      data-truncate={!wrap || undefined} data-selectable={selected !== undefined || undefined} data-clock={clock || undefined} aria-current={onClick ? undefined : current}>
       <div className="sg-tasklist__head">
         {onClick ? (
           <button type="button" className="sg-tasklist__line sg-tasklist__trigger" aria-current={current}
