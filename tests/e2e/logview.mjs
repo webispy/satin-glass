@@ -187,8 +187,14 @@ const press = async (p, name) => { await p.locator('[data-demo="log"]').getByRol
   ok('the oldest half dropped under a paused view (its position clamped): the line in view stays put, still paused', a.line === c.line && Math.abs(a.off - c.off) <= 1 && c.top < a.top && follow === 'false' && c.jump !== null, `${JSON.stringify(a)} → ${JSON.stringify(c)} follow=${follow}`);
   /* again within the wheel's gesture (dropped at once after a wheel up): still a clamp, not the reader's move */
   await moveTo(sc, 0.8, 13);
+  const moved = await p.evaluate(() => performance.now());
+  /* the rows of the new place drawn first (a loaded runner may not have drawn them yet) */
+  await frames(p, 2);
   const a2 = await state(sc);
-  await press(p, '앞쪽 절반 지우기');
+  ok('the line in view read before the drop', a2.line != null && a2.off != null, JSON.stringify(a2));
+  /* pressed in the page, at once, so the drop lands inside the gesture: the time is checked */
+  const dropped = await p.evaluate(() => { [...document.querySelectorAll('[data-demo="log"] button')].find((b) => b.textContent.trim() === '앞쪽 절반 지우기').click(); return performance.now(); });
+  ok('the drop came within the 400 ms of the wheel', dropped - moved < 400, `${Math.round(dropped - moved)} ms`);
   await p.waitForTimeout(400);
   const c2 = await state(sc);
   ok('dropped within 400 ms of a wheel up: the line in view stays put', a2.line === c2.line && Math.abs(a2.off - c2.off) <= 1 && c2.top < a2.top, `${JSON.stringify(a2)} → ${JSON.stringify(c2)}`);
