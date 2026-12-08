@@ -112,6 +112,8 @@ const en = {
     loadOlder: 'Load earlier messages', loadingOlder: 'Loading earlier messages…', loadOlderFailed: 'Could not load earlier messages',
     showAll: 'Show all loaded messages', today: 'Today', yesterday: 'Yesterday',
   },
+  /** Citation's name (the visible number stays a word in it) and SourceList's heading */
+  citation: { source: (n: number, title: string) => `Source ${n}: ${title}`, sources: 'Sources' },
   chartSeries: (chart: string) => `${chart} — series`,
   /** a donut with nothing to share out (no data, or no positive value) */
   chartEmpty: (chart: string) => `${chart}: no data`,
@@ -197,6 +199,7 @@ const ko: Messages = {
     loadOlder: '이전 메시지 불러오기', loadingOlder: '이전 메시지를 불러오는 중…', loadOlderFailed: '이전 메시지를 불러오지 못했습니다',
     showAll: '불러온 메시지 모두 보기', today: '오늘', yesterday: '어제',
   },
+  citation: { source: (n, title) => `출처 ${n}: ${title}`, sources: '출처' },
   chartSeries: (chart) => `${chart} — 계열`,
   chartEmpty: (chart) => `${chart}: 데이터 없음`,
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },

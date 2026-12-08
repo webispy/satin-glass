@@ -1,6 +1,6 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { ApprovalRequest, AttachmentCard, Avatar, Button, Chip, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, QuestionRequest, Stack, Switch, TaskItem, TaskList, Text, ToolCall, type ApprovalDecision, type QuestionResponse } from '@satin-glass/react';
+import { ApprovalRequest, AttachmentCard, Avatar, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, TaskItem, TaskList, Text, ToolCall, type ApprovalDecision, type QuestionResponse, type Source } from '@satin-glass/react';
 import { Cpu, ListChecks, ListTree, Pencil, SquareCheck, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -18,6 +18,8 @@ import conversationTaskListSrc from '../examples/conversation-task-list?raw';
 import conversationComposerDockSrc from '../examples/conversation-composer-dock?raw';
 import ConversationRequests from '../examples/conversation-requests';
 import conversationRequestsSrc from '../examples/conversation-requests?raw';
+import ConversationSources from '../examples/conversation-sources';
+import conversationSourcesSrc from '../examples/conversation-sources?raw';
 
 function Messages() {
   const t = useT();
@@ -678,6 +680,34 @@ function ComposerDocks() {
   );
 }
 
+/* an answer with its sources: chips in the text, each with its card, and the list under it */
+function Sources() {
+  const t = useT();
+  const sources: Source[] = [
+    { title: t({ en: 'Damped harmonic oscillator', ko: '감쇠 조화 진동자' }), url: 'https://en.wikipedia.org/wiki/Harmonic_oscillator', date: <time dateTime="2026-10-02">{t({ en: '2 Oct 2026', ko: '2026. 10. 2.' })}</time>,
+      snippet: t({ en: 'A critically damped oscillator returns to rest as quickly as possible without oscillating.', ko: '임계 감쇠 진동자는 진동하지 않고 가장 빠르게 정지 상태로 돌아온다.' }) },
+    { title: t({ en: 'Design language, motion personalities', ko: '디자인 언어, 모션 성격' }), url: 'https://github.com/webispy/satin-glass/blob/main/docs/design-language.md', site: 'GitHub' },
+    { title: 'motion-study.pdf', snippet: t({ en: 'Frame-by-frame traces of the snappy and smooth springs at 60 and 120 Hz.', ko: '60Hz와 120Hz에서 snappy와 smooth 스프링의 프레임별 기록.' }) },
+  ];
+  return (
+    <Section id="sources" refs={['Citation', 'SourceList', 'HoverCard']} title={t({ en: 'Sources', ko: '출처' })} intro={<L
+      en={<>The sources of an answer: a numbered chip after the claim it supports, and the list under the answer. A chip is a button named <Code>Source 1: title</Code>; its card shows the site, the title as a link and the passage, on hover, on keyboard focus and on a press, so it opens on touch too. Tab from a chip with its card open moves focus into the card. The card is a <Code>HoverCard</Code>, which any trigger can have.</>}
+      ko={<>답변의 출처를 보여 줍니다. 근거가 되는 문장 뒤에 번호 칩을 두고, 답변 아래에 출처 목록을 둡니다. 칩은 <Code>출처 1: 제목</Code>이라는 이름의 버튼입니다. 마우스를 올리거나 키보드로 포커스하면 사이트, 링크로 된 제목, 인용한 구절을 담은 카드가 열리고, 눌러서도 열 수 있어 터치에서도 쓸 수 있습니다. 카드가 열린 칩에서 Tab을 누르면 포커스가 카드 안으로 이동합니다. 이 카드는 <Code>HoverCard</Code>이며, 다른 트리거에도 쓸 수 있습니다.</>} />}>
+      <Demo col data-demo="sources" caption={<L en="Hover over a number, focus it with Tab, or press it." ko="번호에 마우스를 올리거나, Tab으로 포커스하거나, 눌러 보세요." />}>
+        <div style={{ width: '100%', maxWidth: 560 }}>
+          <Message speaker="assistant">
+            <Prose>
+              <p>{t({ en: 'A critically damped spring settles fastest without overshoot', ko: '임계 감쇠 스프링은 넘치지 않고 가장 빨리 멈춥니다' })}{'\u2060'}<Citation index={1} source={sources[0]} />{t({ en: ', which is why the snappy spring is tuned close to it', ko: '. 그래서 snappy 스프링도 이에 가깝게 맞췄습니다' })}{'\u2060'}<Citation index={2} source={sources[1]} /><Citation index={3} source={sources[2]} />.</p>
+            </Prose>
+            <SourceList sources={sources} />
+          </Message>
+        </div>
+      </Demo>
+      <Usage example={ConversationSources} code={conversationSourcesSrc} />
+    </Section>
+  );
+}
+
 export function Conversation() {
   const t = useT();
   return (
@@ -685,6 +715,7 @@ export function Conversation() {
       en={<>Components for a conversation with a person or an assistant: messages, the list that holds them, and the composer. The text inside an answer is the app's, styled with Prose; the <Link href="#/conversation-example">Conversation example</Link> puts them together on one screen.</>}
       ko={<>사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 메시지, 메시지를 담는 목록, 입력란이 있습니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입히며, <Link href="#/conversation-example">대화 예제</Link>에서 한 화면에 조합한 모습을 볼 수 있습니다.</>} />}>
       <Messages />
+      <Sources />
       <ToolCalls />
       <Tasks />
       <Requests />

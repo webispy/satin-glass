@@ -241,6 +241,55 @@
 }
 @media (forced-colors: active) and (hover: hover) { .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"]:hover:not(:disabled) { background: Highlight; color: HighlightText; } }
 
+/* ---------------------------------------------------------------- Citation and SourceList (#22)
+   A citation is a numbered pill raised in the answer's line, like a superscript, without changing the line's height:
+   the button is a line tall (vertical-align: top keeps it inside the line box) and at least 24 px wide, so two side by
+   side never share a hit area (WCAG 2.5.8; the inline exception covers the height in a sentence). The pill sits at
+   the top of it, centred across. Its card is a HoverCard; the list is plain rows after the answer's text. */
+.sg-citation {
+  appearance: none; border: 0; margin: 0; padding: 0; font: inherit; color: var(--sg-label-secondary); background: none;
+  display: inline-flex; justify-content: center; align-items: flex-start; vertical-align: top;
+  min-inline-size: 24px; block-size: 1lh; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent;
+}
+.sg-citation__pill {
+  display: inline-flex; align-items: center; justify-content: center; margin-block-start: calc((1lh - 1em) / 2 - 1px);
+  min-inline-size: 16px; block-size: 16px; padding: 0 4px; box-sizing: border-box; border-radius: var(--sg-radius-full);
+  background: var(--sg-fill); font-size: 11px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums;
+  transition: background-color var(--sg-duration-instant) ease, color var(--sg-duration-instant) ease;
+}
+@media (hover: hover) { .sg-citation:hover > .sg-citation__pill { background: var(--sg-fill-strong); color: var(--sg-label); } }
+.sg-citation:active > .sg-citation__pill, .sg-citation[aria-expanded="true"] > .sg-citation__pill { background: var(--sg-fill-strong); color: var(--sg-label); }
+.sg-citation:focus-visible > .sg-citation__pill { outline: var(--sg-focus-width) solid var(--sg-focus-ring); outline-offset: 1px; }
+@media (forced-colors: active) {
+  .sg-citation__pill { border: 1px solid ButtonText; color: ButtonText; }
+  .sg-citation[aria-expanded="true"] > .sg-citation__pill { border-color: Highlight; }
+}
+
+/* the card: the site line, the title (a link), the passage. Korean breaks between words, as it is written; a long
+   address anywhere */
+.sg-source-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; word-break: keep-all; }
+.sg-source-card__site { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); }
+.sg-source-card__site-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-source-card__date { flex: none; color: var(--sg-label-tertiary); }
+.sg-source-card__site-name + .sg-source-card__date::before { content: "·"; margin-inline-end: 6px; }
+.sg-source-card > .sg-source__title { font-size: 15px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.sg-source-card__snippet {
+  font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden;
+}
+.sg-source__icon { flex: none; display: inline-flex; width: 16px; height: 16px; color: var(--sg-label-tertiary); }
+.sg-source__icon > :is(svg, img) { width: 16px; height: 16px; }
+
+/* the list: the heading, then one line per source */
+.sg-sources { min-width: 0; margin-block-start: 6px; }
+.sg-sources__title { margin: 0 0 4px; font-size: 13px; line-height: 18px; font-weight: 650; color: var(--sg-label-secondary); }
+.sg-sources__list { margin: 0; padding: 0; list-style: none; }
+.sg-sources__row { display: flex; align-items: center; gap: 8px; min-height: 28px; min-width: 0; font-size: 14px; line-height: 20px; }
+.sg-sources__number { flex: none; min-inline-size: 16px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sg-label-tertiary); text-align: end; }
+.sg-sources__text { display: flex; align-items: baseline; gap: 8px; flex: 1; min-width: 0; }
+.sg-sources__text > .sg-source__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-sources__site { flex: none; max-inline-size: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--sg-label-tertiary); }
+
 /* ---------------------------------------------------------------- AttachmentCard (#17)
    A file, as a two-line card on a surface (1) with a hairline, as KeyValueList and CodeBlock: a card, not a capsule
    (capsules are for chips, toggles and badges). The primary action (a link, a button, or a static box) fills the card

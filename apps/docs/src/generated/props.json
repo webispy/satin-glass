@@ -6126,6 +6126,106 @@
   ],
   "inherits": []
  },
+ "HoverCard": {
+  "kind": "component",
+  "category": "overlays",
+  "description": "A card about its trigger, on hover, on keyboard focus and (on a button) on a press.",
+  "props": [
+   {
+    "name": "children",
+    "type": "ReactElement<unknown, string | JSXElementConstructor<any>>",
+    "required": true,
+    "default": null,
+    "description": "The trigger: one element that takes a ref and pointer, focus, keyboard and click handlers. A button (or a component that renders one) also opens the card on a press, pinning it and moving focus into it; pressing a link still follows it."
+   },
+   {
+    "name": "content",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The card: what the trigger is about. It may hold links and buttons."
+   },
+   {
+    "name": "placement",
+    "type": "Placement",
+    "required": false,
+    "default": "'bottom'",
+    "description": "Where it opens against the trigger; it flips to the other side when there is no room."
+   },
+   {
+    "name": "width",
+    "type": "string | number",
+    "required": false,
+    "default": null,
+    "description": "How wide it is: a number is px, a string any CSS length; never wider than the screen less 12 px each side. Left out, it fits its content, up to 340 px."
+   },
+   {
+    "name": "delay",
+    "type": "number",
+    "required": false,
+    "default": "500",
+    "description": "The wait in ms before a hover opens it. Instant while another card is open or just after one closes, and on keyboard focus or a press."
+   },
+   {
+    "name": "closeDelay",
+    "type": "number",
+    "required": false,
+    "default": "300",
+    "description": "The wait in ms before it closes after the pointer leaves the trigger, the card and the way between them."
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shown or not, controlled; wins over `defaultOpen`."
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Shown from the start, uncontrolled (read once; it appears after hydration, without taking focus)."
+   },
+   {
+    "name": "onOpenChange",
+    "type": "((open: boolean) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when the card asks to open or close: on a hover, a keyboard focus or a press (true); on leaving it, Escape, a press on a pinned card's trigger or a press outside (false)."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The card's name; left out, it takes the trigger's (aria-labelledby the trigger)."
+   },
+   {
+    "name": "aria-labelledby",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of what names the card, in place of the trigger."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Shows no card (closing one that is open); the trigger itself is unchanged."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   }
+  ],
+  "inherits": []
+ },
  "Banner": {
   "kind": "component",
   "category": "feedback",
@@ -8329,6 +8429,157 @@
    "RefAttributes"
   ]
  },
+ "Citation": {
+  "kind": "component",
+  "category": "data",
+  "description": "A numbered source chip in an answer's text: a button named \"Source 1: <title>\", whose card shows the source on hover, on keyboard focus and on a press (so on touch too).",
+  "props": [
+   {
+    "name": "index",
+    "type": "number",
+    "required": true,
+    "default": null,
+    "description": "The number shown, 1-based: the source's place in the answer's SourceList."
+   },
+   {
+    "name": "source",
+    "type": "Source",
+    "required": true,
+    "default": null,
+    "description": "The source the chip stands for, shown in its card."
+   },
+   {
+    "name": "linkProps",
+    "type": "SourceLinkProps",
+    "required": false,
+    "default": null,
+    "description": "Native link options for the card's link (`target=\"_blank\"`, `rel`, `onClick`); its address is `source.url`."
+   },
+   {
+    "name": "labels",
+    "type": "{ source?: (n: number, title: string) => string; }",
+    "required": false,
+    "default": null,
+    "description": "Words of its own: the chip's name from its number and the source's title, which must keep the number as a word (WCAG 2.5.3)."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "placement",
+    "type": "Placement",
+    "required": false,
+    "default": "'top'",
+    "description": "Where it opens against the trigger; it flips to the other side when there is no room."
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shown or not, controlled; wins over `defaultOpen`."
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shown from the start, uncontrolled (read once; it appears after hydration, without taking focus)."
+   },
+   {
+    "name": "onOpenChange",
+    "type": "((open: boolean) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when the card asks to open or close: on a hover, a keyboard focus or a press (true); on leaving it, Escape, a press on a pinned card's trigger or a press outside (false)."
+   }
+  ],
+  "inherits": []
+ },
+ "SourceList": {
+  "kind": "component",
+  "category": "data",
+  "description": "The numbered sources under an answer, one line each: the number, the icon, the title (a link) and the site.",
+  "props": [
+   {
+    "name": "sources",
+    "type": "readonly Source[]",
+    "required": true,
+    "default": null,
+    "description": "The sources, in the order of their numbers."
+   },
+   {
+    "name": "start",
+    "type": "number",
+    "required": false,
+    "default": "1",
+    "description": "The first number (default 1), when the list continues another."
+   },
+   {
+    "name": "title",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The heading: left out, \"Sources\" (출처 in Korean); false shows none, and `aria-label` names the list."
+   },
+   {
+    "name": "headingLevel",
+    "type": "2 | 3 | 4 | 5 | 6",
+    "required": false,
+    "default": "3",
+    "description": "The heading's level (default 3)."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The list's name when it has no heading."
+   },
+   {
+    "name": "linkProps",
+    "type": "SourceLinkProps",
+    "required": false,
+    "default": null,
+    "description": "Native link options for every row's link (`target=\"_blank\"`, `rel`, `onClick`); each address is the source's `url`."
+   },
+   {
+    "name": "labels",
+    "type": "{ title?: string; }",
+    "required": false,
+    "default": null,
+    "description": "Words of its own: the heading (when `title` is left out)."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   }
+  ],
+  "inherits": []
+ },
  "MessageList": {
   "kind": "component",
   "category": "data",
@@ -10316,6 +10567,11 @@
   "category": "overlays",
   "of": "Drawer"
  },
+ "HoverCardProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "HoverCard"
+ },
  "BannerProps": {
   "kind": "props",
   "category": "feedback",
@@ -10818,6 +11074,107 @@
   "kind": "props",
   "category": "data",
   "of": "MessageCopyButton"
+ },
+ "Source": {
+  "kind": "type",
+  "category": "data",
+  "description": "One source of an answer: a page, a file, a document.",
+  "props": [
+   {
+    "name": "title",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The source's title: the link's text."
+   },
+   {
+    "name": "url",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Where it is; without one the source is shown as text only (a file, a document without a link)."
+   },
+   {
+    "name": "site",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The site's or the publisher's name, shown with the icon; left out, the host of an absolute http(s) `url`."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A 16 px favicon or file icon (decorative); left out, a globe for a source with a `url`, else a page."
+   },
+   {
+    "name": "snippet",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The passage the answer drew on: in the card (up to 4 lines), not in the list."
+   },
+   {
+    "name": "date",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "When it was published or changed: a `<time>` the app formats (the same text on the server and the client); in the card, not in the list."
+   }
+  ],
+  "inherits": []
+ },
+ "SourceLinkProps": {
+  "kind": "type",
+  "category": "data",
+  "description": "Native link options for a source's link (`target`, `rel`, `onClick`, …); its address is the source's `url`.",
+  "props": [
+   {
+    "name": "dangerouslySetInnerHTML",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "Not taken: Link draws its own children (the arrow, the new-tab notice), so the text goes in `children`."
+   },
+   {
+    "name": "tone",
+    "type": "\"accent\" | \"inherit\"",
+    "required": false,
+    "default": null,
+    "description": "The text colour: 'accent' (default) uses the link colour; 'inherit' takes the surrounding text's (for a link in secondary text or a table cell), so the underline alone marks it and the parent's colour sets the contrast."
+   },
+   {
+    "name": "external",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The link leaves the app: adds an arrow after the text. It does not change where the link opens (use `target` for that)."
+   },
+   {
+    "name": "labels",
+    "type": "{ opensInNewTab?: string; }",
+    "required": false,
+    "default": null,
+    "description": "Words in place of the built-in ones for the theme's locale: `opensInNewTab`, which screen readers announce after the name of a link with `target=\"_blank\"`."
+   }
+  ],
+  "inherits": [
+   "AnchorHTMLAttributes",
+   "AriaAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
+ },
+ "CitationProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "Citation"
+ },
+ "SourceListProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "SourceList"
  },
  "MessageListProps": {
   "kind": "props",
