@@ -3562,7 +3562,7 @@
    ]
   },
   "LogView": {
-   "src": "logview.tsx:317-1021",
+   "src": "logview.tsx:341-1048",
    "category": "data",
    "uses": [
     "Button",
@@ -3589,6 +3589,9 @@
     "logview:ASCII",
     "logview:END_ZONE",
     "logview:GESTURE_MS",
+    "logview:Gutter",
+    "logview:NUMS",
+    "logview:Nums",
     "logview:OVER",
     "logview:PLAIN",
     "logview:ROW0",
@@ -3637,6 +3640,7 @@
     "sg-logview__button",
     "sg-logview__count",
     "sg-logview__field",
+    "sg-logview__gutter",
     "sg-logview__head",
     "sg-logview__hit",
     "sg-logview__hit--active",
@@ -3649,6 +3653,7 @@
     "sg-logview__new",
     "sg-logview__num",
     "sg-logview__probe",
+    "sg-logview__rows",
     "sg-logview__scroll",
     "sg-logview__search",
     "sg-logview__spacer",
@@ -10594,22 +10599,43 @@
     ]
    },
    {
+    "name": "NUMS",
+    "lines": "314-320",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "Nums",
+    "lines": "321-325",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "Gutter",
+    "lines": "326-336",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
     "name": "capStyle",
-    "lines": "314",
+    "lines": "338",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "LogView",
-    "lines": "317-1021",
+    "lines": "341-1048",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "WrapGlyph",
-    "lines": "1023-1028",
+    "lines": "1050-1055",
     "owners": [
      "LogView"
     ]
