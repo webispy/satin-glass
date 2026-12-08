@@ -54,6 +54,8 @@ const en = {
     you: 'You', assistant: 'Assistant', system: 'System', sending: 'Sending', notSent: 'Not sent', retry: 'Retry', actions: 'Message actions',
     copy: 'Copy message', copyFailed: 'Could not copy. Select the text below to copy it.', copyField: 'Message text to copy',
   },
+  /** VariantPager: its buttons' names and the position as said */
+  variant: { previous: 'Previous version', next: 'Next version', position: (n: number, count: number) => `Version ${n} of ${count}` },
   /** AttachmentCard: its buttons' names, its second line while queued (before the size), while uploading and after a
       failure, the progress bar's name, what is said when an upload ends, and the type words on its second line */
   attachment: {
@@ -163,6 +165,7 @@ const ko: Messages = {
     you: '나', assistant: '어시스턴트', system: '시스템', sending: '보내는 중', notSent: '보내지 못했습니다', retry: '다시 시도', actions: '메시지 동작',
     copy: '메시지 복사', copyFailed: '복사하지 못했습니다. 아래 텍스트를 선택해 직접 복사하세요.', copyField: '복사할 메시지 텍스트',
   },
+  variant: { previous: '이전 버전', next: '다음 버전', position: (n, count) => `${count}개 중 ${n}번째 버전` },
   attachment: {
     remove: (name) => `${name} 제거`, cancel: (name) => `${name} 업로드 취소`, retry: (name) => `${name} 업로드 다시 시도`,
     queued: '보낼 때 업로드',

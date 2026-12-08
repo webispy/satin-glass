@@ -8580,6 +8580,64 @@
   ],
   "inherits": []
  },
+ "VariantPager": {
+  "kind": "component",
+  "category": "data",
+  "description": "Previous and next version buttons with the position between them (\"2 / 3\", read as \"Version 2 of 3\"). A button with nowhere to go stays focusable and marks itself unavailable; after a press, once the app shows the requested version, the new position is announced once.",
+  "props": [
+   {
+    "name": "version",
+    "type": "number",
+    "required": true,
+    "default": null,
+    "description": "The version shown, counted from 1 (controlled; use with `onChange`); a value out of range is clamped to 1 or `versionCount`."
+   },
+   {
+    "name": "versionCount",
+    "type": "number",
+    "required": true,
+    "default": null,
+    "description": "How many versions there are; with fewer than 2 nothing is rendered."
+   },
+   {
+    "name": "onChange",
+    "type": "(version: number) => void",
+    "required": true,
+    "default": null,
+    "description": "Called with the requested version (counted from 1); the pager shows it once `version` moves to it, and announces the new position only when that happens in the renders of the press."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Marks both buttons unavailable while keeping them focusable (for example while a retry is streaming); the position stays shown."
+   },
+   {
+    "name": "labels",
+    "type": "{ previous?: string; next?: string; position?: (version: number, count: number) => string; }",
+    "required": false,
+    "default": "{}",
+    "description": "Words of its own, each over the locale's: the buttons' names and the position read by assistive technology (\"Version 2 of 3\")."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   }
+  ],
+  "inherits": []
+ },
  "MessageList": {
   "kind": "component",
   "category": "data",
@@ -11175,6 +11233,11 @@
   "kind": "props",
   "category": "data",
   "of": "SourceList"
+ },
+ "VariantPagerProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "VariantPager"
  },
  "MessageListProps": {
   "kind": "props",

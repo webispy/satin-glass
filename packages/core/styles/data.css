@@ -213,12 +213,14 @@
 .sg-message__actions-row > .sg-message__check { position: absolute; inset-block-start: calc((var(--sg-size-control-sm) - 14px) / 2); }
 .sg-message--assistant > .sg-message__actions-row > .sg-message__check { inset-inline-end: 0; }
 .sg-message--user > .sg-message__actions-row > .sg-message__check { inset-inline-start: 0; }
+/* wrapped, a user message's actions keep to its end, as its bubble does: the last button of every line under the bubble's edge */
+.sg-message--user > .sg-message__actions-row > .sg-message__actions { justify-content: flex-end; }
 .sg-message__actions-row:has(> .sg-message__actions:empty) { align-items: center; min-block-size: var(--sg-text-footnote-line); padding: 0; }
 .sg-message__actions-row:has(> .sg-message__actions:empty) > .sg-message__check { position: static; }
 /* an icon button first in an answer's actions (or last in the person's) has its 16 px glyph in line with the text's
    edge: the bubble's text sits 14 px inside it */
-.sg-message--assistant > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:first-child, > .sg-message-copy:first-child) { margin-inline-start: calc((16px - var(--sg-size-control-sm)) / 2); }
-.sg-message--user > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:last-child, > .sg-message-copy:last-child) { margin-inline-end: calc(14px + (16px - var(--sg-size-control-sm)) / 2); }
+.sg-message--assistant > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:first-child, > .sg-message-copy:first-child, > .sg-variant-pager:first-child) { margin-inline-start: calc((16px - var(--sg-size-control-sm)) / 2); }
+.sg-message--user > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:last-child, > .sg-message-copy:last-child, > .sg-variant-pager:last-child) { margin-inline-end: calc(14px + (16px - var(--sg-size-control-sm)) / 2); }
 /* plain icon buttons in the secondary colour, a pressed one (feedback) filled, as CodeBlock's wrap toggle (over the
    plain button's own colours); pressed stays filled under the pointer */
 .sg-message__actions .sg-button--plain.sg-button--icon { color: var(--sg-label-secondary); }
@@ -232,6 +234,15 @@
 .sg-message-copy { display: contents; }
 .sg-message-copy__field { flex-basis: 100%; display: block; width: 100%; resize: none; min-width: 0; box-sizing: border-box; margin-block-start: 4px; padding: 4px 8px; border: 0; border-radius: var(--sg-radius-xs); font: inherit; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label); background: var(--sg-fill); box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 .sg-message-copy__field:focus-visible { outline: var(--sg-focus-outline); outline-offset: 0; }
+
+/* VariantPager (#24): previous, "2 / 3", next, in a Message's actions. The position takes the room of "count / count"
+   (tabular numerals: the widest), so the buttons do not move as it changes; the chevrons point to the start and the
+   end in either direction */
+.sg-variant-pager { display: inline-flex; align-items: center; }
+.sg-variant-pager__step svg { transform: scaleX(var(--_sg-flip, 1)); }
+.sg-variant-pager__room, .sg-variant-pager__shown { grid-area: 1 / 1; }
+.sg-variant-pager__room { visibility: hidden; }
+.sg-variant-pager__position { display: inline-grid; justify-items: center; padding-inline: 4px; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); white-space: nowrap; unicode-bidi: isolate; }
 @media (forced-colors: active) {
   .sg-message__bubble, .sg-message-copy__field { border: 1px solid CanvasText; }
   .sg-message__alert { color: CanvasText; }
