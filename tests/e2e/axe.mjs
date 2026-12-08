@@ -5,7 +5,7 @@
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
 import { readFileSync } from 'node:fs';
-import { PAGES, NARROWED, WALK } from './pages.mjs';
+import { PAGES, NARROWED, WALK, SPECIMENS } from './pages.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch();
 let failed = 0;
@@ -26,8 +26,8 @@ const settle = (p, ms = 900) => p.waitForTimeout(ms);
 {
   const axe = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
   const found = new Map();
-  /* every page but the foundation specimens (colour swatches and type samples are shown, not read) */
-  const audit = WALK.filter((x) => !['material', 'colors', 'type', 'motion'].includes(x.id));
+  /* every page but the foundation specimens (pages.mjs) */
+  const audit = WALK.filter((x) => !SPECIMENS.includes(x.id));
   /* every page walked, the list is never empty; only specimens asked for (E2E_PAGES), there is nothing to audit */
   if (!audit.length) { if (NARROWED) console.log(`(E2E_PAGES: ${PAGES.join(', ')}) only foundation specimens, which are not audited`); else ok('pages to audit', false); }
   for (const q of audit.length ? ['', '?mode=dark&hc=1'] : []) {

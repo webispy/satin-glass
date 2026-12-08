@@ -13,6 +13,11 @@
 //    `// covers:` line names its category.
 // 4. A changed e2e suite runs itself; a changed helper (but pw.mjs and pages.mjs, which every suite uses) the suites
 //    that import it.
+// 5. Not components, but traced: the reference's option tables (apps/docs/src/generated/props.json) run the suites
+//    that open the reference; @satin-glass/a2ui's sources, as a docs page would, the suites that open the pages that
+//    import it, a2ui.mjs and both languages; run.mjs changed only to register new suites
+//    (scripts/suite-registration.mjs), those suites. The workflows that run no suite (all but ci.yml and nightly.yml)
+//    are ignored.
 // Anything else falls back to `pnpm e2e:changed`'s selection, in Chromium, after the build: a stylesheet or token (a
 // rule can style a class in another component's context), core, the docs app, a new or deleted source file,
 // module-level code, an import for its side effect, a declaration no export reaches, a base that cannot be read, or
@@ -32,6 +37,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { changedFiles } from '../../scripts/changed-files.mjs';
 import { manifest, parse } from '../../scripts/components.mjs';
+import { addedSuites } from '../../scripts/suite-registration.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
@@ -39,7 +45,10 @@ const git = (...a) => spawnSync('git', a, { encoding: 'utf8', cwd: ROOT });
 const argv = process.argv.slice(2);
 const JSON_OUT = argv.includes('--json');
 const log = (...a) => { if (!JSON_OUT) console.log(...a); };
-const IGNORE = [/\.md$/, /^docs\//, /^LICENSE$/, /^packages\/[^/]+\/LICENSE$/, /^packages\/[^/]+\/test\//, /^\.gitignore$/, /^scripts\/components\.json$/];
+const IGNORE = [/\.md$/, /^docs\//, /^LICENSE$/, /^packages\/[^/]+\/LICENSE$/, /^packages\/[^/]+\/test\//, /^\.gitignore$/, /^scripts\/components\.json$/,
+  /* the workflows that run no suite (the docs site, publishing); ci.yml and nightly.yml are in SELECTOR. A workflow
+     that ci.yml or nightly.yml come to call (a reusable one) must join them there */
+  /^\.github\/workflows\/(?!(?:ci|nightly)\.yml$)[\w.-]+$/];
 const fi = argv.indexOf('--files');
 const { base, files } = fi >= 0 ? { base: argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : null, files: argv[fi + 1].split(',') } : changedFiles(argv, process.env.E2E_BASE);
 
@@ -79,8 +88,9 @@ function build() {
 const inRanges = (ranges, l) => ranges.some(([a, b]) => l >= a && l <= b);
 const parseLines = (s) => s.split(',').map((r) => r.split('-').map(Number)).map(([a, b = a]) => [a, b]);
 
-/* the selection itself, the runner and its shared helpers, CI: a change to them can change what runs, so everything */
-const SELECTOR = /^(tests\/e2e\/(affected|changed|run|pw|pages|flaky-report)\.mjs|scripts\/(ci-plan|components|changed-files)\.mjs|\.github\/workflows\/[\w.-]+)$/;
+/* the selection itself, the runner and its shared helpers, the workflows that run the suites (ci.yml, nightly.yml): a
+   change to them can change what runs, so everything. The other workflows (docs, publishing) run no suite */
+const SELECTOR = /^(tests\/e2e\/(affected|changed|run|pw|pages|flaky-report)\.mjs|scripts\/(ci-plan|components|changed-files|suite-registration)\.mjs|\.github\/workflows\/(ci|nightly)\.yml)$/;
 /* the e2e suites and their helpers, and who imports whom among them (a helper can import another) */
 const E2E_DIR = 'tests/e2e/';
 const e2eFiles = readdirSync(new URL(E2E_DIR, ROOT)).filter((s) => s.endsWith('.mjs'));
@@ -94,8 +104,30 @@ const consumers = (helper) => {   /* every suite that imports it, directly or th
 };
 let everything = null;   /* why every suite runs */
 
+/* the suites that open the reference document, whose entries generated/props.json fills: those that name it, and
+   those that walk the reference's pages (WALK, SITE_PAGES in pages.mjs: the render matrix, axe) */
+const REF_SUITES = e2eFiles.filter((s) => isSuite(s) && /\bpw\.REFERENCE\b|[{,]\s*(WALK|SITE_PAGES)\s*[,}]/.test(read(`${E2E_DIR}${s}`)));
+
 for (const f of files) {
   let m;
+  /* the runner, changed only to register new suites (scripts/suite-registration.mjs): those suites */
+  if (f === 'tests/e2e/run.mjs' && base && existsSync(new URL(f, ROOT))) {
+    const was = git('show', `${base}:${f}`);
+    const added = was.status === 0 ? addedSuites(was.stdout, read(f)) : null;
+    if (added?.every((s) => e2eFiles.includes(s) && isSuite(s))) {
+      for (const s of added) pickWhole(s, 'registered in run.mjs');
+      log(`  ${f}: registers ${added.join(', ')} only`); continue;
+    }
+  }
+  /* the reference's option tables (scripts/docs-props.mjs writes them from the types): the reference alone shows them
+     (apps/docs/src/api.tsx, reference/entry.tsx), so the suites that open it, those that walk pages walking the
+     reference's (E2E_PAGES=reference) and the gallery pages the rest of the change reaches. The source change that
+     made them is traced on its own */
+  if (f === 'apps/docs/src/generated/props.json') {
+    for (const s of REF_SUITES) if (!suites.has(s)) suites.set(s, 'opens the reference (its option tables changed)');
+    reached.add('reference');
+    log(`  ${f}: the reference (${REF_SUITES.join(', ')})`); continue;
+  }
   if (SELECTOR.test(f)) { everything ??= `${f}: the selection, the runner or CI`; continue; }
   /* the A2UI fixtures are test data the docs gallery also draws (apps/docs/src/a2ui/gallery.tsx) */
   if (/^packages\/a2ui\/test\/fixtures\//.test(f)) {
@@ -161,6 +193,17 @@ for (const f of files) {
     for (const s of [...open, 'i18n.mjs']) if (!suites.has(s)) suites.set(s, `opens ${routes.join(', ')}`);
     routes.forEach((r) => reached.add(r));
     log(`  ${f}: the pages ${routes.join(', ')}`);
+  } else if (/^packages\/a2ui\/src\//.test(f)) {
+    /* @satin-glass/a2ui: no library component uses it; the docs pages that import it draw it (the A2UI gallery, Lab).
+       As for a docs page: the suites that open those pages, its own suite and both languages. This holds while no
+       stylesheet of the package loads in the docs frame and no suite imports the package itself: if either changes,
+       a change here must reach every page */
+    const routes = routesShowing(importersOf(/^@satin-glass\/a2ui(\/|$)/));
+    if (!routes.length) { fallback.push([f, 'no docs page found importing @satin-glass/a2ui']); continue; }
+    const open = Object.entries(SUITE_ROUTES).filter(([, rs]) => rs.includes('*') || rs.some((r) => routes.includes(r))).map(([s]) => s);
+    for (const s of [...open, 'a2ui.mjs', 'i18n.mjs']) if (!suites.has(s)) suites.set(s, `@satin-glass/a2ui, drawn on ${routes.join(', ')}`);
+    routes.forEach((r) => reached.add(r));
+    log(`  ${f}: @satin-glass/a2ui, the pages ${routes.join(', ')}`);
   } else if ((m = f.match(/^tests\/e2e\/([\w-]+\.mjs)$/))) {
     /* a suite or helper gone (deleted or renamed away): the runner may still name it, so everything */
     if (!existsSync(new URL(f, ROOT))) { everything ??= `${f}: gone`; continue; }

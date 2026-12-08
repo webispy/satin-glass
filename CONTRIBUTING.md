@@ -130,8 +130,11 @@ CI runs the e2e suites without the timing phase. On a pull request it runs, in C
 `e2e:affected` picks for the pull request's changes (`scripts/ci-plan.mjs`): those of the components its changed lines
 reach, and for a docs page or example the suites that open the pages showing it and the check of both languages (the
 suites find things by their Korean words, so a changed sentence can break one). What it cannot trace (a stylesheet,
-core, the docs frame, the build or CI itself) falls back to `e2e:changed`'s categories, or to every suite. A pull
-request that changes nothing the suites look at (Markdown, the CHANGELOG) runs no e2e jobs; the others run in one to
+core, the docs frame, the build or CI itself) falls back to `e2e:changed`'s categories, or to every suite. Three
+changes are traced although they are not components: the reference's option tables (`generated/props.json`) pick the
+suites that open the reference, `@satin-glass/a2ui` the pages that draw it, and `run.mjs` changed only to register
+new suites those suites. A pull request that changes nothing the suites look at (Markdown, the CHANGELOG, the
+workflows that run no suite) runs no e2e jobs; the others run in one to
 four jobs by the suites' estimated time. The suites of every page (render matrix, axe, edge cases, the sweep) wait
 for `main` unless the pull request's changes pick them; when what it changes reaches only some pages (a docs page,
 an export not in the docs frame), they walk only those (`E2E_PAGES`, set from the plan's `pages`), and the estimate
