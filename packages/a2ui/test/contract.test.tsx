@@ -183,6 +183,24 @@ describe.each<V>(['1.0', '0.9'])('v%s', (v) => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it('gives a modal\'s title and content the agent\'s language, not its built-in words (#62)', async () => {
+    let session: A2uiSession | undefined;
+    function App() { const a2ui = useA2ui({}); session = a2ui; return <A2uiSurfaces a2ui={a2ui} lang="ja" />; }
+    render(<ThemeProvider><App /></ThemeProvider>);
+    act(() => { session!.process([create(v), components(v, [
+      { id: 'root', component: 'Modal', trigger: 'open', content: 'body', ...a11y(v, '規則') },
+      { id: 'open', component: 'Button', child: 'ot', action: { event: { name: 'opened' } } }, { id: 'ot', component: 'Text', text: '規則を見る' },
+      { id: 'body', component: 'Text', text: '驚きはありません。' },
+    ])]); });
+    fireEvent.click(screen.getByRole('button', { name: '規則を見る' }));
+    const dialog = await screen.findByRole('dialog', { name: '規則' });
+    expect(screen.getByText('規則', { selector: 'span' }).closest('[lang]')!.getAttribute('lang')).toBe('ja');
+    expect(screen.getByText('驚きはありません。').closest('[lang]')!.getAttribute('lang')).toBe('ja');
+    /* the built-in Close word is the app's */
+    expect(screen.getByRole('button', { name: 'Close' }).closest('[lang]')?.getAttribute('lang')).not.toBe('ja');
+    expect(dialog).toBeTruthy();
+  });
+
   it('wraps a trigger that cannot take focus in a button', () => {
     const { feed } = mount({ onReport: () => {} });
     feed(create(v), components(v, [{ id: 'root', component: 'Modal', trigger: 't', content: 'c' }, { id: 't', component: 'Text', text: 'More' }, { id: 'c', component: 'Text', text: 'Body' }]));
