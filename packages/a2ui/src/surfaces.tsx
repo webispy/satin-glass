@@ -4,7 +4,7 @@ import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore,
 import { A2uiSurface as Surface } from '@a2ui/react';
 import type { SurfaceModel } from '@a2ui/web_core';
 import { useLocale } from '@satin-glass/react';
-import { CardDepthContext, EnvContext, FieldScopeContext, GroundContext, newFieldScope, SurfaceIdContext, type Diagnostic, type Env, type Ground } from './components/shared';
+import { AgentLangContext, CardDepthContext, EnvContext, FieldScopeContext, GroundContext, newFieldScope, SurfaceIdContext, type Diagnostic, type Env, type Ground } from './components/shared';
 import { defaultAllowUrl, type AllowUrl } from './urls';
 import { wordsFor, type A2uiWords } from './words';
 import type { A2uiSession } from './session';
@@ -85,7 +85,7 @@ export function A2uiSurfaces({ a2ui, lang, ground, className, style }: {
     <EnvContext.Provider value={env}><CardDepthContext.Provider value={depth}>
       <div ref={box} role="region" aria-label={env.words.surface} tabIndex={-1} lang={lang} className={className}
         style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, outline: 'none', ...style }}>
-        {surfaces.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}
+        <AgentLangContext.Provider value={lang}>{surfaces.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}</AgentLangContext.Provider>
       </div>
     </CardDepthContext.Provider></EnvContext.Provider>
   );
@@ -106,7 +106,7 @@ export function A2uiSurface({ a2ui, surfaceId, fallbackFocus, lang, ground, clas
   return (
     <EnvContext.Provider value={env}><CardDepthContext.Provider value={depth}>
       <div role="region" aria-label={env.words.surface} lang={lang} className={className} style={{ minWidth: 0, ...style }}>
-        {mine.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}
+        <AgentLangContext.Provider value={lang}>{mine.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}</AgentLangContext.Provider>
       </div>
     </CardDepthContext.Provider></EnvContext.Provider>
   );

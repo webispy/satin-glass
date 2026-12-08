@@ -18,6 +18,9 @@ export const EnvContext = createContext<Env | null>(null);
 /** how many agent Cards enclose this point: the outermost is drawn as a surface card, any inside it with a hairline
     (design language §8: a surface on a surface does not lift again). A Modal's dialog starts again at 0. */
 export const CardDepthContext = createContext(0);
+/** the language of the agent's content when it differs from the page's (the surfaces' `lang`): a dialog the agent opens
+    is portalled out of the surface's region, so its title and content take it from here (#62) */
+export const AgentLangContext = createContext<string | undefined>(undefined);
 /** where the app draws the surfaces: on the page (the outermost agent Card lifts as a surface card) or already on a
     surface of the app's own (every agent Card keeps to it, with a hairline). Set by A2uiProvider, read by the
     surfaces; undefined: not said */

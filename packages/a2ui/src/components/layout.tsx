@@ -1,7 +1,7 @@
 /* Text, Row, Column, List, Card, Divider, Tabs and Modal of the A2UI basic catalog, drawn with Satin controls. */
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Button, Card, CardBody, Dialog, Divider, Stack, Tabs, Text } from '@satin-glass/react';
-import { agentA11y, CardDepthContext, EdgeContext, FlowContext, grow, InButtonContext, InTriggerContext, MEDIA_TEXT_MIN, PANEL_MIN, RowContext, useEnv, useHostSink, useSlot, type Child, type Edge, type Rendered } from './shared';
+import { agentA11y, AgentLangContext, CardDepthContext, EdgeContext, FlowContext, grow, InButtonContext, InTriggerContext, MEDIA_TEXT_MIN, PANEL_MIN, RowContext, useEnv, useHostSink, useSlot, type Child, type Edge, type Rendered } from './shared';
 
 /* ---- Text: the catalog's basic Markdown — headings, bold, italics, inline code, lists and paragraphs. No HTML, and
    links and images are their text only, as the catalog allows. v0.9.1 names headings with `variant` h1–h5. */
@@ -451,6 +451,7 @@ export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
   useHostSink(r);
   const [open, setOpen] = useState(false);
   const { label } = agentA11y(r);
+  const agentLang = useContext(AgentLangContext);
   /* a trigger with nothing that takes the keyboard (text, an image) becomes a button itself: the same element, so the
      trigger can be streamed in and replaced without moving, and gets role="button", a tab stop and Enter and Space.
      A trigger that holds a control (a Button, or a Row with one) is left as it is, and one that shows nothing is not
@@ -485,10 +486,13 @@ export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
         : { style: { display: 'contents' } })}>
         <InTriggerContext.Provider value={true}>{props.trigger ? buildChild(props.trigger) : null}</InTriggerContext.Provider>
       </span>
-      <Dialog open={open} onClose={() => setOpen(false)} title={label ?? env.words.dialog} role="dialog" dismissible
+      {/* the agent's language on what the agent wrote (its label and content), not on the dialog's own words (#62). The
+          content's wrapper is always there (display: contents), so a language set or cleared while open does not
+          remount it; built-in words inside the content take the agent's language, as they do in the surface's region */}
+      <Dialog open={open} onClose={() => setOpen(false)} title={label && agentLang ? <span lang={agentLang}>{label}</span> : label ?? env.words.dialog} role="dialog" dismissible
         actions={<Button variant="tinted" onClick={() => setOpen(false)}>{env.words.close}</Button>}>
         {/* an overlay: its first Card is the outermost again */}
-        <CardDepthContext.Provider value={0}>{props.content ? buildChild(props.content) : null}</CardDepthContext.Provider>
+        <CardDepthContext.Provider value={0}><div lang={agentLang} style={{ display: 'contents' }}>{props.content ? buildChild(props.content) : null}</div></CardDepthContext.Provider>
       </Dialog>
     </Fragment>
   );
