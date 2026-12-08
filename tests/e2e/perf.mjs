@@ -321,6 +321,45 @@ await p.goto(`${GALLERY}/#/table`); await p.waitForTimeout(1200);
   const v = p.locator('[data-demo=table-virtual] .sg-table'); await v.scrollIntoViewIfNeeded(); const vr = await v.boundingBox();
   await measure('virtual table, 5,000 rows: fast wheel scrolling', async () => { await p.mouse.move(vr.x + vr.width / 2, vr.y + 200); for (let i = 0; i < 16; i++) await p.mouse.wheel(0, 400); }, 900);
 }
+/* a log of 100,000 lines with 50 more every frame, the oldest dropped as many (a head trim every frame), the lines 11 to
+   about 400 characters: following, paused in the middle, wrapped, with a search open, and with a search that matches
+   every line (a few times each); then a log whose lines are all as wide, so its widest line is dropped with every batch
+   (#25). The page copies the array once a batch (the cost of an app's) */
+const logCases = async (q, cases) => {
+  await p.goto(`${GALLERY}/${q}#/type`); await p.waitForTimeout(1200);
+  const demo = p.locator('[data-demo=log]'), sc = demo.locator('.sg-logview__scroll');
+  await demo.scrollIntoViewIfNeeded();
+  const btn = (name) => demo.getByRole('button', { name, exact: true });
+  await btn('10만 줄').click(); await p.waitForTimeout(500);
+  const stream = (what) => measure(`log, 100,000 lines and 50 more a frame: ${what}`, async () => { await btn('시작').click(); }, 900);
+  const stop = async () => { await btn('중지').click(); await p.waitForTimeout(300); };
+  /* a move of the reader's (a wheel, then the position) */
+  const middle = () => sc.evaluate((el) => { el.dispatchEvent(new WheelEvent('wheel', { deltaY: -1 })); el.scrollTop = (el.scrollHeight - el.clientHeight) / 2; });
+  await cases({ demo, sc, btn, stream, stop, middle });
+};
+await logCases('', async ({ demo, sc, btn, stream, stop, middle }) => {
+  await stream('following'); await stop();
+  await expect('log: following kept the end', async () => sc.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop <= 1));
+  await middle(); await p.waitForTimeout(300);
+  await stream('paused in the middle'); await stop();
+  await btn('줄바꿈').click(); await p.waitForTimeout(500);
+  await stream('wrapped, paused'); await stop();
+  await sc.focus(); await p.keyboard.press('End'); await p.waitForTimeout(300);
+  await stream('wrapped, following'); await stop();
+  await btn('줄바꿈').click(); await p.waitForTimeout(300);
+  await btn('로그 검색').click(); await p.keyboard.type('budget'); await p.waitForTimeout(800);
+  await stream('a search open (about 2,000 matches)'); await stop();
+  await expect('log: the search open', shown(demo.locator('mark[data-active]')));
+  await demo.getByRole('searchbox').fill(':'); await p.waitForTimeout(1500);
+  await stream('a search matching every line (about 300,000 matches)'); await stop();
+  await expect('log: every line matched', async () => (await demo.locator('.sg-logview__line').count()) === (await demo.locator('.sg-logview__line:has(mark)').count()));
+});
+await logCases('?log=even', async ({ sc, stream, stop, middle }) => {
+  await stream('every line as wide, following'); await stop();
+  await expect('log (as wide): following kept the end', async () => sc.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop <= 1));
+  await middle(); await p.waitForTimeout(300);
+  await stream('every line as wide, paused'); await stop();
+});
 if (shadow.off) console.log(`presented: ${shadow.off}; the samples after it were not judged by the frame reporters`);
 if (shadow.cost.length) { const c = [...shadow.cost].sort((a, b) => a - b); console.log(`presented: each sample's trace took ${Math.round(c[c.length >> 1])} ms after it (median; at most ${Math.round(c.at(-1))} ms)`); }
 console.log(`presented (shadow, #253): ${shadow.fail.length} would fail${shadow.fail.length ? `: ${shadow.fail.join('; ')}` : ''}; ${shadow.invalid.length} could not be judged${shadow.invalid.length ? `: ${shadow.invalid.join('; ')}` : ''}`);

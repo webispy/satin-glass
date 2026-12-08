@@ -800,6 +800,7 @@
     "Composer",
     "FilterBar",
     "IconButton",
+    "LogView",
     "Message",
     "MessageList",
     "NavigationPage",
@@ -1150,6 +1151,7 @@
     "Combobox",
     "KeyValueList",
     "ListItem",
+    "LogView",
     "MenuItem",
     "Message",
     "MessageCopyButton",
@@ -1225,6 +1227,7 @@
     "AttachmentCard",
     "Calendar",
     "Combobox",
+    "LogView",
     "Select",
     "Thinking",
     "ToolCall"
@@ -1544,11 +1547,13 @@
     "overlays",
     "selection",
     "showcase",
-    "table"
+    "table",
+    "type"
    ],
    "suites": [
     "composer.mjs",
-    "message.mjs"
+    "message.mjs",
+    "prose.mjs"
    ]
   },
   "CloseIcon": {
@@ -1561,6 +1566,7 @@
     "Chip",
     "Combobox",
     "Drawer",
+    "LogView",
     "MediaViewer",
     "Toaster"
    ],
@@ -2122,6 +2128,7 @@
    "usedBy": [
     "CodeBlock",
     "KeyValueList",
+    "LogView",
     "MessageCopyButton"
    ],
    "consumers": [],
@@ -3151,6 +3158,7 @@
     "Composer",
     "Drawer",
     "KeyValueList",
+    "LogView",
     "MediaViewer",
     "MessageCopyButton",
     "Toaster",
@@ -3551,6 +3559,115 @@
    ],
    "suites": [
     "pickers.mjs"
+   ]
+  },
+  "LogView": {
+   "src": "logview.tsx:317-1021",
+   "category": "data",
+   "uses": [
+    "Button",
+    "CheckIcon",
+    "ChevronDownIcon",
+    "CloseIcon",
+    "CopyIcon",
+    "IconButton",
+    "SearchField",
+    "SearchIcon",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "copy:CopyGlyph",
+    "copy:CopyStatus",
+    "copy:ManualCopy",
+    "copy:focusIn",
+    "copy:isShadow",
+    "copy:useCopy",
+    "logview:ALL_UP_TO",
+    "logview:ASCII",
+    "logview:END_ZONE",
+    "logview:GESTURE_MS",
+    "logview:OVER",
+    "logview:PLAIN",
+    "logview:ROW0",
+    "logview:Row",
+    "logview:WrapGlyph",
+    "logview:applyView",
+    "logview:capStyle",
+    "logview:colOf",
+    "logview:columnsOf",
+    "logview:commitIndex",
+    "logview:countOf",
+    "logview:cumAt",
+    "logview:findIn",
+    "logview:fold",
+    "logview:keyAt",
+    "logview:lowerBound",
+    "logview:noFound",
+    "logview:now",
+    "logview:placeOf",
+    "logview:rebuild",
+    "logview:runs",
+    "logview:sameRun",
+    "logview:update",
+    "logview:viewOf",
+    "logview:wide",
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId"
+   ],
+   "core": [],
+   "classes": [
+    "sg-copy-glyph",
+    "sg-copy-glyph__check",
+    "sg-copy-glyph__copy",
+    "sg-log",
+    "sg-logview",
+    "sg-logview__actions",
+    "sg-logview__all",
+    "sg-logview__button",
+    "sg-logview__count",
+    "sg-logview__field",
+    "sg-logview__head",
+    "sg-logview__hit",
+    "sg-logview__hit--active",
+    "sg-logview__jump",
+    "sg-logview__jump-button",
+    "sg-logview__line",
+    "sg-logview__lines",
+    "sg-logview__lines--numbered",
+    "sg-logview__manual",
+    "sg-logview__new",
+    "sg-logview__num",
+    "sg-logview__probe",
+    "sg-logview__scroll",
+    "sg-logview__search",
+    "sg-logview__spacer",
+    "sg-logview__text",
+    "sg-logview__title",
+    "sg-logview__up",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "type"
+   ],
+   "suites": [
+    "code.mjs",
+    "logview.mjs",
+    "matrix.mjs"
    ]
   },
   "MediaViewer": {
@@ -5144,7 +5261,9 @@
     "TextField",
     "useLocale"
    ],
-   "usedBy": [],
+   "usedBy": [
+    "LogView"
+   ],
    "consumers": [],
    "internals": [
     "glass-class:glassClass",
@@ -5183,7 +5302,8 @@
     "lab",
     "navigation",
     "showcase",
-    "table"
+    "table",
+    "type"
    ],
    "suites": [
     "blur-budget.mjs",
@@ -5201,6 +5321,7 @@
    "category": "foundation",
    "uses": [],
    "usedBy": [
+    "LogView",
     "SearchField"
    ],
    "consumers": [],
@@ -5220,7 +5341,8 @@
     "lab",
     "navigation",
     "showcase",
-    "table"
+    "table",
+    "type"
    ],
    "suites": []
   },
@@ -6661,7 +6783,8 @@
     "navigation",
     "overlays",
     "showcase",
-    "table"
+    "table",
+    "type"
    ],
    "suites": [
     "composer.mjs",
@@ -7674,6 +7797,7 @@
     "DataTable",
     "DatePicker",
     "DateRangePicker",
+    "LogView",
     "MediaViewer",
     "PageControl",
     "RadioGroup",
@@ -7786,6 +7910,7 @@
     "KeyValueList",
     "LineChart",
     "Link",
+    "LogView",
     "MediaViewer",
     "Message",
     "MessageCopyButton",
@@ -9167,6 +9292,7 @@
     "owners": [
      "CodeBlock",
      "KeyValueList",
+     "LogView",
      "MessageCopyButton"
     ]
    },
@@ -9178,6 +9304,7 @@
      "CodeBlock",
      "DataTable",
      "KeyValueList",
+     "LogView",
      "MessageCopyButton"
     ]
    },
@@ -9189,6 +9316,7 @@
      "CodeBlock",
      "DataTable",
      "KeyValueList",
+     "LogView",
      "MessageCopyButton"
     ]
    },
@@ -9198,6 +9326,7 @@
     "owners": [
      "CodeBlock",
      "KeyValueList",
+     "LogView",
      "MessageCopyButton"
     ]
    },
@@ -9208,6 +9337,7 @@
      "CodeBlock",
      "DataTable",
      "KeyValueList",
+     "LogView",
      "MessageCopyButton"
     ]
    },
@@ -9216,6 +9346,7 @@
     "lines": "88-104",
     "owners": [
      "KeyValueList",
+     "LogView",
      "MessageCopyButton"
     ]
    }
@@ -10271,6 +10402,218 @@
     ]
    }
   ],
+  "logview.tsx": [
+   {
+    "name": "ALL_UP_TO,SLICE",
+    "lines": "118-119",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "OVER,SLACK",
+    "lines": "120-121",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "END_ZONE",
+    "lines": "122-123",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "GESTURE_MS",
+    "lines": "124-126",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "ROW0,CH0",
+    "lines": "127",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "now",
+    "lines": "128",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "ASCII",
+    "lines": "130-132",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "wide",
+    "lines": "133-136",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "columnsOf",
+    "lines": "137-147",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "runs",
+    "lines": "158",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "colOf",
+    "lines": "159",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "rebuild",
+    "lines": "160-170",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "sameRun",
+    "lines": "171-181",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "update",
+    "lines": "182-208",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "keyAt",
+    "lines": "209-213",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "commitIndex",
+    "lines": "214-223",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "PLAIN",
+    "lines": "229",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "fold",
+    "lines": "230-236",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "findIn",
+    "lines": "237-241",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "noFound",
+    "lines": "246",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "lowerBound",
+    "lines": "247-252",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "cumAt",
+    "lines": "253",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "viewOf",
+    "lines": "257-271",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "applyView",
+    "lines": "272-281",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "countOf",
+    "lines": "282-283",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "placeOf",
+    "lines": "284-289",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "Row",
+    "lines": "293-312",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "capStyle",
+    "lines": "314",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "LogView",
+    "lines": "317-1021",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
+    "name": "WrapGlyph",
+    "lines": "1023-1028",
+    "owners": [
+     "LogView"
+    ]
+   }
+  ],
   "media.tsx": [
    {
     "name": "GAP,MAX_ZOOM,DOUBLE_TAP_ZOOM",
@@ -10600,6 +10943,7 @@
      "KeyValueList",
      "LineChart",
      "Link",
+     "LogView",
      "MediaViewer",
      "Message",
      "MessageCopyButton",
@@ -10661,6 +11005,7 @@
      "KeyValueList",
      "LineChart",
      "Link",
+     "LogView",
      "MediaViewer",
      "Message",
      "MessageCopyButton",
@@ -10696,7 +11041,7 @@
    },
    {
     "name": "en",
-    "lines": "11-132",
+    "lines": "11-142",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -10722,6 +11067,7 @@
      "KeyValueList",
      "LineChart",
      "Link",
+     "LogView",
      "MediaViewer",
      "Message",
      "MessageCopyButton",
@@ -10757,7 +11103,7 @@
    },
    {
     "name": "ko",
-    "lines": "135-217",
+    "lines": "145-234",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -10783,6 +11129,7 @@
      "KeyValueList",
      "LineChart",
      "Link",
+     "LogView",
      "MediaViewer",
      "Message",
      "MessageCopyButton",
@@ -10818,7 +11165,7 @@
    },
    {
     "name": "messagesFor",
-    "lines": "219-220",
+    "lines": "236-237",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -10844,6 +11191,7 @@
      "KeyValueList",
      "LineChart",
      "Link",
+     "LogView",
      "MediaViewer",
      "Message",
      "MessageCopyButton",
@@ -10879,7 +11227,7 @@
    },
    {
     "name": "useLocaleOf",
-    "lines": "222-226",
+    "lines": "239-243",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -10905,6 +11253,7 @@
      "KeyValueList",
      "LineChart",
      "Link",
+     "LogView",
      "MediaViewer",
      "Message",
      "MessageCopyButton",
@@ -10940,7 +11289,7 @@
    },
    {
     "name": "useMessages",
-    "lines": "228-229",
+    "lines": "245-246",
     "owners": [
      "ActionSheet",
      "AvatarGroup",
@@ -12721,6 +13070,7 @@
      "HoverCard",
      "LineChart",
      "ListItem",
+     "LogView",
      "MediaViewer",
      "Menu",
      "Message",
@@ -12809,6 +13159,7 @@
      "List",
      "ListItem",
      "ListSection",
+     "LogView",
      "MediaViewer",
      "Menu",
      "MenuItem",
@@ -12979,6 +13330,7 @@
      "KeyValueList",
      "LineChart",
      "Link",
+     "LogView",
      "MenuRadioGroup",
      "Message",
      "Meter",
@@ -13027,6 +13379,7 @@
      "KeyValueList",
      "LineChart",
      "Link",
+     "LogView",
      "MenuRadioGroup",
      "Message",
      "Meter",
