@@ -134,8 +134,7 @@ core, the docs frame, the build or CI itself) falls back to `e2e:changed`'s cate
 changes are traced although they are not components: the reference's option tables (`generated/props.json`) pick the
 suites that open the reference, `@satin-glass/a2ui` the pages that draw it, and `run.mjs` changed only to register
 new suites those suites. A pull request that changes nothing the suites look at (Markdown, the CHANGELOG, the
-workflows that run no suite) runs no e2e jobs; the others run in one to
-four jobs by the suites' estimated time. The suites of every page (render matrix, axe, edge cases, the sweep) wait
+workflows that run no suite) runs no e2e jobs; the others run in one to eight jobs by the suites' estimated time. The suites of every page (render matrix, axe, edge cases, the sweep) wait
 for `main` unless the pull request's changes pick them; when what it changes reaches only some pages (a docs page,
 an export not in the docs frame), they walk only those (`E2E_PAGES`, set from the plan's `pages`), and the estimate
 that sizes the jobs counts the pages. On `main` it runs the full run, split by engine into jobs that run side by side: Chromium

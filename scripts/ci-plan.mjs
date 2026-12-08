@@ -6,7 +6,7 @@
 // matrix, axe, edge cases, the sweep …) are left to main. A pull request that changes nothing the e2e suites look at
 // (docs prose, the CHANGELOG) runs none. When all it changes reaches only some docs pages (a docs page or example, an
 // export not on every page), the suites that walk every page walk only those (`pages`, E2E_PAGES; affected.mjs says
-// when it cannot narrow). The suites picked are split into one to four jobs by their estimated time, which counts
+// when it cannot narrow). The suites picked are split into one to eight jobs by their estimated time, which counts
 // the pages.
 // On main, and when run by hand, the full run split by engine as before: Chromium with the setting variants and
 // English in six jobs, WebKit and Firefox in five each, one suite at a time.
@@ -54,14 +54,17 @@ if (pr) {
     out('matrix', JSON.stringify({ include: [{ engine: 'none' }] })); out('run', '');
     process.exit(0);
   }
-  /* one job per ~2.5 minutes of suite time, one to four */
+  /* one job per ~2.5 minutes of suite time, one to eight. A runner has 4 cores and runs 2 suites at once, each about
+     twice as slow as alone, so a job takes about its share of the estimates: with every suite (~2,500 s), four jobs
+     took 10 to 13 minutes, and eight took 5 to 9 when first measured (the suites are dealt by their estimates, and
+     two jobs ran long) */
   const files = pick.all ? '' : pick.files.join(','), broad = pick.all ? '' : pick.broad.join(','), pages = pick.all ? '' : (pick.pages ?? []).join(',');
   const list = spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: files, E2E_BROAD: broad, E2E_PAGES: pages, E2E_CHANGED: '1' } });
   /* the runner must know every suite picked, and run at least one: a pick it cannot run must not pass as empty */
   const count = /^(\d+) suites, ~(\d+)s of suite time/m.exec(list.stdout);
   if (list.status !== 0 || !count || +count[1] === 0) { console.error(`the runner cannot run this pick: ${(list.stderr || list.stdout).trim()}`); process.exit(1); }
   const secs = +count[2];
-  const n = Math.max(1, Math.min(4, Math.ceil(secs / 150)));
+  const n = Math.max(1, Math.min(8, Math.ceil(secs / 150)));
   console.log(`~${secs}s of suite time: ${n} job(s)`);
   include = Array.from({ length: n }, (_, i) => ({ engine: 'chromium', shard: i + 1, of: n, full: '', jobs: '', skip: '', files, broad, pages }));
 } else {
