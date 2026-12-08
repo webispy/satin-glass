@@ -66,7 +66,10 @@ defects these checks would have found.
 - Every page reads in English and Korean. Strings sit next to the demo they explain as `t({ en, ko })` or
   `<L en ko />`. English is plain and precise, in British spelling. Korean uses the terms developers already use
   (스크롤, 툴팁, 필터 바, 드로어), not coined words, and no translationese. One term per concept across pages; the
-  docs call component props "options".
+  docs call component props "options". The terms are kept as data in [`docs/glossary.json`](docs/glossary.json):
+  `node scripts/glossary.mjs` prints them for a reviewer, and its `--check` (run in CI) fails when the Korean docs
+  use a variant the glossary rules out. A new term, or one the docs change, goes into the glossary in the same
+  commit.
 - Every exported component option has JSDoc, unless the shared descriptions in `scripts/docs-props.mjs` cover it.
   Regenerate the reference's option tables with `node scripts/docs-props.mjs`; CI runs it with `--check` and fails on a missing
   description or a stale `apps/docs/src/generated/props.json`.
@@ -90,7 +93,7 @@ defects these checks would have found.
   `e2e:changed` in Chromium). A suite that finds a component by role or text rather than by one of its classes names
   the component on a `// components:` line; otherwise a change to that component may not pick the suite.
 - Before asking to push: `pnpm typecheck`, `node scripts/docs-props.mjs --check`, `node scripts/components.mjs
-  --check`, `LC_ALL=en_US.UTF-8 pnpm test` (CI runs under an English locale) and `pnpm e2e:affected` (the same
+  --check`, `node scripts/glossary.mjs --check`, `LC_ALL=en_US.UTF-8 pnpm test` (CI runs under an English locale) and `pnpm e2e:affected` (the same
   suites a pull request's CI picks; the suites of every page wait for `main`). When the change reaches the wheels (`wheel-motion.mjs` in `pnpm
   e2e:affected --dry`, or a fallback to the full run), also run `E2E_ENGINES=webkit E2E_FILES=wheel-motion.mjs node
   tests/e2e/run.mjs` after a build: no CI runner checks the wheel's lens in WebKit until the nightly run (#113).

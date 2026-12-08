@@ -14,6 +14,7 @@
   - a change confined to one component's internals, or to tests, scripts or CI: `codex exec -m gpt-6.2-sol -s
     read-only` alone;
   - prose: `agy --model gemini-4-neon-high -p "<prompt>"`, the prompt saying to read files only and change none
-    (check `git status` afterwards).
+    (check `git status` afterwards); paste the glossary table (`node scripts/glossary.mjs`) into the prompt, for
+    the reviewer to check the terms against.
   Put the review's conclusion and what was rejected, with reasons, in the report to the owner and in the commit
   message.
