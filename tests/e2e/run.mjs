@@ -66,7 +66,7 @@ import { loadavg } from 'node:os';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 /* E2E_PAGES is read (and an unknown page refused) here once, before anything starts; the suites inherit it */
-import { PAGES, ALL_PAGES, NARROWED } from './pages.mjs';
+import { PAGES, ALL_PAGES, NARROWED, SITE_PAGES, SPECIMENS, walkShare } from './pages.mjs';
 
 /* each engine once: a label names one suite in one engine (shards and the second run go by it) */
 const ENGINES = [...new Set((process.env.E2E_ENGINES || 'chromium,webkit,firefox').split(',').map((s) => s.trim()).filter(Boolean))];
@@ -110,7 +110,8 @@ perEngine(checks, 'A2UI gallery', 'a2ui.mjs');
 /* every control on every page, there and back: no page error, no hang — by page in shares; phone width once, in Chromium */
 /* six shares at 1280 and four at 390 px, dealt by each page's control count (sweep.mjs), so no share holds the run up */
 /* with E2E_PAGES, no more shares than pages: a share with none would start a browser to pass empty */
-const sharesOf = (n) => Math.min(n, PAGES.length);
+/* at least one: with E2E_PAGES=reference alone there is no gallery page, and a share with none passes saying so */
+const sharesOf = (n) => Math.max(1, Math.min(n, PAGES.length));
 for (const b of ENGINES) for (let i = 1, n = sharesOf(6); i <= n; i++) checks.push([`every control, there and back · ${b} ${i}/${n}`, 'sweep.mjs', { BROWSER: b, SHARD: `${i}/${n}` }]);
 if (ENGINES.includes('chromium')) for (let i = 1, n = sharesOf(4); i <= n; i++) checks.push([`every control, there and back · chromium 390 px ${i}/${n}`, 'sweep.mjs', { WIDTH: '390', SHARD: `${i}/${n}` }]);
 /* the cascade is the same in every engine: the per-category stylesheet check runs once, in Chromium */
@@ -223,7 +224,11 @@ const scale = (file, env) => {
   if (file === 'focus.mjs') return FOCUS.filter((id) => PAGES.includes(id)).length / FOCUS.length || 1;
   if (!WALK[file]) return 1;
   const shares = FULL_SHARES[file] ? FULL_SHARES[file](env) / Number((env.SHARD ?? env.E2E_PART).split('/')[1]) : 1;
-  return 1 - WALK[file] + WALK[file] * (PAGES.length / ALL_PAGES.length) * shares;
+  /* the render matrix and axe walk the reference's pages too (pages.mjs, WALK): with E2E_PAGES=reference they hold
+     7 of the matrix's 30 pages and of axe's 26 (it skips the specimens), and took about a quarter of the whole walk's
+     time when measured */
+  const part = file === 'matrix.mjs' ? walkShare() : file === 'axe.mjs' ? walkShare(SPECIMENS) : PAGES.length / ALL_PAGES.length;
+  return 1 - WALK[file] + WALK[file] * part * shares;
 };
 const est = ([, file, env]) => Math.max(5, (EST[env.OVF_PART === 'browse' ? 'overflow.mjs#browse' : file] ?? 60) * scale(file, env)) * ((env.BROWSER ?? 'chromium') === 'chromium' ? 1 : 1.3);
 let mine = null;
@@ -295,7 +300,7 @@ const phase = async (name, list, n) => {
   const unknown = asked.filter((f) => !known.has(f));
   if (unknown.length) { console.error(`E2E_FILES/E2E_BROAD name suites this runner does not run: ${unknown.join(', ')} (register them in tests/e2e/run.mjs)`); process.exit(1); }
 }
-if (NARROWED) console.log(`pages (E2E_PAGES): ${PAGES.join(', ')}, ${PAGES.length} of ${ALL_PAGES.length}, for the suites that walk every page`);
+if (NARROWED) console.log(`pages (E2E_PAGES): ${PAGES.join(', ') || '(no gallery page)'}, ${PAGES.length} of ${ALL_PAGES.length}${SITE_PAGES.length ? `, and the reference's ${SITE_PAGES.length}` : ''}, for the suites that walk every page`);
 if (process.env.E2E_LIST) {
   /* E2E_LIST=1: print what would run (with the estimates), start nothing */
   const l = [...share(only(checks)), ...share(only(motion))];

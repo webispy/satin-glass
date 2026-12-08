@@ -77,3 +77,54 @@ test('the runner refuses a page it does not know, and deals the sharded suites b
   const secs = (x) => +/~(\d+)s of suite time/.exec(x.stdout)[1];
   assert.ok(secs(one) < secs(all) / 3, `${secs(one)}s narrowed, ${secs(all)}s every page`);
 });
+
+/* changes that are not components, traced rather than running everything */
+test('the reference\'s option tables: the suites that open the reference, walking its pages, not everything', () => {
+  const p = pick('apps/docs/src/generated/props.json');
+  assert.equal(p.all, false);
+  for (const s of ['i18n.mjs', 'site.mjs', 'sidebar.mjs', 'link.mjs', 'matrix.mjs', 'axe.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
+  assert.ok(!p.files.includes('css-split.mjs'), 'css-split walks the gallery only');
+  assert.deepEqual(p.pages, ['reference']);
+  assert.deepEqual(pick('apps/docs/src/generated/props.json', 'apps/docs/src/pages/charts.tsx').pages, ['charts', 'reference']);
+});
+test('E2E_PAGES=reference: the walk holds the reference\'s pages and no gallery page; the sweep still gets a share', () => {
+  const walk = (pages) => spawnSync('node', ['--input-type=module', '-e', "const m = await import('./tests/e2e/pages.mjs'); console.log(JSON.stringify(m.WALK.map((w) => w.id)))"], { encoding: 'utf8', env: { ...process.env, E2E_PAGES: pages } });
+  const ref = JSON.parse(walk('reference').stdout);
+  assert.ok(ref.length > 1 && ref.every((id) => id.startsWith('reference')), `${ref}`);
+  assert.deepEqual(JSON.parse(walk('charts').stdout), ['charts'], 'no reference unless named');
+  const list = spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: 'sweep.mjs,matrix.mjs', E2E_PAGES: 'reference' } });
+  assert.equal(list.status, 0, list.stderr);
+  assert.match(list.stdout, /every control, there and back · chromium 1\/1/);
+  /* the estimate that sizes the jobs counts the reference's pages: more than the 5 s of a suite that walks nothing */
+  assert.ok(+/(\d+)s\s+render matrix · chromium 1\/3/.exec(list.stdout)[1] > 5, list.stdout);
+});
+test('@satin-glass/a2ui: the pages that draw it, its suite and both languages', () => {
+  const p = pick('packages/a2ui/src/components/layout.tsx');
+  assert.equal(p.all, false);
+  for (const s of ['a2ui.mjs', 'i18n.mjs', 'matrix.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
+  assert.deepEqual(p.pages, ['a2ui', 'lab']);
+});
+test('a workflow that runs no suite: nothing; one that does: everything', () => {
+  const p = pick('.github/workflows/pages.yml', '.github/workflows/publish-release.yml');
+  assert.equal(p.all, false); assert.deepEqual([...p.files, ...p.broad], []);
+  assert.equal(pick('.github/workflows/nightly.yml').all, true);
+});
+test('run.mjs: a change that only registers new suites picks them; any other change is not recognised', async () => {
+  const { addedSuites } = await import('./suite-registration.mjs');
+  const { readFileSync } = await import('node:fs');
+  const base = readFileSync(new URL('../tests/e2e/run.mjs', import.meta.url), 'utf8');
+  const anchor = "perEngine(checks, 'prose', 'prose.mjs');";
+  assert.ok(base.includes(anchor));
+  const reg = base.replace(anchor, `${anchor}\n/* a new suite */\nperEngine(checks, 'new thing', 'new-thing.mjs');`).replace("'prose.mjs': 6,", "'prose.mjs': 6, 'new-thing.mjs': 9,");
+  assert.deepEqual(addedSuites(base, reg), ['new-thing.mjs']);
+  assert.deepEqual(addedSuites(base, base.replace(anchor, `${anchor}\nperEngine(motion, 'two', 'two.mjs');`)), ['two.mjs'], 'without an estimate');
+  assert.equal(addedSuites(base, base), null, 'nothing added');
+  assert.equal(addedSuites(base, reg.replace("'settings.mjs': 4", "'settings.mjs': 5")), null, 'an estimate changed too');
+  assert.equal(addedSuites(base, reg.replace("process.env.E2E_RETRY !== '0'", "process.env.E2E_RETRY !== '1'")), null, 'the runner changed too');
+  assert.equal(addedSuites(base, base.replace(anchor, `perEngine(checks, 'prose', 'prose2.mjs');`)), null, 'a suite replaced');
+  assert.equal(addedSuites(base, `${reg}\nif (x) checks.push(['n', 'new-thing.mjs', {}]);`), null, 'the new suite named elsewhere too');
+  assert.equal(addedSuites(base, base.replace(anchor, `${anchor}\nperEngine(checks, 'p', 'prose.mjs');`)), null, 'a suite the base already runs');
+  assert.equal(addedSuites(base, reg.replace("'overflow.mjs', {", "'overflow .mjs', {")), null, 'a space put into a file name');
+  /* and through affected.mjs, against a commit (the working tree is the head) */
+  assert.equal(pick('tests/e2e/run.mjs').all, true, 'run.mjs as it is: everything');
+});
