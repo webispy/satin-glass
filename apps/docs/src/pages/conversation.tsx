@@ -172,10 +172,11 @@ function ToolCalls() {
 }
 
 /* a plan that runs while the page is open: the second step finishes 3 s after Run again and the next one waits for
-   the user; Add a step and Remove the step open and fold the last row */
+   the user; Add a step and Remove the step open and fold a row before the last one (its line runs on to the next) */
 function Tasks() {
   const t = useT();
   const [run, setRun] = useState(() => ({ at: Date.now(), n: 0 }));
+  const [jobSince] = useState(() => Date.now() - 64_000);
   const [done, setDone] = useState(false);
   const [extra, setExtra] = useState(false);
   const [selected, setSelected] = useState('fix');
@@ -189,7 +190,7 @@ function Tasks() {
     <Section id="task-list" refs={['TaskList', 'TaskItem']} title={t({ en: 'Task list', ko: '작업 목록' })} intro={<L
       en={<>An agent's plan, step by step: each step's state, its title, and a clock while it runs or waits for the user, or the time it took. Several steps can run at once, so a neutral line joins them, with no current step. What a step did goes under it, each tool call opening and folding on its own. With <Code>onClick</Code> a step is a button for selecting it, independently of its state: the app shows that step's details. The state and the times are the app's: a step that ran but stopped before it finished is <Code>stopped</Code>, and one whose record does not say how it ended is <Code>unknown</Code>.</>}
       ko={<>에이전트의 계획을 단계별로 보여 줍니다. 단계마다 상태, 제목, 실행 중이거나 사용자의 응답을 기다리는 동안은 타이머, 끝나면 걸린 시간이 나옵니다. 여러 단계가 동시에 실행될 수 있으므로, 단계 사이는 중립색 선으로 잇고 현재 단계를 따로 두지 않습니다. 단계가 한 일은 그 아래에 놓이고, 도구 호출은 각자 접고 펼 수 있습니다. <Code>onClick</Code>을 지정하면 단계가 버튼이 되어, 상태와 상관없이 그 단계를 선택할 수 있습니다. 앱은 선택한 단계의 상세를 보여 줍니다. 상태와 시간은 앱이 정합니다. 실행했지만 끝나기 전에 멈춘 단계는 <Code>stopped</Code>, 어떻게 끝났는지 기록에 없는 단계는 <Code>unknown</Code>입니다.</>} />}>
-      <Demo col data-demo="task-list" caption={<L en="Run again restarts the second step: its clock counts up, and after 3 seconds it is done and the next one waits for you. Add a step opens a row at the end." ko="다시 실행을 누르면 두 번째 단계가 처음부터 다시 시작됩니다. 타이머가 올라가다가 3초 뒤에 완료되고, 다음 단계가 응답을 기다립니다. 단계 추가를 누르면 끝에 행이 펼쳐집니다." />}>
+      <Demo col data-demo="task-list" caption={<L en="Run again restarts the second step: its clock counts up, and after 3 seconds it is done and the next one waits for you. Add a step opens a row before the last one." ko="다시 실행을 누르면 두 번째 단계가 처음부터 다시 시작됩니다. 타이머가 올라가다가 3초 뒤에 완료되고, 다음 단계가 응답을 기다립니다. 단계 추가를 누르면 마지막 단계 앞에 행이 펼쳐집니다." />}>
         <div style={{ width: '100%', maxWidth: 560 }}>
           <TaskList aria-label={t({ en: 'Plan', ko: '계획' })}>
             <TaskItem key="read" {...step('read')} title={titles.read} status="done" startedAt={0} endedAt={12_400}>
@@ -203,8 +204,8 @@ function Tasks() {
               description={done ? t({ en: '5 of 5 files', ko: '파일 5개 중 5개' }) : t({ en: '2 of 5 files', ko: '파일 5개 중 2개' })} />
             <TaskItem key="ask" {...step('ask')} title={titles.ask} status={done ? 'waiting' : 'pending'} startedAt={done ? run.at + 3_000 : undefined} />
             <TaskItem key="test" {...step('test')} title={titles.test} />
-            <TaskItem key="deploy" {...step('deploy')} title={titles.deploy} status="skipped" description={t({ en: 'Not part of this change', ko: '이번 변경에는 포함되지 않음' })} />
             {extra && <TaskItem key="notes" {...step('notes')} title={titles.notes} />}
+            <TaskItem key="deploy" {...step('deploy')} title={titles.deploy} status="skipped" description={t({ en: 'Not part of this change', ko: '이번 변경에는 포함되지 않음' })} />
           </TaskList>
         </div>
         <Text variant="subhead" style={{ color: 'var(--sg-label-secondary)' }}>{t({ en: 'Selected: ', ko: '선택한 단계: ' })}{titles[selected] ?? ''}</Text>
@@ -219,6 +220,31 @@ function Tasks() {
             <TaskItem key="read" title={titles.read} status="done" startedAt={0} endedAt={12_400} />
             <TaskItem key="fix" title={titles.fix} status="stopped" startedAt={0} endedAt={41_000} description={t({ en: 'Stopped by you', ko: '사용자가 중지함' })} />
             <TaskItem key="test" title={titles.test} status="unknown" description={t({ en: 'Still in progress when the turn ended', ko: '진행 중인 채로 턴이 끝남' })} />
+            <TaskItem key="deploy" title={titles.deploy} />
+          </TaskList>
+        </div>
+      </Demo>
+      <Demo col data-demo="task-list-wrap" caption={<L en={<>Jobs handed to other agents, whose titles are the instructions they were given: a title wraps, and the status mark, the time and the check stay on its first line. The second list has <Code>wrap={'{false}'}</Code>, one line a step, for a narrow list whose full titles are shown elsewhere.</>} ko={<>다른 에이전트에 맡긴 작업입니다. 제목은 맡길 때 준 지시문입니다. 제목은 줄바꿈되고, 상태 표시·시간·체크는 첫 줄에 맞춰집니다. 두 번째 목록은 <Code>wrap={'{false}'}</Code>로 단계마다 한 줄이며, 전체 제목을 다른 곳에 보여 주는 좁은 목록에 씁니다.</>} />}>
+        <div style={{ width: '100%', maxWidth: 360, display: 'grid', gap: 16 }}>
+          {[true, false].map((wrap) => (
+            <TaskList key={String(wrap)} wrap={wrap} aria-label={wrap ? t({ en: 'Delegated jobs', ko: '맡긴 작업' }) : t({ en: 'Delegated jobs, one line each', ko: '맡긴 작업, 한 줄씩' })}>
+              <TaskItem key="survey" title={t({ en: 'Find three recent surveys of agent routing and summarise how each one splits the work', ko: '에이전트 라우팅에 관한 최근 조사 논문 세 편을 찾아 각각 일을 어떻게 나누는지 요약하기' })} status="done" startedAt={0} endedAt={48_200} selected={false} />
+              <TaskItem key="sheet" title={t({ en: 'Compare the costs in reports/2026-q4/costs.xlsx with last quarter', ko: 'reports/2026-q4/costs.xlsx의 비용을 지난 분기와 비교하기' })} status="running" startedAt={jobSince} selected />
+              <TaskItem key="draft" title={t({ en: 'Draft the summary', ko: '요약 초안 쓰기' })} selected={false} />
+            </TaskList>
+          ))}
+        </div>
+      </Demo>
+      <Demo col data-demo="task-list-plan" caption={<L en={<>A plan whose progress nothing tracks yet, such as the steps a planner wrote or a workflow's fixed steps, is a plain ordered list (first), not a TaskList: its steps have no state to show. Once they run, they become TaskItems (second). The <Code>&lt;ol&gt;</Code> keeps its own numbers, in the TaskList's type and spacing.</>} ko={<>아직 진행 상태를 추적하지 않는 계획(플래너가 쓴 단계나 워크플로의 고정된 단계)은 TaskList가 아니라 일반 순서 목록(첫 번째)입니다. 보여 줄 상태가 없기 때문입니다. 실행되기 시작하면 TaskItem이 됩니다(두 번째). <Code>&lt;ol&gt;</Code>은 자체 번호를 그대로 쓰고, 글자와 간격만 TaskList에 맞췄습니다.</>} />}>
+        <div style={{ width: '100%', maxWidth: 560, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, alignItems: 'start' }}>
+          {/* the TaskList's title: callout size, semibold, 20 px lines 8 px apart; the numbers in its 20 px mark column */}
+          <ol aria-label={t({ en: 'Plan', ko: '계획' })} style={{ margin: 0, padding: 0, paddingInlineStart: 28, fontSize: 'var(--sg-text-callout-size)', lineHeight: '20px', fontWeight: 600 }}>
+            {[titles.read, titles.fix, titles.test, titles.deploy].map((x) => <li key={x} style={{ paddingBlock: '8px 12px', paddingInlineEnd: 8 }}>{x}</li>)}
+          </ol>
+          <TaskList aria-label={t({ en: 'Plan, running', ko: '실행 중인 계획' })}>
+            <TaskItem key="read" title={titles.read} status="done" startedAt={0} endedAt={12_400} />
+            <TaskItem key="fix" title={titles.fix} status="running" startedAt={jobSince} />
+            <TaskItem key="test" title={titles.test} />
             <TaskItem key="deploy" title={titles.deploy} />
           </TaskList>
         </div>

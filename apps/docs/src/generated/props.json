@@ -8164,6 +8164,13 @@
     "required": false,
     "default": null,
     "description": "The locale of the built-in words and of the times (default: the theme's, else 'en-US')."
+   },
+   {
+    "name": "wrap",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "description": "Whether the steps' titles wrap (default true); false keeps each to one line, ending in an ellipsis, for a compact list whose full titles are shown elsewhere. A step's own `wrap` comes first; a TaskList inside a step does not inherit this list's."
    }
   ],
   "inherits": [
@@ -8183,6 +8190,13 @@
     "required": true,
     "default": null,
     "description": "What the step does, as the row's name."
+   },
+   {
+    "name": "wrap",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Whether this step's title wraps; left out, it follows its TaskList's `wrap` (default true)."
    },
    {
     "name": "status",

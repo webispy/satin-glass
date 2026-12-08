@@ -6,7 +6,9 @@
 // Space select; the running step's clock ticks and, once it is done, the time taken replaces it and the next one waits
 // with its own clock; a step added opens over several frames, one removed folds away first, and one given back while
 // it folds opens again from its height; without the check, the times end 8 px from the end; what a step did (its tool
-// calls) sits under the row, their marks under the step's title; at 390 px nothing runs out of the card; the four
+// calls) sits under the row, their marks under the step's title; at 390 px nothing runs out of the card; titles wrap
+// (#380), the mark, the time or clock and the check on the first line, the joining line 3 px clear of both marks, in
+// both directions, without subgrid and in a narrow container, and with wrap={false} a long title ends in an ellipsis; the four
 // themes (contrast of the title, a pending title, the time and the description) and forced colours. A plan from a
 // record (#376): stopped and unknown steps, still and with no clock.
 // usage: node tests/e2e/tasklist.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
@@ -153,6 +155,9 @@ const rowsOf = (demo, dir = 'ltr') => demo.evaluate((d, dir) => [...d.querySelec
   await ctx.close();
 }
 
+/* whether every step's line in a demo is the no-subgrid fallback's flex line (the fallback really in use) */
+const flexLines = (loc) => loc.evaluate((d) => { const ls = [...d.querySelectorAll('.sg-tasklist__line')]; return ls.length > 0 && ls.every((l) => getComputedStyle(l).display === 'flex'); });
+
 /* ---- right to left, and no subgrid (Chrome and Edge before 117, forced by applying the fallback's rules) ---- */
 for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) {
   const { p, ctx, errs, demo } = await open();
@@ -171,6 +176,7 @@ for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) {
     return dir === 'ltr' ? t.right <= a.left + 0.5 && a.right <= c.left + 0.5 : t.left >= a.right - 0.5 && a.left >= c.right - 0.5;
   }), dir);
   const name = `${dir}${fallback ? ', no subgrid' : ''}`;
+  if (fallback) ok(`${name}: the fallback's flex line is in use`, await flexLines(demo));
   ok(`${name}: rows 36 px, the mark 14 px from the start, the time 32 px from the end, clear of the title and the check`,
     rows.every((r) => r.h === 36 && r.dot === 14) && rows.filter((r) => r.end !== null).length === 2 && rows.filter((r) => r.end !== null).every((r) => r.end === 32) && clear, JSON.stringify({ rows, clear }));
   ok(`${name}: no page errors`, errs.length === 0, errs.join(' | '));
@@ -187,6 +193,7 @@ for (const fallback of [false, true]) {
     for (const li of d.querySelectorAll('.sg-tasklist > .sg-tasklist__item')) { li.removeAttribute('data-selectable'); li.querySelector(':scope > .sg-tasklist__head .sg-tasklist__check')?.remove(); }
     return [...d.querySelectorAll('.sg-tasklist > .sg-tasklist__item > .sg-tasklist__head')].map((h) => { const t = h.querySelector('.sg-tasklist__time'); return t ? Math.round(h.getBoundingClientRect().right - t.getBoundingClientRect().right) : null; }).filter((x) => x !== null);
   }, fallback);
+  if (fallback) ok('no check, no subgrid: the fallback\'s flex line is in use', await flexLines(demo));
   ok(`no check${fallback ? ', no subgrid' : ''}: the clock and the time taken end 8 px from the end`, ends.length === 2 && ends.every((x) => x === 8), JSON.stringify(ends));
   ok(`no check${fallback ? ', no subgrid' : ''}: no page errors`, errs.length === 0, errs.join(' | '));
   await ctx.close();
@@ -208,18 +215,164 @@ for (const fallback of [false, true]) {
   await ctx.close();
 }
 
-/* ---- 390 px ---- */
+/* ---- 390 px: a long title wraps by default, and ends in an ellipsis on one line with wrap={false} (#380) ---- */
 {
   const { p, ctx, errs, demo } = await open('rm=1&lang=ko', 390);
   const fit = await demo.evaluate((d) => { const card = d.getBoundingClientRect(); return [...d.querySelectorAll('.sg-tasklist__head, .sg-tasklist__time, .sg-tasklist__check, .sg-tasklist__desc, .sg-toolcall__head')].every((x) => { const r = x.getBoundingClientRect(); return r.width === 0 || (r.left >= card.left - 0.5 && r.right <= card.right + 0.5); }); });
-  const cut = await demo.evaluate((d) => {
-    const n = d.querySelector('.sg-tasklist__name'); n.textContent = '저장소의 모든 파일과 그 기록을 읽고 바꿀 곳을 정리해 계획을 세우기, 그리고 더 길게';
-    const st = getComputedStyle(n); return [n.scrollWidth > n.clientWidth, st.textOverflow, Math.round(n.closest('.sg-tasklist__head').getBoundingClientRect().height)];
-  });
+  const long = '저장소의 모든 파일과 그 기록을 읽고 바꿀 곳을 정리해 계획을 세우기, 그리고 더 길게';
+  const wrapped = await demo.evaluate((d, long) => {
+    /* under an ancestor that keeps its text on one line (a table cell): the title wraps all the same */
+    d.querySelector('.sg-tasklist').parentElement.style.whiteSpace = 'nowrap';
+    const n = d.querySelector('.sg-tasklist__name'); n.textContent = long;
+    return [n.scrollWidth > n.clientWidth, Math.round(n.getBoundingClientRect().height), Math.round(n.closest('.sg-tasklist__head').getBoundingClientRect().height)];
+  }, long);
+  const compact = p.locator('[data-demo="task-list-wrap"] .sg-tasklist').nth(1);
+  await compact.scrollIntoViewIfNeeded();
+  const cut = await compact.evaluate((l, long) => {
+    const n = l.querySelector('.sg-tasklist__name'); n.textContent = long;
+    const st = getComputedStyle(n); return [n.closest('li').hasAttribute('data-truncate'), n.scrollWidth > n.clientWidth, st.textOverflow, Math.round(n.closest('.sg-tasklist__head').getBoundingClientRect().height)];
+  }, long);
   ok('390 px: everything inside its card', fit);
-  ok('390 px: a long title ends in an ellipsis on one line', cut[0] && cut[1] === 'ellipsis' && cut[2] === 36, JSON.stringify(cut));
+  ok('390 px: a long title wraps by default, under a nowrap ancestor too, whole, the row growing by 20 px a line', !wrapped[0] && wrapped[1] >= 40 && wrapped[2] === wrapped[1] + 16, JSON.stringify(wrapped));
+  ok('390 px: with wrap={false} a long title ends in an ellipsis on one line', cut[0] && cut[1] && cut[2] === 'ellipsis' && cut[3] === 36, JSON.stringify(cut));
   ok('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
   ok('390 px: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- titles that wrap (#380): the mark, the time (or the clock) and the check centred on the first line, 18 px down;
+   the next lines under the title's start; the joining line 3 px clear of both marks; at 390 px and in a narrower
+   container, in both directions, without subgrid, and in forced colours with reduced transparency ---- */
+/* the fallback's rules applied as if subgrid were missing */
+const forceFallback = (p) => p.evaluate(() => {
+  const walk = (owner) => { const list = owner.cssRules; for (let i = 0; i < list.length; i++) { const r = list[i]; if (r.conditionText && /not\s*\(grid-template-columns:\s*subgrid\)/.test(r.conditionText)) { const inner = [...r.cssRules].map((x) => x.cssText); inner.forEach((x, k) => owner.insertRule(x, i + 1 + k)); i += inner.length; } else if (r.cssRules) walk(r); } };
+  for (const sh of document.styleSheets) { try { walk(sh); } catch {} }
+});
+const wrapRows = (list, dir) => list.evaluate((l, dir) => [...l.querySelectorAll(':scope > .sg-tasklist__item')].map((li, i, all) => {
+  const h = li.querySelector(':scope > .sg-tasklist__head'), hr = h.getBoundingClientRect();
+  const mid = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return Math.round((r.top + r.height / 2 - hr.top) * 10) / 10; };
+  const name = h.querySelector('.sg-tasklist__name'), nr = name.getBoundingClientRect(), title = h.querySelector('.sg-tasklist__title').getBoundingClientRect();
+  /* where each line of the title's text starts, from its fragments (a text-indent or a line out of place shows) */
+  const range = document.createRange(); range.selectNodeContents(name);
+  const byLine = new Map();
+  for (const f of range.getClientRects()) { if (!f.width) continue; const y = Math.round(f.top); const e = dir === 'ltr' ? f.left : f.right; const was = byLine.get(y); byLine.set(y, was === undefined ? e : dir === 'ltr' ? Math.min(was, e) : Math.max(was, e)); }
+  const starts = [...byLine.values()].map((e) => Math.round(dir === 'ltr' ? e - title.left : title.right - e));
+  const time = h.querySelector('.sg-tasklist__time'), check = h.querySelector('.sg-tasklist__check'), dot = h.querySelector('.sg-statusdot').getBoundingClientRect();
+  const line = getComputedStyle(li, '::before'), lr = li.getBoundingClientRect();
+  const next = all[i + 1]?.querySelector('.sg-statusdot').getBoundingClientRect();
+  const tr = time?.getBoundingClientRect();
+  return {
+    h: Math.round(hr.height), lines: Math.round(nr.height / 20), marks: [mid(h.querySelector('.sg-statusdot')), mid(time), mid(check)],
+    start: Math.round(dir === 'ltr' ? nr.left - title.left : title.right - nr.right), starts,
+    clear: !tr || (dir === 'ltr' ? nr.right <= tr.left + 0.5 : nr.left >= tr.right - 0.5),
+    lineShown: line.display !== 'none',
+    gaps: !next ? null : [Math.round((lr.top + parseFloat(line.top) - dot.bottom) * 10) / 10, Math.round((next.top - (lr.bottom - parseFloat(line.bottom))) * 10) / 10],
+  };
+}), dir);
+for (const [dir, fallback, width, q, forced] of [['ltr', false, 390, 'rm=1&lang=ko', false], ['ltr', false, 1280, 'rm=1&lang=en', false], ['rtl', false, 390, 'rm=1&lang=en', false], ['ltr', true, 390, 'rm=1&lang=ko', false], ['rtl', true, 1280, 'rm=1&lang=ko', false], ['ltr', false, 390, 'rm=1&rt=1&lang=en&mode=dark&hc=1', true]]) {
+  const { p, ctx, errs } = await open(q, width, forced ? { forcedColors: 'active' } : {});
+  const wd = p.locator('[data-demo="task-list-wrap"]'), list = wd.locator('.sg-tasklist').first();
+  await wd.scrollIntoViewIfNeeded();
+  if (fallback) { await forceFallback(p); ok(`wrap, ${dir}, no subgrid: the fallback's flex line is in use`, await flexLines(list)); }
+  /* at 1280 px the demo's own 360 px; narrower still in a 240 px container */
+  await wd.evaluate((d, [dir, width]) => { d.dir = dir; if (width > 390) d.querySelector('.sg-tasklist').parentElement.style.maxWidth = '240px'; }, [dir, width]);
+  const rows = await wrapRows(list, dir);
+  const name = `wrap, ${dir}${fallback ? ', no subgrid' : ''}, ${width > 390 ? '240 px container' : '390 px'}${forced ? ', forced colours, reduced transparency' : ''}`;
+  ok(`${name}: the long titles wrap, the short one on one line, each line 20 px`, rows[0].lines >= 2 && rows[1].lines >= 2 && rows[2].lines === 1 && rows.every((r) => r.h === 16 + 20 * r.lines), JSON.stringify(rows.map((r) => [r.h, r.lines])));
+  /* the done step has its time, the running one its clock, the last none; every step its mark and its check */
+  const want = [[true, true, true], [true, true, true], [true, false, true]];
+  ok(`${name}: the mark, the time or clock and the check on the first line, 18 px down`, rows.length === 3 && rows.every((r, i) => r.marks.every((m, j) => want[i][j] ? m !== null && Math.abs(m - 18) <= 0.5 : m === null)), JSON.stringify(rows.map((r) => r.marks)));
+  ok(`${name}: every line of a title starts under its first, 20 px in, the title clear of the time`, rows.every((r) => r.start === 20 && r.starts.length === r.lines && r.starts.every((x) => Math.abs(x - 20) <= 1) && r.clear), JSON.stringify(rows.map((r) => [r.start, r.starts, r.clear])));
+  ok(`${name}: the joining line 3 px clear of both marks, none after the last`, rows.slice(0, -1).every((r) => r.lineShown && r.gaps && r.gaps.every((g) => Math.abs(g - 3) <= 0.5)) && !rows.at(-1).lineShown, JSON.stringify(rows.map((r) => [r.lineShown, r.gaps])));
+  ok(`${name}: no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- wrapping (#380): resized across the wrap point both ways; the focus ring around a wrapped button; the clock's
+   room without subgrid fits 100:00 ---- */
+{
+  const { p, ctx, errs, demo } = await open('rm=1&lang=en', 1280);
+  const box = demo.locator('.sg-tasklist').first();
+  const heights = [];
+  for (const w of [560, 200, 560]) {
+    await box.evaluate((l, w) => { l.parentElement.style.maxWidth = `${w}px`; }, w);
+    heights.push(await box.evaluate((l) => Math.round(l.querySelector('.sg-tasklist__head').getBoundingClientRect().height)));
+  }
+  ok('wrap: resized narrower the first title wraps, wider again it is one line', heights[0] === 36 && heights[1] >= 56 && heights[2] === 36, JSON.stringify(heights));
+  await box.evaluate((l) => { l.parentElement.style.maxWidth = '200px'; });
+  await p.keyboard.press(TAB);
+  await demo.locator('.sg-tasklist__trigger').first().focus();
+  const ring = await demo.locator('.sg-tasklist__trigger').first().evaluate((b) => {
+    const r = b.getBoundingClientRect(), n = b.querySelector('.sg-tasklist__name').getBoundingClientRect(), st = getComputedStyle(b);
+    return [b.matches(':focus-visible'), st.outlineStyle !== 'none', r.top <= n.top && r.bottom >= n.bottom && r.left <= n.left && r.right >= n.right, Math.round(r.height)];
+  });
+  ok('wrap: the focused button covers every line of its title, its ring around them', ring[0] && ring[1] && ring[2] && ring[3] >= 56, JSON.stringify(ring));
+  /* a path with no place to break, wider than the title's room, breaks anywhere and stays clear of the time */
+  const path = await demo.evaluate((d) => {
+    const li = d.querySelector('.sg-tasklist__item'), n = li.querySelector('.sg-tasklist__name'), t = li.querySelector('.sg-tasklist__time').getBoundingClientRect();
+    n.textContent = 'reports/2026-q4/quarterly-costs-by-team-and-region-compared-with-last-quarter.xlsx';
+    const box = n.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(n);
+    const frags = [...r.getClientRects()].filter((f) => f.width);
+    return [Math.round(box.height / 20), frags.every((f) => f.left >= box.left - 0.5 && f.right <= box.right + 0.5), box.right <= t.left + 0.5];
+  });
+  ok('wrap: a long path breaks anywhere, inside its box and clear of the time', path[0] >= 3 && path[1] && path[2], JSON.stringify(path));
+  await demo.getByRole('button', { name: 'Run again' }).click();
+  await forceFallback(p);
+  ok('no subgrid: the fallback\'s flex line is in use', await flexLines(demo));
+  const room = await demo.evaluate((d) => {
+    const li = d.querySelector('.sg-tasklist__item[data-clock]'), clock = li.querySelector(':scope > .sg-tasklist__head > .sg-tasklist__time');
+    clock.firstChild ? clock.replaceChildren('100:00') : clock.append('100:00');
+    const kept = getComputedStyle(li.querySelector('.sg-tasklist__line'), '::before').width;
+    const c = clock.getBoundingClientRect(), n = li.querySelector('.sg-tasklist__name').getBoundingClientRect(), ch = li.querySelector('.sg-tasklist__check').getBoundingClientRect();
+    return [Math.round(c.width * 10) / 10, parseFloat(kept), n.right <= c.left + 0.5, c.right <= ch.left + 0.5];
+  });
+  ok('no subgrid: the clock\'s room fits 100:00, clear of the title and the check', room[0] <= room[1] + 0.5 && room[2] && room[3], JSON.stringify(room));
+  ok('wrap: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- a wrapped step (motion on), added before the last step (its line runs on to the next): it comes to rest at its
+   full height, the next step right under it; taken away and given back while it folds, the same row opens again from
+   its height through frames in between ---- */
+{
+  const { p, ctx, errs, demo } = await open('rm=0&lang=ko', 1280);
+  const KEY = '.sg-tasklist > .sg-tasklist__item[data-key$="notes"]';
+  const setWidth = (w) => demo.locator('.sg-tasklist').first().evaluate((l, w) => { l.parentElement.style.maxWidth = `${w}px`; }, w);
+  /* adds the step (or takes it away and gives it back once part folded), all in the page, and samples every frame
+     until it rests: [height, inline height set] per frame, with a deadline from the first click */
+  const run = (mode) => demo.evaluate((d, [KEY, mode]) => new Promise((go) => {
+    const btn = (t) => [...d.querySelectorAll('button')].find((b) => b.textContent === t);
+    const out = [], t0 = performance.now();
+    let node = null, flipped = mode !== 'back', at = null;
+    if (mode === 'back') { node = d.querySelector(KEY); btn('단계 빼기').click(); } else btn('단계 추가').click();
+    const f = () => {
+      const li = d.querySelector(KEY), h = li ? Math.round(li.getBoundingClientRect().height * 10) / 10 : null, moving = !!li && li.style.height !== '';
+      out.push([h, moving]);
+      if (!flipped && li?.dataset.phase === 'leave' && h > 8 && h < 32) { flipped = true; at = h; btn('단계 추가').click(); }
+      const done = flipped && li && !moving && !li.dataset.phase && out.length > 3;
+      if (done || performance.now() - t0 > 4000) {
+        go({ out, at, done: !!done, same: mode === 'back' ? li === node : null, rest: li ? Math.round(li.getBoundingClientRect().height) : null,
+          head: li ? Math.round(li.querySelector('.sg-tasklist__head').getBoundingClientRect().height) : null,
+          lines: li ? Math.round(li.querySelector('.sg-tasklist__name').getBoundingClientRect().height / 20) : null });
+        return;
+      }
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  }), [KEY, mode]);
+  /* how many frames moved between two heights */
+  const between = (r, lo, hi) => r.out.filter(([h, m]) => m && h > lo + 1 && h < hi - 1).length;
+
+  await setWidth(150);
+  const add = await run('add');
+  ok('wrap, motion: a wrapped step added before the last comes to rest at its full height', add.done && add.lines >= 2 && add.rest === add.head + 4 && between(add, 0, add.rest) >= 3, JSON.stringify({ ...add, out: add.out.length }));
+  const back = await run('back');
+  const after = back.out.slice(back.out.findIndex(([h]) => h === back.at) + 1);
+  ok('wrap, motion: given back while it folds, the same row opens again from its height through frames in between', back.done && back.same && back.at !== null && after.length > 0 && after[0][0] >= back.at - 8 && after.filter(([h, m]) => m && h > back.at + 1 && h < add.rest - 1).length >= 2 && back.rest === add.rest, JSON.stringify({ at: back.at, same: back.same, after: after.slice(0, 8), rest: back.rest }));
+  /* the step after it stands where it should once the row rests: right under it */
+  const next = await demo.evaluate((d, KEY) => { const li = d.querySelector(KEY), nx = li.nextElementSibling; return [nx?.dataset.key?.endsWith('deploy'), Math.round(nx.getBoundingClientRect().top - li.getBoundingClientRect().bottom), li.style.height]; }, KEY);
+  ok('wrap, motion: the step after it rests right under it, the row with no height of its own left', next[0] && next[1] === 0 && next[2] === '', JSON.stringify(next));
+  ok('wrap, motion: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 
