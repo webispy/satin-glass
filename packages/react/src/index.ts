@@ -36,6 +36,7 @@ export * from './tasklist';
 export * from './requests';
 export * from './message';
 export * from './citation';
+export * from './variant-pager';
 export * from './messagelist';
 export * from './attachment';
 export * from './composer';

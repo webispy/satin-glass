@@ -129,6 +129,7 @@
    "Toaster",
    "ToolCall",
    "Tooltip",
+   "VariantPager",
    "VisuallyHidden",
    "WeekdayPicker",
    "Wheel",
@@ -299,6 +300,7 @@
    "ToolCallSection",
    "ToolCallStatus",
    "TooltipProps",
+   "VariantPagerProps",
    "WeekdayPickerProps",
    "WheelOption",
    "WheelProps"
@@ -381,6 +383,7 @@
    "TaskItem",
    "TaskList",
    "ToolCall",
+   "VariantPager",
    "meterTone",
    "niceTicks",
    "tableToCSV"
@@ -426,7 +429,8 @@
    "TaskStatus",
    "ToolCallProps",
    "ToolCallSection",
-   "ToolCallStatus"
+   "ToolCallStatus",
+   "VariantPagerProps"
   ]
  },
  "./feedback": {

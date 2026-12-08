@@ -1265,7 +1265,8 @@
     "Calendar",
     "MediaViewer",
     "NavigationPage",
-    "Pagination"
+    "Pagination",
+    "VariantPager"
    ],
    "consumers": [],
    "internals": [
@@ -1276,6 +1277,7 @@
    "stylesheets": [],
    "pages": [
     "a2ui",
+    "conversation",
     "dashboard",
     "display",
     "lab",
@@ -1295,7 +1297,8 @@
     "Calendar",
     "ListItem",
     "MediaViewer",
-    "Pagination"
+    "Pagination",
+    "VariantPager"
    ],
    "consumers": [],
    "internals": [
@@ -3150,7 +3153,8 @@
     "KeyValueList",
     "MediaViewer",
     "MessageCopyButton",
-    "Toaster"
+    "Toaster",
+    "VariantPager"
    ],
    "consumers": [],
    "internals": [
@@ -4007,7 +4011,8 @@
     "matrix.mjs",
     "message.mjs",
     "messagelist.mjs",
-    "requests.mjs"
+    "requests.mjs",
+    "versions.mjs"
    ]
   },
   "MessageCopyButton": {
@@ -7286,6 +7291,50 @@
     "data.mjs"
    ]
   },
+  "VariantPager": {
+   "src": "variant-pager.tsx:29-85",
+   "category": "data",
+   "uses": [
+    "ChevronLeftIcon",
+    "ChevronRightIcon",
+    "IconButton",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "messages:en",
+    "messages:ko",
+    "messages:messagesFor",
+    "messages:objectParticle",
+    "messages:plural",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:cx",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [],
+   "classes": [
+    "sg-variant-pager",
+    "sg-variant-pager__position",
+    "sg-variant-pager__room",
+    "sg-variant-pager__shown",
+    "sg-variant-pager__step",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "conversation"
+   ],
+   "suites": [
+    "matrix.mjs",
+    "requests.mjs",
+    "versions.mjs"
+   ]
+  },
   "VisuallyHidden": {
    "src": "foundation.tsx:372-374",
    "category": "foundation",
@@ -7766,6 +7815,7 @@
     "TimelineItem",
     "Toaster",
     "ToolCall",
+    "VariantPager",
     "WeekdayPicker"
    ],
    "consumers": [],
@@ -10579,6 +10629,7 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "VariantPager",
      "describeWeekdays"
     ]
    },
@@ -10639,12 +10690,13 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "VariantPager",
      "describeWeekdays"
     ]
    },
    {
     "name": "en",
-    "lines": "11-130",
+    "lines": "11-132",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -10699,12 +10751,13 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "VariantPager",
      "describeWeekdays"
     ]
    },
    {
     "name": "ko",
-    "lines": "133-214",
+    "lines": "135-217",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -10759,12 +10812,13 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "VariantPager",
      "describeWeekdays"
     ]
    },
    {
     "name": "messagesFor",
-    "lines": "216-217",
+    "lines": "219-220",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -10819,12 +10873,13 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "VariantPager",
      "describeWeekdays"
     ]
    },
    {
     "name": "useLocaleOf",
-    "lines": "219-223",
+    "lines": "222-226",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -10879,12 +10934,13 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "VariantPager",
      "WeekdayPicker"
     ]
    },
    {
     "name": "useMessages",
-    "lines": "225-226",
+    "lines": "228-229",
     "owners": [
      "ActionSheet",
      "AvatarGroup",
@@ -10917,7 +10973,8 @@
      "TabBar",
      "TextField",
      "TimelineItem",
-     "Toaster"
+     "Toaster",
+     "VariantPager"
     ]
    }
   ],
@@ -12696,6 +12753,7 @@
      "Toaster",
      "ToolCall",
      "Tooltip",
+     "VariantPager",
      "Wheel"
     ]
    },
@@ -12808,6 +12866,7 @@
      "Toaster",
      "ToolCall",
      "Tooltip",
+     "VariantPager",
      "WeekdayPicker",
      "Wheel",
      "WheelGroup"
@@ -13124,6 +13183,15 @@
      "DatePicker",
      "DateRangePicker",
      "TimePicker"
+    ]
+   }
+  ],
+  "variant-pager.tsx": [
+   {
+    "name": "VariantPager",
+    "lines": "29-85",
+    "owners": [
+     "VariantPager"
     ]
    }
   ],

@@ -1,11 +1,13 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { ApprovalRequest, AttachmentCard, Avatar, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, TaskItem, TaskList, Text, ToolCall, type ApprovalDecision, type QuestionResponse, type Source } from '@satin-glass/react';
-import { Cpu, ListChecks, ListTree, Pencil, SquareCheck, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
+import { ApprovalRequest, AttachmentCard, Avatar, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, TaskItem, TaskList, Text, ToolCall, type ApprovalDecision, type QuestionResponse, type Source } from '@satin-glass/react';
+import { Cpu, ListChecks, ListTree, Pencil, RotateCcw, SquareCheck, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 import ConversationMessage from '../examples/conversation-message';
 import conversationMessageSrc from '../examples/conversation-message?raw';
+import ConversationVersions from '../examples/conversation-versions';
+import conversationVersionsSrc from '../examples/conversation-versions?raw';
 import ConversationComposer from '../examples/conversation-composer';
 import conversationComposerSrc from '../examples/conversation-composer?raw';
 import ConversationMessageList from '../examples/conversation-message-list';
@@ -73,6 +75,56 @@ function Messages() {
         </Stack>
       </Demo>
       <Usage example={ConversationMessage} code={conversationMessageSrc} />
+    </Section>
+  );
+}
+
+function Versions() {
+  const t = useT();
+  /* an answer retried twice and a question edited once; the app holds the versions and which one is shown */
+  const answers = [
+    t({ en: 'A wide table needs its own scroll: wrap it, and the page keeps its width.', ko: '넓은 표에는 자체 스크롤이 필요합니다. 래퍼로 감싸면 페이지 너비가 그대로 유지됩니다.' }),
+    t({ en: 'Put the table in Prose: it scrolls inside its own wrapper, so the page does not.', ko: '표를 Prose 안에 넣으세요. 표가 자체 래퍼 안에서 스크롤되므로 페이지는 스크롤되지 않습니다.' }),
+    t({ en: 'Use Prose. A table wider than the column scrolls sideways inside it, and on a phone the page stays still.', ko: 'Prose를 쓰세요. 열보다 넓은 표는 그 안에서 가로로 스크롤되고, 휴대폰에서도 페이지는 움직이지 않습니다.' }),
+  ];
+  const [count, setCount] = useState(3);
+  const [shown, setShown] = useState(2);
+  const [writing, setWriting] = useState(false);
+  const retry = () => {
+    if (writing) return;
+    setWriting(true); setCount((c) => c + 1); setShown(count + 1);
+    setTimeout(() => setWriting(false), 1200);
+  };
+  const answer = shown <= 3 ? answers[shown - 1] : writing ? '…' : t({ en: 'Prose, again: the table scrolls in its wrapper.', ko: '역시 Prose입니다. 표는 래퍼 안에서 스크롤됩니다.' });
+  const questions = [
+    t({ en: 'How do I show a table?', ko: '표는 어떻게 보여 주나요?' }),
+    t({ en: 'How do I show an answer with a wide table on a phone?', ko: '넓은 표가 있는 답변을 휴대폰에서는 어떻게 보여 주나요?' }),
+  ];
+  const [asked, setAsked] = useState(2);
+  return (
+    <Section id="versions" refs={['VariantPager']} title={t({ en: 'Versions', ko: '버전' })} intro={<L
+      en={<>A retried answer or an edited message keeps its earlier versions. <Code>VariantPager</Code> goes in the message's <Code>actions</Code> and moves between them: the app holds the versions and which one is shown, and the pager asks for another with <Code>onChange</Code>. At either end, that button stays focusable and says it is unavailable, and after a press it says the new position once. A version the app adds itself, such as a retry being written, is not announced by the pager.</>}
+      ko={<>다시 생성한 답변이나 수정한 메시지는 이전 버전을 남겨 둡니다. <Code>VariantPager</Code>는 메시지의 <Code>actions</Code>에 넣어 버전 사이를 오갑니다. 각 버전과 지금 보이는 버전은 앱이 관리하고, 페이저는 <Code>onChange</Code>로 다른 버전을 요청합니다. 양 끝에서도 해당 버튼에 포커스할 수 있으며 사용할 수 없는 상태로 표시되고, 버튼을 누른 뒤에는 바뀐 위치를 한 번 알립니다. 앱이 직접 추가한 버전(다시 시도해 작성 중인 답변 등)은 페이저가 알리지 않습니다.</>} />}>
+      <Demo col data-demo="versions" caption={<L en="Retry adds a version and shows it while it is being written (1.2 seconds); the pager is unavailable in the meantime." ko="다시 시도를 누르면 버전이 하나 늘고, 작성되는 동안(1.2초) 그 버전이 보입니다. 그동안 페이저는 사용할 수 없습니다." />}>
+        <Stack gap={4} style={{ width: '100%' }}>
+          <Message speaker="user"
+            actions={<>
+              <IconButton size="sm" label={t({ en: 'Edit', ko: '수정' })} icon={<Pencil />} />
+              <VariantPager version={asked} versionCount={questions.length} onChange={setAsked} />
+            </>}>
+            {questions[asked - 1]}
+          </Message>
+          <Message speaker="assistant"
+            actions={<>
+              <VariantPager version={shown} versionCount={count} onChange={setShown} disabled={writing} />
+              <MessageCopyButton copyText={writing && shown === count ? '' : answer} />
+              <IconButton size="sm" label={t({ en: 'Retry', ko: '다시 시도' })} icon={<RotateCcw />} aria-disabled={writing || undefined} onClick={retry} />
+            </>}>
+            {answer}
+          </Message>
+        </Stack>
+      </Demo>
+      <Usage example={ConversationVersions} code={conversationVersionsSrc} />
     </Section>
   );
 }
@@ -715,6 +767,7 @@ export function Conversation() {
       en={<>Components for a conversation with a person or an assistant: messages, the list that holds them, and the composer. The text inside an answer is the app's, styled with Prose; the <Link href="#/conversation-example">Conversation example</Link> puts them together on one screen.</>}
       ko={<>사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 메시지, 메시지를 담는 목록, 입력란이 있습니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입히며, <Link href="#/conversation-example">대화 예제</Link>에서 한 화면에 조합한 모습을 볼 수 있습니다.</>} />}>
       <Messages />
+      <Versions />
       <Sources />
       <ToolCalls />
       <Tasks />
