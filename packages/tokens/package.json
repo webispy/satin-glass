@@ -27,6 +27,6 @@
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean && tsx scripts/build-css.ts && tsx scripts/motion-doc.ts --check",
     "docs:motion": "tsx scripts/motion-doc.ts",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p . --incremental --tsBuildInfoFile .cache/typecheck.tsbuildinfo"
   }
 }

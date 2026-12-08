@@ -28,7 +28,7 @@
   ],
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean && node scripts/bundle-css.mjs",
-    "typecheck": "tsc --noEmit -p .",
+    "typecheck": "tsc --noEmit -p . --incremental --tsBuildInfoFile .cache/typecheck.tsbuildinfo",
     "test": "vitest run"
   },
   "dependencies": {
