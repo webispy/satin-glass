@@ -60,7 +60,7 @@
   ],
   "scripts": {
     "build": "tsup && node scripts/copy-css.mjs",
-    "typecheck": "tsc --noEmit -p .",
+    "typecheck": "tsc --noEmit -p . --incremental --tsBuildInfoFile .cache/typecheck.tsbuildinfo",
     "test": "vitest run"
   },
   "peerDependencies": {

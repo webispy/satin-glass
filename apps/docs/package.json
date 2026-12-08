@@ -2,7 +2,7 @@
   "name": "docs",
   "private": true,
   "type": "module",
-  "scripts": { "specs": "node ../../scripts/docs-specs.mjs", "dev": "pnpm specs && vite", "build": "pnpm specs && vite build", "preview": "vite preview", "typecheck": "pnpm specs && tsc --noEmit -p ." },
+  "scripts": { "specs": "node ../../scripts/docs-specs.mjs", "dev": "pnpm specs && vite", "build": "pnpm specs && vite build", "preview": "vite preview", "typecheck": "pnpm specs && tsc --noEmit -p . --incremental --tsBuildInfoFile .cache/typecheck.tsbuildinfo" },
   "dependencies": {
     "@a2ui/react": "0.17.0",
     "@a2ui/web_core": "0.17.0",
