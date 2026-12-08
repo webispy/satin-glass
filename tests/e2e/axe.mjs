@@ -21,7 +21,8 @@ const newPage = async () => {
   p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost') && !/https?:\/\/(?!localhost)/.test(m.text())) errors.push(m.text()); });
   return p;
 };
-const settle = (p, ms = 900) => p.waitForTimeout(ms);
+/* until the page has answered (pw.quiet); the time given is now only how long a stalled runner may take, three times it, 3 s at least */
+const settle = (p, ms = 900) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 
 {
   const axe = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');

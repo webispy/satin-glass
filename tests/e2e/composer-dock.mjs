@@ -128,7 +128,9 @@ const atJump = (p, sel) => p.evaluate((sel) => {
   const hit = await atJump(p, DEMO);
   ok('scrolled up: the pointer meets Jump to latest at its centre', hit.top, JSON.stringify(hit));
   await p.mouse.click(hit.x, hit.y);
-  await p.waitForTimeout(400);
+  /* the suggestion fades back in once the list is at its end: read when it has, up to 2 s (a stalled runner, WebKit on
+     CI at one CPU, takes longer than the 400 ms it was given) */
+  await p.waitForFunction((s) => { const a = document.querySelector(`${s} .sg-composer-dock__above`); return !document.querySelector(`${s} .sg-messagelist__jump-button`) && a && +getComputedStyle(a).opacity === 1; }, DEMO, { timeout: 2000 }).catch(() => {});
   const back = await measure(p, DEMO);
   ok('Jump to latest: back at the end, the suggestion shown again', back.atEnd <= 1 && !back.jump && back.above.vis === 'visible' && back.above.op === 1, JSON.stringify({ atEnd: back.atEnd, above: back.above }));
 
@@ -817,20 +819,44 @@ ok('no page errors', errs.length === 0, errs.join(' | '));
   }
   /* a quick reversal: back at the end while Jump to latest still waits to fade in. It is never drawn (it goes from
      where its fade had got to, nothing), and never pressed or reached by Tab while it waits */
-  const flash = await d.evaluate((root) => new Promise((done) => {
-    const l = root.querySelector('.sg-messagelist'), seen = [];
-    l.scrollTop = Math.max(0, l.scrollTop - 400); l.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true }));
-    let waited = null;
-    const t0 = performance.now();
-    const tick = () => {
-      const j = root.querySelector('.sg-messagelist__jump-button');
-      if (j) { seen.push(+getComputedStyle(j).opacity); if (waited === null) waited = getComputedStyle(j).visibility; }
-      if (j && performance.now() - t0 > 40 && l.scrollTop < l.scrollHeight - l.clientHeight - 1) l.scrollTop = l.scrollHeight;
-      if (performance.now() - t0 < 700) requestAnimationFrame(tick); else done({ most: Math.max(0, ...seen), waited, gone: !root.querySelector('.sg-messagelist__jump-button') });
-    };
-    requestAnimationFrame(tick);
-  }));
-  ok('390 px, back at the end while Jump to latest waits: it is never drawn, hidden (not pressed, not a Tab stop) while it waits, and gone after', flash.most <= 0.05 && flash.waited === 'hidden' && flash.gone, JSON.stringify(flash));
+  /* back at the end on a frame where it still waits: its wait (sg-ml-jump-wait, hidden) is running. Every frame it is
+     there is read, before the reversal and after: drawn on any of them fails, on any try. A runner that stalls past
+     the whole wait between two frames (WebKit on CI at one CPU) never shows it waiting: only then, the gap longer than
+     the wait shown, it is tried again, up to three times */
+  let flash;
+  for (let tries = 0; tries < 3; tries++) {
+    flash = await d.evaluate((root) => new Promise((done) => {
+      const l = root.querySelector('.sg-messagelist'), seen = [];
+      l.scrollTop = Math.max(0, l.scrollTop - 400); l.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true }));
+      const waitMs = parseFloat(getComputedStyle(root).getPropertyValue('--sg-duration-fast')) || 150;
+      let waited = null, back = false, missed = false, last = performance.now(), over = false;
+      const t0 = last;
+      const finish = (stalled) => {
+        if (over) return; over = true;
+        done({ most: Math.max(0, ...seen.filter(([v]) => v !== 'hidden').map(([, o]) => o)), waited, back, missed: missed || stalled, stalled, frames: seen.length, gone: !root.querySelector('.sg-messagelist__jump-button') });
+      };
+      /* no frames at all for a while (a stalled runner): end the try rather than wait for ever */
+      setTimeout(() => finish(true), 3000);
+      const tick = () => {
+        if (over) return;
+        const now = performance.now(), gap = now - last; last = now;
+        const j = root.querySelector('.sg-messagelist__jump-button');
+        if (j) {
+          const st = getComputedStyle(j), wait = j.getAnimations().some((a) => a.animationName === 'sg-ml-jump-wait' && a.playState === 'running');
+          seen.push([st.visibility, +(+st.opacity).toFixed(2)]);
+          if (waited === null) { waited = wait ? 'hidden' : st.visibility; if (!wait && gap > waitMs) missed = true; }
+          if (!back && wait) { l.scrollTop = l.scrollHeight; back = true; }
+        }
+        if (!missed && now - t0 < 700) requestAnimationFrame(tick);
+        else finish(false);
+      };
+      requestAnimationFrame(tick);
+    }));
+    if (!flash.missed || flash.most > 0.05) break;
+    await d.evaluate((root) => { const l = root.querySelector('.sg-messagelist'); l.scrollTop = l.scrollHeight; });
+    await pw.until(p, (s) => !document.querySelector(`${s} .sg-messagelist__jump-button`), DEMO, { max: 2000 });
+  }
+  ok('390 px, back at the end while Jump to latest waits: it is never drawn, hidden (not pressed, not a Tab stop) while it waits, and gone after', !flash.missed && flash.back && flash.most <= 0.05 && flash.waited === 'hidden' && flash.gone, JSON.stringify(flash));
   await ctx.close();
 }
 
