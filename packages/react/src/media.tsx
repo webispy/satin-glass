@@ -75,6 +75,9 @@ export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onI
   const close = useRef(onClose); close.current = onClose;
   const atRef = useRef(at); atRef.current = at;
   const swiped = useRef(false);
+  /* closing: a gesture still under way (begun before the close) is let go where it is, with no release: it moves,
+     pages and closes nothing more, in this opening or the next (#369). The photo's way back starts from where it is */
+  const abandon = useRef<() => void>(() => {});
   const hiddenThumb = useRef<HTMLElement | null>(null);
   /* each opening's number: an exit that ends after the viewer was opened again (#105) leaves the new opening's
      thumbnail and focus alone */
@@ -261,6 +264,7 @@ export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onI
   }, () => {
     const before = document.activeElement;
     release.run();
+    abandon.current();
     /* where the focus trap gave focus back (the opener: the first thumbnail pressed, not the one you are on now);
        none when it was elsewhere already (moved there while the viewer was hidden, #79) */
     const returned = document.activeElement !== before ? document.activeElement : null;
@@ -462,12 +466,14 @@ export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onI
       else if (m === 'page') trackTo(atRef.current);
       else if (m === 'pan' || m === 'pinch') springZ(clampZ(z.current));
     };
+    abandon.current = () => { pts.clear(); mode = 'none'; dy = 0; clearTimeout(tapTimer); };
     st.addEventListener('pointerdown', down);
     addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
     st.addEventListener('wheel', wheel, { passive: false });
     return () => {
       /* not let go of here: a resize or a neighbour's image loading sets these listeners up again mid-gesture */
       dropGesture.current = () => {};
+      abandon.current = () => {};
       clearTimeout(tapTimer);
       st.removeEventListener('pointerdown', down);
       removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true);

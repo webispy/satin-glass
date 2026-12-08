@@ -41,6 +41,10 @@ export function useRelease(root?: RefObject<HTMLElement | null>) {
        effects too) or StrictMode's simulated remount, not an unmount, which removes the panel first. Kept paused, so
        shown again it resumes where it was rather than opening again (#104) */
     kept() { return !!seen.current?.isConnected; },
+    /* closing: the panel takes no press and no focus while it leaves (#369), set once its focus trap has been let go
+       (run, which gives the focus back where it can); opened again mid-exit: cleared before its contents or its first
+       focus take the focus */
+    leaving(on: boolean) { const p = root?.current ?? seen.current; if (on) p?.setAttribute('inert', ''); else p?.removeAttribute('inert'); },
   }).current;
   /* the panel as last laid out: its ref is let go before the passive cleanups, under Activity too. Let go once the
      panel has left (closed) */
@@ -355,7 +359,7 @@ function wayBack(f: Element | null | undefined): Element | null | undefined {
   return f;
 }
 
-export function useOverlayLifecycle(open: boolean, enter: (from: Element | null | undefined) => Promise<void> | void, exit: () => Promise<void>, release?: { hide(): void; show(): void; run?(quiet?: boolean): void; kept?(): boolean }) {
+export function useOverlayLifecycle(open: boolean, enter: (from: Element | null | undefined) => Promise<void> | void, exit: () => Promise<void>, release?: { hide(): void; show(): void; run?(quiet?: boolean): void; kept?(): boolean; leaving?(on: boolean): void }) {
   const { mounted, closing, done } = usePresence(open);
   /* 'idle' → 'open' → 'exiting' → idle. Re-opened while exiting (e.g. a click on another anchor closes and
      re-opens in two events): the exit is abandoned and enter runs again, so the overlay never gets stuck. */
@@ -376,6 +380,13 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
   useInsertionEffect(() => {
     const opening = open && !wasOpen.current;
     wasOpen.current = open;
+    /* inert while it leaves (#369), read from where it stands in each commit, hidden ones too (Activity runs insertion
+       effects as it hides and shows). Opened: not inert from this commit on, before its contents' own layout work (an
+       autoFocus field, a child's layout effect focusing) and enter's first focus, whether its exit is still under way
+       or ended while it was hidden. Closed again while its exit is still under way (opened and closed while hidden,
+       the exit kept): inert again, as that exit set it; its trap was let go as the exit began */
+    if (opening) release?.leaving?.(false);
+    else if (!open && phase.current === 'exiting') release?.leaving?.(true);
     if (!open && hidden.current && phase.current === 'open') { stale.current = true; phase.current = 'idle'; }
     if (!open) { from.current = undefined; pinned.current = false; }
     /* opened while its effects are down (hidden, or mounted hidden): where the focus was then, unless it is on a
@@ -422,7 +433,7 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
       const now = document.activeElement;
       if (pinned.current && shownFrom.current && now && now !== document.body) from.current = shownFrom.current;
       pinned.current = false; shownFrom.current = null;
-      from.current = wayBack(from.current); enter(from.current);
+      from.current = wayBack(from.current); release?.leaving?.(false); enter(from.current);
     }
   }, [mounted, closing]);
   /* the exit under way: kept while an Activity hides it (its passive effects taken down with the panel still there),
@@ -448,7 +459,11 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
       const hold = holdScrollLock();
       held.current = hold;
       const e: Exit = r = leavingNow.current = { alive: true, ended: false, on: true, hold };
-      exit().then(() => {
+      const going = exit();
+      /* after exit's release: its trap has given the focus back where it could. Where it could not (the opener gone),
+         the focus left in the panel goes to the page as it turns inert, as it would once the panel had gone */
+      release?.leaving?.(true);
+      going.then(() => {
         if (e.alive && phase.current === 'exiting') {
           phase.current = 'idle';
           if (e.on) { leavingNow.current = null; done(); } else e.ended = true;
