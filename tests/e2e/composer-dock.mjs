@@ -18,10 +18,13 @@
 // the column's place (LTR, RTL, widest, 390) and its shadow reaches every message behind it (a solid band under
 // reduced transparency); with scrollbars in their own gutter (Chromium drawing them), it lies inside the frame and off
 // the gutter, and wheeling to the end keeps the thumb whole in every step read (a thumb under it shows the colours
-// between).
+// between). A notice kept (keepAbove, #375): a failed send while scrolled up shows at once, in the accessibility tree,
+// its Retry live, the list and focus unmoved, Jump to latest above the whole column; a press on the button through which
+// the notice clears or comes still jumps; at 390 px, right to left, in every theme on an opaque surface; in a short
+// dock, both sides of where the button no longer fits above the alert.
 // usage: node tests/e2e/composer-dock.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, controls, css
-// components: ComposerDock, MessageList, Composer   (for `pnpm e2e:affected`: exports this suite finds by role or text)
+// components: ComposerDock, MessageList, Composer, Banner   (for `pnpm e2e:affected`: exports this suite finds by role or text)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
@@ -830,6 +833,204 @@ ok('no page errors', errs.length === 0, errs.join(' | '));
   ok('390 px, back at the end while Jump to latest waits: it is never drawn, hidden (not pressed, not a Tab stop) while it waits, and gone after', flash.most <= 0.05 && flash.waited === 'hidden' && flash.gone, JSON.stringify(flash));
   await ctx.close();
 }
+
+/* ---------------------------------------------------------------- a notice kept (keepAbove, #375)
+   scrolled up with Jump to latest showing, a send fails: the demo's danger Banner (live, role alert) takes the place
+   above the card at once (visible on the next frame, in the accessibility tree), its Retry takes the pointer, the list
+   and the focus stay where they are, Jump to latest goes 12 px above the whole column, clear of the notice; a press on
+   Jump to latest through which the notice clears, or comes, still lands on the button (one press, one jump); cleared,
+   the suggestion yields again; at 390 px and right to left; the Banner on an opaque surface in every theme */
+const FAIL = { ko: '보내기 실패 재현', en: 'Simulate a failed send' }, RETRY = { ko: '다시 시도', en: 'Retry' };
+const scrollUp = async (p) => {
+  const listSel = `${DEMO} .sg-messagelist`;
+  await p.locator(DEMO).scrollIntoViewIfNeeded();
+  await p.locator(listSel).hover({ position: { x: 40, y: 40 } });
+  await p.mouse.wheel(0, -300);
+  await p.waitForFunction((s) => document.querySelector(s)?.hasAttribute('data-jump'), listSel, { timeout: 3000 }).catch(() => {});
+  await p.waitForTimeout(400);
+};
+/* the kept notice and the button: the slot, the Banner, Jump to latest, the column, the list's position */
+const KEPT = (DEMO) => {
+  const d = document.querySelector(DEMO), root = d.querySelector('.sg-composer-dock'), above = root.querySelector('.sg-composer-dock__above');
+  const banner = above?.querySelector('.sg-banner'), jump = root.querySelector('.sg-messagelist__jump-button'), list = root.querySelector('.sg-messagelist');
+  const col = root.querySelector('.sg-composer-dock__float').getBoundingClientRect(), a = above?.getBoundingClientRect(), j = jump?.getBoundingClientRect();
+  const retry = banner && [...banner.querySelectorAll('button')].find((b) => b.textContent.trim().length > 0);
+  const rr = retry?.getBoundingClientRect(), hit = rr && document.elementFromPoint(rr.left + rr.width / 2, rr.top + rr.height / 2);
+  return {
+    kept: root.hasAttribute('data-sg-above-kept'), vis: above && getComputedStyle(above).visibility, op: above && Number(getComputedStyle(above).opacity),
+    alert: !!above?.querySelector('[role="alert"]'), jumpShown: list.hasAttribute('data-jump') && !!j && getComputedStyle(jump).visibility === 'visible',
+    jumpGap: j ? Math.round((col.top - j.bottom) * 10) / 10 : null, clear: j && a ? j.bottom <= a.top - 11 : null,
+    centred: j ? Math.abs((j.left + j.right) / 2 - (col.left + col.right) / 2) <= 1 : null,
+    retryHit: !!hit && !!retry?.contains(hit), retryPe: retry ? getComputedStyle(retry).pointerEvents : null,
+    bannerBg: banner ? getComputedStyle(banner).backgroundColor : null, top: list.scrollTop,
+  };
+};
+const kept = (p) => p.evaluate(`(${KEPT})(${JSON.stringify(DEMO)})`);
+/* presses a button of the demo by its name as the hand would (the focus on it, then its click) and reads the dock as
+   the first frame after it was drawn (read at the start of the one after: the column's measure lands before paint) */
+const pressNow = (p, name) => p.evaluate(`new Promise((r) => {
+  const b = [...document.querySelectorAll(${JSON.stringify(DEMO + ' button')})].find((x) => x.textContent.trim() === ${JSON.stringify(name)});
+  b.focus(); b.click();
+  requestAnimationFrame(() => requestAnimationFrame(() => r((${KEPT})(${JSON.stringify(DEMO)}))));
+})`);
+for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko', 390, 'rtl']]) {
+  const { p, ctx } = await open(width, `lang=${lang}`);
+  const name = `kept notice, ${lang}, ${width} px${dir === 'rtl' ? ', right to left' : ''}`;
+  await p.locator(`${DEMO} .sg-messagelist`).waitFor();
+  if (dir === 'rtl') await p.evaluate((DEMO) => { document.querySelector(DEMO).dir = 'rtl'; }, DEMO);
+  await scrollUp(p);
+  const up = await kept(p);
+  ok(`${name}: scrolled up, the suggestion yields to Jump to latest`, up.jumpShown && up.vis === 'hidden' && !up.kept, JSON.stringify(up));
+  /* the send fails: the focus is on the button pressed (outside the dock) and stays there */
+  const at = await pressNow(p, FAIL[lang]);
+  const focusOn = await p.evaluate(() => document.activeElement?.textContent?.trim());
+  ok(`${name}: on the first frame drawn the notice is shown (an alert in it), Jump to latest already 12 px above the column, clear of it, Retry live`, at.kept && at.vis === 'visible' && at.alert && Math.abs(at.jumpGap - 12) <= 1 && at.clear && at.retryHit && at.retryPe !== 'none', JSON.stringify(at));
+  ok(`${name}: the notice is in the accessibility tree`, (await p.locator(DEMO).getByRole('alert').count()) === 1 && /\S/.test(await p.locator(DEMO).getByRole('alert').ariaSnapshot()));
+  ok(`${name}: the list stays where it was, the focus where it was`, Math.abs(at.top - up.top) <= 1 && focusOn === FAIL[lang], JSON.stringify({ before: up.top, after: at.top, focusOn }));
+  await p.waitForTimeout(300);
+  const rest = await kept(p);
+  ok(`${name}: Jump to latest 12 px above the whole column, centred, clear of the notice`, rest.jumpShown && Math.abs(rest.jumpGap - 12) <= 1 && rest.centred && rest.clear, JSON.stringify(rest));
+  ok(`${name}: Retry takes the pointer at its centre`, rest.op === 1 && rest.retryHit && rest.retryPe !== 'none', JSON.stringify(rest));
+  ok(`${name}: the Banner over the messages is on an opaque surface`, /^rgb\(/.test(rest.bannerBg) || /^rgba\(.*, 1\)$/.test(rest.bannerBg), rest.bannerBg);
+  if (width === 1280) {
+    /* a press on Jump to latest through which the notice clears: the button holds its place, the click lands */
+    let hit = await atJump(p, DEMO);
+    await p.mouse.move(hit.x, hit.y); await p.mouse.down();
+    await p.evaluate(([DEMO, t]) => [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click(), [DEMO, RETRY[lang]]);
+    await p.waitForTimeout(150);
+    const mid = await atJump(p, DEMO);
+    await p.mouse.up(); await p.waitForTimeout(500);
+    let end = await measure(p, DEMO);
+    ok(`${name}: the notice clears during a press on Jump to latest: the button holds its place and the press jumps`, mid.top && Math.abs(mid.y - hit.y) <= 1 && end.atEnd <= 1 && !end.jump, JSON.stringify({ hit, mid, atEnd: end.atEnd }));
+    /* the other way: a press on the button in the suggestion's place, through which a send fails */
+    await scrollUp(p);
+    hit = await atJump(p, DEMO);
+    await p.mouse.move(hit.x, hit.y); await p.mouse.down();
+    await p.evaluate(([DEMO, t]) => [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click(), [DEMO, FAIL[lang]]);
+    await p.waitForTimeout(150);
+    const mid2 = await atJump(p, DEMO);
+    await p.mouse.up(); await p.waitForTimeout(500);
+    end = await measure(p, DEMO);
+    const shown = await kept(p);
+    ok(`${name}: a send fails during a press on Jump to latest: the button holds its place, the press jumps, the notice shows`, mid2.top && Math.abs(mid2.y - hit.y) <= 1 && end.atEnd <= 1 && shown.vis === 'visible' && shown.op === 1, JSON.stringify({ hit, mid2, atEnd: end.atEnd, shown: [shown.vis, shown.op] }));
+  }
+  /* the keyboard on Jump to latest (from the list) while the notice is kept, and the notice cleared then: the button
+     keeps its place and the focus, drawn; the focus moved on, the suggestion yields as before */
+  if (width === 1280) {
+    if (!(await kept(p)).kept) { await scrollUp(p); await pressNow(p, FAIL[lang]); await p.waitForTimeout(300); }
+    if (!(await kept(p)).jumpShown) await scrollUp(p);
+    const before = await kept(p);
+    await p.evaluate((DEMO) => { document.querySelector(`${DEMO} .sg-messagelist`).focus(); document.querySelector(`${DEMO} .sg-messagelist__jump-button`).focus(); }, DEMO);
+    /* cleared as an app would clear it on its own (the send went through), the focus left where it is: the demo's Retry,
+       its move to the field stopped for this click */
+    await p.evaluate(([DEMO, t]) => {
+      const ta = document.querySelector(`${DEMO} .sg-composer textarea`);
+      ta.focus = () => {};
+      [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click();
+      delete ta.focus;
+    }, [DEMO, RETRY[lang]]);
+    await p.waitForTimeout(400);
+    const kb = await p.evaluate((DEMO) => { const j = document.querySelector(`${DEMO} .sg-messagelist__jump-button`); return { focused: document.activeElement === j, vis: j && getComputedStyle(j).visibility, top: j && Math.round(j.getBoundingClientRect().top) }; }, DEMO);
+    const now = await kept(p);
+    ok(`${name}: Jump to latest focused, the notice cleared: it keeps the focus, drawn, where it was`, before.kept && !now.kept && kb.focused && kb.vis === 'visible' && Math.abs(now.jumpGap - before.jumpGap) <= 1, JSON.stringify({ before: before.jumpGap, now: now.jumpGap, kb }));
+    await p.evaluate((DEMO) => document.querySelector(`${DEMO} .sg-messagelist`).focus(), DEMO);
+    await p.waitForTimeout(500);
+    const off = await kept(p);
+    ok(`${name}: the focus moved on: the suggestion yields to Jump to latest`, off.vis === 'hidden' && off.jumpShown && off.jumpGap < 0, JSON.stringify(off));
+  }
+  /* cleared by Retry (shown again first if an earlier step cleared it): the focus goes on to the composer's field */
+  if (!(await kept(p)).kept) { await pressNow(p, FAIL[lang]); await p.waitForTimeout(300); }
+  await p.locator(DEMO).getByRole('button', { name: RETRY[lang] }).click();
+  await p.waitForTimeout(100);
+  const cleared = await p.evaluate((DEMO) => document.activeElement === document.querySelector(`${DEMO} .sg-composer textarea`), DEMO);
+  ok(`${name}: Retry clears the notice, the focus going on to the composer's field`, !(await kept(p)).kept && cleared, JSON.stringify({ cleared }));
+  await scrollUp(p);
+  const after = await kept(p);
+  ok(`${name}: cleared, the suggestion yields to Jump to latest again`, !after.kept && after.vis === 'hidden' && after.jumpShown && after.jumpGap < 0, JSON.stringify(after));   /* back in the suggestion's place, inside the column */
+  await ctx.close();
+}
+/* every theme and reduced transparency: the Banner's surface is opaque; and with motion on, shown on the next frame */
+for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1', 'mode=dark&rt=1']) {
+  const { p, ctx } = await open(1280, `lang=en&${q}`);
+  await scrollUp(p);
+  await p.locator(DEMO).getByRole('button', { name: FAIL.en }).click();
+  await p.waitForTimeout(300);
+  const at = await kept(p);
+  ok(`kept notice, ${q}: the Banner over the messages is on an opaque surface`, at.vis === 'visible' && (/^rgb\(/.test(at.bannerBg) || /^rgba\(.*, 1\)$/.test(at.bannerBg)), at.bannerBg);
+  await ctx.close();
+}
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.GALLERY}/?rm=0&lang=en#/conversation`);
+  await p.evaluate(() => document.fonts.ready);
+  await scrollUp(p);
+  const first = await p.evaluate(([DEMO, t]) => new Promise((r) => {
+    [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click();
+    requestAnimationFrame(() => { const a = document.querySelector(`${DEMO} .sg-composer-dock__above`), cs = getComputedStyle(a); r([cs.visibility, cs.transitionProperty, cs.transitionDelay, cs.transitionDuration]); });
+  }), [DEMO, FAIL.en]);
+  /* the frames a runner draws vary, so the fade is read from what is declared: opacity only, at once, over a time */
+  ok('kept notice, motion on: visible from the next frame (no delayed visibility), fading in', first[0] === 'visible' && first[1] === 'opacity' && /^0s$/.test(first[2]) && parseFloat(first[3]) > 0, JSON.stringify(first));
+  await ctx.close();
+}
+/* content above put in during a press on Jump to latest (an app whose `above` is empty until an alert comes): the
+   button stays drawn and in its place through the press (its entrance's wait does not start again), the press jumps.
+   The demo always has content above, so its slot is taken out of the page while the list is scrolled up and put back
+   during the press, as React would put it in */
+{
+  /* motion on (open() asks for reduced motion): the entrance's wait is what would hide it */
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${pw.GALLERY}/?rm=0&lang=en#/conversation`);
+  await p.evaluate(() => document.fonts.ready);
+  await scrollUp(p);
+  await p.evaluate((DEMO) => { const a = document.querySelector(`${DEMO} .sg-composer-dock__above`); window.__slot = [a, a.parentElement, a.nextElementSibling]; a.remove(); }, DEMO);
+  await p.waitForTimeout(500);
+  const hit = await atJump(p, DEMO);
+  await p.mouse.move(hit.x, hit.y); await p.mouse.down();
+  const through = await p.evaluate((DEMO) => new Promise((r) => {
+    const [a, parent, next] = window.__slot; parent.insertBefore(a, next);   /* in the same task as the reads below */
+    const j = document.querySelector(`${DEMO} .sg-messagelist__jump-button`), out = [];
+    const f = () => { const b = j.getBoundingClientRect(); out.push([getComputedStyle(j).visibility, Math.round((b.top + b.bottom) / 2)]); if (out.length < 12) requestAnimationFrame(f); else r(out); };
+    requestAnimationFrame(f);
+  }), DEMO);
+  await p.mouse.up(); await p.waitForTimeout(500);
+  const end = await measure(p, DEMO);
+  ok('kept notice: content above put in during a press on Jump to latest: the button stays drawn and in place, the press jumps', through.every(([v, y]) => v === 'visible' && Math.abs(y - hit.y) <= 1) && end.atEnd <= 1, JSON.stringify({ hit: hit.y, through, atEnd: end.atEnd }));   /* each frame's centre where the press began */
+  await ctx.close();
+}
+/* a short dock at 390 px, both sides of the place where Jump to latest no longer fits above the kept alert (the
+   column grows by the wrapped Banner): with room, focused, it moves up and keeps the focus; without, it hides and its
+   focus goes to the list (MessageList's own fallback), and once the alert is cleared it fits and shows again */
+for (const h of [340, 260]) {
+  const { p, ctx } = await open(390, 'lang=ko');
+  await p.locator(`${DEMO} .sg-messagelist`).waitFor();
+  await p.evaluate(([DEMO, h]) => { document.querySelector(`${DEMO} .docs-dock`).style.height = `${h}px`; }, [DEMO, h]);
+  await p.locator(DEMO).scrollIntoViewIfNeeded();
+  await p.evaluate((DEMO) => { document.querySelector(`${DEMO} .sg-messagelist`).scrollTop = 0; }, DEMO);
+  await p.waitForFunction((DEMO) => document.querySelector(`${DEMO} .sg-messagelist`)?.hasAttribute('data-jump'), DEMO, { timeout: 3000 }).catch(() => {});
+  await p.waitForTimeout(300);
+  await p.evaluate((DEMO) => document.querySelector(`${DEMO} .sg-messagelist__jump-button`).focus(), DEMO);
+  const st = () => p.evaluate((DEMO) => {
+    const d = document.querySelector(DEMO), l = d.querySelector('.sg-messagelist'), j = d.querySelector('.sg-messagelist__jump-button');
+    const lv = l.getBoundingClientRect(), jb = j?.getBoundingClientRect();
+    return { jump: l.hasAttribute('data-jump'), vis: j && getComputedStyle(j).visibility, focus: document.activeElement === j ? 'jump' : document.activeElement === l ? 'list' : document.activeElement?.tagName, inView: !!jb && jb.top >= lv.top + 4 - 0.5 };
+  }, DEMO);
+  const before = await st();
+  await p.evaluate(([DEMO, t]) => [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click(), [DEMO, FAIL.ko]);
+  await p.waitForTimeout(400);
+  const failedSt = await st();
+  if (h === 340) ok(`kept notice, 390 px, a ${h} px dock: Jump to latest fits above the alert, keeps the focus, in view`, before.focus === 'jump' && failedSt.jump && failedSt.vis === 'visible' && failedSt.focus === 'jump' && failedSt.inView, JSON.stringify({ before, failedSt }));
+  else ok(`kept notice, 390 px, a ${h} px dock: Jump to latest no longer fits above the alert: hidden, its focus on the list`, before.focus === 'jump' && before.jump && !failedSt.jump && failedSt.vis === 'hidden' && failedSt.focus === 'list', JSON.stringify({ before, failedSt }));
+  await p.evaluate(([DEMO, t]) => [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click(), [DEMO, RETRY.ko]);
+  await p.waitForTimeout(500);
+  const back = await st();
+  ok(`kept notice, 390 px, a ${h} px dock: the alert cleared, Jump to latest fits and shows again`, back.jump && back.vis === 'visible' && back.inView, JSON.stringify(back));
+  await ctx.close();
+}
+ok('kept notice: no page errors', errs.length === 0, errs.join(' | '));
 
 await b.close();
 process.exit(failed ? 1 : 0);

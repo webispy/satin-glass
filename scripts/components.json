@@ -171,6 +171,7 @@
    "classes": [],
    "stylesheets": [],
    "pages": [
+    "conversation",
     "conversation-example",
     "dashboard",
     "feedback"
@@ -590,14 +591,17 @@
     "sg-banner__title"
    ],
    "stylesheets": [
+    "data.css",
     "feedback.css"
    ],
    "pages": [
+    "conversation",
     "conversation-example",
     "dashboard",
     "feedback"
    ],
    "suites": [
+    "composer-dock.mjs",
     "conversation-example.mjs",
     "data.mjs"
    ]
@@ -2023,7 +2027,7 @@
    ]
   },
   "ComposerDock": {
-   "src": "composerdock.tsx:51-240",
+   "src": "composerdock.tsx:60-320",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -2039,6 +2043,8 @@
    "core": [],
    "classes": [
     "sg-above-held",
+    "sg-above-kept",
+    "sg-above-yield",
     "sg-composer-dock",
     "sg-composer-dock-bottom-inset",
     "sg-composer-dock-max-width",
@@ -2049,7 +2055,10 @@
     "sg-composer-dock__main",
     "sg-kept",
     "sg-messagelist",
-    "sg-messagelist__jump-button"
+    "sg-messagelist-end-inset",
+    "sg-messagelist__jump-button",
+    "sg-ml-jump-at",
+    "sg-ml-jump-in"
    ],
    "stylesheets": [
     "data.css",
@@ -8999,28 +9008,28 @@
   "composerdock.tsx": [
    {
     "name": "length",
-    "lines": "42-46",
+    "lines": "51-55",
     "owners": [
      "ComposerDock"
     ]
    },
    {
     "name": "present",
-    "lines": "47-48",
+    "lines": "56-57",
     "owners": [
      "ComposerDock"
     ]
    },
    {
     "name": "MEASURED",
-    "lines": "49",
+    "lines": "58",
     "owners": [
      "ComposerDock"
     ]
    },
    {
     "name": "ComposerDock",
-    "lines": "51-240",
+    "lines": "60-320",
     "owners": [
      "ComposerDock"
     ]

@@ -47,7 +47,9 @@ describe('conversation components (#302)', () => {
     expect(css).toMatch(/@keyframes sg-ml-jump-in \{ from \{ opacity: 0; \} \}/);   /* its own name: a change of place starts the entrance again */
     expect(css).toMatch(/@keyframes sg-ml-jump-wait \{ from, to \{ visibility: hidden; \} \}/);   /* hidden while it waits: not pressed, not a Tab stop */
     /* Jump reached from the content above by the keyboard (the dock marks it) holds that content while it has the focus */
-    expect(dock!.selector).toContain(':not([data-sg-above-held], :has(.sg-messagelist__jump-button[data-sg-kept]),');
+    for (const x of ['[data-sg-above-held]', ':has(.sg-messagelist__jump-button[data-sg-kept])']) expect(dock!.selector).toContain(x);
+    /* an alert kept (keepAbove, #375) holds it too, unless a press on Jump to latest began in its place */
+    expect(dock!.selector).toContain('[data-sg-above-kept]:not([data-sg-above-yield])');
     expect(decl(rule('.sg-composer-dock__above'), 'transition')).toBe('opacity var(--sg-duration-fast) ease var(--sg-duration-fast), visibility 0s var(--sg-duration-fast)');
   });
 });

@@ -4,7 +4,9 @@
    the slots in the order Tab takes them (the content, then above, the card, below), the column measured into the
    dock's variables and measured again as a slot changes size, and MessageList following its end when the room kept
    there changes (its list observed by its border box). Layout, the room at the list's end, Jump to latest above the
-   card, the chips hiding and the widths are measured in tests/e2e/composer-dock.mjs. */
+   card, the chips hiding and the widths are measured in tests/e2e/composer-dock.mjs. keepAbove (#375): its mark in
+   the server's HTML and after hydration, a press held through while kept, a press on Jump to latest yielding the
+   content above while not, and the column's measure kept through a press. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
@@ -242,6 +244,299 @@ describe('ComposerDock: the content above, held through a press', () => {
       expect(held()).toBe(false);
       outside.remove();
     } finally { vi.useRealTimers(); }
+  });
+});
+
+describe('ComposerDock: keepAbove (#375)', () => {
+  const card = <Composer onSend={() => {}} />;
+  const kept = (html: string) => { const h = document.createElement('div'); h.innerHTML = html; return (h.firstElementChild as HTMLElement).getAttribute('data-sg-above-kept'); };
+  it('left out, or false: no mark (the content above yields to Jump to latest, as before)', () => {
+    expect(kept(renderToString(<ComposerDock composer={card} above={<p>chip</p>}><p>content</p></ComposerDock>))).toBeNull();
+    expect(kept(renderToString(<ComposerDock composer={card} above={<p>chip</p>} keepAbove={false}><p>content</p></ComposerDock>))).toBeNull();
+  });
+  it('set with content above: marked in the server\'s HTML; set with nothing above: no mark', () => {
+    expect(kept(renderToString(<ComposerDock composer={card} above={<p role="alert">failed</p>} keepAbove><p>content</p></ComposerDock>))).toBe('true');
+    expect(kept(renderToString(<ComposerDock composer={card} above={null} keepAbove><p>content</p></ComposerDock>))).toBeNull();
+  });
+  it('hydrates without a mismatch, set and left out; the mark follows the option', async () => {
+    for (const on of [true, false]) {
+      const ui = (k: boolean) => <ComposerDock composer={card} above={<button type="button">retry</button>} keepAbove={k}><p>content</p></ComposerDock>;
+      const host = document.createElement('div');
+      host.innerHTML = renderToString(ui(on));
+      document.body.appendChild(host);
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const root = await act(async () => hydrateRoot(host, ui(on)));
+      expect(err).not.toHaveBeenCalled();
+      const el = host.firstElementChild as HTMLElement;
+      expect(el.hasAttribute('data-sg-above-kept')).toBe(on);
+      act(() => root.render(ui(!on)));
+      expect(el.hasAttribute('data-sg-above-kept')).toBe(!on);
+      act(() => root.unmount());
+      host.remove();
+      err.mockRestore();
+    }
+  });
+  const ev = (type: string, pointerId = 1) => Object.assign(new Event(type, { bubbles: true }), { pointerId });
+  const press = (el: Element, id = 1) => el.dispatchEvent(ev('pointerdown', id));
+  const release = (id = 1) => window.dispatchEvent(ev('pointerup', id));
+  const ui = (k: boolean, above = true) => (
+    <ComposerDock composer={<button type="button">card</button>} above={above ? <button type="button">retry</button> : null} keepAbove={k}>
+      <button type="button" className="sg-messagelist__jump-button">jump</button><button type="button">other</button>
+    </ComposerDock>
+  );
+  it('kept: a press is held through (Jump to latest stays above the column under the pointer, even as the notice clears)', () => {
+    vi.useFakeTimers();
+    try {
+      const { container, rerender } = render(ui(true));
+      const root = container.firstElementChild as HTMLElement, jump = container.querySelector('.sg-messagelist__jump-button')!;
+      act(() => { press(jump); });
+      expect(root.hasAttribute('data-sg-above-held')).toBe(true);
+      rerender(ui(false));   /* the app clears its notice during the press */
+      expect(root.hasAttribute('data-sg-above-held')).toBe(true);
+      act(() => { release(); vi.runAllTimers(); });
+      expect(root.hasAttribute('data-sg-above-held')).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
+  it('not kept: a press on Jump to latest yields the content through the press (a notice kept as it comes shows at its end); a press elsewhere marks nothing', () => {
+    vi.useFakeTimers();
+    try {
+      const { container, rerender } = render(ui(false));
+      const root = container.firstElementChild as HTMLElement;
+      const [jump, other] = [...container.querySelectorAll('.sg-composer-dock__content button')];
+      act(() => { press(other); });
+      expect(root.hasAttribute('data-sg-above-yield')).toBe(false);
+      act(() => { release(); vi.runAllTimers(); });
+      act(() => { press(jump); });
+      expect([root.hasAttribute('data-sg-above-yield'), root.hasAttribute('data-sg-above-held')]).toEqual([true, false]);
+      rerender(ui(true));   /* a send fails during the press */
+      expect(root.hasAttribute('data-sg-above-yield')).toBe(true);
+      act(() => { release(); vi.runAllTimers(); });
+      expect([root.hasAttribute('data-sg-above-yield'), root.hasAttribute('data-sg-above-kept')]).toEqual([false, true]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('a press that starts with nothing above and ends with an alert kept: tracked all the same (yielding until its end)', () => {
+    vi.useFakeTimers();
+    try {
+      const { container, rerender } = render(ui(false, false));
+      const root = container.firstElementChild as HTMLElement, jump = container.querySelector('.sg-messagelist__jump-button')!;
+      act(() => { press(jump); });
+      expect(root.hasAttribute('data-sg-above-yield')).toBe(true);
+      rerender(ui(true, true));
+      expect([root.hasAttribute('data-sg-above-yield'), root.hasAttribute('data-sg-above-kept')]).toEqual([true, true]);
+      act(() => { release(); vi.runAllTimers(); });
+      expect(root.hasAttribute('data-sg-above-yield')).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
+  /* the placement as the browser computes it from the stylesheet (none here), read at Jump to latest: what a press
+     pins on the dock */
+  const computed = (vals: Record<string, string>) => {
+    const real = window.getComputedStyle;
+    return vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, pseudo?: string | null) => {
+      const cs = real(el, pseudo);
+      if (!(el as HTMLElement).classList?.contains('sg-messagelist__jump-button')) return cs;
+      return { ...cs, getPropertyValue: (k: string) => vals[k] ?? cs.getPropertyValue(k) } as CSSStyleDeclaration;
+    });
+  };
+  /* the pins, on the dock's own Jump to latest */
+  const pins = (root: HTMLElement) => ['--_sg-ml-jump-at', '--_sg-ml-jump-in'].map((k) => [...root.querySelectorAll<HTMLElement>('.sg-messagelist__jump-button')].map((j) => j.style.getPropertyValue(k)).find(Boolean) ?? '');
+  it('a press on Jump to latest pins where it sits and how it comes in, as they stood, through any change; let go once its click has run', () => {
+    vi.useFakeTimers();
+    try {
+      const vals = { '--_sg-ml-jump-at': 'calc(88px + 12px)', '--_sg-ml-jump-in': 'sg-ml-jump-in 0.14s ease-out 0.14s backwards, sg-ml-jump-wait 0.14s step-end' };
+      computed(vals);
+      const { container, rerender } = render(ui(false));
+      const root = container.firstElementChild as HTMLElement, jump = container.querySelector('.sg-messagelist__jump-button')!;
+      act(() => { press(jump); });
+      expect(pins(root)).toEqual([vals['--_sg-ml-jump-at'], vals['--_sg-ml-jump-in']]);
+      vals['--_sg-ml-jump-at'] = 'calc(200px + 12px)';   /* an alert kept: the stylesheet would move it up */
+      rerender(ui(true));
+      expect(pins(root)).toEqual(['calc(88px + 12px)', 'sg-ml-jump-in 0.14s ease-out 0.14s backwards, sg-ml-jump-wait 0.14s step-end']);
+      act(() => { release(); });
+      expect(pins(root)[0]).toBe('calc(88px + 12px)');   /* the click runs first */
+      act(() => { vi.runAllTimers(); });
+      expect(pins(root)).toEqual(['', '']);
+    } finally { vi.useRealTimers(); }
+  });
+  it('nothing computed (no rule placing it): pinned to the room at the list\'s end and the default entrance', () => {
+    vi.useFakeTimers();
+    try {
+      computed({ '--_sg-ml-jump-at': '', '--_sg-ml-jump-in': '', '--sg-messagelist-end-inset': 'calc(212px + 12px)' });
+      const { container } = render(ui(true));
+      const root = container.firstElementChild as HTMLElement, jump = container.querySelector('.sg-messagelist__jump-button')!;
+      act(() => { press(jump); });
+      expect(pins(root)).toEqual(['calc(212px + 12px)', 'initial']);
+      act(() => { release(); vi.runAllTimers(); });
+    } finally { vi.useRealTimers(); }
+  });
+  it('the measure goes on through a press (the column is never stale); the content above taken out mid-press keeps the press held to its end', () => {
+    vi.useFakeTimers();
+    const ro = fakeObserver();
+    try {
+      const box = { 'sg-composer-dock__float': { top: 300, h: 200 }, 'sg-composer-dock__main': { top: 412, h: 88 } };
+      offsets(box);
+      const { container, rerender } = render(ui(true, true));
+      const root = container.firstElementChild as HTMLElement, jump = container.querySelector('.sg-messagelist__jump-button')!;
+      act(() => { press(jump); });
+      box['sg-composer-dock__float'] = { top: 412, h: 88 };
+      rerender(ui(false, false));
+      ro.fire(root.querySelector('.sg-composer-dock__main')!);
+      expect([root.hasAttribute('data-sg-above-held'), ...vars(root)]).toEqual([true, '88px', '88px']);
+      act(() => { release(); vi.runAllTimers(); });
+      expect(root.hasAttribute('data-sg-above-held')).toBe(false);
+    } finally { ro.restore(); vi.useRealTimers(); }
+  });
+  it('a press elsewhere while kept is held but pins nothing; the window losing the focus mid-press lets go of all', () => {
+    vi.useFakeTimers();
+    try {
+      computed({ '--_sg-ml-jump-at': 'calc(1px + 12px)', '--_sg-ml-jump-in': 'x' });
+      const { container } = render(ui(true));
+      const root = container.firstElementChild as HTMLElement;
+      const [jump, other] = [...container.querySelectorAll('.sg-composer-dock__content button')];
+      act(() => { press(other); });
+      expect([root.hasAttribute('data-sg-above-held'), ...pins(root)]).toEqual([true, '', '']);
+      act(() => { release(); vi.runAllTimers(); press(jump); });
+      expect(pins(root)[0]).toBe('calc(1px + 12px)');
+      act(() => { window.dispatchEvent(new Event('blur')); });
+      expect([root.hasAttribute('data-sg-above-held'), ...pins(root)]).toEqual([false, '', '']);
+      /* its release, if it comes after all, changes nothing; the next press is heard */
+      act(() => { release(); vi.runAllTimers(); press(jump); });
+      expect(root.hasAttribute('data-sg-above-held')).toBe(true);
+      act(() => { release(); vi.runAllTimers(); });
+    } finally { vi.useRealTimers(); }
+  });
+  it('a press on Jump to latest left focused without a click (released off it): held from its end if an alert is kept', () => {
+    vi.useFakeTimers();
+    try {
+      const { container, rerender } = render(ui(false));
+      const jump = container.querySelector('.sg-messagelist__jump-button') as HTMLElement;
+      act(() => { press(jump); jump.focus(); });
+      rerender(ui(true));
+      expect(jump.hasAttribute('data-sg-kept')).toBe(false);
+      act(() => { release(); vi.runAllTimers(); });
+      expect(jump.hasAttribute('data-sg-kept')).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+  it('a Jump to latest of a dock inside a message is that dock\'s: the outer dock neither marks nor pins for it', () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(
+        <ComposerDock composer={<button type="button">card</button>} above={<button type="button">retry</button>} keepAbove>
+          <ComposerDock composer={<button type="button">inner card</button>}>
+            <button type="button" className="sg-messagelist__jump-button">inner jump</button>
+          </ComposerDock>
+        </ComposerDock>,
+      );
+      const outer = container.firstElementChild as HTMLElement, inner = outer.querySelector('.sg-composer-dock .sg-composer-dock') as HTMLElement;
+      const jump = inner.querySelector('.sg-messagelist__jump-button') as HTMLElement;
+      act(() => jump.focus());
+      expect(jump.hasAttribute('data-sg-kept')).toBe(false);
+      act(() => { press(jump); });
+      /* the inner dock's own press (its button pinned by it, no rule placing it here); the outer only holds its alert */
+      expect([pins(inner), inner.hasAttribute('data-sg-above-yield'), outer.hasAttribute('data-sg-above-yield')]).toEqual([['initial', 'initial'], true, false]);
+      expect(outer.hasAttribute('data-sg-above-held')).toBe(true);   /* the outer alert held through any press in it */
+      act(() => { release(); vi.runAllTimers(); });
+    } finally { vi.useRealTimers(); }
+  });
+  it('a second pointer on Jump to latest during a press on it: the first keeps it; the second\'s cancel lets nothing go', () => {
+    vi.useFakeTimers();
+    try {
+      computed({ '--_sg-ml-jump-at': 'calc(88px + 12px)', '--_sg-ml-jump-in': 'a' });
+      const { container } = render(ui(false));
+      const root = container.firstElementChild as HTMLElement, jump = container.querySelector('.sg-messagelist__jump-button')!;
+      act(() => { press(jump, 1); press(jump, 2); window.dispatchEvent(ev('pointercancel', 2)); vi.runAllTimers(); });
+      expect([root.hasAttribute('data-sg-above-yield'), pins(root)[0]]).toEqual([true, 'calc(88px + 12px)']);
+      act(() => { release(1); vi.runAllTimers(); });
+      expect([root.hasAttribute('data-sg-above-yield'), pins(root)[0]]).toEqual([false, '']);
+      /* a press elsewhere (held), then Jump to latest pressed by another pointer: that press is the one that ends it */
+      const { container: c2 } = render(ui(true));
+      const r2 = c2.firstElementChild as HTMLElement, [j2, o2] = [...c2.querySelectorAll('.sg-composer-dock__content button')];
+      act(() => { press(o2, 3); press(j2, 4); release(3); vi.runAllTimers(); });
+      expect([r2.hasAttribute('data-sg-above-held'), pins(r2)[0]]).toEqual([true, 'calc(88px + 12px)']);
+      act(() => { release(4); vi.runAllTimers(); });
+      expect([r2.hasAttribute('data-sg-above-held'), pins(r2)[0]]).toEqual([false, '']);
+    } finally { vi.useRealTimers(); }
+  });
+  it('a press cancelled on a focused Jump to latest whose entrance would start its wait again: held, so it is not hidden', () => {
+    vi.useFakeTimers();
+    try {
+      const vals: Record<string, string> = { '--_sg-ml-jump-at': 'calc(88px + 12px)', '--_sg-ml-jump-in': '' };
+      computed(vals);
+      const { container } = render(ui(false, false));
+      const jump = container.querySelector('.sg-messagelist__jump-button') as HTMLElement;
+      act(() => { press(jump); jump.focus(); });
+      vals['--_sg-ml-jump-in'] = 'sg-ml-jump-in 0.14s, sg-ml-jump-wait 0.14s step-end';   /* suggestions came in under the press */
+      act(() => { window.dispatchEvent(ev('pointercancel')); vi.runAllTimers(); });
+      expect(jump.hasAttribute('data-sg-kept')).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+  it('a Jump to latest of a list inside a message (no dock between) is not the dock\'s', () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(
+        <ComposerDock composer={<button type="button">card</button>} above={<button type="button">retry</button>} keepAbove>
+          <section className="sg-messagelist"><div className="sg-messagelist">
+            <button type="button" className="sg-messagelist__jump-button">inner jump</button>
+          </div><button type="button" className="sg-messagelist__jump-button">jump</button></section>
+        </ComposerDock>,
+      );
+      const root = container.firstElementChild as HTMLElement;
+      const [inner, jump] = [...container.querySelectorAll('.sg-messagelist__jump-button')] as HTMLElement[];
+      act(() => inner.focus());
+      expect(inner.hasAttribute('data-sg-kept')).toBe(false);
+      act(() => jump.focus());
+      expect(jump.hasAttribute('data-sg-kept')).toBe(true);
+      act(() => { press(inner); });
+      expect(pins(root)).toEqual(['', '']);   /* held (kept), not pinned */
+      act(() => { release(); vi.runAllTimers(); });
+    } finally { vi.useRealTimers(); }
+  });
+  it('a new press before the last one\'s clean-up: no mark of the last one left', () => {
+    vi.useFakeTimers();
+    try {
+      const { container, rerender } = render(ui(true));
+      const root = container.firstElementChild as HTMLElement, jump = container.querySelector('.sg-messagelist__jump-button')!;
+      act(() => { press(jump); release(); });   /* its clean-up waits for the click */
+      rerender(ui(false));
+      act(() => { press(jump); });
+      expect([root.hasAttribute('data-sg-above-held'), root.hasAttribute('data-sg-above-yield')]).toEqual([false, true]);
+      act(() => { release(); vi.runAllTimers(); });
+    } finally { vi.useRealTimers(); }
+  });
+  it('the keyboard: Jump to latest focused while an alert is kept is held, so clearing the alert does not hide it; let go with the focus', () => {
+    const { container, rerender } = render(ui(true));
+    const [jump, other] = [...container.querySelectorAll('.sg-composer-dock__content button')] as HTMLElement[];
+    act(() => other.focus());
+    act(() => jump.focus());
+    expect(jump.hasAttribute('data-sg-kept')).toBe(true);
+    rerender(ui(false));
+    expect(jump.hasAttribute('data-sg-kept')).toBe(true);
+    act(() => other.focus());
+    expect(jump.hasAttribute('data-sg-kept')).toBe(false);
+    /* not kept: focusing it marks nothing (the content above yields as before) */
+    act(() => jump.focus());
+    expect(jump.hasAttribute('data-sg-kept')).toBe(false);
+    /* kept while it already has the focus: marked then */
+    rerender(ui(true));
+    expect(jump.hasAttribute('data-sg-kept')).toBe(true);
+  });
+  it('a press on Jump to latest (which focuses it) through which an alert comes: not marked, so the press keeps it in its place', () => {
+    vi.useFakeTimers();
+    try {
+      const { container, rerender } = render(ui(false));
+      const root = container.firstElementChild as HTMLElement, jump = container.querySelector('.sg-messagelist__jump-button') as HTMLElement;
+      act(() => { press(jump); jump.focus(); });
+      rerender(ui(true));
+      expect([jump.hasAttribute('data-sg-kept'), root.hasAttribute('data-sg-above-yield')]).toEqual([false, true]);
+      act(() => { release(); vi.runAllTimers(); });
+    } finally { vi.useRealTimers(); }
+  });
+  it('the content above taken out while Jump to latest is marked: the mark still goes with the focus', () => {
+    const { container, rerender } = render(ui(true));
+    const [jump, other] = [...container.querySelectorAll('.sg-composer-dock__content button')] as HTMLElement[];
+    act(() => jump.focus());
+    rerender(ui(false, false));
+    act(() => other.focus());
+    expect(jump.hasAttribute('data-sg-kept')).toBe(false);
   });
 });
 
