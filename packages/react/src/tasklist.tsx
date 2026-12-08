@@ -17,9 +17,10 @@ import { StatusDot } from './controls';
 import { ElapsedClock, formatSpan, spanOf, usable, wordsLocale } from './elapsed';
 import { useRows, type RowPhase } from './rows';
 
-/** a step's state: not started yet, running, waiting for the user, done, failed, or skipped (it never ran: skipped, or
-    cancelled before it started) */
-export type TaskStatus = 'pending' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped';
+/** a step's state: not started yet, running, waiting for the user, done, failed, skipped (it never ran: skipped, or
+    cancelled before it started), stopped (it ran but stopped before it finished: stopped by a person or the agent,
+    or by the run around it ending), or unknown (the record does not say how it ended) */
+export type TaskStatus = 'pending' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped' | 'stopped' | 'unknown';
 
 type Words = { labels?: TaskListProps['labels']; locale?: string };
 const WordsCtx = /* @__PURE__ */ createContext<Words>({});
@@ -51,15 +52,17 @@ export function TaskList({ children, labels, locale, className, ...rest }: TaskL
 export type TaskItemProps = {
   /** what the step does, as the row's name */
   title: string;
-  /** the step's state (default 'pending') */
+  /** the step's state (default 'pending', a step known not to have started; 'unknown' for a record that does not
+      say how it ended). 'stopped' and 'unknown' are the app's to give: the row does not infer them from its times */
   status?: TaskStatus;
   /** more about the step, in a line under the row (read after its state and time); none when left out */
   description?: string;
   /** when it started, in Unix epoch milliseconds; while running or waiting, the row's clock counts from it (no clock
       when left out) */
   startedAt?: number;
-  /** when it ended, in Unix epoch milliseconds; with `startedAt`, the time it took is shown once it is done or has
-      failed (no time when either is left out) */
+  /** when it ended, in Unix epoch milliseconds; with `startedAt`, the time it took is shown while the step is done,
+      failed, stopped or unknown (no time when either is left out or not a finite number, or when `endedAt` is before
+      `startedAt`) */
   endedAt?: number;
   /** the server's clock minus this device's, in milliseconds (default 0), for a `startedAt` from the server: the
       clock reads the same after a reload on a device whose clock is off */
@@ -84,7 +87,7 @@ export function TaskItem(props: TaskItemProps) {
   const words = messagesFor(loc).agent;
   const id = useStableId('sg-tasklist');
   const live = status === 'running' || status === 'waiting', clock = live && usable(startedAt);
-  const span = status === 'done' || status === 'failed' ? spanOf(startedAt, endedAt) : null;
+  const span = status === 'done' || status === 'failed' || status === 'stopped' || status === 'unknown' ? spanOf(startedAt, endedAt) : null;
   const own = labels?.status?.[status];
   /* the description: the state and the time taken (in words), each in the language of the words it is written in */
   const said = (

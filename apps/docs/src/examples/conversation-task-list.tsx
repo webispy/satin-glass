@@ -17,6 +17,9 @@ export default function Example() {
       <TaskItem key="ask" {...step('ask')} title="Ask before pushing" status="waiting" startedAt={startedAt} />
       <TaskItem key="test" {...step('test')} title="Run the tests" />
       <TaskItem key="deploy" {...step('deploy')} title="Deploy" status="skipped" />
+      {/* from a record: stopped before it finished, and one the record does not say how it ended */}
+      <TaskItem key="lint" {...step('lint')} title="Lint" status="stopped" startedAt={0} endedAt={8_000} description="Stopped by you" />
+      <TaskItem key="notes" {...step('notes')} title="Write the release notes" status="unknown" />
     </TaskList>
   );
 }

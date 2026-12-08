@@ -5,7 +5,8 @@
 // Space open and close a row, the closed panel is inert and has no height (Tab skips its buttons); the running call's
 // clock ticks and, once it is done, the time taken replaces it and the details the reader opened stay open; at 390 px
 // nothing runs out of the card and a long summary ends in an ellipsis; the four themes (contrast of the name, summary
-// and time) and forced colours.
+// and time) and forced colours. Calls from a record (#376, #377): a title before the name, an icon, stopped and
+// unknown, and the order in which the parts give way as the row narrows.
 // usage: node tests/e2e/toolcall.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, controls, css
 import * as pw from './pw.mjs';
@@ -157,6 +158,73 @@ for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) {
   await ctx.close();
 }
 
+/* ---- calls from a record (#376, #377): a title first, the name after it, an icon; stopped and unknown ---- */
+{
+  const { p, ctx, errs } = await open('rm=0&lang=ko');
+  const rec = p.locator('[data-demo="tool-call-record"]');
+  await rec.scrollIntoViewIfNeeded();
+  const rows = await rec.evaluate((d) => [...d.querySelectorAll(':scope > div > .sg-toolcall')].map((t) => {
+    const said = (e) => { const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+    const b = t.querySelector(':scope > .sg-toolcall__head > button');
+    const l = t.querySelector('.sg-toolcall__label').getBoundingClientRect(), n = t.querySelector('.sg-toolcall__name').getBoundingClientRect(), i = t.querySelector('.sg-toolcall__icon');
+    const dot = t.querySelector('.sg-statusdot');
+    return { said: b ? said(b) : said(t.querySelector('.sg-toolcall__line')), desc: b?.getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).textContent).join(' | ') ?? null,
+      order: l.right <= n.left, icon: [i.getAttribute('aria-hidden'), Math.round(i.getBoundingClientRect().width), [i, ...i.querySelectorAll('*')].every((e) => e.tabIndex < 0 || (e.tagName.toLowerCase() === 'svg' && !e.hasAttribute('tabindex')))],
+      h: Math.round(t.querySelector('.sg-toolcall__head').getBoundingClientRect().height), dot: [dot.dataset.status, dot.getAnimations({ subtree: true }).length], timer: !!t.querySelector('[role="timer"]') };
+  }));
+  ok('record: names are what the rows show, the title first; descriptions the state and the time', JSON.stringify(rows.map((r) => [r.said, r.desc])) === JSON.stringify([
+    ['폴더 목록 보기 list_files src/components, 완료, 420밀리초', null], ['파일 읽기 read_file logs/build.log', '중지됨, 3.2초'], ['파일 내용 찾기 rg ×12 useOverlayLifecycle, 완료, 12회 호출, 1.9초', null],
+    ['테스트 실행 run_tests pnpm test, 상태를 알 수 없음', null]]), JSON.stringify(rows.map((r) => [r.said, r.desc])));
+  ok('record: the title before the name; the icon 16 px, hidden, nothing in it focusable; rows 36 px', rows.every((r) => r.order && r.icon[0] === 'true' && r.icon[1] === 16 && r.icon[2] && r.h === 36), JSON.stringify(rows.map((r) => [r.order, r.icon, r.h])));
+  ok('record: stopped and unknown hold still, with no clock', JSON.stringify(rows.map((r) => r.dot)) === JSON.stringify([['done', 0], ['stopped', 0], ['done', 0], ['unknown', 0]]) && rows.every((r) => !r.timer), JSON.stringify(rows.map((r) => [r.dot, r.timer])));
+  /* the unknown mark's eight dashes: 2.4 on, 1.6 off of a 32-unit ring */
+  const dash = await rec.evaluate((d) => getComputedStyle(d.querySelector('[data-status="unknown"] .sg-statusdot__ring')).strokeDasharray.replace(/px/g, '').replace(/\s+/g, ''));
+  ok('record: the unknown ring dashed 2.4 on, 1.6 off', dash === '2.4,1.6', dash);
+  /* opened, the stopped call's details start under its title (after the mark and the icon), in both directions */
+  await rec.getByRole('button', { name: '파일 읽기 read_file logs/build.log' }).click();
+  await p.waitForTimeout(400);
+  const inset = await rec.evaluate((d) => ['ltr', 'rtl'].map((dir) => {
+    const box = d.querySelector(':scope > div'); box.dir = dir;
+    const t = box.querySelectorAll(':scope > .sg-toolcall')[1], l = t.querySelector('.sg-toolcall__label').getBoundingClientRect(), c = t.querySelector('.sg-toolcall__content > *').getBoundingClientRect();
+    const r = dir === 'ltr' ? Math.round(c.left - l.left) : Math.round(l.right - c.right); box.dir = ''; return r;
+  }));
+  ok('record: with an icon, the details start under the title, in both directions', inset.every((x) => Math.abs(x) <= 1), JSON.stringify(inset));
+  /* narrowing the rows: the summary gives way first, then the name (keeping a few characters), the title last */
+  const narrow = await rec.evaluate(async (d) => {
+    const box = d.querySelector(':scope > div'), out = {};
+    for (const w of [560, 358, 278, 220]) {
+      box.style.width = `${w}px`; await new Promise(requestAnimationFrame);
+      out[w] = [...box.querySelectorAll(':scope > .sg-toolcall')].map((t) => { const g = (c) => t.querySelector(c); const lab = g('.sg-toolcall__label'), nm = g('.sg-toolcall__name');
+        const txt = nm.querySelector('.sg-toolcall__name-text'), cnt = g('.sg-toolcall__count');
+        return { label: lab.scrollWidth <= lab.clientWidth, labelW: Math.round(lab.getBoundingClientRect().width), name: Math.round(nm.getBoundingClientRect().width), nameFull: txt.scrollWidth <= txt.clientWidth, short: Array.from(txt.textContent).length <= 4,
+          count: !cnt || cnt.scrollWidth <= Math.ceil(cnt.getBoundingClientRect().width), summary: Math.round(g('.sg-toolcall__summary').getBoundingClientRect().width), h: Math.round(g('.sg-toolcall__head').getBoundingClientRect().height) }; });
+    }
+    box.style.width = ''; return out;
+  });
+  const n = narrow;
+  const all = Object.values(n).flat();
+  ok('narrowing: the summary goes before the name, the name before the title; a short name and a wide count stay whole; the name keeps 30 px; one line',
+    all.every((r) => (r.nameFull || r.summary <= 2) && (r.label || (!r.nameFull || r.short) && r.summary <= 2) && r.name >= (r.short ? 10 : 30) && r.h === 36)
+      && Object.values(n).every((rs) => rs[2].nameFull && rs[2].count) && [560, 358].every((w) => n[w].every((r) => r.label))
+      && n[560].every((r) => r.nameFull && r.summary > 0) && n[220].some((r) => !r.label), JSON.stringify(n));
+  /* a group with a wide count where the parts' least widths do not fit: they are cut at the column, never under the
+     time, in both directions */
+  const crowd = await rec.evaluate(async (d) => {
+    const box = d.querySelector(':scope > div'), t = box.querySelectorAll(':scope > .sg-toolcall')[2], cnt = t.querySelector('.sg-toolcall__count'), was = cnt.textContent;
+    cnt.textContent = '×123456'; const out = [];
+    for (const dir of ['ltr', 'rtl']) for (const w of [200, 170, 260]) {
+      box.dir = dir; box.style.width = `${w}px`; await new Promise(requestAnimationFrame);
+      const title = t.querySelector('.sg-toolcall__title').getBoundingClientRect(), time = t.querySelector('.sg-toolcall__time').getBoundingClientRect();
+      const ink = [...t.querySelectorAll('.sg-toolcall__title > *')].map((e) => e.getBoundingClientRect()).map((r) => ({ l: Math.max(r.left, title.left), r: Math.min(r.right, title.right) }));
+      out.push({ dir, w, apart: dir === 'ltr' ? title.right <= time.left + 0.5 : title.left >= time.right - 0.5, inside: ink.every((r) => r.r <= title.right + 0.5 && r.l >= title.left - 0.5), clip: getComputedStyle(t.querySelector('.sg-toolcall__title')).overflowX });
+    }
+    cnt.textContent = was; box.dir = ''; box.style.width = ''; return out;
+  });
+  ok('crowded: what does not fit is cut at the title column, clear of the time, in both directions', crowd.every((x) => x.apart && x.clip === 'clip'), JSON.stringify(crowd));
+  ok('record: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
 /* ---- the four themes: contrast of the name, the summary and the time ---- */
 for (const [mode, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light hc', 'mode=light&hc=1'], ['dark hc', 'mode=dark&hc=1']]) {
   const { p, ctx, errs, demo } = await open(`rm=1&lang=ko&${q}`);
@@ -166,11 +234,12 @@ for (const [mode, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light
     const lum = ([r, gg, bb]) => [r, gg, bb].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
     const bgOf = (e) => { for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c[3] > 0.99) return c; } return [255, 255, 255, 1]; };
     const ratio = (e) => { const f = rgb(getComputedStyle(e).color), bg = bgOf(e); const mix = f.map((v, i) => (i < 3 ? v * f[3] + bg[i] * (1 - f[3]) : 1)); const [a, z] = [lum(mix), lum(bg)].sort((x, y) => y - x); return Math.round(((a + 0.05) / (z + 0.05)) * 100) / 100; };
-    const t = d.querySelector('.sg-toolcall');
-    return [ratio(t.querySelector('.sg-toolcall__name')), ratio(t.querySelector('.sg-toolcall__summary')), ratio(t.querySelector('.sg-toolcall__time')), ratio(d.querySelector('.sg-toolcall__error'))];
+    const t = d.querySelector('.sg-toolcall'), r = document.querySelector('[data-demo="tool-call-record"] .sg-toolcall');
+    return [ratio(t.querySelector('.sg-toolcall__name')), ratio(t.querySelector('.sg-toolcall__summary')), ratio(t.querySelector('.sg-toolcall__time')), ratio(d.querySelector('.sg-toolcall__error')),
+      ratio(r.querySelector('.sg-toolcall__label')), ratio(r.querySelector('.sg-toolcall__name')), ratio(r.querySelector('.sg-toolcall__icon'))];
   });
   const hc = mode.includes('hc');
-  ok(`${mode}: the name and the error 7:1, the summary and the time ${hc ? '7' : '4.5'}:1`, res[0] >= 7 && res[3] >= 7 && res[1] >= (hc ? 7 : 4.5) && res[2] >= (hc ? 7 : 4.5), JSON.stringify(res));
+  ok(`${mode}: the name, a title and the error 7:1; the summary, the time, a titled row's name and its icon ${hc ? '7' : '4.5'}:1`, res[0] >= 7 && res[3] >= 7 && res[4] >= 7 && [1, 2, 5, 6].every((i) => res[i] >= (hc ? 7 : 4.5)), JSON.stringify(res));
   ok(`${mode}: no page errors`, errs.length === 0, errs.join(' | '));
   await ctx.close();
 }

@@ -56,7 +56,7 @@ describe('TaskList', () => {
     fireEvent.click(a); expect(pick).toHaveBeenCalledWith('a');
   });
 
-  it('a clock only while running or waiting with a start; the time taken only once done or failed', () => {
+  it('a clock only while running or waiting with a start; the time taken only once done, failed, stopped or unknown', () => {
     const { container, rerender } = render(<TaskList><TaskItem title="Ask before push" status="waiting" startedAt={1000} /></TaskList>);
     expect(container.querySelector('[role="timer"]')).toBeTruthy();
     rerender(<TaskList><TaskItem title="Ask before push" status="waiting" /></TaskList>);
@@ -69,11 +69,36 @@ describe('TaskList', () => {
     /* reversed times are left out */
     rerender(<TaskList><TaskItem title="Ask before push" status="done" startedAt={2000} endedAt={1000} /></TaskList>);
     expect(container.querySelector('.sg-tasklist__time')).toBeNull();
+    /* stopped and unknown: the time taken, no clock, their own words */
+    rerender(<TaskList><TaskItem title="Ask before push" status="stopped" startedAt={1000} endedAt={4000} /></TaskList>);
+    expect(container.querySelector('[role="timer"]')).toBeNull();
+    expect(container.querySelector('.sg-tasklist__line')!.textContent).toBe(' Ask before push3 sec, Stopped, 3 seconds');
+    rerender(<TaskList><TaskItem title="Ask before push" status="unknown" startedAt={1000} /></TaskList>);
+    expect(container.querySelector('.sg-tasklist__time')).toBeNull();
+    expect(container.querySelector('.sg-tasklist__line')!.textContent).toBe(' Ask before push, State unknown');
+    /* a selectable unknown step with equal ends: 0 ms, described in words, no clock */
+    rerender(<TaskList><TaskItem title="Ask before push" status="unknown" startedAt={1000} endedAt={1000} selected={false} onClick={() => {}} /></TaskList>);
+    expect(container.querySelector('.sg-tasklist__time')!.textContent).toBe('0 ms');
+    expect(screen.getByRole('button', { name: 'Ask before push', description: 'State unknown, 0 milliseconds' })).toBeTruthy();
+    expect(container.querySelector('[role="timer"]')).toBeNull();
   });
 
   it('what a step did is always shown, under its row', () => {
     const { container } = render(<TaskList><TaskItem title="Read" status="done"><p>read_file</p></TaskItem></TaskList>);
     expect(container.querySelector('.sg-tasklist__children')!.textContent).toBe('read_file');
+  });
+
+  it('stopped and unknown steps hydrate with their times and descriptions', async () => {
+    const el = createElement(TaskList, null, createElement(TaskItem, { key: 'a', title: 'Lint', status: 'stopped', startedAt: 0, endedAt: 8000, onClick: () => {} }),
+      createElement(TaskItem, { key: 'b', title: 'Notes', status: 'unknown', startedAt: 0, endedAt: 380, onClick: () => {} }));
+    const html = renderToString(el);
+    const box = document.createElement('div'); box.innerHTML = html; document.body.append(box);
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const root = await act(async () => hydrateRoot(box, el));
+    expect(errors).not.toHaveBeenCalled(); errors.mockRestore();
+    expect([...box.querySelectorAll('button')].map((b) => desc(b))).toEqual(['Stopped, 8 seconds', 'State unknown, 380 milliseconds']);
+    expect(box.querySelector('[role="timer"]')).toBeNull();
+    act(() => root.unmount()); box.remove();
   });
 
   it('the clock is empty on the server; hydrated, it ticks and the descriptions resolve', async () => {
@@ -103,6 +128,9 @@ describe('TaskList', () => {
     rerender(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><TaskList labels={{ status: { skipped: '취소됨' } }}><TaskItem title="배포" status="skipped" /></TaskList></ThemeProvider>);
     expect(hidden().textContent).toBe(', 취소됨');
     expect(hidden().querySelector('span')!.hasAttribute('lang')).toBe(false);
+    cleanup();
+    const k = render(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><TaskList><TaskItem key="a" title="배포" status="stopped" /><TaskItem key="b" title="검토" status="unknown" /></TaskList></ThemeProvider>).container;
+    expect([...k.querySelectorAll('.sg-tasklist__line .sg-visually-hidden')].map((e) => e.textContent)).toEqual([', 중지됨', ', 상태를 알 수 없음']);
   });
 
   /* rows in and out (the motion runs on jsdom's animation frames) */

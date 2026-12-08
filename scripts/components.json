@@ -389,7 +389,7 @@
    ]
   },
   "Avatar": {
-   "src": "controls.tsx:1293-1307",
+   "src": "controls.tsx:1300-1314",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -420,7 +420,7 @@
    ]
   },
   "AvatarGroup": {
-   "src": "controls.tsx:1328-1348",
+   "src": "controls.tsx:1335-1355",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -457,7 +457,7 @@
    ]
   },
   "Badge": {
-   "src": "controls.tsx:1201-1269",
+   "src": "controls.tsx:1208-1276",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -508,7 +508,7 @@
    ]
   },
   "BadgeAnchor": {
-   "src": "controls.tsx:1270-1280",
+   "src": "controls.tsx:1277-1287",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -1016,7 +1016,7 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:1446-1513",
+   "src": "controls.tsx:1453-1520",
    "category": "layout",
    "uses": [
     "useLocale"
@@ -1064,7 +1064,7 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:1516-1522",
+   "src": "controls.tsx:1523-1529",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1092,7 +1092,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:1533-1544",
+   "src": "controls.tsx:1540-1551",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1121,7 +1121,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:1514-1515",
+   "src": "controls.tsx:1521-1522",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1371,7 +1371,7 @@
    ]
   },
   "ChipGroup": {
-   "src": "controls.tsx:1103-1180",
+   "src": "controls.tsx:1110-1187",
    "category": "controls",
    "uses": [
     "Chip"
@@ -4541,7 +4541,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1589-1638",
+   "src": "controls.tsx:1596-1645",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -4865,7 +4865,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:1546-1571",
+   "src": "controls.tsx:1553-1578",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -6115,7 +6115,7 @@
    ]
   },
   "StatusDot": {
-   "src": "controls.tsx:1055-1073",
+   "src": "controls.tsx:1058-1080",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -6136,6 +6136,8 @@
     "sg-statusdot__ink",
     "sg-statusdot__mark",
     "sg-statusdot__ring",
+    "sg-statusdot__ring--dashed",
+    "sg-statusdot__stop",
     "sg-statusdot__svg"
    ],
    "stylesheets": [
@@ -6569,7 +6571,7 @@
    ]
   },
   "TaskItem": {
-   "src": "tasklist.tsx:78-128",
+   "src": "tasklist.tsx:81-131",
    "category": "data",
    "uses": [
     "CheckIcon",
@@ -6626,7 +6628,7 @@
    ]
   },
   "TaskList": {
-   "src": "tasklist.tsx:40-49",
+   "src": "tasklist.tsx:41-50",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -7290,7 +7292,7 @@
    ]
   },
   "ToolCall": {
-   "src": "toolcall.tsx:70-149",
+   "src": "toolcall.tsx:85-176",
    "category": "data",
    "uses": [
     "ChevronDownIcon",
@@ -7319,6 +7321,7 @@
     "messages:objectParticle",
     "messages:plural",
     "messages:useLocaleOf",
+    "toolcall:graphemes",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -7339,8 +7342,12 @@
     "sg-toolcall__error",
     "sg-toolcall__head",
     "sg-toolcall__heading",
+    "sg-toolcall__icon",
+    "sg-toolcall__label",
     "sg-toolcall__line",
     "sg-toolcall__name",
+    "sg-toolcall__name-least",
+    "sg-toolcall__name-text",
     "sg-toolcall__panel",
     "sg-toolcall__section",
     "sg-toolcall__summary",
@@ -9174,70 +9181,70 @@
    },
    {
     "name": "StatusDot",
-    "lines": "1055-1073",
+    "lines": "1058-1080",
     "owners": [
      "StatusDot"
     ]
    },
    {
     "name": "ChipGroup",
-    "lines": "1103-1180",
+    "lines": "1110-1187",
     "owners": [
      "ChipGroup"
     ]
    },
    {
     "name": "renderedText",
-    "lines": "1183-1200",
+    "lines": "1190-1207",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "Badge",
-    "lines": "1201-1269",
+    "lines": "1208-1276",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "BadgeAnchor",
-    "lines": "1270-1280",
+    "lines": "1277-1287",
     "owners": [
      "BadgeAnchor"
     ]
    },
    {
     "name": "AVATAR_HUES",
-    "lines": "1282",
+    "lines": "1289",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "Avatar",
-    "lines": "1293-1307",
+    "lines": "1300-1314",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "AvatarGroup",
-    "lines": "1328-1348",
+    "lines": "1335-1355",
     "owners": [
      "AvatarGroup"
     ]
    },
    {
     "name": "CARD_TAGS",
-    "lines": "1358",
+    "lines": "1365",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardInButton",
-    "lines": "1437-1438",
+    "lines": "1444-1445",
     "owners": [
      "Card",
      "CardBody"
@@ -9245,42 +9252,42 @@
    },
    {
     "name": "Card",
-    "lines": "1446-1513",
+    "lines": "1453-1520",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "1514-1515",
+    "lines": "1521-1522",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "1516-1522",
+    "lines": "1523-1529",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "1533-1544",
+    "lines": "1540-1551",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "1546-1571",
+    "lines": "1553-1578",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "1589-1638",
+    "lines": "1596-1645",
     "owners": [
      "PageControl"
     ]
@@ -12951,7 +12958,7 @@
   "tasklist.tsx": [
    {
     "name": "WordsCtx",
-    "lines": "25",
+    "lines": "26",
     "owners": [
      "TaskItem",
      "TaskList"
@@ -12959,14 +12966,14 @@
    },
    {
     "name": "TaskList",
-    "lines": "40-49",
+    "lines": "41-50",
     "owners": [
      "TaskList"
     ]
    },
    {
     "name": "TaskItem",
-    "lines": "78-128",
+    "lines": "81-131",
     "owners": [
      "TaskItem"
     ]
@@ -13005,8 +13012,15 @@
   ],
   "toolcall.tsx": [
    {
+    "name": "graphemes",
+    "lines": "18-20",
+    "owners": [
+     "ToolCall"
+    ]
+   },
+   {
     "name": "ToolCall",
-    "lines": "70-149",
+    "lines": "85-176",
     "owners": [
      "ToolCall"
     ]

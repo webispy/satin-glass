@@ -489,7 +489,7 @@ export function Lists() {
           <BadgeArrival />
           <Demo col data-demo="statusdot">
             {/* each row says its state in words, so the marks are hidden from screen readers; the last stands alone */}
-            {([['running', { en: 'Searching the web…', ko: '웹 검색 중…' }], ['done', { en: 'Read 3 files', ko: '파일 3개 읽음' }], ['failed', { en: 'Weather lookup failed', ko: '날씨 조회 실패' }], ['idle', { en: 'Send the summary (not run)', ko: '요약 보내기 (실행 안 함)' }]] as const).map(([status, text]) => (
+            {([['running', { en: 'Searching the web…', ko: '웹 검색 중…' }], ['done', { en: 'Read 3 files', ko: '파일 3개 읽음' }], ['failed', { en: 'Weather lookup failed', ko: '날씨 조회 실패' }], ['idle', { en: 'Send the summary (not run)', ko: '요약 보내기 (실행 안 함)' }], ['stopped', { en: 'Tests stopped', ko: '테스트 중지됨' }], ['unknown', { en: 'Build index (state unknown)', ko: '인덱스 만들기 (상태를 알 수 없음)' }]] as const).map(([status, text]) => (
               <Stack key={status} direction="row" gap={2} align="center"><StatusDot status={status} /><Text variant="subhead">{t(text)}</Text></Stack>
             ))}
             {/* inside a line of text, standing alone: named */}

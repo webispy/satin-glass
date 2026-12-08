@@ -396,10 +396,15 @@ textarea.sg-field__input {
    only running breathes. Their marks are strokes on the ring's line width */
 .sg-statusdot__mark { fill: none; stroke: var(--sg-label-tertiary); stroke-width: 1.5; stroke-linecap: round; }
 .sg-statusdot[data-status="waiting"] .sg-statusdot__ring, .sg-statusdot[data-status="waiting"] .sg-statusdot__mark { stroke: var(--sg-accent-text); }
+/* stopped and unknown (#376): in the secondary label colour, still; a square with no ring, and a ring of dashes, set
+   them apart from running's ringed dot and idle's whole ring by shape alone */
+.sg-statusdot[data-status="unknown"] .sg-statusdot__ring { stroke: var(--sg-label-secondary); }
+.sg-statusdot__stop { fill: var(--sg-label-secondary); }
+.sg-statusdot__ring--dashed { stroke-dasharray: 2.4 1.6; }
 @keyframes sg-statusdot-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }   /* the solid dot keeps the state readable at the dimmest */
 @media (forced-colors: active) {
-  .sg-statusdot__ring, .sg-statusdot[data-status="running"] .sg-statusdot__ring, .sg-statusdot__mark, .sg-statusdot[data-status="waiting"] :is(.sg-statusdot__ring, .sg-statusdot__mark) { stroke: CanvasText; }
-  .sg-statusdot__core, .sg-statusdot__disc, .sg-statusdot[data-status="failed"] .sg-statusdot__disc { fill: CanvasText; }
+  .sg-statusdot__ring, .sg-statusdot[data-status] .sg-statusdot__ring, .sg-statusdot__mark, .sg-statusdot[data-status="waiting"] :is(.sg-statusdot__ring, .sg-statusdot__mark) { stroke: CanvasText; }
+  .sg-statusdot__core, .sg-statusdot__disc, .sg-statusdot[data-status="failed"] .sg-statusdot__disc, .sg-statusdot__stop { fill: CanvasText; }
   .sg-statusdot__ink { stroke: Canvas; }
 }
 

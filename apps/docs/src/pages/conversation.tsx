@@ -1,7 +1,7 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ApprovalRequest, AttachmentCard, Avatar, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, TaskItem, TaskList, Text, ToolCall, type ApprovalDecision, type QuestionResponse, type Source } from '@satin-glass/react';
-import { Cpu, ListChecks, ListTree, Pencil, RotateCcw, SquareCheck, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
+import { Cpu, FileText, FolderOpen, ListChecks, ListTree, Pencil, RotateCcw, Search, SquareCheck, Terminal, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 import ConversationMessage from '../examples/conversation-message';
@@ -139,8 +139,8 @@ function ToolCalls() {
   const json = (o: unknown) => <CodeBlock label="JSON" code={JSON.stringify(o, null, 2)} />;
   return (
     <Section id="tool-call" refs={['ToolCall']} title={t({ en: 'Tool call', ko: '도구 호출' })} intro={<L
-      en={<>A call an agent makes to a tool, as a row in its turn: its state, the tool's name, its main argument, and a clock while it runs or the time it took. With details (the arguments, the result, where it ran) the row opens; it starts closed, even while it runs, and finishing does not close what the reader opened. Repeated calls of one tool are one row with <Code>count</Code>, the calls inside it. The state and the times are the app's: <Code>status</Code> is required, so a call loaded from history is never shown running.</>}
-      ko={<>에이전트의 도구 호출 하나를 턴 안의 한 행으로 보여 줍니다. 상태, 도구 이름, 주요 인수, 실행 중에는 타이머, 끝나면 걸린 시간이 나옵니다. 상세(인수, 결과, 실행한 곳)가 있으면 행을 펼칠 수 있습니다. 실행 중에도 처음에는 닫혀 있고, 호출이 끝나도 사용자가 열어 둔 상세는 닫히지 않습니다. 같은 도구를 여러 번 호출했으면 <Code>count</Code>를 지정한 행 하나에 담고, 그 안에 각 호출을 넣습니다. 상태와 시간은 앱이 정합니다. <Code>status</Code>는 필수 옵션이므로, 기록에서 불러온 호출이 실행 중으로 보이는 일은 없습니다.</>} />}>
+      en={<>A call an agent makes to a tool, as a row in its turn: its state, the tool's name, its main argument, and a clock while it runs or the time it took. With details (the arguments, the result, where it ran) the row opens; it starts closed, even while it runs, and finishing does not close what the reader opened. Repeated calls of one tool are one row with <Code>count</Code>, the calls inside it. The state and the times are the app's: <Code>status</Code> is required, so a call loaded from history is not shown running by default; when the record does not say how a call ended, give <Code>unknown</Code>. With a <Code>title</Code> in the reader's words, the row starts with it and the tool's own <Code>name</Code> follows; an <Code>icon</Code> can go before it. A call that ran but stopped before it finished is <Code>stopped</Code>; one whose record does not say how it ended is <Code>unknown</Code>.</>}
+      ko={<>에이전트의 도구 호출 하나를 턴 안의 한 행으로 보여 줍니다. 상태, 도구 이름, 주요 인수, 실행 중에는 타이머, 끝나면 걸린 시간이 나옵니다. 상세(인수, 결과, 실행한 곳)가 있으면 행을 펼칠 수 있습니다. 실행 중에도 처음에는 닫혀 있고, 호출이 끝나도 사용자가 열어 둔 상세는 닫히지 않습니다. 같은 도구를 여러 번 호출했으면 <Code>count</Code>를 지정한 행 하나에 담고, 그 안에 각 호출을 넣습니다. 상태와 시간은 앱이 정합니다. <Code>status</Code>는 필수 옵션이므로, 기록에서 불러온 호출이 기본값 때문에 실행 중으로 보이는 일은 없습니다. 기록에 호출이 어떻게 끝났는지 없으면 <Code>unknown</Code>을 지정하세요. <Code>title</Code>을 지정하면 사람이 읽기 쉬운 제목이 행 맨 앞에 오고, 도구 이름(<Code>name</Code>)이 그 뒤에 붙습니다. <Code>icon</Code>을 지정하면 제목 앞에 아이콘이 들어갑니다. 실행했지만 끝나기 전에 멈춘 호출은 <Code>stopped</Code>, 어떻게 끝났는지 기록에 없는 호출은 <Code>unknown</Code>입니다.</>} />}>
       <Demo col data-demo="tool-call" caption={<L en="Run again restarts the test run: its clock counts up, and after 3 seconds it is done." ko="다시 실행을 누르면 테스트가 처음부터 다시 시작됩니다. 타이머가 올라가다가 3초 뒤에 완료됩니다." />}>
         <div style={{ width: '100%', maxWidth: 560 }}>
           <ToolCall name="read_file" status="done" summary="src/app.ts" startedAt={0} endedAt={380}
@@ -155,6 +155,16 @@ function ToolCalls() {
           <ToolCall name="deploy" status="skipped" summary={t({ en: 'Stopped before it ran', ko: '실행 전에 중지됨' })} />
         </div>
         <Button size="sm" variant="neutral" style={{ alignSelf: 'flex-start' }} onClick={() => setRun((r) => ({ at: Date.now(), n: r.n + 1 }))}>{t({ en: 'Run again', ko: '다시 실행' })}</Button>
+      </Demo>
+      <Demo col data-demo="tool-call-record" caption={<L en="Calls loaded from a record, each with a title and the tool's icon. One was stopped while it was running; the record does not say how the last one ended." ko="기록에서 불러온 호출입니다. 행마다 제목과 도구 아이콘이 있습니다. 하나는 실행 중에 중지됐고, 마지막 호출은 어떻게 끝났는지 기록에 없습니다." />}>
+        <div style={{ width: '100%', maxWidth: 560 }}>
+          <ToolCall name="list_files" title={t({ en: 'List folder', ko: '폴더 목록 보기' })} icon={<FolderOpen />} status="done" summary="src/components" startedAt={0} endedAt={420} />
+          <ToolCall name="read_file" title={t({ en: 'Read file', ko: '파일 읽기' })} icon={<FileText />} status="stopped" summary="logs/build.log" startedAt={0} endedAt={3_200}>
+            <Text variant="subhead">{t({ en: 'Stopped by you', ko: '사용자가 중지함' })}</Text>
+          </ToolCall>
+          <ToolCall name="rg" title={t({ en: 'Search file contents', ko: '파일 내용 찾기' })} icon={<Search />} status="done" count={12} summary="useOverlayLifecycle" startedAt={0} endedAt={1_900} />
+          <ToolCall name="run_tests" title={t({ en: 'Run tests', ko: '테스트 실행' })} icon={<Terminal />} status="unknown" summary="pnpm test" />
+        </div>
       </Demo>
       <Usage example={ConversationToolCall} code={conversationToolCallSrc} />
     </Section>
@@ -177,8 +187,8 @@ function Tasks() {
   };
   return (
     <Section id="task-list" refs={['TaskList', 'TaskItem']} title={t({ en: 'Task list', ko: '작업 목록' })} intro={<L
-      en={<>An agent's plan, step by step: each step's state, its title, and a clock while it runs or waits for the user, or the time it took. Several steps can run at once, so a neutral line joins them, with no current step. What a step did goes under it, each tool call opening and folding on its own. With <Code>onClick</Code> a step is a button for selecting it, independently of its state: the app shows that step's details. The state and the times are the app's.</>}
-      ko={<>에이전트의 계획을 단계별로 보여 줍니다. 단계마다 상태, 제목, 실행 중이거나 사용자의 응답을 기다리는 동안은 타이머, 끝나면 걸린 시간이 나옵니다. 여러 단계가 동시에 실행될 수 있으므로, 단계 사이는 중립색 선으로 잇고 현재 단계를 따로 두지 않습니다. 단계가 한 일은 그 아래에 놓이고, 도구 호출은 각자 접고 펼 수 있습니다. <Code>onClick</Code>을 지정하면 단계가 버튼이 되어, 상태와 상관없이 그 단계를 선택할 수 있습니다. 앱은 선택한 단계의 상세를 보여 줍니다. 상태와 시간은 앱이 정합니다.</>} />}>
+      en={<>An agent's plan, step by step: each step's state, its title, and a clock while it runs or waits for the user, or the time it took. Several steps can run at once, so a neutral line joins them, with no current step. What a step did goes under it, each tool call opening and folding on its own. With <Code>onClick</Code> a step is a button for selecting it, independently of its state: the app shows that step's details. The state and the times are the app's: a step that ran but stopped before it finished is <Code>stopped</Code>, and one whose record does not say how it ended is <Code>unknown</Code>.</>}
+      ko={<>에이전트의 계획을 단계별로 보여 줍니다. 단계마다 상태, 제목, 실행 중이거나 사용자의 응답을 기다리는 동안은 타이머, 끝나면 걸린 시간이 나옵니다. 여러 단계가 동시에 실행될 수 있으므로, 단계 사이는 중립색 선으로 잇고 현재 단계를 따로 두지 않습니다. 단계가 한 일은 그 아래에 놓이고, 도구 호출은 각자 접고 펼 수 있습니다. <Code>onClick</Code>을 지정하면 단계가 버튼이 되어, 상태와 상관없이 그 단계를 선택할 수 있습니다. 앱은 선택한 단계의 상세를 보여 줍니다. 상태와 시간은 앱이 정합니다. 실행했지만 끝나기 전에 멈춘 단계는 <Code>stopped</Code>, 어떻게 끝났는지 기록에 없는 단계는 <Code>unknown</Code>입니다.</>} />}>
       <Demo col data-demo="task-list" caption={<L en="Run again restarts the second step: its clock counts up, and after 3 seconds it is done and the next one waits for you. Add a step opens a row at the end." ko="다시 실행을 누르면 두 번째 단계가 처음부터 다시 시작됩니다. 타이머가 올라가다가 3초 뒤에 완료되고, 다음 단계가 응답을 기다립니다. 단계 추가를 누르면 끝에 행이 펼쳐집니다." />}>
         <div style={{ width: '100%', maxWidth: 560 }}>
           <TaskList aria-label={t({ en: 'Plan', ko: '계획' })}>
@@ -202,6 +212,16 @@ function Tasks() {
           <Button size="sm" variant="neutral" onClick={() => setRun((r) => ({ at: Date.now(), n: r.n + 1 }))}>{t({ en: 'Run again', ko: '다시 실행' })}</Button>
           <Button size="sm" variant="neutral" onClick={() => setExtra((x) => !x)}>{extra ? t({ en: 'Remove the step', ko: '단계 빼기' }) : t({ en: 'Add a step', ko: '단계 추가' })}</Button>
         </Stack>
+      </Demo>
+      <Demo col data-demo="task-list-record" caption={<L en="A plan loaded from a record: you stopped the second step, and the third was still marked in progress when the turn ended, so the record does not say how that step ended." ko="기록에서 불러온 계획입니다. 두 번째 단계는 사용자가 중지했고, 세 번째 단계는 진행 중으로 표시된 채 턴이 끝나서 어떻게 끝났는지 기록에 없습니다." />}>
+        <div style={{ width: '100%', maxWidth: 560 }}>
+          <TaskList aria-label={t({ en: 'Plan loaded from a record', ko: '기록에서 불러온 계획' })}>
+            <TaskItem key="read" title={titles.read} status="done" startedAt={0} endedAt={12_400} />
+            <TaskItem key="fix" title={titles.fix} status="stopped" startedAt={0} endedAt={41_000} description={t({ en: 'Stopped by you', ko: '사용자가 중지함' })} />
+            <TaskItem key="test" title={titles.test} status="unknown" description={t({ en: 'Still in progress when the turn ended', ko: '진행 중인 채로 턴이 끝남' })} />
+            <TaskItem key="deploy" title={titles.deploy} />
+          </TaskList>
+        </div>
       </Demo>
       <Usage example={ConversationTaskList} code={conversationTaskListSrc} />
     </Section>

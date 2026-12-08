@@ -1049,9 +1049,23 @@
 @media (hover: hover) { .sg-toolcall__trigger:hover { background: var(--sg-fill); } }
 .sg-toolcall__trigger:active { background: var(--sg-fill-strong); }
 .sg-toolcall__trigger:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }   /* inside: rows stack 0 px apart */
-.sg-toolcall__title { grid-column: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* clipped across (not down: the line's glyphs keep their height) so that, where the parts' least widths do not fit,
+   they are cut at the column's end rather than run under the time */
+.sg-toolcall__title { grid-column: 1; display: flex; align-items: center; gap: 8px; min-width: 0; overflow-x: clip; }
 .sg-toolcall__title > .sg-statusdot { vertical-align: 0; }
 .sg-toolcall__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--sg-font-mono); font-size: 13px; }
+/* a title (#377): the reader's words first, the tool's own name after it in the secondary colour. As the row narrows
+   the summary goes first (it grows from a 0 basis), then the name (it shrinks a thousand times faster) down to its
+   first four characters and an ellipsis (a hidden copy of them shares the name's grid cell and sets its least width),
+   then the title */
+.sg-toolcall__icon { flex: none; display: inline-flex; width: 16px; height: 16px; color: var(--sg-label-secondary); }
+.sg-toolcall__icon > svg, .sg-toolcall__icon > :only-child > svg { width: 16px; height: 16px; }
+.sg-toolcall__label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-toolcall[data-titled] > .sg-toolcall__head .sg-toolcall__name { display: inline-grid; flex-shrink: 1000; min-width: auto; overflow: visible; color: var(--sg-label-secondary); }
+.sg-toolcall__name-text { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sg-toolcall__name-least { grid-area: 1 / 1; visibility: hidden; }
+/* the details and the error start under the first text: after the mark, and after the icon when the call has one */
+.sg-toolcall[data-icon] > .sg-toolcall__error, .sg-toolcall[data-icon] > .sg-toolcall__panel > .sg-toolcall__content { padding-inline-start: 52px; }
 .sg-toolcall__count { flex: none; margin-inline-start: -4px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
 .sg-toolcall__summary { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sg-label-secondary); }
 .sg-toolcall__chevron { grid-column: 3; flex: none; width: 16px; height: 16px; color: var(--sg-label-tertiary); }
