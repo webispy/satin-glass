@@ -20,14 +20,20 @@ describe('StatusDot', () => {
     expect(img.tabIndex).toBe(-1);
   });
   it('each state draws its own shape, the same on the server', () => {
-    const shapes = (['idle', 'running', 'done', 'failed', 'waiting', 'skipped'] as const).map((status) => {
+    const shapes = (['idle', 'running', 'done', 'failed', 'waiting', 'skipped', 'stopped', 'unknown'] as const).map((status) => {
       const html = renderToString(createElement(StatusDot, { status }));
       const { container } = render(<StatusDot status={status} />);
       expect(container.innerHTML).toBe(html);
       cleanup();
-      return [...html.matchAll(/class="sg-statusdot__(\w+)"/g)].map((m) => m[1]).join('+');
+      return [...html.matchAll(/class="sg-statusdot__(\w+)[" ]/g)].map((m) => m[1]).join('+');
     });
-    expect(shapes).toEqual(['svg+ring', 'svg+ring+core', 'svg+disc+ink', 'svg+disc+ink', 'svg+ring+mark', 'svg+ring+mark']);
+    expect(shapes).toEqual(['svg+ring', 'svg+ring+core', 'svg+disc+ink', 'svg+disc+ink', 'svg+ring+mark', 'svg+ring+mark', 'svg+stop', 'svg+ring']);
+    /* stopped: a square with no ring (a ringed square reads as running's dot); unknown: a ring of eight dashes */
+    const { container } = render(<><StatusDot status="stopped" /><StatusDot status="unknown" /></>);
+    expect(container.querySelector('[data-status="stopped"] .sg-statusdot__ring')).toBeNull();
+    expect(container.querySelector('[data-status="stopped"] rect')).toBeTruthy();
+    const dashed = container.querySelector('[data-status="unknown"] .sg-statusdot__ring')!;
+    expect(dashed.getAttribute('class')).toBe('sg-statusdot__ring sg-statusdot__ring--dashed'); expect(dashed.getAttribute('pathLength')).toBe('32');
     /* the tick and the exclamation are different glyphs */
     const ink = (status: 'done' | 'failed') => render(<StatusDot status={status} />).container.querySelector('.sg-statusdot__ink')!.getAttribute('d');
     expect(ink('done')).not.toBe(ink('failed'));

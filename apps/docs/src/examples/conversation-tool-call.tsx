@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CodeBlock, KeyValueList, ToolCall } from '@satin-glass/react';
+import { FolderOpen } from 'lucide-react';
 
 export default function Example() {
   /* times are the app's, in Unix epoch ms (from the server, with clockOffset if this device's clock may be off) */
@@ -8,6 +9,8 @@ export default function Example() {
     <div>
       {/* the least to set: a row with the call's state */}
       <ToolCall name="list_files" status="done" />
+      {/* a title in the reader's words first, the tool's own name after it; the tool's icon before the title */}
+      <ToolCall name="list_files" title="List folder" icon={<FolderOpen />} status="done" summary="src/components" startedAt={0} endedAt={420} />
       {/* with details: closed until opened; the arguments and the result with their own times */}
       <ToolCall name="read_file" status="done" summary="src/app.ts" startedAt={0} endedAt={380}
         input={{ content: <CodeBlock label="JSON" code={'{ "path": "src/app.ts" }'} />, durationMs: 12 }}
@@ -24,6 +27,9 @@ export default function Example() {
       <ToolCall name="git_push" status="failed" summary="origin main" startedAt={0} endedAt={2_400} error="Rejected: the branch has moved on. Pull first." />
       {/* skipped: it never began */}
       <ToolCall name="deploy" status="skipped" summary="Stopped before it ran" />
+      {/* stopped: it ran and ended before it finished; unknown: the record does not say how it ended */}
+      <ToolCall name="read_file" status="stopped" summary="logs/build.log" startedAt={0} endedAt={3_200} />
+      <ToolCall name="run_tests" status="unknown" summary="pnpm test" />
     </div>
   );
 }

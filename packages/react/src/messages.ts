@@ -82,7 +82,7 @@ const en = {
   thinking: { active: 'Thinking…', thoughtFor: (duration: string) => `Thought for ${duration}`, complete: 'Thinking complete' },
   /** the agent components (#19–#21): a state in words (read in a row's description), and a tool call's details */
   agent: {
-    status: { pending: 'Not started', running: 'Running', waiting: 'Waiting for you', done: 'Done', failed: 'Failed', skipped: 'Not run' },
+    status: { pending: 'Not started', running: 'Running', waiting: 'Waiting for you', done: 'Done', failed: 'Failed', skipped: 'Not run', stopped: 'Stopped', unknown: 'State unknown' },
     input: 'Arguments', output: 'Result',
     /** a group of repeated calls, read in the description after the state (the name keeps the ×2 it shows) */
     calls: (n: number) => plural(n, 'call', 'calls'),
@@ -193,7 +193,7 @@ const ko: Messages = {
   stream: { answering: '답변을 작성하고 있습니다', done: '답변을 완료했습니다', stopped: '답변 작성을 중지했습니다', error: '답변을 완료하지 못했습니다' },
   thinking: { active: '생각 중…', thoughtFor: (duration) => `${duration} 동안 생각함`, complete: '생각 완료' },
   agent: {
-    status: { pending: '시작 전', running: '실행 중', waiting: '응답 대기 중', done: '완료', failed: '실패', skipped: '실행 안 함' },
+    status: { pending: '시작 전', running: '실행 중', waiting: '응답 대기 중', done: '완료', failed: '실패', skipped: '실행 안 함', stopped: '중지됨', unknown: '상태를 알 수 없음' },
     input: '인수', output: '결과',
     calls: (n) => `${n}회 호출`,
     approval: {

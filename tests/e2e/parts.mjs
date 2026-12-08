@@ -14,8 +14,10 @@
 //     behind the bar, at the start and scrolled.
 //   BadgeAnchor (Lists): the badge straddles the top-right corner of what it marks and does not widen it.
 //   StatusDot (Lists): a 12 px mark centred on its line, in a row and inline in a line of text, and 12 px in a
-//     ListItem's leading slot; the four states draw four shapes (ring, ring and dot, disc and tick, disc and
-//     exclamation); a running ring breathes in opacity only (1, 0.5, 1 at 0, 1 and 2 s; size and dot fixed), and with
+//     ListItem's leading slot; the six states shown draw six shapes (ring, ring and dot, disc and tick, disc and
+//     exclamation, a square with no ring for stopped, a dashed ring for unknown), and drawn by the engine at ten times
+//     their size the square is square and the ring has eight dashes, one at the top; a running ring breathes in
+//     opacity only (1, 0.5, 1 at 0, 1 and 2 s; size and dot fixed), every other mark is still, and with
 //     reduced motion holds still at full strength; in forced colours every mark takes the text colour and the tick
 //     the background's (Chromium); in each of the four themes the tick and the exclamation reach 3:1 on their discs and
 //     the rings 3:1 on the surface; hidden from assistive technology beside the row's words, named when it stands alone.
@@ -66,16 +68,36 @@ for (const q of ['rm=0', 'rm=1']) {
     const b = m.getBoundingClientRect(), row = m.parentElement, t = row.classList.contains('sg-text') ? row : row.querySelector('.sg-text');
     const tb = t.getBoundingClientRect(), ring = m.querySelector('.sg-statusdot__ring');
     return { status: m.dataset.status, w: b.width, h: b.height, inline: t === row, mid: +((b.top + b.height / 2) - (tb.top + tb.height / 2)).toFixed(1),
-      parts: [...m.querySelectorAll('svg > [class^="sg-statusdot__"]')].map((x) => x.getAttribute('class').slice(14)).join('+'),
+      parts: [...m.querySelectorAll('svg > [class^="sg-statusdot__"]')].map((x) => x.getAttribute('class').split(' ')[0].slice(14)).join('+'),
+      dash: ring ? getComputedStyle(ring).strokeDasharray : null,
       ink: m.querySelector('.sg-statusdot__ink')?.getAttribute('d') ?? null,
       anim: ring ? getComputedStyle(ring).animationName : null, op: ring ? +getComputedStyle(ring).opacity : null,
       hidden: m.getAttribute('aria-hidden'), role: m.getAttribute('role'), name: m.getAttribute('aria-label') };
   }));
-  const rows = r.slice(0, 4), alone = r[4];
+  const rows = r.slice(0, -1), alone = r.at(-1);
   /* inline, within 0.75 px of the line's centre: on the baseline it sits 1 px high, at `middle` 1.3 px low */
   if (q === 'rm=0') {
     ok('status dot: 12 px, centred on its line (in a row, and inline in a line of text)', alone.inline && r.every((x) => Math.abs(x.w - 12) < 0.1 && Math.abs(x.h - 12) < 0.1 && Math.abs(x.mid) <= (x.inline ? 0.75 : 1.5)), JSON.stringify(r.map((x) => [x.status, x.w, x.inline, x.mid])));
-    ok('status dot: four states, four shapes (the tick and the exclamation differ)', rows.map((x) => `${x.status}:${x.parts}`).join(' ') === 'running:ring+core done:disc+ink failed:disc+ink idle:ring' && rows[1].ink !== rows[2].ink, rows.map((x) => `${x.status}:${x.parts}`).join(' '));
+    ok('status dot: six states, six shapes (the tick and the exclamation differ; stopped a square with no ring, unknown a dashed ring)', rows.map((x) => `${x.status}:${x.parts}`).join(' ') === 'running:ring+core done:disc+ink failed:disc+ink idle:ring stopped:stop unknown:ring' && rows[1].ink !== rows[2].ink && rows[3].dash === 'none' && rows[5].dash !== 'none', JSON.stringify(rows.map((x) => [x.status, x.parts, x.dash])));
+    /* the painted shapes, drawn by the engine at ten times their size: stopped a square, unknown eight separate dashes
+       with one centred at the top */
+    const paint = await demo.evaluate(async (d) => {
+      const draw = async (status) => {
+        const svg = d.querySelector(`.sg-statusdot[data-status="${status}"] svg`).cloneNode(true), src = d.querySelectorAll(`.sg-statusdot[data-status="${status}"] svg *`);
+        [...svg.querySelectorAll('*')].forEach((e, i) => { const cs = getComputedStyle(src[i]); for (const k of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap']) e.style.setProperty(k, cs.getPropertyValue(k)); });
+        svg.setAttribute('width', '120'); svg.setAttribute('height', '120'); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        const img = new Image(); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`; await img.decode();
+        const cv = document.createElement('canvas'); cv.width = cv.height = 120; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 120, 120);
+        return (x, y) => g.getImageData(Math.round(x), Math.round(y), 1, 1).data[3] > 128;
+      };
+      const u = await draw('unknown'), on = [];
+      for (let i = 0; i < 720; i++) { const a = (i / 720) * 2 * Math.PI - Math.PI / 2; on.push(u(60 + 52.5 * Math.cos(a), 60 + 52.5 * Math.sin(a))); }
+      let runs = 0; for (let i = 0; i < 720; i++) if (on[i] && !on[(i + 719) % 720]) runs++;
+      const st = await draw('stopped'); let x0 = 120, x1 = 0, y0 = 120, y1 = 0;
+      for (let y = 0; y < 120; y += 2) for (let x = 0; x < 120; x += 2) if (st(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      return { dashes: runs, top: on[0] && on[2] && on[718], square: [x1 - x0, y1 - y0], ringless: !st(60, 4) };
+    });
+    ok('status dot: painted — unknown eight dashes with one at the top, stopped a square about 9.5 units wide with no ring', paint.dashes === 8 && paint.top && Math.abs(paint.square[0] - paint.square[1]) <= 2 && Math.abs(paint.square[0] - 95) <= 4 && paint.ringless, JSON.stringify(paint));
     ok('status dot: hidden beside the row\'s words, an image named when it stands alone', rows.every((x) => x.hidden === 'true' && !x.role) && alone.role === 'img' && !!alone.name && alone.hidden === null, JSON.stringify(r.map((x) => [x.hidden, x.role, x.name])));
     /* the breathing, sampled at set times of its cycle: the ring's opacity changes, its size and the dot's do not */
     const br = await demo.evaluate((d) => {
@@ -85,8 +107,8 @@ for (const q of ['rm=0', 'rm=1']) {
       return [0, 1000, 2000].map((t) => { a.currentTime = t; const rb = ring.getBoundingClientRect(), cb = core.getBoundingClientRect();
         return { t, op: +(+getComputedStyle(ring).opacity).toFixed(2), ring: +rb.width.toFixed(2), core: +cb.width.toFixed(2), coreOp: +getComputedStyle(core).opacity }; });
     });
-    const idleAnim = rows[3].anim;
-    ok('status dot: a running ring breathes in opacity, 1 → 0.5 → 1 over 2 s, its size and the dot fixed (an idle one still)', !!br && br[0].op === 1 && br[1].op === 0.5 && br[2].op === 1 && new Set(br.map((x) => x.ring)).size === 1 && new Set(br.map((x) => x.core)).size === 1 && br.every((x) => x.coreOp === 1) && idleAnim === 'none', JSON.stringify([br, idleAnim]));
+    const still = await demo.evaluate((d) => [...d.querySelectorAll('.sg-statusdot:not([data-status="running"])')].map((m) => m.getAnimations({ subtree: true }).length));
+    ok('status dot: a running ring breathes in opacity, 1 → 0.5 → 1 over 2 s, its size and the dot fixed (every other mark still)', !!br && br[0].op === 1 && br[1].op === 0.5 && br[2].op === 1 && new Set(br.map((x) => x.ring)).size === 1 && new Set(br.map((x) => x.core)).size === 1 && br.every((x) => x.coreOp === 1) && still.every((n) => n === 0), JSON.stringify([br, still]));
     /* in a ListItem's leading slot, whose icon rule sizes an svg to 18 px, the mark stays 12 */
     const slot = await demo.evaluate((d) => {
       const host = document.createElement('div'); host.className = 'sg-list-item__leading'; host.append(d.querySelector('.sg-statusdot').cloneNode(true)); d.append(host);
@@ -111,12 +133,13 @@ for (const q of ['rm=0', 'rm=1']) {
       let e = d, bg = 'rgba(0, 0, 0, 0)';
       while (e && /rgba\(.*, 0\)$|transparent/.test(bg = getComputedStyle(e).backgroundColor)) e = e.parentElement;
       return { bg, run: cs('[data-status="running"] .sg-statusdot__ring', 'stroke'), idle: cs('[data-status="idle"] .sg-statusdot__ring', 'stroke'),
-        done: cs('[data-status="done"] .sg-statusdot__disc', 'fill'), failed: cs('[data-status="failed"] .sg-statusdot__disc', 'fill'), ink: cs('[data-status="done"] .sg-statusdot__ink', 'stroke') };
+        done: cs('[data-status="done"] .sg-statusdot__disc', 'fill'), failed: cs('[data-status="failed"] .sg-statusdot__disc', 'fill'), ink: cs('[data-status="done"] .sg-statusdot__ink', 'stroke'),
+        stop: cs('[data-status="stopped"] .sg-statusdot__stop', 'fill'), unknown: cs('[data-status="unknown"] .sg-statusdot__ring', 'stroke') };
     });
-    out[q] = { tick: ratio(c.ink, c.done), mark: ratio(c.ink, c.failed), running: ratio(c.run, c.bg), idle: ratio(c.idle, c.bg) };
+    out[q] = { tick: ratio(c.ink, c.done), mark: ratio(c.ink, c.failed), running: ratio(c.run, c.bg), idle: ratio(c.idle, c.bg), stopped: ratio(c.stop, c.bg), unknown: ratio(c.unknown, c.bg) };
     await p.close();
   }
-  ok('status dot: 3:1 in every theme — tick and exclamation on their discs, the rings on the surface', Object.values(out).every((r) => Object.values(r).every((v) => v >= 3)), JSON.stringify(out));
+  ok('status dot: 3:1 in every theme — tick and exclamation on their discs, the rings and the stop square on the surface', Object.values(out).every((r) => Object.values(r).every((v) => v >= 3)), JSON.stringify(out));
 }
 if (engine === 'chromium') {
   /* forced colours: ink and paper only, the shapes still apart */
@@ -126,9 +149,10 @@ if (engine === 'chromium') {
     const cs = (s, prop) => getComputedStyle(d.querySelector(s))[prop];
     return { ring: cs('[data-status="running"] .sg-statusdot__ring', 'stroke'), core: cs('[data-status="running"] .sg-statusdot__core', 'fill'), idle: cs('[data-status="idle"] .sg-statusdot__ring', 'stroke'),
       done: cs('[data-status="done"] .sg-statusdot__disc', 'fill'), failed: cs('[data-status="failed"] .sg-statusdot__disc', 'fill'), ink: cs('[data-status="done"] .sg-statusdot__ink', 'stroke'),
+      stop: cs('[data-status="stopped"] .sg-statusdot__stop', 'fill'), unknown: cs('[data-status="unknown"] .sg-statusdot__ring', 'stroke'),
       text: getComputedStyle(d).color, bg: getComputedStyle(document.body).backgroundColor };
   });
-  const ink = new Set([fc.ring, fc.core, fc.idle, fc.done, fc.failed]);
+  const ink = new Set([fc.ring, fc.core, fc.idle, fc.done, fc.failed, fc.stop, fc.unknown]);
   ok('status dot: forced colours — every mark in the text colour, the tick and exclamation in the background colour', ink.size === 1 && fc.ring === fc.text && fc.ink === fc.bg && fc.ink !== fc.done, JSON.stringify(fc));
   await p.close();
 }

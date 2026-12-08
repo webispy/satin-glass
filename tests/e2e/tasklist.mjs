@@ -7,7 +7,8 @@
 // with its own clock; a step added opens over several frames, one removed folds away first, and one given back while
 // it folds opens again from its height; without the check, the times end 8 px from the end; what a step did (its tool
 // calls) sits under the row, their marks under the step's title; at 390 px nothing runs out of the card; the four
-// themes (contrast of the title, a pending title, the time and the description) and forced colours.
+// themes (contrast of the title, a pending title, the time and the description) and forced colours. A plan from a
+// record (#376): stopped and unknown steps, still and with no clock.
 // usage: node tests/e2e/tasklist.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, controls, css
 import * as pw from './pw.mjs';
@@ -188,6 +189,22 @@ for (const fallback of [false, true]) {
   }, fallback);
   ok(`no check${fallback ? ', no subgrid' : ''}: the clock and the time taken end 8 px from the end`, ends.length === 2 && ends.every((x) => x === 8), JSON.stringify(ends));
   ok(`no check${fallback ? ', no subgrid' : ''}: no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- a plan from a record (#376): stopped and unknown, still, with no clock; the time taken of a stopped step ---- */
+{
+  const { p, ctx, errs } = await open('rm=0&lang=ko');
+  const rec = p.locator('[data-demo="task-list-record"]');
+  await rec.scrollIntoViewIfNeeded();
+  const rows = await rec.evaluate((d) => [...d.querySelectorAll('.sg-tasklist > .sg-tasklist__item')].map((li) => {
+    const dot = li.querySelector('.sg-statusdot'), line = li.querySelector('.sg-tasklist__line');
+    const said = (e) => { const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+    return { said: said(line), dot: [dot.dataset.status, dot.getAnimations({ subtree: true }).length], timer: !!li.querySelector('[role="timer"]'), h: Math.round(li.querySelector('.sg-tasklist__head').getBoundingClientRect().height) };
+  }));
+  ok('record: each step says its state after its title, the stopped one its time', JSON.stringify(rows.map((r) => r.said)) === JSON.stringify(['저장소 읽기, 완료, 12초', '수정 코드 작성, 중지됨, 41초', '테스트 실행, 상태를 알 수 없음', '배포, 시작 전']), JSON.stringify(rows.map((r) => r.said)));
+  ok('record: stopped and unknown hold still, with no clock; rows 36 px', JSON.stringify(rows.map((r) => r.dot)) === JSON.stringify([['done', 0], ['stopped', 0], ['unknown', 0], ['pending', 0]].map(([s, n]) => [s === 'pending' ? 'idle' : s, n])) && rows.every((r) => !r.timer && r.h === 36), JSON.stringify(rows));
+  ok('record: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 

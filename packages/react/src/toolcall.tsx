@@ -15,8 +15,14 @@ import { messagesFor, useLocaleOf } from './messages';
 import { StatusDot } from './controls';
 import { ElapsedClock, formatSpan, spanOf, usable, useFold, wordsLocale } from './elapsed';
 
-/** a tool call's state: running, done, failed, or skipped (it never ran: skipped, or cancelled before it started) */
-export type ToolCallStatus = 'running' | 'done' | 'failed' | 'skipped';
+/* the characters as a reader sees them (an accent and its letter are one), where the browser can tell */
+const graphemes = (s: string) => typeof Intl !== 'undefined' && 'Segmenter' in Intl
+  ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s), (x) => x.segment) : Array.from(s);
+
+/** a tool call's state: running, done, failed, skipped (it never ran: skipped, or cancelled before it started), stopped
+    (it ran but stopped before it finished: stopped by a person or the agent, or by the run around it ending), or
+    unknown (the record does not say how it ended) */
+export type ToolCallStatus = 'running' | 'done' | 'failed' | 'skipped' | 'stopped' | 'unknown';
 
 /** one part of a call's details: what it holds, and how long that part took */
 export type ToolCallSection = {
@@ -26,10 +32,18 @@ export type ToolCallSection = {
   durationMs?: number;
 };
 
-export type ToolCallProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-  /** the tool's name, in the monospace font */
+export type ToolCallProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'title'> & {
+  /** the tool's own name, in the monospace font; after `title` when a title that is not blank is given */
   name: string;
-  /** the call's state (required: a call loaded from history is never shown running by default) */
+  /** what the call does, in the reader's words ("List folder"), first on the row; the tool's `name` follows it in the
+      secondary colour. When it is left out or blank, the row starts with the name. (It replaces HTML's `title`
+      attribute: put a tooltip for the row on a wrapper) */
+  title?: string;
+  /** a small icon for the tool, after the status mark (16 px, in the secondary colour for an icon drawn in
+      `currentColor`). Decoration only, hidden from screen readers: it must not hold anything that takes focus */
+  icon?: ReactNode;
+  /** the call's state (required: a call loaded from history is never shown running by default). 'stopped' and
+      'unknown' are the app's to give: the row does not infer them from its times */
   status: ToolCallStatus;
   /** 2 or more: a group of repeated calls of this tool ("read_file ×2"), with the calls nested as children; its
       `status` and times are the group's, given by the app. Left out (or under 2), one call */
@@ -41,8 +55,9 @@ export type ToolCallProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** when it started, in Unix epoch milliseconds; while running, the row's clock counts from it (no clock when left
       out) */
   startedAt?: number;
-  /** when it ended, in Unix epoch milliseconds; with `startedAt`, the time it took is shown once it has finished (no
-      time when either is left out) */
+  /** when it ended, in Unix epoch milliseconds; with `startedAt`, the time it took is shown while the call is done,
+      failed, stopped or unknown (no time when either is left out or not a finite number, or when `endedAt` is before
+      `startedAt`) */
   endedAt?: number;
   /** the server's clock minus this device's, in milliseconds (default 0), for a `startedAt` from the server: the
       running clock reads the same after a reload on a device whose clock is off */
@@ -70,7 +85,7 @@ export type ToolCallProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
 /** A call an agent made to a tool: a row with its state, name, main argument and time, folding out its arguments,
     result and other details. Repeated calls of one tool are a ToolCall with `count`, the calls inside it. */
 export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps>(function ToolCall(
-  { name, status, count, summary, error, startedAt, endedAt, clockOffset, input, output, children, open: openProp, defaultOpen = false, onOpenChange, labels = {}, locale, className, ...rest }, ref,
+  { name, title, icon, status, count, summary, error, startedAt, endedAt, clockOffset, input, output, children, open: openProp, defaultOpen = false, onOpenChange, labels = {}, locale, className, ...rest }, ref,
 ) {
   const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
   const words = messagesFor(loc).agent;
@@ -83,6 +98,16 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
   const span = status === 'running' || status === 'skipped' ? null : spanOf(startedAt, endedAt);
   /* an error belongs to a failure: a call retried (running again) with the old error still set does not show it */
   const failure = status === 'failed' && error ? error : undefined;
+  const titled = typeof title === 'string' && title.trim() !== '';
+  const hasIcon = icon !== undefined && icon !== null && icon !== false;
+  /* after a title, the name keeps its first four characters and an ellipsis (or all of a short name), whatever the
+     count and the gaps around it take (#377): a hidden copy of them, in the same grid cell as the name, is the name's
+     least width. The name itself stays one piece of text, so it is read and found as one word */
+  const chars = titled ? graphemes(name) : [];
+  const nameText = titled ? <>
+    <span className="sg-toolcall__name-text">{name}</span>
+    <span className="sg-toolcall__name-least" aria-hidden="true">{chars.length > 4 ? `${chars.slice(0, 4).join('')}…` : name}</span>
+  </> : name;
 
   /* the description: the state, the number of calls, the time taken (in words), each in the language of the words
      it is written in; the error has its own line and is read after it */
@@ -100,7 +125,9 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
     <>
       <span className="sg-toolcall__title">
         <StatusDot status={status} />{' '}
-        <bdi className="sg-toolcall__name">{name}</bdi>
+        {hasIcon && <span className="sg-toolcall__icon" aria-hidden="true">{icon}</span>}
+        {titled && <><span className="sg-toolcall__label">{title}</span>{' '}</>}
+        <bdi className="sg-toolcall__name">{nameText}</bdi>
         {many > 0 && <>{' '}<span className="sg-toolcall__count">×{many}</span></>}
         {summary && <>{' '}<span className="sg-toolcall__summary">{summary}</span></>}
       </span>
@@ -122,7 +149,7 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
   );
 
   return (
-    <div ref={mergeRefs(root, ref)} className={cx('sg-toolcall', className)} data-status={status} data-open={(hasDetails && open) || undefined} {...rest}>
+    <div ref={mergeRefs(root, ref)} className={cx('sg-toolcall', className)} data-status={status} data-titled={titled || undefined} data-icon={hasIcon || undefined} data-open={(hasDetails && open) || undefined} {...rest}>
       <div className="sg-toolcall__head">
         {hasDetails ? (
           <button ref={trigger} type="button" className="sg-toolcall__line sg-toolcall__trigger" aria-expanded={open} aria-controls={`${id}-p`}

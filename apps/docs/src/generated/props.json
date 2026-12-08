@@ -1608,7 +1608,7 @@
     "type": "StatusDotStatus",
     "required": true,
     "default": null,
-    "description": "The state: 'idle' an empty ring (not started, or nothing there), 'running' a ring that breathes around a dot, 'waiting' a still ring with two pause bars (stopped for the user), 'done' a disc with a tick, 'failed' a disc with an exclamation mark, 'skipped' an empty ring struck through (did not run, or will not). Shape as well as colour sets them apart."
+    "description": "The state: 'idle' an empty ring (not started, or nothing there), 'running' a ring that breathes around a dot, 'waiting' a still ring with two pause bars (paused for the user's answer), 'done' a disc with a tick, 'failed' a disc with an exclamation mark, 'skipped' an empty ring struck through (did not run, or will not), 'stopped' a filled square (it ran and was stopped before it finished), 'unknown' a dashed ring (the record does not say how it ended). Shape as well as colour sets them apart."
    },
    {
     "name": "label",
@@ -7995,14 +7995,28 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "The tool's name, in the monospace font."
+    "description": "The tool's own name, in the monospace font; after `title` when a title that is not blank is given."
+   },
+   {
+    "name": "title",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "What the call does, in the reader's words (\"List folder\"), first on the row; the tool's `name` follows it in the secondary colour. When it is left out or blank, the row starts with the name. (It replaces HTML's `title` attribute: put a tooltip for the row on a wrapper)."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A small icon for the tool, after the status mark (16 px, in the secondary colour for an icon drawn in `currentColor`). Decoration only, hidden from screen readers: it must not hold anything that takes focus."
    },
    {
     "name": "status",
     "type": "ToolCallStatus",
     "required": true,
     "default": null,
-    "description": "The call's state (required: a call loaded from history is never shown running by default)."
+    "description": "The call's state (required: a call loaded from history is never shown running by default). 'stopped' and 'unknown' are the app's to give: the row does not infer them from its times."
    },
    {
     "name": "count",
@@ -8037,7 +8051,7 @@
     "type": "number",
     "required": false,
     "default": null,
-    "description": "When it ended, in Unix epoch milliseconds; with `startedAt`, the time it took is shown once it has finished (no time when either is left out)."
+    "description": "When it ended, in Unix epoch milliseconds; with `startedAt`, the time it took is shown while the call is done, failed, stopped or unknown (no time when either is left out or not a finite number, or when `endedAt` is before `startedAt`)."
    },
    {
     "name": "clockOffset",
@@ -8175,7 +8189,7 @@
     "type": "TaskStatus",
     "required": false,
     "default": null,
-    "description": "The step's state (default 'pending')."
+    "description": "The step's state (default 'pending', a step known not to have started; 'unknown' for a record that does not say how it ended). 'stopped' and 'unknown' are the app's to give: the row does not infer them from its times."
    },
    {
     "name": "description",
@@ -8196,7 +8210,7 @@
     "type": "number",
     "required": false,
     "default": null,
-    "description": "When it ended, in Unix epoch milliseconds; with `startedAt`, the time it took is shown once it is done or has failed (no time when either is left out)."
+    "description": "When it ended, in Unix epoch milliseconds; with `startedAt`, the time it took is shown while the step is done, failed, stopped or unknown (no time when either is left out or not a finite number, or when `endedAt` is before `startedAt`)."
    },
    {
     "name": "clockOffset",
@@ -9890,8 +9904,8 @@
  "StatusDotStatus": {
   "kind": "alias",
   "category": "controls",
-  "description": "A row's state, each with its own shape and tone: not run or unset, running, done or failed.",
-  "definition": "type StatusDotStatus = 'idle' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped'"
+  "description": "A row's state, each with its own shape and tone: not run or unset, running, waiting, done, failed, skipped, stopped or unknown.",
+  "definition": "type StatusDotStatus = 'idle' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped' | 'stopped' | 'unknown'"
  },
  "StatusDotProps": {
   "kind": "props",
@@ -11193,8 +11207,8 @@
  "ToolCallStatus": {
   "kind": "alias",
   "category": "data",
-  "description": "A tool call's state: running, done, failed, or skipped (it never ran: skipped, or cancelled before it started).",
-  "definition": "type ToolCallStatus = 'running' | 'done' | 'failed' | 'skipped'"
+  "description": "A tool call's state: running, done, failed, skipped (it never ran: skipped, or cancelled before it started), stopped (it ran but stopped before it finished: stopped by a person or the agent, or by the run around it ending), or unknown (the record does not say how it ended).",
+  "definition": "type ToolCallStatus = 'running' | 'done' | 'failed' | 'skipped' | 'stopped' | 'unknown'"
  },
  "ToolCallSection": {
   "kind": "type",
@@ -11226,8 +11240,8 @@
  "TaskStatus": {
   "kind": "alias",
   "category": "data",
-  "description": "A step's state: not started yet, running, waiting for the user, done, failed, or skipped (it never ran: skipped, or cancelled before it started).",
-  "definition": "type TaskStatus = 'pending' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped'"
+  "description": "A step's state: not started yet, running, waiting for the user, done, failed, skipped (it never ran: skipped, or cancelled before it started), stopped (it ran but stopped before it finished: stopped by a person or the agent, or by the run around it ending), or unknown (the record does not say how it ended).",
+  "definition": "type TaskStatus = 'pending' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped' | 'stopped' | 'unknown'"
  },
  "TaskListProps": {
   "kind": "props",
