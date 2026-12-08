@@ -172,7 +172,9 @@ function ToolCalls() {
 }
 
 /* a plan that runs while the page is open: the second step finishes 3 s after Run again and the next one waits for
-   the user; Add a step and Remove the step open and fold a row before the last one (its line runs on to the next) */
+   the user; Add a step and Remove the step open and fold the last row, not one before another: such a row draws its
+   joining line past its own end, WebKit counts that line in the row's scroll height, and the row opens past its
+   resting height (#387) */
 function Tasks() {
   const t = useT();
   const [run, setRun] = useState(() => ({ at: Date.now(), n: 0 }));
@@ -190,7 +192,7 @@ function Tasks() {
     <Section id="task-list" refs={['TaskList', 'TaskItem']} title={t({ en: 'Task list', ko: '작업 목록' })} intro={<L
       en={<>An agent's plan, step by step: each step's state, its title, and a clock while it runs or waits for the user, or the time it took. Several steps can run at once, so a neutral line joins them, with no current step. What a step did goes under it, each tool call opening and folding on its own. With <Code>onClick</Code> a step is a button for selecting it, independently of its state: the app shows that step's details. The state and the times are the app's: a step that ran but stopped before it finished is <Code>stopped</Code>, and one whose record does not say how it ended is <Code>unknown</Code>.</>}
       ko={<>에이전트의 계획을 단계별로 보여 줍니다. 단계마다 상태, 제목, 실행 중이거나 사용자의 응답을 기다리는 동안은 타이머, 끝나면 걸린 시간이 나옵니다. 여러 단계가 동시에 실행될 수 있으므로, 단계 사이는 중립색 선으로 잇고 현재 단계를 따로 두지 않습니다. 단계가 한 일은 그 아래에 놓이고, 도구 호출은 각자 접고 펼 수 있습니다. <Code>onClick</Code>을 지정하면 단계가 버튼이 되어, 상태와 상관없이 그 단계를 선택할 수 있습니다. 앱은 선택한 단계의 상세를 보여 줍니다. 상태와 시간은 앱이 정합니다. 실행했지만 끝나기 전에 멈춘 단계는 <Code>stopped</Code>, 어떻게 끝났는지 기록에 없는 단계는 <Code>unknown</Code>입니다.</>} />}>
-      <Demo col data-demo="task-list" caption={<L en="Run again restarts the second step: its clock counts up, and after 3 seconds it is done and the next one waits for you. Add a step opens a row before the last one." ko="다시 실행을 누르면 두 번째 단계가 처음부터 다시 시작됩니다. 타이머가 올라가다가 3초 뒤에 완료되고, 다음 단계가 응답을 기다립니다. 단계 추가를 누르면 마지막 단계 앞에 행이 펼쳐집니다." />}>
+      <Demo col data-demo="task-list" caption={<L en="Run again restarts the second step: its clock counts up, and after 3 seconds it is done and the next one waits for you. Add a step opens a row at the end." ko="다시 실행을 누르면 두 번째 단계가 처음부터 다시 시작됩니다. 타이머가 올라가다가 3초 뒤에 완료되고, 다음 단계가 응답을 기다립니다. 단계 추가를 누르면 맨 끝에 행이 펼쳐집니다." />}>
         <div style={{ width: '100%', maxWidth: 560 }}>
           <TaskList aria-label={t({ en: 'Plan', ko: '계획' })}>
             <TaskItem key="read" {...step('read')} title={titles.read} status="done" startedAt={0} endedAt={12_400}>
@@ -204,8 +206,8 @@ function Tasks() {
               description={done ? t({ en: '5 of 5 files', ko: '파일 5개 중 5개' }) : t({ en: '2 of 5 files', ko: '파일 5개 중 2개' })} />
             <TaskItem key="ask" {...step('ask')} title={titles.ask} status={done ? 'waiting' : 'pending'} startedAt={done ? run.at + 3_000 : undefined} />
             <TaskItem key="test" {...step('test')} title={titles.test} />
-            {extra && <TaskItem key="notes" {...step('notes')} title={titles.notes} />}
             <TaskItem key="deploy" {...step('deploy')} title={titles.deploy} status="skipped" description={t({ en: 'Not part of this change', ko: '이번 변경에는 포함되지 않음' })} />
+            {extra && <TaskItem key="notes" {...step('notes')} title={titles.notes} />}
           </TaskList>
         </div>
         <Text variant="subhead" style={{ color: 'var(--sg-label-secondary)' }}>{t({ en: 'Selected: ', ko: '선택한 단계: ' })}{titles[selected] ?? ''}</Text>
