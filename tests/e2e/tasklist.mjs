@@ -132,25 +132,45 @@ const rowsOf = (demo, dir = 'ltr') => demo.evaluate((d, dir) => [...d.querySelec
   const add = await watch('단계 추가');
   const mid = add.out.filter((v) => v !== null && v > 0 && v < 39.5);
   ok('added: the row opens over several frames and rests whole', mid.length >= 3 && add.out.slice(0, 4).every((v, i, a) => i === 0 || v >= a[i - 1]) && add.rest === 40 && add.kept === '', JSON.stringify(add));
+  /* the smooth spring's own overshoot (about 3 %) and no more, settling with no jump: a target taken from a line drawn
+     past the row (#387) made it open to 50 px and snap back to 40 */
+  const steps = add.out.filter((v) => v !== null);
+  ok('added: the row opens no more than 5 % past its resting height and settles without a jump', Math.max(...steps) <= add.rest * 1.05 && Math.abs(steps.at(-1) - steps.at(-2)) <= 1.5, JSON.stringify({ max: Math.max(...steps), out: add.out }));
   const drop = await watch('단계 빼기');
   const folding = drop.out.filter((v) => v !== null && v > 0 && v < 39.5);
   ok('removed: the row folds over several frames, then goes', folding.length >= 3 && drop.out.at(-1) === null, JSON.stringify(drop));
   /* given back while it folds: it opens again from where it is and rests whole */
-  const back = await demo.evaluate((d) => new Promise((res) => {
-    const btn = (t) => [...d.querySelectorAll('button')].find((x) => x.textContent === t);
-    btn('단계 추가').click();
-    setTimeout(() => {
-      btn('단계 빼기').click();
-      setTimeout(() => {
-        const li = d.querySelector('.sg-tasklist > [data-key$="notes"]'), mid = li.getBoundingClientRect().height;
-        btn('단계 추가').click();
-        const t0 = performance.now(), out = [];
-        const f = () => { const x = d.querySelector('.sg-tasklist > [data-key$="notes"]'); out.push(x ? Math.round(x.getBoundingClientRect().height) : null); if (x && x.style.height !== '' && performance.now() - t0 < 3000) requestAnimationFrame(f); else res({ mid: Math.round(mid), first: out[0], out: out.slice(0, 6), rest: out.at(-1), phase: x?.dataset.phase ?? null, inert: x?.inert, kept: x?.style.height }); };
+  const back = await demo.evaluate((d) => new Promise((res, rej) => {
+    const btn = (t) => { const x = [...d.querySelectorAll('button')].find((b) => b.textContent === t); if (!x) throw new Error(`no button ${t}`); return x; };
+    const row = () => d.querySelector('.sg-tasklist > [data-key$="notes"]');
+    /* frame by frame, not by timers (a slow runner missed the fold): added, at rest; taken away; given back once it is
+       partly folded (8 to 32 px), in the same frame it is read; the same node all along (opened again, not remounted).
+       Each step has 4 s of its own (a runner on one CPU is slow); a watchdog outside the frames ends it if frames stop */
+    let t0 = performance.now(), step = 'add', mid = null, node = null, same = true, done = false;
+    const out = [];
+    const end = (r) => { if (!done) { done = true; clearTimeout(dog); res(r); } };
+    const dog = setTimeout(() => end({ mid, out, rest: null, step, timeout: true }), 15000);
+    const f = () => {
+      if (done) return;
+      try {
+        const x = row(), h = x ? x.getBoundingClientRect().height : null;
+        if (performance.now() - t0 > 4000) { end({ mid, first: out[0] ?? null, out, rest: null, phase: x?.dataset.phase ?? null, inert: x?.inert, kept: x?.style.height, step }); return; }
+        if (step === 'add' && x && x.style.height === '' && !x.dataset.phase) { step = 'drop'; t0 = performance.now(); btn('단계 빼기').click(); }
+        else if (step === 'drop' && x?.dataset.phase === 'leave' && h > 8 && h < 32) { step = 'back'; t0 = performance.now(); mid = Math.round(h); node = x; btn('단계 추가').click(); }
+        else if (step === 'back') {
+          out.push(x ? Math.round(h) : null);
+          if (x !== node) same = false;
+          if (!x || x.style.height === '') { end({ mid, first: out[0], out, rest: out.at(-1), phase: x?.dataset.phase ?? null, inert: x?.inert, kept: x?.style.height, same }); return; }
+        }
         requestAnimationFrame(f);
-      }, 120);
-    }, 700);
+      } catch (e) { done = true; clearTimeout(dog); rej(e); }
+    };
+    try { btn('단계 추가').click(); } catch (e) { clearTimeout(dog); rej(e); return; }
+    requestAnimationFrame(f);
   }));
-  ok('given back while it folds: it opens again from its height and rests whole, not inert', back.mid > 0 && back.mid < 40 && back.first !== null && back.first >= back.mid - 6 && back.rest === 40 && back.phase === null && back.inert === false && back.kept === '', JSON.stringify(back));
+  /* opened again from where it was (within 6 px either way), growing through frames in between, to rest whole */
+  const growing = (back.out ?? []).filter((v) => v !== null && v > back.mid + 1 && v < 39);
+  ok('given back while it folds: the same row opens again from its height, through frames in between, and rests whole, not inert', back.mid > 0 && back.mid < 40 && back.first !== null && Math.abs(back.first - back.mid) <= 6 && growing.length >= 2 && back.same && back.rest === 40 && back.phase === null && back.inert === false && back.kept === '', JSON.stringify({ ...back, out: back.out?.slice(0, 12) }));
   ok('rows in and out: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
@@ -331,21 +351,26 @@ for (const [dir, fallback, width, q, forced] of [['ltr', false, 390, 'rm=1&lang=
   await ctx.close();
 }
 
-/* ---- a wrapped step (motion on), added before the last step (its line runs on to the next): it comes to rest at its
-   full height, the next step right under it; taken away and given back while it folds, the same row opens again from
+/* ---- a wrapped step (motion on), added at the end: it comes to rest at its full height, right under the step before
+   it; taken away and given back while it folds, the same row opens again from
    its height through frames in between ---- */
 {
   const { p, ctx, errs, demo } = await open('rm=0&lang=ko', 1280);
   const KEY = '.sg-tasklist > .sg-tasklist__item[data-key$="notes"]';
   const setWidth = (w) => demo.locator('.sg-tasklist').first().evaluate((l, w) => { l.parentElement.style.maxWidth = `${w}px`; }, w);
-  /* adds the step (or takes it away and gives it back once part folded), all in the page, and samples every frame
-     until it rests: [height, inline height set] per frame, with a deadline from the first click */
-  const run = (mode) => demo.evaluate((d, [KEY, mode]) => new Promise((go) => {
+  /* adds the step (or takes it away and gives it back once partly folded), all in the page, and samples every frame
+     until it rests: [height, inline height set] per frame, with a deadline from the first click, and a watchdog outside
+     the frames in case they stop */
+  const run = (mode) => demo.evaluate((d, [KEY, mode]) => new Promise((resolve, rej) => {
+    let ended = false;
+    const go = (r) => { if (!ended) { ended = true; clearTimeout(dog); resolve(r); } };
+    const dog = setTimeout(() => go({ out, at, done: false, timeout: true }), 10000);
     const btn = (t) => [...d.querySelectorAll('button')].find((b) => b.textContent === t);
     const out = [], t0 = performance.now();
     let node = null, flipped = mode !== 'back', at = null;
     if (mode === 'back') { node = d.querySelector(KEY); btn('단계 빼기').click(); } else btn('단계 추가').click();
-    const f = () => {
+    const f = () => { if (ended) return; try { frame(); } catch (e) { ended = true; clearTimeout(dog); rej(e); } };
+    const frame = () => {
       const li = d.querySelector(KEY), h = li ? Math.round(li.getBoundingClientRect().height * 10) / 10 : null, moving = !!li && li.style.height !== '';
       out.push([h, moving]);
       if (!flipped && li?.dataset.phase === 'leave' && h > 8 && h < 32) { flipped = true; at = h; btn('단계 추가').click(); }
@@ -365,13 +390,13 @@ for (const [dir, fallback, width, q, forced] of [['ltr', false, 390, 'rm=1&lang=
 
   await setWidth(150);
   const add = await run('add');
-  ok('wrap, motion: a wrapped step added before the last comes to rest at its full height', add.done && add.lines >= 2 && add.rest === add.head + 4 && between(add, 0, add.rest) >= 3, JSON.stringify({ ...add, out: add.out.length }));
+  ok('wrap, motion: a wrapped step added at the end comes to rest at its full height', add.done && add.lines >= 2 && add.rest === add.head + 4 && between(add, 0, add.rest) >= 3, JSON.stringify({ ...add, out: add.out.length }));
   const back = await run('back');
   const after = back.out.slice(back.out.findIndex(([h]) => h === back.at) + 1);
   ok('wrap, motion: given back while it folds, the same row opens again from its height through frames in between', back.done && back.same && back.at !== null && after.length > 0 && after[0][0] >= back.at - 8 && after.filter(([h, m]) => m && h > back.at + 1 && h < add.rest - 1).length >= 2 && back.rest === add.rest, JSON.stringify({ at: back.at, same: back.same, after: after.slice(0, 8), rest: back.rest }));
-  /* the step after it stands where it should once the row rests: right under it */
-  const next = await demo.evaluate((d, KEY) => { const li = d.querySelector(KEY), nx = li.nextElementSibling; return [nx?.dataset.key?.endsWith('deploy'), Math.round(nx.getBoundingClientRect().top - li.getBoundingClientRect().bottom), li.style.height]; }, KEY);
-  ok('wrap, motion: the step after it rests right under it, the row with no height of its own left', next[0] && next[1] === 0 && next[2] === '', JSON.stringify(next));
+  /* once at rest: right under the step before it, with no height of its own left */
+  const prev = await demo.evaluate((d, KEY) => { const li = d.querySelector(KEY), pv = li.previousElementSibling; return [pv?.dataset.key?.endsWith('deploy'), Math.round(li.getBoundingClientRect().top - pv.getBoundingClientRect().bottom), li.style.height]; }, KEY);
+  ok('wrap, motion: the row rests right under the step before it, with no height of its own left', prev[0] && prev[1] === 0 && prev[2] === '', JSON.stringify(prev));
   ok('wrap, motion: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
