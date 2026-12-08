@@ -1,8 +1,10 @@
-/* LogView (#25): the bare call (a region named "Log", Search, Wrap and Copy, numbers hidden from screen readers); every
-   line drawn up to 200, the last 50 on the server above that, with no spacer, hydrating cleanly; the name's precedence;
-   Korean by locale; Copy writes every line as a snapshot and, refused, offers that text; no Copy without lines; search
-   by occurrence, said with its line, Enter and Shift+Enter cycling, Escape back to the Search button, Ctrl/Cmd+F
-   inside the log; End asks to follow (again after a decline); Show all lines; the wrap toggle; searching İ, a rewritten last line, Enter before a query settles, counting through trims, stable rows, Escape from the buttons, searchable turned off; huge line numbers wrapped. */
+/* LogView (#25): the bare call (a region named "Log", Search, Wrap and Copy, numbers hidden from screen readers: one
+   gutter column not wrapped (#253), one per row wrapped); every line drawn up to 200, the last 50 on the server above
+   that, with no spacer, hydrating cleanly; the name's precedence; Korean by locale; Copy writes every line as a
+   snapshot and, refused, offers that text; no Copy without lines; search by occurrence, said with its line, Enter and
+   Shift+Enter cycling, Escape back to the Search button, Ctrl/Cmd+F inside the log; End asks to follow (again after a
+   decline); Show all lines; the wrap toggle; searching İ, a rewritten last line, Enter before a query settles,
+   counting through trims, stable rows, Escape from the buttons, searchable turned off; huge line numbers wrapped. */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { act } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -27,8 +29,48 @@ describe('LogView', () => {
     screen.getByRole('button', { name: 'Copy log' });
     const rows = container.querySelectorAll('.sg-logview__line');
     expect(rows.length).toBe(3);
-    expect(rows[1].querySelector('.sg-logview__num')!.getAttribute('aria-hidden')).toBe('true');
-    expect(rows[1].querySelector('.sg-logview__text')!.textContent).toBe('b\tc');
+    /* not wrapped, the numbers are one column beside the rows, hidden from screen readers; the rows hold the text */
+    const gutter = container.querySelector('.sg-logview__gutter')!;
+    expect(gutter.getAttribute('aria-hidden')).toBe('true');
+    expect([...gutter.querySelectorAll('.sg-logview__num')].map((x) => x.textContent)).toEqual(['1', '2', '3']);
+    expect(rows[1].querySelector('.sg-logview__num')).toBeNull();
+    expect(rows[1].textContent).toBe('b\tc');
+  });
+
+  it('wrapped, each row carries its own number, hidden from screen readers; no gutter column', () => {
+    const { container } = render(<LogView lines={['a', 'b']} defaultWrap firstLine={7} />);
+    expect(container.querySelector('.sg-logview__gutter')).toBeNull();
+    const num = container.querySelector('[data-line="8"] .sg-logview__num')!;
+    expect(num.textContent).toBe('8');
+    expect(num.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('windowed, the gutter holds the numbers of the mounted rows, with the same spacers', () => {
+    const { container } = render(<LogView lines={lines(5000)} />);
+    const rows = [...container.querySelectorAll('.sg-logview__line')].map((r) => r.getAttribute('data-line'));
+    const nums = [...container.querySelectorAll('.sg-logview__gutter .sg-logview__num')].map((x) => x.textContent);
+    expect(nums).toEqual(rows);
+    const pads = (sel: string) => [...container.querySelectorAll(`${sel} > .sg-logview__spacer`)].map((x) => (x as HTMLElement).style.height);
+    expect(pads('.sg-logview__gutter')).toEqual(pads('.sg-logview__rows'));
+  });
+
+  it('every line shown, the numbers follow appends and trims in step with the rows', () => {
+    const { container, rerender } = render(<LogView lines={lines(130)} firstLine={60} />);
+    const same = () => {
+      const rows = [...container.querySelectorAll('.sg-logview__line')].map((r) => r.getAttribute('data-line'));
+      expect([...container.querySelectorAll('.sg-logview__gutter .sg-logview__num')].map((x) => x.textContent)).toEqual(rows);
+      return rows;
+    };
+    expect(same()).toHaveLength(130);
+    rerender(<LogView lines={lines(130).slice(5).concat(['x', 'y', 'z'])} firstLine={65} />);
+    const rows = same();
+    expect([rows[0], rows.at(-1)]).toEqual(['65', '192']);
+  });
+
+  it('the gutter numbers a log that starts below zero, across a block boundary', () => {
+    const { container } = render(<LogView lines={lines(70)} firstLine={-66} />);
+    const nums = [...container.querySelectorAll('.sg-logview__gutter .sg-logview__num')].map((x) => Number(x.textContent));
+    expect(nums).toEqual(Array.from({ length: 70 }, (_, i) => i - 66));
   });
 
   it('draws every line up to 200; above that, the last 50 on the server with no spacer, hydrating cleanly', async () => {

@@ -182,14 +182,21 @@
 /* the jump button's room at the bottom, kept while it shows */
 /* the room the jump button covers at the end; the component reads it back as the padding beyond the top's */
 .sg-logview[data-jump] .sg-logview__scroll { padding-block-end: calc(8px + var(--_jump-room)); }
-.sg-logview__lines { position: relative; box-sizing: border-box; min-width: 100%; width: max-content; --_gutter-w: 0px; }
+.sg-logview__lines { position: relative; display: flex; align-items: flex-start; box-sizing: border-box; min-width: 100%; width: max-content; --_gutter-w: 0px; }
+.sg-logview__rows { flex: 1 1 auto; min-width: 0; }
 .sg-logview__lines--numbered { --_gutter-w: calc(var(--_digits, 1) * 1ch + 20px); }
 .sg-logview[data-wrap] .sg-logview__lines { width: auto; }
 .sg-logview__probe { position: absolute; top: 0; left: 0; visibility: hidden; white-space: pre; pointer-events: none; }
 .sg-logview__spacer { display: block; }
 .sg-logview__line { display: flex; min-height: 20px; }
 .sg-logview:not([data-wrap]) .sg-logview__line { height: 20px; overflow-y: clip; }
-.sg-logview__num { position: sticky; left: 0; z-index: 1; flex: none; box-sizing: border-box; width: var(--_gutter-w); padding-inline: 8px 12px; text-align: end; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); background: var(--sg-surface); -webkit-user-select: none; user-select: none; }
+/* the numbers: not wrapped, one column that keeps to the start (one sticky box for the log, not one per row: #253),
+   its numbers a row's height each, laid over the rows' start, which it leaves to them for the pointer: a drag that
+   ends over a number selects to its row's start, as over a number in the row; wrapped, in each row */
+.sg-logview__gutter { position: sticky; left: 0; z-index: 1; flex: none; width: var(--_gutter-w); margin-inline-end: calc(-1 * var(--_gutter-w)); background: var(--sg-surface); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.sg-logview:not([data-wrap]) .sg-logview__lines--numbered .sg-logview__line { padding-inline-start: var(--_gutter-w); }
+.sg-logview__gutter .sg-logview__num { display: block; height: 20px; overflow: hidden; white-space: nowrap; }
+.sg-logview__num { flex: none; box-sizing: border-box; width: var(--_gutter-w); padding-inline: 8px 12px; text-align: end; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); -webkit-user-select: none; user-select: none; }
 .sg-logview__text { flex: 1; min-width: 0; padding-inline: 12px 12px; white-space: pre; }
 .sg-logview__lines--numbered .sg-logview__text { padding-inline-start: 0; }
 .sg-logview[data-wrap] .sg-logview__text { white-space: pre-wrap; overflow-wrap: anywhere; }

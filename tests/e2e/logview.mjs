@@ -7,7 +7,8 @@
 // scroll sideways under a gutter that stays put; wrapping keeps the line in view and fits the width. The four themes
 // (the text and the numbers against the surface), 390 px and right to left. Dropping the oldest half under a paused
 // view clamps its position without moving the line in view or following; the page's follow option off and Jump to end;
-// Escape from the match buttons; a sole match shown again by Enter; forced colours.
+// Escape from the match buttons; a sole match shown again by Enter; forced colours. Not wrapped, the numbers are one
+// sticky gutter column (#253), level with the rows and not selected with them.
 // usage: node tests/e2e/logview.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, css
 import * as pw from './pw.mjs';
@@ -120,6 +121,18 @@ const press = async (p, name) => { await p.locator('[data-demo="log"]').getByRol
   /* sideways: the lines scroll under the gutter, which stays at the start */
   const side = await sc.evaluate((el) => { el.scrollLeft = 300; const v = el.getBoundingClientRect(), num = el.querySelector('.sg-logview__num').getBoundingClientRect(); return { over: el.scrollWidth > el.clientWidth, left: el.scrollLeft, d: Math.round(num.left - v.left) }; });
   ok('not wrapped: lines scroll sideways, the gutter stays at the start', side.over && side.left === 300 && Math.abs(side.d) <= 1, JSON.stringify(side));
+  /* one gutter column (#253): each number level with its row and painted over the text scrolled under it; the
+     numbers are not selected with the text */
+  const gut = await sc.evaluate((el) => {
+    const g = el.querySelector('.sg-logview__gutter'), nums = [...g.querySelectorAll('.sg-logview__num')], rows = [...el.querySelectorAll('.sg-logview__line')];
+    let worst = 0;
+    rows.forEach((r, i) => { worst = Math.max(worst, Math.abs(r.getBoundingClientRect().top - nums[i].getBoundingClientRect().top)); });
+    const same = nums.every((x, i) => x.textContent === rows[i].dataset.line);
+    const vt = el.getBoundingClientRect().top, inView = nums.find((x) => x.getBoundingClientRect().top > vt + 40), nr = inView.getBoundingClientRect();
+    g.style.pointerEvents = 'auto'; const hit = document.elementFromPoint(nr.left + nr.width / 2, nr.top + nr.height / 2); g.style.pointerEvents = '';
+    return { sticky: getComputedStyle(g).position, perRow: el.querySelectorAll('.sg-logview__line .sg-logview__num').length, count: nums.length === rows.length, same, worst, over: g.contains(hit), bg: getComputedStyle(g).backgroundColor };
+  });
+  ok('one sticky gutter, no sticky cell per row: its numbers level with the rows, over the text scrolled under it', gut.sticky === 'sticky' && gut.perRow === 0 && gut.count && gut.same && gut.worst <= 0.5 && gut.over && gut.bg !== 'rgba(0, 0, 0, 0)', JSON.stringify(gut));
   await sc.evaluate((el) => { el.scrollLeft = 0; });
   /* search */
   await sc.focus();
@@ -290,6 +303,28 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
   await ctx.close();
 }
 
+/* a drag by hand from a line's text down across the gutter, paused in the middle of 100,000 lines (#253) */
+{
+  const { p, ctx, errs, sc } = await open();
+  await press(p, '10만 줄');
+  await p.waitForTimeout(300);
+  await moveTo(sc, 0.5);
+  await p.waitForTimeout(400);
+  await sc.evaluate((el) => { el.scrollLeft = 0; });
+  const drag = await sc.evaluate((el) => {
+    const vt = el.getBoundingClientRect().top, rows = [...el.querySelectorAll('.sg-logview__line')].filter((r) => r.getBoundingClientRect().top > vt + 30);
+    const t = rows[0].querySelector('.sg-logview__text').getBoundingClientRect(), g = el.querySelector('.sg-logview__gutter').getBoundingClientRect(), end = rows[4].getBoundingClientRect();
+    return { x0: t.left + 40, y0: t.top + t.height / 2, x1: g.left + g.width / 2, y1: end.top + end.height / 2, lines: rows.slice(1, 4).map((r) => r.dataset.line), above: rows[0].previousElementSibling?.dataset.line, last: rows[4].dataset.line };
+  });
+  await p.evaluate(() => getSelection().removeAllRanges()); /* a press inside a selection would drag it instead */
+  await p.mouse.move(drag.x0, drag.y0); await p.mouse.down(); await p.mouse.move(drag.x1, drag.y1, { steps: 8 }); await p.mouse.up();
+  const picked = await p.evaluate(() => { const t = getSelection().toString(); getSelection().removeAllRanges(); return t; });
+  const texts = await sc.evaluate((el, ls) => ls.map((l) => el.querySelector(`[data-line="${l}"] .sg-logview__text`)?.textContent ?? '?'), [...drag.lines, drag.above, drag.last]);
+  const [far, end] = texts.splice(3);
+  ok('a drag across the gutter selects the lines\' text to the start of the line under the pointer and none of the numbers', texts.every((x) => picked.includes(x)) && !picked.includes(far) && picked.trimEnd().endsWith(texts[2]) && !picked.includes(end.slice(0, 8)) && !picked.includes(`${drag.lines[0]}\n${drag.lines[1]}`), JSON.stringify({ picked: picked.slice(0, 400), lines: drag.lines, texts }));
+  ok('no errors (drag)', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
 await b.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

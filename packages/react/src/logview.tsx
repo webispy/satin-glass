@@ -311,6 +311,30 @@ const Row = /* @__PURE__ */ memo(function Row({ abs, text, hits, active, numbere
   );
 });
 
+/* ---- the numbers, not wrapped: one column beside the rows that keeps to the start as they scroll sideways (one sticky
+   element for the log, not one in every row: a sticky box per row cost about 2 ms a frame while streaming at CPU ×4,
+   #253). Each number is a row's fixed height, with the same spacers as the rows. Wrapped, rows differ in height and
+   nothing scrolls sideways, so each row carries its own number.
+   The numbers come in blocks of NUMS lines keyed by where they start, so a render that moves the range or a spacer redraws
+   only the blocks at the ends (all lines shown, an append would otherwise redraw every number) */
+const NUMS = 64;
+const Nums = /* @__PURE__ */ memo(function Nums({ s, e }: { s: number; e: number }) {
+  const nums: ReactNode[] = [];
+  for (let a = s; a <= e; a++) nums.push(<div key={a} className="sg-logview__num">{a}</div>);
+  return nums;
+});
+const Gutter = /* @__PURE__ */ memo(function Gutter({ s, e, top, bottom }: { s: number; e: number; top: number; bottom: number }) {
+  const nums: ReactNode[] = [];
+  for (let k = Math.floor(s / NUMS) * NUMS; k <= e; k += NUMS) nums.push(<Nums key={k} s={Math.max(s, k)} e={Math.min(e, k + NUMS - 1)} />);
+  return (
+    <div className="sg-logview__gutter" aria-hidden="true">
+      {top > 0 && <div className="sg-logview__spacer" style={{ height: top }} />}
+      {nums}
+      {bottom > 0 && <div className="sg-logview__spacer" style={{ height: bottom }} />}
+    </div>
+  );
+});
+
 const capStyle = (v: number | string | undefined): CSSProperties => ({ maxHeight: v === undefined ? 320 : v });
 type Listeners = { frame: (fromCommit?: boolean) => 'up' | 'down' | null; resize: (e: ResizeObserverEntry[]) => void; jump: () => void; catchUp: () => void; fonts: () => void };
 
@@ -954,7 +978,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   const bottomPad = windowed && installed && n ? Math.max(0, totalH() - topOf(range.e + 1)) : 0;
   const rows: ReactNode[] = [];
   for (let a = range.s; a <= range.e && n; a++) {
-    rows.push(<Row key={a} abs={a} text={lines[a - first]} hits={hitsOf(a)} active={act && act.abs === a ? act.s : -1} numbered={lineNumbers} />);
+    rows.push(<Row key={a} abs={a} text={lines[a - first]} hits={hitsOf(a)} active={act && act.abs === a ? act.s : -1} numbered={lineNumbers && wrap} />);
   }
   const title = label ?? labels.log ?? words.log;
   const name = ariaLabelledby || ariaLabel ? { 'aria-labelledby': ariaLabelledby, 'aria-label': ariaLabel } : { 'aria-labelledby': titleId };
@@ -1002,9 +1026,12 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
         <div ref={body} className={cx('sg-logview__lines', lineNumbers && 'sg-logview__lines--numbered')}
           style={{ '--_digits': digits, minWidth: !wrap && installed ? `calc(${Math.ceil(width)}px + var(--_gutter-w, 0px) + 24px)` : undefined } as CSSProperties}>
           <span className="sg-logview__probe" aria-hidden="true">0000000000</span>
-          {topPad > 0 && <div className="sg-logview__spacer" aria-hidden="true" style={{ height: topPad }} />}
-          {rows}
-          {bottomPad > 0 && <div className="sg-logview__spacer" aria-hidden="true" style={{ height: bottomPad }} />}
+          {lineNumbers && !wrap && n > 0 && <Gutter s={range.s} e={range.e} top={topPad} bottom={bottomPad} />}
+          <div className="sg-logview__rows">
+            {topPad > 0 && <div className="sg-logview__spacer" aria-hidden="true" style={{ height: topPad }} />}
+            {rows}
+            {bottomPad > 0 && <div className="sg-logview__spacer" aria-hidden="true" style={{ height: bottomPad }} />}
+          </div>
         </div>
       </div>
       {shown && (
