@@ -680,9 +680,11 @@ export type SegmentedControlProps<T extends string> = Omit<HTMLAttributes<HTMLDi
   'aria-label'?: string;
 };
 
-/** Arrow keys / Home / End move and select, skipping disabled items. */
+/** Arrow keys / Home / End move and select, skipping disabled items. Right to left, the left and right arrows swap
+    (the next item is to the left), as in ChipGroup and Tabs; up and down do not */
 function rovingKeys(e: KeyboardEvent<HTMLElement>, count: number, current: number, select: (i: number) => void, disabled: (i: number) => boolean = () => false) {
-  const k = e.key, dir = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 0;
+  const k = e.key, side = k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0;
+  const dir = side ? (getComputedStyle(e.currentTarget).direction === 'rtl' ? -side : side) : k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0;
   const scan = (from: number, step: number) => {
     for (let n = 0, i = from; n < count; n++, i = (i + step + count) % count) if (!disabled(i)) return i;
     return -1;

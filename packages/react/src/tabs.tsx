@@ -94,7 +94,8 @@ export function Tabs<T extends string = string>({ items, value, defaultValue, on
     const at = tabs.indexOf(document.activeElement as HTMLElement);
     const k = e.key;
     let next = -1;
-    if (k === 'ArrowRight' || k === 'ArrowLeft') { const pos = enabled.indexOf(at < 0 ? index : at); next = enabled[(pos + (k === 'ArrowRight' ? 1 : -1) + enabled.length) % enabled.length]; }
+    /* right to left, the next tab is to the left (#62) */
+    if (k === 'ArrowRight' || k === 'ArrowLeft') { const pos = enabled.indexOf(at < 0 ? index : at), ahead = (k === 'ArrowRight') === (getComputedStyle(e.currentTarget).direction !== 'rtl'); next = enabled[(pos + (ahead ? 1 : -1) + enabled.length) % enabled.length]; }
     else if (k === 'Home') next = enabled[0];
     else if (k === 'End') next = enabled[enabled.length - 1];
     else if ((k === 'Enter' || k === ' ') && at >= 0 && activation === 'manual') { e.preventDefault(); setV(items[at].value); return; }

@@ -389,7 +389,7 @@
    ]
   },
   "Avatar": {
-   "src": "controls.tsx:1300-1314",
+   "src": "controls.tsx:1302-1316",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -420,7 +420,7 @@
    ]
   },
   "AvatarGroup": {
-   "src": "controls.tsx:1335-1355",
+   "src": "controls.tsx:1337-1357",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -457,7 +457,7 @@
    ]
   },
   "Badge": {
-   "src": "controls.tsx:1208-1276",
+   "src": "controls.tsx:1210-1278",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -508,7 +508,7 @@
    ]
   },
   "BadgeAnchor": {
-   "src": "controls.tsx:1277-1287",
+   "src": "controls.tsx:1279-1289",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -1016,7 +1016,7 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:1453-1520",
+   "src": "controls.tsx:1455-1522",
    "category": "layout",
    "uses": [
     "useLocale"
@@ -1064,7 +1064,7 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:1523-1529",
+   "src": "controls.tsx:1525-1531",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1092,7 +1092,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:1540-1551",
+   "src": "controls.tsx:1542-1553",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1121,7 +1121,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:1521-1522",
+   "src": "controls.tsx:1523-1524",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1316,7 +1316,7 @@
    "suites": []
   },
   "Chip": {
-   "src": "controls.tsx:1019-1040",
+   "src": "controls.tsx:1021-1042",
    "category": "controls",
    "uses": [
     "CloseIcon",
@@ -1371,7 +1371,7 @@
    ]
   },
   "ChipGroup": {
-   "src": "controls.tsx:1110-1187",
+   "src": "controls.tsx:1112-1189",
    "category": "controls",
    "uses": [
     "Chip"
@@ -4546,7 +4546,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1596-1645",
+   "src": "controls.tsx:1598-1647",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -4870,7 +4870,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:1553-1578",
+   "src": "controls.tsx:1555-1580",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -5258,7 +5258,7 @@
    ]
   },
   "SearchField": {
-   "src": "controls.tsx:982-1004",
+   "src": "controls.tsx:984-1006",
    "category": "controls",
    "uses": [
     "Button",
@@ -5352,7 +5352,7 @@
    "suites": []
   },
   "SegmentedControl": {
-   "src": "controls.tsx:701-719",
+   "src": "controls.tsx:703-721",
    "category": "controls",
    "uses": [
     "useControllable"
@@ -6120,7 +6120,7 @@
    ]
   },
   "StatusDot": {
-   "src": "controls.tsx:1058-1080",
+   "src": "controls.tsx:1060-1082",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -6330,7 +6330,7 @@
    ]
   },
   "Tab": {
-   "src": "controls.tsx:734-736",
+   "src": "controls.tsx:736-738",
    "category": "navigation",
    "uses": [],
    "usedBy": [
@@ -6362,7 +6362,7 @@
    ]
   },
   "TabBar": {
-   "src": "controls.tsx:755-785",
+   "src": "controls.tsx:757-787",
    "category": "navigation",
    "uses": [
     "Tab",
@@ -6449,7 +6449,7 @@
    ]
   },
   "TabBarAction": {
-   "src": "controls.tsx:787-799",
+   "src": "controls.tsx:789-801",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -6477,7 +6477,7 @@
    ]
   },
   "Tabs": {
-   "src": "tabs.tsx:52-129",
+   "src": "tabs.tsx:52-130",
    "category": "navigation",
    "uses": [
     "Badge",
@@ -6727,7 +6727,7 @@
    ]
   },
   "TextField": {
-   "src": "controls.tsx:906-970",
+   "src": "controls.tsx:908-972",
    "category": "controls",
    "uses": [
     "ClearIcon",
@@ -9093,7 +9093,7 @@
    },
    {
     "name": "rovingKeys",
-    "lines": "683-699",
+    "lines": "683-701",
     "owners": [
      "SegmentedControl",
      "TabBar"
@@ -9101,56 +9101,56 @@
    },
    {
     "name": "SegmentedControl",
-    "lines": "701-719",
+    "lines": "703-721",
     "owners": [
      "SegmentedControl"
     ]
    },
    {
     "name": "Tab",
-    "lines": "734-736",
+    "lines": "736-738",
     "owners": [
      "Tab"
     ]
    },
    {
     "name": "TabBar",
-    "lines": "755-785",
+    "lines": "757-787",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "TabBarAction",
-    "lines": "787-799",
+    "lines": "789-801",
     "owners": [
      "TabBarAction"
     ]
    },
    {
     "name": "rowCount",
-    "lines": "848-849",
+    "lines": "850-851",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "sizesItself",
-    "lines": "850",
+    "lines": "852",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "TWIN",
-    "lines": "852-858",
+    "lines": "854-860",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "px",
-    "lines": "859",
+    "lines": "861",
     "owners": [
      "Slider",
      "TextField"
@@ -9158,98 +9158,98 @@
    },
    {
     "name": "useGrowFallback",
-    "lines": "860-904",
+    "lines": "862-906",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "TextField",
-    "lines": "906-970",
+    "lines": "908-972",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "SearchField",
-    "lines": "982-1004",
+    "lines": "984-1006",
     "owners": [
      "SearchField"
     ]
    },
    {
     "name": "Chip",
-    "lines": "1019-1040",
+    "lines": "1021-1042",
     "owners": [
      "Chip"
     ]
    },
    {
     "name": "StatusDot",
-    "lines": "1058-1080",
+    "lines": "1060-1082",
     "owners": [
      "StatusDot"
     ]
    },
    {
     "name": "ChipGroup",
-    "lines": "1110-1187",
+    "lines": "1112-1189",
     "owners": [
      "ChipGroup"
     ]
    },
    {
     "name": "renderedText",
-    "lines": "1190-1207",
+    "lines": "1192-1209",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "Badge",
-    "lines": "1208-1276",
+    "lines": "1210-1278",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "BadgeAnchor",
-    "lines": "1277-1287",
+    "lines": "1279-1289",
     "owners": [
      "BadgeAnchor"
     ]
    },
    {
     "name": "AVATAR_HUES",
-    "lines": "1289",
+    "lines": "1291",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "Avatar",
-    "lines": "1300-1314",
+    "lines": "1302-1316",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "AvatarGroup",
-    "lines": "1335-1355",
+    "lines": "1337-1357",
     "owners": [
      "AvatarGroup"
     ]
    },
    {
     "name": "CARD_TAGS",
-    "lines": "1365",
+    "lines": "1367",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardInButton",
-    "lines": "1444-1445",
+    "lines": "1446-1447",
     "owners": [
      "Card",
      "CardBody"
@@ -9257,42 +9257,42 @@
    },
    {
     "name": "Card",
-    "lines": "1453-1520",
+    "lines": "1455-1522",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "1521-1522",
+    "lines": "1523-1524",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "1523-1529",
+    "lines": "1525-1531",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "1540-1551",
+    "lines": "1542-1553",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "1553-1578",
+    "lines": "1555-1580",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "1596-1645",
+    "lines": "1598-1647",
     "owners": [
      "PageControl"
     ]
@@ -12959,14 +12959,14 @@
   "tabs.tsx": [
    {
     "name": "Tabs",
-    "lines": "52-129",
+    "lines": "52-130",
     "owners": [
      "Tabs"
     ]
    },
    {
     "name": "Pane",
-    "lines": "131-144",
+    "lines": "132-145",
     "owners": [
      "Tabs"
     ]

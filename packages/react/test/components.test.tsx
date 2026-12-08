@@ -265,9 +265,30 @@ describe('SegmentedControl', () => {
     fireEvent.keyDown(group, { key: 'End' }); expect(checked()).toBe(3);
     fireEvent.keyDown(group, { key: 'Home' }); expect(checked()).toBe(1);
   });
+  it('right to left, the left arrow goes to the next segment and the right arrow back; up and down stay (#62)', () => {
+    render(<div dir="rtl"><SegmentedControl aria-label="보기" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }]} /></div>);
+    const group = screen.getByRole('radiogroup'), checked = () => screen.getAllByRole('radio').findIndex((r) => r.getAttribute('aria-checked') === 'true');
+    fireEvent.keyDown(group, { key: 'ArrowLeft' }); expect(checked()).toBe(1);
+    fireEvent.keyDown(group, { key: 'ArrowRight' }); expect(checked()).toBe(0);
+    fireEvent.keyDown(group, { key: 'ArrowDown' }); expect(checked()).toBe(1);
+    fireEvent.keyDown(group, { key: 'ArrowUp' }); expect(checked()).toBe(0);
+    /* from a focused segment, the focus moves with it */
+    screen.getAllByRole('radio')[0].focus();
+    fireEvent.keyDown(screen.getAllByRole('radio')[0], { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(screen.getAllByRole('radio')[1]);
+  });
 });
 
 describe('TabBar', () => {
+  it('right to left, the left arrow goes to the next tab (#62)', () => {
+    const on = vi.fn();
+    render(<div dir="rtl"><TabBar aria-label="메인" defaultValue="home" onChange={on}><Tab value="home" label="홈" /><Tab value="map" label="지도" /><Tab value="me" label="나" /></TabBar></div>);
+    const home = screen.getByRole('tab', { name: '홈' });
+    home.focus();
+    fireEvent.keyDown(home, { key: 'ArrowLeft' });
+    expect(on).toHaveBeenLastCalledWith('map');
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: '지도' }));
+  });
   it('renders tabs and selects on click', () => {
     const on = vi.fn();
     render(<TabBar aria-label="메인" onChange={on}><Tab value="home" label="홈" /><Tab value="map" label="지도" /></TabBar>);
@@ -1305,6 +1326,15 @@ describe('roving groups with a disabled first item', () => {
     expect(screen.getAllByRole('tab').map((t) => t.tabIndex)).toEqual([-1, 0]);
     render(<Tabs aria-label="tabs" value="a" items={[{ value: 'a', label: 'A', disabled: true, content: 'a' }, { value: 'b', label: 'B', content: 'b' }]} />);
     expect(screen.getAllByRole('tab').slice(2).map((t) => t.tabIndex)).toEqual([-1, 0]);
+  });
+  it('Tabs, right to left: the left arrow goes to the next tab (#62)', () => {
+    render(<div dir="rtl"><Tabs aria-label="tabs" defaultValue="a" items={[{ value: 'a', label: 'A', content: 'a' }, { value: 'b', label: 'B', content: 'b' }, { value: 'c', label: 'C', content: 'c' }]} /></div>);
+    const a = screen.getByRole('tab', { name: 'A' });
+    a.focus();
+    fireEvent.keyDown(a, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'B' }));
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(a);
   });
 });
 
