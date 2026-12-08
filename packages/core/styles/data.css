@@ -862,6 +862,9 @@
 .sg-composer-dock {
   /* measured on each dock (ComposerDock): a dock inside another's message does not take the outer one's */
   --_dock-side: initial;
+  /* and where its Jump to latest sits and how it comes in are its own: a dock in another's message does not take the
+     outer one's (a kept dock inside a yielding one would place its button by the outer card) */
+  --_sg-ml-jump-at: initial; --_sg-ml-jump-in: initial;
   --sg-messagelist-end-inset: calc(var(--_dock-h, 0px) + var(--sg-composer-dock-bottom-inset, 12px));
   position: relative; isolation: isolate; display: grid; grid-template: 1fr / minmax(0, 1fr); min-inline-size: 0;
 }
@@ -974,33 +977,47 @@
 /* back once Jump to latest has gone from its place (it leaves in timing.leave, 110 ms, within the fast duration), so the
    two never draw over each other (#302) */
 .sg-composer-dock__above { margin-block-end: 12px; transition: opacity var(--sg-duration-fast) ease var(--sg-duration-fast), visibility 0s var(--sg-duration-fast); }
+/* kept (keepAbove, #375): an alert that appears while Jump to latest is shown is there at once, in the accessibility tree
+   too (no delayed visibility); the button moves up over the column rather than leaving the place first */
+.sg-composer-dock[data-sg-above-kept]:not([data-sg-above-yield]) > .sg-composer-dock__float > .sg-composer-dock__above { transition: opacity var(--sg-duration-fast) ease; }
+/* put in kept (nothing above before it): fades in the same way, from nothing */
+@starting-style {
+  .sg-composer-dock[data-sg-above-kept]:not([data-sg-above-yield]) > .sg-composer-dock__float > .sg-composer-dock__above { opacity: 0; }
+}
 .sg-composer-dock__below { margin-block-start: 8px; }
 :is(.sg-composer-dock__above, .sg-composer-dock__below)
   :is(a[href], button, input, select, textarea, label, summary, [tabindex], [contenteditable="true"]) {
   pointer-events: auto;
 }
-.sg-composer-dock:not([data-sg-above-held], :has(.sg-messagelist__jump-button[data-sg-kept])):has(> .sg-composer-dock__content .sg-messagelist[data-jump])
+.sg-composer-dock:not([data-sg-above-held], [data-sg-above-kept]:not([data-sg-above-yield]), :has(.sg-messagelist__jump-button[data-sg-kept])):has(> .sg-composer-dock__content .sg-messagelist[data-jump])
   > .sg-composer-dock__float > .sg-composer-dock__above:not(:focus-within, :has([aria-expanded="true"])) {
   visibility: hidden; opacity: 0;
   transition: opacity var(--sg-duration-fast) ease, visibility 0s var(--sg-duration-fast);
 }
-.sg-composer-dock:not([data-sg-above-held], :has(.sg-messagelist__jump-button[data-sg-kept])):has(> .sg-composer-dock__content .sg-messagelist[data-jump])
+.sg-composer-dock:not([data-sg-above-held], [data-sg-above-kept]:not([data-sg-above-yield]), :has(.sg-messagelist__jump-button[data-sg-kept])):has(> .sg-composer-dock__content .sg-messagelist[data-jump])
   > .sg-composer-dock__float > .sg-composer-dock__above:not(:focus-within, :has([aria-expanded="true"])) * {
   pointer-events: none;
 }
 /* Jump to latest 12 px above the card, where the content above it hides (above the whole column while that is
    held, and by default): the room under the button, which MessageList reads (--_sg-ml-jump-at) */
-.sg-composer-dock:not([data-sg-above-held], :has(.sg-messagelist__jump-button[data-sg-kept]), :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
+.sg-composer-dock:not([data-sg-above-held], [data-sg-above-kept]:not([data-sg-above-yield]), :has(.sg-messagelist__jump-button[data-sg-kept]), :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
   :has(> .sg-composer-dock__float > .sg-composer-dock__above [aria-expanded="true"])) {
   --_sg-ml-jump-at: calc(var(--_dock-card, var(--_dock-h, 0px)) + var(--sg-composer-dock-bottom-inset, 12px));
 }
 /* there, in the place of the content above it: it fades in once that has faded out. Also when it was showing above
    the column and the content above lets go (the focus leaves it): the new names start the entrance again, so it waits
    for the content to fade out rather than drawing over it in its new place */
-.sg-composer-dock:not([data-sg-above-held], :has(.sg-messagelist__jump-button[data-sg-kept]), :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
+.sg-composer-dock:not([data-sg-above-held], [data-sg-above-kept]:not([data-sg-above-yield]), :has(.sg-messagelist__jump-button[data-sg-kept]), :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
   :has(> .sg-composer-dock__float > .sg-composer-dock__above [aria-expanded="true"])):has(> .sg-composer-dock__float > .sg-composer-dock__above) {
   --_sg-ml-jump-in: sg-ml-jump-in var(--sg-duration-fast) ease-out var(--sg-duration-fast) backwards, sg-ml-jump-wait var(--sg-duration-fast) step-end;
 }
+/* a Banner there floats over the messages too (a notice kept while the list is scrolled up, #375): its tint over an
+   opaque surface, so no message shows through it, with the floating chips' shadow */
+.sg-composer-dock__above .sg-banner {
+  background: linear-gradient(var(--_bg), var(--_bg)) var(--sg-bg-elevated);
+  box-shadow: var(--sg-surface-outline), var(--sg-shadow-sm);   /* the small shadow has the top light in dark */
+}
+[data-sg-theme$="-hc"] .sg-composer-dock__above .sg-banner { box-shadow: inset 0 0 0 1.5px var(--_fg), var(--sg-shadow-sm); }
 .sg-composer-dock__above .sg-chip {
   background: var(--sg-bg-elevated);
   box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm);

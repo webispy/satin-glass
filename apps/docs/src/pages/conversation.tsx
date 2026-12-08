@@ -1,6 +1,6 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { ApprovalRequest, AttachmentCard, Avatar, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, TaskItem, TaskList, Text, ToolCall, type ApprovalDecision, type QuestionResponse, type Source } from '@satin-glass/react';
+import { ApprovalRequest, AttachmentCard, Avatar, Banner, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, TaskItem, TaskList, Text, ToolCall, type ApprovalDecision, type QuestionResponse, type Source } from '@satin-glass/react';
 import { Cpu, FileText, FolderOpen, ListChecks, ListTree, Pencil, RotateCcw, Search, SquareCheck, Terminal, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -758,22 +758,32 @@ function ComposerDocks() {
     <Message speaker={m.speaker} actions={m.speaker === 'assistant' ? <MessageCopyButton copyText={m.text} /> : undefined}>{m.text}</Message>
   ), []);
   const follow = t({ en: 'What about tomatoes?', ko: '토마토는 어때요?' });
+  /* a message that failed to send (made up here): its notice stays shown while the list is scrolled up (keepAbove) */
+  const [failed, setFailed] = useState(false);
+  /* Retry takes its Banner away: the focus goes on to the composer's field rather than being lost */
+  const field = useRef<HTMLTextAreaElement>(null);
   return (
     <Section id="floating-composer" refs={['ComposerDock']} title={t({ en: 'Floating composer', ko: '떠 있는 입력란' })} intro={<L
-      en={<><Code>ComposerDock</Code> lets the messages fill the conversation and floats the composer over their bottom: the composer's own card with a shadow, 12 px from the bottom and 12 px inside the list's view at the sides (clear of its scrollbar), and at most 768 px wide (<Code>bottomInset</Code> and <Code>maxWidth</Code>, or the CSS variables <Code>--sg-composer-dock-bottom-inset</Code> and <Code>--sg-composer-dock-max-width</Code> on the dock or around it). The app's content can go above the card (<Code>above</Code>, follow-up suggestions: hidden while the list is scrolled up, where Jump to latest takes their place) and under it (<Code>below</Code>, a one-line notice). The list keeps room at its end for all of it, so its last message scrolls clear, and stays at its end as the composer grows. Give the dock a bounded height, as the list needs, and in a frame with rounded corners set <Code>--sg-messagelist-frame-radius</Code> on the frame, as for the list. Without <Code>ComposerDock</Code>, the composer sits under the list, as above: that stays the default.</>}
-      ko={<><Code>ComposerDock</Code>을 쓰면 메시지가 대화 영역을 채우고, 입력란은 메시지 아래쪽에 겹쳐 떠 있습니다. 입력란은 제 카드에 그림자를 더한 모습이고, 아래에서 12px, 양옆은 목록이 보이는 영역에서 12px 안쪽에 놓여 스크롤바를 가리지 않으며 폭은 최대 768px입니다(<Code>bottomInset</Code>과 <Code>maxWidth</Code>, 또는 <Code>ComposerDock</Code>이나 그 바깥에 준 CSS 변수 <Code>--sg-composer-dock-bottom-inset</Code>, <Code>--sg-composer-dock-max-width</Code>). 카드 위에는 앱의 내용(<Code>above</Code>, 이어서 물어볼 질문)을 둘 수 있습니다. 목록을 위로 스크롤하면 이 내용이 숨고 그 자리에 최신 메시지로 이동 버튼이 뜹니다. 카드 아래에는 한 줄 안내(<Code>below</Code>)를 둘 수 있습니다. 목록은 이 모두의 높이만큼 끝에 자리를 두어 마지막 메시지가 가려지지 않고, 입력란이 커져도 끝을 따라갑니다. 목록처럼 <Code>ComposerDock</Code>도 높이가 정해진 곳에 두고, 모서리가 둥근 틀 안이라면 틀에 <Code>--sg-messagelist-frame-radius</Code>를 주세요. <Code>ComposerDock</Code>을 쓰지 않으면 입력란은 위처럼 목록 아래에 놓이며, 이것이 기본입니다.</>} />}>
+      en={<><Code>ComposerDock</Code> lets the messages fill the conversation and floats the composer over their bottom: the composer's own card with a shadow, 12 px from the bottom and 12 px inside the list's view at the sides (clear of its scrollbar), and at most 768 px wide (<Code>bottomInset</Code> and <Code>maxWidth</Code>, or the CSS variables <Code>--sg-composer-dock-bottom-inset</Code> and <Code>--sg-composer-dock-max-width</Code> on the dock or around it). The app's content can go above the card (<Code>above</Code>, follow-up suggestions: hidden while the list is scrolled up, where Jump to latest takes their place; <Code>keepAbove</Code> keeps it shown for an alert the reader must see, such as a message that failed to send) and under it (<Code>below</Code>, a one-line notice). A note on the current state, such as why the app cannot send right now, goes on the ledge above the card (<Code>blockedReason</Code>); something that happened, such as a message that failed to send with its Retry button, goes in <Code>above</Code>. The list keeps room at its end for all of it, so its last message scrolls clear, and stays at its end as the composer grows. Give the dock a bounded height, as the list needs, and in a frame with rounded corners set <Code>--sg-messagelist-frame-radius</Code> on the frame, as for the list. Without <Code>ComposerDock</Code>, the composer sits under the list, as above: that stays the default.</>}
+      ko={<><Code>ComposerDock</Code>을 쓰면 메시지가 대화 영역을 채우고, 입력란은 메시지 아래쪽에 겹쳐 떠 있습니다. 입력란은 제 카드에 그림자를 더한 모습이고, 아래에서 12px, 양옆은 목록이 보이는 영역에서 12px 안쪽에 놓여 스크롤바를 가리지 않으며 폭은 최대 768px입니다(<Code>bottomInset</Code>과 <Code>maxWidth</Code>, 또는 <Code>ComposerDock</Code>이나 그 바깥에 준 CSS 변수 <Code>--sg-composer-dock-bottom-inset</Code>, <Code>--sg-composer-dock-max-width</Code>). 카드 위에는 앱의 내용(<Code>above</Code>, 이어서 물어볼 질문)을 둘 수 있습니다. 목록을 위로 스크롤하면 이 내용이 숨고 그 자리에 최신 메시지로 이동 버튼이 뜹니다. 보내기 실패처럼 꼭 보여야 하는 알림은 <Code>keepAbove</Code>로 계속 보이게 합니다. 지금 보낼 수 없는 이유처럼 현재 상태를 알리는 내용은 카드 위쪽 띠(<Code>blockedReason</Code>)에, 보내기 실패와 '다시 시도' 버튼처럼 이미 일어난 일에 대한 내용은 <Code>above</Code>에 둡니다. 카드 아래에는 한 줄 안내(<Code>below</Code>)를 둘 수 있습니다. 목록은 이 모두의 높이만큼 끝에 자리를 두어 마지막 메시지가 가려지지 않고, 입력란이 커져도 끝을 따라갑니다. 목록처럼 <Code>ComposerDock</Code>도 높이가 정해진 곳에 두고, 모서리가 둥근 틀 안이라면 틀에 <Code>--sg-messagelist-frame-radius</Code>를 주세요. <Code>ComposerDock</Code>을 쓰지 않으면 입력란은 위처럼 목록 아래에 놓이며, 이것이 기본입니다.</>} />}>
       <Demo col data-demo="composer-dock" caption={<L
-        en="The floating composer is at most 560 px wide (maxWidth), with a notice under the card and 16 px below it (bottomInset). Scroll up: the suggestion goes and Jump to latest takes its place. Write a few lines: the list stays at its end."
-        ko="떠 있는 입력란의 폭은 최대 560px(maxWidth)이고, 카드 아래에 안내 문구와 16px 간격(bottomInset)을 두었습니다. 위로 스크롤하면 이어서 물어볼 질문이 사라지고 그 자리에 최신 메시지로 이동 버튼이 뜹니다. 여러 줄을 쓰면 목록이 끝을 따라갑니다." />}>
+        en="The floating composer is at most 560 px wide (maxWidth), with a notice under the card and 16 px below it (bottomInset). Scroll up: the suggestion goes and Jump to latest takes its place. Write a few lines: the list stays at its end. Scroll up and press Simulate a failed send: the error stays shown (keepAbove), and Jump to latest moves above it."
+        ko="떠 있는 입력란의 폭은 최대 560px(maxWidth)이고, 카드 아래에 안내 문구와 16px 간격(bottomInset)을 두었습니다. 위로 스크롤하면 이어서 물어볼 질문이 사라지고 그 자리에 최신 메시지로 이동 버튼이 뜹니다. 여러 줄을 쓰면 목록이 끝을 따라갑니다. 위로 스크롤한 채 보내기 실패 재현 버튼을 누르면, 오류는 사라지지 않고(keepAbove) 최신 메시지로 이동 버튼이 그 위로 올라갑니다." />}>
         <div className="docs-dock">
-          <ComposerDock bottomInset={16} maxWidth={560}
-            above={<div role="group" aria-label={t({ en: 'Follow-up suggestions', ko: '이어서 물어볼 질문' })}><Chip onClick={() => send(follow)}>{follow}</Chip></div>}
-            composer={<Composer onSend={send} placeholder={t({ en: 'Ask about your plants', ko: '작물에 대해 물어보세요' })} />}
+          <ComposerDock bottomInset={16} maxWidth={560} keepAbove={failed}
+            above={failed
+              ? <Banner tone="danger" live title={t({ en: 'The message was not sent', ko: '메시지를 보내지 못했습니다' })}
+                  actions={<Button size="sm" variant="neutral" onClick={() => { setFailed(false); field.current?.focus(); }}>{t({ en: 'Retry', ko: '다시 시도' })}</Button>}>
+                  {t({ en: 'The connection dropped.', ko: '연결이 끊어졌습니다.' })}
+                </Banner>
+              : <div role="group" aria-label={t({ en: 'Follow-up suggestions', ko: '이어서 물어볼 질문' })}><Chip onClick={() => send(follow)}>{follow}</Chip></div>}
+            composer={<Composer ref={field} onSend={send} placeholder={t({ en: 'Ask about your plants', ko: '작물에 대해 물어보세요' })} />}
             below={<Text variant="footnote" tone="secondary" className="docs-dock__note">{t({ en: 'Answers can be wrong. Check before you rely on them.', ko: '답변이 틀릴 수 있으니 확인하고 쓰세요.' })}</Text>}>
             <MessageList items={items} itemKey={(m) => m.id} renderItem={renderItem}
               aria-label={t({ en: 'Herb conversation', ko: '허브 대화' })} />
           </ComposerDock>
         </div>
+        <Button size="sm" variant="neutral" onClick={() => setFailed(true)}>{t({ en: 'Simulate a failed send', ko: '보내기 실패 재현' })}</Button>
       </Demo>
       <Usage example={ConversationComposerDock} code={conversationComposerDockSrc} />
     </Section>

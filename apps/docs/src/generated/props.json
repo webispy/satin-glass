@@ -9258,7 +9258,14 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The app's content 12 px above the card (follow-up suggestions). While the list is scrolled up and shows Jump to latest, this content is hidden and the button takes its place, unless the focus is inside it or a menu it opened is open. A Chip in it gets an opaque fill, a hairline and a shadow, as it floats over the messages. Its room stays at the list's end while it is hidden."
+    "description": "The app's content 12 px above the card (follow-up suggestions). While the list is scrolled up and shows Jump to latest, this content is hidden and the button takes its place, unless the focus is inside it, a menu it opened is open, or `keepAbove` is set. A Chip in it gets an opaque fill, a hairline and a shadow, as it floats over the messages. Its room stays at the list's end while it is hidden."
+   },
+   {
+    "name": "keepAbove",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Keeps `above` visible while the list shows Jump to latest (default false): for an alert the reader must see wherever they are in the list, such as a message that failed to send. Jump to latest then sits 12 px above the floating column (`above`, the card and `below`), as it does while focus is in `above`. Set `keepAbove` from the same state that puts the alert in `above`. The alert is in the accessibility tree at once, except during a press on Jump to latest, which keeps the button in its place: then it appears as the pointer is released. Whether a live region (a `Banner` with `live`) is announced when it appears depends on the browser and the screen reader: if the alert must be heard, announce it from the app's own live region outside the dock, mounted before the failure, and leave `live` off the `Banner`, so it is not announced twice."
    },
    {
     "name": "below",
