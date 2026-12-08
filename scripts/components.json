@@ -152,7 +152,8 @@
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "settings.mjs"
+    "settings.mjs",
+    "v05.mjs"
    ]
   },
   "AlertIcon": {
@@ -2107,7 +2108,8 @@
     "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
-    "ring-contrast.mjs"
+    "ring-contrast.mjs",
+    "v05.mjs"
    ]
   },
   "CopyIcon": {

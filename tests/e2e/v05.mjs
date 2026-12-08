@@ -227,6 +227,35 @@ await go('overlays');
   ok('drawer (start): comes in from the start edge', nb && nb.x < 24, `x ${nb && Math.round(nb.x)}`);
   await p.mouse.click(1200, 450); await wait(900);
   ok('drawer: a click on the scrim closes it', !(await nav.isVisible().catch(() => false)));
+  /* closing, the scrim takes no press: a press on the page meanwhile reaches the page (here the other drawer's
+     button, which opens it), not the scrim that is going, which would leave the focus on <body>. Armed before Escape
+     on this drawer's own scrim: as it loses .is-open, the panel's exit is held, so the press lands while it is still
+     closing, and what is under the point is read at that moment; let go after the press */
+  {
+    await start.click(); await wait(900);
+    const at = await opener.boundingBox(), x = at.x + at.width / 2, y = at.y + at.height / 2;
+    await opener.evaluate((o, [x, y]) => {
+      const s = document.querySelector('.sg-scrim'), panel = s.parentElement.querySelector('.sg-drawer');
+      window.__scrimTest = { s, held: [], seen: new Promise((res) => {
+        const mo = new MutationObserver(() => {
+          if (s.classList.contains('is-open')) return;
+          mo.disconnect();
+          window.__scrimTest.held = panel.getAnimations(); window.__scrimTest.held.forEach((a) => a.pause());
+          const hit = document.elementFromPoint(x, y);
+          res({ hit: hit ? `${hit.tagName.toLowerCase()}.${hit.className}` : 'none', onOpener: !!hit && o.contains(hit), held: window.__scrimTest.held.length });
+        });
+        mo.observe(s, { attributes: true, attributeFilter: ['class'] });
+      }) };
+    }, [x, y]);
+    await p.keyboard.press('Escape');
+    const going = await p.evaluate(() => window.__scrimTest.seen);
+    const there = await p.evaluate(() => window.__scrimTest.s.isConnected);
+    await p.mouse.click(x, y); await wait(100);
+    await p.evaluate(() => { window.__scrimTest.held.forEach((a) => a.play()); delete window.__scrimTest; }); await wait(900);
+    const dlg2 = p.getByRole('dialog', { name: '필터' });
+    ok('drawer: closing, its scrim takes no press: one on the page meanwhile reaches the page', going.onOpener && going.held > 0 && there && await dlg2.isVisible(), `under the point: ${going.hit}, exit held (${going.held} animation(s)), still closing at the press ${there}, filter drawer open ${await dlg2.isVisible()}`);
+    await p.keyboard.press('Escape'); await wait(900);
+  }
   /* top and bottom: docked to the edge, the full width, dragged away by the header */
   await p.keyboard.press('Backquote'); await wait(900);
   const con = p.getByRole('dialog', { name: '콘솔' }), cb = await con.boundingBox();
