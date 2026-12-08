@@ -95,3 +95,65 @@ export const SCRUB = String(function scrub(anims, read, at = Array.from({ length
 /* Node side: when readings `xs`, held evenly over `ms` (as scrub does by default), first reach 90 % of the way from
    the first to the last, in ms: a motion run through too fast shows here, as one that snaps shows in the values */
 export const t90 = (xs, ms) => { const a = xs[0], b = xs.at(-1), i = xs.findIndex((x) => Math.abs(x - a) >= 0.9 * Math.abs(b - a)); return i < 0 ? Infinity : (i / (xs.length - 1)) * ms; };
+
+/* Waiting for the page to answer, not for a guessed time. A fixed wait is too long on a fast machine (most of the
+   run's time is spent in them) and too short on a runner that stalls (WebKit on a CI runner stops drawing for
+   hundreds of ms, #113), where the check then reads the page part way and fails now and then.
+
+   `quiet(p, { root, max })` resolves once nothing has moved for two frames in a row:
+   - no finite animation or transition running or about to start (an endless one, a spinner, and one held paused do
+     not count);
+   - nothing written to the document: no attribute (a style a script writes each frame, as the indicators, the rows'
+     heights, the wheels' springs and the charts' morphs do), node or text changed;
+   - nothing scrolled (a list following its end, a strip coasting);
+   - the page loaded: the document, its fonts, and the docs page's own code (its Suspense fallback, an empty
+     `.docs__page`, is gone), which otherwise leaves two still frames while it is fetched.
+   `root` (a selector) narrows the last two to one part of the page, for a page with something that never stops (a
+   clock, a stream, a live log). It waits two frames at least, so a motion that starts in the frame after the action
+   (React's commit, an observer's callback) is seen, and at most `max` ms (default 3000), then resolves anyway with a
+   note of what was still busy: a check that reads the page then fails on what it reads, and the note shows what never
+   settled. It says whether it settled; a check that needs the page settled (a snapshot, an audit) fails when it did
+   not, rather than reading what is there. It does not say that a page has mounted: a page that failed (its error
+   boundary) or has not changed yet is quiet too, so after a navigation wait for something of that page (until).
+   `until(p, fn, arg, { max })` waits, frame by frame, for `fn(arg)` in the page to be true, up to `max` ms
+   (default 3000), and resolves to whether it was: for what comes after a timer (a commit after setTimeout), which
+   quiet cannot see.
+
+   Neither replaces a wait that is part of what is checked (a pause longer than a gesture's latch, a tooltip's delay,
+   a toast's time on screen) or a reading taken during a motion on purpose: those stay fixed, with a comment saying
+   so. */
+export async function quiet(p, { root, max = 3000 } = {}) {
+  const r = await p.evaluate(({ root, max }) => new Promise((done) => {
+    const t0 = performance.now(), scope = (root && document.querySelector(root)) || document.documentElement;
+    let wrote = false, scrolled = false;
+    const mo = new MutationObserver(() => { wrote = true; });
+    mo.observe(scope, { attributes: true, childList: true, characterData: true, subtree: true });
+    const onScroll = (e) => { if (scope === document.documentElement || (e.target instanceof Node && scope.contains(e.target)) || e.target === document) scrolled = true; };
+    document.addEventListener('scroll', onScroll, true);
+    const animating = () => document.getAnimations().some((a) => {
+      if (a.playState === 'paused' || (a.playState !== 'running' && !a.pending)) return false;
+      const t = a.effect?.getComputedTiming?.();
+      return !t || Number.isFinite(t.endTime);
+    });
+    let still = 0, frames = 0, ended = false;
+    const end = (ok, why) => { if (ended) return; ended = true; mo.disconnect(); document.removeEventListener('scroll', onScroll, true); done({ ok, why, ms: Math.round(performance.now() - t0), at: location.pathname + location.search + location.hash }); };
+    const tick = () => {
+      frames++;
+      const loading = document.readyState !== 'complete' || document.fonts?.status === 'loading' || !!document.querySelector('.docs__page:empty');
+      const busy = [loading && 'loading', animating() && 'animations', wrote && 'writes', scrolled && 'scroll'].filter(Boolean);
+      wrote = false; scrolled = false;
+      still = busy.length ? 0 : still + 1;
+      if (still >= 2 && frames >= 2) end(true);
+      else if (performance.now() - t0 > max) end(false, busy.join(', ') || 'frames');
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    setTimeout(() => end(false, 'no frames'), max + 200);   /* no frames at all (a hidden page): the cap still holds */
+  }), { root, max });
+  if (!r.ok) console.log(`  (quiet: still busy after ${r.ms} ms${root ? ` in ${root}` : ''}: ${r.why}; ${r.at})`);
+  return r.ok;
+}
+export async function until(p, fn, arg, { max = 3000 } = {}) {
+  /* only running out of time is false: an error in `fn` or a closed page is thrown, not read as a no */
+  return p.waitForFunction(fn, arg, { timeout: max, polling: 'raf' }).then(() => true, (e) => { if (e?.name === 'TimeoutError') return false; throw e; });
+}

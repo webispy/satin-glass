@@ -18,7 +18,8 @@ const newPage = async (opts = {}) => {
   p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost') && !/https?:\/\/(?!localhost)/.test(m.text())) errors.push(m.text()); });
   return p;
 };
-const settle = (p, ms = 900) => p.waitForTimeout(ms);
+/* until the page has answered (pw.quiet); the time given is now only how long a stalled runner may take, three times it, 3 s at least */
+const settle = (p, ms = 900) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 const lab = (p, sel) => p.locator(`[data-lab="${sel}"]`);
 const portals = (p) => p.evaluate(() => [...document.querySelectorAll('.sg-portal')].filter((x) => !x.querySelector('.sg-toaster')).length);
 const bodyLocked = (p) => p.evaluate(() => document.body.style.overflow === 'hidden');
@@ -130,7 +131,8 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
     try {
       const g = await grab(locate, fx, holdClass); held = g.held;
       loading = await toLoading(hash);
-      await p.mouse.move(g.x2, g.y, { steps: 3 }); await p.mouse.move(g.x2, g.y + 40, { steps: 2 }); await p.mouse.up(); await settle(p, 200);
+      await p.mouse.move(g.x2, g.y, { steps: 3 }); await p.mouse.move(g.x2, g.y + 40, { steps: 2 }); await p.mouse.up();
+      await p.waitForTimeout(200);   // fixed: the next page is held back on purpose, so the loading page never settles
     } finally { asked = await open(); }
     await settle(p, 400);
     ok(`${name}: navigating away mid-drag, moving and releasing while the next page loads → no errors`, held && loading && asked && errors.length === e0,
@@ -687,18 +689,25 @@ for (const reduced of [false, true]) {
       /* within the viewport: Playwright's Firefox reports a pointer moved past it at the wrong place */
       for (let i = 1; i <= 8; i++) { await p.mouse.move(name === 'sheet' ? x0 : x0 + i * 20, name === 'sheet' ? y0 + i * 40 : y0); await p.waitForTimeout(16); }
       await p.mouse.up();
+      /* an exit that has run to its end by that frame is as good as gone: its end is already on its way, and the press
+         rightly opens a new panel (a stalled runner can draw the whole exit in one frame). Only an exit shown to have
+         happened counts as missed: the panel well away from where it rests with no motion left. A panel still at rest
+         with nothing moving never left, and that fails here, without a retry. The animations at that frame are kept
+         for the message */
       going = await run(`await frame(); const el = panel();
         if (!el) return { missed: 'gone' };
-        const b = box(el); hold(el); btn().click(); return b;`);
-      await settle(p, 1200);
-      if (!going.missed) break;
-      /* the next try from nothing open: the panel left */
-      await p.waitForFunction((sel) => !document.querySelector(sel), panelSel, { timeout: 5000 }).catch(() => {});
+        const b = box(el), anims = el.getAnimations().filter(moves).map((a) => [a.playState, +(a.effect.getComputedTiming().progress ?? -1).toFixed(2)]);
+        if (!anims.some(([s]) => s === 'running')) return { missed: 'ended', ...b, anims };
+        hold(el); btn().click(); return { ...b, anims };`);
+      if (going.missed === 'ended' && away(going) <= 40) { going = { ...going, missed: null, stayed: true }; break; }
+      if (!going.missed) { await settle(p, 1200); break; }
+      /* the next try from nothing open: the panel has left, or the case fails on what is there */
+      if (!(await pw.until(p, (sel) => !document.querySelector(sel), panelSel, { max: 5000 }))) break;
     }
     const swiped = going.missed ? null : await run('return { ...box(panel()), probe: panel().dataset.probe };');
     ok(`${name}: swiped away and re-opened as it leaves, it ends open where it rests`,
-      !going.missed && away(going) > 100 && swiped.probe === '1' && Math.abs(swiped.top - rest.top) <= 1 && Math.abs(swiped.left - rest.left) <= 1 && swiped.transform === 'none' && !swiped.inline,
-      JSON.stringify(going.missed ? { missed: `${going.missed} a frame after the release, in three tries`, going: going.top == null ? null : away(going) } : { going: away(going), swiped }));
+      !going.missed && !going.stayed && away(going) > 100 && swiped.probe === '1' && Math.abs(swiped.top - rest.top) <= 1 && Math.abs(swiped.left - rest.left) <= 1 && swiped.transform === 'none' && !swiped.inline,
+      JSON.stringify(going.stayed ? { stayed: 'no exit started after the release', going: away(going), anims: going.anims } : going.missed ? { missed: `${going.missed} a frame after the release, in three tries`, going: going.top == null ? null : away(going), anims: going.anims } : { going: away(going), anims: going.anims, swiped }));
     await p.keyboard.press('Escape'); await settle(p, 900);
   }
   await p.context().close();
@@ -798,7 +807,10 @@ for (const reduced of [false, true]) {
   const p = await newPage({ viewport: { width: 320, height: 640 } });
   const wide = [];
   for (const id of PAGES) {
-    await p.goto(U(id)); await settle(p, 450);
+    await p.goto(U(id));
+    /* measured once the page's own content is there: the loading page (an empty .docs__page) is never too wide */
+    if (!(await pw.until(p, () => !!document.querySelector('.docs__page:not(:empty)'), null, { max: 10000 }))) { wide.push(`${id} (never mounted)`); continue; }
+    if (!(await settle(p, 450))) { wide.push(`${id} (never settled)`); continue; }
     const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (o > 1) wide.push(`${id} +${o}`);
   }
@@ -840,7 +852,12 @@ for (const reduced of [false, true]) {
     return { hidden: cs.visibility === 'hidden', top, bottom, sTop: sr.top, sBottom: sr.bottom, inside: cs.visibility === 'hidden' || (top >= sr.top - 1 && bottom <= sr.bottom + 1) };
   });
   const seen = [];
-  for (const f of [0.66, 0.33, 0]) { await scr.evaluate((e, f) => { e.scrollTop = (e.scrollHeight - e.clientHeight) * f; }, f); await q.waitForTimeout(150); seen.push(await look()); }
+  /* each step read once the popover has followed the scroll (it moves and clips in the frames after) */
+  for (const f of [0.66, 0.33, 0]) { await scr.evaluate((e, f) => { e.scrollTop = (e.scrollHeight - e.clientHeight) * f; }, f); await pw.quiet(q); seen.push(await look()); }
+  /* all out of view: hidden once the popover has followed the scroll, which a stalled runner (WebKit on CI, #113) can
+     take longer than 150 ms to do; up to 2 s */
+  await q.waitForFunction(() => getComputedStyle(document.querySelector('.sg-portal .sg-popover')).visibility === 'hidden', null, { timeout: 2000 }).catch(() => {});
+  seen.push(await look());
   ok('a popover in a scrolling phone screen goes under its edge, never out of the frame', seen.every((x) => x.inside) && seen.some((x) => !x.hidden && x.bottom < x.sBottom + 1 && x.bottom > x.sBottom - 200), JSON.stringify(seen.map((x) => [Math.round(x.top), Math.round(x.bottom), x.hidden])));
   ok('…and is hidden (no invisible clicks) once it is all out of view', seen.at(-1).hidden, JSON.stringify(seen.at(-1)));
   await scr.evaluate((e) => { e.scrollTop = e.scrollHeight; }); await q.waitForTimeout(200);

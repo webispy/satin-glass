@@ -31,7 +31,8 @@ const newPage = async (opts = {}) => {
   p.on('console', (m) => { if (m.type() === 'error' && !/https?:\/\/(?!localhost|satin-glass\.test)/.test(m.text())) errors.push(m.text()); });
   return p;
 };
-const settle = (p, ms = 650) => p.waitForTimeout(ms);
+/* until the page has answered (pw.quiet); the time given is now only how long a stalled runner may take, three times it, 3 s at least */
+const settle = (p, ms = 650) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 /* waits until the drop has come to rest on the selected item (within 1 px of it, and under 0.2 px of movement for
    3 frames in a row — a spring's overshoot also pauses for a frame or two at its turning points) instead of a fixed
    pause: it adapts to a loaded machine (suites run side by side), where a fixed pause would sometimes check mid-move.
@@ -284,9 +285,9 @@ const browse = async () => {
     ok(`${id}: the mouse wheel scrolls the strip sideways, and one gesture that reaches the end stays there (the page does not take over mid-gesture)${note(g1)}`,
       g1.pre && g1.one.sl > 0 && g1.d1 === 0 && g1.end.sl >= g1.end.max - 1 && g1.d2 === 0, `first ${g1.one.sl} (page ${g1.d1}), end ${g1.end.sl}/${g1.end.max} (page ${g1.d2})`);
     /* after a pause, a new turn at the end scrolls the page (a pause is always longer than the latch) */
-    await settle(p, 400);
+    await p.waitForTimeout(400);   // fixed: the pause is what is checked (longer than the wheel's 250 ms latch)
     for (let k = 0; k < 3; k++) await p.mouse.wheel(0, 100);
-    await settle(p, 300);
+    await pw.until(p, (y2) => scrollY > y2, g1.y2, { max: 2000 });
     const y3 = await y();
     ok(`${id}: after a pause, the next turn at the end scrolls the page`, y3 > g1.y2, `page ${g1.y2} → ${y3}`);
 
