@@ -7852,6 +7852,139 @@
    "RefAttributes"
   ]
  },
+ "LogView": {
+  "kind": "component",
+  "category": "data",
+  "description": "Long, streaming monospace output: it opens at the last line and follows it as lines arrive until the reader moves up; lines scroll sideways or wrap; Search finds every occurrence in every line, and Copy copies every retained line. Above 200 lines only the lines around the view are mounted, so a long log stays light.",
+  "props": [
+   {
+    "name": "lines",
+    "type": "readonly string[]",
+    "required": true,
+    "default": null,
+    "description": "The lines, oldest first, plain text without line breaks (the app keeps them: append to stream, drop from the start to trim; escapes such as ANSI colours are the app's to strip)."
+   },
+   {
+    "name": "firstLine",
+    "type": "number",
+    "required": false,
+    "default": "1",
+    "description": "The number of the first line in `lines`; raise it by as many as are dropped from the start (default 1). A filtered log numbers its lines in sequence from here. For a new stream, give the LogView a new `key`."
+   },
+   {
+    "name": "follow",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Whether the view stays at the last line as lines arrive (controlled; see `defaultFollow`): the reader moving up asks for false; moving back down to the end, End or Jump to end asks for true (`onFollowChange`). With `false`, End and Jump to end still move to the last line once, and ask again each time."
+   },
+   {
+    "name": "defaultFollow",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "description": "Whether it follows at first, when `follow` is not set (default true); it opens at the last line either way."
+   },
+   {
+    "name": "onFollowChange",
+    "type": "((follow: boolean) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the new value when the reader leaves the end or comes back to it (once per change of mind; End and Jump to end ask each time)."
+   },
+   {
+    "name": "wrap",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Long lines wrap instead of scrolling sideways (controlled; see `defaultWrap`)."
+   },
+   {
+    "name": "defaultWrap",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Whether long lines wrap at first, when `wrap` is not set (default false: one row per line, so columns stay aligned)."
+   },
+   {
+    "name": "onWrapChange",
+    "type": "((wrap: boolean) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the new value when the wrap toggle is pressed."
+   },
+   {
+    "name": "lineNumbers",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "description": "Line numbers in a gutter beside the lines (default true; hidden from screen readers and excluded from text selection)."
+   },
+   {
+    "name": "copyable",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "description": "The Copy button in the header, which copies every retained line (default true; none while there are no lines)."
+   },
+   {
+    "name": "searchable",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "description": "The Search button in the header, and Ctrl/Cmd+F with the focus in the log (default true; turned off while the search is open, it closes). Once Show all lines has drawn every line, Ctrl/Cmd+F is the browser's Find again."
+   },
+   {
+    "name": "showWrapToggle",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "description": "The \"Wrap lines\" toggle in the header (default true, unlike CodeBlock's)."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The header's title and the scroller's name (default \"Log\"); an `aria-labelledby` or `aria-label` names the scroller instead."
+   },
+   {
+    "name": "maxHeight",
+    "type": "string | number",
+    "required": false,
+    "default": null,
+    "description": "The scroller's maximum height (a number is px; default 320); a short log is shorter."
+   },
+   {
+    "name": "virtualize",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Mount only the lines around the view: true windows a log of any length, the default windows one of more than 200 lines, false never does. A windowed log is rendered on the server as its last 50 lines; any other, whole."
+   },
+   {
+    "name": "labels",
+    "type": "{ log?: string; copy?: string; copied?: string; copyFailed?: string; field?: string; wrap?: string; search?: string; closeSearch?: string; previous?: string; next?: string; matches?: (n: number, count: number, line: number, formatted: { n: string; count: string; line: string }) => string; noMatches?: string; jumpToEnd?: string; newLines?: (count: number, formatted: string) => string; showAll?: string }",
+    "required": false,
+    "default": "{}",
+    "description": "Words of its own, over the locale's: the default title and name (`log`), the buttons' names (`search`, `wrap`, `copy`, `closeSearch`, `previous`, `next`), what is said after a copy and after a refused one (`copied`, `copyFailed`) and the refused copy's field (`field`), the active match and no matches (`matches`, `noMatches`), the jump button and its count (`jumpToEnd`, `newLines`), and Show all lines (`showAll`)."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words and the numbers (default: the theme's, else 'en-US')."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "ToolCall": {
   "kind": "component",
   "category": "data",
@@ -11051,6 +11184,11 @@
   "kind": "props",
   "category": "data",
   "of": "CodeBlock"
+ },
+ "LogViewProps": {
+  "kind": "props",
+  "category": "data",
+  "of": "LogView"
  },
  "ToolCallStatus": {
   "kind": "alias",

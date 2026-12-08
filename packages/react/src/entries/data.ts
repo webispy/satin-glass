@@ -4,6 +4,7 @@ export * from '../charts';
 export * from '../stat';
 export * from '../keyvalue';
 export * from '../codeblock';
+export * from '../logview';
 export * from '../toolcall';
 export * from '../tasklist';
 export * from '../requests';

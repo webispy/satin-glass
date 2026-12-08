@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { contrast, palette, STEPS, motions, springAt, springDuration, typography, SPRING_NAMES, type Hue, type MotionName, type SpringName } from '@satin-glass/tokens';
-import { Button, Card, CardBody, Code, CodeBlock, Prose, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
+import { Button, Card, CardBody, Code, CodeBlock, LogView, Prose, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Footprints, Bike, Car } from 'lucide-react';
 import { Sun, Sparkles, MousePointer2, Braces } from 'lucide-react';
 import { Snippet, Demo, Page, Photo, Section, Usage, sceneTint } from '../shared';
@@ -10,6 +10,8 @@ import TypeLink from '../examples/type-link';
 import typeLinkSrc from '../examples/type-link?raw';
 import TypeCode from '../examples/type-code';
 import typeCodeSrc from '../examples/type-code?raw';
+import TypeLog from '../examples/type-log';
+import typeLogSrc from '../examples/type-log?raw';
 import TypeProse from '../examples/type-prose';
 import typeProseSrc from '../examples/type-prose?raw';
 
@@ -90,6 +92,7 @@ import { NavLink } from 'react-router';
 <Link component={NavLink} to="/settings">Settings</Link>`}</Snippet>
       </Section>
       <CodeSection />
+      <LogSection />
       <ProseSection />
     </Page>
   );
@@ -138,6 +141,66 @@ function CodeSection() {
         </Demo>
       </div>
       <Usage example={TypeCode} code={typeCodeSrc} />
+    </Section>
+  );
+}
+
+/* a build log made up as it goes, lines of 11 to about 400 characters: a step, then its files, a warning now and then,
+   an error with its stack trace on one line, fullwidth characters (two columns each, and not Korean, which an English page must not show) in some, a tab-separated table in others */
+const LOG_STEPS = ['resolve', 'compile', 'bundle', 'minify', 'test', 'deploy'];
+/* ?log=even: every line as wide as the next, a log whose widest line is dropped with every batch (the perf suite's
+   equal-width case) */
+const LOG_EVEN = typeof location !== 'undefined' && new URLSearchParams(location.search).get('log') === 'even';
+function logLine(i: number): string {
+  if (LOG_EVEN) return `${String(i).padStart(9, '0')} INFO  compile: src/module-${String(i % 1000).padStart(3, '0')}.ts`;
+  const step = LOG_STEPS[(i >> 6) % LOG_STEPS.length], ms = (i * 37) % 900;
+  const t = `${String(10 + ((i / 3600) | 0) % 14).padStart(2, '0')}:${String(((i / 60) | 0) % 60).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}`;
+  if (i % 211 === 0) return `${t} ERROR ${step}: TypeError: Cannot read properties of undefined (reading 'length')${Array.from({ length: 4 }, (_, k) => ` at handle${k} (packages/react/src/very/deeply/nested/module-${i}/part-${k}.tsx:${(i * (k + 3)) % 900}:${k * 7 + 3})`).join('')}`;
+  if (i % 29 === 0) return `${t} ok`;
+  if (i % 97 === 0) return `${t} WARN  ${step}: packages/react/src/very/deeply/nested/folder/structure/component-${i}.tsx took ${ms} ms, over the budget of 500 ms; see https://example.com/build/${i}/details?step=${step}&reason=budget`;
+  if (i % 53 === 0) return `${t} INFO  ${step}:\tfiles\t${i % 400}\tcached\t${(i * 7) % 300}`;
+  if (i % 41 === 0) return `${t} INFO  ${step}: ＣＨＥＣＫＥＤ ${i} ｍｏｄｕｌｅｓ`;
+  return `${t} INFO  ${step}: src/module-${i}.ts (${ms} ms)`;
+}
+const LOG_CAP = 100_000;
+
+function LogSection() {
+  const t = useT();
+  const [log, setLog] = useState(() => ({ lines: Array.from({ length: 2000 }, (_, i) => logLine(i + 1)), first: 1, next: 2001 }));
+  const [running, setRunning] = useState(false);
+  const [follow, setFollow] = useState(true);
+  /* streaming: a batch of 50 lines every frame, the pace of a busy build; past 100,000 the oldest are dropped (one copy
+     of the array a batch: the new lines go on the end of the slice that drops the oldest) */
+  useEffect(() => {
+    if (!running) return;
+    let id = requestAnimationFrame(function f() {
+      setLog(({ lines, first, next }) => {
+        const drop = Math.max(0, lines.length + 50 - LOG_CAP), all = drop ? lines.slice(drop) : lines.slice();
+        for (let i = 0; i < 50; i++) all.push(logLine(next + i));
+        return { lines: all, first: first + drop, next: next + 50 };
+      });
+      id = requestAnimationFrame(f);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [running]);
+  const fill = () => setLog(({ next }) => ({ lines: Array.from({ length: LOG_CAP }, (_, i) => logLine(next + i)), first: next, next: next + LOG_CAP }));
+  return (
+    <Section id="log" refs={['LogView']} title={t({ en: 'Log', ko: '로그' })} intro={<L
+      en={<><Code>LogView</Code> shows long, streaming output such as a build log or terminal output. It opens at the last line and follows it as lines arrive; scroll up and it stays where you are, with <strong>Jump to end</strong> to go back. Lines scroll sideways or wrap, Search finds every match in every line, and Copy copies every line. Only the lines around the view are drawn, so a log of 100,000 lines stays light. The app keeps the lines: it appends new lines to stream, and raises <Code>firstLine</Code> as it drops the oldest.</>}
+      ko={<><Code>LogView</Code>는 빌드 로그나 터미널 출력처럼 길게 이어지는 출력을 보여 줍니다. 마지막 줄에서 열리고 줄이 늘어나는 동안 끝을 따라갑니다. 위로 스크롤하면 그 자리에 머물고, <strong>로그 끝으로 이동</strong> 버튼으로 돌아갈 수 있습니다. 긴 줄은 가로로 스크롤하거나 줄바꿈할 수 있고, 검색은 모든 줄에서 일치하는 결과를 찾으며 복사 버튼은 모든 줄을 복사합니다. 화면 근처의 줄만 그리므로 10만 줄도 가볍습니다. 줄은 앱이 관리합니다. 새 줄은 뒤에 붙이고, 오래된 줄을 앞에서 지우면 그만큼 <Code>firstLine</Code>을 올립니다.</>} />}>
+      <Demo col data-demo="log" caption={<L
+        en={<>Start adds 50 lines every frame, as fast as a busy build; past 100,000 the oldest are dropped. Follow is the log's <Code>follow</Code> option, which the log turns off as you scroll up and back on at the end. Selecting with the pointer covers only the lines drawn; Copy copies them all.</>}
+        ko={<>시작을 누르면 출력이 많은 빌드처럼 프레임마다 50줄씩 붙고, 10만 줄을 넘으면 오래된 줄부터 지웁니다. 따라가기는 로그의 <Code>follow</Code> 옵션이고, 위로 스크롤하면 로그가 끄고 끝으로 돌아오면 다시 켭니다. 포인터로 선택하면 그려진 줄만 선택되고, 복사 버튼은 모든 줄을 복사합니다.</>} />}>
+        <Stack direction="row" gap={2} wrap>
+          <Button size="sm" variant="tinted" aria-pressed={running} onClick={() => setRunning(!running)}>{running ? t({ en: 'Stop', ko: '중지' }) : t({ en: 'Start', ko: '시작' })}</Button>
+          <Button size="sm" variant="neutral" aria-pressed={follow} onClick={() => setFollow(!follow)}>{t({ en: 'Follow', ko: '따라가기' })}</Button>
+          <Button size="sm" variant="neutral" onClick={() => setLog(({ lines, first, next }) => { const drop = lines.length >> 1; return { lines: lines.slice(drop), first: first + drop, next }; })}>{t({ en: 'Drop the oldest half', ko: '앞쪽 절반 지우기' })}</Button>
+          <Button size="sm" variant="neutral" onClick={fill}>{t({ en: '100,000 lines', ko: '10만 줄' })}</Button>
+          <Button size="sm" variant="neutral" onClick={() => setLog(({ next }) => ({ lines: [], first: next, next }))}>{t({ en: 'Clear', ko: '비우기' })}</Button>
+        </Stack>
+        <LogView lines={log.lines} firstLine={log.first} follow={follow} onFollowChange={setFollow} label={t({ en: 'Build log', ko: '빌드 로그' })} style={{ width: '100%' }} />
+      </Demo>
+      <Usage example={TypeLog} code={typeLogSrc} />
     </Section>
   );
 }

@@ -156,6 +156,60 @@
 }
 @media (forced-colors: active) and (hover: hover) { .sg-button.sg-codeblock__button[aria-pressed="true"]:hover:not(:disabled) { background: Highlight; color: HighlightText; } }
 
+/* ---------------------------------------------------------------- LogView (#25)
+   Long, streaming monospace output on CodeBlock's surface: a header (the title, then Search, Wrap and Copy), the
+   search row while it is open, and the scroller. Rows are one line each (20 px, not wrapped), so the component places
+   them by arithmetic; the numbers' gutter keeps to the start as the lines scroll sideways, and is neither selected
+   nor read. The scroller keeps its own position (no scroll anchoring: the component puts the first line in view back
+   itself, and an anchoring browser would move it a second time). Lines run left to right in a right-to-left page */
+.sg-logview { --_radius: var(--sg-radius-lg); --_jump-room: calc(var(--sg-size-control-sm) + 16px); --_head: max(36px, calc(var(--sg-size-control-sm) + 4px)); --_nest: calc((var(--_head) - var(--sg-size-control-sm)) / 2); position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: var(--_radius); background: var(--sg-surface); box-shadow: inset 0 0 0 1px var(--sg-separator), var(--sg-lit-edge); overflow: hidden; }
+.sg-logview__head { display: flex; align-items: center; gap: 6px; min-height: var(--_head); padding-inline: 16px var(--_nest); border-bottom: 1px solid var(--sg-separator); }
+.sg-logview__title { flex: 1; min-width: 0; color: var(--sg-label-secondary); font-size: 13px; line-height: 18px; font-weight: 560; overflow-wrap: anywhere; }
+.sg-logview__actions { display: flex; flex: none; gap: 2px; }
+.sg-button.sg-logview__button { color: var(--sg-label-secondary); border-radius: calc(var(--_radius) - var(--_nest)); }
+.sg-button.sg-logview__button:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+.sg-button.sg-logview__button[aria-pressed="true"], .sg-button.sg-logview__button[aria-expanded="true"] { color: var(--sg-label); background: var(--sg-fill-strong); }
+[data-sg-theme$="-hc"] .sg-button.sg-logview__button[aria-pressed="true"], [data-sg-theme$="-hc"] .sg-button.sg-logview__button[aria-expanded="true"] { box-shadow: var(--sg-selection-outline); }
+.sg-logview__up { transform: rotate(180deg); }
+.sg-logview__search { display: flex; align-items: center; gap: 2px; padding: 6px var(--_nest) 6px 12px; border-bottom: 1px solid var(--sg-separator); }
+.sg-logview__search > .sg-search { flex: 1; min-width: 0; margin-inline-end: 6px; }
+.sg-logview__count { flex: none; min-width: 4ch; margin-inline-end: 4px; text-align: end; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); white-space: nowrap; }
+.sg-logview__manual { display: block; box-sizing: border-box; width: calc(100% - 16px); margin: 8px 8px 0; resize: none; padding: 4px 8px; border: 0; border-radius: var(--sg-radius-xs); font-family: var(--sg-font-mono); font-size: 12px; line-height: 18px; color: var(--sg-label); background: var(--sg-fill); box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+.sg-logview__manual:focus-visible { outline: var(--sg-focus-outline); outline-offset: 0; }
+/* the scroller stops short of the rounded corners (CodeBlock's rim, §9): 4 px in from the sides, 6 px up from the bottom */
+.sg-logview__scroll { position: relative; box-sizing: border-box; min-width: 0; margin: 0 4px 6px; padding-block: 8px; overflow: auto; overflow-anchor: none; overscroll-behavior-x: contain; overscroll-behavior-y: contain; border-radius: 0 0 calc(var(--_radius) - 4px) calc(var(--_radius) - 4px); font-family: var(--sg-font-mono); font-size: 13px; line-height: 20px; color: var(--sg-label); tab-size: 8; }
+.sg-logview__scroll:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* the jump button's room at the bottom, kept while it shows */
+/* the room the jump button covers at the end; the component reads it back as the padding beyond the top's */
+.sg-logview[data-jump] .sg-logview__scroll { padding-block-end: calc(8px + var(--_jump-room)); }
+.sg-logview__lines { position: relative; box-sizing: border-box; min-width: 100%; width: max-content; --_gutter-w: 0px; }
+.sg-logview__lines--numbered { --_gutter-w: calc(var(--_digits, 1) * 1ch + 20px); }
+.sg-logview[data-wrap] .sg-logview__lines { width: auto; }
+.sg-logview__probe { position: absolute; top: 0; left: 0; visibility: hidden; white-space: pre; pointer-events: none; }
+.sg-logview__spacer { display: block; }
+.sg-logview__line { display: flex; min-height: 20px; }
+.sg-logview:not([data-wrap]) .sg-logview__line { height: 20px; overflow-y: clip; }
+.sg-logview__num { position: sticky; left: 0; z-index: 1; flex: none; box-sizing: border-box; width: var(--_gutter-w); padding-inline: 8px 12px; text-align: end; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); background: var(--sg-surface); -webkit-user-select: none; user-select: none; }
+.sg-logview__text { flex: 1; min-width: 0; padding-inline: 12px 12px; white-space: pre; }
+.sg-logview__lines--numbered .sg-logview__text { padding-inline-start: 0; }
+.sg-logview[data-wrap] .sg-logview__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sg-logview__hit { border-radius: var(--sg-radius-xs); color: inherit; background: color-mix(in oklab, var(--sg-accent) 22%, transparent); }
+.sg-logview__hit--active { background: var(--sg-accent-soft); color: var(--sg-accent-on-soft, var(--sg-label)); box-shadow: 0 0 0 1.5px var(--sg-accent); }
+.sg-logview__all { display: flex; justify-content: center; padding: 0 12px 8px; font-family: var(--sg-font-sans, inherit); }
+.sg-logview__jump { position: absolute; inset-inline: 0; inset-block-end: 14px; display: flex; justify-content: center; pointer-events: none; }
+.sg-logview__jump-button.sg-button { pointer-events: auto; --_shadow: var(--sg-shadow-md); max-inline-size: calc(100% - 24px); animation: sg-fade-in-plain var(--sg-duration-fast) ease-out backwards; }
+.sg-logview__new { font-weight: 560; font-variant-numeric: tabular-nums; }
+[data-sg-theme$="-hc"] .sg-logview { box-shadow: inset 0 0 0 1px var(--sg-separator-strong), var(--sg-lit-edge); }
+[data-sg-theme$="-hc"] .sg-logview__head, [data-sg-theme$="-hc"] .sg-logview__search { border-bottom-color: var(--sg-separator-strong); }
+@media (forced-colors: active) {
+  .sg-logview { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-logview__head, .sg-logview__search { border-bottom-color: CanvasText; }
+  .sg-logview__hit { forced-color-adjust: none; background: Mark; color: MarkText; }
+  .sg-logview__hit--active { background: Highlight; color: HighlightText; box-shadow: none; outline: 2px solid CanvasText; }
+  .sg-logview__jump-button.sg-button { border: 1px solid ButtonText; }
+  .sg-button.sg-logview__button[aria-pressed="true"], .sg-button.sg-logview__button[aria-expanded="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
+
 /* ---------------------------------------------------------------- Message (#13)
    One turn in a conversation. The person's own message is a bubble at the inline end, on the neutral fill (accent is
    for choices and actions, §8.2), 16 px corners like a card, at most 80% of the column or 35rem; an answer is open text

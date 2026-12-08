@@ -48,6 +48,16 @@ const en = {
   /** CodeBlock: its copy button, its wrap toggle, the code area's name when the block has no label, and what is said
       after a refused copy (the code is there to select) */
   codeBlock: { copy: 'Copy code', wrap: 'Wrap lines', code: 'Code', failed: 'Could not copy. You can select the code and copy it yourself.' },
+  /** LogView: its title and name, its buttons' names, what is said after a copy and after a refused one, the refused
+      copy's field's name, the active match and none, the jump button and the lines since, the button that shows every line */
+  logView: {
+    log: 'Log', copy: 'Copy log', copied: 'Copied', copyFailed: 'Could not copy. Select the text below to copy it.', field: 'Log text to copy',
+    wrap: 'Wrap lines', search: 'Search log', closeSearch: 'Close search', previous: 'Previous match', next: 'Next match',
+    matches: (_n: number, _count: number, _line: number, f: { n: string; count: string; line: string }) => `${f.n} of ${f.count}, line ${f.line}`,
+    noMatches: 'No matches', jumpToEnd: 'Jump to end',
+    newLines: (n: number, num: string) => `${num} new ${new Intl.PluralRules('en').select(n) === 'one' ? 'line' : 'lines'}`,
+    showAll: 'Show all lines',
+  },
   /** Message: who spoke (for a message with no author), the delivery line, its Retry button, the actions group, and the
       copy button's words */
   message: {
@@ -161,6 +171,13 @@ const ko: Messages = {
   copy: { action: (label) => `${label} 복사`, done: '복사했습니다', failed: '복사하지 못했습니다. 값 아래 입력란에서 직접 복사하세요.', field: (label) => `복사할 ${label}` },
   keyValue: { empty: '없음', showAll: '전체 보기' },
   codeBlock: { copy: '코드 복사', wrap: '줄바꿈', code: '코드', failed: '복사하지 못했습니다. 코드를 선택해 직접 복사하세요.' },
+  logView: {
+    log: '로그', copy: '로그 복사', copied: '복사했습니다', copyFailed: '복사하지 못했습니다. 아래 텍스트를 선택해 직접 복사하세요.', field: '복사할 로그 텍스트',
+    wrap: '줄바꿈', search: '로그 검색', closeSearch: '검색 닫기', previous: '이전 결과', next: '다음 결과',
+    matches: (_n, _count, _line, f) => `${f.count}개 중 ${f.n}번째, ${f.line}번째 줄`,
+    noMatches: '결과 없음', jumpToEnd: '로그 끝으로 이동', newLines: (_n, num) => `새 로그 ${num}줄`,
+    showAll: '모든 줄 보기',
+  },
   message: {
     you: '나', assistant: '어시스턴트', system: '시스템', sending: '보내는 중', notSent: '보내지 못했습니다', retry: '다시 시도', actions: '메시지 동작',
     copy: '메시지 복사', copyFailed: '복사하지 못했습니다. 아래 텍스트를 선택해 직접 복사하세요.', copyField: '복사할 메시지 텍스트',
