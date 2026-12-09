@@ -4,7 +4,7 @@ import {
   type CSSProperties, type ReactElement, type ReactNode, type Ref,
 } from 'react';
 import { animate, dirOf, easing, fade, focusables, place, prefersReducedMotion, pushLayer, type Placement, timing } from '@satin-glass/core';
-import { cx, mergeRefs, refOf, useIsoLayoutEffect, usePresence, useStableId } from './utils';
+import { cx, InTooltip, mergeRefs, refOf, useIsoLayoutEffect, usePresence, useStableId } from './utils';
 import { Portal } from './foundation';
 import { useMessages } from './messages';
 import { IconButton } from './controls';
@@ -24,7 +24,9 @@ export type TooltipProps = {
   /** the tooltip's text; it becomes the trigger's description (aria-describedby), so keep it short and not the only
       name an icon-only control has */
   content: ReactNode;
-  /** the trigger: one element that takes a ref and pointer and focus handlers */
+  /** the trigger: one element that takes a ref and pointer and focus handlers. An IconButton or TabBarAction here
+      leaves out the `title` it would show its label in, so the browser's own tooltip does not appear beside this
+      one; a `title` the app gives is kept */
   children: ReactElement;
   placement?: Placement;
   /** the wait in ms before it appears on hover (instant when another tooltip was just open) */
@@ -101,15 +103,17 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
   const call = (name: string, e: unknown) => (p[name] as ((e: unknown) => void) | undefined)?.(e);
   return (
     <>
-      {cloneElement(child, {
-        ref: mergeRefs(trigger, refOf<HTMLElement>(child)),
-        'aria-describedby': open ? cx(p['aria-describedby'] as string | undefined, id) : p['aria-describedby'],
-        onPointerEnter: (e: PointerEvent) => { call('onPointerEnter', e); if (e.pointerType !== 'touch') show(); },
-        onPointerLeave: (e: PointerEvent) => { call('onPointerLeave', e); hide(); },
-        onPointerDown: (e: PointerEvent) => { call('onPointerDown', e); hide(false); },
-        onFocus: (e: FocusEvent) => { call('onFocus', e); const t = e.target as HTMLElement; if (t.matches?.(':focus-visible')) show(true); },
-        onBlur: (e: FocusEvent) => { call('onBlur', e); hide(false); },
-      })}
+      <InTooltip.Provider value={!disabled}>
+        {cloneElement(child, {
+          ref: mergeRefs(trigger, refOf<HTMLElement>(child)),
+          'aria-describedby': open ? cx(p['aria-describedby'] as string | undefined, id) : p['aria-describedby'],
+          onPointerEnter: (e: PointerEvent) => { call('onPointerEnter', e); if (e.pointerType !== 'touch') show(); },
+          onPointerLeave: (e: PointerEvent) => { call('onPointerLeave', e); hide(); },
+          onPointerDown: (e: PointerEvent) => { call('onPointerDown', e); hide(false); },
+          onFocus: (e: FocusEvent) => { call('onFocus', e); const t = e.target as HTMLElement; if (t.matches?.(':focus-visible')) show(true); },
+          onBlur: (e: FocusEvent) => { call('onBlur', e); hide(false); },
+        })}
+      </InTooltip.Provider>
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={tip} id={id} role="tooltip" className="sg-tooltip" onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={() => hide()}>{content}</div>

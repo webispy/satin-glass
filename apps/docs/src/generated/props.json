@@ -914,7 +914,7 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "The accessible name, also shown as a tooltip (`title`) unless one is given."
+    "description": "The accessible name, also shown as the browser's tooltip (`title`) unless one is given. As a Tooltip's trigger it is left out, and the Tooltip shows instead."
    }
   ],
   "inherits": [
@@ -2907,7 +2907,7 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "The accessible name, also shown as a tooltip."
+    "description": "The accessible name, also shown as the browser's tooltip (`title`) unless one is given; as a Tooltip's trigger it is left out, and the Tooltip shows instead."
    }
   ],
   "inherits": [
@@ -5364,7 +5364,7 @@
     "type": "ReactElement<unknown, string | JSXElementConstructor<any>>",
     "required": true,
     "default": null,
-    "description": "The trigger: one element that takes a ref and pointer and focus handlers."
+    "description": "The trigger: one element that takes a ref and pointer and focus handlers. An IconButton or TabBarAction here leaves out the `title` it would show its label in, so the browser's own tooltip does not appear beside this one; a `title` the app gives is kept."
    },
    {
     "name": "placement",
