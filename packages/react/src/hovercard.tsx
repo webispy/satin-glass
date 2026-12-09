@@ -9,7 +9,7 @@ import {
   type ReactElement, type ReactNode, type Ref,
 } from 'react';
 import { focusables, openedInside, type Placement } from '@satin-glass/core';
-import { cx, mergeRefs, useClient, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, mergeRefs, refOf, useClient, useIsoLayoutEffect, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { onPanelTab, useAnchored } from './overlay-hooks';
@@ -295,7 +295,7 @@ export function HoverCard({
   return (
     <>
       {cloneElement(child, {
-        ref: mergeRefs(trigger, aria.current.attach, p.ref as Ref<HTMLElement> | undefined),   /* React 19: ref is a prop */
+        ref: mergeRefs(trigger, aria.current.attach, refOf<HTMLElement>(child)),
         id: triggerId,
         'aria-expanded': given('aria-expanded') ? p['aria-expanded'] : known ? open : undefined,
         'aria-haspopup': given('aria-haspopup') ? p['aria-haspopup'] : known ? 'dialog' : undefined,

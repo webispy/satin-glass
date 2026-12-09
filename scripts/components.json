@@ -3095,6 +3095,8 @@
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:noSubscribe",
+    "utils:refInProps",
+    "utils:refOf",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:usePresence",
@@ -7406,6 +7408,8 @@
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:noSubscribe",
+    "utils:refInProps",
+    "utils:refOf",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:usePresence",
@@ -7892,7 +7896,7 @@
    "suites": []
   },
   "useImageTint": {
-   "src": "utils.ts:133-160",
+   "src": "utils.ts:141-168",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -13317,8 +13321,24 @@
     ]
    },
    {
+    "name": "refInProps",
+    "lines": "77-79",
+    "owners": [
+     "HoverCard",
+     "Tooltip"
+    ]
+   },
+   {
+    "name": "refOf",
+    "lines": "80-83",
+    "owners": [
+     "HoverCard",
+     "Tooltip"
+    ]
+   },
+   {
     "name": "mergeRefs",
-    "lines": "77-84",
+    "lines": "85-92",
     "owners": [
      "ActionSheet",
      "AppBar",
@@ -13359,7 +13379,7 @@
    },
    {
     "name": "relFor",
-    "lines": "86-97",
+    "lines": "94-105",
     "owners": [
      "Card",
      "Link",
@@ -13368,7 +13388,7 @@
    },
    {
     "name": "idSafe",
-    "lines": "99-105",
+    "lines": "107-113",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -13417,7 +13437,7 @@
    },
    {
     "name": "useStableId",
-    "lines": "106-108",
+    "lines": "114-116",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -13466,7 +13486,7 @@
    },
    {
     "name": "noSubscribe",
-    "lines": "110",
+    "lines": "118",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -13490,7 +13510,7 @@
    },
    {
     "name": "useClient",
-    "lines": "111-117",
+    "lines": "119-125",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -13514,7 +13534,7 @@
    },
    {
     "name": "usePresence",
-    "lines": "119-131",
+    "lines": "127-139",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -13534,14 +13554,14 @@
    },
    {
     "name": "useImageTint",
-    "lines": "133-160",
+    "lines": "141-168",
     "owners": [
      "useImageTint"
     ]
    },
    {
     "name": "tabStop",
-    "lines": "162-168",
+    "lines": "170-176",
     "owners": [
      "ChipGroup",
      "SegmentedControl",
@@ -13551,7 +13571,7 @@
    },
    {
     "name": "INITIALS",
-    "lines": "170-174",
+    "lines": "178-182",
     "owners": [
      "Select",
      "Wheel"
@@ -13559,7 +13579,7 @@
    },
    {
     "name": "startsWithTyped",
-    "lines": "175-188",
+    "lines": "183-196",
     "owners": [
      "Select",
      "Wheel"
@@ -13567,7 +13587,7 @@
    },
    {
     "name": "popupLabel",
-    "lines": "190-195",
+    "lines": "198-203",
     "owners": [
      "Combobox",
      "Select"
@@ -13575,7 +13595,7 @@
    },
    {
     "name": "pickerName",
-    "lines": "197-222",
+    "lines": "205-230",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -13584,7 +13604,7 @@
    },
    {
     "name": "spoken",
-    "lines": "224-234",
+    "lines": "232-242",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -13593,7 +13613,7 @@
    },
    {
     "name": "useLabelText",
-    "lines": "236-252",
+    "lines": "244-260",
     "owners": [
      "DatePicker",
      "DateRangePicker",

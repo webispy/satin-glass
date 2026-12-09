@@ -59,6 +59,8 @@ jobs:
       - name: The Korean docs use the glossary's terms (docs/glossary.json)
         run: node scripts/glossary.mjs --check
       - run: pnpm test
+      - name: The unit tests in React 18, the lowest React the package supports
+        run: pnpm --filter @satin-glass/react test:react18
       - name: The e2e pick widens where it cannot trace a change (scripts/selection.test.mjs)
         run: node --test scripts/selection.test.mjs
       - name: Release notes come from one changelog section (scripts/release-notes.test.mjs)

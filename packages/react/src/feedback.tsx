@@ -4,7 +4,7 @@ import {
   type CSSProperties, type ReactElement, type ReactNode, type Ref,
 } from 'react';
 import { animate, dirOf, easing, fade, focusables, place, prefersReducedMotion, pushLayer, type Placement, timing } from '@satin-glass/core';
-import { cx, mergeRefs, useIsoLayoutEffect, usePresence, useStableId } from './utils';
+import { cx, mergeRefs, refOf, useIsoLayoutEffect, usePresence, useStableId } from './utils';
 import { Portal } from './foundation';
 import { useMessages } from './messages';
 import { IconButton } from './controls';
@@ -102,7 +102,7 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
   return (
     <>
       {cloneElement(child, {
-        ref: mergeRefs(trigger, p.ref as Ref<HTMLElement> | undefined),   /* React 19: ref is a prop */
+        ref: mergeRefs(trigger, refOf<HTMLElement>(child)),
         'aria-describedby': open ? cx(p['aria-describedby'] as string | undefined, id) : p['aria-describedby'],
         onPointerEnter: (e: PointerEvent) => { call('onPointerEnter', e); if (e.pointerType !== 'touch') show(); },
         onPointerLeave: (e: PointerEvent) => { call('onPointerLeave', e); hide(); },

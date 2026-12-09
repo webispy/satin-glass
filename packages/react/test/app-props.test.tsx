@@ -1,10 +1,11 @@
 /* An app's own props on a component's root or field add to what the component does, never replace it: an onKeyDown
-   runs first and keeps the component's keys working (preventDefault opts out), and an aria-describedby is joined with
-   the component's own description. */
+   runs first and keeps the component's keys working (preventDefault opts out), an aria-describedby is joined with the
+   component's own description, and a trigger's ref survives Tooltip and HoverCard (in React 18 too, where the ref is
+   on the element rather than in its props). Run under React 19 and, by vitest.react18.config.ts, React 18. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import type { KeyboardEvent } from 'react';
-import { Checkbox, PageControl, Radio, RadioGroup, SegmentedControl, Slider, TextField } from '../src';
+import { createElement, createRef, type KeyboardEvent } from 'react';
+import { Button, Checkbox, HoverCard, PageControl, Radio, RadioGroup, SegmentedControl, Slider, TextField, Tooltip } from '../src';
 
 const described = (el: HTMLElement) => (el.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? `#${id}`);
 
@@ -62,5 +63,29 @@ describe("an app aria-describedby is joined with the component's own", () => {
   it('Radio', () => {
     render(<><span id="hint">앱 설명</span><RadioGroup label="수단"><Radio value="a" label="A" description="자세한 내용" aria-describedby="hint" /></RadioGroup></>);
     expect(described(screen.getByRole('radio'))).toEqual(['앱 설명', '자세한 내용']);
+  });
+});
+
+describe("a trigger's ref survives", () => {
+  it('Tooltip: an object ref and a callback ref', () => {
+    const obj = createRef<HTMLButtonElement>();
+    let fromCallback: HTMLButtonElement | null = null;
+    render(<>
+      <Tooltip content="굵게"><Button ref={obj}>B</Button></Tooltip>
+      <Tooltip content="기울임"><button ref={(n) => { fromCallback = n; }}>I</button></Tooltip>
+    </>);
+    expect(obj.current?.textContent).toBe('B');
+    expect(fromCallback).not.toBeNull();
+  });
+  it('a legacy string ref is left out rather than merged', async () => {
+    const { refOf } = await import('../src/utils');
+    expect(refOf(createElement('button', { ref: 'save' } as never))).toBeUndefined();
+    const obj = createRef<HTMLButtonElement>();
+    expect(refOf(<button ref={obj} />)).toBe(obj);
+  });
+  it('HoverCard', () => {
+    const obj = createRef<HTMLButtonElement>();
+    render(<HoverCard content="카드"><button ref={obj}>열기</button></HoverCard>);
+    expect(obj.current?.textContent).toBe('열기');
   });
 });

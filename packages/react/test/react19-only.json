@@ -1,0 +1,71 @@
+{
+ "activity-resume.test.tsx": [
+  "an open overlay shown again by Activity resumes (#104) > does not play its entrance again",
+  "an open overlay shown again by Activity resumes (#104) > gives the focus back to the control that had it, not the first one",
+  "an open overlay shown again by Activity resumes (#104) > gives the focus back to a control out of the Tab order that had it",
+  "an open overlay shown again by Activity resumes (#104) > a hidden Dialog removed while hidden lets its layer go, without moving the focus",
+  "an open overlay shown again by Activity resumes (#104) > a hidden Menu removed while hidden lets its layer go, without moving the focus",
+  "an open overlay shown again by Activity resumes (#104) > a Menu shown again keeps the focus on its item, not on <body>",
+  "an open overlay shown again by Activity resumes (#104) > closed while hidden, it does not enter, take the focus or Escape when shown again",
+  "an open overlay shown again by Activity resumes (#104) > open from the start under a hidden Activity and closed before it shows, it never appears",
+  "an open overlay shown again by Activity resumes (#104) > closed and opened again while hidden, it goes back to what opened it the second time",
+  "an open overlay shown again by Activity resumes (#104) > keeps its way back: closed after being shown again, the focus goes to the control that opened it",
+  "resumed among other overlays (#104) > closed and opened again while hidden, it ranks above a dialog opened meanwhile",
+  "resumed among other overlays (#104) > keeps the control it focused as it opened, though another comes before it meanwhile",
+  "resumed among other overlays (#104) > a Menu shown again lets a focus handler on its item send the focus on",
+  "resumed among other overlays (#104) > a Menu open in a Dialog keeps the focus on its item when both are shown again",
+  "resumed among other overlays (#104) > closed during its exit and opened again while hidden, it is open when shown",
+  "resumed among other overlays (#104) > a Dialog with a tooltip open in it gives the focus back to its control",
+  "resumed among other overlays (#104) > a Menu open in a Popover keeps the focus on its item when both are shown again",
+  "resumed among other overlays (#104) > a Menu at a point, closed and opened again while hidden, goes back to what opened it the second time",
+  "resumed among other overlays (#104) > a tooltip still open when shown again does not appear again",
+  "resumed among other overlays (#104) > a Menu hidden alone does not take the focus back from its Dialog, put elsewhere meanwhile",
+  "resumed among other overlays (#104) > a Menu in a Popover in a Dialog keeps the focus on its item when all are shown again",
+  "resumed among other overlays (#104) > a Menu whose item was disabled while hidden gives the focus to its first, not to the Dialog",
+  "resumed among other overlays (#104) > a Dialog first opened while hidden goes back to what had the focus then",
+  "resumed among other overlays (#104) > a Menu first opened while hidden goes back to what had the focus then",
+  "resumed among other overlays (#104) > a Menu shown again does not take the focus from a Menu opened in the same commit",
+  "resumed among other overlays (#104) > a Menu item whose focus handler sends the focus to the Dialog keeps it there",
+  "resumed among other overlays (#104) > opened while hidden, a control focused in a later hidden render and let go does not become its way back",
+  "resumed among other overlays (#104) > a Menu whose item is focused again as it is shown keeps the focus there",
+  "resumed among other overlays (#104) > opened while hidden and shown again without rendering, a control let go before then is not its way back",
+  "resumed among other overlays (#104) > a tooltip closed while hidden goes without a fade, and its next opening appears",
+  "resumed among other overlays (#104) > closed while hidden during its exit, it is not played again when shown"
+ ],
+ "badge.test.tsx": [
+  "Badge: hosts that move, change or wait > a badge added inside a hidden Activity is still when it is shown, and a count changed while hidden does not bump"
+ ],
+ "closing-panel.test.tsx": [
+  "a closing modal panel > Activity: opened and closed again while hidden, its exit still under way, it is inert when shown",
+  "a closing modal panel > Activity: its exit ended while hidden, opened again while hidden: not inert as its contents lay out when shown"
+ ],
+ "components.test.tsx": [
+  "Menu > a radio group calls the onChange that is on screen, not one from a render that has not committed",
+  "Sheet > opened while hidden by Activity and shown from another control, gives the focus back to that control"
+ ],
+ "composer.test.tsx": [
+  "Composer: what has not been committed, resets, pointer presses, the card > a transition that unblocks and changes onSend but suspends: Enter still acts on what is shown (blocked)"
+ ],
+ "data-robustness.test.tsx": [
+  "charts: a scatter chart keeps the scale history of what it showed (#83) > a switch with new data while hidden starts every point where it was drawn",
+  "charts: hidden mid-change and shown again (#82) > a bar chart (useMorph) hidden by activity: at its target when shown, and the next change moves",
+  "charts: hidden mid-change and shown again (#82) > a sparkline (useTween) hidden by activity: at its target when shown, and the next change moves"
+ ],
+ "media-reveal.test.tsx": [
+  "MediaViewer shown again (#105) > Activity: a zoomed photo is still zoomed, and the keys pan it",
+  "MediaViewer shown again (#105) > Activity: a dismiss drag cut short by the hide leaves the photo and the backdrop at rest"
+ ],
+ "overlay-nesting.test.tsx": [
+  "nested overlays under Activity (#104) > a Sheet inside a Dialog stays above it when shown again (opened one after the other)",
+  "nested overlays under Activity (#104) > a Sheet inside a Dialog stays above it when shown again (open from the start)",
+  "nested overlays under Activity (#104) > shown again under a modal opened meanwhile, a Dialog does not take the focus or Escape",
+  "nested overlays under Activity (#104) > an overlay first shown after another was opened is above it, in the stack and in <body>",
+  "nested overlays under Activity (#104) > a Tooltip hidden by Activity while shown, and shown again, stays under a Dialog opened meanwhile"
+ ],
+ "selection.test.tsx": [
+  "RangeCalendar band > hidden by Activity mid-spring and shown again, an end picked then is painted as committed"
+ ],
+ "stream.test.tsx": [
+  "Thinking: the motion, interrupted > hidden by Activity mid-way: the styles go back to the sheet, and shown again it rests open"
+ ]
+}
