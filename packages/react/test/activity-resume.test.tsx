@@ -94,7 +94,7 @@ describe('an open overlay shown again by Activity resumes (#104)', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(anim).not.toHaveBeenCalled();   /* no exit either: the close was no action of the reader's just now */
     await wait(50);
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('open from the start under a hidden Activity and closed before it shows, it never appears', async () => {
@@ -125,7 +125,7 @@ describe('an open overlay shown again by Activity resumes (#104)', () => {
     rerender(<App mode="hidden" open />); await flush();
     act(() => (document.activeElement as HTMLElement).blur());   /* and the focus gone nowhere before it shows */
     rerender(<App mode="visible" open />); await flush();
-    expect(screen.getByRole('alertdialog').contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     rerender(<App mode="visible" open={false} />); await flush(); await wait(50);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
   });
@@ -223,7 +223,7 @@ describe('resumed among other overlays (#104)', () => {
     const before = topLayerCount();
     rerender(view('hidden', true)); await flush();
     rerender(view('visible', true)); await flush(); await wait(50);
-    expect(screen.getByRole('alertdialog')).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
     expect(topLayerCount()).toBe(before + 1);
   });
 
@@ -466,7 +466,7 @@ describe('resumed among other overlays (#104)', () => {
     const anim = vi.spyOn(Element.prototype, 'animate');
     rerender(view('visible', false)); await flush(); await wait(50);
     expect(anim).not.toHaveBeenCalled();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
@@ -477,7 +477,7 @@ describe('overlays opened together (#104)', () => {
     render(<Drawer open onClose={drw} title="Filters"><button>drawer button</button>
       <Dialog open onClose={dlg} title="Confirm" actions={<Button>yes</Button>} /></Drawer>);
     await flush(); await flush();
-    expect(screen.getByRole('alertdialog', { name: 'Confirm' }).contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('dialog', { name: 'Confirm' }).contains(document.activeElement)).toBe(true);
     esc();
     expect(dlg).toHaveBeenCalled(); expect(drw).not.toHaveBeenCalled();
   });
@@ -527,7 +527,7 @@ describe('overlays opened together (#104)', () => {
     const { rerender } = render(<App dlg={false} />);
     act(() => screen.getByRole('button', { name: 'page' }).focus());
     rerender(<App dlg />); await flush(); await flush();
-    expect(screen.getByRole('alertdialog').contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     rerender(<App dlg={false} />); await flush();
     expect(screen.getByRole('dialog', { name: 'pop' }).contains(document.activeElement)).toBe(true);
   });

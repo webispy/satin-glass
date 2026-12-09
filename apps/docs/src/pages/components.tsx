@@ -621,7 +621,7 @@ function Drawers() {
           <ListItem leading={<Settings />} tileColor="var(--sg-iris-500)" title={t({ en: 'Settings', ko: '설정' })} onClick={() => setNav(false)} />
         </List>
       </Drawer>
-      <Dialog open={confirm} onClose={() => setConfirm(false)} icon={<Trash2 />} tone="danger" title={asking === 'order' ? t({ en: 'Cancel this order?', ko: '주문을 취소할까요?' }) : t({ en: 'Delete the saved filter?', ko: '저장한 필터를 지울까요?' })}
+      <Dialog role="alertdialog" open={confirm} onClose={() => setConfirm(false)} icon={<Trash2 />} tone="danger" title={asking === 'order' ? t({ en: 'Cancel this order?', ko: '주문을 취소할까요?' }) : t({ en: 'Delete the saved filter?', ko: '저장한 필터를 지울까요?' })}
         actions={<><Button variant="neutral" onClick={() => setConfirm(false)}>{asking === 'order' ? t({ en: 'Go back', ko: '돌아가기' }) : t({ en: 'Cancel', ko: '취소' })}</Button><Button variant="filled" tone="danger" onClick={() => setConfirm(false)}>{asking === 'order' ? t({ en: 'Cancel order', ko: '주문 취소' }) : t({ en: 'Delete', ko: '삭제' })}</Button></>}>
         {asking === 'order'
           ? t({ en: 'A dialog over a drawer. The drawer steps back as well and cannot be used until the dialog closes.', ko: '드로어 위에 뜬 대화상자예요. 대화상자를 닫을 때까지 드로어도 뒤로 물러나 조작할 수 없어요.' })
@@ -895,7 +895,7 @@ export function Overlays() {
       <Section id="dialogs-and-sheets" refs={['Dialog', 'ActionSheet', 'Sheet']} title={t({ en: 'Dialog · action sheet · sheet', ko: '대화상자 · 액션 시트 · 시트' })}>
         <Demo>
           <Button variant="tinted" tone="danger" onClick={() => setDialog(true)}>{t({ en: 'Delete place…', ko: '장소 삭제…' })}</Button>
-          <Dialog open={dialog} onClose={() => setDialog(false)} icon={<Trash2 />} tone="danger" title={t({ en: 'Delete this place?', ko: '이 장소를 삭제할까요?' })}
+          <Dialog role="alertdialog" open={dialog} onClose={() => setDialog(false)} icon={<Trash2 />} tone="danger" title={t({ en: 'Delete this place?', ko: '이 장소를 삭제할까요?' })}
             actions={<><Button variant="neutral" onClick={() => setDialog(false)}>{t({ en: 'Cancel', ko: '취소' })}</Button><Button variant="filled" tone="danger" onClick={() => { setDialog(false); toast({ title: t({ en: 'Deleted', ko: '삭제했어요' }), action: { label: t({ en: 'Undo', ko: '실행 취소' }), onClick: () => {} } }); }}>{t({ en: 'Delete', ko: '삭제' })}</Button></>}>
             {t({ en: 'Its photos and notes are deleted too, and this can\'t be undone.', ko: '사진과 메모도 함께 지워지고 되돌릴 수 없어요.' })}
           </Dialog>

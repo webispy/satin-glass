@@ -85,7 +85,7 @@ const indicatorLands = async (p, root) => {
 
   const openD = lab(p, 'spam').getByRole('button', { name: '대화상자' });
   await openD.click(); await p.waitForTimeout(40); await p.keyboard.press('Escape'); await p.waitForTimeout(40); await openD.click(); await settle(p, 700);
-  const dialogs = await p.locator('[role=alertdialog]').count(), inside = await p.evaluate(() => !!document.activeElement?.closest('[role=alertdialog]'));
+  const dialogs = await p.locator('.sg-dialog[role=dialog]').count(), inside = await p.evaluate(() => !!document.activeElement?.closest('.sg-dialog[role=dialog]'));
   ok('dialog: open → Esc → open within 80 ms ends with one open dialog, focus inside', dialogs === 1 && inside && await bodyLocked(p), `dialogs ${dialogs}, focus inside ${inside}`);
   /* the dialog's exit can outlast a fixed wait on a loaded machine: wait until the page is unlocked and the dialog's
      portal has gone (3 s), then read both */

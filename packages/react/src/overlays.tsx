@@ -29,7 +29,8 @@ export type DialogProps = {
   actions?: ReactNode;
   /** a click on the scrim closes it too (leave it off for confirmations); Escape always does */
   dismissible?: boolean;
-  /** 'alertdialog' for a confirmation that interrupts; 'dialog' for one that does not need an answer at once */
+  /** 'dialog' (the default) for a modal task or a message that does not need an answer at once; 'alertdialog' for a
+      confirmation that interrupts and needs one (deleting, discarding) */
   role?: 'dialog' | 'alertdialog';
   className?: string;
 };
@@ -37,7 +38,7 @@ export type DialogProps = {
 /** A modal dialog over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its
     first control, or to the dialog itself when it has none. Tab stays inside it. When it closes, focus goes back to the
     control that had it before, if that can still take it. */
-export function Dialog({ open, onClose, title, children, icon, tone = 'accent', actions, dismissible = false, role = 'alertdialog', className }: DialogProps) {
+export function Dialog({ open, onClose, title, children, icon, tone = 'accent', actions, dismissible = false, role = 'dialog', className }: DialogProps) {
   const panel = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const id = useStableId('sg-dialog');
   const lightRef = useGlassLight();

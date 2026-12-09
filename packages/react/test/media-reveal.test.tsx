@@ -167,7 +167,7 @@ describe('MediaViewer shown again (#105)', () => {
       await act(async () => {}); await settle();
       await hider.hide(rerender, () => ui(true));
       gate.hold = true; rerender(ui(true, true)); await act(async () => {});   /* a dialog opens outside */
-      const other = screen.getByRole('alertdialog');
+      const other = screen.getByRole('dialog');
       (document.activeElement as HTMLElement | null)?.blur();
       gate.hold = true; rerender(ui(false, true)); await act(async () => {});   /* the hidden viewer is closed */
       await hider.reveal(rerender, () => ui(false, true));
