@@ -54,16 +54,26 @@ export const resisted = (v: number, d: number): number => v / Math.sqrt(Math.max
     @returns the current value, and a function that sets it: it keeps the new value when uncontrolled, and calls
     `onChange` either way */
 export function useControllable<T>(value: T | undefined, defaultValue: T, onChange?: (v: T) => void): [T, (v: T) => void] {
+  const [current, set] = useResettable(value, defaultValue, onChange);
+  return [current, set];
+}
+/* useControllable with a third function, internal: it puts the latest `defaultValue` back while uncontrolled (a form's
+   reset), calling no onChange; controlled, it does nothing, the value being the app's */
+export function useResettable<T>(value: T | undefined, defaultValue: T, onChange?: (v: T) => void): [T, (v: T) => void, () => void] {
   const [inner, setInner] = useState(defaultValue);
   const controlled = value !== undefined;
   const current = controlled ? (value as T) : inner;
   const cb = useRef(onChange);
   cb.current = onChange;
+  /* the committed default: a render that never commits (a suspended transition) does not reach a reset */
+  const def = useRef(defaultValue);
+  useIsoLayoutEffect(() => { def.current = defaultValue; });
   const set = useCallback((v: T) => {
     if (!controlled) setInner(v);
     cb.current?.(v);
   }, [controlled]);
-  return [current, set];
+  const reset = useCallback(() => { if (!controlled) setInner(def.current); }, [controlled]);
+  return [current, set, reset];
 }
 
 /** true inside a Tooltip's trigger: an IconButton or TabBarAction there leaves out the `title` it would put on itself

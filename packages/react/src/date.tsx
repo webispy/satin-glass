@@ -10,7 +10,8 @@
    end when it is picked, which the end day then takes (stretch, then stick). */
 import { createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, type Placement, timing } from '@satin-glass/core';
-import { cx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
@@ -92,11 +93,11 @@ const dayOf = (k: number | null) => (k === null ? null : fromKey(k));
 /* A day a component keeps itself (a value it was not given, a range's first day, the day under the pointer) is held
    as its civil key, like the month on show: kept as a Date, it would read as another day after a change of time
    zone. A value the app passes is the app's: it is read in the zone in force (pass local dates, see the README). */
-function useDayValue(value: Date | null | undefined, defaultValue: Date | null, onChange?: (d: Date | null) => void): [Date | null, (d: Date | null) => void] {
-  const [k, setK] = useControllable<number | null>(value === undefined ? undefined : keyOf(value), keyOf(defaultValue));
+function useDayValue(value: Date | null | undefined, defaultValue: Date | null, onChange?: (d: Date | null) => void): [Date | null, (d: Date | null) => void, () => void] {
+  const [k, setK, reset] = useResettable<number | null>(value === undefined ? undefined : keyOf(value), keyOf(defaultValue));
   const cb = useRef(onChange);
   cb.current = onChange;
-  return [value === undefined ? dayOf(k) : value, useCallback((d: Date | null) => { setK(keyOf(d)); cb.current?.(d); }, [setK])];
+  return [value === undefined ? dayOf(k) : value, useCallback((d: Date | null) => { setK(keyOf(d)); cb.current?.(d); }, [setK]), reset];
 }
 /* an element the page shows: checkVisibility (with visibility: hidden counted) where there is one; else a box laid
    out (in a document with no layout at all, as in a test without a browser, everything counts as shown) */
@@ -820,6 +821,15 @@ export type DatePickerProps = Omit<CalendarProps, 'autoFocus' | 'className' | 's
   disabled?: boolean;
   /** submits yyyy-mm-dd with forms */
   name?: string;
+  /** the form will not submit while no date is chosen: the field then shows `requiredMessage` as its error, until
+      one is chosen or the form is reset */
+  required?: boolean;
+  /** what a required field left empty says when its form is submitted (default "Choose a date"; "날짜를 선택하세요" in
+      Korean, from the field's locale) */
+  requiredMessage?: string;
+  /** the id of the form it belongs to (it submits, validates and resets with it), for a field outside its `<form>`
+      (the HTML `form` attribute; default: the form it is in) */
+  form?: string;
   /** how the chosen date is written in the field (default: Intl dateStyle 'medium' for the locale) */
   format?: (date: Date) => string;
   placement?: Placement;
@@ -833,9 +843,9 @@ const CalendarIcon = () => (
 /** A field that opens a Calendar in an anchored panel; choosing a day closes it and returns focus to the field. Tab
     past the panel's last stop, or Shift+Tab before its first, closes it and goes on from the field, as from a popover. */
 export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
-  { value, defaultValue = null, onChange, placeholder, label, helperText, error, disabled, name, format, placement = 'bottom-start', locale: localeProp, id, className, style, 'aria-label': ariaLabel, ...calendar }, ref,
+  { value, defaultValue = null, onChange, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, id, className, style, 'aria-label': ariaLabel, ...calendar }, ref,
 ) {
-  const [v, setV] = useDayValue(value, defaultValue, onChange as (d: Date | null) => void);
+  const [v, setV, resetV] = useDayValue(value, defaultValue, onChange as (d: Date | null) => void);
   const [open, setOpen] = useState(false);
   useToday();   /* written again when the time zone changes, so the field shows the day the form submits */
   const trigger = useRef<HTMLButtonElement>(null);
@@ -844,12 +854,24 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
   const locale = useLocaleOf(localeProp), t = messagesFor(locale).date;
   const lightRef = useGlassLight();
   const fmt = useMemo(() => format ?? ((d: Date) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(d)), [format, locale]);
-  const { panel, mounted } = useAnchored(open, trigger.current, placement, () => setOpen(false), (p) => {
+  /* set below, from the form side: a press on the form's reset button is not leaving (the reset closes the panel) */
+  const pressingReset = useRef<() => boolean>(() => false);
+  const { panel, mounted } = useAnchored(open, trigger.current, placement, () => { if (!pressingReset.current()) setOpen(false); }, (p) => {
     /* the day, the chosen month or year in a grid, or the first wheel — whatever the calendar opened on */
     (p.querySelector<HTMLElement>('.sg-day[tabindex="0"], .sg-calendar__cell[tabindex="0"], .sg-wheel__scroller') ?? p).focus({ preventScroll: true });
   }, { tab: 'edge' });
+  const words = messagesFor(locale);
+  const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
+    control: trigger, required, form, disabled, filled: v != null, message: requiredMessage?.trim() || t.required,
+    onReset: () => { resetV(); setOpen(false); },
+  });
+  pressingReset.current = pressing;
+  /* the app's error first; else a required field left empty by a submit says so */
+  const error = errorProp || missing;
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
+  /* a button cannot say it is required (aria-required): its description does */
+  const describedBy = cx(help ? `${fid}-help` : undefined, required ? `${fid}-req` : undefined) || undefined;
   const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label);
   const n = pickerName(fid, label, ariaLabel, t.choose, v != null, placeholder);
   return (
@@ -857,17 +879,19 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
         {label && <span ref={labelEl} id={n.labelId} className="sg-field__label">{label}</span>}
         {n.own !== null && <span id={n.nameId} hidden>{n.own}</span>}
-        <button ref={mergeRefs(ref, trigger)} id={fid} type="button" className="sg-select" disabled={disabled}
+        <button ref={mergeRefs(ref, trigger)} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
-          aria-invalid={invalid || undefined} aria-describedby={help ? `${fid}-help` : undefined}
+          aria-invalid={invalid || undefined} aria-describedby={describedBy}
           onClick={() => setOpen((o) => !o)}>
           <span className="sg-select__value" id={n.valueId}>{v ? <span>{fmt(v)}</span> : <span className="sg-select__placeholder">{placeholder ?? t.placeholder}</span>}</span>
           <CalendarIcon />
         </button>
         {help && <span id={`${fid}-help`} className="sg-field__help">{help}</span>}
+        {required && <span id={`${fid}-req`} hidden>{words.required}</span>}
       </div>
       {/* a disabled field submits nothing, as a disabled native control */}
-      {name && <input type="hidden" name={name} value={v ? toISODate(v) : ''} disabled={disabled} />}
+      {name && <input type="hidden" name={name} form={form} value={v ? toISODate(v) : ''} disabled={disabled} />}
+      {formNodes}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
@@ -915,13 +939,13 @@ const utcDay = (d: Date) => { const t = new Date(0); t.setUTCFullYear(d.getFullY
 const spanDays = (a: Date, b: Date) => Math.round((utcDay(b) - utcDay(a)) / 864e5);
 /* a range the picker keeps itself is held as two civil keys, as a day is (useDayValue) */
 type RangeKeys = { s: number; e: number } | null;
-function useRangeValue(value: DateRange | null | undefined, defaultValue: DateRange | null, onChange?: (r: DateRange | null) => void): [DateRange | null, (r: DateRange | null) => void] {
+function useRangeValue(value: DateRange | null | undefined, defaultValue: DateRange | null, onChange?: (r: DateRange | null) => void): [DateRange | null, (r: DateRange | null) => void, () => void] {
   const keys = (r: DateRange | null | undefined): RangeKeys | undefined => (r === undefined ? undefined : r && { s: ymd(r.start), e: ymd(r.end) });
-  const [k, setK] = useControllable<RangeKeys>(keys(value), keys(defaultValue) ?? null);
+  const [k, setK, reset] = useResettable<RangeKeys>(keys(value), keys(defaultValue) ?? null);
   const cb = useRef(onChange);
   cb.current = onChange;
   return [value === undefined ? k && { start: fromKey(k.s), end: fromKey(k.e) } : value,
-    useCallback((r: DateRange | null) => { setK(keys(r) ?? null); cb.current?.(r); }, [setK])];
+    useCallback((r: DateRange | null) => { setK(keys(r) ?? null); cb.current?.(r); }, [setK]), reset];
 }
 
 export type RangeCalendarProps = Omit<CalendarProps, 'value' | 'defaultValue' | 'onChange' | 'openTo'> & {
@@ -1035,6 +1059,15 @@ export type DateRangePickerProps = Omit<RangeCalendarProps, 'status' | 'onPartia
   disabled?: boolean;
   /** submits the range with forms as an ISO 8601 interval, yyyy-mm-dd/yyyy-mm-dd */
   name?: string;
+  /** the form will not submit while no complete range (both days) is chosen: the field then shows `requiredMessage`
+      as its error, until one is chosen or the form is reset */
+  required?: boolean;
+  /** what a required field left empty says when its form is submitted (default "Choose a start and end date";
+      "시작일과 종료일을 선택하세요" in Korean, from the field's locale) */
+  requiredMessage?: string;
+  /** the id of the form it belongs to (it submits, validates and resets with it), for a field outside its `<form>`
+      (the HTML `form` attribute; default: the form it is in) */
+  form?: string;
   /** how the range is written in the field (default: the locale's short span); its length always follows */
   format?: (range: DateRange) => string;
   placement?: Placement;
@@ -1045,9 +1078,9 @@ export type DateRangePickerProps = Omit<RangeCalendarProps, 'status' | 'onPartia
     out of the panel (past its last stop, or Shift+Tab before its first, as from a popover) before then leaves the
     range as it was. */
 export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DateRangePickerProps>(function DateRangePicker(
-  { value, defaultValue = null, onChange, placeholder, label, helperText, error, disabled, name, format, placement = 'bottom-start', locale: localeProp, unit = 'days', id, className, style, 'aria-label': ariaLabel, ...range }, ref,
+  { value, defaultValue = null, onChange, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, unit = 'days', id, className, style, 'aria-label': ariaLabel, ...range }, ref,
 ) {
-  const [v, setV] = useRangeValue(value, defaultValue, onChange as (r: DateRange | null) => void);
+  const [v, setV, resetV] = useRangeValue(value, defaultValue, onChange as (r: DateRange | null) => void);
   const [open, setOpenNow] = useState(false);
   /* two months when asked for and the window holds them: the days' 584 px, the panel's padding and the margin a placed
      panel keeps from the window's edges (12 px each side, each); decided as it opens, before it is placed and focused,
@@ -1076,11 +1109,23 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   const fmtDay = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', weekday: 'short' }), [locale, zone]);
   const text = (r: DateRange) => format ? format(r) : formatRange(fmtDay, r.start, r.end);
   const length = (r: DateRange) => (unit === 'nights' ? t.nights(spanDays(r.start, r.end)) : t.days(spanDays(r.start, r.end) + 1));
-  const { panel, mounted } = useAnchored(open, trigger.current, placement, () => setOpen(false), (p) => {
+  /* set below, from the form side: a press on the form's reset button is not leaving (the reset closes the panel) */
+  const pressingReset = useRef<() => boolean>(() => false);
+  const { panel, mounted } = useAnchored(open, trigger.current, placement, () => { if (!pressingReset.current()) setOpen(false); }, (p) => {
     (p.querySelector<HTMLElement>('.sg-day[tabindex="0"], .sg-calendar__cell[tabindex="0"], .sg-wheel__scroller') ?? p).focus({ preventScroll: true });
   }, { tab: 'edge' });
+  const words = messagesFor(locale);
+  const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
+    control: trigger, required, form, disabled, filled: v != null, message: requiredMessage?.trim() || t.requiredRange,
+    onReset: () => { resetV(); clearTimeout(closing.current); setOpen(false); },
+  });
+  pressingReset.current = pressing;
+  /* the app's error first; else a required field left empty by a submit says so */
+  const error = errorProp || missing;
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
+  /* a button cannot say it is required (aria-required): its description does */
+  const describedBy = cx(help ? `${fid}-help` : undefined, required ? `${fid}-req` : undefined) || undefined;
   const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label);
   const n = pickerName(fid, label, ariaLabel, t.chooseRange, v != null, placeholder);
   return (
@@ -1088,9 +1133,9 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
         {label && <span ref={labelEl} id={n.labelId} className="sg-field__label">{label}</span>}
         {n.own !== null && <span id={n.nameId} hidden>{n.own}</span>}
-        <button ref={mergeRefs(ref, trigger)} id={fid} type="button" className="sg-select" disabled={disabled}
+        <button ref={mergeRefs(ref, trigger)} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
-          aria-invalid={invalid || undefined} aria-describedby={help ? `${fid}-help` : undefined}
+          aria-invalid={invalid || undefined} aria-describedby={describedBy}
           onClick={() => { if (!open) setRoomy(wide()); setOpen((o) => !o); }}>
           <span className="sg-select__value" id={n.valueId}>{v
             ? <><span>{text(v)}</span><span className="sg-select__meta">{length(v)}</span></>
@@ -1098,8 +1143,10 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
           <CalendarIcon />
         </button>
         {help && <span id={`${fid}-help`} className="sg-field__help">{help}</span>}
+        {required && <span id={`${fid}-req`} hidden>{words.required}</span>}
       </div>
-      {name && <input type="hidden" name={name} value={v ? `${toISODate(v.start)}/${toISODate(v.end)}` : ''} disabled={disabled} />}
+      {name && <input type="hidden" name={name} form={form} value={v ? `${toISODate(v.start)}/${toISODate(v.end)}` : ''} disabled={disabled} />}
+      {formNodes}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>

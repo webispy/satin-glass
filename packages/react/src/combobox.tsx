@@ -11,7 +11,8 @@
    removes the last chip; the listbox is multi-selectable and the chips are named in the field's description. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
-import { cx, mergeRefs, popupLabel, useControllable, useStableId } from './utils';
+import { cx, mergeRefs, popupLabel, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useAnchored } from './overlay-hooks';
@@ -44,8 +45,19 @@ type ComboboxCommon<T extends string> = {
   /** the visible label above the field, tied to the input */
   label?: ReactNode; placeholder?: string; helperText?: ReactNode; error?: ReactNode | boolean;
   disabled?: boolean;
-  /** submits the value with forms */
+  /** submits the value with forms (`multiple`: one entry per value) */
   name?: string;
+  /** the form will not submit while nothing is chosen (`multiple`: no values): the field then shows `requiredMessage`
+      as its error, until a value is chosen or the form is reset. Text typed without choosing an option does not
+      count */
+  required?: boolean;
+  /** what a required field left empty says when its form is submitted (default "Choose an option"; "항목을
+      선택하세요" in Korean, from the ThemeProvider's locale) */
+  requiredMessage?: string;
+  /** the id of the form it belongs to (it submits, validates and resets with it), for a field outside its `<form>`
+      (the HTML `form` attribute; default: the form it is in). Enter in the field while its list is
+      closed submits that form too */
+  form?: string;
   placement?: Placement;
   labels?: { empty?: string; loading?: string; clear?: string; toggle?: string; remove?: (text: string) => string; chosen?: (texts: string[]) => string; count?: (n: number) => string };
   id?: string; className?: string; style?: CSSProperties;
@@ -84,21 +96,24 @@ const Values = ({ multi, children }: { multi: boolean; children: ReactNode }) =>
 
 export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends string = string>(
   { options, multiple, value, defaultValue, onChange, inputValue, defaultInputValue, onInputChange, filter, getOptionText, loading, clearable = true,
-    label, placeholder, helperText, error, disabled, name, placement = 'bottom-start', labels, id, className, style, 'aria-label': ariaLabel, ...rest }: ComboboxProps<T>,
+    label, placeholder, helperText, error: errorProp, disabled, name, required, requiredMessage, form, placement = 'bottom-start', labels, id, className, style, 'aria-label': ariaLabel, ...rest }: ComboboxProps<T>,
   ref: React.Ref<HTMLInputElement>,
 ) {
   const m = useMessages();
   const multi = multiple === true;
   const maxChips = (rest as { maxChips?: number }).maxChips ?? Infinity;
-  const [raw, setRaw] = useControllable<T | null | T[]>(value, defaultValue ?? (multi ? [] : null), onChange as (v: T | null | T[]) => void);
+  const [raw, setRaw, resetRaw] = useResettable<T | null | T[]>(value, defaultValue ?? (multi ? [] : null), onChange as (v: T | null | T[]) => void);
   /* one value (single) or none; the chosen list (multiple) */
   const v = multi ? null : (raw as T | null);
   const list: T[] = multi ? ((raw as T[] | null) ?? []) : [];
   const setV = (x: T | null) => setRaw(x);
   /* the text of every value seen, so a chosen one keeps its name when a search no longer returns it */
   const known = useRef(new Map<string, string>());
-  for (const x of options) for (const o of isGroup(x) ? x.options : [x]) known.current.set(o.value, textOf(o));
-  const textFor = (val: T | null) => (val == null ? '' : known.current.get(val) ?? getOptionText?.(val) ?? String(val));
+  const here = new Map<string, string>();
+  for (const x of options) for (const o of isGroup(x) ? x.options : [x]) here.set(o.value, textOf(o));
+  /* kept once committed: options of a render that never commits (a suspended transition) are not remembered */
+  useIsoLayoutEffect(() => { here.forEach((t, k) => known.current.set(k, t)); });
+  const textFor = (val: T | null) => (val == null ? '' : here.get(val) ?? known.current.get(val) ?? getOptionText?.(val) ?? String(val));
 
   const [ownText, setOwnText] = useState(() => defaultInputValue ?? (multi ? '' : textFor(v)));
   const text = inputValue ?? ownText;
@@ -115,8 +130,10 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
      loaded after the value), and a choice the (controlled) parent did not take goes back to the value's text.
      lastV / lastT: the value and text last shown, which a choice or a clear sets itself (no second 'restore') */
   const lastV = useRef(v), lastT = useRef(textFor(v));
+  /* set below, from the form side: a reset waits to be taken (shown again after hiding), and sets the text itself */
+  const resetWaits = useRef<() => boolean>(() => false);
   useEffect(() => {
-    if (multi) return;
+    if (multi || resetWaits.current()) return;
     const t = textFor(v);
     if (lastV.current === v && lastT.current === t) return;
     lastV.current = v; lastT.current = t;
@@ -158,7 +175,9 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   const lightRef = useGlassLight();
 
   const restore = () => { setText(multi ? '' : textFor(v), 'restore'); setEditing(false); setOpen(false); };
-  const { panel, mounted } = useAnchored(open, control.current, placement, (r) => { if (r === 'escape') restore(); else if (open) leave(); }, null, { matchWidth: true });
+  /* set below, from the form side: a press on the form's reset button is not leaving (the reset puts the text back) */
+  const pressingReset = useRef<() => boolean>(() => false);
+  const { panel, mounted } = useAnchored(open, control.current, placement, (r) => { if (r === 'escape') restore(); else if (open && !pressingReset.current()) leave(); }, null, { matchWidth: true });
 
   const choose = (i: number) => {
     const o = flat[i];
@@ -217,6 +236,25 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
     else if (bottom + m > list.scrollTop + list.clientHeight) list.scrollTop = bottom + m - list.clientHeight;
   }, [open, active, mounted]);
 
+  const { missing, nodes: formNodes, pressingReset: pressing, resetWaiting } = useFormField({
+    control: input, required, form, disabled, filled: multi ? list.length > 0 : v != null,
+    message: requiredMessage?.trim() || m.chooseRequired,
+    /* the default value and its text (or the starting text), quietly: the reset event is the app's notice */
+    onReset: () => {
+      resetRaw();
+      /* the value after the reset: the app's (controlled), else the default */
+      const d = (value !== undefined ? value : defaultValue ?? null) as T | null | T[];
+      /* the starting text goes with the default value; a controlled one shows its own */
+      if (inputValue === undefined) setOwnText(multi || Array.isArray(d) ? defaultInputValue ?? '' : value !== undefined ? textFor(d as T | null) : defaultInputValue ?? textFor(d as T | null));
+      /* what the value's text is, so the starting text stays and no 'restore' follows */
+      if (!multi) { lastV.current = d as T | null; lastT.current = textFor(d as T | null); }
+      setEditing(false); setOpen(false);
+    },
+  });
+  pressingReset.current = pressing;
+  resetWaits.current = resetWaiting;
+  /* the app's error first; else a required field left empty by a submit says so */
+  const error = errorProp || missing;
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
   const labelId = label ? `${fid}-label` : undefined;
@@ -265,12 +303,12 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
           <input ref={mergeRefs(ref, input)} id={fid} className="sg-field__input" type="text" role="combobox" autoComplete="off" spellCheck={false}
             aria-autocomplete="list" aria-expanded={open} aria-controls={open ? listId : undefined}
             aria-activedescendant={open && active >= 0 && active < flat.length ? optId(active) : undefined}
-            aria-label={own} aria-invalid={invalid || undefined} aria-describedby={cx(!!help && `${fid}-help`, multi && list.length > 0 && `${fid}-chosen`) || undefined}
+            aria-label={own} aria-invalid={invalid || undefined} aria-required={required || undefined} form={form} aria-describedby={cx(!!help && `${fid}-help`, multi && list.length > 0 && `${fid}-chosen`) || undefined}
             disabled={disabled} placeholder={multi && list.length ? undefined : placeholder} value={text}
             onChange={(e) => { setText(e.currentTarget.value, 'input'); setEditing(true); setOpen(true); }}
             onClick={() => { if (!open) { setKeys(false); openAt(selectedIndex >= 0 ? selectedIndex : enabled[0] ?? -1); } }}
             onKeyDown={onKey}
-            onBlur={() => leave()} />
+            onBlur={() => { if (!pressingReset.current()) leave(); }} />
           </Values>
           {clearable && !disabled && (v != null || list.length > 0 || text) && (
             <button type="button" className="sg-field__clear" tabIndex={-1} aria-label={labels?.clear ?? m.clear} onMouseDown={(e) => e.preventDefault()} onClick={clear}><ClearIcon /></button>
@@ -284,7 +322,8 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
         {help && <span id={`${fid}-help`} className="sg-field__help">{help}</span>}
         {multi && list.length > 0 && <span id={`${fid}-chosen`} hidden>{labels?.chosen?.(list.map(textFor)) ?? list.map(textFor).join(', ')}</span>}
       </div>
-      {name && (multi ? list.map((x) => <input key={x} type="hidden" name={name} value={x} disabled={disabled} />) : <input type="hidden" name={name} value={v ?? ''} disabled={disabled} />)}
+      {name && (multi ? list.map((x) => <input key={x} type="hidden" name={name} form={form} value={x} disabled={disabled} />) : <input type="hidden" name={name} form={form} value={v ?? ''} disabled={disabled} />)}
+      {formNodes}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={mergeRefs(panel, lightRef)} className={cx('sg-listbox sg-combobox__panel', glassClass('strong'))}>

@@ -23,6 +23,11 @@ const en = {
   /** announced when a NumberField moves a typed number into its range as it is committed (leaving it, Enter, a form submit) */
   numberClamped: (value: string, bound: 'min' | 'max') => `Changed to ${value}, the ${bound === 'max' ? 'highest' : 'lowest'} allowed`,
   selectPlaceholder: 'Select…',
+  /** a required choice field (Select, Combobox, ChipGroup) left empty when its form is submitted: under it and as the
+      form's message */
+  chooseRequired: 'Choose an option',
+  /** read as the description of a required field whose role cannot say so (a date or time field's button) */
+  required: 'Required',
   combobox: { empty: 'No results', loading: 'Loading…', toggle: 'Show suggestions', count: (n: number) => `${n} selected` },
   filters: { clear: 'Clear', applied: (n: number) => `${n} applied` },
   mediaViewer: 'Media viewer',
@@ -130,13 +135,14 @@ const en = {
   /** a donut with nothing to share out (no data, or no positive value) */
   chartEmpty: (chart: string) => `${chart}: no data`,
   weekdays: { never: 'Never', every: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' },
-  time: { hour: 'Hour', minute: 'Minute', period: 'AM/PM', choose: 'Choose a time', placeholder: 'Select a time', done: 'Done' },
+  time: { hour: 'Hour', minute: 'Minute', period: 'AM/PM', choose: 'Choose a time', placeholder: 'Select a time', done: 'Done', required: 'Choose a time' },
   date: {
     rangeStart: 'start date', rangeEnd: 'end date', pickNext: (x: string) => `Choose the ${x}`,
     partial: (label: string, date: string) => `${label[0].toUpperCase()}${label.slice(1)}: ${date}`,
     days: (n: number) => plural(n, 'day', 'days'), nights: (n: number) => plural(n, 'night', 'nights'),
     chooseRange: 'Choose dates', prev: 'Previous month', next: 'Next month', prevYear: 'Previous year', nextYear: 'Next year',
     prevYears: 'Earlier years', nextYears: 'Later years', today: 'Today', choose: 'Choose a date', placeholder: 'Select a date',
+    required: 'Choose a date', requiredRange: 'Choose a start and end date',
     pick: 'Choose month and year', year: 'Year', month: 'Month', pickYear: 'Choose a year', pickMonth: 'Choose a month',
   },
 };
@@ -154,6 +160,8 @@ const ko: Messages = {
   numberInvalid: '숫자를 입력하세요',
   numberClamped: (value, bound) => `${bound === 'max' ? '최댓값' : '최솟값'} ${value}에 맞췄습니다`,
   selectPlaceholder: '선택…',
+  chooseRequired: '항목을 선택하세요',
+  required: '필수',
   combobox: { empty: '결과 없음', loading: '불러오는 중…', toggle: '목록 보기', count: (n) => `${n}개 선택됨` },
   filters: { clear: '초기화', applied: (n) => `${n}개 적용됨` },
   mediaViewer: '미디어 뷰어',
@@ -223,12 +231,13 @@ const ko: Messages = {
   chartSeries: (chart) => `${chart} — 계열`,
   chartEmpty: (chart) => `${chart}: 데이터 없음`,
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },
-  time: { hour: '시', minute: '분', period: '오전/오후', choose: '시간 선택', placeholder: '시간 선택', done: '완료' },
+  time: { hour: '시', minute: '분', period: '오전/오후', choose: '시간 선택', placeholder: '시간 선택', done: '완료', required: '시간을 선택하세요' },
   date: {
     rangeStart: '시작일', rangeEnd: '종료일', pickNext: (x) => `${x}${objectParticle(x)} 선택하세요`, partial: (label, date) => `${label} ${date}`,
     days: (n) => `${n}일`, nights: (n) => `${n}박 ${n + 1}일`,
     chooseRange: '기간 선택', prev: '이전 달', next: '다음 달', prevYear: '이전 해', nextYear: '다음 해',
     prevYears: '이전 연도 보기', nextYears: '다음 연도 보기', today: '오늘', choose: '날짜 선택', placeholder: '날짜 선택',
+    required: '날짜를 선택하세요', requiredRange: '시작일과 종료일을 선택하세요',
     pick: '연도와 월 선택', year: '연도', month: '월', pickYear: '연도 선택', pickMonth: '월 선택',
   },
 };

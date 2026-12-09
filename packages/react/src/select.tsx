@@ -3,7 +3,8 @@
    Tab or Alt+↑ choose; Esc or a click outside closes without change. The panel blooms from the button. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
-import { cx, mergeRefs, popupLabel, startsWithTyped, useControllable, useStableId } from './utils';
+import { cx, mergeRefs, popupLabel, startsWithTyped, useResettable, useStableId } from './utils';
+import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useAnchored } from './overlay-hooks';
@@ -49,6 +50,16 @@ export type SelectProps<T extends string = string> = {
   disabled?: boolean;
   /** submits with forms */
   name?: string;
+  /** the form will not submit while nothing is chosen: the select then shows `requiredMessage` as its error, until a
+      value is chosen or the form is reset ('filter', and 'inline' with no label or help, have no room for the
+      message: it is only read by screen readers) */
+  required?: boolean;
+  /** what a required select left empty says when its form is submitted (default "Choose an option"; "항목을
+      선택하세요" in Korean, from the ThemeProvider's locale) */
+  requiredMessage?: string;
+  /** the id of the form it belongs to (it submits, validates and resets with it), for a select outside its `<form>`
+      (the HTML `form` attribute; default: the form it is in) */
+  form?: string;
   /** 'field' (default); 'inline' — accent text without field chrome, for a list row's trailing slot;
       'filter' — a compact pill that reads "label value ▾" (toolbars and filter bars); it stays within its container,
       and a value too long for the room the label and the chevron leave ends in an ellipsis (screen readers still read
@@ -70,10 +81,10 @@ const isGroup = <T extends string>(x: SelectOption<T> | SelectGroup<T>): x is Se
 const textOf = <T extends string>(o: SelectOption<T>) => (o.textValue ?? (typeof o.label === 'string' ? o.label : String(o.value))).toLocaleLowerCase();
 
 export const Select = /* @__PURE__ */ forwardRef(function Select<T extends string = string>(
-  { options, value, defaultValue = null, onChange, placeholder: placeholderProp, label, helperText, error, disabled, name, variant = 'field', placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel }: SelectProps<T>,
+  { options, value, defaultValue = null, onChange, placeholder: placeholderProp, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, variant = 'field', placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel }: SelectProps<T>,
   ref: React.Ref<HTMLButtonElement>,
 ) {
-  const [v, setV] = useControllable<T | null>(value, defaultValue, onChange as (v: T | null) => void);
+  const [v, setV, resetV] = useResettable<T | null>(value, defaultValue, onChange as (v: T | null) => void);
   const words = useMessages(), placeholder = placeholderProp ?? words.selectPlaceholder;
   const flat = useMemo(() => options.flatMap((x) => (isGroup(x) ? x.options : [x])), [options]);
   const enabled = useMemo(() => flat.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0), [flat]);
@@ -91,7 +102,9 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
   /* hit: whether the search so far found an option */
   const typed = useRef({ buf: '', t: 0, hit: false });
 
-  const { panel, mounted } = useAnchored(open, trigger.current, placement, () => setOpen(false), null, { matchWidth: variant === 'field' });
+  /* set below, from the form side: a press on the form's reset button is not leaving (the reset closes the panel) */
+  const pressingReset = useRef<() => boolean>(() => false);
+  const { panel, mounted } = useAnchored(open, trigger.current, placement, () => { if (!pressingReset.current()) setOpen(false); }, null, { matchWidth: variant === 'field' });
 
   const openAt = (i: number) => { setActive(i); setOpen(true); };
   /* a search lasts one opening: closing ends it, and opening by key or click starts none (only typing does) */
@@ -173,10 +186,20 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
     else if (bottom + m > list.scrollTop + list.clientHeight) list.scrollTop = bottom + m - list.clientHeight;
   }, [open, active, mounted]);
 
+  const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
+    /* what the field shows: a value no option has shows the placeholder, so it is not chosen */
+    control: trigger, required, form, disabled, filled: selected != null, message: requiredMessage?.trim() || words.chooseRequired,
+    onReset: () => { resetV(); setOpen(false); },
+  });
+  pressingReset.current = pressing;
+  /* the app's error first; else a required select left empty by a submit says so */
+  const error = errorProp || missing;
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
-  /* the filter pill has no room under it: it shows neither, so nothing may point at them */
-  const helpId = help && variant !== 'filter' ? `${fid}-help` : undefined;
+  /* the filter pill, and an inline select with no label or help of its own, have no room under them: they are drawn
+     bare and show neither, but the message for a missing value is still read (hidden text) */
+  const bare = variant === 'filter' || (variant === 'inline' && !label && !(typeof errorProp === 'string' || (errorProp && typeof errorProp !== 'boolean') ? errorProp : helperText));
+  const helpId = help && (!bare || variant !== 'filter' || (missing && !errorProp)) ? `${fid}-help` : undefined;
   const labelId = label ? `${fid}-label` : undefined;
   /* the name: the app's own (not blank), else the visible label, else the built-in word. The chosen option is the
      button's content, and so the combobox's value: the name no longer takes it in (#120) */
@@ -204,6 +227,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
       ref={mergeRefs(ref, trigger)}
       id={fid}
       type="button"
+      form={form}
       role="combobox"
       aria-haspopup="listbox"
       aria-expanded={open}
@@ -211,6 +235,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
       aria-activedescendant={open && active >= 0 ? optId(active) : undefined}
       {...naming}
       aria-invalid={invalid || undefined}
+      aria-required={required || undefined}
       aria-describedby={helpId}
       disabled={disabled}
       className={cx('sg-select', variant === 'inline' && 'sg-select--inline', variant === 'filter' && 'sg-select--filter', variant !== 'inline' ? className : undefined)}
@@ -230,7 +255,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
 
   return (
     <>
-      {variant === 'filter' || (variant === 'inline' && !label && !help) ? button : (
+      {bare ? <>{button}{helpId && <span id={helpId} className="sg-visually-hidden">{help}</span>}</> : (
         <div className={cx('sg-field', variant === 'inline' ? className : undefined)} style={variant === 'inline' ? style : undefined} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
           {label && <span id={labelId} className="sg-field__label">{label}</span>}
           {button}
@@ -238,7 +263,8 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
         </div>
       )}
       {/* a disabled select submits nothing, as a disabled native control */}
-      {name && <input type="hidden" name={name} value={v ?? ''} disabled={disabled} />}
+      {name && <input type="hidden" name={name} form={form} value={v ?? ''} disabled={disabled} />}
+      {formNodes}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={mergeRefs(panel, lightRef)} id={listId} role="listbox" {...listNaming} tabIndex={-1}
