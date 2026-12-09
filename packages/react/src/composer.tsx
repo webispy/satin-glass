@@ -779,6 +779,8 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
   });
   /* the ledge's height at rest, its running animations, and where it was when an animation was cut short */
   const ledgeH = useRef(0);
+  /* the fitting below, for a render to call (null while no notice is shown) */
+  const ledgeRefit = useRef<(() => void) | null>(null);
   const ledgeAnims = useRef<Animation[]>([]);
   const ledgeFrozen = useRef<{ room: number; d: number; op: number } | null>(null);
   /* where it is as painted: the room (the card's top margin), how far down behind the card, its opacity */
@@ -869,8 +871,22 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       Promise.all(run.map((a) => a.finished)).then(() => { if (ledgeAnims.current === run) ledgeStop(); }, () => {});
     };
     fit(true);
-    return ledgeWidth(c, p, () => fit(false));
+    ledgeRefit.current = () => fit(false);
+    const unwatch = ledgeWidth(c, p, () => fit(false));
+    return () => { ledgeRefit.current = null; unwatch(); };
   }, [hasNotice]);
+  /* new words the app rendered: fitted in the same commit, before paint. Left to the observer, the change reached the
+     card's room (--_sg-composer-ledge, the margin above the card) from inside a ResizeObserver callback, after the
+     observers of the dock around it had run for the frame: the browser holds their notice to the next frame and
+     reports "ResizeObserver loop completed with undelivered notifications" (an upload finishing, its wait message
+     going). The observer still answers what no render did (a web font, the width wrapping the words again) */
+  useIsoLayoutEffect(() => {
+    /* only when the words differ from those last fitted (ledgeText, which the effect above also keeps for new words at
+       the same height): a render that leaves them (an upload's progress) reads no layout */
+    const p = ledgeRef.current;
+    if (!ledgeRefit.current || !p || (p.textContent ?? '') === ledgeText.current) return;
+    ledgeRefit.current();
+  });
   /* going: back behind the card as the room closes (an exit: a short ease-in), then off the page */
   useIsoLayoutEffect(() => {
     const p = ledgeRef.current, c = cardRef.current;

@@ -1906,7 +1906,7 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:203-1288",
+   "src": "composer.tsx:203-1304",
    "category": "data",
    "uses": [
     "Button",
@@ -9012,7 +9012,7 @@
    },
    {
     "name": "Composer",
-    "lines": "203-1288",
+    "lines": "203-1304",
     "owners": [
      "Composer"
     ]
