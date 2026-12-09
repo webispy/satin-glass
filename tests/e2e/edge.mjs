@@ -25,12 +25,27 @@ const portals = (p) => p.evaluate(() => [...document.querySelectorAll('.sg-porta
 const bodyLocked = (p) => p.evaluate(() => document.body.style.overflow === 'hidden');
 /* where a switch thumb rests: 'on' = 2 px from the right end, 'off' = 2 px from the left */
 const thumbSide = (loc) => loc.evaluate((e) => { const t = e.querySelector('.sg-switch__thumb').getBoundingClientRect(), r = e.getBoundingClientRect(); const L = t.left - r.left, R = r.right - t.right; return Math.abs(R - 2) < 0.6 ? 'on' : Math.abs(L - 2) < 0.6 ? 'off' : `mid(${L.toFixed(1)},${R.toFixed(1)})`; });
-const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
-  const i = document.querySelector(ind).getBoundingClientRect(), t = document.querySelectorAll(item);
-  const sel = [...t].find((x) => x.getAttribute('aria-selected') === 'true' || x.getAttribute('aria-checked') === 'true');
-  const s = sel.getBoundingClientRect();
-  return { dx: +(i.left - s.left).toFixed(1), dw: +(i.width - s.width).toFixed(1), selected: [...t].filter((x) => x.getAttribute('aria-selected') === 'true' || x.getAttribute('aria-checked') === 'true').length };
-}, { bar, ind, item });
+/* a segmented control's or a tab bar's indicator against its selected item, all within the first `root` on the page:
+   how far off it is, how many items are selected, and which (`at`) */
+const indicatorOn = (p, root) => p.evaluate((root) => {
+  const r = document.querySelector(root), i = r.querySelector('.sg-segmented__indicator, .sg-tabbar__indicator').getBoundingClientRect();
+  const t = [...r.querySelectorAll('.sg-segmented__item, .sg-tabbar__item')], on = (x) => x.getAttribute('aria-selected') === 'true' || x.getAttribute('aria-checked') === 'true';
+  const s = t.find(on)?.getBoundingClientRect() ?? i;
+  return { dx: +(i.left - s.left).toFixed(1), dw: +(i.width - s.width).toFixed(1), selected: t.filter(on).length, at: t.findIndex(on) };
+}, root);
+/* an indicator's spring is drawn frame by frame, and a stalled runner (WebKit on a CI runner, #113) draws none for
+   3 s and more, so a wait for stillness alone can end before it has landed. Wait, frame by frame and up to 10 s, for
+   it to be on the selected item, then for the page to be still (an overshoot that leaves the item again is read
+   off it), then read. How soon it lands is the perf suite's check, not this one's */
+const indicatorLands = async (p, root) => {
+  await pw.until(p, (root) => {
+    const r = document.querySelector(root), i = r?.querySelector('.sg-segmented__indicator, .sg-tabbar__indicator')?.getBoundingClientRect();
+    const s = r && [...r.querySelectorAll('.sg-segmented__item, .sg-tabbar__item')].find((x) => x.getAttribute('aria-selected') === 'true' || x.getAttribute('aria-checked') === 'true')?.getBoundingClientRect();
+    return !!i && !!s && Math.abs(i.left - s.left) < 1 && Math.abs(i.width - s.width) < 1;
+  }, root, { max: 10000 });
+  await settle(p);
+  return indicatorOn(p, root);
+};
 
 /* ================================================================ rapid repeats */
 {
@@ -43,21 +58,18 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
   const end = await sw.getAttribute('aria-checked'), side = await thumbSide(sw), cls = await sw.getAttribute('class');
   ok('switch: 15 rapid clicks → state follows parity, thumb rests on the right side, no stuck press', end !== start && side === (end === 'true' ? 'on' : 'off') && cls === 'sg-switch', `${start}→${end}, thumb ${side}, class "${cls}"`);
 
-  const seg = p.locator('.docs__page .sg-segmented').first(), items = seg.locator('.sg-segmented__item');
+  const SEG = '.docs__page .sg-segmented', items = p.locator(SEG).first().locator('.sg-segmented__item');
   const n = await items.count();
   for (let i = 0; i < 20; i++) await items.nth((i * 7) % n).click({ delay: 0 });
-  await settle(p);
-  const segOn = await indicatorOn(p, '.docs__page .sg-segmented', '.docs__page .sg-segmented .sg-segmented__indicator', '.docs__page .sg-segmented:first-of-type .sg-segmented__item');
-  ok('segmented: 20 rapid taps → one selection, indicator exactly on it', segOn.selected === 1 && Math.abs(segOn.dx) < 1 && Math.abs(segOn.dw) < 1, JSON.stringify(segOn));
+  const segOn = await indicatorLands(p, SEG);
+  ok('segmented: 20 rapid taps → the last one selected, indicator exactly on it', segOn.selected === 1 && segOn.at === (19 * 7) % n && Math.abs(segOn.dx) < 1 && Math.abs(segOn.dw) < 1, JSON.stringify(segOn));
 
   await p.goto(U('navigation')); await settle(p, 600);
-  const tabs = p.locator('.docs__page .sg-tabbar__bar').first().locator('.sg-tabbar__item');
-  for (let i = 0; i < 20; i++) await tabs.nth((i * 3) % 4).click({ delay: 0 });
-  await settle(p);
   /* the Tab bar section's bar: the Scroll fade demo's tab bar keeps its own selection */
-  const tabOn = await indicatorOn(p, '', '.docs__page .sg-tabbar__indicator',
-    '.docs__page .sg-tabbar__bar:not(.fade-demo *) .sg-tabbar__item');
-  ok('tab bar: 20 rapid taps → one selection, indicator exactly on it', tabOn.selected === 1 && Math.abs(tabOn.dx) < 1 && Math.abs(tabOn.dw) < 1, JSON.stringify(tabOn));
+  const TABS = '.docs__page .sg-tabbar__bar:not(.fade-demo *)', tabs = p.locator(TABS).first().locator('.sg-tabbar__item');
+  for (let i = 0; i < 20; i++) await tabs.nth((i * 3) % 4).click({ delay: 0 });
+  const tabOn = await indicatorLands(p, TABS);
+  ok('tab bar: 20 rapid taps → the last one selected, indicator exactly on it', tabOn.selected === 1 && tabOn.at === (19 * 3) % 4 && Math.abs(tabOn.dx) < 1 && Math.abs(tabOn.dw) < 1, JSON.stringify(tabOn));
 
   await p.goto(U('lab')); await settle(p, 600);
   const base = await portals(p);
@@ -88,10 +100,11 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
 {
   const p = await newPage();
   await p.goto(U('navigation')); await settle(p, 600);
-  await p.locator('.docs__page .sg-tabbar__bar .sg-tabbar__item').nth(3).click();
-  await p.setViewportSize({ width: 980, height: 900 }); await settle(p);
-  const on = await indicatorOn(p, '', '.docs__page .sg-tabbar__indicator', '.docs__page .sg-tabbar__bar .sg-tabbar__item');
-  ok('tab bar: window resized mid-travel → indicator still lands on the tab', Math.abs(on.dx) < 1 && Math.abs(on.dw) < 1, JSON.stringify(on));
+  const TABS = '.docs__page .sg-tabbar__bar:not(.fade-demo *)';
+  await p.locator(TABS).first().locator('.sg-tabbar__item').nth(3).click();
+  await p.setViewportSize({ width: 980, height: 900 });
+  const on = await indicatorLands(p, TABS);
+  ok('tab bar: window resized mid-travel → indicator still lands on the tab', on.selected === 1 && on.at === 3 && Math.abs(on.dx) < 1 && Math.abs(on.dw) < 1, JSON.stringify(on));
   await p.setViewportSize({ width: 1280, height: 900 });
 
   await p.goto(U('overlays')); await settle(p, 600);
@@ -280,12 +293,13 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
   const rsl = ref.getByRole('slider'); await rsl.scrollIntoViewIfNeeded(); const rb = await rsl.boundingBox();
   await p.mouse.move(rb.x + rb.width * 0.3, rb.y + rb.height / 2); await p.mouse.down(); await p.mouse.move(rb.x + rb.width * 0.9, rb.y + rb.height / 2, { steps: 6 }); await p.mouse.up(); await settle(p, 700);
   const thumbAt = await rsl.evaluate((s) => { const t = s.querySelector('.sg-slider__thumb').getBoundingClientRect(), r = s.getBoundingClientRect(); return (t.left + t.width / 2 - r.left) / r.width; });
+  const tries0 = await ref.locator('[data-lab="tries"]').textContent();
   await ref.getByRole('radio', { name: 'B' }).click(); await settle(p, 800);
-  const segR = await indicatorOn(p, '', '[data-lab="refused"] .sg-segmented__indicator', '[data-lab="refused"] .sg-segmented__item');
-  const tries = await ref.locator('[data-lab="tries"]').textContent();
+  const segR = await indicatorLands(p, '[data-lab="refused"] .sg-segmented');
+  const tries = `${tries0} → ${await ref.locator('[data-lab="tries"]').textContent()}`;
   ok('refused (controlled) switch: stays off and the thumb goes home', (await rsw.getAttribute('aria-checked')) === 'false' && (await thumbSide(rsw)) === 'off');
   ok('refused (controlled) slider: value stays, thumb returns to it', (await rsl.getAttribute('aria-valuenow')) === '30' && Math.abs(thumbAt - 0.3) < 0.03, `thumb at ${(thumbAt * 100).toFixed(1)} %`);
-  ok('refused (controlled) segmented: selection and indicator stay on A; the parent was asked each time', segR.selected === 1 && Math.abs(segR.dx) < 1 && (await ref.getByRole('radio', { name: 'A' }).getAttribute('aria-checked')) === 'true' && /[1-9]/.test(tries), `${JSON.stringify(segR)} ${tries}`);
+  ok('refused (controlled) segmented: selection and indicator stay on A; the parent was asked each time', segR.selected === 1 && segR.at === 0 && Math.abs(segR.dx) < 1 && Math.abs(segR.dw) < 1 && (await ref.getByRole('radio', { name: 'A' }).getAttribute('aria-checked')) === 'true' && tries.split(' → ')[0] !== tries.split(' → ')[1], `${JSON.stringify(segR)} ${tries}`);
 
   const bnd = lab(p, 'bounds');
   const plus = bnd.getByRole('button', { name: '경계 스테퍼 늘리기' }), minus = bnd.getByRole('button', { name: '경계 스테퍼 줄이기' });
