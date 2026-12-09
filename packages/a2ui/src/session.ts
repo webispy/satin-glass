@@ -32,7 +32,9 @@ export type A2uiOptions = {
   icons?: Record<string, React.ReactNode>;
   /** return false to refuse a URL an agent asked for (see `defaultAllowUrl`) */
   allowUrl?: AllowUrl;
-  /** the protocol versions to accept and advertise; default ['1.0', '0.9'] (v0.9 is v0.9.1's wire name) */
+  /** the protocol versions to accept and advertise: `'1.0'`, and `'0.9'` for v0.9.1 (whose messages say `v0.9` or
+      `v0.9.1`). Default `['1.0', '0.9']`, since many agents still send v0.9.1. Pass `['1.0']` when every agent the
+      app talks to sends v1.0. */
   versions?: Version[];
 };
 
@@ -43,7 +45,9 @@ export type A2uiSession = {
   process: (input: unknown) => void;
   /** the surfaces, in the order they were created (components subscribe with `subscribe`) */
   readonly surfaces: SurfaceModel[];
-  /** what to tell the agent the renderer supports: per protocol version, that version's catalog */
+  /** what to tell the agent the renderer supports: per enabled protocol version, that version's catalog. When
+      enabled, v0.9.1 is listed under both `v0.9.1` (its key in the protocol) and `v0.9` (read by agents that know
+      only that key). */
   capabilities: () => Record<string, { supportedCatalogIds: string[] }>;
   /** the data model of the surfaces that asked for it (`sendDataModel`), for the given protocol version */
   dataModel: (version: Version) => unknown;
@@ -61,6 +65,8 @@ export type A2uiSession = {
 };
 
 const WIRE: Record<Version, string> = { '1.0': '1.0', '0.9': 'v0.9' };
+/* the keys each enabled version is advertised under in the renderer's capabilities */
+const ADVERTISED: Record<Version, string[]> = { '1.0': ['1.0'], '0.9': ['v0.9.1', 'v0.9'] };
 /* the wire names each enabled version accepts, and the message kinds each version has */
 const ACCEPTS: Record<Version, string[]> = { '1.0': ['1.0'], '0.9': ['v0.9', 'v0.9.1', '0.9', '0.9.1'] };
 const KINDS: Record<Version, string[]> = {
@@ -188,7 +194,7 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
       process,
       get surfaces() { return state.snapshot; },
       /* web_core (0.16.1, 0.17.0) lists every registered catalog under every version; each version gets its own here */
-      capabilities: () => Object.fromEntries(committed.current.versions.map((v) => [WIRE[v], { supportedCatalogIds: [BASIC_CATALOG_IDS[v]] }])),
+      capabilities: () => Object.fromEntries(committed.current.versions.flatMap((v) => ADVERTISED[v].map((key) => [key, { supportedCatalogIds: [BASIC_CATALOG_IDS[v]] }]))),
       dataModel: (version) => (state.live.retired ? undefined : state.live.proc.getClientDataModel(WIRE[version])),
       reset: () => { if (state.ended) { report({ kind: 'input', message: 'reset() was called after the session ended; nothing was done.' }); return; } swap(); },
       get processor() { return state.live.proc; },
