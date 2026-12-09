@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.9.0 — 2026-12-10
+
+Components for an agent's work (tool calls, a task list, approval and question requests, cited sources, versions of an answer, a streaming log), a single-choice chip group and a status dot, tables that copy, export and fit their columns, horizontal bar charts, required choice fields, overlays that always stack in the order they were opened, a minified stylesheet, and `@satin-glass/a2ui` published with the other packages.
+
+### Breaking changes
+- **`Dialog`** is a `dialog` unless `role` says otherwise (it was an `alertdialog`). Set `role="alertdialog"` on a confirmation that needs an answer at once, such as deleting; 0.8 already takes it, so it can be set before upgrading. (#419)
+- **`Card`** renders one native control or none: a plain card is a `div` or the container tag `as` names (`article`, `section`, `li`…) and takes no `onClick`; `interactive` is a `<button>`; `href` is an `<a>`, and `component` takes a router's link. `as` no longer takes `"a"`, `"button"` or a component, and `interactive as={X}` is gone: use `interactive`, `href` or `component`. (#303)
+- **`ListSection`**'s header is an `h2` (it was an `h3`). Pass `level={3}` for the old element. (#303)
+- **`AppBar`**'s large title is an `aria-hidden` `div`, no longer an `aria-hidden` `h2`: the bar's own heading names the page. Update selectors or tests that find it as an `h2`. (#303)
+- **`Toaster`**: toasts no longer carry `role="status"` or `role="alert"` each; one pair of hidden live regions per `Toaster` announces them, so find a visible toast in the notifications region, or by its text. A toast with an `action` and no `duration` now stays until it is dismissed: pass a `duration` to keep it timed, and make its action reachable another way too. Every toast has a dismiss button. (#311)
+- **Accessible names**: a `WeekdayPicker` day is named by its label, then its full name when they differ ("T (Thursday)", "화 (화요일)"), not by the full name alone. Update tests that find days by exact name. (#303)
+- **`Slider`, `SegmentedControl`, `PageControl`**: an app's `onKeyDown` runs first and no longer replaces the component's keys; call `preventDefault()` to stop them. (#395)
+- **`TextField`, `Checkbox`, `Radio`**: an app's `aria-describedby` is joined with the component's own, the app's ids first, instead of replacing it. Update tests that check an exact `aria-describedby`. (#395)
+- **`Wheel`** (and `TimePicker`'s wheels): Up and Page Up raise the value and Down and Page Down lower it, as a spin button's do, and Home and End go to the lowest and highest values. On a column that counts up, that reverses the arrow keys. Update tests that step a wheel by key. (#301)
+
+### Added
+- `ToolCall`: a row for a call an agent made to a tool, with its status, name, `title`, `icon`, main argument, running clock or time taken, and its input, output or grouped calls in a disclosure. (#19, #376, #377)
+- `TaskList` and `TaskItem`: an agent's plan, each step with its live state and time, selectable with `onClick` and `selected`; titles wrap unless `wrap={false}`. (#21, #376, #380)
+- `ApprovalRequest` and `QuestionRequest`: a card where an agent waits for an approval or an answer, folding into a short record once the app gives back the `decision` or `response`. (#20)
+- `StatusDot`: a 12 px mark for a row's state, each state with its own shape (`idle`, `running`, `done`, `failed`, `waiting`, `skipped`, `stopped`, `unknown`); named by `label`, otherwise hidden. (#127, #376)
+- `HoverCard`, a preview on hover or focus that a press pins; `Citation`, a numbered source chip in the text with a card; `SourceList`, the numbered sources under an answer. (#22)
+- `VariantPager`: previous and next between versions of an answer, for a `Message`'s actions. (#24)
+- `LogView`: long, streaming monospace output that follows its end, with line numbers, wrapping, search, copy and windowed rows. (#25)
+- `ChipGroup`: chips that choose one of many, a radio group with a caption, keyboard and form support. (#126)
+- `DataTable`: `copyable` copies the selected or focused rows as text, and `tableToCSV()` writes what the table shows as CSV (columns gain `headerText` and `textValue`); columns take `grow` and `wrap`; `rowState` can return `highlighted`. (#33, #128)
+- `BarChart` `orientation="horizontal"`: a row per category with its full name beside the bars. (#129)
+- `Select`, `Combobox`, `DatePicker`, `DateRangePicker`, `TimePicker` and `ChipGroup` take `required`, `requiredMessage` and `form`, and go back to their default on a form's reset. (#395)
+- `Accordion` `variant="inset"`; `ComposerDock` `keepAbove`, to keep an alert above the card while "Jump to latest" shows. (#221, #375)
+- Heading levels: `level` on `AppBar` (default 1), `NavigationPage`, `ListSection` (default 2) and `EmptyState` (none by default). (#303)
+- `ColumnChooser` `placement`. (#303)
+- `ErrorIcon`, a circle with an exclamation mark, for what failed; the CSS variable `--sg-badge-rim`. (#252, #303)
+- `styles.min.css` in `@satin-glass/core` and `@satin-glass/react`: the stylesheet minified, with a source map (294 kB, 45 kB gzipped; `styles.css` is 457 kB, 99 kB gzipped). (#395)
+- `@satin-glass/core`: the order of nested overlays for a library of its own (`createLayerOrder`, `setLayerOrder`, `pushLayer`'s `order`), and `openedInside`, `openedIn`, `wayBackIn`, `modalCover`, `heldAbove`, `closeHidden` and `trapFocus`'s `from`. (#104)
+- `@satin-glass/a2ui` is published with the other packages, still experimental: its options may change in a minor release. It advertises A2UI v1.0 and v0.9.1. (#62)
+
+### Changed
+- What failed is drawn with `ErrorIcon` instead of the warning triangle: a failed attachment, a message not sent, earlier messages that did not load, a danger `Banner` and a danger toast. Pass `icon={<AlertIcon />}` on a `Banner`, or `icon: <AlertIcon />` on a toast, to keep the triangle. (#252, #311)
+- A plain or neutral `Button` or `IconButton` with `aria-pressed="true"` has a pressed look: the strong fill, an inset line and text in the label colour. (#382)
+- `MenuItem`, `ActionSheet` actions, `ListItem` and `Text` call their plain tone `'neutral'`; `'default'` is still accepted, deprecated, and will leave the types in 0.10. (#395)
+- `@satin-glass/react` and `@satin-glass/core` depend on their sibling packages with a caret range (`^0.9.0`), not an exact version, so a package manager can share one copy; nightlies stay exact. (#395)
+- Focus rings stay at 3:1 on glass and photos: a focused menu or action sheet row and `MediaViewer`'s buttons lie on an opaque plate; `DatePicker` cells, the wheel, `TabBar` and a floating `Sidebar` draw the ring between two bands; the option `Select` and `Combobox` move to by key is ringed; `Stepper` and a loading `DataTable`'s focused row keep their ring. (#286, #355)
+- `PageControl` dots are 24 px apart and no longer shrink; a danger `Badge` has a rim in dark themes; an empty checkbox or radio darkens its ring under the pointer; `DataTable` fades its end edge where columns wait; a disabled tab dims to 0.42; with reduced transparency, `AppBar` `transparentAtTop` stays clear at the top. (#303)
+- `EmptyState`'s icon stands alone, without its 52 px circle, at 32 px (24 px when small). (#303)
+- `Message`: a user's bubble uses the chat type size (15/22), and a user message's actions keep to its end when they wrap. (#24, #302)
+
+### Fixed
+- Overlays stack in the order they were opened: one opened inside another is always above it (for Escape, painting, the hiding of the rest from screen readers and the focus), also when both mount together or `<Activity>` shows them again, and an overlay `<Activity>` shows again resumes without its entrance, its focus back where it was. Copies of `@satin-glass/core` in one app share one overlay stack. (#104, #395)
+- The focus goes back to the right place when an overlay closes: past an `autoFocus` field inside it, an opener in an overlay that closed with it, or a menu that went with it. While a modal overlay closes, neither its scrim nor its panel takes a press or the focus. (#290, #291, #307, #308, #368, #369)
+- `Wheel`: a turn of the mouse wheel is no longer pulled back a row on a slow device. (#299)
+- an empty `TimePicker` keeps its placeholder while open until a wheel moves; `ActionSheet` brings its heading back with the first action reached by key; `ContextMenu`'s child names its keys (`aria-keyshortcuts`); `VisuallyHidden` text no longer lands outside a scroll area; `Stat`'s skeletons have a skeleton's corners. (#301)
+- `Composer`: removing an attachment hands the focus to its neighbour and the other cards slide into place; `ComposerDock`'s chips and "Jump to latest" no longer overlap; a failed load keeps `MessageList`'s focused button in view; `AttachmentCard`'s chevron is centred. (#302, #312)
+- Right to left, the arrow keys of `SegmentedControl`, `TabBar` and `Tabs` follow the drawn direction. (#62)
+- A `Tooltip` or `HoverCard` keeps its trigger's ref in React 18, callback refs given to a component run their React 19 cleanup, `Avatar` and `StatusDot` take a ref and an app's attributes (so a `Tooltip` works on them), and an `IconButton` or `TabBarAction` inside a `Tooltip` shows one tooltip. (#395)
+- `BarChart` spaces its labels by the widest name, so long names no longer run into each other. (#129)
+- A `Switch` no longer flashes its old colour as it toggles in Chrome. Its rail is drawn by `::before` and `::after` now, not by `.sg-switch`'s background: recolour it with `--sg-groove` and `--sg-accent`. (#361)
+
+The docs site's reference gives every public export an entry (components, types, hooks and functions, each with its import line); a reference entry's links to its demos show their sections' titles; the menu drawer on a phone keeps Tab inside; the gallery has demos for each new component and toggle buttons; the Korean terms are kept as a glossary checked in CI. (#297, #298, #300, #393)
+
+Tests and tooling: the unit tests also run under React 18; a pull request's e2e runs in up to eight jobs; the nightly is published as each Nightly run ends; many timing-dependent suites now wait for states instead of fixed times. (#396, #398, #401)
+
 ## 0.8.0 — 2026-12-06
 
 A floating composer dock and a fuller composer, selected and compact list rows, a radio group for menus, anchored panels that keep clear of a phone's keyboard, one scrollbar for every scroll area, and fixes from an audit of every component.
