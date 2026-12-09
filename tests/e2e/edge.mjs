@@ -678,41 +678,46 @@ for (const reduced of [false, true]) {
     await settle(p, 900);
 
     /* swiped away (a mouse drag: the sheet by its grabber, the drawer sideways) and re-opened as it leaves: the
-       drag's last transform, left inline for the exit to start from, does not hold the panel part way. Re-opened a
-       frame after the release, its exit held where it is that frame (as above), so a runner that stops drawing for up
-       to 200 ms (WebKit on a CI runner, #113) cannot finish the exit before the press; one that has let it go by that
-       frame is tried again once it has gone, up to three times */
+       drag's last transform, left inline for the exit to start from, does not hold the panel part way. The exit is
+       caught as it is made: from just before the release, each animation made on the panel is paused as it starts
+       (Element.animate), so a runner that stops drawing (WebKit on a CI runner, #113) cannot run it to its end
+       before the press, as it could while Playwright went back and forth. It is then set 30 % of the way and the
+       panel re-opened. No exit made on the panel within 30 frames (3 s at most) of the release fails, as does a panel that never
+       left its rest */
     const grab = name === 'sheet' ? '.sg-sheet__grabber' : name === 'drawer' ? '.sg-drawer__header' : null;
     if (!grab) continue;
+    await run('btn().click();'); await settle(p, 900);
+    await run('panel().dataset.probe = "1";');
+    const g = await p.locator(grab).boundingBox();
+    const x0 = g.x + g.width / 2, y0 = g.y + Math.min(8, g.height / 2);
+    await p.mouse.move(x0, y0); await p.mouse.down();
+    /* within the viewport: Playwright's Firefox reports a pointer moved past it at the wrong place */
+    for (let i = 1; i <= 8; i++) { await p.mouse.move(name === 'sheet' ? x0 : x0 + i * 20, name === 'sheet' ? y0 + i * 40 : y0); await p.waitForTimeout(16); }   // fixed: the drag's rhythm, part of the gesture
+    /* the exit: an animation of this panel's place (not a part's) that ends away from rest, made once it is closing
+       (inert, #369); a snap back to rest is not it */
+    await run(`const made = window.__sgMade = [], own = Element.prototype.animate, el = panel(); window.__sgOwn = own;
+      Element.prototype.animate = function (...args) { const a = own.apply(this, args); if (this === el) { a.pause(); made.push(a); } return a; };`);
     let going;
-    for (let tries = 0; tries < 3; tries++) {
-      await run('btn().click();'); await settle(p, 900);
-      await run('panel().dataset.probe = "1";');
-      const g = await p.locator(grab).boundingBox();
-      const x0 = g.x + g.width / 2, y0 = g.y + Math.min(8, g.height / 2);
-      await p.mouse.move(x0, y0); await p.mouse.down();
-      /* within the viewport: Playwright's Firefox reports a pointer moved past it at the wrong place */
-      for (let i = 1; i <= 8; i++) { await p.mouse.move(name === 'sheet' ? x0 : x0 + i * 20, name === 'sheet' ? y0 + i * 40 : y0); await p.waitForTimeout(16); }
+    try {
       await p.mouse.up();
-      /* an exit that has run to its end by that frame is as good as gone: its end is already on its way, and the press
-         rightly opens a new panel (a stalled runner can draw the whole exit in one frame). Only an exit shown to have
-         happened counts as missed: the panel well away from where it rests with no motion left. A panel still at rest
-         with nothing moving never left, and that fails here, without a retry. The animations at that frame are kept
-         for the message */
-      going = await run(`await frame(); const el = panel();
-        if (!el) return { missed: 'gone' };
-        const b = box(el), anims = el.getAnimations().filter(moves).map((a) => [a.playState, +(a.effect.getComputedTiming().progress ?? -1).toFixed(2)]);
-        if (!anims.some(([s]) => s === 'running')) return { missed: 'ended', ...b, anims };
+      going = await run(`const made = window.__sgMade, t0 = performance.now(), el = panel();
+        const exits = () => made.filter((a) => moves(a) && el?.closest('[inert]') && !['none', ''].includes(a.effect.getKeyframes().at(-1).transform ?? 'none'));
+        try { for (let i = 0; i < 30 && el?.isConnected && !exits().length && performance.now() - t0 < 3000; i++) await Promise.race([frame(), new Promise((r) => setTimeout(r, 200))]); } finally { Element.prototype.animate = window.__sgOwn; }
+        if (!el?.isConnected) return { missed: 'gone' };
+        const exit = exits();
+        if (!exit.length) { for (const a of made) a.play(); return { missed: 'no exit', ...box(el) }; }
+        for (const a of exit) a.currentTime = (a.effect.getTiming().delay || 0) + a.effect.getComputedTiming().activeDuration * 0.3;
+        const b = box(el), anims = exit.map((a) => [a.playState, +(a.effect.getComputedTiming().progress ?? -1).toFixed(2)]);
         hold(el); btn().click(); return { ...b, anims };`);
-      if (going.missed === 'ended' && away(going) <= 40) { going = { ...going, missed: null, stayed: true }; break; }
-      if (!going.missed) { await settle(p, 1200); break; }
-      /* the next try from nothing open: the panel has left, or the case fails on what is there */
-      if (!(await pw.until(p, (sel) => !document.querySelector(sel), panelSel, { max: 5000 }))) break;
+    } finally {
+      await run('if (window.__sgOwn) Element.prototype.animate = window.__sgOwn;').catch(() => {});
     }
+    if (going.missed === 'no exit' && away(going) <= 40) going = { ...going, missed: null, stayed: true };
+    if (!going.missed) await settle(p, 1200);
     const swiped = going.missed ? null : await run('return { ...box(panel()), probe: panel().dataset.probe };');
     ok(`${name}: swiped away and re-opened as it leaves, it ends open where it rests`,
       !going.missed && !going.stayed && away(going) > 100 && swiped.probe === '1' && Math.abs(swiped.top - rest.top) <= 1 && Math.abs(swiped.left - rest.left) <= 1 && swiped.transform === 'none' && !swiped.inline,
-      JSON.stringify(going.stayed ? { stayed: 'no exit started after the release', going: away(going), anims: going.anims } : going.missed ? { missed: `${going.missed} a frame after the release, in three tries`, going: going.top == null ? null : away(going), anims: going.anims } : { going: away(going), anims: going.anims, swiped }));
+      JSON.stringify(going.stayed ? { stayed: 'no exit started after the release', going: away(going) } : going.missed ? { missed: `${going.missed} after the release`, going: going.top == null ? null : away(going) } : { going: away(going), anims: going.anims, swiped }));
     await p.keyboard.press('Escape'); await settle(p, 900);
   }
   await p.context().close();
