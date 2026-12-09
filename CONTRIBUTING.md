@@ -185,11 +185,15 @@ As with the nightly binding below, a new binding lapses unless a publish through
 dry run does not exercise it.
 
 Between releases, `.github/workflows/publish-nightly.yml` publishes the packages under the `nightly` dist-tag
-each night `main` has changed (02:30 in Seoul), from a commit that passed both CI on its push and the Nightly WebKit
-run on macOS: `0.7.0` gives `0.7.1-nightly.<day>.g<commit>`, installed with `npm i @satin-glass/react@nightly`. It
-never moves `latest`. It publishes through npm trusted publishing (no token). Set up once: in GitHub, an environment
-`npm-nightly` that only `main` may deploy to (no required reviewers: they would hold the scheduled run); on npmjs.com,
-for each package, Settings → Trusted publishing → GitHub Actions with owner `webispy`, repository
+from `main`'s head once it has passed both CI on its push and the Nightly WebKit run on macOS. It runs as each Nightly
+run on `main` ends rather than on its own schedule, since GitHub can start scheduled runs hours late. It publishes
+no older commit than `main`'s head, since npm's provenance names the commit the workflow runs at. If `main` moved on
+while a scheduled Nightly run that passed was testing, it starts Nightly once more on `main` and waits for that
+run; after a Nightly run by hand that `main` moved past, nothing goes out. The version is the next patch's
+prerelease (`0.7.0` gives `0.7.1-nightly.<day>.g<commit>`), installed with `npm i @satin-glass/react@nightly`. The
+workflow never moves `latest`. It publishes through npm trusted publishing (no token). Set up once: in GitHub,
+an environment `npm-nightly` that only `main` may deploy to (no required reviewers: they would hold every publish);
+on npmjs.com, for each package, Settings → Trusted publishing → GitHub Actions with owner `webispy`, repository
 `satin-glass`, workflow `publish-nightly.yml` and environment `npm-nightly`, with "Allow npm publish" on. A new
 binding lapses unless a publish through it succeeds within two days, and a dry run does not exercise it. Run the
 workflow by hand from the Actions tab to publish the current `main` straight away, to try the latest code: it waits

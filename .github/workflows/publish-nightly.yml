@@ -1,8 +1,13 @@
 name: Publish nightly
 
-# Publishes @satin-glass/tokens, core, react and a2ui to npm under the `nightly` dist-tag, each night main has changed, from
-# a commit that passed CI on its push and the Nightly (WebKit on macOS) run. Stable releases go through
-# publish-release.yml (CONTRIBUTING.md, Releases); this never touches `latest`, git tags or commits.
+# Publishes @satin-glass/tokens, core, react and a2ui to npm under the `nightly` dist-tag, from main's head once it has
+# passed CI on its push and the Nightly (WebKit on macOS) run. Stable releases go through publish-release.yml
+# (CONTRIBUTING.md, Releases); this never touches `latest`, git tags or commits.
+#   - When: as each Nightly run on main ends, not on a clock of its own (GitHub can start scheduled runs hours late, and
+#     two late schedules drift apart). Only main's head goes out: npm's provenance names the commit this workflow
+#     runs at, which must be the one the packages are built from, and `nightly` never moves back. If main moved on
+#     while a scheduled Nightly run that passed was testing, this starts Nightly once more on main and waits for it
+#     (about two and a half hours at most); after a Nightly run by hand that main moved past, nothing goes out.
 #   - Version: the next patch's prerelease of the released version, dated by the commit (Seoul) and named by it:
 #     0.7.0 → 0.7.1-nightly.20261203.g0123456789ab. It sorts after 0.7.0 and before 0.7.1, caret ranges do not take
 #     it, and a rerun of the same commit makes the same version. Install with `npm i @satin-glass/react@nightly`.
@@ -21,8 +26,10 @@ name: Publish nightly
 #     set that is not all there. ("Re-run all jobs" would pack again and clash with the kept artifact.) A `nightly` tag left elsewhere fails the run with the command to repair it (owner, with 2FA).
 
 on:
-  schedule:
-    - cron: '30 17 * * *'   # 02:30 in Seoul, after the Nightly test run (01:00)
+  workflow_run:
+    workflows: [Nightly]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -43,11 +50,17 @@ env:
 jobs:
   gate:
     name: Is there a new, tested commit to publish?
-    if: github.repository == 'webispy/satin-glass' && github.ref == 'refs/heads/main'
+    # after Nightly: only its runs on this repository's main, scheduled or by hand
+    if: >-
+      github.repository == 'webispy/satin-glass' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')))
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
-      actions: read
+      actions: write   # reads the runs, and starts Nightly once more when main moved on while it was testing
       contents: read
     outputs:
       go: ${{ steps.g.outputs.go }}
@@ -57,7 +70,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
-          LIVE: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
+          LIVE: ${{ github.event_name == 'workflow_run' || inputs.dry_run == false }}
+          # after Nightly: the run that ended (its commit, how it ended, what started it)
+          AFTER_NIGHTLY: ${{ github.event_name == 'workflow_run' }}
+          TESTED: ${{ github.event.workflow_run.head_sha }}
+          TESTED_END: ${{ github.event.workflow_run.conclusion }}
+          TESTED_BY: ${{ github.event.workflow_run.event }}
           # by hand: CI on the push is enough; the Nightly WebKit run is not waited for, only a failed one blocks
           MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
@@ -80,6 +98,40 @@ jobs:
           # every GitHub API answer is checked: a failed call stops the run, it never reads as "no evidence"
           api() { local out; out="$(gh api --paginate "$1" --jq "$2")" || { echo "::error::GitHub API failed: $1" >&2; exit 1; }; printf '%s\n' "$out"; }
           runs="repos/$GITHUB_REPOSITORY/actions/workflows"
+          # after Nightly: the run must have passed, on main's head (see When, above)
+          if [ "$AFTER_NIGHTLY" = true ]; then
+            if [ "$TESTED_END" != success ]; then
+              echo "go=false" >> "$GITHUB_OUTPUT"
+              echo "Not published: the Nightly run on ${TESTED:0:12} did not pass ($TESTED_END)." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [ "$TESTED" != "$SHA" ]; then
+              moved="main moved on from ${TESTED:0:12} to $short while Nightly was testing"
+              if [ "$TESTED_BY" != schedule ]; then
+                echo "go=false" >> "$GITHUB_OUTPUT"
+                echo "Not published: $moved. The next Nightly run tries again; to publish sooner, run this workflow by hand." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              # after a scheduled night: start Nightly once more on main and wait for it below, as for any Nightly run
+              # in progress. (Its own end does not bring this workflow back: a run started with this job's token
+              # starts no workflow_run.) Wait until GitHub lists it, so that the wait below reads it as pending
+              since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              gh workflow run nightly.yml -R "$GITHUB_REPOSITORY" --ref main || { echo "::error::could not start Nightly on main" >&2; exit 1; }
+              echo "$moved: Nightly started once more on main, and this run waits for it." >> "$GITHUB_STEP_SUMMARY"
+              n=0
+              for i in $(seq 1 20); do
+                n="$(gh api "$runs/nightly.yml/runs?head_sha=$SHA&event=workflow_dispatch&created=%3E%3D$since&per_page=1" --jq .total_count)" || { echo "::error::GitHub API failed: Nightly runs" >&2; exit 1; }
+                [ "$n" -gt 0 ] && break
+                sleep 15
+              done
+              # main moved on again before the dispatch: that run tests a later commit, which this run cannot publish
+              if [ "$n" = 0 ]; then
+                echo "go=false" >> "$GITHUB_OUTPUT"
+                echo "Not published: no Nightly run on $short appeared after the dispatch (main moved on again?). The next Nightly run tries again; to publish sooner, run this workflow by hand." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
+          fi
           # CI: the latest attempt of this commit's push to main has passed
           ci_state() { api "$runs/ci.yml/runs?branch=main&event=push&head_sha=$SHA&per_page=5" '.workflow_runs[0] | "\(.status) \(.conclusion)"'; }
           # WebKit on macOS (Nightly): the newest run of this commit whose four WebKit shards ran decides. A run in
@@ -122,7 +174,7 @@ jobs:
             if [ "$MANUAL" = true ]; then
               echo "Not published: $short has not passed CI on its push, or its WebKit run on macOS failed." >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "Not published: $short has not passed both. Once CI on its push has passed, running this workflow by hand publishes it without waiting for WebKit." >> "$GITHUB_STEP_SUMMARY"
+              echo "Not published: $short has not passed both. Running this workflow by hand publishes main's head once CI on its push has passed, without waiting for WebKit (a WebKit run that failed on that commit still blocks)." >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
 
@@ -234,7 +286,7 @@ jobs:
   publish:
     name: Publish to npm (nightly)
     needs: [gate, build]
-    if: needs.gate.outputs.go == 'true' && (github.event_name == 'schedule' || inputs.dry_run == false)
+    if: needs.gate.outputs.go == 'true' && (github.event_name == 'workflow_run' || inputs.dry_run == false)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: npm-nightly
