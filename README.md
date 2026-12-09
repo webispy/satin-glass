@@ -11,7 +11,7 @@
 
 A React UI library built on a glass material that follows the light: frosted, grained translucency, a fixed top light and a soft sheen under the pointer, with motion that stretches and sticks. It is a pnpm monorepo of design tokens, a framework-free behaviour core, React components, and a docs and catalogue app.
 
-> Status: **0.8.0**. Changes are in [`CHANGELOG.md`](CHANGELOG.md).
+> Status: **0.9.0**. Changes are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Packages
 
@@ -84,7 +84,7 @@ Pretendard is the recommended font. It is not bundled; load it from a CDN or hos
 - **React** 18.2 or later, with React DOM (peer dependencies). The docs app and the tests run on React 19.
 - **Browsers**: current Chrome, Edge, Safari and Firefox. The styles rely on `linear()` easing, `color-mix()`, `:has()` and container queries, so the floor is about Chrome and Edge 113, Safari 17.2 and Firefox 121. Where `backdrop-filter` is missing, glass falls back to an opaque fill.
 - **Server rendering**: tested: for a page of representative components from each entry point (`@satin-glass/react/foundation`, `/controls` …), `renderToString` writes the same HTML every time, and the page hydrates in jsdom without a mismatch. Give each separately rendered root (several islands on one page, for example) its own `identifierPrefix`, passed to both `renderToString` and `hydrateRoot`: generated ids come from React's `useId`, so two roots without distinct prefixes produce the same ids. Settings that follow the system (`mode: 'system'` and the like) render with the server's defaults (light, standard contrast) and switch to the browser's settings once the page has hydrated; pass the user's choice, from a cookie for example, to avoid that switch. Reduced motion and reduced transparency are the exception: the CSS follows the browser's own setting from the start (reduced transparency where the browser reports it: Chrome and Edge 118 and later; not yet Safari, and Firefox only behind a preference). Build the dates you pass to the date components as local dates on each side, for example `new Date(2026, 11, 1, 12)` from the parts of a `yyyy-mm-dd` string, not `new Date('2026-12-01')`, which JavaScript reads as midnight UTC: an instant falls on different days in different time zones, so the server and the browser would show different days.
-- **Size** (0.8.0, bundled and minified with esbuild, then gzipped; React excluded): `ThemeProvider` and `Button` 11 kB, `DataTable` 17.5 kB on its own (9.7 kB on top of those two), everything 138 kB. `styles.css` is 85 kB gzipped; a category file is 4.8–27 kB on top of `foundation.css` (20 kB).
+- **Size** (0.9.0, bundled and minified with esbuild, then gzipped; React excluded): `ThemeProvider` and `Button` 12 kB, `DataTable` 22 kB on its own (13 kB on top of those two), everything 176 kB. `styles.css` is 99 kB gzipped, and its minified copy `styles.min.css` 45 kB; a category file is 5–36 kB on top of `foundation.css` (21 kB).
 - **Versions**: before 1.0, a minor release (0.x) can change or remove APIs. Each change is listed in [`CHANGELOG.md`](CHANGELOG.md) under Changed or Breaking changes, with what to use instead. Patch releases only fix bugs.
 
 ## Development
