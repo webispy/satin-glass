@@ -87,8 +87,8 @@ export function A2ui() {
   const c = copy(t);
   return (
     <Page title="A2UI" intro={<L
-      en="Agents describe a user interface in the A2UI protocol; @satin-glass/a2ui draws it with Satin Glass controls, in the app's theme and language. It is experimental: it is published with the other packages, but its options may still change in a minor release. Below, a recorded agent turn is replayed."
-      ko="에이전트가 A2UI 프로토콜로 사용자 인터페이스를 기술하면, @satin-glass/a2ui가 앱의 테마와 언어에 맞춰 Satin Glass 컨트롤로 그립니다. 실험 단계입니다. 다른 패키지와 함께 배포하지만, 옵션은 마이너 릴리스에서 바뀔 수 있습니다. 아래에서는 기록해 둔 에이전트 응답을 재생합니다." />}>
+      en="Agents describe a user interface in the A2UI protocol; @satin-glass/a2ui draws it with Satin Glass controls, in the app's theme and language. It is experimental: it is published with the other packages, but its options may still change in a minor release. Write new agents for protocol v1.0; many agents still send v0.9.1, so a session accepts it too by default, unless the app passes versions: ['1.0']. Below, a recorded agent turn is replayed."
+      ko="에이전트가 A2UI 프로토콜로 사용자 인터페이스를 기술하면, @satin-glass/a2ui가 앱의 테마와 언어에 맞춰 Satin Glass 컨트롤로 그립니다. 실험 단계입니다. 다른 패키지와 함께 배포하지만, 옵션은 마이너 릴리스에서 바뀔 수 있습니다. 새 에이전트는 프로토콜 v1.0으로 작성하세요. 아직 v0.9.1을 보내는 에이전트가 많아서 세션은 기본으로 v0.9.1도 받습니다. versions: ['1.0']을 넘기면 v1.0만 받습니다. 아래에서는 기록해 둔 에이전트 응답을 재생합니다." />}>
       <Section title={t({ en: 'An agent turn', ko: '에이전트 응답' })} intro={<L
         en="The name field is bound to the data model and checked; the save button stays disabled, and says why, until the name passes. To check that focus and scrolling come back, press ‘Delete surface in 3 s’, then open the dialog before the 3 seconds are up."
         ko="이름 필드는 데이터 모델에 바인딩되어 검사를 거치며, 통과할 때까지 저장 버튼은 비활성 상태이고 그 이유를 보여 줍니다. 포커스와 스크롤이 돌아오는지 확인하려면 ‘3초 뒤 서피스 삭제’를 누른 뒤 3초가 지나기 전에 대화상자를 여세요." />}>

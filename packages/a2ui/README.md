@@ -10,6 +10,8 @@ npm i @satin-glass/a2ui @satin-glass/react @a2ui/react@0.17.0 @a2ui/web_core@0.1
 
 Draws [A2UI](https://a2ui.org) agent surfaces with Satin Glass controls. It covers protocol v1.0 and v0.9.1, and all 18 components of each version's basic catalog. `@a2ui/web_core` handles the protocol: messages, data bindings, checks and actions. This package only draws the surfaces, in the app's theme and language.
 
+**Versions.** Write new agents for v1.0, the current version. A session accepts and advertises both versions by default, because an app often does not choose its agents, and many still send v0.9.1. When every agent the app talks to sends v1.0, pass `versions: ['1.0']`: the session then accepts and advertises v1.0 only.
+
 ```tsx
 import '@satin-glass/react/styles.css';
 import { A2uiSurfaces, useA2ui } from '@satin-glass/a2ui';
@@ -25,7 +27,7 @@ function AgentReply({ send }: { send: (envelope: unknown) => void }) {
 - `useA2ui(options)` returns a session.
   - `process(input)` takes one envelope, an array of envelopes, or JSONL text.
   - `surfaces` lists the surfaces, in the order they were created.
-  - `capabilities()` returns what to tell the agent: the catalog IDs, by version.
+  - `capabilities()` returns what to tell the agent: the catalog IDs, for each enabled version. When enabled, v0.9.1 is listed under both `v0.9.1` and `v0.9`, since some agents read only `v0.9`.
   - `dataModel(version)` returns the data models of the surfaces that asked for theirs.
   - `reset()` starts a new session.
   - `processor` is the web_core `MessageProcessor`, for anything this API does not cover.
@@ -36,7 +38,7 @@ function AgentReply({ send }: { send: (envelope: unknown) => void }) {
   - `words`: overrides for any of the built-in words (the defaults come in English and Korean).
   - `icons`: what to draw for each icon name.
   - `allowUrl(url, use)`: the URL policy.
-  - `versions`: which protocol versions to accept.
+  - `versions`: which protocol versions to accept and advertise. Defaults to `['1.0', '0.9']`, where `'0.9'` is v0.9.1.
 - `<A2uiSurfaces a2ui>` draws every surface in one region. `<A2uiSurface a2ui surfaceId>` draws one surface. Both take `lang`, the language of the agent's content when it differs from the page's.
 - Both also take `ground`, which says where the app draws them. With `'page'` (the default) the agent's outermost Card is a Satin surface card, and a Card inside it has a hairline. When the surfaces already sit inside a card, sheet or bubble of the app's own, pass `ground="surface"`: every agent Card is then drawn with a hairline, so nothing lifts twice. A dialog the agent opens starts again. `<A2uiProvider ground>` sets it for the surfaces inside, and a surface's own option comes first.
 - `satinCatalogs()` returns the catalogs, for an app that manages its own processor. Such an app draws its surfaces with `@a2ui/react`'s `A2uiSurface` inside `<A2uiProvider>`, which gives the components their words, icons, media URL policy and report handler.

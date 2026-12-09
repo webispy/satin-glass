@@ -64,12 +64,19 @@ it('applies the good envelopes of a batch with a bad one in the middle', () => {
   expect(reports.some((r) => r.kind === 'error')).toBe(true);
 });
 
-it('advertises each protocol version with its own catalog only', () => {
+it('advertises each protocol version with its own catalog only, v0.9.1 under both of its keys', () => {
   const { session } = mount();
+  const v09 = { supportedCatalogIds: ['https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json'] };
   expect(session().capabilities()).toEqual({
     '1.0': { supportedCatalogIds: ['https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json'] },
-    'v0.9': { supportedCatalogIds: ['https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json'] },
+    'v0.9.1': v09,
+    'v0.9': v09,
   });
+});
+
+it('advertises only the versions it accepts', () => {
+  expect(Object.keys(mount({ versions: ['1.0'] }).session().capabilities())).toEqual(['1.0']);
+  expect(Object.keys(mount({ versions: ['0.9'] }).session().capabilities())).toEqual(['v0.9.1', 'v0.9']);
 });
 
 it('sends nothing more from a session that was reset', async () => {
