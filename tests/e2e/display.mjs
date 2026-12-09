@@ -122,15 +122,36 @@ await go('display');
   const thumb = p.locator('[data-demo=media] button').nth(1);   /* (by role it is hidden while the modal is open, as it should be) */
   await thumb.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
   const tr = await thumb.boundingBox();
-  const open = await frames(`() => document.querySelectorAll('[data-demo=media] button')[1].click()`,
-    `() => { const l = document.querySelector('.sg-media [data-sg-slide="1"] .sg-media__dismiss'); if (!l) return null; const m = new DOMMatrix(getComputedStyle(l).transform), o = +getComputedStyle(l).opacity; return [m.a, m.e, m.f, o]; }`, 700);
-  const got = open.filter(Boolean);
   const dlg = p.getByRole('dialog', { name: '사진 보기' });
-  if (reduced) ok('viewer (reduced motion): opens with a fade, in place (no zoom from the thumbnail)', got.every(([a, e, f]) => Math.abs(a - 1) < 0.001 && Math.abs(e) < 0.5 && Math.abs(f) < 0.5), JSON.stringify(got.slice(0, 2)));
-  else {
-    const first = got[0];
-    const grows = got.some(([a]) => a < 0.5) && Math.abs(got[got.length - 1][0] - 1) < 0.01;
-    ok('viewer: opens out of its thumbnail (starts small, near the thumbnail, grows to full size)', grows && first[0] < 0.6 && Math.abs(first[1] - (tr.x + tr.width / 2 - 640)) < 80, `first ${first.map((x) => x.toFixed(2))}`);
+  const READ_LAYER = `() => { const l = document.querySelector('.sg-media [data-sg-slide="1"] .sg-media__dismiss'); if (!l) return null; const m = new DOMMatrix(getComputedStyle(l).transform), o = +getComputedStyle(l).opacity; return [m.a, m.e, m.f, o]; }`;
+  if (reduced) {
+    const got = (await frames(`() => document.querySelectorAll('[data-demo=media] button')[1].click()`, READ_LAYER, 700)).filter(Boolean);
+    ok('viewer (reduced motion): opens with a fade, in place (no zoom from the thumbnail)', got.every(([a, e, f]) => Math.abs(a - 1) < 0.001 && Math.abs(e) < 0.5 && Math.abs(f) < 0.5), JSON.stringify(got.slice(0, 2)));
+  } else {
+    /* the photo's opening is caught as it is made and held at chosen times (on a CI runner's WebKit the first frame
+       came with it half grown) */
+    const open = await p.evaluate(async ({ SCRUB, READ_LAYER }) => {
+      const scrub = new Function(`return ${SCRUB}`)(), read = new Function(`return (${READ_LAYER})`)();
+      const made = [], animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        const a = animate.apply(this, args);
+        if (this.matches?.('.sg-media [data-sg-slide="1"] .sg-media__dismiss') && args[0]?.some?.((k) => k.transform)) { a.pause(); made.push(a); }
+        return a;
+      };
+      try {
+        document.querySelectorAll('[data-demo=media] button')[1].click();
+        const t0 = performance.now();
+        while (!made.length && performance.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 10));
+        if (!made.length) return { missed: true };
+        return { xs: scrub(made, read, Array.from({ length: 21 }, (_, i) => i / 20)) };
+      } finally { Element.prototype.animate = animate; made.forEach((a) => a.playState === 'paused' && a.play()); }
+    }, { SCRUB: pw.SCRUB, READ_LAYER });
+    const got = (open.xs ?? []).filter(Boolean), first = got[0] ?? [];
+    /* below half size, through sizes in between (not held small and then snapped), to full size */
+    const grows = got.some(([a]) => a < 0.5) && got.some(([a]) => a > first[0] + 0.1 && a < 0.95) && Math.abs(got.at(-1)[0] - 1) < 0.01;
+    ok('viewer: opens out of its thumbnail (starts small, near the thumbnail, grows to full size)',
+      !open.missed && grows && first[0] < 0.6 && Math.abs(first[1] - (tr.x + tr.width / 2 - 640)) < 80,
+      open.missed ? 'no opening on the photo within 3 s' : `first ${first?.map((x) => x.toFixed(2))}, last ${got.at(-1)?.map((x) => x.toFixed(2))}`);
   }
   await p.waitForTimeout(300);
   ok('viewer: a modal dialog; focus on Close; the page behind cannot scroll; the thumbnail is hidden (the photo has left it)',
@@ -328,19 +349,45 @@ await go('display');
     /* zoomed in, closed, and opened again as the photo eases back to 1: it goes on easing from there, not at once */
     await thumbs.nth(1).click(); await p.waitForTimeout(900);
     await p.keyboard.press('+'); await p.waitForTimeout(700);
-    const unzoom = await p.evaluate(async () => {
-      const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+    /* the close's and the reopening's animations on the photo are caught as they are made and held: read at chosen
+       times, not frames (on a CI runner's WebKit the first frame after the reopening came when the 220 ms ease was
+       nearly done) */
+    const unzoom = await p.evaluate(async (SCRUB) => {
+      const scrub = new Function(`return ${SCRUB}`)();
       const f = document.querySelector('.sg-media [data-sg-slide="1"] .sg-media__frame'), s = () => new DOMMatrix(getComputedStyle(f).transform).a;
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      await frame(); await frame(); const at = s();
-      document.querySelectorAll('[data-demo=media] button')[1].click();
-      const path = []; for (let i = 0; i < 6; i++) { await frame(); path.push(s()); }
+      const made = [], held = [], animate = Element.prototype.animate;
+      const caught = async (n) => { const t0 = performance.now(); while (made.length < n && performance.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 10)); return made.length >= n; };
+      let at, path, kf, closing = true;
+      /* the photo's: held for reading. While it closes, the viewer's others too (the exit's end would unmount it) */
+      Element.prototype.animate = function (...args) {
+        const a = animate.apply(this, args);
+        if (this === f || (closing && this.closest?.('.sg-media'))) { a.pause(); held.push(a); if (this === f) made.push(a); }
+        return a;
+      };
+      try {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        if (!(await caught(1))) return { missed: 'close' };
+        /* a quarter into the close's ease back to 1 */
+        made[0].currentTime = scrub.end([made[0]]) / 4; at = s();
+        closing = false;
+        document.querySelectorAll('[data-demo=media] button')[1].click();
+        if (!(await caught(2))) return { missed: 'reopening', at };
+        kf = scrub.describe(made[1]);
+        path = scrub([made[1]], s, [0, 0.2, 0.4, 0.6, 0.8, 1]);
+      } finally {
+        /* the reopening cancels the exit's (idle now); whatever is still held runs on */
+        Element.prototype.animate = animate; held.forEach((a) => a.playState === 'paused' && a.play());
+      }
       await new Promise((r) => setTimeout(r, 600));
-      return { at, path, end: s() };
-    });
+      return { at, path, kf, end: s() };
+    }, pw.SCRUB);
+    const r3 = (x) => +x.toFixed(3);
     ok('viewer: a zoomed photo opened again as it closes eases back to 1, not at once (#105)',
-      unzoom.at > 1.1 && unzoom.path[0] > 1.05 && unzoom.path.every((x, i) => i === 0 || x <= unzoom.path[i - 1] + 0.01) && Math.abs(unzoom.end - 1) < 0.01,
-      JSON.stringify({ at: +unzoom.at.toFixed(3), path: unzoom.path.map((x) => +x.toFixed(3)), end: +unzoom.end.toFixed(3) }));
+      /* from where the close was, down through the scales in between (a fifth of the way in it has moved, two fifths
+         in it is not yet at 1), to 1 */
+      !unzoom.missed && unzoom.at > 1.1 && Math.abs(unzoom.path[0] - unzoom.at) < 0.01 && unzoom.path.every((x, i) => i === 0 || x <= unzoom.path[i - 1] + 0.001)
+        && unzoom.path[1] < unzoom.at - 0.02 && unzoom.path[2] > 1.005 && Math.abs(unzoom.end - 1) < 0.01,
+      JSON.stringify(unzoom.missed ? unzoom : { at: r3(unzoom.at), path: unzoom.path.map(r3), end: r3(unzoom.end), kf: unzoom.kf }));
     await p.keyboard.press('Escape'); await p.waitForTimeout(900);
   }
 }
@@ -469,12 +516,33 @@ await go('display');
     && /2\.8/.test(await page.locator('[data-demo="list-steps-shown"]').innerText()), JSON.stringify(after.map((r) => [r.current, r.check])));
   ok('list selected: the titles and trailing details keep their widths and places', after.every((r, i) => r.titleW === steps[i].titleW && r.trailX === steps[i].trailX));
   /* the check grows in and the old one shrinks out over frames (only fades with reduced motion), not at once */
-  const seq = await frames(`() => document.querySelectorAll('[data-demo="list-steps"] .sg-list-item')[1].click()`,
-    `() => [...document.querySelectorAll('[data-demo="list-steps"] .sg-list-item__check')].filter((_, i) => i === 1 || i === 3).map((c) => { const s = getComputedStyle(c); return [Number(s.opacity), s.transform]; })`, 450);
+  /* the two checks' transitions are taken in the commit that moves the selection and held at chosen times (on a CI
+     runner's WebKit, frames 50 ms and more apart missed the fast fade's middle) */
+  const fx = await p.evaluate(async (SCRUB) => {
+    const scrub = new Function(`return ${SCRUB}`)();
+    const checks = [...document.querySelectorAll('[data-demo="list-steps"] .sg-list-item__check')].filter((_, i) => i === 1 || i === 3);
+    const read = () => checks.map((c) => { const s = getComputedStyle(c); return [Number(s.opacity), s.transform]; });
+    const got = await new Promise((res) => {
+      /* each check's own transitions, once both have them (getAnimations flushes the style, which starts them) */
+      const take = () => { const a = checks.map((c) => c.getAnimations()); if (a.every((x) => x.length)) { mo.disconnect(); clearTimeout(cap); a.flat().forEach((x) => x.pause()); res(a.flat()); } };
+      const mo = new MutationObserver(take);
+      const cap = setTimeout(() => { mo.disconnect(); res(null); }, 3000);
+      checks.forEach((c) => mo.observe(c, { attributes: true }));
+      document.querySelectorAll('[data-demo="list-steps"] .sg-list-item')[1].click();
+    });
+    if (!got) return { missed: true, end: read() };
+    let seq;
+    try { seq = scrub(got, read, Array.from({ length: 21 }, (_, i) => i / 20)); } finally { got.forEach((a) => a.playState === 'paused' && a.play()); }
+    await new Promise((r) => setTimeout(r, 600));
+    return { seq, end: read(), ms: Math.round(scrub.end(got)) };
+  }, pw.SCRUB);
+  const seq = fx.seq ?? [];
   const mid = (k) => seq.some((f) => f[k][0] > 0.02 && f[k][0] < 0.98);
-  const scaled = (k) => seq.some((f) => f[k][1] !== 'none' && !/^matrix\(1, 0, 0, 1,/.test(f[k][1]));
-  ok('list selected: the new check fades in and the old one out over frames' + (reduced ? ' (reduced motion: no scale)' : ', each scaling'),
-    mid(0) && mid(1) && (reduced ? !scaled(0) && !scaled(1) : scaled(0) && scaled(1)) && seq.at(-1)[0][0] === 1 && seq.at(-1)[1][0] === 0, `${seq.length} frames`);
+  /* a scale between the hidden one (0.5) and whole: the scale moves too, not only the fade */
+  const scaled = (k) => seq.some((f) => { const a = f[k][1] === 'none' ? 1 : Number(/^matrix\(([^,]+)/.exec(f[k][1])?.[1]); return a > 0.55 && a < 0.95; });
+  ok('list selected: the new check fades in and the old one out over time' + (reduced ? ' (reduced motion: no scale)' : ', each scaling'),
+    !fx.missed && mid(0) && mid(1) && (reduced ? !scaled(0) && !scaled(1) : scaled(0) && scaled(1)) && fx.end[0][0] === 1 && fx.end[1][0] === 0,
+    fx.missed ? `no transitions on both checks within 3 s; then ${JSON.stringify(fx.end)}` : `over ${fx.ms} ms; at its middle ${JSON.stringify(seq[10])}`);
   await page.locator('[data-demo="list-compact"] .sg-list-item').nth(0).click(); await p.waitForTimeout(400);
   const runs2 = await read('list-compact');
   ok('list selected with a trailing detail: the detail does not move when the selection does, and only the new row shows its check',
