@@ -738,7 +738,7 @@
     "type": "ButtonVariant",
     "required": false,
     "default": "'tinted'",
-    "description": "The look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background)."
+    "description": "The look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background). A button that turns something on and off (`aria-pressed`) is plain or neutral: only those two show the pressed state."
    },
    {
     "name": "size",
@@ -837,7 +837,7 @@
     "type": "ButtonVariant",
     "required": false,
     "default": "'plain'",
-    "description": "The look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background)."
+    "description": "The look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background). A button that turns something on and off (`aria-pressed`) is plain or neutral: only those two show the pressed state."
    },
    {
     "name": "tone",

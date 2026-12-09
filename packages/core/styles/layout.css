@@ -160,6 +160,11 @@
   -webkit-backdrop-filter: none; backdrop-filter: none; transition-property: transform;
   outline-offset: calc(-2 * var(--sg-focus-width));
 }
+/* forced colours: a pressed button (controls.css, #382) keeps the system's selection colours under the plate's rule,
+   and the ring, inside it, in their text colour */
+@media (forced-colors: active) {
+  .sg-media .sg-button.sg-button--plain[aria-pressed="true"]:focus-visible:not(:disabled) { background-color: Highlight; color: HighlightText; outline-color: HighlightText; }
+}
 /* clear glass uses white ink over its own dark fill; on this plate it takes the theme's label colour. The light (::after)
    goes at once */
 .sg-media .sg-button.sg-button--glass:focus-visible:not(:disabled) { color: var(--sg-label); }

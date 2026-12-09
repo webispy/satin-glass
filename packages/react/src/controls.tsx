@@ -36,7 +36,8 @@ export function Spinner({ size = 20, label, className, style }: {
     background) */
 export type ButtonVariant = 'filled' | 'tinted' | 'glass' | 'plain' | 'neutral';
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** the look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background) */
+  /** the look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background).
+      A button that turns something on and off (`aria-pressed`) is plain or neutral: only those two show the pressed state */
   variant?: ButtonVariant;
   /** the height, and the size of the text and icons */
   size?: 'sm' | 'md' | 'lg';

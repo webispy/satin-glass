@@ -37,10 +37,28 @@
 .sg-button--filled:active:not(:disabled):not([aria-disabled="true"]) { background: var(--sg-accent-pressed); }
 .sg-button--tinted { background: var(--sg-accent-soft); color: var(--sg-accent-on-soft); }
 @media (hover: hover) { .sg-button--tinted:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in oklab, var(--sg-accent-soft), var(--sg-accent) 8%); } }
-@media (hover: hover) { .sg-button--plain:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--sg-fill); } }
-.sg-button--plain:active:not(:disabled):not([aria-disabled="true"]) { background: var(--sg-fill-strong); }
+@media (hover: hover) { .sg-button--plain:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill)); } }
+.sg-button--plain:active:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill-strong)); }
 .sg-button--neutral { background: var(--sg-fill); color: var(--sg-label); }
-@media (hover: hover) { .sg-button--neutral:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--sg-fill-hover); } }
+@media (hover: hover) { .sg-button--neutral:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill-hover)); } }
+/* pressed (#382): a plain or neutral button with aria-pressed="true" turns something on and off (8.2). It shows the
+   press held: the strong fill, a 1 px stroke in the tertiary label colour (3:1 or more against the fill and against
+   the ground in every theme; the fill alone is about 1.2:1) and the text in the label colour (accent text on the
+   fill falls under 4.5:1). High contrast adds the selection outline over the stroke. Hover and a press keep the fill
+   (--_sg-pressed, read by their rules). The selector weighs one attribute, as `.sg-button` weighs one class, so an
+   app's own rule for its button wins at rest; to change the fill under the pointer and pressed too, it sets
+   --_sg-pressed as well. Buttons only: a link has no pressed state. "mixed" is left to the app */
+:where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"])[aria-pressed="true"] {
+  --_sg-pressed: var(--sg-fill-strong);
+  background: var(--sg-fill-strong); color: var(--sg-label);
+  box-shadow: inset 0 0 0 1px var(--sg-label-tertiary), var(--sg-selection-outline);
+}
+/* forced colours: the system's selection colours, at rest, under the pointer and pressed; the focus ring, outside the
+   button, in the colour of text on the page */
+@media (forced-colors: active) {
+  :where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"])[aria-pressed="true"] { --_sg-pressed: Highlight; forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  :where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"])[aria-pressed="true"]:focus-visible { outline-color: CanvasText; }
+}
 /* glass buttons keep the glass's own fill (.sg-button's transparent background must not win): the fill the glass
    shows, solid where backdrop filters are missing (clear glass's dark plate under its white ink, #92) */
 .sg-button--glass, .sg-search--glass .sg-field__control { background-color: var(--_glass-bg); background-image: linear-gradient(180deg, var(--sg-glass-depth), rgba(255, 255, 255, 0) 52%); }
@@ -81,7 +99,7 @@
 .sg-button-group--lg { --_gh: var(--sg-size-control-lg); }   /* buttons are 12 at every size (9.) */
 .sg-button-group > .sg-button { --_h: calc(var(--_gh) - 2 * var(--_nest)); border-radius: calc(var(--_radius) - var(--_nest)); }
 .sg-button-group > .sg-button--icon { width: calc(var(--_gh) - 2 * var(--_nest)); }
-@media (hover: hover) { .sg-button-group > .sg-button:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--sg-fill); } }
+@media (hover: hover) { .sg-button-group > .sg-button:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill)); } }
 .sg-button-group--vertical { flex-direction: column; height: auto; }
 
 /* ============================================================================================

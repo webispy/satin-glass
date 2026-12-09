@@ -57,6 +57,7 @@ import overlaysToastSrc from '../examples/overlays-toast?raw';
 export function Buttons() {
   const t = useT();
   const [loading, setLoading] = useState(false);
+  const [details, setDetails] = useState(true), [saved, setSaved] = useState(false), [follow, setFollow] = useState(true);
   return (
     <Page title={t({ en: 'Buttons', ko: '버튼' })} intro={<L
       en="Filled, tinted (the default), glass, plain and neutral. A button sinks slightly when pressed, and a glass button gathers light under the finger."
@@ -81,6 +82,15 @@ export function Buttons() {
           <Button variant="filled" loading={loading} onClick={() => { setLoading(true); setTimeout(() => setLoading(false), 1500); }}>{t({ en: 'Download', ko: '다운로드' })}</Button>
           <Button variant="filled" disabled>{t({ en: 'Disabled', ko: '비활성' })}</Button>
           <Button variant="tinted" startIcon={<Plus />} shape="round">{t({ en: 'Add', ko: '추가' })}</Button>
+        </Demo>
+      </Section>
+      <Section id="toggle-buttons" title={t({ en: 'Toggle buttons', ko: '켜고 끄는 버튼' })} intro={<L
+        en="A plain or neutral button with aria-pressed turns something on and off. Pressed, it has a strong fill with a thin line round it; its name stays the same, and only the pressed state changes. Filled, tinted and glass buttons have no pressed look: use plain or neutral for a toggle."
+        ko="평면(plain)이나 중립(neutral) 버튼에 aria-pressed를 주면 켜고 끄는 버튼이 됩니다. 눌린 동안에는 진한 채움에 둘레의 가는 선이 생깁니다. 이름은 그대로이고 눌림 상태만 바뀝니다. 채움·틴트·유리 버튼에는 눌린 모양이 없으니, 켜고 끄는 버튼에는 평면이나 중립을 쓰세요." />}>
+        <Demo>
+          <Button variant="plain" startIcon={<Info />} aria-pressed={details} onClick={() => setDetails(!details)}>{t({ en: 'Show details', ko: '자세히 보기' })}</Button>
+          <IconButton icon={<Bookmark />} label={t({ en: 'Bookmark', ko: '북마크' })} aria-pressed={saved} onClick={() => setSaved(!saved)} />
+          <Button variant="neutral" aria-pressed={follow} onClick={() => setFollow(!follow)}>{t({ en: 'Follow', ko: '따라가기' })}</Button>
         </Demo>
       </Section>
       <Section id="icon-buttons" refs={['IconButton', 'ButtonGroup']} title={t({ en: 'Icon buttons and groups', ko: '아이콘 버튼과 그룹' })} intro={<L

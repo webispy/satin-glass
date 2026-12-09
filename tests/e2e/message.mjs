@@ -64,11 +64,20 @@ const tok = (el, name, prop = 'backgroundColor') => { const s = document.createE
   /* WebKit moves to buttons with Alt+Tab (its Tab skips them by default) */
   await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab');
   const tabbed = await p.evaluate(() => document.activeElement?.getAttribute('aria-label'));
-  ok('Tab reaches the actions', tabbed === '호출 보기', String(tabbed));
-  /* the turn shown in detail: aria-current and a visible check, from the Show calls button */
-  await demo.getByRole('button', { name: '호출 보기' }).click();
+  ok('Tab reaches the actions', tabbed === '메시지 복사', String(tabbed));
+  /* the turn shown in detail: aria-current and a visible check, from the Show calls button, which shows it pressed */
+  const calls = demo.getByRole('button', { name: '호출 보기' });
+  await calls.click();
   const cur = await demo.locator('article').nth(2).evaluate((a) => { const c = a.querySelector('.sg-message__check'); return [a.getAttribute('aria-current'), c && c.getBoundingClientRect().width > 0, a.querySelector('.sg-message__extra')?.textContent]; });
   ok('selected: aria-current, a check; meta under the answer', cur[0] === 'true' && cur[1] && cur[2] === '모델 호출 3회 · 12초', JSON.stringify(cur));
+  await p.mouse.move(0, 0); await calls.evaluate((x) => Promise.all(x.getAnimations().map((a) => a.finished)));
+  const callsLook = await calls.evaluate((x, src) => {
+    const tok = new Function(`return (${src})`)(), s = document.createElement('span');
+    s.style.boxShadow = 'inset 0 0 0 1px var(--sg-label-tertiary), var(--sg-selection-outline)'; x.append(s); const shadow = getComputedStyle(s).boxShadow; s.remove();
+    const c = getComputedStyle(x);
+    return [x.getAttribute('aria-pressed'), c.backgroundColor === tok(x, '--sg-fill-strong'), c.color === tok(x, '--sg-label', 'color'), c.boxShadow === shadow];
+  }, tok.toString());
+  ok('Show calls, a text action, is pressed while its turn is shown: the strong fill, the line, label text (#382)', callsLook.every((v, i) => (i === 0 ? v === 'true' : v)), JSON.stringify(callsLook));
   /* with no author, time or meta, the check sits at the end of the actions, centred on the button, not on a line of its
      own; switching it off moves neither the button nor the answer's height (#197) */
   const sel = p.locator('[data-demo="message-selected"]');

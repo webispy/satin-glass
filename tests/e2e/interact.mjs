@@ -58,6 +58,36 @@ const gh = (await p.locator('.sg-button-group').first().boundingBox()).height, i
 const gr = await p.locator('.sg-button-group').first().evaluate((e) => getComputedStyle(e).borderTopLeftRadius), ir = await p.locator('.demo--media .sg-button--glass.sg-button--icon').first().evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
 ok('button group: same height and corner as the buttons beside it', gh === ih && gr === ir, `group ${gh}px/${gr}, button ${ih}px/${ir}`);
 
+/* a toggle (#382): a plain or neutral button with aria-pressed="true" holds the press's fill, with a 1 px line in the
+   tertiary label colour and the text in the label colour, under the pointer too; pressed again, it lets go */
+{
+  const look = (x) => {
+    const tok = (name, prop = 'backgroundColor') => { const s = document.createElement('span'); s.style[prop] = `var(${name})`; x.append(s); const v = getComputedStyle(s)[prop]; s.remove(); return v; };
+    const c = getComputedStyle(x);
+    /* the line, and in high contrast the selection outline after it: the whole shadow as the rule writes it */
+    const s = document.createElement('span'); s.style.boxShadow = 'inset 0 0 0 1px var(--sg-label-tertiary), var(--sg-selection-outline)'; x.append(s);
+    const shadow = getComputedStyle(s).boxShadow; s.remove();
+    return { pressed: x.getAttribute('aria-pressed'), fill: c.backgroundColor === tok('--sg-fill-strong'), ink: c.color === tok('--sg-label', 'color'), line: c.boxShadow === shadow };
+  };
+  const done = (x) => Promise.all(x.getAnimations().map((a) => a.finished));
+  const toggles = p.locator('#demo-toggle-buttons .sg-button[aria-pressed]');
+  const n = await toggles.count(), rows = [];
+  for (let i = 0; i < n; i++) {
+    const t = toggles.nth(i);
+    if ((await t.getAttribute('aria-pressed')) !== 'true') { await t.click(); }
+    await p.mouse.move(0, 0); await t.evaluate(done);
+    const rest = await t.evaluate(look);
+    await t.hover(); await t.evaluate(done);
+    const hover = await t.evaluate(look);
+    await t.click(); await p.mouse.move(0, 0); await t.evaluate(done);
+    const off = await t.evaluate(look);
+    rows.push({ name: (await t.getAttribute('aria-label')) ?? (await t.innerText()), rest, hover, off });
+  }
+  ok('toggle buttons: pressed, the strong fill with a 1 px line and label text, also under the pointer; pressed again, none (#382)',
+    n === 3 && rows.every((r) => r.rest.pressed === 'true' && r.rest.fill && r.rest.ink && r.rest.line && r.hover.fill && r.hover.ink && r.hover.line
+      && r.off.pressed === 'false' && !r.off.fill && !r.off.line), JSON.stringify(rows));
+}
+
 /* a glass button held down with Space sinks and its light gathers, as pressable glass does under a finger (§1).
    Where a held Space makes the button :active (Chromium, WebKit; Firefox does not, for any pressable glass) */
 {

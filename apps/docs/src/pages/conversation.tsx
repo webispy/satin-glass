@@ -44,17 +44,17 @@ function Messages() {
     <Section id="message" refs={['Message', 'MessageCopyButton']} title={t({ en: 'Message', ko: '메시지' })} intro={<L
       en={<>One turn in a conversation: the person's message (<Code>speaker="user"</Code>) is a bubble at the end of the line, an answer (<Code>"assistant"</Code>) is open text across the column, and a notice (<Code>"system"</Code>) is a centred line. The app's buttons go in <Code>actions</Code>, always shown and reached with Tab. <Code>selected</Code> marks the turn the app shows in detail (the answer, or the request until the answer arrives); if the app lets a click on the turn select it, it also puts a button for that in <Code>actions</Code>, for the keyboard.</>}
       ko={<>대화의 한 턴입니다. 사용자가 보낸 메시지(<Code>speaker="user"</Code>)는 줄 끝의 말풍선, 답변(<Code>"assistant"</Code>)은 열 전체에 펼친 텍스트, 알림(<Code>"system"</Code>)은 가운데 한 줄입니다. 앱의 버튼은 <Code>actions</Code>에 넣으며, 늘 보이고 Tab으로 이동할 수 있습니다. <Code>selected</Code>는 앱이 자세히 보여 주는 턴(답변, 답변이 오기 전에는 요청)을 표시하고, 턴을 클릭해 선택하게 했다면 키보드로도 선택할 수 있게 <Code>actions</Code>에 버튼을 함께 두세요.</>} />}>
-      <Demo col data-demo="messages" caption={<L en="Retry sends the failed message again. Show calls (or a click on the answer) marks the answer as the turn shown in detail." ko="다시 시도를 누르면 실패한 메시지를 다시 보냅니다. 호출 보기를 누르거나 답변을 클릭하면 그 답변이 자세히 보는 턴으로 표시됩니다." />}>
+      <Demo col data-demo="messages" caption={<L en="Retry sends the failed message again. Show calls (or a click on the answer) marks the answer as the turn shown in detail; Show calls stays pressed while it is, and pressing it again turns it off." ko="다시 시도를 누르면 실패한 메시지를 다시 보냅니다. 호출 보기를 누르거나 답변을 클릭하면 그 답변이 자세히 보는 턴으로 표시됩니다. 그동안 호출 보기는 눌려 있고, 다시 누르면 꺼집니다." />}>
         <Stack gap={4} style={{ width: '100%' }}>
           <Message speaker="system" time={time('2026-11-30T10:40', t({ en: '10:40', ko: '오전 10:40' }))}>{t({ en: 'Conversation started', ko: '대화를 시작했습니다' })}</Message>
           <Message speaker="user" time={time('2026-11-30T10:41', t({ en: '10:41', ko: '오전 10:41' }))}>{t({ en: 'How do I show an answer that has a table in it?\nIt is wider than a phone.', ko: '표가 들어 있는 답변은 어떻게 보여 주나요?\n휴대폰보다 넓어요.' })}</Message>
           <Message speaker="assistant" author={t({ en: 'Assistant', ko: '어시스턴트' })} avatar={<Avatar size={24} />} time={time('2026-11-30T10:42', t({ en: '10:42', ko: '오전 10:42' }))}
             selected={shown} onClick={turnClick} meta={t({ en: '3 model calls · 12 s', ko: '모델 호출 3회 · 12초' })}
             actions={<>
-              <IconButton size="sm" label={t({ en: 'Show calls', ko: '호출 보기' })} icon={<ListTree />} onClick={() => setShown(true)} />
               <MessageCopyButton copyText={markdown} />
               <IconButton size="sm" label={t({ en: 'Good answer', ko: '좋은 답변' })} icon={<ThumbsUp />} aria-pressed={vote === 'up'} onClick={() => setVote(vote === 'up' ? null : 'up')} />
               <IconButton size="sm" label={t({ en: 'Bad answer', ko: '아쉬운 답변' })} icon={<ThumbsDown />} aria-pressed={vote === 'down'} onClick={() => setVote(vote === 'down' ? null : 'down')} />
+              <Button size="sm" variant="plain" startIcon={<ListTree />} aria-pressed={shown} onClick={() => setShown(!shown)}>{t({ en: 'Show calls', ko: '호출 보기' })}</Button>
             </>}>
             <Prose size="sm">
               <p>{t({ en: 'Use ', ko: '리치 텍스트에는 ' })}<strong><code>Prose</code></strong>{t({ en: ' for rich text. A wide table scrolls inside its own wrapper, so the page does not.', ko: '를 쓰세요. 넓은 표는 래퍼 안에서 스크롤되어 페이지가 넓어지지 않습니다.' })}</p>
@@ -694,7 +694,7 @@ function LongList({ fixture }: { fixture: Long[] }) {
         <MessageList items={items} itemKey={(m) => m.id} renderItem={renderItem} dateOf={(m) => m.at} timeZone={zone()} className="docs-chat__list"
           hasOlder={hasOlder} onLoadOlder={loadOlder} aria-label={t({ en: 'A long conversation', ko: '긴 대화' })} />
       </div>
-      <Button variant="tinted" size="sm" aria-pressed={streaming} onClick={() => setStreaming(!streaming)} data-demo-stream="">
+      <Button variant="neutral" size="sm" aria-pressed={streaming} onClick={() => setStreaming(!streaming)} data-demo-stream="">
         {t({ en: 'Stream into the last message', ko: '마지막 메시지에 글 이어 쓰기' })}
       </Button>
     </>
