@@ -537,9 +537,9 @@ const indicatorOn = (p, bar, ind, item) => p.evaluate(({ bar, ind, item }) => {
 /* On a phone, a sheet, a drawer or an action sheet re-opened while its exit still moves it out turns round from
    where it is, the same element, and ends open on screen and opaque: the exit held its end state, so once the
    entrance let go the open panel sat offscreen again (or transparent, after reduced motion's fade). Closed
-   mid-entrance, the exit leaves from where the panel is, without first jumping back to fully open. Each case waits
-   for the motion to be part way, frame by frame, then holds it there (its animations paused at their current
-   time), presses, and once React has handled the press (a microtask), before any frame, reads where the new motion
+   mid-entrance, the exit leaves from where the panel is, without first jumping back to fully open. Each case holds
+   the motion as the first press starts it (its animations paused, set part way: no frame is waited for, as a
+   stalled runner may draw none while a short fade runs), presses again, and once React has handled the press (a microtask), before any frame, reads where the new motion
    starts: the held motions are cancelled and a new one, not yet drawn, starts exactly where they were held. Read
    in the press's own task, a frame held after the press (64-71 ms after every click on a CI runner's WebKit, #113)
    cannot run the turn on unseen; held, the old motion cannot move on while React renders (WebKit's animation clock
@@ -556,18 +556,33 @@ for (const reduced of [false, true]) {
       const panel = () => document.querySelector(${JSON.stringify(panelSel)});
       const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, opacity: +getComputedStyle(el).opacity, transform: getComputedStyle(el).transform, inline: el.style.transform }; };
       const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      /* moves(a): an animation of the panel's place (its opacity, under reduced motion); live(el): those running;
-         underWay(el): one of them past its start. hold(el): the panel's motions paused where they are now (pinned to their current time, as a
+      /* moves(a): an animation of the panel's place (its opacity, under reduced motion); live(el): those running.
+         hold(el): the panel's motions paused where they are now (pinned to their current time, as a
          pause waits for the next frame); the motions held. After a press, handled(): React's render and effects
          (queued as a microtask) have run, no frame yet. handedOver(el, held): a held motion of the panel's place was
          cancelled, as all of them were, and a new one, not yet drawn, has started: what is read now is its start */
       const moves = (a) => a.effect?.getKeyframes?.().some((k) => ${JSON.stringify(reduced ? 'opacity' : 'transform')} in k);
       const live = (el) => el.getAnimations().filter((a) => moves(a) && a.playState === 'running');
-      const underWay = (el) => live(el).some((a) => a.effect.getComputedTiming().progress > 0.02);
       const hold = (el) => { const held = el.getAnimations(); for (const a of held) { const t = a.currentTime; a.pause(); a.currentTime = t; } return held; };
       const handled = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
       const handedOver = (el, held) => held.some(moves) && held.filter(moves).every((a) => a.playState === 'idle') && el.getAnimations().some((a) => !held.includes(a) && a.pending && moves(a));
       /* after a close: the next frames, the panel's box while it is there (null once it has gone) */
+      /* part(el, first, want): the panel's motions held part way without waiting for a frame. The press starts them
+         in its own task (pending, not yet drawn; should one start a frame later, it is waited for); they are paused
+         and set to a point where want(box) holds: \`first\` of the way, then every 5 % from the start. Each case
+         holds at its own point, so a turn that starts from a fixed place, not from where the motion was, fails one.
+         null when no motion of the panel's place started, false when no point will do (the motions are let go) */
+      const part = async (el, first, want) => {
+        for (let i = 0; i < 30 && el?.isConnected && !live(el).length; i++) await frame();
+        if (!el?.isConnected || !live(el).length) return null;
+        const held = hold(el);
+        for (const f of [first, ...Array.from({ length: 19 }, (_, i) => (i + 1) / 20)]) {
+          for (const a of held.filter(moves)) a.currentTime = (a.effect.getTiming().delay || 0) + a.effect.getComputedTiming().activeDuration * f;
+          if (want(box(el))) return held;
+        }
+        for (const a of held) a.play();
+        return false;
+      };
       const after = async (el, n) => { const out = []; for (let i = 0; i < n; i++) { await frame(); out.push(el.isConnected ? box(el) : null); } return out; };`;
     const run = (body) => p.evaluate(`(async () => { ${page} ${body} })()`);
     await run('btn().click();'); await settle(p, 900);
@@ -576,29 +591,16 @@ for (const reduced of [false, true]) {
     /* the new motion starts where the old one was held: within 1 px each way, or 0.01 of opacity */
     const same = (a, b) => (reduced ? Math.abs(a.opacity - b.opacity) <= 0.01 : Math.abs(a.top - b.top) <= 1 && Math.abs(a.left - b.left) <= 1);
 
-    /* re-opened mid-exit: part way out (60 px, or between 0.05 and 0.7 opacity, the panel still there), then the
-       opener. A machine that holds its frames longer than the exit (reduced motion's fade is 110 ms; a CI runner's
-       WebKit stops drawing for up to 200 ms, #113) shows no frame part way, and the case is tried again, up to three
-       times */
-    let turn;
-    for (let tries = 0; tries < 3; tries++) {
-      if (tries) { await settle(p, 900); await run('btn().click();'); await settle(p, 900); }
-      turn = await run(`const el = panel(), r0 = box(el); esc();
-        let part = false, missed = false;
-        for (let i = 0; i < 90 && !part && !missed; i++) {
-          await frame(); if (!el.isConnected) { missed = true; break; }
-          const b = box(el);
-          if (${reduced} ? b.opacity > 0.05 && b.opacity < 0.7 : Math.abs(b.top - r0.top) + Math.abs(b.left - r0.left) > 60) part = underWay(el);
-          if (!part && (${reduced} ? b.opacity <= 0.05 : !live(el).length)) missed = true;   /* the exit ended unseen */
-        }
-        if (missed || !part) return { missed: true };
-        /* held there, the click, and where the entrance starts, in this task; then ten frames to see which way it goes */
-        const held = hold(el), at = box(el);
-        btn().click(); await handled(); const s0 = box(el), handed = handedOver(el, held), path = [];
-        for (let i = 0; i < 10; i++) { await frame(); path.push(box(el)); }
-        return { at, s0, handed, path, same: panel() === el };`);
-      if (!turn.missed) break;
-    }
+    /* re-opened mid-exit: the exit held part way out (60 px, or between 0.05 and 0.7 opacity), then the opener. The
+       exit is held as the Escape starts it, not looked for frame by frame: reduced motion's fade is 110 ms, and a CI
+       runner's WebKit can draw no frame for longer than that (#113), so a frame part way may never come */
+    const turn = await run(`const el = panel(), r0 = box(el); esc(); await handled();
+      const held = await part(el, 0.35, (b) => ${reduced} ? b.opacity > 0.05 && b.opacity < 0.7 : Math.abs(b.top - r0.top) + Math.abs(b.left - r0.left) > 60);
+      if (!held) return { missed: held === null ? 'no exit started' : 'no point of the exit part way' };
+      const at = box(el);
+      btn().click(); await handled(); const s0 = box(el), handed = handedOver(el, held), path = [];
+      for (let i = 0; i < 10; i++) { await frame(); path.push(box(el)); }
+      return { at, s0, handed, path, same: panel() === el };`);
     await settle(p, 1200);
     const back = await run('const el = panel(); return el && box(el);');
     /* it starts where it was (not back offscreen, not at rest at once), and the ten frames after go its way: never
@@ -610,23 +612,17 @@ for (const reduced of [false, true]) {
     const rests = back && Math.abs(back.top - rest.top) <= 1 && Math.abs(back.left - rest.left) <= 1 && back.opacity === 1 && back.transform === 'none' && !back.inline;
     const show = (b) => b && +(reduced ? b.opacity : away(b)).toFixed(2);
     ok(`${name}: re-opened mid-exit it turns round from where it is and ends open${tag}`, handoff && rests,
-      JSON.stringify(turn.missed ? { missed: 'no frame part way in three tries', back } : { at: show(turn.at), start: show(turn.s0), handed: turn.handed, path: turn.path?.map(show), same: turn.same, back }));
+      JSON.stringify(turn.missed ? { missed: turn.missed, back } : { at: show(turn.at), start: show(turn.s0), handed: turn.handed, path: turn.path?.map(show), same: turn.same, back }));
     if (back) { await p.keyboard.press('Escape'); await settle(p, 900); }
     if (reduced) {
       /* closed mid-fade-in: the fade out goes on from the opacity it had reached, not from full */
-      /* the fade is 140 ms: a loaded machine can draw it in two frames, so any frame part way will do, and the open
-         and close are tried again if none came */
-      let fadeCut = null;
-      for (let tries = 0; tries < 4 && !fadeCut?.at; tries++) {
-        /* none part way: the panel came fully in, so it is closed before the next try opens it again */
-        if (fadeCut) { await p.keyboard.press('Escape'); await settle(p, 900); }
-        fadeCut = await run(`btn().click(); let part = false;
-          for (let i = 0; i < 60 && !part; i++) { await frame(); const el = panel(), o = +getComputedStyle(el).opacity; if (o > 0.02 && o < 0.97 && underWay(el)) part = true; else if (o >= 0.97) break; }
-          if (!part) return { at: null };
-          const el = panel(), held = hold(el), at = +getComputedStyle(el).opacity; esc(); await handled();
-          const l0 = +getComputedStyle(el).opacity, handed = handedOver(el, held), same = panel() === el;
-          return { at, l0, handed, same, next: (await after(el, 10)).map((b) => b && b.opacity) };`);
-      }
+      /* the fade in is held part way as the press starts it (140 ms: a stalled runner may draw none of it) */
+      const fadeCut = await run(`btn().click(); await handled();
+        const el = panel(), held = await part(el, 0.6, (b) => b.opacity > 0.02 && b.opacity < 0.97);
+        if (!held) return { at: null, missed: held === null ? 'no fade started' : 'no point of the fade part way' };
+        const at = +getComputedStyle(el).opacity; esc(); await handled();
+        const l0 = +getComputedStyle(el).opacity, handed = handedOver(el, held), same = panel() === el;
+        return { at, l0, handed, same, next: (await after(el, 10)).map((b) => b && b.opacity) };`);
       /* and it goes on fading: fainter within ten frames, or gone */
       const fadeNext = fadeCut.next?.at(-1);
       ok(`${name}: closed mid-fade-in it fades out from where it was${tag}`, fadeCut.at !== null && fadeCut.same && fadeCut.handed && Math.abs(fadeCut.l0 - fadeCut.at) <= 0.01 && (fadeNext == null || fadeNext < fadeCut.l0), JSON.stringify(fadeCut));
@@ -653,23 +649,18 @@ for (const reduced of [false, true]) {
     }
 
     /* closed mid-entrance: the exit starts where the entrance had come, not back at rest */
-    /* part way in: more than 40 px from rest, the entrance past its start (a held frame can carry it past that: the
-       case is tried again, up to three times); then it goes on out: further from rest within ten frames, or gone */
-    let cut;
-    for (let tries = 0; tries < 3; tries++) {
-      if (tries) { await p.keyboard.press('Escape'); await settle(p, 900); }
-      cut = await run(`const d = (b) => Math.abs(b.top - ${rest.top}) + Math.abs(b.left - ${rest.left});
-        btn().click(); let part = false;
-        for (let i = 0; i < 60 && !part; i++) { await frame(); const el = panel(); if (d(box(el)) <= 40) break; part = underWay(el); }
-        if (!part) return { missed: true };
-        const el = panel(), held = hold(el), at = box(el); esc(); await handled();
-        const l0 = panel() && box(panel()), handed = handedOver(el, held), same = panel() === el;
-        return { at, l0, handed, same, next: await after(el, 10) };`);
-      if (!cut.missed) break;
-    }
+    /* the entrance held part way in (more than 40 px from rest) as the press starts it; then it goes on out: further
+       from rest within ten frames, or gone */
+    const cut = await run(`const d = (b) => Math.abs(b.top - ${rest.top}) + Math.abs(b.left - ${rest.left});
+      btn().click(); await handled();
+      const el = panel(), held = await part(el, 0.3, (b) => d(b) > 40);
+      if (!held) return { missed: held === null ? 'no entrance started' : 'no point of the entrance part way' };
+      const at = box(el); esc(); await handled();
+      const l0 = panel() && box(panel()), handed = handedOver(el, held), same = panel() === el;
+      return { at, l0, handed, same, next: await after(el, 10) };`);
     const cutNext = cut.next?.at(-1);
     ok(`${name}: closed mid-entrance it leaves from where it is`, !cut.missed && cut.same && cut.handed && cut.l0 && away(cut.at) > 40 && same(cut.l0, cut.at) && (cutNext == null || away(cutNext) > away(cut.l0)),
-      JSON.stringify(cut.missed ? { missed: 'no frame part way in three tries' } : { entering: +away(cut.at).toFixed(2), leaving: cut.l0 && +away(cut.l0).toFixed(2), next: cut.next.map((b) => b && Math.round(away(b))), handed: cut.handed, same: cut.same }));
+      JSON.stringify(cut.missed ? { missed: cut.missed } : { entering: +away(cut.at).toFixed(2), leaving: cut.l0 && +away(cut.l0).toFixed(2), next: cut.next.map((b) => b && Math.round(away(b))), handed: cut.handed, same: cut.same }));
     await settle(p, 900);
 
     /* swiped away (a mouse drag: the sheet by its grabber, the drawer sideways) and re-opened as it leaves: the
