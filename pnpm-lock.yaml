@@ -124,6 +124,9 @@ importers:
         specifier: workspace:^
         version: link:../tokens
     devDependencies:
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       jsdom:
         specifier: 31.0.1
         version: 31.0.1

@@ -5,6 +5,7 @@
 //   2. for each category: foundation + its declared dependencies + the category  vs  styles.css, comparing only
 //      the elements that category styles (the dependencies listed in the README are enough)
 //   3. styles.layer.css  vs  styles.css (the layered build draws the same)
+//   4. styles.min.css  vs  styles.css (minifying changes nothing that is drawn), in both modes
 // The docs app bundles the library CSS into its own asset, so the asset is replaced here by the variant under
 // test followed by the docs app's own stylesheet (the same for every variant).
 // usage: node tests/e2e/css-split.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT; E2E_PART=i/n for a slice of the pages)
@@ -18,7 +19,7 @@ const CATS = ['foundation', 'controls', 'layout', 'navigation', 'selection', 'ov
 /* what each category needs besides foundation — keep in step with the README's table */
 export const DEPS = { controls: [], layout: [], navigation: [], selection: ['controls', 'overlays'], overlays: [], feedback: [], data: ['controls', 'selection', 'overlays', 'layout'] };
 const cat = Object.fromEntries(CATS.map((c) => [c, dist(`css/${c}.css`)]));
-const full = dist('styles.css'), layered = dist('styles.layer.css');
+const full = dist('styles.css'), layered = dist('styles.layer.css'), minified = dist('styles.min.css');
 import { PAGES as WALK, NARROWED } from './pages.mjs';
 /* E2E_PART=i/n: every n-th page from the i-th (the runner splits this, the longest suite, into parts). With fewer
    pages asked for (E2E_PAGES) than parts, a part can have none: it passes saying so */
@@ -147,6 +148,8 @@ for (const qs of QS) for (const page of PAGES) {
     const l = diff(base, await snapshot(layered, page, qs));
     ok(`layered build · ${page}`, l.bad.length === 0, l.bad.length ? `${l.bad.length}/${l.n}: ${l.bad.slice(0, 4).join(' ;; ')}` : '');
   }
+  const m = diff(base, await snapshot(minified, page, qs));
+  ok(`minified build · ${page} ${qs}`, m.bad.length === 0, m.bad.length ? `${m.bad.length}/${m.n}: ${m.bad.slice(0, 4).join(' ;; ')}` : '');
 }
 for (const c of CATS.slice(1)) {
   const loaded = ['foundation', ...DEPS[c], c], css = loaded.map((x) => cat[x]).join('\n'), only = owned(c);

@@ -28,7 +28,8 @@
     { "en": "reduced motion", "ko": "동작 줄이기", "not": ["모션 줄이기", "움직임 줄이기"] },
     { "en": "reduced transparency", "ko": "투명도 줄이기" },
     { "en": "high contrast", "ko": "고대비", "note": "the theme's setting; the operating system's own setting may keep its own name" },
-    { "en": "right to left (RTL)", "ko": "오른쪽에서 왼쪽" }
+    { "en": "right to left (RTL)", "ko": "오른쪽에서 왼쪽" },
+    { "en": "minify", "ko": "minify", "avoid": ["축소", "압축"], "note": "shrinking a stylesheet or script by its spelling; 압축 is gzip or Brotli on the wire" }
   ],
   "names": [
     { "rule": "A visible label stays inside the control's accessible name as a word (WCAG 2.5.3): put a space between the label and a word the Korean name adds.", "visible": "3", "ok": "3 페이지", "not": "3페이지" }

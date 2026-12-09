@@ -34,6 +34,8 @@ import '@satin-glass/react/css/data.css';`}</Snippet>
           <Snippet lang="css">{`@import '@satin-glass/react/styles.layer.css';
 /* or one category, in the layer yourself */
 @import '@satin-glass/react/css/controls.css' layer(satin-glass);`}</Snippet>
+          <p><L en={<>Without a bundler (a <Code>&lt;link&gt;</Code> tag or a CDN), use <Code>styles.min.css</Code>. It is <Code>styles.css</Code> minified, under half its size once both are gzipped, with a source map back to it. A bundler minifies <Code>styles.css</Code> for you.</>}
+            ko={<>번들러 없이(<Code>&lt;link&gt;</Code> 태그나 CDN) 쓴다면 <Code>styles.min.css</Code>를 쓰세요. <Code>styles.css</Code>를 minify한 파일로, 둘 다 gzip으로 압축하면 크기가 절반이 안 되고, <Code>styles.css</Code>를 가리키는 소스맵이 있습니다. 번들러는 <Code>styles.css</Code>를 직접 minify합니다.</>} /></p>
         </div>
       </Section>
 
