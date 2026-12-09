@@ -275,10 +275,13 @@ const browse = async () => {
       /* the first notch: read once the strip has moved, or after 200 ms (a fixed 120 ms read 0 on a CI runner's
          Firefox); a wait that long can split the gesture (250 ms), and the premise below sends it round again */
       await p.mouse.wheel(0, 100);
-      await t.evaluate((e) => new Promise((r) => { const t0 = performance.now(); const f = () => (e.scrollLeft > 0 || performance.now() - t0 > 200 ? r() : requestAnimationFrame(f)); f(); }));
+      await t.evaluate((e) => new Promise((r) => { const t0 = performance.now(); setTimeout(r, 200); const f = () => (e.scrollLeft > 0 || performance.now() - t0 > 200 ? r() : requestAnimationFrame(f)); f(); }));
       const one = await st(), y1 = await y();
       for (let k = 0; k < 30; k++) await p.mouse.wheel(0, 100);
       await settle(p, 300);
+      /* the ease's last pixels: WebKit keeps scrollLeft whole, so its last sub-pixel steps write the same value and
+         fire no scroll, which quiet reads as still (765 of 767 on a CI runner): wait for the end, up to 2 s */
+      await t.evaluate((e) => new Promise((r) => { const t0 = performance.now(); setTimeout(r, 2000); const f = () => (e.scrollLeft >= e.scrollWidth - e.clientWidth - 1 || performance.now() - t0 > 2000 ? r() : requestAnimationFrame(f)); f(); }));
       const end = await st(), y2 = await y();
       return { one, end, d1: y1 - y0, d2: y2 - y0, y2, pre: (await maxWheelGap()) < GAP_WHEEL };
     });
