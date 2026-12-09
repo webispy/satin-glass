@@ -21,7 +21,7 @@ export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' |
   description?: ReactNode;
 };
 
-export const Checkbox = /* @__PURE__ */ forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox({ checked, defaultChecked = false, indeterminate = false, onChange, label, description, className, style, disabled, id, ...rest }, ref) {
+export const Checkbox = /* @__PURE__ */ forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox({ checked, defaultChecked = false, indeterminate = false, onChange, label, description, className, style, disabled, id, 'aria-describedby': describedBy, ...rest }, ref) {
   const [on, setOn] = useControllable(checked, defaultChecked, onChange);
   const input = useRef<HTMLInputElement>(null);
   const auto = useStableId('sg-check');
@@ -32,7 +32,7 @@ export const Checkbox = /* @__PURE__ */ forwardRef<HTMLInputElement, CheckboxPro
   return (
     <label className={cx('sg-check', className)} style={style} data-disabled={disabled || undefined}>
       <input ref={mergeRefs(ref, input)} id={iid} type="checkbox" className="sg-check__input" checked={on} disabled={disabled}
-        aria-describedby={description ? `${iid}-d` : undefined} onChange={(e) => { e.currentTarget.indeterminate = indeterminate; setOn(e.currentTarget.checked); }} {...rest} />
+        aria-describedby={cx(describedBy, description ? `${iid}-d` : undefined) || undefined} onChange={(e) => { e.currentTarget.indeterminate = indeterminate; setOn(e.currentTarget.checked); }} {...rest} />
       <span className="sg-check__box" aria-hidden="true">
         <svg className="sg-check__mark" viewBox="0 0 16 16"><path className="sg-check__tick" d="M3.5 8.4l3 3 6-6.6" /><path className="sg-check__dash" d="M4 8h8" /></svg>
       </span>
@@ -87,7 +87,7 @@ export type RadioProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 's
   /** a smaller line under the label, read as the radio's description */
   description?: ReactNode;
 };
-export const Radio = /* @__PURE__ */ forwardRef<HTMLInputElement, RadioProps>(function Radio({ value, label, description, className, style, disabled, id, ...rest }, ref) {
+export const Radio = /* @__PURE__ */ forwardRef<HTMLInputElement, RadioProps>(function Radio({ value, label, description, className, style, disabled, id, 'aria-describedby': describedBy, ...rest }, ref) {
   const ctx = useContext(RadioContext);
   if (!ctx) throw new Error('Radio must be inside a RadioGroup');
   const auto = useStableId('sg-radio-i');
@@ -96,7 +96,7 @@ export const Radio = /* @__PURE__ */ forwardRef<HTMLInputElement, RadioProps>(fu
   return (
     <label className={cx('sg-check', 'sg-check--radio', className)} style={style} data-disabled={off || undefined}>
       <input ref={ref} id={iid} type="radio" className="sg-check__input" name={ctx.name} value={value} checked={ctx.value === value} disabled={off}
-        aria-describedby={description ? `${iid}-d` : undefined} onChange={() => ctx.set(value)} {...rest} />
+        aria-describedby={cx(describedBy, description ? `${iid}-d` : undefined) || undefined} onChange={() => ctx.set(value)} {...rest} />
       <span className="sg-check__box" aria-hidden="true"><span className="sg-check__dot" /></span>
       {(label || description) && (
         <span className="sg-check__text">
