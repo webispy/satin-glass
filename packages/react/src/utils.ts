@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
+import { createContext, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
 
 export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -65,6 +65,10 @@ export function useControllable<T>(value: T | undefined, defaultValue: T, onChan
   }, [controlled]);
   return [current, set];
 }
+
+/** true inside a Tooltip's trigger: an IconButton or TabBarAction there leaves out the `title` it would put on itself
+    (its label), so the browser's own tooltip does not show beside the Tooltip. A title the app gives stays */
+export const InTooltip = /* @__PURE__ */ createContext(false);
 
 /** An app's event handler, then the component's own: the app's runs first and keeps the component from acting with
     `preventDefault()` (as MenuItem's onClick). For a handler the component sets on an element that also takes the

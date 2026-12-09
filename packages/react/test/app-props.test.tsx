@@ -5,7 +5,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { createElement, createRef, type KeyboardEvent } from 'react';
-import { Button, Checkbox, HoverCard, PageControl, Radio, RadioGroup, SegmentedControl, Slider, TextField, Tooltip } from '../src';
+import { Button, Checkbox, HoverCard, IconButton, ListItem, PageControl, Radio, RadioGroup, SegmentedControl, Slider, TextField, Tooltip } from '../src';
 
 const described = (el: HTMLElement) => (el.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? `#${id}`);
 
@@ -87,5 +87,28 @@ describe("a trigger's ref survives", () => {
     const obj = createRef<HTMLButtonElement>();
     render(<HoverCard content="카드"><button ref={obj}>열기</button></HoverCard>);
     expect(obj.current?.textContent).toBe('열기');
+  });
+});
+
+describe('a Tooltip on an IconButton', () => {
+  it("leaves out an IconButton's native title, which it keeps on its own", () => {
+    render(<>
+      <Tooltip content="굵게 (⌘B)"><IconButton label="굵게" icon={<span />} /></Tooltip>
+      <IconButton label="기울임" icon={<span />} />
+      <Tooltip content="밑줄" disabled><IconButton label="밑줄" icon={<span />} /></Tooltip>
+    </>);
+    expect(screen.getByRole('button', { name: '굵게' }).hasAttribute('title')).toBe(false);
+    expect(screen.getByRole('button', { name: '기울임' }).getAttribute('title')).toBe('기울임');
+    expect(screen.getByRole('button', { name: '밑줄' }).getAttribute('title')).toBe('밑줄');
+  });
+  it("keeps a title the app gives, and a component's own title option", () => {
+    render(<>
+      <Tooltip content="저장 (⌘S)"><button title="저장"><svg aria-hidden="true" /></button></Tooltip>
+      <Tooltip content="취소 (Esc)"><IconButton label="취소" title="취소하기" icon={<span />} /></Tooltip>
+      <Tooltip content="환경설정 열기"><ListItem href="/settings" title="설정" /></Tooltip>
+    </>);
+    expect(screen.getByRole('button', { name: '저장' }).getAttribute('title')).toBe('저장');
+    expect(screen.getByRole('button', { name: '취소' }).getAttribute('title')).toBe('취소하기');
+    expect(screen.getByRole('link', { name: '설정' })).toBeTruthy();
   });
 });

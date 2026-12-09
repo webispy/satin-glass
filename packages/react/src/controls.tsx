@@ -5,7 +5,7 @@ import {
 } from 'react';
 import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing } from '@satin-glass/core';
 import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
-import { chain, cx, mergeRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { chain, cx, InTooltip, mergeRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
@@ -121,11 +121,13 @@ export const Button = /* @__PURE__ */ forwardRef<HTMLButtonElement, ButtonProps>
 export type IconButtonProps = Omit<ButtonProps, 'startIcon' | 'endIcon' | 'children'> & {
   /** the icon, the only visible content */
   icon: ReactNode;
-  /** the accessible name, also shown as a tooltip (`title`) unless one is given */
+  /** the accessible name, also shown as the browser's tooltip (`title`) unless one is given. As a Tooltip's trigger it
+      is left out, and the Tooltip shows instead */
   label: string;
 };
 export const IconButton = /* @__PURE__ */ forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton({ icon, label, className, variant = 'plain', ...rest }, ref) {
-  return <Button ref={ref} variant={variant} aria-label={label} title={rest.title ?? label} className={cx('sg-button--icon', className)} startIcon={icon} {...rest} />;
+  const inTooltip = useContext(InTooltip);
+  return <Button ref={ref} variant={variant} aria-label={label} title={inTooltip ? undefined : label} className={cx('sg-button--icon', className)} startIcon={icon} {...rest} />;
 });
 
 /** One glass shared by several buttons; as tall as a standalone button of the same size. */
@@ -791,11 +793,13 @@ export const TabBar = /* @__PURE__ */ forwardRef<HTMLElement, TabBarProps>(funct
 export const TabBarAction = /* @__PURE__ */ forwardRef<HTMLButtonElement, Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   /** the icon, the only visible content */
   icon: ReactNode;
-  /** the accessible name, also shown as a tooltip */
+  /** the accessible name, also shown as the browser's tooltip (`title`) unless one is given; as a Tooltip's trigger it
+      is left out, and the Tooltip shows instead */
   label: string;
 }>(function TabBarAction({ icon, label, className, ...rest }, ref) {
+  const inTooltip = useContext(InTooltip);
   return (
-    <button ref={ref} type="button" aria-label={label} title={label} className={cx('sg-tabbar__action', className)} {...rest}>
+    <button ref={ref} type="button" aria-label={label} title={inTooltip ? undefined : label} className={cx('sg-tabbar__action', className)} {...rest}>
       <span className="sg-tabbar__icon" aria-hidden="true">{icon}</span>
     </button>
   );
