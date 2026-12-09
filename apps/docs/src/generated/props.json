@@ -333,10 +333,10 @@
    },
    {
     "name": "tone",
-    "type": "\"default\" | \"secondary\" | \"tertiary\" | \"accent\" | \"danger\" | \"success\"",
+    "type": "\"neutral\" | \"secondary\" | \"tertiary\" | \"accent\" | \"danger\" | \"success\" | \"default\"",
     "required": false,
-    "default": "'default'",
-    "description": "The colour: secondary and tertiary for less important text, or a status colour."
+    "default": "'neutral'",
+    "description": "The colour: 'secondary' and 'tertiary' for less important text, or a status colour; 'neutral' (the default) uses the surrounding colour. 'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be removed from the type in 0.10."
    },
    {
     "name": "truncate",
@@ -749,7 +749,7 @@
    },
    {
     "name": "tone",
-    "type": "\"accent\" | \"danger\" | \"neutral\"",
+    "type": "\"neutral\" | \"accent\" | \"danger\"",
     "required": false,
     "default": "'accent'",
     "description": "The colour: accent, danger for destructive actions, or neutral."
@@ -841,7 +841,7 @@
    },
    {
     "name": "tone",
-    "type": "\"accent\" | \"danger\" | \"neutral\"",
+    "type": "\"neutral\" | \"accent\" | \"danger\"",
     "required": false,
     "default": null,
     "description": "The colour: accent, danger for destructive actions, or neutral."
@@ -1556,7 +1556,7 @@
   "props": [
    {
     "name": "tone",
-    "type": "\"accent\" | \"danger\" | \"neutral\"",
+    "type": "\"neutral\" | \"accent\" | \"danger\"",
     "required": false,
     "default": "'danger'",
     "description": "The colour."
@@ -2378,10 +2378,10 @@
    },
    {
     "name": "tone",
-    "type": "\"default\" | \"accent\" | \"danger\"",
+    "type": "\"neutral\" | \"accent\" | \"danger\" | \"default\"",
     "required": false,
-    "default": "'default'",
-    "description": "Colours the title: accent for an action row, danger for a destructive one."
+    "default": "'neutral'",
+    "description": "Colours the title: 'accent' for an action row, 'danger' for a destructive one; 'neutral' (the default) leaves it plain. 'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be removed from the type in 0.10."
    },
    {
     "name": "href",
@@ -5722,10 +5722,10 @@
    },
    {
     "name": "tone",
-    "type": "\"default\" | \"danger\"",
+    "type": "\"neutral\" | \"danger\" | \"default\"",
     "required": false,
-    "default": "'default'",
-    "description": "'danger' colours a destructive item."
+    "default": "'neutral'",
+    "description": "'danger' colours a destructive item; 'neutral' (the default) is a plain one. 'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be removed from the type in 0.10."
    },
    {
     "name": "disabled",
@@ -6371,7 +6371,7 @@
   "props": [
    {
     "name": "tone",
-    "type": "\"danger\" | \"success\" | \"neutral\" | \"info\" | \"warning\"",
+    "type": "\"neutral\" | \"danger\" | \"success\" | \"info\" | \"warning\"",
     "required": false,
     "default": "'info'",
     "description": "The colour and the default icon."
@@ -7689,7 +7689,7 @@
    },
    {
     "name": "tone",
-    "type": "\"accent\" | \"neutral\"",
+    "type": "\"neutral\" | \"accent\"",
     "required": false,
     "default": "'neutral'",
     "description": "The point's and interval's colour."
@@ -10838,10 +10838,10 @@
    },
    {
     "name": "tone",
-    "type": "\"default\" | \"danger\"",
+    "type": "\"neutral\" | \"danger\" | \"default\"",
     "required": false,
     "default": null,
-    "description": "'danger' draws the row in the danger colour, for a destructive action."
+    "description": "'danger' draws the row in the danger colour, for a destructive action; 'neutral' (the default) is a plain row. 'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be removed from the type in 0.10."
    },
    {
     "name": "icon",

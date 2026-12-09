@@ -5,6 +5,11 @@ export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
 /** Semantic colours shared by tags, banners, meters, sparklines: one vocabulary across components. */
 export type Tone = 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger';
 
+/** True when a tone adds no colour of its own: left out (undefined), 'neutral', or 'default' (its name on MenuItem,
+    ActionSheet, ListItem and Text before 0.9, kept so that apps and stored values that still pass it get the same
+    markup). */
+export const plainTone = (tone: string | undefined) => tone === undefined || tone === 'neutral' || tone === 'default';
+
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
 }

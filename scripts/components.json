@@ -61,7 +61,7 @@
    ]
   },
   "ActionSheet": {
-   "src": "overlays.tsx:404-468",
+   "src": "overlays.tsx:407-471",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -180,7 +180,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:173-220",
+   "src": "layout.tsx:175-222",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -2140,7 +2140,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:484-594",
+   "src": "overlays.tsx:487-597",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -2788,7 +2788,7 @@
    ]
   },
   "Divider": {
-   "src": "foundation.tsx:364-370",
+   "src": "foundation.tsx:366-372",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -3601,7 +3601,7 @@
    ]
   },
   "ListItem": {
-   "src": "layout.tsx:97-149",
+   "src": "layout.tsx:99-151",
    "category": "layout",
    "uses": [
     "CheckIcon",
@@ -3622,6 +3622,7 @@
     "badge-slot:emptySlot",
     "badge-slot:useSlotHistory",
     "utils:cx",
+    "utils:plainTone",
     "utils:relFor",
     "utils:useIsoLayoutEffect"
    ],
@@ -3887,7 +3888,7 @@
    ]
   },
   "Menu": {
-   "src": "overlays.tsx:330-348",
+   "src": "overlays.tsx:331-349",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -4041,7 +4042,7 @@
    ]
   },
   "MenuItem": {
-   "src": "overlays.tsx:220-243",
+   "src": "overlays.tsx:221-244",
    "category": "overlays",
    "uses": [
     "CheckIcon"
@@ -4053,7 +4054,8 @@
    "internals": [
     "overlays:MenuContext",
     "overlays:MenuRadioContext",
-    "utils:cx"
+    "utils:cx",
+    "utils:plainTone"
    ],
    "core": [],
    "classes": [
@@ -4103,7 +4105,7 @@
    ]
   },
   "MenuLabel": {
-   "src": "overlays.tsx:251",
+   "src": "overlays.tsx:252",
    "category": "overlays",
    "uses": [],
    "usedBy": [
@@ -4128,7 +4130,7 @@
    ]
   },
   "MenuRadioGroup": {
-   "src": "overlays.tsx:268-284",
+   "src": "overlays.tsx:269-285",
    "category": "overlays",
    "uses": [
     "MenuLabel"
@@ -4161,7 +4163,7 @@
    ]
   },
   "MenuSeparator": {
-   "src": "overlays.tsx:244-245",
+   "src": "overlays.tsx:245-246",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -4796,7 +4798,7 @@
    "suites": []
   },
   "Popover": {
-   "src": "overlays.tsx:359-373",
+   "src": "overlays.tsx:360-374",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -5360,7 +5362,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:222-238",
+   "src": "layout.tsx:224-240",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -5814,7 +5816,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:252-321",
+   "src": "layout.tsx:254-323",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -5872,7 +5874,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:356-376",
+   "src": "layout.tsx:358-378",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -5918,7 +5920,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:330-340",
+   "src": "layout.tsx:332-342",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -6190,7 +6192,7 @@
    ]
   },
   "Stack": {
-   "src": "foundation.tsx:359-362",
+   "src": "foundation.tsx:361-364",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -6831,14 +6833,15 @@
    ]
   },
   "Text": {
-   "src": "foundation.tsx:330-335",
+   "src": "foundation.tsx:332-337",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
    "consumers": [],
    "internals": [
     "foundation:defaultTag",
-    "utils:cx"
+    "utils:cx",
+    "utils:plainTone"
    ],
    "core": [],
    "classes": [
@@ -7383,7 +7386,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:649-746",
+   "src": "overlays.tsx:652-749",
    "category": "overlays",
    "uses": [
     "Button",
@@ -7657,7 +7660,7 @@
    ]
   },
   "VisuallyHidden": {
-   "src": "foundation.tsx:372-374",
+   "src": "foundation.tsx:374-376",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -7982,7 +7985,7 @@
    "suites": []
   },
   "useControllable": {
-   "src": "utils.ts:48-59",
+   "src": "utils.ts:53-64",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -8061,7 +8064,7 @@
    "suites": []
   },
   "useImageTint": {
-   "src": "utils.ts:178-205",
+   "src": "utils.ts:183-210",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -8211,7 +8214,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:641-644",
+   "src": "overlays.tsx:644-647",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -10410,49 +10413,49 @@
    },
    {
     "name": "defaultTag",
-    "lines": "328",
+    "lines": "330",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Text",
-    "lines": "330-335",
+    "lines": "332-337",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "SPACE_STEPS",
-    "lines": "337-339",
+    "lines": "339-341",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "space",
-    "lines": "340-341",
+    "lines": "342-343",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Stack",
-    "lines": "359-362",
+    "lines": "361-364",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Divider",
-    "lines": "364-370",
+    "lines": "366-372",
     "owners": [
      "Divider"
     ]
    },
    {
     "name": "VisuallyHidden",
-    "lines": "372-374",
+    "lines": "374-376",
     "owners": [
      "VisuallyHidden"
     ]
@@ -10739,42 +10742,42 @@
    },
    {
     "name": "ListItem",
-    "lines": "97-149",
+    "lines": "99-151",
     "owners": [
      "ListItem"
     ]
    },
    {
     "name": "AppBar",
-    "lines": "173-220",
+    "lines": "175-222",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "222-238",
+    "lines": "224-240",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "Sidebar",
-    "lines": "252-321",
+    "lines": "254-323",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "330-340",
+    "lines": "332-342",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "356-376",
+    "lines": "358-378",
     "owners": [
      "SidebarItem"
     ]
@@ -12823,42 +12826,42 @@
    },
    {
     "name": "MenuItem",
-    "lines": "220-243",
+    "lines": "221-244",
     "owners": [
      "MenuItem"
     ]
    },
    {
     "name": "MenuSeparator",
-    "lines": "244-245",
+    "lines": "245-246",
     "owners": [
      "MenuSeparator"
     ]
    },
    {
     "name": "MenuLabel",
-    "lines": "251",
+    "lines": "252",
     "owners": [
      "MenuLabel"
     ]
    },
    {
     "name": "MenuRadioGroup",
-    "lines": "268-284",
+    "lines": "269-285",
     "owners": [
      "MenuRadioGroup"
     ]
    },
    {
     "name": "menuKeys",
-    "lines": "286-302",
+    "lines": "287-303",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "onTab",
-    "lines": "323-328",
+    "lines": "324-329",
     "owners": [
      "Menu",
      "Popover"
@@ -12866,56 +12869,56 @@
    },
    {
     "name": "Menu",
-    "lines": "330-348",
+    "lines": "331-349",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "Popover",
-    "lines": "359-373",
+    "lines": "360-374",
     "owners": [
      "Popover"
     ]
    },
    {
     "name": "ActionSheet",
-    "lines": "404-468",
+    "lines": "407-471",
     "owners": [
      "ActionSheet"
     ]
    },
    {
     "name": "ContextMenu",
-    "lines": "484-594",
+    "lines": "487-597",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "SHOWN",
-    "lines": "622",
+    "lines": "625",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "stays",
-    "lines": "623-624",
+    "lines": "626-627",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "seat",
-    "lines": "625-639",
+    "lines": "628-642",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastCtx",
-    "lines": "640",
+    "lines": "643",
     "owners": [
      "Toaster",
      "useToast"
@@ -12923,28 +12926,28 @@
    },
    {
     "name": "useToast",
-    "lines": "641-644",
+    "lines": "644-647",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "649-746",
+    "lines": "652-749",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "748-761",
+    "lines": "751-764",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "763-841",
+    "lines": "766-844",
     "owners": [
      "Toaster"
     ]
@@ -13547,8 +13550,17 @@
     ]
    },
    {
+    "name": "plainTone",
+    "lines": "8-11",
+    "owners": [
+     "ListItem",
+     "MenuItem",
+     "Text"
+    ]
+   },
+   {
     "name": "cx",
-    "lines": "8-10",
+    "lines": "13-15",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -13664,7 +13676,7 @@
    },
    {
     "name": "releaseSeed",
-    "lines": "12-21",
+    "lines": "17-26",
     "owners": [
      "Drawer",
      "NavigationStack",
@@ -13673,14 +13685,14 @@
    },
    {
     "name": "stackSeeds",
-    "lines": "22-42",
+    "lines": "27-47",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "resisted",
-    "lines": "43-46",
+    "lines": "48-51",
     "owners": [
      "Drawer",
      "Sheet"
@@ -13688,14 +13700,14 @@
    },
    {
     "name": "useControllable",
-    "lines": "48-59",
+    "lines": "53-64",
     "owners": [
      "useControllable"
     ]
    },
    {
     "name": "useResettable",
-    "lines": "60-77",
+    "lines": "65-82",
     "owners": [
      "Calendar",
      "Combobox",
@@ -13709,7 +13721,7 @@
    },
    {
     "name": "InTooltip",
-    "lines": "79-81",
+    "lines": "84-86",
     "owners": [
      "IconButton",
      "TabBarAction",
@@ -13718,7 +13730,7 @@
    },
    {
     "name": "chain",
-    "lines": "83-89",
+    "lines": "88-94",
     "owners": [
      "PageControl",
      "SegmentedControl",
@@ -13727,7 +13739,7 @@
    },
    {
     "name": "refInProps",
-    "lines": "91-93",
+    "lines": "96-98",
     "owners": [
      "ActionSheet",
      "AppBar",
@@ -13768,7 +13780,7 @@
    },
    {
     "name": "refOf",
-    "lines": "94-99",
+    "lines": "99-104",
     "owners": [
      "HoverCard",
      "Tooltip"
@@ -13776,7 +13788,7 @@
    },
    {
     "name": "mergeRefs",
-    "lines": "101-129",
+    "lines": "106-134",
     "owners": [
      "ActionSheet",
      "AppBar",
@@ -13817,7 +13829,7 @@
    },
    {
     "name": "relFor",
-    "lines": "131-142",
+    "lines": "136-147",
     "owners": [
      "Card",
      "Link",
@@ -13826,7 +13838,7 @@
    },
    {
     "name": "idSafe",
-    "lines": "144-150",
+    "lines": "149-155",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -13875,7 +13887,7 @@
    },
    {
     "name": "useStableId",
-    "lines": "151-153",
+    "lines": "156-158",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -13924,7 +13936,7 @@
    },
    {
     "name": "noSubscribe",
-    "lines": "155",
+    "lines": "160",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -13948,7 +13960,7 @@
    },
    {
     "name": "useClient",
-    "lines": "156-162",
+    "lines": "161-167",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -13972,7 +13984,7 @@
    },
    {
     "name": "usePresence",
-    "lines": "164-176",
+    "lines": "169-181",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -13992,14 +14004,14 @@
    },
    {
     "name": "useImageTint",
-    "lines": "178-205",
+    "lines": "183-210",
     "owners": [
      "useImageTint"
     ]
    },
    {
     "name": "tabStop",
-    "lines": "207-213",
+    "lines": "212-218",
     "owners": [
      "ChipGroup",
      "SegmentedControl",
@@ -14009,7 +14021,7 @@
    },
    {
     "name": "INITIALS",
-    "lines": "215-219",
+    "lines": "220-224",
     "owners": [
      "Select",
      "Wheel"
@@ -14017,7 +14029,7 @@
    },
    {
     "name": "startsWithTyped",
-    "lines": "220-233",
+    "lines": "225-238",
     "owners": [
      "Select",
      "Wheel"
@@ -14025,7 +14037,7 @@
    },
    {
     "name": "popupLabel",
-    "lines": "235-240",
+    "lines": "240-245",
     "owners": [
      "Combobox",
      "Select"
@@ -14033,7 +14045,7 @@
    },
    {
     "name": "pickerName",
-    "lines": "242-267",
+    "lines": "247-272",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -14042,7 +14054,7 @@
    },
    {
     "name": "spoken",
-    "lines": "269-279",
+    "lines": "274-284",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -14051,7 +14063,7 @@
    },
    {
     "name": "useLabelText",
-    "lines": "281-297",
+    "lines": "286-302",
     "owners": [
      "DatePicker",
      "DateRangePicker",
