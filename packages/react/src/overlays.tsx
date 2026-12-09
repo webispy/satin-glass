@@ -3,7 +3,7 @@ import {
   type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing } from '@satin-glass/core';
-import { cx, mergeRefs, releaseSeed, resisted, useIsoLayoutEffect, usePresence, useStableId } from './utils';
+import { cx, mergeRefs, plainTone, releaseSeed, resisted, useIsoLayoutEffect, usePresence, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { PortalOrder, SharedPortalOrder } from './portal-order';
@@ -205,8 +205,9 @@ export type MenuItemProps = Omit<HTMLAttributes<HTMLButtonElement>, 'onSelect'> 
   icon?: ReactNode;
   /** quiet text at the end, e.g. a keyboard shortcut */
   hint?: ReactNode;
-  /** 'danger' colours a destructive item */
-  tone?: 'default' | 'danger';
+  /** 'danger' colours a destructive item; 'neutral' (the default) is a plain one. 'default' (deprecated) was the name
+      before 0.9: it is the same as 'neutral' and will be removed from the type in 0.10 */
+  tone?: 'neutral' | 'danger' | 'default';
   disabled?: boolean;
   /** set (true or false) to make a checkable item (menuitemcheckbox) with a check mark when true. Inside a
       `MenuRadioGroup` it is ignored: the item is a radio (menuitemradio), checked when its `value` is the group's */
@@ -217,7 +218,7 @@ export type MenuItemProps = Omit<HTMLAttributes<HTMLButtonElement>, 'onSelect'> 
   /** called when the item is chosen, after the menu has asked to close (and after a radio group's `onChange`) */
   onSelect?: () => void;
 };
-export function MenuItem({ icon, hint, tone = 'default', disabled, checked: checkedProp, value, onSelect, onClick, children, className, ...rest }: MenuItemProps) {
+export function MenuItem({ icon, hint, tone = 'neutral', disabled, checked: checkedProp, value, onSelect, onClick, children, className, ...rest }: MenuItemProps) {
   const { select } = useContext(MenuContext);
   const radio = useContext(MenuRadioContext);
   /* in a group, the group's value alone says which item is checked and whether choosing one changes anything */
@@ -231,7 +232,7 @@ export function MenuItem({ icon, hint, tone = 'default', disabled, checked: chec
   const own = radio ? attrs : rest;
   return (
     <button type="button" role={role} aria-checked={on} aria-disabled={disabled || undefined} tabIndex={-1}
-      data-tone={tone !== 'default' ? tone : undefined} className={cx('sg-menu__item', className)} {...own}
+      data-tone={plainTone(tone) ? undefined : tone} className={cx('sg-menu__item', className)} {...own}
       /* the app's onClick runs first and can keep the menu open with preventDefault; it no longer replaces choosing */
       onClick={(e) => { onClick?.(e); if (!disabled && !e.defaultPrevented) select(choose); }}>
       {icon}
@@ -379,8 +380,10 @@ export type ActionSheetAction = {
   label: ReactNode;
   /** called when the row is chosen, after the sheet has asked to close (onClose with 'action') */
   onSelect?: () => void;
-  /** 'danger' draws the row in the danger colour, for a destructive action */
-  tone?: 'default' | 'danger';
+  /** 'danger' draws the row in the danger colour, for a destructive action; 'neutral' (the default) is a plain row.
+      'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be removed from the type in
+      0.10 */
+  tone?: 'neutral' | 'danger' | 'default';
   /** an icon before the label */
   icon?: ReactNode;
   /** the row cannot be chosen */

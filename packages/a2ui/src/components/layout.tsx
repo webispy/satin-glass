@@ -111,7 +111,7 @@ export function A2uiText(r: Rendered<{ text?: unknown; variant?: string }>) {
     return <span style={{ ...style, whiteSpace: 'pre-line' }}>{inline(list[0]?.kind === 'p' ? list[0].text : raw, true)}</span>;
   }
   const para = (s: string, key?: number) => (
-    <Text key={key} variant={caption ? 'footnote' : 'body'} tone={caption ? 'secondary' : 'default'} style={{ whiteSpace: 'pre-line', ...(key === undefined ? style : {}) }}>{inline(s, keep)}</Text>
+    <Text key={key} variant={caption ? 'footnote' : 'body'} tone={caption ? 'secondary' : 'neutral'} style={{ whiteSpace: 'pre-line', ...(key === undefined ? style : {}) }}>{inline(s, keep)}</Text>
   );
   if (list.length <= 1 && (!list[0] || list[0].kind === 'p')) return para(list[0]?.kind === 'p' ? list[0].text : raw);
   return (

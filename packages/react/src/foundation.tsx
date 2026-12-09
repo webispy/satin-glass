@@ -7,7 +7,7 @@ import { attachLight, createLayerOrder, setLayerOrder, type MotionName } from '@
 import { PortalOrder, SharedPortalOrder } from './portal-order';
 import type { TextStyle } from '@satin-glass/tokens';
 import { glassClass } from './glass-class';
-import { cx, mergeRefs, useClient } from './utils';
+import { cx, mergeRefs, plainTone, useClient } from './utils';
 
 /* ================================================================================================ Theme */
 /** light or dark colours, or 'system' to follow the device (prefers-color-scheme) */
@@ -318,8 +318,10 @@ export type TextProps<E extends ElementType = 'p'> = PolyProps<E, {
   /** the type style (default 'body'); also picks the element: display and title-1 render h1, title-2 h2, title-3 h3,
       headline h4, the rest p */
   variant?: TextStyle;
-  /** the colour: secondary and tertiary for less important text, or a status colour */
-  tone?: 'default' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'success';
+  /** the colour: 'secondary' and 'tertiary' for less important text, or a status colour; 'neutral' (the default) uses
+      the surrounding colour. 'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be
+      removed from the type in 0.10 */
+  tone?: 'neutral' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'success' | 'default';
   /** one line, cut off with an ellipsis when it does not fit */
   truncate?: boolean;
   /** tabular figures: digits line up in columns and do not shift as a number changes */
@@ -328,10 +330,10 @@ export type TextProps<E extends ElementType = 'p'> = PolyProps<E, {
 const defaultTag: Partial<Record<TextStyle, ElementType>> = { display: 'h1', 'title-1': 'h1', 'title-2': 'h2', 'title-3': 'h3', headline: 'h4' };
 
 export const Text = /* @__PURE__ */ forwardRef(function Text<E extends ElementType = 'p'>(
-  { as, variant = 'body', tone = 'default', truncate, tabular, className, ...rest }: TextProps<E>, ref: React.Ref<HTMLElement>,
+  { as, variant = 'body', tone = 'neutral', truncate, tabular, className, ...rest }: TextProps<E>, ref: React.Ref<HTMLElement>,
 ) {
   const Comp = (as ?? defaultTag[variant] ?? 'p') as ElementType;
-  return <Comp ref={ref} className={cx('sg-text', `sg-text--${variant}`, tone !== 'default' && `sg-text--${tone}`, truncate && 'sg-text--truncate', tabular && 'sg-text--tabular', className)} {...rest} />;
+  return <Comp ref={ref} className={cx('sg-text', `sg-text--${variant}`, !plainTone(tone) && `sg-text--${tone}`, truncate && 'sg-text--truncate', tabular && 'sg-text--tabular', className)} {...rest} />;
 }) as <E extends ElementType = 'p'>(p: TextProps<E> & { ref?: React.Ref<HTMLElement> }) => React.ReactElement | null;
 
 /* a step of the spacing scale reads its token (so a theme that changes --sg-space-3 changes gap={3}); other numbers
