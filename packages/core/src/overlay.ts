@@ -188,15 +188,51 @@ function step(root: HTMLElement, from: Element | null, back: boolean) {
   }
 }
 
+/* ---------------------------------------------------------------- one state for the page
+   The focus and layer stacks, the scroll lock and what a modal hid are the page's, not a copy's: two copies of this
+   package loaded at once (an app that depends on @satin-glass/core itself, at a version its bundler does not merge
+   with the one @satin-glass/react uses) would otherwise each keep their own, and an overlay of one would not see
+   those of the other (Escape closing both, the focus going back under a modal, the scroll unlocked under it). So the
+   state lives on the global object, under a registered symbol, and the first copy's is used by all. A copy that keeps
+   it in another shape (SHAPE) keeps its own, and says so once. */
+const SHAPE = 1;
+type Shared = {
+  shape: number;
+  /** the control last pressed, for the focus to go back to (see `opener`), and whether that is being listened for */
+  pressed: { el: HTMLElement; at: number } | null; listening: boolean;
+  gone: WeakMap<HTMLElement, Layer>; following: Set<Layer>; traps: HTMLElement[]; entries: TrapEntry[]; stack: Layer[];
+  nextRank: number; ranks: WeakMap<LayerOrder, number>; hostOrder: WeakMap<HTMLElement, LayerOrder>; orderedHosts: Set<HTMLElement>; closed: WeakSet<LayerOrder>;
+  locked: boolean; savedPad: string; savedOverflow: string; holds: number; madeHidden: Set<HTMLElement>;
+  closingHidden: boolean; closingQuietly: boolean;
+  /** the Escape handler on the document while a layer is open (one, whichever copy put it there) */
+  keydown: ((e: KeyboardEvent) => void) | null;
+};
+const KEY = Symbol.for('satin-glass.core.overlay');
+const fresh = (): Shared => ({
+  shape: SHAPE, pressed: null, listening: false,
+  gone: new WeakMap(), following: new Set(), traps: [], entries: [], stack: [],
+  nextRank: 0, ranks: new WeakMap(), hostOrder: new WeakMap(), orderedHosts: new Set(), closed: new WeakSet(),
+  locked: false, savedPad: '', savedOverflow: '', holds: 0, madeHidden: new Set(),
+  closingHidden: false, closingQuietly: false, keydown: null,
+});
+const S: Shared = (() => {
+  const g = globalThis as unknown as Record<symbol, Shared | undefined>;
+  const had = g[KEY];
+  if (!had) return (g[KEY] = fresh());
+  if (had.shape === SHAPE) return had;
+  console.warn('@satin-glass/core: another copy of this package, of a different version, is loaded; overlays of the two do not see each other. Install one version.');
+  return fresh();
+})();
+
 /** Moves focus into `root` and keeps Tab inside it. Returns a release function that restores focus. */
 /* Safari does not focus a button that is clicked, so a layer opened by a click found the page itself focused (or the
    nearest focusable container around the button, such as a tab panel) and gave focus back there on close. The control
    last pressed stands in for it (a moment ago, and still in the page). */
-let pressed: { el: HTMLElement; at: number } | null = null;
-if (typeof document !== 'undefined') {
+if (typeof document !== 'undefined' && !S.listening) {
+  S.listening = true;
   document.addEventListener('pointerdown', (e) => {
     const el = (e.target as Element | null)?.closest?.<HTMLElement>('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-    pressed = el ? { el, at: performance.now() } : null;
+    S.pressed = el ? { el, at: performance.now() } : null;
   }, true);
 }
 const opener = (root: HTMLElement, from?: Element | null): HTMLElement | null => {
@@ -209,7 +245,8 @@ const opener = (root: HTMLElement, from?: Element | null): HTMLElement | null =>
     a = f && f !== document.body && f.ownerDocument === document && f.isConnected && !root.contains(f) && typeof f.focus === 'function' ? f : null;
   }
   /* never a control inside the overlay */
-  const recent = pressed && document.contains(pressed.el) && !root.contains(pressed.el) && performance.now() - pressed.at < 3000 ? pressed.el : null;
+  const p = S.pressed;
+  const recent = p && document.contains(p.el) && !root.contains(p.el) && performance.now() - p.at < 3000 ? p.el : null;
   if (a && a !== document.body && !(recent && recent !== a && a.contains(recent))) return a;
   return recent ?? a;
 };
@@ -220,7 +257,7 @@ const opener = (root: HTMLElement, from?: Element | null): HTMLElement | null =>
    it. */
 /* Overlays closed while their exit runs, by their element: the layer as it was when removed (not when set aside by a
    pause), for its way back (#308). */
-const gone = new WeakMap<HTMLElement, Layer>();
+const gone = S.gone;
 /* A way back that a layer gave (another overlay's `back`, such as a popover's anchor) may lead into an overlay that
    has closed since: still connected while its exit runs, about to go. On, then, to where that overlay gives the focus
    back, and so on (a Dialog opened from a Popover opened from a Sheet, all three closed at once: past the Sheet's
@@ -228,7 +265,7 @@ const gone = new WeakMap<HTMLElement, Layer>();
    is on the stack and shown: one set aside, by Activity, is not open). */
 /* the closed layers being followed now, across nested walks (a layer's back() is a trap's home(), which walks on):
    coming back to one, there is nowhere to go (a way back that leads into an overlay already being left) */
-const following = new Set<Layer>();
+const following = S.following;
 function onward(h: HTMLElement | null, root?: HTMLElement): HTMLElement | null {
   const mine: Layer[] = [];
   try {
@@ -280,7 +317,7 @@ function homeOf(el: HTMLElement | null, root?: HTMLElement): { home: () => HTMLE
   return { home, give };
 }
 
-const traps: HTMLElement[] = [];
+const traps = S.traps;
 /* where a trap gives the focus back. `blocked`: a place the focus must not go (under a modal), where it stops instead;
    returns whether something took the focus */
 type Give = (blocked?: (h: HTMLElement) => boolean) => boolean;
@@ -290,7 +327,8 @@ type Give = (blocked?: (h: HTMLElement) => boolean) => boolean;
    already has the focus (an overlay opened inside it that registered first, #104) takes over where that one would
    give it back, and that one gives it to this trap instead, so closing the inner one leaves the focus in the outer
    one, not on the page under it */
-const entries: { root: HTMLElement; first: () => HTMLElement; enter: (skip?: HTMLElement) => HTMLElement | null; give: { get: () => Give; set: (g: Give) => void }; before: () => WeakSet<Layer> }[] = [];
+type TrapEntry = { root: HTMLElement; first: () => HTMLElement; enter: (skip?: HTMLElement) => HTMLElement | null; give: { get: () => Give; set: (g: Give) => void }; before: () => WeakSet<Layer> };
+const entries = S.entries;
 /* the newest record of a trap on `root` */
 const entryOf = (root: HTMLElement) => { for (let k = entries.length - 1; k >= 0; k--) if (entries[k].root === root) return entries[k]; return undefined; };
 /* the layer a trap lies in: its own (the same element), else the nearest one holding it. Not one inside it (an inline
@@ -537,7 +575,7 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     if (t >= 0) traps.splice(t, 1);
     entries.splice(entries.indexOf(entry), 1);
     /* an opening let go as a new one of the same overlay begins (closeHidden): that one gives the focus its way */
-    if (closingQuietly) return;
+    if (S.closingQuietly) return;
     const a = document.activeElement;
     if (!(!a || root.contains(a) || a === document.body)) return;
     /* opened inside another overlay that is still shown (a popover open with a dialog inside it from the start, the
@@ -620,7 +658,7 @@ export function tabFrom(from: HTMLElement, back = false): boolean {
    an element inside it (see tabFrom); paused: its overlay is hidden for now (Suspense, Activity), so it keeps its place
    in the stack but locks nothing, hides nothing and takes no Escape until it is shown again */
 type Layer = { onEscape: () => void; modal: boolean; el: HTMLElement | null; inert: boolean; back?: () => HTMLElement | null; first?: () => HTMLElement | null; tab?: (from: HTMLElement, back: boolean) => boolean; paused?: boolean; rank: number; own?: boolean; order?: LayerOrder };
-const stack: Layer[] = [];
+const stack = S.stack;
 
 /* ---- the order of layers (#104). A layer's place is its opening's rank: openings are ranked in the order they are
    first registered, an opening's ancestors (the overlays it was opened inside) before it. So an overlay opened inside
@@ -635,21 +673,20 @@ const stack: Layer[] = [];
     overlay's portal with `setLayerOrder` so that every layer whose element is in that portal takes it. */
 export type LayerOrder = { readonly parent: LayerOrder | null };
 export const createLayerOrder = (parent: LayerOrder | null = null): LayerOrder => ({ parent });
-let nextRank = 0;
-const ranks = new WeakMap<LayerOrder, number>();
+const ranks = S.ranks;
 const rankOf = (o: LayerOrder): number => {
   let r = ranks.get(o);
   /* not ranked yet, or ranked before its parent was renewed (re-opened during its exit while this one had no layer):
      after its parent */
   const p = o.parent ? rankOf(o.parent) : -1;
-  if (r === undefined || r < p) { r = nextRank++; ranks.set(o, r); }
+  if (r === undefined || r < p) { r = S.nextRank++; ranks.set(o, r); }
   return r;
 };
-const hostOrder = new WeakMap<HTMLElement, LayerOrder>();
+const hostOrder = S.hostOrder;
 /* the portals given an order, for placing those that hold none of their opening's shown layers (see placeHosts) */
-const orderedHosts = new Set<HTMLElement>();
+const orderedHosts = S.orderedHosts;
 /* openings whose layers were all removed while shown: renewed when they push one again */
-const closed = new WeakSet<LayerOrder>();
+const closed = S.closed;
 /** Gives a portal (a child of <body>) its opening's order: a layer whose element is inside it takes that place unless
     `pushLayer` is given its own, a layer pushed from inside it before this was called too. null forgets it. */
 export function setLayerOrder(host: HTMLElement, order: LayerOrder | null) {
@@ -737,20 +774,19 @@ function layerIndexOf(node: Node): number {
   return -1;
 }
 const layerOf = (node: Node): Layer | undefined => stack[layerIndexOf(node)];
-let locked = false, savedPad = '', savedOverflow = '', holds = 0;
 
 function syncLock() {
-  const need = stack.some((l) => l.modal && !l.paused) || holds > 0;
-  if (need === locked) return;
-  locked = need;
+  const need = stack.some((l) => l.modal && !l.paused) || S.holds > 0;
+  if (need === S.locked) return;
+  S.locked = need;
   const b = document.body;
   if (need) {
     const sw = innerWidth - document.documentElement.clientWidth;
-    savedPad = b.style.paddingRight; savedOverflow = b.style.overflow;
+    S.savedPad = b.style.paddingRight; S.savedOverflow = b.style.overflow;
     b.style.overflow = 'hidden';
     if (sw > 0) b.style.paddingRight = `${sw}px`;
   } else {
-    b.style.overflow = savedOverflow; b.style.paddingRight = savedPad;
+    b.style.overflow = S.savedOverflow; b.style.paddingRight = S.savedPad;
   }
 }
 
@@ -760,7 +796,7 @@ function syncLock() {
    be announced; a live region inside the app, a table's sort announcement, does not keep the whole app exposed).
    The scrim already takes the pointer and the focus trap the keyboard; aria-hidden, unlike inert, costs no style
    recalculation of the page, so the overlay's first frame stays light. Only what this hid is given back. */
-const madeHidden = new Set<HTMLElement>();
+const madeHidden = S.madeHidden;
 const hostOf = (el: HTMLElement | null) => { let e = el; while (e && e.parentElement && e.parentElement !== document.body) e = e.parentElement; return e && e.parentElement === document.body ? e : null; };
 function syncHidden() {
   let m = -1;
@@ -807,8 +843,8 @@ export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement 
   if (order && closed.has(order)) { closed.delete(order); renew(order); }
   /* opened again: what it recorded as it closed before is not this opening's way back */
   if (el) gone.delete(el);
-  const layer: Layer = { onEscape, modal, el, inert: opts.inert ?? modal, back: opts.back, tab: opts.tab, rank: order ? rankOf(order) : nextRank++, own: !!opts.order, order };
-  if (!stack.length) document.addEventListener('keydown', onKeydown);
+  const layer: Layer = { onEscape, modal, el, inert: opts.inert ?? modal, back: opts.back, tab: opts.tab, rank: order ? rankOf(order) : S.nextRank++, own: !!opts.order, order };
+  if (!S.keydown) { S.keydown = onKeydown; document.addEventListener('keydown', onKeydown); }
   /* in its rank's place: above every layer ranked before it, below any ranked after (an overlay opened inside it
      that registered first) */
   let at = stack.length;
@@ -823,8 +859,8 @@ export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement 
     if (layer.el && !layer.paused && !stack.some((l) => l.el === layer.el && !l.paused)) gone.set(layer.el, layer);
     /* closed, unless taken down while set aside (to be shown again in its place), outside a close (closeHidden) */
     const o = layer.order;
-    if (o && (!layer.paused || closingHidden) && !stack.some((l) => l.order === o)) closed.add(o);
-    if (!stack.length) document.removeEventListener('keydown', onKeydown);
+    if (o && (!layer.paused || S.closingHidden) && !stack.some((l) => l.order === o)) closed.add(o);
+    if (!stack.length && S.keydown) { document.removeEventListener('keydown', S.keydown); S.keydown = null; }
     placeHosts(); syncLock(); syncHidden();
   };
   return Object.assign(remove, {
@@ -838,23 +874,22 @@ export function inLayerAbove(el: HTMLElement, target: Node | null): boolean {
   return i >= 0 && !!target && layerIndexOf(target) > i;
 }
 export const topLayerCount = () => stack.length;
-let closingHidden = false, closingQuietly = false;
 /** Internal to the React package. Runs `f`, in which a layer removed while set aside (hidden) is closed: its opening
     is over, and opened again it ranks above what was opened meanwhile, not in its old place. For an overlay closed
     while an Activity hid it (#104). `quiet`: a focus trap released in `f` leaves the focus where it is (the overlay
     was opened again meanwhile, and that opening gives it back its own way). */
 export function closeHidden(f: () => void, quiet = false) {
-  const was = [closingHidden, closingQuietly];
-  closingHidden = true; closingQuietly = quiet;
-  try { f(); } finally { [closingHidden, closingQuietly] = was; }
+  const was = [S.closingHidden, S.closingQuietly];
+  S.closingHidden = true; S.closingQuietly = quiet;
+  try { f(); } finally { [S.closingHidden, S.closingQuietly] = was; }
 }
 
 /** Keeps the page's scroll lock (if there is one) until the returned release is called — for an overlay's exit
     animation. Unlocking brings the scrollbar back, which narrows the window: a centred panel still fading out
     would jump sideways by half the scrollbar's width. Release is idempotent. */
 export function holdScrollLock(): () => void {
-  if (!locked) return () => {};
-  holds++;
+  if (!S.locked) return () => {};
+  S.holds++;
   let done = false;
-  return () => { if (done) return; done = true; holds--; syncLock(); };
+  return () => { if (done) return; done = true; S.holds--; syncLock(); };
 }

@@ -251,8 +251,8 @@ jobs:
         env:
           LC_ALL: en_US.UTF-8
       - run: node scripts/docs-props.mjs --check
-      # pack (workspace:* becomes the exact version), then check every tarball: its name, version, source commit and
-      # that each @satin-glass dependency is that exact version
+      # pack (workspace:^ becomes a caret range on this version), then check every tarball: its name, version, source
+      # commit and that each @satin-glass dependency is that caret range
       - env:
           VERSION: ${{ needs.gate.outputs.version }}
           SHA: ${{ needs.gate.outputs.sha }}
@@ -273,10 +273,11 @@ jobs:
               if (m.name !== name) bad.push(`name ${m.name}`);
               if (m.version !== version) bad.push(`version ${m.version}`);
               if (m.gitHead !== sha) bad.push(`gitHead ${m.gitHead}`);
-              /* a dependency is the exact version; the peer of a2ui on react is its caret range (an app keeps one react) */
+              /* a dependency, and the peer of a2ui on react, is this version's caret range: a copy of core an app depends on
+                 itself can be the same one (#395 M4) */
               const caret = name === "@satin-glass/a2ui" ? "@satin-glass/react" : null;
               for (const k of ["dependencies", "peerDependencies", "optionalDependencies"])
-                for (const [d, r] of Object.entries(m[k] || {})) if (d.startsWith("@satin-glass/") && r !== (k === "peerDependencies" && d === caret ? `^${version}` : version)) bad.push(`${k} ${d}@${r}`);
+                for (const [d, r] of Object.entries(m[k] || {})) if (d.startsWith("@satin-glass/") && r !== `^${version}`) bad.push(`${k} ${d}@${r}`);
               if (caret && m.peerDependencies?.[caret] !== `^${version}`) bad.push(`no peer ${caret}`);
               if (m.private) bad.push("private");
               /* every file the manifest points at is in the tarball (a pattern with * is not checked) */

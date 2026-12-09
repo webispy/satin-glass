@@ -226,8 +226,10 @@ jobs:
           day="$(TZ=Asia/Seoul git show -s --format=%cd --date=format-local:%Y%m%d "$SHA")"
           version="$(node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); console.log(`${a}.${b}.${c+1}`)' "$base")-nightly.$day.g${SHA:0:12}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          # a nightly depends on the exact nightly of its siblings (workspace:^ becomes workspace:*): two nightlies of one
+          # day sort by their commit hash, so a caret range could take a sibling from another commit than the tag's
           for p in $PACKAGES; do
-            node -e 'const f=process.argv[1], j=require(f); j.version=process.argv[2]; j.gitHead=process.argv[3]; require("fs").writeFileSync(f, JSON.stringify(j, null, 2) + "\n")' "$PWD/packages/$p/package.json" "$version" "$SHA"
+            node -e 'const f=process.argv[1], j=require(f); j.version=process.argv[2]; j.gitHead=process.argv[3]; for (const [d, r] of Object.entries(j.dependencies || {})) if (d.startsWith("@satin-glass/") && r === "workspace:^") j.dependencies[d] = "workspace:*"; require("fs").writeFileSync(f, JSON.stringify(j, null, 2) + "\n")' "$PWD/packages/$p/package.json" "$version" "$SHA"
           done
       - run: pnpm build
       - run: pnpm test
@@ -255,7 +257,7 @@ jobs:
               if (m.name !== name) bad.push(`name ${m.name}`);
               if (m.version !== version) bad.push(`version ${m.version}`);
               if (m.gitHead !== sha) bad.push(`gitHead ${m.gitHead}`);
-              /* a dependency is the exact version; the peer of a2ui on react is its caret range (an app keeps one react) */
+              /* a dependency is the exact version (above); the peer of a2ui on react is its caret range (an app keeps one react) */
               const caret = name === "@satin-glass/a2ui" ? "@satin-glass/react" : null;
               for (const k of ["dependencies", "peerDependencies", "optionalDependencies"])
                 for (const [d, r] of Object.entries(m[k] || {})) if (d.startsWith("@satin-glass/") && r !== (k === "peerDependencies" && d === caret ? `^${version}` : version)) bad.push(`${k} ${d}@${r}`);

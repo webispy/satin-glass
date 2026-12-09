@@ -121,7 +121,7 @@ importers:
   packages/core:
     dependencies:
       '@satin-glass/tokens':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../tokens
     devDependencies:
       jsdom:
@@ -134,10 +134,10 @@ importers:
   packages/react:
     dependencies:
       '@satin-glass/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@satin-glass/tokens':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../tokens
     devDependencies:
       '@testing-library/react':
