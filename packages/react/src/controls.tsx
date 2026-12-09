@@ -1051,7 +1051,10 @@ export const Chip = /* @__PURE__ */ forwardRef<HTMLElement, ChipProps>(function 
 /** a row's state, each with its own shape and tone: not run or unset, running, waiting, done, failed, skipped, stopped
     or unknown */
 export type StatusDotStatus = 'idle' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped' | 'stopped' | 'unknown';
-export type StatusDotProps = {
+/* the attributes Avatar and StatusDot pass on to their root: not their content, nor the name and role they set (an
+   aria-labelledby, which JSX does not check against the type, is dropped at run time too) */
+type MarkAttributes = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'dangerouslySetInnerHTML' | 'role' | 'aria-label' | 'aria-labelledby' | 'aria-hidden'>;
+export type StatusDotProps = MarkAttributes & {
   /** the state: 'idle' an empty ring (not started, or nothing there), 'running' a ring that breathes around a dot,
       'waiting' a still ring with two pause bars (paused for the user's answer), 'done' a disc with a tick, 'failed' a disc with an
       exclamation mark, 'skipped' an empty ring struck through (did not run, or will not), 'stopped' a filled square
@@ -1059,7 +1062,8 @@ export type StatusDotProps = {
       Shape as well as colour sets them apart */
   status: StatusDotStatus;
   /** the state in words, for a mark that stands alone ("Key missing", "Search failed"): it is then an image with that
-      name. Left out or blank, the mark is hidden from screen readers, for a row whose text already says the state */
+      name. Left out or blank, the mark is hidden from screen readers, for a row whose text already says the state,
+      and is not a tab stop (a `tabIndex` given is ignored) */
   label?: string;
   className?: string;
   style?: CSSProperties;
@@ -1068,10 +1072,12 @@ export type StatusDotProps = {
     skipped; a key set or missing. It sits on the
     text line; the ring of a running mark breathes (stays still under reduced motion). It announces nothing when the
     state changes: the row or a live region reports the new state once. */
-export function StatusDot({ status, label, className, style }: StatusDotProps) {
+export const StatusDot = /* @__PURE__ */ forwardRef<HTMLSpanElement, StatusDotProps>(function StatusDot({ status, label, className, style, ...rest }, ref) {
   const named = typeof label === 'string' && label.trim() !== '';
   return (
-    <span className={cx('sg-statusdot', className)} data-status={status} style={style} {...(named ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
+    /* hidden, it is not focusable either: a tab stop the reader cannot hear */
+    <span ref={ref} {...rest} className={cx('sg-statusdot', className)} data-status={status} style={style} {...(named ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true, tabIndex: undefined })}
+      aria-labelledby={undefined}>
       <svg className="sg-statusdot__svg" viewBox="0 0 12 12" focusable="false" aria-hidden="true">
         {status === 'idle' && <circle className="sg-statusdot__ring" cx="6" cy="6" r="5.25" />}
         {status === 'running' && <><circle className="sg-statusdot__ring" cx="6" cy="6" r="5.25" /><circle className="sg-statusdot__core" cx="6" cy="6" r="2.25" /></>}
@@ -1086,7 +1092,7 @@ export function StatusDot({ status, label, className, style }: StatusDotProps) {
       </svg>
     </span>
   );
-}
+});
 
 /* ================================================================================================ ChipGroup (#126) */
 /** one of a ChipGroup's choices */
@@ -1296,9 +1302,10 @@ export function BadgeAnchor({ badge, children }: {
 }
 
 const AVATAR_HUES = ['iris', 'azure', 'teal', 'jade', 'amber', 'coral', 'rose', 'orchid'];
-export type AvatarProps = {
+export type AvatarProps = MarkAttributes & {
   /** the person's name: the accessible name, the initials (first letters of the first two words) and the colour;
-      without one the avatar is decorative, hidden from assistive technology */
+      without one the avatar is decorative, hidden from assistive technology and not a tab stop (a `tabIndex` given is
+      ignored) */
   name?: string;
   /** the picture's URL; the initials show when it is missing or fails to load */
   src?: string;
@@ -1308,19 +1315,20 @@ export type AvatarProps = {
 };
 /** A person's picture, or their initials on a colour picked from the name. A picture that fails to load falls back
     to the initials. */
-export function Avatar({ name = '', src, size = 40, className, style }: AvatarProps) {
+export const Avatar = /* @__PURE__ */ forwardRef<HTMLSpanElement, AvatarProps>(function Avatar({ name = '', src, size = 40, className, style, ...rest }, ref) {
   const initials = name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const hue = AVATAR_HUES[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_HUES.length];
   const [broken, setBroken] = useState<string | null>(null);
   const showImg = !!src && broken !== src;
   return (
     /* without a name the portrait says nothing, so it is left out rather than read as an unnamed image */
-    <span className={cx('sg-avatar', className)} role={name ? 'img' : undefined} aria-label={name || undefined} aria-hidden={name ? undefined : true}
+    <span ref={ref} {...rest} className={cx('sg-avatar', className)} role={name ? 'img' : undefined} aria-label={name || undefined} aria-hidden={name ? undefined : true}
+      tabIndex={name ? rest.tabIndex : undefined} aria-labelledby={undefined}
       style={{ '--_s': `${size}px`, '--_bg': `var(--sg-${hue}-200)`, '--_fg': `var(--sg-${hue}-800)`, '--_fg-hc': `var(--sg-${hue}-950)`, ...style } as CSSProperties}>
       {showImg ? <img src={src} alt="" onError={() => setBroken(src!)} /> : initials}
     </span>
   );
-}
+});
 
 /* AvatarGroup (0.5): overlapping portraits and a "+N" for the rest. Each portrait keeps its name; the group is named
    by the count. +N is text, or a button when there is something to open (a list of everyone in a Popover). The

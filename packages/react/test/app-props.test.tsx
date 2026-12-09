@@ -3,9 +3,9 @@
    component's own description, and a trigger's ref survives Tooltip and HoverCard (in React 18 too, where the ref is
    on the element rather than in its props). Run under React 19 and, by vitest.react18.config.ts, React 18. */
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { createElement, createRef, type KeyboardEvent } from 'react';
-import { Button, Checkbox, HoverCard, IconButton, ListItem, PageControl, Radio, RadioGroup, SegmentedControl, Slider, TextField, Tooltip } from '../src';
+import { Avatar, Button, Checkbox, HoverCard, IconButton, ListItem, PageControl, Radio, RadioGroup, SegmentedControl, Slider, StatusDot, TextField, Tooltip } from '../src';
 
 const described = (el: HTMLElement) => (el.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? `#${id}`);
 
@@ -90,7 +90,44 @@ describe("a trigger's ref survives", () => {
   });
 });
 
-describe('a Tooltip on an IconButton', () => {
+describe('a Tooltip on any control', () => {
+  const hover = async (el: HTMLElement) => {
+    fireEvent.pointerEnter(el, { pointerType: 'mouse' });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  };
+  it('shows on an Avatar and a StatusDot, which take its handlers and ref', async () => {
+    const avatar = createRef<HTMLSpanElement>(), dot = createRef<HTMLSpanElement>();
+    render(<>
+      <Tooltip content="김하늘" delay={0}><Avatar ref={avatar} name="김하늘" /></Tooltip>
+      <Tooltip content="실행 중" delay={0}><StatusDot ref={dot} status="running" /></Tooltip>
+    </>);
+    expect(avatar.current?.classList.contains('sg-avatar')).toBe(true);
+    expect(dot.current?.classList.contains('sg-statusdot')).toBe(true);
+    await hover(avatar.current!);
+    expect(screen.getByRole('tooltip').textContent).toBe('김하늘');
+    fireEvent.pointerLeave(avatar.current!);
+    await hover(dot.current!);
+    expect(screen.getAllByRole('tooltip').some((t) => t.textContent === '실행 중')).toBe(true);
+  });
+  it('Avatar and StatusDot keep their own name and role over an app\'s attributes', () => {
+    render(<><Avatar name="김하늘" data-id="7" /><StatusDot status="failed" label="실패" id="s" /></>);
+    const [a, d] = screen.getAllByRole('img');
+    expect(a.getAttribute('aria-label')).toBe('김하늘'); expect(a.dataset.id).toBe('7');
+    expect(d.getAttribute('aria-label')).toBe('실패'); expect(d.id).toBe('s');
+  });
+  it('a decorative Avatar or StatusDot stays out of the Tab order', () => {
+    const { container } = render(<><Avatar tabIndex={0} /><StatusDot status="done" tabIndex={0} /><Avatar name="김하늘" tabIndex={0} /></>);
+    const [a, d, named] = container.querySelectorAll<HTMLElement>('.sg-avatar, .sg-statusdot');
+    expect(a.hasAttribute('tabindex')).toBe(false); expect(d.hasAttribute('tabindex')).toBe(false);
+    expect(named.getAttribute('tabindex')).toBe('0');
+    // @ts-expect-error its content is its own
+    void <StatusDot status="done" dangerouslySetInnerHTML={{ __html: '' }} />;
+  });
+  it('Avatar and StatusDot keep the name they set over an aria-labelledby', () => {
+    render(<><span id="other">다른 이름</span><Avatar name="김하늘" aria-labelledby="other" /><StatusDot status="failed" label="실패" aria-labelledby="other" /></>);
+    expect(screen.getByRole('img', { name: '김하늘' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: '실패' })).toBeTruthy();
+  });
   it("leaves out an IconButton's native title, which it keeps on its own", () => {
     render(<>
       <Tooltip content="굵게 (⌘B)"><IconButton label="굵게" icon={<span />} /></Tooltip>

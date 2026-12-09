@@ -1604,6 +1604,22 @@
   "description": "A small mark for the state of a row: a tool call running, done or failed; a plan's step waiting for the user or skipped; a key set or missing. It sits on the text line; the ring of a running mark breathes (stays still under reduced motion). It announces nothing when the state changes: the row or a live region reports the new state once.",
   "props": [
    {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   },
+   {
     "name": "status",
     "type": "StatusDotStatus",
     "required": true,
@@ -1615,8 +1631,22 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The state in words, for a mark that stands alone (\"Key missing\", \"Search failed\"): it is then an image with that name. Left out or blank, the mark is hidden from screen readers, for a row whose text already says the state."
-   },
+    "description": "The state in words, for a mark that stands alone (\"Key missing\", \"Search failed\"): it is then an image with that name. Left out or blank, the mark is hidden from screen readers, for a row whose text already says the state, and is not a tab stop (a `tabIndex` given is ignored)."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "Avatar": {
+  "kind": "component",
+  "category": "controls",
+  "description": "A person's picture, or their initials on a colour picked from the name. A picture that fails to load falls back to the initials.",
+  "props": [
    {
     "name": "className",
     "type": "string",
@@ -1632,21 +1662,13 @@
     "default": null,
     "description": "Inline styles for the root element.",
     "common": true
-   }
-  ],
-  "inherits": []
- },
- "Avatar": {
-  "kind": "component",
-  "category": "controls",
-  "description": "A person's picture, or their initials on a colour picked from the name. A picture that fails to load falls back to the initials.",
-  "props": [
+   },
    {
     "name": "name",
     "type": "string",
     "required": false,
     "default": "''",
-    "description": "The person's name: the accessible name, the initials (first letters of the first two words) and the colour; without one the avatar is decorative, hidden from assistive technology."
+    "description": "The person's name: the accessible name, the initials (first letters of the first two words) and the colour; without one the avatar is decorative, hidden from assistive technology and not a tab stop (a `tabIndex` given is ignored)."
    },
    {
     "name": "src",
@@ -1661,25 +1683,15 @@
     "required": false,
     "default": "40",
     "description": "Diameter in px."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "AvatarGroup": {
   "kind": "component",
