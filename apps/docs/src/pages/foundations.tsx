@@ -192,7 +192,7 @@ function LogSection() {
         en={<>Start adds 50 lines every frame, as fast as a busy build; past 100,000 the oldest are dropped. Follow is the log's <Code>follow</Code> option, which the log turns off as you scroll up and back on at the end. Selecting with the pointer covers only the lines drawn; Copy copies them all.</>}
         ko={<>시작을 누르면 출력이 많은 빌드처럼 프레임마다 50줄씩 붙고, 10만 줄을 넘으면 오래된 줄부터 지웁니다. 따라가기는 로그의 <Code>follow</Code> 옵션이고, 위로 스크롤하면 로그가 끄고 끝으로 돌아오면 다시 켭니다. 포인터로 선택하면 그려진 줄만 선택되고, 복사 버튼은 모든 줄을 복사합니다.</>} />}>
         <Stack direction="row" gap={2} wrap>
-          <Button size="sm" variant="tinted" aria-pressed={running} onClick={() => setRunning(!running)}>{running ? t({ en: 'Stop', ko: '중지' }) : t({ en: 'Start', ko: '시작' })}</Button>
+          <Button size="sm" variant="tinted" onClick={() => setRunning(!running)}>{running ? t({ en: 'Stop', ko: '중지' }) : t({ en: 'Start', ko: '시작' })}</Button>
           <Button size="sm" variant="neutral" aria-pressed={follow} onClick={() => setFollow(!follow)}>{t({ en: 'Follow', ko: '따라가기' })}</Button>
           <Button size="sm" variant="neutral" onClick={() => setLog(({ lines, first, next }) => { const drop = lines.length >> 1; return { lines: lines.slice(drop), first: first + drop, next }; })}>{t({ en: 'Drop the oldest half', ko: '앞쪽 절반 지우기' })}</Button>
           <Button size="sm" variant="neutral" onClick={fill}>{t({ en: '100,000 lines', ko: '10만 줄' })}</Button>

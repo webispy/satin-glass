@@ -113,14 +113,10 @@
 /* the head's buttons sit as far from the end as from the top (--_nest), so the corner one shares the block's curve
    (R − gap, design-language.md 9.2); its neighbour takes the same shape */
 .sg-codeblock--head .sg-button.sg-codeblock__button { border-radius: calc(var(--_radius) - var(--_nest)); }
-.sg-button.sg-codeblock__button { color: var(--sg-label-secondary); }
+.sg-button.sg-codeblock__button:not([aria-pressed="true"]) { color: var(--sg-label-secondary); }
 /* the focus ring inside the button: the head leaves 2 px above it, and the figure clips */
 .sg-button.sg-codeblock__button:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
-/* pressed (the wrap toggle): filled, and kept filled under the pointer, so pressed and not differ on hover too;
-   high contrast adds the selection outline (8.2) */
-.sg-button.sg-codeblock__button[aria-pressed="true"] { color: var(--sg-label); background: var(--sg-fill-strong); }
-@media (hover: hover) { .sg-button.sg-codeblock__button[aria-pressed="true"]:hover:not(:disabled) { color: var(--sg-label); background: var(--sg-fill-strong); } }
-[data-sg-theme$="-hc"] .sg-button.sg-codeblock__button[aria-pressed="true"] { box-shadow: var(--sg-selection-outline); }
+/* pressed (the wrap toggle): the Button's own pressed look (controls.css, 8.2) */
 /* the code area stops short of the figure's rounded corners (the rim, design-language.md §9, as the panels'): 4 px
    in from the sides and 6 px up from the bottom (and down from the top with no head, where the top corners are
    rounded too), so its square corners lie inside the curve, (16 − 4)² + (16 − 6)² ≤ 16², and the curve never cuts a
@@ -150,11 +146,9 @@
 @media (forced-colors: active) {
   .sg-codeblock { outline: 1px solid CanvasText; outline-offset: -1px; }
   .sg-codeblock--head > .sg-codeblock__label { border-bottom-color: CanvasText; }
-  /* pressed: the system's selection colours (as the sidebar's current page); the focus ring stays a ring over them */
-  .sg-button.sg-codeblock__button[aria-pressed="true"], .sg-button.sg-codeblock__button[aria-pressed="true"]:active:not(:disabled) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  /* pressed (the Button's own Highlight): the focus ring is inside the button, so over the Highlight */
   .sg-button.sg-codeblock__button[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
 }
-@media (forced-colors: active) and (hover: hover) { .sg-button.sg-codeblock__button[aria-pressed="true"]:hover:not(:disabled) { background: Highlight; color: HighlightText; } }
 
 /* ---------------------------------------------------------------- LogView (#25)
    Long, streaming monospace output on CodeBlock's surface: a header (the title, then Search, Wrap and Copy), the
@@ -166,10 +160,12 @@
 .sg-logview__head { display: flex; align-items: center; gap: 6px; min-height: var(--_head); padding-inline: 16px var(--_nest); border-bottom: 1px solid var(--sg-separator); }
 .sg-logview__title { flex: 1; min-width: 0; color: var(--sg-label-secondary); font-size: 13px; line-height: 18px; font-weight: 560; overflow-wrap: anywhere; }
 .sg-logview__actions { display: flex; flex: none; gap: 2px; }
-.sg-button.sg-logview__button { color: var(--sg-label-secondary); border-radius: calc(var(--_radius) - var(--_nest)); }
+.sg-button.sg-logview__button { border-radius: calc(var(--_radius) - var(--_nest)); }
+.sg-button.sg-logview__button:not([aria-pressed="true"]) { color: var(--sg-label-secondary); }
 .sg-button.sg-logview__button:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
-.sg-button.sg-logview__button[aria-pressed="true"], .sg-button.sg-logview__button[aria-expanded="true"] { color: var(--sg-label); background: var(--sg-fill-strong); }
-[data-sg-theme$="-hc"] .sg-button.sg-logview__button[aria-pressed="true"], [data-sg-theme$="-hc"] .sg-button.sg-logview__button[aria-expanded="true"] { box-shadow: var(--sg-selection-outline); }
+/* Wrap (pressed) takes the Button's own pressed look (controls.css, 8.2); Search, open, keeps its search row's fill */
+.sg-button.sg-logview__button[aria-expanded="true"] { --_sg-pressed: var(--sg-fill-strong); color: var(--sg-label); background: var(--sg-fill-strong); }
+[data-sg-theme$="-hc"] .sg-button.sg-logview__button[aria-expanded="true"] { box-shadow: var(--sg-selection-outline); }
 .sg-logview__up { transform: rotate(180deg); }
 .sg-logview__search { display: flex; align-items: center; gap: 2px; padding: 6px var(--_nest) 6px 12px; border-bottom: 1px solid var(--sg-separator); }
 .sg-logview__search > .sg-search { flex: 1; min-width: 0; margin-inline-end: 6px; }
@@ -214,7 +210,9 @@
   .sg-logview__hit { forced-color-adjust: none; background: Mark; color: MarkText; }
   .sg-logview__hit--active { background: Highlight; color: HighlightText; box-shadow: none; outline: 2px solid CanvasText; }
   .sg-logview__jump-button.sg-button { border: 1px solid ButtonText; }
-  .sg-button.sg-logview__button[aria-pressed="true"], .sg-button.sg-logview__button[aria-expanded="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .sg-button.sg-logview__button[aria-expanded="true"] { --_sg-pressed: Highlight; forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  /* the focus ring is inside the button, so over the Highlight */
+  .sg-button.sg-logview__button:is([aria-pressed="true"], [aria-expanded="true"]):focus-visible { outline-color: HighlightText; }
 }
 
 /* ---------------------------------------------------------------- Message (#13)
@@ -282,12 +280,9 @@
    edge: the bubble's text sits 14 px inside it */
 .sg-message--assistant > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:first-child, > .sg-message-copy:first-child, > .sg-variant-pager:first-child) { margin-inline-start: calc((16px - var(--sg-size-control-sm)) / 2); }
 .sg-message--user > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:last-child, > .sg-message-copy:last-child, > .sg-variant-pager:last-child) { margin-inline-end: calc(14px + (16px - var(--sg-size-control-sm)) / 2); }
-/* plain icon buttons in the secondary colour, a pressed one (feedback) filled, as CodeBlock's wrap toggle (over the
-   plain button's own colours); pressed stays filled under the pointer */
-.sg-message__actions .sg-button--plain.sg-button--icon { color: var(--sg-label-secondary); }
-.sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"] { color: var(--sg-label); background: var(--sg-fill-strong); }
-@media (hover: hover) { .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"]:hover:not(:disabled) { background: var(--sg-fill-strong); } }
-[data-sg-theme$="-hc"] .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"] { box-shadow: var(--sg-selection-outline); }
+/* plain icon buttons in the secondary colour; a pressed button (feedback, or a text action) takes the Button's own
+   pressed look (controls.css, 8.2) */
+.sg-message__actions .sg-button--plain.sg-button--icon:not([aria-pressed="true"]) { color: var(--sg-label-secondary); }
 .sg-message__notice { display: flex; flex-direction: column; align-items: center; max-inline-size: 100%; text-align: center; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label-secondary); overflow-wrap: anywhere; }
 .sg-message__notice-text { max-inline-size: 100%; }
 .sg-message__notice-time { font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); }
@@ -307,11 +302,7 @@
 @media (forced-colors: active) {
   .sg-message__bubble, .sg-message-copy__field { border: 1px solid CanvasText; }
   .sg-message__alert { color: CanvasText; }
-  /* pressed: the system's selection colours, at rest, pressed and under the pointer (over the rules above) */
-  .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"], .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"]:active:not(:disabled) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
-  .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
 }
-@media (forced-colors: active) and (hover: hover) { .sg-message__actions .sg-button--plain.sg-button--icon[aria-pressed="true"]:hover:not(:disabled) { background: Highlight; color: HighlightText; } }
 
 /* ---------------------------------------------------------------- Citation and SourceList (#22)
    A citation is a numbered pill raised in the answer's line, like a superscript, without changing the line's height:
@@ -1388,6 +1379,8 @@
   background: linear-gradient(var(--sg-info-text), var(--sg-info-text)) var(--_tbl-start) top / 3px 100% no-repeat, linear-gradient(var(--_hline), var(--_hline)) left bottom / 100% 1px no-repeat, linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, linear-gradient(var(--_hl-tint), var(--_hl-tint)), var(--_bg); }
 @media (forced-colors: active) {   /* tints and the bar's gradient are dropped: a real border in the text colour */
   .sg-table tbody tr[data-highlighted] > th { border-inline-start: 3px solid CanvasText; padding-inline-start: 9px; }
+  /* a pressed button keeps its own colours (controls.css): its ring, outside it, in the colour of text on the page */
+  .sg-table [data-r] button[aria-pressed="true"]:focus-visible { outline-color: CanvasText; }
 }
 .sg-table tbody tr[aria-selected="true"] > * { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-accent) 9%); }
 .sg-table tbody tr[data-muted] > * { color: var(--sg-label-tertiary); }
