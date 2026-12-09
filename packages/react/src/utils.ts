@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type Ref, type RefCallback, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
 
 export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -72,6 +72,16 @@ export function useControllable<T>(value: T | undefined, defaultValue: T, onChan
     is dropped by it */
 export function chain<E extends { defaultPrevented: boolean }>(app: ((e: E) => void) | undefined, own: (e: E) => void): (e: E) => void {
   return (e) => { app?.(e); if (!e.defaultPrevented) own(e); };
+}
+
+/* React 19 passes an element's ref as a prop; React 18 (a supported peer) keeps it on the element, and React 19 warns
+   when that field is read, so the version decides which one to read */
+const refInProps = Number(version.split('.')[0]) >= 19;
+/** the ref an element was given, for a component that clones it with a ref of its own (Tooltip, HoverCard). A
+    legacy string ref (React 18, class owners only) cannot be merged and is left out, as before */
+export function refOf<T>(el: ReactElement): Ref<T> | undefined {
+  const r: unknown = refInProps ? (el.props as { ref?: unknown }).ref : (el as unknown as { ref?: unknown }).ref;
+  return typeof r === 'function' || (typeof r === 'object' && r !== null) ? (r as Ref<T>) : undefined;
 }
 
 export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
