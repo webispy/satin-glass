@@ -273,7 +273,7 @@ jobs:
               if (m.name !== name) bad.push(`name ${m.name}`);
               if (m.version !== version) bad.push(`version ${m.version}`);
               if (m.gitHead !== sha) bad.push(`gitHead ${m.gitHead}`);
-              /* a dependency, and the peer of a2ui on react, is this version's caret range: a copy of core an app depends on
+              /* a dependency, and the peer of a2ui on react, is the caret range of this version: a copy of core an app depends on
                  itself can be the same one (#395 M4) */
               const caret = name === "@satin-glass/a2ui" ? "@satin-glass/react" : null;
               for (const k of ["dependencies", "peerDependencies", "optionalDependencies"])
