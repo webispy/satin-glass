@@ -98,12 +98,33 @@ export function refOf<T>(el: ReactElement): Ref<T> | undefined {
   return typeof r === 'function' || (typeof r === 'object' && r !== null) ? (r as Ref<T>) : undefined;
 }
 
+/** One ref callback for several refs. React 19 lets a callback ref return a cleanup, called in place of the ref
+    with null: the merged ref returns one that runs each ref's own cleanup, and for a ref without one calls it with
+    null (an object ref is emptied). React 18 warns about a returned function, so there the merged ref returns
+    nothing; React 18 calls it with null, which runs the same cleanups, so an app's ref written for React 19 is
+    cleaned up under 18 too. */
 export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
-  return (node: T) => {
-    for (const r of refs) {
-      if (typeof r === 'function') r(node);
-      else if (r) (r as { current: T | null }).current = node;
+  let detach: (() => void) | null = null;
+  return (node: T | null) => {
+    if (node === null) {
+      if (detach) detach();
+      else for (const r of refs) { if (typeof r === 'function') r(null); else if (r) (r as { current: T | null }).current = null; }
+      return;
     }
+    const undo = refs.map((r): (() => void) | undefined => {
+      if (typeof r === 'function') { const c: unknown = r(node); return typeof c === 'function' ? (c as () => void) : () => { r(null); }; }
+      if (r) { (r as { current: T | null }).current = node; return () => { (r as { current: T | null }).current = null; }; }
+      return undefined;
+    });
+    /* every cleanup runs even if one throws (the component's own refs are let go of), then the first error is thrown */
+    const d = () => {
+      if (detach === d) detach = null;
+      let failed = false, error: unknown;
+      for (const u of undo) { try { u?.(); } catch (e) { if (!failed) { failed = true; error = e; } } }
+      if (failed) throw error;
+    };
+    detach = d;
+    return refInProps ? d : undefined;
   };
 }
 
