@@ -69,8 +69,8 @@
     "react-dom": ">=18.2"
   },
   "dependencies": {
-    "@satin-glass/core": "workspace:*",
-    "@satin-glass/tokens": "workspace:*"
+    "@satin-glass/core": "workspace:^",
+    "@satin-glass/tokens": "workspace:^"
   },
   "devDependencies": {
     "react": "19.3.1",
