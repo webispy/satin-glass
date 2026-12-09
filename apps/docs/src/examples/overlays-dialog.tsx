@@ -8,7 +8,7 @@ export default function Example() {
     <>
       <Button variant="tinted" tone="danger" onClick={() => setOpen(true)}>Delete place…</Button>
       {/* Escape or an action closes it (add dismissible for the scrim too); focus returns to the button */}
-      <Dialog open={open} onClose={() => setOpen(false)} icon={<Trash2 />} tone="danger" title="Delete this place?"
+      <Dialog role="alertdialog" open={open} onClose={() => setOpen(false)} icon={<Trash2 />} tone="danger" title="Delete this place?"
         actions={<>
           <Button variant="neutral" onClick={() => setOpen(false)}>Cancel</Button>
           <Button variant="filled" tone="danger" onClick={() => setOpen(false)}>Delete</Button>

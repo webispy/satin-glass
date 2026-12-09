@@ -5597,8 +5597,8 @@
     "name": "role",
     "type": "\"dialog\" | \"alertdialog\"",
     "required": false,
-    "default": "'alertdialog'",
-    "description": "'alertdialog' for a confirmation that interrupts; 'dialog' for one that does not need an answer at once."
+    "default": "'dialog'",
+    "description": "'dialog' (the default) for a modal task or a message that does not need an answer at once; 'alertdialog' for a confirmation that interrupts and needs one (deleting, discarding)."
    },
    {
     "name": "className",

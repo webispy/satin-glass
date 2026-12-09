@@ -211,7 +211,7 @@ describe('hydration', () => {
       createElement(L.Toaster, null, createElement('p', null, 'Page'), createElement(L.Dialog, { open: true, onClose: () => {}, title: 'Delete the file?' }, 'It cannot be restored.'))));
     try {
       expect(h.recoverable.map(String)).toEqual([]);
-      const dialog = document.body.querySelector<HTMLElement>('[role="alertdialog"]');
+      const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
       expect(dialog).not.toBeNull();
       expect(document.getElementById(dialog!.getAttribute('aria-labelledby')!)?.textContent).toBe('Delete the file?');
       expect(dialog!.closest('.sg-portal')?.getAttribute('data-sg-theme')).toBe('dark');

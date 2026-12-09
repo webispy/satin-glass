@@ -342,10 +342,10 @@ describe('Chip', () => {
 });
 
 describe('Dialog', () => {
-  it('opens as a modal alertdialog, closes on Escape and unmounts after the exit', async () => {
+  it('opens as a modal alertdialog when asked, closes on Escape and unmounts after the exit', async () => {
     function T() {
       const [open, setOpen] = useState(true);
-      return <Dialog open={open} onClose={() => setOpen(false)} title="삭제할까요?" actions={<Button>취소</Button>}>되돌릴 수 없어요.</Dialog>;
+      return <Dialog role="alertdialog" open={open} onClose={() => setOpen(false)} title="삭제할까요?" actions={<Button>취소</Button>}>되돌릴 수 없어요.</Dialog>;
     }
     render(<T />);
     const d = screen.getByRole('alertdialog', { name: '삭제할까요?' });
@@ -354,6 +354,12 @@ describe('Dialog', () => {
     act(() => { fireEvent.keyDown(document, { key: 'Escape' }); });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(document.body.style.overflow).not.toBe('hidden');
+  });
+
+  it('is a dialog with nothing set (0.9; an alertdialog before)', () => {
+    render(<Dialog open onClose={() => {}} title="Settings">Body</Dialog>);
+    expect(screen.getByRole('dialog', { name: 'Settings' }).getAttribute('aria-modal')).toBe('true');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 });
 
@@ -1051,7 +1057,7 @@ describe('Sheet', () => {
     act(() => { trigger.click(); });
     expect(document.activeElement).toBe(screen.getByLabelText('안쪽 칸'));
     act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '안쪽' })).toBeNull());
     expect(screen.getByRole('dialog', { name: '바깥' }).contains(document.activeElement)).toBe(true);   /* left in the sheet (#104) */
     act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

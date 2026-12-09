@@ -72,9 +72,9 @@ describe('nested overlays', () => {
     more.focus(); fireEvent.click(more);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'delete' }));
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-    expect(screen.getByRole('alertdialog').contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     act(() => { fireEvent.keyDown(document, { key: 'Escape' }); });
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement).toBe(more);
   });
 
@@ -94,7 +94,7 @@ describe('nested overlays', () => {
     row.closest('button')!.focus(); fireEvent.click(row);
     await waitFor(() => expect(screen.queryByText('remove')).toBeNull());
     act(() => { fireEvent.keyDown(document, { key: 'Escape' }); });
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement).toBe(share);
   });
 
@@ -1799,7 +1799,7 @@ describe('review follow-ups', () => {
     await waitFor(() => expect(document.activeElement).toBe(item));
     holdAnimations();   /* the menu's 150 ms exit has not ended when Escape closes the dialog */
     fireEvent.click(item);
-    expect(screen.getByRole('alertdialog').contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     act(() => { fireEvent.keyDown(document, { key: 'Escape' }); });
     expect(item.isConnected).toBe(true);
     expect(document.activeElement).toBe(more);
@@ -1930,7 +1930,7 @@ describe('review follow-ups', () => {
     fireEvent.click(item);
     expect(screen.queryByRole('menu')).toBeNull();
     act(() => { fireEvent.keyDown(document, { key: 'Escape' }); });
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement).toBe(more);
   });
 
@@ -2131,7 +2131,7 @@ describe('an open overlay hidden by Suspense and shown again (#79)', () => {
   const hide = async (rerender: (ui: ReactElement) => void, ui: ReactElement) => { gate.hold = true; rerender(ui); await act(async () => {}); };
   const reveal = async (rerender: (ui: ReactElement) => void, ui: ReactElement) => { gate.hold = false; rerender(ui); await act(async () => { gate.wake(); }); };
   const hiddenFromAT = () => [...document.body.children].filter((c) => c.getAttribute('aria-hidden') === 'true').length;
-  const dialogEl = () => (screen.queryByRole('dialog') ?? screen.getByRole('alertdialog'));
+  const dialogEl = () => (screen.queryByRole('dialog')!);
   const overlays: [string, (open: boolean, onClose: () => void) => ReactElement][] = [
     ['Sheet', (open, onClose) => <Sheet open={open} onClose={onClose} title="s">body <button>inside</button></Sheet>],
     ['Drawer', (open, onClose) => <Drawer open={open} onClose={onClose} title="d">body <button>inside</button></Drawer>],
@@ -2212,7 +2212,7 @@ describe('an open overlay hidden by Suspense and shown again (#79)', () => {
     rerender(view(true, false)); await act(async () => {});
     await hide(rerender, view(true, false));
     gate.hold = true; rerender(view(true, true)); await act(async () => {});   /* a dialog opens outside */
-    const other = screen.getByRole('alertdialog');
+    const other = screen.getByRole('dialog');
     expect(other.contains(document.activeElement)).toBe(true);
     (document.activeElement as HTMLElement).blur();   /* the focus on <body> */
     gate.hold = true; rerender(view(false, true)); await act(async () => {});   /* the hidden sheet is closed */
@@ -2279,7 +2279,7 @@ describe('an open overlay hidden by Suspense and shown again (#79)', () => {
     gate.hold = true; rerender(view(false)); await act(async () => {});
     screen.getByRole('button', { name: 'outside' }).focus();
     await reveal(rerender, view(false));
-    const d = screen.queryByRole('dialog') ?? screen.getByRole('alertdialog');
+    const d = screen.queryByRole('dialog')!;
     expect(d.contains(document.activeElement)).toBe(true);
   });
   it('a Menu set aside is not closed by a press on the fallback, nor by its anchor hidden with it', async () => {
@@ -2513,7 +2513,7 @@ describe('nested overlays under Activity (#104)', () => {
         expect(sheetHost().contains(document.activeElement)).toBe(true);   /* the focus in the Sheet, not the Dialog under it */
         expect(sheetHost().getAttribute('aria-hidden')).not.toBe('true');
         /* painted above it too: overlays share one z-index, so the later portal in <body> paints on top */
-        const kids = [...document.body.children], dialogHost = screen.getByRole('alertdialog', { hidden: true }).closest('.sg-portal')!;
+        const kids = [...document.body.children], dialogHost = screen.getByRole('dialog', { name: 'Edit', hidden: true }).closest('.sg-portal')!;
         expect(kids.indexOf(sheetHost())).toBeGreaterThan(kids.indexOf(dialogHost));
         act(() => { fireEvent.keyDown(document, { key: 'Escape' }); });
         expect(closeSheet).toHaveBeenCalledTimes(1);
@@ -2552,7 +2552,7 @@ describe('nested overlays under Activity (#104)', () => {
     rerender(view('hidden', true)); await act(async () => {});
     (document.activeElement as HTMLElement | null)?.blur();   /* the focus on the page */
     rerender(view('visible', true)); await act(async () => {});
-    expect(screen.getByRole('alertdialog', { name: 'Old A', hidden: true }).contains(document.activeElement)).toBe(false);
+    expect(screen.getByRole('dialog', { name: 'Old A', hidden: true }).contains(document.activeElement)).toBe(false);
     esc();
     expect(b).toHaveBeenCalled(); expect(a).not.toHaveBeenCalled();
   });
@@ -2612,7 +2612,7 @@ describe('nested overlays under Activity (#104)', () => {
     rerender(view(true, true)); await act(async () => {});
     expect(screen.getByText('inner')).toBe(document.activeElement);
     rerender(view(true, false)); await act(async () => {}); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    expect(screen.getByRole('alertdialog', { name: 'Outer' }).contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('dialog', { name: 'Outer' }).contains(document.activeElement)).toBe(true);
   });
   for (const both of [false, true]) {
     it(`re-opened during its exit with a Sheet still open inside it${both ? ' (both closed and re-opened)' : ''}, a Dialog stays under its Sheet`, async () => {
@@ -2641,7 +2641,7 @@ describe('nested overlays under Activity (#104)', () => {
     rerender(view(true, true)); await act(async () => {});
     expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true);
     rerender(view(true, false)); await act(async () => {}); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    expect(screen.getByRole('alertdialog', { name: 'Outer' }).contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('dialog', { name: 'Outer' }).contains(document.activeElement)).toBe(true);
   });
   /* the #147 review */
   const held = () => vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({ finished: new Promise(() => {}), cancel() {}, finish() {}, playState: 'running', effect: { getTiming: () => ({ fill: 'both' }) } }) as unknown as Animation);
@@ -2693,11 +2693,11 @@ describe('nested overlays under Activity (#104)', () => {
       const { rerender } = render(view(true, false)); await act(async () => {});
       rerender(view(false, false)); await act(async () => {});   /* A leaving, its Sheet still open */
       rerender(view(false, true)); await act(async () => {});   /* B takes the focus */
-      expect(screen.getByRole('alertdialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
+      expect(screen.getByRole('dialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
       rerender(view(true, true)); await act(async () => {});    /* A again, above B */
       expect(screen.getByRole('dialog', { name: 'S' }).contains(document.activeElement)).toBe(true);
       rerender(view(true, true, false)); await act(async () => {}); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-      expect(screen.getByRole('alertdialog', { name: 'A' }).contains(document.activeElement)).toBe(true);
+      expect(screen.getByRole('dialog', { name: 'A' }).contains(document.activeElement)).toBe(true);
     } finally { anim.mockRestore(); }
   });
   it('a Dialog and two Sheets open at once: the lower Sheet closed, then the upper one, leaves the focus in the Dialog', async () => {
@@ -2712,7 +2712,7 @@ describe('nested overlays under Activity (#104)', () => {
     expect(screen.getByRole('dialog', { name: 'S2' }).contains(document.activeElement)).toBe(true);
     rerender(view(true, false, true)); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     rerender(view(true, false, false)); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    expect(screen.getByRole('alertdialog', { name: 'D' }).contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('dialog', { name: 'D' }).contains(document.activeElement)).toBe(true);
   });
   it('a Menu opened at once with the Popover around it gives the focus to the Popover when it closes, not to the page', async () => {
     const view = (p: boolean, m: boolean) => <><button>page</button>
@@ -2745,11 +2745,11 @@ describe('nested overlays under Activity (#104)', () => {
       <Dialog open={b} onClose={() => {}} title="B" actions={<Button>b ok</Button>} /></>;
     const { rerender } = render(view(false, false)); await act(async () => {});
     rerender(view(true, false)); await act(async () => {});
-    expect(screen.getByRole('alertdialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('dialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
     rerender(view(true, true)); await act(async () => {});
     act(() => screen.getByRole('menuitem', { hidden: true }).focus());   /* the focus in the menu under B */
     rerender(view(true, false)); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    expect(screen.getByRole('alertdialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('dialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
   });
   it('a Menu beside a Popover, opened later from its button, gives the focus back to that button', async () => {
     const view = (m: boolean) => <><button>page</button>
@@ -2828,7 +2828,7 @@ describe('nested overlays under Activity (#104)', () => {
       anchorEl.addEventListener('focus', visits);
       act(() => { fireEvent.keyDown(item, { key: 'Tab' }); });
       expect(visits).not.toHaveBeenCalled();   /* the anchor under the Dialog never had the focus */
-      expect(screen.getByRole('alertdialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
+      expect(screen.getByRole('dialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
     } finally { if (desc) Object.defineProperty(HTMLElement.prototype, 'offsetParent', desc); else delete (HTMLElement.prototype as { offsetParent?: unknown }).offsetParent; }
   });
   it('re-opened during its exit over a Dialog opened meanwhile, with a menu holding the scroll open inside it: the focus goes to the menu\'s first item', async () => {
@@ -2841,7 +2841,7 @@ describe('nested overlays under Activity (#104)', () => {
       const { rerender } = render(view(true, false)); await act(async () => {});
       rerender(view(false, false)); await act(async () => {});
       rerender(view(false, true)); await act(async () => {});
-      expect(screen.getByRole('alertdialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
+      expect(screen.getByRole('dialog', { name: 'B' }).contains(document.activeElement)).toBe(true);
       rerender(view(true, true)); await act(async () => {});
       expect(document.activeElement).toBe(screen.getByRole('menuitem'));
     } finally { anim.mockRestore(); }
