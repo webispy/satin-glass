@@ -5,7 +5,7 @@ import {
 } from 'react';
 import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing } from '@satin-glass/core';
 import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
-import { cx, mergeRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { chain, cx, mergeRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
@@ -578,8 +578,8 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
       aria-disabled={disabled || undefined}
       className={cx('sg-slider', active && 'is-active', keyed && !active && 'is-keyed', className)}
       style={style}
-      onKeyDown={onKey}
       {...rest}
+      onKeyDown={chain(rest.onKeyDown, onKey)}
       onBlur={onBlur}
     >
       <span className="sg-slider__track"><span className="sg-slider__fill" /></span>
@@ -708,7 +708,8 @@ export function SegmentedControl<T extends string>({ options, value, defaultValu
   const stop = tabStop(index, options.length, (i) => !!options[i].disabled);
   return (
     /* the indicator is dragged across the segments: a surface that is swiped away (Drawer) leaves the drag to it */
-    <div ref={box} role="radiogroup" data-sg-nodrag="" className={cx('sg-segmented', size === 'sm' && 'sg-segmented--sm', iconOnly && 'sg-segmented--icons', className)} onKeyDown={(e) => rovingKeys(e, options.length, index, (i) => setV(options[i].value), (i) => !!options[i].disabled)} {...rest}>
+    <div ref={box} role="radiogroup" data-sg-nodrag="" className={cx('sg-segmented', size === 'sm' && 'sg-segmented--sm', iconOnly && 'sg-segmented--icons', className)} {...rest}
+      onKeyDown={chain(rest.onKeyDown, (e) => rovingKeys(e, options.length, index, (i) => setV(options[i].value), (i) => !!options[i].disabled))}>
       <span ref={ind} className="sg-segmented__indicator" aria-hidden="true" />
       {options.map((o, i) => (
         <button key={o.value} type="button" role="radio" data-sg-item aria-checked={i === index} tabIndex={i === stop ? 0 : -1} disabled={o.disabled} className="sg-segmented__item" onClick={() => setV(o.value)}
@@ -906,7 +907,7 @@ function useGrowFallback(el: RefObject<HTMLTextAreaElement | null>, on: boolean)
 }
 
 export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextAreaElement, TextFieldProps | TextAreaFieldProps>(function TextField(props, ref) {
-  const { label, helperText, error, startAdornment, endAdornment, clearable, onClear, fieldClassName, className, id, multiline, disabled, minRows, maxRows, rows, style, ...rest } = props as Omit<TextFieldProps, 'multiline'> & Pick<TextAreaFieldProps, 'minRows' | 'maxRows' | 'rows'> & { multiline?: boolean };
+  const { label, helperText, error, startAdornment, endAdornment, clearable, onClear, fieldClassName, className, id, multiline, disabled, minRows, maxRows, rows, style, 'aria-describedby': describedBy, ...rest } = props as Omit<TextFieldProps, 'multiline'> & Pick<TextAreaFieldProps, 'minRows' | 'maxRows' | 'rows'> & { multiline?: boolean };
   const auto = useStableId('sg-field');
   const m = useMessages();
   const fid = id ?? auto;
@@ -918,8 +919,10 @@ export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextA
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
   const helpId = help ? `${fid}-help` : undefined;
+  /* the app's description first, then the helper text or error: added to, not replaced */
+  const described = cx(describedBy, helpId) || undefined;
   const common = {
-    id: fid, className: 'sg-field__input', disabled, 'aria-invalid': invalid || undefined, 'aria-describedby': helpId,
+    id: fid, className: 'sg-field__input', disabled, 'aria-invalid': invalid || undefined,
   };
   const userOnInput = (rest as { onInput?: (e: never) => void }).onInput;
   const onInput = (e: { currentTarget: { value: string } }) => {
@@ -957,8 +960,8 @@ export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextA
         {startAdornment && <span className="sg-field__adorn">{startAdornment}</span>}
         {multiline
           ? <textarea ref={mergeRefs(ref as React.Ref<HTMLTextAreaElement>, inputRef as React.Ref<HTMLTextAreaElement>)} {...common} className={cx(common.className, max !== undefined && 'sg-field__input--capped')}
-            {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} rows={min} style={{ '--_rows-min': min, '--_rows-max': max, ...style } as CSSProperties} onInput={onInput} />
-          : <input ref={mergeRefs(ref as React.Ref<HTMLInputElement>, inputRef as React.Ref<HTMLInputElement>)} {...common} {...(rest as InputHTMLAttributes<HTMLInputElement>)} style={style} onInput={onInput} />}
+            {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} aria-describedby={described} rows={min} style={{ '--_rows-min': min, '--_rows-max': max, ...style } as CSSProperties} onInput={onInput} />
+          : <input ref={mergeRefs(ref as React.Ref<HTMLInputElement>, inputRef as React.Ref<HTMLInputElement>)} {...common} {...(rest as InputHTMLAttributes<HTMLInputElement>)} aria-describedby={described} style={style} onInput={onInput} />}
         {/* not on a read-only field, whose value is not the reader's to erase */}
         {clearable && !disabled && !rest.readOnly && (filled
           ? <button type="button" className="sg-field__clear" aria-label={m.clear} onClick={clear}><ClearIcon /></button>
@@ -1628,7 +1631,8 @@ export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageContro
   return (
     <div ref={mergeRefs(ref, el, glass ? lightRef : undefined)} role="group" aria-label={label} data-sg-nodrag=""
       className={cx('sg-pagecontrol', glass && cx('sg-pagecontrol--glass', glassClass(onMedia ? 'clear' : 'regular')), onMedia && 'sg-pagecontrol--on-media', className)}
-      onKeyDown={(e) => {
+      {...rest}
+      onKeyDown={chain(rest.onKeyDown, (e) => {
         /* the arrow towards the next dot as drawn: right to left, the row is mirrored */
         const ahead = e.key === 'ArrowRight' || e.key === 'ArrowLeft' ? (e.key === 'ArrowRight') === (getComputedStyle(e.currentTarget).direction !== 'rtl') : null;
         const next = ahead !== null ? p + (ahead ? 1 : -1) : e.key === 'Home' ? 0 : e.key === 'End' ? count - 1 : -1;
@@ -1637,8 +1641,7 @@ export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageContro
         if (next < 0 || next >= count || on.parentElement !== e.currentTarget || !on.classList.contains('sg-pagecontrol__dot')) return;
         e.preventDefault();
         if (next !== p) setP(next);
-      }}
-      {...rest}>
+      })}>
       {Array.from({ length: count }, (_, i) => (
         <button key={i} type="button" tabIndex={i === Math.min(Math.max(p, 0), count - 1) ? tabIndex ?? 0 : -1} className="sg-pagecontrol__dot" aria-current={i === p ? 'true' : undefined} aria-label={m.pageOf(label, i + 1, count)} onClick={() => setP(i)} />
       ))}

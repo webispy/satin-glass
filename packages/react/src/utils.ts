@@ -66,6 +66,14 @@ export function useControllable<T>(value: T | undefined, defaultValue: T, onChan
   return [current, set];
 }
 
+/** An app's event handler, then the component's own: the app's runs first and keeps the component from acting with
+    `preventDefault()` (as MenuItem's onClick). For a handler the component sets on an element that also takes the
+    app's props, so passing one (an `onKeyDown` to log keys) neither replaces the component's keyboard handling nor
+    is dropped by it */
+export function chain<E extends { defaultPrevented: boolean }>(app: ((e: E) => void) | undefined, own: (e: E) => void): (e: E) => void {
+  return (e) => { app?.(e); if (!e.defaultPrevented) own(e); };
+}
+
 export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
   return (node: T) => {
     for (const r of refs) {
