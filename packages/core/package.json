@@ -19,6 +19,7 @@
       "import": "./dist/index.js"
     },
     "./styles.css": "./dist/styles.css",
+    "./styles.min.css": "./dist/styles.min.css",
     "./styles.layer.css": "./dist/styles.layer.css",
     "./css/*": "./dist/css/*"
   },
@@ -35,6 +36,7 @@
     "@satin-glass/tokens": "workspace:^"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "vitest": "5.1.0",
     "jsdom": "31.0.1"
   }

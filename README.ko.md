@@ -18,7 +18,7 @@
 | 경로 | 패키지 | 내용 |
 |---|---|---|
 | `packages/tokens` | `@satin-glass/tokens` | OKLCH 팔레트, 테마 4종(라이트·다크·고대비 2종), 간격·반경·글자·모션 토큰 → `tokens.css`와 TS 값. 빌드할 때 WCAG 대비를 검사한다 |
-| `packages/core` | `@satin-glass/core` | 프레임워크 없는 동작(스프링, 포인터 광택, 물방울 선택 표시, 오버레이 배치·피어남·포커스·레이어 스택, 드래그·길게 누르기)과 컴포넌트 CSS(`styles.css`, 카테고리별 `css/*.css`, `styles.layer.css`) |
+| `packages/core` | `@satin-glass/core` | 프레임워크 없는 동작(스프링, 포인터 광택, 물방울 선택 표시, 오버레이 배치·피어남·포커스·레이어 스택, 드래그·길게 누르기)과 컴포넌트 CSS(`styles.css`, 카테고리별 `css/*.css`, `styles.layer.css`, `styles.min.css`) |
 | `packages/react` | `@satin-glass/react` | React 컴포넌트와 훅. 카테고리별 진입점(`/controls`, `/data` …)과 코어의 CSS를 함께 싣는다 |
 | `packages/a2ui` | `@satin-glass/a2ui` (실험 단계) | A2UI 에이전트 화면(프로토콜 v1.0·v0.9.1, 기본 카탈로그)을 Satin Glass 컴포넌트로 그린다. 문서의 A2UI 페이지가 이 패키지를 쓴다 |
 | `apps/docs` | — | 문서 사이트(Vite). 소개, 테마를 바꿔 가며 만져 보는 데모 갤러리, 모든 컴포넌트의 옵션과 명세를 담은 레퍼런스 |
@@ -73,6 +73,7 @@ import { DataTable, LineChart } from '@satin-glass/react/data';
 
 - 카테고리 CSS는 `foundation.css`만 맨 먼저 오면 나머지 순서는 상관없다. e2e(`css-split`)가 모든 문서 페이지에서 순서를 뒤집어 불러와도, 카테고리마다 위 표의 CSS만 불러와도 계산된 스타일이 전체 파일과 같은지 확인한다.
 - **CSS 레이어**: 앱에서 CSS 레이어 순서를 직접 정하는 경우(유틸리티 CSS 프레임워크 등)에는 `@satin-glass/react/styles.layer.css`를 쓴다. 전체가 `@layer satin-glass` 안에 들어 있어, 레이어 밖 앱 스타일이 명시도와 상관없이 우선한다. 카테고리 파일은 `@import '@satin-glass/react/css/controls.css' layer(satin-glass);`처럼 직접 레이어에 넣는다.
+- **번들러 없이**: `<link>` 태그나 CDN으로 불러올 때는 `@satin-glass/react/styles.min.css`를 쓴다. `styles.css`를 minify한 파일로, 둘 다 gzip으로 압축하면 크기가 절반이 안 되고, `styles.css`를 가리키는 소스맵이 있다. 번들러는 `styles.css`를 직접 minify한다.
 - **React 없이**: `@satin-glass/tokens/tokens.css`(CSS 변수)와 `@satin-glass/core`(스프링, 포인터 광택, 물방울 선택 표시, 오버레이 배치)를 쓴다. 같은 CSS는 `@satin-glass/core/styles.css`와 `@satin-glass/core/css/*`에도 있다.
 - 모든 패키지는 버전을 같이 올린다.
 
