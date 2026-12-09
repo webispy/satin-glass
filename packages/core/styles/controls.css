@@ -356,6 +356,8 @@ textarea.sg-field__input {
 .sg-chip-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sg-chip-group__label { font-size: 13px; line-height: 18px; font-weight: 620; color: var(--sg-label-secondary); }
 .sg-chip-group__chips { display: flex; flex-wrap: wrap; gap: var(--sg-space-2); }
+/* a required group left empty by a submit: the message under the chips, as a field's help in its error colour */
+.sg-chip-group__error { font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); color: var(--sg-danger-text); }
 .sg-chip { max-width: 100%; }
 .sg-chip__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sg-chip svg { width: 16px; height: 16px; }

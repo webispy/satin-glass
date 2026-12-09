@@ -10,7 +10,8 @@
    Home / End go to the ends, typing digits or letters jumps to the first row that starts with them. */
 import { createContext, forwardRef, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, drag, loop, motionFor, motionOf, prefersReducedMotion, type Placement } from '@satin-glass/core';
-import { cx, mergeRefs, pickerName, startsWithTyped, useLabelText, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, mergeRefs, pickerName, startsWithTyped, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
@@ -509,6 +510,15 @@ export type TimePickerProps = Omit<TimeWheelProps, 'rows' | 'onCommit' | 'classN
   disabled?: boolean;
   /** submits HH:mm with forms */
   name?: string;
+  /** the form will not submit while no time is chosen (a draft on the wheels that was not taken does not count):
+      the field then shows `requiredMessage` as its error, until one is chosen or the form is reset */
+  required?: boolean;
+  /** what a required field left empty says when its form is submitted (default "Choose a time"; "시간을 선택하세요"
+      in Korean, from the field's locale) */
+  requiredMessage?: string;
+  /** the id of the form it belongs to (it submits, validates and resets with it), for a field outside its `<form>`
+      (the HTML `form` attribute; default: the form it is in) */
+  form?: string;
   /** the time the wheels open on while there is no value yet (default: now, rounded up to minuteStep) */
   openTo?: string;
   placement?: Placement;
@@ -522,14 +532,14 @@ const ClockIcon = () => (
 /** A field that opens time wheels in an anchored panel. The wheels change a draft, shown in the field while the panel
     is open once a wheel has moved (an empty field keeps its placeholder until then); Done or Enter takes it (onChange
     fires once), Cancel or Escape drops the draft and keeps the time as it was (or none). Leaving the panel otherwise (a
-    click outside, or Tab past its last stop or Shift+Tab before its first, as from a popover) takes the draft once a
+    click outside other than on the form's reset button, or Tab past its last stop or Shift+Tab before its first, as from a popover) takes the draft once a
     wheel has moved it, and drops one still where it opened: opening an empty field and clicking away leaves it empty.
     Opening without a value starts the draft at `openTo` (or now); focus starts on the hour wheel, whatever side of it
     the locale puts the period. */
 export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePickerProps>(function TimePicker(
-  { value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error, disabled, name, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel }, ref,
+  { value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel }, ref,
 ) {
-  const [v, setV] = useControllable<string | null>(value, defaultValue, onChange as (x: string | null) => void);
+  const [v, setV, resetV] = useResettable<string | null>(value, defaultValue, onChange as (x: string | null) => void);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -543,8 +553,10 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   const commit = () => { if (draft && draft !== v) setV(draft); setOpen(false); };
   const cancel = () => setOpen(false);
   const leave = () => (draft !== opened.current ? commit() : cancel());
+  /* set below, from the form side: a press on the form's reset button (the reset drops the draft) */
+  const pressingReset = useRef<() => boolean>(() => false);
   /* Escape cancels; a click outside or Tab out of the panel takes the draft once a wheel has moved it */
-  const { panel, mounted } = useAnchored(open, trigger.current, placement, (r) => (r === 'escape' ? cancel() : leave()), (p) => {
+  const { panel, mounted } = useAnchored(open, trigger.current, placement, (r) => (r === 'escape' ? cancel() : pressingReset.current() ? undefined : leave()), (p) => {
     /* the hour, also where the period comes first (오전 7:30): digits typed at once go to it */
     (p.querySelector<HTMLElement>('.sg-wheel:not(.sg-wheel--period) > [role="spinbutton"]') ?? p).focus({ preventScroll: true });
   }, { tab: 'edge' });
@@ -556,8 +568,18 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
     opened.current = toTimeString(t.h, t.m);
     setDraft(opened.current);
   };
+  const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
+    control: trigger, required, form, disabled, filled: parse(v) != null, message: requiredMessage?.trim() || L.labels.required,
+    /* the draft goes too: a reset is not a choice */
+    onReset: () => { resetV(); setDraft(null); setOpen(false); },
+  });
+  pressingReset.current = pressing;
+  /* the app's error first; else a required field left empty by a submit says so */
+  const error = errorProp || missing;
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
+  /* a button cannot say it is required (aria-required): its description does */
+  const describedBy = cx(help ? `${fid}-help` : undefined, required ? `${fid}-req` : undefined) || undefined;
   /* the field shows the draft once a wheel has moved it: until then the value (or the placeholder), which is what a
      click outside or Tab away would leave */
   const t = parse(open && draft !== opened.current ? draft : v);
@@ -568,17 +590,19 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
         {label && <span ref={labelEl} id={n.labelId} className="sg-field__label">{label}</span>}
         {n.own !== null && <span id={n.nameId} hidden>{n.own}</span>}
-        <button ref={mergeRefs(ref, trigger)} id={fid} type="button" className="sg-select" disabled={disabled}
+        <button ref={mergeRefs(ref, trigger)} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
-          aria-invalid={invalid || undefined} aria-describedby={help ? `${fid}-help` : undefined}
+          aria-invalid={invalid || undefined} aria-describedby={describedBy}
           onClick={() => { if (open) leave(); else { start(); setOpen(true); } }}>
           <span className="sg-select__value" id={n.valueId}>{t ? <span className="sg-time-value">{L.format(t.h, t.m)}</span> : <span className="sg-select__placeholder">{placeholder ?? L.labels.placeholder}</span>}</span>
           <ClockIcon />
         </button>
         {help && <span id={`${fid}-help`} className="sg-field__help">{help}</span>}
+        {required && <span id={`${fid}-req`} hidden>{messagesFor(locale).required}</span>}
       </div>
       {/* a disabled field submits nothing, as a disabled native control */}
-      {name && <input type="hidden" name={name} value={v ?? ''} disabled={disabled} />}
+      {name && <input type="hidden" name={name} form={form} value={v ?? ''} disabled={disabled} />}
+      {formNodes}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-timepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>

@@ -5,6 +5,7 @@ import {
 } from 'react';
 import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing } from '@satin-glass/core';
 import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
+import { useFormField } from './form-field';
 import { chain, cx, InTooltip, mergeRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -1119,6 +1120,15 @@ export type ChipGroupProps<T extends string = string> = Omit<HTMLAttributes<HTML
   onChange?: (value: T) => void;
   /** submitted with forms as `name=value` while a chip is chosen (and neither it nor the group is disabled) */
   name?: string;
+  /** the form will not submit while no chip is chosen: the group then shows `requiredMessage` under the chips, until
+      one is chosen or the form is reset. A group with no chip that can be chosen is not checked */
+  required?: boolean;
+  /** what a required group with no chip chosen says when its form is submitted (default "Choose an option";
+      "항목을 선택하세요" in Korean, from the ThemeProvider's locale) */
+  requiredMessage?: string;
+  /** the id of the form it belongs to (it submits, validates and resets with it), for a group outside its `<form>`
+      (the HTML `form` attribute; default: the form it is in) */
+  form?: string;
   /** every chip is shown but cannot be newly chosen, with the chosen one kept; the group takes no focus */
   disabled?: boolean;
 };
@@ -1127,7 +1137,7 @@ export type ChipGroupProps<T extends string = string> = Omit<HTMLAttributes<HTML
     forward in order) and Space or Enter chooses the focused chip. Choosing the chosen chip again keeps it. Give it a
     name: `label`, `aria-label` or `aria-labelledby`. A value not in `options` (one hidden by a filter, say) leaves no
     chip chosen and is kept. */
-export function ChipGroup<T extends string = string>({ options, label, value, defaultValue, onChange, name, disabled, className, onKeyDown, ...props }: ChipGroupProps<T>) {
+export function ChipGroup<T extends string = string>({ options, label, value, defaultValue, onChange, name, required, requiredMessage, form, disabled, className, onKeyDown, ...props }: ChipGroupProps<T>) {
   /* the group is never a tab stop of its own (its chips are), whatever an untyped caller passes */
   const { tabIndex: _tab, ...rest } = props as typeof props & { tabIndex?: number };
   const controlled = value !== undefined;
@@ -1144,21 +1154,19 @@ export function ChipGroup<T extends string = string>({ options, label, value, de
     if (!controlled) setInner(o.value);
     onChange?.(o.value);
   };
-  /* a reset of the form it is in goes back to the default, unless the app cancelled it (controlled: the app's). Heard
-     on the group's own root (the document, or a shadow root, which a reset does not leave) */
-  const defaultRef = useRef(defaultValue); defaultRef.current = defaultValue;
-  useEffect(() => {
-    const host = root.current?.getRootNode() as Document | ShadowRoot | undefined;
-    if (controlled || !host) return;
-    const timers = new Set<ReturnType<typeof setTimeout>>();
-    const reset = (e: Event) => {
-      if (!root.current || e.target !== root.current.closest('form')) return;
-      const id = setTimeout(() => { timers.delete(id); if (!e.defaultPrevented) setInner(defaultRef.current ?? null); });
-      timers.add(id);
-    };
-    host.addEventListener('reset', reset, true);
-    return () => { host.removeEventListener('reset', reset, true); timers.forEach(clearTimeout); };
-  }, [controlled]);
+  const chosen = at >= 0 && !off(at) ? options[at] : undefined;
+  const m = useMessages();
+  const errorId = useStableId('sg-chip-group-e');
+  /* the form it belongs to is told by a hidden <output> (it takes `form`), there with or without chips */
+  const owner = useRef<HTMLOutputElement>(null);
+  const none = options.every((_, i) => off(i));
+  /* a reset of the form it belongs to goes back to the default, unless the app cancelled it (controlled: the app's) */
+  const { missing, nodes: formNodes } = useFormField({
+    control: owner, required, form, disabled: disabled || none, filled: chosen !== undefined, message: requiredMessage?.trim() || m.chooseRequired,
+    /* a failed submit focuses the group's tab stop (with no chip to choose, it is not checked: `none` above) */
+    focus: () => root.current?.querySelector<HTMLButtonElement>('.sg-chip-group__chips > [role="radio"][tabindex="0"]')?.focus(),
+    onReset: () => { if (!controlled) setInner(defaultValue ?? null); },
+  });
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(e);
     if (e.defaultPrevented || disabled) return;
@@ -1185,10 +1193,11 @@ export function ChipGroup<T extends string = string>({ options, label, value, de
   /* the name: the caller's aria-labelledby, then its aria-label, then the caption; blank ones count as absent */
   const by = rest['aria-labelledby']?.trim() ? rest['aria-labelledby'] : undefined;
   const named = by ?? (rest['aria-label']?.trim() ? undefined : label != null && label !== false ? captionId : undefined);
-  const chosen = at >= 0 && !off(at) ? options[at] : undefined;
   return (
     <div ref={root} role="radiogroup" className={cx('sg-chip-group', className)} {...rest}
-      aria-label={rest['aria-label']?.trim() ? rest['aria-label'] : undefined} aria-labelledby={named} aria-disabled={disabled || undefined} onKeyDown={keys}>
+      aria-label={rest['aria-label']?.trim() ? rest['aria-label'] : undefined} aria-labelledby={named} aria-disabled={disabled || undefined} onKeyDown={keys}
+      aria-required={required ? true : rest['aria-required']} aria-invalid={missing ? true : rest['aria-invalid']}
+      aria-describedby={cx(rest['aria-describedby'], missing && errorId) || undefined} data-invalid={missing ? true : (rest as { 'data-invalid'?: unknown })['data-invalid'] as boolean | undefined}>
       {label != null && label !== false && <span id={captionId} className="sg-chip-group__label">{label}</span>}
       <div className="sg-chip-group__chips">
         {options.map((o, i) => (
@@ -1196,7 +1205,10 @@ export function ChipGroup<T extends string = string>({ options, label, value, de
             icon={o.icon == null || o.icon === false ? undefined : isValidElement<{ 'aria-hidden'?: boolean }>(o.icon) ? cloneElement(o.icon, { 'aria-hidden': true }) : <span aria-hidden="true">{o.icon}</span>}>{o.label}</Chip>
         ))}
       </div>
-      {name !== undefined && chosen && <input type="hidden" name={name} value={chosen.value} />}
+      {missing && <span id={errorId} className="sg-chip-group__error">{missing}</span>}
+      {name !== undefined && chosen && <input type="hidden" name={name} form={form} value={chosen.value} />}
+      <output ref={owner} hidden form={form} />
+      {formNodes}
     </div>
   );
 }
