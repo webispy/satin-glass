@@ -599,6 +599,15 @@ for (const reduced of [false, true]) {
       };
       const after = async (el, n) => { const out = []; for (let i = 0; i < n; i++) { await frame(); out.push(el.isConnected ? box(el) : null); } return out; };`;
     const run = (body) => p.evaluate(`(async () => { ${page} ${body} })()`);
+    /* re-opened, the panel's spring is drawn frame by frame, and a stalled runner (WebKit on a CI runner, #113) draws
+       none for 3 s and more: wait, frame by frame and up to 10 s, for the panel to have no motion of its own left
+       (none running, about to start, or held: a held exit should have been cancelled by the press), then for the page
+       to be still. Whether it came to rest is part of the check: '' when it did, else what never ended */
+    const restOpen = async () => {
+      const ended = await pw.until(p, (sel) => { const el = document.querySelector(sel); return !el || !el.getAnimations().some((a) => a.pending || a.playState === 'running' || a.playState === 'paused'); }, panelSel, { max: 10000 });
+      const still = await settle(p);
+      return !ended ? 'the panel still moving, or held, after 10 s' : !still ? 'the page never settled' : '';
+    };
     await run('btn().click();'); await settle(p, 900);
     const rest = await run('return box(panel());');
     const away = (a) => Math.abs(a.top - rest.top) + Math.abs(a.left - rest.left);
@@ -615,7 +624,7 @@ for (const reduced of [false, true]) {
       btn().click(); await handled(); const s0 = box(el), handed = handedOver(el, held), path = [];
       for (let i = 0; i < 10; i++) { await frame(); path.push(box(el)); }
       return { at, s0, handed, path, same: panel() === el };`);
-    await settle(p, 1200);
+    const unrested = await restOpen();
     const back = await run('const el = panel(); return el && box(el);');
     /* it starts where it was (not back offscreen, not at rest at once), and the ten frames after go its way: never
        further out than the spring's carry past where it turned, and nearer rest (or more opaque) by the tenth */
@@ -623,10 +632,10 @@ for (const reduced of [false, true]) {
     const handoff = turn.at && turn.same && turn.handed && same(turn.s0, turn.at) && (reduced
       ? last.opacity > turn.s0.opacity
       : Math.max(...turn.path.map(away)) <= away(turn.s0) * 1.3 + 2 && away(last) < away(turn.s0));
-    const rests = back && Math.abs(back.top - rest.top) <= 1 && Math.abs(back.left - rest.left) <= 1 && back.opacity === 1 && back.transform === 'none' && !back.inline;
+    const rests = !unrested && back && Math.abs(back.top - rest.top) <= 1 && Math.abs(back.left - rest.left) <= 1 && back.opacity === 1 && back.transform === 'none' && !back.inline;
     const show = (b) => b && +(reduced ? b.opacity : away(b)).toFixed(2);
     ok(`${name}: re-opened mid-exit it turns round from where it is and ends open${tag}`, handoff && rests,
-      JSON.stringify(turn.missed ? { missed: turn.missed, back } : { at: show(turn.at), start: show(turn.s0), handed: turn.handed, path: turn.path?.map(show), same: turn.same, back }));
+      JSON.stringify(turn.missed ? { missed: turn.missed, back } : { at: show(turn.at), start: show(turn.s0), handed: turn.handed, path: turn.path?.map(show), same: turn.same, back, ...(unrested && { unrested }) }));
     if (back) { await p.keyboard.press('Escape'); await settle(p, 900); }
     if (reduced) {
       /* closed mid-fade-in: the fade out goes on from the opacity it had reached, not from full */
@@ -713,11 +722,11 @@ for (const reduced of [false, true]) {
       await run('if (window.__sgOwn) Element.prototype.animate = window.__sgOwn;').catch(() => {});
     }
     if (going.missed === 'no exit' && away(going) <= 40) going = { ...going, missed: null, stayed: true };
-    if (!going.missed) await settle(p, 1200);
+    const swipeRest = going.missed ? '' : await restOpen();
     const swiped = going.missed ? null : await run('return { ...box(panel()), probe: panel().dataset.probe };');
     ok(`${name}: swiped away and re-opened as it leaves, it ends open where it rests`,
-      !going.missed && !going.stayed && away(going) > 100 && swiped.probe === '1' && Math.abs(swiped.top - rest.top) <= 1 && Math.abs(swiped.left - rest.left) <= 1 && swiped.transform === 'none' && !swiped.inline,
-      JSON.stringify(going.stayed ? { stayed: 'no exit started after the release', going: away(going) } : going.missed ? { missed: `${going.missed} after the release`, going: going.top == null ? null : away(going) } : { going: away(going), anims: going.anims, swiped }));
+      !going.missed && !going.stayed && !swipeRest && away(going) > 100 && swiped.probe === '1' && Math.abs(swiped.top - rest.top) <= 1 && Math.abs(swiped.left - rest.left) <= 1 && swiped.transform === 'none' && !swiped.inline,
+      JSON.stringify(going.stayed ? { stayed: 'no exit started after the release', going: away(going) } : going.missed ? { missed: `${going.missed} after the release`, going: going.top == null ? null : away(going) } : { going: away(going), anims: going.anims, swiped, ...(swipeRest && { unrested: swipeRest }) }));
     await p.keyboard.press('Escape'); await settle(p, 900);
   }
   await p.context().close();
@@ -820,7 +829,9 @@ for (const reduced of [false, true]) {
     await p.goto(U(id));
     /* measured once the page's own content is there: the loading page (an empty .docs__page) is never too wide */
     if (!(await pw.until(p, () => !!document.querySelector('.docs__page:not(:empty)'), null, { max: 10000 }))) { wide.push(`${id} (never mounted)`); continue; }
-    if (!(await settle(p, 450))) { wide.push(`${id} (never settled)`); continue; }
+    /* up to 10 s: a heavy page (the dashboard's charts) on a stalled runner draws no frame for 3 s and more (WebKit on
+       a CI runner, #113); one that is still moving by then is reported, not measured */
+    if (!(await pw.quiet(p, { max: 10000 }))) { wide.push(`${id} (never settled)`); continue; }
     const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (o > 1) wide.push(`${id} +${o}`);
   }
@@ -850,11 +861,18 @@ for (const reduced of [false, true]) {
 /* ---------------------------------------------------------------- a panel in a scroll area is clipped like its anchor */
 {
   const q = await b.newPage({ viewport: { width: 1280, height: 1100 } });
-  await q.goto(`${pw.GALLERY}/?mode=light#/showcase`); await q.waitForTimeout(800);
+  /* the showcase mounted (up to 10 s: a stalled runner, #113, can take longer than the 800 ms slept here before) */
+  /* what it needs missing (the page, the popover): one failed check, and the suite goes on to the next block */
+  show: {
+  await q.goto(`${pw.GALLERY}/?mode=light#/showcase`);
+  if (!(await pw.until(q, () => !!document.querySelector('.phone .phone__screen'), null, { max: 10000 }))) { ok('a popover in a scrolling phone screen: the showcase page mounts', false, 'no .phone__screen in 10 s'); break show; }
+  await pw.quiet(q);
   await q.evaluate(() => document.querySelector('.phone').scrollIntoView({ block: 'center' }));
   const scr = q.locator('.phone__screen');
-  await scr.evaluate((e) => { e.scrollTop = e.scrollHeight; }); await q.waitForTimeout(300);
-  await q.getByRole('button', { name: '하늘 호수 정보' }).click(); await q.waitForTimeout(600);
+  await scr.evaluate((e) => { e.scrollTop = e.scrollHeight; }); await pw.quiet(q);
+  await q.getByRole('button', { name: '하늘 호수 정보' }).click();
+  if (!(await pw.until(q, () => !!document.querySelector('.sg-portal .sg-popover'), null, { max: 5000 }))) { ok('a popover in a scrolling phone screen: it opens', false, 'no popover in 5 s'); break show; }
+  await pw.quiet(q);
   const look = () => q.evaluate(() => {
     const sr = document.querySelector('.phone__screen').getBoundingClientRect(), pop = document.querySelector('.sg-portal .sg-popover');
     const r = pop.getBoundingClientRect(), cs = getComputedStyle(pop), v = (/inset\(([^)]*)\)/.exec(cs.clipPath)?.[1] ?? '0px').split(/\s+/).map(parseFloat);
@@ -870,9 +888,12 @@ for (const reduced of [false, true]) {
   seen.push(await look());
   ok('a popover in a scrolling phone screen goes under its edge, never out of the frame', seen.every((x) => x.inside) && seen.some((x) => !x.hidden && x.bottom < x.sBottom + 1 && x.bottom > x.sBottom - 200), JSON.stringify(seen.map((x) => [Math.round(x.top), Math.round(x.bottom), x.hidden])));
   ok('…and is hidden (no invisible clicks) once it is all out of view', seen.at(-1).hidden, JSON.stringify(seen.at(-1)));
-  await scr.evaluate((e) => { e.scrollTop = e.scrollHeight; }); await q.waitForTimeout(200);
+  await scr.evaluate((e) => { e.scrollTop = e.scrollHeight; });
+  await pw.until(q, () => { const pop = document.querySelector('.sg-portal .sg-popover'); return !pop || getComputedStyle(pop).visibility !== 'hidden'; }, null, { max: 5000 }); await pw.quiet(q);
+  if (!(await q.evaluate(() => !!document.querySelector('.sg-portal .sg-popover')))) { ok('…and comes back whole when its anchor scrolls back', false, 'the popover closed'); break show; }
   const back = await look();
   ok('…and comes back whole when its anchor scrolls back', !back.hidden && back.inside, JSON.stringify(back));
+  }
   await q.close();
 }
 /* ---------------------------------------------------------------- no width of their own: a divider and a slider fill a
