@@ -196,7 +196,9 @@ const atJump = (p, sel) => p.evaluate((sel) => {
   const t1 = await p.evaluate((s) => { const l = document.querySelector(s), c = l.querySelector('.sg-messagelist__clear')?.offsetHeight ?? 0; return { top: l.scrollTop, dist: l.scrollHeight - c - l.clientHeight - l.scrollTop, jump: l.hasAttribute('data-jump') }; }, listSel);
   ok('near the end: Jump to latest shows, the list 24-60 px from the end of the messages', t1.jump && t1.dist > 24 && t1.dist <= 61, JSON.stringify(t1));
   let clicked = true;
-  await p.locator(`${DEMO} .sg-messagelist__jump-button`).click({ timeout: 3000 }).catch(() => { clicked = false; });
+  /* up to 10 s: Playwright's click waits for the button to be stable over two frames, and a stalled runner (WebKit on a
+     CI runner, #113) draws none for 3 s and more */
+  await p.locator(`${DEMO} .sg-messagelist__jump-button`).click({ timeout: 10000 }).catch(() => { clicked = false; });
   await settle(p, 400);
   const end = await measure(p, DEMO);
   ok('near the end, a locator click on Jump to latest lands (its scroll into view leaves the list): at the end', clicked && end.atEnd <= 1 && !end.jump, JSON.stringify({ t1, clicked, atEnd: end.atEnd }));
@@ -745,6 +747,37 @@ ok('no page errors', errs.length === 0, errs.join(' | '));
 /* at 390 px, Jump to latest takes the place of the chips above the card: the two fades in turn, never both drawn
    (#302: they overlapped for 30–200 ms), when the reader leaves the end and when they come back. Held at chosen times
    (pw.SCRUB), not by frames */
+/* page side: start the turn (`go`) and catch its fades as they are made. They start together, in the commit that
+   swaps the two, so they are taken in that commit's DOM writes (a MutationObserver), before any frame: a runner that
+   then draws nothing for longer than the chips' 140 ms fade (WebKit on a CI runner, #113) would otherwise drop it
+   before the first frame read it. Each frame is looked at too, up to 1.5 s */
+const CATCH = String(function catchTurn(root, scrub, go) {
+  return new Promise((done) => {
+    let ended = false;
+    const t0 = performance.now();
+    /* both sides' fades (the chips' and Jump's), taken as they start: `late` when they had run before they were
+       caught (by a frame after a stall), as the times scrub holds them at then start from where each one was made,
+       and a split start would not show; `missed` when one side never had one */
+    const look = (last) => {
+      if (ended) return;
+      const a = root.querySelector('.sg-composer-dock__above'), j = root.querySelector('.sg-messagelist__jump-button');
+      const fa = a ? a.getAnimations() : [], fj = j ? j.getAnimations() : [];
+      if ((!fa.length || !fj.length) && !last) return;
+      ended = true; mo.disconnect();
+      if (!fa.length || !fj.length) { done({ missed: `fades: chips ${fa.length}, Jump ${fj.length}` }); return; }
+      const anims = [...fa, ...fj], late = anims.some((x) => (x.currentTime ?? 0) > 1);
+      done({ late, xs: scrub(anims, () => [+getComputedStyle(a).opacity, +getComputedStyle(j).opacity]) });
+    };
+    const mo = new MutationObserver(() => look(false));
+    mo.observe(root, { attributes: true, childList: true, subtree: true });
+    go();
+    /* a change that writes nothing to the dock (a :focus-within one) is looked at after the press's own microtasks */
+    Promise.resolve().then(() => Promise.resolve()).then(() => look(false));
+    const tick = () => { look(performance.now() - t0 >= 1500); if (!ended) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    setTimeout(() => look(true), 3000);   /* no frames at all: the cap still holds */
+  });
+});
 {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
   const p = await ctx.newPage();
@@ -755,26 +788,18 @@ ok('no page errors', errs.length === 0, errs.join(' | '));
   await d.locator('.sg-composer-dock__above').waitFor();
   await d.scrollIntoViewIfNeeded();
   await settle(p, 400);
-  const turn = (away) => d.evaluate((root, [src, away]) => new Promise((done) => {
-    const scrub = new Function(`return ${src}`)();
+  /* once both have started (the button comes into the page, or starts to leave) */
+  const turn = (away) => d.evaluate((root, [src, catchSrc, away]) => {
+    const scrub = new Function(`return ${src}`)(), catchTurn = new Function(`return ${catchSrc}`)();
     const l = root.querySelector('.sg-messagelist');
-    if (away) { l.scrollTop = Math.max(0, l.scrollTop - 400); l.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true })); } else l.scrollTop = l.scrollHeight;
-    /* once both have started (the button comes into the page, or starts to leave) */
-    const t0 = performance.now();
-    const look = () => {
-      const a = root.querySelector('.sg-composer-dock__above'), j = root.querySelector('.sg-messagelist__jump-button');
-      const anims = [...(a ? a.getAnimations() : []), ...(j ? j.getAnimations() : [])];
-      if ((anims.length < 2 || !j) && performance.now() - t0 < 1500) { requestAnimationFrame(look); return; }
-      done(scrub(anims, () => [+getComputedStyle(a).opacity, +getComputedStyle(j).opacity]));
-    };
-    requestAnimationFrame(look);
-  }), [pw.SCRUB, away]);
+    return catchTurn(root, scrub, () => { if (away) { l.scrollTop = Math.max(0, l.scrollTop - 400); l.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true })); } else l.scrollTop = l.scrollHeight; });
+  }, [pw.SCRUB, CATCH, away]);
   for (const away of [true, false]) {
-    const xs = await turn(away);
+    const { xs = [], late, missed } = await turn(away);
     const both = xs.filter(([a, j]) => a > 0.05 && j > 0.05);
     const [from, to] = away ? [[1, 0], [0, 1]] : [[0, 1], [1, 0]];
     ok(`390 px, ${away ? 'leaving the end' : 'back at the end'}: the chips and Jump to latest fade in turn, never both drawn`,
-      both.length === 0 && Math.abs(xs[0][0] - from[0]) < 0.1 && Math.abs(xs.at(-1)[0] - to[0]) < 0.1 && Math.abs(xs.at(-1)[1] - to[1]) < 0.1, JSON.stringify(xs.filter((_, i) => i % 5 === 0)));
+      !missed && !late && both.length === 0 && Math.abs(xs[0][0] - from[0]) < 0.1 && Math.abs(xs.at(-1)[0] - to[0]) < 0.1 && Math.abs(xs.at(-1)[1] - to[1]) < 0.1, missed ?? `${late ? 'caught late: ' : ''}${JSON.stringify(xs.filter((_, i) => i % 5 === 0))}`);
     await settle(p, 500);
   }
   /* Jump to latest showing above the column while a chip holds the focus; the focus leaves the chips: they fade out
@@ -785,21 +810,13 @@ ok('no page errors', errs.length === 0, errs.join(' | '));
     await d.evaluate((root) => { const l = root.querySelector('.sg-messagelist'); l.scrollTop = Math.max(0, l.scrollTop - 400); l.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true })); });
     await settle(p, 600);
     const before = await d.evaluate((root) => { const a = root.querySelector('.sg-composer-dock__above'), j = root.querySelector('.sg-messagelist__jump-button'); return [+getComputedStyle(a).opacity, j ? +getComputedStyle(j).opacity : -1]; });
-    const xs = await d.evaluate((root, src) => new Promise((done) => {
-      const scrub = new Function(`return ${src}`)();
-      root.ownerDocument.activeElement.blur();
-      const t0 = performance.now();
-      const look = () => {
-        const a = root.querySelector('.sg-composer-dock__above'), j = root.querySelector('.sg-messagelist__jump-button');
-        const anims = [...(a ? a.getAnimations() : []), ...(j ? j.getAnimations() : [])];
-        if ((anims.length < 2 || !j) && performance.now() - t0 < 1500) { requestAnimationFrame(look); return; }
-        done(scrub(anims, () => [+getComputedStyle(a).opacity, +getComputedStyle(j).opacity]));
-      };
-      requestAnimationFrame(look);
-    }), pw.SCRUB);
+    const { xs = [], late, missed } = await d.evaluate((root, [src, catchSrc]) => {
+      const scrub = new Function(`return ${src}`)(), catchTurn = new Function(`return ${catchSrc}`)();
+      return catchTurn(root, scrub, () => root.ownerDocument.activeElement.blur());
+    }, [pw.SCRUB, CATCH]);
     const both = xs.filter(([a, j]) => a > 0.05 && j > 0.05);
     ok('390 px, Jump to latest above the column, the focus leaves the chips: they fade out first, then Jump fades in in their place, never both drawn',
-      before[0] > 0.95 && before[1] > 0.95 && both.length === 0 && xs.at(-1)[0] < 0.05 && xs.at(-1)[1] > 0.95, JSON.stringify({ before, xs: xs.filter((_, i) => i % 5 === 0) }));
+      !missed && !late && before[0] > 0.95 && before[1] > 0.95 && both.length === 0 && xs[0][0] > 0.95 && xs.at(-1)[0] < 0.05 && xs.at(-1)[1] > 0.95, JSON.stringify({ before, missed, late, xs: xs.filter((_, i) => i % 5 === 0) }));
     await d.evaluate((root) => { const l = root.querySelector('.sg-messagelist'); l.scrollTop = l.scrollHeight; });
     await settle(p, 600);
   }
@@ -816,9 +833,11 @@ ok('no page errors', errs.length === 0, errs.join(' | '));
       const tick = () => {
         const st = getComputedStyle(j);
         seen.push([+(j.getBoundingClientRect().top - top0).toFixed(1), st.visibility, +(+st.opacity).toFixed(2), root.ownerDocument.activeElement === j]);
-        if (performance.now() - t0 < 400) requestAnimationFrame(tick); else done(seen);
+        /* 400 ms and six frames at least: a stalled runner may draw one frame in 400 ms (up to 5 s) */
+        if ((performance.now() - t0 < 400 || seen.length < 6) && performance.now() - t0 < 5000) requestAnimationFrame(tick); else done(seen);
       };
       requestAnimationFrame(tick);
+      setTimeout(() => done(seen), 5200);   /* no frames at all: the cap still holds (a second done is ignored) */
     }));
     ok('390 px, the focus from a chip to Jump to latest above the column: it keeps its place, drawn, with the focus',
       r.length > 5 && r.every(([dy, vis, op, f]) => Math.abs(dy) <= 0.5 && vis === 'visible' && op > 0.95 && f), JSON.stringify(r.filter((_, i) => i % 4 === 0)));
