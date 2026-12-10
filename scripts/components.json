@@ -6857,7 +6857,7 @@
    ]
   },
   "Tabs": {
-   "src": "tabs.tsx:54-132",
+   "src": "tabs.tsx:61-177",
    "category": "navigation",
    "uses": [
     "Badge",
@@ -13729,14 +13729,14 @@
   "tabs.tsx": [
    {
     "name": "Tabs",
-    "lines": "54-132",
+    "lines": "61-177",
     "owners": [
      "Tabs"
     ]
    },
    {
     "name": "Pane",
-    "lines": "134-147",
+    "lines": "179-192",
     "owners": [
      "Tabs"
     ]

@@ -328,6 +328,8 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-tabs__label[data-label]::before, .sg-tabs__label[data-label]::after { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 560; }
 .sg-tabs__label[data-label]::after { font-weight: 650; }
 .sg-tabs__panel { padding-top: 16px; outline: none; }
+/* keepMounted: a panel not selected stays hidden, whatever display a panelClassName gives it */
+.sg-tabs__panel[hidden] { display: none !important; }
 .sg-tabs__panel:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); border-radius: var(--sg-radius-sm); }
 /* too many tabs: the list scrolls sideways (core overflow strip); the ends fade where more tabs wait */
 .sg-tabs__list[data-sg-more-start], .sg-tabs__list[data-sg-more-end] {

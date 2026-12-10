@@ -3327,7 +3327,7 @@
     "type": "TabItem<T>[]",
     "required": true,
     "default": null,
-    "description": "The tabs, in order, each `value` unique and kept for as long as its tab exists; a selected item's `content` shows in the panel below (without any, render the panel yourself); a number or string `badge` becomes a neutral Badge. When the panel shows another tab, that tab's `content` mounts afresh: typed text, scroll positions and component state inside the previous tab do not carry over, and are not kept for a return to it; to keep state across tabs, hold it in the app, above `Tabs`. If the focus was inside the content that went, the panel takes it unless something else has."
+    "description": "The tabs, in order, each `value` unique and kept for as long as its tab exists; a selected item's `content` shows in the panel below (without any, render the panel yourself); a number or string `badge` becomes a neutral Badge. By default, when the panel shows another tab, that tab's `content` mounts afresh: typed text, scroll positions and component state inside the previous tab do not carry over, and are not kept for a return to it; to keep typed text and state, set `keepMounted`, or hold the state in the app, above `Tabs`. If the focus was inside the content that went, the panel takes it unless something else has."
    },
    {
     "name": "value",
@@ -3372,7 +3372,14 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Class for the panel (when items carry content)."
+    "description": "Class for the panel (when items carry content); with `keepMounted`, for each panel."
+   },
+   {
+    "name": "keepMounted",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Keeps each tab's content mounted once it has been shown, hidden while another tab is selected, so typed text and component state are there on a return to it; scroll positions inside it start again, as hiding resets them (default false: the content mounts afresh each time its tab is shown). Every tab with content has its panel from the first render; its content mounts the first time it is shown, and unmounts when the tab leaves `items` (or `keepMounted` is turned off). Hidden content keeps running: its effects, timers and subscriptions go on, its form fields are still submitted, and an overlay it opened stays open unless the app closes it."
    }
   ],
   "inherits": [
