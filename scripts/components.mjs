@@ -319,7 +319,7 @@ export function manifest() {
    Every capitalised export has an entry: a `target` (the element its ref and an app's attributes reach, as a
    selector; `routes` for options that go elsewhere) or `exempt` with a reason. A target needs a fixture in
    packages/react/test/forwarding.fixtures.tsx, which forwarding.test.tsx renders: a key of its `fixtures` object, or
-   a name in its `icons` list. A `todo` (not done yet) is listed when the manifest is written. */
+   a name in its `icons` list. A `todo` (not done yet) is listed when the manifest is written and fails --check. */
 export function forwardingProblems(exports) {
   const reg = JSON.parse(read('scripts/forwarding.json'));
   /* the keys of the `fixtures` object and the names in the `icons` list, read from the parsed file (not every mention) */
@@ -344,7 +344,8 @@ export function forwardingProblems(exports) {
     const e = reg[n];
     if (!e) { out.push(`${n}: no entry in scripts/forwarding.json`); continue; }
     if (e.exempt) { if (typeof e.exempt !== 'string' || !e.exempt.trim()) out.push(`${n}: exempt without a reason`); continue; }
-    if (!e.todo && typeof e.target !== 'string') out.push(`${n}: neither a target, todo nor exempt`);
+    if (e.todo) out.push(`${n}: not done yet (todo)`);
+    else if (typeof e.target !== 'string') out.push(`${n}: neither a target nor exempt`);
     if (!fixtures.has(n)) out.push(`${n}: no fixture in forwarding.fixtures.tsx`);
   }
   for (const n of Object.keys(reg)) if (!comps.includes(n)) out.push(`${n}: in scripts/forwarding.json but not exported`);
