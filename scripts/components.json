@@ -1735,7 +1735,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:810-867",
+   "src": "table.tsx:817-874",
    "category": "data",
    "uses": [
     "Button",
@@ -2238,7 +2238,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:255-781",
+   "src": "table.tsx:255-788",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -13424,14 +13424,14 @@
    },
    {
     "name": "DataTable",
-    "lines": "255-781",
+    "lines": "255-788",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "810-867",
+    "lines": "817-874",
     "owners": [
      "ColumnChooser"
     ]

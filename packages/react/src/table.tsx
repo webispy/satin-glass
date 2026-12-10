@@ -665,6 +665,12 @@ export function DataTable<T>({
   );
 
   /* ---- body */
+  /* a row's checkbox: named by the app's words for the row; else by the built-in word, and described by the row's
+     header cell, so that the checkboxes, all named "Select row", each say which row they are in ("Select row, Alice") */
+  const selectName = (row: T, ri: number) => {
+    const own = labels.selectRow?.(row);
+    return own != null ? { 'aria-label': own } : { 'aria-label': t.selectRow, 'aria-describedby': cols.length ? `${id}-h${ri}` : undefined };
+  };
   const renderCells = (row: T, ri: number, gridRow: number, pinned: boolean, isSel: boolean) => (
     <>
       {selectable && (
@@ -673,7 +679,8 @@ export function DataTable<T>({
               <Checkbox> per row — no hooks per row while a virtualised table mounts rows by the dozen */}
           {!pinned && (
             <label className="sg-check sg-table__checkbox">
-              <input type="checkbox" className="sg-check__input" aria-label={labels.selectRow?.(row) ?? t.selectRow} checked={isSel}
+              <input type="checkbox" className="sg-check__input" checked={isSel}
+                {...selectName(row, ri)}
                 onChange={() => {}} onClick={(e) => { e.stopPropagation(); toggleRow(ri, e.shiftKey); }} />
               <span className="sg-check__box" aria-hidden="true"><svg className="sg-check__mark" viewBox="0 0 16 16"><path className="sg-check__tick" d="M3.5 8.4l3 3 6-6.6" /></svg></span>
             </label>
@@ -685,7 +692,7 @@ export function DataTable<T>({
         const v = c.render ? c.render(row, { index: ri, selected: isSel, pinned }) : (row as Record<string, unknown>)[c.key];
         const Tag = colIdx === (selectable ? 1 : 0) ? 'th' : 'td';
         return (
-          <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row' } : {})} data-r={gridRow} data-c={colIdx} tabIndex={-1} data-align={c.align ?? 'start'} data-wrap={(c.wrap && !pinned) || undefined}
+          <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row', id: pinned ? undefined : `${id}-h${ri}` } : {})} data-r={gridRow} data-c={colIdx} tabIndex={-1} data-align={c.align ?? 'start'} data-wrap={(c.wrap && !pinned) || undefined}
             className={colClass(colIdx, ci)}
             style={stickyLeft[colIdx] !== undefined ? { left: stickyLeft[colIdx] } : undefined}>
             {/* a missing value shows "–" and is read as "None" (an aria-label on a span without a role is not read); in

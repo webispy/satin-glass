@@ -365,6 +365,23 @@ describe('DataTable', () => {
   ];
   function T(p: Partial<React.ComponentProps<typeof DataTable<R>>>) { return <DataTable<R> aria-label="서버" rows={rows} columns={cols} rowKey={(r) => r.id} {...p} />; }
   const names = () => [...document.querySelectorAll('tbody:last-of-type tr')].map((tr) => tr.querySelector('th')?.textContent);
+  it('each row checkbox keeps the built-in name and is described by its row header, unless labels.selectRow names it (#395, L5)', () => {
+    const desc = (box: HTMLElement) => document.getElementById(box.getAttribute('aria-describedby')!)?.textContent;
+    const { unmount } = render(<T selectable locale="ko-KR" />);
+    const boxes = screen.getAllByRole('checkbox', { name: '행 선택' });
+    expect(boxes.map(desc)).toEqual(['Beta', 'alpha', 'Gamma']);
+    fireEvent.click(screen.getByRole('button', { name: /서버/ }));   /* sorted, each still describes its own row */
+    expect(screen.getAllByRole('checkbox', { name: '행 선택' }).map((b) => [desc(b), b.closest('tr')!.querySelector('th')!.textContent])
+      .every(([a, b]) => a === b)).toBe(true);
+    unmount();
+    const { unmount: u2 } = render(<T selectable />);
+    expect(screen.getAllByRole('checkbox', { name: 'Select row' })).toHaveLength(3);
+    u2();
+    /* an app's name wins and needs no description; a callback that names only some rows leaves the rest the built-in one */
+    render(<T selectable labels={{ selectRow: (r) => (r.name === 'Beta' ? 'Beta 고르기' : (undefined as unknown as string)) }} />);
+    expect(screen.getByRole('checkbox', { name: 'Beta 고르기' }).hasAttribute('aria-describedby')).toBe(false);
+    expect(screen.getAllByRole('checkbox', { name: 'Select row' }).map(desc)).toEqual(['alpha', 'Gamma']);
+  });
   it('a grid with column groups, aria-sort, sorting cycles (empties last in both directions)', () => {
     render(<T />);
     expect(screen.getByRole('grid', { name: '서버' })).toBeTruthy();
