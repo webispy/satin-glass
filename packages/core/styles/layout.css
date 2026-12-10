@@ -223,6 +223,9 @@
 .sg-timeline { position: relative; list-style: none; margin: 0; padding: 0; --_m: 24px; }
 .sg-timeline__item { position: relative; display: grid; grid-template-columns: var(--_m) minmax(0, 1fr); column-gap: 12px; padding-bottom: 20px; --_c: var(--sg-label-secondary); }
 .sg-timeline__item:last-child { padding-bottom: 0; }
+/* an item opening or folding away (useRows): its height and the gap under it as they move, over its own; its body is
+   not stretched to the moving height (#387) */
+.sg-timeline__item[data-sg-moving] { height: var(--_row-h) !important; padding-bottom: var(--_row-pad) !important; overflow: hidden !important; align-content: start !important; }
 .sg-timeline__item:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: calc(var(--_m) / 2 - 1px); top: 28px; bottom: 4px; width: 2px; border-radius: var(--sg-radius-full); background: var(--sg-separator-strong); transition: background-color var(--sg-duration-fast) ease; }
 .sg-timeline__item[data-look="done"]:not(:last-child)::before { background: var(--sg-accent); }
 /* while the dot travels, the lines it runs along fill in the accent down to it (--_fill, set by script) */

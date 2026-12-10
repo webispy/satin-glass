@@ -126,8 +126,8 @@ const rowsOf = (demo, dir = 'ltr') => demo.evaluate((d, dir) => [...d.querySelec
     const f = () => {
       const li = ol.querySelector(':scope > [data-key$="notes"]');   /* the key as Children.toArray gives it (".$notes") */
       out.push(li ? Math.round(li.getBoundingClientRect().height * 10) / 10 : null);
-      if (performance.now() - t0 < 3000 && (li === null ? out.length < 3 : li.style.height !== '' || out.length < 3)) requestAnimationFrame(f);
-      else res({ out, rest: li ? Math.round(li.getBoundingClientRect().height) : null, kept: li?.style.height ?? null });
+      if (performance.now() - t0 < 3000 && (li === null ? out.length < 3 : li.hasAttribute('data-sg-moving') || out.length < 3)) requestAnimationFrame(f);
+      else res({ out, rest: li ? Math.round(li.getBoundingClientRect().height) : null, kept: li ? (li.hasAttribute('data-sg-moving') ? 'moving' : '') : null });
     };
     requestAnimationFrame(f);
   }), label);
@@ -156,13 +156,13 @@ const rowsOf = (demo, dir = 'ltr') => demo.evaluate((d, dir) => [...d.querySelec
       if (done) return;
       try {
         const x = row(), h = x ? x.getBoundingClientRect().height : null;
-        if (performance.now() - t0 > 4000) { end({ mid, first: out[0] ?? null, out, rest: null, phase: x?.dataset.phase ?? null, inert: x?.inert, kept: x?.style.height, step }); return; }
-        if (step === 'add' && x && x.style.height === '' && !x.dataset.phase) { step = 'drop'; t0 = performance.now(); btn('단계 빼기').click(); }
+        if (performance.now() - t0 > 4000) { end({ mid, first: out[0] ?? null, out, rest: null, phase: x?.dataset.phase ?? null, inert: x?.inert, kept: x ? (x.hasAttribute('data-sg-moving') ? 'moving' : '') : undefined, step }); return; }
+        if (step === 'add' && x && !x.hasAttribute('data-sg-moving') && !x.dataset.phase) { step = 'drop'; t0 = performance.now(); btn('단계 빼기').click(); }
         else if (step === 'drop' && x?.dataset.phase === 'leave' && h > 8 && h < 32) { step = 'back'; t0 = performance.now(); mid = Math.round(h); node = x; btn('단계 추가').click(); }
         else if (step === 'back') {
           out.push(x ? Math.round(h) : null);
           if (x !== node) same = false;
-          if (!x || x.style.height === '') { end({ mid, first: out[0], out, rest: out.at(-1), phase: x?.dataset.phase ?? null, inert: x?.inert, kept: x?.style.height, same }); return; }
+          if (!x || !x.hasAttribute('data-sg-moving')) { end({ mid, first: out[0], out, rest: out.at(-1), phase: x?.dataset.phase ?? null, inert: x?.inert, kept: x ? '' : undefined, same }); return; }
         }
         requestAnimationFrame(f);
       } catch (e) { done = true; clearTimeout(dog); rej(e); }
@@ -375,7 +375,7 @@ for (const [dir, fallback, width, q, forced] of [['ltr', false, 390, 'rm=1&lang=
     if (mode === 'back') { node = d.querySelector(KEY); btn('단계 빼기').click(); } else btn('단계 추가').click();
     const f = () => { if (ended) return; try { frame(); } catch (e) { ended = true; clearTimeout(dog); rej(e); } };
     const frame = () => {
-      const li = d.querySelector(KEY), h = li ? Math.round(li.getBoundingClientRect().height * 10) / 10 : null, moving = !!li && li.style.height !== '';
+      const li = d.querySelector(KEY), h = li ? Math.round(li.getBoundingClientRect().height * 10) / 10 : null, moving = !!li && li.hasAttribute('data-sg-moving');
       out.push([h, moving]);
       if (!flipped && li?.dataset.phase === 'leave' && h > 8 && h < 32) { flipped = true; at = h; btn('단계 추가').click(); }
       const done = flipped && li && !moving && !li.dataset.phase && out.length > 3;
@@ -402,6 +402,65 @@ for (const [dir, fallback, width, q, forced] of [['ltr', false, 390, 'rm=1&lang=
   const prev = await demo.evaluate((d, KEY) => { const li = d.querySelector(KEY), pv = li.previousElementSibling; return [pv?.dataset.key?.endsWith('deploy'), Math.round(li.getBoundingClientRect().top - pv.getBoundingClientRect().bottom), li.style.height]; }, KEY);
   ok('wrap, motion: the row rests right under the step before it, with no height of its own left', prev[0] && prev[1] === 0 && prev[2] === '', JSON.stringify(prev));
   ok('wrap, motion: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- a step whose content changes height while it opens (#387): the list narrows or widens a few frames after it is
+   added (its title wraps onto more lines, or fewer), or sits under a scaled ancestor; the row follows its content and
+   comes to rest where its last frame was, with no jump. Heights are read as laid out (computed), so a scale does not
+   change them ---- */
+{
+  const { p, ctx, errs, demo } = await open('rm=0&lang=ko', 1280);
+  const KEY = '.sg-tasklist > .sg-tasklist__item[data-key$="notes"]';
+  /* sets the list's width (and a scale on the box around it), adds the step, and after `after` frames sets the
+     width to `then`; every frame until it rests: [laid-out height, moving]. Takes the step away first if it
+     is there, and waits for it to go */
+  const run = (w, then, after, scale = 1) => demo.evaluate((d, [KEY, w, then, after, scale]) => new Promise((resolve, rej) => {
+    const box = d.querySelector('.sg-tasklist').parentElement;
+    const btn = (t) => [...d.querySelectorAll('button')].find((b) => b.textContent === t);
+    const laid = (li) => Math.round(parseFloat(getComputedStyle(li).height) * 10) / 10;
+    const out = [];
+    let ended = false, n = 0, t0 = performance.now();
+    const go = (r) => { if (!ended) { ended = true; clearTimeout(dog); resolve(r); } };
+    const dog = setTimeout(() => go({ out, done: false, timeout: true }), 12000);
+    const start = () => { box.style.maxWidth = `${w}px`; box.style.transform = scale === 1 ? '' : `scale(${scale})`; box.style.transformOrigin = '0 0'; t0 = performance.now(); btn('단계 추가').click(); requestAnimationFrame(f); };
+    const f = () => {
+      if (ended) return;
+      try {
+        const li = d.querySelector(KEY);
+        if (li) {
+          const moving = li.hasAttribute('data-sg-moving');
+          out.push([laid(li), moving]);
+          if (++n === after) box.style.maxWidth = `${then}px`;
+          if (!moving && out.length > after + 1) {
+            const cs = getComputedStyle(li);
+            go({ out, done: true, rest: laid(li), natural: li.querySelector('.sg-tasklist__head').offsetHeight + parseFloat(cs.paddingBottom), pad: cs.paddingBottom });
+            return;
+          }
+        }
+        if (performance.now() - t0 > 5000) { go({ out, done: false }); return; }
+        requestAnimationFrame(f);
+      } catch (e) { ended = true; clearTimeout(dog); rej(e); }
+    };
+    /* take the step away first if it is there, then start once it has gone */
+    if (d.querySelector(KEY)) {
+      btn('단계 빼기').click();
+      const gone = () => { if (!d.querySelector(KEY)) start(); else if (performance.now() - t0 < 5000) requestAnimationFrame(gone); else go({ out, done: false, stuck: true }); };
+      requestAnimationFrame(gone);
+    } else start();
+  }), [KEY, w, then, after, scale]);
+  /* the last moving frame against the height at rest, and frames moving towards it after the width changed */
+  const check = (label, r) => {
+    const moving = r.out.filter(([, m]) => m).map(([h]) => h);
+    const last = moving.at(-1);
+    ok(`content changes while opening: ${label}, comes to rest at its height with no jump`,
+      r.done && Math.abs(r.rest - r.natural) <= 0.5 && last !== undefined && Math.abs(last - r.rest) <= 1.5 && moving.length >= 4,
+      JSON.stringify({ rest: r.rest, natural: r.natural, last, out: r.out.slice(0, 40) }));
+  };
+  check('narrowed (560 → 150 px, the title wraps)', await run(560, 150, 3));
+  check('widened (150 → 560 px, the title unwraps)', await run(150, 560, 3));
+  check('under a scaled ancestor (0.5)', await run(560, 560, 3, 0.5));
+  ok('content changes while opening: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 

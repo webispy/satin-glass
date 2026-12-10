@@ -169,6 +169,8 @@ const STATES = [
   [/^\[aria-(checked|selected|pressed|current)|^:checked$|^\[data-(selected|checked|on|picked)\b|^\[data-state="?(on|checked)/, 'selected'],
   [/^\[aria-expanded|^\[data-(open|expanded)\b|^\[open\]$|^:popover-open$|^\.is-open$/, 'open'],
   [/^\[data-(sg-)?(drag|dragging|panning)\b/, 'dragging'],
+  /* a row opening or folding away (useRows, #387) */
+  [/^\[data-sg-moving\]$/, 'moving'],
   [/^:placeholder-shown$|^:empty$|^\[data-empty/, 'empty'],
   [/^\[hidden\]$|^\[data-hidden\b/, 'hidden'],
   [/^\[data-(loading|busy)\b|^\[aria-busy/, 'loading'],

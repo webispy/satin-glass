@@ -100,7 +100,7 @@ await go('display');
 {
   const list = p.getByRole('list', { name: '문서 활동' });
   const demo = p.locator('[data-demo="timeline-events"]');
-  const rows = () => list.evaluate((ol) => [...ol.querySelectorAll(':scope > li.sg-timeline__item')].map((li) => ({ t: li.querySelector('.sg-timeline__title')?.textContent, phase: li.dataset.phase, h: li.style.height, pb: li.style.paddingBottom })));
+  const rows = () => list.evaluate((ol) => [...ol.querySelectorAll(':scope > li.sg-timeline__item')].map((li) => ({ t: li.querySelector('.sg-timeline__title')?.textContent, phase: li.dataset.phase, h: li.hasAttribute('data-sg-moving') ? 'moving' : '', pb: li.style.paddingBottom })));
   await list.scrollIntoViewIfNeeded();
   const n0 = (await rows()).length;
   /* at rest: the entering or leaving rows' inline height and padding are cleared when their motion ends; on a slow
@@ -108,11 +108,33 @@ await go('display');
   const atRest = (n, first) => p.waitForFunction(([n, first]) => {
     const it = [...document.querySelectorAll('[aria-label="문서 활동"] > li.sg-timeline__item')];
     return it.length === n && (first == null || it[0]?.querySelector('.sg-timeline__title')?.textContent === first)
-      && it.every((li) => !li.style.height && !li.style.paddingBottom && li.dataset.phase !== 'leave');
+      && it.every((li) => !li.hasAttribute('data-sg-moving') && !li.style.paddingBottom && li.dataset.phase !== 'leave');
   }, [n, first], { timeout: 5000 }).catch(() => {});
   await demo.getByRole('button', { name: '다음', exact: true }).first().click(); await atRest(n0 + 1, '검토 승인');
   let r = await rows();
   ok('timeline log: next adds the newest row at the top, at rest', r.length === n0 + 1 && r[0].t === '검토 승인' && r.every((x) => !x.h && !x.pb && x.phase !== 'leave'), JSON.stringify(r[0]));
+  /* a row added before another, motion on (#387): it opens to its own height, past it only by the spring's overshoot
+     (up to about 5 % with the playful personality; a line drawn past its end, read as its height, once made the
+     target run away), and comes to rest where its last frame was. Read as laid out */
+  if (!/rm=1/.test(Q)) {
+    await demo.getByRole('button', { name: '이전', exact: true }).first().click(); await atRest(n0, null);
+    const opened = await list.evaluate((ol) => new Promise((res) => {
+      const laid = (li) => Math.round(parseFloat(getComputedStyle(li).height) * 10) / 10, out = [], t0 = performance.now();
+      [...document.querySelectorAll('[data-demo="timeline-events"] button')].find((b) => b.textContent === '다음').click();
+      const f = () => {
+        const li = ol.querySelector(':scope > li.sg-timeline__item');
+        if (li && li.hasAttribute('data-sg-moving')) out.push(laid(li));
+        if (li && !li.hasAttribute('data-sg-moving') && out.length) { res({ out, rest: laid(li) }); return; }
+        if (performance.now() - t0 > 5000) { res({ out, rest: null }); return; }
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }));
+    ok('timeline log: a row added before another opens to its own height and rests where its last frame was',
+      opened.rest !== null && opened.out.length >= 3 && Math.max(...opened.out) <= opened.rest * 1.08 && Math.abs(opened.out.at(-1) - opened.rest) <= 1.5,
+      JSON.stringify({ rest: opened.rest, max: Math.max(...opened.out), last: opened.out.at(-1), n: opened.out.length }));
+    await atRest(n0 + 1, '검토 승인');
+  }
   await demo.getByRole('button', { name: '이전', exact: true }).first().click(); await demo.getByRole('button', { name: '이전', exact: true }).first().click(); await atRest(n0 - 1, null);
   r = await rows();
   ok('timeline log: prev removes rows completely (no leaving rows left behind)', r.length === n0 - 1 && r.every((x) => !x.h && !x.pb && x.phase !== 'leave'), `${r.length} rows`);
