@@ -7,7 +7,7 @@
    variant="pill" (0.6): the tabs wrap onto as many lines as they need instead of scrolling — every section stays in
    sight on a phone (benchmark families, report sections). A drop cannot travel between lines, so the chosen pill
    wears the raised face itself (the chosen value is raised, 8.1) and the change is a short paint, with the press. */
-import { useDeferredValue, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { forwardRef, useDeferredValue, useRef, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref, type RefObject } from 'react';
 import { animate, fade, prefersReducedMotion, timing } from '@satin-glass/core';
 import { cx, tabStop, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { Badge } from './controls';
@@ -30,7 +30,7 @@ export type TabItem<T extends string = string> = {
   /** what the panel below shows while this tab is selected */
   content?: ReactNode;
 };
-export type TabsProps<T extends string = string> = {
+export type TabsProps<T extends string = string> = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onChange' | 'defaultValue'> & {
   /** the tabs, in order, each `value` unique and kept for as long as its tab exists; a selected item's `content`
       shows in the panel below (without any, render the panel yourself); a number or string `badge` becomes a
       neutral Badge. When the panel shows another tab, that tab's `content` mounts afresh: typed text, scroll
@@ -43,13 +43,15 @@ export type TabsProps<T extends string = string> = {
   variant?: 'underline' | 'pill';
   /** 'auto': arrow keys move focus and select; 'manual': arrow keys move focus, and Enter or Space selects */
   activation?: 'auto' | 'manual';
+  /** names the tab list */
   'aria-label'?: string;
-  className?: string; style?: CSSProperties;
+  /** names the tab list by another element's id */
+  'aria-labelledby'?: string;
   /** class for the panel (when items carry content) */
   panelClassName?: string;
 };
 
-export function Tabs<T extends string = string>({ items, value, defaultValue, onChange, variant = 'underline', activation = 'auto', 'aria-label': label, className, style, panelClassName }: TabsProps<T>) {
+export const Tabs = /* @__PURE__ */ forwardRef(function Tabs<T extends string = string>({ items, value, defaultValue, onChange, variant = 'underline', activation = 'auto', 'aria-label': label, 'aria-labelledby': labelledBy, className, panelClassName, ...rest }: TabsProps<T>, ref: Ref<HTMLDivElement>) {
   const [v, setV] = useControllable<T>(value, defaultValue ?? items.find((i) => !i.disabled)?.value ?? items[0]?.value, onChange);
   const index = Math.max(0, items.findIndex((i) => i.value === v));
   const stop = tabStop(index, items.length, (i) => !!items[i].disabled);
@@ -105,8 +107,8 @@ export function Tabs<T extends string = string>({ items, value, defaultValue, on
     if (activation === 'auto') setV(items[next].value);
   };
   return (
-    <div className={cx('sg-tabs', variant === 'pill' && 'sg-tabs--pill', className)} style={style}>
-      <div ref={list} role="tablist" aria-label={label} className="sg-tabs__list" onKeyDown={onKey}>
+    <div ref={ref} {...rest} className={cx('sg-tabs', variant === 'pill' && 'sg-tabs--pill', className)}>
+      <div ref={list} role="tablist" aria-label={label} aria-labelledby={labelledBy} className="sg-tabs__list" onKeyDown={onKey}>
         {variant !== 'pill' && <span ref={ind} className="sg-tabs__indicator" aria-hidden="true" />}
         {items.map((it, i) => (
           <button key={it.value} type="button" role="tab" id={`${id}-t${i}`} data-sg-item aria-selected={i === index}
@@ -127,7 +129,7 @@ export function Tabs<T extends string = string>({ items, value, defaultValue, on
       )}
     </div>
   );
-}
+}) as <T extends string = string>(p: TabsProps<T> & { ref?: Ref<HTMLDivElement> }) => ReactElement;
 
 /* one tab's content, as its own subtree. Its layout cleanup runs before its DOM is removed, so it can still see
    whether the focus is inside it, and tell the panel to take the focus over */

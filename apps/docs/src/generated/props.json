@@ -1906,6 +1906,13 @@
   "description": "",
   "props": [
    {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Defines a string value that labels the current element."
+   },
+   {
     "name": "children",
     "type": "ReactNode",
     "required": true,
@@ -1928,39 +1935,21 @@
     "description": "Reset every criterion the count counts."
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": true,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
     "name": "labels",
     "type": "{ clear?: string; applied?: (n: number) => string; }",
     "required": false,
     "default": "{}",
     "description": "Text the component writes itself (names for assistive technology, button text…), for translation; by default in English, or Korean under a Korean locale.",
     "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "NumberField": {
   "kind": "component",
@@ -2278,8 +2267,10 @@
   ],
   "inherits": [
    "AriaAttributes",
+   "Attributes",
    "DOMAttributes",
-   "HTMLAttributes"
+   "HTMLAttributes",
+   "RefAttributes"
   ]
  },
  "List": {
@@ -2456,6 +2447,22 @@
   "description": "",
   "props": [
    {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   },
+   {
     "name": "items",
     "type": "AccordionItem[]",
     "required": true,
@@ -2506,25 +2513,15 @@
     "required": false,
     "default": "'flush'",
     "description": "Where a heading's hover and press tint meets the separators: 'flush' (default) fills the space between them, as list and table rows do; 'inset' stops 4 px short of each, rounded with the control radius, as a Thinking row does. The heading is at least 48 px tall either way and its title stays in place, even when it wraps, so switching variants shifts nothing."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Skeleton": {
   "kind": "component",
@@ -2677,6 +2674,20 @@
   "description": "",
   "props": [
    {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Defines a string value that labels the current element."
+   },
+   {
+    "name": "aria-labelledby",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of a heading that names the list (in place of `aria-label`)."
+   },
+   {
     "name": "children",
     "type": "ReactNode",
     "required": true,
@@ -2690,40 +2701,16 @@
     "required": false,
     "default": null,
     "description": "What a screen reader hears for each status (default Completed / Current / Upcoming)."
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
-    "name": "aria-labelledby",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The id of a heading that names the list (in place of `aria-label`)."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "OlHTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "TimelineItem": {
   "kind": "component",
@@ -2766,22 +2753,6 @@
     "description": "When it happened; a <time dateTime=\"…\"> is best."
    },
    {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
-   },
-   {
     "name": "status",
     "type": "TimelineStatus",
     "required": false,
@@ -2803,7 +2774,14 @@
     "description": "An event's icon, on a soft disc of its tone, in place of the dot (decorative)."
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "LiHTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Tab": {
   "kind": "component",
@@ -3030,27 +3008,17 @@
     "name": "edge",
     "type": "\"top\" | \"bottom\"",
     "required": false,
-    "default": "'top'",
+    "default": null,
     "description": "The edge of the scrolling area it fades from: the top or the bottom."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Sidebar": {
   "kind": "component",
@@ -3109,8 +3077,10 @@
   ],
   "inherits": [
    "AriaAttributes",
+   "Attributes",
    "DOMAttributes",
-   "HTMLAttributes"
+   "HTMLAttributes",
+   "RefAttributes"
   ]
  },
  "SidebarItem": {
@@ -3155,9 +3125,13 @@
    }
   ],
   "inherits": [
+   "AnchorHTMLAttributes",
    "AriaAttributes",
+   "Attributes",
+   "ButtonHTMLAttributes",
    "DOMAttributes",
-   "HTMLAttributes"
+   "HTMLAttributes",
+   "RefAttributes"
   ]
  },
  "Breadcrumbs": {
@@ -3165,6 +3139,13 @@
   "category": "navigation",
   "description": "",
   "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Name of the landmark (default \"Breadcrumb\")."
+   },
    {
     "name": "items",
     "type": "Crumb[]",
@@ -3194,37 +3175,20 @@
     "description": "Levels kept after the fold, the current page among them."
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Name of the landmark (default \"Breadcrumb\")."
-   },
-   {
     "name": "moreLabel",
     "type": "string",
     "required": false,
     "default": null,
     "description": "Label of the \"…\" button (default \"Show hidden levels\")."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "useNavigation": {
   "kind": "hook",
@@ -3266,25 +3230,15 @@
     "required": false,
     "default": null,
     "description": "Called after the depth changes."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "NavigationPage": {
   "kind": "component",
@@ -3326,31 +3280,35 @@
     "default": null,
     "description": "The content.",
     "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Tabs": {
   "kind": "component",
   "category": "navigation",
   "description": "",
   "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Names the tab list."
+   },
+   {
+    "name": "aria-labelledby",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Names the tab list by another element's id."
+   },
    {
     "name": "items",
     "type": "TabItem<T>[]",
@@ -3397,30 +3355,6 @@
     "description": "'auto': arrow keys move focus and select; 'manual': arrow keys move focus, and Enter or Space selects."
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
-   },
-   {
     "name": "panelClassName",
     "type": "string",
     "required": false,
@@ -3428,7 +3362,11 @@
     "description": "Class for the panel (when items carry content)."
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
  },
  "pageWindow": {
   "kind": "function",
@@ -3473,6 +3411,13 @@
   "description": "",
   "props": [
    {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Name of the landmark (default \"Pagination\")."
+   },
+   {
     "name": "page",
     "type": "number",
     "required": true,
@@ -3502,38 +3447,21 @@
     "description": "Pages shown on each side of the current one."
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Name of the landmark (default \"Pagination\")."
-   },
-   {
     "name": "labels",
     "type": "{ previous?: string; next?: string; page?: (n: number) => string; }",
     "required": false,
     "default": "{}",
     "description": "Text the component writes itself (names for assistive technology, button text…), for translation; by default in English, or Korean under a Korean locale.",
     "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "RadioGroup": {
   "kind": "component",
@@ -8406,8 +8334,11 @@
   ],
   "inherits": [
    "AriaAttributes",
+   "Attributes",
    "DOMAttributes",
-   "HTMLAttributes"
+   "HTMLAttributes",
+   "OlHTMLAttributes",
+   "RefAttributes"
   ]
  },
  "TaskItem": {
@@ -8498,25 +8429,16 @@
     "required": false,
     "default": null,
     "description": "What the step did, always shown under the row: its ToolCalls (each opening and folding on its own), a note, a request."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "LiHTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "ApprovalRequest": {
   "kind": "component",
@@ -9032,17 +8954,15 @@
     "required": false,
     "default": null,
     "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "MessageList": {
   "kind": "component",

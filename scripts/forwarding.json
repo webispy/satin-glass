@@ -1,6 +1,6 @@
 {
  "Accordion": {
-  "todo": true
+  "target": "div.sg-accordion"
  },
  "ActionSheet": {
   "todo": true
@@ -21,7 +21,10 @@
   "target": "span.sg-avatar[role=\"img\"]"
  },
  "AvatarGroup": {
-  "target": "div.sg-avatar-group"
+  "target": "div.sg-avatar-group",
+  "owned": [
+   "role"
+  ]
  },
  "Badge": {
   "target": "span.sg-badge"
@@ -39,7 +42,7 @@
   "todo": true
  },
  "Breadcrumbs": {
-  "todo": true
+  "target": "nav.sg-breadcrumbs"
  },
  "Button": {
   "target": "button.sg-button"
@@ -155,7 +158,10 @@
   "target": "svg"
  },
  "FilterBar": {
-  "todo": true
+  "target": "div.sg-filterbar",
+  "owned": [
+   "role"
+  ]
  },
  "Glass": {
   "target": "div.sg-glass"
@@ -188,7 +194,7 @@
   "target": "li.sg-list-row"
  },
  "ListSection": {
-  "todo": true
+  "target": "section.sg-list-section"
  },
  "LogView": {
   "target": "div.sg-logview"
@@ -230,10 +236,18 @@
   "exempt": "a provider: its display: contents node only carries the motion personality"
  },
  "NavigationPage": {
-  "todo": true
+  "target": "div.sg-navpage",
+  "owned": [
+   "tabIndex",
+   "data-sg-nav-title"
+  ]
  },
  "NavigationStack": {
-  "todo": true
+  "target": "div.sg-nav",
+  "owned": [
+   "data-moving",
+   "data-sg-rtl"
+  ]
  },
  "NumberField": {
   "target": "input.sg-field__input[role=\"spinbutton\"]",
@@ -246,7 +260,11 @@
   "target": "div.sg-pagecontrol[role=\"group\"]"
  },
  "Pagination": {
-  "todo": true
+  "target": "nav.sg-pagination",
+  "owned": [
+   "data-wide",
+   "data-digits"
+  ]
  },
  "PlusIcon": {
   "target": "svg"
@@ -258,7 +276,13 @@
   "target": "div.sg-portal"
  },
  "Progress": {
-  "target": "div.sg-progress"
+  "target": "div.sg-progress",
+  "owned": [
+   "role",
+   "aria-valuemin",
+   "aria-valuemax",
+   "aria-valuenow"
+  ]
  },
  "Prose": {
   "target": "div.sg-prose"
@@ -283,7 +307,10 @@
   "todo": true
  },
  "ScrollFade": {
-  "todo": true
+  "target": "div.sg-scroll-fade",
+  "owned": [
+   "aria-hidden"
+  ]
  },
  "SearchField": {
   "target": "input.sg-field__input",
@@ -313,13 +340,16 @@
   }
  },
  "SidebarItem": {
-  "todo": true
+  "target": ".sg-sidebar__item"
  },
  "SidebarSection": {
-  "todo": true
+  "target": "div.sg-sidebar__section"
  },
  "Skeleton": {
-  "target": "span.sg-skeleton"
+  "target": "span.sg-skeleton",
+  "owned": [
+   "aria-hidden"
+  ]
  },
  "Slider": {
   "target": "div.sg-slider[role=\"slider\"]"
@@ -346,10 +376,17 @@
   "target": "div.sg-stepper[role=\"group\"]"
  },
  "StreamStatus": {
-  "target": "div.sg-visually-hidden[role=\"status\"]"
+  "target": "div.sg-visually-hidden[role=\"status\"]",
+  "owned": [
+   "role",
+   "aria-atomic"
+  ]
  },
  "StreamingCaret": {
-  "target": "span.sg-streaming-caret"
+  "target": "span.sg-streaming-caret",
+  "owned": [
+   "aria-hidden"
+  ]
  },
  "SuccessIcon": {
   "target": "svg"
@@ -367,16 +404,30 @@
   "target": "button.sg-tabbar__action"
  },
  "Tabs": {
-  "todo": true
+  "target": "div.sg-tabs",
+  "routes": {
+   "aria-label": "div.sg-tabs__list",
+   "aria-labelledby": "div.sg-tabs__list"
+  }
  },
  "Tag": {
   "target": "span.sg-tag"
  },
  "TaskItem": {
-  "todo": true
+  "target": "li.sg-tasklist__item",
+  "owned": [
+   "data-key",
+   "data-phase",
+   "data-status",
+   "data-change",
+   "data-truncate",
+   "data-selectable",
+   "data-clock",
+   "aria-current"
+  ]
  },
  "TaskList": {
-  "todo": true
+  "target": "ol.sg-tasklist"
  },
  "Text": {
   "target": "p.sg-text"
@@ -401,10 +452,19 @@
   "todo": true
  },
  "Timeline": {
-  "todo": true
+  "target": "ol.sg-timeline"
  },
  "TimelineItem": {
-  "todo": true
+  "target": "li.sg-timeline__item",
+  "owned": [
+   "data-key",
+   "data-phase",
+   "data-kind",
+   "data-status",
+   "data-look",
+   "data-tone",
+   "aria-current"
+  ]
  },
  "Toaster": {
   "todo": true
@@ -416,7 +476,7 @@
   "todo": true
  },
  "VariantPager": {
-  "todo": true
+  "target": "div.sg-variant-pager"
  },
  "VisuallyHidden": {
   "target": "span.sg-visually-hidden"

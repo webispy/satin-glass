@@ -1,11 +1,11 @@
 /* Pagination (0.3): pages with first / last always in reach and the neighbourhood of the current one; gaps
    fold into "…". Narrow containers switch to "3 / 20" between the arrows (a container query, no measuring). */
-import type { CSSProperties } from 'react';
+import { forwardRef, type CSSProperties, type HTMLAttributes } from 'react';
 import { cx } from './utils';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { useMessages } from './messages';
 
-export type PaginationProps = {
+export type PaginationProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'onChange'> & {
   /** the current page, from 1 (controlled; use with `onChange`) */
   page: number;
   /** how many pages there are (at least 1) */
@@ -16,7 +16,6 @@ export type PaginationProps = {
   /** name of the landmark (default "Pagination") */
   'aria-label'?: string;
   labels?: { previous?: string; next?: string; page?: (n: number) => string };
-  className?: string; style?: CSSProperties;
 };
 
 /** The page numbers to show: 1 … 4 5 [6] 7 8 … 20 (gaps as null). Always the same length while the current page
@@ -35,7 +34,7 @@ export function pageWindow(page: number, count: number, siblings = 1): (number |
   return [1, null, ...Array.from({ length: right - left + 1 }, (_, i) => left + i), null, count];
 }
 
-export function Pagination({ page, pageCount, onChange, siblings = 1, 'aria-label': labelProp, labels = {}, className, style }: PaginationProps) {
+export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationProps>(function Pagination({ page, pageCount, onChange, siblings = 1, 'aria-label': labelProp, labels = {}, className, style, ...rest }, ref) {
   const words = useMessages(), m = words.pagination, label = labelProp ?? m.nav;
   const count = Math.max(1, pageCount), cur = Math.min(Math.max(1, page), count);
   const pageLabel = labels.page ?? m.page;
@@ -45,7 +44,7 @@ export function Pagination({ page, pageCount, onChange, siblings = 1, 'aria-labe
   const digits = String(count).length;
   return (
     /* --_digits: every slot as wide as the widest page number, so nothing shifts while the window moves */
-    <nav aria-label={label} className={cx('sg-pagination', className)} data-wide={siblings > 1 || undefined} data-digits={digits > 2 ? Math.min(digits, 7) : undefined} style={{ ['--_digits' as string]: digits, ...style } as CSSProperties}>
+    <nav ref={ref} {...rest} aria-label={label} className={cx('sg-pagination', className)} data-wide={siblings > 1 || undefined} data-digits={digits > 2 ? Math.min(digits, 7) : undefined} style={{ ...style, ['--_digits' as string]: digits } as CSSProperties}>
       <button type="button" className="sg-pagination__step" aria-label={labels.previous ?? m.previous} disabled={cur <= 1} onClick={() => go(cur - 1)}><ChevronLeftIcon /></button>
       <ol className="sg-pagination__pages">
         {pageWindow(cur, count, siblings).map((n, i) => (
@@ -62,4 +61,4 @@ export function Pagination({ page, pageCount, onChange, siblings = 1, 'aria-labe
       <button type="button" className="sg-pagination__step" aria-label={labels.next ?? m.next} disabled={cur >= count} onClick={() => go(cur + 1)}><ChevronRightIcon /></button>
     </nav>
   );
-}
+});

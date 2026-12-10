@@ -1,5 +1,5 @@
-import { forwardRef, useEffect, useRef, useState, type AnchorHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from 'react';
-import { cx, mergeRefs, plainTone, relFor, useIsoLayoutEffect, useStableId } from './utils';
+import { forwardRef, useEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from 'react';
+import { cx, mergeRefs, useMergedRefs, plainTone, relFor, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { CheckIcon, ChevronRightIcon } from './icons';
@@ -9,23 +9,23 @@ import { BadgeSlotProvider, useSlotHistory } from './badge-slot';
 const shown = (n: ReactNode) => n !== undefined && n !== null && typeof n !== 'boolean' && n !== '';
 
 /* ================================================================================================ List */
-export function ListSection({ header, level = 2, footer, children, className, ...rest }: HTMLAttributes<HTMLElement> & {
+export const ListSection = /* @__PURE__ */ forwardRef<HTMLElement, HTMLAttributes<HTMLElement> & {
   /** a heading above the list, at `level` */
   header?: ReactNode;
   /** the header's heading level (default 2, under the page's h1); 3 when nested under an h2 */
   level?: 2 | 3 | 4 | 5 | 6;
   /** a note under the list: what the settings above do */
   footer?: ReactNode;
-}) {
+}>(function ListSection({ header, level = 2, footer, children, className, ...rest }, ref) {
   const H = `h${level}` as 'h2';
   return (
-    <section className={cx('sg-list-section', className)} {...rest}>
+    <section ref={ref} className={cx('sg-list-section', className)} {...rest}>
       {shown(header) && <H className="sg-list-section__header">{header}</H>}
       {children}
       {footer && <p className="sg-list-section__footer">{footer}</p>}
     </section>
   );
-}
+});
 
 export const List = /* @__PURE__ */ forwardRef<HTMLUListElement, HTMLAttributes<HTMLUListElement> & {
   /** rows without the grouped background, corners and shadow, for a list inside a card or a panel */
@@ -204,9 +204,10 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
     addEventListener('resize', read);
     return () => { target.removeEventListener('scroll', read); removeEventListener('resize', read); };
   }, [scrollTarget, showLarge]);
+  const forwarded = useMergedRefs(ref, header);
   return (
     <>
-      <header ref={mergeRefs(ref, header)} className={cx('sg-appbar', attached && 'sg-appbar--attached', className)} data-large={showLarge || undefined} data-transparent-top={(transparentAtTop && !attached) || undefined} data-at-top="" {...rest}>
+      <header ref={forwarded} className={cx('sg-appbar', attached && 'sg-appbar--attached', className)} data-large={showLarge || undefined} data-transparent-top={(transparentAtTop && !attached) || undefined} data-at-top="" {...rest}>
         <div ref={mergeRefs(bar, lightRef)} className={cx('sg-appbar__bar', attached ? 'sg-appbar__bar--solid' : glassClass('regular'))}>
           <div className="sg-appbar__leading">{leading}</div>
           {/* one heading, the small title's, through the whole hand-over; with no title an empty cell keeps the grid */}
@@ -231,13 +232,14 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
     set, clamped between 0 and the fade's size) keeps the background solid that far from the edge before it fades.
     Set it to the bar's distance from the edge plus its height to hide the content behind the bar; left at 0, the
     content shows faintly through a translucent bar. */
-export function ScrollFade({ edge = 'top', className, style }: {
+export const ScrollFade = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** the edge of the scrolling area it fades from: the top or the bottom */
   edge?: 'top' | 'bottom';
-  className?: string; style?: CSSProperties;
-}) {
-  return <div aria-hidden="true" className={cx('sg-scroll-fade', `sg-scroll-fade--${edge}`, className)} style={style} />;
-}
+}>(function ScrollFade(props, ref) {
+  /* a decoration: nothing goes inside it, even from a caller the type does not check */
+  const { edge = 'top', className, children: _children, ...rest } = props as typeof props & { children?: ReactNode };
+  return <div ref={ref} {...rest} aria-hidden="true" className={cx('sg-scroll-fade', `sg-scroll-fade--${edge}`, className)} />;
+});
 
 /* ================================================================================================ Sidebar */
 export type SidebarProps = HTMLAttributes<HTMLElement> & {
@@ -311,8 +313,9 @@ export const Sidebar = /* @__PURE__ */ forwardRef<HTMLElement, SidebarProps>(fun
      than its minimum height (a short window, large text), so every row and control stays reachable. What names,
      describes or gives a role to the landmark goes to the <nav> (a role on the panel would make a second landmark);
      the ref, id, class, style and the rest stay on the panel */
+  const forwarded = useMergedRefs(ref, lightRef);
   return (
-    <div ref={mergeRefs(ref, lightRef)} className={cx('sg-sidebar', attached && 'sg-sidebar--attached', isGlass && glassClass('regular'), className)} {...rest}>
+    <div ref={forwarded} className={cx('sg-sidebar', attached && 'sg-sidebar--attached', isGlass && glassClass('regular'), className)} {...rest}>
       <div className="sg-sidebar__frame">
         {shown(header) && <div className="sg-sidebar__header">{header}</div>}
         <nav ref={navRef} className="sg-sidebar__scroll" role={role} aria-label={ariaLabel} aria-labelledby={ariaLabelledBy} aria-describedby={ariaDescribedBy}>{children}</nav>
@@ -330,18 +333,18 @@ export type SidebarSectionProps = HTMLAttributes<HTMLDivElement> & {
   children?: ReactNode;
 };
 /** A group of items under a small heading. */
-export function SidebarSection({ header, children, className, ...rest }: SidebarSectionProps) {
+export const SidebarSection = /* @__PURE__ */ forwardRef<HTMLDivElement, SidebarSectionProps>(function SidebarSection({ header, children, className, ...rest }, ref) {
   const id = useStableId('sg-sidebar-section');
   const named = shown(header);
   return (
-    <div role="group" aria-labelledby={named ? id : undefined} className={cx('sg-sidebar__section', className)} {...rest}>
+    <div ref={ref} role="group" aria-labelledby={named ? id : undefined} className={cx('sg-sidebar__section', className)} {...rest}>
       {named && <div id={id} className="sg-sidebar__section-header">{header}</div>}
       {children}
     </div>
   );
-}
+});
 
-export type SidebarItemProps = HTMLAttributes<HTMLElement> & {
+type SidebarItemOwn = {
   /** an icon before the text. Icon sets hide their glyphs from assistive technology; an icon with a name of its own
       (an img with alt) adds it to the item's name, as before */
   icon?: ReactNode;
@@ -351,12 +354,20 @@ export type SidebarItemProps = HTMLAttributes<HTMLElement> & {
   subtitle?: ReactNode;
   /** a number at the end of the row, e.g. unread items; read after the label, as it shows */
   count?: ReactNode;
-  /** makes the item a link to this URL instead of a button */
-  href?: string;
-  onClick?: () => void;
 };
-export function SidebarItem({ icon, selected, subtitle, count, href, children, className, ...rest }: SidebarItemProps) {
-  const Comp = (href ? 'a' : 'button') as ElementType;
+/* a link's attributes (target, rel, download) with href, a button's without it. Not disabled: a destination an app
+   cannot offer is left out of the sidebar */
+export type SidebarItemProps = SidebarItemOwn & (
+  | (Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof SidebarItemOwn | 'href'> & {
+      /** makes the item a link to this URL instead of a button */
+      href: string;
+    })
+  | (Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof SidebarItemOwn | 'disabled'> & { href?: undefined })
+);
+export const SidebarItem = /* @__PURE__ */ forwardRef<HTMLElement, SidebarItemProps>(function SidebarItem({ icon, selected, subtitle, count, href, children, className, ...rest }, ref) {
+  /* an empty href is a link too (to the current document), as its type says */
+  const link = href !== undefined;
+  const Comp = (link ? 'a' : 'button') as ElementType;
   const id = useStableId('sg-sidebar-item');
   const hasSub = shown(subtitle);
   /* the count's history, kept while it is empty, so a Badge arriving there pops (see Badge's `appear`) */
@@ -365,7 +376,7 @@ export function SidebarItem({ icon, selected, subtitle, count, href, children, c
      subtitle stays out of it, hidden from the name and read as the description */
   const a11y = hasSub ? { 'aria-describedby': cx(`${id}-sub`, rest['aria-describedby']) } : {};
   return (
-    <Comp className={cx('sg-sidebar__item', className)} aria-current={selected ? 'page' : undefined} {...(href ? { href } : { type: 'button' })} {...rest} {...a11y}>
+    <Comp ref={ref} className={cx('sg-sidebar__item', className)} aria-current={selected ? 'page' : undefined} {...(link ? { href } : { type: 'button' })} {...rest} {...a11y}>
       {shown(icon) && <span className="sg-sidebar__icon">{icon}</span>}
       <span className="sg-sidebar__text">
         <span className="sg-sidebar__label">{children}</span>
@@ -375,4 +386,4 @@ export function SidebarItem({ icon, selected, subtitle, count, href, children, c
       {shown(count) && <>{' '}<span className="sg-sidebar__count"><BadgeSlotProvider value={countSlot}>{count}</BadgeSlotProvider></span></>}
     </Comp>
   );
-}
+});

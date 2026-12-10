@@ -5,9 +5,9 @@
    with the region. Closing folds the content back behind the heading as the region shuts; it lands as soon as it
    reaches none. A press mid-way turns back from where it is, keeping its speed. Reduced motion: the height changes at
    once and the content fades in. */
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { forwardRef, useMemo, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
-import { cx, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, mergeRefs, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { ChevronDownIcon } from './icons';
 import { INERT } from './inert';
 
@@ -24,7 +24,7 @@ export type AccordionItem = {
   /** the heading cannot be pressed: the section stays as it is */
   disabled?: boolean;
 };
-export type AccordionProps = {
+export type AccordionProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onChange' | 'defaultValue'> & {
   /** the sections, top to bottom; each `value` is the key that `value` / `onChange` list when it is open, and `meta`
       is quiet text at the end of the heading */
   items: AccordionItem[];
@@ -43,10 +43,11 @@ export type AccordionProps = {
 
 type Run = { s: Spring; P: Spring; stop: (() => void) | null; open: boolean };
 
-export function Accordion({ items, multiple = true, value, defaultValue = [], onChange, level = 3, variant = 'flush', className, style }: AccordionProps) {
+export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionProps>(function Accordion({ items, multiple = true, value, defaultValue = [], onChange, level = 3, variant = 'flush', className, ...rest }, ref) {
   const [open, setOpen] = useControllable<string[]>(value, defaultValue, onChange);
   const id = useStableId('sg-acc');
   const root = useRef<HTMLDivElement>(null);
+  const refs = useMemo(() => mergeRefs(ref, root), [ref]);
   const runs = useRef(new Map<string, Run>());
   const H = `h${level}` as 'h3';
   const toggle = (v: string) => setOpen(open.includes(v) ? open.filter((x) => x !== v) : multiple ? [...open, v] : [v]);
@@ -103,7 +104,7 @@ export function Accordion({ items, multiple = true, value, defaultValue = [], on
   useIsoLayoutEffect(() => () => { for (const r of runs.current.values()) r.stop?.(); }, []);
 
   return (
-    <div ref={root} className={cx('sg-accordion', variant === 'inset' && 'sg-accordion--inset', className)} style={style}>
+    <div ref={refs} {...rest} className={cx('sg-accordion', variant === 'inset' && 'sg-accordion--inset', className)}>
       {items.map((it, i) => {
         const on = open.includes(it.value);
         return (
@@ -123,4 +124,4 @@ export function Accordion({ items, multiple = true, value, defaultValue = [], on
       })}
     </div>
   );
-}
+});
