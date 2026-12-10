@@ -1,0 +1,433 @@
+{
+ "Accordion": {
+  "todo": true
+ },
+ "ActionSheet": {
+  "todo": true
+ },
+ "AlertIcon": {
+  "todo": true
+ },
+ "AppBar": {
+  "target": "header.sg-appbar"
+ },
+ "ApprovalRequest": {
+  "target": "div.sg-request[role=\"group\"]"
+ },
+ "AttachmentCard": {
+  "target": "div.sg-attachment[role=\"group\"]"
+ },
+ "Avatar": {
+  "target": "span.sg-avatar[role=\"img\"]"
+ },
+ "AvatarGroup": {
+  "todo": true
+ },
+ "Badge": {
+  "todo": true
+ },
+ "BadgeAnchor": {
+  "todo": true
+ },
+ "Banner": {
+  "todo": true
+ },
+ "BarChart": {
+  "todo": true
+ },
+ "BarMeter": {
+  "todo": true
+ },
+ "Breadcrumbs": {
+  "todo": true
+ },
+ "Button": {
+  "target": "button.sg-button"
+ },
+ "ButtonGroup": {
+  "target": "div.sg-button-group[role=\"group\"]"
+ },
+ "Calendar": {
+  "todo": true
+ },
+ "Card": {
+  "target": "div.sg-card"
+ },
+ "CardBody": {
+  "todo": true
+ },
+ "CardHeader": {
+  "todo": true
+ },
+ "CardMedia": {
+  "todo": true
+ },
+ "CheckIcon": {
+  "todo": true
+ },
+ "Checkbox": {
+  "target": "input.sg-check__input",
+  "routes": {
+   "className": "label.sg-check",
+   "style": "label.sg-check"
+  }
+ },
+ "ChevronDownIcon": {
+  "todo": true
+ },
+ "ChevronLeftIcon": {
+  "todo": true
+ },
+ "ChevronRightIcon": {
+  "todo": true
+ },
+ "Chip": {
+  "target": "button.sg-chip"
+ },
+ "ChipGroup": {
+  "todo": true
+ },
+ "ChoiceList": {
+  "todo": true
+ },
+ "Citation": {
+  "todo": true
+ },
+ "ClearIcon": {
+  "todo": true
+ },
+ "CloseIcon": {
+  "todo": true
+ },
+ "Code": {
+  "target": "code.sg-code"
+ },
+ "CodeBlock": {
+  "target": "figure.sg-codeblock"
+ },
+ "ColumnChooser": {
+  "todo": true
+ },
+ "Combobox": {
+  "todo": true
+ },
+ "Composer": {
+  "target": "textarea.sg-field__input",
+  "routes": {
+   "className": "div.sg-composer",
+   "style": "div.sg-composer"
+  }
+ },
+ "ComposerDock": {
+  "target": "div.sg-composer-dock"
+ },
+ "ContextMenu": {
+  "todo": true
+ },
+ "CopyIcon": {
+  "todo": true
+ },
+ "DataTable": {
+  "todo": true
+ },
+ "DatePicker": {
+  "todo": true
+ },
+ "DateRangePicker": {
+  "todo": true
+ },
+ "Dialog": {
+  "todo": true
+ },
+ "Divider": {
+  "todo": true
+ },
+ "DonutChart": {
+  "todo": true
+ },
+ "Drawer": {
+  "todo": true
+ },
+ "EmptyState": {
+  "todo": true
+ },
+ "ErrorIcon": {
+  "todo": true
+ },
+ "FilterBar": {
+  "todo": true
+ },
+ "Glass": {
+  "target": "div.sg-glass"
+ },
+ "HoverCard": {
+  "todo": true
+ },
+ "IconButton": {
+  "target": "button.sg-button"
+ },
+ "InfoIcon": {
+  "todo": true
+ },
+ "IntervalPlot": {
+  "todo": true
+ },
+ "KeyValueList": {
+  "target": "dl.sg-kv"
+ },
+ "LineChart": {
+  "todo": true
+ },
+ "Link": {
+  "target": "a.sg-link"
+ },
+ "List": {
+  "target": "ul.sg-list[role=\"list\"]"
+ },
+ "ListItem": {
+  "target": "li.sg-list-row"
+ },
+ "ListSection": {
+  "todo": true
+ },
+ "LogView": {
+  "target": "div.sg-logview"
+ },
+ "MediaViewer": {
+  "todo": true
+ },
+ "Menu": {
+  "todo": true
+ },
+ "MenuItem": {
+  "todo": true
+ },
+ "MenuLabel": {
+  "todo": true
+ },
+ "MenuRadioGroup": {
+  "todo": true
+ },
+ "MenuSeparator": {
+  "todo": true
+ },
+ "Message": {
+  "target": "article.sg-message"
+ },
+ "MessageCopyButton": {
+  "todo": true
+ },
+ "MessageList": {
+  "target": "section.sg-messagelist"
+ },
+ "Meter": {
+  "todo": true
+ },
+ "MinusIcon": {
+  "todo": true
+ },
+ "MotionScope": {
+  "exempt": "a provider: its display: contents node only carries the motion personality"
+ },
+ "NavigationPage": {
+  "todo": true
+ },
+ "NavigationStack": {
+  "todo": true
+ },
+ "NumberField": {
+  "target": "input.sg-field__input[role=\"spinbutton\"]",
+  "routes": {
+   "className": "div.sg-field__control",
+   "fieldClassName": "div.sg-field"
+  }
+ },
+ "PageControl": {
+  "target": "div.sg-pagecontrol[role=\"group\"]"
+ },
+ "Pagination": {
+  "todo": true
+ },
+ "PlusIcon": {
+  "todo": true
+ },
+ "Popover": {
+  "todo": true
+ },
+ "Portal": {
+  "todo": true
+ },
+ "Progress": {
+  "todo": true
+ },
+ "Prose": {
+  "target": "div.sg-prose"
+ },
+ "QuestionRequest": {
+  "target": "div.sg-request[role=\"group\"]"
+ },
+ "Radio": {
+  "target": "input.sg-check__input",
+  "routes": {
+   "className": "label.sg-check",
+   "style": "label.sg-check"
+  }
+ },
+ "RadioGroup": {
+  "todo": true
+ },
+ "RangeCalendar": {
+  "todo": true
+ },
+ "ScatterChart": {
+  "todo": true
+ },
+ "ScrollFade": {
+  "todo": true
+ },
+ "SearchField": {
+  "target": "input.sg-field__input",
+  "routes": {
+   "className": "div.sg-search"
+  }
+ },
+ "SearchIcon": {
+  "todo": true
+ },
+ "SegmentedControl": {
+  "todo": true
+ },
+ "Select": {
+  "todo": true
+ },
+ "Sheet": {
+  "todo": true
+ },
+ "Sidebar": {
+  "target": "div.sg-sidebar",
+  "routes": {
+   "aria-describedby": "nav.sg-sidebar__scroll",
+   "aria-label": "nav.sg-sidebar__scroll",
+   "aria-labelledby": "nav.sg-sidebar__scroll",
+   "role": "nav.sg-sidebar__scroll"
+  }
+ },
+ "SidebarItem": {
+  "todo": true
+ },
+ "SidebarSection": {
+  "todo": true
+ },
+ "Skeleton": {
+  "todo": true
+ },
+ "Slider": {
+  "target": "div.sg-slider[role=\"slider\"]"
+ },
+ "SourceList": {
+  "todo": true
+ },
+ "Sparkline": {
+  "todo": true
+ },
+ "Spinner": {
+  "todo": true
+ },
+ "Stack": {
+  "target": "div.sg-stack"
+ },
+ "Stat": {
+  "todo": true
+ },
+ "StatusDot": {
+  "target": "span.sg-statusdot"
+ },
+ "Stepper": {
+  "target": "div.sg-stepper[role=\"group\"]"
+ },
+ "StreamStatus": {
+  "todo": true
+ },
+ "StreamingCaret": {
+  "todo": true
+ },
+ "SuccessIcon": {
+  "todo": true
+ },
+ "Switch": {
+  "target": "button.sg-switch[role=\"switch\"]"
+ },
+ "Tab": {
+  "exempt": "renders nothing: TabBar reads its options"
+ },
+ "TabBar": {
+  "target": "nav.sg-tabbar"
+ },
+ "TabBarAction": {
+  "target": "button.sg-tabbar__action"
+ },
+ "Tabs": {
+  "todo": true
+ },
+ "Tag": {
+  "todo": true
+ },
+ "TaskItem": {
+  "todo": true
+ },
+ "TaskList": {
+  "todo": true
+ },
+ "Text": {
+  "target": "p.sg-text"
+ },
+ "TextField": {
+  "target": "input.sg-field__input",
+  "routes": {
+   "className": "div.sg-field__control",
+   "fieldClassName": "div.sg-field"
+  }
+ },
+ "ThemeProvider": {
+  "target": "div.sg-root"
+ },
+ "Thinking": {
+  "target": "div.sg-thinking"
+ },
+ "TimePicker": {
+  "todo": true
+ },
+ "TimeWheel": {
+  "todo": true
+ },
+ "Timeline": {
+  "todo": true
+ },
+ "TimelineItem": {
+  "todo": true
+ },
+ "Toaster": {
+  "todo": true
+ },
+ "ToolCall": {
+  "target": "div.sg-toolcall"
+ },
+ "Tooltip": {
+  "todo": true
+ },
+ "VariantPager": {
+  "todo": true
+ },
+ "VisuallyHidden": {
+  "todo": true
+ },
+ "WeekdayPicker": {
+  "todo": true
+ },
+ "Wheel": {
+  "todo": true
+ },
+ "WheelGroup": {
+  "todo": true
+ }
+}

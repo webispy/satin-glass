@@ -25,7 +25,8 @@
 // files: for each source file, every top-level declaration with its lines and the exports it belongs to (its owners),
 //   so a changed line in an unexported helper (overlay-hooks' useAnchored, charts' useMorph) leads to the exports
 //   that reach it.
-// --check fails when scripts/components.json differs from what the sources give (CI); --show prints the named exports.
+// --check fails when scripts/components.json differs from what the sources give (CI), or scripts/forwarding.json misses
+// an export or a fixture (forwardingProblems below); --show prints the named exports.
 import ts from 'typescript';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -314,14 +315,53 @@ export function manifest() {
   return { exports: exportsSorted, files: filesSorted, routes: ROUTES, routeMods, suiteRoutes };
 }
 
+/* ---- M3 (#395): ref and attribute forwarding, scripts/forwarding.json ----
+   Every capitalised export has an entry: a `target` (the element its ref and an app's attributes reach, as a
+   selector; `routes` for options that go elsewhere) or `exempt` with a reason. A target needs a fixture in
+   packages/react/test/forwarding.fixtures.tsx, which forwarding.test.tsx renders: a key of its `fixtures` object, or
+   a name in its `icons` list. A `todo` (not done yet) is listed when the manifest is written. */
+export function forwardingProblems(exports) {
+  const reg = JSON.parse(read('scripts/forwarding.json'));
+  /* the keys of the `fixtures` object and the names in the `icons` list, read from the parsed file (not every mention) */
+  const path = 'packages/react/test/forwarding.fixtures.tsx';
+  const sf = ts.createSourceFile(path, read(path), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const fixtures = new Set();
+  for (const st of sf.statements) {
+    if (!ts.isVariableStatement(st)) continue;
+    for (const d of st.declarationList.declarations) {
+      const name = ts.isIdentifier(d.name) ? d.name.text : '';
+      if (name === 'icons' && d.initializer && ts.isArrayLiteralExpression(d.initializer)) {
+        for (const el of d.initializer.elements) if (ts.isStringLiteral(el)) fixtures.add(el.text);
+      }
+      if (name === 'fixtures' && d.initializer && ts.isObjectLiteralExpression(d.initializer)) {
+        for (const pr of d.initializer.properties) if (pr.name && (ts.isIdentifier(pr.name) || ts.isStringLiteral(pr.name))) fixtures.add(pr.name.text);
+      }
+    }
+  }
+  const comps = Object.keys(exports).filter((n) => /^[A-Z]/.test(n));
+  const out = [];
+  for (const n of comps) {
+    const e = reg[n];
+    if (!e) { out.push(`${n}: no entry in scripts/forwarding.json`); continue; }
+    if (e.exempt) { if (typeof e.exempt !== 'string' || !e.exempt.trim()) out.push(`${n}: exempt without a reason`); continue; }
+    if (!e.todo && typeof e.target !== 'string') out.push(`${n}: neither a target, todo nor exempt`);
+    if (!fixtures.has(n)) out.push(`${n}: no fixture in forwarding.fixtures.tsx`);
+  }
+  for (const n of Object.keys(reg)) if (!comps.includes(n)) out.push(`${n}: in scripts/forwarding.json but not exported`);
+  const todo = comps.filter((n) => reg[n]?.todo);
+  return { problems: out, todo };
+}
+
 /* ---- the command ---- */
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { exports, files } = manifest();
   const json = `${JSON.stringify({ exports, files }, null, 1)}\n`;
   const show = process.argv.indexOf('--show');
   if (show >= 0) { for (const n of process.argv[show + 1].split(',')) console.log(n, JSON.stringify(exports[n], null, 1)); process.exit(0); }
+  const fwd = forwardingProblems(exports);
   if (process.argv.includes('--check')) {
     if (!existsSync(new URL(OUT, ROOT)) || read(OUT) !== json) { console.error(`${OUT} is stale: run node scripts/components.mjs`); process.exit(1); }
+    if (fwd.problems.length) { console.error(`scripts/forwarding.json:\n  ${fwd.problems.join('\n  ')}`); process.exit(1); }
     process.exit(0);
   }
   writeFileSync(new URL(OUT, ROOT), json);
@@ -329,4 +369,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`${OUT}: ${Object.keys(exports).length} exports (${comps.length} capitalised)`);
   console.log(`  no docs page: ${comps.filter((n) => !exports[n].pages.length).join(', ') || '-'}`);
   console.log(`  no suite found: ${comps.filter((n) => !exports[n].suites.length).join(', ') || '-'}`);
+  console.log(`  ref and attributes not forwarded yet (#395, M3): ${fwd.todo.length ? `${fwd.todo.length}` : '-'}`);
+  for (const p of fwd.problems) console.log(`  forwarding: ${p}`);
 }
