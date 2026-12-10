@@ -7484,7 +7484,7 @@
    ]
   },
   "ToolCall": {
-   "src": "toolcall.tsx:127-233",
+   "src": "toolcall.tsx:129-236",
    "category": "data",
    "uses": [
     "ChevronDownIcon",
@@ -7923,7 +7923,7 @@
    "suites": []
   },
   "summarizeToolCallStatuses": {
-   "src": "toolcall.tsx:35-50",
+   "src": "toolcall.tsx:37-52",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -13464,28 +13464,28 @@
   "toolcall.tsx": [
    {
     "name": "graphemes",
-    "lines": "22-24",
+    "lines": "22-26",
     "owners": [
      "ToolCall"
     ]
    },
    {
     "name": "RANK",
-    "lines": "31-33",
+    "lines": "33-35",
     "owners": [
      "summarizeToolCallStatuses"
     ]
    },
    {
     "name": "summarizeToolCallStatuses",
-    "lines": "35-50",
+    "lines": "37-52",
     "owners": [
      "summarizeToolCallStatuses"
     ]
    },
    {
     "name": "ToolCall",
-    "lines": "127-233",
+    "lines": "129-236",
     "owners": [
      "ToolCall"
     ]

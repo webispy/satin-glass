@@ -19,7 +19,9 @@ import { messagesFor, useLocaleOf } from './messages';
 import { StatusDot } from './controls';
 import { ElapsedClock, formatSpan, spanOf, usable, useFold, wordsLocale } from './elapsed';
 
-/* the characters as a reader sees them (an accent and its letter are one), where the browser can tell */
+/* the characters as a reader sees them (an accent and its letter are one), where the runtime can tell; by code points
+   where it cannot. A server and a browser can then cut a name differently (one without Intl.Segmenter, or with
+   older Unicode tables): hydration then takes either cut of the copy below without a warning (#429) */
 const graphemes = (s: string) => typeof Intl !== 'undefined' && 'Segmenter' in Intl
   ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s), (x) => x.segment) : Array.from(s);
 
@@ -149,12 +151,13 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
   /* after a title, the name keeps its first four characters and an ellipsis (or all of a short name), whatever the
      count and the gaps around it take (#377): a hidden copy of them, in the same grid cell as the name, is the name's
      least width. The name itself stays one piece of text, so it is read and found as one word */
-  /* not with wrap: the name is not cut there, and the copy (worked out with Intl.Segmenter where there is one) has no
-     use */
+  /* not with wrap: the name is not cut there, and the copy has no use */
   const chars = titled && !wrap ? graphemes(name) : [];
   const nameText = titled && !wrap ? <>
     <span className="sg-toolcall__name-text">{name}</span>
-    <span className="sg-toolcall__name-least" aria-hidden="true">{chars.length > 4 ? `${chars.slice(0, 4).join('')}…` : name}</span>
+    {/* hidden and sizing only, so either cut serves: React 18 puts the browser's in place while hydrating, React 19
+        keeps the server's until the copy's text changes, and neither warns */}
+    <span className="sg-toolcall__name-least" aria-hidden="true" suppressHydrationWarning>{chars.length > 4 ? `${chars.slice(0, 4).join('')}…` : name}</span>
   </> : name;
 
   /* the description: the state, the number of calls, how many failed, the time taken (in words), each in the language of the words
