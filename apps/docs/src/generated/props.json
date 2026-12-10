@@ -6862,11 +6862,10 @@
    },
    {
     "name": "labels",
-    "type": "{ selectAll?: string; selectRow?: ((row: T) => string) | undefined; empty?: string; sortedAsc?: string; sortedDesc?: string; copied?: (count: number) => string; }",
+    "type": "{ selectAll?: string; selectRow?: ((row: T) => string | undefined) | undefined; empty?: string; sortedAsc?: string; sortedDesc?: string; copied?: (count: number) => string; }",
     "required": false,
     "default": "{}",
-    "description": "Text the component writes itself (names for assistive technology, button text…), for translation; by default in English, or Korean under a Korean locale.",
-    "common": true
+    "description": "Words of its own over the locale's built-in ones. `selectRow(row)` is a row checkbox's whole name; blank or undefined gives the built-in one, \"Select row\" with the row's header cell (\"Select row Alice\"; Korean puts the cell first). Give it when the first column shown does not tell the rows apart."
    }
   ],
   "inherits": [

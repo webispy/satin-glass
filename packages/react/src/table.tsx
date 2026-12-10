@@ -133,7 +133,10 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
       selected, as tab-separated text without a header, the visible columns in order, and announces how many were
       copied. A text selection or a field being edited keeps its own copy behaviour (default: false) */
   copyable?: boolean;
-  labels?: { selectAll?: string; selectRow?: (row: T) => string; empty?: string; sortedAsc?: string; sortedDesc?: string; copied?: (count: number) => string };
+  /** words of its own over the locale's built-in ones. `selectRow(row)` is a row checkbox's whole name; blank or
+      undefined gives the built-in one, "Select row" with the row's header cell ("Select row Alice"; Korean puts the
+      cell first). Give it when the first column shown does not tell the rows apart */
+  labels?: { selectAll?: string; selectRow?: (row: T) => string | undefined; empty?: string; sortedAsc?: string; sortedDesc?: string; copied?: (count: number) => string };
   className?: string; style?: CSSProperties;
 };
 
@@ -668,11 +671,14 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   );
 
   /* ---- body */
-  /* a row's checkbox: named by the app's words for the row; else by the built-in word, and described by the row's
-     header cell, so that the checkboxes, all named "Select row", each say which row they are in ("Select row, Alice") */
+  /* a row's checkbox: named by the app's words for the row (blank: as if none); else by the built-in words and the
+     row's header cell, the first column shown, in the language's order ("Select row Alice", "Alice 행 선택"), so that
+     each says which row it selects. The built-in words sit in one hidden span per table */
+  const headerFirst = words === messagesFor('ko');
   const selectName = (row: T, ri: number) => {
     const own = labels.selectRow?.(row);
-    return own != null ? { 'aria-label': own } : { 'aria-label': t.selectRow, 'aria-describedby': cols.length ? `${id}-h${ri}` : undefined };
+    if (own?.trim()) return { 'aria-label': own };
+    return cols.length ? { 'aria-labelledby': headerFirst ? `${id}-h${ri} ${id}-sel` : `${id}-sel ${id}-h${ri}` } : { 'aria-label': t.selectRow };
   };
   const renderCells = (row: T, ri: number, gridRow: number, pinned: boolean, isSel: boolean) => (
     <>
@@ -715,6 +721,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     <div ref={boxRef} {...rest} tabIndex={-1} className={cx('sg-table', `sg-table--${density}`, loading && 'sg-table--loading', virtual && 'sg-table--virtual', maxHeight !== undefined && 'sg-table--scroll-y', className)} style={{ maxHeight, ...style, ['--_rh' as string]: `${rowH}px`, ['--_pin-h' as string]: `${P * rowH}px`, ['--_stick-w' as string]: `${stickyW}px` } as CSSProperties}
       /* the table's own scroll and fling bookkeeping always runs, followed by the app's handlers */
       onScroll={(e) => { onScroll?.(); appScroll?.(e); }} onPointerDown={(e) => { if (flinging) endFling(); appPointerDown?.(e); }} aria-busy={loading || undefined}>
+      {selectable && cols.length > 0 && <span id={`${id}-sel`} hidden>{t.selectRow}</span>}
       <table role="grid" aria-label={label} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={{ minWidth }} onKeyDown={onKey} onCopy={onCopy}
         onBlur={(e) => {
           /* focus left the grid (a click elsewhere, Tab away): the grid no longer holds it, and must not take it

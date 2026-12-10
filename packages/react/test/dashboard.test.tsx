@@ -375,22 +375,25 @@ describe('DataTable', () => {
     expect(ticks()).toEqual([true, true, true, true]);
     expect([...new FormData(container.querySelector('form')!)]).toEqual([]);
   });
-  it('each row checkbox keeps the built-in name and is described by its row header, unless labels.selectRow names it (#395, L5)', () => {
-    const desc = (box: HTMLElement) => document.getElementById(box.getAttribute('aria-describedby')!)?.textContent;
+  it('each row checkbox is named by the built-in words and its row header, unless labels.selectRow names it (#395)', () => {
     const { unmount } = render(<T selectable locale="ko-KR" />);
-    const boxes = screen.getAllByRole('checkbox', { name: '행 선택' });
-    expect(boxes.map(desc)).toEqual(['Beta', 'alpha', 'Gamma']);
-    fireEvent.click(screen.getByRole('button', { name: /서버/ }));   /* sorted, each still describes its own row */
-    expect(screen.getAllByRole('checkbox', { name: '행 선택' }).map((b) => [desc(b), b.closest('tr')!.querySelector('th')!.textContent])
-      .every(([a, b]) => a === b)).toBe(true);
+    /* Korean puts the row first */
+    expect(screen.getAllByRole('checkbox', { name: /^(?!모든 ).+ 행 선택$/ }).map((b) => b.getAttribute('aria-describedby'))).toEqual([null, null, null]);
+    expect(screen.getByRole('checkbox', { name: 'Beta 행 선택' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'alpha 행 선택' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /서버/ }));   /* sorted, each checkbox is still named after its own row */
+    for (const tr of screen.getAllByRole('row').filter((r) => r.querySelector('th[scope="row"]'))) {
+      const box = tr.querySelector<HTMLElement>('input[type="checkbox"]')!;
+      expect(screen.getByRole('checkbox', { name: `${tr.querySelector('th')!.textContent} 행 선택` })).toBe(box);
+    }
     unmount();
     const { unmount: u2 } = render(<T selectable />);
-    expect(screen.getAllByRole('checkbox', { name: 'Select row' })).toHaveLength(3);
+    expect(screen.getAllByRole('checkbox', { name: /^Select row \S/ })).toHaveLength(3);
     u2();
-    /* an app's name wins and needs no description; a callback that names only some rows leaves the rest the built-in one */
-    render(<T selectable labels={{ selectRow: (r) => (r.name === 'Beta' ? 'Beta 고르기' : (undefined as unknown as string)) }} />);
-    expect(screen.getByRole('checkbox', { name: 'Beta 고르기' }).hasAttribute('aria-describedby')).toBe(false);
-    expect(screen.getAllByRole('checkbox', { name: 'Select row' }).map(desc)).toEqual(['alpha', 'Gamma']);
+    /* an app's name wins; a callback that names only some rows leaves the rest with the built-in one */
+    render(<T selectable labels={{ selectRow: (r) => (r.name === 'Beta' ? 'Beta 고르기' : r.name === 'alpha' ? ' ' : undefined) }} />);
+    expect(screen.getByRole('checkbox', { name: 'Beta 고르기' }).hasAttribute('aria-labelledby')).toBe(false);
+    expect(screen.getAllByRole('checkbox', { name: /^Select row / }).map((b) => b.closest('tr')!.querySelector('th')!.textContent)).toEqual(['alpha', 'Gamma']);
   });
   it('a grid with column groups, aria-sort, sorting cycles (empties last in both directions)', () => {
     render(<T />);
