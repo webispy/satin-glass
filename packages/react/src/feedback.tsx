@@ -20,7 +20,7 @@ let shown: (() => void) | null = null;
    one before has already begun to fade when the next one opens) */
 let fading: (() => void) | null = null;
 
-export type TooltipProps = {
+export type TooltipProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'content' | 'id' | 'role'> & {
   /** the tooltip's text; it becomes the trigger's description (aria-describedby), so keep it short and not the only
       name an icon-only control has */
   content: ReactNode;
@@ -37,13 +37,14 @@ export type TooltipProps = {
 
 /** A short label for a control, on hover and on keyboard focus. It describes the control (aria-describedby),
     stays open while the pointer moves onto it, closes on Escape, and never takes focus. Not for touch. */
-export function Tooltip({ content, children, placement = 'top', delay = 500, disabled }: TooltipProps) {
+export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(function Tooltip({ content, children, placement = 'top', delay = 500, disabled, className, onPointerEnter: tipEnter, onPointerLeave: tipLeave, ...rest }, ref) {
   const [open, setOpen] = useState(false);
   /* it fades out (110 ms, as the other overlays' quick exits) — except when the next tooltip takes over */
   const { mounted, closing, done } = usePresence(open);
   const instant = useRef(false);
   const myFade = useRef<(() => void) | null>(null);
   const trigger = useRef<HTMLElement | null>(null), tip = useRef<HTMLDivElement>(null);
+  const tipRef = useMemo(() => mergeRefs(ref, tip), [ref]);
   const timer = useRef(0);
   const id = useStableId('sg-tip');
   const wanted = useRef(open); wanted.current = open;
@@ -97,6 +98,10 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
     fade(t, 1, 0, timing.leave).then(() => { if (alive) { alive = false; if (fading === now) fading = null; done(); } });
     return () => { alive = false; if (fading === now) fading = null; myFade.current = null; };
   }, [closing]);
+  /* one composed trigger ref while the child's own ref stays the same, so a re-render does not detach and attach
+     it again */
+  const childRef = isValidElement(children) ? refOf<HTMLElement>(children) : undefined;
+  const triggerRef = useMemo(() => mergeRefs(trigger, childRef), [childRef]);
   if (!isValidElement(children)) return children;
   const child = children as ReactElement<Record<string, unknown> & { ref?: Ref<HTMLElement> }>;
   const p = child.props;
@@ -105,7 +110,7 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
     <>
       <InTooltip.Provider value={!disabled}>
         {cloneElement(child, {
-          ref: mergeRefs(trigger, refOf<HTMLElement>(child)),
+          ref: triggerRef,
           'aria-describedby': open ? cx(p['aria-describedby'] as string | undefined, id) : p['aria-describedby'],
           onPointerEnter: (e: PointerEvent) => { call('onPointerEnter', e); if (e.pointerType !== 'touch') show(); },
           onPointerLeave: (e: PointerEvent) => { call('onPointerLeave', e); hide(); },
@@ -116,12 +121,15 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
       </InTooltip.Provider>
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={tip} id={id} role="tooltip" className="sg-tooltip" onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={() => hide()}>{content}</div>
+          {/* the app's attributes go to the tip; its id (the trigger's description points to it) and role are its own, and
+              staying open under the pointer always runs, the app's handlers as well */}
+          <div ref={tipRef} {...rest} id={id} role="tooltip" className={cx('sg-tooltip', className)}
+            onPointerEnter={(e) => { clearTimeout(timer.current); tipEnter?.(e); }} onPointerLeave={(e) => { hide(); tipLeave?.(e); }}>{content}</div>
         </Portal>
       )}
     </>
   );
-}
+});
 
 /* ================================================================================================ Banner */
 /* with `live`, its role (alert or status) is its own; without, an app's role goes through */

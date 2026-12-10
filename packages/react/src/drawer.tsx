@@ -15,7 +15,7 @@
    minHeight / maxHeight (default: the header plus a few lines / the screen); it is a focusable separator (Up / Down by
    16 px, Home / End). The header still drags the drawer away. The height is kept across openings (uncontrolled), or
    controlled with height + onHeightChange. */
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { animate, drag, fade, focusables, inLayerAbove, prefersReducedMotion, pushLayer, springTiming, trapFocus, timing, easing, motionFor } from '@satin-glass/core';
 import { cx, mergeRefs, releaseSeed, resisted, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
@@ -25,7 +25,7 @@ import { CloseIcon } from './icons';
 import { enterEdge, exitEdge, track, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeRelease, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
 
-type DrawerBase = {
+type DrawerBase = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'children' | 'aria-label'> & {
   open: boolean;
   onClose: (reason: CloseReason) => void;
   /** header buttons before the title */
@@ -36,7 +36,6 @@ type DrawerBase = {
   /** a click on the scrim or a swipe towards the edge closes it (default true); Escape and the close button always do */
   dismissible?: boolean;
   labels?: { close?: string; resize?: string };
-  className?: string;
 };
 type Length = number | string;
 type Fixed = {
@@ -105,8 +104,11 @@ const ownsDrag = (t: EventTarget | null, panel: HTMLElement) => {
     `data-autofocus`, otherwise to the first control in its body, and failing that to its close button (never to the
     header's other buttons, such as Reset). Tab stays inside it. When it closes,
     focus goes back to the control that had it before, if that can still take it. */
-export function Drawer(props: DrawerProps) {
-  const { open, onClose, side = 'end', title, leading, trailing, children, width = 360, dismissible = true, labels, className, 'aria-label': ariaLabel } = props;
+export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(function Drawer(props, ref) {
+  const { open, onClose, side = 'end', title, leading, trailing, children, width = 360, dismissible = true, labels, className, style, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = props;
+  /* the panel takes the app's other attributes: everything but the drawer's own options */
+  const { open: _o, onClose: _c, side: _s, title: _t, leading: _l, trailing: _tr, children: _ch, width: _w, height: _h, dismissible: _d, labels: _lb, className: _cn, style: _st, 'aria-label': _al, 'aria-labelledby': _alb,
+    resizable: _r, minHeight: _mn, maxHeight: _mx, defaultHeight: _dh, onHeightChange: _oh, ...rest } = props as DrawerBase & Resizable & { side?: string; width?: Length; height?: Length; title?: ReactNode; 'aria-label'?: string };
   const m = useMessages();
   const { resizable, minHeight, maxHeight, defaultHeight, onHeightChange } = props as DrawerBase & Resizable;
   /* the height: controlled, or what the user last set (kept while the drawer stays mounted), or the given one */
@@ -117,6 +119,7 @@ export function Drawer(props: DrawerProps) {
   const panel = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const id = useStableId('sg-drawer');
   const lightRef = useGlassLight();
+  const panelRef = useMemo(() => mergeRefs(ref, panel, lightRef), [ref, lightRef]);
   const scroller = usePanelScroll();
   const release = useRelease(panel);
   const swiped = useRef(false);
@@ -260,8 +263,8 @@ export function Drawer(props: DrawerProps) {
     <Portal>
       <div ref={scrim} className="sg-scrim" onClick={() => { if (!dismissible) return; fling.decline(); onClose('backdrop'); }} />
       <div className="sg-drawer-wrap" data-side={side}>
-        <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={title ? `${id}-t` : undefined} aria-label={title ? undefined : ariaLabel}
-          className={cx('sg-drawer', glassClass('strong', false, 'overlay'), className)} style={(top ? { '--_h': h } : { '--_w': w }) as unknown as CSSProperties}>
+        <div ref={panelRef} {...rest} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={title ? `${id}-t` : labelledBy} aria-label={title ? undefined : ariaLabel}
+          className={cx('sg-drawer', glassClass('strong', false, 'overlay'), className)} style={{ ...style, ...(top ? { '--_h': h } : { '--_w': w }) } as unknown as CSSProperties}>
           {side === 'bottom' && gripEl}
           <div className="sg-drawer__header">
             {leading}
@@ -275,4 +278,4 @@ export function Drawer(props: DrawerProps) {
       </div>
     </Portal>
   );
-}
+});

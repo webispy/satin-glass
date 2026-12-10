@@ -2585,6 +2585,21 @@
   "description": "",
   "props": [
    {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The dialog's name (default \"Media viewer\")."
+   },
+   {
     "name": "open",
     "type": "boolean",
     "required": true,
@@ -2643,30 +2658,21 @@
     "description": "Extra buttons in the top bar."
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The dialog's name (default \"Media viewer\")."
-   },
-   {
     "name": "labels",
     "type": "{ close?: string; previous?: string; next?: string; }",
     "required": false,
     "default": "{}",
     "description": "Text the component writes itself (names for assistive technology, button text…), for translation; by default in English, or Korean under a Korean locale.",
     "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Timeline": {
   "kind": "component",
@@ -5383,7 +5389,13 @@
     "description": "Shows no tooltip; the trigger itself is unchanged."
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Dialog": {
   "kind": "component",
@@ -5455,23 +5467,28 @@
     "required": false,
     "default": "'dialog'",
     "description": "'dialog' (the default) for a modal task or a message that does not need an answer at once; 'alertdialog' for a confirmation that interrupts and needs one (deleting, discarding)."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Sheet": {
   "kind": "component",
   "category": "overlays",
   "description": "A modal sheet over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its first control, or to the sheet itself when it has none. Tab stays inside it. When it closes, focus goes back to the control that had it before, if that can still take it.",
   "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Names the sheet when it has no `title`."
+   },
    {
     "name": "open",
     "type": "boolean",
@@ -5537,25 +5554,15 @@
     "required": false,
     "default": "true",
     "description": "A click on the scrim or a swipe down closes it (default true); Escape always does."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "MenuItem": {
   "kind": "component",
@@ -5615,8 +5622,53 @@
   ],
   "inherits": [
    "AriaAttributes",
+   "Attributes",
+   "ButtonHTMLAttributes",
    "DOMAttributes",
-   "HTMLAttributes"
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "MenuSeparator": {
+  "kind": "component",
+  "category": "overlays",
+  "description": "A line between groups of items in a Menu or ContextMenu (role separator).",
+  "props": [],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "MenuLabel": {
+  "kind": "component",
+  "category": "overlays",
+  "description": "",
+  "props": [
+   {
+    "name": "id",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Lets a group in the menu be named by this label (`aria-labelledby`)."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The content.",
+    "common": true
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
   ]
  },
  "MenuRadioGroup": {
@@ -5624,6 +5676,13 @@
   "category": "overlays",
   "description": "Items where only one is chosen (a model, a sort order, a travel mode): a group (role=\"group\") of menuitemradio items, so assistive technology announces them as radios in one set. Controlled only: the menu's content is unmounted while it is closed, so the choice lives with the app.",
   "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The group's accessible name when it has no `label`, or in place of the name the label gives (then it must contain the label's text as a word, WCAG 2.5.3)."
+   },
    {
     "name": "value",
     "type": "string",
@@ -5646,13 +5705,6 @@
     "description": "A quiet heading above the items (as `MenuLabel`); it names the group."
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The group's accessible name when it has no `label`, or in place of the name the label gives (then it must contain the label's text as a word, WCAG 2.5.3)."
-   },
-   {
     "name": "children",
     "type": "ReactNode",
     "required": true,
@@ -5660,13 +5712,34 @@
     "description": "The items, each a `MenuItem` with a `value`."
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Menu": {
   "kind": "component",
   "category": "overlays",
   "description": "",
   "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Defines a string value that labels the current element."
+   },
    {
     "name": "open",
     "type": "boolean",
@@ -5707,22 +5780,6 @@
     "common": true
    },
    {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
     "name": "lockScroll",
     "type": "boolean",
     "required": false,
@@ -5730,7 +5787,13 @@
     "description": "Keep the page from scrolling while the menu is open (used by ContextMenu, whose lifted item and scrim are a moment of focus)."
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Popover": {
   "kind": "component",
@@ -5738,12 +5801,11 @@
   "description": "",
   "props": [
    {
-    "name": "className",
+    "name": "aria-labelledby",
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
+    "description": "The id of a heading inside that names the popover (in place of `aria-label`)."
    },
    {
     "name": "children",
@@ -5751,21 +5813,6 @@
     "required": true,
     "default": null,
     "description": "The content.",
-    "common": true
-   },
-   {
-    "name": "anchor",
-    "type": "Anchor",
-    "required": true,
-    "default": null,
-    "description": "The element (or a DOMRect in viewport coordinates) the panel opens next to and follows; a click on it does not close the panel, and the panel closes when it leaves the layout. Changed from one element to another while open, the panel closes; from a point or none, it moves to the new anchor; set to none, it keeps the anchor it has (a ref React has let go of, as while Suspense hides the page, reads none). `ref.current` is read when the owner renders, and setting a ref does not render: for a panel open from the first render, keep the element in state (`ref={setAnchor}`)."
-   },
-   {
-    "name": "placement",
-    "type": "Placement",
-    "required": false,
-    "default": "'bottom'",
-    "description": "Where the panel opens against its anchor: a side, optionally with an alignment (e.g. \"bottom-start\"); it flips to the other side when there is no room.",
     "common": true
    },
    {
@@ -5785,19 +5832,27 @@
     "common": true
    },
    {
+    "name": "anchor",
+    "type": "Anchor",
+    "required": true,
+    "default": null,
+    "description": "The element (or a DOMRect in viewport coordinates) the panel opens next to and follows; a click on it does not close the panel, and the panel closes when it leaves the layout. Changed from one element to another while open, the panel closes; from a point or none, it moves to the new anchor; set to none, it keeps the anchor it has (a ref React has let go of, as while Suspense hides the page, reads none). `ref.current` is read when the owner renders, and setting a ref does not render: for a panel open from the first render, keep the element in state (`ref={setAnchor}`)."
+   },
+   {
+    "name": "placement",
+    "type": "Placement",
+    "required": false,
+    "default": "'bottom'",
+    "description": "Where the panel opens against its anchor: a side, optionally with an alignment (e.g. \"bottom-start\"); it flips to the other side when there is no room.",
+    "common": true
+   },
+   {
     "name": "aria-label",
     "type": "string",
     "required": false,
     "default": null,
     "description": "The accessible name, when no visible label names it.",
     "common": true
-   },
-   {
-    "name": "aria-labelledby",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The id of a heading inside that names the popover (in place of `aria-label`)."
    },
    {
     "name": "width",
@@ -5807,13 +5862,33 @@
     "description": "How wide it is: a number is px, a string any CSS length; never wider than the screen less 12 px each side. Left out, it fits its content, up to 340 px."
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "ActionSheet": {
   "kind": "component",
   "category": "overlays",
   "description": "",
   "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The sheet's accessible name when it has no `title`."
+   },
+   {
+    "name": "aria-labelledby",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of an element that names the sheet, when it has no `title` (in place of `aria-label`)."
+   },
    {
     "name": "open",
     "type": "boolean",
@@ -5857,29 +5932,28 @@
     "required": false,
     "default": null,
     "description": "The text of the closing row at the foot, which takes focus when the sheet opens (default \"Cancel\")."
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The sheet's accessible name when it has no `title`."
-   },
-   {
-    "name": "aria-labelledby",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The id of an element that names the sheet, when it has no `title` (in place of `aria-label`)."
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "ContextMenu": {
   "kind": "component",
   "category": "overlays",
   "description": "",
   "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Defines a string value that labels the current element."
+   },
    {
     "name": "menu",
     "type": "ReactNode",
@@ -5900,17 +5974,30 @@
     "required": false,
     "default": null,
     "description": "Element inside the child to lift (defaults to the whole child)."
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "useToast": {
+  "kind": "hook",
+  "category": "overlays",
+  "description": "Shows toasts in the nearest Toaster: `const toast = useToast(); const dismiss = toast({ title: 'Saved' })`.",
+  "signatures": [
+   {
+    "code": "useToast(): (t: ToastOptions) => () => void",
+    "params": [],
+    "returns": {
+     "type": "(t: ToastOptions) => () => void",
+     "description": "A function that shows a toast and returns a function that dismisses that toast. Outside a Toaster both do nothing."
+    }
+   }
+  ]
  },
  "Toaster": {
   "kind": "component",
@@ -5933,51 +6020,12 @@
     "description": "The edge the toasts appear at, and swipe towards to dismiss."
    }
   ],
-  "inherits": []
- },
- "MenuSeparator": {
-  "kind": "component",
-  "category": "overlays",
-  "description": "A line between groups of items in a Menu or ContextMenu (role separator).",
-  "props": [],
-  "inherits": []
- },
- "MenuLabel": {
-  "kind": "component",
-  "category": "overlays",
-  "description": "",
-  "props": [
-   {
-    "name": "children",
-    "type": "ReactNode",
-    "required": true,
-    "default": null,
-    "description": "The content.",
-    "common": true
-   },
-   {
-    "name": "id",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Lets a group in the menu be named by this label (`aria-labelledby`)."
-   }
-  ],
-  "inherits": []
- },
- "useToast": {
-  "kind": "hook",
-  "category": "overlays",
-  "description": "Shows toasts in the nearest Toaster: `const toast = useToast(); const dismiss = toast({ title: 'Saved' })`.",
-  "signatures": [
-   {
-    "code": "useToast(): (t: ToastOptions) => () => void",
-    "params": [],
-    "returns": {
-     "type": "(t: ToastOptions) => () => void",
-     "description": "A function that shows a toast and returns a function that dismisses that toast. Outside a Toaster both do nothing."
-    }
-   }
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
   ]
  },
  "Drawer": {
@@ -6036,14 +6084,6 @@
     "required": false,
     "default": null,
     "description": "Text the component writes itself (names for assistive technology, button text…), for translation; by default in English, or Korean under a Korean locale.",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
     "common": true
    },
    {
@@ -6118,13 +6158,33 @@
     "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "HoverCard": {
   "kind": "component",
   "category": "overlays",
   "description": "A card about its trigger, on hover, on keyboard focus and (on a button) on a press.",
   "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The card's name; left out, it takes the trigger's (aria-labelledby the trigger)."
+   },
+   {
+    "name": "aria-labelledby",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of what names the card, in place of the trigger."
+   },
    {
     "name": "children",
     "type": "ReactElement<unknown, string | JSXElementConstructor<any>>",
@@ -6189,36 +6249,20 @@
     "description": "Called when the card asks to open or close: on a hover, a keyboard focus or a press (true); on leaving it, Escape, a press on a pinned card's trigger or a press outside (false)."
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The card's name; left out, it takes the trigger's (aria-labelledby the trigger)."
-   },
-   {
-    "name": "aria-labelledby",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The id of what names the card, in place of the trigger."
-   },
-   {
     "name": "disabled",
     "type": "boolean",
     "required": false,
     "default": "false",
     "description": "Shows no card (closing one that is open); the trigger itself is unchanged."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Banner": {
   "kind": "component",
@@ -8729,18 +8773,18 @@
     "common": true
    },
    {
-    "name": "placement",
-    "type": "Placement",
-    "required": false,
-    "default": "'top'",
-    "description": "Where it opens against the trigger; it flips to the other side when there is no room."
-   },
-   {
     "name": "open",
     "type": "boolean",
     "required": false,
     "default": null,
     "description": "Shown or not, controlled; wins over `defaultOpen`."
+   },
+   {
+    "name": "placement",
+    "type": "Placement",
+    "required": false,
+    "default": "'top'",
+    "description": "Where it opens against the trigger; it flips to the other side when there is no room."
    },
    {
     "name": "defaultOpen",

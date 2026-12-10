@@ -4,17 +4,17 @@
    moves the focus into it, as a popover. A preview stays while the pointer or the focus is on the trigger or the card,
    and the pointer may cross the gap between them however slowly (WCAG 1.4.13). */
 import {
-  cloneElement, isValidElement, useCallback, useEffect, useRef, useState,
-  type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent,
+  cloneElement, forwardRef, isValidElement, useCallback, useEffect, useMemo, useRef, useState,
+  type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent,
   type ReactElement, type ReactNode, type Ref,
 } from 'react';
 import { focusables, openedInside, type Placement } from '@satin-glass/core';
-import { cx, mergeRefs, refOf, useClient, useIsoLayoutEffect, useStableId } from './utils';
+import { chain, cx, mergeRefs, refOf, useClient, useIsoLayoutEffect, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { onPanelTab, useAnchored } from './overlay-hooks';
 
-export type HoverCardProps = {
+export type HoverCardProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'content' | 'id' | 'role' | 'defaultValue'> & {
   /** the trigger: one element that takes a ref and pointer, focus, keyboard and click handlers. A button (or a
       component that renders one) also opens the card on a press, pinning it and moving focus into it; pressing a link
       still follows it */
@@ -44,7 +44,6 @@ export type HoverCardProps = {
   'aria-labelledby'?: string;
   /** shows no card (closing one that is open); the trigger itself is unchanged */
   disabled?: boolean;
-  className?: string;
 };
 
 /* the open card: another card's preview does not take over from it while it is in use (pinned, or with the pointer or
@@ -76,10 +75,10 @@ function inHull(x: number, y: number, rects: DOMRect[]): boolean {
 }
 
 /** A card about its trigger, on hover, on keyboard focus and (on a button) on a press. */
-export function HoverCard({
+export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardProps>(function HoverCard({
   children, content, placement = 'bottom', width, delay = 500, closeDelay = 300, open: openProp, defaultOpen = false,
-  onOpenChange, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, disabled = false, className,
-}: HoverCardProps) {
+  onOpenChange, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, disabled = false, className, style, onFocus, onBlur, onKeyDown, ...rest
+}, ref) {
   const client = useClient();
   const [own, setOwn] = useState(defaultOpen);
   const controlled = openProp !== undefined;
@@ -277,6 +276,11 @@ export function HoverCard({
     return () => { document.removeEventListener('pointermove', onMove); document.removeEventListener('pointercancel', onCancel); root.removeEventListener('pointerleave', onOut); hovered.current = false; };
   }, [open]);
 
+  const cardRef = useMemo(() => mergeRefs(ref, panel, card, lightRef, keepDrawn), [ref, panel, lightRef, keepDrawn]);
+  /* one composed trigger ref while the child's own ref stays the same, so a re-render does not detach and attach
+     it again */
+  const childRef = isValidElement(children) ? refOf<HTMLElement>(children) : undefined;
+  const triggerRef = useMemo(() => mergeRefs(trigger, aria.current.attach, childRef), [childRef]);
   if (!isValidElement(children)) return children;
   const child = children as ReactElement<Record<string, unknown> & { ref?: Ref<HTMLElement> }>;
   const p = child.props;
@@ -295,7 +299,7 @@ export function HoverCard({
   return (
     <>
       {cloneElement(child, {
-        ref: mergeRefs(trigger, aria.current.attach, refOf<HTMLElement>(child)),
+        ref: triggerRef,
         id: triggerId,
         'aria-expanded': given('aria-expanded') ? p['aria-expanded'] : known ? open : undefined,
         'aria-haspopup': given('aria-haspopup') ? p['aria-haspopup'] : known ? 'dialog' : undefined,
@@ -357,21 +361,22 @@ export function HoverCard({
       })}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, card, lightRef, keepDrawn)} id={cardId} role="dialog" tabIndex={-1}
+          <div ref={cardRef} {...rest} id={cardId} role="dialog" tabIndex={-1}
             aria-label={ariaLabel} aria-labelledby={ariaLabel ? undefined : ariaLabelledby ?? triggerId}
             className={cx('sg-popover sg-hovercard', width != null && 'sg-popover--sized', glassClass('strong'), className)}
-            style={width != null ? { '--_w': typeof width === 'number' ? `${width}px` : width } as CSSProperties : undefined}
-            onFocus={() => clearTimeout(timer.current)}
+            style={width != null ? { ...style, '--_w': typeof width === 'number' ? `${width}px` : width } as CSSProperties : style}
+            onFocus={(e) => { clearTimeout(timer.current); onFocus?.(e); }}
             onBlur={(e) => {
+              onBlur?.(e);
               const to = e.relatedTarget as Node | null;
               if (to && (to === trigger.current || inCard(to))) return;
               settle(false);
             }}
-            onKeyDown={onPanelTab}>
+            onKeyDown={chain(onKeyDown, onPanelTab)}>
             <div data-sg-content>{content}</div>
           </div>
         </Portal>
       )}
     </>
   );
-}
+});
