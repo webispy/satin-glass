@@ -6721,6 +6721,7 @@
     "feedback.css"
    ],
    "pages": [
+    "conversation",
     "dashboard",
     "feedback",
     "lab",
@@ -6729,7 +6730,8 @@
    ],
    "suites": [
     "data.mjs",
-    "edge.mjs"
+    "edge.mjs",
+    "toolcall.mjs"
    ]
   },
   "TaskItem": {
@@ -7478,7 +7480,7 @@
    ]
   },
   "ToolCall": {
-   "src": "toolcall.tsx:85-176",
+   "src": "toolcall.tsx:127-233",
    "category": "data",
    "uses": [
     "ChevronDownIcon",
@@ -7527,6 +7529,7 @@
     "sg-toolcall__content",
     "sg-toolcall__count",
     "sg-toolcall__error",
+    "sg-toolcall__failed",
     "sg-toolcall__head",
     "sg-toolcall__heading",
     "sg-toolcall__icon",
@@ -7538,9 +7541,11 @@
     "sg-toolcall__panel",
     "sg-toolcall__section",
     "sg-toolcall__summary",
+    "sg-toolcall__text",
     "sg-toolcall__time",
     "sg-toolcall__title",
     "sg-toolcall__took",
+    "sg-toolcall__trailing",
     "sg-toolcall__trigger",
     "sg-visually-hidden"
    ],
@@ -7909,6 +7914,23 @@
     "dashboard",
     "navigation",
     "table"
+   ],
+   "suites": []
+  },
+  "summarizeToolCallStatuses": {
+   "src": "toolcall.tsx:35-50",
+   "category": "data",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "toolcall:RANK"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "conversation"
    ],
    "suites": []
   },
@@ -11468,7 +11490,7 @@
    },
    {
     "name": "en",
-    "lines": "11-148",
+    "lines": "11-150",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -11531,7 +11553,7 @@
    },
    {
     "name": "ko",
-    "lines": "151-243",
+    "lines": "153-246",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -11594,7 +11616,7 @@
    },
    {
     "name": "messagesFor",
-    "lines": "245-246",
+    "lines": "248-249",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -11657,7 +11679,7 @@
    },
    {
     "name": "useLocaleOf",
-    "lines": "248-252",
+    "lines": "251-255",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -11720,7 +11742,7 @@
    },
    {
     "name": "useMessages",
-    "lines": "254-255",
+    "lines": "257-258",
     "owners": [
      "ActionSheet",
      "AvatarGroup",
@@ -13437,14 +13459,28 @@
   "toolcall.tsx": [
    {
     "name": "graphemes",
-    "lines": "18-20",
+    "lines": "22-24",
     "owners": [
      "ToolCall"
     ]
    },
    {
+    "name": "RANK",
+    "lines": "31-33",
+    "owners": [
+     "summarizeToolCallStatuses"
+    ]
+   },
+   {
+    "name": "summarizeToolCallStatuses",
+    "lines": "35-50",
+    "owners": [
+     "summarizeToolCallStatuses"
+    ]
+   },
+   {
     "name": "ToolCall",
-    "lines": "85-176",
+    "lines": "127-233",
     "owners": [
      "ToolCall"
     ]

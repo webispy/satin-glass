@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CodeBlock, KeyValueList, ToolCall } from '@satin-glass/react';
+import { CodeBlock, KeyValueList, Tag, ToolCall, summarizeToolCallStatuses } from '@satin-glass/react';
 import { FolderOpen } from 'lucide-react';
 
 export default function Example() {
@@ -30,6 +30,16 @@ export default function Example() {
       {/* stopped: it ran and ended before it finished; unknown: the record does not say how it ended */}
       <ToolCall name="read_file" status="stopped" summary="logs/build.log" startedAt={0} endedAt={3_200} />
       <ToolCall name="run_tests" status="unknown" summary="pnpm test" />
+      {/* a narrow panel: wrap lets the whole text be read; trailing describes the call (in a row with details, read
+          in its description, not in its name) */}
+      <ToolCall wrap name="transfer_to_research_agent" title="#1 triage_agent: Hand off to research_agent" status="done"
+        trailing={<Tag>Set by code</Tag>} />
+      {/* a group's status and failure count from its runs' statuses ("×3 1 failed") */}
+      {(() => {
+        const runs = ['done', 'failed', 'running'] as const;
+        const g = summarizeToolCallStatuses(runs)!;
+        return <ToolCall name="web_search" status={g.status} count={runs.length} failedCount={g.failedCount} />;
+      })()}
     </div>
   );
 }

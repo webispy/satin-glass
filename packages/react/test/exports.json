@@ -140,6 +140,7 @@
    "meterTone",
    "niceTicks",
    "pageWindow",
+   "summarizeToolCallStatuses",
    "tableToCSV",
    "toISODate",
    "toTimeString",
@@ -389,6 +390,7 @@
    "VariantPager",
    "meterTone",
    "niceTicks",
+   "summarizeToolCallStatuses",
    "tableToCSV"
   ],
   "types": [

@@ -91,6 +91,8 @@ const en = {
     input: 'Arguments', output: 'Result',
     /** a group of repeated calls, read in the description after the state (the name keeps the ×2 it shows) */
     calls: (n: number) => plural(n, 'call', 'calls'),
+    /** how many calls of a group failed (`failedCount`), shown after ×n and read after the number of calls */
+    failed: (n: number) => `${n} failed`,
     /** ApprovalRequest: what a screen reader hears before the card's title, its buttons ("always" with what the grant
         covers, as the app words it), and the record each decision leaves */
     approval: {
@@ -204,6 +206,7 @@ const ko: Messages = {
     status: { pending: '시작 전', running: '실행 중', waiting: '응답 대기 중', done: '완료', failed: '실패', skipped: '실행 안 함', stopped: '중지됨', unknown: '상태를 알 수 없음' },
     input: '인수', output: '결과',
     calls: (n) => `${n}회 호출`,
+    failed: (n) => `${n}회 실패`,
     approval: {
       needed: '승인 필요', once: '한 번 허용', always: (scope) => `${scope} 항상 허용`, deny: '거부',
       decided: { once: '한 번 허용함', always: '항상 허용함', deny: '거부함' },
