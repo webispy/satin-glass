@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { useLayoutEffect, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from 'react';
-import { ChipGroup, Combobox, DatePicker, DateRangePicker, Select, TimePicker } from '../src';
+import { Checkbox, ChipGroup, Combobox, DatePicker, DateRangePicker, Radio, RadioGroup, Select, TimePicker } from '../src';
 
 const opts = [{ value: 'a', label: 'Apple' }, { value: 'b', label: 'Banana' }];
 const tick = () => act(async () => { await new Promise((r) => setTimeout(r, 5)); });
@@ -546,5 +546,134 @@ describe('the same contract on every choice field', () => {
     await tick(); await tick();
     expect(new FormData(container.querySelector('form')!).get('c')).toBe('b');
     expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('Banana');
+  });
+});
+
+/* #444's review: the native Checkbox and RadioGroup kept what was chosen through a reset (their React state put it
+   back on the next render), so the form sent it again */
+describe('Checkbox and RadioGroup in a form', () => {
+  const data = (f: HTMLFormElement) => JSON.stringify([...new FormData(f)]);
+  /* the app renders the fields again on a reset, as an app that clears its own state does */
+  function Host({ children }: { children: () => ReactNode }) {
+    const [, setN] = useState(0);
+    return <form onReset={() => setN((n) => n + 1)}>{children()}</form>;
+  }
+  const group = (extra: object = {}) => (
+    <RadioGroup name="r" label="Size" {...extra}><Radio value="s" label="S" /><Radio value="m" label="M" /></RadioGroup>
+  );
+
+  it('a reset puts each back to its default, and the form sends that, without onChange', async () => {
+    const onBox = vi.fn(), onGroup = vi.fn();
+    const { container } = render(<Host>{() => <><Checkbox name="t" label="Terms" onChange={onBox} />{group({ defaultValue: 's', onChange: onGroup })}</>}</Host>);
+    const form = container.querySelector('form')!;
+    fireEvent.click(screen.getByLabelText('Terms'));
+    fireEvent.click(screen.getByLabelText('M'));
+    expect(data(form)).toBe('[["t","on"],["r","m"]]');
+    onBox.mockClear(); onGroup.mockClear();
+    form.reset(); await tick();
+    expect(data(form)).toBe('[["r","s"]]');
+    expect(screen.getByLabelText<HTMLInputElement>('Terms').checked).toBe(false);
+    expect(screen.getByLabelText<HTMLInputElement>('S').checked).toBe(true);
+    expect(onBox).not.toHaveBeenCalled(); expect(onGroup).not.toHaveBeenCalled();
+    /* and they still work after it */
+    fireEvent.click(screen.getByLabelText('Terms'));
+    expect(data(form)).toBe('[["t","on"],["r","s"]]');
+  });
+
+  it('a default checked box comes back checked; a group with no default comes back with none', async () => {
+    const { container } = render(<Host>{() => <><Checkbox name="t" label="Terms" defaultChecked />{group()}</>}</Host>);
+    const form = container.querySelector('form')!;
+    fireEvent.click(screen.getByLabelText('Terms'));
+    fireEvent.click(screen.getByLabelText('S'));
+    expect(data(form)).toBe('[["r","s"]]');
+    form.reset(); await tick();
+    expect(data(form)).toBe('[["t","on"]]');
+  });
+
+  it('controlled, a reset shows the value the app holds now, by form.reset() and by a reset button, without onChange', async () => {
+    const onBox = vi.fn(), onGroup = vi.fn();
+    /* the app's values change after mount, so they differ from what the browser resets the inputs to */
+    function App() {
+      const [on, setOn] = useState(false), [v, setV] = useState('s');
+      return (
+        <form>
+          <Checkbox name="t" label="Terms" checked={on} onChange={(x) => { onBox(x); setOn(x); }} />
+          {group({ value: v, onChange: (x: string) => { onGroup(x); setV(x); } })}
+          <button type="reset">Reset</button>
+        </form>
+      );
+    }
+    const { container } = render(<App />);
+    const form = container.querySelector('form')!;
+    fireEvent.click(screen.getByLabelText('Terms'));
+    fireEvent.click(screen.getByLabelText('M'));
+    onBox.mockClear(); onGroup.mockClear();
+    for (const reset of [() => form.reset(), () => fireEvent.click(screen.getByRole('button', { name: 'Reset' }))]) {
+      await act(async () => { reset(); await new Promise((r) => setTimeout(r, 5)); });
+      expect(screen.getByLabelText<HTMLInputElement>('Terms').checked).toBe(true);
+      expect(screen.getByLabelText<HTMLInputElement>('M').checked).toBe(true);
+      expect(data(form)).toBe('[["t","on"],["r","m"]]');
+    }
+    expect(onBox).not.toHaveBeenCalled(); expect(onGroup).not.toHaveBeenCalled();
+    /* native required stays the browser's: no carrier */
+    expect(carrierOf(form)).toBeNull();
+  });
+
+  it('a group whose radios belong to another form by `form` is reset with that form, not the one around it', async () => {
+    const { container } = render(
+      <>
+        <form id="a"><RadioGroup label="Size" name="r" defaultValue="s"><Radio value="s" label="S" form="b" /><Radio value="m" label="M" form="b" /></RadioGroup></form>
+        <form id="b" />
+      </>,
+    );
+    const [a, b] = [...container.querySelectorAll('form')];
+    fireEvent.click(screen.getByLabelText('M'));
+    expect(data(b)).toBe('[["r","m"]]');
+    await act(async () => { a.reset(); await new Promise((r) => setTimeout(r, 5)); });
+    expect(data(b)).toBe('[["r","m"]]');
+    await act(async () => { b.reset(); await new Promise((r) => setTimeout(r, 5)); });
+    expect(data(b)).toBe('[["r","s"]]');
+    /* and its state went with it: choosing M again is heard */
+    fireEvent.click(screen.getByLabelText('M'));
+    expect(data(b)).toBe('[["r","m"]]');
+  });
+
+  it('a hidden Checkbox: the browser resets the input at once, its state follows when shown', async () => {
+    const R = await import('react');
+    const Activity = (R as unknown as { Activity?: ComponentType<{ mode: 'visible' | 'hidden'; children: ReactNode }> }).Activity;
+    if (!Activity) return;
+    const App = ({ mode }: { mode: 'visible' | 'hidden' }) => <form><Activity mode={mode}><Checkbox name="t" label="Terms" /></Activity></form>;
+    const { container, rerender } = render(<App mode="visible" />);
+    const form = container.querySelector('form')!;
+    fireEvent.click(screen.getByLabelText('Terms'));
+    rerender(<App mode="hidden" />);
+    await tick();
+    await act(async () => { form.reset(); await new Promise((r) => setTimeout(r, 5)); });
+    expect(data(form)).toBe('[]');
+    rerender(<App mode="visible" />);
+    await tick();
+    expect(data(form)).toBe('[]');
+    expect(container.querySelector<HTMLInputElement>('input[name="t"]')!.checked).toBe(false);
+  });
+
+  it('a cancelled reset changes nothing', async () => {
+    const { container } = render(<Host>{() => <Checkbox name="t" label="Terms" />}</Host>);
+    const form = container.querySelector('form')!;
+    fireEvent.click(screen.getByLabelText('Terms'));
+    const cancel = (e: Event) => e.preventDefault();
+    form.addEventListener('reset', cancel);
+    await act(async () => { form.reset(); await new Promise((r) => setTimeout(r, 5)); });
+    form.removeEventListener('reset', cancel);
+    expect(data(form)).toBe('[["t","on"]]');
+    expect(screen.getByLabelText<HTMLInputElement>('Terms').checked).toBe(true);
+  });
+
+  it('a required Checkbox is unchecked by a reset, so the form is invalid again', async () => {
+    const { container } = render(<Host>{() => <Checkbox name="t" label="Terms" required />}</Host>);
+    const form = container.querySelector('form')!;
+    fireEvent.click(screen.getByLabelText('Terms'));
+    expect(form.checkValidity()).toBe(true);
+    form.reset(); await tick();
+    expect(form.checkValidity()).toBe(false);
   });
 });

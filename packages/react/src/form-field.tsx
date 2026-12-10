@@ -1,5 +1,7 @@
 /* The form side of the choice fields that are not native controls (Select, Combobox, DatePicker, DateRangePicker,
-   TimePicker, ChipGroup): `required`, `form` and a form's reset, the same on each. Internal: not exported.
+   TimePicker, ChipGroup): `required`, `form` and a form's reset, the same on each. Internal: not exported. Checkbox
+   and RadioGroup, native controls whose checked state React holds, take only the reset from this hook (not
+   `required` or `form`, which stay native).
 
    What a field submits stays its own (named hidden inputs). An element of the field that takes `form` too (its own
    control, or for ChipGroup a hidden <output>) tells which form it belongs to: its live `.form` (the nearest
@@ -23,7 +25,8 @@
    once. So a reset made during React's commit (a form action) gets the new default, and the form's data is the
    reset one from the next task on. A field hidden in an <Activity> takes the reset when it is shown again, with the
    default it has then; until then its value, and the form's data and validity, stay as they were. One that has
-   never been shown misses it. Pressing the form's reset button (or a label of it) is not leaving the field: an
+   never been shown misses it. A hidden Checkbox or Radio is the exception: the browser resets the native input at
+   once, so the form's data and validity change while it is hidden, and only its state waits to be shown. Pressing the form's reset button (or a label of it) is not leaving the field: an
    open panel or a half-typed Combobox waits for the reset; inside a closed shadow root an open panel may hear that
    press first. */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';

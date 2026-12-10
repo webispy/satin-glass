@@ -660,8 +660,10 @@ export function DataTable<T>({
     }
     return out;
   };
+  /* the selection is the table's, not a form's: `form=""` (no form has that id) keeps its checkboxes out of any form
+     around the table, so a reset of it does not untick them while the rows stay selected */
   const selectAllBox = (
-    <Checkbox className="sg-table__checkbox" aria-label={labels.selectAll ?? t.selectAll} checked={allOn} indeterminate={someOn} onChange={toggleAll} disabled={!N} />
+    <Checkbox className="sg-table__checkbox" form="" aria-label={labels.selectAll ?? t.selectAll} checked={allOn} indeterminate={someOn} onChange={toggleAll} disabled={!N} />
   );
 
   /* ---- body */
@@ -679,7 +681,7 @@ export function DataTable<T>({
               <Checkbox> per row — no hooks per row while a virtualised table mounts rows by the dozen */}
           {!pinned && (
             <label className="sg-check sg-table__checkbox">
-              <input type="checkbox" className="sg-check__input" checked={isSel}
+              <input type="checkbox" className="sg-check__input" form="" checked={isSel}
                 {...selectName(row, ri)}
                 onChange={() => {}} onClick={(e) => { e.stopPropagation(); toggleRow(ri, e.shiftKey); }} />
               <span className="sg-check__box" aria-hidden="true"><svg className="sg-check__mark" viewBox="0 0 16 16"><path className="sg-check__tick" d="M3.5 8.4l3 3 6-6.6" /></svg></span>

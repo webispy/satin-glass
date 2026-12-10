@@ -365,6 +365,16 @@ describe('DataTable', () => {
   ];
   function T(p: Partial<React.ComponentProps<typeof DataTable<R>>>) { return <DataTable<R> aria-label="서버" rows={rows} columns={cols} rowKey={(r) => r.id} {...p} />; }
   const names = () => [...document.querySelectorAll('tbody:last-of-type tr')].map((tr) => tr.querySelector('th')?.textContent);
+  it("a reset of a form around the table leaves its selection and every tick as they are (the selection is the table's)", async () => {
+    function S() { const [s, setS] = useState<string[]>([]); return <form><T selectable selected={s} onSelectedChange={setS} /></form>; }
+    const { container } = render(<S />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }));
+    const ticks = () => screen.getAllByRole('checkbox').map((b) => (b as HTMLInputElement).checked);
+    expect(ticks()).toEqual([true, true, true, true]);
+    await act(async () => { container.querySelector('form')!.reset(); await new Promise((r) => setTimeout(r, 5)); });
+    expect(ticks()).toEqual([true, true, true, true]);
+    expect([...new FormData(container.querySelector('form')!)]).toEqual([]);
+  });
   it('each row checkbox keeps the built-in name and is described by its row header, unless labels.selectRow names it (#395, L5)', () => {
     const desc = (box: HTMLElement) => document.getElementById(box.getAttribute('aria-describedby')!)?.textContent;
     const { unmount } = render(<T selectable locale="ko-KR" />);
