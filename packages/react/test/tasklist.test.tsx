@@ -223,4 +223,59 @@ describe('TaskList', () => {
     rerender(view(false));
     expect(await until(() => keysOf(container).join() === 'a,d')).toBe(true);
   });
+  it('change and previousStatus (#412): a mark and "Previous: …" after the title, hidden; read first and after the state; the name stays the title', () => {
+    const { container, rerender } = render(<TaskList><TaskItem key="a" title="Search" status="done" change="edited" previousStatus="running" startedAt={0} endedAt={2_000} onClick={() => {}} /></TaskList>);
+    const b = screen.getByRole('button', { name: 'Search', description: 'Edited, Done, Previous: Running, 2 seconds' });
+    const meta = container.querySelector('.sg-tasklist__meta')!;
+    expect(meta.getAttribute('aria-hidden')).toBe('true');
+    expect(meta.textContent).toBe('Edited Previous: Running');
+    expect(b.closest('li')!.getAttribute('data-change')).toBe('edited');
+    /* the same status, or none: nothing; nor a word that is not a status, an inherited key included */
+    rerender(<TaskList><TaskItem key="a" title="Search" status="done" previousStatus="done" onClick={() => {}} /></TaskList>);
+    expect(container.querySelector('.sg-tasklist__meta')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Search', description: 'Done' })).toBeTruthy();
+    for (const bad of ['constructor', 'toString', 'busy']) {
+      rerender(<TaskList><TaskItem key="a" title="Search" status="done" previousStatus={bad as never} onClick={() => {}} /></TaskList>);
+      expect(container.querySelector('.sg-tasklist__meta')).toBeNull();
+    }
+    /* a step without onClick: the words in the row's hidden text */
+    rerender(<TaskList><TaskItem key="a" title="Search" status="pending" change="added" /></TaskList>);
+    expect(container.querySelector('.sg-tasklist__line')!.textContent).toBe(' Search Added, Added, Not started');
+  });
+  it('a removed step: still there, no clock even while running, its time taken kept; selectable with onClick', () => {
+    const pick = vi.fn();
+    const { container, rerender } = render(<TaskList><TaskItem key="a" title="Deploy" status="running" change="removed" startedAt={Date.now() - 5_000} onClick={pick} /></TaskList>);
+    const li = container.querySelector('li')!;
+    expect(li.getAttribute('data-change')).toBe('removed'); expect(li.hasAttribute('data-clock')).toBe(false);
+    expect(container.querySelector('[role="timer"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Deploy', description: 'Removed, Running' }));
+    expect(pick).toHaveBeenCalledTimes(1);
+    rerender(<TaskList><TaskItem key="a" title="Deploy" status="done" change="removed" startedAt={0} endedAt={1_500} /></TaskList>);
+    expect(container.querySelector('.sg-tasklist__time')!.textContent).toBe('1.5 sec');
+  });
+  it('change words: Korean, the app\'s own, and an unknown change ignored', () => {
+    const { container, rerender } = render(<TaskList locale="ko-KR"><TaskItem key="a" title="검색" status="done" change="added" previousStatus="running" onClick={() => {}} /></TaskList>);
+    expect(screen.getByRole('button', { name: '검색', description: '추가됨, 완료, 이전: 실행 중' })).toBeTruthy();
+    expect(container.querySelector('.sg-tasklist__change')!.getAttribute('lang')).toBe('ko-KR');
+    /* the built-in words before the app's word for the state: each marked with its own language, the app's casing kept */
+    rerender(<TaskList locale="ko-KR" labels={{ status: { running: 'API busy' } }}><TaskItem key="a" title="검색" status="done" previousStatus="running" onClick={() => {}} /></TaskList>);
+    const parts = [...container.querySelectorAll('.sg-tasklist__was > span')];
+    expect(parts.map((e) => [e.textContent, e.getAttribute('lang')])).toEqual([['이전:', 'ko-KR'], ['API busy', null]]);
+    rerender(<TaskList labels={{ status: { running: 'API busy' } }}><TaskItem key="a" title="Search" status="done" previousStatus="running" onClick={() => {}} /></TaskList>);
+    expect(screen.getByRole('button', { name: 'Search', description: 'Done, Previous: API busy' })).toBeTruthy();
+    rerender(<TaskList labels={{ change: { added: 'New' }, was: (s) => `before: ${s}`, status: { running: 'Busy' } }}><TaskItem key="a" title="Search" status="done" change="added" previousStatus="running" onClick={() => {}} /></TaskList>);
+    expect(screen.getByRole('button', { name: 'Search', description: 'New, Done, before: Busy' })).toBeTruthy();
+    expect(container.querySelector('.sg-tasklist__change')!.hasAttribute('lang')).toBe(false);
+    rerender(<TaskList><TaskItem key="a" title="Search" status="done" change={'moved' as never} onClick={() => {}} /></TaskList>);
+    expect(container.querySelector('.sg-tasklist__meta')).toBeNull();
+    expect(container.querySelector('li')!.hasAttribute('data-change')).toBe(false);
+  });
+  it('change and previousStatus hydrate as they render on the server', async () => {
+    const el = <TaskList><TaskItem key="a" title="Search" status="done" change="removed" previousStatus="running" startedAt={0} endedAt={900} onClick={() => {}} /></TaskList>;
+    const host = document.createElement('div'); host.innerHTML = renderToString(el); document.body.appendChild(host);
+    const errors: unknown[] = []; const spy = vi.spyOn(console, 'error').mockImplementation((...a) => { errors.push(a); });
+    await act(async () => { hydrateRoot(host, el); });
+    spy.mockRestore(); host.remove();
+    expect(errors).toEqual([]);
+  });
 });

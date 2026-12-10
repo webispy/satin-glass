@@ -8310,7 +8310,7 @@
  "TaskList": {
   "kind": "component",
   "category": "data",
-  "description": "An agent's plan: its steps in order, each with a live state, the time it took, and what it did under it.",
+  "description": "An agent's plan: its steps in order, each with a live state, the time it took, and what it did under it. For the versions of a plan, set `change` and `previousStatus` on its steps, and put a VariantPager above a TaskList with the version as its `key`.",
   "props": [
    {
     "name": "aria-label",
@@ -8335,10 +8335,10 @@
    },
    {
     "name": "labels",
-    "type": "{ status?: Partial<Record<TaskStatus, string>>; }",
+    "type": "{ status?: Partial<Record<TaskStatus, string>>; change?: Partial<Record<TaskChange, string>>; was?: (status: string) => string; }",
     "required": false,
     "default": null,
-    "description": "Words of its own over the locale's built-in ones for each state, which a screen reader hears after a step's title (each key left out keeps the built-in word)."
+    "description": "Words of its own over the locale's built-in ones (each key left out keeps the built-in word): each state (heard by a screen reader after a step's title and its change, and used for its status in the version before); each change (\"Added\"); and the phrase for a step's status in the version before, given that state's word (built in: \"Previous: Running\")."
    },
    {
     "name": "locale",
@@ -8399,7 +8399,7 @@
     "type": "number",
     "required": false,
     "default": null,
-    "description": "When it started, in Unix epoch milliseconds; while running or waiting, the row's clock counts from it (no clock when left out)."
+    "description": "When it started, in Unix epoch milliseconds; while running or waiting, the row's clock counts from it (no clock when left out: leave it out on a step running in an earlier version, whose clock would count to now)."
    },
    {
     "name": "endedAt",
@@ -8414,6 +8414,20 @@
     "required": false,
     "default": null,
     "description": "The server's clock minus this device's, in milliseconds (default 0), for a `startedAt` from the server: the clock reads the same after a reload on a device whose clock is off."
+   },
+   {
+    "name": "change",
+    "type": "TaskChange",
+    "required": false,
+    "default": null,
+    "description": "How the step changed since the list's version before: a quiet mark after its title (\"Added\", \"Removed\", \"Edited\"), read first in its description. A removed step stays in this version, its title struck through and secondary, its status mark dimmed and still, with no clock (its time taken stays); with `onClick` it can still be selected. None when left out."
+   },
+   {
+    "name": "previousStatus",
+    "type": "TaskStatus",
+    "required": false,
+    "default": null,
+    "description": "The step's status in the list's version before: shown after its title (\"Previous: Running\") and read after its state, when it differs from `status`; nothing when it is the same, left out or not a status."
    },
    {
     "name": "selected",
@@ -11445,6 +11459,12 @@
   "category": "data",
   "description": "A step's state: not started yet, running, waiting for the user, done, failed, skipped (it never ran: skipped, or cancelled before it started), stopped (it ran but stopped before it finished: stopped by a person or the agent, or by the run around it ending), or unknown (the record does not say how it ended).",
   "definition": "type TaskStatus = 'pending' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped' | 'stopped' | 'unknown'"
+ },
+ "TaskChange": {
+  "kind": "alias",
+  "category": "data",
+  "description": "How a step changed since the list's version before: added, removed (it stays in this version, struck through) or edited (its title or description).",
+  "definition": "type TaskChange = 'added' | 'removed' | 'edited'"
  },
  "TaskListProps": {
   "kind": "props",

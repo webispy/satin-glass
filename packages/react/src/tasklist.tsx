@@ -10,7 +10,13 @@
    The row's name is its title; the state and the time taken are its description, then the step's own description, so
    the name stays the same as the step runs and ends (as ToolCall's). The running clock is outside the button (a timer,
    not announced), as Thinking's. What the step did (its tool calls) goes in `children`, always shown, under the row:
-   each ToolCall opens and folds on its own. Steps added open and removed fold away as Timeline's (useRows). The status is the app's. */
+   each ToolCall opens and folds on its own. Steps added open and removed fold away as Timeline's (useRows). The status is the app's.
+   Versions of a list (#412, #413): a step says how it changed since the version before (`change`, a quiet Tag after
+   its title; a removed step stays, struck through, with no clock or pulse) and its status in that version
+   (`previousStatus`, "Previous: Running", shown only when it differs). The change mark is drawn here, not with Tag,
+   so the data stylesheet alone draws it. Both describe the step, as its state does, so the
+   name stays its title. Stepping between versions is the app's: a VariantPager above a TaskList keyed by the version,
+   so a switch shows the other version at once rather than folding and opening its rows. */
 import { createContext, useContext, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, useStableId } from './utils';
 import { CheckIcon } from './icons';
@@ -24,15 +30,21 @@ import { useRows, type RowPhase } from './rows';
     or by the run around it ending), or unknown (the record does not say how it ended) */
 export type TaskStatus = 'pending' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped' | 'stopped' | 'unknown';
 
+/** how a step changed since the list's version before: added, removed (it stays in this version, struck through) or
+    edited (its title or description) */
+export type TaskChange = 'added' | 'removed' | 'edited';
+
 type Words = { labels?: TaskListProps['labels']; locale?: string; wrap?: boolean };
 const WordsCtx = /* @__PURE__ */ createContext<Words>({});
 
 export type TaskListProps = Omit<HTMLAttributes<HTMLOListElement>, 'children'> & {
   /** the steps: TaskItems, each with its own `key` (a step added opens, one removed folds away) */
   children: ReactNode;
-  /** words of its own over the locale's built-in ones for each state, which a screen reader hears after a step's title
-      (each key left out keeps the built-in word) */
-  labels?: { status?: Partial<Record<TaskStatus, string>> };
+  /** words of its own over the locale's built-in ones (each key left out keeps the built-in word): each state (heard
+      by a screen reader after a step's title and its change, and used for its status in the version before); each
+      change ("Added"); and the phrase for a step's status in the version before, given that state's word (built in:
+      "Previous: Running") */
+  labels?: { status?: Partial<Record<TaskStatus, string>>; change?: Partial<Record<TaskChange, string>>; was?: (status: string) => string };
   /** the locale of the built-in words and of the times (default: the theme's, else 'en-US') */
   locale?: string;
   /** whether the steps' titles wrap (default true); false keeps each to one line, ending in an ellipsis, for a compact
@@ -44,7 +56,9 @@ export type TaskListProps = Omit<HTMLAttributes<HTMLOListElement>, 'children'> &
   'aria-labelledby'?: string;
 };
 
-/** An agent's plan: its steps in order, each with a live state, the time it took, and what it did under it. */
+/** An agent's plan: its steps in order, each with a live state, the time it took, and what it did under it. For the
+    versions of a plan, set `change` and `previousStatus` on its steps, and put a VariantPager above a TaskList with
+    the version as its `key`. */
 export function TaskList({ children, labels, locale, wrap = true, role = 'list', className, ...rest }: TaskListProps) {
   const list = useRef<HTMLOListElement>(null);
   const shown = useRows(children, list, 'sg-tasklist__item', '.sg-statusdot');
@@ -67,7 +81,7 @@ export type TaskItemProps = {
   /** more about the step, in a line under the row (read after its state and time); none when left out */
   description?: string;
   /** when it started, in Unix epoch milliseconds; while running or waiting, the row's clock counts from it (no clock
-      when left out) */
+      when left out: leave it out on a step running in an earlier version, whose clock would count to now) */
   startedAt?: number;
   /** when it ended, in Unix epoch milliseconds; with `startedAt`, the time it took is shown while the step is done,
       failed, stopped or unknown (no time when either is left out or not a finite number, or when `endedAt` is before
@@ -76,6 +90,14 @@ export type TaskItemProps = {
   /** the server's clock minus this device's, in milliseconds (default 0), for a `startedAt` from the server: the
       clock reads the same after a reload on a device whose clock is off */
   clockOffset?: number;
+  /** how the step changed since the list's version before: a quiet mark after its title ("Added", "Removed",
+      "Edited"), read first in its description. A removed step stays in this version, its title struck through and
+      secondary, its status mark dimmed and still, with no clock (its time taken stays); with `onClick` it can still
+      be selected. None when left out */
+  change?: TaskChange;
+  /** the step's status in the list's version before: shown after its title ("Previous: Running") and read after its
+      state, when it differs from `status`; nothing when it is the same, left out or not a status */
+  previousStatus?: TaskStatus;
   /** whether this is the step the app shows (true on it, false on the others): every step that can be selected keeps
       room for the check, which shows on the selected one (aria-current="true"); left out, no room is kept */
   selected?: boolean;
@@ -90,19 +112,32 @@ export type TaskItemProps = {
 /** One step of a TaskList. */
 export function TaskItem(props: TaskItemProps) {
   /* itemKey and phase are the list's (useRows), not options */
-  const { title, wrap: ownWrap, status = 'pending', description, startedAt, endedAt, clockOffset, selected, onClick, children, itemKey, phase, className, style } = props as TaskItemProps & RowPhase;
+  const { title, wrap: ownWrap, status = 'pending', change, previousStatus, description, startedAt, endedAt, clockOffset, selected, onClick, children, itemKey, phase, className, style } = props as TaskItemProps & RowPhase;
   const { labels, locale, wrap: listWrap } = useContext(WordsCtx);
   const wrap = ownWrap ?? listWrap ?? true;
   const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
   const words = messagesFor(loc).agent;
   const id = useStableId('sg-tasklist');
-  const live = status === 'running' || status === 'waiting', clock = live && usable(startedAt);
+  const removed = change === 'removed';
+  const live = status === 'running' || status === 'waiting', clock = live && !removed && usable(startedAt);
   const span = status === 'done' || status === 'failed' || status === 'stopped' || status === 'unknown' ? spanOf(startedAt, endedAt) : null;
   const own = labels?.status?.[status];
-  /* the description: the state and the time taken (in words), each in the language of the words it is written in */
+  const changed = change === 'added' || change === 'removed' || change === 'edited' ? change : undefined;
+  const ownChange = changed && labels?.change?.[changed];
+  const changeWord = changed ? ownChange ?? words.change[changed] : '';
+  const was = typeof previousStatus === 'string' && previousStatus !== status && Object.prototype.hasOwnProperty.call(words.status, previousStatus) ? previousStatus : undefined;
+  /* the status before: the app's whole phrase when it gives one; otherwise the built-in words before the state's
+     word, each part marked with the language it is written in (the app's own word for the state keeps its casing) */
+  const wasWord = was ? labels?.status?.[was] ?? words.status[was] : '';
+  const wasNode = !was ? null : labels?.was ? <span>{labels.was(wasWord)}</span>
+    : <><span lang={builtIn}>{words.previous}</span>{' '}<span lang={labels?.status?.[was] !== undefined ? undefined : builtIn}>{wasWord}</span></>;
+  /* the description: the change, the state, its status in the version before, and the time taken (in words), each
+     in the language of the words it is written in */
   const said = (
     <>
+      {changed && <><span lang={ownChange !== undefined ? undefined : builtIn}>{changeWord}</span>, </>}
       <span lang={own !== undefined ? undefined : builtIn}>{own ?? words.status[status]}</span>
+      {was && <>, {wasNode}</>}
       {span !== null && <>, <span lang={builtIn}>{formatSpan(span, builtIn, 'long')}</span></>}
     </>
   );
@@ -113,7 +148,18 @@ export function TaskItem(props: TaskItemProps) {
     <>
       <span className="sg-tasklist__title">
         <StatusDot status={status === 'pending' ? 'idle' : status} />{' '}
-        <span className="sg-tasklist__name">{title}</span>
+        {/* the title and how it changed: one flow of text while the title wraps, the marks after its last word;
+            flex items of the line on one line (display: contents) */}
+        <span className="sg-tasklist__text">
+          <span className="sg-tasklist__name">{title}</span>
+          {/* said in the description (the change first, the status before after the state), hidden here so the name
+              stays the title */}
+          {(changed || was) && <>{' '}<span className="sg-tasklist__meta" aria-hidden="true">
+            {changed && <span className="sg-tasklist__change" lang={ownChange !== undefined ? undefined : builtIn}>{changeWord}</span>}
+            {changed && was && ' '}
+            {was && <span className="sg-tasklist__was">{wasNode}</span>}
+          </span></>}
+        </span>
       </span>
       {span !== null && <span className="sg-tasklist__time" aria-hidden="true" lang={builtIn}>{formatSpan(span, builtIn)}</span>}
       {selected !== undefined && <CheckIcon className="sg-tasklist__check" data-on={selected || undefined} />}
@@ -121,7 +167,7 @@ export function TaskItem(props: TaskItemProps) {
   );
   return (
     /* a step that is not a button is current itself (the list item, as ListItem's row) */
-    <li className={cx('sg-tasklist__item', className)} style={style} data-key={itemKey} data-phase={phase} data-status={status}
+    <li className={cx('sg-tasklist__item', className)} style={style} data-key={itemKey} data-phase={phase} data-status={status} data-change={changed}
       data-truncate={!wrap || undefined} data-selectable={selected !== undefined || undefined} data-clock={clock || undefined} aria-current={onClick ? undefined : current}>
       <div className="sg-tasklist__head">
         {onClick ? (
