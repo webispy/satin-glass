@@ -1791,7 +1791,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:820-878",
+   "src": "table.tsx:827-885",
    "category": "data",
    "uses": [
     "Button",
@@ -2307,7 +2307,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:255-792",
+   "src": "table.tsx:258-799",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -8207,7 +8207,7 @@
    "suites": []
   },
   "tableToCSV": {
-   "src": "table.tsx:233-253",
+   "src": "table.tsx:236-256",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -13640,35 +13640,35 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "140",
+    "lines": "143",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
-    "lines": "141",
+    "lines": "144",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "FOCUSABLE",
-    "lines": "142",
+    "lines": "145",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "INNER_TABBABLE",
-    "lines": "143-144",
+    "lines": "146-147",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "collators",
-    "lines": "146-147",
+    "lines": "149-150",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -13676,7 +13676,7 @@
    },
    {
     "name": "collatorFor",
-    "lines": "148-152",
+    "lines": "151-155",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -13684,7 +13684,7 @@
    },
    {
     "name": "isEmpty",
-    "lines": "153",
+    "lines": "156",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -13692,7 +13692,7 @@
    },
    {
     "name": "compareValues",
-    "lines": "154-164",
+    "lines": "157-167",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -13700,7 +13700,7 @@
    },
    {
     "name": "shownColumns",
-    "lines": "166-171",
+    "lines": "169-174",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -13708,7 +13708,7 @@
    },
    {
     "name": "sortRows",
-    "lines": "172-184",
+    "lines": "175-187",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -13716,7 +13716,7 @@
    },
    {
     "name": "headerTextOf",
-    "lines": "185-186",
+    "lines": "188-189",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -13724,7 +13724,7 @@
    },
    {
     "name": "cellText",
-    "lines": "187-197",
+    "lines": "190-200",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -13732,7 +13732,7 @@
    },
    {
     "name": "FORMULA",
-    "lines": "198-200",
+    "lines": "201-203",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -13740,7 +13740,7 @@
    },
    {
     "name": "record",
-    "lines": "201-202",
+    "lines": "204-205",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -13748,7 +13748,7 @@
    },
    {
     "name": "field",
-    "lines": "203-207",
+    "lines": "206-210",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -13756,21 +13756,21 @@
    },
    {
     "name": "tableToCSV",
-    "lines": "233-253",
+    "lines": "236-256",
     "owners": [
      "tableToCSV"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "255-792",
+    "lines": "258-799",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "820-878",
+    "lines": "827-885",
     "owners": [
      "ColumnChooser"
     ]
