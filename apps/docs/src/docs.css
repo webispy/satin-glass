@@ -763,3 +763,14 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: kee
 .docs__github { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding-inline: 6px; color: var(--sg-label-secondary); text-decoration: none; font-size: 14px; font-weight: 560; border-radius: var(--sg-radius-xs); }
 .docs__github svg { width: 14px; height: 14px; }
 .docs__title b { margin-inline-end: auto; }
+
+/* the form example (pages/form-example.tsx) */
+.form-example { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+.form-example__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px 20px; align-items: start; }
+.form-example__checks { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
+.form-example__switch { display: flex; align-items: center; gap: 12px; }
+.form-example__actions { display: flex; gap: 12px; }
+.form-example__sent { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin-top: 20px; }
+/* a field the browser scrolls to (Tab, or the first invalid one on submit) stops below the fixed site header, with
+   its label; only in the form example, as a demo with its own scroller (an attached Sidebar) scrolls by its own rules */
+.form-example :is(input, select, textarea, button, [tabindex]) { scroll-margin-top: calc(48px + var(--site-head)); }

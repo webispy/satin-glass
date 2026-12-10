@@ -176,7 +176,8 @@
     "conversation",
     "conversation-example",
     "dashboard",
-    "feedback"
+    "feedback",
+    "form"
    ],
    "suites": []
   },
@@ -603,7 +604,8 @@
     "conversation",
     "conversation-example",
     "dashboard",
-    "feedback"
+    "feedback",
+    "form"
    ],
    "suites": [
     "composer-dock.mjs",
@@ -1013,6 +1015,7 @@
    ],
    "pages": [
     "a2ui",
+    "form",
     "lab",
     "selection"
    ],
@@ -1065,6 +1068,7 @@
     "a2ui",
     "dashboard",
     "evaluation",
+    "form",
     "lab",
     "lists"
    ],
@@ -1096,6 +1100,7 @@
     "a2ui",
     "dashboard",
     "evaluation",
+    "form",
     "lab",
     "lists"
    ],
@@ -1126,6 +1131,7 @@
    "pages": [
     "dashboard",
     "evaluation",
+    "form",
     "lists"
    ],
    "suites": [
@@ -1220,6 +1226,7 @@
     "a2ui",
     "dashboard",
     "evaluation",
+    "form",
     "lab",
     "selection",
     "table"
@@ -1262,6 +1269,7 @@
     "display",
     "evaluation",
     "feedback",
+    "form",
     "inputs",
     "lab",
     "lists",
@@ -1296,6 +1304,7 @@
     "conversation",
     "dashboard",
     "display",
+    "form",
     "lab",
     "lists",
     "navigation",
@@ -1366,6 +1375,7 @@
     "conversation-example",
     "dashboard",
     "evaluation",
+    "form",
     "inputs",
     "lab",
     "showcase",
@@ -1438,6 +1448,7 @@
    ],
    "pages": [
     "a2ui",
+    "form",
     "inputs",
     "lab"
    ],
@@ -1586,6 +1597,7 @@
     "display",
     "evaluation",
     "feedback",
+    "form",
     "inputs",
     "lab",
     "lists",
@@ -1648,6 +1660,7 @@
     "colors",
     "conversation",
     "feedback",
+    "form",
     "lists",
     "material",
     "motion",
@@ -1953,6 +1966,7 @@
    ],
    "pages": [
     "evaluation",
+    "form",
     "lab",
     "selection"
    ],
@@ -2227,6 +2241,7 @@
     "conversation-example",
     "display",
     "feedback",
+    "form",
     "inputs",
     "lab",
     "lists",
@@ -2504,6 +2519,7 @@
    ],
    "pages": [
     "a2ui",
+    "form",
     "lab",
     "selection"
    ],
@@ -3435,6 +3451,7 @@
    "pages": [
     "conversation",
     "conversation-example",
+    "form",
     "lists"
    ],
    "suites": [
@@ -4038,6 +4055,7 @@
     "display",
     "evaluation",
     "feedback",
+    "form",
     "inputs",
     "lab",
     "lists",
@@ -4106,6 +4124,7 @@
     "display",
     "evaluation",
     "feedback",
+    "form",
     "inputs",
     "lab",
     "lists",
@@ -4685,6 +4704,7 @@
     "selection.css"
    ],
    "pages": [
+    "form",
     "inputs"
    ],
    "suites": [
@@ -5724,6 +5744,7 @@
    ],
    "pages": [
     "dashboard",
+    "form",
     "lab",
     "overlays",
     "selection",
@@ -6909,6 +6930,7 @@
     "display",
     "evaluation",
     "feedback",
+    "form",
     "inputs",
     "lab",
     "lists",
@@ -6988,6 +7010,7 @@
     "display",
     "evaluation",
     "feedback",
+    "form",
     "inputs",
     "lab",
     "lists",
@@ -7280,6 +7303,7 @@
    ],
    "pages": [
     "a2ui",
+    "form",
     "lab",
     "selection"
    ],
@@ -7337,6 +7361,7 @@
    ],
    "pages": [
     "a2ui",
+    "form",
     "lab",
     "selection"
    ],
@@ -7818,6 +7843,7 @@
    ],
    "pages": [
     "a2ui",
+    "form",
     "lab",
     "selection"
    ],
@@ -7854,6 +7880,7 @@
    ],
    "pages": [
     "a2ui",
+    "form",
     "lab",
     "selection"
    ],
@@ -8027,6 +8054,7 @@
    "stylesheets": [],
    "pages": [
     "a2ui",
+    "form",
     "lab",
     "selection"
    ],
@@ -8049,6 +8077,7 @@
    "stylesheets": [],
    "pages": [
     "a2ui",
+    "form",
     "lab",
     "selection"
    ],

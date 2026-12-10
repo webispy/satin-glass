@@ -8,7 +8,7 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@satin-glass/react/styles.css';
 import '../docs.css';
 import { SearchField, SidebarItem, SidebarSection } from '@satin-glass/react';
-import { Accessibility, LayoutGrid, Rocket, SwatchBook, type LucideIcon } from 'lucide-react';
+import { Accessibility, ClipboardList, LayoutGrid, Rocket, SwatchBook, type LucideIcon } from 'lucide-react';
 import { LangProvider, useLang, useT, type Pair } from '../i18n';
 import { Frame, Themed } from '../frame';
 import { LEGACY_API } from '../legacy';
@@ -18,6 +18,7 @@ const guides = () => import('../pages/guides');
 const GUIDES: { id: string; label: Pair; icon: LucideIcon; el: ReturnType<typeof lazy> }[] = [
   { id: 'start', label: { en: 'Getting started', ko: '시작하기' }, icon: Rocket, el: lazy(() => guides().then((m) => ({ default: m.GettingStarted }))) },
   { id: 'theming', label: { en: 'Theming', ko: '테마' }, icon: SwatchBook, el: lazy(() => guides().then((m) => ({ default: m.Theming }))) },
+  { id: 'forms', label: { en: 'Forms', ko: '폼' }, icon: ClipboardList, el: lazy(() => guides().then((m) => ({ default: m.Forms }))) },
   { id: 'a11y', label: { en: 'Accessibility', ko: '접근성' }, icon: Accessibility, el: lazy(() => guides().then((m) => ({ default: m.Accessibility }))) },
 ];
 /* the gallery pages whose former API tab #/page/<id> lists (their names, for the index's note) */
