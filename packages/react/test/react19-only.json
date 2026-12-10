@@ -67,5 +67,8 @@
  ],
  "stream.test.tsx": [
   "Thinking: the motion, interrupted > hidden by Activity mid-way: the styles go back to the sheet, and shown again it rests open"
+ ],
+ "form-controls.test.tsx": [
+  "Stepper > hidden mid-hold and shown again, it is not held (#395, L6)"
  ]
 }

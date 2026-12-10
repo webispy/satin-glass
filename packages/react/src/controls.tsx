@@ -647,22 +647,53 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   };
   /* hold to repeat: after 400 ms, every 80 ms */
   const repeated = useRef(false);
+  /* while a hold repeats, the number is not announced at each step (a screen reader would read a queue of numbers it
+     has already passed): its live region is turned off, and once the hold ends (the button let go, or a limit
+     reached) the number it stopped at is put in again, without its roll, once the last roll has ended, so it is said
+     once. Only the number shown is rendered: an app's `format` is mounted once */
+  const [held, setHeld] = useState(false);
+  const heldRef = useRef(false);
+  const [replay, setReplay] = useState<{ v: number; n: number } | null>(null);
+  const now = useRef<HTMLSpanElement>(null), gen = useRef(0);
+  const clear = () => { clearTimeout(timer.current.t); clearInterval(timer.current.i); gen.current++; };
+  const sayAgain = () => {
+    const g = gen.current, el = now.current;
+    const rolls = el?.getAnimations?.() ?? [];
+    void Promise.all(rolls.map((a) => a.finished.catch(() => {}))).then(() => {
+      /* in a later commit than the one that turns the region back on, so the region is live when the number arrives */
+      if (g === gen.current) timer.current.t = window.setTimeout(() => { if (g === gen.current) setReplay({ v: vr.current, n: ++seq.current }); }, 0);
+    });
+  };
+  const stop = () => {
+    clear();
+    if (!heldRef.current) return;
+    heldRef.current = false; setHeld(false); sayAgain();
+  };
   const hold = (d: number) => () => {
     stop(); repeated.current = false;
-    timer.current.t = window.setTimeout(() => { timer.current.i = window.setInterval(() => { repeated.current = true; bump(d); }, 80); }, 400);
+    timer.current.t = window.setTimeout(() => {
+      timer.current.i = window.setInterval(() => {
+        repeated.current = true;
+        if (!heldRef.current) { heldRef.current = true; setHeld(true); }
+        bump(d);
+        /* at a limit the hold is over: its button is disabled there, and a disabled button gets no pointerup */
+        if (vr.current <= min || vr.current >= max) stop();
+      }, 80);
+    }, 400);
   };
   /* the click that ends a repeat is not one more step; a keyboard click (detail 0) always is */
   const press = (d: number) => (e: MouseEvent<HTMLButtonElement>) => { if (repeated.current && e.detail > 0) { repeated.current = false; return; } bump(d); };
-  const stop = () => { clearTimeout(timer.current.t); clearInterval(timer.current.i); };
-  useEffect(() => stop, []);
+  /* hidden mid-hold (Activity, Suspense), the timers stop and no release comes: shown again, it is not held */
+  useEffect(() => { heldRef.current = false; setHeld(false); return clear; }, []);
+  const again = replay !== null && replay.v === v;
   return (
     <div ref={mergeRefs(ref, root)} role="group" aria-label={label} className={cx('sg-stepper', className)} {...rest}>
       <button type="button" className="sg-stepper__btn" aria-label={m.decrease(label)} disabled={v <= min} onClick={press(-step)} onPointerDown={hold(-step)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}><MinusIcon /></button>
-      <span className="sg-stepper__value" aria-live="polite">
+      <span className="sg-stepper__value" aria-live={held ? 'off' : 'polite'}>
         {leaving.map((l) => (
           <span key={`out-${l.id}`} data-leave={l.dir} aria-hidden="true" onAnimationEnd={() => setLeaving((xs) => xs.filter((x) => x.id !== l.id))}>{format(l.v)}</span>
         ))}
-        <span key={v} data-roll={dir}>{format(v)}</span>
+        <span ref={now} key={again ? `${v}:${replay.n}` : v} data-roll={again ? undefined : dir}>{format(v)}</span>
       </span>
       <button type="button" className="sg-stepper__btn" aria-label={m.increase(label)} disabled={v >= max} onClick={press(step)} onPointerDown={hold(step)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}><PlusIcon /></button>
     </div>
