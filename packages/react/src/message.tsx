@@ -5,7 +5,7 @@
    content, in the Tab order (never only on hover). A message the person sent can be sending or not sent, with Retry.
    Announcements belong to the conversation (MessageList, StreamStatus), not to each message. */
 import { forwardRef, useCallback, useRef, type HTMLAttributes, type ReactNode } from 'react';
-import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { Button, IconButton } from './controls';
 import { CheckIcon, ErrorIcon } from './icons';
 import { useMessages } from './messages';
@@ -132,9 +132,10 @@ export const Message = /* @__PURE__ */ forwardRef<HTMLElement, MessageProps>(fun
     if (!box.hasAttribute('tabindex')) box.tabIndex = -1;
     box.focus();
   }, [status, onRetry]);
+  const forwarded = useMergedRefs(ref, article);
   return (
     <article
-      ref={mergeRefs(ref, article)}
+      ref={forwarded}
       className={cx('sg-message', `sg-message--${speaker}`, className)}
       data-status={user && status !== 'sent' ? status : undefined}
       aria-current={!system && selected ? true : undefined}
@@ -189,7 +190,7 @@ export const Message = /* @__PURE__ */ forwardRef<HTMLElement, MessageProps>(fun
   );
 });
 
-export type MessageCopyButtonProps = {
+export type MessageCopyButtonProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
   /** the text to copy, exactly (the answer's Markdown, say; never read from what is shown); when empty, no button
       is rendered */
   copyText: string;
@@ -198,12 +199,11 @@ export type MessageCopyButtonProps = {
   labels?: { copy?: string; copied?: string; copyFailed?: string; field?: string };
   /** the locale of the built-in words (default: the theme's, else 'en-US') */
   locale?: string;
-  className?: string;
 };
 
 /** A button for a Message's actions that copies the text it is given: a check for 1.5 s and "Copied"; when the browser
     refuses, it says so and offers the text in a field, selected, to copy by hand. */
-export function MessageCopyButton({ copyText, labels = {}, locale, className }: MessageCopyButtonProps) {
+export const MessageCopyButton = /* @__PURE__ */ forwardRef<HTMLSpanElement, MessageCopyButtonProps>(function MessageCopyButton({ copyText, labels = {}, locale, className, ...rest }, ref) {
   const words = useMessages(locale);
   const { state, copy, dismiss } = useCopy();
   const button = useRef<HTMLButtonElement>(null), pressedFrom = useRef<Element | null>(null);
@@ -214,7 +214,7 @@ export function MessageCopyButton({ copyText, labels = {}, locale, className }: 
   const refused = state && !state.ok ? state : null;
   if (!copyText && !refused) return null;
   return (
-    <span className={cx('sg-message-copy', className)}>
+    <span ref={ref} {...rest} className={cx('sg-message-copy', className)}>
       {copyText && (
         <IconButton ref={button} size="sm" label={labels.copy ?? words.message.copy} icon={<CopyGlyph done={done} />}
           onClick={(e) => { pressedFrom.current = focusIn(e.currentTarget); copy('message', copyText); }} />
@@ -226,4 +226,4 @@ export function MessageCopyButton({ copyText, labels = {}, locale, className }: 
       <CopyStatus state={state} done={labels.copied ?? words.copy.done} failed={labels.copyFailed ?? words.message.copyFailed} />
     </span>
   );
-}
+});

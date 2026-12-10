@@ -8589,43 +8589,6 @@
    "RefAttributes"
   ]
  },
- "MessageCopyButton": {
-  "kind": "component",
-  "category": "data",
-  "description": "A button for a Message's actions that copies the text it is given: a check for 1.5 s and \"Copied\"; when the browser refuses, it says so and offers the text in a field, selected, to copy by hand.",
-  "props": [
-   {
-    "name": "copyText",
-    "type": "string",
-    "required": true,
-    "default": null,
-    "description": "The text to copy, exactly (the answer's Markdown, say; never read from what is shown); when empty, no button is rendered."
-   },
-   {
-    "name": "labels",
-    "type": "{ copy?: string; copied?: string; copyFailed?: string; field?: string; }",
-    "required": false,
-    "default": "{}",
-    "description": "Words of its own, over the locale's: the button's name, what is said after a copy and after a refused one, and the name of the field that offers the text when the browser refuses."
-   },
-   {
-    "name": "locale",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   }
-  ],
-  "inherits": []
- },
  "Message": {
   "kind": "component",
   "category": "data",
@@ -8724,6 +8687,41 @@
    "RefAttributes"
   ]
  },
+ "MessageCopyButton": {
+  "kind": "component",
+  "category": "data",
+  "description": "A button for a Message's actions that copies the text it is given: a check for 1.5 s and \"Copied\"; when the browser refuses, it says so and offers the text in a field, selected, to copy by hand.",
+  "props": [
+   {
+    "name": "copyText",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The text to copy, exactly (the answer's Markdown, say; never read from what is shown); when empty, no button is rendered."
+   },
+   {
+    "name": "labels",
+    "type": "{ copy?: string; copied?: string; copyFailed?: string; field?: string; }",
+    "required": false,
+    "default": "{}",
+    "description": "Words of its own, over the locale's: the button's name, what is said after a copy and after a refused one, and the name of the field that offers the text when the browser refuses."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "Citation": {
   "kind": "component",
   "category": "data",
@@ -8765,14 +8763,6 @@
     "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
    },
    {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
     "name": "open",
     "type": "boolean",
     "required": false,
@@ -8801,13 +8791,27 @@
     "description": "Called when the card asks to open or close: on a hover, a keyboard focus or a press (true); on leaving it, Escape, a press on a pinned card's trigger or a press outside (false)."
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "ButtonHTMLAttributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "SourceList": {
   "kind": "component",
   "category": "data",
   "description": "The numbered sources under an answer, one line each: the number, the icon, the title (a link) and the site.",
   "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The list's name when it has no heading."
+   },
    {
     "name": "sources",
     "type": "readonly Source[]",
@@ -8837,13 +8841,6 @@
     "description": "The heading's level (default 3)."
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The list's name when it has no heading."
-   },
-   {
     "name": "linkProps",
     "type": "SourceLinkProps",
     "required": false,
@@ -8863,17 +8860,15 @@
     "required": false,
     "default": null,
     "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "VariantPager": {
   "kind": "component",

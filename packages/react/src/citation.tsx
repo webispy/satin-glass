@@ -1,7 +1,7 @@
 /* Citation and SourceList (#22): the sources of an answer. A Citation is a numbered chip in the answer's text, a
    button whose HoverCard shows the source (on hover, on keyboard focus, and pinned by a press, so on touch too);
    SourceList is the numbered list of them under the answer. Both take the same Source. */
-import { useId, type ReactNode } from 'react';
+import { forwardRef, useId, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import { cx } from './utils';
 import { HoverCard, type HoverCardProps } from './hovercard';
 import { Link, type LinkProps } from './link';
@@ -63,7 +63,7 @@ function SourceTitle({ source, linkProps, opensInNewTab, id }: { source: Source;
   );
 }
 
-export type CitationProps = {
+export type CitationProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type' | 'aria-label' | 'aria-labelledby'> & {
   /** the number shown, 1-based: the source's place in the answer's SourceList */
   index: number;
   /** the source the chip stands for, shown in its card */
@@ -75,12 +75,14 @@ export type CitationProps = {
   labels?: { source?: (n: number, title: string) => string };
   /** the locale of the built-in words (default: the theme's, else 'en-US') */
   locale?: string;
-  className?: string;
 } & Pick<HoverCardProps, 'placement' | 'open' | 'defaultOpen' | 'onOpenChange'>;
 
 /** A numbered source chip in an answer's text: a button named "Source 1: <title>", whose card shows the source on
     hover, on keyboard focus and on a press (so on touch too). */
-export function Citation({ index, source, linkProps, labels, locale, className, placement = 'top', open, defaultOpen, onOpenChange }: CitationProps) {
+export const Citation = /* @__PURE__ */ forwardRef<HTMLButtonElement, CitationProps>(function Citation({ index, source, linkProps, labels, locale, className, placement = 'top', open, defaultOpen, onOpenChange, ...attrs }, ref) {
+  /* the chip's name is its number and title: an aria-labelledby from a caller the type does not check would
+     replace it */
+  const { 'aria-labelledby': _labelledby, ...rest } = attrs as typeof attrs & { 'aria-labelledby'?: string };
   const m = useMessages(locale);
   const name = (labels?.source ?? m.citation.source)(index, source.title);
   const titleId = useId();
@@ -101,14 +103,14 @@ export function Citation({ index, source, linkProps, labels, locale, className, 
   return (
     <HoverCard content={card} placement={placement} aria-labelledby={titleId} width={320}
       open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-      <button type="button" className={cx('sg-citation', className)} aria-label={name}>
+      <button ref={ref} {...rest} type="button" className={cx('sg-citation', className)} aria-label={name}>
         <span className="sg-citation__pill">{index}</span>
       </button>
     </HoverCard>
   );
-}
+});
 
-export type SourceListProps = {
+export type SourceListProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'title'> & {
   /** the sources, in the order of their numbers */
   sources: readonly Source[];
   /** the first number (default 1), when the list continues another */
@@ -125,18 +127,17 @@ export type SourceListProps = {
   labels?: { title?: string };
   /** the locale of the built-in words (default: the theme's, else 'en-US') */
   locale?: string;
-  className?: string;
 };
 
 /** The numbered sources under an answer, one line each: the number, the icon, the title (a link) and the site. */
-export function SourceList({ sources, start = 1, title, headingLevel = 3, 'aria-label': ariaLabel, linkProps, labels, locale, className }: SourceListProps) {
+export const SourceList = /* @__PURE__ */ forwardRef<HTMLElement, SourceListProps>(function SourceList({ sources, start = 1, title, headingLevel = 3, 'aria-label': ariaLabel, linkProps, labels, locale, className, ...rest }, ref) {
   const m = useMessages(locale);
   const headingId = useId();
   if (!sources.length) return null;
   const H = `h${headingLevel}` as 'h3';
   const heading = title === false ? null : title ?? labels?.title ?? m.citation.sources;
   return (
-    <section className={cx('sg-sources', className)}>
+    <section ref={ref} {...rest} className={cx('sg-sources', className)}>
       {heading != null && <H id={headingId} className="sg-sources__title">{heading}</H>}
       {/* role="list": Safari drops a list's role when its markers are hidden, as these are (the number is drawn) */}
       <ol className="sg-sources__list" role="list" start={start} aria-labelledby={heading != null && !ariaLabel ? headingId : undefined} aria-label={ariaLabel}>
@@ -156,4 +157,4 @@ export function SourceList({ sources, start = 1, title, headingLevel = 3, 'aria-
       </ol>
     </section>
   );
-}
+});

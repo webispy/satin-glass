@@ -246,7 +246,7 @@
    ]
   },
   "ApprovalRequest": {
-   "src": "requests.tsx:160-208",
+   "src": "requests.tsx:160-209",
    "category": "data",
    "uses": [
     "Button",
@@ -277,6 +277,7 @@
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
+    "utils:useMergedRefs",
     "utils:useStableId"
    ],
    "core": [
@@ -314,7 +315,7 @@
    ]
   },
   "AttachmentCard": {
-   "src": "attachment.tsx:212-384",
+   "src": "attachment.tsx:212-385",
    "category": "data",
    "uses": [
     "ChevronDownIcon",
@@ -354,6 +355,7 @@
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
+    "utils:useMergedRefs",
     "utils:useStableId"
    ],
    "core": [
@@ -1565,7 +1567,7 @@
    ]
   },
   "Citation": {
-   "src": "citation.tsx:81-109",
+   "src": "citation.tsx:80-111",
    "category": "data",
    "uses": [
     "HoverCard",
@@ -4334,7 +4336,7 @@
    ]
   },
   "Message": {
-   "src": "message.tsx:81-190",
+   "src": "message.tsx:81-191",
    "category": "data",
    "uses": [
     "Button",
@@ -4358,6 +4360,7 @@
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
+    "utils:useMergedRefs",
     "utils:useStableId"
    ],
    "core": [],
@@ -5235,7 +5238,7 @@
    ]
   },
   "QuestionRequest": {
-   "src": "requests.tsx:243-345",
+   "src": "requests.tsx:244-347",
    "category": "data",
    "uses": [
     "Button",
@@ -5267,6 +5270,7 @@
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
+    "utils:useMergedRefs",
     "utils:useStableId"
    ],
    "core": [
@@ -6269,7 +6273,7 @@
    ]
   },
   "SourceList": {
-   "src": "citation.tsx:131-159",
+   "src": "citation.tsx:132-160",
    "category": "data",
    "uses": [
     "Link",
@@ -7247,7 +7251,7 @@
    ]
   },
   "Thinking": {
-   "src": "stream.tsx:143-187",
+   "src": "stream.tsx:143-188",
    "category": "feedback",
    "uses": [
     "ChevronDownIcon",
@@ -7279,6 +7283,7 @@
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
+    "utils:useMergedRefs",
     "utils:useStableId"
    ],
    "core": [
@@ -7727,7 +7732,7 @@
    ]
   },
   "ToolCall": {
-   "src": "toolcall.tsx:129-236",
+   "src": "toolcall.tsx:129-237",
    "category": "data",
    "uses": [
     "ChevronDownIcon",
@@ -7762,6 +7767,7 @@
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
+    "utils:useMergedRefs",
     "utils:useStableId"
    ],
    "core": [
@@ -8613,7 +8619,7 @@
    },
    {
     "name": "AttachmentCard",
-    "lines": "212-384",
+    "lines": "212-385",
     "owners": [
      "AttachmentCard"
     ]
@@ -9264,14 +9270,14 @@
    },
    {
     "name": "Citation",
-    "lines": "81-109",
+    "lines": "80-111",
     "owners": [
      "Citation"
     ]
    },
    {
     "name": "SourceList",
-    "lines": "131-159",
+    "lines": "132-160",
     "owners": [
      "SourceList"
     ]
@@ -11392,7 +11398,7 @@
    },
    {
     "name": "Message",
-    "lines": "81-190",
+    "lines": "81-191",
     "owners": [
      "Message"
     ]
@@ -13398,14 +13404,14 @@
    },
    {
     "name": "ApprovalRequest",
-    "lines": "160-208",
+    "lines": "160-209",
     "owners": [
      "ApprovalRequest"
     ]
    },
    {
     "name": "QuestionRequest",
-    "lines": "243-345",
+    "lines": "244-347",
     "owners": [
      "QuestionRequest"
     ]
@@ -13576,7 +13582,7 @@
    },
    {
     "name": "Thinking",
-    "lines": "143-187",
+    "lines": "143-188",
     "owners": [
      "Thinking"
     ]
@@ -13825,7 +13831,7 @@
    },
    {
     "name": "ToolCall",
-    "lines": "129-236",
+    "lines": "129-237",
     "owners": [
      "ToolCall"
     ]
@@ -14287,16 +14293,22 @@
     "lines": "141-146",
     "owners": [
      "AppBar",
+     "ApprovalRequest",
+     "AttachmentCard",
      "ButtonGroup",
      "Checkbox",
      "Glass",
+     "Message",
      "NumberField",
      "PageControl",
+     "QuestionRequest",
      "Sidebar",
      "Slider",
      "Stepper",
      "Switch",
-     "TextField"
+     "TextField",
+     "Thinking",
+     "ToolCall"
     ]
    },
    {
