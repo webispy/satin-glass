@@ -6,7 +6,7 @@
 npm i @satin-glass/a2ui @satin-glass/react @a2ui/react@0.17.0 @a2ui/web_core@0.17.0 zod@^3.25.76
 ```
 
-`@a2ui/react` and `@a2ui/web_core` are peer dependencies pinned to the exact version this package is tested with. `@satin-glass/react` is a peer dependency of the same version or a later patch: install the two Satin Glass packages from the same channel (`@nightly` with `@nightly`).
+`@a2ui/react` and `@a2ui/web_core` are peer dependencies of the version this package is tested with or a later patch (`~0.17.0`: a later 0.17 patch is accepted; 0.18 is not). Before 1.0, a minor version of A2UI may change what this package relies on, so a new minor version waits for a release of this package. `@satin-glass/react` is a peer dependency of the same version or a later patch: install the two Satin Glass packages from the same channel (`@nightly` with `@nightly`).
 
 Draws [A2UI](https://a2ui.org) agent surfaces with Satin Glass controls. It covers protocol v1.0 and v0.9.1, and all 18 components of each version's basic catalog. `@a2ui/web_core` handles the protocol: messages, data bindings, checks and actions. This package only draws the surfaces, in the app's theme and language.
 
