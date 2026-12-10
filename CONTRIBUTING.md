@@ -163,6 +163,8 @@ in what an app sees, not how it was built; the docs site's changes briefly; test
 Before the release commit is pushed, `pnpm typecheck`, `pnpm test`, `node scripts/docs-props.mjs --check` and the
 full `pnpm e2e` pass: every suite in all three engines, plus the Chromium runs (each theme, motion personality and
 reduced setting; the render matrix and the axe scan with the docs in English) and performance with the CPU slowed 4×.
+The release workflow itself runs only at a release, so CI checks its scripts beforehand: on every pull request and
+push to `main`, `node scripts/workflow-scripts.mjs` runs `bash -n` on each `run:` step of every workflow (#428).
 
 Once that commit is `main`'s head, run `.github/workflows/publish-release.yml` from the Actions tab (Publish release →
 Run workflow, on `main`) with the version, `X.Y.Z`. Nothing is published from a terminal. The workflow checks that the
