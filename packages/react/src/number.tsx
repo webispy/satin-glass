@@ -4,7 +4,7 @@ import {
   type InputHTMLAttributes, type KeyboardEvent, type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { numberSyntax, plain, shift, stepFrom, type NumberFormatOptions } from './number-format';
 
@@ -273,13 +273,14 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   const valueText = valueNow === undefined || !meaning ? undefined : `${hydrated ? syntax.display(valueNow) : shownFor(valueNow)}${unit ? ` ${unit}` : ''}`;
   const machine = current === null ? '' : plain(current);
 
+  const forwarded = useMergedRefs(ref, el);
   return (
     <div className={cx('sg-field', 'sg-number', fieldClassName)} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
       {label && <label className="sg-field__label" htmlFor={fid}>{label}</label>}
       <div className={cx('sg-field__control', className)}>
         {startAdornment && <span className="sg-field__adorn">{startAdornment}</span>}
         <input
-          ref={mergeRefs(ref, el)}
+          ref={forwarded}
           {...rest}
           id={fid}
           type="text"

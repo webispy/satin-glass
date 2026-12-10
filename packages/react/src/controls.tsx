@@ -6,7 +6,7 @@ import {
 import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing } from '@satin-glass/core';
 import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
 import { useFormField } from './form-field';
-import { chain, cx, InTooltip, mergeRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { chain, cx, InTooltip, mergeRefs, useMergedRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
@@ -98,9 +98,12 @@ export const Button = /* @__PURE__ */ forwardRef<HTMLButtonElement, ButtonProps>
      <Glass pressable>. Not while it cannot be pressed: disabled, loading (natively disabled in the server's markup) or
      aria-disabled (sg-pressable sinks on :active, which an aria-disabled button still matches) */
   const pressable = glass && !disabled && !loading && !blocked && ariaDisabled !== true && ariaDisabled !== 'true';
+  /* one composed ref while its parts stay the same, so a re-render does not detach and attach it again */
+  /* the light ref stays in the merge (it lights only while `glass` is on), so switching glass keeps an app's ref attached */
+  const refs = useMemo(() => mergeRefs(ref, lightRef), [ref, lightRef]);
   return (
     <Comp
-      ref={mergeRefs(ref, glass ? lightRef : undefined)}
+      ref={refs}
       type={native ? type ?? 'button' : undefined}
       disabled={native ? disabled || (loading && !client) : undefined}
       href={off ? undefined : href}
@@ -146,7 +149,8 @@ export const ButtonGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, HTMLAttrib
   size?: 'sm' | 'md' | 'lg';
 }>(function ButtonGroup({ vertical, glass = true, size = 'md', className, ...rest }, ref) {
   const lightRef = useGlassLight(glass);
-  return <div ref={mergeRefs(ref, lightRef)} role="group" className={cx('sg-button-group', size !== 'md' && `sg-button-group--${size}`, vertical && 'sg-button-group--vertical', glass && glassClass('regular'), className)} {...rest} />;
+  const forwarded = useMergedRefs(ref, lightRef);
+  return <div ref={forwarded} role="group" className={cx('sg-button-group', size !== 'md' && `sg-button-group--${size}`, vertical && 'sg-button-group--vertical', glass && glassClass('regular'), className)} {...rest} />;
 });
 
 /* ================================================================================================ Switch */
@@ -358,9 +362,10 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
     };
   }, [disabled, setOn]);
 
+  const forwarded = useMergedRefs(ref, el);
   return (
     <button
-      ref={mergeRefs(ref, el)}
+      ref={forwarded}
       type="button"
       role="switch"
       aria-checked={on}
@@ -583,9 +588,10 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     rest.onBlur?.(e);
   };
 
+  const forwarded = useMergedRefs(ref, el);
   return (
     <div
-      ref={mergeRefs(ref, el)}
+      ref={forwarded}
       role="slider"
       tabIndex={disabled ? -1 : 0}
       aria-valuemin={min} aria-valuemax={max} aria-valuenow={v} aria-valuetext={format(v)}
@@ -690,8 +696,9 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   /* hidden mid-hold (Activity, Suspense), the timers stop and no release comes: shown again, it is not held */
   useEffect(() => { heldRef.current = false; setHeld(false); return clear; }, []);
   const again = replay !== null && replay.v === v;
+  const forwarded = useMergedRefs(ref, root);
   return (
-    <div ref={mergeRefs(ref, root)} role="group" aria-label={label} className={cx('sg-stepper', className)} {...rest}>
+    <div ref={forwarded} role="group" aria-label={label} className={cx('sg-stepper', className)} {...rest}>
       <button type="button" className="sg-stepper__btn" aria-label={m.decrease(label)} disabled={v <= min} onClick={press(-step)} onPointerDown={hold(-step)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}><MinusIcon /></button>
       <span className="sg-stepper__value" aria-live={held ? 'off' : 'polite'}>
         {leaving.map((l) => (
@@ -751,15 +758,16 @@ function rovingKeys(e: KeyboardEvent<HTMLElement>, count: number, current: numbe
   items[next]?.focus();
 }
 
-export function SegmentedControl<T extends string>({ options, value, defaultValue, onChange, size = 'md', iconOnly, className, ...rest }: SegmentedControlProps<T>) {
+export const SegmentedControl = /* @__PURE__ */ forwardRef(function SegmentedControl<T extends string>({ options, value, defaultValue, onChange, size = 'md', iconOnly, className, ...rest }: SegmentedControlProps<T>, ref: Ref<HTMLDivElement>) {
   const [v, setV] = useControllable(value, defaultValue ?? (options.find((o) => !o.disabled) ?? options[0])?.value, onChange);
   const box = useRef<HTMLDivElement>(null), ind = useRef<HTMLSpanElement>(null);
+  const refs = useMemo(() => mergeRefs(ref, box), [ref]);
   const index = Math.max(0, options.findIndex((o) => o.value === v));
   useBridge(box, ind, index, (i) => !options[i].disabled && setV(options[i].value));
   const stop = tabStop(index, options.length, (i) => !!options[i].disabled);
   return (
     /* the indicator is dragged across the segments: a surface that is swiped away (Drawer) leaves the drag to it */
-    <div ref={box} role="radiogroup" data-sg-nodrag="" className={cx('sg-segmented', size === 'sm' && 'sg-segmented--sm', iconOnly && 'sg-segmented--icons', className)} {...rest}
+    <div ref={refs} role="radiogroup" data-sg-nodrag="" className={cx('sg-segmented', size === 'sm' && 'sg-segmented--sm', iconOnly && 'sg-segmented--icons', className)} {...rest}
       onKeyDown={chain(rest.onKeyDown, (e) => rovingKeys(e, options.length, index, (i) => setV(options[i].value), (i) => !!options[i].disabled))}>
       <span ref={ind} className="sg-segmented__indicator" aria-hidden="true" />
       {options.map((o, i) => (
@@ -770,7 +778,7 @@ export function SegmentedControl<T extends string>({ options, value, defaultValu
       ))}
     </div>
   );
-}
+}) as <T extends string>(p: SegmentedControlProps<T> & { ref?: Ref<HTMLDivElement> }) => ReactElement;
 
 /* ================================================================================================ TabBar */
 export type TabProps = {
@@ -1006,15 +1014,17 @@ export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextA
     onClear?.();
     el.focus();
   };
+  const forwarded = useMergedRefs(ref as React.Ref<HTMLTextAreaElement>, inputRef as React.Ref<HTMLTextAreaElement>);
+  const forwarded2 = useMergedRefs(ref as React.Ref<HTMLInputElement>, inputRef as React.Ref<HTMLInputElement>);
   return (
     <div className={cx('sg-field', fieldClassName)} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
       {label && <label className="sg-field__label" htmlFor={fid}>{label}</label>}
       <div className={cx('sg-field__control', className)}>
         {startAdornment && <span className="sg-field__adorn">{startAdornment}</span>}
         {multiline
-          ? <textarea ref={mergeRefs(ref as React.Ref<HTMLTextAreaElement>, inputRef as React.Ref<HTMLTextAreaElement>)} {...common} className={cx(common.className, max !== undefined && 'sg-field__input--capped')}
+          ? <textarea ref={forwarded} {...common} className={cx(common.className, max !== undefined && 'sg-field__input--capped')}
             {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} aria-describedby={described} rows={min} style={{ '--_rows-min': min, '--_rows-max': max, ...style } as CSSProperties} onInput={onInput} />
-          : <input ref={mergeRefs(ref as React.Ref<HTMLInputElement>, inputRef as React.Ref<HTMLInputElement>)} {...common} {...(rest as InputHTMLAttributes<HTMLInputElement>)} aria-describedby={described} style={style} onInput={onInput} />}
+          : <input ref={forwarded2} {...common} {...(rest as InputHTMLAttributes<HTMLInputElement>)} aria-describedby={described} style={style} onInput={onInput} />}
         {/* not on a read-only field, whose value is not the reader's to erase */}
         {clearable && !disabled && !rest.readOnly && (filled
           ? <button type="button" className="sg-field__clear" aria-label={m.clear} onClick={clear}><ClearIcon /></button>
@@ -1091,7 +1101,7 @@ export const Chip = /* @__PURE__ */ forwardRef<HTMLElement, ChipProps>(function 
   }
   return (
     <button ref={ref as React.Ref<HTMLButtonElement>} type="button" aria-pressed={toggle ? selected : undefined} className={cx('sg-chip', className)} style={style}
-      onClick={(e) => { onClick?.(e); if (toggle) onSelectedChange?.(!selected); }} {...rest}>
+      onClick={(e) => { onClick?.(e); if (toggle && !e.defaultPrevented) onSelectedChange?.(!selected); }} {...rest}>
       {icon}<span className="sg-chip__label">{children}</span>
     </button>
   );
@@ -1185,13 +1195,14 @@ export type ChipGroupProps<T extends string = string> = Omit<HTMLAttributes<HTML
     forward in order) and Space or Enter chooses the focused chip. Choosing the chosen chip again keeps it. Give it a
     name: `label`, `aria-label` or `aria-labelledby`. A value not in `options` (one hidden by a filter, say) leaves no
     chip chosen and is kept. */
-export function ChipGroup<T extends string = string>({ options, label, value, defaultValue, onChange, name, required, requiredMessage, form, disabled, className, onKeyDown, ...props }: ChipGroupProps<T>) {
-  /* the group is never a tab stop of its own (its chips are), whatever an untyped caller passes */
+export const ChipGroup = /* @__PURE__ */ forwardRef(function ChipGroup<T extends string = string>({ options, label, value, defaultValue, onChange, name, required, requiredMessage, form, disabled, className, onKeyDown, ...props }: ChipGroupProps<T>, ref: Ref<HTMLDivElement>) {
+  /* the group is never a tab stop of its own (its chips are), whatever a caller the type does not check passes */
   const { tabIndex: _tab, ...rest } = props as typeof props & { tabIndex?: number };
   const controlled = value !== undefined;
   const [inner, setInner] = useState<T | null>(defaultValue ?? null);
   const current = controlled ? value : inner;
   const root = useRef<HTMLDivElement>(null);
+  const refs = useMemo(() => mergeRefs(ref, root), [ref]);
   const captionId = useStableId('sg-chip-group');
   const off = (i: number) => !!disabled || !!options[i]?.disabled;
   const at = options.findIndex((o) => o.value === current);
@@ -1242,7 +1253,7 @@ export function ChipGroup<T extends string = string>({ options, label, value, de
   const by = rest['aria-labelledby']?.trim() ? rest['aria-labelledby'] : undefined;
   const named = by ?? (rest['aria-label']?.trim() ? undefined : label != null && label !== false ? captionId : undefined);
   return (
-    <div ref={root} role="radiogroup" className={cx('sg-chip-group', className)} {...rest}
+    <div ref={refs} className={cx('sg-chip-group', className)} {...rest} role="radiogroup"
       aria-label={rest['aria-label']?.trim() ? rest['aria-label'] : undefined} aria-labelledby={named} aria-disabled={disabled || undefined} onKeyDown={keys}
       aria-required={required ? true : rest['aria-required']} aria-invalid={missing ? true : rest['aria-invalid']}
       aria-describedby={cx(rest['aria-describedby'], missing && errorId) || undefined} data-invalid={missing ? true : (rest as { 'data-invalid'?: unknown })['data-invalid'] as boolean | undefined}>
@@ -1259,7 +1270,7 @@ export function ChipGroup<T extends string = string>({ options, label, value, de
       {formNodes}
     </div>
   );
-}
+}) as <T extends string = string>(p: ChipGroupProps<T> & { ref?: Ref<HTMLDivElement> }) => ReactElement;
 
 
 /* the text a badge shows: its text nodes, skipping elements that are not rendered or not visible (hidden, display:
@@ -1580,10 +1591,10 @@ export const Card = /* @__PURE__ */ forwardRef<HTMLElement, AnyCardProps>(functi
       </CardInButton.Provider>
     );
   }
-  /* a static card takes no action: an onClick from an untyped caller is not passed on (a div is not a control), nor
+  /* a static card takes no action: an onClick from a caller the type does not check is not passed on (a div is not a control), nor
      is a disabled it cannot honour */
   const { onClick: _drop, disabled: _off, type: _type, ...own } = rest as AnyCardProps & { onClick?: unknown };
-  /* the container tags only, also for an untyped caller: an `as` naming a control (a button, a link) would make one
+  /* the container tags only, also for a caller the type does not check: an `as` naming a control (a button, a link) would make one
      the types do not describe */
   const Comp = (typeof as === 'string' && CARD_TAGS.has(as) ? as : 'div') as 'div';
   return (
@@ -1710,8 +1721,9 @@ export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageContro
     if (!c || !at || !c.contains(at)) return;
     c.querySelectorAll<HTMLElement>(':scope > .sg-pagecontrol__dot')[p]?.focus();
   }, [p]);
+  const forwarded = useMergedRefs(ref, el, lightRef);
   return (
-    <div ref={mergeRefs(ref, el, glass ? lightRef : undefined)} role="group" aria-label={label} data-sg-nodrag=""
+    <div ref={forwarded} role="group" aria-label={label} data-sg-nodrag=""
       className={cx('sg-pagecontrol', glass && cx('sg-pagecontrol--glass', glassClass(onMedia ? 'clear' : 'regular')), onMedia && 'sg-pagecontrol--on-media', className)}
       {...rest}
       onKeyDown={chain(rest.onKeyDown, (e) => {

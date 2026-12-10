@@ -1,10 +1,10 @@
 /* Checkbox, Radio / RadioGroup, ChoiceList (0.2). Checkbox and Radio wrap a real <input> so forms, keyboard and
    assistive technology work natively; the box, tick and dot are drawn by CSS (selection.css). */
 import {
-  createContext, forwardRef, useContext, useEffect, useRef,
-  type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode,
+  createContext, forwardRef, useContext, useEffect, useMemo, useRef,
+  type CSSProperties, type FieldsetHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref,
 } from 'react';
-import { cx, mergeRefs, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { chain, cx, mergeRefs, useMergedRefs, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { CheckIcon } from './icons';
 import { BadgeSlot, emptySlot } from './badge-slot';
@@ -33,9 +33,10 @@ export const Checkbox = /* @__PURE__ */ forwardRef<HTMLInputElement, CheckboxPro
   /* a click clears the DOM's indeterminate; put it back after every render and on change, so an app that keeps it
      (a partly selected group) keeps the dash */
   useEffect(() => { if (input.current) input.current.indeterminate = indeterminate; });
+  const forwarded = useMergedRefs(ref, input);
   return (
     <label className={cx('sg-check', className)} style={style} data-disabled={disabled || undefined}>
-      <input ref={mergeRefs(ref, input)} id={iid} type="checkbox" className="sg-check__input" checked={on} disabled={disabled}
+      <input ref={forwarded} id={iid} type="checkbox" className="sg-check__input" checked={on} disabled={disabled}
         aria-describedby={cx(describedBy, description ? `${iid}-d` : undefined) || undefined} onChange={(e) => { e.currentTarget.indeterminate = indeterminate; setOn(e.currentTarget.checked); }} {...rest} />
       <span className="sg-check__box" aria-hidden="true">
         <svg className="sg-check__mark" viewBox="0 0 16 16"><path className="sg-check__tick" d="M3.5 8.4l3 3 6-6.6" /><path className="sg-check__dash" d="M4 8h8" /></svg>
@@ -54,23 +55,26 @@ export const Checkbox = /* @__PURE__ */ forwardRef<HTMLInputElement, CheckboxPro
 type RadioCtx = { name: string; value: string | undefined; set: (v: string) => void; disabled?: boolean };
 const RadioContext = /* @__PURE__ */ createContext<RadioCtx | null>(null);
 
-export type RadioGroupProps = {
+export type RadioGroupProps = Omit<FieldsetHTMLAttributes<HTMLFieldSetElement>, 'children' | 'onChange' | 'defaultValue' | 'name'> & {
   value?: string; defaultValue?: string; onChange?: (value: string) => void;
   /** the radios' shared name, submitted with forms (default: a generated one) */
   name?: string;
+  /** the id of a form the fieldset belongs to. The radios are submitted and reset with their own form: for a group
+      outside its form, give each Radio the `form` as well */
+  form?: string;
   /** the group's visible title (a legend); it names the group */
   label?: ReactNode;
   disabled?: boolean;
   /** stacks the radios (default) or puts them in a row */
   direction?: 'column' | 'row';
-  children: ReactNode; className?: string; style?: CSSProperties;
+  children: ReactNode;
   /** the group's accessible name. With `label`, it takes the place of the name the legend gives (the legend stays
       visible) and must contain the label's text as a word (WCAG 2.5.3): label "B", aria-label "Call to compare (B)";
       the label's text is best at the start */
   'aria-label'?: string;
 };
 /** Native radios with one name: arrow keys move and select, Tab enters at the checked one. */
-export function RadioGroup({ value, defaultValue, onChange, name, label, disabled, direction = 'column', children, className, style, 'aria-label': ariaLabel }: RadioGroupProps) {
+export const RadioGroup = /* @__PURE__ */ forwardRef<HTMLFieldSetElement, RadioGroupProps>(function RadioGroup({ value, defaultValue, onChange, name, label, disabled, direction = 'column', children, className, 'aria-label': ariaLabel, ...rest }, ref) {
   const [v, setV, reset] = useResettable<string | undefined>(value, defaultValue, onChange as (v: string | undefined) => void);
   const auto = useStableId('sg-radio');
   /* a reset of its form puts `defaultValue` back (controlled: the app's `value` again) without calling `onChange`.
@@ -78,18 +82,19 @@ export function RadioGroup({ value, defaultValue, onChange, name, label, disable
      radio is what the hook marks. Radios of one group split between forms are not supported */
   const set = useRef<HTMLFieldSetElement>(null);
   const first = useRef<HTMLInputElement | null>(null);
+  const setRef = useMemo(() => mergeRefs(ref, set), [ref]);
   /* before the hook's own layout effect reads it; the radios, being children, are in place by then */
   useIsoLayoutEffect(() => { first.current = set.current?.querySelector<HTMLInputElement>('input[type="radio"]') ?? null; });
   useFormField({ control: first, filled: true, message: '', onReset: reset });
   return (
     <RadioContext.Provider value={{ name: name ?? auto, value: v, set: (x) => setV(x), disabled }}>
-      <fieldset ref={set} className={cx('sg-radio-group', direction === 'row' && 'sg-radio-group--row', className)} style={style} aria-label={ariaLabel?.trim() ? ariaLabel : undefined} disabled={disabled}>
+      <fieldset ref={setRef} {...rest} className={cx('sg-radio-group', direction === 'row' && 'sg-radio-group--row', className)} aria-label={ariaLabel?.trim() ? ariaLabel : undefined} disabled={disabled}>
         {label && <legend className="sg-radio-group__legend">{label}</legend>}
         {children}
       </fieldset>
     </RadioContext.Provider>
   );
-}
+});
 
 export type RadioProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size' | 'name' | 'value' | 'checked' | 'onChange'> & {
   /** what the group's `value` becomes when this radio is chosen; submitted with forms */
@@ -144,10 +149,9 @@ export type ChoiceOption<T extends string = string> = {
   /** shown, but cannot be chosen; Tab and the arrow keys pass it by */
   disabled?: boolean;
 };
-type ChoiceBase<T extends string> = {
+type ChoiceBase<T extends string> = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'onChange' | 'defaultValue'> & {
   /** the rows, top to bottom */
   options: ChoiceOption<T>[];
-  'aria-label'?: string; className?: string; style?: CSSProperties;
 };
 export type ChoiceListProps<T extends string = string> =
   | (ChoiceBase<T> & {
@@ -162,8 +166,9 @@ const shown = (n: ReactNode) => !emptySlot(n) && n !== '';
 
 /** Rows of a grouped list are the options; a check mark marks the chosen ones (settings-style). Single choice is a
     radiogroup (arrow keys move and select), multiple choice a group of checkboxes (arrow keys move, Space toggles). */
-export function ChoiceList<T extends string = string>(props: ChoiceListProps<T>) {
-  const { options, className, style, 'aria-label': label } = props;
+export const ChoiceList = /* @__PURE__ */ forwardRef(function ChoiceList<T extends string = string>(props: ChoiceListProps<T>, ref: Ref<HTMLDivElement>) {
+  /* the value options are read from `props` (by `multiple`); the rest goes to the root */
+  const { options, className, multiple: _multiple, value: _value, defaultValue: _defaultValue, onChange: _onChange, onKeyDown, ...rest } = props as ChoiceBase<T> & { multiple?: boolean; value?: unknown; defaultValue?: unknown; onChange?: unknown; role?: string };
   const multiple = props.multiple === true;
   const [single, setSingle] = useControllable<T | undefined>(!multiple ? props.value : undefined, !multiple ? props.defaultValue : undefined, !multiple ? (props.onChange as (v: T | undefined) => void) : undefined);
   const [many, setMany] = useControllable<T[]>(multiple ? props.value : undefined, multiple ? props.defaultValue ?? [] : [], multiple ? (props.onChange as (v: T[]) => void) : undefined);
@@ -196,7 +201,7 @@ export function ChoiceList<T extends string = string>(props: ChoiceListProps<T>)
      same on the server and in the hydrating browser) and the row's place */
   const ids = useStableId('sg-choice');
   return (
-    <div role={multiple ? 'group' : 'radiogroup'} aria-label={label} className={cx('sg-list', className)} style={style} onKeyDown={onKey}>
+    <div ref={ref} {...rest} role={multiple ? 'group' : 'radiogroup'} className={cx('sg-list', className)} onKeyDown={chain(onKeyDown, onKey)}>
       {options.map((o, i) => {
         const id = `${ids}-${i}`;
         const hasDescription = shown(o.description), hasTrailing = shown(o.trailing);
@@ -223,4 +228,4 @@ export function ChoiceList<T extends string = string>(props: ChoiceListProps<T>)
       })}
     </div>
   );
-}
+}) as <T extends string = string>(p: ChoiceListProps<T> & { ref?: Ref<HTMLDivElement> }) => ReactElement;

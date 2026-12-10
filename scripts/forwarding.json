@@ -51,7 +51,14 @@
   "target": "div.sg-button-group[role=\"group\"]"
  },
  "Calendar": {
-  "todo": true
+  "target": "div.sg-calendar",
+  "routes": {
+   "aria-label": "table[role=\"grid\"]"
+  },
+  "owned": [
+   "lang",
+   "data-pair"
+  ]
  },
  "Card": {
   "target": "div.sg-card"
@@ -88,10 +95,19 @@
   "target": "button.sg-chip"
  },
  "ChipGroup": {
-  "todo": true
+  "target": "div.sg-chip-group",
+  "owned": [
+   "role",
+   "aria-disabled",
+   "aria-labelledby",
+   "tabIndex"
+  ]
  },
  "ChoiceList": {
-  "todo": true
+  "target": "div.sg-list",
+  "owned": [
+   "role"
+  ]
  },
  "Citation": {
   "todo": true
@@ -112,7 +128,30 @@
   "todo": true
  },
  "Combobox": {
-  "todo": true
+  "target": "input.sg-field__input",
+  "routes": {
+   "className": "div.sg-combobox",
+   "style": "div.sg-combobox"
+  },
+  "owned": [
+   "id",
+   "type",
+   "role",
+   "autoComplete",
+   "spellCheck",
+   "aria-autocomplete",
+   "aria-expanded",
+   "aria-controls",
+   "aria-activedescendant",
+   "aria-label",
+   "aria-labelledby",
+   "aria-invalid",
+   "aria-required",
+   "form",
+   "disabled",
+   "placeholder",
+   "value"
+  ]
  },
  "Composer": {
   "target": "textarea.sg-field__input",
@@ -134,10 +173,40 @@
   "todo": true
  },
  "DatePicker": {
-  "todo": true
+  "target": "button.sg-select",
+  "routes": {
+   "className": "div.sg-field",
+   "style": "div.sg-field"
+  },
+  "owned": [
+   "id",
+   "type",
+   "form",
+   "disabled",
+   "aria-haspopup",
+   "aria-expanded",
+   "aria-label",
+   "aria-labelledby",
+   "aria-invalid"
+  ]
  },
  "DateRangePicker": {
-  "todo": true
+  "target": "button.sg-select",
+  "routes": {
+   "className": "div.sg-field",
+   "style": "div.sg-field"
+  },
+  "owned": [
+   "id",
+   "type",
+   "form",
+   "disabled",
+   "aria-haspopup",
+   "aria-expanded",
+   "aria-label",
+   "aria-labelledby",
+   "aria-invalid"
+  ]
  },
  "Dialog": {
   "todo": true
@@ -298,10 +367,17 @@
   }
  },
  "RadioGroup": {
-  "todo": true
+  "target": "fieldset.sg-radio-group"
  },
  "RangeCalendar": {
-  "todo": true
+  "target": "div.sg-rangecalendar",
+  "routes": {
+   "aria-label": "table[role=\"grid\"]"
+  },
+  "owned": [
+   "lang",
+   "data-fit"
+  ]
  },
  "ScatterChart": {
   "todo": true
@@ -322,10 +398,29 @@
   "target": "svg"
  },
  "SegmentedControl": {
-  "todo": true
+  "target": "div.sg-segmented",
+  "owned": [
+   "role",
+   "data-sg-nodrag"
+  ]
  },
  "Select": {
-  "todo": true
+  "target": "button.sg-select",
+  "owned": [
+   "id",
+   "type",
+   "role",
+   "form",
+   "aria-haspopup",
+   "aria-expanded",
+   "aria-controls",
+   "aria-activedescendant",
+   "aria-label",
+   "aria-labelledby",
+   "aria-invalid",
+   "aria-required",
+   "disabled"
+  ]
  },
  "Sheet": {
   "todo": true
@@ -446,10 +541,30 @@
   "target": "div.sg-thinking"
  },
  "TimePicker": {
-  "todo": true
+  "target": "button.sg-select",
+  "routes": {
+   "className": "div.sg-field",
+   "style": "div.sg-field"
+  },
+  "owned": [
+   "id",
+   "type",
+   "form",
+   "disabled",
+   "aria-haspopup",
+   "aria-expanded",
+   "aria-label",
+   "aria-labelledby",
+   "aria-invalid"
+  ]
  },
  "TimeWheel": {
-  "todo": true
+  "target": "div.sg-wheels",
+  "owned": [
+   "role",
+   "aria-disabled",
+   "data-disabled"
+  ]
  },
  "Timeline": {
   "target": "ol.sg-timeline"
@@ -482,12 +597,33 @@
   "target": "span.sg-visually-hidden"
  },
  "WeekdayPicker": {
-  "todo": true
+  "target": "div.sg-weekdays",
+  "owned": [
+   "role"
+  ]
  },
  "Wheel": {
-  "todo": true
+  "target": "div.sg-wheel__scroller",
+  "owned": [
+   "role",
+   "tabIndex",
+   "aria-valuenow",
+   "aria-valuemin",
+   "aria-valuemax",
+   "aria-valuetext",
+   "aria-disabled"
+  ],
+  "routes": {
+   "className": "div.sg-wheel",
+   "style": "div.sg-wheel"
+  }
  },
  "WheelGroup": {
-  "todo": true
+  "target": "div.sg-wheels",
+  "owned": [
+   "role",
+   "aria-disabled",
+   "data-disabled"
+  ]
  }
 }

@@ -8,9 +8,9 @@
    RangeCalendar and DateRangePicker (0.4) choose a start and an end on the same grid: the days between are joined
    by one band whose head rides a spring: it follows the pointer while the end is chosen and runs a touch past the
    end when it is picked, which the end day then takes (stretch, then stick). */
-import { createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, type Placement, timing } from '@satin-glass/core';
-import { cx, LangCtx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { chain, cx, LangCtx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -119,7 +119,7 @@ const NO_MONTH = day(2000, 0, 1);
 type RangeCtx = { start: Date | null; end: Date | null; pick: (d: Date) => void; reach: (d: Date) => boolean; starts: string; ends: string; months: 1 | 2; room: 1 | 2 | null };
 const RangeContext = /* @__PURE__ */ createContext<RangeCtx | null>(null);
 
-export type CalendarProps = {
+type CalendarOptions = {
   value?: Date | null; defaultValue?: Date | null; onChange?: (date: Date) => void;
   /** the earliest day that can be chosen; earlier days are disabled, and the keyboard, the month buttons and the year
       grid stop there */
@@ -143,11 +143,14 @@ export type CalendarProps = {
   openTo?: 'day' | 'month' | 'year';
   /** how the month and year are picked: grids (default) or wheels */
   monthPicker?: 'grid' | 'wheel';
-  className?: string; style?: CSSProperties; 'aria-label'?: string;
+};
+export type CalendarProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onChange' | 'defaultValue' | 'defaultChecked'> & CalendarOptions & {
+  /** names the month grid (default: the month and year it shows); with two months, the pair */
+  'aria-label'?: string;
 };
 
 export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps>(function Calendar(
-  { value, defaultValue = null, onChange, min, max, isDateDisabled, locale: localeProp, weekStartsOn = 0, autoFocus, defaultMonth, openTo = 'day', monthPicker = 'grid', className, style, 'aria-label': ariaLabel }, ref,
+  { value, defaultValue = null, onChange, min, max, isDateDisabled, locale: localeProp, weekStartsOn = 0, autoFocus, defaultMonth, openTo = 'day', monthPicker = 'grid', className, 'aria-label': ariaLabel, onFocus, onBlur, ...rest }, ref,
 ) {
   const [v, setV] = useDayValue(value, defaultValue, onChange as (d: Date | null) => void);
   const range = useContext(RangeContext);
@@ -218,6 +221,7 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
   const wheels = monthPicker === 'wheel';
   const [view, setView] = useState<'day' | 'month' | 'year'>(wheels && openTo === 'year' ? 'month' : openTo);
   const root = useRef<HTMLDivElement>(null), bodies = useRef<(HTMLTableSectionElement | null)[]>([]);
+  const rootRef = useMemo(() => mergeRefs(ref, root), [ref]);
   const locale = useLocaleOf(localeProp), t = messagesFor(locale).date;
   const id = useStableId('sg-cal');
   const fmt = useMemo(() => ({
@@ -624,13 +628,14 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
   };
 
   return (
-    <div ref={mergeRefs(ref, root)} className={cx('sg-calendar', className)} style={style} lang={localeProp} data-pair={pair || undefined}
-      onFocus={(e) => { inside.current = (e.target as HTMLElement).classList.contains('sg-day') ? 'day' : 'other'; }}
+    <div ref={rootRef} {...rest} className={cx('sg-calendar', className)} lang={localeProp ?? rest.lang} data-pair={pair || undefined}
+      onFocus={(e) => { inside.current = (e.target as HTMLElement).classList.contains('sg-day') ? 'day' : 'other'; onFocus?.(e); }}
       /* leaving the calendar: focus moved elsewhere, or a press on the page. An element hidden by the stylesheet or
          disabled loses the focus without anyone moving it: that does not count, so the focus can be given back */
       onBlur={(e) => {
         const t = e.target as HTMLElement & { disabled?: boolean }, to = e.relatedTarget as Node | null;
         if (to ? !root.current?.contains(to) : t.offsetParent !== null && !t.disabled) inside.current = null;
+        onBlur?.(e);
       }}>
       <div className="sg-calendar__head" data-split={pair || undefined}>
         {/* the title for assistive technology (and the grid's label); the chips are what you see. Two months: the pair
@@ -807,7 +812,9 @@ function YearGrid({ years, value, current, label, pageRef, onEdge, onPick, onCan
 }
 
 /* ================================================================================================ DatePicker */
-export type DatePickerProps = Omit<CalendarProps, 'autoFocus' | 'className' | 'style' | 'aria-label'> & {
+/* attributes left out of the picker's button: those the picker sets itself and those it takes as options of its own */
+type PickerOwned = 'children' | 'type' | 'form' | 'name' | 'value' | 'defaultValue' | 'onChange' | 'placeholder' | 'aria-haspopup' | 'aria-expanded' | 'aria-labelledby' | 'aria-invalid';
+export type DatePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, PickerOwned> & Omit<CalendarOptions, 'autoFocus'> & {
   placeholder?: ReactNode;
   /** the visible label above the field; it names the field's button, with the value */
   label?: ReactNode; helperText?: ReactNode; error?: ReactNode | boolean;
@@ -838,7 +845,12 @@ export type DatePickerProps = Omit<CalendarProps, 'autoFocus' | 'className' | 's
   /** how the chosen date is written in the field (default: Intl dateStyle 'medium' for the locale) */
   format?: (date: Date) => string;
   placement?: Placement;
-  id?: string; className?: string; style?: CSSProperties;
+  /** the id of the field's button */
+  id?: string;
+  /** class for the field around the button (the button takes the ref and the other attributes) */
+  className?: string;
+  /** style for the field around the button */
+  style?: CSSProperties;
 };
 
 const CalendarIcon = () => (
@@ -848,12 +860,16 @@ const CalendarIcon = () => (
 /** A field that opens a Calendar in an anchored panel; choosing a day closes it and returns focus to the field. Tab
     past the panel's last stop, or Shift+Tab before its first, closes it and goes on from the field, as from a popover. */
 export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
-  { value, defaultValue = null, onChange, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, id, className, style, 'aria-label': ariaLabel, labelLang, ...calendar }, ref,
+  { value, defaultValue = null, onChange, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, id, className, style, 'aria-label': ariaLabel, labelLang,
+    min, max, isDateDisabled, weekStartsOn, defaultMonth, openTo, monthPicker, 'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
 ) {
+  /* the calendar's options, apart from the button's attributes */
+  const calendar = { min, max, isDateDisabled, weekStartsOn, defaultMonth, openTo, monthPicker };
   const [v, setV, resetV] = useDayValue(value, defaultValue, onChange as (d: Date | null) => void);
   const [open, setOpen] = useState(false);
   useToday();   /* written again when the time zone changes, so the field shows the day the form submits */
   const trigger = useRef<HTMLButtonElement>(null);
+  const triggerRef = useMemo(() => mergeRefs(ref, trigger), [ref]);
   const auto = useStableId('sg-date');
   const fid = id ?? auto;
   const locale = useLocaleOf(localeProp), t = messagesFor(locale).date;
@@ -885,10 +901,10 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
         {label && <span ref={labelEl} id={n.labelId} className="sg-field__label" lang={labelLang}>{label}</span>}
         {n.own !== null && <span id={n.nameId} hidden lang={n.ownLang}>{n.own}</span>}
-        <button ref={mergeRefs(ref, trigger)} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
+        <button ref={triggerRef} {...rest} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
-          aria-invalid={invalid || undefined} aria-describedby={describedBy}
-          onClick={() => setOpen((o) => !o)}>
+          aria-invalid={invalid || undefined} aria-describedby={cx(describedBy, appDescribedBy) || undefined}
+          onClick={chain(onClick, () => setOpen((o) => !o))}>
           <span className="sg-select__value" id={n.valueId}>{v ? <span>{fmt(v)}</span> : <span className="sg-select__placeholder">{placeholder ?? t.placeholder}</span>}</span>
           <CalendarIcon />
         </button>
@@ -954,7 +970,7 @@ function useRangeValue(value: DateRange | null | undefined, defaultValue: DateRa
     useCallback((r: DateRange | null) => { setK(keys(r) ?? null); cb.current?.(r); }, [setK]), reset];
 }
 
-export type RangeCalendarProps = Omit<CalendarProps, 'value' | 'defaultValue' | 'onChange' | 'openTo'> & {
+type RangeOptions = {
   value?: DateRange | null; defaultValue?: DateRange | null;
   /** called when both days are chosen */
   onChange?: (range: DateRange) => void;
@@ -975,6 +991,7 @@ export type RangeCalendarProps = Omit<CalendarProps, 'value' | 'defaultValue' | 
       container that sizes to its content, give a `RangeCalendar` a width */
   months?: 1 | 2;
 };
+export type RangeCalendarProps = Omit<CalendarProps, 'value' | 'defaultValue' | 'onChange' | 'openTo'> & RangeOptions;
 /* the months a DateRangePicker's panel holds, decided from the window (null: a calendar on the page sizes itself) */
 const PanelMonths = /* @__PURE__ */ createContext<1 | 2 | null>(null);
 
@@ -983,7 +1000,8 @@ const PanelMonths = /* @__PURE__ */ createContext<1 | 2 | null>(null);
     start again completes a one-day range, or clears it when `minLength` is above 0).
     Days between start and end are joined by a band. */
 export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCalendarProps>(function RangeCalendar(
-  { value, defaultValue = null, onChange, onPartial, minLength = 0, maxLength = Infinity, unit = 'days', labels, status = true, months: monthsProp = 1, locale: localeProp, min, max, isDateDisabled, className, style, ...cal }, ref,
+  { value, defaultValue = null, onChange, onPartial, minLength = 0, maxLength = Infinity, unit = 'days', labels, status = true, months: monthsProp = 1, locale: localeProp, min, max, isDateDisabled, className,
+    weekStartsOn, autoFocus, defaultMonth, monthPicker, 'aria-label': ariaLabel, ...rest }, ref,
 ) {
   const panel = useContext(PanelMonths), months = monthsProp === 2 ? 2 : 1;
   const [v, setV] = useRangeValue(value, defaultValue, onChange as (r: DateRange | null) => void);
@@ -1033,9 +1051,9 @@ export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCal
   return (
     /* two months on the page: the calendar fills its container up to the pair's width and is the container its
        stylesheet asks (the second month shows when it holds both) */
-    <div ref={ref} className={cx('sg-rangecalendar', className)} style={style} lang={localeProp} data-fit={months === 2 && panel === null ? '' : undefined}>
+    <div ref={ref} {...rest} className={cx('sg-rangecalendar', className)} lang={localeProp ?? rest.lang} data-fit={months === 2 && panel === null ? '' : undefined}>
       <RangeContext.Provider value={ctx}>
-        <Calendar {...cal} locale={locale} min={min} max={max} isDateDisabled={isDateDisabled} value={draft.start} />
+        <Calendar weekStartsOn={weekStartsOn} autoFocus={autoFocus} defaultMonth={defaultMonth} monthPicker={monthPicker} aria-label={ariaLabel} locale={locale} min={min} max={max} isDateDisabled={isDateDisabled} value={draft.start} />
       </RangeContext.Provider>
       {status && <p className="sg-calendar__status" aria-live="polite" data-done={draft.end ? '' : undefined}>{line}</p>}
     </div>
@@ -1048,7 +1066,7 @@ function formatRange(f: Intl.DateTimeFormat, a: Date, b: Date) {
   return r ? r.call(f, a, b) : `${f.format(a)} – ${f.format(b)}`;
 }
 
-export type DateRangePickerProps = Omit<RangeCalendarProps, 'status' | 'onPartial' | 'className' | 'style' | 'aria-label' | 'autoFocus' | 'months'> & {
+export type DateRangePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, PickerOwned> & Omit<CalendarOptions, 'value' | 'defaultValue' | 'onChange' | 'openTo' | 'autoFocus'> & Omit<RangeOptions, 'status' | 'onPartial' | 'months'> & {
   placeholder?: ReactNode;
   /** the visible label above the field; it names the field's button, with the value */
   label?: ReactNode; helperText?: ReactNode; error?: ReactNode | boolean;
@@ -1082,15 +1100,23 @@ export type DateRangePickerProps = Omit<RangeCalendarProps, 'status' | 'onPartia
   /** how the range is written in the field (default: the locale's short span); its length always follows */
   format?: (range: DateRange) => string;
   placement?: Placement;
-  id?: string; className?: string; style?: CSSProperties;
+  /** the id of the field's button */
+  id?: string;
+  /** class for the field around the button (the button takes the ref and the other attributes) */
+  className?: string;
+  /** style for the field around the button */
+  style?: CSSProperties;
 };
 
 /** A field that opens a RangeCalendar. Choosing the end closes it with the new range; Escape, a click outside, or Tab
     out of the panel (past its last stop, or Shift+Tab before its first, as from a popover) before then leaves the
     range as it was. */
 export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DateRangePickerProps>(function DateRangePicker(
-  { value, defaultValue = null, onChange, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, unit = 'days', id, className, style, 'aria-label': ariaLabel, labelLang, ...range }, ref,
+  { value, defaultValue = null, onChange, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, unit = 'days', id, className, style, 'aria-label': ariaLabel, labelLang,
+    min, max, isDateDisabled, weekStartsOn, defaultMonth, monthPicker, minLength, maxLength, labels, months, 'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
 ) {
+  /* the calendar's options, apart from the button's attributes */
+  const range = { min, max, isDateDisabled, weekStartsOn, defaultMonth, monthPicker, minLength, maxLength, labels, months };
   const [v, setV, resetV] = useRangeValue(value, defaultValue, onChange as (r: DateRange | null) => void);
   const [open, setOpenNow] = useState(false);
   /* two months when asked for and the window holds them: the days' 584 px, the panel's padding and the margin a placed
@@ -1111,6 +1137,7 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   const setOpen = (o: boolean | ((was: boolean) => boolean)) => { clearTimeout(closing.current); setOpenNow(o); };
   useEffect(() => () => clearTimeout(closing.current), []);
   const trigger = useRef<HTMLButtonElement>(null);
+  const triggerRef = useMemo(() => mergeRefs(ref, trigger), [ref]);
   const auto = useStableId('sg-range');
   const fid = id ?? auto;
   const locale = useLocaleOf(localeProp), t = messagesFor(locale).date;
@@ -1145,10 +1172,10 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
         {label && <span ref={labelEl} id={n.labelId} className="sg-field__label" lang={labelLang}>{label}</span>}
         {n.own !== null && <span id={n.nameId} hidden lang={n.ownLang}>{n.own}</span>}
-        <button ref={mergeRefs(ref, trigger)} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
+        <button ref={triggerRef} {...rest} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
-          aria-invalid={invalid || undefined} aria-describedby={describedBy}
-          onClick={() => { if (!open) setRoomy(wide()); setOpen((o) => !o); }}>
+          aria-invalid={invalid || undefined} aria-describedby={cx(describedBy, appDescribedBy) || undefined}
+          onClick={chain(onClick, () => { if (!open) setRoomy(wide()); setOpen((o) => !o); })}>
           <span className="sg-select__value" id={n.valueId}>{v
             ? <><span>{text(v)}</span><span className="sg-select__meta">{length(v)}</span></>
             : <span className="sg-select__placeholder">{placeholder ?? t.chooseRange}</span>}</span>

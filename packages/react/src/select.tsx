@@ -1,9 +1,9 @@
 /* Select (0.2): a "select-only combobox" (WAI-ARIA APG). Focus stays on the button; the listbox is driven with
    aria-activedescendant. Opens with ↓ ↑ Enter Space or by typing; ↑↓ Home End PageUp PageDown move; Enter, Space,
    Tab or Alt+↑ choose; Esc or a click outside closes without change. The panel blooms from the button. */
-import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
-import { cx, mergeRefs, popupLabel, startsWithTyped, useResettable, useStableId } from './utils';
+import { chain, cx, mergeRefs, popupLabel, startsWithTyped, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -34,7 +34,7 @@ export type SelectGroup<T extends string = string> = {
   options: SelectOption<T>[];
 };
 
-export type SelectProps<T extends string = string> = {
+export type SelectProps<T extends string = string> = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'onChange' | 'value' | 'defaultValue' | 'name' | 'type' | 'role' | 'form' | 'aria-labelledby' | 'aria-haspopup' | 'aria-expanded' | 'aria-controls' | 'aria-activedescendant' | 'aria-invalid' | 'aria-required'> & {
   /** the choices, in order, and named groups of them ({ label, options }) */
   options: (SelectOption<T> | SelectGroup<T>)[];
   value?: T | null; defaultValue?: T | null; onChange?: (value: T) => void;
@@ -81,7 +81,7 @@ const isGroup = <T extends string>(x: SelectOption<T> | SelectGroup<T>): x is Se
 const textOf = <T extends string>(o: SelectOption<T>) => (o.textValue ?? (typeof o.label === 'string' ? o.label : String(o.value))).toLocaleLowerCase();
 
 export const Select = /* @__PURE__ */ forwardRef(function Select<T extends string = string>(
-  { options, value, defaultValue = null, onChange, placeholder: placeholderProp, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, variant = 'field', placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel }: SelectProps<T>,
+  { options, value, defaultValue = null, onChange, placeholder: placeholderProp, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, variant = 'field', placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel, 'aria-describedby': appDescribedBy, onClick, onKeyDown, ...rest }: SelectProps<T>,
   ref: React.Ref<HTMLButtonElement>,
 ) {
   const [v, setV, resetV] = useResettable<T | null>(value, defaultValue, onChange as (v: T | null) => void);
@@ -96,6 +96,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
      focus stays on the trigger (aria-activedescendant), and a fill alone is not 3:1. Each opening starts without */
   const [keys, setKeys] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const triggerRef = useMemo(() => mergeRefs(ref, trigger), [ref]);
   const auto = useStableId('sg-select');
   const fid = id ?? auto, listId = `${fid}-list`, optId = (i: number) => `${fid}-o${i}`;
   const lightRef = useGlassLight();
@@ -224,7 +225,8 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
 
   const button = (
     <button
-      ref={mergeRefs(ref, trigger)}
+      ref={triggerRef}
+      {...rest}
       id={fid}
       type="button"
       form={form}
@@ -236,12 +238,13 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
       {...naming}
       aria-invalid={invalid || undefined}
       aria-required={required || undefined}
-      aria-describedby={helpId}
+      aria-describedby={cx(helpId, appDescribedBy) || undefined}
       disabled={disabled}
-      className={cx('sg-select', variant === 'inline' && 'sg-select--inline', variant === 'filter' && 'sg-select--filter', variant !== 'inline' ? className : undefined)}
-      style={variant !== 'inline' ? style : undefined}
-      onClick={() => (open ? setOpen(false) : (fresh(), setKeys(false), openAt(selectedIndex >= 0 ? selectedIndex : enabled[0])))}   /* opened by the pointer (Enter and Space open it from onKey): no ring, whatever key came before */
-      onKeyDown={onKey}
+      className={cx('sg-select', variant === 'inline' && 'sg-select--inline', variant === 'filter' && 'sg-select--filter', variant !== 'inline' || bare ? className : undefined)}
+      /* inline, the field around the button takes them; a bare inline select has none, so its button does */
+      style={variant !== 'inline' || bare ? style : undefined}
+      onClick={chain(onClick, () => (open ? setOpen(false) : (fresh(), setKeys(false), openAt(selectedIndex >= 0 ? selectedIndex : enabled[0]))))}   /* opened by the pointer (Enter and Space open it from onKey): no ring, whatever key came before */
+      onKeyDown={chain(onKeyDown, onKey)}
     >
       {/* the pill's label names it by reference; hidden from the content, it stays out of the value */}
       {variant === 'filter' && label && <span id={labelId} className="sg-select__prefix" aria-hidden="true">{label}</span>}

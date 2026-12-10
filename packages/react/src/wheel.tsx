@@ -8,9 +8,9 @@
    the lens below). Drawn per frame, transforms and opacity only; none of the motion with reduced motion.
    For assistive technology each column is a spinbutton: arrows step, PageUp / PageDown jump `pageStep` rows,
    Home / End go to the ends, typing digits or letters jumps to the first row that starts with them. */
-import { createContext, forwardRef, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, forwardRef, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref, type ButtonHTMLAttributes } from 'react';
 import { Spring, drag, loop, motionFor, motionOf, prefersReducedMotion, type Placement } from '@satin-glass/core';
-import { cx, LangCtx, mergeRefs, pickerName, startsWithTyped, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { chain, cx, LangCtx, mergeRefs, pickerName, startsWithTyped, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -30,7 +30,7 @@ export type WheelOption<T> = {
   /** shown, but passed over: the wheel does not stop on it, and typing does not find it */
   disabled?: boolean;
 };
-export type WheelProps<T> = {
+export type WheelProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'onChange' | 'defaultValue' | 'tabIndex' | 'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax' | 'aria-valuetext' | 'aria-disabled'> & {
   /** the rows, top to bottom; disabled ones are passed over */
   options: WheelOption<T>[];
   value?: T; defaultValue?: T;
@@ -45,8 +45,12 @@ export type WheelProps<T> = {
   onCommit?: () => void;
   /** shown but not turned: no scrolling, dragging, clicks or keys, and out of the tab order */
   disabled?: boolean;
+  /** the column's id (the spinbutton's) */
   id?: string;
-  className?: string; style?: CSSProperties;
+  /** class for the wheel's outer box (the spinbutton inside takes the ref and the other attributes) */
+  className?: string;
+  /** style for the wheel's outer box */
+  style?: CSSProperties;
 };
 
 /* ------------------------------------------------------------------------------------------------ the lens
@@ -136,11 +140,12 @@ const letGo = (lens: HTMLElement) => {
   if (st && st.held && !st.released) { st.released = true; st.until = Math.max(performance.now() + 40, st.since + MIN_HOLD); wake(lens, st); }
 };
 
-export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label': label, pageStep = 5, align = 'center', onCommit, disabled: ownDisabled, id, className, style }: WheelProps<T>) {
+export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label': label, pageStep = 5, align = 'center', onCommit, disabled: ownDisabled, id, className, style, onKeyDown, ...rest }: WheelProps<T>, ref: Ref<HTMLDivElement>) {
   const [v, setV] = useControllable<T | undefined>(value, defaultValue ?? options.find((o) => !o.disabled)?.value, onChange as (x: T | undefined) => void);
   const found = options.findIndex((o) => Object.is(o.value, v));
   const idx = found < 0 ? 0 : found;
   const sc = useRef<HTMLDivElement>(null);
+  const scRef = useMemo(() => mergeRefs(ref, sc), [ref]);
   const group = useContext(GroupContext), grouped = group !== null;
   const disabled = Boolean(ownDisabled || group?.disabled);
   const isOff = useRef(disabled); isOff.current = disabled;
@@ -380,8 +385,8 @@ export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label':
   return (
     <div className={cx('sg-wheel', className)} style={style} data-align={align !== 'center' ? align : undefined} data-disabled={disabled || undefined}>
       {!grouped && <Lens />}
-      <div ref={sc} id={id} className="sg-wheel__scroller" role="spinbutton" tabIndex={disabled ? -1 : 0} aria-label={label} aria-disabled={disabled || undefined}
-        aria-valuenow={nums ? nums[row] : row} aria-valuemin={nums ? Math.min(...nums) : 0} aria-valuemax={nums ? Math.max(...nums) : options.length - 1} aria-valuetext={shown?.label} onKeyDown={onKey}>
+      <div ref={scRef} {...rest} id={id} className="sg-wheel__scroller" role="spinbutton" tabIndex={disabled ? -1 : 0} aria-label={label} aria-disabled={disabled || undefined}
+        aria-valuenow={nums ? nums[row] : row} aria-valuemin={nums ? Math.min(...nums) : 0} aria-valuemax={nums ? Math.max(...nums) : options.length - 1} aria-valuetext={shown?.label} onKeyDown={chain(onKeyDown, onKey)}>
         {options.map((o, i) => (
           <div key={String(o.value)} className="sg-wheel__item" aria-hidden="true" data-disabled={o.disabled || undefined} data-at={i === live || undefined}
             onClick={() => {
@@ -395,23 +400,23 @@ export function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label':
       </div>
     </div>
   );
-}
+}) as <T>(p: WheelProps<T> & { ref?: Ref<HTMLDivElement> }) => ReactElement;
 
 /** Columns side by side under one selection band (a time: hour · minute · period; a month and a year). */
-export function WheelGroup({ children, rows = 5, disabled = false, 'aria-label': label, className, style }: {
+export const WheelGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'role' | 'aria-disabled'> & {
   children: ReactNode;
   /** how many rows show (36 px each), the chosen one in the middle; an odd number keeps it centred */
   rows?: number;
-  disabled?: boolean; 'aria-label'?: string; className?: string; style?: CSSProperties;
-}) {
+  disabled?: boolean;
+}>(function WheelGroup({ children, rows = 5, disabled = false, className, style, ...rest }, ref) {
   const ctx = useMemo(() => ({ disabled }), [disabled]);
   return (
-    <div role="group" aria-label={label} aria-disabled={disabled || undefined} data-disabled={disabled || undefined} className={cx('sg-wheels', className)} style={{ ...style, '--_rows': rows } as CSSProperties}>
+    <div ref={ref} {...rest} role="group" aria-disabled={disabled || undefined} data-disabled={disabled || undefined} className={cx('sg-wheels', className)} style={{ ...style, '--_rows': rows } as CSSProperties}>
       <Lens />
       <GroupContext.Provider value={ctx}>{children}</GroupContext.Provider>
     </div>
   );
-}
+});
 
 /* ================================================================================================ Time */
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -441,7 +446,7 @@ function timeLocale(locale: string, hour12?: boolean) {
   };
 }
 
-export type TimeWheelProps = {
+type TimeWheelOptions = {
   /** the time as "HH:mm", 24-hour (controlled). Use with `onChange` */
   value?: string | null; defaultValue?: string | null; onChange?: (value: string) => void;
   /** minutes between rows (default 1; 5 is common for alarms and bookings) */
@@ -458,11 +463,11 @@ export type TimeWheelProps = {
   /** shown, but the time cannot be changed (an alarm that is off) */
   disabled?: boolean;
   'aria-label'?: string;
-  className?: string; style?: CSSProperties;
 };
+export type TimeWheelProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'onChange' | 'defaultValue' | 'aria-disabled'> & TimeWheelOptions;
 
 /** Hour, minute (and period) wheels for a time of day. Shows `value`, or 09:00 until one is chosen. */
-export function TimeWheel({ value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, rows = 5, onCommit, disabled, 'aria-label': label, className, style }: TimeWheelProps) {
+export const TimeWheel = /* @__PURE__ */ forwardRef<HTMLDivElement, TimeWheelProps>(function TimeWheel({ value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, rows = 5, onCommit, disabled, 'aria-label': label, className, ...rest }, ref) {
   const [v, setV] = useControllable<string | null>(value, defaultValue, onChange as (x: string | null) => void);
   const locale = useLocaleOf(localeProp);
   const L = useMemo(() => timeLocale(locale, hour12), [locale, hour12]);
@@ -490,13 +495,13 @@ export function TimeWheel({ value, defaultValue = null, onChange, minuteStep = 1
     if (L.periodFirst) cols.unshift(period); else cols.push(period);
   }
   return (
-    <WheelGroup rows={rows} disabled={disabled} aria-label={label ?? L.labels.choose} className={cx('sg-timewheel', className)} style={style}>
+    <WheelGroup ref={ref} {...rest} rows={rows} disabled={disabled} aria-label={label ?? L.labels.choose} className={cx('sg-timewheel', className)}>
       {cols.flatMap((c, i) => (i && (c.key === 'm') ? [<span key="sep" className="sg-wheels__sep" aria-hidden="true">:</span>, c] : [c]))}
     </WheelGroup>
   );
-}
+});
 
-export type TimePickerProps = Omit<TimeWheelProps, 'rows' | 'onCommit' | 'className' | 'style' | 'aria-label'> & {
+export type TimePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type' | 'form' | 'name' | 'value' | 'defaultValue' | 'onChange' | 'placeholder' | 'aria-haspopup' | 'aria-expanded' | 'aria-labelledby' | 'aria-invalid'> & Omit<TimeWheelOptions, 'rows' | 'onCommit' | 'aria-label'> & {
   placeholder?: ReactNode;
   /** the visible label above the field; it names the field's button, with the value */
   label?: ReactNode; helperText?: ReactNode; error?: ReactNode | boolean;
@@ -527,7 +532,12 @@ export type TimePickerProps = Omit<TimeWheelProps, 'rows' | 'onCommit' | 'classN
   /** the time the wheels open on while there is no value yet (default: now, rounded up to minuteStep) */
   openTo?: string;
   placement?: Placement;
-  id?: string; className?: string; style?: CSSProperties;
+  /** the id of the field's button */
+  id?: string;
+  /** class for the field around the button (the button takes the ref and the other attributes) */
+  className?: string;
+  /** style for the field around the button */
+  style?: CSSProperties;
 };
 
 const ClockIcon = () => (
@@ -542,12 +552,13 @@ const ClockIcon = () => (
     Opening without a value starts the draft at `openTo` (or now); focus starts on the hour wheel, whatever side of it
     the locale puts the period. */
 export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePickerProps>(function TimePicker(
-  { value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel, labelLang }, ref,
+  { value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel, labelLang, 'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
 ) {
   const [v, setV, resetV] = useResettable<string | null>(value, defaultValue, onChange as (x: string | null) => void);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const triggerRef = useMemo(() => mergeRefs(ref, trigger), [ref]);
   const auto = useStableId('sg-time');
   const fid = id ?? auto;
   const locale = useLocaleOf(localeProp);
@@ -596,10 +607,10 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
         {label && <span ref={labelEl} id={n.labelId} className="sg-field__label" lang={labelLang}>{label}</span>}
         {n.own !== null && <span id={n.nameId} hidden lang={n.ownLang}>{n.own}</span>}
-        <button ref={mergeRefs(ref, trigger)} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
+        <button ref={triggerRef} {...rest} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
-          aria-invalid={invalid || undefined} aria-describedby={describedBy}
-          onClick={() => { if (open) leave(); else { start(); setOpen(true); } }}>
+          aria-invalid={invalid || undefined} aria-describedby={cx(describedBy, appDescribedBy) || undefined}
+          onClick={chain(onClick, () => { if (open) leave(); else { start(); setOpen(true); } })}>
           <span className="sg-select__value" id={n.valueId}>{t ? <span className="sg-time-value">{L.format(t.h, t.m)}</span> : <span className="sg-select__placeholder">{placeholder ?? L.labels.placeholder}</span>}</span>
           <ClockIcon />
         </button>

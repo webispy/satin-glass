@@ -9,9 +9,9 @@
    multiple (0.6): several values, shown as small removable chips in the field before the text. Choosing toggles an
    option and keeps the list open (the text clears so the whole list comes back); Backspace in an empty field
    removes the last chip; the listbox is multi-selectable and the chips are named in the field's description. */
-import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
-import { cx, mergeRefs, popupLabel, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { chain, cx, mergeRefs, popupLabel, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -23,7 +23,7 @@ import { useMessages } from './messages';
 /** why a Combobox's text changed (onInputChange): typing ('input'), choosing an option ('select'), the clear button
     ('clear'), or a reset to the chosen value's text ('restore') */
 export type ComboboxInputReason = 'input' | 'select' | 'clear' | 'restore';
-type ComboboxCommon<T extends string> = {
+type ComboboxCommon<T extends string> = Omit<InputHTMLAttributes<HTMLInputElement>, 'children' | 'onChange' | 'value' | 'defaultValue' | 'multiple' | 'type' | 'role' | 'form' | 'name' | 'placeholder' | 'disabled' | 'required' | 'autoComplete' | 'spellCheck' | 'aria-labelledby' | 'aria-autocomplete' | 'aria-expanded' | 'aria-controls' | 'aria-activedescendant' | 'aria-invalid' | 'aria-required'> & {
   /** options and named groups, as Select; a rich (non-string) label needs textValue to be typed and matched */
   options: (SelectOption<T> | SelectGroup<T>)[];
   /** the text in the field (control it to search a server) */
@@ -96,12 +96,13 @@ const Values = ({ multi, children }: { multi: boolean; children: ReactNode }) =>
 
 export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends string = string>(
   { options, multiple, value, defaultValue, onChange, inputValue, defaultInputValue, onInputChange, filter, getOptionText, loading, clearable = true,
-    label, placeholder, helperText, error: errorProp, disabled, name, required, requiredMessage, form, placement = 'bottom-start', labels, id, className, style, 'aria-label': ariaLabel, ...rest }: ComboboxProps<T>,
+    label, placeholder, helperText, error: errorProp, disabled, name, required, requiredMessage, form, placement = 'bottom-start', labels, id, className, style, 'aria-label': ariaLabel, ...props }: ComboboxProps<T>,
   ref: React.Ref<HTMLInputElement>,
 ) {
   const m = useMessages();
   const multi = multiple === true;
-  const maxChips = (rest as { maxChips?: number }).maxChips ?? Infinity;
+  /* the input takes the app's other attributes; a name for it goes through the options (`label`, `aria-label`) */
+  const { maxChips = Infinity, 'aria-labelledby': _labelledBy, 'aria-describedby': appDescribedBy, onClick, onKeyDown, onBlur, ...rest } = props as typeof props & { maxChips?: number; 'aria-labelledby'?: string };
   const [raw, setRaw, resetRaw] = useResettable<T | null | T[]>(value, defaultValue ?? (multi ? [] : null), onChange as (v: T | null | T[]) => void);
   /* one value (single) or none; the chosen list (multiple) */
   const v = multi ? null : (raw as T | null);
@@ -170,6 +171,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   }, [flat, q, open, editing]);
 
   const input = useRef<HTMLInputElement>(null), control = useRef<HTMLDivElement>(null);
+  const inputRef = useMemo(() => mergeRefs(ref, input), [ref]);
   const auto = useStableId('sg-combo');
   const fid = id ?? auto, listId = `${fid}-list`, optId = (i: number) => `${fid}-o${i}`;
   const lightRef = useGlassLight();
@@ -300,15 +302,15 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
             );
           })}
           {multi && list.length > maxChips && <span className="sg-combobox__count" aria-hidden="true">{labels?.count?.(list.length) ?? m.combobox.count(list.length)}</span>}
-          <input ref={mergeRefs(ref, input)} id={fid} className="sg-field__input" type="text" role="combobox" autoComplete="off" spellCheck={false}
+          <input ref={inputRef} {...rest} id={fid} className="sg-field__input" type="text" role="combobox" autoComplete="off" spellCheck={false}
             aria-autocomplete="list" aria-expanded={open} aria-controls={open ? listId : undefined}
             aria-activedescendant={open && active >= 0 && active < flat.length ? optId(active) : undefined}
-            aria-label={own} aria-invalid={invalid || undefined} aria-required={required || undefined} form={form} aria-describedby={cx(!!help && `${fid}-help`, multi && list.length > 0 && `${fid}-chosen`) || undefined}
+            aria-label={own} aria-invalid={invalid || undefined} aria-required={required || undefined} form={form} aria-describedby={cx(!!help && `${fid}-help`, multi && list.length > 0 && `${fid}-chosen`, appDescribedBy) || undefined}
             disabled={disabled} placeholder={multi && list.length ? undefined : placeholder} value={text}
             onChange={(e) => { setText(e.currentTarget.value, 'input'); setEditing(true); setOpen(true); }}
-            onClick={() => { if (!open) { setKeys(false); openAt(selectedIndex >= 0 ? selectedIndex : enabled[0] ?? -1); } }}
-            onKeyDown={onKey}
-            onBlur={() => { if (!pressingReset.current()) leave(); }} />
+            onClick={chain(onClick, () => { if (!open) { setKeys(false); openAt(selectedIndex >= 0 ? selectedIndex : enabled[0] ?? -1); } })}
+            onKeyDown={chain(onKeyDown, onKey)}
+            onBlur={(e) => { if (!pressingReset.current()) leave(); onBlur?.(e); }} />
           </Values>
           {clearable && !disabled && (v != null || list.length > 0 || text) && (
             <button type="button" className="sg-field__clear" tabIndex={-1} aria-label={labels?.clear ?? m.clear} onMouseDown={(e) => e.preventDefault()} onClick={clear}><ClearIcon /></button>
