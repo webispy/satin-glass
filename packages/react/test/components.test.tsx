@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
-import { Activity, Suspense, startTransition, use, useRef, useState, type ReactNode } from 'react';
+import { Activity, Suspense, startTransition, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, IconButton, Switch, Slider, SegmentedControl, TextField, Dialog, Menu, MenuItem, MenuRadioGroup, MenuSeparator, Popover, TabBar, Tab, Stepper, ThemeProvider, createTheme, Chip, Portal, Tabs,
   Sheet, ActionSheet, Avatar, Badge, Card, useLocale, Toaster, Banner, Meter, Stat, Pagination, WeekdayPicker, DataTable, describeWeekdays,
   Sidebar, SidebarSection, SidebarItem, List, ListItem, PageControl, SearchField } from '../src';
@@ -1585,3 +1585,108 @@ describe('SearchField landmark (#395)', () => {
   });
 });
 
+describe('Tabs keepMounted (#395, L9)', () => {
+  function Field({ id }: { id: string }) { return <input aria-label={`field ${id}`} />; }
+  const items = [
+    { value: 'a', label: 'A', content: <Field id="a" /> },
+    { value: 'b', label: 'B', content: <Field id="b" /> },
+    { value: 'c', label: 'C', content: <Field id="c" /> },
+  ];
+  it('keeps a tab once shown mounted while hidden; one not yet shown is not mounted; each tab controls its own panel', async () => {
+    render(<Tabs aria-label="T" items={items} keepMounted />);
+    const a = screen.getByLabelText('field a') as HTMLInputElement;
+    fireEvent.change(a, { target: { value: 'typed' } });
+    expect(screen.queryByLabelText('field c')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'B' }));
+    await waitFor(() => expect(screen.getByLabelText('field b')).toBeTruthy());
+    expect((screen.getByLabelText('field a', { selector: 'input' }) as HTMLInputElement).value).toBe('typed');
+    expect(a.closest('[role="tabpanel"]')!.hasAttribute('hidden')).toBe(true);
+    expect(screen.getByRole('tabpanel', { name: 'B' })).toBeTruthy();
+    for (const tab of screen.getAllByRole('tab')) expect(document.getElementById(tab.getAttribute('aria-controls')!)!.getAttribute('aria-labelledby')).toBe(tab.id);
+    fireEvent.click(screen.getByRole('tab', { name: 'A' }));
+    await waitFor(() => expect(screen.getByRole('tabpanel', { name: 'A' })).toBeTruthy());
+    expect(screen.getByLabelText('field a')).toBe(a);
+  });
+  it('every tab has its panel from the server render on; only the selected one has content', () => {
+    const html = renderToString(<Tabs aria-label="T" items={items} keepMounted />);
+    const box = document.createElement('div'); box.innerHTML = html;
+    expect(box.querySelectorAll('[role="tabpanel"]')).toHaveLength(3);
+    for (const tab of box.querySelectorAll('[role="tab"]')) expect(box.querySelector(`#${CSS.escape(tab.getAttribute('aria-controls')!)}`)).toBeTruthy();
+    expect(box.querySelectorAll('input')).toHaveLength(1);
+    expect(box.querySelectorAll('[role="tabpanel"]:not([hidden])')).toHaveLength(1);
+  });
+  it('a tab skipped while its content suspends is not mounted later, and does not hold back the next', async () => {
+    let ready = false, resolve = () => {};
+    const gate = new Promise<void>((r) => { resolve = () => { ready = true; r(); }; });
+    let mounted = 0;
+    function Slow() { if (!ready) throw gate; useEffect(() => { mounted++; }, []); return <input aria-label="field b" />; }
+    const list = [items[0], { value: 'b', label: 'B', content: <Slow /> }, items[2]];
+    render(<Suspense fallback="loading"><Tabs aria-label="T" items={list} keepMounted /></Suspense>);
+    fireEvent.click(screen.getByRole('tab', { name: 'B' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'C' }));
+    await waitFor(() => expect(screen.getByRole('tabpanel', { name: 'C' })).toBeTruthy());
+    expect(screen.getByLabelText('field c')).toBeTruthy();
+    await act(async () => { resolve(); await gate; });
+    expect(screen.queryByLabelText('field b')).toBeNull();
+    expect(mounted).toBe(0);
+  });
+  it('focus taken before hydration is handed over; a focus that left the panel earlier is not taken back', async () => {
+    function App({ v, editing }: { v: string; editing: boolean }) {
+      const list = [{ value: 'a', label: 'A', content: editing ? <input aria-label="field a" /> : <span>done</span> }, items[1]];
+      return <Tabs aria-label="T" items={list} keepMounted value={v} />;
+    }
+    const box = document.createElement('div'); document.body.append(box);
+    box.innerHTML = renderToString(<App v="a" editing />);
+    (box.querySelector('input') as HTMLInputElement).focus();
+    let root!: ReturnType<typeof hydrateRoot>;
+    await act(async () => { root = hydrateRoot(box, <App v="a" editing />); });
+    await act(async () => { root.render(<App v="b" editing />); });
+    await waitFor(() => expect(document.activeElement).toBe(within(box).getByRole('tabpanel', { name: 'B' })));
+    /* back on A, its field is focused and then goes (an edit that ends): the focus falls to the page, and a later
+       switch leaves it there */
+    await act(async () => { root.render(<App v="a" editing />); });
+    await waitFor(() => expect(within(box).getByRole('tabpanel', { name: 'A' })).toBeTruthy());
+    within(box).getByLabelText('field a').focus();
+    await act(async () => { root.render(<App v="a" editing={false} />); });
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+    await act(async () => { root.render(<App v="b" editing={false} />); });
+    expect(document.activeElement).toBe(document.body);
+    act(() => root.unmount()); box.remove();
+  });
+  it('a panel that has the focus itself hands it on at the next switch', async () => {
+    const { rerender } = render(<Tabs aria-label="T" items={items} keepMounted value="a" />);
+    screen.getByRole('tabpanel', { name: 'A' }).focus();
+    rerender(<Tabs aria-label="T" items={items} keepMounted value="b" />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('tabpanel', { name: 'B' })));
+  });
+  it('removing the selected tab while the focus is on the page leaves it there; an edit ended by the switch hands it over', async () => {
+    const { rerender } = render(<Tabs aria-label="T" items={items} keepMounted value="a" />);
+    expect(document.activeElement).toBe(document.body);
+    rerender(<Tabs aria-label="T" items={items.slice(1)} keepMounted value="b" />);
+    await waitFor(() => expect(screen.getByRole('tabpanel', { name: 'B' })).toBeTruthy());
+    expect(document.activeElement).toBe(document.body);
+    /* the field B's focus is in goes in the same update that switches to C */
+    const withField = (on: boolean) => [items[1], { ...items[1], value: 'x', label: 'X', content: on ? <input aria-label="field x" /> : <span>saved</span> }];
+    rerender(<Tabs aria-label="T" items={withField(true)} keepMounted value="x" />);
+    await waitFor(() => expect(screen.getByLabelText('field x')).toBeTruthy());
+    screen.getByLabelText('field x').focus();
+    rerender(<Tabs aria-label="T" items={withField(false)} keepMounted value="b" />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('tabpanel', { name: 'B' })));
+  });
+  it('focus in a panel being hidden, or removed with its tab, moves to the panel shown; off by default', async () => {
+    const { rerender: r0, unmount } = render(<Tabs aria-label="T" items={items} keepMounted value="b" />);
+    screen.getByLabelText('field b').focus();
+    r0(<Tabs aria-label="T" items={items.filter((i) => i.value !== 'b')} keepMounted value="a" />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('tabpanel', { name: 'A' })));
+    unmount();
+    const { rerender } = render(<Tabs aria-label="T" items={items} keepMounted value="a" />);
+    screen.getByLabelText('field a').focus();
+    rerender(<Tabs aria-label="T" items={items} keepMounted value="b" />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('tabpanel', { name: 'B' })));
+    rerender(<Tabs aria-label="T" items={items.slice(1)} keepMounted value="b" />);
+    expect(screen.queryByLabelText('field a')).toBeNull();
+    rerender(<Tabs aria-label="T" items={items} value="b" />);
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(1);
+  });
+});
