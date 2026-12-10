@@ -138,6 +138,8 @@ const en = {
   /** Citation's name (the visible number stays a word in it) and SourceList's heading */
   citation: { source: (n: number, title: string) => `Source ${n}: ${title}`, sources: 'Sources' },
   chartSeries: (chart: string) => `${chart} — series`,
+  /** the header of the series column in a chart's table for screen readers (a ScatterChart with `group`) */
+  chartSeriesColumn: 'Series',
   /** a donut with nothing to share out (no data, or no positive value) */
   chartEmpty: (chart: string) => `${chart}: no data`,
   weekdays: { never: 'Never', every: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' },
@@ -238,6 +240,7 @@ const ko: Messages = {
   },
   citation: { source: (n, title) => `출처 ${n}: ${title}`, sources: '출처' },
   chartSeries: (chart) => `${chart} — 계열`,
+  chartSeriesColumn: '계열',
   chartEmpty: (chart) => `${chart}: 데이터 없음`,
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },
   time: { hour: '시', minute: '분', period: '오전/오후', choose: '시간 선택', placeholder: '시간 선택', done: '완료', required: '시간을 선택하세요' },

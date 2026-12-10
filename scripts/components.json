@@ -611,7 +611,7 @@
    ]
   },
   "BarChart": {
-   "src": "charts.tsx:1198-1202",
+   "src": "charts.tsx:1199-1203",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -724,7 +724,7 @@
    ]
   },
   "BarMeter": {
-   "src": "charts.tsx:1831-1839",
+   "src": "charts.tsx:1832-1840",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -2818,7 +2818,7 @@
    ]
   },
   "DonutChart": {
-   "src": "charts.tsx:1646-1758",
+   "src": "charts.tsx:1647-1759",
    "category": "data",
    "uses": [
     "useLocale"
@@ -3327,7 +3327,7 @@
    "suites": []
   },
   "IntervalPlot": {
-   "src": "charts.tsx:1861-1872",
+   "src": "charts.tsx:1862-1873",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -3430,7 +3430,7 @@
    ]
   },
   "LineChart": {
-   "src": "charts.tsx:583-736",
+   "src": "charts.tsx:584-737",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -5274,7 +5274,7 @@
    ]
   },
   "ScatterChart": {
-   "src": "charts.tsx:853-1103",
+   "src": "charts.tsx:854-1104",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -6107,7 +6107,7 @@
    ]
   },
   "Sparkline": {
-   "src": "charts.tsx:1775-1815",
+   "src": "charts.tsx:1776-1816",
    "category": "data",
    "uses": [],
    "usedBy": [
@@ -8715,7 +8715,7 @@
    },
    {
     "name": "srTable",
-    "lines": "475-486",
+    "lines": "475-487",
     "owners": [
      "BarChart",
      "LineChart",
@@ -8724,7 +8724,7 @@
    },
    {
     "name": "ChartChrome",
-    "lines": "487-505",
+    "lines": "488-506",
     "owners": [
      "BarChart",
      "LineChart",
@@ -8733,7 +8733,7 @@
    },
    {
     "name": "useHidden",
-    "lines": "507-515",
+    "lines": "508-516",
     "owners": [
      "BarChart",
      "LineChart",
@@ -8742,7 +8742,7 @@
    },
    {
     "name": "plotKeys",
-    "lines": "517-530",
+    "lines": "518-531",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -8752,7 +8752,7 @@
    },
    {
     "name": "tipShift",
-    "lines": "533-534",
+    "lines": "534-535",
     "owners": [
      "BarChart",
      "LineChart",
@@ -8761,7 +8761,7 @@
    },
    {
     "name": "Tip",
-    "lines": "535-543",
+    "lines": "536-544",
     "owners": [
      "BarChart",
      "LineChart",
@@ -8770,7 +8770,7 @@
    },
    {
     "name": "M",
-    "lines": "545",
+    "lines": "546",
     "owners": [
      "BarChart",
      "LineChart",
@@ -8779,7 +8779,7 @@
    },
    {
     "name": "within",
-    "lines": "546-547",
+    "lines": "547-548",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -8788,7 +8788,7 @@
    },
    {
     "name": "yAxisWidth",
-    "lines": "548",
+    "lines": "549",
     "owners": [
      "BarChart",
      "LineChart",
@@ -8797,161 +8797,161 @@
    },
    {
     "name": "LineChart",
-    "lines": "583-736",
+    "lines": "584-737",
     "owners": [
      "LineChart"
     ]
    },
    {
     "name": "lg",
-    "lines": "788",
+    "lines": "789",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "logTicks",
-    "lines": "789-796",
+    "lines": "790-797",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "axisOf",
-    "lines": "797-810",
+    "lines": "798-811",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "carriedPlace",
-    "lines": "816-826",
+    "lines": "817-827",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "drawnTicks",
-    "lines": "827-851",
+    "lines": "828-852",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "ScatterChart",
-    "lines": "853-1103",
+    "lines": "854-1104",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "barPath",
-    "lines": "1127-1136",
+    "lines": "1128-1137",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "barPathH",
-    "lines": "1138-1145",
+    "lines": "1139-1146",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "barModel",
-    "lines": "1147-1176",
+    "lines": "1148-1177",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "stackPieces",
-    "lines": "1177-1190",
+    "lines": "1178-1191",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useBarTable",
-    "lines": "1191-1196",
+    "lines": "1192-1197",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarChart",
-    "lines": "1198-1202",
+    "lines": "1199-1203",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarColumns",
-    "lines": "1204-1369",
+    "lines": "1205-1370",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "ROW",
-    "lines": "1371-1379",
+    "lines": "1372-1380",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowBand",
-    "lines": "1380",
+    "lines": "1381",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTicks",
-    "lines": "1381-1398",
+    "lines": "1382-1399",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTickLabels",
-    "lines": "1399-1413",
+    "lines": "1400-1414",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarRows",
-    "lines": "1415-1613",
+    "lines": "1416-1614",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "DonutChart",
-    "lines": "1646-1758",
+    "lines": "1647-1759",
     "owners": [
      "DonutChart"
     ]
    },
    {
     "name": "Sparkline",
-    "lines": "1775-1815",
+    "lines": "1776-1816",
     "owners": [
      "Sparkline"
     ]
    },
    {
     "name": "BarMeter",
-    "lines": "1831-1839",
+    "lines": "1832-1840",
     "owners": [
      "BarMeter"
     ]
    },
    {
     "name": "IntervalPlot",
-    "lines": "1861-1872",
+    "lines": "1862-1873",
     "owners": [
      "IntervalPlot"
     ]
@@ -11499,7 +11499,7 @@
    },
    {
     "name": "en",
-    "lines": "11-154",
+    "lines": "11-156",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -11562,7 +11562,7 @@
    },
    {
     "name": "ko",
-    "lines": "157-252",
+    "lines": "159-255",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -11625,7 +11625,7 @@
    },
    {
     "name": "messagesFor",
-    "lines": "254-255",
+    "lines": "257-258",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -11688,7 +11688,7 @@
    },
    {
     "name": "useLocaleOf",
-    "lines": "257-261",
+    "lines": "260-264",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -11751,7 +11751,7 @@
    },
    {
     "name": "useMessages",
-    "lines": "263-264",
+    "lines": "266-267",
     "owners": [
      "ActionSheet",
      "AvatarGroup",
