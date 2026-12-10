@@ -27,5 +27,8 @@ export default defineConfig({
     environment: 'jsdom', globals: true,
     setupFiles: ['./test/react18-setup.ts', './test/setup.ts'],
     testNamePattern: new RegExp(`^(?!(?:${only19.map(escape).join('|')})$)`),
+    /* React 18 writes markup in its own order: its snapshots are kept apart, so neither run finds the other's
+       obsolete (CI fails on obsolete snapshots) */
+    resolveSnapshotPath: (test, ext) => test.replace(/\/test\/([^/]+)$/, `/test/__snapshots__/react18/$1${ext}`),
   },
 });

@@ -1,0 +1,147 @@
+/* M3 (#395): each public component with the fewest options it needs to render its root, for the forwarding tests
+   (forwarding.test.tsx) and the snapshot of its markup without any extra props (forwarding-ssr.test.tsx). `p` is
+   what the test adds: a ref, data-testid, className, aria-describedby (nothing, for the snapshot). Where a part needs
+   its parent (Radio, Tab, MenuItem …) the fixture renders the parent too; scripts/forwarding.json says which element
+   is the target. Every capitalised export has an entry here unless the registry exempts it. */
+import { createElement, type ReactElement } from 'react';
+import * as SG from '../src';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type P = Record<string, any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const C = SG as unknown as Record<string, any>;
+/* a library component by its export name, or an element by its tag */
+const h = (name: string, props: P, ...children: unknown[]) => createElement(/^[a-z]/.test(name) ? name : C[name], props, ...(children as []));
+const noop = () => {};
+const opts = [{ value: 'a', label: 'Apple' }, { value: 'b', label: 'Banana' }];
+const chart = { 'aria-label': 'Sales', x: 'm', series: [{ key: 'v', label: 'Value' }], data: [{ m: 'Jan', v: 1 }, { m: 'Feb', v: 2 }] };
+const source = { title: 'Docs', url: 'https://example.com/' };
+type Row = { id: string; name: string };
+const rows: Row[] = [{ id: '1', name: 'Alpha' }, { id: '2', name: 'Beta' }];
+const cols = [{ key: 'name', header: 'Name' }];
+/* an anchor for the anchored overlays: a node in the document */
+const anchorEl = () => { let a = document.getElementById('fx-anchor'); if (!a) { a = document.createElement('button'); a.id = 'fx-anchor'; document.body.append(a); } return a; };
+
+const icons = ['AlertIcon', 'CheckIcon', 'ChevronDownIcon', 'ChevronLeftIcon', 'ChevronRightIcon', 'ClearIcon', 'CloseIcon', 'CopyIcon', 'ErrorIcon', 'InfoIcon', 'MinusIcon', 'PlusIcon', 'SearchIcon', 'SuccessIcon'];
+
+export const fixtures: Record<string, (p: P) => ReactElement> = {
+  ...Object.fromEntries(icons.map((n) => [n, (p: P) => h(n, p)])),
+  Accordion: (p) => h('Accordion', { items: [{ value: 'a', title: 'A', content: 'Body' }], ...p }),
+  ActionSheet: (p) => h('ActionSheet', { open: true, onClose: noop, title: 'Share', actions: [{ label: 'Copy' }], ...p }),
+  AppBar: (p) => h('AppBar', { title: 'Inbox', ...p }),
+  ApprovalRequest: (p) => h('ApprovalRequest', { title: 'Run the tool?', ...p }),
+  AttachmentCard: (p) => h('AttachmentCard', { name: 'report.pdf', ...p }),
+  Avatar: (p) => h('Avatar', { name: 'Ada Lovelace', ...p }),
+  AvatarGroup: (p) => h('AvatarGroup', p, h('Avatar', { name: 'Ada' }), h('Avatar', { name: 'Bo' })),
+  Badge: (p) => h('Badge', p, 3),
+  BadgeAnchor: (p) => h('BadgeAnchor', { badge: h('Badge', {}, 3), ...p }, h('Button', {}, 'Inbox')),
+  Banner: (p) => h('Banner', { title: 'Saved', ...p }),
+  BarChart: (p) => h('BarChart', { ...chart, ...p }),
+  BarMeter: (p) => h('BarMeter', { value: 0.4, ...p }),
+  Breadcrumbs: (p) => h('Breadcrumbs', { items: [{ label: 'Home', href: '#/' }, { label: 'Page' }], ...p }),
+  Button: (p) => h('Button', p, 'Save'),
+  ButtonGroup: (p) => h('ButtonGroup', p, h('Button', {}, 'A'), h('Button', {}, 'B')),
+  Calendar: (p) => h('Calendar', { 'aria-label': 'Day', defaultMonth: new Date(2026, 0, 1), ...p }),
+  Card: (p) => h('Card', p, 'Body'),
+  CardBody: (p) => h('CardBody', p, 'Body'),
+  CardHeader: (p) => h('CardHeader', { title: 'Title', ...p }),
+  CardMedia: (p) => h('CardMedia', { src: 'data:,', ...p }),
+  Checkbox: (p) => h('Checkbox', { label: 'Agree', ...p }),
+  Chip: (p) => h('Chip', p, 'Tag'),
+  ChipGroup: (p) => h('ChipGroup', { label: 'Fruit', options: opts, ...p }),
+  ChoiceList: (p) => h('ChoiceList', { 'aria-label': 'Plan', options: opts, ...p }),
+  Citation: (p) => h('Citation', { index: 1, source, ...p }),
+  Code: (p) => h('Code', p, 'x'),
+  CodeBlock: (p) => h('CodeBlock', { code: 'let x = 1', ...p }),
+  ColumnChooser: (p) => h('ColumnChooser', { columns: [{ key: 'a', header: 'A' }, { key: 'b', header: 'B' }], hidden: [], onHiddenChange: noop, ...p }),
+  Combobox: (p) => h('Combobox', { label: 'Fruit', options: opts, ...p }),
+  Composer: (p) => h('Composer', { onSend: noop, ...p }),
+  ComposerDock: (p) => h('ComposerDock', { composer: h('Composer', { onSend: noop }), ...p }),
+  ContextMenu: (p) => h('ContextMenu', { menu: h('MenuItem', {}, 'Copy'), ...p }, h('div', {}, 'Area')),
+  DataTable: (p) => h('DataTable', { rows, columns: cols, rowKey: (r: Row) => r.id, 'aria-label': 'People', ...p }),
+  DatePicker: (p) => h('DatePicker', { label: 'Day', ...p }),
+  DateRangePicker: (p) => h('DateRangePicker', { label: 'Stay', ...p }),
+  Dialog: (p) => h('Dialog', { open: true, onClose: noop, title: 'Delete?', ...p }, 'Body'),
+  Divider: (p) => h('Divider', p),
+  DonutChart: (p) => h('DonutChart', { 'aria-label': 'Share', data: [{ label: 'A', value: 1 }, { label: 'B', value: 2 }], ...p }),
+  Drawer: (p) => h('Drawer', { open: true, onClose: noop, title: 'Menu', ...p }, 'Body'),
+  EmptyState: (p) => h('EmptyState', { title: 'Nothing here', ...p }),
+  FilterBar: (p) => h('FilterBar', { count: 1, onClear: noop, 'aria-label': 'Filters', ...p }, h('Chip', {}, 'Open')),
+  Glass: (p) => h('Glass', p, 'Body'),
+  HoverCard: (p) => h('HoverCard', { content: 'More', open: true, ...p }, h('button', {}, 'Ada')),
+  IconButton: (p) => h('IconButton', { icon: h('CloseIcon', {}), label: 'Close', ...p }),
+  IntervalPlot: (p) => h('IntervalPlot', { value: 5, low: 3, high: 7, 'aria-label': 'Estimate', ...p }),
+  KeyValueList: (p) => h('KeyValueList', { items: [{ label: 'Run', value: '42' }], ...p }),
+  LineChart: (p) => h('LineChart', { ...chart, ...p }),
+  Link: (p) => h('Link', { href: '#/a', ...p }, 'Docs'),
+  List: (p) => h('List', p, h('ListItem', { title: 'One' })),
+  ListItem: (p) => h('List', {}, h('ListItem', { title: 'One', ...p })),
+  ListSection: (p) => h('ListSection', { header: 'Group', ...p }, h('List', {}, h('ListItem', { title: 'One' }))),
+  LogView: (p) => h('LogView', { lines: ['one', 'two'], 'aria-label': 'Log', ...p }),
+  MediaViewer: (p) => h('MediaViewer', { open: true, onClose: noop, items: [{ src: 'data:,', alt: 'A picture' }], ...p }),
+  Menu: (p) => h('Menu', { open: true, onClose: noop, anchor: anchorEl(), 'aria-label': 'Actions', ...p }, h('MenuItem', {}, 'Copy')),
+  MenuItem: (p) => h('Menu', { open: true, onClose: noop, anchor: anchorEl(), 'aria-label': 'Actions' }, h('MenuItem', p, 'Copy')),
+  MenuLabel: (p) => h('Menu', { open: true, onClose: noop, anchor: anchorEl(), 'aria-label': 'Actions' }, h('MenuLabel', p, 'Edit'), h('MenuItem', {}, 'Copy')),
+  MenuRadioGroup: (p) => h('Menu', { open: true, onClose: noop, anchor: anchorEl(), 'aria-label': 'Actions' }, h('MenuRadioGroup', { value: 'a', onChange: noop, label: 'Sort', ...p }, h('MenuItem', { value: 'a' }, 'A'))),
+  MenuSeparator: (p) => h('Menu', { open: true, onClose: noop, anchor: anchorEl(), 'aria-label': 'Actions' }, h('MenuItem', {}, 'Copy'), h('MenuSeparator', p), h('MenuItem', {}, 'Paste')),
+  Message: (p) => h('Message', { speaker: 'assistant', ...p }, 'Hello'),
+  MessageCopyButton: (p) => h('MessageCopyButton', { copyText: 'Hello', ...p }),
+  MessageList: (p) => h('MessageList', { items: ['a'], itemKey: (x: string) => x, renderItem: (x: string) => h('Message', { speaker: 'user' }, x), 'aria-label': 'Chat', ...p }),
+  Meter: (p) => h('Meter', { value: 3, max: 10, label: 'Used', ...p }),
+  NavigationPage: (p) => h('NavigationStack', {}, h('NavigationPage', { title: 'Home', ...p }, 'Body')),
+  NavigationStack: (p) => h('NavigationStack', p, h('NavigationPage', { title: 'Home' }, 'Body')),
+  NumberField: (p) => h('NumberField', { label: 'People', ...p }),
+  PageControl: (p) => h('PageControl', { count: 3, ...p }),
+  Pagination: (p) => h('Pagination', { page: 1, pageCount: 5, onChange: noop, ...p }),
+  Popover: (p) => h('Popover', { open: true, onClose: noop, anchor: anchorEl(), 'aria-label': 'Info', ...p }, 'Body'),
+  Portal: (p) => h('Portal', p, h('div', {}, 'In a portal')),
+  Progress: (p) => h('Progress', { value: 50, label: 'Upload', ...p }),
+  Prose: (p) => h('Prose', p, h('p', {}, 'Text')),
+  QuestionRequest: (p) => h('QuestionRequest', { question: 'Which one?', options: [{ label: 'A' }, { label: 'B' }], ...p }),
+  Radio: (p) => h('RadioGroup', { label: 'Size' }, h('Radio', { value: 's', label: 'S', ...p })),
+  RadioGroup: (p) => h('RadioGroup', { label: 'Size', ...p }, h('Radio', { value: 's', label: 'S' })),
+  RangeCalendar: (p) => h('RangeCalendar', { 'aria-label': 'Stay', defaultMonth: new Date(2026, 0, 1), ...p }),
+  ScatterChart: (p) => h('ScatterChart', { 'aria-label': 'Points', x: 'a', y: 'b', pointLabel: 'n', data: [{ n: 'p', a: 1, b: 2 }, { n: 'q', a: 2, b: 3 }], ...p }),
+  ScrollFade: (p) => h('ScrollFade', p, h('div', {}, 'Long')),
+  SearchField: (p) => h('SearchField', { 'aria-label': 'Search', ...p }),
+  SegmentedControl: (p) => h('SegmentedControl', { 'aria-label': 'View', options: opts, ...p }),
+  Select: (p) => h('Select', { label: 'Fruit', options: opts, ...p }),
+  Sheet: (p) => h('Sheet', { open: true, onClose: noop, title: 'Filters', ...p }, 'Body'),
+  Sidebar: (p) => h('Sidebar', { 'aria-label': 'Main', ...p }, h('SidebarItem', { href: '#/a' }, 'A')),
+  SidebarItem: (p) => h('Sidebar', { 'aria-label': 'Main' }, h('SidebarItem', { href: '#/a', ...p }, 'A')),
+  SidebarSection: (p) => h('Sidebar', { 'aria-label': 'Main' }, h('SidebarSection', { header: 'Group', ...p }, h('SidebarItem', { href: '#/a' }, 'A'))),
+  Skeleton: (p) => h('Skeleton', p),
+  Slider: (p) => h('Slider', { 'aria-label': 'Volume', ...p }),
+  SourceList: (p) => h('SourceList', { sources: [source], ...p }),
+  Sparkline: (p) => h('Sparkline', { values: [1, 3, 2], 'aria-label': 'Trend', ...p }),
+  Spinner: (p) => h('Spinner', p),
+  Stack: (p) => h('Stack', p, 'A'),
+  Stat: (p) => h('Stat', { label: 'Users', value: '1,204', ...p }),
+  StatusDot: (p) => h('StatusDot', { status: 'online', ...p }),
+  Stepper: (p) => h('Stepper', { 'aria-label': 'Count', ...p }),
+  StreamStatus: (p) => h('StreamStatus', { state: 'streaming', ...p }),
+  StreamingCaret: (p) => h('StreamingCaret', p),
+  Switch: (p) => h('Switch', { 'aria-label': 'Wi-Fi', ...p }),
+  TabBar: (p) => h('TabBar', { 'aria-label': 'Main', ...p }, h('Tab', { value: 'a', label: 'A' }), h('Tab', { value: 'b', label: 'B' })),
+  TabBarAction: (p) => h('TabBarAction', { icon: h('PlusIcon', {}), label: 'New', ...p }),
+  Tabs: (p) => h('Tabs', { 'aria-label': 'Sections', items: [{ value: 'a', label: 'A', content: 'One' }, { value: 'b', label: 'B', content: 'Two' }], ...p }),
+  Tag: (p) => h('Tag', p, 'New'),
+  TaskItem: (p) => h('TaskList', {}, h('TaskItem', { title: 'Build', ...p })),
+  TaskList: (p) => h('TaskList', p, h('TaskItem', { title: 'Build' })),
+  Text: (p) => h('Text', p, 'Hello'),
+  TextField: (p) => h('TextField', { label: 'Name', ...p }),
+  ThemeProvider: (p) => h('ThemeProvider', p, h('div', {}, 'App')),
+  Thinking: (p) => h('Thinking', p),
+  TimePicker: (p) => h('TimePicker', { label: 'Arrival', ...p }),
+  TimeWheel: (p) => h('TimeWheel', { 'aria-label': 'Time', ...p }),
+  Timeline: (p) => h('Timeline', p, h('TimelineItem', { title: 'Shipped' })),
+  TimelineItem: (p) => h('Timeline', {}, h('TimelineItem', { title: 'Shipped', ...p })),
+  Toaster: (p) => h('Toaster', p),
+  ToolCall: (p) => h('ToolCall', { name: 'search', status: 'done', ...p }),
+  Tooltip: (p) => h('Tooltip', { content: 'Save the file', delay: 0, ...p }, h('button', {}, 'Save')),
+  VariantPager: (p) => h('VariantPager', { version: 1, versionCount: 3, onChange: noop, ...p }),
+  VisuallyHidden: (p) => h('VisuallyHidden', p, 'Hidden'),
+  WeekdayPicker: (p) => h('WeekdayPicker', { 'aria-label': 'Days', ...p }),
+  Wheel: (p) => h('Wheel', { 'aria-label': 'Hour', options: [{ value: 1, label: '1' }, { value: 2, label: '2' }], ...p }),
+  WheelGroup: (p) => h('WheelGroup', { 'aria-label': 'Time', ...p }, h('Wheel', { 'aria-label': 'Hour', options: [{ value: 1, label: '1' }] })),
+};
