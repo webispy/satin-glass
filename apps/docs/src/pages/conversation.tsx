@@ -219,7 +219,7 @@ function TaskVersions() {
       ko={<>에이전트가 할 일 목록을 세 번 저장했습니다. 직전 저장 이후 바뀐 단계에는 어떻게 바뀌었는지(<Code>change</Code>)와 그때의 상태(<Code>previousStatus</Code>)가 표시되고, 삭제된 단계는 취소선이 그어진 채로 남습니다. 목록 위에는 <Code>VariantPager</Code>와 앱의 요약을 두고, 목록에는 버전을 <Code>key</Code>로 주어 버전을 바꾸면 그 버전이 바로 보입니다.</>} />}>
       <div style={{ width: '100%', maxWidth: 420 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-          <Text id="task-versions-title" variant="headline" style={{ flex: 1 }}>{t({ en: 'To-do list', ko: '할 일 목록' })}</Text>
+          <Text id="task-versions-title" variant="headline" as="h3" style={{ flex: 1 }}>{t({ en: 'To-do list', ko: '할 일 목록' })}</Text>
           <Text variant="subhead" tone="secondary">{v.summary}</Text>
           <VariantPager version={version} versionCount={versions.length} onChange={setVersion} />
         </div>

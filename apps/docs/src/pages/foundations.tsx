@@ -242,7 +242,7 @@ function ProseSample({ size }: { size: 'md' | 'sm' }) {
         </table>
       </div>
       {size === 'md' && <CodeBlock code={"const theme = createTheme({ locale: 'ko-KR' });"} label="theme.ts" />}
-      <section data-footnotes className="footnotes" id={`${id}-fns`} aria-label={t({ en: 'Footnotes', ko: '각주' })}>
+      <section data-footnotes className="footnotes" id={`${id}-fns`} aria-label={size === 'md' ? t({ en: 'Footnotes (page size)', ko: '각주 (페이지 크기)' }) : t({ en: 'Footnotes (chat bubble size)', ko: '각주 (말풍선 크기)' })}>
         <ol><li id={`${id}-fn1`} tabIndex={-1}>{t({ en: 'A component’s own locale option comes first. ', ko: '컴포넌트의 locale 옵션이 먼저입니다. ' })}<a href={`#${id}-ref1`} aria-label={t({ en: 'Back to reference 1', ko: '참조 1로 돌아가기' })} onClick={jump(`${id}-ref1`)}>↩</a></li></ol>
       </section>
     </Prose>

@@ -69,7 +69,7 @@ export function Showcase() {
                     return <Chip key={k as string} selected={kind === k} onSelectedChange={() => setKind(k as string)} icon={<Icon />}>{l as string}</Chip>;
                   })}
                 </div>
-                <Text variant="title-3">{t({ en: 'Favourites', ko: '즐겨찾기' })}</Text>
+                <Text variant="title-3" as="h2">{t({ en: 'Favourites', ko: '즐겨찾기' })}</Text>
                 <div className="places__cards">
                   {list.map((p) => (
                     <ContextMenu key={p.name} aria-label={p.name} previewSelector=".photo" menu={<>
@@ -82,7 +82,7 @@ export function Showcase() {
                         <Photo scene={p.scene} style={{ borderRadius: 18 }}>
                           <Glass variant="clear" tint={sceneTint(p.scene)} style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 2, padding: '4px 10px', borderRadius: 10, fontSize: 12, fontWeight: 650 }}>{p.dist}</Glass>
                         </Photo>
-                        <Text variant="headline" style={{ marginTop: 8 }}>{p.name}</Text>
+                        <Text variant="headline" as="span" style={{ display: 'block', marginTop: 8 }}>{p.name}</Text>
                       </button>
                     </ContextMenu>
                   ))}

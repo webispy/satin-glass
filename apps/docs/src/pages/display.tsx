@@ -150,7 +150,7 @@ export function Display() {
                 {loading ? <Skeleton variant="circle" size={44} /> : <Avatar name={people[i]} size={44} />}
                 <div style={{ flex: 1, minWidth: 0 }} className={loading ? undefined : 'fade-in'}>
                   {loading ? <Skeleton lines={2} /> : <>
-                    <Text variant="headline">{people[i]}</Text>
+                    <Text variant="headline" as="h3">{people[i]}</Text>
                     <Text variant="subhead" tone="secondary">{[t({ en: 'Shared photos from Seoul Forest', ko: '서울숲에서 사진을 공유했어요' }), t({ en: 'Saved the Bukchon walking route', ko: '북촌 산책 코스를 저장했어요' }), t({ en: 'Added the Namsan night-view route to favourites', ko: '남산 야경 코스를 즐겨찾기에 추가했어요' })][i]}</Text>
                   </>}
                 </div>

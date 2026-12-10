@@ -583,7 +583,7 @@ function Drawers() {
         <Stack gap={5}>
           <Select label={t({ en: 'Sort', ko: '정렬' })} value={sort} onChange={setSort} options={[{ value: 'new', label: t({ en: 'Newest', ko: '최신순' }) }, { value: 'near', label: t({ en: 'Nearest', ko: '가까운 순' }) }, { value: 'star', label: t({ en: 'Highest rated', ko: '별점 높은 순' }) }]} />
           <ChoiceList aria-label={t({ en: 'Kind', ko: '종류' })} multiple value={kinds} onChange={setKinds} options={[{ value: 'cafe', label: t({ en: 'Cafés', ko: '카페' }) }, { value: 'food', label: t({ en: 'Restaurants', ko: '음식점' }) }, { value: 'park', label: t({ en: 'Parks', ko: '공원' }) }]} />
-          <ListItem title={t({ en: 'Open 24 hours', ko: '24시간 영업' })} trailing={<Switch checked={open24} onChange={setOpen24} aria-label={t({ en: 'Open 24 hours', ko: '24시간 영업' })} />} />
+          <List plain><ListItem title={t({ en: 'Open 24 hours', ko: '24시간 영업' })} trailing={<Switch checked={open24} onChange={setOpen24} aria-label={t({ en: 'Open 24 hours', ko: '24시간 영업' })} />} /></List>
           <Button variant="tinted" tone="danger" onClick={() => { setAsking('filter'); setConfirm(true); }}>{t({ en: 'Delete saved filter…', ko: '저장한 필터 삭제…' })}</Button>
           <Button variant="filled" onClick={() => setFilters(false)}>{t({ en: 'Show results', ko: '결과 보기' })}</Button>
         </Stack>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Accordion, Button, CodeBlock, Menu, MenuItem, Text } from '@satin-glass/react';
 import { AppWindow, BookOpenText, ChevronDown, FileCode2, ListTree, SquareTerminal } from 'lucide-react';
@@ -245,7 +245,8 @@ const SCENES = [
 ];
 export function Photo({ scene = 0, style, className, children }: { scene?: number; style?: CSSProperties; className?: string; children?: ReactNode }) {
   const t = useT();
-  const k = scene % SCENES.length, s = SCENES[k], id = `ph${k}`;
+  /* the gradients' ids are this drawing's own: the same scene drawn twice on a page would otherwise share them */
+  const k = scene % SCENES.length, s = SCENES[k], id = `ph${k}-${useId().replace(/[^\w-]/g, '')}`;
   return (
     <div className={['photo', className].filter(Boolean).join(' ')} style={style}>
       <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label={t({ en: 'Landscape photo', ko: '풍경 사진' })} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
