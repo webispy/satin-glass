@@ -289,6 +289,18 @@ describe('TabBar', () => {
     expect(on).toHaveBeenLastCalledWith('map');
     expect(document.activeElement).toBe(screen.getByRole('tab', { name: '지도' }));
   });
+  /* a horizontal tablist leaves ↑/↓ to the page, which scrolls past the bar (#389); SegmentedControl keeps them */
+  it('leaves the up and down arrows to the page', () => {
+    const on = vi.fn();
+    render(<TabBar aria-label="메인" defaultValue="home" onChange={on}><Tab value="home" label="홈" /><Tab value="map" label="지도" /></TabBar>);
+    const home = screen.getByRole('tab', { name: '홈' });
+    home.focus();
+    for (const key of ['ArrowDown', 'ArrowUp']) expect(fireEvent.keyDown(home, { key })).toBe(true);   /* not prevented */
+    expect(on).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(home);
+    expect(fireEvent.keyDown(home, { key: 'ArrowRight' })).toBe(false);
+    expect(on).toHaveBeenLastCalledWith('map');
+  });
   it('renders tabs and selects on click', () => {
     const on = vi.fn();
     render(<TabBar aria-label="메인" onChange={on}><Tab value="home" label="홈" /><Tab value="map" label="지도" /></TabBar>);

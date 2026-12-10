@@ -252,6 +252,8 @@ function sourceOf(name) {
   }
   return chunks.join('\n');
 }
+/* the export's own code alone, without the code it reaches */
+sourceOf.own = (name) => { const [file, lines] = manifest.exports[name].src.split(':'), [a, b = a] = lines.split('-').map(Number); return read(`${SRC}${file}`).split('\n').slice(a - 1, b).join('\n'); };
 const KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Enter', 'Escape', 'Tab', 'Backspace', 'Delete'];
 function a11yOf(name) {
   const src = sourceOf(name);
@@ -283,6 +285,13 @@ function a11yOf(name) {
   const aria = new Set([...src.matchAll(/['"]?(aria-[a-z]+)['"]?\s*[=:]/g)].map((m) => m[1]));
   const keys = KEYS.filter((k) => new RegExp(`['"]${k}['"]|[{,]\\s*${k}\\s*:`).test(src));   /* 'Home', or { Home: … } */
   if (!keys.some((k) => k.startsWith('Arrow')) && /startsWith\(['"]Arrow|['"]Arrow['"]/.test(src)) keys.unshift('Arrow keys');
+  /* rovingKeys(…, false), its `upDown` off: a horizontal tablist that leaves ↑/↓ to the page (TabBar, #389). The
+     helper's own source names both keys, so they are taken out when every call in the export's own code turns
+     `upDown` off and that code does not name them itself */
+  const own = sourceOf.own(name), calls = [...own.matchAll(/\brovingKeys\(.*\)\s*\}/g)].map((m) => m[0]);
+  if (calls.length && calls.every((c) => /,\s*false\s*\)\s*\}$/.test(c)) && !/['"]Arrow(Up|Down)['"]/.test(own)) {
+    for (const k of ['ArrowUp', 'ArrowDown']) if (keys.includes(k)) keys.splice(keys.indexOf(k), 1);
+  }
   /* Space only where a key is compared with it (a literal space elsewhere is text: a formatter, a join) */
   if (/\bkey\s*[!=]==?\s*['"] ['"]|case\s+['"] ['"]\s*:|\[[^\]\n]*['"] ['"][^\]\n]*\]\.includes\([^)]*key|['"]Space(bar)?['"]/.test(src)) keys.push('Space');
   if (/\bkey\.length === 1\b|typeahead|typeAhead/.test(src)) keys.push('typeahead');
