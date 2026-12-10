@@ -6735,7 +6735,7 @@
    ]
   },
   "TaskItem": {
-   "src": "tasklist.tsx:90-141",
+   "src": "tasklist.tsx:112-187",
    "category": "data",
    "uses": [
     "CheckIcon",
@@ -6766,16 +6766,20 @@
    "core": [],
    "classes": [
     "sg-tasklist",
+    "sg-tasklist__change",
     "sg-tasklist__check",
     "sg-tasklist__children",
     "sg-tasklist__desc",
     "sg-tasklist__head",
     "sg-tasklist__item",
     "sg-tasklist__line",
+    "sg-tasklist__meta",
     "sg-tasklist__name",
+    "sg-tasklist__text",
     "sg-tasklist__time",
     "sg-tasklist__title",
     "sg-tasklist__trigger",
+    "sg-tasklist__was",
     "sg-visually-hidden"
    ],
    "stylesheets": [
@@ -6792,7 +6796,7 @@
    ]
   },
   "TaskList": {
-   "src": "tasklist.tsx:47-57",
+   "src": "tasklist.tsx:59-71",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -7661,6 +7665,7 @@
    "suites": [
     "matrix.mjs",
     "requests.mjs",
+    "tasklist.mjs",
     "versions.mjs"
    ]
   },
@@ -11490,7 +11495,7 @@
    },
    {
     "name": "en",
-    "lines": "11-150",
+    "lines": "11-154",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -11553,7 +11558,7 @@
    },
    {
     "name": "ko",
-    "lines": "153-246",
+    "lines": "157-252",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -11616,7 +11621,7 @@
    },
    {
     "name": "messagesFor",
-    "lines": "248-249",
+    "lines": "254-255",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -11679,7 +11684,7 @@
    },
    {
     "name": "useLocaleOf",
-    "lines": "251-255",
+    "lines": "257-261",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -11742,7 +11747,7 @@
    },
    {
     "name": "useMessages",
-    "lines": "257-258",
+    "lines": "263-264",
     "owners": [
      "ActionSheet",
      "AvatarGroup",
@@ -13404,7 +13409,7 @@
   "tasklist.tsx": [
    {
     "name": "WordsCtx",
-    "lines": "28",
+    "lines": "38",
     "owners": [
      "TaskItem",
      "TaskList"
@@ -13412,14 +13417,14 @@
    },
    {
     "name": "TaskList",
-    "lines": "47-57",
+    "lines": "59-71",
     "owners": [
      "TaskList"
     ]
    },
    {
     "name": "TaskItem",
-    "lines": "90-141",
+    "lines": "112-187",
     "owners": [
      "TaskItem"
     ]

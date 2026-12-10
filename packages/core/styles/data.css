@@ -1177,6 +1177,28 @@
 .sg-tasklist__name { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; font-weight: 600; }   /* in a nowrap table cell too; a long path breaks anywhere */
 .sg-tasklist__item[data-truncate] > .sg-tasklist__head .sg-tasklist__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-tasklist__item:is([data-status="pending"], [data-status="skipped"]) > .sg-tasklist__head .sg-tasklist__name { color: var(--sg-label-secondary); }
+/* how a step changed since the version before (#412): an outline mark ("Added", its words in the accent text
+   colour; the others secondary) and "Previous: Running" after the title. The mark is drawn here, not with Tag, so
+   this stylesheet alone draws it; 20 px, the line's own height. While the title wraps they run on after its last
+   word, as one flow of text (a narrow column beside a wrapping title would squeeze it), each whole on the next line when it
+   does not fit (the status before breaks inside only when it is wider than the line); on one line (wrap false) they follow the title and keep their width, up to half the title's column, while a long
+   title ends in an ellipsis. Hidden from screen readers: the description says them. A removed step stays, its
+   title struck through and secondary, its mark dimmed and still (a removed step does not run) */
+.sg-tasklist__text { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.sg-tasklist__meta { font-weight: 400; line-height: 1; }   /* its smaller words do not stretch the 20 px line */
+.sg-tasklist__change {
+  display: inline-block; box-sizing: border-box; height: 20px; padding: 0 6px; vertical-align: top; white-space: nowrap;
+  border-radius: var(--sg-radius-xs); box-shadow: inset 0 0 0 1px var(--sg-separator-strong);
+  font-size: 12px; line-height: 20px; font-weight: 600; color: var(--sg-label-secondary);
+}
+.sg-tasklist__item[data-change="added"] > .sg-tasklist__head .sg-tasklist__change { color: var(--sg-accent-text); }
+.sg-tasklist__was { display: inline-block; max-width: 100%; vertical-align: top; font-size: 13px; line-height: 20px; color: var(--sg-label-secondary); }
+.sg-tasklist__item[data-truncate] > .sg-tasklist__head .sg-tasklist__text { display: contents; }
+.sg-tasklist__item[data-truncate] > .sg-tasklist__head .sg-tasklist__meta { display: flex; flex: none; align-items: center; gap: 6px; max-width: 50%; min-width: 0; overflow: hidden; white-space: nowrap; height: 20px; }
+.sg-tasklist__item[data-truncate] > .sg-tasklist__head .sg-tasklist__was { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* the mark stays whole; the words give way */
+.sg-tasklist__item[data-change="removed"] > .sg-tasklist__head .sg-tasklist__name { color: var(--sg-label-secondary); text-decoration: line-through; text-decoration-thickness: 1px; }
+.sg-tasklist__item[data-change="removed"] > .sg-tasklist__head .sg-tasklist__title > .sg-statusdot { opacity: 0.5; }
+.sg-tasklist__item[data-change="removed"] > .sg-tasklist__head .sg-tasklist__title > .sg-statusdot * { animation: none; }
 .sg-tasklist__time {
   grid-row: 1; grid-column: 2; align-self: start; margin-top: 1px; pointer-events: none; text-align: end; white-space: nowrap; unicode-bidi: isolate;
   font-size: 13px; line-height: 18px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary);
@@ -1205,6 +1227,7 @@
 @media (forced-colors: active) {
   .sg-tasklist__item::before { border-color: GrayText; }
   .sg-tasklist__check { color: CanvasText; }
+  .sg-tasklist__change { outline: 1px solid CanvasText; outline-offset: -1px; }   /* box-shadow is dropped there */
 }
 
 /* ---- the copy glyph (KeyValueList, CodeBlock): the mark, and a check after a copy, cross-faded ---- */

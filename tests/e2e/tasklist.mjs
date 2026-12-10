@@ -10,7 +10,9 @@
 // (#380), the mark, the time or clock and the check on the first line, the joining line 3 px clear of both marks, in
 // both directions, without subgrid and in a narrow container, and with wrap={false} a long title ends in an ellipsis; the four
 // themes (contrast of the title, a pending title, the time and the description) and forced colours. A plan from a
-// record (#376): stopped and unknown steps, still and with no clock.
+// record (#376): stopped and unknown steps, still and with no clock. Versions (#412, #413): a step's change and its
+// status before, after its title (on one line too) and read in its description; a removed step struck through and still; the pager
+// shows another version at once.
 // usage: node tests/e2e/tasklist.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, controls, css
 import * as pw from './pw.mjs';
@@ -244,7 +246,9 @@ for (const fallback of [false, true]) {
     /* under an ancestor that keeps its text on one line (a table cell): the title wraps all the same */
     d.querySelector('.sg-tasklist').parentElement.style.whiteSpace = 'nowrap';
     const n = d.querySelector('.sg-tasklist__name'); n.textContent = long;
-    return [n.scrollWidth > n.clientWidth, Math.round(n.getBoundingClientRect().height), Math.round(n.closest('.sg-tasklist__head').getBoundingClientRect().height)];
+    /* the title runs in the step's text block (inline, so a change can follow its last word): the block is measured */
+    const w = n.closest('.sg-tasklist__text');
+    return [w.scrollWidth > w.clientWidth, Math.round(w.getBoundingClientRect().height), Math.round(n.closest('.sg-tasklist__head').getBoundingClientRect().height)];
   }, long);
   const compact = p.locator('[data-demo="task-list-wrap"] .sg-tasklist').nth(1);
   await compact.scrollIntoViewIfNeeded();
@@ -398,6 +402,83 @@ for (const [dir, fallback, width, q, forced] of [['ltr', false, 390, 'rm=1&lang=
   const prev = await demo.evaluate((d, KEY) => { const li = d.querySelector(KEY), pv = li.previousElementSibling; return [pv?.dataset.key?.endsWith('deploy'), Math.round(li.getBoundingClientRect().top - pv.getBoundingClientRect().bottom), li.style.height]; }, KEY);
   ok('wrap, motion: the row rests right under the step before it, with no height of its own left', prev[0] && prev[1] === 0 && prev[2] === '', JSON.stringify(prev));
   ok('wrap, motion: no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- versions of a list (#412, #413), motion on: the pager shows another version at once (no row folds or opens,
+   the pager keeps the focus); a step's change and its status before follow its title on the same line or after its
+   last word, the rows keeping 36 and 56 px; they are read in the description, not the name; a removed step is struck
+   through, dimmed and still; the words in Korean; and in both directions ---- */
+for (const [q, dir, width] of [['lang=en', 'ltr', 390], ['lang=en', 'ltr', 340], ['lang=ko', 'ltr', 1280], ['lang=en', 'rtl', 390]]) {
+  const { p, ctx, errs } = await open(q, width);
+  const v = p.locator('[data-demo="task-list-versions"]');
+  await v.scrollIntoViewIfNeeded();
+  await v.evaluate((d, dir) => { d.dir = dir; }, dir);
+  const name = `versions (${q}, ${dir}, ${width} px)`;
+  const read = () => v.evaluate((d) => [...d.querySelectorAll('.sg-tasklist__item')].map((li) => {
+    const nm = li.querySelector('.sg-tasklist__name'), rg = document.createRange(); rg.selectNodeContents(nm);
+    const lines = [...rg.getClientRects()], last = lines[lines.length - 1], first = lines[0];
+    const meta = li.querySelector('.sg-tasklist__meta'), mid = (r) => r.top + r.height / 2;
+    /* the first line of each mark's text (a range over it: the box of a phrase on two lines would be centred between) */
+    const frags = (e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter((x) => x.width > 0); };
+    const parts = meta ? [...meta.children].map((e) => frags(e)[0]) : [];
+    /* the status before whole on one line when it fits a line of the row's text (its fragments share a line) */
+    const was = li.querySelector('.sg-tasklist__was'), wf = was ? frags(was) : [];
+    const textW = li.querySelector('.sg-tasklist__text').getBoundingClientRect().width;
+    const wasWhole = !was || was.scrollWidth > textW || wf.every((x) => Math.abs(mid(x) - mid(wf[0])) <= 1.5);
+    return { key: li.dataset.key, change: li.dataset.change ?? null, phase: li.dataset.phase ?? null, h: Math.round(li.querySelector('.sg-tasklist__line').getBoundingClientRect().height),
+      /* every mark starting on the title's last line or a line after it, centred on that 20 px line (where the line
+         breaks depends on the fonts' widths) */
+      onLine: parts.every((r) => { const d = mid(r) - mid(last); return d > -1.5 && Math.abs(d - Math.round(d / 20) * 20) <= 1.5; }),
+      metaHidden: !meta || meta.getAttribute('aria-hidden') === 'true', wasWhole,
+      strike: getComputedStyle(nm).textDecorationLine, dot: +getComputedStyle(li.querySelector('.sg-statusdot')).opacity,
+      timer: !!li.querySelector('[role="timer"]'), lines: lines.length, firstMid: Math.round(mid(first)) };
+  }));
+  const v3 = await read();
+  ok(`${name}: version 3 — the marks on the title's lines, the rows 16 px plus 20 a line, hidden from the name`,
+    v3.length === 5 && v3.every((r) => r.onLine && r.wasWhole && r.metaHidden && r.h >= 36 && (r.h - 16) % 20 === 0), JSON.stringify(v3));
+  const rm = v3.find((r) => r.change === 'removed');
+  ok(`${name}: the removed step struck through, its mark dimmed, no clock`, rm && rm.strike === 'line-through' && rm.dot < 0.9 && !rm.timer, JSON.stringify(rm));
+  /* a removed step whose status is running (a running mark from the page's other list put in by hand: the rules read
+     only the row's attributes): still, while the one it was copied from breathes */
+  const still = await v.evaluate((d) => {
+    const src = document.querySelector('.sg-statusdot[data-status="running"]'), ring = src?.querySelector('.sg-statusdot__ring');
+    if (!ring) return 'no running mark on the page';
+    const dot = d.querySelector('.sg-tasklist__item[data-change="removed"] .sg-statusdot'), copy = src.cloneNode(true); dot.replaceWith(copy);
+    const r = [getComputedStyle(ring).animationName, getComputedStyle(copy.querySelector('.sg-statusdot__ring')).animationName];
+    copy.replaceWith(dot); return r;
+  });
+  ok(`${name}: a removed running step's mark does not pulse`, Array.isArray(still) && still[0] !== 'none' && still[1] === 'none', JSON.stringify(still));
+  /* on one line (wrap={false}, set by hand): the marks 20 px, not clipped, inside the row; the title cut */
+  const one = await v.evaluate((d) => [...d.querySelectorAll('.sg-tasklist__item[data-change]')].map((li) => {
+    li.setAttribute('data-truncate', '');
+    const m = li.querySelector('.sg-tasklist__meta'), mr = m.getBoundingClientRect(), c = li.querySelector('.sg-tasklist__change').getBoundingClientRect();
+    const row = li.querySelector('.sg-tasklist__line').getBoundingClientRect();
+    /* the status before, when it does not fit, ends in an ellipsis rather than being cut off */
+    const w = li.querySelector('.sg-tasklist__was'), cut = !!w && w.scrollWidth > w.clientWidth + 1;
+    const r = { h: Math.round(row.height), meta: Math.round(mr.height), clip: c.top < mr.top - 0.5 || c.bottom > mr.bottom + 0.5, inside: mr.left >= row.left - 0.5 && mr.right <= row.right + 0.5,
+      was: !w ? 'none' : cut ? getComputedStyle(w).textOverflow : 'whole' };
+    li.removeAttribute('data-truncate'); return r;
+  }));
+  ok(`${name}: on one line, the marks 20 px, whole, inside the 36 px row, the status before whole or ending in an ellipsis`, one.every((r) => r.h === 36 && r.meta === 20 && !r.clip && r.inside && r.was !== 'clip'), JSON.stringify(one));
+  if (dir === 'ltr') {
+    const ko = q === 'lang=ko';
+    const btns = await v.evaluate((d) => [...d.querySelectorAll('.sg-tasklist__item')].map((li) => li.querySelector('.sg-tasklist__line').textContent));
+    const want = ko ? ['수정됨, 실행 중, 이전: 시작 전', '삭제됨, 시작 전'] : ['Edited, Running, Previous: Not started', 'Removed, Not started'];
+    ok(`${name}: the description words after the title (change first, the status before after the state)`, want.every((w) => btns.some((t) => t.endsWith(w))), JSON.stringify(btns));
+  }
+  /* back a version, by key (WebKit on macOS gives a clicked button no focus): the other list at once, the focus
+     staying on the pager */
+  await v.locator('.sg-variant-pager button').first().focus();
+  await p.keyboard.press('Enter');
+  const at = await v.evaluate((d) => ({ keys: [...d.querySelectorAll('.sg-tasklist__item')].map((li) => li.dataset.key.replace(/^\.\$/, '')).join(), phases: [...d.querySelectorAll('.sg-tasklist__item[data-phase]')].length, focus: !!document.activeElement?.closest('.sg-variant-pager') }));
+  ok(`${name}: back to version 2 at once — its steps, none folding or opening, the focus on the pager`, at.keys === 'read,search,fix,review' && at.phases === 0 && at.focus, JSON.stringify(at));
+  const v2 = await read();
+  const was2 = await v.evaluate((d) => [...d.querySelectorAll('.sg-tasklist__item')].map((li) => li.querySelector('.sg-tasklist__was')?.textContent ?? ''));
+  const ko2 = q === 'lang=ko';
+  ok(`${name}: version 2 — the status before on the two steps that moved, nothing on the others`, v2.every((r) => r.change === null && r.onLine)
+    && JSON.stringify(was2) === JSON.stringify(ko2 ? ['이전: 시작 전', '이전: 시작 전', '', ''] : ['Previous: Not started', 'Previous: Not started', '', '']), JSON.stringify(was2));
+  ok(`${name}: no page errors`, errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 

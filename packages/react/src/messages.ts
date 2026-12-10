@@ -93,6 +93,10 @@ const en = {
     calls: (n: number) => plural(n, 'call', 'calls'),
     /** how many calls of a group failed (`failedCount`), shown after ×n and read after the number of calls */
     failed: (n: number) => `${n} failed`,
+    /** TaskItem: how a step changed since the list's version before (#412), and the words before its status in that
+        version ("Previous: Running", a space between) */
+    change: { added: 'Added', removed: 'Removed', edited: 'Edited' },
+    previous: 'Previous:',
     /** ApprovalRequest: what a screen reader hears before the card's title, its buttons ("always" with what the grant
         covers, as the app words it), and the record each decision leaves */
     approval: {
@@ -207,6 +211,8 @@ const ko: Messages = {
     input: '인수', output: '결과',
     calls: (n) => `${n}회 호출`,
     failed: (n) => `${n}회 실패`,
+    change: { added: '추가됨', removed: '삭제됨', edited: '수정됨' },
+    previous: '이전:',
     approval: {
       needed: '승인 필요', once: '한 번 허용', always: (scope) => `${scope} 항상 허용`, deny: '거부',
       decided: { once: '한 번 허용함', always: '항상 허용함', deny: '거부함' },

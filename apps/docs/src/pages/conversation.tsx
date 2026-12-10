@@ -1,6 +1,6 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { ApprovalRequest, AttachmentCard, Avatar, Banner, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, Tag, TaskItem, TaskList, Text, ToolCall, summarizeToolCallStatuses, type ApprovalDecision, type ToolCallStatus, type QuestionResponse, type Source } from '@satin-glass/react';
+import { ApprovalRequest, AttachmentCard, Avatar, Banner, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, Tag, TaskItem, TaskList, Text, ToolCall, summarizeToolCallStatuses, type ApprovalDecision, type TaskChange, type TaskStatus, type ToolCallStatus, type QuestionResponse, type Source } from '@satin-glass/react';
 import { Cpu, FileText, FolderOpen, ListChecks, ListTree, Pencil, RotateCcw, Search, SquareCheck, Terminal, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -193,6 +193,44 @@ function ToolCalls() {
   );
 }
 
+/* the versions of an agent's to-do list (#412, #413): each save is a version; a step says how it changed since the one
+   before. The pager stays put; the list is keyed by the version, so a switch shows the other version at once */
+function TaskVersions() {
+  const t = useT();
+  const [version, setVersion] = useState(3);
+  const read = t({ en: 'Read the issue', ko: '이슈 읽기' }), search = t({ en: 'Find where the layout is decided', ko: '레이아웃을 정하는 곳 찾기' });
+  const versions: { summary: string; steps: { key: string; title: string; status: TaskStatus; change?: TaskChange; was?: TaskStatus }[] }[] = [
+    { summary: t({ en: 'First plan', ko: '처음 계획' }), steps: [
+      { key: 'read', title: read, status: 'pending' }, { key: 'search', title: search, status: 'pending' },
+      { key: 'fix', title: t({ en: 'Write the fix', ko: '수정 코드 작성' }), status: 'pending' }, { key: 'review', title: t({ en: 'Ask for a review', ko: '리뷰 요청' }), status: 'pending' }] },
+    { summary: t({ en: 'Status only', ko: '상태만 바뀜' }), steps: [
+      { key: 'read', title: read, status: 'done', was: 'pending' }, { key: 'search', title: search, status: 'running', was: 'pending' },
+      { key: 'fix', title: t({ en: 'Write the fix', ko: '수정 코드 작성' }), status: 'pending' }, { key: 'review', title: t({ en: 'Ask for a review', ko: '리뷰 요청' }), status: 'pending' }] },
+    { summary: t({ en: 'Plan changed', ko: '계획 바뀜' }), steps: [
+      { key: 'read', title: read, status: 'done' }, { key: 'search', title: search, status: 'done', was: 'running' },
+      { key: 'fix', title: t({ en: 'Write the fix and a test for the narrow panel', ko: '좁은 패널용 수정 코드와 테스트 작성' }), status: 'running', change: 'edited', was: 'pending' },
+      { key: 'shot', title: t({ en: 'Compare screenshots at 320 px', ko: '320px에서 스크린샷 비교' }), status: 'pending', change: 'added' },
+      { key: 'review', title: t({ en: 'Ask for a review', ko: '리뷰 요청' }), status: 'pending', change: 'removed' }] },
+  ];
+  const v = versions[version - 1];
+  return (
+    <Demo col data-demo="task-list-versions" caption={<L
+      en={<>An agent saved its to-do list three times. A step that changed since the save before says how (<Code>change</Code>) and what its status was then (<Code>previousStatus</Code>); a removed step stays, struck through. A <Code>VariantPager</Code> and the app's summary sit above the list, which has the version as its <Code>key</Code>, so moving between versions shows the chosen one at once.</>}
+      ko={<>에이전트가 할 일 목록을 세 번 저장했습니다. 직전 저장 이후 바뀐 단계에는 어떻게 바뀌었는지(<Code>change</Code>)와 그때의 상태(<Code>previousStatus</Code>)가 표시되고, 삭제된 단계는 취소선이 그어진 채로 남습니다. 목록 위에는 <Code>VariantPager</Code>와 앱의 요약을 두고, 목록에는 버전을 <Code>key</Code>로 주어 버전을 바꾸면 그 버전이 바로 보입니다.</>} />}>
+      <div style={{ width: '100%', maxWidth: 420 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+          <Text id="task-versions-title" variant="headline" style={{ flex: 1 }}>{t({ en: 'To-do list', ko: '할 일 목록' })}</Text>
+          <Text variant="subhead" tone="secondary">{v.summary}</Text>
+          <VariantPager version={version} versionCount={versions.length} onChange={setVersion} />
+        </div>
+        <TaskList key={version} aria-labelledby="task-versions-title">
+          {v.steps.map((x) => <TaskItem key={x.key} title={x.title} status={x.status} change={x.change} previousStatus={x.was} />)}
+        </TaskList>
+      </div>
+    </Demo>
+  );
+}
+
 /* a plan that runs while the page is open: the second step finishes 3 s after Run again and the next one waits for
    the user; Add a step and Remove the step open and fold the last row, not one before another: such a row draws its
    joining line past its own end, WebKit counts that line in the row's scroll height, and the row opens past its
@@ -273,6 +311,7 @@ function Tasks() {
           </TaskList>
         </div>
       </Demo>
+      <TaskVersions />
       <Usage example={ConversationTaskList} code={conversationTaskListSrc} />
     </Section>
   );
