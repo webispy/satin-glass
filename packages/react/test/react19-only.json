@@ -48,7 +48,11 @@
  ],
  "closing-panel.test.tsx": [
   "a closing modal panel > Activity: opened and closed again while hidden, its exit still under way, it is inert when shown",
-  "a closing modal panel > Activity: its exit ended while hidden, opened again while hidden: not inert as its contents lay out when shown"
+  "a closing modal panel > Activity: its exit ended while hidden, opened again while hidden: not inert as its contents lay out when shown",
+  "a closing modal panel > a menu outside the Activity that hid its dialog, the dialog closed while hidden: the focus goes to the dialog's opener (#435)",
+  "a closing modal panel > …the menu closed while that Activity is still hidden: the focus goes to the dialog's opener at once (#435)",
+  "a closing modal panel > …closed, opened and closed again while hidden, the menu closed before it shows: the focus goes to the dialog's opener (#435)",
+  "a closing modal panel > …unmounted while hidden in the same update that closes the menu: the focus goes to the dialog's opener (#435)"
  ],
  "components.test.tsx": [
   "Menu > a radio group calls the onChange that is on screen, not one from a render that has not committed",

@@ -58,6 +58,186 @@ describe('a closing modal panel', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it('a menu that outlives the dialog its button was in, the dialog unmounted rather than closed: the focus goes to the dialog\'s opener (#435)', async () => {
+    let set: { show(v: boolean): void; menu(v: boolean): void } = { show() {}, menu() {} };
+    let sortEl: HTMLButtonElement | null = null;
+    function T() {
+      const [show, setShow] = useState(false), [menu, setMenu] = useState(false), [, force] = useState(0);
+      set = { show: setShow, menu: setMenu };
+      return <><button onClick={() => setShow(true)}>opener</button>
+        {show && <Dialog open onClose={() => setShow(false)} title="Sort">
+          <button ref={(b) => { if (b) sortEl = b; }} onClick={() => { force(1); setMenu(true); }}>sort</button>
+        </Dialog>}
+        <Menu open={menu} onClose={() => setMenu(false)} anchor={sortEl} aria-label="sort by"><MenuItem>name</MenuItem></Menu></>;
+    }
+    render(<T />);
+    const opener = screen.getByText('opener');
+    opener.focus(); fireEvent.click(opener);
+    await act(async () => {});
+    const sort = screen.getByText('sort'); sort.focus(); fireEvent.click(sort);
+    const menu = await screen.findByRole('menu', { name: 'sort by' });
+    await act(async () => {});
+    expect(menu.contains(document.activeElement)).toBe(true);
+    await act(async () => { set.show(false); });   /* unmounted outright */
+    await act(async () => {});
+    expect(sort.isConnected).toBe(false);
+    await act(async () => { set.menu(false); });
+    expect(document.activeElement).toBe(opener);
+  });
+  it('a menu whose button the app removes as it closes the dialog: the focus goes to the dialog\'s opener (#435)', async () => {
+    let set: { dialog(v: boolean): void; menu(v: boolean): void } = { dialog() {}, menu() {} };
+    let sortEl: HTMLButtonElement | null = null;
+    function T() {
+      const [dialog, setDialog] = useState(false), [menu, setMenu] = useState(false), [, force] = useState(0);
+      set = { dialog: setDialog, menu: setMenu };
+      return <><button onClick={() => setDialog(true)}>opener</button>
+        <Dialog open={dialog} onClose={() => setDialog(false)} title="Sort">
+          {dialog && <button ref={(b) => { if (b) sortEl = b; }} onClick={() => { force(1); setMenu(true); }}>sort</button>}
+        </Dialog>
+        <Menu open={menu} onClose={() => setMenu(false)} anchor={sortEl} aria-label="sort by"><MenuItem>name</MenuItem></Menu></>;
+    }
+    render(<T />);
+    const opener = screen.getByText('opener');
+    opener.focus(); fireEvent.click(opener);
+    await act(async () => {});
+    const sort = screen.getByText('sort'); sort.focus(); fireEvent.click(sort);
+    const menu = await screen.findByRole('menu', { name: 'sort by' });
+    await act(async () => {});
+    expect(menu.contains(document.activeElement)).toBe(true);
+    holdAnimations();
+    await act(async () => { set.dialog(false); });   /* closed, its button removed with that render */
+    expect(sort.isConnected).toBe(false);
+    await act(async () => { set.menu(false); });
+    expect(document.activeElement).toBe(opener);
+  });
+  it('a menu opened from a field beside its button, both removed as the dialog closes: the focus goes to the dialog\'s opener (#435)', async () => {
+    let set: { dialog(v: boolean): void; menu(v: boolean): void } = { dialog() {}, menu() {} };
+    let sortEl: HTMLButtonElement | null = null;
+    function T() {
+      const [dialog, setDialog] = useState(false), [menu, setMenu] = useState(false), [, force] = useState(0);
+      set = { dialog: setDialog, menu: setMenu };
+      return <><button onClick={() => setDialog(true)}>opener</button>
+        <Dialog open={dialog} onClose={() => setDialog(false)} title="Sort">
+          {dialog && <><input aria-label="find" onKeyDown={() => { force(1); setMenu(true); }} />
+            <button ref={(b) => { if (b) sortEl = b; }}>sort</button></>}
+        </Dialog>
+        <Menu open={menu} onClose={() => setMenu(false)} anchor={sortEl} aria-label="sort by"><MenuItem>name</MenuItem></Menu></>;
+    }
+    render(<T />);
+    const opener = screen.getByText('opener');
+    opener.focus(); fireEvent.click(opener);
+    await act(async () => {});
+    const find = screen.getByLabelText('find'); find.focus(); fireEvent.keyDown(find, { key: 'ArrowDown' });
+    const menu = await screen.findByRole('menu', { name: 'sort by' });
+    await act(async () => {});
+    expect(menu.contains(document.activeElement)).toBe(true);
+    holdAnimations();
+    await act(async () => { set.dialog(false); });
+    expect(find.isConnected).toBe(false);
+    await act(async () => { set.menu(false); });
+    expect(document.activeElement).toBe(opener);
+  });
+  it('a menu outside the Activity that hid its dialog, the dialog closed while hidden: the focus goes to the dialog\'s opener (#435)', async () => {
+    let set: { mode(v: 'visible' | 'hidden'): void; dialog(v: boolean): void; menu(v: boolean): void } = { mode() {}, dialog() {}, menu() {} };
+    let sortEl: HTMLButtonElement | null = null;
+    function T() {
+      const [mode, setMode] = useState<'visible' | 'hidden'>('visible'), [dialog, setDialog] = useState(false), [menu, setMenu] = useState(false), [, force] = useState(0);
+      set = { mode: setMode, dialog: setDialog, menu: setMenu };
+      return <><button onClick={() => setDialog(true)}>opener</button>
+        <Activity mode={mode}><Dialog open={dialog} onClose={() => setDialog(false)} title="Sort">
+          <button ref={(b) => { if (b) sortEl = b; }} onClick={() => { force(1); setMenu(true); }}>sort</button>
+        </Dialog></Activity>
+        <Menu open={menu} onClose={() => setMenu(false)} anchor={sortEl} aria-label="sort by"><MenuItem>name</MenuItem></Menu></>;
+    }
+    render(<T />);
+    const opener = screen.getByText('opener');
+    opener.focus(); fireEvent.click(opener);
+    await act(async () => {});
+    const sort = screen.getByText('sort'); sort.focus(); fireEvent.click(sort);
+    const menu = await screen.findByRole('menu', { name: 'sort by' });
+    await act(async () => {});
+    expect(menu.contains(document.activeElement)).toBe(true);
+    await act(async () => { set.mode('hidden'); });
+    await act(async () => { set.dialog(false); });
+    await act(async () => { set.mode('visible'); });
+    await act(async () => {});
+    await act(async () => { set.menu(false); });
+    expect(document.activeElement).toBe(opener);
+  });
+  it('…the menu closed while that Activity is still hidden: the focus goes to the dialog\'s opener at once (#435)', async () => {
+    let set: { mode(v: 'visible' | 'hidden'): void; dialog(v: boolean): void; menu(v: boolean): void } = { mode() {}, dialog() {}, menu() {} };
+    let sortEl: HTMLButtonElement | null = null;
+    function T() {
+      const [mode, setMode] = useState<'visible' | 'hidden'>('visible'), [dialog, setDialog] = useState(false), [menu, setMenu] = useState(false), [, force] = useState(0);
+      set = { mode: setMode, dialog: setDialog, menu: setMenu };
+      return <><button onClick={() => setDialog(true)}>opener</button>
+        <Activity mode={mode}><Dialog open={dialog} onClose={() => setDialog(false)} title="Sort">
+          <button ref={(b) => { if (b) sortEl = b; }} onClick={() => { force(1); setMenu(true); }}>sort</button>
+        </Dialog></Activity>
+        <Menu open={menu} onClose={() => setMenu(false)} anchor={sortEl} aria-label="sort by"><MenuItem>name</MenuItem></Menu></>;
+    }
+    render(<T />);
+    const opener = screen.getByText('opener');
+    opener.focus(); fireEvent.click(opener);
+    await act(async () => {});
+    const sort = screen.getByText('sort'); sort.focus(); fireEvent.click(sort);
+    await screen.findByRole('menu', { name: 'sort by' });
+    await act(async () => {});
+    await act(async () => { set.mode('hidden'); });
+    await act(async () => { set.dialog(false); });
+    await act(async () => { set.menu(false); });
+    expect(document.activeElement).toBe(opener);
+  });
+  it('…unmounted while hidden in the same update that closes the menu: the focus goes to the dialog\'s opener (#435)', async () => {
+    let set: { mode(v: 'visible' | 'hidden'): void; gone(): void } = { mode() {}, gone() {} };
+    let sortEl: HTMLButtonElement | null = null;
+    function T() {
+      const [mode, setMode] = useState<'visible' | 'hidden'>('visible'), [show, setShow] = useState(false), [menu, setMenu] = useState(false), [, force] = useState(0);
+      set = { mode: setMode, gone: () => { setShow(false); setMenu(false); } };
+      return <><button onClick={() => setShow(true)}>opener</button>
+        {show && <Activity mode={mode}><Dialog open onClose={() => setShow(false)} title="Sort">
+          <button ref={(b) => { if (b) sortEl = b; }} onClick={() => { force(1); setMenu(true); }}>sort</button>
+        </Dialog></Activity>}
+        <Menu open={menu} onClose={() => setMenu(false)} anchor={sortEl} aria-label="sort by"><MenuItem>name</MenuItem></Menu></>;
+    }
+    render(<T />);
+    const opener = screen.getByText('opener');
+    opener.focus(); fireEvent.click(opener);
+    await act(async () => {});
+    const sort = screen.getByText('sort'); sort.focus(); fireEvent.click(sort);
+    await screen.findByRole('menu', { name: 'sort by' });
+    await act(async () => {});
+    await act(async () => { set.mode('hidden'); });
+    await act(async () => { set.gone(); });
+    await act(async () => {});
+    expect(document.activeElement).toBe(opener);
+  });
+  it('…closed, opened and closed again while hidden, the menu closed before it shows: the focus goes to the dialog\'s opener (#435)', async () => {
+    let set: { mode(v: 'visible' | 'hidden'): void; dialog(v: boolean): void; menu(v: boolean): void } = { mode() {}, dialog() {}, menu() {} };
+    let sortEl: HTMLButtonElement | null = null;
+    function T() {
+      const [mode, setMode] = useState<'visible' | 'hidden'>('visible'), [dialog, setDialog] = useState(false), [menu, setMenu] = useState(false), [, force] = useState(0);
+      set = { mode: setMode, dialog: setDialog, menu: setMenu };
+      return <><button onClick={() => setDialog(true)}>opener</button>
+        <Activity mode={mode}><Dialog open={dialog} onClose={() => setDialog(false)} title="Sort">
+          <button ref={(b) => { if (b) sortEl = b; }} onClick={() => { force(1); setMenu(true); }}>sort</button>
+        </Dialog></Activity>
+        <Menu open={menu} onClose={() => setMenu(false)} anchor={sortEl} aria-label="sort by"><MenuItem>name</MenuItem></Menu></>;
+    }
+    render(<T />);
+    const opener = screen.getByText('opener');
+    opener.focus(); fireEvent.click(opener);
+    await act(async () => {});
+    const sort = screen.getByText('sort'); sort.focus(); fireEvent.click(sort);
+    await screen.findByRole('menu', { name: 'sort by' });
+    await act(async () => {});
+    await act(async () => { set.mode('hidden'); });
+    await act(async () => { set.dialog(false); });
+    await act(async () => { set.dialog(true); });
+    await act(async () => { set.dialog(false); });
+    await act(async () => { set.menu(false); });
+    expect(document.activeElement).toBe(opener);
+  });
   it('a menu in a dialog opened from a popover\'s second button: closed after the dialog, the focus goes to that button (#372)', async () => {
     let set: { dialog(v: boolean): void; menu(v: boolean): void } = { dialog() {}, menu() {} };
     function T() {
