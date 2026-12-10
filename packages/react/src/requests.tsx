@@ -16,7 +16,7 @@
    given. */
 import { forwardRef, useRef, useState, type CompositionEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { animate, loop, prefersReducedMotion, Spring } from '@satin-glass/core';
-import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { ErrorIcon } from './icons';
 import { messagesFor, useLocaleOf } from './messages';
 import { Button, StatusDot, TextField } from './controls';
@@ -172,11 +172,12 @@ export const ApprovalRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Approv
   const scope = alwaysScope?.trim() ? alwaysScope : undefined;
   const failure = !pending && error?.trim() ? error : undefined;
 
+  const forwarded = useMergedRefs(root, ref);
   if (decision !== undefined) {
     const own = decision === 'always' && scope ? labels.decidedAlways : labels.decided?.[decision];
     const verdict = decision === 'always' && scope ? (labels.decidedAlways ?? words.decidedAlways)(scope) : labels.decided?.[decision] ?? words.decided[decision];
     return (
-      <div ref={mergeRefs(root, ref)} className={cx('sg-request', 'sg-request--record', className)} data-decision={decision} tabIndex={-1}
+      <div ref={forwarded} className={cx('sg-request', 'sg-request--record', className)} data-decision={decision} tabIndex={-1}
         role="group" aria-labelledby={`${id}-v ${id}-s`} {...rest}>
         <StatusDot status={decision === 'deny' ? 'skipped' : 'done'} />
         <span id={`${id}-v`} className="sg-request__verdict" lang={lang(own)}>{verdict}</span>
@@ -192,7 +193,7 @@ export const ApprovalRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Approv
     'aria-describedby': failure ? `${id}-e` : undefined,
   });
   return (
-    <div ref={mergeRefs(root, ref)} className={cx('sg-request', className)} role="group" aria-labelledby={`${id}-t`}
+    <div ref={forwarded} className={cx('sg-request', className)} role="group" aria-labelledby={`${id}-t`}
       aria-busy={pending || undefined} {...rest}>
       <Head id={id} needed={labels.needed ?? words.needed} neededLang={lang(labels.needed)} title={title} askedAt={askedAt} clockOffset={clockOffset} locale={loc} pending={pending} />
       {description && <p className="sg-request__desc">{description}</p>}
@@ -265,10 +266,11 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
   const asking = useRef(false);
   useIsoLayoutEffect(() => { asking.current = response === undefined; return () => { asking.current = false; }; });
 
+  const forwarded = useMergedRefs(root, ref);
   if (response !== undefined) {
     const skipped = response.kind === 'skip';
     return (
-      <div ref={mergeRefs(root, ref)} className={cx('sg-request', 'sg-request--record', className)} data-response={response.kind} tabIndex={-1}
+      <div ref={forwarded} className={cx('sg-request', 'sg-request--record', className)} data-response={response.kind} tabIndex={-1}
         role="group" aria-labelledby={`${id}-q ${id}-a`} {...rest}>
         <StatusDot status={skipped ? 'skipped' : 'done'} />
         <span id={`${id}-q`} className="sg-request__question">{question}</span>
@@ -321,7 +323,7 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
   /* each offered once, kept by its text (a reordered list keeps the pressed button, and its focus) */
   const offered = [...new Set((suggestions ?? []).filter((s) => s.trim()))];
   return (
-    <div ref={mergeRefs(root, ref)} className={cx('sg-request', className)} role="group" aria-labelledby={`${id}-t`}
+    <div ref={forwarded} className={cx('sg-request', className)} role="group" aria-labelledby={`${id}-t`}
       aria-busy={pending || undefined} {...rest}>
       <Head id={id} needed={labels.needed ?? words.needed} neededLang={lang(labels.needed)} title={question} askedAt={askedAt} clockOffset={clockOffset} locale={loc} pending={pending} />
       {offered.length > 0 && (

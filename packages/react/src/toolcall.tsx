@@ -12,7 +12,7 @@
    (#417) describe the row: they are hidden from the button's name and read in its description, as ChoiceList's
    trailing slot is, so the name stays the same as the call runs. */
 import { Children, forwardRef, useRef, type HTMLAttributes, type ReactNode } from 'react';
-import { cx, mergeRefs, useControllable, useStableId } from './utils';
+import { cx, useMergedRefs, useControllable, useStableId } from './utils';
 import { ChevronDownIcon } from './icons';
 import { INERT } from './inert';
 import { messagesFor, useLocaleOf } from './messages';
@@ -208,8 +208,9 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
     </div>
   );
 
+  const forwarded = useMergedRefs(root, ref);
   return (
-    <div ref={mergeRefs(root, ref)} className={cx('sg-toolcall', className)} data-status={status} data-wrap={wrap || undefined} data-titled={titled || undefined} data-icon={hasIcon || undefined} data-open={(hasDetails && open) || undefined} {...rest}>
+    <div ref={forwarded} className={cx('sg-toolcall', className)} data-status={status} data-wrap={wrap || undefined} data-titled={titled || undefined} data-icon={hasIcon || undefined} data-open={(hasDetails && open) || undefined} {...rest}>
       <div className="sg-toolcall__head">
         {hasDetails ? (
           <button ref={trigger} type="button" className="sg-toolcall__line sg-toolcall__trigger" aria-expanded={open} aria-controls={`${id}-p`}

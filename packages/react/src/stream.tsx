@@ -11,7 +11,7 @@
      opened. It opens and closes with the accordion's motion. Without details it cannot be opened: a row by default,
      so details that arrive later keep its geometry, or with `plain` a status line in the run of the text (#193). */
 import { Children, forwardRef, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
-import { cx, mergeRefs, useControllable, useStableId } from './utils';
+import { cx, useMergedRefs, useControllable, useStableId } from './utils';
 import { ElapsedClock, formatDuration, spanOf, useFold, wordsLocale } from './elapsed';
 import { ChevronDownIcon } from './icons';
 import { INERT } from './inert';
@@ -164,8 +164,9 @@ export const Thinking = /* @__PURE__ */ forwardRef<HTMLDivElement, ThinkingProps
     : span !== null ? (labels.thoughtFor ? [labels.thoughtFor(formatDuration(span / 1000, builtIn))] : [words.thoughtFor(formatDuration(span / 1000, builtIn)), builtIn])
     : labels.complete !== undefined ? [labels.complete] : [words.complete, builtIn];
 
+  const forwarded = useMergedRefs(root, ref);
   return (
-    <div ref={mergeRefs(root, ref)} className={cx('sg-thinking', plain && !hasDetails && 'sg-thinking--plain', className)} data-open={(hasDetails && open) || undefined} data-active={active || undefined} {...rest}>
+    <div ref={forwarded} className={cx('sg-thinking', plain && !hasDetails && 'sg-thinking--plain', className)} data-open={(hasDetails && open) || undefined} data-active={active || undefined} {...rest}>
       <div className="sg-thinking__head">
         {hasDetails ? (
           <button ref={trigger} type="button" id={`${id}-b`} className="sg-thinking__line sg-thinking__trigger" aria-expanded={open} aria-controls={`${id}-p`} onClick={() => setOpen(!open)}>

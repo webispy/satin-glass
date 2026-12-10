@@ -41,10 +41,7 @@
   "target": "div.sg-banner"
  },
  "BarChart": {
-  "target": "figure.sg-chart",
-  "owned": [
-   "aria-label"
-  ]
+  "target": "figure.sg-chart"
  },
  "BarMeter": {
   "target": "span.sg-barmeter",
@@ -68,7 +65,6 @@
    "aria-label": "table[role=\"grid\"]"
   },
   "owned": [
-   "lang",
    "data-pair"
   ]
  },
@@ -111,7 +107,6 @@
   "owned": [
    "role",
    "aria-disabled",
-   "aria-labelledby",
    "tabIndex"
   ]
  },
@@ -122,7 +117,12 @@
   ]
  },
  "Citation": {
-  "todo": true
+  "target": "button.sg-citation",
+  "owned": [
+   "type",
+   "aria-label",
+   "aria-labelledby"
+  ]
  },
  "ClearIcon": {
   "target": "svg"
@@ -151,7 +151,6 @@
    "style": "div.sg-combobox"
   },
   "owned": [
-   "id",
    "type",
    "role",
    "autoComplete",
@@ -160,14 +159,9 @@
    "aria-expanded",
    "aria-controls",
    "aria-activedescendant",
-   "aria-label",
    "aria-labelledby",
    "aria-invalid",
-   "aria-required",
-   "form",
-   "disabled",
-   "placeholder",
-   "value"
+   "aria-required"
   ]
  },
  "Composer": {
@@ -208,13 +202,9 @@
    "style": "div.sg-field"
   },
   "owned": [
-   "id",
    "type",
-   "form",
-   "disabled",
    "aria-haspopup",
    "aria-expanded",
-   "aria-label",
    "aria-labelledby",
    "aria-invalid"
   ]
@@ -226,13 +216,9 @@
    "style": "div.sg-field"
   },
   "owned": [
-   "id",
    "type",
-   "form",
-   "disabled",
    "aria-haspopup",
    "aria-expanded",
-   "aria-label",
    "aria-labelledby",
    "aria-invalid"
   ]
@@ -249,10 +235,7 @@
   "target": "hr.sg-divider"
  },
  "DonutChart": {
-  "target": "figure.sg-donut",
-  "owned": [
-   "aria-label"
-  ]
+  "target": "figure.sg-donut"
  },
  "Drawer": {
   "target": "div.sg-drawer",
@@ -303,10 +286,7 @@
   "target": "dl.sg-kv"
  },
  "LineChart": {
-  "target": "figure.sg-chart",
-  "owned": [
-   "aria-label"
-  ]
+  "target": "figure.sg-chart"
  },
  "Link": {
   "target": "a.sg-link"
@@ -344,9 +324,7 @@
  "MenuItem": {
   "target": "button.sg-menu__item",
   "owned": [
-   "type",
-   "tabIndex",
-   "aria-disabled"
+   "type"
   ]
  },
  "MenuLabel": {
@@ -371,7 +349,7 @@
   "target": "article.sg-message"
  },
  "MessageCopyButton": {
-  "todo": true
+  "target": "span.sg-message-copy"
  },
  "MessageList": {
   "target": "section.sg-messagelist"
@@ -386,11 +364,7 @@
   "exempt": "a provider: its display: contents node only carries the motion personality"
  },
  "NavigationPage": {
-  "target": "div.sg-navpage",
-  "owned": [
-   "tabIndex",
-   "data-sg-nav-title"
-  ]
+  "target": "div.sg-navpage"
  },
  "NavigationStack": {
   "target": "div.sg-nav",
@@ -460,15 +434,11 @@
    "aria-label": "table[role=\"grid\"]"
   },
   "owned": [
-   "lang",
    "data-fit"
   ]
  },
  "ScatterChart": {
-  "target": "figure.sg-chart",
-  "owned": [
-   "aria-label"
-  ]
+  "target": "figure.sg-chart"
  },
  "ScrollFade": {
   "target": "div.sg-scroll-fade",
@@ -486,28 +456,20 @@
   "target": "svg"
  },
  "SegmentedControl": {
-  "target": "div.sg-segmented",
-  "owned": [
-   "role",
-   "data-sg-nodrag"
-  ]
+  "target": "div.sg-segmented"
  },
  "Select": {
   "target": "button.sg-select",
   "owned": [
-   "id",
    "type",
    "role",
-   "form",
    "aria-haspopup",
    "aria-expanded",
    "aria-controls",
    "aria-activedescendant",
-   "aria-label",
    "aria-labelledby",
    "aria-invalid",
-   "aria-required",
-   "disabled"
+   "aria-required"
   ]
  },
  "Sheet": {
@@ -543,7 +505,10 @@
   "target": "div.sg-slider[role=\"slider\"]"
  },
  "SourceList": {
-  "todo": true
+  "target": "section.sg-sources",
+  "routes": {
+   "aria-label": "ol.sg-sources__list"
+  }
  },
  "Sparkline": {
   "target": "div.sg-sparkline",
@@ -644,13 +609,9 @@
    "style": "div.sg-field"
   },
   "owned": [
-   "id",
    "type",
-   "form",
-   "disabled",
    "aria-haspopup",
    "aria-expanded",
-   "aria-label",
    "aria-labelledby",
    "aria-invalid"
   ]

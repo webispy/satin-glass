@@ -7,7 +7,7 @@
    a card, not a capsule: capsules are for chips, toggles and badges (design language §1, §9), and this holds two lines
    and several controls. */
 import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react';
-import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { IconButton } from './controls';
 import { ChevronDownIcon, CloseIcon, ErrorIcon } from './icons';
 import { messagesFor, useLocaleOf } from './messages';
@@ -352,9 +352,10 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
   /* the action is named by all it shows, the file name and the second line ("report.pdf, PDF · 482 kB"): a name that
      left out visible words would fail label-in-name (WCAG 2.5.3) */
   const own = { title: label, 'aria-labelledby': `${nameId} ${metaId}` };
+  const forwarded = useMergedRefs(ref, root);
   return (
     <div
-      ref={mergeRefs(ref, root)}
+      ref={forwarded}
       role="group"
       /* the app's names win when they say something: aria-labelledby, then aria-label, else the file name */
       aria-labelledby={ariaLabelledBy?.trim() ? ariaLabelledBy : ariaLabel?.trim() ? undefined : nameId}
