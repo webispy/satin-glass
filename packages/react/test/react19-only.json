@@ -30,7 +30,18 @@
   "resumed among other overlays (#104) > a Menu whose item is focused again as it is shown keeps the focus there",
   "resumed among other overlays (#104) > opened while hidden and shown again without rendering, a control let go before then is not its way back",
   "resumed among other overlays (#104) > a tooltip closed while hidden goes without a fade, and its next opening appears",
-  "resumed among other overlays (#104) > closed while hidden during its exit, it is not played again when shown"
+  "resumed among other overlays (#104) > closed while hidden during its exit, it is not played again when shown",
+  "an open overlay shown again by Activity resumes (#104) > opened again while hidden from a press that leaves the focus nowhere (Safari, #439) > shown more than 3 s later: back to that button",
+  "an open overlay shown again by Activity resumes (#104) > opened again while hidden from a press that leaves the focus nowhere (Safari, #439) > another control pressed while it stays hidden, shown at once with a field a layout effect focuses: still back to the one that opened it",
+  "an open overlay shown again by Activity resumes (#104) > opened again while hidden from a press that leaves the focus nowhere (Safari, #439) > pressed inside a focused container (Safari focuses that), shown more than 3 s later: back to the button",
+  "an open overlay shown again by Activity resumes (#104) > opened again from a press while hidden during its exit, shown more than 3 s later: back to that button (#439 review)",
+  "an open overlay shown again by Activity resumes (#104) > opened again from a press while hidden during its exit, another pressed after that exit ended: back to the first (#439 review)",
+  "an open overlay shown again by Activity resumes (#104) > a Menu at a point, opened again while hidden from a button in a container Safari focuses: back to the button (#439 review)",
+  "an open overlay shown again by Activity resumes (#104) > the press read while hidden stands for that opening only (#439 review) > a second Dialog opened from the keyboard right after: back to what had the focus, not that press",
+  "an open overlay shown again by Activity resumes (#104) > the press read while hidden stands for that opening only (#439 review) > opened again during its exit from a button in a container Safari focuses, shown 3 s later: back to the button",
+  "an open overlay shown again by Activity resumes (#104) > the press read while hidden stands for that opening only (#439 review) > from the keyboard, the focus moved to a container before it shows: back to that container",
+  "an open overlay shown again by Activity resumes (#104) > the press read while hidden stands for that opening only (#439 review) > a Popover at a point, a child focusing itself as it shows: back to the button pressed to open it again",
+  "an open overlay shown again by Activity resumes (#104) > the press read while hidden stands for that opening only (#439 review) > an SVG link in a container Safari focuses, shown 3 s later: back to the link"
  ],
  "badge.test.tsx": [
   "Badge: hosts that move, change or wait > a badge added inside a hidden Activity is still when it is shown, and a count changed while hidden does not bump"
@@ -62,7 +73,7 @@
   "nested overlays under Activity (#104) > an overlay first shown after another was opened is above it, in the stack and in <body>",
   "nested overlays under Activity (#104) > a Tooltip hidden by Activity while shown, and shown again, stays under a Dialog opened meanwhile",
   "nested overlays under Activity (#104) > an outer Dialog closed and opened again from another button while hidden, an inner Dialog open throughout: back to that button (#358)",
-  "nested overlays under Activity (#104) > the same, B pressed without taking the focus (Safari): back to B (#358)"
+  "nested overlays under Activity (#104) > the same, B pressed without taking the focus (Safari) and shown 3 s later: back to B (#358, #439)"
  ],
  "selection.test.tsx": [
   "RangeCalendar band > hidden by Activity mid-spring and shown again, an end picked then is painted as committed"
