@@ -1,6 +1,6 @@
 /* Edge cases in one place: long text, many items, disabled and refused (controlled) states, empty states.
    The e2e edge suite drives this page; it is also a quick way to eyeball the awkward cases. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { A2uiSurfaces, useA2ui } from '@satin-glass/a2ui';
 import chatMessage from '../../../../packages/a2ui/test/fixtures/v1/chat-message.json';
 import contactCard from '../../../../packages/a2ui/test/fixtures/v1/contact-card.json';
@@ -70,7 +70,10 @@ function a2uiLongMessages(width: number): Msg[] {
   return [...chat, ...contact, ...label];
 }
 function A2uiLong({ width }: { width: number }) {
-  const a2ui = useA2ui({ icons: A2UI_ICONS });
+  /* the same session at two widths: each region its own name (the session's built-in word, overridden) */
+  const t = useT(), surface = t({ en: `Agent content at ${width} px`, ko: `에이전트 콘텐츠 (${width}px)` });
+  const words = useMemo(() => ({ surface }), [surface]);
+  const a2ui = useA2ui({ icons: A2UI_ICONS, words });
   /* once: the session keeps its surfaces through StrictMode's second run of the effect */
   const fed = useRef(false);
   useEffect(() => { if (fed.current) return; fed.current = true; for (const m of a2uiLongMessages(width)) a2ui.process(m as never); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
