@@ -1,13 +1,14 @@
 /* Stat (0.3): one number that matters, how it moved, and its recent shape. The change is said in words as well
    as colour and arrow (colour alone is not enough); whether "up" is good is up to the metric (invert). */
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { forwardRef, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { animate, prefersReducedMotion } from '@satin-glass/core';
 import { cx, useIsoLayoutEffect } from './utils';
 import { Skeleton } from './skeleton';
 import { Sparkline } from './charts';
 import { useMessages } from './messages';
 
-export type StatProps = {
+/* aria-busy is its own while `loading` */
+export type StatProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** what the number is, above it */
   label: ReactNode;
   /** the number itself, formatted as it should be shown */
@@ -37,7 +38,7 @@ const Arrow = ({ d }: { d: 'up' | 'down' | 'flat' }) => (
   <svg viewBox="0 0 16 16" aria-hidden="true" className="sg-stat__arrow">{d === 'flat' ? <path d="M3 8h10" /> : d === 'up' ? <path d="M8 13V3.5M4 7.5l4-4 4 4" /> : <path d="M8 3v9.5M4 8.5l4 4 4-4" />}</svg>
 );
 
-export function Stat({ label, value, delta, direction, invert, hint, trend, icon, loading, labels = {}, className, style }: StatProps) {
+export const Stat = /* @__PURE__ */ forwardRef<HTMLDivElement, StatProps>(function Stat({ label, value, delta, direction, invert, hint, trend, icon, loading, labels = {}, className, 'aria-busy': appBusy, ...rest }, ref) {
   const val = useRef<HTMLDivElement>(null);
   const first = useRef(true);
   const words = useMessages().stat;
@@ -61,7 +62,7 @@ export function Stat({ label, value, delta, direction, invert, hint, trend, icon
     </>
   );
   return (
-    <div className={cx('sg-stat', className)} style={style} aria-busy={loading || undefined}>
+    <div ref={ref} {...rest} className={cx('sg-stat', className)} aria-busy={loading || appBusy}>
       <div className="sg-stat__head">{icon && <span className="sg-stat__icon" aria-hidden="true">{icon}</span>}<span className="sg-stat__label">{label}</span></div>
       {loading ? (
         /* each skeleton takes the height of the part it stands for (the value's line, the sparkline's), so the card
@@ -82,4 +83,4 @@ export function Stat({ label, value, delta, direction, invert, hint, trend, icon
       )}
     </div>
   );
-}
+});

@@ -7,7 +7,7 @@ import { attachLight, createLayerOrder, setLayerOrder, type MotionName } from '@
 import { PortalOrder, SharedPortalOrder } from './portal-order';
 import type { TextStyle } from '@satin-glass/tokens';
 import { glassClass } from './glass-class';
-import { cx, LangCtx, mergeRefs, plainTone, useClient } from './utils';
+import { cx, LangCtx, mergeRefs, useMergedRefs, plainTone, useClient } from './utils';
 
 /* ================================================================================================ Theme */
 /** light or dark colours, or 'system' to follow the device (prefers-color-scheme) */
@@ -212,8 +212,10 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
 /** Renders its children into document.body, for a panel that must not be clipped or covered by the page around it.
     Inside a ThemeProvider it keeps the surrounding theme: scheme, contrast, motion personality, reduced transparency,
     reduced motion, groove style and language, and the nearest ThemeProvider's own `theme.tokens` (not an outer
-    one's). Renders nothing on the server or during hydration; mounts right after. */
-export function Portal({ children, className }: { children: ReactNode; className?: string }) {
+    one's). Renders nothing on the server or during hydration; mounts right after. Its ref and other attributes go to
+    the portal's own div; the theme's attributes on it (data-sg-*, lang) stay the portal's. */
+export type PortalProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & { children: ReactNode };
+export const Portal = /* @__PURE__ */ forwardRef<HTMLDivElement, PortalProps>(function Portal({ children, className, style, ...rest }, ref) {
   /* one per opening: an overlay renders its portal while it is shown (and through its exit), so the next opening is a
      new portal; Activity hiding it keeps it, so the opening keeps its place */
   const parent = useContext(PortalOrder), shared = useContext(SharedPortalOrder);
@@ -221,6 +223,8 @@ export function Portal({ children, className }: { children: ReactNode; className
   const order = shared ?? mine;
   /* the portal's place among the layers, and in <body>, follows its opening (core places it as its layers come) */
   const own = useCallback((el: HTMLDivElement | null) => { if (el) setLayerOrder(el, order); }, [order]);
+  /* the app's ref too (the portal's div), kept the same across renders so the layer order is set once */
+  const hostRef = useMemo(() => mergeRefs(ref, own), [ref, own]);
   const t = useTheme();
   const motion = useMotion();
   const provided = useContext(ProvidedCtx);
@@ -233,13 +237,13 @@ export function Portal({ children, className }: { children: ReactNode; className
   const host = document.body;
   return createPortal(
     provided
-      ? <div ref={own} className={cx('sg-root sg-portal', t.reducedTransparency && 'sg-reduce-transparency', className)} data-sg-theme={t.name} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={String(t.reducedMotion)} data-sg-reduce-transparency={String(t.reducedTransparency)} data-sg-grooves={t.grooves} lang={lang} style={tokenStyle(t.tokens)}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>
+      ? <div {...rest} ref={hostRef} className={cx('sg-root sg-portal', t.reducedTransparency && 'sg-reduce-transparency', className)} data-sg-theme={t.name} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={String(t.reducedMotion)} data-sg-reduce-transparency={String(t.reducedTransparency)} data-sg-grooves={t.grooves} lang={lang} style={style ? { ...tokenStyle(t.tokens), ...style } : tokenStyle(t.tokens)}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>
       /* no theme above: the page's own settings and the system's apply (a default light, motion-on value would
          override prefers-color-scheme and prefers-reduced-motion) */
-      : <div ref={own} className={cx('sg-root sg-portal', className)} data-sg-motion={motion}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>,
+      : <div {...rest} ref={hostRef} className={cx('sg-root sg-portal', className)} data-sg-motion={motion} style={style}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>,
     host,
   );
-}
+});
 
 /* ================================================================================================ Glass */
 /* P (which declares `as`, each component in its own words) and the props of the element or component rendered */
@@ -297,9 +301,10 @@ export const Glass = /* @__PURE__ */ forwardRef(function Glass<E extends Element
 ) {
   const Comp = (as ?? 'div') as ElementType;
   const lightRef = useGlassLight(true, light);
+  const forwarded = useMergedRefs(ref, lightRef);
   return (
     <Comp
-      ref={mergeRefs(ref, lightRef)}
+      ref={forwarded}
       className={cx(glassClass(variant, pressable, level), className)}
       data-tint={tint ? '' : undefined}
       style={{ ...(tint ? { '--sg-tint': tint } : null), ...(radius ? { '--_radius': `var(--sg-radius-${radius})` } : null), ...style } as CSSProperties}
@@ -361,14 +366,16 @@ export const Stack = /* @__PURE__ */ forwardRef<HTMLDivElement, StackProps>(func
   return <Comp ref={ref} className={cx('sg-stack', direction === 'row' && 'sg-stack--row', className)} style={{ gap: space(gap), alignItems: align, justifyContent: justify, flexWrap: wrap ? 'wrap' : undefined, padding: space(padding), ...style }} {...rest} />;
 });
 
-export function Divider({ vertical, className, ...rest }: HTMLAttributes<HTMLHRElement> & {
+export type DividerProps = HTMLAttributes<HTMLHRElement> & {
   /** a vertical line between items in a row (aria-orientation vertical): a flex or grid row stretches it to the row's
       height; it is never shorter than the font size (1em), which is its height anywhere else */
   vertical?: boolean;
-}) {
-  return <hr className={cx('sg-divider', vertical && 'sg-divider--vertical', className)} aria-orientation={vertical ? 'vertical' : undefined} {...rest} />;
-}
+};
+export const Divider = /* @__PURE__ */ forwardRef<HTMLHRElement, DividerProps>(function Divider({ vertical, className, ...rest }, ref) {
+  return <hr ref={ref} className={cx('sg-divider', vertical && 'sg-divider--vertical', className)} aria-orientation={vertical ? 'vertical' : undefined} {...rest} />;
+});
 
-export function VisuallyHidden(props: HTMLAttributes<HTMLSpanElement>) {
-  return <span className="sg-visually-hidden" {...props} />;
-}
+/** Text for assistive technology only. An app's className is added to its own, which hides it. */
+export const VisuallyHidden = /* @__PURE__ */ forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpanElement>>(function VisuallyHidden({ className, ...rest }, ref) {
+  return <span ref={ref} className={cx('sg-visually-hidden', className)} {...rest} />;
+});

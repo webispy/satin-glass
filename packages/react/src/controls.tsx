@@ -1,7 +1,7 @@
 import {
-  Children, cloneElement, createContext, forwardRef, isValidElement, useCallback, useContext, useEffect, useRef, useState,
+  Children, cloneElement, createContext, forwardRef, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ComponentPropsWithRef, type ComponentType, type CSSProperties, type ElementType, type FocusEvent, type HTMLAttributes, type InputHTMLAttributes,
-  type KeyboardEvent, type MouseEvent, type MouseEventHandler, type ReactElement, type ReactNode, type Ref, type RefObject, type TextareaHTMLAttributes,
+  type KeyboardEvent, type MouseEvent, type MouseEventHandler, type ReactElement, type ReactNode, type Ref, type RefObject, type SVGProps, type TextareaHTMLAttributes,
 } from 'react';
 import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing } from '@satin-glass/core';
 import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
@@ -15,21 +15,25 @@ import { useMessages } from './messages';
 import { ClearIcon, MinusIcon, PlusIcon, SearchIcon, CloseIcon } from './icons';
 
 /* ================================================================================================ Spinner */
-export function Spinner({ size = 20, label, className, style }: {
+/* a progressbar with no value: its role, the absent value attributes and its size variable are its own; the name
+   comes from `label`, else an app's `aria-label`, else the built-in word */
+export type SpinnerProps = Omit<SVGProps<SVGSVGElement>, 'role' | 'children' | 'ref' | 'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax' | 'aria-valuetext'> & {
   /** diameter in px */
   size?: number;
   /** the accessible name (it is a progressbar with no value; default "Loading") */
   label?: string;
-  className?: string; style?: CSSProperties;
-}) {
+};
+export const Spinner = /* @__PURE__ */ forwardRef<SVGSVGElement, SpinnerProps>(function Spinner({ size = 20, label, className, style, 'aria-label': ariaLabel, ...props }, ref) {
   const words = useMessages();
+  /* a value from a caller the type does not check would make it a determinate progressbar: dropped */
+  const { 'aria-valuenow': _now, 'aria-valuemin': _min, 'aria-valuemax': _max, 'aria-valuetext': _text, ...rest } = props as typeof props & Record<'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax' | 'aria-valuetext', unknown>;
   return (
-    <svg className={cx('sg-spinner', className)} viewBox="0 0 24 24" role="progressbar" aria-label={label ?? words.loading} style={{ '--_s': `${size}px`, ...style } as CSSProperties}>
+    <svg ref={ref} viewBox="0 0 24 24" {...rest} className={cx('sg-spinner', className)} role="progressbar" aria-label={label ?? ariaLabel ?? words.loading} style={{ ...style, '--_s': `${size}px` } as CSSProperties}>
       <circle className="sg-spinner__track" cx="12" cy="12" r="9" />
       <circle cx="12" cy="12" r="9" strokeDasharray="18 100" />
     </svg>
   );
-}
+});
 
 /* ================================================================================================ Button */
 /** a button's look, from most to least emphasis: filled, tinted, glass (translucent, over content), neutral, plain (no
@@ -1276,7 +1280,7 @@ function renderedText(n: Node): string {
   };
   return walk(n).replace(/\s+/g, ' ').trim();
 }
-export function Badge({ children, tone = 'danger', dot, max = 99, label, appear, className, ...rest }: HTMLAttributes<HTMLSpanElement> & {
+export type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
   /** the colour */
   tone?: 'danger' | 'accent' | 'neutral';
   /** a small dot without the content; it has no text, so name it with `label` or say what it means elsewhere */
@@ -1295,7 +1299,8 @@ export function Badge({ children, tone = 'danger', dot, max = 99, label, appear,
       (for a standalone badge you know has just arrived); `false` never pops. Server-rendered badges never pop as they
       hydrate. With reduced motion, that entrance is a short fade and value changes are immediate */
   appear?: boolean;
-}) {
+};
+export const Badge = /* @__PURE__ */ forwardRef<HTMLSpanElement, BadgeProps>(function Badge({ children, tone = 'danger', dot, max = 99, label, appear, className, ...rest }, ref) {
   const shown = typeof children === 'number' && children > max ? `${max}+` : children;
   const el = useRef<HTMLSpanElement>(null);
   const slot = useBadgeSlot();
@@ -1343,19 +1348,21 @@ export function Badge({ children, tone = 'danger', dot, max = 99, label, appear,
   }, []);
   /* a name needs a role: aria-label on a plain span is ignored */
   const name = label ?? rest['aria-label'];
-  return <span ref={el} role={name ? 'img' : undefined} className={cx('sg-badge', tone !== 'danger' && `sg-badge--${tone}`, dot && 'sg-badge--dot', className)} {...rest} aria-label={name}>{dot ? null : shown}</span>;
-}
-export function BadgeAnchor({ badge, children }: {
+  const refs = useMemo(() => mergeRefs(ref, el), [ref]);
+  return <span ref={refs} role={name ? 'img' : undefined} className={cx('sg-badge', tone !== 'danger' && `sg-badge--${tone}`, dot && 'sg-badge--dot', className)} {...rest} aria-label={name}>{dot ? null : shown}</span>;
+});
+export type BadgeAnchorProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
   /** a Badge, pinned to the top-right corner of the children; one that arrives here after the anchor showed none
       pops in (see Badge's `appear`). A 2 px ring in the colour under it separates it from what it marks: the page
       background, or a card's surface inside a Card; elsewhere set `--sg-badge-ring` on a container to its background
       colour */
   badge: ReactNode;
   children: ReactNode;
-}) {
+};
+export const BadgeAnchor = /* @__PURE__ */ forwardRef<HTMLSpanElement, BadgeAnchorProps>(function BadgeAnchor({ badge, children, className, ...rest }, ref) {
   const history = useSlotHistory(badge);
-  return <span className="sg-badge-anchor">{children}<BadgeSlotProvider value={history}>{badge}</BadgeSlotProvider></span>;
-}
+  return <span ref={ref} {...rest} className={cx('sg-badge-anchor', className)}>{children}<BadgeSlotProvider value={history}>{badge}</BadgeSlotProvider></span>;
+});
 
 const AVATAR_HUES = ['iris', 'azure', 'teal', 'jade', 'amber', 'coral', 'rose', 'orchid'];
 export type AvatarProps = MarkAttributes & {
@@ -1390,7 +1397,8 @@ export const Avatar = /* @__PURE__ */ forwardRef<HTMLSpanElement, AvatarProps>(f
    by the count. +N is text, or a button when there is something to open (a list of everyone in a Popover). The
    portraits are flat and part from each other with a ring in the colour they sit on (--sg-avatar-ring, default the
    surface). Nothing moves: the roster is content. */
-export type AvatarGroupProps = {
+/* role="group" is its own; the name comes from aria-label, else `labels.group`, else the built-in words */
+export type AvatarGroupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
   /** <Avatar /> elements */
   children: ReactNode;
   /** how many portraits to show before +N (default 4) */
@@ -1405,7 +1413,7 @@ export type AvatarGroupProps = {
   'aria-label'?: string;
   className?: string; style?: CSSProperties;
 };
-export function AvatarGroup({ children, max = 4, total, size = 32, onMoreClick, labels, 'aria-label': ariaLabel, className, style }: AvatarGroupProps) {
+export const AvatarGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, AvatarGroupProps>(function AvatarGroup({ children, max = 4, total, size = 32, onMoreClick, labels, 'aria-label': ariaLabel, className, style, ...rest }, ref) {
   const portraits = Children.toArray(children).filter(isValidElement) as ReactElement<AvatarProps>[];
   const shown = portraits.slice(0, Math.max(0, Math.floor(Number.isFinite(max) ? max : 4)));
   const count = Math.max(Math.floor(Number.isFinite(total) ? total! : 0), portraits.length);
@@ -1415,7 +1423,7 @@ export function AvatarGroup({ children, max = 4, total, size = 32, onMoreClick, 
   /* the circle holds two digits; the name keeps the real count */
   const shownMore = hidden > 99 ? '99+' : `+${hidden}`;
   return (
-    <div role="group" aria-label={ariaLabel ?? labels?.group?.(count) ?? m.people(count)}
+    <div ref={ref} {...rest} role="group" aria-label={ariaLabel ?? labels?.group?.(count) ?? m.people(count)}
       className={cx('sg-avatar-group', className)} style={{ '--_s': `${size}px`, ...style } as CSSProperties}>
       {shown.map((a, i) => cloneElement(a, { key: a.key ?? i, size }))}
       {hidden > 0 && (onMoreClick
@@ -1425,7 +1433,7 @@ export function AvatarGroup({ children, max = 4, total, size = 32, onMoreClick, 
         : <span className="sg-avatar-group__more" role="img" aria-label={more}>{shownMore}</span>)}
     </div>
   );
-}
+});
 
 /* ================================================================================================ Card */
 type CardBase = {
@@ -1591,15 +1599,18 @@ export const Card = /* @__PURE__ */ forwardRef<HTMLElement, AnyCardProps>(functi
      HTMLElement), as before the branches: a ref to the exact element also fits */
   (p: CardProps & { ref?: Ref<HTMLElement> }): ReactElement | null;
 };
-/** A picture across the card, edge to edge. It is decorative unless given an `alt` (default ''). */
-export const CardMedia = (p: React.ImgHTMLAttributes<HTMLImageElement>) => <img className="sg-card__media" alt="" {...p} />;
+/** A picture across the card, edge to edge. It is decorative unless given an `alt` (default ''). An app's className is
+    added to its own. */
+export const CardMedia = /* @__PURE__ */ forwardRef<HTMLImageElement, React.ImgHTMLAttributes<HTMLImageElement>>(function CardMedia({ className, ...p }, ref) {
+  return <img ref={ref} alt="" {...p} className={cx('sg-card__media', className)} />;
+});
 /** The card's content, padded. Inside a button card it is a span (a button holds phrasing content only), elsewhere a
     div; it lays out the same either way. */
-export const CardBody = ({ className, ...p }: HTMLAttributes<HTMLElement>) => {
+export const CardBody = /* @__PURE__ */ forwardRef<HTMLElement, HTMLAttributes<HTMLElement>>(function CardBody({ className, ...p }, ref) {
   const inButton = useContext(CardInButton);
   const Tag = inButton ? 'span' : 'div';
-  return <Tag className={cx('sg-card__body', className)} {...p} />;
-};
+  return <Tag ref={ref as Ref<HTMLDivElement>} className={cx('sg-card__body', className)} {...p} />;
+});
 export type CardHeaderProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
   /** the card's heading (an h3 unless `level` says otherwise) */
   title: ReactNode;
@@ -1613,18 +1624,20 @@ export type CardHeaderProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
 /** A card's title row: what the card shows, and controls that change it. Put a CardBody below. For a link card or a
     card without an action; use `actions` only on a card without an action (a link card holds no other control, and a
     button card no heading). */
-export function CardHeader({ title, description, actions, level = 3, className, ...rest }: CardHeaderProps) {
+export const CardHeader = /* @__PURE__ */ forwardRef<HTMLDivElement, CardHeaderProps>(function CardHeader({ title, description, actions, level = 3, className, ...rest }, ref) {
   const H = `h${level}` as 'h3';
   return (
-    <div className={cx('sg-card__header', className)} {...rest}>
+    <div ref={ref} className={cx('sg-card__header', className)} {...rest}>
       <div className="sg-card__heading"><H className="sg-card__title">{title}</H>{description && <p className="sg-card__desc">{description}</p>}</div>
       {actions && <div className="sg-card__actions">{actions}</div>}
     </div>
   );
-}
+});
 
 /* ================================================================================================ Progress */
-export function Progress({ value, max = 100, size = 'md', label, className }: {
+/* its role and value attributes are its own (no aria-valuenow while indeterminate); the name comes from `label`, else
+   an app's aria-label, else the built-in word */
+export type ProgressProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'aria-valuemin' | 'aria-valuemax' | 'aria-valuenow'> & {
   /** progress from 0 to `max`; leave unset while the amount is not known (an indeterminate bar) */
   value?: number;
   /** the value at which it is complete */
@@ -1633,8 +1646,8 @@ export function Progress({ value, max = 100, size = 'md', label, className }: {
   size?: 'sm' | 'md';
   /** the accessible name: what is in progress (default "Progress") */
   label?: string;
-  className?: string;
-}) {
+};
+export const Progress = /* @__PURE__ */ forwardRef<HTMLDivElement, ProgressProps>(function Progress({ value, max = 100, size = 'md', label, className, 'aria-label': ariaLabel, ...rest }, ref) {
   const words = useMessages();
   const indeterminate = value === undefined;
   const p = indeterminate ? 0 : Math.min(1, Math.max(0, value / max));
@@ -1642,13 +1655,14 @@ export function Progress({ value, max = 100, size = 'md', label, className }: {
   /* a JS spring (smooth, of the personality) so frequent updates — a download ticking every 100 ms — keep their
      momentum instead of restarting a CSS transition from rest each time (which reads as stair-steps) */
   useSpringFollow(el, p, !indeterminate, (v) => bar.current?.style.setProperty('--_p', Math.min(1, Math.max(0, v)).toFixed(4)));
+  const refs = useMemo(() => mergeRefs(ref, el), [ref]);
   return (
-    <div ref={el} role="progressbar" aria-label={label ?? words.progress} aria-valuemin={0} aria-valuemax={max} aria-valuenow={indeterminate ? undefined : value}
+    <div ref={refs} {...rest} role="progressbar" aria-label={label ?? ariaLabel ?? words.progress} aria-valuemin={0} aria-valuemax={max} aria-valuenow={indeterminate ? undefined : value}
       className={cx('sg-progress', size === 'sm' && 'sg-progress--sm', indeterminate && 'sg-progress--indeterminate', className)}>
       <span ref={bar} className="sg-progress__bar" />
     </div>
   );
-}
+});
 
 /* ================================================================================================ Page control */
 export type PageControlProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {

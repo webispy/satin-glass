@@ -105,30 +105,6 @@
   ],
   "inherits": []
  },
- "Portal": {
-  "kind": "component",
-  "category": "foundation",
-  "description": "Renders its children into document.body, for a panel that must not be clipped or covered by the page around it. Inside a ThemeProvider it keeps the surrounding theme: scheme, contrast, motion personality, reduced transparency, reduced motion, groove style and language, and the nearest ThemeProvider's own `theme.tokens` (not an outer one's). Renders nothing on the server or during hydration; mounts right after.",
-  "props": [
-   {
-    "name": "children",
-    "type": "ReactNode",
-    "required": true,
-    "default": null,
-    "description": "The content.",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   }
-  ],
-  "inherits": []
- },
  "useGlassLight": {
   "kind": "hook",
   "category": "foundation",
@@ -157,36 +133,6 @@
      "description": "A callback ref: pass it as the element's `ref`."
     }
    }
-  ]
- },
- "Divider": {
-  "kind": "component",
-  "category": "foundation",
-  "description": "",
-  "props": [
-   {
-    "name": "vertical",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "A vertical line between items in a row (aria-orientation vertical): a flex or grid row stretches it to the row's height; it is never shorter than the font size (1em), which is its height anywhere else."
-   }
-  ],
-  "inherits": [
-   "AriaAttributes",
-   "DOMAttributes",
-   "HTMLAttributes"
-  ]
- },
- "VisuallyHidden": {
-  "kind": "component",
-  "category": "foundation",
-  "description": "",
-  "props": [],
-  "inherits": [
-   "AriaAttributes",
-   "DOMAttributes",
-   "HTMLAttributes"
   ]
  },
  "useTheme": {
@@ -245,6 +191,28 @@
     "required": false,
     "default": "createTheme()",
     "description": "The settings, made with createTheme; 'system' ones follow the user's OS preferences, and an unset `motion`, `grooves`, `locale` or `composerControlsOverflow` inherits from the provider outside."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "Portal": {
+  "kind": "component",
+  "category": "foundation",
+  "description": "",
+  "props": [
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The content.",
+    "common": true
    }
   ],
   "inherits": [
@@ -410,6 +378,40 @@
     "description": "The element to render (default 'div')."
    }
   ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "Divider": {
+  "kind": "component",
+  "category": "foundation",
+  "description": "",
+  "props": [
+   {
+    "name": "vertical",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "A vertical line between items in a row (aria-orientation vertical): a flex or grid row stretches it to the row's height; it is never shorter than the font size (1em), which is its height anywhere else."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "VisuallyHidden": {
+  "kind": "component",
+  "category": "foundation",
+  "description": "Text for assistive technology only. An app's className is added to its own, which hides it.",
+  "props": [],
   "inherits": [
    "AriaAttributes",
    "Attributes",
@@ -708,25 +710,15 @@
     "required": false,
     "default": null,
     "description": "The accessible name (it is a progressbar with no value; default \"Loading\")."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "RefAttributes",
+   "SVGAttributes"
+  ]
  },
  "Button": {
   "kind": "component",
@@ -847,11 +839,11 @@
     "description": "The colour: accent, danger for destructive actions, or neutral."
    },
    {
-    "name": "component",
-    "type": "ElementType",
+    "name": "target",
+    "type": "HTMLAttributeAnchorTarget",
     "required": false,
     "default": null,
-    "description": "Render as another element, e.g. a router link (default: 'a' when there is an `href`, else 'button')."
+    "description": "With `href`: where the link opens, e.g. '_blank' (add `rel=\"noopener\"` for another site)."
    },
    {
     "name": "href",
@@ -861,18 +853,18 @@
     "description": "The link target: the button is then a link (an `<a>`, unless `component` says otherwise)."
    },
    {
+    "name": "component",
+    "type": "ElementType",
+    "required": false,
+    "default": null,
+    "description": "Render as another element, e.g. a router link (default: 'a' when there is an `href`, else 'button')."
+   },
+   {
     "name": "download",
     "type": "string | boolean",
     "required": false,
     "default": null,
     "description": "With `href`: download the linked file instead of opening it, optionally under this name."
-   },
-   {
-    "name": "target",
-    "type": "HTMLAttributeAnchorTarget",
-    "required": false,
-    "default": null,
-    "description": "With `href`: where the link opens, e.g. '_blank' (add `rel=\"noopener\"` for another site)."
    },
    {
     "name": "size",
@@ -1592,8 +1584,10 @@
   ],
   "inherits": [
    "AriaAttributes",
+   "Attributes",
    "DOMAttributes",
-   "HTMLAttributes"
+   "HTMLAttributes",
+   "RefAttributes"
   ]
  },
  "BadgeAnchor": {
@@ -1617,7 +1611,13 @@
     "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "StatusDot": {
   "kind": "component",
@@ -1720,6 +1720,29 @@
   "description": "",
   "props": [
    {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Defines a string value that labels the current element."
+   },
+   {
     "name": "children",
     "type": "ReactNode",
     "required": true,
@@ -1761,33 +1784,15 @@
     "default": null,
     "description": "Text the component writes itself (names for assistive technology, button text…), for translation; by default in English, or Korean under a Korean locale.",
     "common": true
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Progress": {
   "kind": "component",
@@ -1821,17 +1826,15 @@
     "required": false,
     "default": null,
     "description": "The accessible name: what is in progress (default \"Progress\")."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "PageControl": {
   "kind": "component",
@@ -2180,13 +2183,15 @@
  "CardMedia": {
   "kind": "component",
   "category": "layout",
-  "description": "A picture across the card, edge to edge. It is decorative unless given an `alt` (default '').",
+  "description": "A picture across the card, edge to edge. It is decorative unless given an `alt` (default ''). An app's className is added to its own.",
   "props": [],
   "inherits": [
    "AriaAttributes",
+   "Attributes",
    "DOMAttributes",
    "HTMLAttributes",
-   "ImgHTMLAttributes"
+   "ImgHTMLAttributes",
+   "RefAttributes"
   ]
  },
  "CardBody": {
@@ -2196,8 +2201,10 @@
   "props": [],
   "inherits": [
    "AriaAttributes",
+   "Attributes",
    "DOMAttributes",
-   "HTMLAttributes"
+   "HTMLAttributes",
+   "RefAttributes"
   ]
  },
  "CardHeader": {
@@ -2236,8 +2243,10 @@
   ],
   "inherits": [
    "AriaAttributes",
+   "Attributes",
    "DOMAttributes",
-   "HTMLAttributes"
+   "HTMLAttributes",
+   "RefAttributes"
   ]
  },
  "ListSection": {
@@ -2523,22 +2532,6 @@
   "description": "",
   "props": [
    {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
-   },
-   {
     "name": "variant",
     "type": "\"circle\" | \"rect\" | \"text\"",
     "required": false,
@@ -2581,7 +2574,13 @@
     "description": "The diameter in px (default 40). Only with `variant=\"circle\"`."
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "MediaViewer": {
   "kind": "component",
@@ -4326,12 +4325,11 @@
     "common": true
    },
    {
-    "name": "value",
-    "type": "Date | null",
+    "name": "max",
+    "type": "Date",
     "required": false,
     "default": null,
-    "description": "The current value (controlled). Use with `onChange`.",
-    "common": true
+    "description": "The latest day that can be chosen; later days are disabled, and the keyboard, the month buttons and the year grid stop there."
    },
    {
     "name": "min",
@@ -4341,11 +4339,12 @@
     "description": "The earliest day that can be chosen; earlier days are disabled, and the keyboard, the month buttons and the year grid stop there."
    },
    {
-    "name": "max",
-    "type": "Date",
+    "name": "value",
+    "type": "Date | null",
     "required": false,
     "default": null,
-    "description": "The latest day that can be chosen; later days are disabled, and the keyboard, the month buttons and the year grid stop there."
+    "description": "The current value (controlled). Use with `onChange`.",
+    "common": true
    },
    {
     "name": "locale",
@@ -4552,18 +4551,18 @@
     "common": true
    },
    {
-    "name": "min",
-    "type": "Date",
-    "required": false,
-    "default": null,
-    "description": "The earliest day that can be chosen; earlier days are disabled, and the keyboard, the month buttons and the year grid stop there."
-   },
-   {
     "name": "max",
     "type": "Date",
     "required": false,
     "default": null,
     "description": "The latest day that can be chosen; later days are disabled, and the keyboard, the month buttons and the year grid stop there."
+   },
+   {
+    "name": "min",
+    "type": "Date",
+    "required": false,
+    "default": null,
+    "description": "The earliest day that can be chosen; earlier days are disabled, and the keyboard, the month buttons and the year grid stop there."
    },
    {
     "name": "locale",
@@ -4699,6 +4698,20 @@
     "description": "Called when both days are chosen."
    },
    {
+    "name": "max",
+    "type": "Date",
+    "required": false,
+    "default": null,
+    "description": "The latest day that can be chosen; later days are disabled, and the keyboard, the month buttons and the year grid stop there."
+   },
+   {
+    "name": "min",
+    "type": "Date",
+    "required": false,
+    "default": null,
+    "description": "The earliest day that can be chosen; earlier days are disabled, and the keyboard, the month buttons and the year grid stop there."
+   },
+   {
     "name": "labels",
     "type": "{ start?: string; end?: string; }",
     "required": false,
@@ -4712,20 +4725,6 @@
     "default": null,
     "description": "The current value (controlled). Use with `onChange`.",
     "common": true
-   },
-   {
-    "name": "min",
-    "type": "Date",
-    "required": false,
-    "default": null,
-    "description": "The earliest day that can be chosen; earlier days are disabled, and the keyboard, the month buttons and the year grid stop there."
-   },
-   {
-    "name": "max",
-    "type": "Date",
-    "required": false,
-    "default": null,
-    "description": "The latest day that can be chosen; later days are disabled, and the keyboard, the month buttons and the year grid stop there."
    },
    {
     "name": "maxLength",
@@ -6391,6 +6390,22 @@
   "description": "An inline message in the flow of the page. Dismissing folds it away (the content below closes the gap).",
   "props": [
    {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   },
+   {
     "name": "tone",
     "type": "\"neutral\" | \"danger\" | \"success\" | \"info\" | \"warning\"",
     "required": false,
@@ -6446,7 +6461,21 @@
     "required": false,
     "default": null,
     "description": "Announce it when it appears (role alert for danger/warning, status otherwise)."
-   },
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "EmptyState": {
+  "kind": "component",
+  "category": "feedback",
+  "description": "What to show where content would be: what is missing and what to do about it.",
+  "props": [
    {
     "name": "className",
     "type": "string",
@@ -6462,15 +6491,7 @@
     "default": null,
     "description": "Inline styles for the root element.",
     "common": true
-   }
-  ],
-  "inherits": []
- },
- "EmptyState": {
-  "kind": "component",
-  "category": "feedback",
-  "description": "What to show where content would be: what is missing and what to do about it.",
-  "props": [
+   },
    {
     "name": "icon",
     "type": "ReactNode",
@@ -6512,25 +6533,15 @@
     "required": false,
     "default": "'md'",
     "description": "'sm': less padding, for an empty state inside a table or a card."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Tag": {
   "kind": "component",
@@ -6569,8 +6580,38 @@
   ],
   "inherits": [
    "AriaAttributes",
+   "Attributes",
    "DOMAttributes",
-   "HTMLAttributes"
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "StreamingCaret": {
+  "kind": "component",
+  "category": "feedback",
+  "description": "The end of an answer that is still arriving: put it at the last inline point of what has been rendered (inside the last paragraph or list item, after a final link rather than in it, or in a paragraph of its own after a block such as a code block or a table), always inside a block of text, not directly in a flex or grid container. It takes no room, so text does not move and the height does not change when it comes or goes; an answer with nothing in it yet keeps its pending line itself (`min-height: 1lh`). It is hidden from assistive technology and from copied text.",
+  "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the mark."
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the mark."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
   ]
  },
  "StreamStatus": {
@@ -6607,30 +6648,11 @@
     "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
    }
   ],
-  "inherits": []
- },
- "StreamingCaret": {
-  "kind": "component",
-  "category": "feedback",
-  "description": "The end of an answer that is still arriving: put it at the last inline point of what has been rendered (inside the last paragraph or list item, after a final link rather than in it, or in a paragraph of its own after a block such as a code block or a table), always inside a block of text, not directly in a flex or grid container. It takes no room, so text does not move and the height does not change when it comes or goes; an answer with nothing in it yet keeps its pending line itself (`min-height: 1lh`). It is hidden from assistive technology and from copied text.",
-  "props": [
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the mark."
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the mark."
-   }
-  ],
   "inherits": [
+   "AriaAttributes",
    "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
    "RefAttributes"
   ]
  },
@@ -7390,18 +7412,18 @@
     "description": "Keys above the plot that hide and show series (with two or more)."
    },
    {
-    "name": "locale",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "BCP 47 locale for the default number formats and the words the chart writes (default: the ThemeProvider's `locale`, else 'en-US')."
-   },
-   {
     "name": "x",
     "type": "string",
     "required": true,
     "default": null,
     "description": "Key of the x label in each datum."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "BCP 47 locale for the default number formats and the words the chart writes (default: the ThemeProvider's `locale`, else 'en-US')."
    },
    {
     "name": "series",
@@ -7748,6 +7770,22 @@
   "description": "",
   "props": [
    {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   },
+   {
     "name": "label",
     "type": "ReactNode",
     "required": true,
@@ -7816,25 +7854,15 @@
     "required": false,
     "default": "{}",
     "description": "Spoken words for the direction (default: Up / Down / No change, in Korean for a Korean locale)."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "KeyValueList": {
   "kind": "component",
@@ -9578,6 +9606,22 @@
   "description": "",
   "props": [
    {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   },
+   {
     "name": "value",
     "type": "number",
     "required": true,
@@ -9675,25 +9719,15 @@
     "default": null,
     "description": "Text the component writes itself (names for assistive technology, button text…), for translation; by default in English, or Korean under a Korean locale.",
     "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Tone": {
   "kind": "alias",
@@ -9913,6 +9947,11 @@
   "category": "foundation",
   "of": "ThemeProvider"
  },
+ "PortalProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "Portal"
+ },
  "GlassVariant": {
   "kind": "alias",
   "category": "foundation",
@@ -9939,6 +9978,11 @@
   "kind": "props",
   "category": "foundation",
   "of": "Stack"
+ },
+ "DividerProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "Divider"
  },
  "LinkProps": {
   "kind": "props",

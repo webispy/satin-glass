@@ -1,7 +1,7 @@
 /* Tooltip, Banner, EmptyState (0.3). */
 import {
-  cloneElement, isValidElement, useEffect, useRef, useState,
-  type CSSProperties, type ReactElement, type ReactNode, type Ref,
+  cloneElement, forwardRef, isValidElement, useEffect, useMemo, useRef, useState,
+  type CSSProperties, type HTMLAttributes, type ReactElement, type ReactNode, type Ref,
 } from 'react';
 import { animate, dirOf, easing, fade, focusables, place, prefersReducedMotion, pushLayer, type Placement, timing } from '@satin-glass/core';
 import { cx, InTooltip, mergeRefs, refOf, useIsoLayoutEffect, usePresence, useStableId } from './utils';
@@ -124,7 +124,8 @@ export function Tooltip({ content, children, placement = 'top', delay = 500, dis
 }
 
 /* ================================================================================================ Banner */
-export type BannerProps = {
+/* with `live`, its role (alert or status) is its own; without, an app's role goes through */
+export type BannerProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'children'> & {
   /** the colour and the default icon */
   tone?: 'info' | 'success' | 'warning' | 'danger' | 'neutral';
   /** a bold first line */
@@ -160,9 +161,10 @@ function giveFocus(d: HTMLElement) {
 const CLOSE = { response: 0.26, damping: 1 };
 
 /** An inline message in the flow of the page. Dismissing folds it away (the content below closes the gap). */
-export function Banner({ tone = 'info', title, children, icon, actions, onDismiss, dismissLabel: dismissProp, live, className, style }: BannerProps) {
+export const Banner = /* @__PURE__ */ forwardRef<HTMLDivElement, BannerProps>(function Banner({ tone = 'info', title, children, icon, actions, onDismiss, dismissLabel: dismissProp, live, className, style, role: appRole, ...rest }, ref) {
   const words = useMessages(), dismissLabel = dismissProp ?? words.dismiss;
   const el = useRef<HTMLDivElement>(null);
+  const refs = useMemo(() => mergeRefs(ref, el), [ref]);
   const [gone, setGone] = useState(false);
   /* once only: a second click during the fade must not call onDismiss again */
   const leaving = useRef(false);
@@ -204,9 +206,9 @@ export function Banner({ tone = 'info', title, children, icon, actions, onDismis
       .then(done, done);
   };
   if (gone) return null;
-  const role = live ? (tone === 'danger' || tone === 'warning' ? 'alert' : 'status') : undefined;
+  const role = live ? (tone === 'danger' || tone === 'warning' ? 'alert' : 'status') : appRole;
   return (
-    <div ref={el} role={role} className={cx('sg-banner', `sg-banner--${tone}`, className)} style={style}>
+    <div ref={refs} {...rest} role={role} className={cx('sg-banner', `sg-banner--${tone}`, className)} style={style}>
       {icon !== false && <span className="sg-banner__icon" aria-hidden="true">{icon ?? TONE_ICON[tone]}</span>}
       {/* text and actions share a box whose width decides when the actions drop below the text */}
       <div className="sg-banner__main">
@@ -219,10 +221,10 @@ export function Banner({ tone = 'info', title, children, icon, actions, onDismis
       {onDismiss && <IconButton className="sg-banner__close" size="sm" icon={<CloseIcon />} label={dismissLabel} onClick={dismiss} />}
     </div>
   );
-}
+});
 
 /* ================================================================================================ EmptyState */
-export type EmptyStateProps = {
+export type EmptyStateProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'children'> & {
   /** a large icon above the title (decorative) */
   icon?: ReactNode;
   /** what is missing: "No results" */
@@ -242,14 +244,14 @@ export type EmptyStateProps = {
 };
 
 /** What to show where content would be: what is missing and what to do about it. */
-export function EmptyState({ icon, title, level, description, actions, size = 'md', className, style }: EmptyStateProps) {
+export const EmptyState = /* @__PURE__ */ forwardRef<HTMLDivElement, EmptyStateProps>(function EmptyState({ icon, title, level, description, actions, size = 'md', className, ...rest }, ref) {
   const T = level ? (`h${level}` as 'h2') : 'div';
   return (
-    <div className={cx('sg-empty', size === 'sm' && 'sg-empty--sm', className)} style={style}>
+    <div ref={ref} {...rest} className={cx('sg-empty', size === 'sm' && 'sg-empty--sm', className)}>
       {icon && <div className="sg-empty__icon" aria-hidden="true">{icon}</div>}
       <T className="sg-empty__title">{title}</T>
       {description && <div className="sg-empty__desc">{description}</div>}
       {actions && <div className="sg-empty__actions">{actions}</div>}
     </div>
   );
-}
+});

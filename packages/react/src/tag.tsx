@@ -2,7 +2,7 @@
    Chips are what you press; a tag only says something. Colour backs up the words, never replaces them. Long text
    ends in an ellipsis within the space the tag is given, as in a chip, and the icon keeps its size; the full text
    stays in the DOM. */
-import type { HTMLAttributes, ReactNode } from 'react';
+import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, type Tone } from './utils';
 
 export type TagProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
@@ -17,6 +17,6 @@ export type TagProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
       holding several SVGs) keeps its layers' own sizes */
   icon?: ReactNode;
 };
-export function Tag({ children, tone = 'neutral', variant = 'soft', icon, className, ...rest }: TagProps) {
-  return <span className={cx('sg-tag', variant === 'outline' && 'sg-tag--outline', className)} data-tone={tone} {...rest}>{icon}<span className="sg-tag__label">{children}</span></span>;
-}
+export const Tag = /* @__PURE__ */ forwardRef<HTMLSpanElement, TagProps>(function Tag({ children, tone = 'neutral', variant = 'soft', icon, className, ...rest }, ref) {
+  return <span ref={ref} className={cx('sg-tag', variant === 'outline' && 'sg-tag--outline', className)} data-tone={tone} {...rest}>{icon}<span className="sg-tag__label">{children}</span></span>;
+});
