@@ -1061,8 +1061,8 @@
     "name": "step",
     "type": "number",
     "required": false,
-    "default": "1",
-    "description": "The value moves in multiples of this from `min` (arrow keys move one step; Page Up / Down a tenth of the range)."
+    "default": null,
+    "description": "The value moves in multiples of this from `min` (arrow keys move one step; Page Up / Down a tenth of the range). Only a positive finite number is used; any other is treated as 1 (default 1)."
    },
    {
     "name": "disabled",
@@ -1129,21 +1129,21 @@
     "type": "number",
     "required": false,
     "default": "-Infinity",
-    "description": "The lowest value; the − button is disabled there (default: no limit)."
+    "description": "The lowest value; the − button is disabled there, and a lower `value` or `defaultValue` shows as `min` (default: no limit)."
    },
    {
     "name": "max",
     "type": "number",
     "required": false,
     "default": "Infinity",
-    "description": "The highest value; the + button is disabled there (default: no limit)."
+    "description": "The highest value; the + button is disabled there, and a higher `value` or `defaultValue` shows as `max` (default: no limit)."
    },
    {
     "name": "step",
     "type": "number",
     "required": false,
-    "default": "1",
-    "description": "How much one press adds or takes away; holding a button repeats it."
+    "default": null,
+    "description": "How much one press adds or takes away; holding a button repeats it. Only a positive finite number is used; any other is treated as 1 (default 1)."
    },
    {
     "name": "format",

@@ -85,6 +85,21 @@ describe('Slider', () => {
       expect(s.style.getPropertyValue('--_pos')).toBe('0.00px');   /* 50 on 50..150 is the start (100px before) */
     } finally { globalThis.ResizeObserver = RO; }
   });
+  it('a step that is not a positive finite number is treated as 1: the keys still move it and the value stays a number (#395, L3)', () => {
+    const { rerender } = render(<Slider aria-label="x" defaultValue={5} min={0} max={10} step={0} />);
+    const s = screen.getByRole('slider');
+    fireEvent.keyDown(s, { key: 'ArrowRight' });
+    expect(s.getAttribute('aria-valuenow')).toBe('6');
+    rerender(<Slider aria-label="x" defaultValue={5} min={0} max={10} step={-2} />);
+    fireEvent.keyDown(s, { key: 'ArrowLeft' });
+    expect(s.getAttribute('aria-valuenow')).toBe('5');
+    rerender(<Slider aria-label="x" defaultValue={5} min={0} max={10} step={NaN} />);
+    fireEvent.keyDown(s, { key: 'PageUp' });
+    expect(s.getAttribute('aria-valuenow')).toBe('6');
+    rerender(<Slider aria-label="x" defaultValue={5} min={0} max={10} step={Infinity} />);
+    fireEvent.keyDown(s, { key: 'ArrowRight' });
+    expect(s.getAttribute('aria-valuenow')).toBe('7');
+  });
   it('calls the latest onChangeEnd after a drag', () => {
     const first = vi.fn(), latest = vi.fn();
     const { rerender } = render(<Slider aria-label="x" defaultValue={30} onChangeEnd={first} />);
@@ -98,6 +113,26 @@ describe('Slider', () => {
 });
 
 describe('Stepper', () => {
+  const shown = () => document.querySelector('.sg-stepper__value > [data-roll], .sg-stepper__value > span:last-child')!.textContent;
+  it('a value or defaultValue outside min..max shows as the nearest limit, and steps from there (#395, L3)', () => {
+    const { unmount } = render(<Stepper label="n" min={1} max={5} />);
+    expect(shown()).toBe('1');
+    expect((screen.getByRole('button', { name: 'Decrease n' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Increase n' }), { detail: 0 });
+    expect(shown()).toBe('2');
+    unmount();
+    const change = vi.fn();
+    render(<Stepper label="m" value={9} max={5} onChange={change} />);
+    expect(shown()).toBe('5');
+    expect((screen.getByRole('button', { name: 'Increase m' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease m' }), { detail: 0 });
+    expect(change).toHaveBeenCalledWith(4);
+  });
+  it('a step that is not a positive finite number is treated as 1 (#395, L3)', () => {
+    render(<Stepper label="n" step={0} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Increase n' }), { detail: 0 });
+    expect(shown()).toBe('1');
+  });
   it('press and hold ends where the release is; a tap and a keyboard click step once', () => {
     vi.useFakeTimers();
     render(<Stepper label="n" defaultValue={0} />);
