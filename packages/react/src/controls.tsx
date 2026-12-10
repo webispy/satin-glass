@@ -390,7 +390,8 @@ export type SliderProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'def
   min?: number;
   /** the highest value, at the end of the track */
   max?: number;
-  /** the value moves in multiples of this from `min` (arrow keys move one step; Page Up / Down a tenth of the range) */
+  /** the value moves in multiples of this from `min` (arrow keys move one step; Page Up / Down a tenth of the range).
+      Only a positive finite number is used; any other is treated as 1 (default 1) */
   step?: number;
   disabled?: boolean;
   /** text in the bubble and for screen readers */
@@ -399,11 +400,16 @@ export type SliderProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'def
   showValue?: boolean;
 };
 
+/* a step that is not a positive finite number (0, negative, NaN, Infinity) is ignored, as a range input ignores it:
+   one step is 1. A step of 0 would make every value NaN (Slider) or a press do nothing (Stepper) */
+const validStep = (step: number | undefined) => (step !== undefined && Number.isFinite(step) && step > 0 ? step : 1);
+
 /* how long the value bubble stays after a key changes the value (long enough to read "31 km"; a held key keeps it) */
 const KEYED_BUBBLE_MS = 1000;
 export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(function Slider(
-  { value, min = 0, max = 100, defaultValue = min, onChange, onChangeEnd, step = 1, disabled, format = (v) => String(v), showValue = true, className, style, ...rest }, ref,
+  { value, min = 0, max = 100, defaultValue = min, onChange, onChangeEnd, step: stepProp, disabled, format = (v) => String(v), showValue = true, className, style, ...rest }, ref,
 ) {
+  const step = validStep(stepProp);
   const [given, setV] = useControllable(value, defaultValue, onChange);
   /* shown and announced within min..max, whatever was given (a value of 0 on a 10–20 track sits at 10) */
   const v = Math.min(max, Math.max(min, given));
@@ -596,20 +602,26 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
 /* ================================================================================================ Stepper */
 export type StepperProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> & {
   value?: number; defaultValue?: number; onChange?: (v: number) => void;
-  /** the lowest value; the − button is disabled there (default: no limit) */
+  /** the lowest value; the − button is disabled there, and a lower `value` or `defaultValue` shows as `min`
+      (default: no limit) */
   min?: number;
-  /** the highest value; the + button is disabled there (default: no limit) */
+  /** the highest value; the + button is disabled there, and a higher `value` or `defaultValue` shows as `max`
+      (default: no limit) */
   max?: number;
-  /** how much one press adds or takes away; holding a button repeats it */
+  /** how much one press adds or takes away; holding a button repeats it. Only a positive finite number is used; any
+      other is treated as 1 (default 1) */
   step?: number;
   /** how the value is shown, e.g. with a unit (default: the number) */
   format?: (v: number) => ReactNode;
   /** names the group and the buttons for assistive technology ("Decrease {label}", "Increase {label}"; default "Value") */
   label?: string;
 };
-export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(function Stepper({ value, defaultValue = 0, onChange, min = -Infinity, max = Infinity, step = 1, format = (v) => v, label: labelProp, className, ...rest }, ref) {
-  const m = useMessages(), label = labelProp ?? m.value;
-  const [v, setV] = useControllable(value, defaultValue, onChange);
+export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(function Stepper({ value, defaultValue = 0, onChange, min = -Infinity, max = Infinity, step: stepProp, format = (v) => v, label: labelProp, className, ...rest }, ref) {
+  const m = useMessages(), label = labelProp ?? m.value, step = validStep(stepProp);
+  const [given, setV] = useControllable(value, defaultValue, onChange);
+  /* kept within min..max when it is shown, announced and stepped from, whatever was given (as in Slider): a default
+     of 0 with a min of 1 shows 1 */
+  const v = Math.min(max, Math.max(min, given));
   const vr = useRef(v); vr.current = v;            /* latest value, for hold-to-repeat */
   /* direction of the last change, for the roll: up when increasing, down when decreasing */
   /* odometer: the new number rolls in from the side it came from, the old one rolls out the other way */
