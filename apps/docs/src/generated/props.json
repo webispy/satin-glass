@@ -4428,6 +4428,13 @@
     "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a date\" (\"날짜 선택\" in Korean). The field's button is named by the name, then the date or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Select a date\")."
    },
    {
+    "name": "labelLang",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The language of `label` and `aria-label` when they are not in the picker's language: words a user or an agent wrote, such as a label in Korean on a page in English. Set as `lang` on the label, on the name read from them and on the open panel when they name it; the panel's own words (the calendar's) keep the picker's language. Left out, they are read in the picker's language, like everything else in it. A BCP 47 tag, such as 'ko'."
+   },
+   {
     "name": "disabled",
     "type": "boolean",
     "required": false,
@@ -4813,6 +4820,13 @@
     "required": false,
     "default": null,
     "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose dates\" (\"기간 선택\" in Korean). The field's button is named by the name, then the range or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Choose dates\")."
+   },
+   {
+    "name": "labelLang",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The language of `label` and `aria-label` when they are not in the picker's language: words a user or an agent wrote, such as a label in Korean on a page in English. Set as `lang` on the label, on the name read from them and on the open panel when they name it; the panel's own words (the calendar's) keep the picker's language. Left out, they are read in the picker's language, like everything else in it. A BCP 47 tag, such as 'ko'."
    },
    {
     "name": "months",
@@ -5275,6 +5289,13 @@
     "required": false,
     "default": null,
     "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a time\" (\"시간 선택\" in Korean). The field's button is named by the name, then the time or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Select a time\")."
+   },
+   {
+    "name": "labelLang",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The language of `label` and `aria-label` when they are not in the picker's language: words a user or an agent wrote, such as a label in Korean on a page in English. Set as `lang` on the label, on the name read from them and on the open panel when they name it; the panel's own words (the wheels', the buttons') keep the picker's language. Left out, they are read in the picker's language, like everything else in it. A BCP 47 tag, such as 'ko'."
    },
    {
     "name": "name",
@@ -10325,6 +10346,13 @@
     "required": false,
     "default": null,
     "description": "A line shown under the item."
+   },
+   {
+    "name": "lang",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The language of `alt` and `caption` when it is not the viewer's: words a user or an agent wrote. Set as `lang` on the photo (or on the text read for a rendered item) and on the caption; the viewer's own words keep the viewer's language. Content drawn by `render` sets its own. A BCP 47 tag, such as 'ko'."
    },
    {
     "name": "width",

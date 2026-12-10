@@ -10,7 +10,7 @@
    end when it is picked, which the end day then takes (stretch, then stick). */
 import { createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, type Placement, timing } from '@satin-glass/core';
-import { cx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { cx, LangCtx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -818,6 +818,11 @@ export type DatePickerProps = Omit<CalendarProps, 'autoFocus' | 'className' | 's
       shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone
       ("Select a date") */
   'aria-label'?: string;
+  /** the language of `label` and `aria-label` when they are not in the picker's language: words a user or an agent
+      wrote, such as a label in Korean on a page in English. Set as `lang` on the label, on the name read from them and
+      on the open panel when they name it; the panel's own words (the calendar's) keep the picker's language. Left out, they
+      are read in the picker's language, like everything else in it. A BCP 47 tag, such as 'ko' */
+  labelLang?: string;
   disabled?: boolean;
   /** submits yyyy-mm-dd with forms */
   name?: string;
@@ -843,7 +848,7 @@ const CalendarIcon = () => (
 /** A field that opens a Calendar in an anchored panel; choosing a day closes it and returns focus to the field. Tab
     past the panel's last stop, or Shift+Tab before its first, closes it and goes on from the field, as from a popover. */
 export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
-  { value, defaultValue = null, onChange, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, id, className, style, 'aria-label': ariaLabel, ...calendar }, ref,
+  { value, defaultValue = null, onChange, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, id, className, style, 'aria-label': ariaLabel, labelLang, ...calendar }, ref,
 ) {
   const [v, setV, resetV] = useDayValue(value, defaultValue, onChange as (d: Date | null) => void);
   const [open, setOpen] = useState(false);
@@ -872,13 +877,14 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
   /* a button cannot say it is required (aria-required): its description does */
   const describedBy = cx(help ? `${fid}-help` : undefined, required ? `${fid}-req` : undefined) || undefined;
-  const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label);
-  const n = pickerName(fid, label, ariaLabel, t.choose, v != null, placeholder);
+  const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label), inherited = useContext(LangCtx);
+  const n = pickerName(fid, label, ariaLabel, t.choose, v != null, placeholder, labelLang, localeProp, inherited);
+  const names = n.panel(drawn);
   return (
     <>
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
-        {label && <span ref={labelEl} id={n.labelId} className="sg-field__label">{label}</span>}
-        {n.own !== null && <span id={n.nameId} hidden>{n.own}</span>}
+        {label && <span ref={labelEl} id={n.labelId} className="sg-field__label" lang={labelLang}>{label}</span>}
+        {n.own !== null && <span id={n.nameId} hidden lang={n.ownLang}>{n.own}</span>}
         <button ref={mergeRefs(ref, trigger)} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={describedBy}
@@ -894,8 +900,8 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
       {formNodes}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
-            <div data-sg-content>
+          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...names.attrs} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
+            <div data-sg-content {...names.content}>
               <Calendar {...calendar} locale={locale} value={v} onChange={(d) => { setV(d); setOpen(false); }} />
             </div>
           </div>
@@ -1053,6 +1059,11 @@ export type DateRangePickerProps = Omit<RangeCalendarProps, 'status' | 'onPartia
       shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone
       ("Choose dates") */
   'aria-label'?: string;
+  /** the language of `label` and `aria-label` when they are not in the picker's language: words a user or an agent
+      wrote, such as a label in Korean on a page in English. Set as `lang` on the label, on the name read from them and
+      on the open panel when they name it; the panel's own words (the calendar's) keep the picker's language. Left out, they
+      are read in the picker's language, like everything else in it. A BCP 47 tag, such as 'ko' */
+  labelLang?: string;
   /** how many months the panel shows side by side: 1 (default) or 2; two need a window at least 632 px wide, and with
       less room, or when `min` and `max` are in the same month, one is shown */
   months?: 1 | 2;
@@ -1078,7 +1089,7 @@ export type DateRangePickerProps = Omit<RangeCalendarProps, 'status' | 'onPartia
     out of the panel (past its last stop, or Shift+Tab before its first, as from a popover) before then leaves the
     range as it was. */
 export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DateRangePickerProps>(function DateRangePicker(
-  { value, defaultValue = null, onChange, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, unit = 'days', id, className, style, 'aria-label': ariaLabel, ...range }, ref,
+  { value, defaultValue = null, onChange, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, unit = 'days', id, className, style, 'aria-label': ariaLabel, labelLang, ...range }, ref,
 ) {
   const [v, setV, resetV] = useRangeValue(value, defaultValue, onChange as (r: DateRange | null) => void);
   const [open, setOpenNow] = useState(false);
@@ -1126,13 +1137,14 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
   /* a button cannot say it is required (aria-required): its description does */
   const describedBy = cx(help ? `${fid}-help` : undefined, required ? `${fid}-req` : undefined) || undefined;
-  const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label);
-  const n = pickerName(fid, label, ariaLabel, t.chooseRange, v != null, placeholder);
+  const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label), inherited = useContext(LangCtx);
+  const n = pickerName(fid, label, ariaLabel, t.chooseRange, v != null, placeholder, labelLang, localeProp, inherited);
+  const names = n.panel(drawn);
   return (
     <>
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
-        {label && <span ref={labelEl} id={n.labelId} className="sg-field__label">{label}</span>}
-        {n.own !== null && <span id={n.nameId} hidden>{n.own}</span>}
+        {label && <span ref={labelEl} id={n.labelId} className="sg-field__label" lang={labelLang}>{label}</span>}
+        {n.own !== null && <span id={n.nameId} hidden lang={n.ownLang}>{n.own}</span>}
         <button ref={mergeRefs(ref, trigger)} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={describedBy}
@@ -1149,8 +1161,8 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
       {formNodes}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
-            <div data-sg-content>
+          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...names.attrs} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
+            <div data-sg-content {...names.content}>
               <PanelMonths.Provider value={range.months === 2 && roomy ? 2 : 1}>
               <RangeCalendar {...range} unit={unit} locale={locale} value={v}
                 onChange={(r) => { setV(r); clearTimeout(closing.current); closing.current = window.setTimeout(() => setOpenNow(false), timing.closeAfterChoice); /* let the band fill before it closes */ }} />

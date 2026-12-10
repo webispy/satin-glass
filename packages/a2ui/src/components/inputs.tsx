@@ -3,7 +3,7 @@
    left it; a button its checks disable says why at once. */
 import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Checkbox, Chip, ChipGroup, ChoiceList, DatePicker, SegmentedControl, Radio, RadioGroup, SearchField, Slider, Stack, Text, TextField, TimePicker, VisuallyHidden } from '@satin-glass/react';
-import { fieldBox, grow, ids, InButtonContext, FieldScopeContext, pathsIn, resolvePaths, revealFields, useAgentName, useEnv, useFieldErrors, useSlot, type Rendered } from './shared';
+import { AgentLangContext, fieldBox, grow, ids, InButtonContext, FieldScopeContext, pathsIn, resolvePaths, revealFields, useAgentName, useEnv, useFieldErrors, useSlot, type Rendered } from './shared';
 import { checkText } from '../words';
 import { inPress } from '../urls';
 import { MAX_TEXT, safePattern } from '../patterns';
@@ -310,15 +310,19 @@ export function A2uiDateTimeInput(r: Rendered<{ value?: unknown; setValue?: (v: 
   };
   const dateLabel = both ? (label ?? env.words.date) : label;
   const timeLabel = both ? env.words.time : label;
+  /* the agent's words in the agent's language, in the field and in its portalled panel (#425): a single picker's label
+     and name are the agent's; of the two, only the date picker's label can be (the agent's name is the group's) */
+  const agentLang = useContext(AgentLangContext);
+  const dateLang = both ? (label ? agentLang : undefined) : agentLang, timeLang = both ? undefined : agentLang;
   /* a single picker carries the name, description and error itself (Satin's `error` links the message) */
   const single = { ...aria, error: fe.error, 'aria-describedby': described };
   return (
     <Stack ref={fe.host} gap={1} style={fieldBox(r, slot)} onFocus={fe.onFocus} onBlur={fe.onBlur}>
       <Stack direction="row" gap={2} wrap role={both ? 'group' : undefined} aria-label={both ? aria['aria-label'] ?? label : undefined}
         aria-describedby={both ? ids(described, fe.describedBy) : undefined} aria-invalid={both ? fe.invalid : undefined}>
-        {date && <DatePicker label={dateLabel} locale={env.locale} value={asDate(d) ?? null} min={boundDay(min)} max={boundDay(max)}
+        {date && <DatePicker label={dateLabel} labelLang={dateLang} locale={env.locale} value={asDate(d) ?? null} min={boundDay(min)} max={boundDay(max)}
           onChange={(x) => write({ date: isoDate(x) })} {...(both ? {} : single)} />}
-        {time && <TimePicker label={timeLabel} locale={env.locale} value={t || null} onChange={(x) => write({ time: x })} {...(date ? {} : single)} />}
+        {time && <TimePicker label={timeLabel} labelLang={timeLang} locale={env.locale} value={t || null} onChange={(x) => write({ time: x })} {...(date ? {} : single)} />}
       </Stack>
       {both && fe.message}{describe}
     </Stack>

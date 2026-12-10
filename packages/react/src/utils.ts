@@ -1,5 +1,10 @@
 import { createContext, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
 
+/* the locale some provider above set, if any: only a set one becomes `lang` (else the page's own lang stands).
+   ThemeProvider provides it and portals write it as `lang`; a part that sets another `lang` reads it to give its own
+   words their language back */
+export const LangCtx = /* @__PURE__ */ createContext<string | undefined>(undefined);
+
 export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 /** Semantic colours shared by tags, banners, meters, sparklines: one vocabulary across components. */
@@ -253,21 +258,36 @@ export const popupLabel = (label: unknown, labelId: string | undefined, fallback
    The panel is named in words, never by reference: the app's own aria-label (not blank), else the label's text (a JSX
    label's from useLabelText, in the browser, where alone the panel mounts), else the built-in
    words. A reference crashed Firefox's content process while DateRangePicker's panel was open (its status line is a
-   live region), and could not reach a label inside a shadow root from document.body either. */
-export function pickerName(fid: string, label: unknown, ariaLabel: string | undefined, fallback: string, shown: boolean, placeholder: unknown) {
+   live region), and could not reach a label inside a shadow root from document.body either. So a name in a language
+   other than the picker's (`labelLang`, #425) cannot be a referenced span with its own `lang`: its language goes on
+   the panel, and the panel's content is given its own language back. */
+export function pickerName(fid: string, label: unknown, ariaLabel: string | undefined, fallback: string, shown: boolean, placeholder: unknown,
+  labelLang: string | undefined, localeProp: string | undefined, inherited: string | undefined) {
   const mine = ariaLabel?.trim() ? ariaLabel : undefined;
   const labelId = label ? `${fid}-label` : undefined;
   const nameId = mine || !labelId ? `${fid}-name` : labelId, valueId = `${fid}-value`;
   const alone = !mine && !labelId && !shown && placeholder == null;   /* null too: the field then shows the default */
+  const own = nameId === labelId || alone ? null : mine ?? fallback;
   return {
     labelId, nameId, valueId,
     /* the text of the hidden span, or null when the visible label names the field or the placeholder alone does */
-    own: nameId === labelId || alone ? null : mine ?? fallback,
+    own,
+    /* its language: `labelLang` for the app's own words, not for the built-in ones (#425) */
+    ownLang: own !== null && own === mine ? labelLang : undefined,
     button: alone ? valueId : `${nameId} ${valueId}`,
-    /* `drawn`: a JSX label's text, from useLabelText */
-    panel: (drawn: string | undefined) => ({
-      'aria-label': mine ?? (!labelId ? fallback : (typeof label === 'string' ? label.trim() : drawn) || fallback),
-    }),
+    /* `drawn`: a JSX label's text, from useLabelText. The panel's name is read in the panel's language, so a name in
+       `labelLang` puts that on the panel, and gives its content the language it would have had (#425): the picker's
+       `locale`, else the one a provider set (the portal's), else the page's, read as the panel renders: an empty one
+       (no language given) is kept, as `lang=""`, so the content is not read in the name's. A built-in name keeps the
+       panel as it was */
+    panel: (drawn: string | undefined) => {
+      const authored = mine ?? (!labelId ? undefined : (typeof label === 'string' ? label.trim() : drawn) || undefined);
+      const lang = authored !== undefined && labelLang ? labelLang : undefined;
+      return {
+        attrs: { 'aria-label': authored ?? fallback, lang: lang ?? localeProp },
+        content: lang ? { lang: localeProp ?? inherited ?? (typeof document !== 'undefined' ? document.documentElement.lang : undefined) } : {},
+      };
+    },
   };
 }
 

@@ -134,6 +134,26 @@ describe('MediaViewer', () => {
     expect(screen.getByText('1 / 3')).toBeTruthy();
     expect(screen.getByText('첫 사진')).toBeTruthy();
   });
+  /* #425: an item's words in a language other than the viewer's own: on the photo, the text read for a rendered
+     item and the caption; the viewer's words, and an item without one, keep the page's */
+  it('gives each item\'s alt and caption its own language, as it is paged to', () => {
+    const own = [
+      { src: 'data:,a', alt: 'ポスター', caption: '春', lang: 'ja', width: 4, height: 3 },
+      { alt: 'drawn', caption: 'plain', width: 4, height: 3, render: () => <div /> },
+      { alt: '描画', caption: '夏', lang: 'ja', width: 4, height: 3, render: () => <div /> },
+    ];
+    function L() { const [i, setI] = useState(0); return <MediaViewer open onClose={() => {}} items={own} index={i} onIndexChange={setI} aria-label="Photos" />; }
+    render(<L />);
+    const dlg = screen.getByRole('dialog', { name: 'Photos' });
+    expect(dlg.hasAttribute('lang')).toBe(false);
+    expect(screen.getByAltText('ポスター').getAttribute('lang')).toBe('ja');
+    expect(screen.getByText('春').getAttribute('lang')).toBe('ja');
+    fireEvent.keyDown(dlg, { key: 'ArrowRight' });
+    expect(screen.getByText('plain').hasAttribute('lang')).toBe(false);
+    expect(screen.getByText('drawn').hasAttribute('lang')).toBe(false);
+    fireEvent.keyDown(dlg, { key: 'ArrowRight' });
+    expect([screen.getByText('描画').getAttribute('lang'), screen.getByText('夏').getAttribute('lang')]).toEqual(['ja', 'ja']);
+  });
   it('only the current slide is exposed; neighbours are rendered (preloaded) but hidden', () => {
     const { baseElement } = render(<T start={1} />);
     const slides = [...baseElement.querySelectorAll('[data-sg-slide]')];

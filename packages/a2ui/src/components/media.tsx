@@ -4,7 +4,7 @@
    neutral glyph, so an icon-only button stays visible, and is reported once. */
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { MediaViewer } from '@satin-glass/react';
-import { agentA11y, BODY_PAD, EdgeContext, grow, InButtonContext, InTriggerContext, useEnv, useHostSink, useSlot, type Rendered } from './shared';
+import { agentA11y, AgentLangContext, BODY_PAD, EdgeContext, grow, InButtonContext, InTriggerContext, useEnv, useHostSink, useSlot, type Rendered } from './shared';
 import { mediaUrl, type UrlUse } from '../urls';
 
 function useUrl(r: Rendered<unknown>, raw: unknown, use: Exclude<UrlUse, 'open'>) {
@@ -45,6 +45,9 @@ export function isCropped(box: { w: number; h: number }, natural: { w: number; h
     a dialog's trigger there is no second button: the press belongs to them. */
 function EdgeImage({ src, alt, edge, header, fit, pressable, onError }: { src: string; alt: string; edge: string; header: boolean; fit: CSSProperties['objectFit']; pressable: boolean; onError: () => void }) {
   const env = useEnv();
+  /* the viewer is portalled out of the surface: it is named in the session's words, and the photo's description
+     carries the agent's language itself (#425) */
+  const agentLang = useContext(AgentLangContext);
   const img = useRef<HTMLImageElement>(null), button = useRef<HTMLButtonElement>(null);
   const [cropped, setCropped] = useState(false), [open, setOpen] = useState(false), [focused, setFocused] = useState(false);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -96,8 +99,8 @@ function EdgeImage({ src, alt, edge, header, fit, pressable, onError }: { src: s
             cursor: typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches ? 'zoom-in' : undefined, outlineOffset: -3 }} />
       )}
       {pressable && (
-        <MediaViewer open={open} onClose={() => { setOpen(false); setHold(true); }} items={[{ src, alt, ...(size ? { width: size.w, height: size.h } : {}) }]} getOrigin={() => button.current}
-          aria-label={alt || env.words.wholeImage} labels={{ close: env.words.close }} />
+        <MediaViewer open={open} onClose={() => { setOpen(false); setHold(true); }} items={[{ src, alt, lang: agentLang, ...(size ? { width: size.w, height: size.h } : {}) }]} getOrigin={() => button.current}
+          aria-label={env.words.wholeImage} labels={{ close: env.words.close }} />
       )}
     </div>
   );

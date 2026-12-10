@@ -20,6 +20,10 @@ export type MediaItem = {
   alt: string;
   /** a line shown under the item */
   caption?: ReactNode;
+  /** the language of `alt` and `caption` when it is not the viewer's: words a user or an agent wrote. Set as `lang` on
+      the photo (or on the text read for a rendered item) and on the caption; the viewer's own words keep the viewer's
+      language. Content drawn by `render` sets its own. A BCP 47 tag, such as 'ko' */
+  lang?: string;
   /** natural size; read from the image when it loads if not given (render: defaults to 4:3) */
   width?: number;
   /** natural height, with `width` */
@@ -524,7 +528,7 @@ export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onI
                   <div className="sg-media__dismiss">
                     <div className="sg-media__frame" style={{ width: fw, height: fh }}>
                       {it.render ? it.render() : (
-                        <img src={it.src} alt={it.alt} draggable={false}
+                        <img src={it.src} alt={it.alt} lang={it.lang} draggable={false}
                           onLoad={(e) => { const im = e.currentTarget, k = it.src; if (!(it.width && it.height) && im.naturalWidth && k !== undefined && !sizes.current.has(k)) { sizes.current.set(k, [im.naturalWidth, im.naturalHeight]); setSized((v) => v + 1); } }} />
                       )}
                     </div>
@@ -545,8 +549,8 @@ export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onI
             <IconButton className="sg-media__nav sg-media__nav--next" variant="glass" icon={<ChevronRightIcon />} label={labels.next ?? words.next} disabled={at === n - 1} onClick={() => go(at + 1)} />
           </>
         )}
-        {item?.caption && <div className="sg-media__caption">{item.caption}</div>}
-        {item?.render && <span className="sg-visually-hidden">{item.alt}</span>}
+        {item?.caption && <div className="sg-media__caption" lang={item.lang}>{item.caption}</div>}
+        {item?.render && <span className="sg-visually-hidden" lang={item.lang}>{item.alt}</span>}
       </div>
     </Portal>
   );
