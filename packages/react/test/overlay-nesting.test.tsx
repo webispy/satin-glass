@@ -2614,7 +2614,7 @@ describe('nested overlays under Activity (#104)', () => {
     rerender(view('visible', false, false)); await act(async () => {});
     expect(document.activeElement).toBe(screen.getByText('B'));
   });
-  it('the same, B pressed without taking the focus (Safari): back to B (#358)', async () => {
+  it('the same, B pressed without taking the focus (Safari) and shown 3 s later: back to B (#358, #439)', async () => {
     const view = (mode: 'visible' | 'hidden', outer: boolean, inner: boolean) => <>
       <button>A</button><button>B</button>
       <Activity mode={mode}>
@@ -2631,9 +2631,13 @@ describe('nested overlays under Activity (#104)', () => {
     (document.activeElement as HTMLElement | null)?.blur();
     fireEvent.pointerDown(screen.getByText('B'));
     rerender(view('hidden', true, true)); await act(async () => {});
+    /* shown more than 3 s after that press: it was read as the Dialog opened again (#439) */
+    const real = performance.now.bind(performance);
+    const spy = vi.spyOn(performance, 'now').mockImplementation(() => real() + 3500);
     rerender(view('visible', true, true)); await act(async () => {});
     rerender(view('visible', true, false)); await act(async () => {});
     rerender(view('visible', false, false)); await act(async () => {});
+    spy.mockRestore();
     expect(document.activeElement).toBe(screen.getByText('B'));
   });
   it('both open at once from a button pressed inside a focused container (Safari): back to the button (#358 review)', async () => {

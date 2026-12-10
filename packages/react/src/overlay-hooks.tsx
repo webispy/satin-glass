@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useInsertionEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import {
   animate, bloomIn, bloomOut, canFocus, easing, prefersReducedMotion, timing, type SpringName, type SpringParams, dirOf,
-  focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, pastClosed, place, pushLayer, tabFrom, type Placement, viewRect, wayBackIn, closeHidden,
+  focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, pastClosed, place, pushLayer, tabFrom, type Placement, viewRect, wayBackIn, closeHidden, pressedNow, withPress,
 } from '@satin-glass/core';
 import { useIsoLayoutEffect, usePresence } from './utils';
 
@@ -328,6 +328,14 @@ type WayBack = { el: Element | null; to: () => Element | null; was: Element | nu
 const leaving = new Map<HTMLElement, WayBack>();
 /* the steps of the Tab being pressed now, each a panel, where it went from and which way (see useAnchoredPanel's tab) */
 const tabbing: { p: HTMLElement; from: HTMLElement; back: boolean }[] = [];
+/* what has the focus, or the control pressed a moment ago when nothing has it (<body>) or a container holding that
+   control has it: Safari leaves a clicked button unfocused (#439), as trapFocus's own opener reads it. `pressed`: the
+   control is that press */
+const focusedOrPressed = (): { el: Element | null; pressed: boolean } => {
+  const a = document.activeElement, p = pressedNow();
+  if (p && (!a || a === document.body || (p !== a && a.contains(p)))) return { el: p, pressed: true };
+  return { el: a, pressed: false };
+};
 /* A record counts only in the commit that left it. A panel taken down while shown leaves it in that commit, and it
    cannot outlive it: React runs a commit's passive effects (the panel's release) before it renders the next. One
    hidden by Suspense or Activity leaves it as it is hidden, and keeps it (no release runs while hidden); taken down in a
@@ -379,6 +387,8 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
   /* closed while its effects were taken down (an Activity hiding it): that opening is over, and is let go when shown
      again; opened again meanwhile, that is a new opening, from where the focus is now */
   const stale = useRef(false);
+  /* `from` is a control pressed (Safari, #439) rather than one that had the focus */
+  const fromPress = useRef(false);
   useInsertionEffect(() => {
     const opening = open && !wasOpen.current;
     wasOpen.current = open;
@@ -390,7 +400,7 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
     if (opening) release?.leaving?.(false);
     else if (!open && phase.current === 'exiting') release?.leaving?.(true);
     if (!open && hidden.current && phase.current === 'open') { stale.current = true; phase.current = 'idle'; }
-    if (!open) { from.current = undefined; pinned.current = false; }
+    if (!open) { from.current = undefined; fromPress.current = false; pinned.current = false; }
     /* opened while its effects are down (hidden, or mounted hidden): where the focus was then, unless it is on a
        control when shown (where the reader is as it appears, #291); not <body>, in the commit showing it or the one
        after, which mounts its contents, until it enters */
@@ -401,8 +411,24 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
       shownFrom.current = a && a !== document.body ? a : null;
       return;
     }
-    else if (!up.current && phase.current === 'idle') { from.current = document.activeElement; pinned.current = true; shownFrom.current = null; return; }
-    else if (phase.current === 'idle' || (phase.current === 'exiting' && opening)) from.current = document.activeElement;
+    /* opened again while hidden, nothing focused (Safari leaves a clicked button unfocused): the control pressed a
+       moment ago, read now, as its trap begins only when it is shown, perhaps once that press has gone stale (#439).
+       Not on a first mount, visible or hidden, where a press may have been for something else */
+    else if (!up.current && phase.current === 'idle') {
+      /* the press only in the commit that opens it: one in a later commit was for something else */
+      const r = hidden.current && opening ? focusedOrPressed() : { el: document.activeElement, pressed: false };
+      /* in a later commit of this opening (its exit ended meanwhile), nothing focused now, or the container around the
+         control pressed to open it: what it read as it opened */
+      const f0 = from.current;
+      const keep = !opening && f0 instanceof Element && (!r.el || r.el === document.body || (fromPress.current && r.el !== f0 && r.el.contains(f0)));
+      if (!keep) { from.current = r.el; fromPress.current = r.pressed; }
+      pinned.current = true; shownFrom.current = null; return;
+    }
+    /* (opened again during its exit, while hidden: the press too, as above) */
+    else if (phase.current === 'idle' || (phase.current === 'exiting' && opening)) {
+      const r = hidden.current && opening ? focusedOrPressed() : { el: document.activeElement, pressed: false };
+      from.current = r.el; fromPress.current = r.pressed;
+    }
   });
   /* hidden: its layout effects taken down (Suspense, Activity). up: set up (false before they first run too) */
   const hidden = useRef(false), up = useRef(false), pinned = useRef(false), shownFrom = useRef<Element | null>(null);
@@ -433,9 +459,17 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
       /* not when the focus is on nothing now: React may show it again without rendering it (the same element), and
          that read is then a hidden commit's */
       const now = document.activeElement;
-      if (pinned.current && shownFrom.current && now && now !== document.body) from.current = shownFrom.current;
+      /* nor a container that holds the control pressed to open it: where Safari left the focus as that was pressed */
+      const f0 = from.current, s0 = shownFrom.current;
+      if (pinned.current && s0 && now && now !== document.body && !(fromPress.current && f0 && f0 !== s0 && s0.contains(f0))) { from.current = s0; fromPress.current = false; }
       pinned.current = false; shownFrom.current = null;
-      from.current = wayBack(from.current); release?.leaving?.(false); enter(from.current);
+      const read = from.current;
+      from.current = wayBack(from.current);
+      release?.leaving?.(false);
+      /* opened from a press read while hidden: that press stands again while it enters, as its trap reads it (it may
+         have gone stale while hidden, or another may have come since) */
+      if (fromPress.current && from.current === read && read instanceof Element && read.isConnected && typeof (read as HTMLElement).focus === 'function') withPress(read as HTMLElement, () => enter(read));
+      else enter(from.current);
     }
   }, [mounted, closing]);
   /* the exit under way: kept while an Activity hides it (its passive effects taken down with the panel still there),
@@ -718,7 +752,11 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     p.removeAttribute('inert');   /* re-opened mid-exit */
     /* the focus on nothing as it opens (the commit that opened it may have been hidden): where it was then */
     const now = document.activeElement;
-    before.current = !focusFirst ? null : (!now || now === document.body) && from instanceof HTMLElement && from.isConnected && !p.contains(from) ? from : now;
+    /* or on a container around the control pressed to open it (Safari), when that press is `from`; or already inside
+       this panel (a child focused itself as it was shown), when `from` is this opening's (#439) */
+    const usable = from instanceof Element && from.isConnected && !p.contains(from) && typeof (from as HTMLElement).focus === 'function';
+    const around = usable && !!now && now !== from && now.contains(from) && pressedNow() === from;
+    before.current = !focusFirst ? null : ((!now || now === document.body || p.contains(now)) && usable) || around ? from as HTMLElement : now;
     /* read now: the panel takes the focus once it opens, and an anchor given later is followed after that */
     let keyed = before.current ? visibleFocus(before.current) : true;
     /* the focus in a panel opened inside this one (its effects first): not where this one gives it back, or a Tab

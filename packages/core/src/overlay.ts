@@ -904,6 +904,22 @@ export function inLayerAbove(el: HTMLElement, target: Node | null): boolean {
   return i >= 0 && !!target && layerIndexOf(target) > i;
 }
 export const topLayerCount = () => stack.length;
+/** Internal to the React package. The control pressed a moment ago (as `trapFocus` reads it: Safari leaves the focus
+    on `<body>`, or on a focusable container around it, when a button is clicked), if still in the page; null
+    otherwise. For an overlay opened while hidden, whose trap begins only when it is shown, perhaps seconds later
+    (#439). */
+export function pressedNow(): HTMLElement | null {
+  const p = S.pressed;
+  return p && p.el.isConnected && performance.now() - p.at < 3000 ? p.el : null;
+}
+/** Internal to the React package. Runs `f` with `el` as the control pressed just now, then puts back the record it
+    replaced: the press that opened an overlay while hidden, read then by `pressedNow`, stands again for that overlay's
+    trap as it is shown, and for nothing after it (#439). */
+export function withPress<T>(el: HTMLElement, f: () => T): T {
+  const was = S.pressed;
+  S.pressed = { el, at: performance.now() };
+  try { return f(); } finally { S.pressed = was; }
+}
 /** Internal to the React package. Runs `f`, in which a layer removed while set aside (hidden) is closed: its opening
     is over, and opened again it ranks above what was opened meanwhile, not in its old place. For an overlay closed
     while an Activity hid it (#104). `quiet`: a focus trap released in `f` leaves the focus where it is (the overlay

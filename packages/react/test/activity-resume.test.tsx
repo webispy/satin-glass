@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { Activity, useEffect, useLayoutEffect, useRef, useState, memo } from 'react';
+import { Activity, useEffect, useLayoutEffect, useRef, useState, memo, type ReactElement } from 'react';
 import { topLayerCount } from '@satin-glass/core';
 import { Button, Dialog, Drawer, Menu, MenuItem, Popover, Tooltip } from '../src';
 
@@ -128,6 +128,253 @@ describe('an open overlay shown again by Activity resumes (#104)', () => {
     expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     rerender(<App mode="visible" open={false} />); await flush(); await wait(50);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
+  });
+
+  /* Safari leaves a clicked button unfocused: the press that opened it again while hidden is read then, not when it
+     is shown (#439) */
+  describe('opened again while hidden from a press that leaves the focus nowhere (Safari, #439)', () => {
+    const later = (ms: number) => { const real = performance.now.bind(performance); vi.spyOn(performance, 'now').mockImplementation(() => real() + ms); };
+    afterEach(() => vi.restoreAllMocks());
+    const press = (name: string) => act(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      fireEvent.pointerDown(screen.getByRole('button', { name }));
+    });
+    function App({ mode, open }: { mode: 'visible' | 'hidden'; open: boolean }) {
+      return <><button>a</button><button>b</button><button>c</button><Activity mode={mode}><Dialog open={open} onClose={() => {}} title="Again" actions={<Button>in</Button>} /></Activity></>;
+    }
+    const reopenFromB = async (rerender: (ui: ReactElement) => void) => {
+      act(() => screen.getByRole('button', { name: 'a' }).focus());
+      rerender(<App mode="visible" open />); await flush();
+      rerender(<App mode="hidden" open />); await flush();
+      rerender(<App mode="hidden" open={false} />); await flush();
+      press('b');
+      rerender(<App mode="hidden" open />); await flush();
+    };
+    it('shown more than 3 s later: back to that button', async () => {
+      const { rerender } = render(<App mode="visible" open={false} />);
+      await reopenFromB(rerender);
+      later(3500);
+      rerender(<App mode="visible" open />); await flush();
+      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+      rerender(<App mode="visible" open={false} />); await flush(); await wait(50);
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
+    });
+    it('another control pressed while it stays hidden, shown at once with a field a layout effect focuses: still back to the one that opened it', async () => {
+      /* a field its own layout effect focuses, which runs again each time the Activity shows it */
+      function Input() { const r = useRef<HTMLInputElement>(null); useLayoutEffect(() => { r.current?.focus(); }, []); return <input ref={r} aria-label="name" />; }
+      function Field({ mode, open }: { mode: 'visible' | 'hidden'; open: boolean }) {
+        return <><button>a</button><button>b</button><button>c</button><Activity mode={mode}><Dialog open={open} onClose={() => {}} title="Again"><Input /></Dialog></Activity></>;
+      }
+      const { rerender } = render(<Field mode="visible" open={false} />);
+      act(() => screen.getByRole('button', { name: 'a' }).focus());
+      rerender(<Field mode="visible" open />); await flush();
+      rerender(<Field mode="hidden" open />); await flush();
+      rerender(<Field mode="hidden" open={false} />); await flush();
+      press('b');
+      rerender(<Field mode="hidden" open />); await flush();
+      press('c');
+      rerender(<Field mode="hidden" open />); await flush();   /* a hidden commit after it */
+      rerender(<Field mode="visible" open />); await flush();
+      rerender(<Field mode="visible" open={false} />); await flush(); await wait(50);
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
+    });
+    it('pressed inside a focused container (Safari focuses that), shown more than 3 s later: back to the button', async () => {
+      function Panel({ mode, open }: { mode: 'visible' | 'hidden'; open: boolean }) {
+        return <><button>a</button><div tabIndex={0} data-testid="panel"><button>b</button></div><Activity mode={mode}><Dialog open={open} onClose={() => {}} title="Again" actions={<Button>in</Button>} /></Activity></>;
+      }
+      const { rerender } = render(<Panel mode="visible" open={false} />);
+      act(() => screen.getByRole('button', { name: 'a' }).focus());
+      rerender(<Panel mode="visible" open />); await flush();
+      rerender(<Panel mode="hidden" open />); await flush();
+      rerender(<Panel mode="hidden" open={false} />); await flush();
+      act(() => { screen.getByTestId('panel').focus(); fireEvent.pointerDown(screen.getByRole('button', { name: 'b' })); });
+      rerender(<Panel mode="hidden" open />); await flush();
+      later(3500);
+      rerender(<Panel mode="visible" open />); await flush();   /* the container still focused as it shows */
+      rerender(<Panel mode="visible" open={false} />); await flush(); await wait(50);
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
+    });
+  });
+  it('opened again from a press while hidden during its exit, shown more than 3 s later: back to that button (#439 review)', async () => {
+    const view = (mode: 'visible' | 'hidden', open: boolean) => <><button>a</button><button>b</button>
+      <Activity mode={mode}><Dialog open={open} onClose={() => {}} title="Back" actions={<Button>x</Button>} /></Activity></>;
+    const { rerender } = render(view('visible', false));
+    act(() => screen.getByRole('button', { name: 'a' }).focus());
+    rerender(view('visible', true)); await flush();
+    let end = () => {};
+    const held = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => {
+      const finished = new Promise<void>((r) => { end = r; });
+      return { finished, cancel() {}, playState: 'running', effect: null, addEventListener() {}, removeEventListener() {} } as unknown as Animation;
+    });
+    rerender(view('visible', false)); await flush();   /* its exit starts */
+    rerender(view('hidden', false)); await flush();
+    act(() => { (document.activeElement as HTMLElement | null)?.blur(); fireEvent.pointerDown(screen.getByRole('button', { name: 'b' })); });
+    rerender(view('hidden', true)); await flush();     /* opened again before that exit ends */
+    held.mockRestore();
+    await act(async () => { end(); });
+    const real = performance.now.bind(performance);
+    vi.spyOn(performance, 'now').mockImplementation(() => real() + 3500);
+    rerender(view('visible', true)); await flush();
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+    rerender(view('visible', false)); await flush(); await wait(50);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
+  });
+  it('opened again from a press while hidden during its exit, another pressed after that exit ended: back to the first (#439 review)', async () => {
+    const view = (mode: 'visible' | 'hidden', open: boolean) => <><button>a</button><button>b</button><button>c</button>
+      <Activity mode={mode}><Dialog open={open} onClose={() => {}} title="Back" actions={<Button>x</Button>} /></Activity></>;
+    const { rerender } = render(view('visible', false));
+    act(() => screen.getByRole('button', { name: 'a' }).focus());
+    rerender(view('visible', true)); await flush();
+    let end = () => {};
+    const held = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => {
+      const finished = new Promise<void>((r) => { end = r; });
+      return { finished, cancel() {}, playState: 'running', effect: null, addEventListener() {}, removeEventListener() {} } as unknown as Animation;
+    });
+    rerender(view('visible', false)); await flush();
+    rerender(view('hidden', false)); await flush();
+    act(() => { (document.activeElement as HTMLElement | null)?.blur(); fireEvent.pointerDown(screen.getByRole('button', { name: 'b' })); });
+    rerender(view('hidden', true)); await flush();
+    held.mockRestore();
+    await act(async () => { end(); });
+    act(() => { fireEvent.pointerDown(screen.getByRole('button', { name: 'c' })); });
+    rerender(view('hidden', true)); await flush();     /* a hidden commit after that press */
+    const real = performance.now.bind(performance);
+    vi.spyOn(performance, 'now').mockImplementation(() => real() + 3500);
+    rerender(view('visible', true)); await flush();
+    rerender(view('visible', false)); await flush(); await wait(50);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
+  });
+  it('a Menu at a point, opened again while hidden from a button in a container Safari focuses: back to the button (#439 review)', async () => {
+    const at = new DOMRect(10, 10, 0, 0);
+    const view = (mode: 'visible' | 'hidden', open: boolean) => <><button>a</button><div tabIndex={0} data-testid="panel"><button>b</button></div>
+      <Activity mode={mode}><Menu open={open} anchor={at} onClose={() => {}} aria-label="actions"><MenuItem>copy</MenuItem></Menu></Activity></>;
+    const { rerender } = render(view('visible', false));
+    act(() => screen.getByRole('button', { name: 'a' }).focus());
+    rerender(view('visible', true)); await flush();
+    rerender(view('hidden', true)); await flush();
+    rerender(view('hidden', false)); await flush();
+    act(() => { screen.getByTestId('panel').focus(); fireEvent.pointerDown(screen.getByRole('button', { name: 'b' })); });
+    rerender(view('hidden', true)); await flush();
+    const real = performance.now.bind(performance);
+    vi.spyOn(performance, 'now').mockImplementation(() => real() + 3500);
+    rerender(view('visible', true)); await flush();
+    expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true);
+    rerender(view('visible', false)); await flush(); await wait(50);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
+  });
+  describe('the press read while hidden stands for that opening only (#439 review)', () => {
+    const later = (ms: number) => { const real = performance.now.bind(performance); vi.spyOn(performance, 'now').mockImplementation(() => real() + ms); };
+    function Input() { const r = useRef<HTMLInputElement>(null); useLayoutEffect(() => { r.current?.focus(); }, []); return <input ref={r} aria-label="name" />; }
+    const exitHeld = () => {
+      let end = () => {};
+      const held = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => {
+        const finished = new Promise<void>((r) => { end = r; });
+        return { finished, cancel() {}, playState: 'running', effect: null, addEventListener() {}, removeEventListener() {} } as unknown as Animation;
+      });
+      return async () => { held.mockRestore(); await act(async () => { end(); }); };
+    };
+    it('a second Dialog opened from the keyboard right after: back to what had the focus, not that press', async () => {
+      const view = (mode: 'visible' | 'hidden', one: boolean, two: boolean) => <><button>a</button><div tabIndex={0} data-testid="panel"><button>b</button></div>
+        <Activity mode={mode}><Dialog open={one} onClose={() => {}} title="One" actions={<Button>x</Button>} /></Activity>
+        <Dialog open={two} onClose={() => {}} title="Two" actions={<Button>y</Button>} /></>;
+      const { rerender } = render(view('visible', false, false));
+      act(() => screen.getByRole('button', { name: 'a' }).focus());
+      rerender(view('visible', true, false)); await flush();
+      rerender(view('hidden', true, false)); await flush();
+      rerender(view('hidden', false, false)); await flush();
+      act(() => { screen.getByTestId('panel').focus(); fireEvent.pointerDown(screen.getByRole('button', { name: 'b' })); });
+      rerender(view('hidden', true, false)); await flush();
+      later(3500);
+      rerender(view('visible', true, false)); await flush();
+      rerender(view('visible', false, false)); await flush(); await wait(50);
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
+      /* then the keyboard: the container focused, a second Dialog opened from it */
+      act(() => screen.getByTestId('panel').focus());
+      rerender(view('visible', false, true)); await flush();
+      rerender(view('visible', false, false)); await flush(); await wait(50);
+      expect(document.activeElement).toBe(screen.getByTestId('panel'));
+    });
+    it('opened again during its exit from a button in a container Safari focuses, shown 3 s later: back to the button', async () => {
+      const view = (mode: 'visible' | 'hidden', open: boolean) => <><button>a</button><div tabIndex={0} data-testid="panel"><button>b</button></div>
+        <Activity mode={mode}><Dialog open={open} onClose={() => {}} title="Back" actions={<Button>x</Button>} /></Activity></>;
+      const { rerender } = render(view('visible', false));
+      act(() => screen.getByRole('button', { name: 'a' }).focus());
+      rerender(view('visible', true)); await flush();
+      const release = exitHeld();
+      rerender(view('visible', false)); await flush();
+      rerender(view('hidden', false)); await flush();
+      act(() => { screen.getByTestId('panel').focus(); fireEvent.pointerDown(screen.getByRole('button', { name: 'b' })); });
+      rerender(view('hidden', true)); await flush();
+      await release();
+      rerender(view('hidden', true)); await flush();   /* a commit after that exit ended, the container still focused */
+      later(3500);
+      act(() => (document.activeElement as HTMLElement).blur());
+      rerender(view('visible', true)); await flush();
+      rerender(view('visible', false)); await flush(); await wait(50);
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
+    });
+    it('a Popover at a point, a child focusing itself as it shows: back to the button pressed to open it again', async () => {
+      const at = new DOMRect(10, 10, 0, 0);
+      const view = (mode: 'visible' | 'hidden', open: boolean) => <><button>a</button><button>b</button>
+        <Activity mode={mode}><Popover open={open} anchor={at} onClose={() => {}} aria-label="filters"><Input /></Popover></Activity></>;
+      const { rerender } = render(view('visible', false));
+      act(() => screen.getByRole('button', { name: 'a' }).focus());
+      rerender(view('visible', true)); await flush();
+      rerender(view('hidden', true)); await flush();
+      rerender(view('hidden', false)); await flush();
+      act(() => { (document.activeElement as HTMLElement | null)?.blur(); fireEvent.pointerDown(screen.getByRole('button', { name: 'b' })); });
+      rerender(view('hidden', true)); await flush();
+      later(3500);
+      rerender(view('visible', true)); await flush();
+      expect(document.activeElement).toBe(screen.getByLabelText('name'));
+      rerender(view('visible', false)); await flush(); await wait(50);
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }));
+    });
+    it('an SVG link in a container Safari focuses, shown 3 s later: back to the link', async () => {
+      const view = (mode: 'visible' | 'hidden', open: boolean) => <><button>a</button><div tabIndex={0} data-testid="panel"><svg><a href="#x" data-testid="link"><text>b</text></a></svg></div>
+        <Activity mode={mode}><Dialog open={open} onClose={() => {}} title="Back" actions={<Button>x</Button>} /></Activity></>;
+      const { rerender } = render(view('visible', false));
+      act(() => screen.getByRole('button', { name: 'a' }).focus());
+      rerender(view('visible', true)); await flush();
+      rerender(view('hidden', true)); await flush();
+      rerender(view('hidden', false)); await flush();
+      act(() => { screen.getByTestId('panel').focus(); fireEvent.pointerDown(screen.getByTestId('link')); });
+      rerender(view('hidden', true)); await flush();
+      later(3500);
+      rerender(view('visible', true)); await flush();
+      rerender(view('visible', false)); await flush(); await wait(50);
+      expect(document.activeElement).toBe(screen.getByTestId('link'));
+    });
+    it('from the keyboard, the focus moved to a container before it shows: back to that container', async () => {
+      const view = (mode: 'visible' | 'hidden', open: boolean) => <><button>a</button><div tabIndex={0} data-testid="panel"><button>b</button></div>
+        <Activity mode={mode}><Dialog open={open} onClose={() => {}} title="Back"><Input /></Dialog></Activity></>;
+      const { rerender } = render(view('visible', false));
+      act(() => screen.getByRole('button', { name: 'a' }).focus());
+      rerender(view('visible', true)); await flush();
+      rerender(view('hidden', true)); await flush();
+      rerender(view('hidden', false)); await flush();
+      act(() => screen.getByRole('button', { name: 'b' }).focus());
+      rerender(view('hidden', true)); await flush();
+      act(() => screen.getByTestId('panel').focus());
+      rerender(view('hidden', true)); await flush();
+      rerender(view('visible', true)); await flush();
+      rerender(view('visible', false)); await flush(); await wait(50);
+      expect(document.activeElement).toBe(screen.getByTestId('panel'));
+    });
+  });
+  it('a Menu mounted open, nothing focused, a button elsewhere pressed a moment ago: back to its own anchor (#439 review)', async () => {
+    function App({ open }: { open: boolean }) {
+      const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+      return <><button>a</button><button ref={setAnchor}>sort</button>
+        {open && anchor && <Menu open anchor={anchor} onClose={() => {}} aria-label="sort by"><MenuItem>name</MenuItem></Menu>}</>;
+    }
+    const { rerender } = render(<App open={false} />);
+    await flush();
+    act(() => { (document.activeElement as HTMLElement | null)?.blur(); fireEvent.pointerDown(screen.getByRole('button', { name: 'a' })); });
+    rerender(<App open />); await flush();
+    expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true);
+    rerender(<App open={false} />); await flush(); await wait(50);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'sort' }));
   });
 
   it('keeps its way back: closed after being shown again, the focus goes to the control that opened it', async () => {
