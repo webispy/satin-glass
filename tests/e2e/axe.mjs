@@ -38,10 +38,6 @@ const EXEMPT = [
      option (aria-activedescendant) and scroll it into view. A tab stop on the list would take the focus out of the
      field the keys are typed in */
   { rule: 'scrollable-region-focusable', node: '.sg-combobox__panel > [data-sg-content]', why: 'the combobox field scrolls its list with the arrow keys' },
-  /* SearchField's search landmark has no name of its own, so the reference's two (its list filter, the index's
-     search) are alike. Naming it after the field would make a test that finds the field by its label alone find
-     two elements: left for a minor release */
-  { rule: 'landmark-unique', node: '.sg-search[role="search"]:not([aria-label], [aria-labelledby])', why: 'SearchField\'s landmark is unnamed until a minor release' },
 ];
 /* every violation axe finds in the page, except the exempt nodes: `{ id, impact, n, ex }` */
 const scan = async (p) => {

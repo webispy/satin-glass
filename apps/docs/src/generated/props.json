@@ -1404,7 +1404,14 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The field's accessible name (there is no visible label; default \"Search\")."
+    "description": "The field's accessible name (there is no visible label; default \"Search\"). An `aria-label` takes its place, and an `aria-labelledby` (a visible label elsewhere) the place of both."
+   },
+   {
+    "name": "landmark",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "description": "A search landmark around the field, named as the field is (default true), so that it can be reached by landmark navigation. Two on a page need different names. Set it to false for a field people need not reach that way (a filter over a list beside it, inside a landmark of its own): the field stays, without the landmark."
    }
   ],
   "inherits": [
