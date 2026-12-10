@@ -1560,3 +1560,28 @@ describe('Sidebar', () => {
     }
   });
 });
+
+describe('SearchField landmark (#395)', () => {
+  it('names its search landmark as its field; two fields give two landmarks told apart; landmark={false} gives none', () => {
+    render(<><SearchField aria-label="Find a product" /><SearchField label="Filter the list" landmark={false} /><SearchField /></>);
+    expect(screen.getByRole('search', { name: 'Find a product' })).toBeTruthy();
+    expect(screen.getByRole('search', { name: 'Search' })).toBeTruthy();
+    expect(screen.getAllByRole('search')).toHaveLength(2);
+    expect(screen.getByRole('searchbox', { name: 'Filter the list' }).closest('.sg-search')!.hasAttribute('role')).toBe(false);
+    expect(screen.getByRole('searchbox', { name: 'Find a product' })).toBeTruthy();
+  });
+  it('a visible label elsewhere (aria-labelledby) names both; a blank aria-label gives way to label, then the word, on both', () => {
+    render(<><h2 id="h">Places</h2><SearchField aria-labelledby="h" /><SearchField aria-label=" " label="Docs" /><SearchField aria-label="" label=" " /></>);
+    expect(screen.getByRole('search', { name: 'Places' })).toBeTruthy();
+    expect(screen.getByRole('searchbox', { name: 'Places' })).toBeTruthy();
+    expect(screen.getByRole('search', { name: 'Docs' })).toBeTruthy();
+    expect(screen.getByRole('searchbox', { name: 'Docs' })).toBeTruthy();
+    expect(screen.getByRole('search', { name: 'Search' })).toBeTruthy();
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toBeTruthy();
+  });
+  it('a labelledby whose ids are not there leaves the string name on the landmark', () => {
+    render(<SearchField aria-labelledby="missing" label="Docs" />);
+    expect(screen.getByRole('search', { name: 'Docs' })).toBeTruthy();
+  });
+});
+

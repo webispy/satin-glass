@@ -1046,24 +1046,36 @@ export type SearchFieldProps = Omit<TextFieldProps, 'startAdornment' | 'type' | 
   onCancel?: () => void;
   /** the Cancel button's text (default "Cancel") */
   cancelLabel?: string;
-  /** the field's accessible name (there is no visible label; default "Search") */
+  /** the field's accessible name (there is no visible label; default "Search"). An `aria-label` takes its place, and
+      an `aria-labelledby` (a visible label elsewhere) the place of both */
   label?: string;
+  /** a search landmark around the field, named as the field is (default true), so that it can be reached by landmark
+      navigation. Two on a page need different names. Set it to false for a field people need not reach that way (a
+      filter over a list beside it, inside a landmark of its own): the field stays, without the landmark */
+  landmark?: boolean;
 };
-export const SearchField = /* @__PURE__ */ forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField({ glass, onCancel, cancelLabel, label, placeholder, className, ...rest }, ref) {
+export const SearchField = /* @__PURE__ */ forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField({ glass, onCancel, cancelLabel, label, placeholder, landmark = true, className, ...rest }, ref) {
   const m = useMessages();
   const [focused, setFocused] = useState(false);
+  /* the landmark takes the field's name, so two search landmarks on a page are told apart by their fields: the app's
+     aria-labelledby, else the first non-blank one of aria-label, label and the built-in word (on the field too). The
+     string stays beside a labelledby, for when the ids it names are not there. Never by pointing at the input,
+     whose value would be read as the name */
+  const labelledBy = rest['aria-labelledby']?.trim() || undefined;
+  const name = [rest['aria-label'], label].find((s) => s?.trim()) ?? m.search;
+  const region = landmark ? { role: 'search', 'aria-labelledby': labelledBy, 'aria-label': name } : {};
   return (
-    <div className={cx('sg-search', glass && 'sg-search--glass', className)} role="search" onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}>
+    <div className={cx('sg-search', glass && 'sg-search--glass', className)} {...region} onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}>
       <TextField
         ref={ref as React.Ref<HTMLInputElement>}
         type="search"
-        aria-label={label ?? m.search}
         placeholder={placeholder ?? m.search}
         clearable
         startAdornment={<SearchIcon />}
         className={glass ? glassClass('regular') : undefined}
         enterKeyHint="search"
         {...rest}
+        aria-label={name}
       />
       {onCancel && (
         <Button variant="plain" className={cx('sg-search__cancel', focused && 'is-shown')} tabIndex={focused ? undefined : -1} aria-hidden={focused ? undefined : true}
