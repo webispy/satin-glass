@@ -60,7 +60,9 @@
   "nested overlays under Activity (#104) > a Sheet inside a Dialog stays above it when shown again (open from the start)",
   "nested overlays under Activity (#104) > shown again under a modal opened meanwhile, a Dialog does not take the focus or Escape",
   "nested overlays under Activity (#104) > an overlay first shown after another was opened is above it, in the stack and in <body>",
-  "nested overlays under Activity (#104) > a Tooltip hidden by Activity while shown, and shown again, stays under a Dialog opened meanwhile"
+  "nested overlays under Activity (#104) > a Tooltip hidden by Activity while shown, and shown again, stays under a Dialog opened meanwhile",
+  "nested overlays under Activity (#104) > an outer Dialog closed and opened again from another button while hidden, an inner Dialog open throughout: back to that button (#358)",
+  "nested overlays under Activity (#104) > the same, B pressed without taking the focus (Safari): back to B (#358)"
  ],
  "selection.test.tsx": [
   "RangeCalendar band > hidden by Activity mid-spring and shown again, an end picked then is painted as committed"

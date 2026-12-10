@@ -611,6 +611,95 @@ describe('layer stack', () => {
     trapA(); popA();
     expect(document.activeElement).toBe(opener);
   });
+  it('an outer trap set up under a trap with focus, from a control of its own (#358): its own way back, the inner one\'s view of the modals shown since', () => {
+    const page = html('<button id="a">A</button><button id="b">B</button>');
+    const o = createLayerOrder(), i = createLayerOrder(o);
+    const host = (ord: ReturnType<typeof createLayerOrder>, inner: string) => { const h = document.createElement('div'); document.body.appendChild(h); setLayerOrder(h, ord); h.innerHTML = inner; return h.firstElementChild as HTMLElement; };
+    const outer = host(o, '<div id="o"><button id="oin">o</button><div id="m"><button id="min">m</button></div></div>');
+    const inner = host(i, '<div id="i"><button id="iin">i</button></div>');
+    const m = outer.querySelector('#m') as HTMLElement;
+    (page.querySelector('#a') as HTMLElement).focus();
+    const popI = pushLayer(() => {}, true, inner); const trapI = trapFocus(inner);
+    expect(document.activeElement).toBe(inner.querySelector('#iin'));
+    /* an inline modal inside the outer one, shown after the inner trap began */
+    const popM = pushLayer(() => {}, true, m, { order: createLayerOrder(o) });
+    const popO = pushLayer(() => {}, true, outer); const trapO = trapFocus(outer, undefined, page.querySelector('#b'));
+    trapI(); popI();
+    expect(m.contains(document.activeElement)).toBe(true);
+    /* the outer trap let go while that modal stays: it keeps the focus */
+    trapO();
+    expect(m.contains(document.activeElement)).toBe(true);
+    popM(); popO();
+  });
+  it('an outer trap set up under a trap with focus, from a control of its own, gives the focus back there (#358)', () => {
+    const page = html('<button id="a">A</button><button id="b">B</button>');
+    const o = createLayerOrder(), i = createLayerOrder(o);
+    const host = (ord: ReturnType<typeof createLayerOrder>, inner: string) => { const h = document.createElement('div'); document.body.appendChild(h); setLayerOrder(h, ord); h.innerHTML = inner; return h.firstElementChild as HTMLElement; };
+    const outer = host(o, '<div id="o"><button id="oin">o</button></div>');
+    const inner = host(i, '<div id="i"><button id="iin">i</button></div>');
+    (page.querySelector('#a') as HTMLElement).focus();
+    const popI = pushLayer(() => {}, true, inner); const trapI = trapFocus(inner);
+    const popO = pushLayer(() => {}, true, outer); const trapO = trapFocus(outer, undefined, page.querySelector('#b'));
+    expect(document.activeElement).toBe(inner.querySelector('#iin'));
+    trapI(); popI();
+    expect(document.activeElement).toBe(outer.querySelector('#oin'));
+    trapO(); popO();
+    expect(document.activeElement).toBe(page.querySelector('#b'));
+  });
+  it('an outer trap set up under a trap with focus, with no opener named, keeps the inner one\'s way back over a recent press (#358 review)', () => {
+    const page = html('<button id="a">A</button><button id="b">B</button>');
+    const o = createLayerOrder(), i = createLayerOrder(o);
+    const host = (ord: ReturnType<typeof createLayerOrder>, inner: string) => { const h = document.createElement('div'); document.body.appendChild(h); setLayerOrder(h, ord); h.innerHTML = inner; return h.firstElementChild as HTMLElement; };
+    const outer = host(o, '<div id="o"><button id="oin">o</button></div>');
+    const inner = host(i, '<div id="i"><button id="iin">i</button></div>');
+    (page.querySelector('#b') as HTMLElement).dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    (page.querySelector('#a') as HTMLElement).focus();
+    const popI = pushLayer(() => {}, true, inner); const trapI = trapFocus(inner);
+    const popO = pushLayer(() => {}, true, outer); const trapO = trapFocus(outer);
+    trapI(); popI();
+    trapO(); popO();
+    expect(document.activeElement).toBe(page.querySelector('#a'));
+  });
+  describe('an outer trap set up under a trap with focus (#358 review)', () => {
+    const setup = (page: string) => {
+      const p = html(page);
+      const o = createLayerOrder(), i = createLayerOrder(o);
+      const host = (ord: ReturnType<typeof createLayerOrder>, inner: string) => { const h = document.createElement('div'); document.body.appendChild(h); setLayerOrder(h, ord); h.innerHTML = inner; return h.firstElementChild as HTMLElement; };
+      const outer = host(o, '<div id="o"><button id="oin">o</button></div>');
+      const inner = host(i, '<div id="i"><button id="iin">i</button></div>');
+      return { p, o, i, outer, inner };
+    };
+    it('from an SVG link: back to it', () => {
+      const { p, outer, inner } = setup('<button id="a">A</button><svg><a id="b" href="#x" tabindex="0"><text>B</text></a></svg>');
+      (p.querySelector('#a') as HTMLElement).focus();
+      const popI = pushLayer(() => {}, true, inner); const trapI = trapFocus(inner);
+      const popO = pushLayer(() => {}, true, outer); const trapO = trapFocus(outer, undefined, p.querySelector('#b'));
+      trapI(); popI(); trapO(); popO();
+      expect(document.activeElement).toBe(p.querySelector('#b'));
+    });
+    it('named from inside the trap above, a recent press elsewhere: the inner one\'s way back', () => {
+      const { p, outer, inner } = setup('<button id="a">A</button><button id="b">B</button>');
+      (p.querySelector('#a') as HTMLElement).focus();
+      const popI = pushLayer(() => {}, true, inner); const trapI = trapFocus(inner);
+      (p.querySelector('#b') as HTMLElement).dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      const popO = pushLayer(() => {}, true, outer); const trapO = trapFocus(outer, undefined, inner.querySelector('#iin'));
+      trapI(); popI(); trapO(); popO();
+      expect(document.activeElement).toBe(p.querySelector('#a'));
+    });
+    it('a third trap opened from the inner one, closed last: back to the outer one\'s own opener', () => {
+      const { p, i, outer, inner } = setup('<button id="a">A</button><button id="b">B</button>');
+      (p.querySelector('#a') as HTMLElement).focus();
+      const popI = pushLayer(() => {}, true, inner); const trapI = trapFocus(inner);
+      const popO = pushLayer(() => {}, true, outer); const trapO = trapFocus(outer, undefined, p.querySelector('#b'));
+      const third = document.createElement('div'); third.innerHTML = '<button id="tin">t</button>';
+      const th = document.createElement('div'); document.body.appendChild(th); setLayerOrder(th, createLayerOrder(i)); th.appendChild(third);
+      const popT = pushLayer(() => {}, true, third); const trapT = trapFocus(third);
+      expect(document.activeElement).toBe(third.querySelector('#tin'));
+      trapI(); popI(); trapO(); popO();
+      trapT(); popT();
+      expect(document.activeElement).toBe(p.querySelector('#b'));
+    });
+  });
   it('a trap set up before its layer is still left out of Tab while that layer is paused', () => {
     const root = html('<div id="t"><button id="x">x</button><button id="y">y</button></div>');
     const t = root.querySelector('#t') as HTMLElement;

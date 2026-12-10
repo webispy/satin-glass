@@ -235,6 +235,22 @@ if (typeof document !== 'undefined' && !S.listening) {
     S.pressed = el ? { el, at: performance.now() } : null;
   }, true);
 }
+/* `from`, as opener() would take it while the focus is held in a layer above `root` (where activeElement says nothing
+   of this opening): outside `root` and below it, with the control pressed a moment ago when `from` is nothing or holds
+   it (Safari). null when neither is there */
+const openerBelow = (root: HTMLElement, from?: Element | null): HTMLElement | null => {
+  const i = layerIndexOf(root);
+  /* in this document and focusable (an SVG link too), outside `root` and below it */
+  const ok = (e: Element | null | undefined): e is HTMLElement => !!e && e !== document.body && e.ownerDocument === document
+    && e.isConnected && !root.contains(e) && layerIndexOf(e) <= i && typeof (e as HTMLElement).focus === 'function';
+  /* named, but inside this root or a layer above it: not this opening's own (the focus held there), so none */
+  if (from && from !== document.body && from.isConnected && !ok(from)) return null;
+  const p = S.pressed;
+  const recent = p && ok(p.el) && performance.now() - p.at < 3000 ? p.el : null;
+  const f = ok(from) ? from : null;
+  if (f && !(recent && recent !== f && f.contains(recent))) return f;
+  return recent;
+};
 const opener = (root: HTMLElement, from?: Element | null): HTMLElement | null => {
   let a = document.activeElement as HTMLElement | null;
   /* a control inside the overlay has the focus (an `autoFocus` field took it as the overlay mounted, before its trap
@@ -476,7 +492,12 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
      once, or an Activity showing them again, #104) stays there; this one gives focus back where that one would */
   const now = document.activeElement as HTMLElement | null, above = heldAbove(root);
   const under = above !== false;
-  const { home, give } = homeOf(opener(root, from), root);
+  /* the focus held above, and the caller names where it was before this opening: a control outside this root and
+     outside the layers above it (an outer Dialog closed and opened again from another button while hidden, its inner
+     one open throughout, #358). That is this opening's way back, not the one the trap above would give (which may
+     lead through this overlay's earlier opening). A caller that names none keeps that one's */
+  const ownFrom = above === 'focus' && from !== undefined ? openerBelow(root, from) : null;
+  const { home, give } = homeOf(ownFrom ?? opener(root, from), root);
   /* the layers shown as this trap begins: on release, a modal shown since (opened or shown again) above where the
      focus would go back keeps the focus */
   let before = new WeakSet(stack.filter((l) => !l.paused));
@@ -547,8 +568,9 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     }
     const innerE = inner && entryOf(inner), rec = innerE?.give;
     if (innerE && rec) {
-      giveNow = rec.get();
-      /* the way back is that one's, so what was shown when it began is too: a modal shown since then still covers it */
+      /* (not with a way back of its own, above) */
+      if (!ownFrom) giveNow = rec.get();
+      /* what was shown when that one began, either way: a modal shown since then still covers the way back */
       before = innerE.before();
       /* this one gone: where this one gives it now (to a trap set up under it since, or on down). This setup, not
          another on the same root; and not into it while a modal hides it */
@@ -568,7 +590,8 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
         if (here()) return firstOf();
         if (busy) return null;
         busy = true;
-        try { return back?.() ?? null; } finally { busy = false; }
+        /* with a way back of its own (above), that one, which the inner one's leads past */
+        try { return (ownFrom ? home() : back?.()) ?? null; } finally { busy = false; }
       };
     }
   }
