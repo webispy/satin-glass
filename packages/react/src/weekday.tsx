@@ -1,7 +1,7 @@
 /* Weekdays (0.3): pick any days of the week — an alarm's repeat, opening days, a recurring booking. A row of round
    toggles in the calendar's own day shape; a chosen day fills from the middle on the pop spring. describeWeekdays
    says a set the way people do ("매일", "주중", "월, 수, 금"). Days are numbers as in Date#getDay (0 = Sunday). */
-import { useMemo, type CSSProperties } from 'react';
+import { forwardRef, useMemo, type HTMLAttributes } from 'react';
 import { cx, useControllable } from './utils';
 import { messagesFor, useLocaleOf } from './messages';
 
@@ -33,7 +33,7 @@ export function describeWeekdays(days: number[], { locale = 'en-US', weekStartsO
   return order(weekStartsOn).filter((d) => set.has(d)).map((d) => short[d]).join(', ');
 }
 
-export type WeekdayPickerProps = {
+export type WeekdayPickerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'onChange' | 'defaultValue'> & {
   value?: number[]; defaultValue?: number[]; onChange?: (days: number[]) => void;
   /** BCP 47 locale for the day names (default: the ThemeProvider's `locale`, else 'en-US') */
   locale?: string;
@@ -43,14 +43,13 @@ export type WeekdayPickerProps = {
   size?: 'sm' | 'md';
   disabled?: boolean;
   'aria-label': string;
-  className?: string; style?: CSSProperties;
 };
 
 /** Toggles for the seven days; the value is the chosen days, sorted from Sunday. Each button shows the day's narrow
     label for the locale ("T"). Its accessible name starts with that label and adds the full name in parentheses when
     they differ ("T (Thursday)"), so the name contains the label as a separate word and days with the same label have
     different names. */
-export function WeekdayPicker({ value, defaultValue = [], onChange, locale: localeProp, weekStartsOn = 0, size = 'md', disabled, 'aria-label': label, className, style }: WeekdayPickerProps) {
+export const WeekdayPicker = /* @__PURE__ */ forwardRef<HTMLDivElement, WeekdayPickerProps>(function WeekdayPicker({ value, defaultValue = [], onChange, locale: localeProp, weekStartsOn = 0, size = 'md', disabled, className, ...rest }, ref) {
   const [v, setV] = useControllable<number[]>(value, defaultValue, onChange);
   const locale = useLocaleOf(localeProp);
   const narrow = useMemo(() => names(locale, 'narrow'), [locale]), long = useMemo(() => names(locale, 'long'), [locale]);
@@ -59,7 +58,8 @@ export function WeekdayPicker({ value, defaultValue = [], onChange, locale: loca
   const nameOf = (d: number) => (narrow[d] === long[d] ? long[d] : `${narrow[d]} (${long[d]})`);
   const set = new Set(v);
   return (
-    <div role="group" aria-label={label} lang={localeProp} className={cx('sg-weekdays', size === 'sm' && 'sg-weekdays--sm', className)} style={style}>
+    /* the day names are in `locale`'s language; without one, an app's own lang stands */
+    <div ref={ref} {...rest} role="group" lang={localeProp ?? rest.lang} className={cx('sg-weekdays', size === 'sm' && 'sg-weekdays--sm', className)}>
       {order(weekStartsOn).map((d) => (
         <button key={d} type="button" className="sg-weekday" aria-pressed={set.has(d)} aria-label={nameOf(d)} disabled={disabled}
           data-weekend={d === 0 || d === 6 || undefined}
@@ -69,4 +69,4 @@ export function WeekdayPicker({ value, defaultValue = [], onChange, locale: loca
       ))}
     </div>
   );
-}
+});

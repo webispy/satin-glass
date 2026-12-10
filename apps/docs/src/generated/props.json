@@ -3463,168 +3463,6 @@
    "RefAttributes"
   ]
  },
- "RadioGroup": {
-  "kind": "component",
-  "category": "selection",
-  "description": "Native radios with one name: arrow keys move and select, Tab enters at the checked one.",
-  "props": [
-   {
-    "name": "value",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The current value (controlled). Use with `onChange`.",
-    "common": true
-   },
-   {
-    "name": "defaultValue",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The starting value when uncontrolled.",
-    "common": true
-   },
-   {
-    "name": "onChange",
-    "type": "((value: string) => void)",
-    "required": false,
-    "default": null,
-    "description": "Called with the new value when the user changes it.",
-    "common": true
-   },
-   {
-    "name": "name",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The radios' shared name, submitted with forms (default: a generated one)."
-   },
-   {
-    "name": "label",
-    "type": "ReactNode",
-    "required": false,
-    "default": null,
-    "description": "The group's visible title (a legend); it names the group."
-   },
-   {
-    "name": "disabled",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Cannot be used, and says so to assistive technology.",
-    "common": true
-   },
-   {
-    "name": "direction",
-    "type": "\"row\" | \"column\"",
-    "required": false,
-    "default": "'column'",
-    "description": "Stacks the radios (default) or puts them in a row."
-   },
-   {
-    "name": "children",
-    "type": "ReactNode",
-    "required": true,
-    "default": null,
-    "description": "The content.",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The group's accessible name. With `label`, it takes the place of the name the legend gives (the legend stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start."
-   }
-  ],
-  "inherits": []
- },
- "ChoiceList": {
-  "kind": "component",
-  "category": "selection",
-  "description": "Rows of a grouped list are the options; a check mark marks the chosen ones (settings-style). Single choice is a radiogroup (arrow keys move and select), multiple choice a group of checkboxes (arrow keys move, Space toggles).",
-  "props": [
-   {
-    "name": "options",
-    "type": "ChoiceOption<T>[]",
-    "required": true,
-    "default": null,
-    "description": "The rows, top to bottom."
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
-   },
-   {
-    "name": "multiple",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Several can be chosen (checkboxes, and the value is an array); otherwise one (a radiogroup)."
-   },
-   {
-    "name": "value",
-    "type": "T | T[]",
-    "required": false,
-    "default": null,
-    "description": "The current value (controlled). Use with `onChange`.",
-    "common": true
-   },
-   {
-    "name": "defaultValue",
-    "type": "T | T[]",
-    "required": false,
-    "default": null,
-    "description": "The starting value when uncontrolled.",
-    "common": true
-   },
-   {
-    "name": "onChange",
-    "type": "((value: T) => void) | ((value: T[]) => void)",
-    "required": false,
-    "default": null,
-    "description": "Called with the new value when the user changes it.",
-    "common": true
-   }
-  ],
-  "inherits": []
- },
  "Checkbox": {
   "kind": "component",
   "category": "selection",
@@ -3685,6 +3523,95 @@
    "RefAttributes"
   ]
  },
+ "RadioGroup": {
+  "kind": "component",
+  "category": "selection",
+  "description": "Native radios with one name: arrow keys move and select, Tab enters at the checked one.",
+  "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The group's accessible name. With `label`, it takes the place of the name the legend gives (the legend stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start."
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of a form the fieldset belongs to. The radios are submitted and reset with their own form: for a group outside its form, give each Radio the `form` as well."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Cannot be used, and says so to assistive technology.",
+    "common": true
+   },
+   {
+    "name": "value",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The current value (controlled). Use with `onChange`.",
+    "common": true
+   },
+   {
+    "name": "defaultValue",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The starting value when uncontrolled.",
+    "common": true
+   },
+   {
+    "name": "onChange",
+    "type": "((value: string) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the new value when the user changes it.",
+    "common": true
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The radios' shared name, submitted with forms (default: a generated one)."
+   },
+   {
+    "name": "label",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The group's visible title (a legend); it names the group."
+   },
+   {
+    "name": "direction",
+    "type": "\"row\" | \"column\"",
+    "required": false,
+    "default": "'column'",
+    "description": "Stacks the radios (default) or puts them in a row."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The content.",
+    "common": true
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "Radio": {
   "kind": "component",
   "category": "selection",
@@ -3721,11 +3648,100 @@
    "RefAttributes"
   ]
  },
+ "ChoiceList": {
+  "kind": "component",
+  "category": "selection",
+  "description": "Rows of a grouped list are the options; a check mark marks the chosen ones (settings-style). Single choice is a radiogroup (arrow keys move and select), multiple choice a group of checkboxes (arrow keys move, Space toggles).",
+  "props": [
+   {
+    "name": "options",
+    "type": "ChoiceOption<T>[]",
+    "required": true,
+    "default": null,
+    "description": "The rows, top to bottom."
+   },
+   {
+    "name": "multiple",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Several can be chosen (checkboxes, and the value is an array); otherwise one (a radiogroup)."
+   },
+   {
+    "name": "value",
+    "type": "T | T[]",
+    "required": false,
+    "default": null,
+    "description": "The current value (controlled). Use with `onChange`.",
+    "common": true
+   },
+   {
+    "name": "defaultValue",
+    "type": "T | T[]",
+    "required": false,
+    "default": null,
+    "description": "The starting value when uncontrolled.",
+    "common": true
+   },
+   {
+    "name": "onChange",
+    "type": "((value: T) => void) | ((value: T[]) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the new value when the user changes it.",
+    "common": true
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
+ },
  "Select": {
   "kind": "component",
   "category": "selection",
   "description": "",
   "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "id",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of the root element (or of the form control, on fields).",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The select's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open list. Without either, the select is named \"Select…\" (\"선택…\" in Korean). The chosen option is the select's value, not part of its name."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Cannot be used, and says so to assistive technology.",
+    "common": true
+   },
    {
     "name": "options",
     "type": "(SelectOption<T> | SelectGroup<T>)[]",
@@ -3786,14 +3802,6 @@
     "description": "Marks the select invalid (aria-invalid); a message (anything but `true`) is shown under it in place of `helperText`, except by 'filter', which has no room for one."
    },
    {
-    "name": "disabled",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Cannot be used, and says so to assistive technology.",
-    "common": true
-   },
-   {
     "name": "name",
     "type": "string",
     "required": false,
@@ -3835,6 +3843,27 @@
     "default": "'bottom-start'",
     "description": "Where the panel opens against its anchor: a side, optionally with an alignment (e.g. \"bottom-start\"); it flips to the other side when there is no room.",
     "common": true
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "ButtonHTMLAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
+ },
+ "Combobox": {
+  "kind": "component",
+  "category": "selection",
+  "description": "",
+  "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
    },
    {
     "name": "id",
@@ -3842,14 +3871,6 @@
     "required": false,
     "default": null,
     "description": "The id of the root element (or of the form control, on fields).",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
     "common": true
    },
    {
@@ -3865,16 +3886,8 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The select's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open list. Without either, the select is named \"Select…\" (\"선택…\" in Korean). The chosen option is the select's value, not part of its name."
-   }
-  ],
-  "inherits": []
- },
- "Combobox": {
-  "kind": "component",
-  "category": "selection",
-  "description": "",
-  "props": [
+    "description": "Defines a string value that labels the current element. the field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open list."
+   },
    {
     "name": "options",
     "type": "(SelectOption<T> | SelectGroup<T>)[]",
@@ -4015,37 +4028,6 @@
     "common": true
    },
    {
-    "name": "id",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The id of the root element (or of the form control, on fields).",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open list."
-   },
-   {
     "name": "multiple",
     "type": "boolean",
     "required": false,
@@ -4084,7 +4066,12 @@
     "description": "When more than this many are chosen, a count (\"3 selected\") stands in for the chips, so the field keeps one line (a filter bar); a partial row of chips would hide most of the choice anyway. Only with `multiple={true}`."
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "InputHTMLAttributes"
+  ]
  },
  "toISODate": {
   "kind": "function",
@@ -4114,6 +4101,20 @@
   "category": "selection",
   "description": "",
   "props": [
+   {
+    "name": "autoFocus",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Move focus to the selected (or today's) day when shown; not if the focus moves elsewhere first (inside a shadow root, a move between two of its elements is not seen)."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Names the month grid (default: the month and year it shows); with two months, the pair."
+   },
    {
     "name": "value",
     "type": "Date | null",
@@ -4174,13 +4175,6 @@
     "description": "0 = Sunday (default), 1 = Monday."
    },
    {
-    "name": "autoFocus",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Move focus to the selected (or today's) day when shown; not if the focus moves elsewhere first (inside a shadow root, a move between two of its elements is not seen)."
-   },
-   {
     "name": "defaultMonth",
     "type": "Date",
     "required": false,
@@ -4200,34 +4194,13 @@
     "required": false,
     "default": "'grid'",
     "description": "How the month and year are picked: grids (default) or wheels."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
    }
   ],
   "inherits": [
+   "AriaAttributes",
    "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
    "RefAttributes"
   ]
  },
@@ -4236,6 +4209,42 @@
   "category": "selection",
   "description": "A field that opens a Calendar in an anchored panel; choosing a day closes it and returns focus to the field. Tab past the panel's last stop, or Shift+Tab before its first, closes it and goes on from the field, as from a popover.",
   "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class for the field around the button (the button takes the ref and the other attributes)."
+   },
+   {
+    "name": "id",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of the field's button."
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Style for the field around the button."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a date\" (\"날짜 선택\" in Korean). The field's button is named by the name, then the date or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Select a date\")."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Cannot be used, and says so to assistive technology.",
+    "common": true
+   },
    {
     "name": "defaultValue",
     "type": "Date | null",
@@ -4348,26 +4357,11 @@
     "common": true
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a date\" (\"날짜 선택\" in Korean). The field's button is named by the name, then the date or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Select a date\")."
-   },
-   {
     "name": "labelLang",
     "type": "string",
     "required": false,
     "default": null,
     "description": "The language of `label` and `aria-label` when they are not in the picker's language: words a user or an agent wrote, such as a label in Korean on a page in English. Set as `lang` on the label, on the name read from them and on the open panel when they name it; the panel's own words (the calendar's) keep the picker's language. Left out, they are read in the picker's language, like everything else in it. A BCP 47 tag, such as 'ko'."
-   },
-   {
-    "name": "disabled",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Cannot be used, and says so to assistive technology.",
-    "common": true
    },
    {
     "name": "name",
@@ -4411,34 +4405,14 @@
     "default": "'bottom-start'",
     "description": "Where the panel opens against its anchor: a side, optionally with an alignment (e.g. \"bottom-start\"); it flips to the other side when there is no room.",
     "common": true
-   },
-   {
-    "name": "id",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The id of the root element (or of the form control, on fields).",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
   "inherits": [
+   "AriaAttributes",
    "Attributes",
+   "ButtonHTMLAttributes",
+   "DOMAttributes",
+   "HTMLAttributes",
    "RefAttributes"
   ]
  },
@@ -4447,37 +4421,6 @@
   "category": "selection",
   "description": "A calendar that chooses a start and an end. The first pick is the start; the second, the end (an earlier day, or one the range cannot reach — short of `minLength`, past `maxLength` or past a disabled day — starts over; the start again completes a one-day range, or clears it when `minLength` is above 0). Days between start and end are joined by a band.",
   "props": [
-   {
-    "name": "autoFocus",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Move focus to the selected (or today's) day when shown; not if the focus moves elsewhere first (inside a shadow root, a move between two of its elements is not seen)."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
    {
     "name": "max",
     "type": "Date",
@@ -4601,7 +4544,10 @@
    }
   ],
   "inherits": [
+   "AriaAttributes",
    "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
    "RefAttributes"
   ]
  },
@@ -4611,19 +4557,40 @@
   "description": "A field that opens a RangeCalendar. Choosing the end closes it with the new range; Escape, a click outside, or Tab out of the panel (past its last stop, or Shift+Tab before its first, as from a popover) before then leaves the range as it was.",
   "props": [
    {
-    "name": "defaultValue",
-    "type": "DateRange | null",
-    "required": false,
-    "default": "null",
-    "description": "The starting value when uncontrolled.",
-    "common": true
-   },
-   {
-    "name": "onChange",
-    "type": "((range: DateRange) => void)",
+    "name": "className",
+    "type": "string",
     "required": false,
     "default": null,
-    "description": "Called when both days are chosen."
+    "description": "Class for the field around the button (the button takes the ref and the other attributes)."
+   },
+   {
+    "name": "id",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of the field's button."
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Style for the field around the button."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose dates\" (\"기간 선택\" in Korean). The field's button is named by the name, then the range or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Choose dates\")."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Cannot be used, and says so to assistive technology.",
+    "common": true
    },
    {
     "name": "max",
@@ -4638,6 +4605,56 @@
     "required": false,
     "default": null,
     "description": "The earliest day that can be chosen; earlier days are disabled, and the keyboard, the month buttons and the year grid stop there."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US')."
+   },
+   {
+    "name": "isDateDisabled",
+    "type": "((date: Date) => boolean)",
+    "required": false,
+    "default": null,
+    "description": "Return true for days that cannot be chosen (weekends, holidays…)."
+   },
+   {
+    "name": "weekStartsOn",
+    "type": "0 | 1",
+    "required": false,
+    "default": null,
+    "description": "0 = Sunday (default), 1 = Monday."
+   },
+   {
+    "name": "defaultMonth",
+    "type": "Date",
+    "required": false,
+    "default": null,
+    "description": "The month shown while there is no value (default: this month), e.g. when the likely dates are far from today."
+   },
+   {
+    "name": "monthPicker",
+    "type": "\"grid\" | \"wheel\"",
+    "required": false,
+    "default": null,
+    "description": "How the month and year are picked: grids (default) or wheels."
+   },
+   {
+    "name": "defaultValue",
+    "type": "DateRange | null",
+    "required": false,
+    "default": "null",
+    "description": "The starting value when uncontrolled.",
+    "common": true
+   },
+   {
+    "name": "onChange",
+    "type": "((range: DateRange) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when both days are chosen."
    },
    {
     "name": "labels",
@@ -4669,46 +4686,11 @@
     "description": "Fewest days from the start to the end (default 0: the end may be the start day; 1 asks for at least one night)."
    },
    {
-    "name": "locale",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US')."
-   },
-   {
     "name": "unit",
     "type": "\"days\" | \"nights\"",
     "required": false,
     "default": "'days'",
     "description": "How the length is written: 'days' (\"3 days\", default) or 'nights' (\"2 nights\"; \"2박 3일\" in Korean)."
-   },
-   {
-    "name": "isDateDisabled",
-    "type": "((date: Date) => boolean)",
-    "required": false,
-    "default": null,
-    "description": "Return true for days that cannot be chosen (weekends, holidays…)."
-   },
-   {
-    "name": "weekStartsOn",
-    "type": "0 | 1",
-    "required": false,
-    "default": null,
-    "description": "0 = Sunday (default), 1 = Monday."
-   },
-   {
-    "name": "defaultMonth",
-    "type": "Date",
-    "required": false,
-    "default": null,
-    "description": "The month shown while there is no value (default: this month), e.g. when the likely dates are far from today."
-   },
-   {
-    "name": "monthPicker",
-    "type": "\"grid\" | \"wheel\"",
-    "required": false,
-    "default": null,
-    "description": "How the month and year are picked: grids (default) or wheels."
    },
    {
     "name": "placeholder",
@@ -4742,13 +4724,6 @@
     "common": true
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose dates\" (\"기간 선택\" in Korean). The field's button is named by the name, then the range or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Choose dates\")."
-   },
-   {
     "name": "labelLang",
     "type": "string",
     "required": false,
@@ -4761,14 +4736,6 @@
     "required": false,
     "default": null,
     "description": "How many months the panel shows side by side: 1 (default) or 2; two need a window at least 632 px wide, and with less room, or when `min` and `max` are in the same month, one is shown."
-   },
-   {
-    "name": "disabled",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Cannot be used, and says so to assistive technology.",
-    "common": true
    },
    {
     "name": "name",
@@ -4812,34 +4779,14 @@
     "default": "'bottom-start'",
     "description": "Where the panel opens against its anchor: a side, optionally with an alignment (e.g. \"bottom-start\"); it flips to the other side when there is no room.",
     "common": true
-   },
-   {
-    "name": "id",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The id of the root element (or of the form control, on fields).",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
   "inherits": [
+   "AriaAttributes",
    "Attributes",
+   "ButtonHTMLAttributes",
+   "DOMAttributes",
+   "HTMLAttributes",
    "RefAttributes"
   ]
  },
@@ -4848,6 +4795,34 @@
   "category": "selection",
   "description": "",
   "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class for the wheel's outer box (the spinbutton inside takes the ref and the other attributes)."
+   },
+   {
+    "name": "id",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The column's id (the spinbutton's)."
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Style for the wheel's outer box."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Defines a string value that labels the current element."
+   },
    {
     "name": "options",
     "type": "WheelOption<T>[]",
@@ -4879,14 +4854,6 @@
     "description": "Called once the wheel comes to rest on a row (or at once from the keyboard)."
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": true,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
     "name": "pageStep",
     "type": "number",
     "required": false,
@@ -4913,33 +4880,13 @@
     "required": false,
     "default": null,
     "description": "Shown but not turned: no scrolling, dragging, clicks or keys, and out of the tab order."
-   },
-   {
-    "name": "id",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The id of the root element (or of the form control, on fields).",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
  },
  "WheelGroup": {
   "kind": "component",
@@ -4968,39 +4915,58 @@
     "default": "false",
     "description": "Cannot be used, and says so to assistive technology.",
     "common": true
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "toTimeString": {
+  "kind": "function",
+  "category": "selection",
+  "description": "\"HH:mm\" (24 h) from hours and minutes: the value TimeWheel and TimePicker take and give.",
+  "signatures": [
+   {
+    "code": "toTimeString(h: number, m: number): string",
+    "params": [
+     {
+      "name": "h",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "The hour, 0–23."
+     },
+     {
+      "name": "m",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "The minute, 0–59."
+     }
+    ],
+    "returns": {
+     "type": "string",
+     "description": "The time with each part zero-padded, e.g. '07:05'."
+    }
+   }
+  ]
  },
  "TimeWheel": {
   "kind": "component",
   "category": "selection",
   "description": "Hour, minute (and period) wheels for a time of day. Shows `value`, or 09:00 until one is chosen.",
   "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Defines a string value that labels the current element."
+   },
    {
     "name": "value",
     "type": "string | null",
@@ -5065,62 +5031,14 @@
     "required": false,
     "default": null,
     "description": "Shown, but the time cannot be changed (an alarm that is off)."
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
- },
- "toTimeString": {
-  "kind": "function",
-  "category": "selection",
-  "description": "\"HH:mm\" (24 h) from hours and minutes: the value TimeWheel and TimePicker take and give.",
-  "signatures": [
-   {
-    "code": "toTimeString(h: number, m: number): string",
-    "params": [
-     {
-      "name": "h",
-      "type": "number",
-      "required": true,
-      "default": null,
-      "description": "The hour, 0–23."
-     },
-     {
-      "name": "m",
-      "type": "number",
-      "required": true,
-      "default": null,
-      "description": "The minute, 0–59."
-     }
-    ],
-    "returns": {
-     "type": "string",
-     "description": "The time with each part zero-padded, e.g. '07:05'."
-    }
-   }
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
   ]
  },
  "TimePicker": {
@@ -5128,6 +5046,41 @@
   "category": "selection",
   "description": "A field that opens time wheels in an anchored panel. The wheels change a draft, shown in the field while the panel is open once a wheel has moved (an empty field keeps its placeholder until then); Done or Enter takes it (onChange fires once), Cancel or Escape drops the draft and keeps the time as it was (or none). Leaving the panel otherwise (a click outside other than on the form's reset button, or Tab past its last stop or Shift+Tab before its first, as from a popover) takes the draft once a wheel has moved it, and drops one still where it opened: opening an empty field and clicking away leaves it empty. Opening without a value starts the draft at `openTo` (or now); focus starts on the hour wheel, whatever side of it the locale puts the period.",
   "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class for the field around the button (the button takes the ref and the other attributes)."
+   },
+   {
+    "name": "id",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of the field's button."
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Style for the field around the button."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a time\" (\"시간 선택\" in Korean). The field's button is named by the name, then the time or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Select a time\")."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shown, but the time cannot be changed (an alarm that is off)."
+   },
    {
     "name": "defaultValue",
     "type": "string | null",
@@ -5143,13 +5096,6 @@
     "default": null,
     "description": "Called with the new value when the user changes it.",
     "common": true
-   },
-   {
-    "name": "disabled",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Shown, but the time cannot be changed (an alarm that is off)."
    },
    {
     "name": "value",
@@ -5211,13 +5157,6 @@
     "common": true
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a time\" (\"시간 선택\" in Korean). The field's button is named by the name, then the time or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Select a time\")."
-   },
-   {
     "name": "labelLang",
     "type": "string",
     "required": false,
@@ -5266,34 +5205,14 @@
     "default": "'bottom-start'",
     "description": "Where the panel opens against its anchor: a side, optionally with an alignment (e.g. \"bottom-start\"); it flips to the other side when there is no room.",
     "common": true
-   },
-   {
-    "name": "id",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The id of the root element (or of the form control, on fields).",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
   "inherits": [
+   "AriaAttributes",
    "Attributes",
+   "ButtonHTMLAttributes",
+   "DOMAttributes",
+   "HTMLAttributes",
    "RefAttributes"
   ]
  },
@@ -5354,6 +5273,13 @@
   "description": "Toggles for the seven days; the value is the chosen days, sorted from Sunday. Each button shows the day's narrow label for the locale (\"T\"). Its accessible name starts with that label and adds the full name in parentheses when they differ (\"T (Thursday)\"), so the name contains the label as a separate word and days with the same label have different names.",
   "props": [
    {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Defines a string value that labels the current element."
+   },
+   {
     "name": "value",
     "type": "number[]",
     "required": false,
@@ -5405,33 +5331,15 @@
     "default": null,
     "description": "Cannot be used, and says so to assistive technology.",
     "common": true
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": true,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Tooltip": {
   "kind": "component",
