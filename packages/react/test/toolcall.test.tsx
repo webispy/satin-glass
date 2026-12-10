@@ -126,6 +126,38 @@ describe('ToolCall', () => {
     const o = render(<ToolCall locale="ko" name="t" status="unknown" labels={{ status: { unknown: '기록 없음' } }} />).container;
     expect(o.querySelector('.sg-toolcall__line')!.textContent).toBe(' t, 기록 없음');
   });
+  it('a server and a browser that cut the least-width copy differently (one without Intl.Segmenter) hydrate without a warning (#429)', async () => {
+    const { hydrateRoot } = await import('react-dom/client');
+    const own = Object.getOwnPropertyDescriptor(Intl, 'Segmenter')!, name = 'e\u0301e\u0301e\u0301e\u0301x';
+    const withSeg = (has: boolean) => { if (has) Object.defineProperty(Intl, 'Segmenter', own); else delete (Intl as { Segmenter?: unknown }).Segmenter; };
+    const el = createElement(ToolCall, { name, title: 'T', status: 'done' });
+    /* 'éééé…' with Intl.Segmenter, 'éé…' by code points */
+    const cut = (has: boolean) => has ? 'e\u0301e\u0301e\u0301e\u0301…' : 'e\u0301e\u0301…';
+    for (const server of [true, false]) {
+      const box = document.createElement('div'); document.body.append(box);
+      const recovered = vi.fn();
+      let root: { unmount(): void } | undefined, errors: { mockRestore(): void } | undefined;
+      try {
+        withSeg(server); box.innerHTML = renderToString(el);
+        const copy = box.querySelector('.sg-toolcall__name-least')!;
+        expect(copy.textContent).toBe(cut(server));
+        withSeg(!server);
+        expect(render(el).container.querySelector('.sg-toolcall__name-least')!.textContent).toBe(cut(!server)); cleanup();
+        /* watched from hydration on (React 18 also warns, server-side, of the layout effects) */
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {}); errors = spy;
+        root = await act(async () => hydrateRoot(box, el, { onRecoverableError: recovered }));
+        expect(spy).not.toHaveBeenCalled(); expect(recovered).not.toHaveBeenCalled();
+        /* the same element, with either cut (React 19 keeps the server's, React 18 puts the browser's in place) */
+        expect(box.querySelector('.sg-toolcall__name-least')).toBe(copy);
+        expect([cut(server), cut(!server)]).toContain(copy.textContent);
+      } finally {
+        withSeg(true); errors?.mockRestore();
+        if (root) act(() => root!.unmount());
+        box.remove();
+      }
+    }
+    expect(Object.getOwnPropertyDescriptor(Intl, 'Segmenter')).toEqual(own);
+  });
   it('after a title, the name is one piece of text, with a hidden copy of its first four characters as its least width', () => {
     const { container, rerender } = render(<ToolCall name="search_repository" title="Search" status="done" />);
     expect([...container.querySelectorAll('.sg-toolcall__name > span')].map((e) => [e.className, e.textContent, e.getAttribute('aria-hidden')])).toEqual([['sg-toolcall__name-text', 'search_repository', null], ['sg-toolcall__name-least', 'sear…', 'true']]);
