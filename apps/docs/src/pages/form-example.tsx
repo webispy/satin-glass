@@ -16,8 +16,6 @@ export function FormExample() {
   const [sent, setSent] = useState<[string, string][] | null>(null);
   /* a Switch is a button, not a form control: the app puts what it means in a field of its own */
   const [updates, setUpdates] = useState(false);
-  /* a Checkbox keeps its state through a form's reset, so the app holds it and clears it on reset */
-  const [terms, setTerms] = useState(false);
   const today = new Date();
   /* three months on, kept in its month: 31 January gives 30 April, not 1 May */
   const lastDay = new Date(today.getFullYear(), today.getMonth() + 3, Math.min(today.getDate(), new Date(today.getFullYear(), today.getMonth() + 4, 0).getDate()));
@@ -35,7 +33,7 @@ export function FormExample() {
       <Section id="sign-up" refs={['TextField', 'NumberField', 'Select', 'Combobox', 'DatePicker', 'TimePicker', 'ChipGroup', 'Switch', 'Checkbox']} title={t({ en: 'Workshop sign-up', ko: '워크숍 신청' })} intro={<L
         en="Submit it empty to see the required fields say what they need. Nothing is sent: the form data is listed below instead."
         ko="비운 채로 제출하면 필수 필드가 필요한 입력을 안내합니다. 실제로 보내지는 않고, 대신 폼 데이터를 아래에 보여 줍니다." />}>
-        <form className="form-example" onSubmit={submit} onReset={() => { setSent(null); setUpdates(false); setTerms(false); }}>
+        <form className="form-example" onSubmit={submit} onReset={() => { setSent(null); setUpdates(false); }}>
           <Card>
             <CardHeader title={t({ en: 'You', ko: '신청자' })} />
             <CardBody className="form-example__fields">
@@ -75,7 +73,7 @@ export function FormExample() {
               <div className="form-example__checks">
                 <label className="form-example__switch"><Switch checked={updates} onChange={setUpdates} /><Text as="span">{t({ en: 'Email me about upcoming workshops', ko: '다음 워크숍 소식을 이메일로 받기' })}</Text></label>
                 <input type="hidden" name="updates" value={updates ? 'yes' : 'no'} />
-                <Checkbox name="terms" required checked={terms} onChange={setTerms} label={t({ en: 'I agree to the workshop rules', ko: '워크숍 규칙에 동의합니다' })} />
+                <Checkbox name="terms" required label={t({ en: 'I agree to the workshop rules', ko: '워크숍 규칙에 동의합니다' })} />
               </div>
             </CardBody>
           </Card>

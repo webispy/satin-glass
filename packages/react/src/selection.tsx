@@ -4,7 +4,8 @@ import {
   createContext, forwardRef, useContext, useEffect, useRef,
   type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode,
 } from 'react';
-import { cx, mergeRefs, useControllable, useStableId } from './utils';
+import { cx, mergeRefs, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { useFormField } from './form-field';
 import { CheckIcon } from './icons';
 import { BadgeSlot, emptySlot } from './badge-slot';
 
@@ -22,8 +23,11 @@ export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' |
 };
 
 export const Checkbox = /* @__PURE__ */ forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox({ checked, defaultChecked = false, indeterminate = false, onChange, label, description, className, style, disabled, id, 'aria-describedby': describedBy, ...rest }, ref) {
-  const [on, setOn] = useControllable(checked, defaultChecked, onChange);
+  const [on, setOn, reset] = useResettable(checked, defaultChecked, onChange);
   const input = useRef<HTMLInputElement>(null);
+  /* a reset of its form puts `defaultChecked` back (controlled: the app's `checked` again) without calling
+     `onChange`, as the choice fields do; the native `required` stays the browser's */
+  useFormField({ control: input, filled: true, message: '', onReset: reset });
   const auto = useStableId('sg-check');
   const iid = id ?? auto;
   /* a click clears the DOM's indeterminate; put it back after every render and on change, so an app that keeps it
@@ -67,11 +71,19 @@ export type RadioGroupProps = {
 };
 /** Native radios with one name: arrow keys move and select, Tab enters at the checked one. */
 export function RadioGroup({ value, defaultValue, onChange, name, label, disabled, direction = 'column', children, className, style, 'aria-label': ariaLabel }: RadioGroupProps) {
-  const [v, setV] = useControllable<string | undefined>(value, defaultValue, onChange as (v: string | undefined) => void);
+  const [v, setV, reset] = useResettable<string | undefined>(value, defaultValue, onChange as (v: string | undefined) => void);
   const auto = useStableId('sg-radio');
+  /* a reset of its form puts `defaultValue` back (controlled: the app's `value` again) without calling `onChange`.
+     The group's form is its first radio's (the radios' `form`, or the form around them), not the fieldset's: that
+     radio is what the hook marks. Radios of one group split between forms are not supported */
+  const set = useRef<HTMLFieldSetElement>(null);
+  const first = useRef<HTMLInputElement | null>(null);
+  /* before the hook's own layout effect reads it; the radios, being children, are in place by then */
+  useIsoLayoutEffect(() => { first.current = set.current?.querySelector<HTMLInputElement>('input[type="radio"]') ?? null; });
+  useFormField({ control: first, filled: true, message: '', onReset: reset });
   return (
     <RadioContext.Provider value={{ name: name ?? auto, value: v, set: (x) => setV(x), disabled }}>
-      <fieldset className={cx('sg-radio-group', direction === 'row' && 'sg-radio-group--row', className)} style={style} aria-label={ariaLabel?.trim() ? ariaLabel : undefined} disabled={disabled}>
+      <fieldset ref={set} className={cx('sg-radio-group', direction === 'row' && 'sg-radio-group--row', className)} style={style} aria-label={ariaLabel?.trim() ? ariaLabel : undefined} disabled={disabled}>
         {label && <legend className="sg-radio-group__legend">{label}</legend>}
         {children}
       </fieldset>

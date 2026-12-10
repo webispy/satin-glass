@@ -1193,21 +1193,38 @@
    "suites": []
   },
   "Checkbox": {
-   "src": "selection.tsx:24-47",
+   "src": "selection.tsx:25-51",
    "category": "selection",
-   "uses": [
-    "useControllable"
-   ],
+   "uses": [],
    "usedBy": [
     "ColumnChooser",
     "DataTable"
    ],
    "consumers": [],
    "internals": [
+    "form-field:FIELD",
+    "form-field:blocking",
+    "form-field:checks",
+    "form-field:flush",
+    "form-field:flushTimer",
+    "form-field:formOf",
+    "form-field:isSubmit",
+    "form-field:listen",
+    "form-field:made",
+    "form-field:resetOf",
+    "form-field:resetPress",
+    "form-field:seq",
+    "form-field:submitsOnEnter",
+    "form-field:submitting",
+    "form-field:useFormField",
+    "form-field:watch",
+    "form-field:watched",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:refInProps",
+    "utils:useIsoLayoutEffect",
+    "utils:useResettable",
     "utils:useStableId"
    ],
    "core": [],
@@ -1219,10 +1236,12 @@
     "sg-check__input",
     "sg-check__mark",
     "sg-check__text",
-    "sg-check__tick"
+    "sg-check__tick",
+    "sg-visually-hidden"
    ],
    "stylesheets": [
     "data.css",
+    "foundation.css",
     "selection.css"
    ],
    "pages": [
@@ -1235,7 +1254,9 @@
     "table"
    ],
    "suites": [
+    "a2ui.mjs",
     "data.mjs",
+    "matrix.mjs",
     "reduce-motion.mjs",
     "rtl.mjs",
     "selection.mjs"
@@ -1463,7 +1484,7 @@
    ]
   },
   "ChoiceList": {
-   "src": "selection.tsx:151-214",
+   "src": "selection.tsx:163-226",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -1751,7 +1772,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:817-874",
+   "src": "table.tsx:819-876",
    "category": "data",
    "uses": [
     "Button",
@@ -2261,7 +2282,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:255-788",
+   "src": "table.tsx:255-790",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -5218,7 +5239,7 @@
    ]
   },
   "Radio": {
-   "src": "selection.tsx:90-109",
+   "src": "selection.tsx:102-121",
    "category": "selection",
    "uses": [],
    "usedBy": [],
@@ -5257,19 +5278,36 @@
    ]
   },
   "RadioGroup": {
-   "src": "selection.tsx:68-80",
+   "src": "selection.tsx:72-92",
    "category": "selection",
-   "uses": [
-    "useControllable"
-   ],
+   "uses": [],
    "usedBy": [],
    "consumers": [
     "Radio"
    ],
    "internals": [
+    "form-field:FIELD",
+    "form-field:blocking",
+    "form-field:checks",
+    "form-field:flush",
+    "form-field:flushTimer",
+    "form-field:formOf",
+    "form-field:isSubmit",
+    "form-field:listen",
+    "form-field:made",
+    "form-field:resetOf",
+    "form-field:resetPress",
+    "form-field:seq",
+    "form-field:submitsOnEnter",
+    "form-field:submitting",
+    "form-field:useFormField",
+    "form-field:watch",
+    "form-field:watched",
     "selection:RadioContext",
     "utils:cx",
     "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useResettable",
     "utils:useStableId"
    ],
    "core": [],
@@ -5277,9 +5315,11 @@
     "sg-radio",
     "sg-radio-group",
     "sg-radio-group--row",
-    "sg-radio-group__legend"
+    "sg-radio-group__legend",
+    "sg-visually-hidden"
    ],
    "stylesheets": [
+    "foundation.css",
     "selection.css"
    ],
    "pages": [
@@ -5288,6 +5328,8 @@
     "selection"
    ],
    "suites": [
+    "a2ui.mjs",
+    "matrix.mjs",
     "selection.mjs"
    ]
   },
@@ -8128,14 +8170,12 @@
    "uses": [],
    "usedBy": [
     "Accordion",
-    "Checkbox",
     "ChoiceList",
     "CodeBlock",
     "DataTable",
     "LogView",
     "MediaViewer",
     "PageControl",
-    "RadioGroup",
     "SegmentedControl",
     "Slider",
     "Stepper",
@@ -10226,204 +10266,238 @@
   "form-field.tsx": [
    {
     "name": "formOf",
-    "lines": "35",
+    "lines": "38",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "seq",
-    "lines": "36-37",
+    "lines": "39-40",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "checks",
-    "lines": "41",
+    "lines": "44",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "made",
-    "lines": "42-43",
+    "lines": "45-46",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "flushTimer",
-    "lines": "44",
+    "lines": "47",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "flush",
-    "lines": "45-55",
+    "lines": "48-58",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "blocking",
-    "lines": "56-58",
+    "lines": "59-61",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "submitsOnEnter",
-    "lines": "59-66",
+    "lines": "62-69",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "submitting",
-    "lines": "67-68",
+    "lines": "70-71",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "isSubmit",
-    "lines": "69-72",
+    "lines": "72-75",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "resetPress",
-    "lines": "73-74",
+    "lines": "76-77",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "resetOf",
-    "lines": "75-78",
+    "lines": "78-81",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "FIELD",
-    "lines": "79-80",
+    "lines": "82-83",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "watched",
-    "lines": "82-85",
+    "lines": "85-88",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "watch",
-    "lines": "86-91",
+    "lines": "89-94",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "listen",
-    "lines": "92-130",
+    "lines": "95-133",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "useFormField",
-    "lines": "150-244",
+    "lines": "153-247",
     "owners": [
+     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "Select",
      "TimePicker"
     ]
@@ -13311,14 +13385,14 @@
   "selection.tsx": [
    {
     "name": "Checkbox",
-    "lines": "24-47",
+    "lines": "25-51",
     "owners": [
      "Checkbox"
     ]
    },
    {
     "name": "RadioContext",
-    "lines": "51",
+    "lines": "55",
     "owners": [
      "Radio",
      "RadioGroup"
@@ -13326,28 +13400,28 @@
    },
    {
     "name": "RadioGroup",
-    "lines": "68-80",
+    "lines": "72-92",
     "owners": [
      "RadioGroup"
     ]
    },
    {
     "name": "Radio",
-    "lines": "90-109",
+    "lines": "102-121",
     "owners": [
      "Radio"
     ]
    },
    {
     "name": "shown",
-    "lines": "148-149",
+    "lines": "160-161",
     "owners": [
      "ChoiceList"
     ]
    },
    {
     "name": "ChoiceList",
-    "lines": "151-214",
+    "lines": "163-226",
     "owners": [
      "ChoiceList"
     ]
@@ -13541,14 +13615,14 @@
    },
    {
     "name": "DataTable",
-    "lines": "255-788",
+    "lines": "255-790",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "817-874",
+    "lines": "819-876",
     "owners": [
      "ColumnChooser"
     ]
@@ -13708,6 +13782,7 @@
      "BadgeAnchor",
      "BarChart",
      "Calendar",
+     "Checkbox",
      "ChipGroup",
      "ChoiceList",
      "CodeBlock",
@@ -13736,6 +13811,7 @@
      "Popover",
      "Progress",
      "QuestionRequest",
+     "RadioGroup",
      "RangeCalendar",
      "ScatterChart",
      "SegmentedControl",
@@ -13924,9 +14000,11 @@
     "lines": "65-82",
     "owners": [
      "Calendar",
+     "Checkbox",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "RadioGroup",
      "RangeCalendar",
      "Select",
      "TimePicker",
