@@ -7030,8 +7030,13 @@
    "internals": [
     "elapsed:activeIn",
     "rows:FOCUSABLE",
+    "rows:MOVING",
     "rows:POP_ONLY",
     "rows:flatten",
+    "rows:laid",
+    "rows:release",
+    "rows:rest",
+    "rows:size",
     "rows:useRows",
     "tasklist:WordsCtx",
     "utils:cx",
@@ -7558,8 +7563,13 @@
    "internals": [
     "elapsed:activeIn",
     "rows:FOCUSABLE",
+    "rows:MOVING",
     "rows:POP_ONLY",
     "rows:flatten",
+    "rows:laid",
+    "rows:release",
+    "rows:rest",
+    "rows:size",
     "rows:useRows",
     "timeline:LabelsCtx",
     "timeline:MARK",
@@ -13435,8 +13445,48 @@
     ]
    },
    {
+    "name": "MOVING",
+    "lines": "41-45",
+    "owners": [
+     "TaskList",
+     "Timeline"
+    ]
+   },
+   {
+    "name": "size",
+    "lines": "46",
+    "owners": [
+     "TaskList",
+     "Timeline"
+    ]
+   },
+   {
+    "name": "release",
+    "lines": "47",
+    "owners": [
+     "TaskList",
+     "Timeline"
+    ]
+   },
+   {
+    "name": "laid",
+    "lines": "49-54",
+    "owners": [
+     "TaskList",
+     "Timeline"
+    ]
+   },
+   {
+    "name": "rest",
+    "lines": "55-60",
+    "owners": [
+     "TaskList",
+     "Timeline"
+    ]
+   },
+   {
     "name": "FOCUSABLE",
-    "lines": "38",
+    "lines": "62",
     "owners": [
      "TaskList",
      "Timeline"
@@ -13444,7 +13494,7 @@
    },
    {
     "name": "useRows",
-    "lines": "40-133",
+    "lines": "64-222",
     "owners": [
      "TaskList",
      "Timeline"

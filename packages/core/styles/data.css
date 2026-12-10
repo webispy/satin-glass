@@ -1155,6 +1155,8 @@
    through subgrid, so the running clock (outside the button) stands over it, as ToolCall's. */
 .sg-tasklist { list-style: none; margin: 0; padding: 0; color: var(--sg-label); }
 .sg-tasklist__item { position: relative; padding-bottom: 4px; }
+/* a step opening or folding away (useRows): its height and the gap under it as they move, over its own (#387) */
+.sg-tasklist__item[data-sg-moving] { height: var(--_row-h) !important; padding-bottom: var(--_row-pad) !important; overflow: hidden !important; align-content: start !important; }
 .sg-tasklist__item::before { content: ''; position: absolute; inset-inline-start: 13.25px; top: 27px; bottom: -9px; border-inline-start: 1.5px solid var(--sg-separator); pointer-events: none; }
 .sg-tasklist__item:last-child::before { display: none; }
 :where([data-sg-theme$="-hc"]) .sg-tasklist__item::before { border-color: var(--sg-separator-strong); }

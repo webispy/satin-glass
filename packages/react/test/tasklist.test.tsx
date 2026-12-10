@@ -134,6 +134,20 @@ describe('TaskList', () => {
     expect(lone.querySelector('li')!.hasAttribute('data-truncate')).toBe(false);
   });
 
+  /* #387: a moving step is held by its stylesheet (data-sg-moving and two variables), never overwriting the app's
+     inline style, which stands while it moves (the app changing it included) and at rest (jsdom lays nothing out, so
+     its spring rests at once) */
+  it('an added step leaves the app\'s own inline style alone, while it moves and at rest', async () => {
+    const frames = () => act(() => new Promise<void>((r) => { let n = 0; const f = () => (++n < 6 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); }));
+    const { container, rerender } = render(<TaskList><TaskItem key="a" title="A" /></TaskList>);
+    rerender(<TaskList><TaskItem key="a" title="A" /><TaskItem key="b" title="B" style={{ paddingBottom: 24, alignContent: 'center' }} /></TaskList>);
+    const li = container.querySelector<HTMLElement>('[data-key$="b"]')!;
+    expect([li.hasAttribute('data-sg-moving'), li.style.paddingBottom, li.style.alignContent, li.style.height]).toEqual([true, '24px', 'center', '']);
+    rerender(<TaskList><TaskItem key="a" title="A" /><TaskItem key="b" title="B" style={{ paddingBottom: 30, alignContent: 'start', height: 90 }} /></TaskList>);
+    await frames();
+    expect([li.hasAttribute('data-sg-moving'), li.style.getPropertyValue('--_row-h'), li.style.paddingBottom, li.style.alignContent, li.style.height, li.style.overflow])
+      .toEqual([false, '', '30px', 'start', '90px', '']);
+  });
   it('the name is the whole title either way, and the list is exposed as a list', () => {
     const long = 'Compare the costs in reports/2026-q4/costs.xlsx with last quarter and write down what changed';
     render(<TaskList aria-label="Jobs" wrap={false}><TaskItem title={long} status="done" startedAt={0} endedAt={2_000} onClick={() => {}} /></TaskList>);
@@ -198,7 +212,7 @@ describe('TaskList', () => {
     const b = () => container.querySelector<HTMLElement>('li[data-key$="b"]')!;
     expect(keysOf(container)).toEqual(['a', 'b', 'c']);
     expect(b().inert).toBe(false);
-    expect(await until(() => b().style.height === '' && b().style.overflow === '')).toBe(true);
+    expect(await until(() => !b().hasAttribute('data-sg-moving') && b().style.length === 0)).toBe(true);
   });
 
   it('the focus in a step that goes moves to the next step', () => {
