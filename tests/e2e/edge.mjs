@@ -307,6 +307,11 @@ const indicatorLands = async (p, root) => {
   await p.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await p.mouse.down(); await p.waitForTimeout(1400); await p.mouse.up(); await settle(p, 300);
   const top = await bnd.locator('.sg-stepper__value [data-roll], .sg-stepper__value > span:last-child').last().textContent();
   ok('stepper: holding + repeats up to the max and stops (+ disabled), − is enabled', top?.trim() === '3' && await plus.isDisabled() && !(await minus.isDisabled()), `value ${top}`);
+  /* the hold ended at the max: the value's live region is on again, and the number it stopped at was put in once more,
+     without a roll, to be said once (#395, L6) */
+  await settle(p, 600);
+  const said = await bnd.locator('.sg-stepper__value').first().evaluate((r) => ({ live: r.getAttribute('aria-live'), now: [...r.children].filter((c) => !c.hasAttribute('data-leave')).map((c) => [c.textContent, c.getAttribute('data-roll')]) }));
+  ok('stepper: a hold that reaches the max is said once, there', said.live === 'polite' && said.now.length === 1 && said.now[0][0] === '3' && said.now[0][1] === null, JSON.stringify(said));
   /* the share shown: how far the bar's leading end is along the track */
   const pr = await bnd.locator('.sg-progress__bar').evaluateAll((bars) => bars.map((x) => { const a = x.getBoundingClientRect(), b = x.parentElement.getBoundingClientRect(); return +Math.min(1, Math.max(0, (a.right - b.left) / b.width)).toFixed(2); }));
   ok('progress: out-of-range values are clamped (150 → full, −20 → empty)', pr[0] === 1 && pr[1] === 0, JSON.stringify(pr));

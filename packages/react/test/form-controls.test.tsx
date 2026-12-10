@@ -6,7 +6,7 @@
    set-ups. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import * as core from '@satin-glass/core';
 import {
   Select, DatePicker, DateRangePicker, TimePicker, Combobox, Slider, Stepper, Calendar, Wheel, Checkbox, Banner, FilterBar,
@@ -132,6 +132,55 @@ describe('Stepper', () => {
     render(<Stepper label="n" step={0} />);
     fireEvent.click(screen.getByRole('button', { name: 'Increase n' }), { detail: 0 });
     expect(shown()).toBe('1');
+  });
+  it('a hold is announced once, where it stops; a single press each time (#395, L6)', async () => {
+    vi.useFakeTimers();
+    render(<Stepper label="n" defaultValue={0} />);
+    const plus = screen.getByRole('button', { name: 'Increase n' });
+    const region = document.querySelector('.sg-stepper__value')!;
+    const current = () => region.querySelector(':scope > span:not([data-leave])')!;
+    expect(document.querySelectorAll('.sg-stepper [aria-live]')).toHaveLength(1);
+    expect(region.getAttribute('aria-live')).toBe('polite');
+    fireEvent.pointerDown(plus);
+    act(() => { vi.advanceTimersByTime(400 + 80 * 4); });
+    expect(shown()).toBe('4');
+    expect(region.getAttribute('aria-live')).toBe('off');
+    const before = current();
+    fireEvent.pointerUp(plus);
+    expect(region.getAttribute('aria-live')).toBe('polite');
+    await act(async () => { await Promise.resolve(); vi.advanceTimersByTime(1); });
+    /* put in again, unrolled, in a later commit: a live region says what is added to it */
+    expect(current()).not.toBe(before);
+    expect(current().textContent).toBe('4');
+    expect(current().hasAttribute('data-roll')).toBe(false);
+    fireEvent.click(plus, { detail: 1 });
+    expect(shown()).toBe('4');
+    fireEvent.click(plus, { detail: 0 });
+    expect(current().textContent).toBe('5');
+    expect(current().getAttribute('data-roll')).toBe('up');
+  });
+  it('a hold that reaches a limit ends there, and the next tap on the other button counts (#395, L6)', async () => {
+    vi.useFakeTimers();
+    render(<Stepper label="n" defaultValue={0} max={2} />);
+    const plus = screen.getByRole('button', { name: 'Increase n' }), minus = screen.getByRole('button', { name: 'Decrease n' });
+    fireEvent.pointerDown(plus);
+    act(() => { vi.advanceTimersByTime(400 + 80 * 5); });
+    expect(shown()).toBe('2');
+    expect((plus as HTMLButtonElement).disabled).toBe(true);
+    expect(document.querySelector('.sg-stepper__value')!.getAttribute('aria-live')).toBe('polite');
+    fireEvent.pointerDown(minus); fireEvent.pointerUp(minus); fireEvent.click(minus, { detail: 1 });
+    expect(shown()).toBe('1');
+  });
+  it('hidden mid-hold and shown again, it is not held (#395, L6)', () => {
+    vi.useFakeTimers();
+    const ui = (mode: 'visible' | 'hidden') => <Activity mode={mode}><Stepper label="n" defaultValue={0} /></Activity>;
+    const { rerender } = render(ui('visible'));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Increase n' }));
+    act(() => { vi.advanceTimersByTime(400 + 80 * 2); });
+    expect(document.querySelector('.sg-stepper__value')!.getAttribute('aria-live')).toBe('off');
+    rerender(ui('hidden'));
+    rerender(ui('visible'));
+    expect(document.querySelector('.sg-stepper__value')!.getAttribute('aria-live')).toBe('polite');
   });
   it('press and hold ends where the release is; a tap and a keyboard click step once', () => {
     vi.useFakeTimers();
