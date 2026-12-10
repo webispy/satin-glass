@@ -626,7 +626,7 @@
    ]
   },
   "BarChart": {
-   "src": "charts.tsx:1199-1203",
+   "src": "charts.tsx:1201-1205",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -739,7 +739,7 @@
    ]
   },
   "BarMeter": {
-   "src": "charts.tsx:1832-1840",
+   "src": "charts.tsx:1836-1844",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -1788,7 +1788,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:819-876",
+   "src": "table.tsx:820-878",
    "category": "data",
    "uses": [
     "Button",
@@ -1806,8 +1806,11 @@
     "messages:plural",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:chain",
     "utils:cx",
     "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:refInProps",
     "utils:useStableId"
    ],
    "core": [],
@@ -2301,7 +2304,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:255-790",
+   "src": "table.tsx:255-792",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -2339,6 +2342,8 @@
     "table:sortRows",
     "utils:cx",
     "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:refInProps",
     "utils:useIsoLayoutEffect",
     "utils:useStableId"
    ],
@@ -2910,7 +2915,7 @@
    ]
   },
   "DonutChart": {
-   "src": "charts.tsx:1647-1759",
+   "src": "charts.tsx:1649-1762",
    "category": "data",
    "uses": [
     "useLocale"
@@ -2936,6 +2941,8 @@
     "messages:plural",
     "messages:useLocaleOf",
     "utils:cx",
+    "utils:mergeRefs",
+    "utils:refInProps",
     "utils:useIsoLayoutEffect"
    ],
    "core": [
@@ -3435,7 +3442,7 @@
    "suites": []
   },
   "IntervalPlot": {
-   "src": "charts.tsx:1862-1873",
+   "src": "charts.tsx:1866-1877",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -3539,7 +3546,7 @@
    ]
   },
   "LineChart": {
-   "src": "charts.tsx:584-737",
+   "src": "charts.tsx:586-739",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -5443,7 +5450,7 @@
    ]
   },
   "ScatterChart": {
-   "src": "charts.tsx:854-1104",
+   "src": "charts.tsx:856-1106",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -6299,7 +6306,7 @@
    ]
   },
   "Sparkline": {
-   "src": "charts.tsx:1776-1816",
+   "src": "charts.tsx:1779-1820",
    "category": "data",
    "uses": [],
    "usedBy": [
@@ -6316,6 +6323,8 @@
     "charts:useWidth",
     "utils:cx",
     "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:refInProps",
     "utils:useIsoLayoutEffect",
     "utils:useStableId"
    ],
@@ -8943,7 +8952,7 @@
    },
    {
     "name": "srTable",
-    "lines": "475-487",
+    "lines": "477-489",
     "owners": [
      "BarChart",
      "LineChart",
@@ -8952,7 +8961,7 @@
    },
    {
     "name": "ChartChrome",
-    "lines": "488-506",
+    "lines": "490-508",
     "owners": [
      "BarChart",
      "LineChart",
@@ -8961,7 +8970,7 @@
    },
    {
     "name": "useHidden",
-    "lines": "508-516",
+    "lines": "510-518",
     "owners": [
      "BarChart",
      "LineChart",
@@ -8970,7 +8979,7 @@
    },
    {
     "name": "plotKeys",
-    "lines": "518-531",
+    "lines": "520-533",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -8980,7 +8989,7 @@
    },
    {
     "name": "tipShift",
-    "lines": "534-535",
+    "lines": "536-537",
     "owners": [
      "BarChart",
      "LineChart",
@@ -8989,7 +8998,7 @@
    },
    {
     "name": "Tip",
-    "lines": "536-544",
+    "lines": "538-546",
     "owners": [
      "BarChart",
      "LineChart",
@@ -8998,7 +9007,7 @@
    },
    {
     "name": "M",
-    "lines": "546",
+    "lines": "548",
     "owners": [
      "BarChart",
      "LineChart",
@@ -9007,7 +9016,7 @@
    },
    {
     "name": "within",
-    "lines": "547-548",
+    "lines": "549-550",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -9016,7 +9025,7 @@
    },
    {
     "name": "yAxisWidth",
-    "lines": "549",
+    "lines": "551",
     "owners": [
      "BarChart",
      "LineChart",
@@ -9025,161 +9034,161 @@
    },
    {
     "name": "LineChart",
-    "lines": "584-737",
+    "lines": "586-739",
     "owners": [
      "LineChart"
     ]
    },
    {
     "name": "lg",
-    "lines": "789",
+    "lines": "791",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "logTicks",
-    "lines": "790-797",
+    "lines": "792-799",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "axisOf",
-    "lines": "798-811",
+    "lines": "800-813",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "carriedPlace",
-    "lines": "817-827",
+    "lines": "819-829",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "drawnTicks",
-    "lines": "828-852",
+    "lines": "830-854",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "ScatterChart",
-    "lines": "854-1104",
+    "lines": "856-1106",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "barPath",
-    "lines": "1128-1137",
+    "lines": "1130-1139",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "barPathH",
-    "lines": "1139-1146",
+    "lines": "1141-1148",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "barModel",
-    "lines": "1148-1177",
+    "lines": "1150-1179",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "stackPieces",
-    "lines": "1178-1191",
+    "lines": "1180-1193",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useBarTable",
-    "lines": "1192-1197",
+    "lines": "1194-1199",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarChart",
-    "lines": "1199-1203",
+    "lines": "1201-1205",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarColumns",
-    "lines": "1205-1370",
+    "lines": "1207-1372",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "ROW",
-    "lines": "1372-1380",
+    "lines": "1374-1382",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowBand",
-    "lines": "1381",
+    "lines": "1383",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTicks",
-    "lines": "1382-1399",
+    "lines": "1384-1401",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTickLabels",
-    "lines": "1400-1414",
+    "lines": "1402-1416",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarRows",
-    "lines": "1416-1614",
+    "lines": "1418-1616",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "DonutChart",
-    "lines": "1647-1759",
+    "lines": "1649-1762",
     "owners": [
      "DonutChart"
     ]
    },
    {
     "name": "Sparkline",
-    "lines": "1776-1816",
+    "lines": "1779-1820",
     "owners": [
      "Sparkline"
     ]
    },
    {
     "name": "BarMeter",
-    "lines": "1832-1840",
+    "lines": "1836-1844",
     "owners": [
      "BarMeter"
     ]
    },
    {
     "name": "IntervalPlot",
-    "lines": "1862-1873",
+    "lines": "1866-1877",
     "owners": [
      "IntervalPlot"
     ]
@@ -13688,14 +13697,14 @@
    },
    {
     "name": "DataTable",
-    "lines": "255-790",
+    "lines": "255-792",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "819-876",
+    "lines": "820-878",
     "owners": [
      "ColumnChooser"
     ]
@@ -14113,6 +14122,7 @@
     "lines": "93-99",
     "owners": [
      "ChoiceList",
+     "ColumnChooser",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
@@ -14140,12 +14150,15 @@
      "Calendar",
      "Checkbox",
      "ChipGroup",
+     "ColumnChooser",
      "Combobox",
      "Composer",
      "ComposerDock",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
      "Dialog",
+     "DonutChart",
      "Drawer",
      "FilterBar",
      "Glass",
@@ -14166,6 +14179,7 @@
      "Sidebar",
      "Skeleton",
      "Slider",
+     "Sparkline",
      "Stepper",
      "Switch",
      "TaskList",
@@ -14204,12 +14218,15 @@
      "Calendar",
      "Checkbox",
      "ChipGroup",
+     "ColumnChooser",
      "Combobox",
      "Composer",
      "ComposerDock",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
      "Dialog",
+     "DonutChart",
      "Drawer",
      "FilterBar",
      "Glass",
@@ -14230,6 +14247,7 @@
      "Sidebar",
      "Skeleton",
      "Slider",
+     "Sparkline",
      "Stepper",
      "Switch",
      "TaskList",

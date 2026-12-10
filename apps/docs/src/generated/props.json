@@ -6626,6 +6626,29 @@
   "description": "",
   "props": [
    {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Names the table for assistive technology."
+   },
+   {
     "name": "rows",
     "type": "T[]",
     "required": true,
@@ -6652,13 +6675,6 @@
     "required": true,
     "default": null,
     "description": "A stable key per row (selection and focus follow it through sorting and filtering)."
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": true,
-    "default": null,
-    "description": "Names the table for assistive technology."
    },
    {
     "name": "sort",
@@ -6800,25 +6816,13 @@
     "default": "{}",
     "description": "Text the component writes itself (names for assistive technology, button text…), for translation; by default in English, or Korean under a Korean locale.",
     "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
  },
  "ColumnChooser": {
   "kind": "component",
@@ -6888,17 +6892,14 @@
     "default": "{}",
     "description": "Text the component writes itself (names for assistive technology, button text…), for translation; by default in English, or Korean under a Korean locale.",
     "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "ButtonHTMLAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
  },
  "niceTicks": {
   "kind": "function",
@@ -6942,6 +6943,29 @@
   "category": "data",
   "description": "",
   "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Defines a string value that labels the current element."
+   },
    {
     "name": "data",
     "type": "ChartDatum[]",
@@ -7020,20 +7044,26 @@
     "description": "BCP 47 locale for the default number formats and the words the chart writes (default: the ThemeProvider's `locale`, else 'en-US')."
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": true,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
     "name": "caption",
     "type": "ReactNode",
     "required": false,
     "default": null,
     "description": "A note under the chart (source, units), its figcaption."
-   },
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "ScatterChart": {
+  "kind": "component",
+  "category": "data",
+  "description": "",
+  "props": [
    {
     "name": "className",
     "type": "string",
@@ -7049,15 +7079,14 @@
     "default": null,
     "description": "Inline styles for the root element.",
     "common": true
-   }
-  ],
-  "inherits": []
- },
- "ScatterChart": {
-  "kind": "component",
-  "category": "data",
-  "description": "",
-  "props": [
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Defines a string value that labels the current element."
+   },
    {
     "name": "data",
     "type": "ChartDatum[]",
@@ -7171,68 +7200,26 @@
     "description": "BCP 47 locale for the default number formats and the words the chart writes (default: the ThemeProvider's `locale`, else 'en-US')."
    },
    {
-    "name": "aria-label",
-    "type": "string",
-    "required": true,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
     "name": "caption",
     "type": "ReactNode",
     "required": false,
     "default": null,
     "description": "A note under the chart (source, units), its figcaption."
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "BarChart": {
   "kind": "component",
   "category": "data",
   "description": "",
   "props": [
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": true,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
    {
     "name": "caption",
     "type": "ReactNode",
@@ -7311,13 +7298,42 @@
     "description": "The plot's height in px; the width follows the container. Vertical, it defaults to 240. Horizontal and left out, it follows the categories: a row per category sized for the series declared (48 px for two), so hiding one leaves the rows in place; when given, it is exact and the rows share it."
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "DonutChart": {
   "kind": "component",
   "category": "data",
   "description": "",
   "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Defines a string value that labels the current element."
+   },
    {
     "name": "data",
     "type": "DonutSlice[]",
@@ -7366,15 +7382,21 @@
     "required": false,
     "default": null,
     "description": "BCP 47 locale for the default number formats and the percentages (default: the ThemeProvider's `locale`, else 'en-US')."
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": true,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "Sparkline": {
+  "kind": "component",
+  "category": "data",
+  "description": "",
+  "props": [
    {
     "name": "className",
     "type": "string",
@@ -7390,15 +7412,14 @@
     "default": null,
     "description": "Inline styles for the root element.",
     "common": true
-   }
-  ],
-  "inherits": []
- },
- "Sparkline": {
-  "kind": "component",
-  "category": "data",
-  "description": "",
-  "props": [
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Decorative by default (the number next to it carries the meaning); give a label to expose it."
+   },
    {
     "name": "values",
     "type": "number[]",
@@ -7426,14 +7447,21 @@
     "required": false,
     "default": "32",
     "description": "In px; the width follows the container."
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Decorative by default (the number next to it carries the meaning); give a label to expose it."
-   },
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "BarMeter": {
+  "kind": "component",
+  "category": "data",
+  "description": "A short bar for a table cell, next to the number it shows (decorative: the number is the content).",
+  "props": [
    {
     "name": "className",
     "type": "string",
@@ -7449,15 +7477,7 @@
     "default": null,
     "description": "Inline styles for the root element.",
     "common": true
-   }
-  ],
-  "inherits": []
- },
- "BarMeter": {
-  "kind": "component",
-  "category": "data",
-  "description": "A short bar for a table cell, next to the number it shows (decorative: the number is the content).",
-  "props": [
+   },
    {
     "name": "value",
     "type": "number",
@@ -7492,7 +7512,21 @@
     "required": false,
     "default": "40",
     "description": "The full bar's width in px."
-   },
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
+ "IntervalPlot": {
+  "kind": "component",
+  "category": "data",
+  "description": "A point and its interval on a thin track, with an optional reference tick — for estimates in table rows.",
+  "props": [
    {
     "name": "className",
     "type": "string",
@@ -7508,15 +7542,14 @@
     "default": null,
     "description": "Inline styles for the root element.",
     "common": true
-   }
-  ],
-  "inherits": []
- },
- "IntervalPlot": {
-  "kind": "component",
-  "category": "data",
-  "description": "A point and its interval on a thin track, with an optional reference tick — for estimates in table rows.",
-  "props": [
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Defines a string value that labels the current element."
+   },
    {
     "name": "value",
     "type": "number",
@@ -7572,33 +7605,15 @@
     "required": false,
     "default": "'neutral'",
     "description": "The point's and interval's colour."
-   },
-   {
-    "name": "aria-label",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "The accessible name, when no visible label names it.",
-    "common": true
-   },
-   {
-    "name": "className",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names added to the root element.",
-    "common": true
-   },
-   {
-    "name": "style",
-    "type": "CSSProperties",
-    "required": false,
-    "default": null,
-    "description": "Inline styles for the root element.",
-    "common": true
    }
   ],
-  "inherits": []
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
  },
  "Stat": {
   "kind": "component",
