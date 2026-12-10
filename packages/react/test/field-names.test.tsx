@@ -121,6 +121,17 @@ describe('picker names (#120)', () => {
     fireEvent.click(screen.getByRole('button'));
     await screen.findByRole('dialog');
     await waitFor(() => expect(atFocus).toBe('Start'));
+    cleanup();
+    /* and its language with it (#425) */
+    atFocus = null;
+    let langAtFocus: string | null = null;
+    const seenLang = (e: FocusEvent) => { const d = (e.target as Element).closest?.('[role=dialog]'); if (d && langAtFocus === null) langAtFocus = d.getAttribute('lang'); };
+    document.addEventListener('focusin', seenLang);
+    render(<DatePicker {...date} label={<b>開始</b>} labelLang="ja" />);
+    fireEvent.click(screen.getByRole('button'));
+    await screen.findByRole('dialog');
+    await waitFor(() => expect([atFocus, langAtFocus]).toEqual(['開始', 'ja']));
+    document.removeEventListener('focusin', seenLang);
     document.removeEventListener('focusin', seen);
     cleanup();
     const { rerender } = render(<DatePicker {...date} label={<>Start<span aria-hidden="true"> *</span> <img alt="date" src="data:," /></>} />);
@@ -159,6 +170,52 @@ describe('picker names (#120)', () => {
     expect(await both(<TimePicker locale="ko-KR" />)).toEqual([['시간 선택'], ['시간 선택']]);
     expect(await both(<TimePicker {...t} label="B" aria-label=" " />)).toEqual([['B 09:30'], ['B']]);
     expect(await both(<TimePicker {...t} label={JSX_LABEL} />)).toEqual([['Fruit kind 09:30'], ['Fruit kind']]);
+  });
+});
+
+/* #425: a name in a language other than the picker's. The panel is portalled and named in words, so the name's
+   language is the panel's, and the panel's content gets the language it would have had; built-in words keep theirs */
+describe('a picker\'s name in a language other than its own (labelLang, #425)', () => {
+  type Picker = 'date' | 'range' | 'time';
+  const make = (kind: Picker, props: Record<string, unknown>) =>
+    kind === 'date' ? <DatePicker {...props} /> : kind === 'range' ? <DateRangePicker {...props} /> : <TimePicker {...props} />;
+  /* the label's, the hidden name's, the panel's and its content's lang (null: none set on it) */
+  const langs = async (ui: ReactElement) => {
+    render(ui);
+    const button = screen.getByRole('button');
+    const own = document.getElementById(button.getAttribute('aria-labelledby')!.split(' ')[0]);
+    const label = document.querySelector('.sg-field__label');
+    fireEvent.click(button);
+    const panel = await screen.findByRole('dialog');
+    const out = [label?.getAttribute('lang') ?? null, own && own !== label ? own.getAttribute('lang') : null, panel.getAttribute('lang'), panel.querySelector('[data-sg-content]')!.getAttribute('lang')];
+    cleanup();
+    return out;
+  };
+  for (const kind of ['date', 'range', 'time'] as const) {
+    it(`${kind}: the app's words in labelLang, the panel's own in the picker's`, async () => {
+      const base = { locale: 'en-GB', labelLang: 'ja' };
+      expect(await langs(make(kind, { ...base, label: '日付' }))).toEqual(['ja', null, 'ja', 'en-GB']);
+      expect(await langs(make(kind, { ...base, label: '日付', 'aria-label': '開始日付' }))).toEqual(['ja', 'ja', 'ja', 'en-GB']);
+      expect(await langs(make(kind, { ...base, 'aria-label': '開始日付' }))).toEqual([null, 'ja', 'ja', 'en-GB']);
+      expect(await langs(make(kind, { ...base, label: <b>日付</b> }))).toEqual(['ja', null, 'ja', 'en-GB']);
+      /* built-in words are not the app's: they keep the picker's language */
+      expect(await langs(make(kind, { ...base, placeholder: 'x' }))).toEqual([null, null, 'en-GB', null]);
+      /* a blank label is still the app's span, but names nothing: the panel takes the built-in words */
+      expect(await langs(make(kind, { ...base, label: '  ' }))).toEqual(['ja', null, 'en-GB', null]);
+      expect(await langs(make(kind, { ...base, label: <span aria-hidden="true">*</span> }))).toEqual(['ja', null, 'en-GB', null]);
+      /* left out: as before */
+      expect(await langs(make(kind, { locale: 'en-GB', label: '日付', 'aria-label': '開始日付' }))).toEqual([null, null, 'en-GB', null]);
+    });
+  }
+  it('gives the panel\'s content the language it would have inherited when the picker has no locale', async () => {
+    expect(await langs(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><DatePicker label="日付" labelLang="ja" /></ThemeProvider>)).toEqual(['ja', null, 'ja', 'ko-KR']);
+    document.documentElement.lang = 'fr';
+    try {
+      expect(await langs(<DatePicker label="日付" labelLang="ja" />)).toEqual(['ja', null, 'ja', 'fr']);
+    } finally { document.documentElement.removeAttribute('lang'); }
+    /* a page with no language: the content's stays unknown, not the name's */
+    expect(await langs(<TimePicker label="開始" labelLang="ja" />)).toEqual(['ja', null, 'ja', '']);
+    expect(await langs(<DatePicker label="日付" />)).toEqual([null, null, null, null]);
   });
 });
 

@@ -10,7 +10,7 @@
    Home / End go to the ends, typing digits or letters jumps to the first row that starts with them. */
 import { createContext, forwardRef, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, drag, loop, motionFor, motionOf, prefersReducedMotion, type Placement } from '@satin-glass/core';
-import { cx, mergeRefs, pickerName, startsWithTyped, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { cx, LangCtx, mergeRefs, pickerName, startsWithTyped, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -507,6 +507,11 @@ export type TimePickerProps = Omit<TimeWheelProps, 'rows' | 'onCommit' | 'classN
       shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone
       ("Select a time") */
   'aria-label'?: string;
+  /** the language of `label` and `aria-label` when they are not in the picker's language: words a user or an agent
+      wrote, such as a label in Korean on a page in English. Set as `lang` on the label, on the name read from them and
+      on the open panel when they name it; the panel's own words (the wheels', the buttons') keep the picker's language. Left out, they
+      are read in the picker's language, like everything else in it. A BCP 47 tag, such as 'ko' */
+  labelLang?: string;
   disabled?: boolean;
   /** submits HH:mm with forms */
   name?: string;
@@ -537,7 +542,7 @@ const ClockIcon = () => (
     Opening without a value starts the draft at `openTo` (or now); focus starts on the hour wheel, whatever side of it
     the locale puts the period. */
 export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePickerProps>(function TimePicker(
-  { value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel }, ref,
+  { value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel, labelLang }, ref,
 ) {
   const [v, setV, resetV] = useResettable<string | null>(value, defaultValue, onChange as (x: string | null) => void);
   const [open, setOpen] = useState(false);
@@ -583,13 +588,14 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   /* the field shows the draft once a wheel has moved it: until then the value (or the placeholder), which is what a
      click outside or Tab away would leave */
   const t = parse(open && draft !== opened.current ? draft : v);
-  const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label);
-  const n = pickerName(fid, label, ariaLabel, L.labels.choose, t != null, placeholder);
+  const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label), inherited = useContext(LangCtx);
+  const n = pickerName(fid, label, ariaLabel, L.labels.choose, t != null, placeholder, labelLang, localeProp, inherited);
+  const names = n.panel(drawn);
   return (
     <>
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
-        {label && <span ref={labelEl} id={n.labelId} className="sg-field__label">{label}</span>}
-        {n.own !== null && <span id={n.nameId} hidden>{n.own}</span>}
+        {label && <span ref={labelEl} id={n.labelId} className="sg-field__label" lang={labelLang}>{label}</span>}
+        {n.own !== null && <span id={n.nameId} hidden lang={n.ownLang}>{n.own}</span>}
         <button ref={mergeRefs(ref, trigger)} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={describedBy}
@@ -605,8 +611,8 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
       {formNodes}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...n.panel(drawn)} lang={localeProp} tabIndex={-1} className={cx('sg-timepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
-            <div data-sg-content>
+          <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...names.attrs} tabIndex={-1} className={cx('sg-timepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
+            <div data-sg-content {...names.content}>
               <TimeWheel value={draft} onChange={setDraft} minuteStep={minuteStep} hour12={hour12} locale={locale} onCommit={commit} />
               <div className="sg-timepicker-panel__actions">
                 <Button size="sm" variant="plain" onClick={cancel}>{L.labels.cancel}</Button>

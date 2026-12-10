@@ -648,13 +648,27 @@ describe.each<V>(['1.0', '0.9'])('the whole image in v%s', (v) => {
     crop(screen.getByAltText('Poster') as HTMLImageElement);
     expect(screen.queryByRole('button', { name: /View the whole image/ })).toBeNull();
   });
-  it('names the viewer by the picture and its close button in the session\'s language', async () => {
+  /* the viewer is portalled out of the surface: its own words are the session's, and the picture's description is on
+     the photo, which carries the agent's language itself (#425) */
+  it('names the viewer and its close button in the session\'s language, and shows the picture by its description', async () => {
     const { feed } = mount({ allowUrl: () => true, locale: 'ko' });
     feed(create(v), inCard(poster));
     crop(screen.getByAltText('Poster') as HTMLImageElement);
     fireEvent.click(screen.getByRole('button', { name: '사진 전체 보기: Poster' }));
-    const viewer = await screen.findByRole('dialog', { name: 'Poster' });
+    const viewer = await screen.findByRole('dialog', { name: '사진 전체 보기' });
     expect(within(viewer).getByRole('button', { name: '닫기' })).toBeTruthy();
+    const photo = within(viewer).getByAltText('Poster');
+    expect(photo.hasAttribute('lang')).toBe(false);
+  });
+  it('gives the agent\'s language to the photo\'s description, not to the viewer\'s own words (#425)', async () => {
+    function App() { const a2ui = useA2ui({ allowUrl: () => true }); useEffect(() => { a2ui.process([create(v), inCard({ ...poster, description: 'ポスター' })]); }, [a2ui]); return <A2uiSurfaces a2ui={a2ui} lang="ja" />; }
+    render(<ThemeProvider><App /></ThemeProvider>);
+    crop(await screen.findByAltText('ポスター') as HTMLImageElement);
+    fireEvent.click(screen.getByRole('button', { name: 'View the whole image: ポスター' }));
+    const viewer = await screen.findByRole('dialog', { name: 'View the whole image' });
+    expect(viewer.closest('[lang]')?.getAttribute('lang')).not.toBe('ja');
+    expect(within(viewer).getByAltText('ポスター').getAttribute('lang')).toBe('ja');
+    expect(within(viewer).getByRole('button', { name: 'Close' }).closest('[lang]')?.getAttribute('lang')).not.toBe('ja');
   });
   /* the window widened while the viewer was open, so the photo is no longer cropped: closing it still gives the focus
      back to the button that opened it (the viewer returns it as it closes), which stays while it has the focus */

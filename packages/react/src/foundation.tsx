@@ -7,7 +7,7 @@ import { attachLight, createLayerOrder, setLayerOrder, type MotionName } from '@
 import { PortalOrder, SharedPortalOrder } from './portal-order';
 import type { TextStyle } from '@satin-glass/tokens';
 import { glassClass } from './glass-class';
-import { cx, mergeRefs, plainTone, useClient } from './utils';
+import { cx, LangCtx, mergeRefs, plainTone, useClient } from './utils';
 
 /* ================================================================================================ Theme */
 /** light or dark colours, or 'system' to follow the device (prefers-color-scheme) */
@@ -80,8 +80,6 @@ const ThemeCtx = /* @__PURE__ */ createContext<ResolvedTheme>({ ...createTheme()
     @returns the resolved theme; it changes, and the component renders again, when the provider's theme or a system
     preference it follows changes */
 export const useTheme = () => useContext(ThemeCtx);
-/* the locale some provider above set, if any: only a set one becomes `lang` (else the page's own lang stands) */
-const LangCtx = /* @__PURE__ */ createContext<string | undefined>(undefined);
 /** The locale in effect: the innermost ThemeProvider above that sets a `locale`, else 'en-US'. Components with a
     `locale` option prefer their own. Not read from the browser: the server and the client must render the same text
     and formats

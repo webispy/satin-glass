@@ -208,6 +208,50 @@ describe.each<V>(['1.0', '0.9'])('v%s', (v) => {
     expect(dialog).toBeTruthy();
   });
 
+  /* a picker's panel is portalled out of the surface and named in words: the agent's are read in its language there
+     too, and the panel's own words (the calendar's, the wheels') keep the session's (#425) */
+  const agentPicker = (parts: Record<string, unknown>) => {
+    let session: A2uiSession | undefined;
+    function App() { const a2ui = useA2ui({ locale: 'en-GB' }); session = a2ui; return <A2uiSurfaces a2ui={a2ui} lang="ja" />; }
+    render(<ThemeProvider><App /></ThemeProvider>);
+    act(() => { session!.process([create(v), data(v, { when: '' }), components(v, [{ id: 'root', component: 'DateTimeInput', value: path(v, '/when'), ...parts }])]); });
+  };
+  const langOf = (el: Element | null) => el?.closest('[lang]')?.getAttribute('lang');
+  it('reads a single picker\'s label in the agent\'s language, in the field and in its open panel (#425)', async () => {
+    agentPicker({ label: '日付', enableDate: true });
+    expect(langOf(screen.getByText('日付'))).toBe('ja');
+    fireEvent.click(screen.getByRole('button', { name: /日付/ }));
+    const panel = await screen.findByRole('dialog', { name: '日付' });
+    expect(panel.getAttribute('lang')).toBe('ja');
+    expect(panel.querySelector('[data-sg-content]')!.getAttribute('lang')).toBe('en-GB');
+  });
+  it('reads a single picker\'s accessibility label in the agent\'s language (#425)', async () => {
+    agentPicker({ enableTime: true, ...a11y(v, '開始時刻') });
+    const button = screen.getByRole('button', { name: /開始時刻/ });
+    const own = document.getElementById(button.getAttribute('aria-labelledby')!.split(' ')[0])!;
+    expect([own.textContent, own.getAttribute('lang')]).toEqual(['開始時刻', 'ja']);
+    fireEvent.click(button);
+    const panel = await screen.findByRole('dialog', { name: '開始時刻' });
+    expect(panel.getAttribute('lang')).toBe('ja');
+    expect(panel.querySelector('[data-sg-content]')!.getAttribute('lang')).toBe('en-GB');
+  });
+  it('reads the pair\'s date label in the agent\'s language when the agent gave it, and Time in the session\'s (#425)', async () => {
+    agentPicker({ label: '日付', enableDate: true, enableTime: true });
+    expect([langOf(screen.getByText('日付')), langOf(screen.getByText('Time'))]).toEqual(['ja', 'en-GB']);
+    fireEvent.click(screen.getByRole('button', { name: /日付/ }));
+    const panel = await screen.findByRole('dialog', { name: '日付' });
+    expect([panel.getAttribute('lang'), panel.querySelector('[data-sg-content]')!.getAttribute('lang')]).toEqual(['ja', 'en-GB']);
+  });
+  it('keeps the session\'s words in the session\'s language: the pair\'s Time, and Date when the agent gave no label (#425)', async () => {
+    agentPicker({ enableDate: true, enableTime: true });
+    expect(langOf(screen.getByText('Date'))).toBe('en-GB');
+    expect(langOf(screen.getByText('Time'))).toBe('en-GB');
+    fireEvent.click(screen.getByRole('button', { name: /^Time/ }));
+    const panel = await screen.findByRole('dialog', { name: 'Time' });
+    expect(panel.getAttribute('lang')).toBe('en-GB');
+    expect(panel.querySelector('[data-sg-content]')!.hasAttribute('lang')).toBe(false);
+  });
+
   it('wraps a trigger that cannot take focus in a button', () => {
     const { feed } = mount({ onReport: () => {} });
     feed(create(v), components(v, [{ id: 'root', component: 'Modal', trigger: 't', content: 'c' }, { id: 't', component: 'Text', text: 'More' }, { id: 'c', component: 'Text', text: 'Body' }]));
