@@ -246,3 +246,61 @@ export function Accessibility() {
     </Page>
   );
 }
+
+/* L8 (#395): the value each field takes and gives, and what it adds to a form's data, in one table:
+   [field, value option, what onChange gets, empty value, form data] */
+const FIELD_VALUES: [string, string, string, string, { en: string; ko: string }][] = [
+  ['TextField', 'value: string', 'the change event', "''", { en: 'the text', ko: '입력한 텍스트' }],
+  ['NumberField', 'value: number | null', 'number | null', 'null', { en: 'the number without formatting ("1234.5"); empty when null', ko: '서식 없는 숫자("1234.5"), null이면 빈 값' }],
+  ['Select', 'value: T | null', 'T', 'null', { en: "the option's value; empty when none", ko: '선택지의 value, 없으면 빈 값' }],
+  ['Combobox', 'value: T | null', 'T | null', 'null', { en: "the option's value; empty when none", ko: '선택지의 value, 없으면 빈 값' }],
+  ['Combobox multiple', 'value: T[]', 'T[]', '[]', { en: 'one entry per value, under the same name; none when empty', ko: '값마다 같은 name으로 하나씩, 비어 있으면 항목 없음' }],
+  ['ChipGroup', 'value: T | null', 'T', 'null', { en: "the chosen chip's value; no entry when none", ko: '고른 칩의 value, 없으면 항목 없음' }],
+  ['RadioGroup', 'value: string', 'string', '', { en: "the chosen radio's value (a native radio); no entry when none", ko: '고른 라디오의 value(네이티브 라디오), 없으면 항목 없음' }],
+  ['Checkbox', 'checked: boolean', 'boolean', 'false', { en: 'its value ("on" by default) while checked; no entry otherwise', ko: '체크했을 때 value(기본 "on"), 아니면 항목 없음' }],
+  ['DatePicker', 'value: Date | null', 'Date', 'null', { en: 'yyyy-mm-dd, the local day ("2026-12-10")', ko: 'yyyy-mm-dd, 로컬 날짜("2026-12-10")' }],
+  ['DateRangePicker', 'value: { start: Date; end: Date } | null', '{ start: Date; end: Date }', 'null', { en: 'yyyy-mm-dd/yyyy-mm-dd, an ISO 8601 interval', ko: 'yyyy-mm-dd/yyyy-mm-dd, ISO 8601 기간' }],
+  ['TimePicker', 'value: string | null', 'string ("HH:mm")', 'null', { en: 'HH:mm, 24-hour ("09:30")', ko: 'HH:mm, 24시간제("09:30")' }],
+  ['Switch', 'checked: boolean', 'boolean', 'false', { en: 'nothing: add a hidden input of your own if the form needs it', ko: '없음. 필요하면 앱이 hidden input을 직접 둡니다' }],
+  ['Slider, Stepper, SegmentedControl, WeekdayPicker', 'value: number, number, T, number[]', 'the same type', '', { en: 'nothing: add a hidden input of your own if the form needs it', ko: '없음. 필요하면 앱이 hidden input을 직접 둡니다' }],
+];
+
+export function Forms() {
+  const t = useT(), site = useSite();
+  return (
+    <Page title={t({ en: 'Forms', ko: '폼' })}
+      intro={<L en="The fields work in a plain form element: given a name, each adds its value to the form's data. Select, Combobox, ChipGroup, DatePicker, DateRangePicker and TimePicker also support required, form and the form's reset."
+        ko="필드는 일반 form 요소 안에서 동작합니다. name을 지정하면 각 필드가 폼 데이터에 값을 넣습니다. Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker는 required와 form 옵션, 폼 초기화도 지원합니다." />}>
+      <Section title={t({ en: 'Values', ko: '값' })}>
+        <div className="guide">
+          <p><L en={<>A field's <Code>value</Code> and <Code>onChange</Code> use the type that suits the app (a date is a <Code>Date</Code>, a number a <Code>number</Code>); the form data is text, in a fixed format that does not follow the locale. A date is the local day: a <Code>Date</Code> the app passes is read in the device's time zone, so keep the <Code>yyyy-mm-dd</Code> text when the day must stay the same across time zones.</>}
+            ko={<>필드의 <Code>value</Code>와 <Code>onChange</Code>는 앱에서 다루기 좋은 타입을 씁니다(날짜는 <Code>Date</Code>, 숫자는 <Code>number</Code>). 폼 데이터는 텍스트이고, locale과 상관없는 고정된 형식입니다. 날짜는 로컬 날짜입니다. 앱이 넘긴 <Code>Date</Code>는 기기의 시간대로 읽으므로, 시간대가 바뀌어도 같은 날이어야 하면 <Code>yyyy-mm-dd</Code> 텍스트를 보관하세요.</>} /></p>
+          <div className="api__scroll" tabIndex={0} role="region" aria-label={t({ en: 'Field values', ko: '필드 값' })}>
+            <table className="api__table">
+              <thead><tr>
+                <th scope="col">{t({ en: 'Field', ko: '필드' })}</th><th scope="col">{t({ en: 'Value option', ko: '값 옵션' })}</th>
+                <th scope="col">{t({ en: 'onChange gets', ko: 'onChange가 받는 값' })}</th>
+                <th scope="col">{t({ en: 'Empty', ko: '빈 값' })}</th><th scope="col">{t({ en: 'In the form data', ko: '폼 데이터' })}</th>
+              </tr></thead>
+              <tbody>{FIELD_VALUES.map(([name, type, change, empty, sent]) => (
+                <tr key={name}><th scope="row"><code>{name}</code></th><td><code className="api__type">{type}</code></td>
+                  <td>{change === 'the change event' ? t({ en: 'the change event', ko: 'change 이벤트' }) : change === 'the same type' ? t({ en: 'the same type', ko: '같은 타입' }) : <code className="api__type">{change}</code>}</td><td>{empty ? <code>{empty}</code> : '–'}</td><td>{t(sent)}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <p><L en={<>A field adds its value only with a <Code>name</Code>, and not while it is disabled; RadioGroup makes up a name when it has none, so pass one for a key you can rely on. <Code>onChange</Code> of Select, DatePicker, DateRangePicker, TimePicker and ChipGroup is called with a value, never with the empty one: those fields are emptied by the form's reset, or by the app.</>}
+            ko={<>필드는 <Code>name</Code>이 있고 비활성 상태가 아닐 때만 폼 데이터에 값을 넣습니다. RadioGroup은 name이 없으면 직접 만들어 쓰므로, 정해진 키가 필요하면 name을 지정하세요. Select, DatePicker, DateRangePicker, TimePicker, ChipGroup의 <Code>onChange</Code>는 빈 값으로 호출되지 않습니다. 이 필드들은 폼을 초기화하거나 앱에서 직접 비웁니다.</>} /></p>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'Required, form and reset', ko: 'required, form, 초기화' })}>
+        <div className="guide">
+          <p><L en={<><Code>required</Code> stops submission while the field is empty. TextField and Checkbox leave the message to the browser; Select, Combobox, ChipGroup, DatePicker, DateRangePicker and TimePicker show it under the field (<Code>requiredMessage</Code> changes the words). <Code>form</Code> ties a field outside the form element to it by id. A reset puts these six and NumberField back to their <Code>defaultValue</Code> without calling <Code>onChange</Code>; a controlled field leaves the app to reset its state. Checkbox and RadioGroup keep their state through a reset: control them, and clear the state in the form's <Code>onReset</Code>.</>}
+            ko={<><Code>required</Code>는 필드가 비어 있는 동안 제출을 막습니다. TextField와 Checkbox는 브라우저가 안내 문구를 보여 주고, Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker는 필드 아래에 안내 문구를 보여 줍니다(<Code>requiredMessage</Code>로 문구를 바꿀 수 있습니다). <Code>form</Code>은 form 요소 밖에 있는 필드를 id로 그 폼에 연결합니다. 초기화하면 이 여섯 필드와 NumberField는 <Code>onChange</Code>를 호출하지 않고 <Code>defaultValue</Code>로 돌아가고, 제어 컴포넌트로 쓰는 필드는 앱이 상태를 되돌립니다. Checkbox와 RadioGroup은 초기화해도 상태가 그대로이므로, 제어 컴포넌트로 쓰고 폼의 <Code>onReset</Code>에서 상태를 비우세요.</>} /></p>
+          <p><L en={<>A working example is on <a href={site('gallery', '#/form')}>the gallery's Form page</a>.</>}
+            ko={<>동작하는 예제는 <a href={site('gallery', '#/form')}>갤러리의 폼 페이지</a>에서 볼 수 있습니다.</>} /></p>
+        </div>
+      </Section>
+    </Page>
+  );
+}

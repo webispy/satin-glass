@@ -4,7 +4,7 @@
 import { createElement, lazy, useState, type ComponentType } from 'react';
 import {
   LayoutGrid, Palette, Type, Waves, Sparkles, MousePointerClick, TextCursorInput, Navigation as NavIcon, List as ListIcon, PanelTop, Smartphone,
-  FlaskConical, ListChecks, Bot, MessagesSquare, MessageCircleMore, GalleryVerticalEnd, LayoutDashboard, Gauge, Table2, ChartLine, MessageSquareWarning,
+  ClipboardList, FlaskConical, ListChecks, Bot, MessagesSquare, MessageCircleMore, GalleryVerticalEnd, LayoutDashboard, Gauge, Table2, ChartLine, MessageSquareWarning,
   type LucideIcon,
 } from 'lucide-react';
 import type { Pair } from './i18n';
@@ -75,6 +75,7 @@ export const ROUTES: Route[] = [
   { id: 'showcase', label: { en: 'Showcase', ko: '쇼케이스' }, group: 'examples', icon: Smartphone, el: page(() => import('./pages/showcase'), 'Showcase') },
   { id: 'dashboard', label: { en: 'Dashboard', ko: '대시보드' }, group: 'examples', icon: LayoutDashboard, el: page(() => import('./pages/dashboard'), 'Dashboard') },
   { id: 'evaluation', label: { en: 'Model evaluation', ko: '모델 평가' }, group: 'examples', icon: Gauge, el: page(() => import('./pages/evaluation'), 'Evaluation') },
+  { id: 'form', label: { en: 'Form', ko: '폼' }, group: 'examples', icon: ClipboardList, el: page(() => import('./pages/form-example'), 'FormExample') },
   { id: 'conversation-example', label: { en: 'Conversation example', ko: '대화 예제' }, group: 'examples', icon: MessageCircleMore, el: page(() => import('./pages/conversation-example'), 'ConversationExample') },
   { id: 'lab', label: { en: 'Edge-case lab', ko: '예외 상황 랩' }, group: 'examples', icon: FlaskConical, el: page(() => import('./pages/lab'), 'Lab') },
   /* @satin-glass/a2ui, experimental (#62) */
