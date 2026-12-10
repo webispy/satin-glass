@@ -1463,6 +1463,64 @@ describe('ContextMenu', () => {
     await screen.findByRole('menu');
     expect((document.querySelector('.sg-lift') as HTMLElement).style.borderRadius).toBe('22px');
   });
+  it('lifts a copy of the nodes as they are, which acts as nothing of its own: no ids, names or form, inert, current values, no frame loaded anew (M5, #395)', async () => {
+    render(
+      <form id="f">
+        <ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row">
+          <div id="card" tabIndex={0}>
+            <input id="q" name="q" form="f" autoFocus={false} defaultValue="first" />
+            <input type="radio" name="pick" value="a" defaultChecked />
+            <textarea name="note" defaultValue="old" />
+            <select name="size" defaultValue="s"><option value="s">S</option><option value="m">M</option></select>
+            <iframe title="map" src="about:blank" />
+            <svg><defs><linearGradient id="g1" /><clipPath id="c1"><rect width="1" height="1" /></clipPath></defs>
+              <rect id="r1" fill="url(#g1)" clipPath="url('#c1')" style={{ stroke: 'url(#g1)' }} /><use href="#r1" /></svg>
+          </div>
+        </ContextMenu>
+      </form>,
+    );
+    const card = document.getElementById('card')!;
+    (card.querySelector('input[name="q"]') as HTMLInputElement).value = 'typed';
+    (card.querySelector('textarea') as HTMLTextAreaElement).value = 'new';
+    (card.querySelector('select') as HTMLSelectElement).value = 'm';
+    fireEvent.contextMenu(card);
+    await screen.findByRole('menu');
+    const copy = document.querySelector('.sg-lift')!.firstElementChild as HTMLElement;
+    expect(document.querySelector('.sg-lift')!.hasAttribute('inert')).toBe(true);
+    expect(copy.querySelectorAll('[name], [form], [autofocus]')).toHaveLength(0);
+    expect([...copy.querySelectorAll('[id]')].map((e) => e.id).filter((x) => document.querySelectorAll(`[id="${x}"]`).length > 1)).toEqual([]);
+    expect(copy.hasAttribute('id')).toBe(false);
+    expect((copy.querySelector('input:not([type])') as HTMLInputElement).value).toBe('typed');
+    expect((copy.querySelector('input[type="radio"]') as HTMLInputElement).checked).toBe(true);
+    expect((card.querySelector('input[type="radio"]') as HTMLInputElement).checked).toBe(true);   /* not taken by the copy */
+    expect((copy.querySelector('textarea') as HTMLTextAreaElement).value).toBe('new');
+    expect((copy.querySelector('select') as HTMLSelectElement).value).toBe('m');
+    expect(copy.querySelector('iframe')).toBeNull();
+    expect((document.getElementById('f') as HTMLFormElement).elements).toHaveLength(4);   /* the original's controls only */
+    /* SVG ids renamed together with the references to them inside the copy */
+    const rect = copy.querySelector('rect[fill]')!, g = copy.querySelector('linearGradient')!.id, c = copy.querySelector('clipPath')!.id;
+    expect(g).not.toBe('g1'); expect(c).not.toBe('c1');
+    expect(rect.getAttribute('fill')).toBe(`url(#${g})`);
+    expect(rect.getAttribute('clip-path')).toBe(`url('#${c}')`);
+    expect((rect as SVGElement).style.stroke).toContain(g);
+    expect(copy.querySelector('use')!.getAttribute('href')).toBe(`#${rect.id}`);
+  });
+  it('the item itself may be a frame or a video, drawn as a box; a select with nothing chosen stays so (M5, #395)', async () => {
+    render(<>
+      <ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="map" previewSelector="iframe"><div tabIndex={0}>map<iframe title="map" src="about:blank" /></div></ContextMenu>
+      <ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="pick"><div tabIndex={0}>pick<select defaultValue="b"><option value="a">A</option><option value="b">B</option></select></div></ContextMenu>
+    </>);
+    fireEvent.contextMenu(screen.getByText('map'));
+    await screen.findByRole('menu');
+    expect(document.querySelector('.sg-lift iframe')).toBeNull();
+    expect(document.querySelector('.sg-lift')!.firstElementChild!.tagName).toBe('SPAN');
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(document.querySelector('.sg-lift')).toBeNull());
+    (screen.getByText('pick').querySelector('select') as HTMLSelectElement).selectedIndex = -1;
+    fireEvent.contextMenu(screen.getByText('pick'));
+    await screen.findByRole('menu');
+    expect((document.querySelector('.sg-lift select') as HTMLSelectElement).selectedIndex).toBe(-1);
+  });
   it('a child that takes the focus announces Shift+F10 and the Menu key after its own shortcuts, with no aria-haspopup; one that cannot is left alone (#301)', () => {
     const { unmount } = render(<ContextMenu menu={<MenuItem>copy</MenuItem>} aria-label="row"><button type="button" aria-keyshortcuts="Delete">photo</button></ContextMenu>);
     const b = screen.getByText('photo');

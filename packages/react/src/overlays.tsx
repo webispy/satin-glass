@@ -471,6 +471,87 @@ export function ActionSheet({ open, onClose, title, message, actions, cancelLabe
 }
 
 /* ================================================================================================ Context menu */
+/* The lifted item is a copy of the element's nodes as they are (cloneNode, not its markup read back), so form
+   controls show their current values and nothing is parsed from text. The copy is only drawn: it must not act as a
+   second instance of what it shows, so it
+   - carries no id (an id inside an SVG is renamed, with the url(#…) and href="#…" references to it in the copy's
+     attributes, so that gradients, clips and <use> still draw once the original is gone), no name, form or
+     autofocus: no duplicate ids, no second member of a radio group or a form;
+   - sits in an inert lift (with its aria-hidden: nothing in it takes the focus or is read);
+   - loads and plays nothing anew: an <iframe>, <object>, <embed> or <audio> is drawn as an empty box of its size, a
+     <video> as its current frame (an empty box before it has one), a <canvas> with its pixels; the item itself may
+     be one of these (previewSelector).
+   Limits: an image keeps its source, which the browser normally has from showing it; a defined custom element is
+   created anew in the copy, as cloneNode does, so one that loads or plays something of its own does so again; an
+   SVG reference written in a stylesheet (a <style> element, the page's CSS) still points at the original. Scroll
+   offsets are read here and put back once the copy is in the page (scrollers, as copied, start at the top) */
+type LiftCopy = { node: Element; scrolls: [Element, number, number][] };
+let lifts = 0;
+function liftCopy(src: Element): LiftCopy {
+  /* in a fragment, so that the item itself can be replaced like any element in it */
+  const frag = document.createDocumentFragment();
+  frag.append(src.cloneNode(true));
+  const from = [src, ...src.querySelectorAll('*')], to = [frag.firstElementChild!, ...frag.firstElementChild!.querySelectorAll('*')];
+  const scrolls: LiftCopy['scrolls'] = [], renamed = new Map<string, string>(), suffix = `-sg-lift-${++lifts}`;
+  const selects: [HTMLSelectElement, HTMLSelectElement][] = [];
+  const box = (s: Element) => {
+    const r = s.getBoundingClientRect(), b = document.createElement('span');
+    for (const a of ['class', 'style']) { const v = s.getAttribute(a); if (v !== null) b.setAttribute(a, v); }
+    const d = getComputedStyle(s).display;
+    b.style.display = d === 'inline' ? 'inline-block' : d;
+    b.style.width = `${r.width}px`; b.style.height = `${r.height}px`; b.style.background = 'var(--sg-fill)';
+    return b;
+  };
+  /* a video's frame as it is now, in a canvas of the video's box; the box when there is no frame yet */
+  const still = (s: HTMLVideoElement): Element => {
+    if (s.readyState < 2 || !s.videoWidth) return box(s);
+    try {
+      const r = s.getBoundingClientRect(), f = document.createElement('canvas');
+      f.width = s.videoWidth; f.height = s.videoHeight;
+      f.getContext('2d')?.drawImage(s, 0, 0);
+      for (const a of ['class', 'style']) { const v = s.getAttribute(a); if (v !== null) f.setAttribute(a, v); }
+      f.style.width = `${r.width}px`; f.style.height = `${r.height}px`; f.style.objectFit = getComputedStyle(s).objectFit;
+      return f;
+    } catch { return box(s); }
+  };
+  for (let i = 0; i < from.length && i < to.length; i++) {
+    const s = from[i], c = to[i];
+    if (s.scrollTop || s.scrollLeft) scrolls.push([c, s.scrollTop, s.scrollLeft]);
+    const id = c.getAttribute('id');
+    if (id !== null) {
+      if (c instanceof SVGElement && !(c instanceof SVGSVGElement)) { renamed.set(id, id + suffix); c.setAttribute('id', id + suffix); }
+      else c.removeAttribute('id');
+    }
+    for (const a of ['name', 'form', 'autofocus']) c.removeAttribute(a);
+    if (s instanceof HTMLInputElement && c instanceof HTMLInputElement) {
+      if (s.type !== 'file') c.value = s.value;
+      c.checked = s.checked; c.indeterminate = s.indeterminate;
+    } else if (s instanceof HTMLTextAreaElement && c instanceof HTMLTextAreaElement) c.value = s.value;
+    else if (s instanceof HTMLSelectElement && c instanceof HTMLSelectElement) selects.push([s, c]);
+    else if (s instanceof HTMLVideoElement) c.replaceWith(still(s));
+    else if (s instanceof HTMLCanvasElement && c instanceof HTMLCanvasElement) {
+      try { if (s.width && s.height) c.getContext('2d')?.drawImage(s, 0, 0); } catch { /* left blank */ }
+    } else if (/^(IFRAME|OBJECT|EMBED|AUDIO)$/.test(s.tagName)) c.replaceWith(box(s));
+  }
+  /* each option as chosen, then a single select's index, which can be -1 (setting options one by one cannot) */
+  for (const [s, c] of selects) {
+    [...s.options].forEach((o, k) => { if (c.options[k]) c.options[k].selected = o.selected; });
+    if (!s.multiple) c.selectedIndex = s.selectedIndex;
+  }
+  const node = frag.firstElementChild!;
+  if (renamed.size) {
+    const ids = [...renamed.keys()].map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const ref = new RegExp(`url\\(\\s*(['"]?)\\s*#(${ids})\\s*\\1\\s*\\)`, 'g');
+    for (const c of [node, ...node.querySelectorAll('*')]) {
+      for (const a of [...c.attributes]) {
+        if (a.localName === 'href' && a.value.startsWith('#') && renamed.has(a.value.slice(1))) a.value = `#${renamed.get(a.value.slice(1))}`;
+        else if (a.value.includes('url(')) a.value = a.value.replace(ref, (_m, q: string, k: string) => `url(${q}#${renamed.get(k)}${q})`);
+      }
+    }
+  }
+  return { node, scrolls };
+}
+
 export type ContextMenuProps = {
   /** the menu's content: MenuItem, MenuLabel and MenuSeparator elements */
   menu: ReactNode;
@@ -486,7 +567,7 @@ export type ContextMenuProps = {
 
 export function ContextMenu({ menu, children, previewSelector, 'aria-label': label }: ContextMenuProps) {
   const host = useRef<HTMLSpanElement>(null);
-  const [state, setState] = useState<{ open: boolean; rect: DOMRect | null; clone: string; radius: string }>({ open: false, rect: null, clone: '', radius: '' });
+  const [state, setState] = useState<{ open: boolean; rect: DOMRect | null; clone: LiftCopy | null; radius: string }>({ open: false, rect: null, clone: null, radius: '' });
   const lift = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   /* the scrim and the lifted item have their own portal, under the menu's: one opening for both, so the two stay
      together when another overlay is put above or below the menu (#104) */
@@ -498,9 +579,9 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
     openings.current++;
     const t = target();
     if (!t) return;
-    const src = (previewSelector ? t.querySelector<HTMLElement>(previewSelector) : null) ?? t;
+    const src = (previewSelector ? t.querySelector(previewSelector) : null) ?? t;
     /* the copy keeps the item's own corners (a list row's, a card's), which its clip and shadow follow */
-    setState({ open: true, rect: src.getBoundingClientRect(), clone: src.outerHTML, radius: getComputedStyle(src).borderRadius });
+    setState({ open: true, rect: src.getBoundingClientRect(), clone: liftCopy(src), radius: getComputedStyle(src).borderRadius });
   }, [previewSelector]);
   const opener = useRef(openMenu); opener.current = openMenu;
   /* the listeners sit on the child's element, which the child can replace (a re-render with another root element):
@@ -553,6 +634,16 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
     mo.observe(h, { childList: true });
     return () => { mo.disconnect(); off(); };
   }, []);
+  /* the copy goes into the lift as it is drawn, its scrollers put back where the item's were */
+  useIsoLayoutEffect(() => {
+    const l = lift.current, c = state.clone;
+    if (!l || !c || !state.rect) return;
+    l.setAttribute('inert', '');   /* set here, the same in React 18 and 19 */
+    if (l.firstChild !== c.node) l.replaceChildren(c.node);
+    for (const [e, top, left] of c.scrolls) {
+      if (typeof e.scrollTo === 'function') e.scrollTo({ top, left, behavior: 'instant' }); else { e.scrollTop = top; e.scrollLeft = left; }
+    }
+  }, [state.clone, state.rect]);
   useIsoLayoutEffect(() => {
     if (!state.open || !lift.current) return;
     scrim.current?.classList.add('is-open');
@@ -564,10 +655,10 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
     /* fading out with the lifted item: no longer a target, so it cannot take a press meant for what is opened above
        meanwhile (its portal is kept by the menu's only while the menu has a layer) */
     if (scrim.current) scrim.current.style.pointerEvents = 'none';
-    if (lift.current && prefersReducedMotion(lift.current)) setState((s) => ({ ...s, rect: null }));   /* it never lifted */
+    if (lift.current && prefersReducedMotion(lift.current)) setState((s) => ({ ...s, rect: null, clone: null }));   /* it never lifted */
     else if (lift.current) {
       /* the lifted item gone once it is back, unless the menu was opened again meanwhile (its own lift) */
-      const n = openings.current, gone = () => { if (openings.current === n) setState((s) => ({ ...s, rect: null })); };
+      const n = openings.current, gone = () => { if (openings.current === n) setState((s) => ({ ...s, rect: null, clone: null })); };   /* the copy let go with it */
       lift.current.animate([{ transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: timing.liftReturn, easing: easing.settle, fill: 'both' })
         .finished.then(gone, gone);
     }
@@ -584,7 +675,7 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
       {r && (
         <Portal className="sg-portal--passthrough">
           <div ref={scrim} className="sg-scrim" style={{ pointerEvents: 'auto' }} />
-          <div ref={lift} className="sg-lift" style={{ left: r.left, top: r.top, width: r.width, height: r.height, borderRadius: state.radius || undefined }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: state.clone }} />
+          <div ref={lift} className="sg-lift" style={{ left: r.left, top: r.top, width: r.width, height: r.height, borderRadius: state.radius || undefined }} aria-hidden="true" />
         </Portal>
       )}
       {/* anchored to a point: the item that opened it gives the menu its writing direction */}

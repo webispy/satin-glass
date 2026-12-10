@@ -2140,7 +2140,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:487-597",
+   "src": "overlays.tsx:568-688",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -2160,6 +2160,8 @@
    ],
    "internals": [
     "overlay-hooks:AnchorSource",
+    "overlays:liftCopy",
+    "overlays:lifts",
     "portal-order:PortalOrder",
     "portal-order:SharedPortalOrder",
     "utils:useIsoLayoutEffect"
@@ -2173,7 +2175,9 @@
     "timing"
    ],
    "classes": [
+    "sg-fill",
     "sg-lift",
+    "sg-lift-*",
     "sg-portal--passthrough",
     "sg-scrim"
    ],
@@ -7392,7 +7396,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:652-749",
+   "src": "overlays.tsx:743-840",
    "category": "overlays",
    "uses": [
     "Button",
@@ -8241,7 +8245,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:644-647",
+   "src": "overlays.tsx:735-738",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -12916,36 +12920,50 @@
     ]
    },
    {
+    "name": "lifts",
+    "lines": "489",
+    "owners": [
+     "ContextMenu"
+    ]
+   },
+   {
+    "name": "liftCopy",
+    "lines": "490-553",
+    "owners": [
+     "ContextMenu"
+    ]
+   },
+   {
     "name": "ContextMenu",
-    "lines": "487-597",
+    "lines": "568-688",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "SHOWN",
-    "lines": "625",
+    "lines": "716",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "stays",
-    "lines": "626-627",
+    "lines": "717-718",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "seat",
-    "lines": "628-642",
+    "lines": "719-733",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastCtx",
-    "lines": "643",
+    "lines": "734",
     "owners": [
      "Toaster",
      "useToast"
@@ -12953,28 +12971,28 @@
    },
    {
     "name": "useToast",
-    "lines": "644-647",
+    "lines": "735-738",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "652-749",
+    "lines": "743-840",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "751-764",
+    "lines": "842-855",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "766-844",
+    "lines": "857-935",
     "owners": [
      "Toaster"
     ]
