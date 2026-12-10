@@ -16,39 +16,48 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./foundation": {
       "types": "./dist/foundation.d.ts",
-      "import": "./dist/foundation.js"
+      "import": "./dist/foundation.js",
+      "default": "./dist/foundation.js"
     },
     "./controls": {
       "types": "./dist/controls.d.ts",
-      "import": "./dist/controls.js"
+      "import": "./dist/controls.js",
+      "default": "./dist/controls.js"
     },
     "./layout": {
       "types": "./dist/layout.d.ts",
-      "import": "./dist/layout.js"
+      "import": "./dist/layout.js",
+      "default": "./dist/layout.js"
     },
     "./navigation": {
       "types": "./dist/navigation.d.ts",
-      "import": "./dist/navigation.js"
+      "import": "./dist/navigation.js",
+      "default": "./dist/navigation.js"
     },
     "./selection": {
       "types": "./dist/selection.d.ts",
-      "import": "./dist/selection.js"
+      "import": "./dist/selection.js",
+      "default": "./dist/selection.js"
     },
     "./overlays": {
       "types": "./dist/overlays.d.ts",
-      "import": "./dist/overlays.js"
+      "import": "./dist/overlays.js",
+      "default": "./dist/overlays.js"
     },
     "./feedback": {
       "types": "./dist/feedback.d.ts",
-      "import": "./dist/feedback.js"
+      "import": "./dist/feedback.js",
+      "default": "./dist/feedback.js"
     },
     "./data": {
       "types": "./dist/data.d.ts",
-      "import": "./dist/data.js"
+      "import": "./dist/data.js",
+      "default": "./dist/data.js"
     },
     "./styles.css": "./dist/styles.css",
     "./styles.min.css": "./dist/styles.min.css",
