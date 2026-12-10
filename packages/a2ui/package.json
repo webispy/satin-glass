@@ -41,8 +41,8 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@a2ui/react": "0.17.0",
-    "@a2ui/web_core": "0.17.0",
+    "@a2ui/react": "~0.17.0",
+    "@a2ui/web_core": "~0.17.0",
     "@satin-glass/react": "workspace:^",
     "react": ">=18.2",
     "react-dom": ">=18.2",
