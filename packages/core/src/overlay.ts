@@ -201,7 +201,7 @@ type Shared = {
   /** the control last pressed, for the focus to go back to (see `opener`), and whether that is being listened for */
   pressed: { el: HTMLElement; at: number } | null; listening: boolean;
   gone: WeakMap<HTMLElement, Layer>; following: Set<Layer>; traps: HTMLElement[]; entries: TrapEntry[]; stack: Layer[];
-  nextRank: number; ranks: WeakMap<LayerOrder, number>; hostOrder: WeakMap<HTMLElement, LayerOrder>; orderedHosts: Set<HTMLElement>; closed: WeakSet<LayerOrder>;
+  nextRank: number; seq?: number; ranks: WeakMap<LayerOrder, number>; hostOrder: WeakMap<HTMLElement, LayerOrder>; orderedHosts: Set<HTMLElement>; closed: WeakSet<LayerOrder>;
   locked: boolean; savedPad: string; savedOverflow: string; holds: number; madeHidden: Set<HTMLElement>;
   closingHidden: boolean; closingQuietly: boolean;
   /** the Escape handler on the document while a layer is open (one, whichever copy put it there) */
@@ -289,7 +289,7 @@ function onward(h: HTMLElement | null, root?: HTMLElement): HTMLElement | null {
       let l: Layer | undefined;
       for (let e: HTMLElement | null = h; e && !l; e = e.parentElement) {
         const g = gone.get(e);
-        if (g && !stack.includes(g) && !stack.some((x) => x.el === e && !x.paused)) l = g;
+        if (g && (!stack.includes(g) || (g.paused && g.retired)) && !stack.some((x) => x.el === e && !x.paused)) l = g;
       }
       if (!l) break;
       if (following.has(l)) return null;
@@ -687,7 +687,11 @@ export function tabFrom(from: HTMLElement, back = false): boolean {
 /* back: where the layer gives focus back to on closing, while that is still in the document; tab: its own Tab from
    an element inside it (see tabFrom); paused: its overlay is hidden for now (Suspense, Activity), so it keeps its place
    in the stack but locks nothing, hides nothing and takes no Escape until it is shown again */
-type Layer = { onEscape: () => void; modal: boolean; el: HTMLElement | null; inert: boolean; back?: () => HTMLElement | null; first?: () => HTMLElement | null; tab?: (from: HTMLElement, back: boolean) => boolean; paused?: boolean; rank: number; own?: boolean; order?: LayerOrder };
+type Layer = { onEscape: () => void; modal: boolean; el: HTMLElement | null; inert: boolean; back?: () => HTMLElement | null; first?: () => HTMLElement | null; tab?: (from: HTMLElement, back: boolean) => boolean; paused?: boolean; rank: number; own?: boolean; order?: LayerOrder;
+  /* registered after every layer with a smaller one (see pushLayer's removal) */
+  seq: number;
+  /* set aside, and its overlay closed while hidden: it is let go once shown again (closeHidden), and is closed until then */
+  retired?: boolean };
 const stack = S.stack;
 
 /* ---- the order of layers (#104). A layer's place is its opening's rank: openings are ranked in the order they are
@@ -873,7 +877,7 @@ export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement 
   if (order && closed.has(order)) { closed.delete(order); renew(order); }
   /* opened again: what it recorded as it closed before is not this opening's way back */
   if (el) gone.delete(el);
-  const layer: Layer = { onEscape, modal, el, inert: opts.inert ?? modal, back: opts.back, tab: opts.tab, rank: order ? rankOf(order) : S.nextRank++, own: !!opts.order, order };
+  const layer: Layer = { onEscape, modal, el, inert: opts.inert ?? modal, back: opts.back, tab: opts.tab, rank: order ? rankOf(order) : S.nextRank++, own: !!opts.order, order, seq: (S.seq = (S.seq ?? 0) + 1) };
   if (!S.keydown) { S.keydown = onKeydown; document.addEventListener('keydown', onKeydown); }
   /* in its rank's place: above every layer ranked before it, below any ranked after (an overlay opened inside it
      that registered first) */
@@ -885,8 +889,14 @@ export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement 
     if (i < 0) return;
     stack.splice(i, 1);
     /* closed: unless set aside, or another registration still shown holds its element (that one decides when it
-       goes; one set aside does not, and will leave no record of its own) */
-    if (layer.el && !layer.paused && !stack.some((l) => l.el === layer.el && !l.paused)) gone.set(layer.el, layer);
+       goes; one set aside does not, and will leave no record of its own). Set aside, it is closed too when it is
+       taken down in a close (closeHidden) or its element has left the document: an overlay unmounted outright, whose
+       layout cleanup sets its layer aside first, as for an Activity hiding it (#435); but not over the record of a
+       registration of its element made after it, whichever is taken down first (one with no sequence, from another
+       copy of this module, counts as later: such a layer is not written over, as before #435) */
+    const had = layer.el ? gone.get(layer.el) : undefined;
+    const shut = !layer.paused || ((S.closingHidden || !layer.el?.isConnected) && !(had && (had.seq ?? Infinity) > layer.seq));
+    if (layer.el && shut && !stack.some((l) => l.el === layer.el && !l.paused)) gone.set(layer.el, layer);
     /* closed, unless taken down while set aside (to be shown again in its place), outside a close (closeHidden) */
     const o = layer.order;
     if (o && (!layer.paused || S.closingHidden) && !stack.some((l) => l.order === o)) closed.add(o);
@@ -919,6 +929,28 @@ export function withPress<T>(el: HTMLElement, f: () => T): T {
   const was = S.pressed;
   S.pressed = { el, at: performance.now() };
   try { return f(); } finally { S.pressed = was; }
+}
+/** Internal to the React package. The element of the layer holding `node` (the overlay it is in), or null when it is in
+    none. Read while `node` is in the page: an anchored panel keeps it for an anchor the app may remove along with
+    closing that overlay, which then has no way up to it (#435). */
+export function overlayAround(node: Node): HTMLElement | null {
+  /* the top shown layer whose element holds it: not one that only shares its portal */
+  for (let i = stack.length - 1; i >= 0; i--) { const l = stack[i]; if (!l.paused && l.el?.contains(node)) return l.el; }
+  return null;
+}
+/** Internal to the React package. The overlay `panel` was closed while hidden (`on`), or opened again while still
+    hidden (`!on`). Its layers stay set aside until it is shown again (see closeHidden), but its way back holds from
+    now: an anchored panel outside the hidden part, anchored inside it and closing first, goes past it (#435). */
+export function retireHidden(panel: HTMLElement, on: boolean) {
+  for (const l of stack) {
+    /* its own registrations (the panel, or a part inside it), never an overlay around it, which stays open */
+    if (!l.paused || !l.el || !(l.el === panel || panel.contains(l.el))) continue;
+    if (on) {
+      const had = gone.get(l.el);
+      l.retired = true;
+      if (!(had && had !== l && (had.seq ?? Infinity) > l.seq)) gone.set(l.el, l);
+    } else l.retired = false;   /* (its record, if left, leads nowhere while it is on the stack and not retired) */
+  }
 }
 /** Internal to the React package. Runs `f`, in which a layer removed while set aside (hidden) is closed: its opening
     is over, and opened again it ranks above what was opened meanwhile, not in its old place. For an overlay closed

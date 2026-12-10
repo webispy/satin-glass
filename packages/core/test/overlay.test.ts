@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
-import { focusables, trapFocus, pushLayer, inLayerAbove, tabFrom, createLayerOrder, setLayerOrder, openedIn, openedInside, pastClosed } from '../src';
+import { focusables, trapFocus, pushLayer, inLayerAbove, tabFrom, createLayerOrder, setLayerOrder, openedIn, openedInside, pastClosed, overlayAround, retireHidden } from '../src';
 
 /* jsdom lays nothing out: offsetParent is always null. Stand in for layout: an element in the document and not under
    display: none has its parent as offsetParent. */
@@ -215,6 +215,91 @@ describe('trapFocus', () => {
     popPop(); now(); old();   /* the popover and the sheet closed, the set-aside registration taken down */
     popDialog(); relDialog();
     expect(document.activeElement).toBe(page);
+  });
+  it('…also with its element removed from the page before the set-aside registration is taken down (#435)', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    const sheet = html('<div><button id="s">s</button></div>'), s = sheet.querySelector('#s') as HTMLElement;
+    const old = pushLayer(() => {}, true, sheet, { back: () => null });
+    old.pause(true);
+    const now = pushLayer(() => {}, true, sheet, { back: () => page });
+    sheet.remove();
+    now(); old();   /* the newer one first, then the older, set aside */
+    expect(pastClosed(s)).toBe(page);
+  });
+  for (const order of ['older first', 'newer first'] as const) it(`…and with both registrations set aside, taken down ${order} (#435)`, () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    const sheet = html('<div><button id="s">s</button></div>'), s = sheet.querySelector('#s') as HTMLElement;
+    const old = pushLayer(() => {}, true, sheet, { back: () => null });
+    old.pause(true);
+    const now = pushLayer(() => {}, true, sheet, { back: () => page });
+    now.pause(true);
+    sheet.remove();
+    if (order === 'older first') { old(); now(); } else { now(); old(); }
+    expect(pastClosed(s)).toBe(page);
+  });
+  it('…and with the later one from another copy of this module (no sequence): not written over (#435)', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    const sheet = html('<div><button id="s">s</button></div>'), s = sheet.querySelector('#s') as HTMLElement;
+    const old = pushLayer(() => {}, true, sheet, { back: () => null });
+    old.pause(true);
+    const now = pushLayer(() => {}, true, sheet, { back: () => page });
+    sheet.remove();
+    now();
+    /* as another copy would have left it */
+    const rec = (globalThis as unknown as Record<symbol, { gone: WeakMap<HTMLElement, { seq?: number }> }>)[Symbol.for('satin-glass.core.overlay')]!.gone.get(sheet);
+    expect(rec).toBeTruthy(); delete rec!.seq;
+    old();
+    expect(pastClosed(s)).toBe(page);
+  });
+  it('a layer set aside whose overlay was closed while hidden is closed at once, and open again once reopened (#435)', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    const dialog = html('<div><button id="in">in</button></div>'), inner = dialog.querySelector('#in') as HTMLElement;
+    const pop = pushLayer(() => {}, true, dialog, { back: () => page });
+    pop.pause(true);
+    expect(pastClosed(inner)).toBe(inner);   /* set aside (hidden) is not closed */
+    retireHidden(dialog, true);
+    expect(pastClosed(inner)).toBe(page);
+    retireHidden(dialog, false);
+    expect(pastClosed(inner)).toBe(inner);
+    pop.pause(false); pop();
+  });
+  it('retiring an overlay closed while hidden leaves the hidden overlay around it open (#435)', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    const outer = html('<div id="o"><button id="beside">beside</button><div id="i"><button id="in">in</button></div></div>');
+    const o = outer.querySelector('#o') as HTMLElement, i = outer.querySelector('#i') as HTMLElement;
+    const popO = pushLayer(() => {}, true, o, { back: () => page });
+    const popI = pushLayer(() => {}, true, i, { back: () => o.querySelector('#beside') });
+    popO.pause(true); popI.pause(true);
+    retireHidden(i, true);
+    const beside = o.querySelector('#beside') as HTMLElement;
+    expect(pastClosed(beside)).toBe(beside);
+    expect(pastClosed(i.querySelector('#in') as HTMLElement)).toBe(beside);
+    popI(); popO();
+  });
+  it('overlayAround: the layer whose element holds the node, not one that only shares its portal (#435)', () => {
+    const host = html('<div id="a"><button id="in">in</button></div><div id="b"><button id="beside">beside</button></div>');
+    const a = host.querySelector('#a') as HTMLElement, b = host.querySelector('#b') as HTMLElement;
+    const pop = pushLayer(() => {}, true, a);
+    expect(overlayAround(a.querySelector('#in')!)).toBe(a);
+    expect(overlayAround(b.querySelector('#beside')!)).toBe(null);
+    pop();
+  });
+  it('a layer set aside and taken down as its element leaves the page (an unmount) leaves its way back (#435)', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    const dialog = html('<div><button id="in">in</button></div>'), inner = dialog.querySelector('#in') as HTMLElement;
+    const pop = pushLayer(() => {}, true, dialog, { back: () => page });
+    pop.pause(true);   /* layout cleanup first */
+    dialog.remove();
+    pop();
+    expect(pastClosed(inner)).toBe(page);
+  });
+  it('…but not one set aside and taken down while still in the page (an Activity hiding it, then a remount)', () => {
+    const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
+    const dialog = html('<div><button id="in">in</button></div>'), inner = dialog.querySelector('#in') as HTMLElement;
+    const pop = pushLayer(() => {}, true, dialog, { back: () => page });
+    pop.pause(true);
+    pop();
+    expect(pastClosed(inner)).toBe(inner);
   });
   it('…also while that set-aside registration is still there as the focus goes back', () => {
     const page = html('<button id="p">p</button>').firstElementChild as HTMLElement;
