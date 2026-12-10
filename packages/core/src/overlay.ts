@@ -283,6 +283,13 @@ function onward(h: HTMLElement | null, root?: HTMLElement): HTMLElement | null {
     return h;
   } finally { for (const l of mine) following.delete(l); }
 }
+/** Where the focus goes back instead of `el` when `el` is inside an overlay whose layer has been taken down (closed with
+    pushLayer's removal, not set aside, and not opened again): the way back that layer gave (its `back`), and on past
+    every closed overlay that one is in. `el` may still be in the document (the overlay's exit running) or not (the
+    overlay gone). `el` itself when it is in no such overlay; null when a way back ends nowhere or comes round to an
+    overlay already being followed. It does not check that the result can take the focus. For a way back that does not
+    come from a focus trap, such as an anchored panel's anchor (#372). */
+export const pastClosed = (el: HTMLElement | null): HTMLElement | null => onward(el);
 function homeOf(el: HTMLElement | null, root?: HTMLElement): { home: () => HTMLElement | null; give: Give } {
   /* read when needed: a trap set up under that layer later may take over where it gives the focus back (#104) */
   const upL = el ? layerOf(el) : undefined;

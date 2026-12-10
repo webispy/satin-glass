@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useInsertionEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import {
   animate, bloomIn, bloomOut, canFocus, easing, prefersReducedMotion, timing, type SpringName, type SpringParams, dirOf,
-  focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, place, pushLayer, tabFrom, type Placement, viewRect, wayBackIn, closeHidden,
+  focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, pastClosed, place, pushLayer, tabFrom, type Placement, viewRect, wayBackIn, closeHidden,
 } from '@satin-glass/core';
 import { useIsoLayoutEffect, usePresence } from './utils';
 
@@ -326,6 +326,8 @@ export function watchPanelScroll(n: HTMLElement): () => void {
    one hidden by Suspense or Activity is still in it. Let go by the panel's own release, or when it is shown again */
 type WayBack = { el: Element | null; to: () => Element | null; was: Element | null; at: number };
 const leaving = new Map<HTMLElement, WayBack>();
+/* the steps of the Tab being pressed now, each a panel, where it went from and which way (see useAnchoredPanel's tab) */
+const tabbing: { p: HTMLElement; from: HTMLElement; back: boolean }[] = [];
 /* A record counts only in the commit that left it. A panel taken down while shown leaves it in that commit, and it
    cannot outlive it: React runs a commit's passive effects (the panel's release) before it renders the next. One
    hidden by Suspense or Activity leaves it as it is hidden, and keeps it (no release runs while hidden); taken down in a
@@ -758,15 +760,24 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
        (the app or the browser decides). A control holding it (a button whose part is the anchor) and
        a container the reader focused from the keyboard still are */
     let stoodIn: boolean | null = null;
-    const home = () => {
+    /* never into this panel itself: a way back that leads here (a dialog opened from one of its items and closed
+       again) is nowhere to go, and Tab would hand itself the focus over and over */
+    const home = () => { const h = homeIn(); return h && p.contains(h) ? null : h; };
+    const homeIn = () => {
       const prev = before.current as HTMLElement | null;
-      const b = (!prev || prev === document.body || (el && prev !== el && prev.contains(el))) && el ? el : prev;
+      const b0 = (!prev || prev === document.body || (el && prev !== el && prev.contains(el))) && el ? el : prev;
+      /* where it was, past an overlay that has closed since (the anchor in a dialog the app closed while this panel
+         was open: inert as the dialog leaves, or gone once it has), to where that overlay gives the focus back (#372);
+         first, so the panel around it and a modal over it are judged by where the focus is really going */
+      const b = b0 && pastClosed(b0);
       /* Safari's stand-in container, once the anchor has gone, is nowhere to go back to (and is never chosen below) */
       const rejected = b === prev && stoodIn && !el?.isConnected ? b : null;
       const live = b && b.isConnected && !rejected ? b : null;
       /* with a popover or another panel around it: into the nearest one, unless where it was is in that one or in a
          layer above it (a dialog opened meanwhile), and while that one is not under a modal (#104) */
-      const outer = openedIn(p), outerCover = outer ? modalCover(outer, p) : null;
+      /* (not one that has closed: the dialog the anchor was in) */
+      const around = openedIn(p), outer = around && pastClosed(around) === around ? around : null;
+      const outerCover = outer ? modalCover(outer, p) : null;
       /* the first that can take the focus in `box`, or the box itself, but never the rejected container */
       const into = (box: HTMLElement) => focusables(box).find((x) => x !== rejected) ?? (box !== rejected ? box : null);
       if (outer && !(live && (outer.contains(live) || inLayerAbove(outer, live))) && !outerCover) {
@@ -774,12 +785,14 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       }
       /* opened at once with a dialog around it (its effects first), it recorded the page as where focus was: into
          that dialog instead (#104); so too with nothing left to go back to, under a modal */
-      const cover = live ? modalCover(live, p) : outerCover ?? (rejected ? modalCover(rejected, p) : null);
+      /* (a way back past a closed overlay that ends nowhere, or somewhere gone since: the modal over where it was, as
+         before that overlay closed) */
+      const cover = live ? modalCover(live, p) : outerCover ?? (rejected ? modalCover(rejected, p) : null) ?? (b0 && b !== b0 ? modalCover(b0, p) : null);
       if (cover) { const f = into(cover); if (f) return f; }
       return live;
     };
     /* an anchored panel never makes the page inert: a context menu's lifted item and scrim live in their own portal */
-    const tab = opts.tab && ((from: HTMLElement, back: boolean) => {
+    const tabIn = (from: HTMLElement, back: boolean) => {
       if (opts.tab === 'edge') {
         const list = focusables(p), i = list.indexOf(from);
         if (back ? i > 0 : list.length > 0 && i !== list.length - 1) {
@@ -800,13 +813,24 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       /* not to an anchor under a modal opened meanwhile (a dialog over the popover it is in) */
       let h = el && canFocus(el) && !modalCover(el, p) ? el : home();
       /* home() prefers the anchor inside what had focus (a span in the button that opened it): that button, then */
-      if (h && h === el && !canFocus(h)) h = before.current as HTMLElement | null;
+      /* but not where it was inside an overlay closed since: the way back found past it stands (#372) */
+      const prevEl = before.current as HTMLElement | null;
+      if (h && h === el && !canFocus(h) && !(prevEl && pastClosed(prevEl) !== prevEl)) h = prevEl;
       /* nowhere to go back to (a context menu opened by a right click): focus stays for the close to settle */
       if (!h || h === document.body) return true;
       h.focus({ preventScroll: true });
       /* the panel turns inert once the parent closes it (below), before the browser's own Tab from the anchor can
          come back into it; a parent that keeps it open (unsaved edits) keeps it usable */
       return (opts.tab === 'edge' && back) || tabFrom(h, back);
+    };
+    /* each step once per Tab: two panels whose ways back lead into each other (a dialog reopened from one and closed)
+       would hand the Tab on and back forever. The same panel asked again from the same element the same way is that
+       loop, and the focus stays; from another element (a panel that kept itself open, its next stop) it moves (#372) */
+    const tab = opts.tab && ((from: HTMLElement, back: boolean) => {
+      if (tabbing.some((t) => t.p === p && t.from === from && t.back === back)) return true;
+      const step = { p, from, back };
+      tabbing.push(step);
+      try { return tabIn(from, back); } finally { tabbing.splice(tabbing.indexOf(step), 1); }
     });
     const pop = pushLayer(() => close.current('escape'), !!opts.lockScroll, p, { inert: false, back: home, tab: tab || undefined });
     const outside = (e: PointerEvent) => {
@@ -1310,7 +1334,17 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         strip.dispatchEvent(ev);
         if (ev.defaultPrevented) return;
       }
-      if (focusFirst && b && (p.contains(document.activeElement) || document.activeElement === document.body)) b.focus({ preventScroll: true });
+      if (focusFirst && b && (p.contains(document.activeElement) || document.activeElement === document.body)) {
+        b.focus({ preventScroll: true });
+        /* refused (hidden, or in a part that went inert meanwhile): into the topmost modal still open, rather than to
+           nothing as this panel goes (#372). Only while the focus went nowhere: taken, and moved on by the app's own
+           focus handler, it stays where the app put it */
+        const now = document.activeElement;
+        if (now !== b && (!now || now === document.body || p.contains(now))) {
+          const m = modalCover(document.body, p), f = m && (focusables(m).find((x) => !p.contains(x)) ?? m);
+          f?.focus({ preventScroll: true });
+        }
+      }
     /* shown again (#79): back in the stack; then, in the queue that places the panels outermost first, placed against
        its anchor afresh (or closed, the anchor gone: checked there, after the rest of the commit's effects), and the
        focus back in the panel if it went nowhere meanwhile (after the placement, which may make it visible again) */
