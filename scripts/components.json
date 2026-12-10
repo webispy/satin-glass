@@ -1,7 +1,7 @@
 {
  "exports": {
   "Accordion": {
-   "src": "accordion.tsx:46-126",
+   "src": "accordion.tsx:46-127",
    "category": "layout",
    "uses": [
     "ChevronDownIcon",
@@ -14,6 +14,8 @@
     "inert:inertValue",
     "utils:cx",
     "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:refInProps",
     "utils:useIsoLayoutEffect",
     "utils:useStableId"
    ],
@@ -186,7 +188,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:175-222",
+   "src": "layout.tsx:175-223",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -201,7 +203,8 @@
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
-    "utils:useIsoLayoutEffect"
+    "utils:useIsoLayoutEffect",
+    "utils:useMergedRefs"
    ],
    "core": [],
    "classes": [
@@ -765,7 +768,7 @@
    ]
   },
   "Breadcrumbs": {
-   "src": "breadcrumbs.tsx:43-91",
+   "src": "breadcrumbs.tsx:41-89",
    "category": "navigation",
    "uses": [
     "ChevronRightIcon",
@@ -3142,7 +3145,7 @@
    "suites": []
   },
   "FilterBar": {
-   "src": "filterbar.tsx:22-52",
+   "src": "filterbar.tsx:21-52",
    "category": "controls",
    "uses": [
     "Button",
@@ -3158,7 +3161,9 @@
     "messages:plural",
     "messages:useLocaleOf",
     "messages:useMessages",
-    "utils:cx"
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:refInProps"
    ],
    "core": [],
    "classes": [
@@ -4622,7 +4627,7 @@
    ]
   },
   "NavigationPage": {
-   "src": "navstack.tsx:269-288",
+   "src": "navstack.tsx:270-289",
    "category": "navigation",
    "uses": [
     "AppBar",
@@ -4660,7 +4665,7 @@
    ]
   },
   "NavigationStack": {
-   "src": "navstack.tsx:55-254",
+   "src": "navstack.tsx:54-256",
    "category": "navigation",
    "uses": [
     "useLocale"
@@ -4684,6 +4689,8 @@
     "navstack:PageCtx",
     "navstack:SHIFT",
     "utils:cx",
+    "utils:mergeRefs",
+    "utils:refInProps",
     "utils:releaseSeed",
     "utils:stackSeeds",
     "utils:useIsoLayoutEffect"
@@ -4849,7 +4856,7 @@
    ]
   },
   "Pagination": {
-   "src": "pagination.tsx:38-65",
+   "src": "pagination.tsx:37-64",
    "category": "navigation",
    "uses": [
     "ChevronLeftIcon",
@@ -5516,7 +5523,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:224-240",
+   "src": "layout.tsx:225-242",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -5985,7 +5992,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:254-323",
+   "src": "layout.tsx:256-326",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -5997,7 +6004,8 @@
     "layout:shown",
     "utils:cx",
     "utils:mergeRefs",
-    "utils:refInProps"
+    "utils:refInProps",
+    "utils:useMergedRefs"
    ],
    "core": [],
    "classes": [
@@ -6043,7 +6051,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:358-378",
+   "src": "layout.tsx:367-389",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -6089,7 +6097,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:332-342",
+   "src": "layout.tsx:335-345",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -6808,7 +6816,7 @@
    ]
   },
   "Tabs": {
-   "src": "tabs.tsx:52-130",
+   "src": "tabs.tsx:54-132",
    "category": "navigation",
    "uses": [
     "Badge",
@@ -6970,7 +6978,7 @@
    ]
   },
   "TaskList": {
-   "src": "tasklist.tsx:59-71",
+   "src": "tasklist.tsx:59-72",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -6985,6 +6993,8 @@
     "rows:useRows",
     "tasklist:WordsCtx",
     "utils:cx",
+    "utils:mergeRefs",
+    "utils:refInProps",
     "utils:useIsoLayoutEffect"
    ],
    "core": [
@@ -7493,7 +7503,7 @@
    ]
   },
   "Timeline": {
-   "src": "timeline.tsx:38-141",
+   "src": "timeline.tsx:37-141",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -7509,6 +7519,8 @@
     "timeline:LabelsCtx",
     "timeline:MARK",
     "utils:cx",
+    "utils:mergeRefs",
+    "utils:refInProps",
     "utils:useIsoLayoutEffect"
    ],
    "core": [
@@ -7536,7 +7548,7 @@
    ]
   },
   "TimelineItem": {
-   "src": "timeline.tsx:170-191",
+   "src": "timeline.tsx:169-190",
    "category": "layout",
    "uses": [
     "CheckIcon",
@@ -7816,7 +7828,7 @@
    ]
   },
   "VariantPager": {
-   "src": "variant-pager.tsx:29-85",
+   "src": "variant-pager.tsx:28-85",
    "category": "data",
    "uses": [
     "ChevronLeftIcon",
@@ -7835,6 +7847,8 @@
     "messages:useLocaleOf",
     "messages:useMessages",
     "utils:cx",
+    "utils:mergeRefs",
+    "utils:refInProps",
     "utils:useIsoLayoutEffect"
    ],
    "core": [],
@@ -8099,7 +8113,7 @@
    "suites": []
   },
   "pageWindow": {
-   "src": "pagination.tsx:22-36",
+   "src": "pagination.tsx:21-35",
    "category": "navigation",
    "uses": [],
    "usedBy": [
@@ -8463,7 +8477,7 @@
   "accordion.tsx": [
    {
     "name": "Accordion",
-    "lines": "46-126",
+    "lines": "46-127",
     "owners": [
      "Accordion"
     ]
@@ -8633,7 +8647,7 @@
   "breadcrumbs.tsx": [
    {
     "name": "Breadcrumbs",
-    "lines": "43-91",
+    "lines": "41-89",
     "owners": [
      "Breadcrumbs"
     ]
@@ -10301,7 +10315,7 @@
   "filterbar.tsx": [
    {
     "name": "FilterBar",
-    "lines": "22-52",
+    "lines": "21-52",
     "owners": [
      "FilterBar"
     ]
@@ -11005,35 +11019,35 @@
    },
    {
     "name": "AppBar",
-    "lines": "175-222",
+    "lines": "175-223",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "224-240",
+    "lines": "225-242",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "Sidebar",
-    "lines": "254-323",
+    "lines": "256-326",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "332-342",
+    "lines": "335-345",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "358-378",
+    "lines": "367-389",
     "owners": [
      "SidebarItem"
     ]
@@ -12065,21 +12079,21 @@
    },
    {
     "name": "SHIFT",
-    "lines": "55",
+    "lines": "54",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "NavigationStack",
-    "lines": "55-254",
+    "lines": "54-256",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "NavigationPage",
-    "lines": "269-288",
+    "lines": "270-289",
     "owners": [
      "NavigationPage"
     ]
@@ -13266,14 +13280,14 @@
   "pagination.tsx": [
    {
     "name": "pageWindow",
-    "lines": "22-36",
+    "lines": "21-35",
     "owners": [
      "pageWindow"
     ]
    },
    {
     "name": "Pagination",
-    "lines": "38-65",
+    "lines": "37-64",
     "owners": [
      "Pagination"
     ]
@@ -13667,14 +13681,14 @@
   "tabs.tsx": [
    {
     "name": "Tabs",
-    "lines": "52-130",
+    "lines": "54-132",
     "owners": [
      "Tabs"
     ]
    },
    {
     "name": "Pane",
-    "lines": "132-145",
+    "lines": "134-147",
     "owners": [
      "Tabs"
     ]
@@ -13700,7 +13714,7 @@
    },
    {
     "name": "TaskList",
-    "lines": "59-71",
+    "lines": "59-72",
     "owners": [
      "TaskList"
     ]
@@ -13724,21 +13738,21 @@
    },
    {
     "name": "MARK",
-    "lines": "38",
+    "lines": "37",
     "owners": [
      "Timeline"
     ]
    },
    {
     "name": "Timeline",
-    "lines": "38-141",
+    "lines": "37-141",
     "owners": [
      "Timeline"
     ]
    },
    {
     "name": "TimelineItem",
-    "lines": "170-191",
+    "lines": "169-190",
     "owners": [
      "TimelineItem"
     ]
@@ -14084,6 +14098,7 @@
     "name": "refInProps",
     "lines": "101-103",
     "owners": [
+     "Accordion",
      "ActionSheet",
      "AppBar",
      "ApprovalRequest",
@@ -14101,10 +14116,12 @@
      "DateRangePicker",
      "Dialog",
      "Drawer",
+     "FilterBar",
      "Glass",
      "HoverCard",
      "Menu",
      "Message",
+     "NavigationStack",
      "NumberField",
      "PageControl",
      "Popover",
@@ -14118,12 +14135,15 @@
      "Slider",
      "Stepper",
      "Switch",
+     "TaskList",
      "TextField",
      "Thinking",
      "TimePicker",
+     "Timeline",
      "Toaster",
      "ToolCall",
-     "Tooltip"
+     "Tooltip",
+     "VariantPager"
     ]
    },
    {
@@ -14138,6 +14158,7 @@
     "name": "mergeRefs",
     "lines": "111-139",
     "owners": [
+     "Accordion",
      "ActionSheet",
      "AppBar",
      "ApprovalRequest",
@@ -14155,10 +14176,12 @@
      "DateRangePicker",
      "Dialog",
      "Drawer",
+     "FilterBar",
      "Glass",
      "HoverCard",
      "Menu",
      "Message",
+     "NavigationStack",
      "NumberField",
      "PageControl",
      "Popover",
@@ -14172,19 +14195,24 @@
      "Slider",
      "Stepper",
      "Switch",
+     "TaskList",
      "TextField",
      "Thinking",
      "TimePicker",
+     "Timeline",
      "Toaster",
      "ToolCall",
-     "Tooltip"
+     "Tooltip",
+     "VariantPager"
     ]
    },
    {
     "name": "useMergedRefs",
     "lines": "141-146",
     "owners": [
-     "Glass"
+     "AppBar",
+     "Glass",
+     "Sidebar"
     ]
    },
    {
@@ -14436,7 +14464,7 @@
   "variant-pager.tsx": [
    {
     "name": "VariantPager",
-    "lines": "29-85",
+    "lines": "28-85",
     "owners": [
      "VariantPager"
     ]

@@ -5,9 +5,9 @@
    Each page is a NavigationPage: the library's AppBar on top (its title, a back button named after the page below,
    trailing actions) and the page's content scrolling under it. Focus moves to the new page's title on push and back
    to the row that opened it on pop. */
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, forwardRef, useCallback, useContext, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { animate, drag, fade, prefersReducedMotion, springTiming, timing } from '@satin-glass/core';
-import { cx, stackSeeds, useIsoLayoutEffect } from './utils';
+import { cx, mergeRefs, stackSeeds, useIsoLayoutEffect } from './utils';
 import { AppBar, type AppBarProps } from './layout';
 import { emptySlot } from './badge-slot';
 import { Button } from './controls';
@@ -42,24 +42,26 @@ export function useNavigation(): NavigationApi {
 type Entry = { key: number; node: ReactNode; from: Element | null };
 type Move = { dir: 'push' | 'pop' | 'drag'; top: number; to?: number } | null;
 
-export type NavigationStackProps = {
+export type NavigationStackProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** the first page */
   children: ReactNode;
   /** the back button's accessible prefix (default "Back", or 뒤로 in Korean): "Back: Settings" */
   labels?: { back?: string };
   /** called after the depth changes */
   onDepthChange?: (depth: number) => void;
-  className?: string; style?: CSSProperties;
 };
 
 const SHIFT = 0.3;   /* how far the page below drifts back */
 
-export function NavigationStack({ children, labels, onDepthChange, className, style }: NavigationStackProps) {
+export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, NavigationStackProps>(function NavigationStack({ children, labels, onDepthChange, className, ...attrs }, ref) {
+  /* the stack's direction mark is its own, set on each read below */
+  const { 'data-sg-rtl': _rtl, ...rest } = attrs as typeof attrs & { 'data-sg-rtl'?: unknown };
   const words = useMessages();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [move, setMove] = useState<Move>(null);
   const [titles, setTitles] = useState<ReactNode[]>([]);
   const box = useRef<HTMLDivElement>(null);
+  const refs = useMemo(() => mergeRefs(ref, box), [ref]);
   /* right to left the stack mirrors: pages come in from the left and the swipe starts at the right edge. Each read also
      marks the stack (data-sg-rtl) for the CSS, so the edge shadow follows the same direction as the motion */
   const side = () => {
@@ -236,7 +238,7 @@ export function NavigationStack({ children, labels, onDepthChange, className, st
 
   return (
     <NavCtx.Provider value={api}>
-      <div ref={box} className={cx('sg-nav', className)} style={style} data-moving={move ? move.dir : undefined}>
+      <div ref={refs} {...rest} className={cx('sg-nav', className)} data-moving={move ? move.dir : undefined}>
         {layers.map((l, i) => (
           <div key={l.key} ref={(el) => { pages.current[i] = el; }} className="sg-nav__page" data-depth={i}
             data-hidden={!showing(i) || undefined} inert={i !== top ? INERT : undefined} aria-hidden={i !== top || undefined}>
@@ -251,9 +253,9 @@ export function NavigationStack({ children, labels, onDepthChange, className, st
       </div>
     </NavCtx.Provider>
   );
-}
+});
 
-export type NavigationPageProps = {
+export type NavigationPageProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'title'> & {
   /** the page's title in the bar; the next page's back button shows it, and focus goes to it when the page opens */
   title: ReactNode;
   /** actions at the trailing end of the bar */
@@ -263,11 +265,10 @@ export type NavigationPageProps = {
   /** the title's heading level (default 1); 2 or deeper when the stack sits in a page under an app's own h1 */
   level?: AppBarProps['level'];
   children?: ReactNode;
-  className?: string; style?: CSSProperties;
 };
 
 /** One page of a NavigationStack: a bar with the title and a back button (from the second page on), then content. */
-export function NavigationPage({ title, trailing, largeTitle, level, children, className, style }: NavigationPageProps) {
+export const NavigationPage = /* @__PURE__ */ forwardRef<HTMLDivElement, NavigationPageProps>(function NavigationPage({ title, trailing, largeTitle, level, children, className, ...rest }, ref) {
   const info = useContext(PageCtx);
   if (!info) throw new Error('NavigationPage: not inside a NavigationStack');
   const hasTitle = !emptySlot(title) && title !== '';
@@ -280,9 +281,9 @@ export function NavigationPage({ title, trailing, largeTitle, level, children, c
   return (
     /* with no title (nothing, a boolean or ''; 0 is one) the bar has no heading, and the page itself is where the focus
        goes when it opens */
-    <div className={cx('sg-navpage', className)} style={style} {...(hasTitle ? null : { tabIndex: -1, 'data-sg-nav-title': '' })}>
+    <div ref={ref} {...rest} className={cx('sg-navpage', className)} {...(hasTitle ? null : { tabIndex: -1, 'data-sg-nav-title': '' })}>
       <AppBar title={hasTitle ? <span tabIndex={-1} data-sg-nav-title="">{title}</span> : null} leading={back} trailing={trailing} scrollTarget={info.scroller} transparentAtTop largeTitle={largeTitle} level={level} />
       <div className="sg-navpage__body">{children}</div>
     </div>
   );
-}
+});

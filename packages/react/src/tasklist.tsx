@@ -17,8 +17,8 @@
    so the data stylesheet alone draws it. Both describe the step, as its state does, so the
    name stays its title. Stepping between versions is the app's: a VariantPager above a TaskList keyed by the version,
    so a switch shows the other version at once rather than folding and opening its rows. */
-import { createContext, useContext, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
-import { cx, useStableId } from './utils';
+import { createContext, forwardRef, useContext, useMemo, useRef, type LiHTMLAttributes, type OlHTMLAttributes, type ReactNode } from 'react';
+import { cx, mergeRefs, useStableId } from './utils';
 import { CheckIcon } from './icons';
 import { messagesFor, useLocaleOf } from './messages';
 import { StatusDot } from './controls';
@@ -37,7 +37,7 @@ export type TaskChange = 'added' | 'removed' | 'edited';
 type Words = { labels?: TaskListProps['labels']; locale?: string; wrap?: boolean };
 const WordsCtx = /* @__PURE__ */ createContext<Words>({});
 
-export type TaskListProps = Omit<HTMLAttributes<HTMLOListElement>, 'children'> & {
+export type TaskListProps = Omit<OlHTMLAttributes<HTMLOListElement>, 'children'> & {
   /** the steps: TaskItems, each with its own `key` (a step added opens, one removed folds away) */
   children: ReactNode;
   /** words of its own over the locale's built-in ones (each key left out keeps the built-in word): each state (heard
@@ -59,18 +59,19 @@ export type TaskListProps = Omit<HTMLAttributes<HTMLOListElement>, 'children'> &
 /** An agent's plan: its steps in order, each with a live state, the time it took, and what it did under it. For the
     versions of a plan, set `change` and `previousStatus` on its steps, and put a VariantPager above a TaskList with
     the version as its `key`. */
-export function TaskList({ children, labels, locale, wrap = true, role = 'list', className, ...rest }: TaskListProps) {
+export const TaskList = /* @__PURE__ */ forwardRef<HTMLOListElement, TaskListProps>(function TaskList({ children, labels, locale, wrap = true, role = 'list', className, ...rest }, ref) {
   const list = useRef<HTMLOListElement>(null);
+  const refs = useMemo(() => mergeRefs(ref, list), [ref]);
   const shown = useRows(children, list, 'sg-tasklist__item', '.sg-statusdot');
   return (
     <WordsCtx.Provider value={{ labels, locale, wrap }}>
       {/* role="list": Safari stops exposing a list whose markers are taken away */}
-      <ol ref={list} role={role} className={cx('sg-tasklist', className)} {...rest}>{shown}</ol>
+      <ol ref={refs} role={role} className={cx('sg-tasklist', className)} {...rest}>{shown}</ol>
     </WordsCtx.Provider>
   );
-}
+});
 
-export type TaskItemProps = {
+export type TaskItemProps = Omit<LiHTMLAttributes<HTMLLIElement>, 'children' | 'title' | 'onClick'> & {
   /** what the step does, as the row's name */
   title: string;
   /** whether this step's title wraps; left out, it follows its TaskList's `wrap` (default true) */
@@ -106,13 +107,12 @@ export type TaskItemProps = {
   /** what the step did, always shown under the row: its ToolCalls (each opening and folding on its own), a note, a
       request */
   children?: ReactNode;
-  className?: string; style?: CSSProperties;
 };
 
 /** One step of a TaskList. */
-export function TaskItem(props: TaskItemProps) {
+export const TaskItem = /* @__PURE__ */ forwardRef<HTMLLIElement, TaskItemProps>(function TaskItem(props, ref) {
   /* itemKey and phase are the list's (useRows), not options */
-  const { title, wrap: ownWrap, status = 'pending', change, previousStatus, description, startedAt, endedAt, clockOffset, selected, onClick, children, itemKey, phase, className, style } = props as TaskItemProps & RowPhase;
+  const { title, wrap: ownWrap, status = 'pending', change, previousStatus, description, startedAt, endedAt, clockOffset, selected, onClick, children, itemKey, phase, className, ...rest } = props as TaskItemProps & RowPhase;
   const { labels, locale, wrap: listWrap } = useContext(WordsCtx);
   const wrap = ownWrap ?? listWrap ?? true;
   const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
@@ -167,7 +167,7 @@ export function TaskItem(props: TaskItemProps) {
   );
   return (
     /* a step that is not a button is current itself (the list item, as ListItem's row) */
-    <li className={cx('sg-tasklist__item', className)} style={style} data-key={itemKey} data-phase={phase} data-status={status} data-change={changed}
+    <li ref={ref} {...rest} className={cx('sg-tasklist__item', className)} data-key={itemKey} data-phase={phase} data-status={status} data-change={changed}
       data-truncate={!wrap || undefined} data-selectable={selected !== undefined || undefined} data-clock={clock || undefined} aria-current={onClick ? undefined : current}>
       <div className="sg-tasklist__head">
         {onClick ? (
@@ -184,4 +184,4 @@ export function TaskItem(props: TaskItemProps) {
       {children !== undefined && children !== null && children !== false && <div className="sg-tasklist__children">{children}</div>}
     </li>
   );
-}
+});

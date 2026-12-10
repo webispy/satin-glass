@@ -1,12 +1,12 @@
 /* VariantPager (#24): moving between versions of an answer after a retry or an edit ("2 / 3"), for a Message's actions.
    Controlled: the app holds the versions and which one is shown; the pager asks for another and shows the one given. */
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributes, type MouseEvent } from 'react';
 import { IconButton } from './controls';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { useMessages } from './messages';
-import { cx, useIsoLayoutEffect } from './utils';
+import { cx, mergeRefs, useIsoLayoutEffect } from './utils';
 
-export type VariantPagerProps = {
+export type VariantPagerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onChange'> & {
   /** the version shown, counted from 1 (controlled; use with `onChange`); a value out of range is clamped to 1 or
       `versionCount` */
   version: number;
@@ -23,13 +23,12 @@ export type VariantPagerProps = {
   labels?: { previous?: string; next?: string; position?: (version: number, count: number) => string };
   /** the locale of the built-in words (default: the theme's, else 'en-US') */
   locale?: string;
-  className?: string;
 };
 
 /** Previous and next version buttons with the position between them ("2 / 3", read as "Version 2 of 3"). A button with
     nowhere to go stays focusable and marks itself unavailable; after a press, once the app shows the requested version,
     the new position is announced once. */
-export function VariantPager({ version, versionCount, onChange, disabled = false, labels = {}, locale, className }: VariantPagerProps) {
+export const VariantPager = /* @__PURE__ */ forwardRef<HTMLDivElement, VariantPagerProps>(function VariantPager({ version, versionCount, onChange, disabled = false, labels = {}, locale, className, ...rest }, ref) {
   const words = useMessages(locale).variant;
   const count = Number.isFinite(versionCount) ? Math.floor(versionCount) : 0;
   const cur = Math.min(Math.max(1, Number.isFinite(version) ? Math.floor(version) : 1), Math.max(1, count));
@@ -40,6 +39,7 @@ export function VariantPager({ version, versionCount, onChange, disabled = false
   const given = Number.isFinite(version) ? Math.floor(version) : NaN;
   const [said, setSaid] = useState('');
   const box = useRef<HTMLDivElement>(null);
+  const refs = useMemo(() => mergeRefs(ref, box), [ref]);
   const first = useRef(true);
   useIsoLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -68,7 +68,7 @@ export function VariantPager({ version, versionCount, onChange, disabled = false
   };
   const canPrev = !disabled && cur > 1, canNext = !disabled && cur < count;
   return (
-    <div ref={box} className={cx('sg-variant-pager', className)}>
+    <div ref={refs} {...rest} className={cx('sg-variant-pager', className)}>
       <IconButton size="sm" className="sg-variant-pager__step" label={labels.previous ?? words.previous} icon={<ChevronLeftIcon />}
         aria-disabled={canPrev ? undefined : true} onClick={step(cur - 1, canPrev)} />
       <span className="sg-variant-pager__position">
@@ -82,4 +82,4 @@ export function VariantPager({ version, versionCount, onChange, disabled = false
       <span role="status" className="sg-visually-hidden">{said}</span>
     </div>
   );
-}
+});

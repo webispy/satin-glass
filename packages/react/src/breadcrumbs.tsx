@@ -1,6 +1,6 @@
 /* Breadcrumbs (0.2): where you are in a hierarchy. The current page ends the trail (aria-current, not a link);
    long trails fold their middle into a "…" button that opens a menu of the hidden levels. */
-import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { forwardRef, useRef, useState, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { cx } from './utils';
 import { ChevronRightIcon } from './icons';
 import { Menu, MenuItem } from './overlays';
@@ -23,7 +23,7 @@ export type Crumb = {
       essential text visible on the page as well */
   title?: string;
 };
-export type BreadcrumbsProps = {
+export type BreadcrumbsProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** the levels, from the top down; the last is the current page (aria-current, not a link) */
   items: Crumb[];
   /** fold the middle when there are more levels than this (0: never) */
@@ -36,11 +36,9 @@ export type BreadcrumbsProps = {
   'aria-label'?: string;
   /** label of the "…" button (default "Show hidden levels") */
   moreLabel?: string;
-  className?: string;
-  style?: CSSProperties;
 };
 
-export function Breadcrumbs({ items, maxItems = 5, itemsBeforeCollapse = 1, itemsAfterCollapse = 2, 'aria-label': labelProp, moreLabel: moreProp, className, style }: BreadcrumbsProps) {
+export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsProps>(function Breadcrumbs({ items, maxItems = 5, itemsBeforeCollapse = 1, itemsAfterCollapse = 2, 'aria-label': labelProp, moreLabel: moreProp, className, ...rest }, ref) {
   const m = useMessages(), label = labelProp ?? m.breadcrumb, moreLabel = moreProp ?? m.hiddenLevels;
   const [open, setOpen] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
@@ -69,7 +67,7 @@ export function Breadcrumbs({ items, maxItems = 5, itemsBeforeCollapse = 1, item
     else if (c.href) location.assign(c.href);
   };
   return (
-    <nav aria-label={label} className={cx('sg-breadcrumbs', className)} style={style}>
+    <nav ref={ref} {...rest} aria-label={label} className={cx('sg-breadcrumbs', className)}>
       <ol>
         {head.map((c, i) => crumb(c, i))}
         {fold && (
@@ -88,4 +86,4 @@ export function Breadcrumbs({ items, maxItems = 5, itemsBeforeCollapse = 1, item
       </ol>
     </nav>
   );
-}
+});

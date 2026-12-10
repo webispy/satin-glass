@@ -13,9 +13,9 @@
    An item added (a new event at the top of a log) opens its row on the smooth spring, the line reaching down to the
    next as it does, and its mark pops in; one removed folds its row away first. Reduced motion: it fades in, and goes
    at once. */
-import { createContext, useContext, useRef, type CSSProperties, type ReactNode } from 'react';
+import { createContext, forwardRef, useContext, useMemo, useRef, type LiHTMLAttributes, type OlHTMLAttributes, type ReactNode } from 'react';
 import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
-import { cx, useIsoLayoutEffect, type Tone } from './utils';
+import { cx, mergeRefs, useIsoLayoutEffect, type Tone } from './utils';
 import { CheckIcon } from './icons';
 import { useMessages } from './messages';
 import { useRows } from './rows';
@@ -25,20 +25,20 @@ export type TimelineStatus = 'done' | 'current' | 'upcoming';
 type Labels = { status?: Partial<Record<TimelineStatus, string>> };
 const LabelsCtx = /* @__PURE__ */ createContext<Labels | undefined>(undefined);
 
-export type TimelineProps = {
+export type TimelineProps = Omit<OlHTMLAttributes<HTMLOListElement>, 'children'> & {
   children: ReactNode;
   /** what a screen reader hears for each status (default Completed / Current / Upcoming) */
   labels?: Labels;
   'aria-label'?: string;
   /** the id of a heading that names the list (in place of `aria-label`) */
   'aria-labelledby'?: string;
-  className?: string; style?: CSSProperties;
 };
 
 const MARK = 24;   /* the marker box; its centre is where the dot sits */
 
-export function Timeline({ children, labels, className, style, ...aria }: TimelineProps) {
+export const Timeline = /* @__PURE__ */ forwardRef<HTMLOListElement, TimelineProps>(function Timeline({ children, labels, className, ...rest }, ref) {
   const list = useRef<HTMLOListElement>(null), bead = useRef<HTMLLIElement>(null);
+  const refs = useMemo(() => mergeRefs(ref, list), [ref]);
   const last = useRef<number | null>(null);
 
   /* the current step moved: the dot travels to it. One spring for the dot, kept across moves: a new step chosen while
@@ -55,13 +55,13 @@ export function Timeline({ children, labels, className, style, ...aria }: Timeli
     last.current = to;
     if (from === null || from === to) return;
     const d = dot.current, moving = !!d?.stop;
-    const rest = () => {
+    const settle = () => {
       ol.dataset.landing = '';
       for (const li of steps) { li.dataset.look = li.dataset.status!; delete li.dataset.pass; delete li.dataset.arriving; li.style.removeProperty('--_fill'); }
       delete ol.dataset.moving; b.style.display = '';
       requestAnimationFrame(() => requestAnimationFrame(() => { delete ol.dataset.landing; }));
     };
-    if (to < 0 || prefersReducedMotion(ol) || (from < 0 && !moving)) { d?.stop?.(); if (d) d.stop = null; rest(); return; }
+    if (to < 0 || prefersReducedMotion(ol) || (from < 0 && !moving)) { d?.stop?.(); if (d) d.stop = null; settle(); return; }
 
     /* lay the new state out with no transitions (React's new looks would otherwise start fading before the looks the
        dot holds are set); they come back next frame, for the steps the dot passes */
@@ -117,7 +117,7 @@ export function Timeline({ children, labels, className, style, ...aria }: Timeli
       s.step(dt); paint();
       /* landed once it is in place to the eye (the spring's sub-pixel tail would hold the ring back) */
       if (!(arrived && Math.abs(s.value - z.y) < 0.5 && Math.abs(s.velocity) < 30)) return;
-      s.jump(s.target); paint(); rest();
+      s.jump(s.target); paint(); settle();
       run0.stop = null;
       return false;
     });
@@ -130,7 +130,7 @@ export function Timeline({ children, labels, className, style, ...aria }: Timeli
 
   return (
     <LabelsCtx.Provider value={labels}>
-      <ol ref={list} className={cx('sg-timeline', className)} style={style} {...aria}>
+      <ol ref={refs} {...rest} className={cx('sg-timeline', className)}>
         {/* the travelling dot: first, and an <li> (an <ol> holds only items), hidden from assistive technology, so the
             last step stays :last-child (no line or gap after it) */}
         <li ref={bead} className="sg-timeline__bead" aria-hidden="true" />
@@ -138,9 +138,9 @@ export function Timeline({ children, labels, className, style, ...aria }: Timeli
       </ol>
     </LabelsCtx.Provider>
   );
-}
+});
 
-type ItemBase = {
+type ItemBase = Omit<LiHTMLAttributes<HTMLLIElement>, 'children' | 'title'> & {
   /** (internal: set by Timeline to the item's key; do not set it) */
   itemKey?: string;
   /** (internal: set by Timeline on an item folding away; do not set it) */
@@ -151,7 +151,6 @@ type ItemBase = {
   description?: ReactNode;
   /** when it happened; a <time dateTime="…"> is best */
   time?: ReactNode;
-  className?: string; style?: CSSProperties;
 };
 export type TimelineItemProps = ItemBase & (
   /** a step in a sequence */
@@ -167,11 +166,11 @@ export type TimelineItemProps = ItemBase & (
       icon?: ReactNode }
 );
 
-export function TimelineItem({ title, description, time, status, tone, icon, itemKey, phase, className, style }: TimelineItemProps) {
+export const TimelineItem = /* @__PURE__ */ forwardRef<HTMLLIElement, TimelineItemProps>(function TimelineItem({ title, description, time, status, tone, icon, itemKey, phase, className, ...rest }, ref) {
   const labels = useContext(LabelsCtx), words = useMessages().timeline;
   const kind = status ? 'step' : icon ? 'icon' : 'event';
   return (
-    <li className={cx('sg-timeline__item', className)} style={style} data-key={itemKey} data-phase={phase} data-kind={kind} data-status={status ?? kind} data-look={status ?? kind} data-tone={status ? undefined : tone ?? 'neutral'}
+    <li ref={ref} {...rest} className={cx('sg-timeline__item', className)} data-key={itemKey} data-phase={phase} data-kind={kind} data-status={status ?? kind} data-look={status ?? kind} data-tone={status ? undefined : tone ?? 'neutral'}
       aria-current={status === 'current' ? 'step' : undefined}>
       <span className="sg-timeline__marker" aria-hidden="true">
         {status ? <CheckIcon className="sg-timeline__check" /> : icon}
@@ -188,4 +187,4 @@ export function TimelineItem({ title, description, time, status, tone, icon, ite
       </div>
     </li>
   );
-}
+});

@@ -3,12 +3,12 @@
    order (each control keeps its own keys), wraps when narrow, and shows how many criteria apply with one "clear"
    that resets the same criteria the count counts. Clearing moves focus to the first control, since the clear button
    goes away under it. Nothing in the bar moves. */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { cx } from './utils';
+import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { cx, mergeRefs } from './utils';
 import { Button } from './controls';
 import { useMessages } from './messages';
 
-export type FilterBarProps = {
+export type FilterBarProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
   children: ReactNode;
   /** how many criteria apply (the app counts; 0 hides the count and the clear button) */
   count: number;
@@ -16,11 +16,11 @@ export type FilterBarProps = {
   onClear: () => void;
   'aria-label': string;
   labels?: { clear?: string; applied?: (n: number) => string };
-  className?: string; style?: CSSProperties;
 };
 
-export function FilterBar({ children, count, onClear, 'aria-label': label, labels = {}, className, style }: FilterBarProps) {
+export const FilterBar = /* @__PURE__ */ forwardRef<HTMLDivElement, FilterBarProps>(function FilterBar({ children, count, onClear, 'aria-label': label, labels = {}, className, ...rest }, ref) {
   const box = useRef<HTMLDivElement>(null);
+  const refs = useMemo(() => mergeRefs(ref, box), [ref]);
   const m = useMessages().filters;
   /* focus moves once the clear has rendered: before it, the first control may be a chip that is about to go. The
      first control that can take focus: not disabled, not taken out of the tab order, still in the bar */
@@ -39,7 +39,7 @@ export function FilterBar({ children, count, onClear, 'aria-label': label, label
     }
   }, [refocus]);
   return (
-    <div ref={box} role="group" aria-label={label} className={cx('sg-filterbar', className)} style={style}>
+    <div ref={refs} {...rest} role="group" aria-label={label} className={cx('sg-filterbar', className)}>
       {children}
       {count > 0 && (
         <span className="sg-filterbar__applied">
@@ -49,4 +49,4 @@ export function FilterBar({ children, count, onClear, 'aria-label': label, label
       )}
     </div>
   );
-}
+});
