@@ -6,7 +6,11 @@
    are its description, so the name stays the same as the call runs and ends. The running clock is outside the button
    (a timer, not announced), as Thinking's; the time taken is inside it, hidden from screen readers. The status is the app's: a group's status, count and times are given, not worked
    out from the calls inside it (a status derived from them could hide a failure, and a span from the first start to
-   the last end counts the gaps). */
+   the last end counts the gaps); summarizeToolCallStatuses() works a status and a failure count out for an app that
+   wants a shared rule. The row is one line by default, the parts that do not fit ending in an ellipsis; `wrap` lets
+   its text run onto more lines (#415), the mark, icon, time and chevron staying on the first. `trailing` (#414) and the failure count
+   (#417) describe the row: they are hidden from the button's name and read in its description, as ChoiceList's
+   trailing slot is, so the name stays the same as the call runs. */
 import { Children, forwardRef, useRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, mergeRefs, useControllable, useStableId } from './utils';
 import { ChevronDownIcon } from './icons';
@@ -23,6 +27,27 @@ const graphemes = (s: string) => typeof Intl !== 'undefined' && 'Segmenter' in I
     (it ran but stopped before it finished: stopped by a person or the agent, or by the run around it ending), or
     unknown (the record does not say how it ended) */
 export type ToolCallStatus = 'running' | 'done' | 'failed' | 'skipped' | 'stopped' | 'unknown';
+
+/* a group's status from its calls': the first of these that any call has; a failure outranks all but a call still
+   running, so no stop, skip or success hides it */
+const RANK: readonly ToolCallStatus[] = ['running', 'failed', 'stopped', 'unknown', 'done', 'skipped'];
+
+/** A group's status and failure count, worked out from the statuses of its calls, for a ToolCall with `count`: the
+    first of running, failed, stopped, unknown, done and skipped that any call has (a failure outranks everything but
+    a call still running), and how many failed. Nothing for no calls. The group's own `status` stays the app's to
+    give: this is the rule an app may use, not one the ToolCall applies.
+    @param statuses the statuses of the group's calls, in any order
+    @returns the group's status and how many of its calls failed, or undefined when there are no calls */
+export function summarizeToolCallStatuses(statuses: readonly ToolCallStatus[]): { status: ToolCallStatus; failedCount: number } | undefined {
+  if (statuses.length === 0) return undefined;
+  let best = RANK.length - 1, failedCount = 0;
+  for (const st of statuses) {
+    const r = RANK.indexOf(st);
+    if (r >= 0 && r < best) best = r;
+    if (st === 'failed') failedCount++;
+  }
+  return { status: RANK[best], failedCount };
+}
 
 /** one part of a call's details: what it holds, and how long that part took */
 export type ToolCallSection = {
@@ -48,8 +73,24 @@ export type ToolCallProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 't
   /** 2 or more: a group of repeated calls of this tool ("read_file ×2"), with the calls nested as children; its
       `status` and times are the group's, given by the app. Left out (or under 2), one call */
   count?: number;
-  /** the main argument, on the row after the name in one line (an ellipsis when it does not fit); none when left out */
+  /** the main argument, on the row after the name (an ellipsis when it does not fit, unless `wrap`); none when left
+      out */
   summary?: string;
+  /** whether the row's text runs onto more lines when it does not fit (default false: one line, the parts that do
+      not fit ending in an ellipsis). Set it where the full title or summary must be readable, as in a narrow panel;
+      the mark, the icon, the time and the chevron stay on the first line. A group's calls do not inherit it */
+  wrap?: boolean;
+  /** short words after the title, the name and the counts (×n and the failure count), before the summary: a `<Tag>`
+      such as "Set by code", or text. It describes the call: on a row with details it is read in the button's
+      description, after the state and the time (before an error), not in its name; on a row without details it is read where it stands. On one line it keeps its width, up to half the row's,
+      and ends in an ellipsis past that; with `wrap` it runs with the text. Text only: it must not hold anything that
+      takes focus. None when left out (or empty, or a boolean) */
+  trailing?: ReactNode;
+  /** for a group (`count` 2 or more): how many of its calls failed, shown after ×n ("1 failed", in the danger colour)
+      and read after the number of calls, also while the group runs. A whole number from 1 to `count`; any other
+      value, or a single call, shows nothing, nor does a value equal to `count` on a group whose `status` is
+      'failed' (the status says it). summarizeToolCallStatuses() works it out from the calls' statuses */
+  failedCount?: number;
   /** why it failed, on a line under the row (shown while `status` is 'failed') */
   error?: string;
   /** when it started, in Unix epoch milliseconds; while running, the row's clock counts from it (no clock when left
@@ -75,9 +116,10 @@ export type ToolCallProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 't
   defaultOpen?: boolean;
   /** called with the new value when the row is pressed */
   onOpenChange?: (open: boolean) => void;
-  /** words of its own over the locale's built-in ones: each state, the two headings, and the number of calls (each
+  /** words of its own over the locale's built-in ones: each state, the two headings, the number of calls and of
+      failed calls (each
       key left out keeps the built-in word) */
-  labels?: { status?: Partial<Record<ToolCallStatus, string>>; input?: string; output?: string; calls?: (n: number) => string };
+  labels?: { status?: Partial<Record<ToolCallStatus, string>>; input?: string; output?: string; calls?: (n: number) => string; failed?: (n: number) => string };
   /** the locale of the built-in words and of the times (default: the theme's, else 'en-US') */
   locale?: string;
 };
@@ -85,7 +127,7 @@ export type ToolCallProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 't
 /** A call an agent made to a tool: a row with its state, name, main argument and time, folding out its arguments,
     result and other details. Repeated calls of one tool are a ToolCall with `count`, the calls inside it. */
 export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps>(function ToolCall(
-  { name, title, icon, status, count, summary, error, startedAt, endedAt, clockOffset, input, output, children, open: openProp, defaultOpen = false, onOpenChange, labels = {}, locale, className, ...rest }, ref,
+  { name, title, icon, status, count, summary, wrap = false, trailing, failedCount, error, startedAt, endedAt, clockOffset, input, output, children, open: openProp, defaultOpen = false, onOpenChange, labels = {}, locale, className, ...rest }, ref,
 ) {
   const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
   const words = messagesFor(loc).agent;
@@ -95,6 +137,10 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
   const shut = useFold(root, trigger, open, 'sg-toolcall');
   const hasDetails = Children.toArray(children).length > 0 || input !== undefined || output !== undefined;
   const many = usable(count) && Math.floor(count) > 1 ? Math.floor(count) : 0;
+  const failedN = many > 0 && Number.isInteger(failedCount) && failedCount! >= 1 && failedCount! <= many
+    && !(status === 'failed' && failedCount === many) ? failedCount! : 0;
+  const failedWords = failedN > 0 ? (labels.failed ?? words.failed)(failedN) : '';
+  const hasTrailing = trailing !== undefined && trailing !== null && typeof trailing !== 'boolean' && trailing !== '';
   const span = status === 'running' || status === 'skipped' ? null : spanOf(startedAt, endedAt);
   /* an error belongs to a failure: a call retried (running again) with the old error still set does not show it */
   const failure = status === 'failed' && error ? error : undefined;
@@ -103,18 +149,21 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
   /* after a title, the name keeps its first four characters and an ellipsis (or all of a short name), whatever the
      count and the gaps around it take (#377): a hidden copy of them, in the same grid cell as the name, is the name's
      least width. The name itself stays one piece of text, so it is read and found as one word */
-  const chars = titled ? graphemes(name) : [];
-  const nameText = titled ? <>
+  /* not with wrap: the name is not cut there, and the copy (worked out with Intl.Segmenter where there is one) has no
+     use */
+  const chars = titled && !wrap ? graphemes(name) : [];
+  const nameText = titled && !wrap ? <>
     <span className="sg-toolcall__name-text">{name}</span>
     <span className="sg-toolcall__name-least" aria-hidden="true">{chars.length > 4 ? `${chars.slice(0, 4).join('')}…` : name}</span>
   </> : name;
 
-  /* the description: the state, the number of calls, the time taken (in words), each in the language of the words
+  /* the description: the state, the number of calls, how many failed, the time taken (in words), each in the language of the words
      it is written in; the error has its own line and is read after it */
   const said = (
     <>
       <span lang={labels.status?.[status] !== undefined ? undefined : builtIn}>{labels.status?.[status] ?? words.status[status]}</span>
       {many > 0 && <>, <span lang={labels.calls ? undefined : builtIn}>{(labels.calls ?? words.calls)(many)}</span></>}
+      {failedN > 0 && <>, <span lang={labels.failed ? undefined : builtIn}>{failedWords}</span></>}
       {span !== null && <>, <span lang={builtIn}>{formatSpan(span, builtIn, 'long')}</span></>}
     </>
   );
@@ -126,10 +175,18 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
       <span className="sg-toolcall__title">
         <StatusDot status={status} />{' '}
         {hasIcon && <span className="sg-toolcall__icon" aria-hidden="true">{icon}</span>}
+        {/* the text: the title's flex items as they are (display: contents), one flow of text when it wraps */}
+        <span className="sg-toolcall__text">
         {titled && <><span className="sg-toolcall__label">{title}</span>{' '}</>}
         <bdi className="sg-toolcall__name">{nameText}</bdi>
         {many > 0 && <>{' '}<span className="sg-toolcall__count">×{many}</span></>}
+        {/* said in the description (hidden here): the count changes as the group runs, the name does not */}
+        {failedN > 0 && <>{' '}<span className="sg-toolcall__failed" aria-hidden="true" lang={labels.failed ? undefined : builtIn}>{failedWords}</span></>}
+        {/* in a button, hidden from its name and read in its description (as ChoiceList's trailing); in a row of
+            text, read where it stands */}
+        {hasTrailing && <>{' '}<span id={`${id}-t`} className="sg-toolcall__trailing" aria-hidden={hasDetails || undefined}>{trailing}</span></>}
         {summary && <>{' '}<span className="sg-toolcall__summary">{summary}</span></>}
+        </span>
       </span>
       {span !== null && <span className="sg-toolcall__time" aria-hidden="true" lang={builtIn}>{formatSpan(span, builtIn)}</span>}
       {hasDetails && <ChevronDownIcon className="sg-toolcall__chevron" />}
@@ -149,11 +206,11 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
   );
 
   return (
-    <div ref={mergeRefs(root, ref)} className={cx('sg-toolcall', className)} data-status={status} data-titled={titled || undefined} data-icon={hasIcon || undefined} data-open={(hasDetails && open) || undefined} {...rest}>
+    <div ref={mergeRefs(root, ref)} className={cx('sg-toolcall', className)} data-status={status} data-wrap={wrap || undefined} data-titled={titled || undefined} data-icon={hasIcon || undefined} data-open={(hasDetails && open) || undefined} {...rest}>
       <div className="sg-toolcall__head">
         {hasDetails ? (
           <button ref={trigger} type="button" className="sg-toolcall__line sg-toolcall__trigger" aria-expanded={open} aria-controls={`${id}-p`}
-            aria-describedby={failure ? `${id}-s ${id}-e` : `${id}-s`} onClick={() => setOpen(!open)}>{head}</button>
+            aria-describedby={[`${id}-s`, hasTrailing && `${id}-t`, failure && `${id}-e`].filter(Boolean).join(' ')} onClick={() => setOpen(!open)}>{head}</button>
         ) : (
           <div className="sg-toolcall__line">{head}<span className="sg-visually-hidden">, {said}</span></div>
         )}

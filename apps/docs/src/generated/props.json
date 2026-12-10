@@ -8123,6 +8123,29 @@
    "RefAttributes"
   ]
  },
+ "summarizeToolCallStatuses": {
+  "kind": "function",
+  "category": "data",
+  "description": "A group's status and failure count, worked out from the statuses of its calls, for a ToolCall with `count`: the first of running, failed, stopped, unknown, done and skipped that any call has (a failure outranks everything but a call still running), and how many failed. Nothing for no calls. The group's own `status` stays the app's to give: this is the rule an app may use, not one the ToolCall applies.",
+  "signatures": [
+   {
+    "code": "summarizeToolCallStatuses(\n  statuses: readonly ToolCallStatus[],\n): { status: ToolCallStatus; failedCount: number } | undefined",
+    "params": [
+     {
+      "name": "statuses",
+      "type": "readonly ToolCallStatus[]",
+      "required": true,
+      "default": null,
+      "description": "The statuses of the group's calls, in any order."
+     }
+    ],
+    "returns": {
+     "type": "{ status: ToolCallStatus; failedCount: number } | undefined",
+     "description": "The group's status and how many of its calls failed, or undefined when there are no calls."
+    }
+   }
+  ]
+ },
  "ToolCall": {
   "kind": "component",
   "category": "data",
@@ -8168,7 +8191,28 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The main argument, on the row after the name in one line (an ellipsis when it does not fit); none when left out."
+    "description": "The main argument, on the row after the name (an ellipsis when it does not fit, unless `wrap`); none when left out."
+   },
+   {
+    "name": "wrap",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Whether the row's text runs onto more lines when it does not fit (default false: one line, the parts that do not fit ending in an ellipsis). Set it where the full title or summary must be readable, as in a narrow panel; the mark, the icon, the time and the chevron stay on the first line. A group's calls do not inherit it."
+   },
+   {
+    "name": "trailing",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "Short words after the title, the name and the counts (×n and the failure count), before the summary: a `<Tag>` such as \"Set by code\", or text. It describes the call: on a row with details it is read in the button's description, after the state and the time (before an error), not in its name; on a row without details it is read where it stands. On one line it keeps its width, up to half the row's, and ends in an ellipsis past that; with `wrap` it runs with the text. Text only: it must not hold anything that takes focus. None when left out (or empty, or a boolean)."
+   },
+   {
+    "name": "failedCount",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "For a group (`count` 2 or more): how many of its calls failed, shown after ×n (\"1 failed\", in the danger colour) and read after the number of calls, also while the group runs. A whole number from 1 to `count`; any other value, or a single call, shows nothing, nor does a value equal to `count` on a group whose `status` is 'failed' (the status says it). summarizeToolCallStatuses() works it out from the calls' statuses."
    },
    {
     "name": "error",
@@ -8242,10 +8286,10 @@
    },
    {
     "name": "labels",
-    "type": "{ status?: Partial<Record<ToolCallStatus, string>>; input?: string; output?: string; calls?: (n: number) => string; }",
+    "type": "{ status?: Partial<Record<ToolCallStatus, string>>; input?: string; output?: string; calls?: (n: number) => string; failed?: (n: number) => string; }",
     "required": false,
     "default": "{}",
-    "description": "Words of its own over the locale's built-in ones: each state, the two headings, and the number of calls (each key left out keeps the built-in word)."
+    "description": "Words of its own over the locale's built-in ones: each state, the two headings, the number of calls and of failed calls (each key left out keeps the built-in word)."
    },
    {
     "name": "locale",

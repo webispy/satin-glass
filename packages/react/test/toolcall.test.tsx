@@ -5,7 +5,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
-import { ToolCall, ThemeProvider, createTheme } from '../src';
+import { ToolCall, ThemeProvider, createTheme, summarizeToolCallStatuses, Tag } from '../src';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -148,5 +148,78 @@ describe('ToolCall', () => {
     expect(errors).not.toHaveBeenCalled(); errors.mockRestore();
     expect(box.querySelector('.sg-toolcall__time')!.textContent).toBe('3.2 sec');
     act(() => root.unmount()); box.remove();
+  });
+  it('trailing (#414): after the title, name and ×n, before the summary; described, not named, in a button; read in place in a row of text', () => {
+    const { container, rerender } = render(<ToolCall name="handoff" title="Hand off" status="done" count={2} summary="to research" trailing={<Tag>Set by code</Tag>} input={{ content: 'x' }} />);
+    const b = screen.getByRole('button', { name: 'Hand off handoff ×2 to research', description: 'Done, 2 calls Set by code' });
+    const kids = [...container.querySelector('.sg-toolcall__text')!.children].map((e) => e.className.split(' ')[0]);
+    expect(kids).toEqual(['sg-toolcall__label', 'sg-toolcall__name', 'sg-toolcall__count', 'sg-toolcall__trailing', 'sg-toolcall__summary']);
+    const desc = b.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)!.textContent).join(' | ');
+    expect(desc).toBe('Done, 2 calls | Set by code');
+    /* without details, the row is text: the badge is read where it stands, not hidden */
+    rerender(<ToolCall name="handoff" status="done" trailing={<Tag>Set by code</Tag>} />);
+    const t = container.querySelector('.sg-toolcall__trailing')!;
+    expect(t.getAttribute('aria-hidden')).toBeNull();
+    expect(container.querySelector('.sg-toolcall__line')!.textContent).toBe(' handoff Set by code, Done');
+    /* left out, or empty: nothing */
+    for (const empty of ['', true, false, null]) {
+      rerender(<ToolCall name="handoff" status="done" trailing={empty} />);
+      expect(container.querySelector('.sg-toolcall__trailing')).toBeNull();
+    }
+  });
+  it('failedCount (#417): shown after ×n and read after the calls, also while running; only whole numbers from 1 to the count; not when the status says it', () => {
+    const { container, rerender } = render(<ToolCall name="search" status="running" count={3} failedCount={1} input={{ content: 'x' }} />);
+    const b = screen.getByRole('button', { name: 'search ×3', description: 'Running, 3 calls, 1 failed' });
+    const desc = () => document.getElementById(b.getAttribute('aria-describedby')!.split(' ')[0])!.textContent;
+    const shown = () => container.querySelector('.sg-toolcall__failed');
+    expect(desc()).toBe('Running, 3 calls, 1 failed');
+    expect(shown()!.textContent).toBe('1 failed'); expect(shown()!.getAttribute('aria-hidden')).toBe('true');
+    rerender(<ToolCall name="search" status="failed" count={3} failedCount={2} input={{ content: 'x' }} />);
+    expect(desc()).toBe('Failed, 3 calls, 2 failed');
+    for (const failedCount of [0, 1.5, 4, -1, NaN, Infinity]) {
+      rerender(<ToolCall name="search" status="failed" count={3} failedCount={failedCount} input={{ content: 'x' }} />);
+      expect(shown()).toBeNull(); expect(desc()).toBe('Failed, 3 calls');
+    }
+    /* all failed and the status says failed: nothing more; all failed while another status is given: said */
+    rerender(<ToolCall name="search" status="failed" count={3} failedCount={3} input={{ content: 'x' }} />);
+    expect(shown()).toBeNull();
+    rerender(<ToolCall name="search" status="stopped" count={3} failedCount={3} input={{ content: 'x' }} />);
+    expect(desc()).toBe('Stopped, 3 calls, 3 failed');
+    /* a single call has no failure count */
+    rerender(<ToolCall name="search" status="failed" failedCount={1} input={{ content: 'x' }} />);
+    expect(shown()).toBeNull();
+    /* Korean, and labels win */
+    rerender(<ToolCall name="search" status="running" count={3} failedCount={1} locale="ko-KR" input={{ content: 'x' }} />);
+    expect(desc()).toBe('실행 중, 3회 호출, 1회 실패');
+    rerender(<ToolCall name="search" status="running" count={3} failedCount={1} labels={{ failed: (n) => `${n} error` }} input={{ content: 'x' }} />);
+    expect(shown()!.textContent).toBe('1 error'); expect(shown()!.getAttribute('lang')).toBeNull();
+  });
+  it('summarizeToolCallStatuses: running, then failed, stopped, unknown, done, skipped; the failures counted; nothing for no calls', () => {
+    expect(summarizeToolCallStatuses([])).toBeUndefined();
+    expect(summarizeToolCallStatuses(['done', 'failed', 'running'])).toEqual({ status: 'running', failedCount: 1 });
+    expect(summarizeToolCallStatuses(['done', 'failed', 'stopped'])).toEqual({ status: 'failed', failedCount: 1 });
+    expect(summarizeToolCallStatuses(['done', 'stopped', 'skipped'])).toEqual({ status: 'stopped', failedCount: 0 });
+    expect(summarizeToolCallStatuses(['done', 'unknown'])).toEqual({ status: 'unknown', failedCount: 0 });
+    expect(summarizeToolCallStatuses(['skipped', 'done'])).toEqual({ status: 'done', failedCount: 0 });
+    expect(summarizeToolCallStatuses(['skipped', 'skipped'])).toEqual({ status: 'skipped', failedCount: 0 });
+    expect(summarizeToolCallStatuses(['failed', 'failed'])).toEqual({ status: 'failed', failedCount: 2 });
+  });
+  it('wrap (#415): off by default; on, the root says so and the text keeps every part; a group\'s calls do not inherit it', () => {
+    const { container, rerender } = render(<ToolCall name="read_file" status="done" summary="src/a.ts" />);
+    expect(container.querySelector('.sg-toolcall')!.hasAttribute('data-wrap')).toBe(false);
+    rerender(<ToolCall name="read_file" status="done" count={2} wrap summary="src/a.ts"><ToolCall name="read_file" status="done" /></ToolCall>);
+    const all = container.querySelectorAll('.sg-toolcall');
+    expect(all[0].getAttribute('data-wrap')).toBe('true'); expect(all[1].hasAttribute('data-wrap')).toBe(false);
+    expect(screen.getByRole('button', { name: 'read_file ×2 src/a.ts' })).toBeTruthy();
+  });
+  it('the server and the browser agree on wrap, trailing and the failure count', async () => {
+    const el = <ToolCall name="search" title="Search" status="running" count={3} failedCount={1} wrap trailing={<Tag>Set by code</Tag>} input={{ content: 'x' }} />;
+    const html = renderToString(el);
+    const host = document.createElement('div'); host.innerHTML = html; document.body.appendChild(host);
+    const errors: unknown[] = []; const spy = vi.spyOn(console, 'error').mockImplementation((...a) => { errors.push(a); });
+    const { hydrateRoot } = await import('react-dom/client');
+    await act(async () => { hydrateRoot(host, el); });
+    spy.mockRestore(); host.remove();
+    expect(errors).toEqual([]);
   });
 });

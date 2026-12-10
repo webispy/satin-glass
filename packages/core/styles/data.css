@@ -1084,6 +1084,30 @@
 .sg-toolcall__count { flex: none; margin-inline-start: -4px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
 .sg-toolcall__summary { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sg-label-secondary); }
 .sg-toolcall__chevron { grid-column: 3; flex: none; width: 16px; height: 16px; color: var(--sg-label-tertiary); }
+/* how many of a group's calls failed (#417): words after ×n in the danger text colour (the words carry it; the
+   colour backs them up), hidden from screen readers (the description says it) */
+.sg-toolcall__failed { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--sg-danger-text); }
+/* short words after the title, the name and ×n (#414): its own width, kept while the title, the name and the
+   summary give way, up to half the row's; text and a Tag in it end in an ellipsis past that */
+.sg-toolcall__trailing { flex: none; min-width: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-toolcall__trailing > * { max-width: 100%; vertical-align: middle; }
+.sg-toolcall__text { display: contents; }
+/* wrap (#415): the text is one flow beside the mark and the icon, its lines starting where the first one does; long
+   words and paths break anywhere, a long failure count too. The mark, the icon, the time and the chevron stay centred on the first 20 px line
+   (the time's 18 px line 1 px down, the clock outside the button 6 + 1 px) */
+.sg-toolcall[data-wrap] > .sg-toolcall__head { align-items: start; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head > .sg-toolcall__line { align-items: start; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__title { align-items: flex-start; overflow-x: visible; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__title > .sg-statusdot { margin-top: 4px; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__icon { margin-top: 2px; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__text { display: block; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__text > * { display: inline; white-space: normal; overflow: visible; max-width: none; margin-inline-start: 0; unicode-bidi: isolate; }   /* each part keeps its place in a right-to-left row */
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__name-text { display: inline; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__name-least { display: none; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__trailing > * { vertical-align: top; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__line > .sg-toolcall__time { margin-top: 1px; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__chevron { margin-top: 2px; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head > .sg-toolcall__time { margin-top: 7px; }
 .sg-toolcall[data-open] > .sg-toolcall__head .sg-toolcall__chevron { transform: rotate(180deg); }
 .sg-toolcall__time {
   grid-row: 1; grid-column: 2; pointer-events: none; text-align: end; white-space: nowrap; unicode-bidi: isolate;
@@ -1113,6 +1137,8 @@
   .sg-toolcall > .sg-toolcall__head > .sg-toolcall__line > .sg-toolcall__chevron, .sg-toolcall > .sg-toolcall__head > .sg-toolcall__line::after { order: 2; flex: none; }
   .sg-toolcall[data-status="running"] > .sg-toolcall__head > .sg-toolcall__line::before { content: ''; order: 1; flex: none; width: 5ch; font-size: 13px; }
   .sg-toolcall > .sg-toolcall__head > .sg-toolcall__time { position: absolute; inset-inline-end: 32px; inset-block: 0; display: flex; align-items: center; justify-content: flex-end; }
+  .sg-toolcall[data-wrap] > .sg-toolcall__head > .sg-toolcall__line { align-items: flex-start; }
+  .sg-toolcall[data-wrap] > .sg-toolcall__head > .sg-toolcall__time { inset-block: 0 auto; margin-top: 7px; align-items: flex-start; }
 }
 @media (forced-colors: active) {
   .sg-toolcall__chevron { color: CanvasText; }

@@ -6,7 +6,8 @@
 // clock ticks and, once it is done, the time taken replaces it and the details the reader opened stay open; at 390 px
 // nothing runs out of the card and a long summary ends in an ellipsis; the four themes (contrast of the name, summary
 // and time) and forced colours. Calls from a record (#376, #377): a title before the name, an icon, stopped and
-// unknown, and the order in which the parts give way as the row narrows.
+// unknown, and the order in which the parts give way as the row narrows. A narrow panel (#414, #415, #417): wrap,
+// a badge after the counts and a failure count, read in the description.
 // usage: node tests/e2e/toolcall.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
 // covers: data, controls, css
 import * as pw from './pw.mjs';
@@ -132,7 +133,7 @@ for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) {
   }, [dir, fallback]);
   const rows = await rowsOf(demo, dir);
   const clear = await demo.evaluate((d, dir) => [...d.querySelectorAll(':scope > div > .sg-toolcall > .sg-toolcall__head')].every((h) => {
-    const tm = h.querySelector('.sg-toolcall__time'), ti = h.querySelector('.sg-toolcall__title > :last-child'), ch = h.querySelector('.sg-toolcall__chevron');
+    const tm = h.querySelector('.sg-toolcall__time'), ti = h.querySelector('.sg-toolcall__text > :last-child'), ch = h.querySelector('.sg-toolcall__chevron');
     if (!tm) return true;
     const a = tm.getBoundingClientRect(), t = ti.getBoundingClientRect(), c = ch?.getBoundingClientRect();
     return dir === 'ltr' ? t.right <= a.left + 0.5 && (!c || a.right <= c.left + 0.5) : t.left >= a.right - 0.5 && (!c || a.left >= c.right - 0.5);
@@ -241,6 +242,57 @@ for (const [mode, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light
   const hc = mode.includes('hc');
   ok(`${mode}: the name, a title and the error 7:1; the summary, the time, a titled row's name and its icon ${hc ? '7' : '4.5'}:1`, res[0] >= 7 && res[3] >= 7 && res[4] >= 7 && [1, 2, 5, 6].every((i) => res[i] >= (hc ? 7 : 4.5)), JSON.stringify(res));
   ok(`${mode}: no page errors`, errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ---- a narrow panel (#414, #415, #417): with wrap, the text runs onto more lines and the mark, the time and the
+   chevron stay centred on its first line, in both directions and without subgrid; without it, each row is one 36 px
+   line and the badge keeps its own width; the badge and the failure count are read in the description, not the
+   name; a long failure count breaks rather than run under the time ---- */
+for (const [dir, fallback] of [['ltr', false], ['rtl', false], ['ltr', true]]) {
+  const { p, ctx, errs } = await open('rm=1&lang=en', 390);
+  const narrow = p.locator('[data-demo="tool-call-narrow"]');
+  await narrow.scrollIntoViewIfNeeded();
+  await p.evaluate(([dir, fallback]) => {
+    document.querySelector('[data-demo="tool-call-narrow"]').dir = dir;
+    if (!fallback) return;
+    const walk = (owner) => { const list = owner.cssRules; for (let i = 0; i < list.length; i++) { const r = list[i]; if (r.conditionText && /not\s*\(grid-template-columns:\s*subgrid\)/.test(r.conditionText)) { const inner = [...r.cssRules].map((x) => x.cssText); inner.forEach((x, k) => owner.insertRule(x, i + 1 + k)); i += inner.length; } else if (r.cssRules) walk(r); } };
+    for (const sh of document.styleSheets) { try { walk(sh); } catch {} }
+  }, [dir, fallback]);
+  const name = `narrow panel, ${dir}${fallback ? ', no subgrid' : ''}`;
+  const measure = () => narrow.evaluate((d, dir) => [...d.querySelectorAll(':scope > div > .sg-toolcall')].map((t) => {
+    const head = t.querySelector(':scope > .sg-toolcall__head'), box = (s) => head.querySelector(s)?.getBoundingClientRect();
+    const firstText = head.querySelector('.sg-toolcall__text > *'), rg = document.createRange(); rg.selectNodeContents(firstText);
+    const line = rg.getClientRects()[0], mid = (r) => r && Math.round((r.top + r.height / 2) * 10) / 10;
+    const text = [...head.querySelectorAll('.sg-toolcall__text > *')].flatMap((e) => [...e.getClientRects()]);
+    const tm = box('.sg-toolcall__time'), ch = box('.sg-toolcall__chevron');
+    /* the text stays on its side of the time and the chevron */
+    const fence = [tm, ch].filter(Boolean).map((r) => (dir === 'ltr' ? r.left : r.right));
+    const clear = fence.every((x) => text.every((r) => (dir === 'ltr' ? r.right <= x + 0.5 : r.left >= x - 0.5)) || text.every((r) => r.bottom <= (tm ?? ch).top + 0.5 || r.top >= (tm ?? ch).bottom - 0.5));
+    const tr = box('.sg-toolcall__trailing'), tag = head.querySelector('.sg-toolcall__trailing .sg-tag');
+    return { h: Math.round(box('.sg-toolcall__line').height), line: mid(line), dot: mid(box('.sg-statusdot')), time: mid(tm), chev: mid(ch), clear,
+      trailing: tr ? Math.round(tr.width) : null, tagFull: tag ? tag.scrollWidth : null };
+  }), dir);
+  const wrapped = await measure();
+  const on = (r, k) => r[k] === undefined || r[k] === null || Math.abs(r[k] - r.line) <= 1;
+  ok(`${name}: wrap — rows run onto more lines; the mark, the time and the chevron on the first line's centre; the text clear of them`,
+    wrapped[0].h > 36 && wrapped.every((r) => on(r, 'dot') && on(r, 'time') && on(r, 'chev') && r.clear), JSON.stringify(wrapped));
+  await narrow.getByRole('switch').click();
+  await p.waitForTimeout(100);
+  const one = await measure();
+  ok(`${name}: one line — every row 36 px, the badge its own width (not cut), the text clear of the time`,
+    one.every((r) => r.h === 36 && r.clear) && one.filter((r) => r.trailing !== null).every((r) => r.trailing >= r.tagFull - 0.5), JSON.stringify(one));
+  if (dir === 'ltr' && !fallback) {
+    /* the badge and the failure count: in the description, not the name */
+    const handoff = narrow.locator('.sg-toolcall').first().locator(':scope > .sg-toolcall__head button');
+    const search = narrow.locator(':scope > div > .sg-toolcall').nth(1).locator(':scope > .sg-toolcall__head button');
+    const said = (bt) => bt.evaluate((e) => ({ desc: e.getAttribute('aria-describedby').split(' ').map((i) => document.getElementById(i).textContent).join(' | '), shown: e.textContent }));
+    const [h, s] = [await said(handoff), await said(search)];
+    const named = await handoff.evaluate((e) => e.querySelector('.sg-toolcall__trailing').getAttribute('aria-hidden'));
+    ok(`${name}: "Set by code" hidden in the button and read in its description; "1 failed" after ×3 and after the number of calls`,
+      named === 'true' && h.desc.endsWith('| Set by code') && /×3\s*1 failed/.test(s.shown) && s.desc.startsWith('Running, 3 calls, 1 failed'), JSON.stringify({ h, s }));
+  }
+  ok(`${name}: no page errors`, errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
 

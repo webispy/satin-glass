@@ -1,6 +1,6 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { ApprovalRequest, AttachmentCard, Avatar, Banner, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, TaskItem, TaskList, Text, ToolCall, type ApprovalDecision, type QuestionResponse, type Source } from '@satin-glass/react';
+import { ApprovalRequest, AttachmentCard, Avatar, Banner, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, Tag, TaskItem, TaskList, Text, ToolCall, summarizeToolCallStatuses, type ApprovalDecision, type ToolCallStatus, type QuestionResponse, type Source } from '@satin-glass/react';
 import { Cpu, FileText, FolderOpen, ListChecks, ListTree, Pencil, RotateCcw, Search, SquareCheck, Terminal, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -133,12 +133,20 @@ function Versions() {
    starts it over */
 function ToolCalls() {
   const t = useT();
+  const [wrap, setWrap] = useState(true);
+  /* a group's runs: its status and failure count worked out from theirs */
+  const searches: { q: string; status: ToolCallStatus }[] = [
+    { q: t({ en: 'agent handoff patterns', ko: '에이전트 인계 패턴' }), status: 'done' },
+    { q: t({ en: 'tool call grouping', ko: '도구 호출 묶기' }), status: 'failed' },
+    { q: t({ en: 'status dot shapes', ko: '상태 표시 모양' }), status: 'running' },
+  ];
+  const group = summarizeToolCallStatuses(searches.map((x) => x.status))!;
   const [run, setRun] = useState(() => ({ at: Date.now(), n: 0 }));
   const [done, setDone] = useState(false);
   useEffect(() => { setDone(false); const id = setTimeout(() => setDone(true), 3_000); return () => clearTimeout(id); }, [run]);
   const json = (o: unknown) => <CodeBlock label="JSON" code={JSON.stringify(o, null, 2)} />;
   return (
-    <Section id="tool-call" refs={['ToolCall']} title={t({ en: 'Tool call', ko: '도구 호출' })} intro={<L
+    <Section id="tool-call" refs={['ToolCall', 'summarizeToolCallStatuses']} title={t({ en: 'Tool call', ko: '도구 호출' })} intro={<L
       en={<>A call an agent makes to a tool, as a row in its turn: its state, the tool's name, its main argument, and a clock while it runs or the time it took. With details (the arguments, the result, where it ran) the row opens; it starts closed, even while it runs, and finishing does not close what the reader opened. Repeated calls of one tool are one row with <Code>count</Code>, the calls inside it. The state and the times are the app's: <Code>status</Code> is required, so a call loaded from history is not shown running by default; when the record does not say how a call ended, give <Code>unknown</Code>. With a <Code>title</Code> in the reader's words, the row starts with it and the tool's own <Code>name</Code> follows; an <Code>icon</Code> can go before it. A call that ran but stopped before it finished is <Code>stopped</Code>; one whose record does not say how it ended is <Code>unknown</Code>.</>}
       ko={<>에이전트의 도구 호출 하나를 턴 안의 한 행으로 보여 줍니다. 상태, 도구 이름, 주요 인수, 실행 중에는 타이머, 끝나면 걸린 시간이 나옵니다. 상세(인수, 결과, 실행한 곳)가 있으면 행을 펼칠 수 있습니다. 실행 중에도 처음에는 닫혀 있고, 호출이 끝나도 사용자가 열어 둔 상세는 닫히지 않습니다. 같은 도구를 여러 번 호출했으면 <Code>count</Code>를 지정한 행 하나에 담고, 그 안에 각 호출을 넣습니다. 상태와 시간은 앱이 정합니다. <Code>status</Code>는 필수 옵션이므로, 기록에서 불러온 호출이 기본값 때문에 실행 중으로 보이는 일은 없습니다. 기록에 호출이 어떻게 끝났는지 없으면 <Code>unknown</Code>을 지정하세요. <Code>title</Code>을 지정하면 사람이 읽기 쉬운 제목이 행 맨 앞에 오고, 도구 이름(<Code>name</Code>)이 그 뒤에 붙습니다. <Code>icon</Code>을 지정하면 제목 앞에 아이콘이 들어갑니다. 실행했지만 끝나기 전에 멈춘 호출은 <Code>stopped</Code>, 어떻게 끝났는지 기록에 없는 호출은 <Code>unknown</Code>입니다.</>} />}>
       <Demo col data-demo="tool-call" caption={<L en="Run again restarts the test run: its clock counts up, and after 3 seconds it is done." ko="다시 실행을 누르면 테스트가 처음부터 다시 시작됩니다. 타이머가 올라가다가 3초 뒤에 완료됩니다." />}>
@@ -164,6 +172,20 @@ function ToolCalls() {
           </ToolCall>
           <ToolCall name="rg" title={t({ en: 'Search file contents', ko: '파일 내용 찾기' })} icon={<Search />} status="done" count={12} summary="useOverlayLifecycle" startedAt={0} endedAt={1_900} />
           <ToolCall name="run_tests" title={t({ en: 'Run tests', ko: '테스트 실행' })} icon={<Terminal />} status="unknown" summary="pnpm test" />
+        </div>
+      </Demo>
+      <Demo col data-demo="tool-call-narrow" caption={<L
+        en={<>A narrow panel. With <Code>wrap</Code> the whole text can be read; without it the parts that do not fit end in an ellipsis. "Set by code" is <Code>trailing</Code>: on a row with details it describes the call rather than naming it. The searches' status and failure count are worked out from their runs with <Code>summarizeToolCallStatuses</Code>.</>}
+        ko={<>좁은 패널입니다. <Code>wrap</Code>을 켜면 글 전체를 읽을 수 있고, 끄면 넘치는 부분이 말줄임표로 줄어듭니다. "코드가 정함"은 <Code>trailing</Code>으로 넣은 것으로, 상세가 있는 행에서는 호출의 이름이 아니라 설명으로 읽힙니다. 검색 묶음의 상태와 실패 수는 <Code>summarizeToolCallStatuses</Code>로 각 실행의 상태에서 구합니다.</>} />}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Text>{t({ en: 'Wrap', ko: '줄바꿈' })}</Text><Switch checked={wrap} onChange={setWrap} /></label>
+        <div style={{ width: '100%', maxWidth: 320 }}>
+          <ToolCall wrap={wrap} name="transfer_to_research_agent" title={t({ en: '#1 triage_agent: Hand off to research_agent', ko: '#1 triage_agent: research_agent에게 인계' })} status="done" startedAt={0} endedAt={840}
+            trailing={<Tag>{t({ en: 'Set by code', ko: '코드가 정함' })}</Tag>} input={{ content: json({ reason: 'needs sources' }) }} />
+          <ToolCall wrap={wrap} name="web_search" status={group.status} count={searches.length} failedCount={group.failedCount} summary={t({ en: 'three queries about agent workspaces', ko: '에이전트 작업 공간에 관한 검색 세 건' })}>
+            {searches.map((x) => <ToolCall key={x.q} wrap={wrap} name="web_search" status={x.status} summary={x.q} error={x.status === 'failed' ? t({ en: 'Timed out after 30 seconds.', ko: '30초 뒤 시간 초과.' }) : undefined} />)}
+          </ToolCall>
+          <ToolCall wrap={wrap} name="model_call" title={t({ en: 'Final answer, tools off', ko: '최종 답변, 도구 끔' })} status="done" startedAt={0} endedAt={5_200}
+            trailing={<Tag>{t({ en: 'Set by code', ko: '코드가 정함' })}</Tag>} summary="gpt-mini" />
         </div>
       </Demo>
       <Usage example={ConversationToolCall} code={conversationToolCallSrc} />
