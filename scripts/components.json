@@ -63,7 +63,7 @@
    ]
   },
   "ActionSheet": {
-   "src": "overlays.tsx:425-489",
+   "src": "overlays.tsx:434-499",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -99,6 +99,7 @@
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:useRelease",
     "overlay-hooks:wayBack",
+    "utils:chain",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -561,7 +562,7 @@
    ]
   },
   "Banner": {
-   "src": "feedback.tsx:163-224",
+   "src": "feedback.tsx:171-232",
    "category": "feedback",
    "uses": [
     "AlertIcon",
@@ -2208,7 +2209,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:586-706",
+   "src": "overlays.tsx:596-716",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -2804,7 +2805,7 @@
    ]
   },
   "Dialog": {
-   "src": "overlays.tsx:38-78",
+   "src": "overlays.tsx:37-78",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -2985,7 +2986,7 @@
    ]
   },
   "Drawer": {
-   "src": "drawer.tsx:104-278",
+   "src": "drawer.tsx:103-281",
    "category": "overlays",
    "uses": [
     "CloseIcon",
@@ -3103,7 +3104,7 @@
    ]
   },
   "EmptyState": {
-   "src": "feedback.tsx:246-257",
+   "src": "feedback.tsx:254-265",
    "category": "feedback",
    "uses": [],
    "usedBy": [],
@@ -3245,7 +3246,7 @@
    ]
   },
   "HoverCard": {
-   "src": "hovercard.tsx:78-377",
+   "src": "hovercard.tsx:77-382",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -3311,6 +3312,7 @@
     "overlay-hooks:visibleFocus",
     "overlay-hooks:vvState",
     "overlay-hooks:wayBack",
+    "utils:chain",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -3916,7 +3918,7 @@
    ]
   },
   "MediaViewer": {
-   "src": "media.tsx:64-557",
+   "src": "media.tsx:64-558",
    "category": "layout",
    "uses": [
     "ChevronLeftIcon",
@@ -3951,8 +3953,11 @@
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:useRelease",
     "overlay-hooks:wayBack",
+    "utils:chain",
     "utils:cx",
+    "utils:mergeRefs",
     "utils:noSubscribe",
+    "utils:refInProps",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:usePresence"
@@ -4012,7 +4017,7 @@
    ]
   },
   "Menu": {
-   "src": "overlays.tsx:348-367",
+   "src": "overlays.tsx:355-375",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -4082,6 +4087,7 @@
     "overlays:menuTyped",
     "overlays:onTab",
     "utils:INITIALS",
+    "utils:chain",
     "utils:cx",
     "utils:mergeRefs",
     "utils:noSubscribe",
@@ -4180,7 +4186,7 @@
    ]
   },
   "MenuItem": {
-   "src": "overlays.tsx:221-244",
+   "src": "overlays.tsx:224-247",
    "category": "overlays",
    "uses": [
     "CheckIcon"
@@ -4244,14 +4250,16 @@
    ]
   },
   "MenuLabel": {
-   "src": "overlays.tsx:252",
+   "src": "overlays.tsx:257-259",
    "category": "overlays",
    "uses": [],
    "usedBy": [
     "MenuRadioGroup"
    ],
    "consumers": [],
-   "internals": [],
+   "internals": [
+    "utils:cx"
+   ],
    "core": [],
    "classes": [
     "sg-menu__label"
@@ -4269,7 +4277,7 @@
    ]
   },
   "MenuRadioGroup": {
-   "src": "overlays.tsx:269-285",
+   "src": "overlays.tsx:276-292",
    "category": "overlays",
    "uses": [
     "MenuLabel"
@@ -4302,12 +4310,14 @@
    ]
   },
   "MenuSeparator": {
-   "src": "overlays.tsx:245-246",
+   "src": "overlays.tsx:248-251",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
    "consumers": [],
-   "internals": [],
+   "internals": [
+    "utils:cx"
+   ],
    "core": [],
    "classes": [
     "sg-menu__sep"
@@ -4942,7 +4952,7 @@
    "suites": []
   },
   "Popover": {
-   "src": "overlays.tsx:378-392",
+   "src": "overlays.tsx:386-401",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -5003,6 +5013,7 @@
     "overlay-hooks:vvState",
     "overlay-hooks:wayBack",
     "overlays:onTab",
+    "utils:chain",
     "utils:cx",
     "utils:mergeRefs",
     "utils:noSubscribe",
@@ -5905,7 +5916,7 @@
    ]
   },
   "Sheet": {
-   "src": "overlays.tsx:101-193",
+   "src": "overlays.tsx:101-194",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -7623,7 +7634,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:761-858",
+   "src": "overlays.tsx:771-870",
    "category": "overlays",
    "uses": [
     "Button",
@@ -7800,7 +7811,7 @@
    ]
   },
   "Tooltip": {
-   "src": "feedback.tsx:38-124",
+   "src": "feedback.tsx:38-132",
    "category": "overlays",
    "uses": [
     "Portal"
@@ -8482,7 +8493,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:753-756",
+   "src": "overlays.tsx:763-766",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -10165,14 +10176,14 @@
   "drawer.tsx": [
    {
     "name": "ownsDrag",
-    "lines": "94-102",
+    "lines": "93-101",
     "owners": [
      "Drawer"
     ]
    },
    {
     "name": "Drawer",
-    "lines": "104-278",
+    "lines": "103-281",
     "owners": [
      "Drawer"
     ]
@@ -10303,42 +10314,42 @@
    },
    {
     "name": "Tooltip",
-    "lines": "38-124",
+    "lines": "38-132",
     "owners": [
      "Tooltip"
     ]
    },
    {
     "name": "TONE_ICON",
-    "lines": "148",
+    "lines": "156",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "giveFocus",
-    "lines": "150-160",
+    "lines": "158-168",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "CLOSE",
-    "lines": "161",
+    "lines": "169",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "Banner",
-    "lines": "163-224",
+    "lines": "171-232",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "EmptyState",
-    "lines": "246-257",
+    "lines": "254-265",
     "owners": [
      "EmptyState"
     ]
@@ -10796,42 +10807,42 @@
   "hovercard.tsx": [
    {
     "name": "current",
-    "lines": "54",
+    "lines": "53",
     "owners": [
      "HoverCard"
     ]
    },
    {
     "name": "waiting",
-    "lines": "55",
+    "lines": "54",
     "owners": [
      "HoverCard"
     ]
    },
    {
     "name": "leaving",
-    "lines": "56",
+    "lines": "55",
     "owners": [
      "HoverCard"
     ]
    },
    {
     "name": "warmUntil",
-    "lines": "57",
+    "lines": "56",
     "owners": [
      "HoverCard"
     ]
    },
    {
     "name": "inHull",
-    "lines": "61-76",
+    "lines": "60-75",
     "owners": [
      "HoverCard"
     ]
    },
    {
     "name": "HoverCard",
-    "lines": "78-377",
+    "lines": "77-382",
     "owners": [
      "HoverCard"
     ]
@@ -11365,7 +11376,7 @@
    },
    {
     "name": "MediaViewer",
-    "lines": "64-557",
+    "lines": "64-558",
     "owners": [
      "MediaViewer"
     ]
@@ -13130,21 +13141,21 @@
   "overlays.tsx": [
    {
     "name": "Dialog",
-    "lines": "38-78",
+    "lines": "37-78",
     "owners": [
      "Dialog"
     ]
    },
    {
     "name": "Sheet",
-    "lines": "101-193",
+    "lines": "101-194",
     "owners": [
      "Sheet"
     ]
    },
    {
     "name": "MenuContext",
-    "lines": "197",
+    "lines": "198",
     "owners": [
      "Menu",
      "MenuItem"
@@ -13152,7 +13163,7 @@
    },
    {
     "name": "MenuRadioContext",
-    "lines": "201",
+    "lines": "202",
     "owners": [
      "Menu",
      "MenuItem",
@@ -13161,49 +13172,49 @@
    },
    {
     "name": "MenuItem",
-    "lines": "221-244",
+    "lines": "224-247",
     "owners": [
      "MenuItem"
     ]
    },
    {
     "name": "MenuSeparator",
-    "lines": "245-246",
+    "lines": "248-251",
     "owners": [
      "MenuSeparator"
     ]
    },
    {
     "name": "MenuLabel",
-    "lines": "252",
+    "lines": "257-259",
     "owners": [
      "MenuLabel"
     ]
    },
    {
     "name": "MenuRadioGroup",
-    "lines": "269-285",
+    "lines": "276-292",
     "owners": [
      "MenuRadioGroup"
     ]
    },
    {
     "name": "menuTyped",
-    "lines": "287-289",
+    "lines": "294-296",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "menuKeys",
-    "lines": "290-320",
+    "lines": "297-327",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "onTab",
-    "lines": "341-346",
+    "lines": "348-353",
     "owners": [
      "Menu",
      "Popover"
@@ -13211,70 +13222,70 @@
    },
    {
     "name": "Menu",
-    "lines": "348-367",
+    "lines": "355-375",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "Popover",
-    "lines": "378-392",
+    "lines": "386-401",
     "owners": [
      "Popover"
     ]
    },
    {
     "name": "ActionSheet",
-    "lines": "425-489",
+    "lines": "434-499",
     "owners": [
      "ActionSheet"
     ]
    },
    {
     "name": "lifts",
-    "lines": "507",
+    "lines": "517",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "liftCopy",
-    "lines": "508-571",
+    "lines": "518-581",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "ContextMenu",
-    "lines": "586-706",
+    "lines": "596-716",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "SHOWN",
-    "lines": "734",
+    "lines": "744",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "stays",
-    "lines": "735-736",
+    "lines": "745-746",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "seat",
-    "lines": "737-751",
+    "lines": "747-761",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastCtx",
-    "lines": "752",
+    "lines": "762",
     "owners": [
      "Toaster",
      "useToast"
@@ -13282,28 +13293,28 @@
    },
    {
     "name": "useToast",
-    "lines": "753-756",
+    "lines": "763-766",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "761-858",
+    "lines": "771-870",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "860-873",
+    "lines": "872-885",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "875-953",
+    "lines": "887-965",
     "owners": [
      "Toaster"
     ]
@@ -13999,6 +14010,8 @@
      "MediaViewer",
      "Menu",
      "MenuItem",
+     "MenuLabel",
+     "MenuSeparator",
      "Message",
      "MessageCopyButton",
      "MessageList",
@@ -14121,12 +14134,17 @@
     "name": "chain",
     "lines": "93-99",
     "owners": [
+     "ActionSheet",
      "ChoiceList",
      "ColumnChooser",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
+     "HoverCard",
+     "MediaViewer",
+     "Menu",
      "PageControl",
+     "Popover",
      "SegmentedControl",
      "Select",
      "Slider",
@@ -14163,6 +14181,7 @@
      "FilterBar",
      "Glass",
      "HoverCard",
+     "MediaViewer",
      "Menu",
      "Message",
      "NavigationStack",
@@ -14231,6 +14250,7 @@
      "FilterBar",
      "Glass",
      "HoverCard",
+     "MediaViewer",
      "Menu",
      "Message",
      "NavigationStack",

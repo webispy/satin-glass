@@ -3,7 +3,12 @@
   "target": "div.sg-accordion"
  },
  "ActionSheet": {
-  "todo": true
+  "target": "div.sg-actionsheet",
+  "owned": [
+   "role",
+   "aria-modal",
+   "tabIndex"
+  ]
  },
  "AlertIcon": {
   "target": "svg"
@@ -176,7 +181,12 @@
   "target": "div.sg-composer-dock"
  },
  "ContextMenu": {
-  "todo": true
+  "target": "div.sg-menu",
+  "opens": "contextmenu",
+  "owned": [
+   "role",
+   "tabIndex"
+  ]
  },
  "CopyIcon": {
   "target": "svg"
@@ -228,7 +238,12 @@
   ]
  },
  "Dialog": {
-  "todo": true
+  "target": "div.sg-dialog",
+  "owned": [
+   "aria-modal",
+   "tabIndex",
+   "aria-labelledby"
+  ]
  },
  "Divider": {
   "target": "hr.sg-divider"
@@ -240,7 +255,12 @@
   ]
  },
  "Drawer": {
-  "todo": true
+  "target": "div.sg-drawer",
+  "owned": [
+   "role",
+   "aria-modal",
+   "tabIndex"
+  ]
  },
  "EmptyState": {
   "target": "div.sg-empty"
@@ -258,7 +278,12 @@
   "target": "div.sg-glass"
  },
  "HoverCard": {
-  "todo": true
+  "target": "div.sg-hovercard",
+  "owned": [
+   "id",
+   "role",
+   "tabIndex"
+  ]
  },
  "IconButton": {
   "target": "button.sg-button"
@@ -299,22 +324,48 @@
   "target": "div.sg-logview"
  },
  "MediaViewer": {
-  "todo": true
+  "target": "div.sg-media",
+  "owned": [
+   "role",
+   "aria-modal",
+   "tabIndex",
+   "data-sg-theme",
+   "data-chrome",
+   "data-zoomed"
+  ]
  },
  "Menu": {
-  "todo": true
+  "target": "div.sg-menu",
+  "owned": [
+   "role",
+   "tabIndex"
+  ]
  },
  "MenuItem": {
-  "todo": true
+  "target": "button.sg-menu__item",
+  "owned": [
+   "type",
+   "tabIndex",
+   "aria-disabled"
+  ]
  },
  "MenuLabel": {
-  "todo": true
+  "target": "div.sg-menu__label",
+  "owned": [
+   "role"
+  ]
  },
  "MenuRadioGroup": {
-  "todo": true
+  "target": "div.sg-menu div[role=\"group\"]",
+  "owned": [
+   "role"
+  ]
  },
  "MenuSeparator": {
-  "todo": true
+  "target": "div.sg-menu__sep",
+  "owned": [
+   "role"
+  ]
  },
  "Message": {
   "target": "article.sg-message"
@@ -369,7 +420,11 @@
   "target": "svg"
  },
  "Popover": {
-  "todo": true
+  "target": "div.sg-popover",
+  "owned": [
+   "role",
+   "tabIndex"
+  ]
  },
  "Portal": {
   "target": "div.sg-portal"
@@ -456,7 +511,12 @@
   ]
  },
  "Sheet": {
-  "todo": true
+  "target": "div.sg-sheet",
+  "owned": [
+   "role",
+   "aria-modal",
+   "tabIndex"
+  ]
  },
  "Sidebar": {
   "target": "div.sg-sidebar",
@@ -619,13 +679,21 @@
   ]
  },
  "Toaster": {
-  "todo": true
+  "target": "div.sg-toaster",
+  "owned": [
+   "role"
+  ]
  },
  "ToolCall": {
   "target": "div.sg-toolcall"
  },
  "Tooltip": {
-  "todo": true
+  "target": "div.sg-tooltip",
+  "opens": "hover",
+  "owned": [
+   "id",
+   "role"
+  ]
  },
  "VariantPager": {
   "target": "div.sg-variant-pager"

@@ -1,9 +1,9 @@
 import {
-  Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
-  type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
+  Children, createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState,
+  type ButtonHTMLAttributes, type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing } from '@satin-glass/core';
-import { cx, mergeRefs, plainTone, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId } from './utils';
+import { chain, cx, mergeRefs, plainTone, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { PortalOrder, SharedPortalOrder } from './portal-order';
@@ -15,7 +15,7 @@ import { useMessages } from './messages';
 export type { CloseReason } from './overlay-hooks';
 
 /* ================================================================================================ Dialog */
-export type DialogProps = {
+export type DialogProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'children'> & {
   open: boolean;
   onClose: (reason: CloseReason) => void;
   /** the heading; it names the dialog */
@@ -32,16 +32,16 @@ export type DialogProps = {
   /** 'dialog' (the default) for a modal task or a message that does not need an answer at once; 'alertdialog' for a
       confirmation that interrupts and needs one (deleting, discarding) */
   role?: 'dialog' | 'alertdialog';
-  className?: string;
 };
 
 /** A modal dialog over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its
     first control, or to the dialog itself when it has none. Tab stays inside it. When it closes, focus goes back to the
     control that had it before, if that can still take it. */
-export function Dialog({ open, onClose, title, children, icon, tone = 'accent', actions, dismissible = false, role = 'dialog', className }: DialogProps) {
+export const Dialog = /* @__PURE__ */ forwardRef<HTMLDivElement, DialogProps>(function Dialog({ open, onClose, title, children, icon, tone = 'accent', actions, dismissible = false, role = 'dialog', className, 'aria-describedby': appDescribedBy, ...rest }, ref) {
   const panel = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const id = useStableId('sg-dialog');
   const lightRef = useGlassLight();
+  const panelRef = useMemo(() => mergeRefs(ref, panel, lightRef), [ref, lightRef]);
   const scroller = usePanelScroll();
   const release = useRelease(panel);
   /* Escape calls the latest onClose, not the one from the render the dialog opened in */
@@ -64,7 +64,7 @@ export function Dialog({ open, onClose, title, children, icon, tone = 'accent', 
     <Portal>
       <div ref={scrim} className="sg-scrim" onClick={() => dismissible && onClose('backdrop')} />
       <div className="sg-dialog-wrap">
-        <div ref={mergeRefs(panel, lightRef)} role={role} aria-modal="true" tabIndex={-1} aria-labelledby={`${id}-t`} aria-describedby={children ? `${id}-b` : undefined} className={cx('sg-dialog', glassClass('strong', false, 'overlay'), className)}>
+        <div ref={panelRef} {...rest} role={role} aria-modal="true" tabIndex={-1} aria-labelledby={`${id}-t`} aria-describedby={cx(!!children && `${id}-b`, appDescribedBy) || undefined} className={cx('sg-dialog', glassClass('strong', false, 'overlay'), className)}>
           <div ref={scroller.ref} className="sg-dialog__scroll">
             {icon && <div className="sg-dialog__icon" data-tone={tone}>{icon}</div>}
             <h2 id={`${id}-t`} className="sg-dialog__title">{title}</h2>
@@ -75,10 +75,10 @@ export function Dialog({ open, onClose, title, children, icon, tone = 'accent', 
       </div>
     </Portal>
   );
-}
+});
 
 /* ================================================================================================ Sheet */
-export type SheetProps = {
+export type SheetProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'children'> & {
   open: boolean;
   onClose: (reason: CloseReason) => void;
   /** the heading in the sheet's header; it names the sheet (without one, give an aria-label) */
@@ -94,17 +94,18 @@ export type SheetProps = {
   adaptive?: boolean;
   /** a click on the scrim or a swipe down closes it (default true); Escape always does */
   dismissible?: boolean;
-  className?: string;
+  /** names the sheet when it has no `title` */
   'aria-label'?: string;
 };
 
 /** A modal sheet over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its
     first control, or to the sheet itself when it has none. Tab stays inside it. When it closes, focus goes back to the
     control that had it before, if that can still take it. */
-export function Sheet({ open, onClose, title, leading, trailing, children, height = 'auto', adaptive = true, dismissible = true, className, 'aria-label': ariaLabel }: SheetProps) {
+export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(function Sheet({ open, onClose, title, leading, trailing, children, height = 'auto', adaptive = true, dismissible = true, className, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, ...rest }, ref) {
   const panel = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const id = useStableId('sg-sheet');
   const lightRef = useGlassLight();
+  const panelRef = useMemo(() => mergeRefs(ref, panel, lightRef), [ref, lightRef]);
   const scroller = usePanelScroll();
   const release = useRelease(panel);
   const swiped = useRef(false);
@@ -174,7 +175,7 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
     <Portal>
       <div ref={scrim} className="sg-scrim" onClick={() => { if (!dismissible) return; fling.decline(); onClose('backdrop'); }} />
       <div className={cx('sg-sheet-wrap', adaptive && 'sg-sheet-wrap--adaptive')}>
-        <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={title ? `${id}-t` : undefined} aria-label={title ? undefined : ariaLabel} className={cx('sg-sheet', height === 'full' && 'sg-sheet--full', glassClass('strong', false, 'overlay'), className)}>
+        <div ref={panelRef} {...rest} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={title ? `${id}-t` : labelledBy} aria-label={title ? undefined : ariaLabel} className={cx('sg-sheet', height === 'full' && 'sg-sheet--full', glassClass('strong', false, 'overlay'), className)}>
           <div data-sg-drag>
             <div className="sg-sheet__grabber" aria-hidden="true" />
             {(title || leading || trailing) && (
@@ -190,7 +191,7 @@ export function Sheet({ open, onClose, title, leading, trailing, children, heigh
       </div>
     </Portal>
   );
-}
+});
 
 /* ================================================================================================ Menu */
 type MenuCtx = { select: (onSelect?: () => void) => void };
@@ -200,7 +201,9 @@ const MenuContext = /* @__PURE__ */ createContext<MenuCtx>({ select: () => {} })
 type MenuRadioCtx = { value: string | undefined; onChange: ((value: string) => void) | undefined };
 const MenuRadioContext = /* @__PURE__ */ createContext<MenuRadioCtx | null>(null);
 
-export type MenuItemProps = Omit<HTMLAttributes<HTMLButtonElement>, 'onSelect'> & {
+/* a button's attributes (name, form) apart from its type and popover target: a menu item never submits or resets a
+   form, and a disabled one (still focusable) must not open a popover */
+export type MenuItemProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onSelect' | 'type' | 'value' | 'disabled' | 'popoverTarget' | 'popoverTargetAction'> & {
   /** an icon before the text */
   icon?: ReactNode;
   /** quiet text at the end, e.g. a keyboard shortcut */
@@ -218,7 +221,7 @@ export type MenuItemProps = Omit<HTMLAttributes<HTMLButtonElement>, 'onSelect'> 
   /** called when the item is chosen, after the menu has asked to close (and after a radio group's `onChange`) */
   onSelect?: () => void;
 };
-export function MenuItem({ icon, hint, tone = 'neutral', disabled, checked: checkedProp, value, onSelect, onClick, children, className, ...rest }: MenuItemProps) {
+export const MenuItem = /* @__PURE__ */ forwardRef<HTMLButtonElement, MenuItemProps>(function MenuItem({ icon, hint, tone = 'neutral', disabled, checked: checkedProp, value, onSelect, onClick, children, className, ...rest }, ref) {
   const { select } = useContext(MenuContext);
   const radio = useContext(MenuRadioContext);
   /* in a group, the group's value alone says which item is checked and whether choosing one changes anything */
@@ -231,8 +234,8 @@ export function MenuItem({ icon, hint, tone = 'neutral', disabled, checked: chec
   const { role: roleProp, 'aria-checked': ariaChecked, ...attrs } = rest;
   const own = radio ? attrs : rest;
   return (
-    <button type="button" role={role} aria-checked={on} aria-disabled={disabled || undefined} tabIndex={-1}
-      data-tone={plainTone(tone) ? undefined : tone} className={cx('sg-menu__item', className)} {...own}
+    <button ref={ref} role={role} aria-checked={on} aria-disabled={disabled || undefined} tabIndex={-1}
+      data-tone={plainTone(tone) ? undefined : tone} className={cx('sg-menu__item', className)} {...own} type="button"
       /* the app's onClick runs first and can keep the menu open with preventDefault; it no longer replaces choosing */
       onClick={(e) => { onClick?.(e); if (!disabled && !e.defaultPrevented) select(choose); }}>
       {icon}
@@ -241,17 +244,21 @@ export function MenuItem({ icon, hint, tone = 'neutral', disabled, checked: chec
       {on && <CheckIcon className="sg-menu__check" />}
     </button>
   );
-}
+});
 /** A line between groups of items in a Menu or ContextMenu (role separator). */
-export const MenuSeparator = () => <div className="sg-menu__sep" role="separator" />;
-export type MenuLabelProps = {
+export const MenuSeparator = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'>>(function MenuSeparator({ className, ...rest }, ref) {
+  return <div ref={ref} {...rest} className={cx('sg-menu__sep', className)} role="separator" />;
+});
+export type MenuLabelProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
   children: ReactNode;
   /** lets a group in the menu be named by this label (`aria-labelledby`) */
   id?: string;
 };
-export const MenuLabel = ({ children, id }: MenuLabelProps) => <div id={id} className="sg-menu__label" role="presentation">{children}</div>;
+export const MenuLabel = /* @__PURE__ */ forwardRef<HTMLDivElement, MenuLabelProps>(function MenuLabel({ children, className, ...rest }, ref) {
+  return <div ref={ref} {...rest} className={cx('sg-menu__label', className)} role="presentation">{children}</div>;
+});
 
-export type MenuRadioGroupProps = {
+export type MenuRadioGroupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'onChange' | 'defaultValue'> & {
   /** the chosen item's `value`; that item is checked, and it alone (an item's own `checked` is ignored in a group).
       Left out (or matching no item), none is. Each item's `value` is unique within the group */
   value?: string;
@@ -269,7 +276,7 @@ export type MenuRadioGroupProps = {
 /** Items where only one is chosen (a model, a sort order, a travel mode): a group (role="group") of menuitemradio
     items, so assistive technology announces them as radios in one set. Controlled only: the menu's content is
     unmounted while it is closed, so the choice lives with the app. */
-export function MenuRadioGroup({ value, onChange, label, 'aria-label': ariaLabel, children }: MenuRadioGroupProps) {
+export const MenuRadioGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, MenuRadioGroupProps>(function MenuRadioGroup({ value, onChange, label, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, children, ...rest }, ref) {
   const id = useStableId('sg-menu-g');
   /* the callback is part of the context value, so it commits together with the value it belongs to */
   const ctx = useMemo<MenuRadioCtx>(() => ({ value, onChange }), [value, onChange]);
@@ -277,12 +284,12 @@ export function MenuRadioGroup({ value, onChange, label, 'aria-label': ariaLabel
   /* a label of 0 is still a label */
   const hasLabel = label != null && label !== false && label !== true && label !== '';
   return (
-    <div role="group" aria-label={named ? ariaLabel : undefined} aria-labelledby={!named && hasLabel ? `${id}-l` : undefined}>
+    <div ref={ref} {...rest} role="group" aria-label={named ? ariaLabel : undefined} aria-labelledby={named ? undefined : hasLabel ? `${id}-l` : labelledBy}>
       {hasLabel && <MenuLabel id={`${id}-l`}>{label}</MenuLabel>}
       <MenuRadioContext.Provider value={ctx}>{children}</MenuRadioContext.Provider>
     </div>
   );
-}
+});
 
 /* what was typed into each open menu panel, and when: letters typed within 600 ms make one search, as in a Select.
    Each opening starts afresh (a panel reopened while it is still leaving is the same element) */
@@ -319,7 +326,7 @@ function menuKeys(e: KeyboardEvent<HTMLElement>) {
   if (n >= 0) { e.preventDefault(); items[n]?.focus(); }
 }
 
-export type MenuProps = {
+export type MenuProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
   open: boolean;
   onClose: (reason: CloseReason) => void;
   /** the element (or a DOMRect in viewport coordinates) the panel opens next to and follows; a click on it does
@@ -345,26 +352,27 @@ function onTab(e: KeyboardEvent<HTMLElement>) {
   if (tabFrom(document.activeElement as HTMLElement, e.shiftKey)) e.preventDefault();
 }
 
-export function Menu({ open, onClose, anchor, placement = 'bottom-start', children, className, lockScroll, 'aria-label': label }: MenuProps) {
+export const Menu = /* @__PURE__ */ forwardRef<HTMLDivElement, MenuProps>(function Menu({ open, onClose, anchor, placement = 'bottom-start', children, className, lockScroll, onKeyDown, ...rest }, ref) {
   const lightRef = useGlassLight();
   const { panel, mounted } = useAnchored(open, anchor, placement, onClose, (p) => {
     menuTyped.delete(p);
     (p.querySelector<HTMLElement>('.sg-menu__item:not([aria-disabled="true"])') ?? p).focus({ preventScroll: true });
   }, { lockScroll, tab: 'close' });
   const ctx = useMemo<MenuCtx>(() => ({ select: (fn) => { onClose('select'); fn?.(); } }), [onClose]);
+  const panelRef = useMemo(() => mergeRefs(ref, panel, lightRef), [ref, panel, lightRef]);
   if (!mounted) return null;
   return (
     <Portal className="sg-portal--passthrough sg-portal--anchored">
       <MenuContext.Provider value={ctx}>
-        <div ref={mergeRefs(panel, lightRef)} role="menu" aria-label={label} tabIndex={-1} className={cx('sg-menu', glassClass('strong'), className)}
-          onKeyDown={(e) => (e.key === 'Tab' ? onTab(e) : menuKeys(e))}>
+        <div ref={panelRef} {...rest} role="menu" tabIndex={-1} className={cx('sg-menu', glassClass('strong'), className)}
+          onKeyDown={chain(onKeyDown, (e) => (e.key === 'Tab' ? onTab(e) : menuKeys(e)))}>
           {/* a menu opened from inside a radio group starts outside any group */}
           <div data-sg-content><MenuRadioContext.Provider value={null}>{children}</MenuRadioContext.Provider></div>
         </div>
       </MenuContext.Provider>
     </Portal>
   );
-}
+});
 
 /* ================================================================================================ Popover */
 export type PopoverProps = Omit<MenuProps, 'aria-label' | 'lockScroll'> & {
@@ -375,21 +383,22 @@ export type PopoverProps = Omit<MenuProps, 'aria-label' | 'lockScroll'> & {
       Left out, it fits its content, up to 340 px */
   width?: number | string;
 };
-export function Popover({ open, onClose, anchor, placement = 'bottom', width, children, className, ...aria }: PopoverProps) {
+export const Popover = /* @__PURE__ */ forwardRef<HTMLDivElement, PopoverProps>(function Popover({ open, onClose, anchor, placement = 'bottom', width, children, className, style, onKeyDown, ...rest }, ref) {
   const lightRef = useGlassLight();
   /* Tab past the last stop (or Shift+Tab before the first) leaves the popover: its portal sits outside the page's
      order and outside a dialog's focus trap, so the browser's Tab would carry focus off the page */
   const { panel, mounted } = useAnchored(open, anchor, placement, onClose, (p) => { (focusables(p)[0] ?? p).focus({ preventScroll: true }); }, { tab: 'edge' });
+  const panelRef = useMemo(() => mergeRefs(ref, panel, lightRef), [ref, panel, lightRef]);
   if (!mounted) return null;
   return (
     <Portal className="sg-portal--passthrough sg-portal--anchored">
-      <div ref={mergeRefs(panel, lightRef)} role="dialog" tabIndex={-1} className={cx('sg-popover', width != null && 'sg-popover--sized', glassClass('strong'), className)}
-        style={width != null ? { '--_w': typeof width === 'number' ? `${width}px` : width } as CSSProperties : undefined} {...aria} onKeyDown={onTab}>
+      <div ref={panelRef} {...rest} role="dialog" tabIndex={-1} className={cx('sg-popover', width != null && 'sg-popover--sized', glassClass('strong'), className)}
+        style={width != null ? { ...style, '--_w': typeof width === 'number' ? `${width}px` : width } as CSSProperties : style} onKeyDown={chain(onKeyDown, onTab)}>
         <div data-sg-content>{children}</div>
       </div>
     </Portal>
   );
-}
+});
 
 /* ================================================================================================ Action sheet */
 /** one row of an ActionSheet (its `actions`) */
@@ -407,7 +416,7 @@ export type ActionSheetAction = {
   /** the row cannot be chosen */
   disabled?: boolean;
 };
-export type ActionSheetProps = {
+export type ActionSheetProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'children'> & {
   open: boolean; onClose: (reason: CloseReason) => void;
   /** a quiet heading above the actions; it names the sheet */
   title?: ReactNode;
@@ -422,12 +431,13 @@ export type ActionSheetProps = {
   /** the id of an element that names the sheet, when it has no `title` (in place of `aria-label`) */
   'aria-labelledby'?: string;
 };
-export function ActionSheet({ open, onClose, title, message, actions, cancelLabel: cancelProp, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy }: ActionSheetProps) {
+export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionSheetProps>(function ActionSheet({ open, onClose, title, message, actions, cancelLabel: cancelProp, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, className, onKeyDown: appKeyDown, ...rest }, ref) {
   const words = useMessages(), cancelLabel = cancelProp ?? words.cancel;
   const box = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const release = useRelease(box);
   const id = useStableId('sg-as');
   const l1 = useGlassLight();
+  const boxRef = useMemo(() => mergeRefs(ref, box, l1), [ref, l1]);
   const close = useRef(onClose); close.current = onClose;   /* Escape calls the latest onClose */
   const { mounted } = useOverlayLifecycle(open, (from) => {
     const b = box.current!;
@@ -465,8 +475,8 @@ export function ActionSheet({ open, onClose, title, message, actions, cancelLabe
       <div className="sg-actionsheet-wrap">
         {/* one glass panel: a heading, the actions as menu rows, and a quiet close row at the foot. Taller than the screen,
             the heading and the rows scroll together above the close row, which stays */}
-        <div ref={mergeRefs(box, l1)} className={cx('sg-actionsheet', glassClass('strong', false, 'overlay'))} role="dialog" aria-modal="true" tabIndex={-1}
-          aria-labelledby={title ? `${id}-t` : labelledBy} aria-label={title || labelledBy ? undefined : ariaLabel} onKeyDown={onKeyDown}>
+        <div ref={boxRef} {...rest} className={cx('sg-actionsheet', glassClass('strong', false, 'overlay'), className)} role="dialog" aria-modal="true" tabIndex={-1}
+          aria-labelledby={title ? `${id}-t` : labelledBy} aria-label={title || labelledBy ? undefined : ariaLabel} onKeyDown={chain(appKeyDown, onKeyDown)}>
           <div className="sg-actionsheet__list" onFocus={onFocus}>
             {(title || message) && (
               <div className="sg-actionsheet__head">
@@ -486,7 +496,7 @@ export function ActionSheet({ open, onClose, title, message, actions, cancelLabe
       </div>
     </Portal>
   );
-}
+});
 
 /* ================================================================================================ Context menu */
 /* The lifted item is a copy of the element's nodes as they are (cloneNode, not its markup read back), so form
@@ -570,7 +580,7 @@ function liftCopy(src: Element): LiftCopy {
   return { node, scrolls };
 }
 
-export type ContextMenuProps = {
+export type ContextMenuProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
   /** the menu's content: MenuItem, MenuLabel and MenuSeparator elements */
   menu: ReactNode;
   /** a single element; a long press, a right-click, Shift+F10 or the Menu key opens the menu. One that can take focus
@@ -583,7 +593,7 @@ export type ContextMenuProps = {
   'aria-label'?: string;
 };
 
-export function ContextMenu({ menu, children, previewSelector, 'aria-label': label }: ContextMenuProps) {
+export const ContextMenu = /* @__PURE__ */ forwardRef<HTMLDivElement, ContextMenuProps>(function ContextMenu({ menu, children, previewSelector, ...rest }, ref) {
   const host = useRef<HTMLSpanElement>(null);
   const [state, setState] = useState<{ open: boolean; rect: DOMRect | null; clone: LiftCopy | null; radius: string }>({ open: false, rect: null, clone: null, radius: '' });
   const lift = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
@@ -698,12 +708,12 @@ export function ContextMenu({ menu, children, previewSelector, 'aria-label': lab
       )}
       {/* anchored to a point: the item that opened it gives the menu its writing direction */}
       <AnchorSource.Provider value={target}>
-        <Menu open={state.open} onClose={close} anchor={anchorRect} placement="bottom-start" aria-label={label} lockScroll>{menu}</Menu>
+        <Menu ref={ref} {...rest} open={state.open} onClose={close} anchor={anchorRect} placement="bottom-start" lockScroll>{menu}</Menu>
       </AnchorSource.Provider>
       </SharedPortalOrder.Provider>
     </>
   );
-}
+});
 
 /* ================================================================================================ Toast */
 /** What a toast shows and for how long: the argument of the function useToast returns */
@@ -758,11 +768,11 @@ export const useToast = () => useContext(ToastCtx);
    one, WCAG 2.2.1), and where to give the focus back when it leaves with the focus in it */
 type ToasterCtx = { held: boolean; giveBack: () => void; announce: (alert: boolean, words: string) => () => void; leaving: (id: number) => void; drawn: Set<number> };
 
-export function Toaster({ children, position = 'top' }: {
+export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'role'> & {
   children?: ReactNode;
   /** the edge the toasts appear at, and swipe towards to dismiss */
   position?: 'top' | 'bottom';
-}) {
+}>(function Toaster({ children, position = 'top', className, 'aria-label': ariaLabel, onPointerEnter, onPointerLeave, onFocus, onBlur, ...rest }, ref) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const seq = useRef(0);
   const words = useMessages();
@@ -771,6 +781,7 @@ export function Toaster({ children, position = 'top' }: {
      its place for the queue; one still waiting is taken from the queue */
   const dismiss = useCallback((id: number) => setItems((l) => seat(l.flatMap((t) => (t.id !== id || t.out ? [t] : t.queued ? [] : [{ ...t, out: true }])))), []);
   const region = useRef<HTMLDivElement>(null);
+  const regionRef = useMemo(() => mergeRefs(ref, region), [ref]);
   /* the toasts drawn and not yet gone (each adds itself as it mounts; remove takes it out) */
   const drawn = useRef(new Set<number>());
   const push = useCallback((t: ToastOptions) => {
@@ -844,10 +855,11 @@ export function Toaster({ children, position = 'top' }: {
     <ToastCtx.Provider value={push}>
       {children}
       <Portal className="sg-portal--passthrough sg-portal--toasts">
-        <div ref={region} className={cx('sg-toaster', position === 'bottom' && 'sg-toaster--bottom')} role="region" aria-label={words.notifications}
-          onPointerEnter={(e) => { if (e.pointerType !== 'touch') setHover(true); }} onPointerLeave={() => setHover(false)}
-          onFocus={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) { from.current = e.relatedTarget as HTMLElement | null; setFocusIn(true); } }}
-          onBlur={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false); }}>
+        {/* the pause on hover and focus always runs, followed by the app's handlers */}
+        <div ref={regionRef} {...rest} className={cx('sg-toaster', position === 'bottom' && 'sg-toaster--bottom', className)} role="region" aria-label={ariaLabel?.trim() ? ariaLabel : words.notifications}
+          onPointerEnter={(e) => { if (e.pointerType !== 'touch') setHover(true); onPointerEnter?.(e); }} onPointerLeave={(e) => { setHover(false); onPointerLeave?.(e); }}
+          onFocus={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) { from.current = e.relatedTarget as HTMLElement | null; setFocusIn(true); } onFocus?.(e); }}
+          onBlur={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false); onBlur?.(e); }}>
           {items.map((t) => (t.queued ? null : <ToastView key={t.id} t={t} edge={position} toaster={ctx} onDone={() => remove(t.id)} />))}
         </div>
         <div ref={polite} className="sg-visually-hidden" role="status" aria-atomic="false" />
@@ -855,7 +867,7 @@ export function Toaster({ children, position = 'top' }: {
       </Portal>
     </ToastCtx.Provider>
   );
-}
+});
 
 /* the words a node says to a screen reader, near enough for an announcement: its text, an image's alt or a label in
    place of the text it covers, nothing from what is hidden */

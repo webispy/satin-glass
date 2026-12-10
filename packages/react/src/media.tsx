@@ -3,9 +3,9 @@
    Every finger-driven value runs on springs that keep their velocity (core Spring), on transform and opacity
    only. Reduced motion: opening, closing and paging by button or key fade; finger-driven motion still follows
    the finger and settles without overshoot. */
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timing, easing } from '@satin-glass/core';
-import { cx, useControllable, useIsoLayoutEffect } from './utils';
+import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect } from './utils';
 import { Portal, useTheme } from './foundation';
 import { IconButton } from './controls';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from './icons';
@@ -32,7 +32,7 @@ export type MediaItem = {
   render?: () => ReactNode;
 };
 
-export type MediaViewerProps = {
+export type MediaViewerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
   open: boolean;
   onClose: (reason: CloseReason) => void;
   /** the photos (or rendered items), in the order they are paged through */
@@ -61,12 +61,13 @@ type Z = { s: number; x: number; y: number };
 const OWN = 'sg-media';
 const fadeOwn = (x: HTMLElement, a: number, b: number, ms: number) =>
   x.animate([{ opacity: a }, { opacity: b }], { duration: ms, fill: b === 0 ? 'both' : 'backwards', id: OWN }).finished.then(() => undefined, () => undefined);
-export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onIndexChange, getOrigin, actions, 'aria-label': labelProp, labels = {}, className }: MediaViewerProps) {
+export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewerProps>(function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onIndexChange, getOrigin, actions, 'aria-label': labelProp, labels = {}, className, onKeyDown, onFocus, ...rest }, ref) {
   const words = useMessages(), label = labelProp ?? words.mediaViewer;
   const n = items.length;
   const [cur, setCur] = useControllable(index, defaultIndex, onIndexChange);
   const at = Math.min(Math.max(0, cur), Math.max(0, n - 1));
   const root = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), track = useRef<HTMLDivElement>(null), backdrop = useRef<HTMLDivElement>(null);
+  const rootRef = useMemo(() => mergeRefs(ref, root), [ref]);
   const [box, setBox] = useState({ w: typeof window !== 'undefined' ? innerWidth : 1024, h: typeof window !== 'undefined' ? innerHeight : 768 });
   /* natural sizes read from loaded images, by source: by index they stayed with the position when `items` changed.
      A Map (an object answered "constructor"), kept in a ref and pruned to the sources in `items`: a load adds one
@@ -510,9 +511,9 @@ export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onI
   return (
     <Portal>
       {/* tabIndex -1: a click on the photo keeps focus in the viewer, so the keys keep working */}
-      <div ref={root} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={cx('sg-media', className)} data-sg-theme={dark}
-        data-chrome={chrome ? 'shown' : 'hidden'} data-zoomed={zoomed || undefined} onKeyDown={onKey}
-        onFocus={(e) => { focused.current = e.target as HTMLElement; setChrome(true); }}>
+      <div ref={rootRef} {...rest} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={cx('sg-media', className)} data-sg-theme={dark}
+        data-chrome={chrome ? 'shown' : 'hidden'} data-zoomed={zoomed || undefined} onKeyDown={chain(onKeyDown, onKey)}
+        onFocus={(e) => { focused.current = e.target as HTMLElement; setChrome(true); onFocus?.(e); }}>
         <div ref={backdrop} className="sg-media__backdrop" />
         <div ref={stage} className="sg-media__stage" onDoubleClick={(e) => {
           if (e.nativeEvent instanceof PointerEvent && e.nativeEvent.pointerType !== 'mouse') return;
@@ -554,4 +555,4 @@ export function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onI
       </div>
     </Portal>
   );
-}
+});
