@@ -1,0 +1,55 @@
+/* M3 (#395): the types of the ref and attributes, checked by `tsc` (pnpm typecheck), never run. Each line is a call an
+   app would write; an @ts-expect-error line must stay an error. TypeScript does not check hyphenated JSX attributes
+   (aria-*, data-*) against the props, so owned ones of those are covered at run time (forwarding.test.tsx), not here. */
+import { createRef } from 'react';
+import {
+  BarChart, ChipGroup, ChoiceList, Combobox, DataTable, DatePicker, Dialog, Drawer, ErrorIcon, Menu, Popover, Select,
+  SegmentedControl, Spinner, Tabs, TimePicker, Tooltip, Wheel,
+} from '../src';
+
+export function TypeFixtures() {
+  const div = createRef<HTMLDivElement>(), button = createRef<HTMLButtonElement>(), input = createRef<HTMLInputElement>();
+  const svg = createRef<SVGSVGElement>(), figure = createRef<HTMLElement>();
+  const anchor = null;
+  return (
+    <>
+      {/* generic components keep inferring the value type through the ref */}
+      <Select ref={button} options={[{ value: 'a', label: 'A' }]} onChange={(v) => { const s: 'a' = v; void s; }} data-testid="s" />
+      <Tabs ref={div} items={[{ value: 'one', label: 'One' }]} onChange={(v) => { const s: 'one' = v; void s; }} id="t" />
+      <SegmentedControl ref={div} options={[{ value: 'x', label: 'X' }]} onChange={(v) => { const s: 'x' = v; void s; }} />
+      <ChipGroup ref={div} options={[{ value: 'y', label: 'Y' }]} onChange={(v) => { const s: 'y' = v; void s; }} />
+      <Wheel ref={div} aria-label="Hour" options={[{ value: 1, label: '1' }]} onChange={(v) => { const n: number = v; void n; }} />
+      <DataTable ref={div} aria-label="Rows" rows={[{ id: 'r' }]} rowKey={(r) => r.id} columns={[{ key: 'id', header: 'Id' }]} title="Rows" />
+
+      {/* discriminated unions still tell single from multiple */}
+      <Combobox ref={input} options={[]} onChange={(v) => { const s: string | null = v; void s; }} autoFocus />
+      <Combobox ref={input} options={[]} multiple onChange={(v) => { const s: string[] = v; void s; }} />
+      <ChoiceList ref={div} options={[{ value: 'a', label: 'A' }]} multiple onChange={(v) => { const s: 'a'[] = v; void s; }} />
+      <Drawer ref={div} open onClose={() => {}} title="Menu" data-testid="d" />
+      <Drawer ref={div} open onClose={() => {}} aria-label="Menu" />
+
+      {/* SVG refs on the icons and Spinner; the figure on the charts; the button on the pickers */}
+      <ErrorIcon ref={svg} aria-hidden />
+      <Spinner ref={svg} />
+      <BarChart ref={figure} aria-label="Sales" data={[]} x="m" series={[]} />
+      <DatePicker ref={button} onFocus={() => {}} />
+      <TimePicker ref={button} />
+      <Dialog ref={div} open onClose={() => {}} title="Delete?" role="alertdialog" />
+      <Menu ref={div} open={false} onClose={() => {}} anchor={anchor} aria-label="Actions"><span /></Menu>
+      <Popover ref={div} open={false} onClose={() => {}} anchor={anchor} aria-labelledby="h"><span /></Popover>
+      <Tooltip ref={div} content="Save"><button>Save</button></Tooltip>
+
+      {/* what a component sets to work is not offered */}
+      {/* @ts-expect-error the menu's role is its own */}
+      <Menu open={false} onClose={() => {}} anchor={anchor} role="listbox"><span /></Menu>
+      {/* @ts-expect-error a picker's button type is its own */}
+      <DatePicker type="submit" />
+      {/* @ts-expect-error a select's role is its own */}
+      <Select options={[]} role="listbox" />
+      {/* @ts-expect-error a tooltip's id is what its trigger points to */}
+      <Tooltip content="Save" id="x"><button>Save</button></Tooltip>
+      {/* @ts-expect-error the wheel's tab stop is its own */}
+      <Wheel aria-label="Hour" options={[]} tabIndex={0} />
+    </>
+  );
+}

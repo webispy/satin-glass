@@ -9,7 +9,7 @@ import { createRef } from 'react';
 import { fixtures } from './forwarding.fixtures';
 import registry from '../../../scripts/forwarding.json';
 
-type Entry = { target?: string; routes?: Record<string, string>; opens?: 'hover' | 'contextmenu'; todo?: boolean; exempt?: string };
+type Entry = { target?: string; routes?: Record<string, string>; owned?: string[]; opens?: 'hover' | 'contextmenu'; todo?: boolean; exempt?: string };
 const entries = registry as Record<string, Entry>;
 
 /* opens a target that shows only while open, from the fixture's trigger (its first element) */
@@ -53,10 +53,51 @@ describe('ref and attributes reach the target', () => {
       expect((described.getAttribute('aria-describedby') ?? '').split(/\s+/)).toContain('app-desc');
       cleanup();
     });
+    /* attached once, kept through a re-render with the same options (a ref merged afresh each render would detach and
+       re-attach), and given null last when the component unmounts */
     it(`${name}: a callback ref`, async () => {
-      let got: Element | null = null;
-      await opened(e, render(fx({ ref: (n: Element | null) => { if (n) got = n; } })).container);
-      expect(got).toBe(one(e.target!));
+      const calls: (Element | null)[] = [];
+      const ref = (n: Element | null) => { calls.push(n); };
+      const r = render(fx({ ref }));
+      await opened(e, r.container);
+      const target = one(e.target!);
+      expect(calls).toEqual([target]);
+      r.rerender(fx({ ref }));
+      expect(calls).toEqual([target]);
+      r.unmount();
+      expect(calls).toEqual([target, null]);
+      cleanup();
+    });
+  }
+});
+
+/* what a component sets to work stays its own: an app's value for an owned attribute never reaches the target */
+describe('owned attributes stay the component\'s', () => {
+  for (const [name, e] of Object.entries(entries)) {
+    if (!e.target || !e.owned?.length) continue;
+    it(`${name}: ${e.owned.join(', ')}`, async () => {
+      const app = Object.fromEntries(e.owned!.map((a) => [a, a === 'tabIndex' ? 7 : 'app-owned']));
+      await opened(e, render(fixtures[name](app)).container);
+      const el = one(e.target!);
+      for (const a of e.owned!) {
+        const attr = a === 'tabIndex' ? 'tabindex' : a === 'autoComplete' ? 'autocomplete' : a === 'spellCheck' ? 'spellcheck' : a;
+        expect(el.getAttribute(attr), `${name} ${a}`).not.toBe(a === 'tabIndex' ? '7' : 'app-owned');
+      }
+      cleanup();
+    });
+  }
+});
+
+/* a component that renders nothing in a state has no element to give: its ref is null then */
+describe('nothing rendered, no ref', () => {
+  const empty: Record<string, Record<string, unknown>> = {
+    SourceList: { sources: [] }, VariantPager: { versionCount: 1 }, MessageCopyButton: { copyText: '' },
+  };
+  for (const [name, props] of Object.entries(empty)) {
+    it(name, () => {
+      const ref = createRef<Element>();
+      render(fixtures[name]({ ...props, ref }));
+      expect(ref.current).toBeNull();
       cleanup();
     });
   }
