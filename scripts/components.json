@@ -61,7 +61,7 @@
    ]
   },
   "ActionSheet": {
-   "src": "overlays.tsx:407-471",
+   "src": "overlays.tsx:425-489",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -2145,7 +2145,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:568-688",
+   "src": "overlays.tsx:586-706",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -3908,7 +3908,7 @@
    ]
   },
   "Menu": {
-   "src": "overlays.tsx:331-349",
+   "src": "overlays.tsx:348-367",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -3974,11 +3974,14 @@
     "overlays:MenuContext",
     "overlays:MenuRadioContext",
     "overlays:menuKeys",
+    "overlays:menuTyped",
     "overlays:onTab",
+    "utils:INITIALS",
     "utils:cx",
     "utils:mergeRefs",
     "utils:noSubscribe",
     "utils:refInProps",
+    "utils:startsWithTyped",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:usePresence"
@@ -4012,6 +4015,7 @@
     "sg-glass--overlay",
     "sg-menu",
     "sg-menu__item",
+    "sg-menu__item-label",
     "sg-portal--anchored",
     "sg-portal--passthrough",
     "sg-pressable"
@@ -4052,6 +4056,7 @@
     "blur-budget.mjs",
     "composer.mjs",
     "corners.mjs",
+    "display.mjs",
     "edge.mjs",
     "interact.mjs",
     "matrix.mjs",
@@ -4821,7 +4826,7 @@
    "suites": []
   },
   "Popover": {
-   "src": "overlays.tsx:360-374",
+   "src": "overlays.tsx:378-392",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -7427,7 +7432,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:743-840",
+   "src": "overlays.tsx:761-858",
    "category": "overlays",
    "uses": [
     "Button",
@@ -8277,7 +8282,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:735-738",
+   "src": "overlays.tsx:753-756",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -12930,15 +12935,22 @@
     ]
    },
    {
+    "name": "menuTyped",
+    "lines": "287-289",
+    "owners": [
+     "Menu"
+    ]
+   },
+   {
     "name": "menuKeys",
-    "lines": "287-303",
+    "lines": "290-320",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "onTab",
-    "lines": "324-329",
+    "lines": "341-346",
     "owners": [
      "Menu",
      "Popover"
@@ -12946,70 +12958,70 @@
    },
    {
     "name": "Menu",
-    "lines": "331-349",
+    "lines": "348-367",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "Popover",
-    "lines": "360-374",
+    "lines": "378-392",
     "owners": [
      "Popover"
     ]
    },
    {
     "name": "ActionSheet",
-    "lines": "407-471",
+    "lines": "425-489",
     "owners": [
      "ActionSheet"
     ]
    },
    {
     "name": "lifts",
-    "lines": "489",
+    "lines": "507",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "liftCopy",
-    "lines": "490-553",
+    "lines": "508-571",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "ContextMenu",
-    "lines": "568-688",
+    "lines": "586-706",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "SHOWN",
-    "lines": "716",
+    "lines": "734",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "stays",
-    "lines": "717-718",
+    "lines": "735-736",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "seat",
-    "lines": "719-733",
+    "lines": "737-751",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastCtx",
-    "lines": "734",
+    "lines": "752",
     "owners": [
      "Toaster",
      "useToast"
@@ -13017,28 +13029,28 @@
    },
    {
     "name": "useToast",
-    "lines": "735-738",
+    "lines": "753-756",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "743-840",
+    "lines": "761-858",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "842-855",
+    "lines": "860-873",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "857-935",
+    "lines": "875-953",
     "owners": [
      "Toaster"
     ]
@@ -14128,6 +14140,7 @@
     "name": "INITIALS",
     "lines": "220-224",
     "owners": [
+     "Menu",
      "Select",
      "Wheel"
     ]
@@ -14136,6 +14149,7 @@
     "name": "startsWithTyped",
     "lines": "225-238",
     "owners": [
+     "Menu",
      "Select",
      "Wheel"
     ]

@@ -217,7 +217,7 @@ export function tabStop(index: number, count: number, disabled: (i: number) => b
   return -1;
 }
 
-/* Type-ahead (Select, Wheel): whether `text` starts with what was typed, both lower-cased. A Hangul consonant typed on
+/* Type-ahead (Select, Wheel, Menu): whether `text` starts with what was typed, both lower-cased. A Hangul consonant typed on
    its own (ㅈ: on a button there is nothing to compose a syllable in, so a Korean keyboard can send the bare
    consonant) also matches a syllable that begins with it, so ㅈ finds 자전거 and ㅂㅅ 부산, as a search by initials
    does. */
