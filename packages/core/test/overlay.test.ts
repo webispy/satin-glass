@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
-import { focusables, trapFocus, pushLayer, inLayerAbove, tabFrom, createLayerOrder, setLayerOrder, openedIn, openedInside } from '../src';
+import { focusables, trapFocus, pushLayer, inLayerAbove, tabFrom, createLayerOrder, setLayerOrder, openedIn, openedInside, pastClosed } from '../src';
 
 /* jsdom lays nothing out: offsetParent is always null. Stand in for layout: an element in the document and not under
    display: none has its parent as offsetParent. */
@@ -124,6 +124,33 @@ describe('trapFocus', () => {
     b.focus = () => {};
     popTop(); relTop();
     expect(document.activeElement).toBe(a);
+  });
+  /* #372: a way back from outside a trap (an anchored panel's anchor) past an overlay closed since */
+  it('pastClosed: an element in a closed overlay gives way to where that overlay goes back, and on down; others are kept', () => {
+    const opener = html('<button id="o">o</button>').firstElementChild as HTMLElement;
+    const sheet = html('<div><button id="s">s</button></div>'), s = sheet.querySelector('#s') as HTMLElement;
+    const dialog = html('<div><button id="d">d</button></div>'), d = dialog.querySelector('#d') as HTMLElement;
+    const popSheet = pushLayer(() => {}, true, sheet, { back: () => opener });
+    const popDialog = pushLayer(() => {}, true, dialog, { back: () => s });
+    expect(pastClosed(d)).toBe(d);   /* both open */
+    popDialog();
+    expect(pastClosed(d)).toBe(s);   /* the dialog closed (still connected while its exit runs): to the sheet's control */
+    popSheet();
+    expect(pastClosed(d)).toBe(opener);   /* and the sheet: on to the page */
+    expect(pastClosed(opener)).toBe(opener);
+    expect(pastClosed(null)).toBeNull();
+    /* opened again: not closed any more */
+    const again = pushLayer(() => {}, true, dialog);
+    expect(pastClosed(d)).toBe(d);
+    again(); opener.remove();
+  });
+  it('pastClosed: ways back that call it in turn and lead round two closed overlays end nowhere, without looping', () => {
+    const one = html('<div><button id="x">x</button></div>'), x = one.querySelector('#x') as HTMLElement;
+    const two = html('<div><button id="y">y</button></div>'), y = two.querySelector('#y') as HTMLElement;
+    pushLayer(() => {}, false, one, { back: () => pastClosed(y) })();
+    pushLayer(() => {}, false, two, { back: () => pastClosed(x) })();
+    expect(pastClosed(x)).toBeNull();
+    expect(pastClosed(y)).toBeNull();
   });
   /* #308: a way back that two closed overlays give each other leads nowhere, and does not loop */
   it('a way back that leads round two closed overlays stops, rather than focusing a control in either', () => {
