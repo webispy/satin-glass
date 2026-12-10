@@ -11,11 +11,11 @@
    - (#33) the rows as text: tableToCSV writes what the table shows (its columns, sort and pinned rows) as CSV, and with
      `copyable` Ctrl/Cmd+C copies the chosen rows (else the focused one) as tab-separated text */
 import {
-  Fragment, useEffect, useMemo, useRef, useState,
-  type ClipboardEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode,
+  Fragment, forwardRef, useEffect, useMemo, useRef, useState,
+  type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type Ref,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { cx, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { Tooltip } from './feedback';
 import { Skeleton } from './skeleton';
 import { Checkbox } from './selection';
@@ -77,7 +77,7 @@ export type Column<T> = {
   hideable?: boolean;
 };
 
-export type DataTableProps<T> = {
+export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'tabIndex' | 'aria-busy'> & {
   /** the rows, in the order shown when nothing is sorted */
   rows: T[];
   /** the columns, left to right */
@@ -252,16 +252,17 @@ export function tableToCSV<T>(rows: readonly T[], columns: readonly Column<T>[],
   return (bom ? '\uFEFF' : '') + out.join('\r\n');
 }
 
-export function DataTable<T>({
+export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   rows, columns: allColumns, hiddenColumns, rowKey, 'aria-label': label, sort, defaultSort = null, onSortChange, manualSort, selectable,
   selected, defaultSelected = [], onSelectedChange, pinnedRows = [], columnLines = 'none', density = 'regular', maxHeight, loading, empty,
-  onRowClick, rowCount, rowState, locale: localeProp, copyable, labels = {}, className, style,
-}: DataTableProps<T>) {
+  onRowClick, rowCount, rowState, locale: localeProp, copyable, labels = {}, className, style, onScroll: appScroll, onPointerDown: appPointerDown, ...rest
+}: DataTableProps<T>, ref: Ref<HTMLDivElement>) {
   const locale = useLocaleOf(localeProp), words = messagesFor(locale), t = words.table, none = words.keyValue.empty;
   const [sortState, setSort] = useControllable<SortState>(sort, defaultSort, onSortChange);
   const [sel, setSel] = useControllable<string[]>(selected, defaultSelected, onSelectedChange);
   const selSet = useMemo(() => new Set(sel), [sel]);
   const box = useRef<HTMLDivElement>(null), head = useRef<HTMLTableSectionElement>(null), pin = useRef<HTMLTableSectionElement>(null);
+  const boxRef = useMemo(() => mergeRefs(ref, box), [ref]);
   const id = useStableId('sg-table');
   const rowH = ROW_H[density];
   const columns = useMemo(() => shownColumns(allColumns, hiddenColumns), [allColumns, hiddenColumns]);
@@ -711,8 +712,9 @@ export function DataTable<T>({
   const total = (rowCount ?? N) + P + (groups ? 2 : 1);
   return (
     /* tabIndex -1: Firefox makes a scrolling box a tab stop of its own; here the grid's single tab stop scrolls it */
-    <div ref={box} tabIndex={-1} className={cx('sg-table', `sg-table--${density}`, loading && 'sg-table--loading', virtual && 'sg-table--virtual', maxHeight !== undefined && 'sg-table--scroll-y', className)} style={{ maxHeight, ...style, ['--_rh' as string]: `${rowH}px`, ['--_pin-h' as string]: `${P * rowH}px`, ['--_stick-w' as string]: `${stickyW}px` } as CSSProperties}
-      onScroll={onScroll} onPointerDown={flinging ? endFling : undefined} aria-busy={loading || undefined}>
+    <div ref={boxRef} {...rest} tabIndex={-1} className={cx('sg-table', `sg-table--${density}`, loading && 'sg-table--loading', virtual && 'sg-table--virtual', maxHeight !== undefined && 'sg-table--scroll-y', className)} style={{ maxHeight, ...style, ['--_rh' as string]: `${rowH}px`, ['--_pin-h' as string]: `${P * rowH}px`, ['--_stick-w' as string]: `${stickyW}px` } as CSSProperties}
+      /* the table's own scroll and fling bookkeeping always runs, followed by the app's handlers */
+      onScroll={(e) => { onScroll?.(); appScroll?.(e); }} onPointerDown={(e) => { if (flinging) endFling(); appPointerDown?.(e); }} aria-busy={loading || undefined}>
       <table role="grid" aria-label={label} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={{ minWidth }} onKeyDown={onKey} onCopy={onCopy}
         onBlur={(e) => {
           /* focus left the grid (a click elsewhere, Tab away): the grid no longer holds it, and must not take it
@@ -787,14 +789,14 @@ export function DataTable<T>({
       <span className="sg-visually-hidden" aria-live="polite">{sortState ? `${headerText(sortState.key)} ${sortState.dir === 'asc' ? labels.sortedAsc ?? t.sortedAsc : labels.sortedDesc ?? t.sortedDesc}` : wasSorted.current !== null ? `${headerText(wasSorted.current)} ${t.sortCleared}` : ''}</span>
     </div>
   );
-}
+}) as <T>(p: DataTableProps<T> & { ref?: Ref<HTMLDivElement> }) => ReactElement;
 
 /* ================================================================================================ ColumnChooser (0.6)
    Which columns a DataTable shows: a button that opens a popover of checkboxes, grouped like the table's header
    (a group's own checkbox shows or hides it whole, indeterminate when partly shown). Columns that are not hideable
    — sticky ones by default, they say which row is which — are listed checked and locked, and the last shown
    column cannot be hidden. The page owns the hidden keys and gives the same list to the table. */
-export type ColumnChooserProps<T> = {
+export type ColumnChooserProps<T> = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'hidden' | 'type' | 'aria-haspopup' | 'aria-expanded'> & {
   /** the same columns the table gets (their groups become the panel's sections) */
   columns: Column<T>[];
   /** keys of the hidden columns; pass the same list to the table's `hiddenColumns` */
@@ -813,13 +815,13 @@ export type ColumnChooserProps<T> = {
       right-to-left layouts); it flips and shifts to stay on screen like any popover */
   placement?: Placement;
   labels?: { panel?: string; showAll?: string; count?: (shown: number, total: number) => string };
-  className?: string;
 };
 
-export function ColumnChooser<T>({ columns, hidden, onHiddenChange, label: labelProp, variant = 'neutral', size = 'sm', icon, placement = 'bottom-end', labels = {}, className }: ColumnChooserProps<T>) {
+export const ColumnChooser = /* @__PURE__ */ forwardRef(function ColumnChooser<T>({ columns, hidden, onHiddenChange, label: labelProp, variant = 'neutral', size = 'sm', icon, placement = 'bottom-end', labels = {}, className, 'aria-describedby': appDescribedBy, onClick, ...rest }: ColumnChooserProps<T>, ref: Ref<HTMLButtonElement>) {
   const t = useMessages().table, label = labelProp ?? t.columns;
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
+  const btnRef = useMemo(() => mergeRefs(ref, btn), [ref]);
   const can = (c: Column<T>) => c.hideable ?? !c.sticky;
   const off = new Set(hidden.filter((k) => columns.some((c) => c.key === k && can(c))));
   const shown = columns.length - off.size;
@@ -843,8 +845,8 @@ export function ColumnChooser<T>({ columns, hidden, onHiddenChange, label: label
     <>
       {/* the count is a word of the name ("Columns 8/10", not "Columns8/10", which a margin alone gave), and what it
           means is the button's description */}
-      <Button ref={btn} type="button" variant={variant} size={size} startIcon={icon} className={cx('sg-colchooser__button', className)}
-        aria-haspopup="dialog" aria-expanded={open} aria-describedby={off.size > 0 ? `${id}-count` : undefined} onClick={() => setOpen((o) => !o)}>
+      <Button ref={btnRef} {...rest} type="button" variant={variant} size={size} startIcon={icon} className={cx('sg-colchooser__button', className)}
+        aria-haspopup="dialog" aria-expanded={open} aria-describedby={cx(off.size > 0 && `${id}-count`, appDescribedBy) || undefined} onClick={chain(onClick, () => setOpen((o) => !o))}>
         {label}{off.size > 0 && <>{' '}<span className="sg-colchooser__count">{count}</span></>}
       </Button>
       {off.size > 0 && <span id={`${id}-count`} hidden>{t.columnsShown(shown, columns.length)}</span>}
@@ -873,4 +875,4 @@ export function ColumnChooser<T>({ columns, hidden, onHiddenChange, label: label
       </Popover>
     </>
   );
-}
+}) as <T>(p: ColumnChooserProps<T> & { ref?: Ref<HTMLButtonElement> }) => ReactElement;

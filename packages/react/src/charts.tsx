@@ -7,9 +7,9 @@
    'gentle'), so they follow the motion personality; new data moves there on a spring per value that keeps its
    velocity when the data changes again mid-way. With reduced motion a chart fades in (140 ms) and data changes
    land at once. */
-import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import { forwardRef, startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, timing } from '@satin-glass/core';
-import { cx, useIsoLayoutEffect, useStableId, type Tone } from './utils';
+import { cx, mergeRefs, useIsoLayoutEffect, useStableId, type Tone } from './utils';
 import { messagesFor, useLocaleOf } from './messages';
 
 /* ------------------------------------------------------------------------------------------------ shared */
@@ -471,6 +471,8 @@ type ChartChromeProps = {
   table: ReactNode; announce: string; children: ReactNode; className?: string; style?: CSSProperties; caption?: ReactNode;
   /** the chart's resolved locale, for the words it writes */
   locale: string;
+  /** the app's ref and attributes, for the figure */
+  fref?: Ref<HTMLElement>; attrs?: HTMLAttributes<HTMLElement>;
 };
 /** The full data as a table for screen readers. Each chart memoises it on its data, not on the animated values:
     a morph renders every frame, and rebuilding a row per datum each time made long series stutter. */
@@ -485,9 +487,9 @@ function srTable(label: string, head: string[], rows: { head: string; cells: str
     </table></div>
   );
 }
-function ChartChrome({ label, series, hidden, toggle, legend, table, announce, children, className, style, caption, locale }: ChartChromeProps) {
+function ChartChrome({ label, series, hidden, toggle, legend, table, announce, children, className, style, caption, locale, fref, attrs }: ChartChromeProps) {
   return (
-    <figure className={cx('sg-chart', className)} style={style} aria-label={label}>
+    <figure ref={fref} {...attrs} className={cx('sg-chart', className)} style={style} aria-label={label}>
       {legend && series.length > 1 && (
         <div className="sg-chart__legend" role="group" aria-label={messagesFor(locale).chartSeries(label)}>
           {series.map((s, i) => (
@@ -549,7 +551,7 @@ const within = (active: Active, count: number): Active => (active !== null && ac
 const yAxisWidth = (labels: string[]) => Math.max(28, Math.max(...labels.map((l) => l.length)) * 7 + 10);
 
 /* ------------------------------------------------------------------------------------------------ LineChart */
-export type LineChartProps = {
+export type LineChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** one object per x position, in order: its label under `x` and each series' value under the series' key; a
       value that is not a number (null, missing) is a gap: the line breaks there, and a bar chart draws no bar */
   data: ChartDatum[];
@@ -581,7 +583,7 @@ export type LineChartProps = {
   className?: string; style?: CSSProperties;
 };
 
-export function LineChart({ data, x, series, area, curve = 'smooth', zero, height = 240, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style }: LineChartProps) {
+export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>(function LineChart({ data, x, series, area, curve = 'smooth', zero, height = 240, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, ...rest }, fref) {
   const locale = useLocaleOf(localeProp);
   const fmt = yFormat ?? defaultFmt(locale), xFormat = xFormatProp ?? asIs;
   const [box, measured] = useWidth<HTMLDivElement>();
@@ -702,7 +704,7 @@ export function LineChart({ data, x, series, area, curve = 'smooth', zero, heigh
   /* keyed on the formatters too: the defaults are kept at module level, but an app's inline one is new on every render */
   const table = useMemo(() => srTable(label, series.map((s) => s.label), data.map((d) => ({ head: xFormat(String(d[x])), cells: series.map((s) => cell(d[s.key])) }))), [label, series, data, x, xFormat, fmt]);
   return (
-    <ChartChrome label={label} locale={locale} series={series} hidden={hidden} toggle={toggle} legend={legend} announce={announce} caption={caption} className={className} style={style}
+    <ChartChrome label={label} locale={locale} series={series} hidden={hidden} toggle={toggle} legend={legend} announce={announce} caption={caption} className={className} style={style} fref={fref} attrs={rest}
       table={table}>
       <div ref={box} className="sg-chart__plot" tabIndex={0} role="img" aria-label={label}
         onPointerMove={onMove} onPointerLeave={() => setActive(null)} onBlur={() => setActive(null)}
@@ -734,7 +736,7 @@ export function LineChart({ data, x, series, area, curve = 'smooth', zero, heigh
       </div>
     </ChartChrome>
   );
-}
+});
 
 /* ------------------------------------------------------------------------------------------------ ScatterChart */
 /* (0.6) Two measures of the same things — quality against cost, speed against size: one point per item, placed on
@@ -743,7 +745,7 @@ export function LineChart({ data, x, series, area, curve = 'smooth', zero, heigh
    and labelled, the rest recede — for "the ones I am comparing". The pointer finds the nearest point; arrow keys
    walk the points from left to right; the data table lists every point. Points pop in on 'pop'; new data and a new
    scale move together on one spring (as the other charts). */
-export type ScatterChartProps = {
+export type ScatterChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** one object per point: its two values under `x` and `y` and its name under `pointLabel`; a point without both
       numbers (or not above 0 on a log axis) is left out */
   data: ChartDatum[];
@@ -851,7 +853,7 @@ function drawnTicks(s: Shown, axis: 0 | 1, from: number[], to: number[], p: numb
   return out;
 }
 
-export function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp, highlight, xScale = 'linear', yScale = 'linear', xLabel = x, yLabel = y, xFormat, yFormat, height = 280, legend = true, locale: localeProp, 'aria-label': label, caption, className, style }: ScatterChartProps) {
+export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChartProps>(function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp, highlight, xScale = 'linear', yScale = 'linear', xLabel = x, yLabel = y, xFormat, yFormat, height = 280, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, ...rest }, fref) {
   const locale = useLocaleOf(localeProp);
   const fx = xFormat ?? defaultFmt(locale), fy = yFormat ?? defaultFmt(locale), groups = groupsProp ?? NO_GROUPS;
   const [box, measured] = useWidth<HTMLDivElement>();
@@ -1078,7 +1080,7 @@ export function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp
   /* while it moves, every tick the move can draw is mounted and the painter shows the ones it does */
   const mounted = (q: { on: boolean }) => q.on || moving;
   return (
-    <ChartChrome label={label} locale={locale} series={groups} hidden={hidden} toggle={toggle} legend={legend && !!group} announce={announce} caption={caption} className={className} style={style}
+    <ChartChrome label={label} locale={locale} series={groups} hidden={hidden} toggle={toggle} legend={legend && !!group} announce={announce} caption={caption} className={className} style={style} fref={fref} attrs={rest}
       table={table}>
       <div ref={box} className="sg-chart__plot sg-scatter" tabIndex={0} role="img" aria-label={label}
         onPointerMove={onMove} onPointerLeave={() => setActive(null)} onBlur={() => setActive(null)}
@@ -1101,7 +1103,7 @@ export function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp
       </div>
     </ChartChrome>
   );
-}
+});
 
 /* ------------------------------------------------------------------------------------------------ BarChart */
 export type BarChartProps = Omit<LineChartProps, 'area' | 'curve' | 'zero' | 'data' | 'height'> & {
@@ -1196,13 +1198,13 @@ function useBarTable(label: string, series: ChartSeries[], data: ChartDatum[], x
   return useMemo(() => srTable(label, series.map((s) => s.label), data.map((d) => ({ head: xFormat(String(d[x])), cells: series.map((s) => cell(d[s.key])) }))), [label, series, data, x, xFormat, fmt]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-export function BarChart({ orientation = 'vertical', legend = true, ...rest }: BarChartProps) {
+export const BarChart = /* @__PURE__ */ forwardRef<HTMLElement, BarChartProps>(function BarChart({ orientation = 'vertical', legend = true, ...rest }, fref) {
   /* two layouts of one chart; switching between them starts the chart again (its entrance plays, the legend's choices
      reset), as a new chart. The height's default is each layout's own */
-  return orientation === 'horizontal' ? <BarRows {...rest} legend={legend} /> : <BarColumns {...rest} legend={legend} />;
-}
+  return orientation === 'horizontal' ? <BarRows {...rest} legend={legend} fref={fref} /> : <BarColumns {...rest} legend={legend} fref={fref} />;
+});
 
-function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style }: BarChartProps) {
+function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, fref, ...rest }: BarChartProps & { fref?: Ref<HTMLElement> }) {
   const locale = useLocaleOf(localeProp);
   const fmt = yFormat ?? defaultFmt(locale), xFormat = xFormatProp ?? asIs;
   const [box, measured] = useWidth<HTMLDivElement>();
@@ -1344,7 +1346,7 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
   const announce = kbd && active !== null ? `${xFormat(String(data[active][x]))}: ${rowsFor(active).map((r) => `${r.label} ${r.value}`).join(', ')}` : '';
   const table = useBarTable(label, series, data, x, xFormat, fmt);
   return (
-    <ChartChrome label={label} locale={locale} series={series} hidden={hidden} toggle={toggle} legend={legend} announce={announce} caption={caption} className={className} style={style}
+    <ChartChrome label={label} locale={locale} series={series} hidden={hidden} toggle={toggle} legend={legend} announce={announce} caption={caption} className={className} style={style} fref={fref} attrs={rest}
       table={table}>
       <div ref={box} className="sg-chart__plot" tabIndex={0} role="img" aria-label={label}
         onPointerMove={onMove} onPointerLeave={() => setActive(null)} onBlur={() => setActive(null)}
@@ -1413,7 +1415,7 @@ function rowTickLabels(t: number[], iw: number, f: (v: number) => string, textW:
   return shown;
 }
 
-function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style }: BarChartProps) {
+function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, fref, ...rest }: BarChartProps & { fref?: Ref<HTMLElement> }) {
   const locale = useLocaleOf(localeProp);
   const fmt = yFormat ?? defaultFmt(locale), xFormat = xFormatProp ?? asIs;
   /* the plot beside the names */
@@ -1581,7 +1583,7 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
     setOver({ i: active, over: flip ? !overNow : overNow });
   }, [active, kbd]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <ChartChrome label={label} locale={locale} series={series} hidden={hidden} toggle={toggle} legend={legend} announce={announce} caption={caption} className={className} style={style}
+    <ChartChrome label={label} locale={locale} series={series} hidden={hidden} toggle={toggle} legend={legend} announce={announce} caption={caption} className={className} style={style} fref={fref} attrs={rest}
       table={table}>
       {/* a touch that lifts leaves the row it tapped shown; tapping elsewhere (a blur) lets it go, and so does a touch
           the page takes over to scroll (pointercancel) */}
@@ -1623,7 +1625,7 @@ export type DonutSlice = {
   /** any CSS colour (default: the chart palette, in the slices' order) */
   color?: string;
 };
-export type DonutChartProps = {
+export type DonutChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** the slices, clockwise from the top; each one's share is its value over the total (negative values count as 0) */
   data: DonutSlice[];
   /** the ring's diameter in px */
@@ -1644,7 +1646,7 @@ export type DonutChartProps = {
   className?: string; style?: CSSProperties;
 };
 
-export function DonutChart({ data, size = 180, thickness = 22, centerLabel, centerValue, format, locale: localeProp, 'aria-label': label, className, style }: DonutChartProps) {
+export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProps>(function DonutChart({ data, size = 180, thickness = 22, centerLabel, centerValue, format, locale: localeProp, 'aria-label': label, className, style, ...rest }, ref) {
   const locale = useLocaleOf(localeProp);
   const fmt = format ?? defaultFmt(locale);
   /* a share counts only a finite value above 0 (a NaN poisoned every share); the total shown is the real one (an
@@ -1663,6 +1665,7 @@ export function DonutChart({ data, size = 180, thickness = 22, centerLabel, cent
      same slice, or anything outside the chart, is tapped (otherwise the lift-off "leave" undid every tap at once) */
   const touch = useRef(false);
   const fig = useRef<HTMLElement>(null);
+  const figRef = useMemo(() => mergeRefs(ref, fig), [ref]);
   const hover = (i: number | null) => (e: ReactPointerEvent) => { touch.current = e.pointerType === 'touch'; if (!touch.current) { setKbd(false); setActive(i); } };
   const tap = (i: number) => () => { if (touch.current) { setKbd(false); setActive((a) => (a === i ? null : i)); } };
   useEffect(() => {
@@ -1723,7 +1726,7 @@ export function DonutChart({ data, size = 180, thickness = 22, centerLabel, cent
   const value = (d: DonutSlice) => (isNum(d.value) ? fmt(d.value) : '—');
   const say = (i: number) => `${data[i].label}: ${value(data[i])} (${pct.format(part(data[i]) / total)})`;
   return (
-    <figure ref={fig} className={cx('sg-chart', 'sg-donut', className)} style={style} aria-label={label}>
+    <figure ref={figRef} {...rest} className={cx('sg-chart', 'sg-donut', className)} style={style} aria-label={label}>
       <div className="sg-donut__ring" tabIndex={0} role="img" aria-label={sum === 0 ? messagesFor(locale).chartEmpty(label) : label} style={{ width: size, height: size }}
         onKeyDown={(e) => { setKbd(true); plotKeys(e, data.length, active, setActive); }} onBlur={() => setActive(null)}
         onPointerMove={(e) => { touch.current = e.pointerType === 'touch'; if (!touch.current) { setKbd(false); setActive(at(e)); } }}
@@ -1756,10 +1759,10 @@ export function DonutChart({ data, size = 180, thickness = 22, centerLabel, cent
       <div className="sg-visually-hidden" aria-live="polite">{kbd && active !== null ? say(active) : ''}</div>
     </figure>
   );
-}
+});
 
 /* ------------------------------------------------------------------------------------------------ Sparkline */
-export type SparklineProps = {
+export type SparklineProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
   /** the points, oldest first; the line spans their range top to bottom and ends in a dot */
   values: number[];
   /** the line's colour */
@@ -1773,8 +1776,9 @@ export type SparklineProps = {
   className?: string; style?: CSSProperties;
 };
 
-export function Sparkline({ values, tone = 'accent', area = true, height = 32, 'aria-label': label, className, style }: SparklineProps) {
+export const Sparkline = /* @__PURE__ */ forwardRef<HTMLDivElement, SparklineProps>(function Sparkline({ values, tone = 'accent', area = true, height = 32, 'aria-label': label, className, style, ...rest }, ref) {
   const [box, measured] = useWidth<HTMLDivElement>(120);
+  const boxRef = useMemo(() => mergeRefs(ref, box), [ref]);
   const width = measured ?? 0;
   const g = useRef<SVGGElement>(null);
   const gid = useStableId('sg-sp');
@@ -1802,7 +1806,7 @@ export function Sparkline({ values, tone = 'accent', area = true, height = 32, '
   useDrawIn(g, [measured !== null]);
   const color = tone === 'neutral' ? 'var(--sg-label-tertiary)' : tone === 'accent' ? 'var(--sg-accent)' : tone === 'info' ? 'var(--sg-info-text)' : `var(--sg-${tone})`;
   return (
-    <div ref={box} className={cx('sg-sparkline', className)} style={{ height, color, ...style }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <div ref={boxRef} {...rest} className={cx('sg-sparkline', className)} style={{ height, color, ...style }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       {measured !== null && <svg width={width} height={height}>
         <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity="0.2" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
         <g ref={g}>
@@ -1813,10 +1817,10 @@ export function Sparkline({ values, tone = 'accent', area = true, height = 32, '
       </svg>}
     </div>
   );
-}
+});
 
 /* ------------------------------------------------------------------------------------------------ in-cell marks */
-export type BarMeterProps = {
+export type BarMeterProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'aria-hidden'> & {
   /** the amount the bar shows, between `min` and `max` (clamped) */
   value: number;
   /** the value of a full bar */
@@ -1830,16 +1834,16 @@ export type BarMeterProps = {
   className?: string; style?: CSSProperties;
 };
 /** A short bar for a table cell, next to the number it shows (decorative: the number is the content). */
-export function BarMeter({ value, max = 100, min = 0, tone = 'neutral', width = 40, className, style }: BarMeterProps) {
+export const BarMeter = /* @__PURE__ */ forwardRef<HTMLSpanElement, BarMeterProps>(function BarMeter({ value, max = 100, min = 0, tone = 'neutral', width = 40, className, style, ...rest }, ref) {
   const p = Math.max(0, Math.min(1, (value - min) / (max - min || 1)));
   return (
-    <span className={cx('sg-barmeter', className)} data-tone={tone} style={{ width, ...style }} aria-hidden="true">
+    <span ref={ref} {...rest} className={cx('sg-barmeter', className)} data-tone={tone} style={{ width, ...style }} aria-hidden="true">
       <span className="sg-barmeter__fill" style={{ width: `${(p * 100).toFixed(2)}%` }} />
     </span>
   );
-}
+});
 
-export type IntervalPlotProps = {
+export type IntervalPlotProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'role'> & {
   /** the estimate, drawn as a point */
   value: number;
   /** the interval's lower end (e.g. of a 95% confidence interval) */
@@ -1860,14 +1864,14 @@ export type IntervalPlotProps = {
   className?: string; style?: CSSProperties;
 };
 /** A point and its interval on a thin track, with an optional reference tick — for estimates in table rows. */
-export function IntervalPlot({ value, low, high, min = 0, max = 100, reference, width = 160, tone = 'neutral', 'aria-label': label, className, style }: IntervalPlotProps) {
+export const IntervalPlot = /* @__PURE__ */ forwardRef<HTMLSpanElement, IntervalPlotProps>(function IntervalPlot({ value, low, high, min = 0, max = 100, reference, width = 160, tone = 'neutral', 'aria-label': label, className, style, ...rest }, ref) {
   const P = (v: number) => `${(Math.max(0, Math.min(1, (v - min) / (max - min || 1))) * 100).toFixed(2)}%`;
   return (
-    <span className={cx('sg-interval', className)} data-tone={tone} style={{ width, ...style }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <span ref={ref} {...rest} className={cx('sg-interval', className)} data-tone={tone} style={{ width, ...style }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <span className="sg-interval__track" />
       {reference !== undefined && <span className="sg-interval__ref" style={{ left: P(reference) }} />}
       {low !== undefined && high !== undefined && <span className="sg-interval__range" style={{ left: P(low), width: `calc(${P(high)} - ${P(low)})` }} />}
       <span className="sg-interval__dot" style={{ left: P(value) }} />
     </span>
   );
-}
+});

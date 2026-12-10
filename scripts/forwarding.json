@@ -36,10 +36,17 @@
   "target": "div.sg-banner"
  },
  "BarChart": {
-  "todo": true
+  "target": "figure.sg-chart",
+  "owned": [
+   "aria-label"
+  ]
  },
  "BarMeter": {
-  "todo": true
+  "target": "span.sg-barmeter",
+  "owned": [
+   "aria-hidden",
+   "data-tone"
+  ]
  },
  "Breadcrumbs": {
   "target": "nav.sg-breadcrumbs"
@@ -125,7 +132,12 @@
   "target": "figure.sg-codeblock"
  },
  "ColumnChooser": {
-  "todo": true
+  "target": "button.sg-colchooser__button",
+  "owned": [
+   "type",
+   "aria-haspopup",
+   "aria-expanded"
+  ]
  },
  "Combobox": {
   "target": "input.sg-field__input",
@@ -170,7 +182,14 @@
   "target": "svg"
  },
  "DataTable": {
-  "todo": true
+  "target": "div.sg-table",
+  "routes": {
+   "aria-label": "table[role=\"grid\"]"
+  },
+  "owned": [
+   "tabIndex",
+   "aria-busy"
+  ]
  },
  "DatePicker": {
   "target": "button.sg-select",
@@ -215,7 +234,10 @@
   "target": "hr.sg-divider"
  },
  "DonutChart": {
-  "todo": true
+  "target": "figure.sg-donut",
+  "owned": [
+   "aria-label"
+  ]
  },
  "Drawer": {
   "todo": true
@@ -245,13 +267,21 @@
   "target": "svg"
  },
  "IntervalPlot": {
-  "todo": true
+  "target": "span.sg-interval",
+  "owned": [
+   "role",
+   "aria-hidden",
+   "data-tone"
+  ]
  },
  "KeyValueList": {
   "target": "dl.sg-kv"
  },
  "LineChart": {
-  "todo": true
+  "target": "figure.sg-chart",
+  "owned": [
+   "aria-label"
+  ]
  },
  "Link": {
   "target": "a.sg-link"
@@ -380,7 +410,10 @@
   ]
  },
  "ScatterChart": {
-  "todo": true
+  "target": "figure.sg-chart",
+  "owned": [
+   "aria-label"
+  ]
  },
  "ScrollFade": {
   "target": "div.sg-scroll-fade",
@@ -453,7 +486,11 @@
   "todo": true
  },
  "Sparkline": {
-  "todo": true
+  "target": "div.sg-sparkline",
+  "owned": [
+   "role",
+   "aria-hidden"
+  ]
  },
  "Spinner": {
   "target": "svg.sg-spinner"
