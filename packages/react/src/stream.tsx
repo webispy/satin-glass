@@ -18,7 +18,8 @@ import { INERT } from './inert';
 import { messagesFor, useLocaleOf } from './messages';
 
 /* ================================================================================================ StreamingCaret */
-export type StreamingCaretProps = {
+/* aria-hidden is its own: the mark is not read */
+export type StreamingCaretProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'aria-hidden'> & {
   /** class names added to the mark */
   className?: string;
   /** inline styles for the mark */
@@ -31,15 +32,16 @@ export type StreamingCaretProps = {
     room, so text does not move and the height does not change when it comes or goes; an answer with nothing in it
     yet keeps its pending line itself (`min-height: 1lh`). It is hidden from assistive technology and from copied
     text. */
-export const StreamingCaret = /* @__PURE__ */ forwardRef<HTMLSpanElement, StreamingCaretProps>(function StreamingCaret({ className, style }, ref) {
-  return <span ref={ref} className={cx('sg-streaming-caret', className)} style={style} aria-hidden="true" />;
+export const StreamingCaret = /* @__PURE__ */ forwardRef<HTMLSpanElement, StreamingCaretProps>(function StreamingCaret({ className, ...rest }, ref) {
+  return <span ref={ref} {...rest} className={cx('sg-streaming-caret', className)} aria-hidden="true" />;
 });
 
 /* ================================================================================================ StreamStatus */
 /** The state of a streamed answer: none in progress, being written, finished, stopped by the reader, or failed. */
 export type StreamState = 'idle' | 'streaming' | 'done' | 'stopped' | 'error';
 
-export type StreamStatusProps = {
+/* its role, aria-atomic, aria-live and its content are its own: it is the live region */
+export type StreamStatusProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'aria-atomic' | 'aria-live'> & {
   /** where the current answer is (default 'idle'); each change after mount is said once per answer and outcome */
   state?: StreamState;
   /** the answer being generated (a new attempt, a regenerated answer): a change starts a new attempt, whose words
@@ -59,7 +61,7 @@ type Attempt = { id: string | number | undefined; state: StreamState; told: Set<
     conversation (as a copy button keeps its status region): a remount, a new `key` included, is a new region that
     starts again from the state it mounts with (an answer still being written is said again). It says "Answering…" when an
     answer starts, then "Answer ready", "Answer stopped" or "Could not finish the answer", each once per answer. */
-export function StreamStatus({ state = 'idle', answerId, labels = {}, locale }: StreamStatusProps) {
+export const StreamStatus = /* @__PURE__ */ forwardRef<HTMLDivElement, StreamStatusProps>(function StreamStatus({ state = 'idle', answerId, labels = {}, locale, className, ...rest }, ref) {
   const loc = useLocaleOf(locale);
   const words = messagesFor(loc).stream, builtIn = wordsLocale(loc);
   /* the words, and the language of the built-in ones (the app's own words take the page's) */
@@ -96,12 +98,12 @@ export function StreamStatus({ state = 'idle', answerId, labels = {}, locale }: 
     tell(state);
   }, [state, answerId]);
   return (
-    <div role="status" aria-atomic="true" className="sg-visually-hidden">
+    <div ref={ref} {...rest} role="status" aria-atomic="true" aria-live={undefined} className={cx('sg-visually-hidden', className)}>
       {/* a new node for every message, so the same words are said again for a new answer */}
       {said && <span key={said.n} lang={said.lang}>{said.text}</span>}
     </div>
   );
-}
+});
 
 /* ================================================================================================ Thinking */
 export type ThinkingProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {

@@ -6,7 +6,7 @@
   "todo": true
  },
  "AlertIcon": {
-  "todo": true
+  "target": "svg"
  },
  "AppBar": {
   "target": "header.sg-appbar"
@@ -21,16 +21,16 @@
   "target": "span.sg-avatar[role=\"img\"]"
  },
  "AvatarGroup": {
-  "todo": true
+  "target": "div.sg-avatar-group"
  },
  "Badge": {
-  "todo": true
+  "target": "span.sg-badge"
  },
  "BadgeAnchor": {
-  "todo": true
+  "target": "span.sg-badge-anchor"
  },
  "Banner": {
-  "todo": true
+  "target": "div.sg-banner"
  },
  "BarChart": {
   "todo": true
@@ -54,16 +54,16 @@
   "target": "div.sg-card"
  },
  "CardBody": {
-  "todo": true
+  "target": "div.sg-card__body"
  },
  "CardHeader": {
-  "todo": true
+  "target": "div.sg-card__header"
  },
  "CardMedia": {
-  "todo": true
+  "target": "img.sg-card__media"
  },
  "CheckIcon": {
-  "todo": true
+  "target": "svg"
  },
  "Checkbox": {
   "target": "input.sg-check__input",
@@ -73,13 +73,13 @@
   }
  },
  "ChevronDownIcon": {
-  "todo": true
+  "target": "svg"
  },
  "ChevronLeftIcon": {
-  "todo": true
+  "target": "svg"
  },
  "ChevronRightIcon": {
-  "todo": true
+  "target": "svg"
  },
  "Chip": {
   "target": "button.sg-chip"
@@ -94,10 +94,10 @@
   "todo": true
  },
  "ClearIcon": {
-  "todo": true
+  "target": "svg"
  },
  "CloseIcon": {
-  "todo": true
+  "target": "svg"
  },
  "Code": {
   "target": "code.sg-code"
@@ -125,7 +125,7 @@
   "todo": true
  },
  "CopyIcon": {
-  "todo": true
+  "target": "svg"
  },
  "DataTable": {
   "todo": true
@@ -140,7 +140,7 @@
   "todo": true
  },
  "Divider": {
-  "todo": true
+  "target": "hr.sg-divider"
  },
  "DonutChart": {
   "todo": true
@@ -149,10 +149,10 @@
   "todo": true
  },
  "EmptyState": {
-  "todo": true
+  "target": "div.sg-empty"
  },
  "ErrorIcon": {
-  "todo": true
+  "target": "svg"
  },
  "FilterBar": {
   "todo": true
@@ -167,7 +167,7 @@
   "target": "button.sg-button"
  },
  "InfoIcon": {
-  "todo": true
+  "target": "svg"
  },
  "IntervalPlot": {
   "todo": true
@@ -221,10 +221,10 @@
   "target": "section.sg-messagelist"
  },
  "Meter": {
-  "todo": true
+  "target": "div.sg-meter"
  },
  "MinusIcon": {
-  "todo": true
+  "target": "svg"
  },
  "MotionScope": {
   "exempt": "a provider: its display: contents node only carries the motion personality"
@@ -249,16 +249,16 @@
   "todo": true
  },
  "PlusIcon": {
-  "todo": true
+  "target": "svg"
  },
  "Popover": {
   "todo": true
  },
  "Portal": {
-  "todo": true
+  "target": "div.sg-portal"
  },
  "Progress": {
-  "todo": true
+  "target": "div.sg-progress"
  },
  "Prose": {
   "target": "div.sg-prose"
@@ -292,7 +292,7 @@
   }
  },
  "SearchIcon": {
-  "todo": true
+  "target": "svg"
  },
  "SegmentedControl": {
   "todo": true
@@ -319,7 +319,7 @@
   "todo": true
  },
  "Skeleton": {
-  "todo": true
+  "target": "span.sg-skeleton"
  },
  "Slider": {
   "target": "div.sg-slider[role=\"slider\"]"
@@ -331,13 +331,13 @@
   "todo": true
  },
  "Spinner": {
-  "todo": true
+  "target": "svg.sg-spinner"
  },
  "Stack": {
   "target": "div.sg-stack"
  },
  "Stat": {
-  "todo": true
+  "target": "div.sg-stat"
  },
  "StatusDot": {
   "target": "span.sg-statusdot"
@@ -346,13 +346,13 @@
   "target": "div.sg-stepper[role=\"group\"]"
  },
  "StreamStatus": {
-  "todo": true
+  "target": "div.sg-visually-hidden[role=\"status\"]"
  },
  "StreamingCaret": {
-  "todo": true
+  "target": "span.sg-streaming-caret"
  },
  "SuccessIcon": {
-  "todo": true
+  "target": "svg"
  },
  "Switch": {
   "target": "button.sg-switch[role=\"switch\"]"
@@ -370,7 +370,7 @@
   "todo": true
  },
  "Tag": {
-  "todo": true
+  "target": "span.sg-tag"
  },
  "TaskItem": {
   "todo": true
@@ -419,7 +419,7 @@
   "todo": true
  },
  "VisuallyHidden": {
-  "todo": true
+  "target": "span.sg-visually-hidden"
  },
  "WeekdayPicker": {
   "todo": true

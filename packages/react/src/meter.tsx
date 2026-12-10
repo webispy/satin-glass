@@ -5,11 +5,12 @@
    With low / high / optimum the tone follows the bands the way HTML's <meter> rates them: in the optimum band it is
    good (success), one band off suboptimal (warning), two bands off bad (danger). Meaning goes in words too: `status`
    is shown under the bar and read with it. */
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { forwardRef, useMemo, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, useStableId, type Tone } from './utils';
 import { messagesFor, useLocaleOf } from './messages';
 
-export type MeterProps = {
+/* the meter role and its value attributes are on the inner track; the root takes the app's attributes */
+export type MeterProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** the measured amount; drawn clamped to the range, and "Unavailable" when it is not a finite number */
   value: number;
   /** the bottom of the range (default 0) */
@@ -62,7 +63,7 @@ export function meterTone(value: number, min: number, max: number, low?: number,
   return o === 1 || Math.abs(b - o) === 1 ? 'warning' : 'danger';
 }
 
-export function Meter({ value, min = 0, max = 100, label, format, valueText, low, high, optimum, tone, status, showValue = true, size = 'md', labels, className, style }: MeterProps) {
+export const Meter = /* @__PURE__ */ forwardRef<HTMLDivElement, MeterProps>(function Meter({ value, min = 0, max = 100, label, format, valueText, low, high, optimum, tone, status, showValue = true, size = 'md', labels, className, ...rest }, ref) {
   const id = useStableId('sg-meter');
   const locale = useLocaleOf();
   const pct = useMemo(() => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }), [locale]);
@@ -72,7 +73,7 @@ export function Meter({ value, min = 0, max = 100, label, format, valueText, low
   const shown = ok ? (format ? format(v) : pct.format(p)) : labels?.unavailable ?? messagesFor(locale).unavailable;
   const t = tone ?? (ok ? meterTone(v, min, max, low, high, optimum) : null) ?? 'accent';
   return (
-    <div className={cx('sg-meter', size === 'sm' && 'sg-meter--sm', className)} style={style} data-tone={t}>
+    <div ref={ref} {...rest} className={cx('sg-meter', size === 'sm' && 'sg-meter--sm', className)} data-tone={t}>
       <div className="sg-meter__head">
         <span id={`${id}-label`} className="sg-meter__label">{label}</span>
         {(showValue || !ok) && <span className="sg-meter__value" aria-hidden={ok || undefined}>{shown}</span>}
@@ -88,4 +89,4 @@ export function Meter({ value, min = 0, max = 100, label, format, valueText, low
       {status && <span id={`${id}-status`} className="sg-meter__status">{status}</span>}
     </div>
   );
-}
+});

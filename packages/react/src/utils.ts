@@ -1,4 +1,4 @@
-import { createContext, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
+import { createContext, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
 
 /* the locale some provider above set, if any: only a set one becomes `lang` (else the page's own lang stands).
    ThemeProvider provides it and portals write it as `lang`; a part that sets another `lang` reads it to give its own
@@ -136,6 +136,13 @@ export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
     detach = d;
     return refInProps ? d : undefined;
   };
+}
+
+/** `mergeRefs` kept across renders while the refs are the same: a callback ref an app passes is attached once, not
+    detached and attached again on each render. The number of refs at a call must not change */
+export function useMergedRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => mergeRefs(...refs), refs);
 }
 
 /* `rel` for a link that opens a new browsing context: split on HTML whitespace, each token once (case-insensitive,
