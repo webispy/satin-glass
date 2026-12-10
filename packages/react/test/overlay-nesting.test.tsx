@@ -2588,6 +2588,67 @@ describe('nested overlays under Activity (#104)', () => {
       check();
     });
   }
+  it('an outer Dialog closed and opened again from another button while hidden, an inner Dialog open throughout: back to that button (#358)', async () => {
+    const view = (mode: 'visible' | 'hidden', outer: boolean, inner: boolean) => <>
+      <button>A</button><button>B</button>
+      <Activity mode={mode}>
+        <Dialog open={outer} onClose={() => {}} title="Outer" actions={<Button>outer OK</Button>}>
+          <Dialog open={inner} onClose={() => {}} title="Inner" actions={<Button>inner OK</Button>} />
+        </Dialog>
+      </Activity></>;
+    const { rerender } = render(view('visible', false, false));
+    screen.getByText('A').focus();
+    rerender(view('visible', true, false)); await act(async () => {});
+    rerender(view('visible', true, true)); await act(async () => {});
+    expect(screen.getByText('inner OK').closest('.sg-portal')!.contains(document.activeElement)).toBe(true);
+    rerender(view('hidden', true, true)); await act(async () => {});
+    /* while hidden: closed, then opened again from B, the inner one open the whole time */
+    screen.getByText('B').focus();
+    rerender(view('hidden', false, true)); await act(async () => {});
+    screen.getByText('B').focus();
+    rerender(view('hidden', true, true)); await act(async () => {});
+    rerender(view('visible', true, true)); await act(async () => {});
+    expect(screen.getByText('inner OK').closest('.sg-portal')!.contains(document.activeElement)).toBe(true);
+    rerender(view('visible', true, false)); await act(async () => {});
+    expect(screen.getByText('outer OK').closest('.sg-portal')!.contains(document.activeElement)).toBe(true);
+    rerender(view('visible', false, false)); await act(async () => {});
+    expect(document.activeElement).toBe(screen.getByText('B'));
+  });
+  it('the same, B pressed without taking the focus (Safari): back to B (#358)', async () => {
+    const view = (mode: 'visible' | 'hidden', outer: boolean, inner: boolean) => <>
+      <button>A</button><button>B</button>
+      <Activity mode={mode}>
+        <Dialog open={outer} onClose={() => {}} title="Outer" actions={<Button>outer OK</Button>}>
+          <Dialog open={inner} onClose={() => {}} title="Inner" actions={<Button>inner OK</Button>} />
+        </Dialog>
+      </Activity></>;
+    const { rerender } = render(view('visible', false, false));
+    screen.getByText('A').focus();
+    rerender(view('visible', true, false)); await act(async () => {});
+    rerender(view('visible', true, true)); await act(async () => {});
+    rerender(view('hidden', true, true)); await act(async () => {});
+    rerender(view('hidden', false, true)); await act(async () => {});
+    (document.activeElement as HTMLElement | null)?.blur();
+    fireEvent.pointerDown(screen.getByText('B'));
+    rerender(view('hidden', true, true)); await act(async () => {});
+    rerender(view('visible', true, true)); await act(async () => {});
+    rerender(view('visible', true, false)); await act(async () => {});
+    rerender(view('visible', false, false)); await act(async () => {});
+    expect(document.activeElement).toBe(screen.getByText('B'));
+  });
+  it('both open at once from a button pressed inside a focused container (Safari): back to the button (#358 review)', async () => {
+    const view = (open: boolean) => <>
+      <div tabIndex={0} data-testid="panel"><button>go</button></div>
+      <Dialog open={open} onClose={() => {}} title="Outer" actions={<Button>outer OK</Button>}>
+        <Dialog open={open} onClose={() => {}} title="Inner" actions={<Button>inner OK</Button>} />
+      </Dialog></>;
+    const { rerender } = render(view(false));
+    screen.getByTestId('panel').focus();
+    fireEvent.pointerDown(screen.getByText('go'));
+    rerender(view(true)); await act(async () => {});
+    rerender(view(false)); await act(async () => {});
+    expect(document.activeElement).toBe(screen.getByText('go'));
+  });
   const esc = () => act(() => { fireEvent.keyDown(document, { key: 'Escape' }); });
   const hosts = () => [...document.body.children];
   const hostOf = (el: Element) => el.closest('.sg-portal')!;
