@@ -739,10 +739,12 @@ export type SegmentedControlProps<T extends string> = Omit<HTMLAttributes<HTMLDi
 };
 
 /** Arrow keys / Home / End move and select, skipping disabled items. Right to left, the left and right arrows swap
-    (the next item is to the left), as in ChipGroup and Tabs; up and down do not */
-function rovingKeys(e: KeyboardEvent<HTMLElement>, count: number, current: number, select: (i: number) => void, disabled: (i: number) => boolean = () => false) {
+    (the next item is to the left), as in ChipGroup and Tabs; up and down do not. `upDown`: whether up and down move
+    too, as in a radio group (SegmentedControl); a horizontal tablist (TabBar) leaves them to the page, which then
+    scrolls past the bar (APG tabs pattern, #389) */
+function rovingKeys(e: KeyboardEvent<HTMLElement>, count: number, current: number, select: (i: number) => void, disabled: (i: number) => boolean = () => false, upDown = true) {
   const k = e.key, side = k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0;
-  const dir = side ? (getComputedStyle(e.currentTarget).direction === 'rtl' ? -side : side) : k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0;
+  const dir = side ? (getComputedStyle(e.currentTarget).direction === 'rtl' ? -side : side) : !upDown ? 0 : k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0;
   const scan = (from: number, step: number) => {
     for (let n = 0, i = from; n < count; n++, i = (i + step + count) % count) if (!disabled(i)) return i;
     return -1;
@@ -829,7 +831,7 @@ export const TabBar = /* @__PURE__ */ forwardRef<HTMLElement, TabBarProps>(funct
       <div ref={lightRef} className={cx('sg-tabbar__bar', glassClass('regular'))}>
         {/* draggable: the selection is dragged along the track, so a surface swiped away (Drawer) leaves the drag to it;
             the action beside it does not drag, and a swipe from there still moves the drawer */}
-        <div ref={bar} role="tablist" data-sg-nodrag={draggable ? '' : undefined} className="sg-tabbar__track" onKeyDown={(e) => rovingKeys(e, tabs.length, index, (i) => setV(tabs[i].value), (i) => !!tabs[i].disabled)}>
+        <div ref={bar} role="tablist" data-sg-nodrag={draggable ? '' : undefined} className="sg-tabbar__track" onKeyDown={(e) => rovingKeys(e, tabs.length, index, (i) => setV(tabs[i].value), (i) => !!tabs[i].disabled, false)}>
           <span ref={ind} className="sg-tabbar__indicator" aria-hidden="true" />
           {tabs.map((t, i) => (
             <button key={t.value} type="button" role="tab" data-sg-item aria-selected={i === index} tabIndex={i === stop ? 0 : -1} disabled={t.disabled} className={cx('sg-tabbar__item', !t.icon && 'sg-tabbar__item--text')} onClick={() => setV(t.value)}>
