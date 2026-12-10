@@ -146,6 +146,7 @@
     "overlays"
    ],
    "suites": [
+    "axe.mjs",
     "blur-budget.mjs",
     "corners.mjs",
     "edge.mjs",
@@ -1955,6 +1956,7 @@
    ],
    "suites": [
     "a2ui.mjs",
+    "axe.mjs",
     "blur-budget.mjs",
     "data.mjs",
     "edge.mjs",
@@ -2078,6 +2080,7 @@
    ],
    "suites": [
     "attachment.mjs",
+    "axe.mjs",
     "composer-dock.mjs",
     "composer-motion.mjs",
     "composer.mjs",
@@ -2189,6 +2192,7 @@
     "showcase"
    ],
    "suites": [
+    "axe.mjs",
     "edge.mjs",
     "interact.mjs",
     "matrix.mjs",
@@ -2501,6 +2505,7 @@
    ],
    "suites": [
     "a2ui.mjs",
+    "axe.mjs",
     "blur-budget.mjs",
     "corners.mjs",
     "data.mjs",
@@ -2694,6 +2699,7 @@
    ],
    "suites": [
     "a2ui.mjs",
+    "axe.mjs",
     "blur-budget.mjs",
     "corners.mjs",
     "data.mjs",
@@ -2984,6 +2990,7 @@
     "*"
    ],
    "suites": [
+    "axe.mjs",
     "blur-budget.mjs",
     "corners.mjs",
     "edge.mjs",
@@ -3258,6 +3265,7 @@
     "conversation"
    ],
    "suites": [
+    "axe.mjs",
     "blur-budget.mjs",
     "edge.mjs",
     "matrix.mjs",
@@ -4030,6 +4038,7 @@
     "type"
    ],
    "suites": [
+    "axe.mjs",
     "blur-budget.mjs",
     "composer.mjs",
     "corners.mjs",
@@ -4912,6 +4921,7 @@
     "*"
    ],
    "suites": [
+    "axe.mjs",
     "blur-budget.mjs",
     "composer.mjs",
     "conversation-example.mjs",
@@ -4985,6 +4995,7 @@
     "*"
    ],
    "suites": [
+    "axe.mjs",
     "blur-budget.mjs",
     "composer.mjs",
     "corners.mjs",
@@ -5444,6 +5455,7 @@
     "type"
    ],
    "suites": [
+    "axe.mjs",
     "blur-budget.mjs",
     "data.mjs",
     "interact.mjs",
@@ -5700,6 +5712,7 @@
    ],
    "suites": [
     "a2ui.mjs",
+    "axe.mjs",
     "blur-budget.mjs",
     "corners.mjs",
     "data.mjs",
@@ -5807,6 +5820,7 @@
    ],
    "suites": [
     "a2ui.mjs",
+    "axe.mjs",
     "blur-budget.mjs",
     "edge.mjs",
     "interact.mjs",
@@ -7248,6 +7262,7 @@
    ],
    "suites": [
     "a2ui.mjs",
+    "axe.mjs",
     "blur-budget.mjs",
     "corners.mjs",
     "data.mjs",
@@ -7473,6 +7488,7 @@
    ],
    "suites": [
     "a2ui.mjs",
+    "axe.mjs",
     "blur-budget.mjs",
     "conversation-example.mjs",
     "display.mjs",
