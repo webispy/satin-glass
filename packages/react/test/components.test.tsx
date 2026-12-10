@@ -385,6 +385,61 @@ describe('Menu', () => {
     expect(pick).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
+  it('type-ahead as in Select: a few letters, a repeated letter, a bare Hangul consonant; the hint is not matched (#395, L2)', () => {
+    render(<Menu open onClose={() => {}} anchor={null} aria-label="파일">
+      <MenuItem hint="Shift+N">새 파일</MenuItem><MenuItem>새 창</MenuItem><MenuItem hint="저장">열기</MenuItem><MenuItem>저장</MenuItem>
+      <MenuItem>Save as</MenuItem><MenuItem>Share</MenuItem><MenuItem disabled>Sort</MenuItem>
+    </Menu>);
+    const menu = screen.getByRole('menu');
+    const at = () => document.activeElement?.querySelector('.sg-menu__item-label')?.textContent;
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const type = (key: string, after = 100) => { now += after; fireEvent.keyDown(menu, { key }); };
+    screen.getAllByRole('menuitem')[0].focus();
+    type('ㅈ', 1000); expect(at()).toBe('저장');                 /* not 열기, whose hint says 저장 */
+    type('ㅅ', 1000); expect(at()).toBe('새 파일');
+    type('ㅅ'); expect(at()).toBe('새 창');      /* repeated: the next one */
+    type('s', 1000); expect(at()).toBe('Save as');
+    type('h'); expect(at()).toBe('Share');      /* "sh" */
+    type('s', 1000); expect(at()).toBe('Save as');   /* from Share, wrapping past the disabled Sort */
+    type('x', 1000); expect(at()).toBe('Save as');
+    type('s'); expect(at()).toBe('Share');      /* a search that found nothing ("x") is dropped: "s", not "xs" */
+    vi.restoreAllMocks();
+  });
+  it('type-ahead leaves a key with Ctrl, Cmd or Alt alone (#395, L2)', () => {
+    render(<Menu open onClose={() => {}} anchor={null} aria-label="편집">
+      <MenuItem>Undo</MenuItem><MenuItem>Copy</MenuItem><MenuItem>Paste</MenuItem>
+    </Menu>);
+    const menu = screen.getByRole('menu');
+    screen.getAllByRole('menuitem')[0].focus();
+    for (const mod of ['ctrlKey', 'metaKey', 'altKey']) {
+      expect(fireEvent.keyDown(menu, { key: 'c', [mod]: true })).toBe(true);   /* not prevented */
+      expect(document.activeElement?.textContent).toBe('Undo');
+    }
+    fireEvent.keyDown(menu, { key: 'c' });
+    expect(document.activeElement?.textContent).toBe('Copy');
+  });
+  it('type-ahead starts afresh when the menu opens again (#395, L2)', async () => {
+    function T() {
+      const ref = useRef<HTMLButtonElement>(null); const [open, setOpen] = useState(false);
+      return (<>
+        <button ref={ref} onClick={() => setOpen((o) => !o)}>열기</button>
+        <Menu open={open} onClose={() => setOpen(false)} anchor={ref.current} aria-label="메뉴">
+          <MenuItem>Save</MenuItem><MenuItem>Share</MenuItem><MenuItem>Help</MenuItem>
+        </Menu>
+      </>);
+    }
+    render(<T />);
+    fireEvent.click(screen.getByText('열기'));
+    let menu = await screen.findByRole('menu');
+    fireEvent.keyDown(menu, { key: 's' });
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    fireEvent.click(screen.getByText('열기'));
+    menu = await screen.findByRole('menu');
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Save'));
+    fireEvent.keyDown(menu, { key: 'h' });   /* "h", not "sh" */
+    expect(document.activeElement?.textContent).toBe('Help');
+  });
   it('a checked item outside a radio group stays a checkbox; a plain item a menuitem', () => {
     render(<Menu open onClose={() => {}} anchor={null} aria-label="보기">
       <MenuItem checked>격자</MenuItem><MenuItem checked={false}>미리보기</MenuItem><MenuItem>새로 고침</MenuItem>

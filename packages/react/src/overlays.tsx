@@ -3,7 +3,7 @@ import {
   type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing } from '@satin-glass/core';
-import { cx, mergeRefs, plainTone, releaseSeed, resisted, useIsoLayoutEffect, usePresence, useStableId } from './utils';
+import { cx, mergeRefs, plainTone, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { PortalOrder, SharedPortalOrder } from './portal-order';
@@ -284,6 +284,9 @@ export function MenuRadioGroup({ value, onChange, label, 'aria-label': ariaLabel
   );
 }
 
+/* what was typed into each open menu panel, and when: letters typed within 600 ms make one search, as in a Select.
+   Each opening starts afresh (a panel reopened while it is still leaving is the same element) */
+const menuTyped = new WeakMap<HTMLElement, { buf: string; t: number }>();
 function menuKeys(e: KeyboardEvent<HTMLElement>) {
   /* not a key from a menu opened inside this one: it bubbles here through its portal, and has moved its own focus */
   if (!e.currentTarget.contains(e.target as Node)) return;
@@ -294,10 +297,24 @@ function menuKeys(e: KeyboardEvent<HTMLElement>) {
   else if (e.key === 'ArrowUp') n = (i - 1 + items.length) % items.length;
   else if (e.key === 'Home') n = 0;
   else if (e.key === 'End') n = items.length - 1;
-  else if (e.key.length === 1 && /\S/.test(e.key)) {
-    const k = e.key.toLowerCase();
-    n = items.findIndex((it, j) => j > i && it.textContent?.trim().toLowerCase().startsWith(k));
-    if (n < 0) n = items.findIndex((it) => it.textContent?.trim().toLowerCase().startsWith(k));
+  else if (e.key.length === 1 && /\S/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    /* type-ahead as in Select and the wheels (startsWithTyped): a few letters typed quickly find the item that starts
+       with them, a repeated letter cycles through the items that start with it, and a Hangul consonant on its own
+       finds the syllables it begins (ㅈ finds 저장). An item is matched by its label, not its hint (a shortcut) */
+    const now = performance.now(), was = menuTyped.get(e.currentTarget), key = e.key.toLocaleLowerCase();
+    const text = (it: HTMLElement) => ((it.querySelector('.sg-menu__item-label') ?? it).textContent ?? '').trim().toLocaleLowerCase();
+    const find = (buf: string) => {
+      const single = buf.length > 1 && [...buf].every((c) => c === buf[0]) ? buf[0] : buf;
+      /* a longer search may still match the focused item; one letter moves on */
+      const at = single.length > 1 ? i - 1 : i;
+      const order = [...items.keys()].filter((j) => j > at).concat([...items.keys()].filter((j) => j <= at));
+      return order.find((j) => startsWithTyped(text(items[j]), single)) ?? -1;
+    };
+    let buf = (was && now - was.t <= 600 ? was.buf : '') + key;
+    n = find(buf);
+    /* a search that finds nothing is not kept: "x" then "s" looks for "s" */
+    if (n < 0 && buf !== key) n = find(buf = key);
+    menuTyped.set(e.currentTarget, { buf, t: now });
   }
   if (n >= 0) { e.preventDefault(); items[n]?.focus(); }
 }
@@ -331,6 +348,7 @@ function onTab(e: KeyboardEvent<HTMLElement>) {
 export function Menu({ open, onClose, anchor, placement = 'bottom-start', children, className, lockScroll, 'aria-label': label }: MenuProps) {
   const lightRef = useGlassLight();
   const { panel, mounted } = useAnchored(open, anchor, placement, onClose, (p) => {
+    menuTyped.delete(p);
     (p.querySelector<HTMLElement>('.sg-menu__item:not([aria-disabled="true"])') ?? p).focus({ preventScroll: true });
   }, { lockScroll, tab: 'close' });
   const ctx = useMemo<MenuCtx>(() => ({ select: (fn) => { onClose('select'); fn?.(); } }), [onClose]);
