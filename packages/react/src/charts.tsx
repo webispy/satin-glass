@@ -479,7 +479,8 @@ function srTable(label: string, head: string[], rows: { head: string; cells: str
   return (
     <div className="sg-visually-hidden"><table>
       <caption>{label}</caption>
-      <thead><tr><th scope="col">{''}</th>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+      {/* the corner, over the rows' own headers, is an empty data cell: a header with no name names nothing */}
+      <thead><tr><td />{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
       <tbody>{rows.map((r, i) => <tr key={i}><th scope="row">{r.head}</th>{r.cells.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
     </table></div>
   );
@@ -1071,9 +1072,9 @@ export function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp
   ];
   const announce = kbd && active !== null ? `${name(active)}: ${xLabel} ${fx(num(data[active], x, xl)!)}, ${yLabel} ${fy(num(data[active], y, yl)!)}` : '';
   const cell = (d: ChartDatum, k: string, f: Fmt) => (typeof d[k] === 'number' ? f(d[k] as number) : '—');
-  const table = useMemo(() => srTable(label, [xLabel, yLabel, ...(group ? [''] : [])],
+  const table = useMemo(() => srTable(label, [xLabel, yLabel, ...(group ? [messagesFor(locale).chartSeriesColumn] : [])],
     data.map((d) => ({ head: String(d[pointLabel] ?? ''), cells: [cell(d, x, fx), cell(d, y, fy), ...(group ? [groups[gi(d)]?.label ?? String(d[group] ?? '')] : [])] }))),
-  [label, data, x, y, pointLabel, group, groups, xLabel, yLabel, fx, fy]);
+  [label, data, x, y, pointLabel, group, groups, xLabel, yLabel, fx, fy, locale]);
   /* while it moves, every tick the move can draw is mounted and the painter shows the ones it does */
   const mounted = (q: { on: boolean }) => q.on || moving;
   return (

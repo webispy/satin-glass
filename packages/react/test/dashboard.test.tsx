@@ -318,6 +318,10 @@ describe('ScatterChart', () => {
     const rows = [...container.querySelectorAll('table tbody tr')].map((tr) => tr.textContent);
     expect(rows).toHaveLength(4);
     expect(rows[3]).toContain('—');
+    /* every column header has a name: the corner over the points' names is an empty data cell, the groups' column is
+       the series (M6, #395) */
+    expect([...container.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual(['비용', '점수', 'Series']);
+    expect(container.querySelector('thead tr')!.firstElementChild!.tagName).toBe('TD');
     expect(container.querySelectorAll('.sg-scatter__point')).toHaveLength(3);
     expect(container.querySelector('.sg-scatter__label')!.textContent).toBe('Osprey');
     const ticks = [...container.querySelectorAll('.sg-chart__tick')].map((t) => t.textContent);
