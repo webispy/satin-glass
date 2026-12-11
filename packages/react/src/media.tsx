@@ -4,7 +4,7 @@
    only. Reduced motion: opening, closing and paging by button or key fade; finger-driven motion still follows
    the finger and settles without overshoot. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributeReferrerPolicy, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
-import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timing, easing } from '@satin-glass/core';
+import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timing, easing, isFocused, deepActive, containsDeep, closestDeep } from '@satin-glass/core';
 import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect } from './utils';
 import { Portal, useTheme } from './foundation';
 import { IconButton } from './controls';
@@ -270,12 +270,12 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
     if (from) return animate(l, [{ transform: from.transform, clipPath: from.clip }, { transform: 'none', clipPath: from.full }], 'smooth', { id: OWN }).finished.then(() => undefined, () => undefined);
     return animate(l, [{ transform: 'scale(0.92)', opacity: 0 }, { transform: 'none', opacity: 1 }], 'smooth', { id: OWN }).finished.then(() => undefined, () => undefined);
   }, () => {
-    const before = document.activeElement;
+    const before = deepActive();
     release.run();
     abandon.current();
     /* where the focus trap gave focus back (the opener: the first thumbnail pressed, not the one you are on now);
        none when it was elsewhere already (moved there while the viewer was hidden, #79) */
-    const returned = document.activeElement !== before ? document.activeElement : null;
+    const after = deepActive(), returned = after !== before ? after : null;   /* the controls themselves, inside a shadow root too */
     const el = root.current!, gen = opening.current;
     /* the photo folds back into the thumbnail of the item you were on: focus lands there too (once visible). Opened
        again before this ends (#105), the new opening has that thumbnail hidden and the focus: they are left to it */
@@ -284,15 +284,15 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       const t = hiddenThumb.current;
       if (t) t.style.visibility = '';
       hiddenThumb.current = null;
-      const a = document.activeElement;
+      const a = deepActive();
       /* the thumbnail takes the focus back only from the viewer, from <body> or from where the trap's release put it
          (the opener coming back). Not from an element outside the viewer focused while it was hidden (#79), nor from
          a modal outside it that the release handed the focus to, and never when a modal now hides the thumbnail.
          Where the focus is decides, not whether the viewer is still mounted: if the app removes the viewer during
          its return, the focus falls to <body> (taken back here) or stays where the app put it (#115) */
-      const m = a && !el.contains(a) ? a.closest('[aria-modal="true"]') : null;
-      const handedOn = !!m && !(t && m.contains(t));   /* a modal the thumbnail lies in (a Sheet it was opened from) is home */
-      if (t && document.contains(t) && !handedOn && !t.closest('[aria-hidden="true"], [inert]') && (!a || a === document.body || el.contains(a) || a === returned)) t.focus({ preventScroll: true });
+      const m = a && !containsDeep(el, a) ? closestDeep(a, '[aria-modal="true"]') : null;
+      const handedOn = !!m && !(t && containsDeep(m, t));   /* a modal the thumbnail lies in (a Sheet it was opened from) is home */
+      if (t && t.isConnected && !handedOn && !closestDeep(t, '[aria-hidden="true"], [inert]') && (!a || a === document.body || containsDeep(el, a) || a === returned)) t.focus({ preventScroll: true });
     };
     if (prefersReducedMotion(el)) return fadeOwn(el, 1, 0, timing.leave).then(restore);
     const l = layer(), f = frame();
@@ -326,7 +326,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   const focused = useRef<HTMLElement | null>(null);
   useIsoLayoutEffect(() => {
     const f = focused.current, el = root.current, a = document.activeElement;
-    if (!f || !el || !(f.isConnected ? (f as HTMLButtonElement).disabled : true) || !(a === f || !a || a === document.body)) return;
+    if (!f || !el || !(f.isConnected ? (f as HTMLButtonElement).disabled : true) || !(isFocused(f) || !a || a === document.body)) return;
     const to = el.querySelector<HTMLElement>('.sg-media__nav:not(:disabled)') ?? el;
     focused.current = to; to.focus({ preventScroll: true });
   });

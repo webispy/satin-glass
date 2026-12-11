@@ -8,7 +8,7 @@
    velocity when the data changes again mid-way. With reduced motion a chart fades in (140 ms) and data changes
    land at once. */
 import { forwardRef, startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
-import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, timing } from '@satin-glass/core';
+import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, timing, eventWithin } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId, type Tone } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { niceTicks, STEP } from './ticks';
@@ -1631,7 +1631,7 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
   const tap = (i: number) => () => { if (touch.current) { setKbd(false); setActive((a) => (a === i ? null : i)); } };
   useEffect(() => {
     if (active === null || !touch.current) return;
-    const away = (e: PointerEvent) => { if (!fig.current?.contains(e.target as Node)) setActive(null); };
+    const away = (e: PointerEvent) => { if (!eventWithin(e, fig.current)) setActive(null); };
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
   }, [active]);

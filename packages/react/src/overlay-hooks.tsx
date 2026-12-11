@@ -4,6 +4,7 @@ import { createContext } from './context';
 import {
   animate, bloomIn, bloomOut, canFocus, easing, prefersReducedMotion, timing, type SpringName, type SpringParams, dirOf,
   focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, pastClosed, place, pushLayer, tabFrom, type Placement, viewRect, wayBackIn, closeHidden, pressedNow, withPress, overlayAround, retireHidden,
+  isFocused, deepActive, containsDeep, eventWithin, composedParent, shadowRootsOf, holdsFocus, closestDeep, closestComposed, hearFocusIn,
 } from '@satin-glass/core';
 import { useIsoLayoutEffect, usePresence } from './utils';
 
@@ -180,7 +181,7 @@ export function useSwipeRelease(open: boolean) {
         /* the click the browser sends at the end of a mouse drag lands where it began, or (pointer capture moved the
            release) on the handle holding that: the release itself, not a new press. Only a trusted one: a programmatic
            click() declines, wherever it lands (on the drag's own target too), as does a click anywhere else */
-        if (e?.type === 'click' && e.isTrusted && began && e.target instanceof Node && e.target.contains(began) && (!handle || handle.contains(e.target))) return;
+        if (e?.type === 'click' && e.isTrusted && began && e.target instanceof Node && containsDeep(e.target, began) && (!handle || containsDeep(handle, e.target))) return;
         if (pending.current === entry) { entry.off(); pending.current = null; }
       };
       const kinds = ['pointerdown', 'keydown', 'click'] as const;
@@ -246,14 +247,14 @@ export function revealFocus(n: HTMLElement, el: Element | null, opening = false)
   if (opening || !st) { st = { at: n.scrollTop }; left.set(n, st); }
   else if (Math.abs(n.scrollTop - st.at) >= 1) return;   /* scrolled since: the reader's place stays */
   const t = el as HTMLElement | null;
-  if (!t || t === n || !n.contains(t)) return;
+  if (!t || t === n || !containsDeep(n, t)) return;
   const at = n.scrollTop, mark = st;
   queueMicrotask(() => {
     /* a newer opening of the same scroller (StrictMode's replay, a quick reopen) owns its baseline: an older queued
        reveal leaves it alone */
     if (left.get(n) !== mark) return;
-    if (document.activeElement !== t || !n.isConnected || !n.contains(t) || n.scrollTop !== at) return;
-    for (let e = t.parentElement; e && e !== n; e = e.parentElement) {
+    if (!isFocused(t) || !n.isConnected || !containsDeep(n, t) || n.scrollTop !== at) return;
+    for (let e = composedParent(t); e && e !== n; e = composedParent(e)) {
       const o = getComputedStyle(e).overflowY;
       if ((o === 'auto' || o === 'scroll' || o === 'hidden') && e.scrollHeight > e.clientHeight) return;
     }
@@ -343,8 +344,8 @@ const tabbing: { p: HTMLElement; from: HTMLElement; back: boolean }[] = [];
    control has it: Safari leaves a clicked button unfocused (#439), as trapFocus's own opener reads it. `pressed`: the
    control is that press */
 const focusedOrPressed = (): { el: Element | null; pressed: boolean } => {
-  const a = document.activeElement, p = pressedNow();
-  if (p && (!a || a === document.body || (p !== a && a.contains(p)))) return { el: p, pressed: true };
+  const a = deepActive(), p = pressedNow();
+  if (p && (!a || a === document.body || (p !== a && containsDeep(a, p)))) return { el: p, pressed: true };
   return { el: a, pressed: false };
 };
 /* A record counts only in the commit that left it. A panel taken down while shown leaves it in that commit, and it
@@ -370,7 +371,7 @@ function wayBack(f: Element | null | undefined): Element | null | undefined {
     let hit: WayBack | undefined;
     for (const [p, w] of leaving) {
       if (p.isConnected || seen.has(w) || w.at !== tick || hiddenOnWay(p)) continue;
-      if (at ? w.el === at || p.contains(at) : w.el) hit = w;
+      if (at ? w.el === at || containsDeep(p, at) : w.el) hit = w;
     }
     if (!hit) break;
     seen.add(hit);
@@ -421,7 +422,7 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
     else if (pinned.current && !opening && phase.current === 'idle') {
       /* the latest commit's read: the one showing it, or the one after (a control focused in a hidden commit and
          let go since is not where the reader is) */
-      const a = document.activeElement;
+      const a = deepActive();
       shownFrom.current = a && a !== document.body ? a : null;
       return;
     }
@@ -430,17 +431,17 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
        Not on a first mount, visible or hidden, where a press may have been for something else */
     else if (!up.current && phase.current === 'idle') {
       /* the press only in the commit that opens it: one in a later commit was for something else */
-      const r = hidden.current && opening ? focusedOrPressed() : { el: document.activeElement, pressed: false };
+      const r = hidden.current && opening ? focusedOrPressed() : { el: deepActive(), pressed: false };
       /* in a later commit of this opening (its exit ended meanwhile), nothing focused now, or the container around the
          control pressed to open it: what it read as it opened */
       const f0 = from.current;
-      const keep = !opening && f0 instanceof Element && (!r.el || r.el === document.body || (fromPress.current && r.el !== f0 && r.el.contains(f0)));
+      const keep = !opening && f0 instanceof Element && (!r.el || r.el === document.body || (fromPress.current && r.el !== f0 && containsDeep(r.el, f0)));
       if (!keep) { from.current = r.el; fromPress.current = r.pressed; }
       pinned.current = true; shownFrom.current = null; return;
     }
     /* (opened again during its exit, while hidden: the press too, as above) */
     else if (phase.current === 'idle' || (phase.current === 'exiting' && opening)) {
-      const r = hidden.current && opening ? focusedOrPressed() : { el: document.activeElement, pressed: false };
+      const r = hidden.current && opening ? focusedOrPressed() : { el: deepActive(), pressed: false };
       from.current = r.el; fromPress.current = r.pressed;
     }
   });
@@ -472,10 +473,10 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
       phase.current = 'open';
       /* not when the focus is on nothing now: React may show it again without rendering it (the same element), and
          that read is then a hidden commit's */
-      const now = document.activeElement;
+      const now = deepActive();
       /* nor a container that holds the control pressed to open it: where Safari left the focus as that was pressed */
       const f0 = from.current, s0 = shownFrom.current;
-      if (pinned.current && s0 && now && now !== document.body && !(fromPress.current && f0 && f0 !== s0 && s0.contains(f0))) { from.current = s0; fromPress.current = false; }
+      if (pinned.current && s0 && now && now !== document.body && !(fromPress.current && f0 && f0 !== s0 && containsDeep(s0, f0))) { from.current = s0; fromPress.current = false; }
       pinned.current = false; shownFrom.current = null;
       const read = from.current;
       from.current = wayBack(from.current);
@@ -578,16 +579,16 @@ const recorded = new WeakMap<HTMLElement, { el: Element | null; keyed: boolean }
 /** whether an open anchored panel (a menu, a popover, a select's list…) points at an element inside `root`: a row
     holding one stays mounted while it is open, or the panel would close as its anchor left the document */
 export function anchorsPanelIn(root: Element): boolean {
-  for (const p of openPanels) { const a = anchorOf.get(p); if (a && root.contains(a)) return true; }
+  for (const p of openPanels) { const a = anchorOf.get(p); if (a && containsDeep(root, a)) return true; }
   return false;
 }
 const depthOf = (a: HTMLElement | null) => {
   let d = 0;
   for (let n = a; n && d < 32; d++) {   /* 32: a guard against a cycle, far past any real nesting */
-    let q: HTMLElement | null = n;
-    while (q && !anchorOf.has(q)) q = q.parentElement;
+    let q: Element | null = n;
+    while (q && !anchorOf.has(q as HTMLElement)) q = composedParent(q);
     if (!q) break;
-    n = anchorOf.get(q) ?? null;
+    n = anchorOf.get(q as HTMLElement) ?? null;
   }
   return d;
 };
@@ -669,7 +670,7 @@ const dropFrames = (owner: object) => {
    frame, and so are the panels opened from inside it, link by link, which may move with it; outermost first. No
    other panel is: nothing about them changed (a full placement could flip one an inner scroll had carried) */
 const placeTree = (root: HTMLElement, self: object) => {
-  const tree = new Set<HTMLElement>([root]), within = (a: HTMLElement | null) => !!a && [...tree].some((t) => t.contains(a));
+  const tree = new Set<HTMLElement>([root]), within = (a: HTMLElement | null) => !!a && [...tree].some((t) => containsDeep(t, a));
   for (let grew = true; grew;) {
     grew = false;
     for (const q of openPanels) if (!tree.has(q) && within(anchorOf.get(q) ?? null)) { tree.add(q); grew = true; }
@@ -739,8 +740,8 @@ const onFollow = (owner: object, anchor: HTMLElement | null, place: () => void, 
     date or time picker's; Menu and Popover keep their own copy in overlays.tsx): Tab from inside goes to it. Not a Tab
     the content already took (a text area that indents), nor one from a list opened inside it. */
 export function onPanelTab(e: ReactKeyboardEvent<HTMLElement>) {
-  if (e.key !== 'Tab' || e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
-  if (tabFrom(document.activeElement as HTMLElement, e.shiftKey)) e.preventDefault();
+  if (e.key !== 'Tab' || e.defaultPrevented || !containsDeep(e.currentTarget, e.target as Node)) return;
+  if (tabFrom(deepActive() as HTMLElement, e.shiftKey)) e.preventDefault();
 }
 
 /** Where a panel anchored to a bare DOMRect (a context menu at a point) takes its writing direction from: the element
@@ -765,27 +766,28 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     hidden.current = false;   /* a new opening (one after a close while hidden) */
     p.removeAttribute('inert');   /* re-opened mid-exit */
     /* the focus on nothing as it opens (the commit that opened it may have been hidden): where it was then */
-    const now = document.activeElement;
+    const now = deepActive();
     /* or on a container around the control pressed to open it (Safari), when that press is `from`; or already inside
-       this panel (a child focused itself as it was shown), when `from` is this opening's (#439) */
-    const usable = from instanceof Element && from.isConnected && !p.contains(from) && typeof (from as HTMLElement).focus === 'function';
-    const around = usable && !!now && now !== from && now.contains(from) && pressedNow() === from;
-    before.current = !focusFirst ? null : ((!now || now === document.body || p.contains(now)) && usable) || around ? from as HTMLElement : now;
+       this panel (a child focused itself as it was shown), when `from` is this opening's (#439). Read through open
+       shadow roots: the control itself, not its host, is where the focus goes back */
+    const usable = from instanceof Element && from.isConnected && !containsDeep(p, from) && typeof (from as HTMLElement).focus === 'function';
+    const around = usable && !!now && now !== from && containsDeep(now, from) && pressedNow() === from;
+    before.current = !focusFirst ? null : ((!now || now === document.body || containsDeep(p, now)) && usable) || around ? from as HTMLElement : now;
     /* read now: the panel takes the focus once it opens, and an anchor given later is followed after that */
     let keyed = before.current ? visibleFocus(before.current) : true;
     /* the focus in a panel opened inside this one (its effects first): not where this one gives it back, or a Tab
        from either would hand the focus to the other and on round; where that one would (#104) */
     /* the focus in this panel itself (re-opened during its exit): where it went back to before, not here, or a Tab
        from it would come back to it and on round */
-    if (before.current && p.contains(before.current)) { const r = recorded.get(p); before.current = r?.el ?? null; keyed = r?.keyed ?? true; }
+    if (before.current && containsDeep(p, before.current)) { const r = recorded.get(p); before.current = r?.el ?? null; keyed = r?.keyed ?? true; }
     /* only one opened inside this one (its effects first): a menu opened later from a popover's button, inside it or
        beside it, goes back to that button */
     for (const q of openPanels) {
-      if (q === p || !before.current || !q.contains(before.current) || !openedInside(q, p)) continue;
+      if (q === p || !before.current || !containsDeep(q, before.current) || !openedInside(q, p)) continue;
       const r = recorded.get(q); before.current = r?.el ?? null; keyed = r?.keyed ?? true; break;
     }
     /* or a dialog opened inside this one, at once with it: where that one gives the focus back (#104) */
-    if (before.current && !p.contains(before.current)) {
+    if (before.current && !containsDeep(p, before.current)) {
       const w = wayBackIn(before.current, p);
       if (w !== undefined) before.current = w;
     }
@@ -796,8 +798,8 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
        as the panel hides is no focusin) */
     const onMoved = () => { moved = true; };
     const unwatch = () => document.removeEventListener('focusin', onMoved, true);
-    const onFocusIn = (e: FocusEvent) => { if (e.target instanceof HTMLElement && e.target !== p) lastIn = e.target; };
-    p.addEventListener('focusin', onFocusIn);
+    /* through the shadow roots in the panel: a move inside one is no focusin on the panel */
+    const unhear = hearFocusIn(p, (t) => { if (t instanceof HTMLElement && t !== p) lastIn = t; });
     /* the element anchor the panel follows (null for a DOMRect or no anchor), and the overlay it was in as the panel
        began to follow it: removed from the page along with closing that overlay, it has no way up to it (#435) */
     let el: HTMLElement | null = null, elIn: HTMLElement | null = null, unfollow = () => {};
@@ -815,10 +817,10 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     let stoodIn: boolean | null = null;
     /* never into this panel itself: a way back that leads here (a dialog opened from one of its items and closed
        again) is nowhere to go, and Tab would hand itself the focus over and over */
-    const home = () => { const h = homeIn(); return h && p.contains(h) ? null : h; };
+    const home = () => { const h = homeIn(); return h && containsDeep(p, h) ? null : h; };
     const homeIn = () => {
       const prev = before.current as HTMLElement | null;
-      const b0 = (!prev || prev === document.body || (el && prev !== el && prev.contains(el))) && el ? el : prev;
+      const b0 = (!prev || prev === document.body || (el && prev !== el && containsDeep(prev, el))) && el ? el : prev;
       /* where it was, past an overlay that has closed since (the anchor in a dialog the app closed while this panel
          was open: inert as the dialog leaves, or gone once it has), to where that overlay gives the focus back (#372);
          first, so the panel around it and a modal over it are judged by where the focus is really going */
@@ -836,7 +838,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       const outerCover = outer ? modalCover(outer, p) : null;
       /* the first that can take the focus in `box`, or the box itself, but never the rejected container */
       const into = (box: HTMLElement) => focusables(box).find((x) => x !== rejected) ?? (box !== rejected ? box : null);
-      if (outer && !(live && (outer.contains(live) || inLayerAbove(outer, live))) && !outerCover) {
+      if (outer && !(live && (containsDeep(outer, live) || inLayerAbove(outer, live))) && !outerCover) {
         const f = into(outer); if (f) return f;
       }
       /* opened at once with a dialog around it (its effects first), it recorded the page as where focus was: into
@@ -857,7 +859,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
              from the panel (its portal ends the page) it would carry focus out without closing it */
           for (let k = i + (back ? -1 : 1); k >= 0 && k < list.length; k += back ? -1 : 1) {
             list[k].focus();
-            if (document.activeElement === list[k]) return true;
+            if (isFocused(list[k])) return true;
           }
         }
       }
@@ -890,8 +892,9 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     });
     const pop = pushLayer(() => close.current('escape'), !!opts.lockScroll, p, { inert: false, back: home, tab: tab || undefined });
     const outside = (e: PointerEvent) => {
-      if (p.contains(e.target as Node)) return;
-      if (el && el.contains(e.target as Node)) return; /* the anchor toggles itself */
+      /* by the event's path: a press inside a shadow root is heard here on its host */
+      if (eventWithin(e, p)) return;
+      if (el && eventWithin(e, el)) return; /* the anchor toggles itself */
       if (inLayerAbove(p, e.target as Node)) return;   /* a list or dialog opened from inside this panel */
       shut('backdrop');
     };
@@ -907,9 +910,10 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       unfollow();
       el = to instanceof HTMLElement ? to : null;
       elIn = el && el.isConnected ? overlayAround(el) : null;
+      const shadowRoots = shadowRootsOf(el);
       if (el && stoodIn === null) {
         const prev = before.current as HTMLElement | null;
-        stoodIn = !!prev && prev !== document.body && prev !== el && prev.contains(el) && !isWidget(prev)
+        stoodIn = !!prev && prev !== document.body && prev !== el && containsDeep(prev, el) && !isWidget(prev)
           && !keyed;
       }
       const r = rectOf(to);
@@ -923,10 +927,10 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
          it (in a fixed element, or a sticky one that sticks to the view rather than to an area around it). Decided
          again on resize (a breakpoint may make a bar sticky). Either way a page scroll that moves the anchor in the
          panel's frame is followed below, so a frame judged wrongly costs a frame of lag, not a panel left behind. */
-      let pinned = false, probe: HTMLElement | null = null, clippers: HTMLElement[] = [];
+      let pinned = false, probe: HTMLElement | null = null, clippers: Element[] = [];
       const frame = () => {
-        let sticky = false, fixedAt: HTMLElement | null = null;
-        for (let n: HTMLElement | null = el; n && n !== document.body && !fixedAt; n = n.parentElement) {
+        let sticky = false, fixedAt: Element | null = null;
+        for (let n: Element | null = el; n && n !== document.body && !fixedAt; n = composedParent(n)) {
           const cs = getComputedStyle(n);
           if (cs.position === 'fixed') fixedAt = n;
           else if (sticky && /auto|scroll|hidden/.test(cs.overflowX + cs.overflowY)) sticky = false;   /* it sticks in this area */
@@ -940,7 +944,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         if (!pinned) { probe?.remove(); probe = null; }
         /* the scroll areas the anchor moves with: none above a fixed element, which they do not carry */
         clippers = [];
-        for (let n = el?.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+        for (let n = el ? composedParent(el) : null; n && n !== document.body && n !== document.documentElement; n = composedParent(n)) {
           const cs = getComputedStyle(n);
           if (/auto|scroll/.test(cs.overflowX + cs.overflowY)) clippers.push(n);   /* areas that scroll (a card that clips its own corners is not one) */
           if (cs.position === 'fixed') break;
@@ -978,7 +982,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         if (!sc) return () => {};
         /* the active row (a list's), else the focused one (a menu's item, a checkbox) */
         const f = document.activeElement as HTMLElement | null;
-        const act = sc.querySelector<HTMLElement>('[data-active]') ?? (f && f !== sc && sc.contains(f) ? f : null);
+        const act = sc.querySelector<HTMLElement>('[data-active]') ?? (f && f !== sc && containsDeep(sc, f) ? f : null);
         /* its place in the list in layout pixels (not boxes: the panel may still be scaled as it opens) */
         const at = () => {
           let y = 0, e: HTMLElement | null = act;
@@ -1060,7 +1064,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       const lost = () => !!target && (!target.isConnected || target.getClientRects().length === 0);
       /* the opted-in strip around the anchor, and whether its scrolling has the anchor wholly out of its inside (in
          screen pixels: the inside scaled as the strip's box is, a sheet scaling in) */
-      const strip = target?.parentElement?.closest<HTMLElement>('[data-sg-closes-anchored]') ?? null;
+      const up = target ? composedParent(target) : null, strip = up ? closestComposed(up, '[data-sg-closes-anchored]') as HTMLElement | null : null;
       const hiddenIn = (t: HTMLElement) => {
         const a = target!.getBoundingClientRect(), b = t.getBoundingClientRect(), k = t.offsetWidth ? b.width / t.offsetWidth || 1 : 1;
         const x0 = b.left + t.clientLeft * k, x1 = x0 + t.clientWidth * k;
@@ -1079,7 +1083,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       };
       const onScroll = (e: Event) => {
         const t = e.target;
-        if (p.contains(t as Node)) return;   /* the panel's own list */
+        if (containsDeep(p, t as Node)) return;   /* the panel's own list */
         if (lost()) { pending = null; leave(); return; }
         if (!target) return;
         /* a scrolling strip that opts in (data-sg-closes-anchored: the Composer's row of controls, which scroll
@@ -1107,7 +1111,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         const x = pos.x + r.left + x0 - base.left, y = pos.y + r.top + y0 - base.top;
         return { left: `${x}px`, top: `${y}px`, b, q: boxAt(x - x0, y - y0) };
       };
-      const inPanel = !!target?.closest('.sg-portal--anchored');
+      const inPanel = !!closestComposed(target, '.sg-portal--anchored');
       let pending: ReturnType<typeof measure> | 'measure' | null = null, queued = false;
       const owner = {};
       /* its entry among the open panels' placings (set below) */
@@ -1350,9 +1354,11 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         schedule();
       };
       if (target) {
-        ro?.observe(target, { box: 'border-box' }); if (target.parentElement) ro?.observe(target.parentElement);
+        ro?.observe(target, { box: 'border-box' }); { let up = composedParent(target); while (up?.localName === 'slot') up = composedParent(up); if (up) ro?.observe(up); }
         if (strip) ro?.observe(strip);
         window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+        /* a scroll inside a shadow root does not leave it: heard on each root the anchor is in */
+        for (const r of shadowRoots) r.addEventListener('scroll', onScroll, { capture: true, passive: true });
       }
       const follower = onFollow(owner, target, placeForView, () => { if (target) replace(); else refit(); });
       me = follower.f; provisional = me.placed < 0;
@@ -1362,6 +1368,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         pending = null; queued = false; follower.off(); dropFrames(owner);
         probe?.remove(); probe = null; ro?.disconnect(); own?.disconnect();
         window.removeEventListener('scroll', onScroll, true);
+        for (const r of shadowRoots) r.removeEventListener('scroll', onScroll, true);
         vv?.removeEventListener('resize', onView); vv?.removeEventListener('scroll', onView);
       };
       /* a copy of the rect: the app may change its DOMRect */
@@ -1378,7 +1385,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       anchored.current = null;
       anchorOf.delete(p); openPanels.delete(p);
       document.removeEventListener('pointerdown', outside, true);
-      p.removeEventListener('focusin', onFocusIn); unwatch();
+      unhear(); unwatch();
       if (release.quiet()) return;
       const b = home();
       /* closed because a strip scrolled the anchor out of sight, with the focus in the panel, on the anchor (a select
@@ -1386,19 +1393,19 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
          to the anchor it hid; focus already moved elsewhere stays */
       const strip = outOf, act = document.activeElement;
       outOf = null;
-      if (strip?.isConnected && act && (p.contains(act) || act === document.body || (el && (act === el || el.contains(act))))) {
+      if (strip?.isConnected && act && (containsDeep(p, act) || act === document.body || (el && holdsFocus(el)))) {
         const ev = new Event('sg-anchor-out', { cancelable: true });
         strip.dispatchEvent(ev);
         if (ev.defaultPrevented) return;
       }
-      if (focusFirst && b && (p.contains(document.activeElement) || document.activeElement === document.body)) {
+      if (focusFirst && b && (containsDeep(p, document.activeElement) || document.activeElement === document.body)) {
         b.focus({ preventScroll: true });
         /* refused (hidden, or in a part that went inert meanwhile): into the topmost modal still open, rather than to
            nothing as this panel goes (#372). Only while the focus went nowhere: taken, and moved on by the app's own
            focus handler, it stays where the app put it */
         const now = document.activeElement;
-        if (now !== b && (!now || now === document.body || p.contains(now))) {
-          const m = modalCover(document.body, p), f = m && (focusables(m).find((x) => !p.contains(x)) ?? m);
+        if (!isFocused(b) && (!now || now === document.body || containsDeep(p, now))) {
+          const m = modalCover(document.body, p), f = m && (focusables(m).find((x) => !containsDeep(p, x)) ?? m);
           f?.focus({ preventScroll: true });
         }
       }
@@ -1407,11 +1414,13 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
        focus back in the panel if it went nowhere meanwhile (after the placement, which may make it visible again) */
     }, {
       hide: () => {
+        /* where the focus is as it hides, read before the layer is set aside (which may move portals) */
+        { const d = deepActive(); if (d instanceof HTMLElement && d !== p && containsDeep(p, d)) lastIn = d; }
         hidden.current = true; pop.pause(true);
-        hadFocus = !!lastIn && p.contains(document.activeElement); moved = false;
+        hadFocus = !!lastIn && containsDeep(p, document.activeElement); moved = false;
         if (hadFocus) document.addEventListener('focusin', onMoved, true);
         /* taken down (or hidden): its way back, for an overlay that opened as it left (see wayBack) */
-        if (focusFirst) leaving.set(p, { el: p.contains(document.activeElement) ? document.activeElement : null, to: home, was: anchorOf.get(p) ?? recorded.get(p)?.el ?? null, at: stamp() });
+        if (focusFirst) leaving.set(p, { el: containsDeep(p, deepActive()) ? deepActive() : null, to: home, was: anchorOf.get(p) ?? recorded.get(p)?.el ?? null, at: stamp() });
       },
       show: () => {
         hidden.current = false;
@@ -1433,14 +1442,14 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
           /* not under a layer above it that has the focus (another menu opened as this one was shown) */
           const a = document.activeElement;
           if (focusFirst && (!a || a === document.body || (hadFocus && !moved)) && !heldAbove(p) && !p.closest('[aria-hidden="true"]')) {
-            const last = lastIn && p.contains(lastIn) && !lastIn.closest('[inert]') && !lastIn.matches(':disabled') && !lastIn.matches('[aria-disabled="true"]') ? lastIn : null;
+            const last = lastIn && containsDeep(p, lastIn) && !closestDeep(lastIn, '[inert]') && !lastIn.matches(':disabled') && !lastIn.matches('[aria-disabled="true"]') ? lastIn : null;
             /* taken, even if a focus handler then moved it on (where it went stays). Refused (hidden or gone): the first */
-            let took = !!last && document.activeElement === last;   /* already there: focusing it again fires nothing */
+            let took = !!last && isFocused(last);   /* already there: focusing it again fires nothing */
             const mark = () => { took = true; };
             last?.addEventListener('focus', mark);
             last?.focus({ preventScroll: true });
             last?.removeEventListener('focus', mark);
-            if (!took && !(last && document.activeElement === last)) focusFirst(p);
+            if (!took && !(last && isFocused(last))) focusFirst(p);
           }
         });
       },

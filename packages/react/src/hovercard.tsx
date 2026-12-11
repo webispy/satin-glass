@@ -8,7 +8,7 @@ import {
   type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent,
   type ReactElement, type ReactNode, type Ref,
 } from 'react';
-import { focusables, openedInside, type Placement } from '@satin-glass/core';
+import { focusables, openedInside, type Placement, isFocused } from '@satin-glass/core';
 import { chain, cx, mergeRefs, refOf, useClient, useIsoLayoutEffect, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -125,7 +125,7 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
      opened from it */
   const holding = () => {
     const a = document.activeElement;
-    return mode.current === 'pin' || hovered.current || (a === trigger.current && focused.current) || inCard(a);
+    return mode.current === 'pin' || hovered.current || (isFocused(trigger.current) && focused.current) || inCard(a);
   };
   /* in the card, or in an overlay opened from inside it (not any overlay that happens to be above) */
   function inCard(n: EventTarget | null): boolean {
@@ -143,7 +143,7 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
     const how = me.current.how; me.current.how = null;
     if (how === 'pin') show('pin', true);
     else if (onTrigger.current) show('hover', true);
-    else if (document.activeElement === trigger.current && focused.current) show('focus', true);
+    else if (isFocused(trigger.current) && focused.current) show('focus', true);
   };
 
   useIsoLayoutEffect(() => { aria.current.apply(trigger.current); });
@@ -233,7 +233,7 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => { if (!holding()) request(false); }, soon ? closeDelay : 0);
   };
-  const unquiet = () => { if (!onTrigger.current && document.activeElement !== trigger.current) quiet.current = false; };
+  const unquiet = () => { if (!onTrigger.current && !isFocused(trigger.current)) quiet.current = false; };
 
   useEffect(() => () => {
     clearTimeout(timer.current);
@@ -320,8 +320,8 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
              not take ends with the interaction */
           if (!openRef.current) {
             hovered.current = false; clearTimeout(timer.current);
-            if (document.activeElement !== trigger.current) asked.current = null;
-            if (waiting === me.current && me.current.how !== 'pin' && !(document.activeElement === trigger.current && focused.current)) waiting = null;
+            if (!isFocused(trigger.current)) asked.current = null;
+            if (waiting === me.current && me.current.how !== 'pin' && !(isFocused(trigger.current) && focused.current)) waiting = null;
           }
         },
         onFocus: (e: FocusEvent<HTMLElement>) => {

@@ -16,7 +16,7 @@ import {
   type ForwardedRef, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode, type RefAttributes,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { easing, timing } from '@satin-glass/core';
+import { easing, timing, holdsFocus, isFocused, activeIn } from '@satin-glass/core';
 import { cx, useIsoLayoutEffect } from './utils';
 import { Button, Spinner } from './controls';
 import { ErrorIcon } from './icons';
@@ -203,7 +203,7 @@ const watchFocus = (lost: { current: boolean }) => {
   let node: HTMLElement | null = null;
   return (el: HTMLElement | null) => {
     if (el) { node = el; return; }
-    if (node && node.ownerDocument.activeElement === node) lost.current = true;
+    if (node && isFocused(node)) lost.current = true;
     node = null;
   };
 };
@@ -465,7 +465,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
       if (rowEl.current.get(k) === was) rowEl.current.delete(k);
       ro.current?.unobserve(was);
       /* a message removed with the focus in it: the scroller takes the focus (after the commit, if it fell to the page) */
-      if (was.contains(was.ownerDocument.activeElement)) lostFocus.current = true;
+      if (holdsFocus(was)) lostFocus.current = true;
     }
     if (el) { rowEl.current.set(k, el); keyOfEl.current.set(el, k); observer()?.observe(el); }
   }, []);
@@ -920,7 +920,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   const tabAcross = (e: { shiftKey: boolean; preventDefault(): void }) => {
     const c = committed.current, m = c.model, el = scroller.current;
     if (!c.windowed || !m || !el) return;
-    const active = el.ownerDocument.activeElement as HTMLElement | null;
+    const active = activeIn(el) as HTMLElement | null;   /* its own root: in a shadow root, the page's is the host */
     const li = active?.closest?.('.sg-messagelist__row');
     const k = li ? keyOfEl.current.get(li) : undefined;
     const i = k === undefined ? undefined : m.index.get(k);
@@ -1068,7 +1068,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     const el = scroller.current;
     if (!el || !shown) return;
     /* the button goes: if it had the focus, the scroller takes it, without scrolling */
-    if (jumpEl.current && jumpEl.current.contains(document.activeElement)) el.focus({ preventScroll: true });
+    if (holdsFocus(jumpEl.current)) el.focus({ preventScroll: true });
     counted.current.clear();
     suspendUntil.current = 0;
     request(true, true);
@@ -1086,7 +1086,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     if (shown) { if (!jumpMounted) setJumpMounted(true); return; }
     if (!jumpMounted) return;
     const b = jumpEl.current, el = scroller.current;
-    if (b && el && b.contains(document.activeElement)) el.focus({ preventScroll: true });
+    if (b && el && holdsFocus(b)) el.focus({ preventScroll: true });
     if (!b || typeof b.animate !== 'function') { setJumpMounted(false); return; }
     /* from where its fade-in had got to (in a dock it waits for the content above to go first, #302): one that had not
        shown yet goes at once */
@@ -1119,7 +1119,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
       /* the root's bounds already 4 px in from the view's top (the focus ring's room) */
       const e = entries[entries.length - 1], top = e.rootBounds?.top;
       const out = top !== undefined && e.boundingClientRect.top < top;
-      if (out && b.contains(b.ownerDocument.activeElement)) el.focus({ preventScroll: true });
+      if (out && holdsFocus(b)) el.focus({ preventScroll: true });
       setCramped(out);
     }, { root: el, threshold: [0, 1], rootMargin: '-4px 0px 0px 0px' });
     io.observe(b);

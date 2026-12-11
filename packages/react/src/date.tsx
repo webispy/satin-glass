@@ -10,7 +10,7 @@
    end when it is picked, which the end day then takes (stretch, then stick). */
 import { forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { createContext } from './context';
-import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, type Placement, timing } from '@satin-glass/core';
+import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, type Placement, timing, deepActive, eventWithin, isFocused, shadowRootsOf } from '@satin-glass/core';
 import { chain, cx, LangCtx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
@@ -294,7 +294,7 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
   /* the focus is lost: on the page itself, on an element no longer in it, or on one of the calendar's controls just
      disabled (it still holds the focus until the browser moves it) */
   const lost = () => {
-    const at = document.activeElement as (HTMLElement & { disabled?: boolean }) | null;
+    const at = deepActive() as (HTMLElement & { disabled?: boolean }) | null;   /* the control itself, inside a shadow root too */
     return !at || at === document.body || !at.isConnected || (!!at.disabled && !!root.current?.contains(at));
   };
   useIsoLayoutEffect(() => {
@@ -307,9 +307,11 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
     /* a press or a focus outside the calendar before the frame is a choice of where the focus goes: nothing is given
        back. Cut short by another change of count first, it is handed on to that one */
     let frame = 0, settled = false;
-    const off = () => { document.removeEventListener('pointerdown', outside, true); document.removeEventListener('focusin', outside, true); };
-    const outside = (e: Event) => { if (!root.current?.contains(e.target as Node)) { settled = true; cancelAnimationFrame(frame); off(); } };
-    document.addEventListener('pointerdown', outside, true); document.addEventListener('focusin', outside, true);
+    /* heard on the document and on the shadow roots the calendar is in: a focus moved within one does not leave it */
+    const at: EventTarget[] = [document, ...shadowRootsOf(root.current)];
+    const off = () => at.forEach((t) => { t.removeEventListener('pointerdown', outside, true); t.removeEventListener('focusin', outside, true); });
+    const outside = (e: Event) => { if (!eventWithin(e, root.current)) { settled = true; cancelAnimationFrame(frame); off(); } };
+    at.forEach((t) => { t.addEventListener('pointerdown', outside, true); t.addEventListener('focusin', outside, true); });
     frame = requestAnimationFrame(() => { settled = true; off(); if (lost()) root.current?.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true }); });
     return () => { cancelAnimationFrame(frame); off(); if (!settled) inside.current = what; };
   }, [count]);
@@ -355,11 +357,12 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
   useEffect(() => {
     const el = root.current;
     if (!autoFocus || !el || autoDone.current || autoGaveUp.current) return;
-    const away = (e: Event) => { if (!autoDone.current && !el.contains(e.target as Node)) { autoGaveUp.current = true; autoOff.current(); } };
-    document.addEventListener('focusin', away, true); document.addEventListener('pointerdown', away, true);
+    const away = (e: Event) => { if (!autoDone.current && !eventWithin(e, el)) { autoGaveUp.current = true; autoOff.current(); } };
+    const at: EventTarget[] = [document, ...shadowRootsOf(el)];   /* a focus moved within a shadow root does not leave it */
+    at.forEach((t) => { t.addEventListener('focusin', away, true); t.addEventListener('pointerdown', away, true); });
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => autoTry.current());
     ro?.observe(el);
-    const off = autoOff.current = () => { document.removeEventListener('focusin', away, true); document.removeEventListener('pointerdown', away, true); ro?.disconnect(); };
+    const off = autoOff.current = () => { at.forEach((t) => { t.removeEventListener('focusin', away, true); t.removeEventListener('pointerdown', away, true); }); ro?.disconnect(); };
     return off;
   }, [autoFocus]);
 
@@ -710,7 +713,7 @@ function useGridKeys(cells: Cell[], at: number, onPick: (v: number) => void, onC
     held.current = false;
     const el = box.current?.querySelector<HTMLElement>(`[data-i="${focus}"]`);
     if (!el) return;
-    if (document.activeElement !== el) el.focus({ preventScroll: true });
+    if (!isFocused(el)) el.focus({ preventScroll: true });
     el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }, [cells]);
   const move = (i: number) => {

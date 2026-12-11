@@ -30,6 +30,7 @@ import { ChevronDownIcon, CloseIcon, SearchIcon } from './icons';
 import { useLocaleOf, useMessages } from './messages';
 import { CopyGlyph, CopyStatus, ManualCopy, focusIn, useCopy } from './copy';
 import { cx, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { holdsFocus, isFocused } from '@satin-glass/core';
 
 type LogViewWords = {
   /** the title and the scroller's name when there is no `label` */
@@ -570,7 +571,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   };
   /* turned off while open: closed (the focus, if it was in the search, to the log) */
   useEffect(() => {
-    if (!searchable && searchOpen) closeSearch(searchRow.current?.contains(document.activeElement) ? scroller.current : null);
+    if (!searchable && searchOpen) closeSearch(holdsFocus(searchRow.current) ? scroller.current : null);
   }, [searchable]);   // eslint-disable-line react-hooks/exhaustive-deps
   const onFieldKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing || e.keyCode === 229) return;
@@ -602,7 +603,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   const jumpRef = useRef<HTMLButtonElement | null>(null);
   /* the jump button leaving with the focus on it (whatever removed it): the focus goes to the scroller */
   const refocus = useRef(false);
-  if (!shown && typeof document !== 'undefined' && jumpRef.current && document.activeElement === jumpRef.current) refocus.current = true;
+  if (!shown && typeof document !== 'undefined' && isFocused(jumpRef.current)) refocus.current = true;
 
   /* ---- writing the position (the one owner): the position it leaves is recorded, so it is never the reader's move */
   const lastTop = useRef(0), lastH = useRef(0);
@@ -777,7 +778,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     const jump = () => {
       const el = scroller.current;
       if (!el) return;
-      if (jumpRef.current && jumpRef.current.contains(document.activeElement)) el.focus({ preventScroll: true });
+      if (holdsFocus(jumpRef.current)) el.focus({ preventScroll: true });
       holdUntil.current = 0; dragging.current = false; gestureAt.current = -Infinity;
       request(true, true);
       /* the end's window and the end, once, even if a parent keeps `follow` false */
@@ -1020,7 +1021,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
       <div ref={scroller} className="sg-logview__scroll" role="region" tabIndex={0} dir="ltr" {...name} style={capStyle(maxHeight)}>
         {windowed && installed && (
           <div className="sg-logview__all">
-            <Button variant="plain" size="sm" onClick={(e) => { const had = e.currentTarget === document.activeElement; setAll(true); if (had) scroller.current?.focus({ preventScroll: true }); }}>{labels.showAll ?? words.showAll}</Button>
+            <Button variant="plain" size="sm" onClick={(e) => { const had = isFocused(e.currentTarget); setAll(true); if (had) scroller.current?.focus({ preventScroll: true }); }}>{labels.showAll ?? words.showAll}</Button>
           </div>
         )}
         <div ref={body} className={cx('sg-logview__lines', lineNumbers && 'sg-logview__lines--numbered')}

@@ -1,6 +1,7 @@
 /* Edge cases in one place: long text, many items, disabled and refused (controlled) states, empty states.
    The e2e edge suite drives this page; it is also a quick way to eyeball the awkward cases. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { A2uiSurfaces, useA2ui } from '@satin-glass/a2ui';
 import chatMessage from '../../../../packages/a2ui/test/fixtures/v1/chat-message.json';
 import contactCard from '../../../../packages/a2ui/test/fixtures/v1/contact-card.json';
@@ -8,7 +9,7 @@ import { A2UI_ICONS } from '../a2ui/icons';
 import {
   Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
-  Message, MessageCopyButton,
+  Message, MessageCopyButton, NumberField, Tabs, ThemeProvider, useTheme,
 } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download, SquareCheck, Star } from 'lucide-react';
 import { Demo, Page, Section } from '../shared';
@@ -93,6 +94,46 @@ function SelectableMessage({ speaker }: { speaker: 'user' | 'assistant' }) {
         <IconButton size="sm" label={t({ en: 'Share', ko: '공유' })} icon={<Share />} />
       </>}>{speaker === 'user' ? t({ en: 'Summarise the files.', ko: '파일을 요약해 줘.' }) : t({ en: 'Reading the files…', ko: '파일을 읽는 중입니다…' })}</Message>
     </div>
+  );
+}
+
+/* A tree rendered inside an open shadow root, as a web component renders its own (#460): the page's stylesheets are
+   copied into the root, as such an app loads the library's stylesheet both there and in the document (overlays open
+   in the document's <body>), and the tree has its own ThemeProvider, given the page's theme */
+function InShadow({ children }: { children: ReactNode }) {
+  const host = useRef<HTMLDivElement>(null), [box, setBox] = useState<HTMLElement | null>(null);
+  const theme = useTheme();
+  useEffect(() => {
+    const h = host.current!, root = h.shadowRoot ?? h.attachShadow({ mode: 'open' });
+    const b = document.createElement('div');
+    root.replaceChildren(...Array.from(document.querySelectorAll('link[rel="stylesheet"], style'), (n) => n.cloneNode(true)), b);
+    setBox(b);
+    return () => { root.replaceChildren(); setBox(null); };
+  }, []);
+  return <div ref={host} data-lab="shadow-root">{box && createPortal(<ThemeProvider theme={theme}>{children}</ThemeProvider>, box)}</div>;
+}
+function ShadowDemo() {
+  const t = useT();
+  const [menu, setMenu] = useState(false), [at, setAt] = useState<HTMLButtonElement | null>(null), [dlg, setDlg] = useState(false), [sent, setSent] = useState<string | null>(null);
+  const tabs = ['a', 'b', 'c'].map((v, i) => ({ value: v, label: t({ en: `Tab ${i + 1}`, ko: `탭 ${i + 1}` }), content: <Text>{t({ en: `Panel ${i + 1}`, ko: `패널 ${i + 1}` })}</Text> }));
+  return (
+    <Stack gap={4}>
+      <Tabs aria-label={t({ en: 'Tabs in a shadow root', ko: 'shadow root 안의 탭' })} activation="manual" items={tabs} />
+      <ChoiceList aria-label={t({ en: 'Route', ko: '경로' })} defaultValue="a" options={[{ value: 'a', label: t({ en: 'Fastest', ko: '가장 빠른 길' }) }, { value: 'b', label: t({ en: 'Shortest', ko: '가장 짧은 길' }) }, { value: 'c', label: t({ en: 'No tolls', ko: '유료 도로 없이' }) }]} />
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Button ref={setAt} variant="tinted" onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>{t({ en: 'Menu', ko: '메뉴' })}</Button>
+        <Menu open={menu} onClose={() => setMenu(false)} anchor={at} aria-label={t({ en: 'Actions', ko: '동작' })}>
+          <MenuItem>{t({ en: 'Copy', ko: '복사' })}</MenuItem><MenuItem>{t({ en: 'Paste', ko: '붙여넣기' })}</MenuItem><MenuItem>{t({ en: 'Delete', ko: '삭제' })}</MenuItem>
+        </Menu>
+        <Button variant="neutral" onClick={() => setDlg(true)}>{t({ en: 'Dialog', ko: '대화상자' })}</Button>
+        <Dialog open={dlg} onClose={() => setDlg(false)} title={t({ en: 'Opened from a shadow root', ko: 'shadow root에서 연 대화상자' })} actions={<Button variant="filled" onClick={() => setDlg(false)}>{t({ en: 'Close', ko: '닫기' })}</Button>}>{t({ en: 'Escape or Close gives focus back to the button that opened it.', ko: 'Esc나 닫기를 누르면 대화상자를 연 버튼으로 포커스가 돌아갑니다.' })}</Dialog>
+      </div>
+      <form data-lab="shadow-form" onSubmit={(e) => { e.preventDefault(); setSent(String(new FormData(e.currentTarget).get('count'))); }} style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <NumberField label={t({ en: 'Count', ko: '개수' })} name="count" defaultValue={1} />
+        <Button type="submit" variant="neutral">{t({ en: 'Submit', ko: '제출' })}</Button>
+        <Text tone="secondary" data-lab="shadow-sent">{sent === null ? '' : t({ en: `Submitted: ${sent}`, ko: `제출됨: ${sent}` })}</Text>
+      </form>
+    </Stack>
   );
 }
 
@@ -319,6 +360,11 @@ export function Lab() {
           <Button variant="neutral" onClick={() => setDlg(true)}>{t({ en: 'Dialog', ko: '대화상자' })}</Button>
           <Dialog open={dlg} onClose={() => setDlg(false)} title={t({ en: 'Rapid-press dialog', ko: '연타 대화상자' })} dismissible actions={<Button variant="filled" onClick={() => setDlg(false)}>{t({ en: 'Close', ko: '닫기' })}</Button>}>{t({ en: 'Content', ko: '내용' })}</Dialog>
         </Demo>
+      </Section>
+      <Section title={t({ en: 'Inside a shadow root', ko: 'shadow root 안에서' })} intro={<L
+        en="Rendered in an open shadow root, with the stylesheet loaded there and in the document. Arrow keys move focus within the tabs and the choice list, the menu and the dialog open in the document and return focus to the button that opened each, and submitting the form commits the number being typed. The automated checks (shadow-root.mjs) use it."
+        ko="열린 shadow root 안에 렌더링하고, 스타일시트는 그 안과 문서 양쪽에 넣었습니다. 방향키로 탭과 선택 목록 안에서 이동하고, 메뉴와 대화상자는 문서에 열렸다가 닫히면 이를 연 버튼으로 포커스를 돌려주며, 폼을 제출하면 입력 중인 숫자가 반영됩니다. 자동 검사(shadow-root.mjs)에서 이 데모를 사용합니다." />}>
+        <Demo><InShadow><ShadowDemo /></InShadow></Demo>
       </Section>
       <ListSection level={3} header={t({ en: 'End', ko: '끝' })}><Stack><Text tone="tertiary">—</Text></Stack></ListSection>
     </Page>

@@ -151,6 +151,129 @@ export function fade(el: HTMLElement, a: number, b: number, ms: number) {
 }
 
 /* ---------------------------------------------------------------- focus */
+/* Shadow roots. Inside an open shadow root, document.activeElement is the shadow host, and an event heard on the
+   document names the host as its target (retargeted). Each question is asked of the tree it is about:
+   - whether an element has the focus, or which item of a list does: that element's own root (activeIn, isFocused);
+   - where the focus goes back to (an opener), and where Tab steps from: the focused control itself, down through
+     open shadow roots (deepActive), not the host, which cannot take it;
+   - whether a node is in a layer, a trap or a panel: through the hosts it is inside (containsDeep), so a control
+     inside a custom element in a dialog is the dialog's.
+   Overlays open in <body>; only open shadow roots in the same document are followed. */
+type FocusRoot = Document | ShadowRoot;
+const isShadow = (n: Node | null | undefined): n is ShadowRoot => !!n && n.nodeType === 11 && !!(n as ShadowRoot).host && typeof (n as ShadowRoot).host === 'object';
+const rootOf = (n: Node): FocusRoot | null => { const r = n.getRootNode(); return r.nodeType === 9 || isShadow(r) ? r as FocusRoot : null; };
+/** The focused element as seen from `node`'s own tree: its shadow root's, or its document's (inside a shadow root,
+    document.activeElement is the host). Null for a node in neither (not in a document yet); without a node, the
+    document's. */
+export const activeIn = (node?: Node | null): Element | null => {
+  if (node) return rootOf(node)?.activeElement ?? null;
+  return typeof document === 'undefined' ? null : document.activeElement;
+};
+/** Whether `el` has the focus, asked of its own root. */
+export const isFocused = (el: Element | null | undefined): boolean => !!el && activeIn(el) === el;
+/** Whether the focus is on `el` or inside it (in its own tree, or in a shadow tree hosted there), asked of `el`'s own
+    root. */
+export const holdsFocus = (el: Element | null | undefined): boolean => { const a = el ? activeIn(el) : null; return !!a && el!.contains(a); };
+/** The focused element itself: from the document's, down through open shadow roots. */
+export function deepActive(doc: Document | undefined = typeof document === 'undefined' ? undefined : document): Element | null {
+  let a = doc?.activeElement ?? null;
+  while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+  return a;
+}
+const isNode = (t: unknown): t is Node => !!t && typeof (t as Node).nodeType === 'number';
+/** Internal to the React package. The element an event happened on, before an open shadow root retargeted it to its
+    host; while the event is being dispatched (after, the path is empty and only the retargeted target is left). */
+export const eventOrigin = (e: Event): EventTarget | null => (e.composedPath?.()[0] ?? e.target);
+/** Internal to the React package. Whether an event passed through `node` (at its target or on the way), across open
+    shadow roots; while it is being dispatched (after, by its retargeted target). */
+export const eventWithin = (e: Event, node: Node | null | undefined): boolean => {
+  if (!node) return false;
+  const path = e.composedPath?.();
+  if (path && path.length) return path.includes(node);
+  return isNode(e.target) && node.contains(e.target);
+};
+/** Internal to the React package. The first element on an event's path that matches `selector` (a control around
+    the press, across shadow roots), while it is being dispatched; after, from its retargeted target. */
+export const pathMatch = <T extends Element = Element>(e: Event, selector: string): T | null => {
+  const path = e.composedPath?.();
+  if (path && path.length) { for (const t of path) if (isNode(t) && t.nodeType === 1 && (t as Element).matches(selector)) return t as T; return null; }
+  return isNode(e.target) && e.target.nodeType === 1 ? (e.target as Element).closest<T>(selector as never) as T | null : null;
+};
+/** Internal to the React package. Whether `n` is `root`, inside it, or inside a shadow tree hosted inside it. */
+export const containsDeep = (root: Node, n: Node | null | undefined): boolean => {
+  for (let x: Node | null | undefined = n; x;) {
+    if (root.contains(x)) return true;
+    const r = x.getRootNode();
+    x = isShadow(r) ? r.host : null;
+  }
+  return false;
+};
+const within = containsDeep;
+/** Internal to the React package. The nearest element matching `selector` from `el` up, through the hosts of the
+    shadow roots it is in. */
+export const closestDeep = (el: Element | null | undefined, selector: string): Element | null => {
+  for (let x: Element | null | undefined = el; x;) {
+    const hit = x.closest(selector);
+    if (hit) return hit;
+    const r = x.getRootNode();
+    x = isShadow(r) ? r.host : null;
+  }
+  return null;
+};
+/** Internal to the React package. The element `el` is laid out in: the slot it is assigned to, else its parent, else,
+    at the top of a shadow tree, its host. */
+export const composedParent = (el: Element): Element | null => {
+  if (el.assignedSlot) return el.assignedSlot;
+  if (el.parentElement) return el.parentElement;
+  const r = el.parentNode;
+  return isShadow(r) ? r.host : null;
+};
+/** Internal to the React package. The nearest element matching `selector` from `el` up, as it is laid out: through
+    the slots it is assigned to and the hosts of the shadow roots it is in (see composedParent). */
+export const closestComposed = (el: Element | null | undefined, selector: string): Element | null => {
+  for (let x: Element | null | undefined = el; x; x = composedParent(x)) if (x.matches(selector)) return x;
+  return null;
+};
+/** Internal to the React package. The shadow roots `el` is laid out in, innermost first, through slots too (none in
+    the light DOM). */
+export const shadowRootsOf = (el: Element | null | undefined): ShadowRoot[] => {
+  const out: ShadowRoot[] = [];
+  for (let x: Element | null | undefined = el; x; x = composedParent(x)) {
+    const r = x.getRootNode();
+    if (isShadow(r) && !out.includes(r)) out.push(r);
+  }
+  return out;
+};
+/** Internal to the React package. Calls `on` with each element that takes the focus inside `root`, through open
+    shadow roots: a move between two controls inside one shadow root never reaches `root` (both ends are the host
+    there), so the shadow roots the focus has entered are listened to as well. Returns the way to stop. */
+export const hearFocusIn = (root: Node, on: (el: Element) => void): (() => void) => {
+  const heard = new Set<Node>(), seen = new WeakSet<Event>();
+  /* the shadow roots on the focus's way in, and only those: one left behind (a widget swapped out, or moved out of
+     `root`) is let go of */
+  const into = (t: Element) => {
+    const now = shadowRootsOf(t).filter((r) => r !== root && containsDeep(root, r.host));
+    for (const r of heard) if (!now.includes(r as ShadowRoot)) { r.removeEventListener('focusin', fn); heard.delete(r); }
+    for (const r of now) if (!heard.has(r)) { heard.add(r); r.addEventListener('focusin', fn); }
+  };
+  const fn = (e: Event) => {
+    const t = eventOrigin(e);
+    if (!isNode(t) || t.nodeType !== 1) return;
+    into(t as Element);
+    if (!containsDeep(root, t)) return;
+    /* heard twice (on a shadow root, then on `root`) for a move into it: once is enough */
+    if (seen.has(e)) return;
+    seen.add(e);
+    on(t as Element);
+  };
+  root.addEventListener('focusin', fn);
+  /* the focus already in a shadow root in `root`: its next move stays in there */
+  const d = deepActive();
+  if (d && d !== root && containsDeep(root, d)) into(d);
+  return () => { root.removeEventListener('focusin', fn); heard.forEach((r) => r.removeEventListener('focusin', fn)); heard.clear(); };
+};
+/* the focused control in `root`'s tree or in a shadow tree hosted there; else `root`'s own view of the focus */
+const focusedIn = (root: Node): Element | null => { const d = deepActive(); return d && containsDeep(root, d) ? d : activeIn(root); };
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 /* what Tab can reach: laid out, not visibility: hidden (a clipped-away panel), not inside [inert] (a closed accordion
    region), not taken out of the order with a negative tabindex (a native button too: the inactive tabs of a Tabs),
@@ -159,18 +282,48 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
    stays in the list wherever it is, so the step from it is found. */
 const shown = (el: HTMLElement) => (el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : getComputedStyle(el).visibility !== 'hidden');
 const isRadio = (el: Element): el is HTMLInputElement => el instanceof HTMLInputElement && el.type === 'radio' && !!el.name;
+/* the candidates in the order Tab visits them: the document's order, with a shadow host's tree (its slots filled
+   with what is assigned to them) in the host's place. The native query when nothing in `root` hosts a shadow tree */
+const hostsIn = (root: Element): boolean => {
+  if (root.shadowRoot) return true;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if ((n as Element).shadowRoot) return true;
+  return false;
+};
+const candidates = (root: Element, focused: Element | null): HTMLElement[] => {
+  if (!hostsIn(root)) return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE));
+  const out: HTMLElement[] = [];
+  const visit = (el: Element) => {
+    /* a host that hands the focus on (delegatesFocus) is no stop of its own: its controls are */
+    if (el.matches(FOCUSABLE) && !el.shadowRoot?.delegatesFocus) out.push(el as HTMLElement);
+    /* a host taken out of the order (a negative tabindex) takes its tree out with it; the focus put in there by a
+       script stays listed, so Tab steps on from it */
+    if (el.shadowRoot && el !== root && (el as HTMLElement).tabIndex < 0 && el.hasAttribute('tabindex')) {
+      if (focused && focused !== el && containsDeep(el, focused)) out.push(focused as HTMLElement);
+      return;
+    }
+    if (el.shadowRoot) walk(el.shadowRoot);
+    else if (el.localName === 'slot') { const got = (el as HTMLSlotElement).assignedElements({ flatten: true }); if (got.length) got.forEach(visit); else walk(el); }
+    else walk(el);
+  };
+  const walk = (n: ParentNode) => { for (let c = n.firstElementChild; c; c = c.nextElementSibling) visit(c); };
+  walk(root.shadowRoot ?? root);
+  return out;
+};
 export const focusables = (root: HTMLElement) => {
-  const a = document.activeElement;
-  const all = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => !el.closest('[inert]') && !el.matches(':disabled') && (el === a || (el.tabIndex >= 0 && el.offsetParent !== null && shown(el))));
-  /* each group's stop (a group is a name within a form), found in one pass */
-  const stops = new Map<HTMLFormElement | null, Map<string, HTMLInputElement>>();
+  const a = focusedIn(root);
+  const all = candidates(root, a).filter((el) => !closestDeep(el, '[inert]') && !el.matches(':disabled') && (el === a || (el.tabIndex >= 0 && el.offsetParent !== null && shown(el))));
+  /* each group's stop (a group is a name within a form, or, outside a form, within a tree: two shadow roots' groups of
+     one name are two groups), found in one pass */
+  const stops = new Map<Node, Map<string, HTMLInputElement>>();
+  const groupOf = (el: HTMLInputElement): Node => el.form ?? el.getRootNode();
   for (const el of all) {
     if (!isRadio(el)) continue;
-    const g = stops.get(el.form) ?? new Map<string, HTMLInputElement>(), cur = g.get(el.name);
-    stops.set(el.form, g);
+    const k = groupOf(el), g = stops.get(k) ?? new Map<string, HTMLInputElement>(), cur = g.get(el.name);
+    stops.set(k, g);
     if (!cur || (cur !== a && (el === a || (el.checked && !cur.checked)))) g.set(el.name, el);
   }
-  return all.filter((el) => !isRadio(el) || stops.get(el.form)?.get(el.name) === el);
+  return all.filter((el) => !isRadio(el) || stops.get(groupOf(el))?.get(el.name) === el);
 };
 /* Tab and Shift+Tab inside `root`, wrapping: from `from` to the next stop that takes focus (one that refuses it, a
    control disabled a moment ago, is passed over instead of holding focus where it was) */
@@ -184,7 +337,7 @@ function step(root: HTMLElement, from: Element | null, back: boolean) {
   for (let k = 1; k <= n; k++) {
     const c = list[(((start + (back ? -k : k)) % n) + n) % n];
     c.focus();
-    if (document.activeElement === c) return;
+    if (isFocused(c)) return;
   }
 }
 
@@ -200,6 +353,9 @@ type Shared = {
   shape: number;
   /** the control last pressed, for the focus to go back to (see `opener`), and whether that is being listened for */
   pressed: { el: HTMLElement; at: number } | null; listening: boolean;
+  /** whether the listener that reads the press across shadow roots is there (a later field: a copy of an earlier
+      version neither sets nor reads it) */
+  pressPath?: boolean;
   gone: WeakMap<HTMLElement, Layer>; following: Set<Layer>; traps: HTMLElement[]; entries: TrapEntry[]; stack: Layer[];
   nextRank: number; seq?: number; ranks: WeakMap<LayerOrder, number>; hostOrder: WeakMap<HTMLElement, LayerOrder>; orderedHosts: Set<HTMLElement>; closed: WeakSet<LayerOrder>;
   locked: boolean; savedPad: string; savedOverflow: string; holds: number; madeHidden: Set<HTMLElement>;
@@ -227,11 +383,14 @@ const S: Shared = (() => {
 /** Moves focus into `root` and keeps Tab inside it. Returns a release function that restores focus. */
 /* Safari does not focus a button that is clicked, so a layer opened by a click found the page itself focused (or the
    nearest focusable container around the button, such as a tab panel) and gave focus back there on close. The control
-   last pressed stands in for it (a moment ago, and still in the page). */
-if (typeof document !== 'undefined' && !S.listening) {
-  S.listening = true;
+   last pressed stands in for it (a moment ago, and still in the page).
+   The control is the first on the press's path, across shadow roots (the host would be the first outside them).
+   A copy of an earlier version may have put its own listener here (`listening`), which reads a press inside a
+   shadow root as its host: this one, added after it, runs after it and has the last word. */
+if (typeof document !== 'undefined' && !S.pressPath) {
+  S.listening = true; S.pressPath = true;
   document.addEventListener('pointerdown', (e) => {
-    const el = (e.target as Element | null)?.closest?.<HTMLElement>('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    const el = pathMatch<HTMLElement>(e, 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
     S.pressed = el ? { el, at: performance.now() } : null;
   }, true);
 }
@@ -242,28 +401,31 @@ const openerBelow = (root: HTMLElement, from?: Element | null): HTMLElement | nu
   const i = layerIndexOf(root);
   /* in this document and focusable (an SVG link too), outside `root` and below it */
   const ok = (e: Element | null | undefined): e is HTMLElement => !!e && e !== document.body && e.ownerDocument === document
-    && e.isConnected && !root.contains(e) && layerIndexOf(e) <= i && typeof (e as HTMLElement).focus === 'function';
+    && e.isConnected && !within(root, e) && layerIndexOf(e) <= i && typeof (e as HTMLElement).focus === 'function';
   /* named, but inside this root or a layer above it: not this opening's own (the focus held there), so none */
   if (from && from !== document.body && from.isConnected && !ok(from)) return null;
   const p = S.pressed;
   const recent = p && ok(p.el) && performance.now() - p.at < 3000 ? p.el : null;
   const f = ok(from) ? from : null;
-  if (f && !(recent && recent !== f && f.contains(recent))) return f;
+  if (f && !(recent && recent !== f && containsDeep(f, recent))) return f;
   return recent;
 };
 const opener = (root: HTMLElement, from?: Element | null): HTMLElement | null => {
-  let a = document.activeElement as HTMLElement | null;
+  /* the focused control itself (inside a shadow root, not its host), unless the focus is inside the overlay: a
+     custom element in it holding the focus counts as the overlay's */
+  const top = document.activeElement as HTMLElement | null;
+  let a = top && containsDeep(root, top) ? top : deepActive() as HTMLElement | null;
   /* a control inside the overlay has the focus (an `autoFocus` field took it as the overlay mounted, before its trap
      is set up), or nothing has: what the caller says had it before the overlay opened, if that is still there and
      outside it (#291) */
-  if (from !== undefined && (!a || a === document.body || root.contains(a))) {
+  if (from !== undefined && (!a || a === document.body || containsDeep(root, a))) {
     const f = from as HTMLElement | null;
-    a = f && f !== document.body && f.ownerDocument === document && f.isConnected && !root.contains(f) && typeof f.focus === 'function' ? f : null;
+    a = f && f !== document.body && f.ownerDocument === document && f.isConnected && !within(root, f) && typeof f.focus === 'function' ? f : null;
   }
   /* never a control inside the overlay */
   const p = S.pressed;
-  const recent = p && document.contains(p.el) && !root.contains(p.el) && performance.now() - p.at < 3000 ? p.el : null;
-  if (a && a !== document.body && !(recent && recent !== a && a.contains(recent))) return a;
+  const recent = p && p.el.isConnected && !within(root, p.el) && performance.now() - p.at < 3000 ? p.el : null;
+  if (a && a !== document.body && !(recent && recent !== a && containsDeep(a, recent))) return a;
   return recent ?? a;
 };
 
@@ -285,10 +447,10 @@ const following = S.following;
 function onward(h: HTMLElement | null, root?: HTMLElement): HTMLElement | null {
   const mine: Layer[] = [];
   try {
-    while (h && !(root && root.contains(h))) {
+    while (h && !(root && containsDeep(root, h))) {
       let l: Layer | undefined;
-      for (let e: HTMLElement | null = h; e && !l; e = e.parentElement) {
-        const g = gone.get(e);
+      for (let e: Element | null = h; e && !l; e = e.parentElement ?? (isShadow(e.parentNode) ? e.parentNode.host : null)) {
+        const g = gone.get(e as HTMLElement);
         if (g && (!stack.includes(g) || (g.paused && g.retired)) && !stack.some((x) => x.el === e && !x.paused)) l = g;
       }
       if (!l) break;
@@ -320,7 +482,7 @@ function homeOf(el: HTMLElement | null, root?: HTMLElement): { home: () => HTMLE
      the stack, as there is once it is opened again): `el` is still in the document while the overlay's exit runs,
      but about to go with the overlay (#290). Only an overlay whose element holds `el` (not one that merely shares its
      portal), and never for an `el` inside the trap's own root (a panel that stays, the focus back on its own field) */
-  const closed = () => !!upL && !!upL.el?.contains(el) && !(root && root.contains(el))
+  const closed = () => !!upL && !!(!!upL.el && containsDeep(upL.el, el)) && !(root && containsDeep(root, el))
     && !stack.some((l) => (l === upL || l.el === upL.el) && !l.paused);
   const home = () => (el && el.isConnected && !el.closest('[inert]') && !el.matches(':disabled') && !closed() ? el : onward(up?.() ?? null, root));
   /* down the chain of openers until one takes focus: the opener may be gone, and the one below it connected but
@@ -333,7 +495,7 @@ function homeOf(el: HTMLElement | null, root?: HTMLElement): { home: () => HTMLE
       seen.add(h);
       if (h === document.body) continue;   /* opened with nothing focused: no home to go back to */
       h.focus({ preventScroll: true });
-      if (document.activeElement === h) return true;
+      if (isFocused(h)) return true;
     }
     return false;
   };
@@ -361,7 +523,7 @@ const layerOfTrap = (root: HTMLElement): Layer | undefined => {
   for (let i = stack.length - 1; i >= 0; i--) if (stack[i].el === root) return stack[i];
   /* the nearest: the innermost element, whichever was pushed last */
   let best: Layer | undefined;
-  for (const l of stack) if (l.el?.contains(root) && (!best || best.el!.contains(l.el))) best = l;
+  for (const l of stack) if ((!!l.el && containsDeep(l.el, root)) && (!best || containsDeep(best.el!, l.el))) best = l;
   return best;
 };
 /* the top layer that hides the page under it (shown, inert, in a portal: what syncHidden hides behind) and was
@@ -372,7 +534,7 @@ const layerOfTrap = (root: HTMLElement): Layer | undefined => {
 function coverSince(before: WeakSet<Layer>, root: HTMLElement): Layer | null {
   for (let i = stack.length - 1; i >= 0; i--) {
     const l = stack[i];
-    if (!l.paused && l.inert && !before.has(l) && hostOf(l.el) && !l.el!.contains(root)) return l;
+    if (!l.paused && l.inert && !before.has(l) && hostOf(l.el) && !containsDeep(l.el!, root)) return l;
   }
   return null;
 }
@@ -382,7 +544,7 @@ function coverSince(before: WeakSet<Layer>, root: HTMLElement): Layer | null {
 function topCover(root: HTMLElement): Layer | null {
   for (let i = stack.length - 1; i >= 0; i--) {
     const l = stack[i];
-    if (!l.paused && l.inert && hostOf(l.el) && !root.contains(l.el!)) return l;
+    if (!l.paused && l.inert && hostOf(l.el) && !containsDeep(root, l.el!)) return l;
   }
   return null;
 }
@@ -416,7 +578,7 @@ export function modalCover(el: HTMLElement, except?: HTMLElement): HTMLElement |
    holds it, not one beside it in a shared portal; paused too, as hiding an overlay does not change where it was
    opened), else its portal's (no layer yet, or already removed) */
 function orderOf(el: HTMLElement): LayerOrder | undefined {
-  for (let i = stack.length - 1; i >= 0; i--) if (stack[i].el?.contains(el)) return stack[i].order;
+  for (let i = stack.length - 1; i >= 0; i--) if ((!!stack[i].el && containsDeep(stack[i].el!, el))) return stack[i].order;
   const h = hostOf(el);
   return h ? hostOrder.get(h) : undefined;
 }
@@ -445,8 +607,8 @@ function shownAround(o: LayerOrder | undefined): HTMLElement | null {
     (the dialog's effects first, so the focus is already in the dialog) takes this for where it was opened from: the
     dialog's opener, not the dialog's button (#104). */
 export function wayBackIn(el: Element, outer: HTMLElement): HTMLElement | null | undefined {
-  const inside = (l: Layer) => !!l.el && l.el !== outer && !outer.contains(l.el) && openedInside(l.el, outer);
-  const holder = [...stack].reverse().find((l) => inside(l) && l.el!.contains(el));
+  const inside = (l: Layer) => !!l.el && l.el !== outer && !containsDeep(outer, l.el) && openedInside(l.el, outer);
+  const holder = [...stack].reverse().find((l) => inside(l) && containsDeep(l.el!, el));
   if (!holder) return undefined;
   /* the way back it had of its own, before the traps around it (opened at once with it) took it over: theirs lead
      into each other, and the first of them out to where they were all opened from */
@@ -457,12 +619,12 @@ export function wayBackIn(el: Element, outer: HTMLElement): HTMLElement | null |
 const ROVING = '[tabindex="-1"]:not(:disabled):not([aria-disabled="true"])';
 const focusInto = (el: HTMLElement, start?: HTMLElement, skip?: HTMLElement): HTMLElement | null => {
   for (const c of [start, ...focusables(el), ...el.querySelectorAll<HTMLElement>(ROVING), el]) {
-    if (!c || skip?.contains(c)) continue;
+    if (!c || (!!skip && containsDeep(skip, c))) continue;
     if (c === el && !el.hasAttribute('tabindex')) el.tabIndex = -1;
     const was = document.activeElement;
     c.focus({ preventScroll: true });
+    if (isFocused(c)) return c;
     const a = document.activeElement as HTMLElement | null;
-    if (a === c) return c;
     if (a !== was && a && a !== document.body) return a;   /* moved on by a focus handler */
   }
   return null;
@@ -503,23 +665,24 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
   let before = new WeakSet(stack.filter((l) => !l.paused));
   /* a layer opened above this one from inside it falls back here when its opener is gone */
   const own = layerOf(root);
-  if (own && !own.back && own.el && (own.el === root || root.contains(own.el))) own.back = home;
+  if (own && !own.back && own.el && (own.el === root || containsDeep(root, own.el))) own.back = home;
   traps.push(root);
   /* where it was opened, read now: a root removed with its portal (unmounted) has none to read when released */
   const order = orderOf(root);
-  const firstOf = () => (initial && root.contains(initial) ? initial : null) ?? root.querySelector<HTMLElement>('[data-autofocus]') ?? focusables(root)[0] ?? root;
+  const firstOf = () => (initial && containsDeep(root, initial) ? initial : null) ?? root.querySelector<HTMLElement>('[data-autofocus]') ?? focusables(root)[0] ?? root;
   const first = firstOf();
   if (first === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
   /* focus `to`, or when it no longer takes it (disabled while hidden), the first control that does, else the panel;
      never one `blocked` rules out (under a modal) */
   const land = (to: HTMLElement, blocked?: (h: HTMLElement) => boolean, self = true): HTMLElement | null => {
-    for (const c of [to, ...focusables(root), root]) {
+    /* `to` first: the fallbacks are listed only when it refuses */
+    for (const c of (function* () { yield to; yield* focusables(root); yield root; })()) {
       if (blocked?.(c) || (!self && c === root)) continue;
       if (c === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
-      const was = document.activeElement;
+      const was = deepActive();
       c.focus({ preventScroll: true });
-      const a = document.activeElement as HTMLElement | null;
-      if (a === c) return c;
+      if (isFocused(c)) return c;
+      const a = deepActive() as HTMLElement | null;
       /* a focus handler moved it on (to a field of its own choosing, or into a menu it opened): that is where it went */
       if (a !== was && a && a !== document.body) return a;
     }
@@ -528,13 +691,13 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
   let released = false;
   let giveNow: Give = give;
   /* registered before anything is focused: a focus handler may set up a trap that looks for this one */
-  const entry = { root, first: firstOf, enter: (skip?: HTMLElement) => land(firstOf(), skip && ((c) => skip.contains(c)), false) ?? focusInto(root, undefined, skip), give: { get: () => giveNow, set: (g: Give) => { giveNow = g; } }, before: () => before };
+  const entry = { root, first: firstOf, enter: (skip?: HTMLElement) => land(firstOf(), skip && ((c) => containsDeep(skip, c)), false) ?? focusInto(root, undefined, skip), give: { get: () => giveNow, set: (g: Give) => { giveNow = g; } }, before: () => before };
   entries.push(entry);
   /* its first stop. One it chose itself (a mark, its first control) that refuses the focus (disabled for now) gives
      way to the next that takes it; an `initial` the caller passed is tried alone, as that caller goes on through its
      own ways in (a Drawer's body before its header) */
   if (!under) { if (first === initial) first.focus({ preventScroll: true }); else land(first); }
-  else if (above === 'modal' && now && now !== document.body && !root.contains(now) && layerIndexOf(now) < layerIndexOf(root)) {
+  else if (above === 'modal' && now && now !== document.body && !containsDeep(root, now) && layerIndexOf(now) < layerIndexOf(root)) {
     /* re-opened during its exit above a modal opened meanwhile, with an overlay still open inside it: the focus, left
        in that modal (now under this one, and hidden), goes to the top shown modal layer, the one Escape now closes:
        where its trap starts (an action sheet's Cancel), or its first control (a menu that only holds the scroll) */
@@ -550,13 +713,13 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     if (e.key !== 'Tab') return;
     /* move focus ourselves: WebKit's default Tab skips buttons, which would let focus escape the trap */
     e.preventDefault();
-    step(root, document.activeElement, e.shiftKey);
+    step(root, focusedIn(root), e.shiftKey);
   };
   root.addEventListener('keydown', onKey);
   /* the last element in the root that had the focus: shown again (resume), the focus goes back there (#104) */
-  let lastIn: HTMLElement | null = document.activeElement instanceof HTMLElement && document.activeElement !== root && root.contains(document.activeElement) ? document.activeElement : null;
-  const onFocusIn = (e: FocusEvent) => { if (e.target instanceof HTMLElement && e.target !== root) lastIn = e.target; };
-  root.addEventListener('focusin', onFocusIn);
+  const had = focusedIn(root);
+  let lastIn: HTMLElement | null = had instanceof HTMLElement && had !== root && containsDeep(root, had) ? had : null;
+  const unhear = hearFocusIn(root, (t) => { if (t instanceof HTMLElement && t !== root) lastIn = t; });
   if (above === 'focus') {
     /* the nearest trap above this one, among those opened inside it: it gives the focus here from now on (while this
        one is still set up), and this one gives it where that one would have */
@@ -600,20 +763,20 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     if (released) return;
     released = true;
     root.removeEventListener('keydown', onKey);
-    root.removeEventListener('focusin', onFocusIn);
+    unhear();
     const t = traps.lastIndexOf(root);
     if (t >= 0) traps.splice(t, 1);
     entries.splice(entries.indexOf(entry), 1);
     /* an opening let go as a new one of the same overlay begins (closeHidden): that one gives the focus its way */
     if (S.closingQuietly) return;
     const a = document.activeElement;
-    if (!(!a || root.contains(a) || a === document.body)) return;
+    if (!(!a || containsDeep(root, a) || a === document.body)) return;
     /* opened inside another overlay that is still shown (a popover open with a dialog inside it from the start, the
        dialog's effects first, so it took the page's control as its opener): its way back leads out of that overlay,
        so the focus goes into it instead, as an anchored panel's does (#104). Only for one without a trap of its own
        (a trap around it has already taken this one's way back over), and not when that one is under a modal */
     const outer = shownAround(order), h = outer && !traps.includes(outer) ? home() : null;
-    if (outer && !traps.includes(outer) && !(h && (outer.contains(h) || layerIndexOf(h) >= layerIndexOf(outer))) && !modalCover(outer, root) && focusInto(outer)) return;
+    if (outer && !traps.includes(outer) && !(h && (containsDeep(outer, h) || layerIndexOf(h) >= layerIndexOf(outer))) && !modalCover(outer, root) && focusInto(outer)) return;
     /* a modal shown since this trap began and hiding the page keeps the focus (#115). Either this trap was closed
        while hidden (Suspense, Activity) and the modal was shown meanwhile outside the hidden tree, or the modal was
        opened from inside this trap (an inline panel) and is still open. Focus already in or above that modal stays;
@@ -630,10 +793,10 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
         const now = document.activeElement;
         if (!t) return;
         /* already in it; but not in this closing root inside it, unless the cover itself is in there */
-        if (now && t.el!.contains(now) && (!root.contains(now) || root.contains(t.el!))) return;
-        if (now && now !== document.body && !root.contains(now) && layerIndexOf(now) >= stack.indexOf(t)) return;
+        if (now && containsDeep(t.el!, now) && (!containsDeep(root, now) || containsDeep(root, t.el!))) return;
+        if (now && now !== document.body && !containsDeep(root, now) && layerIndexOf(now) >= stack.indexOf(t)) return;
         /* entered again if a focus handler there shows another modal */
-        enter(t, root.contains(t.el!) ? undefined : root);
+        enter(t, containsDeep(root, t.el!) ? undefined : root);
       }
     };
     const since = coverSince(before, root), top = topCover(root);
@@ -650,7 +813,7 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     const at = () => stack.indexOf(cover);
     /* focus in or above the cover stays. While the focus is inside this closing root, that holds only when the
        cover's own element contains it (an inline panel), not when the two merely share a portal */
-    if (a && a !== document.body && (root.contains(a) ? cover.el!.contains(a) : layerIndexOf(a) >= at())) return;
+    if (a && a !== document.body && (containsDeep(root, a) ? containsDeep(cover.el!, a) : layerIndexOf(a) >= at())) return;
     giveNow((h) => layerIndexOf(h) < at());
     settle(cover);
   };
@@ -660,14 +823,14 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
        layer opened above this one (a menu from this dialog, shown again first) */
     resume() {
       const a = document.activeElement, mine = layerOf(root)?.el;
-      if (a && a !== document.body && (root.contains(a) || (mine && inLayerAbove(mine, a)))) return null;
+      if (a && a !== document.body && (containsDeep(root, a) || (mine && inLayerAbove(mine, a)))) return null;
       /* a modal opened above it meanwhile (outside what was hidden) keeps the focus: this one is under it */
       const mineL = layerOfTrap(root), i = mineL ? stack.indexOf(mineL) : -1;
       if (i >= 0 && stack.slice(i + 1).some((l) => !l.paused && l.modal)) return null;
       /* the control that had the focus last, if it is still there and can take it; what it holds may have changed
          while hidden: a control gone or disabled gives way to the first, and with nothing to focus left, the panel
          itself takes it */
-      const back = lastIn && root.contains(lastIn) && !lastIn.closest('[inert]') && !lastIn.matches(':disabled') ? lastIn : null;
+      const back = lastIn && containsDeep(root, lastIn) && !closestDeep(lastIn, '[inert]') && !lastIn.matches(':disabled') ? lastIn : null;
       return land(back ?? firstOf());
     },
   });
@@ -679,7 +842,7 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     past its edge on to its anchor, and so on down to a trap). Returns false when nothing took it: the browser's
     own Tab moves on from `from`. */
 export function tabFrom(from: HTMLElement, back = false): boolean {
-  for (let i = traps.length - 1; i >= 0; i--) if (traps[i].contains(from) && !layerOfTrap(traps[i])?.paused) { step(traps[i], from, back); return true; }
+  for (let i = traps.length - 1; i >= 0; i--) if (containsDeep(traps[i], from) && !layerOfTrap(traps[i])?.paused) { step(traps[i], from, back); return true; }
   return layerOf(from)?.tab?.(from, back) ?? false;
 }
 
@@ -790,12 +953,12 @@ function placeHosts(entering?: HTMLElement | null) {
 const canMoveBefore = () => typeof (Element.prototype as { moveBefore?: unknown }).moveBefore === 'function';
 /* moveBefore (where there is one) keeps an <iframe>'s document, media playing, animations and transitions running */
 function move(h: HTMLElement, before: Node | null) {
-  const a = document.activeElement as HTMLElement | null, had = a && h.contains(a) ? a : null;
+  const a = deepActive() as HTMLElement | null, had = a && containsDeep(h, a) ? a : null;
   const parent = h.parentNode as (ParentNode & Node & { moveBefore?: (n: Node, c: Node | null) => void }) | null;
   if (!parent) return;
   try { if (canMoveBefore()) { parent.moveBefore!(h, before); return; } } catch { /* not movable so: insert */ }
   parent.insertBefore(h, before);
-  if (had && document.activeElement !== had) had.focus({ preventScroll: true });
+  if (had && !isFocused(had)) had.focus({ preventScroll: true });
 }
 
 /* the index of the layer that holds `node`: the top one whose element holds it, else (a scrim beside the panel in its
@@ -803,8 +966,8 @@ function move(h: HTMLElement, before: Node | null) {
    user's own #overlays) are told apart. */
 function layerIndexOf(node: Node): number {
   /* a paused layer (its overlay hidden for now) holds nothing: a node in a portal it shares belongs to a shown one */
-  for (let i = stack.length - 1; i >= 0; i--) if (!stack[i].paused && stack[i].el?.contains(node)) return i;
-  for (let i = stack.length - 1; i >= 0; i--) { const e = stack[i].el, h = e && hostOf(e); if (!stack[i].paused && h && h.contains(node)) return i; }
+  for (let i = stack.length - 1; i >= 0; i--) if (!stack[i].paused && (!!stack[i].el && containsDeep(stack[i].el!, node))) return i;
+  for (let i = stack.length - 1; i >= 0; i--) { const e = stack[i].el, h = e && hostOf(e); if (!stack[i].paused && h && containsDeep(h, node)) return i; }
   return -1;
 }
 const layerOf = (node: Node): Layer | undefined => stack[layerIndexOf(node)];
@@ -935,7 +1098,7 @@ export function withPress<T>(el: HTMLElement, f: () => T): T {
     closing that overlay, which then has no way up to it (#435). */
 export function overlayAround(node: Node): HTMLElement | null {
   /* the top shown layer whose element holds it: not one that only shares its portal */
-  for (let i = stack.length - 1; i >= 0; i--) { const l = stack[i]; if (!l.paused && l.el?.contains(node)) return l.el; }
+  for (let i = stack.length - 1; i >= 0; i--) { const l = stack[i]; if (!l.paused && (!!l.el && containsDeep(l.el, node))) return l.el; }
   return null;
 }
 /** Internal to the React package. The overlay `panel` was closed while hidden (`on`), or opened again while still
@@ -944,7 +1107,7 @@ export function overlayAround(node: Node): HTMLElement | null {
 export function retireHidden(panel: HTMLElement, on: boolean) {
   for (const l of stack) {
     /* its own registrations (the panel, or a part inside it), never an overlay around it, which stays open */
-    if (!l.paused || !l.el || !(l.el === panel || panel.contains(l.el))) continue;
+    if (!l.paused || !l.el || !(l.el === panel || containsDeep(panel, l.el))) continue;
     if (on) {
       const had = gone.get(l.el);
       l.retired = true;

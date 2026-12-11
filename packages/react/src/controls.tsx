@@ -4,7 +4,7 @@ import {
   type KeyboardEvent, type MouseEvent, type MouseEventHandler, type ReactElement, type ReactNode, type Ref, type RefObject, type SVGProps, type TextareaHTMLAttributes,
 } from 'react';
 import { createContext } from './context';
-import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing } from '@satin-glass/core';
+import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing, shadowRootsOf } from '@satin-glass/core';
 import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
 import { useFormField } from './form-field';
 import { chain, cx, InTooltip, mergeRefs, useMergedRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
@@ -1007,8 +1007,11 @@ export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextA
       clearTimeout(timer);
       timer = setTimeout(() => { const now = inputRef.current; if (now) { setFilled(Boolean(now.value)); remeasure(); } });
     };
-    document.addEventListener('reset', reset, true);
-    return () => { document.removeEventListener('reset', reset, true); clearTimeout(timer); };
+    /* heard on the document, and on the shadow root the field is in: a reset does not leave it */
+    const at: EventTarget[] = [document];
+    if (inputRef.current) at.push(...shadowRootsOf(inputRef.current).slice(0, 1));
+    at.forEach((r) => r.addEventListener('reset', reset, true));
+    return () => { at.forEach((r) => r.removeEventListener('reset', reset, true)); clearTimeout(timer); };
   }, [remeasure]);
   const clear = () => {
     const el = inputRef.current;

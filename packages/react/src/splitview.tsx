@@ -4,7 +4,7 @@
    switch follows the SplitView's width, not the window's, and moves nothing: no slide, the layout reflows. A pane can
    hold another SplitView, split again as deep as the app likes. */
 import { createContext, forwardRef, useContext, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { drag } from '@satin-glass/core';
+import { drag, holdsFocus, isFocused } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { Sheet } from './overlays';
 import { Drawer } from './drawer';
@@ -182,9 +182,9 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
     const now = width < breakAt.current, s = state.current;
     if (s.measured && now === s.narrow) return;
     if (s.measured) {
-      const at = document.activeElement;
-      if (!now && s.open && (panel.current?.contains(at) || owns.current === 'sheet')) refocus.current = 'side';
-      else if (now && at && (aside.current?.contains(at) || handle.current === at || owns.current === 'side')) refocus.current = 'main';
+      /* each part asked in its own tree (the sheet is in <body>, the panes may be in a shadow root) */
+      if (!now && s.open && (holdsFocus(panel.current) || owns.current === 'sheet')) refocus.current = 'side';
+      else if (now && (holdsFocus(aside.current) || isFocused(handle.current) || owns.current === 'side')) refocus.current = 'main';
       /* growing past the breakpoint closes the sheet, once: a modal never appears on its own from a resize */
       if (!now && s.open) ask(false);
     } else if (now && defaultOpen && openProp === undefined) setInner(true);
