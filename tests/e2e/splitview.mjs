@@ -208,11 +208,21 @@ for (const [place, side] of [['끝', 'end'], ['시작', 'start'], ['아래', 'bo
   for (let i = 0; i < 3; i++) { await h.click(); await p.waitForTimeout(100); sizes.push(Math.round((await geo(p)).sideBox.width)); }
   const g = await geo(p);
   ok('a press steps through the largest, the smallest and the app’s size', sizes[0] === g.aria[2] && sizes[1] === g.aria[1] && sizes[2] === 280, JSON.stringify([sizes, g.aria]));
-  await h.focus(); await p.keyboard.press('ArrowLeft');
-  await p.evaluate((sel) => { document.querySelector(`${sel} .sg-splitview`).parentElement.style.width = '500px'; }, DEMO);
-  await p.waitForTimeout(200);
-  const f = await p.evaluate(() => { const a = document.activeElement; return { cls: a.className, ring: getComputedStyle(a).outlineStyle }; });
-  ok('narrowing from the keyboard moves the focus to the main pane and shows it', /sg-splitview__main/.test(f.cls) && f.ring !== 'none', JSON.stringify(f));
+  /* the handle holds the clicks' focus: narrowing moves it to the main pane without a ring */
+  const box = (w) => p.evaluate(([sel, w]) => { const b = document.querySelector(`${sel} .sg-splitview`).parentElement, was = b.style.width; b.style.width = w; return was; }, [DEMO, w]);
+  const handleIs = (state) => h.waitFor({ state, timeout: 3000 });
+  const focused = () => p.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { cls: a.className, ring: cs.outlineStyle, w: parseFloat(cs.outlineWidth) }; });
+  const wide = await box('500px'); await handleIs('detached');
+  const m = await focused();
+  ok('narrowing after a pointer moves the focus to the main pane without a ring', /sg-splitview__main/.test(m.cls) && m.ring === 'none', JSON.stringify(m));
+  await box(wide); await handleIs('visible');
+  /* reached by Tab, as a keyboard user does: in Firefox the clicks' focus above stays a pointer's when ArrowLeft follows */
+  await h.focus(); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab');
+  const keyed = await h.evaluate((e) => e === document.activeElement && e.matches(':focus-visible'));
+  await p.keyboard.press('ArrowLeft');
+  await box('500px'); await handleIs('detached');
+  const f = await focused();
+  ok('narrowing from the keyboard moves the focus to the main pane and shows it', keyed && /sg-splitview__main/.test(f.cls) && f.ring !== 'none' && f.w > 0, JSON.stringify({ keyed, ...f }));
   await p.context().close();
 }
 
