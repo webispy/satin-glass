@@ -13,6 +13,20 @@
   "sideEffects": [
     "*.css"
   ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "foundation": ["./dist/foundation.d.ts"],
+      "controls": ["./dist/controls.d.ts"],
+      "layout": ["./dist/layout.d.ts"],
+      "navigation": ["./dist/navigation.d.ts"],
+      "selection": ["./dist/selection.d.ts"],
+      "overlays": ["./dist/overlays.d.ts"],
+      "feedback": ["./dist/feedback.d.ts"],
+      "data": ["./dist/data.d.ts"]
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
