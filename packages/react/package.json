@@ -69,7 +69,7 @@
     "NOTICE"
   ],
   "scripts": {
-    "build": "tsup && node scripts/copy-css.mjs",
+    "build": "tsup && node scripts/build-entries.mjs && node scripts/copy-css.mjs",
     "typecheck": "tsc --noEmit -p . --incremental --tsBuildInfoFile .cache/typecheck.tsbuildinfo",
     "test": "vitest run",
     "test:react18": "vitest run -c vitest.react18.config.ts"

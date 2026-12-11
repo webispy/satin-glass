@@ -19,6 +19,8 @@ import { Wheel, WheelGroup } from './wheel';
 import { messagesFor, useLocaleOf } from './messages';
 import { onPanelTab, useAnchored } from './overlay-hooks';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from './icons';
+import { toISODate } from './iso-date';
+export { toISODate };
 
 /* ---------------------------------------------------------------- date helpers (local days)
    A date is a local day: the helpers build it at local noon. Given an instant instead (new Date('…T00:00:00Z')), it
@@ -35,15 +37,6 @@ const addMonths = (d: Date, n: number) => {
 const monthKey = (d: Date) => d.getFullYear() * 12 + d.getMonth();
 const fromMonthKey = (k: number) => day(Math.floor(k / 12), k - Math.floor(k / 12) * 12, 1);
 const sameMonth = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
-/* yyyy-mm-dd, the year in four digits (0042); outside 0–9999, a sign and six digits (-000001: 2 BC), as in ISO 8601's
-   expanded years and in what Date parses */
-const isoYear = (y: number) => (y >= 0 && y <= 9999 ? String(y).padStart(4, '0') : `${y < 0 ? '-' : '+'}${String(Math.abs(y)).padStart(6, '0')}`);
-/** A day as an ISO 8601 date, "2026-12-06", in local time (unlike Date#toISOString, which uses UTC): the value
-    DatePicker writes to its hidden form field.
-    @param d the day; its time of day is ignored
-    @returns a 'YYYY-MM-DD' string; years outside 0–9999 have a sign and six digits ('-000001'), as ISO 8601 expanded
-    years do */
-export const toISODate = (d: Date) => `${isoYear(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /* ---------------------------------------------------------------- today
    The browser's own day, in its own time zone, moving on at midnight while a calendar is shown. Unknown (null) on the
