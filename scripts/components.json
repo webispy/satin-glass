@@ -3920,7 +3920,7 @@
    ]
   },
   "MediaViewer": {
-   "src": "media.tsx:64-558",
+   "src": "media.tsx:67-561",
    "category": "layout",
    "uses": [
     "ChevronLeftIcon",
@@ -11348,28 +11348,28 @@
   "media.tsx": [
    {
     "name": "GAP,MAX_ZOOM,DOUBLE_TAP_ZOOM",
-    "lines": "56",
+    "lines": "59",
     "owners": [
      "MediaViewer"
     ]
    },
    {
     "name": "OWN",
-    "lines": "59-61",
+    "lines": "62-64",
     "owners": [
      "MediaViewer"
     ]
    },
    {
     "name": "fadeOwn",
-    "lines": "62-63",
+    "lines": "65-66",
     "owners": [
      "MediaViewer"
     ]
    },
    {
     "name": "MediaViewer",
-    "lines": "64-558",
+    "lines": "67-561",
     "owners": [
      "MediaViewer"
     ]

@@ -3,7 +3,7 @@
    Every finger-driven value runs on springs that keep their velocity (core Spring), on transform and opacity
    only. Reduced motion: opening, closing and paging by button or key fade; finger-driven motion still follows
    the finger and settles without overshoot. */
-import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributeReferrerPolicy, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timing, easing } from '@satin-glass/core';
 import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect } from './utils';
 import { Portal, useTheme } from './foundation';
@@ -28,6 +28,9 @@ export type MediaItem = {
   width?: number;
   /** natural height, with `width` */
   height?: number;
+  /** the referrer policy for the request for `src`, as on an `<img>`: 'no-referrer' sends no Referer header
+      (default: the page's policy) */
+  referrerPolicy?: HTMLAttributeReferrerPolicy;
   /** draws the item in place of an image from `src` */
   render?: () => ReactNode;
 };
@@ -529,7 +532,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
                   <div className="sg-media__dismiss">
                     <div className="sg-media__frame" style={{ width: fw, height: fh }}>
                       {it.render ? it.render() : (
-                        <img src={it.src} alt={it.alt} lang={it.lang} draggable={false}
+                        <img src={it.src} alt={it.alt} lang={it.lang} referrerPolicy={it.referrerPolicy} draggable={false}
                           onLoad={(e) => { const im = e.currentTarget, k = it.src; if (!(it.width && it.height) && im.naturalWidth && k !== undefined && !sizes.current.has(k)) { sizes.current.set(k, [im.naturalWidth, im.naturalHeight]); setSized((v) => v + 1); } }} />
                       )}
                     </div>
