@@ -258,6 +258,16 @@ describe.each<V>(['1.0', '0.9'])('protocol v%s', (v) => {
       expect(screen.getAllByText('Day').length).toBeGreaterThan(0);
       expect(container.textContent).not.toMatch(/Time/);
     });
+    /* a single picker carries the agent's description itself, after its own ids (help, error, required); a pair's
+       group carries it (#452) */
+    it.each([['date', {}], ['time', { enableDate: false, enableTime: true }]] as const)('reads the agent\'s description on a single %s picker', (_, flags) => {
+      const { feed } = mount();
+      feed(create(v), data(v, {}), components(v, [{ id: 'root', component: 'DateTimeInput', label: 'When', value: path(v, '/when'), ...flags,
+        [v === '1.0' ? '@accessibility' : 'accessibility']: { description: 'The day the room is free' } }]));
+      const field = screen.getByRole('button', { name: /When/ });
+      const ids = (field.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+      expect(ids.map((id) => document.getElementById(id)?.textContent)).toContain('The day the room is free');
+    });
     it('formats the pickers in the session language, not the page\'s', () => {
       const { feed, container } = mount({ locale: 'en' }, 'ko');
       feed(create(v), data(v, { when: '2025-07-15T19:00:00' }), components(v, [{ id: 'root', component: 'DateTimeInput', label: 'When', enableDate: true, enableTime: true, value: path(v, '/when') }]));
