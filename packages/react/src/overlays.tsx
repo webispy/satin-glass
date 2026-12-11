@@ -3,7 +3,7 @@ import {
   type ButtonHTMLAttributes, type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { createContext } from './context';
-import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing } from '@satin-glass/core';
+import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
 import { chain, cx, mergeRefs, plainTone, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -298,7 +298,7 @@ function menuKeys(e: KeyboardEvent<HTMLElement>) {
   /* not a key from a menu opened inside this one: it bubbles here through its portal, and has moved its own focus */
   if (!e.currentTarget.contains(e.target as Node)) return;
   const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('.sg-menu__item:not([aria-disabled="true"])'));
-  const i = items.indexOf(document.activeElement as HTMLElement);
+  const i = items.indexOf(activeIn(e.currentTarget) as HTMLElement);
   let n = -1;
   if (e.key === 'ArrowDown') n = (i + 1) % items.length;
   else if (e.key === 'ArrowUp') n = (i - 1 + items.length) % items.length;
@@ -349,7 +349,7 @@ export type MenuProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'
    took (a text area that indents), nor one from a list opened inside it */
 function onTab(e: KeyboardEvent<HTMLElement>) {
   if (e.key !== 'Tab' || e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
-  if (tabFrom(document.activeElement as HTMLElement, e.shiftKey)) e.preventDefault();
+  if (tabFrom(deepActive() as HTMLElement, e.shiftKey)) e.preventDefault();
 }
 
 export const Menu = /* @__PURE__ */ forwardRef<HTMLDivElement, MenuProps>(function Menu({ open, onClose, anchor, placement = 'bottom-start', children, className, lockScroll, onKeyDown, ...rest }, ref) {
@@ -453,7 +453,7 @@ export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionShee
   /* arrows move between the rows like a menu (Tab still works); Home / End go to the ends */
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const rows = Array.from(box.current?.querySelectorAll<HTMLButtonElement>('.sg-actionsheet__action:not(:disabled)') ?? []);
-    const i = rows.indexOf(document.activeElement as HTMLButtonElement);
+    const i = rows.indexOf(activeIn(box.current) as HTMLButtonElement);
     const t = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? (i < 0 ? rows.length - 1 : i - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : null;
     if (t === null || !rows.length) return;
     e.preventDefault(); rows[(t + rows.length) % rows.length].focus();
@@ -766,6 +766,14 @@ export const useToast = () => useContext(ToastCtx);
    one, WCAG 2.2.1), and where to give the focus back when it leaves with the focus in it */
 type ToasterCtx = { held: boolean; giveBack: () => void; announce: (alert: boolean, words: string) => () => void; leaving: (id: number) => void; drawn: Set<number> };
 
+/* the element the focus last left, as itself: a focus event names the one it came from (relatedTarget) as seen from
+   the toasts, which for a control inside a shadow root is its host, and the host cannot take the focus back */
+let lastLeft: EventTarget | null = null, leftHeard = 0;
+const onLeft = (e: Event) => { lastLeft = eventOrigin(e); };
+const hearLeft = () => {
+  if (leftHeard++ === 0 && typeof document !== 'undefined') document.addEventListener('focusout', onLeft, true);
+  return () => { if (--leftHeard === 0) { document.removeEventListener('focusout', onLeft, true); lastLeft = null; } };
+};
 export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'role'> & {
   children?: ReactNode;
   /** the edge the toasts appear at, and swipe towards to dismiss */
@@ -820,13 +828,14 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
   const [hover, setHover] = useState(false), [focusIn, setFocusIn] = useState(false);
   /* where the focus came from into the toasts: it goes back there when the toast that holds it leaves */
   const from = useRef<HTMLElement | null>(null);
+  useEffect(hearLeft, []);
   const giveBack = useCallback(() => {
     const f = from.current;
     from.current = null;
     /* not one a newer modal has since covered (the layer stack hides what is under it): the top modal panel then */
-    const covered = (e: Element) => !!e.closest('[inert], [aria-hidden="true"]');
+    const covered = (e: Element) => !!closestDeep(e, '[inert], [aria-hidden="true"]');   /* through the hosts it is in */
     if (f?.isConnected && !covered(f) && (canFocus(f) || f.hasAttribute('tabindex'))) f.focus({ preventScroll: true });
-    if (f && document.activeElement === f) return;
+    if (f && isFocused(f)) return;
     const top = [...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')].reverse().find((m) => !covered(m));
     top?.focus({ preventScroll: true });
   }, []);
@@ -856,7 +865,7 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
         {/* the pause on hover and focus always runs, followed by the app's handlers */}
         <div ref={regionRef} {...rest} className={cx('sg-toaster', position === 'bottom' && 'sg-toaster--bottom', className)} role="region" aria-label={ariaLabel?.trim() ? ariaLabel : words.notifications}
           onPointerEnter={(e) => { if (e.pointerType !== 'touch') setHover(true); onPointerEnter?.(e); }} onPointerLeave={(e) => { setHover(false); onPointerLeave?.(e); }}
-          onFocus={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) { from.current = e.relatedTarget as HTMLElement | null; setFocusIn(true); } onFocus?.(e); }}
+          onFocus={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) { const rel = e.relatedTarget as HTMLElement | null, deep = lastLeft as HTMLElement | null; from.current = rel && deep && deep !== rel && containsDeep(rel, deep) ? deep : rel; setFocusIn(true); } onFocus?.(e); }}
           onBlur={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false); onBlur?.(e); }}>
           {items.map((t) => (t.queued ? null : <ToastView key={t.id} t={t} edge={position} toaster={ctx} onDone={() => remove(t.id)} />))}
         </div>

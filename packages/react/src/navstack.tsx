@@ -7,7 +7,7 @@
    to the row that opened it on pop. */
 import { forwardRef, useCallback, useContext, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { createContext } from './context';
-import { animate, drag, fade, prefersReducedMotion, springTiming, timing } from '@satin-glass/core';
+import { animate, drag, fade, prefersReducedMotion, springTiming, timing, deepActive, containsDeep } from '@satin-glass/core';
 import { cx, mergeRefs, stackSeeds, useIsoLayoutEffect } from './utils';
 import { AppBar, type AppBarProps } from './layout';
 import { emptySlot } from './badge-slot';
@@ -101,7 +101,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
   const push = useCallback((node: ReactNode) => {
     if (busy.current) return;
     busy.current = true;
-    const from = document.activeElement;
+    const from = deepActive();   /* the control itself, inside a shadow root too: where the focus goes back */
     setEntries((e) => [...e, { key: ++keySeq.current, node, from }]);
     setMove({ dir: 'push', top: st.current.entries.length + 1 });
   }, []);
@@ -156,7 +156,8 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
     const r = refocus.current; if (!r) return;
     refocus.current = null;
     /* the row that opened the page (Safari does not focus a clicked button: then the page's title) */
-    if (r.el instanceof HTMLElement && layer(r.page)?.contains(r.el)) r.el.focus({ preventScroll: true }); else focusTitle(r.page);
+    const at = layer(r.page);
+    if (r.el instanceof HTMLElement && at && containsDeep(at, r.el)) r.el.focus({ preventScroll: true }); else focusTitle(r.page);
   }, [entries.length]);
 
   /* push: run the slide once the new page is in the DOM */

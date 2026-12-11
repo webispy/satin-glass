@@ -3,7 +3,7 @@ import {
   cloneElement, forwardRef, isValidElement, useEffect, useMemo, useRef, useState,
   type CSSProperties, type HTMLAttributes, type ReactElement, type ReactNode, type Ref,
 } from 'react';
-import { animate, dirOf, easing, fade, focusables, place, prefersReducedMotion, pushLayer, type Placement, timing } from '@satin-glass/core';
+import { animate, dirOf, easing, fade, focusables, place, prefersReducedMotion, pushLayer, type Placement, timing, holdsFocus, closestDeep, containsDeep, deepActive } from '@satin-glass/core';
 import { cx, InTooltip, mergeRefs, refOf, useIsoLayoutEffect, usePresence, useStableId } from './utils';
 import { Portal } from './foundation';
 import { useMessages } from './messages';
@@ -160,10 +160,19 @@ const TONE_ICON = { info: <InfoIcon />, success: <SuccessIcon />, warning: <Aler
    before it, within the modal layer it is in (if any), else that layer's panel, so it is not dropped to the page;
    onDismiss, called after, may move it elsewhere */
 function giveFocus(d: HTMLElement) {
-  if (!d.contains(document.activeElement)) return;
-  const modal = d.closest<HTMLElement>('[aria-modal="true"]');
-  const all = focusables(modal ?? document.body).filter((e) => !d.contains(e));
-  const next = all.find((e) => d.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) ?? all.reverse().find((e) => d.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_PRECEDING);
+  if (!holdsFocus(d)) return;
+  const modal = closestDeep(d, '[aria-modal="true"]') as HTMLElement | null;
+  /* the stops in the order Tab visits them, through shadow roots (the banner's own, and controls in custom elements
+     around it), with the focused control among them: the banner's place in that order is where it is */
+  const all = focusables(modal ?? document.body);
+  /* the focused control's place; the focus on something Tab does not stop on: the banner's first stop's */
+  let at = all.indexOf(deepActive() as HTMLElement);
+  if (at < 0) at = all.findIndex((e) => containsDeep(d, e));
+  const out = (e: HTMLElement) => !containsDeep(d, e);
+  const rest = all.filter(out);
+  /* (no stop of the banner's left either: placed by the document's order) */
+  const next = at >= 0 ? all.slice(at + 1).find(out) ?? all.slice(0, at).reverse().find(out)
+    : rest.find((e) => d.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) ?? rest.reverse().find((e) => d.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_PRECEDING);
   (next ?? modal)?.focus();
 }
 const CLOSE = { response: 0.26, damping: 1 };

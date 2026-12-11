@@ -37,7 +37,8 @@ export function A2uiButton(r: Rendered<{ child?: string; variant?: keyof typeof 
     if (!attempt) return;
     const list = targets.current;
     targets.current = [];
-    for (const t of list) { t.focus(); if (document.activeElement === t) return; }
+    /* asked of its own root: inside a shadow root, document.activeElement is the host */
+    for (const t of list) { t.focus(); if ((t.getRootNode() as Document | ShadowRoot).activeElement === t) return; }
     self.current?.focus();
   }, [attempt]);   // eslint-disable-line react-hooks/exhaustive-deps
   const refuse = () => {
@@ -191,7 +192,7 @@ export function A2uiChoicePicker(r: Rendered<{ label?: unknown; variant?: string
     const p = probe.current;
     const cut = !!p && [...p.querySelectorAll<HTMLElement>('.sg-segmented__label')].some((e) => e.scrollWidth > e.clientWidth + 1);
     const next = candidate && agentMatch.current && !!p && fitsRail({ rail: p.offsetWidth, available: room()?.clientWidth ?? 0, cut });
-    setSegment((was) => { if (was !== next && host.current?.contains(document.activeElement)) refocus.current = true; return next; });
+    setSegment((was) => { const h = host.current; if (was !== next && h && h.contains((h.getRootNode() as Document | ShadowRoot).activeElement)) refocus.current = true; return next; });
   };
   /* the agent's match is read again when the value is not the one this picker wrote, and whenever the options change
      (a press on the chosen option writes the same value, so nothing comes back to clear `mine`) */

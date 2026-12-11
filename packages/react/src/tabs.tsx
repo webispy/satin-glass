@@ -8,7 +8,7 @@
    sight on a phone (benchmark families, report sections). A drop cannot travel between lines, so the chosen pill
    wears the raised face itself (the chosen value is raised, 8.1) and the change is a short paint, with the press. */
 import { forwardRef, useDeferredValue, useRef, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref, type RefObject } from 'react';
-import { animate, fade, prefersReducedMotion, timing } from '@satin-glass/core';
+import { animate, fade, prefersReducedMotion, timing, activeIn } from '@satin-glass/core';
 import { cx, tabStop, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { Badge } from './controls';
 import { BadgeSlot } from './badge-slot';
@@ -130,7 +130,7 @@ export const Tabs = /* @__PURE__ */ forwardRef(function Tabs<T extends string = 
   const enabled = items.map((it, i) => (it.disabled ? -1 : i)).filter((i) => i >= 0);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(':scope > [data-sg-item]'));
-    const at = tabs.indexOf(document.activeElement as HTMLElement);
+    const at = tabs.indexOf(activeIn(e.currentTarget) as HTMLElement);   /* its own root: in a shadow root, document.activeElement is the host */
     const k = e.key;
     let next = -1;
     /* right to left, the next tab is to the left (#62) */

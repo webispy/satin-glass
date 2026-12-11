@@ -16,7 +16,7 @@ import {
   Children, Component, Fragment, forwardRef, isValidElement, memo, useEffect, useMemo, useRef, useState,
   type ChangeEvent, type ClipboardEvent, type CompositionEvent, type CSSProperties, type DragEvent, type FocusEvent, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
-import { createOverflowStrip, easing, glide, motionFor, prefersReducedMotion, springTiming, timing, type OverflowStrip } from '@satin-glass/core';
+import { createOverflowStrip, easing, glide, motionFor, prefersReducedMotion, springTiming, timing, type OverflowStrip, activeIn } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { Button, IconButton, Spinner, TextField, type TextAreaFieldProps } from './controls';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
@@ -955,7 +955,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     if (!rowShown || !r || !l) return;
     const s = rowStrip.current = createOverflowStrip(r, () => rowItems(l));
     /* the control itself (a slot's wrapper can hold several, wider than the row), not the row's item */
-    const focused = () => { const a = l.ownerDocument.activeElement; return a instanceof HTMLElement && a !== l && l.contains(a) ? a : undefined; };
+    const focused = () => { const a = activeIn(l); return a instanceof HTMLElement && a !== l && l.contains(a) ? a : undefined; };
     const open = () => l.querySelector<HTMLElement>('[aria-expanded="true"]') ?? undefined;
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { s.refresh(); s.reveal(focused() ?? open(), false); }) : null;
     ro?.observe(r); ro?.observe(l);

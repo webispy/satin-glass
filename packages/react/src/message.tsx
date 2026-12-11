@@ -10,6 +10,7 @@ import { Button, IconButton } from './controls';
 import { CheckIcon, ErrorIcon } from './icons';
 import { useMessages } from './messages';
 import { CopyGlyph, CopyStatus, ManualCopy, focusIn, useCopy } from './copy';
+import { isFocused } from '@satin-glass/core';
 
 type MessageWords = { you?: string; assistant?: string; system?: string; sending?: string; notSent?: string; retry?: string; actions?: string };
 
@@ -119,7 +120,7 @@ export const Message = /* @__PURE__ */ forwardRef<HTMLElement, MessageProps>(fun
   const retryRef = useCallback((node: HTMLButtonElement | null) => {
     if (node) { retryEl.current = node; retryHadFocus.current = false; return; }
     const el = retryEl.current;
-    retryHadFocus.current = Boolean(el && el.ownerDocument.activeElement === el);
+    retryHadFocus.current = isFocused(el);
     retryEl.current = null;
   }, []);
   useIsoLayoutEffect(() => {

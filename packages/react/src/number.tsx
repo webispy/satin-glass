@@ -7,6 +7,7 @@ import { flushSync } from 'react-dom';
 import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { numberSyntax, plain, shift, stepFrom, type NumberFormatOptions } from './number-format';
+import { isFocused, shadowRootsOf } from '@satin-glass/core';
 
 export type { NumberFormatOptions } from './number-format';
 
@@ -141,7 +142,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     if (!t) return;
     /* focused before hydration: editing from now on (any text typed is the edit); already left with new text: it is
        committed, as leaving would have */
-    if (document.activeElement === t) { editLocale.current = localeNow; setFocused(true); if (t.value !== text) setDraft(t.value); }
+    if (isFocused(t)) { editLocale.current = localeNow; setFocused(true); if (t.value !== text) setDraft(t.value); }
     else if (t.value !== text) commit(t.value);
   });
 
@@ -193,7 +194,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     let acc = 0;
     const onWheel = (e: WheelEvent) => {
       const w = wheelRef.current;
-      if (!w.on || composingRef.current || e.ctrlKey || document.activeElement !== t || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      if (!w.on || composingRef.current || e.ctrlKey || !isFocused(t) || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
       const px = e.deltaMode === 0 ? e.deltaY : Math.sign(e.deltaY) * 100;
       const dir = px < 0 ? 1 : -1;
       if (w.can(dir) === undefined) { acc = 0; return; }
@@ -226,7 +227,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
        empty), the submit stops here, before the app's handler, as the browser's own check would have */
     const submit = (e: Event) => {
       const f = t.form;
-      if (e.target !== f || !f || document.activeElement !== t || composingRef.current) return;
+      if (e.target !== f || !f || !isFocused(t) || composingRef.current) return;
       flushSync(() => commitRef.current(t.value));
       /* the form's own opt-outs (noValidate, a "save draft" button's formNoValidate) are kept; reported once */
       const submitter = (e as SubmitEvent).submitter as HTMLButtonElement | HTMLInputElement | null;
@@ -239,9 +240,10 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
       const id = setTimeout(() => { timers.delete(id); if (e.defaultPrevented) return; setDraft(null); setBad(null); say(''); if (!controlled) setInner(defaultRef.current); });
       timers.add(id);
     };
-    document.addEventListener('submit', submit, true);
-    document.addEventListener('reset', reset, true);
-    return () => { document.removeEventListener('submit', submit, true); document.removeEventListener('reset', reset, true); timers.forEach(clearTimeout); };
+    /* heard on the document, and on the shadow root the field is in: a form's submit and reset do not leave it */
+    const at: EventTarget[] = [document, ...shadowRootsOf(t).slice(0, 1)];
+    at.forEach((r) => { r.addEventListener('submit', submit, true); r.addEventListener('reset', reset, true); });
+    return () => { at.forEach((r) => { r.removeEventListener('submit', submit, true); r.removeEventListener('reset', reset, true); }); timers.forEach(clearTimeout); };
   }, [controlled]);
   const commitRef = useRef(commit); commitRef.current = commit;
   const defaultRef = useRef(defaultValue); defaultRef.current = defaultValue;

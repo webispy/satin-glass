@@ -9,6 +9,7 @@ import { chain, cx, mergeRefs, useMergedRefs, useControllable, useIsoLayoutEffec
 import { useFormField } from './form-field';
 import { CheckIcon } from './icons';
 import { BadgeSlot, emptySlot } from './badge-slot';
+import { activeIn } from '@satin-glass/core';
 
 /* ================================================================================================ Checkbox */
 export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size' | 'onChange' | 'checked' | 'defaultChecked'> & {
@@ -184,7 +185,7 @@ export const ChoiceList = /* @__PURE__ */ forwardRef(function ChoiceList<T exten
   const tabStop = current >= 0 && !options[current].disabled ? current : enabled[0];
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const rows = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[data-sg-choice]'));
-    const at = rows.indexOf(document.activeElement as HTMLElement);
+    const at = rows.indexOf(activeIn(e.currentTarget) as HTMLElement);   /* its own root: in a shadow root, document.activeElement is the host */
     const dir = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
     let next = -1;
     if (dir) {

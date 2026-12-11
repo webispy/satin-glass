@@ -26,6 +26,7 @@ import { useLocaleOf, useMessages } from './messages';
 import { languageOf } from './words';
 import { CopyStatus, focusIn, type CopyState } from './copy';
 import { cellText, field, headerTextOf, isEmpty, record, shownColumns, sortRows } from './table-text';
+import { holdsFocus, isFocused } from '@satin-glass/core';
 export { tableToCSV, type TableCSVOptions } from './table-text';
 
 /** a sort's direction: ascending or descending */
@@ -286,7 +287,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
         if (!b) return;
         const moved = Math.abs(b.scrollTop - lastTop.current);
         lastTop.current = b.scrollTop;
-        if (moved < b.clientHeight / 2 || b.contains(document.activeElement)) return;
+        if (moved < b.clientHeight / 2 || holdsFocus(b)) return;
         if (typeof matchMedia === 'function' && matchMedia('(forced-colors: active)').matches) return;
         setFlinging(true);
         clearTimeout(settle.current);
@@ -625,7 +626,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
           const t = e.target as HTMLElement, to = e.relatedTarget as Node | null;
           if (to && e.currentTarget.contains(to)) return;
           want.current = null;   /* a cell asked for by a key, not yet rendered, must not pull focus back later */
-          queueMicrotask(() => { if (focused.current === t && t.isConnected && document.activeElement !== t) focused.current = null; });
+          queueMicrotask(() => { if (focused.current === t && t.isConnected && !isFocused(t)) focused.current = null; });
         }}
         onFocus={(e) => { if (flinging) endFling(); focused.current = e.target as HTMLElement; const el = (e.target as HTMLElement).closest<HTMLElement>('[data-r]'); if (el) { const r = +el.dataset.r!, c = +el.dataset.c!; if (r !== cell.r || c !== cell.c) setCell({ r, c }); } }}>
         <colgroup>{widths.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>

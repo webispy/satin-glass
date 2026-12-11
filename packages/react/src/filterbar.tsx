@@ -7,6 +7,7 @@ import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributes, 
 import { cx, mergeRefs } from './utils';
 import { Button } from './controls';
 import { useMessages } from './messages';
+import { isFocused } from '@satin-glass/core';
 
 export type FilterBarProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
   children: ReactNode;
@@ -35,7 +36,7 @@ export const FilterBar = /* @__PURE__ */ forwardRef<HTMLDivElement, FilterBarPro
     for (const el of Array.from(all)) {
       if (el.matches(':disabled') || el.tabIndex < 0 || el.closest('[hidden], [inert]')) continue;
       el.focus();
-      if (document.activeElement === el) break;
+      if (isFocused(el)) break;
     }
   }, [refocus]);
   return (
