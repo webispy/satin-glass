@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ThemeProvider } from '@satin-glass/react';
 import { A2uiProvider, A2uiSurfaces, useA2ui } from '../src';
 import type { A2uiReport } from '../src';
@@ -68,9 +68,10 @@ describe.each<V>(['1.0', '0.9'])('protocol v%s', (v) => {
     await act(async () => { fireEvent.click(save); await Promise.resolve(); });
     await tick();
     expect(sent.filter((m) => (m as { action?: unknown }).action)).toHaveLength(0);
-    const why = screen.getByText('Fix the name first.');
+    /* the reason is a message of parts, each in its language (#453), held by the element that describes the button */
+    const why = document.getElementById(save.getAttribute('aria-describedby') ?? '')!;
+    expect(why.textContent).toBe('Fix the name first.');
     expect(why.closest('.sg-visually-hidden')).toBeNull();
-    expect(save.getAttribute('aria-describedby')).toBe(why.id);
     expect(screen.getByText('Use at least 3 characters.')).toBeTruthy();
     expect(field.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(field);
@@ -80,7 +81,94 @@ describe.each<V>(['1.0', '0.9'])('protocol v%s', (v) => {
     fireEvent.change(field, { target: { value: 'abcd' } });
     expect(screen.queryByText('Fix the name first.')).toBeNull();
     fireEvent.change(field, { target: { value: 'a' } });
-    expect(screen.getByText('Fix the name first.').closest('.sg-visually-hidden')).not.toBeNull();
+    const again = document.getElementById(save.getAttribute('aria-describedby') ?? '')!;
+    expect(again.textContent).toBe('Fix the name first.');
+    expect(again.closest('.sg-visually-hidden')).not.toBeNull();
+  });
+
+  /* a message joins the agent's checks to the session's words: each part is read in its own language, the agent's
+     text in the agent's and the session's words in the session's (#453) */
+  it('reads each part of a refused press\'s message in its own language', async () => {
+    let session: ReturnType<typeof useA2ui> | undefined;
+    function App() { const a2ui = useA2ui({ locale: 'ko' }); session = a2ui; return <A2uiSurfaces a2ui={a2ui} lang="ja" />; }
+    render(<ThemeProvider><App /></ThemeProvider>);
+    act(() => { session!.process(form(v)); });
+    const save = screen.getByRole('button', { name: 'Save' });
+    await act(async () => { fireEvent.click(save); await Promise.resolve(); });
+    await tick();
+    const live = save.parentElement!.querySelector<HTMLElement>('[aria-live="polite"]')!;
+    const parts = [...live.querySelectorAll('span[lang], span:not([lang])')].filter((x) => !x.querySelector('span')).map((x) => [x.textContent, x.closest('[lang]')?.getAttribute('lang')]);
+    expect(parts).toEqual([['Fix the name first.', 'ja'], ['확인할 항목이 1개 있습니다.', 'ko']]);
+    /* the field's error is the agent's, in the agent's language */
+    expect(screen.getByText('Use at least 3 characters.').closest('[lang]')?.getAttribute('lang')).toBe('ja');
+  });
+
+  /* a single picker's own wrapper carries the session's language (for its formats): the agent's message under it
+     carries the page's itself, as no agent language is set here (#453) */
+  it('reads an agent\'s message on a single picker in the page\'s language, not the session\'s', async () => {
+    const { feed } = mount({ locale: 'ko' }, 'en');
+    feed(create(v), data(v, {}), components(v, [{ id: 'root', component: 'DateTimeInput', label: 'When', value: path(v, '/when'),
+      ...checks(v, [{ condition: call(v, 'required', { value: path(v, '/when') }), message: 'Pick a day' }]) }]));
+    const field = screen.getByRole('button', { name: /When/ });
+    act(() => field.focus());
+    fireEvent.blur(field);
+    await tick();
+    expect(screen.getByText('Pick a day').closest('[lang]')?.getAttribute('lang')).toBe('en');
+  });
+  /* the page's language is read from the surfaces' region as the message is drawn: an ancestor's lang changed without
+     a render of the surface counts (#453) */
+  it('reads the page\'s language as the message is shown, not as the surface last rendered', async () => {
+    const { feed, container } = mount({ locale: 'ko' }, 'en');
+    feed(create(v), data(v, {}), components(v, [{ id: 'root', component: 'DateTimeInput', label: 'When', value: path(v, '/when'),
+      ...checks(v, [{ condition: call(v, 'required', { value: path(v, '/when') }), message: 'Pick a day' }]) }]));
+    container.querySelector<HTMLElement>('[lang="en"]')!.lang = 'ja';
+    const field = screen.getByRole('button', { name: /When/ });
+    act(() => field.focus());
+    fireEvent.blur(field);
+    await tick();
+    expect(screen.getByText('Pick a day').closest('[lang]')?.getAttribute('lang')).toBe('ja');
+  });
+  /* with no word to say why (the app's fix word and the check's message both left empty), the button has no empty
+     description */
+  it('gives a blocked button no empty reason', () => {
+    const { feed } = mount({ words: { fix: '' } });
+    feed(create(v), data(v, { name: '' }), components(v, [
+      { id: 'root', component: 'Button', child: 't', ...checks(v, [{ condition: call(v, 'length', { value: path(v, '/name'), min: 3 }), message: '' }]), action: { event: { name: 'go' } } },
+      { id: 't', component: 'Text', text: 'Go' },
+    ]));
+    expect(screen.getByRole('button', { name: 'Go' }).hasAttribute('aria-describedby')).toBe(false);
+  });
+  /* the surfaces' language changed while a message shows: the message carries the new one (#453) */
+  it('gives a shown message the surfaces\' new language', async () => {
+    let session: ReturnType<typeof useA2ui> | undefined, setLang: (l: string) => void = () => {};
+    function App() { const a2ui = useA2ui({ locale: 'ko' }); session = a2ui; const [l, set] = useState('ja'); setLang = set; return <A2uiSurfaces a2ui={a2ui} lang={l} />; }
+    render(<ThemeProvider><App /></ThemeProvider>);
+    act(() => { session!.process(form(v)); });
+    const save = screen.getByRole('button', { name: 'Save' });
+    await act(async () => { fireEvent.click(save); await Promise.resolve(); });
+    await tick();
+    const reason = () => document.getElementById(save.getAttribute('aria-describedby') ?? '')!.querySelector('[data-agent]')!;
+    expect(reason().getAttribute('lang')).toBe('ja');
+    act(() => setLang('de'));
+    expect(reason().getAttribute('lang')).toBe('de');
+  });
+  /* with no reason to say, a refused press still says how many fields need attention */
+  it('says the number of fields to fix on a refused press with no reason', async () => {
+    const { feed } = mount({ words: { fix: '' } });
+    feed(create(v), data(v, { name: '' }), components(v, [
+      { id: 'root', component: 'Column', children: ['name', 'go'] },
+      { id: 'name', component: 'TextField', label: 'Name', value: path(v, '/name'), ...checks(v, [{ condition: call(v, 'length', { value: path(v, '/name'), min: 3 }), message: 'Too short' }]) },
+      { id: 'go', component: 'Button', child: 't', ...checks(v, [{ condition: call(v, 'length', { value: path(v, '/name'), min: 3 }), message: '' }]), action: { event: { name: 'go' } } },
+      { id: 't', component: 'Text', text: 'Go' },
+    ]));
+    const go = screen.getByRole('button', { name: 'Go' });
+    await act(async () => { fireEvent.click(go); await Promise.resolve(); });
+    await tick();
+    expect(go.parentElement!.querySelector('[aria-live="polite"]')?.textContent).toBe('1 field needs attention.');
+    /* passing, then failing again: nothing is said until the next press */
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'abcd' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'a' } });
+    expect(go.parentElement!.querySelector('[aria-live="polite"]')?.textContent).toBe('');
   });
 
   /* each refused press is said: the reason was already the button's description, and the focus may not move, so a

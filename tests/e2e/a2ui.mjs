@@ -527,13 +527,14 @@ for (const query of ['', '?rm=1']) {
   for (const how of ['pointer', 'keyboard']) {
     await openExample(p, 'login form');
     const signIn = screen(p).getByRole('button', { name: 'Sign in', exact: true });
-    const why = screen(p).getByText('Please fix errors before signing in', { exact: true });
-    const quiet = await why.evaluate((e) => !!e.closest('.sg-visually-hidden'));
+    /* the reason, as the element that describes the button (its text is in parts, each in its language: #453) */
+    const why = (look) => signIn.evaluate((b, look) => { const e = (b.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)).find((x) => x?.textContent === 'Please fix errors before signing in'); return !!e && (look === 'quiet' ? !!e.closest('.sg-visually-hidden') : !e.closest('.sg-visually-hidden') && e.getBoundingClientRect().height > 0); }, look);
+    const quiet = await why('quiet');
     const linked = await signIn.evaluate((b) => (b.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent).join(' '));
     if (how === 'pointer') { const r = await rect(signIn); await p.mouse.click(r.l + r.w / 2, r.t + r.h / 2); } else { await signIn.focus(); await p.keyboard.press('Enter'); }
     await p.waitForTimeout(400);
     const after = await p.evaluate(() => ({ focus: document.activeElement?.id ? document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent : document.activeElement?.tagName }));
-    const shown = await why.evaluate((e) => !e.closest('.sg-visually-hidden') && e.getBoundingClientRect().height > 0);
+    const shown = await why('shown');
     const errors = await screen(p).getByText('Email is required', { exact: false }).count();
     /* and says it, with how many fields need attention, in the live region beside the button */
     const said = await signIn.evaluate((b) => b.parentElement.querySelector('[aria-live="polite"]')?.textContent ?? '');
