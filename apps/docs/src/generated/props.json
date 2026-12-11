@@ -59,29 +59,6 @@
    }
   ]
  },
- "createTheme": {
-  "kind": "function",
-  "category": "foundation",
-  "description": "Builds a complete Theme from the settings given: required settings left out follow the system ('system' for mode, contrast, reduced transparency and reduced motion), with the pointer light on. Optional settings left unset (`motion`, `grooves`, `locale`…) stay unset, so a ThemeProvider inherits them from an outer one.",
-  "signatures": [
-   {
-    "code": "createTheme(t: Partial<Theme> = {}): Theme",
-    "params": [
-     {
-      "name": "t",
-      "type": "Partial<Theme>",
-      "required": false,
-      "default": "{}",
-      "description": "The settings to apply; any left out take the defaults above."
-     }
-    ],
-    "returns": {
-     "type": "Theme",
-     "description": "The theme, for a ThemeProvider's `theme`."
-    }
-   }
-  ]
- },
  "MotionScope": {
   "kind": "component",
   "category": "foundation",
@@ -131,6 +108,29 @@
     "returns": {
      "type": "Dispatch<SetStateAction<HTMLElement | null>>",
      "description": "A callback ref: pass it as the element's `ref`."
+    }
+   }
+  ]
+ },
+ "createTheme": {
+  "kind": "function",
+  "category": "foundation",
+  "description": "Builds a complete Theme from the settings given: required settings left out follow the system ('system' for mode, contrast, reduced transparency and reduced motion), with the pointer light on. Optional settings left unset (`motion`, `grooves`, `locale`…) stay unset, so a ThemeProvider inherits them from an outer one.",
+  "signatures": [
+   {
+    "code": "createTheme(t: Partial<Theme> = {}): Theme",
+    "params": [
+     {
+      "name": "t",
+      "type": "Partial<Theme>",
+      "required": false,
+      "default": "{}",
+      "description": "The settings to apply; any left out take the defaults above."
+     }
+    ],
+    "returns": {
+     "type": "Theme",
+     "description": "The theme, for a ThemeProvider's `theme`."
     }
    }
   ]
@@ -4810,6 +4810,36 @@
    "RefAttributes"
   ]
  },
+ "toTimeString": {
+  "kind": "function",
+  "category": "selection",
+  "description": "\"HH:mm\" (24 h) from hours and minutes: the value TimeWheel and TimePicker take and give.",
+  "signatures": [
+   {
+    "code": "toTimeString(h: number, m: number): string",
+    "params": [
+     {
+      "name": "h",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "The hour, 0–23."
+     },
+     {
+      "name": "m",
+      "type": "number",
+      "required": true,
+      "default": null,
+      "description": "The minute, 0–59."
+     }
+    ],
+    "returns": {
+     "type": "string",
+     "description": "The time with each part zero-padded, e.g. '07:05'."
+    }
+   }
+  ]
+ },
  "Wheel": {
   "kind": "component",
   "category": "selection",
@@ -4943,36 +4973,6 @@
    "DOMAttributes",
    "HTMLAttributes",
    "RefAttributes"
-  ]
- },
- "toTimeString": {
-  "kind": "function",
-  "category": "selection",
-  "description": "\"HH:mm\" (24 h) from hours and minutes: the value TimeWheel and TimePicker take and give.",
-  "signatures": [
-   {
-    "code": "toTimeString(h: number, m: number): string",
-    "params": [
-     {
-      "name": "h",
-      "type": "number",
-      "required": true,
-      "default": null,
-      "description": "The hour, 0–23."
-     },
-     {
-      "name": "m",
-      "type": "number",
-      "required": true,
-      "default": null,
-      "description": "The minute, 0–59."
-     }
-    ],
-    "returns": {
-     "type": "string",
-     "description": "The time with each part zero-padded, e.g. '07:05'."
-    }
-   }
   ]
  },
  "TimeWheel": {
@@ -10997,6 +10997,78 @@
   "category": "feedback",
   "of": "Thinking"
  },
+ "TableCSVOptions": {
+  "kind": "type",
+  "category": "data",
+  "description": "What tableToCSV writes.",
+  "generics": "<T>",
+  "props": [
+   {
+    "name": "hiddenColumns",
+    "type": "readonly string[]",
+    "required": false,
+    "default": null,
+    "description": "Keys of columns left out, as in the table's `hiddenColumns`."
+   },
+   {
+    "name": "sort",
+    "type": "SortState",
+    "required": false,
+    "default": null,
+    "description": "The table's sort (default: the rows' own order); a sort by a hidden column is ignored, as in the table."
+   },
+   {
+    "name": "manualSort",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Treats the rows as already sorted (by a server, say), so `sort` is not applied (default: false)."
+   },
+   {
+    "name": "pinnedRows",
+    "type": "readonly T[]",
+    "required": false,
+    "default": null,
+    "description": "The pinned summary rows, written before the data in their order, as the table shows them."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "BCP 47 locale for sorting text, and passed to each column's `textValue` (default: 'en-US')."
+   },
+   {
+    "name": "separator",
+    "type": "\",\" | \";\" | \"\\t\"",
+    "required": false,
+    "default": null,
+    "description": "The delimiter between fields (default: ','); ';' for spreadsheets set to a decimal comma (numbers are still written with a decimal point), '\\t' for tab-separated text."
+   },
+   {
+    "name": "header",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Writes the column headers first (default: true)."
+   },
+   {
+    "name": "bom",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Starts with a byte order mark, for spreadsheets that otherwise misread UTF-8 (default: false)."
+   },
+   {
+    "name": "escapeFormulas",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Puts an apostrophe before text a spreadsheet would run as a formula (starting with =, +, - or an at sign) to guard against CSV injection; a best effort, not a guarantee for every spreadsheet. Numbers are left as they are. Turn it off for exact text between programs (default: true)."
+   }
+  ],
+  "inherits": []
+ },
  "SortDir": {
   "kind": "alias",
   "category": "data",
@@ -11141,78 +11213,6 @@
   "kind": "props",
   "category": "data",
   "of": "DataTable"
- },
- "TableCSVOptions": {
-  "kind": "type",
-  "category": "data",
-  "description": "What tableToCSV writes.",
-  "generics": "<T>",
-  "props": [
-   {
-    "name": "hiddenColumns",
-    "type": "readonly string[]",
-    "required": false,
-    "default": null,
-    "description": "Keys of columns left out, as in the table's `hiddenColumns`."
-   },
-   {
-    "name": "sort",
-    "type": "SortState",
-    "required": false,
-    "default": null,
-    "description": "The table's sort (default: the rows' own order); a sort by a hidden column is ignored, as in the table."
-   },
-   {
-    "name": "manualSort",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Treats the rows as already sorted (by a server, say), so `sort` is not applied (default: false)."
-   },
-   {
-    "name": "pinnedRows",
-    "type": "readonly T[]",
-    "required": false,
-    "default": null,
-    "description": "The pinned summary rows, written before the data in their order, as the table shows them."
-   },
-   {
-    "name": "locale",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "BCP 47 locale for sorting text, and passed to each column's `textValue` (default: 'en-US')."
-   },
-   {
-    "name": "separator",
-    "type": "\",\" | \";\" | \"\\t\"",
-    "required": false,
-    "default": null,
-    "description": "The delimiter between fields (default: ','); ';' for spreadsheets set to a decimal comma (numbers are still written with a decimal point), '\\t' for tab-separated text."
-   },
-   {
-    "name": "header",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Writes the column headers first (default: true)."
-   },
-   {
-    "name": "bom",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Starts with a byte order mark, for spreadsheets that otherwise misread UTF-8 (default: false)."
-   },
-   {
-    "name": "escapeFormulas",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Puts an apostrophe before text a spreadsheet would run as a formula (starting with =, +, - or an at sign) to guard against CSV injection; a best effort, not a guarantee for every spreadsheet. Numbers are left as they are. Turn it off for exact text between programs (default: true)."
-   }
-  ],
-  "inherits": []
  },
  "ColumnChooserProps": {
   "kind": "props",

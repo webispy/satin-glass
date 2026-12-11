@@ -43,6 +43,8 @@ import { ThemeProvider, createTheme, Button } from '@satin-glass/react';
 
 The language is `en-US` unless the theme sets one: `createTheme({ locale: 'ko-KR' })` sets it once for dates, times, numbers, table sorting and the words components write themselves. Formats follow any locale; built-in words come in English and Korean (other languages get English).
 
+In React Server Components (the Next.js App Router, for example), the components are client components: a server component can render them and pass them data, but not functions. The plain functions, such as `createTheme`, `tableToCSV`, `niceTicks` and `pageWindow`, are not client-only, so a server component can import and call them from the root or from a category path.
+
 ### By category
 
 Components and styles are split into categories with the same names. Import everything from the root (`@satin-glass/react`) or from a category path. Bundlers drop unused JS either way, so the result is the same size; the category paths make it easy to pair components with the stylesheets they need.

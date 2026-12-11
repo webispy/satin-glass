@@ -8,6 +8,8 @@ import { PortalOrder, SharedPortalOrder } from './portal-order';
 import type { TextStyle } from '@satin-glass/tokens';
 import { glassClass } from './glass-class';
 import { cx, LangCtx, mergeRefs, useMergedRefs, plainTone, useClient } from './utils';
+import { createTheme } from './theme';
+export { createTheme };
 
 /* ================================================================================================ Theme */
 /** light or dark colours, or 'system' to follow the device (prefers-color-scheme) */
@@ -64,15 +66,6 @@ export type ResolvedTheme = Theme & {
   /** the language in effect: this theme's `locale`, else an outer ThemeProvider's, else 'en-US' */
   locale: string;
 };
-
-/** Builds a complete Theme from the settings given: required settings left out follow the system ('system' for mode,
-    contrast, reduced transparency and reduced motion), with the pointer light on. Optional settings left unset
-    (`motion`, `grooves`, `locale`…) stay unset, so a ThemeProvider inherits them from an outer one.
-    @param t the settings to apply; any left out take the defaults above
-    @returns the theme, for a ThemeProvider's `theme` */
-export function createTheme(t: Partial<Theme> = {}): Theme {
-  return { mode: 'system', contrast: 'system', reduceTransparency: 'system', reduceMotion: 'system', light: true, ...t };
-}
 
 const ThemeCtx = /* @__PURE__ */ createContext<ResolvedTheme>({ ...createTheme(), scheme: 'light', name: 'light', reducedTransparency: false, reducedMotion: false, grooves: 'inset', locale: 'en-US' });
 /** The theme in effect: the nearest ThemeProvider's, with its 'system' settings resolved. Outside any ThemeProvider,

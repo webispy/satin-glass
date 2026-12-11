@@ -49,6 +49,7 @@ export function parse(path, text = read(path)) {
   const defaults = [];   /* names given by `export default Name` */
   const typeDecls = {};   /* a type alias or interface -> the type names it uses */
   const decls = [];     /* { names, exported, ranges:[[a,b]], refs, provides, classes } */
+  const reexports = [];   /* { alias, from, name }: exported here, declared in another module */
   const line = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1;
   /* from the first line of the comments above it (they belong to it), to its end */
   const range = (st) => { const full = st.getFullStart(), skip = text.slice(full).search(/\S/); return [line(full + Math.max(0, skip)), line(st.end)]; };
@@ -74,7 +75,16 @@ export function parse(path, text = read(path)) {
       typeDecls[st.name.text] = t.typeRefs;
       continue;
     }
-    if (ts.isExportDeclaration(st)) continue;
+    /* `export { x } from './file'`, or `export { x }` of an imported x: x is exported here, declared there */
+    if (ts.isExportDeclaration(st)) {
+      if (!st.isTypeOnly && st.exportClause && ts.isNamedExports(st.exportClause)) for (const e of st.exportClause.elements) {
+        if (e.isTypeOnly) continue;
+        const local = (e.propertyName ?? e.name).text;
+        const from = st.moduleSpecifier ? { from: st.moduleSpecifier.text, name: local } : imports[local];
+        if (from) reexports.push({ alias: e.name.text, ...from });
+      }
+      continue;
+    }
     /* `export default Name`: the default import is that declaration */
     if (ts.isExportAssignment(st) && !st.isExportEquals && ts.isIdentifier(st.expression)) { defaults.push(st.expression.text); continue; }
     let names = [];
@@ -135,7 +145,7 @@ export function parse(path, text = read(path)) {
     };
     ts.forEachChild(node, visit);
   }
-  return { imports, importRanges, typeRanges, typeDecls, commentLines, defaults, decls };
+  return { imports, importRanges, typeRanges, typeDecls, commentLines, defaults, decls, reexports };
 }
 const lines = (ranges) => ranges.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(',');
 
@@ -148,7 +158,13 @@ export function manifest() {
   const resolve = (mod, name) => {
     const local = nodeOf[`${mod}:${name}`]; if (local) return local;
     const imp = mods[mod].imports[name];
-    return imp?.from.startsWith('./') ? nodeOf[`${imp.from.slice(2)}:${imp.name}`] : undefined;
+    return imp?.from.startsWith('./') ? declOf(imp.from.slice(2), imp.name) : undefined;
+  };
+  /* a module's export, through its re-exports (messages.ts re-exports messagesFor from words.ts) */
+  const declOf = (mod, name, depth = 0) => {
+    const d = nodeOf[`${mod}:${name}`]; if (d || !mods[mod] || depth > 8) return d;
+    const r = mods[mod].reexports.find((x) => x.alias === name);
+    return r?.from.startsWith('./') ? declOf(r.from.slice(2), r.name, depth + 1) : undefined;
   };
   for (const d of Object.values(nodeOf)) {
     d.edges = new Set(); d.core = new Set(); d.ctx = new Set();
@@ -168,9 +184,13 @@ export function manifest() {
     for (const m of src.matchAll(/export\s*\{([^}]*)\}\s*from '\.\.\/([\w-]+)'/g)) for (const n of m[1].split(',')) {
       const raw = n.trim(); if (!raw || raw.startsWith('type ')) continue;
       const [orig, alias = orig] = raw.split(/\s+as\s+/);
-      const d = nodeOf[`${m[2]}:${orig}`]; if (d) { catOf[alias] ??= c; exportNode[alias] ??= d; }
+      const d = declOf(m[2], orig); if (d) { catOf[alias] ??= c; exportNode[alias] ??= d; }
     }
-    for (const m of src.matchAll(/export \* from '\.\.\/([\w-]+)'/g)) for (const d of mods[m[1]].decls) if (d.exported) for (const n of d.names) if (n !== 'default') { catOf[n] ??= c; exportNode[n] ??= d; }
+    for (const m of src.matchAll(/export \* from '\.\.\/([\w-]+)'/g)) {
+      for (const d of mods[m[1]].decls) if (d.exported) for (const n of d.names) if (n !== 'default') { catOf[n] ??= c; exportNode[n] ??= d; }
+      /* a plain function a component's module re-exports from the file it is declared in (src/pure.ts) */
+      for (const r of mods[m[1]].reexports) { const d = r.from.startsWith('./') ? declOf(r.from.slice(2), r.name) : undefined; if (d) { catOf[r.alias] ??= c; exportNode[r.alias] ??= d; } }
+    }
   }
   const exportsOfNode = new Map();
   for (const [n, d] of Object.entries(exportNode)) { if (!exportsOfNode.has(d)) exportsOfNode.set(d, []); exportsOfNode.get(d).push(n); }

@@ -1,0 +1,111 @@
+/* the rows of a DataTable as text (#33): sorting, the cells' text and CSV; shared by tableToCSV and copying */
+import type { Column, SortState } from './table';
+
+/* text sorts the locale's way, digits by value ("item 2" before "item 10"), ignoring case and accents */
+const collators = new Map<string, Intl.Collator>();
+export const collatorFor = (locale: string) => {
+  let c = collators.get(locale);
+  if (!c) { c = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }); collators.set(locale, c); }
+  return c;
+};
+export const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || (typeof v === 'number' && isNaN(v)) || (v instanceof Date && isNaN(v.getTime()));
+function compareValues(a: unknown, b: unknown, collator: Intl.Collator): number {
+  const ea = isEmpty(a), eb = isEmpty(b);
+  if (ea || eb) return ea === eb ? 0 : ea ? 1 : -1;   /* handled again below so empties stay last in both directions */
+  /* one order across types (numbers, then dates by time — as text they sorted by weekday name — then the rest as
+     text), so a mixed column sorts the same whatever order its rows come in */
+  const rank = (v: unknown) => (typeof v === 'number' ? 0 : v instanceof Date ? 1 : 2), ra = rank(a), rb = rank(b);
+  if (ra !== rb) return ra - rb;
+  if (ra === 0) return (a as number) - (b as number);
+  if (ra === 1) return (a as Date).getTime() - (b as Date).getTime();
+  return collator.compare(String(a), String(b));
+}
+
+/* ---- the rows as text (#33), shared by tableToCSV and copying */
+export const shownColumns = <T,>(all: readonly Column<T>[], hidden?: readonly string[]): Column<T>[] => {
+  if (!hidden?.length) return all as Column<T>[];
+  const off = new Set(hidden);
+  return all.filter((c) => !off.has(c.key));
+};
+/* stable; empty values last whichever the direction; a sort by a column not shown leaves the rows' own order */
+export function sortRows<T>(rows: readonly T[], columns: readonly Column<T>[], sort: SortState, locale: string): T[] {
+  if (!sort) return rows as T[];
+  const col = columns.find((c) => c.key === sort.key);
+  if (!col) return rows as T[];
+  const get = col.value ?? ((r: T) => (r as Record<string, unknown>)[col.key]);
+  const sign = sort.dir === 'asc' ? 1 : -1, collator = collatorFor(locale);
+  return rows.map((r, i) => ({ r, i, v: get(r) })).sort((a, b) => {
+    const ea = isEmpty(a.v), eb = isEmpty(b.v);
+    if (ea || eb) return ea === eb ? a.i - b.i : ea ? 1 : -1;
+    return sign * compareValues(a.v, b.v, collator) || a.i - b.i;
+  }).map((x) => x.r);
+}
+export const headerTextOf = <T,>(c: Column<T> | undefined, key: string): string =>
+  c?.headerText ?? (typeof c?.header === 'string' || typeof c?.header === 'number' ? String(c.header) : key);
+/* a cell's text, or a number kept as one (it is never taken for a formula) */
+export function cellText<T>(c: Column<T>, row: T, pinned: boolean, locale: string): string | number {
+  if (c.textValue) { const v = c.textValue(row, { pinned, locale }); return typeof v === 'number' && !Number.isFinite(v) ? '' : v; }
+  if (c.render) return '';
+  const v = (row as Record<string, unknown>)[c.key];
+  if (typeof v === 'number') return Number.isFinite(v) ? v : '';
+  if (v instanceof Date) return isNaN(v.getTime()) ? '' : v.toISOString();
+  if (typeof v === 'string') return v;
+  if (typeof v === 'boolean') return String(v);
+  return '';
+}
+/* text a spreadsheet would run as a formula (=, +, -, @, their full-width forms, after any spaces or control
+   characters, or a leading tab or carriage return): an apostrophe in front keeps it text */
+const FORMULA = /^(?:[\t\r]|[\s\u0000-\u001f]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
+/* one record; a record of one empty field is written "" (else it reads as no record, or a trailing line break) */
+export const record = (fields: string[], sep: string) => (fields.length === 1 && fields[0] === '' ? '""' : fields.join(sep));
+export function field(v: string | number, sep: string, guard: boolean): string {
+  let t = typeof v === 'number' ? String(v) : guard && FORMULA.test(v) ? `'${v}` : v;
+  if (t.includes(sep) || /["\r\n]/.test(t)) t = `"${t.replace(/"/g, '""')}"`;
+  return t;
+}
+
+/** what tableToCSV writes */
+export type TableCSVOptions<T> = {
+  /** keys of columns left out, as in the table's `hiddenColumns` */
+  hiddenColumns?: readonly string[];
+  /** the table's sort (default: the rows' own order); a sort by a hidden column is ignored, as in the table */
+  sort?: SortState;
+  /** treats the rows as already sorted (by a server, say), so `sort` is not applied (default: false) */
+  manualSort?: boolean;
+  /** the pinned summary rows, written before the data in their order, as the table shows them */
+  pinnedRows?: readonly T[];
+  /** BCP 47 locale for sorting text, and passed to each column's `textValue` (default: 'en-US') */
+  locale?: string;
+  /** the delimiter between fields (default: ','); ';' for spreadsheets set to a decimal comma (numbers are still
+      written with a decimal point), '\t' for tab-separated text */
+  separator?: ',' | ';' | '\t';
+  /** writes the column headers first (default: true) */
+  header?: boolean;
+  /** starts with a byte order mark, for spreadsheets that otherwise misread UTF-8 (default: false) */
+  bom?: boolean;
+  /** puts an apostrophe before text a spreadsheet would run as a formula (starting with =, +, - or an at sign) to
+      guard against CSV injection; a best effort, not a guarantee for every spreadsheet. Numbers are left as they are. Turn it off for
+      exact text between programs (default: true) */
+  escapeFormulas?: boolean;
+};
+/** The rows as CSV (RFC 4180: quoted where needed, CRLF between records, no trailing CRLF), as a DataTable shows
+    them: the visible columns in order, the pinned rows, then the data rows in the table's sort order. It reads the
+    data, not the rendered DOM, so rows a virtualised table has not rendered are included; filter the rows first, as
+    for the table. Pass the sort and locale the table uses (a controlled `sort`) to match what is on screen. Returns
+    an empty string when there are no columns. The app makes the file (a Blob, a download, a server response).
+    @param rows the rows, filtered as for the table, in their original order
+    @param columns the table's columns (all of them; `hiddenColumns` leaves some out)
+    @param options the view to match and the CSV's format (see TableCSVOptions)
+    @returns the CSV text */
+export function tableToCSV<T>(rows: readonly T[], columns: readonly Column<T>[], options: TableCSVOptions<T> = {}): string {
+  const { hiddenColumns, sort = null, manualSort, pinnedRows = [], locale = 'en-US', separator = ',', header = true, bom = false, escapeFormulas = true } = options;
+  const cols = shownColumns(columns, hiddenColumns);
+  if (!cols.length) return '';
+  const body = manualSort ? rows : sortRows(rows, cols, sort, locale);
+  const line = (row: T, pinned: boolean) => record(cols.map((c) => field(cellText(c, row, pinned, locale), separator, escapeFormulas)), separator);
+  const out: string[] = [];
+  if (header) out.push(record(cols.map((c) => field(headerTextOf(c, c.key), separator, escapeFormulas)), separator));
+  for (const r of pinnedRows) out.push(line(r, true));
+  for (const r of body) out.push(line(r, false));
+  return (bom ? '\uFEFF' : '') + out.join('\r\n');
+}
