@@ -17,7 +17,7 @@ import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
 import { Wheel, WheelGroup } from './wheel';
-import { messagesFor, useLocaleOf } from './messages';
+import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { onPanelTab, useAnchored } from './overlay-hooks';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { toISODate } from './iso-date';
@@ -216,7 +216,9 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
   const [view, setView] = useState<'day' | 'month' | 'year'>(wheels && openTo === 'year' ? 'month' : openTo);
   const root = useRef<HTMLDivElement>(null), bodies = useRef<(HTMLTableSectionElement | null)[]>([]);
   const rootRef = useMemo(() => mergeRefs(ref, root), [ref]);
-  const locale = useLocaleOf(localeProp), t = messagesFor(locale).date;
+  const locale = useLocaleOf(localeProp), t = useMessages(locale).date;
+  /* a built-in word in a language other than the calendar's (English under 'ja-JP') is marked with its language */
+  const fb = (key: keyof typeof t) => fallbackLang(locale, isSupplied(t, key));
   const id = useStableId('sg-cal');
   const fmt = useMemo(() => ({
     title: new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }),
@@ -553,18 +555,18 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
     </div>
   );
   const [prev, next] = pending ? [
-    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prev} disabled />,
-    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.next} disabled />,
+    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prev} lang={fb('prev')} disabled />,
+    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.next} lang={fb('next')} disabled />,
   ] : view === 'year' ? [
-    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prevYears} onClick={() => yearPage.current(-1)} disabled={yearEdge.top} />,
-    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.nextYears} onClick={() => yearPage.current(1)} disabled={yearEdge.bottom} />,
+    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prevYears} lang={fb('prevYears')} onClick={() => yearPage.current(-1)} disabled={yearEdge.top} />,
+    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.nextYears} lang={fb('nextYears')} onClick={() => yearPage.current(1)} disabled={yearEdge.bottom} />,
   ] : view === 'month' ? [
-    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prevYear} onClick={() => toMonth(chosen.getFullYear() - 1, chosen.getMonth())} disabled={chosen.getFullYear() <= y0} />,
-    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.nextYear} onClick={() => toMonth(chosen.getFullYear() + 1, chosen.getMonth())} disabled={chosen.getFullYear() >= y1} />,
+    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prevYear} lang={fb('prevYear')} onClick={() => toMonth(chosen.getFullYear() - 1, chosen.getMonth())} disabled={chosen.getFullYear() <= y0} />,
+    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.nextYear} lang={fb('nextYear')} onClick={() => toMonth(chosen.getFullYear() + 1, chosen.getMonth())} disabled={chosen.getFullYear() >= y1} />,
   ] : [
-    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prev} onClick={() => goMonth(-1)} disabled={min ? ymd(addDays(month, -1)) < ymd(min) : false} />,
+    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prev} lang={fb('prev')} onClick={() => goMonth(-1)} disabled={min ? ymd(addDays(month, -1)) < ymd(min) : false} />,
     /* with two, the second month is the last one shown */
-    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.next} onClick={() => goMonth(1)} disabled={max ? ymd(addMonths(month, count)) > ymd(max) : false} />,
+    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.next} lang={fb('next')} onClick={() => goMonth(1)} disabled={max ? ymd(addMonths(month, count)) > ymd(max) : false} />,
   ];
   const navHidden = wheels && view === 'month' && !pending;
   const second = pair && view === 'day' ? mtitle(shownMonths[1]) : null;
@@ -866,7 +868,7 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
   const triggerRef = useMemo(() => mergeRefs(ref, trigger), [ref]);
   const auto = useStableId('sg-date');
   const fid = id ?? auto;
-  const locale = useLocaleOf(localeProp), t = messagesFor(locale).date;
+  const locale = useLocaleOf(localeProp), t = useMessages(locale).date;
   const lightRef = useGlassLight();
   const fmt = useMemo(() => format ?? ((d: Date) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(d)), [format, locale]);
   /* set below, from the form side: a press on the form's reset button is not leaving (the reset closes the panel) */
@@ -875,7 +877,7 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
     /* the day, the chosen month or year in a grid, or the first wheel — whatever the calendar opened on */
     (p.querySelector<HTMLElement>('.sg-day[tabindex="0"], .sg-calendar__cell[tabindex="0"], .sg-wheel__scroller') ?? p).focus({ preventScroll: true });
   }, { tab: 'edge' });
-  const words = messagesFor(locale);
+  const words = useMessages(locale);
   const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
     control: trigger, required, form, disabled, filled: v != null, message: requiredMessage?.trim() || t.required,
     onReset: () => { resetV(); setOpen(false); },
@@ -888,7 +890,10 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
   /* a button cannot say it is required (aria-required): its description does */
   const describedBy = cx(help ? `${fid}-help` : undefined, required ? `${fid}-req` : undefined) || undefined;
   const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label), inherited = useContext(LangCtx);
-  const n = pickerName(fid, label, ariaLabel, t.choose, v != null, placeholder, labelLang, localeProp, inherited);
+  /* a built-in word in a language other than the field's (English under 'ja-JP' where the app gave no word of its
+     own) is marked with its language */
+  const fb = (section: object, key: string) => fallbackLang(locale, isSupplied(section, key));
+  const n = pickerName(fid, label, ariaLabel, t.choose, v != null, placeholder, labelLang, localeProp, inherited, fb(t, 'choose'));
   const names = n.panel(drawn);
   return (
     <>
@@ -899,11 +904,11 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={cx(describedBy, appDescribedBy) || undefined}
           onClick={chain(onClick, () => setOpen((o) => !o))}>
-          <span className="sg-select__value" id={n.valueId}>{v ? <span>{fmt(v)}</span> : <span className="sg-select__placeholder">{placeholder ?? t.placeholder}</span>}</span>
+          <span className="sg-select__value" id={n.valueId}>{v ? <span>{fmt(v)}</span> : <span className="sg-select__placeholder" lang={placeholder == null ? fb(t, 'placeholder') : undefined}>{placeholder ?? t.placeholder}</span>}</span>
           <CalendarIcon />
         </button>
-        {help && <span id={`${fid}-help`} className="sg-field__help">{help}</span>}
-        {required && <span id={`${fid}-req`} hidden>{words.required}</span>}
+        {help && <span id={`${fid}-help`} className="sg-field__help" lang={!errorProp && missing !== undefined && !requiredMessage?.trim() ? fb(t, 'required') : undefined}>{help}</span>}
+        {required && <span id={`${fid}-req`} hidden lang={fb(words, 'required')}>{words.required}</span>}
       </div>
       {/* a disabled field submits nothing, as a disabled native control */}
       {name && <input type="hidden" name={name} form={form} value={v ? toISODate(v) : ''} disabled={disabled} />}
@@ -1012,7 +1017,7 @@ export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCal
     if (same && draftK.s !== null && draftK.e === null) return;
     setDraft({ start: v?.start ?? null, end: v?.end ?? null });
   }, [v ? ymd(v.start) : 0, v ? ymd(v.end) : 0]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const locale = useLocaleOf(localeProp), t = messagesFor(locale).date;
+  const locale = useLocaleOf(localeProp), t = useMessages(locale).date;
   const zone = useToday()?.zone;   /* the status is written again in a new time zone, by a formatter built in it */
   const S = labels?.start ?? t.rangeStart, E = labels?.end ?? t.rangeEnd;
   const blocked = (d: Date) => Boolean((min && ymd(d) < ymd(min)) || (max && ymd(d) > ymd(max)) || isDateDisabled?.(d));
@@ -1134,7 +1139,7 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   const triggerRef = useMemo(() => mergeRefs(ref, trigger), [ref]);
   const auto = useStableId('sg-range');
   const fid = id ?? auto;
-  const locale = useLocaleOf(localeProp), t = messagesFor(locale).date;
+  const locale = useLocaleOf(localeProp), t = useMessages(locale).date;
   const lightRef = useGlassLight();
   /* written again in a new time zone, by a formatter built in it, so the field shows the days the form submits */
   const zone = useToday()?.zone;
@@ -1146,7 +1151,7 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   const { panel, mounted } = useAnchored(open, trigger.current, placement, () => { if (!pressingReset.current()) setOpen(false); }, (p) => {
     (p.querySelector<HTMLElement>('.sg-day[tabindex="0"], .sg-calendar__cell[tabindex="0"], .sg-wheel__scroller') ?? p).focus({ preventScroll: true });
   }, { tab: 'edge' });
-  const words = messagesFor(locale);
+  const words = useMessages(locale);
   const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
     control: trigger, required, form, disabled, filled: v != null, message: requiredMessage?.trim() || t.requiredRange,
     onReset: () => { resetV(); clearTimeout(closing.current); setOpen(false); },
@@ -1159,7 +1164,8 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   /* a button cannot say it is required (aria-required): its description does */
   const describedBy = cx(help ? `${fid}-help` : undefined, required ? `${fid}-req` : undefined) || undefined;
   const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label), inherited = useContext(LangCtx);
-  const n = pickerName(fid, label, ariaLabel, t.chooseRange, v != null, placeholder, labelLang, localeProp, inherited);
+  const fb = (section: object, key: string) => fallbackLang(locale, isSupplied(section, key));
+  const n = pickerName(fid, label, ariaLabel, t.chooseRange, v != null, placeholder, labelLang, localeProp, inherited, fb(t, 'chooseRange'));
   const names = n.panel(drawn);
   return (
     <>
@@ -1171,12 +1177,12 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
           aria-invalid={invalid || undefined} aria-describedby={cx(describedBy, appDescribedBy) || undefined}
           onClick={chain(onClick, () => { if (!open) setRoomy(wide()); setOpen((o) => !o); })}>
           <span className="sg-select__value" id={n.valueId}>{v
-            ? <><span>{text(v)}</span><span className="sg-select__meta">{length(v)}</span></>
-            : <span className="sg-select__placeholder">{placeholder ?? t.chooseRange}</span>}</span>
+            ? <><span>{text(v)}</span><span className="sg-select__meta" lang={fb(t, unit === 'nights' ? 'nights' : 'days')}>{length(v)}</span></>
+            : <span className="sg-select__placeholder" lang={placeholder == null ? fb(t, 'chooseRange') : undefined}>{placeholder ?? t.chooseRange}</span>}</span>
           <CalendarIcon />
         </button>
-        {help && <span id={`${fid}-help`} className="sg-field__help">{help}</span>}
-        {required && <span id={`${fid}-req`} hidden>{words.required}</span>}
+        {help && <span id={`${fid}-help`} className="sg-field__help" lang={!errorProp && missing !== undefined && !requiredMessage?.trim() ? fb(t, 'requiredRange') : undefined}>{help}</span>}
+        {required && <span id={`${fid}-req`} hidden lang={fb(words, 'required')}>{words.required}</span>}
       </div>
       {name && <input type="hidden" name={name} form={form} value={v ? `${toISODate(v.start)}/${toISODate(v.end)}` : ''} disabled={disabled} />}
       {formNodes}

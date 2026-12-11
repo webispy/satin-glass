@@ -41,9 +41,13 @@ import { ThemeProvider, createTheme, Button } from '@satin-glass/react';
 </ThemeProvider>
 ```
 
-The language is `en-US` unless the theme sets one: `createTheme({ locale: 'ko-KR' })` sets it once for dates, times, numbers, table sorting and the words components write themselves. Formats follow any locale; built-in words come in English and Korean (other languages get English).
+The language is `en-US` unless the theme sets one: `createTheme({ locale: 'ko-KR' })` sets it once for dates, times, numbers, table sorting and the words components write themselves. Formats follow any locale; built-in words come in English and Korean (other languages get English). For another language, give the theme your words in `messages`, any part of the table, word by word (the type `MessagesOverride` lists every key). A word left out (or a blank string) comes from the nearest outer `ThemeProvider` of the same language and script, else from the built-in words; a function that returns a blank word gives the built-in word instead. A component's own `labels` still win, and built-in English left under another language is marked as English (`lang`) for screen readers. For example:
 
-In React Server Components (the Next.js App Router, for example), the components are client components: a server component can render them and pass them data, but not functions. The plain functions, such as `createTheme`, `tableToCSV`, `niceTicks` and `pageWindow`, are not client-only, so a server component can import and call them from the root or from a category path.
+```tsx
+const theme = createTheme({ locale: 'ja-JP', messages: { cancel: 'キャンセル', time: { hour: '時', minute: '分', done: '完了' } } });
+```
+
+In React Server Components (the Next.js App Router, for example), the components are client components: a server component can render them and pass them data, but not functions. The plain functions, such as `createTheme`, `tableToCSV`, `niceTicks` and `pageWindow`, are not client-only, so a server component can import and call them from the root or from a category path. A theme whose `messages` hold only strings can be made in a server component too; words that are functions (``date: { days: (n) => `${n}日` }``) cannot be passed from a server component, so make such a theme in a client module (a file with `'use client'` that renders the `ThemeProvider`).
 
 ### By category
 

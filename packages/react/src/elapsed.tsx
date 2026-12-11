@@ -10,9 +10,10 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { useIsoLayoutEffect } from './utils';
+import { languageOf } from './words';
 
 /* the language the built-in words are written in: Korean for 'ko', English for anything else (messagesFor) */
-export const wordsLocale = (loc: string) => (/^(ko|en)$/i.test(loc.split(/[-_]/)[0]) ? loc : 'en-US');
+export const wordsLocale = (loc: string) => (/^(ko|en)$/.test(languageOf(loc)) ? loc : 'en-US');
 
 /* the element that has the focus in `el`'s own tree: its root's active element, so a focused shadow host or a frame
    counts as the element inside it */

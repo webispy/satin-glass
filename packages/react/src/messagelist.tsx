@@ -20,7 +20,7 @@ import { easing, timing } from '@satin-glass/core';
 import { cx, useIsoLayoutEffect } from './utils';
 import { Button, Spinner } from './controls';
 import { ErrorIcon } from './icons';
-import { messagesFor, useLocaleOf } from './messages';
+import { useLocaleOf, useMessages } from './messages';
 import { anchorsPanelIn } from './overlay-hooks';
 
 type ItemKey = string | number;
@@ -273,7 +273,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, onFocus, onBlur, onKeyDown, ...rest
 }: MessageListProps<T>, ref: ForwardedRef<HTMLElement>) {
   const loc = useLocaleOf(locale);
-  const words = messagesFor(loc).messageList;
+  const words = useMessages(loc).messageList;
   const tz = useMemo(() => zoneOf(timeZone), [timeZone]);
   const n = items.length;
 

@@ -21,7 +21,7 @@ import { forwardRef, useContext, useMemo, useRef, type LiHTMLAttributes, type Ol
 import { createContext } from './context';
 import { cx, mergeRefs, useStableId } from './utils';
 import { CheckIcon } from './icons';
-import { messagesFor, useLocaleOf } from './messages';
+import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { StatusDot } from './controls';
 import { ElapsedClock, formatSpan, spanOf, usable, wordsLocale } from './elapsed';
 import { useRows, type RowPhase } from './rows';
@@ -116,13 +116,21 @@ export const TaskItem = /* @__PURE__ */ forwardRef<HTMLLIElement, TaskItemProps>
   const { title, wrap: ownWrap, status = 'pending', change, previousStatus, description, startedAt, endedAt, clockOffset, selected, onClick, children, itemKey, phase, className, ...rest } = props as TaskItemProps & RowPhase;
   const { labels, locale, wrap: listWrap } = useContext(WordsCtx);
   const wrap = ownWrap ?? listWrap ?? true;
-  const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
-  const words = messagesFor(loc).agent;
+  const loc = useLocaleOf(locale);
+  const words = useMessages(loc).agent;
+  /* built-in words are marked with the language they are written in; an app's (labels, or the theme's messages) are
+     in the page's. The time taken is written in the language of the state's word beside it, and marked with it */
+  const builtIn = wordsLocale(loc);
+  const lang = (own: unknown, key: string, section: object) => (own !== undefined || isSupplied(section, key) ? undefined : builtIn);
   const id = useStableId('sg-tasklist');
   const removed = change === 'removed';
   const live = status === 'running' || status === 'waiting', clock = live && !removed && usable(startedAt);
   const span = status === 'done' || status === 'failed' || status === 'stopped' || status === 'unknown' ? spanOf(startedAt, endedAt) : null;
   const own = labels?.status?.[status];
+  const statusLang = lang(own, status, words.status), timeLoc = statusLang ?? loc;
+  /* beside the app's word, the time is in the locale: marked with it when the list's own locale may differ from the
+     page's, and Intl writes in it (not in a fallback) */
+  const timeLang = statusLang ?? (locale !== undefined && Intl.NumberFormat.supportedLocalesOf(loc).length ? loc : undefined);
   const changed = change === 'added' || change === 'removed' || change === 'edited' ? change : undefined;
   const ownChange = changed && labels?.change?.[changed];
   const changeWord = changed ? ownChange ?? words.change[changed] : '';
@@ -131,15 +139,15 @@ export const TaskItem = /* @__PURE__ */ forwardRef<HTMLLIElement, TaskItemProps>
      word, each part marked with the language it is written in (the app's own word for the state keeps its casing) */
   const wasWord = was ? labels?.status?.[was] ?? words.status[was] : '';
   const wasNode = !was ? null : labels?.was ? <span>{labels.was(wasWord)}</span>
-    : <><span lang={builtIn}>{words.previous}</span>{' '}<span lang={labels?.status?.[was] !== undefined ? undefined : builtIn}>{wasWord}</span></>;
+    : <><span lang={lang(undefined, 'previous', words)}>{words.previous}</span>{' '}<span lang={lang(labels?.status?.[was], was, words.status)}>{wasWord}</span></>;
   /* the description: the change, the state, its status in the version before, and the time taken (in words), each
      in the language of the words it is written in */
   const said = (
     <>
-      {changed && <><span lang={ownChange !== undefined ? undefined : builtIn}>{changeWord}</span>, </>}
-      <span lang={own !== undefined ? undefined : builtIn}>{own ?? words.status[status]}</span>
+      {changed && <><span lang={changed && lang(ownChange, changed, words.change)}>{changeWord}</span>, </>}
+      <span lang={statusLang}>{own ?? words.status[status]}</span>
       {was && <>, {wasNode}</>}
-      {span !== null && <>, <span lang={builtIn}>{formatSpan(span, builtIn, 'long')}</span></>}
+      {span !== null && <>, <span lang={timeLang}>{formatSpan(span, timeLoc, 'long')}</span></>}
     </>
   );
   const current = selected ? 'true' as const : undefined;
@@ -156,13 +164,13 @@ export const TaskItem = /* @__PURE__ */ forwardRef<HTMLLIElement, TaskItemProps>
           {/* said in the description (the change first, the status before after the state), hidden here so the name
               stays the title */}
           {(changed || was) && <>{' '}<span className="sg-tasklist__meta" aria-hidden="true">
-            {changed && <span className="sg-tasklist__change" lang={ownChange !== undefined ? undefined : builtIn}>{changeWord}</span>}
+            {changed && <span className="sg-tasklist__change" lang={changed && lang(ownChange, changed, words.change)}>{changeWord}</span>}
             {changed && was && ' '}
             {was && <span className="sg-tasklist__was">{wasNode}</span>}
           </span></>}
         </span>
       </span>
-      {span !== null && <span className="sg-tasklist__time" aria-hidden="true" lang={builtIn}>{formatSpan(span, builtIn)}</span>}
+      {span !== null && <span className="sg-tasklist__time" aria-hidden="true" lang={timeLang}>{formatSpan(span, timeLoc)}</span>}
       {selected !== undefined && <CheckIcon className="sg-tasklist__check" data-on={selected || undefined} />}
     </>
   );

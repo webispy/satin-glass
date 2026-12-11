@@ -18,7 +18,7 @@ import { forwardRef, useRef, useState, type CompositionEvent, type HTMLAttribute
 import { animate, loop, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { ErrorIcon } from './icons';
-import { messagesFor, useLocaleOf } from './messages';
+import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { Button, StatusDot, TextField } from './controls';
 import { ElapsedClock, activeIn, usable, wordsLocale } from './elapsed';
 
@@ -163,12 +163,13 @@ export const ApprovalRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Approv
   { title, description, children, alwaysScope, askedAt, clockOffset, decision, onDecide, pending, error, labels = {}, locale, className, ...rest }, ref,
 ) {
   const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
-  const words = messagesFor(loc).agent.approval;
+  const words = useMessages(loc).agent.approval;
   const id = useStableId('sg-request');
   const root = useRecord(decision !== undefined);
   /* the button last pressed, which spins while the decision is sent */
   const [pressed, setPressed] = useState<ApprovalDecision | null>(null);
-  const lang = (own: unknown) => (own !== undefined ? undefined : builtIn);
+  /* an app's word (its `labels`, or the theme's `messages`) is in the page's language; a built-in one in builtIn's */
+  const lang = (own: unknown, key: string, section: object = words) => (own !== undefined || isSupplied(section, key) ? undefined : builtIn);
   const scope = alwaysScope?.trim() ? alwaysScope : undefined;
   const failure = !pending && error?.trim() ? error : undefined;
 
@@ -180,7 +181,7 @@ export const ApprovalRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Approv
       <div ref={forwarded} className={cx('sg-request', 'sg-request--record', className)} data-decision={decision} tabIndex={-1}
         role="group" aria-labelledby={`${id}-v ${id}-s`} {...rest}>
         <StatusDot status={decision === 'deny' ? 'skipped' : 'done'} />
-        <span id={`${id}-v`} className="sg-request__verdict" lang={lang(own)}>{verdict}</span>
+        <span id={`${id}-v`} className="sg-request__verdict" lang={decision === 'always' && scope ? lang(own, 'decidedAlways') : lang(own, decision, words.decided)}>{verdict}</span>
         <span className="sg-request__subject"><Apart mark="·" /><span id={`${id}-s`}>{title}</span></span>
       </div>
     );
@@ -195,13 +196,13 @@ export const ApprovalRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Approv
   return (
     <div ref={forwarded} className={cx('sg-request', className)} role="group" aria-labelledby={`${id}-t`}
       aria-busy={pending || undefined} {...rest}>
-      <Head id={id} needed={labels.needed ?? words.needed} neededLang={lang(labels.needed)} title={title} askedAt={askedAt} clockOffset={clockOffset} locale={loc} pending={pending} />
+      <Head id={id} needed={labels.needed ?? words.needed} neededLang={lang(labels.needed, 'needed')} title={title} askedAt={askedAt} clockOffset={clockOffset} locale={loc} pending={pending} />
       {description && <p className="sg-request__desc">{description}</p>}
       {children !== undefined && children !== null && children !== false && <div className="sg-request__body">{children}</div>}
       <div className="sg-request__actions">
-        <Button variant="filled" lang={lang(labels.once)} {...act('once')}>{labels.once ?? words.once}</Button>
-        {scope && <Button variant="tinted" lang={lang(labels.always)} {...act('always')}>{(labels.always ?? words.always)(scope)}</Button>}
-        <Button variant="plain" lang={lang(labels.deny)} {...act('deny')}>{labels.deny ?? words.deny}</Button>
+        <Button variant="filled" lang={lang(labels.once, 'once')} {...act('once')}>{labels.once ?? words.once}</Button>
+        {scope && <Button variant="tinted" lang={lang(labels.always, 'always')} {...act('always')}>{(labels.always ?? words.always)(scope)}</Button>}
+        <Button variant="plain" lang={lang(labels.deny, 'deny')} {...act('deny')}>{labels.deny ?? words.deny}</Button>
       </div>
       <Failure id={id} error={failure} />
     </div>
@@ -247,7 +248,7 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
   { question, suggestions, askedAt, clockOffset, response, onRespond, pending, error, labels = {}, locale, className, ...rest }, ref,
 ) {
   const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
-  const all = messagesFor(loc), words = all.agent.question;
+  const all = useMessages(loc), words = all.agent.question;
   const id = useStableId('sg-request');
   const root = useRecord(response !== undefined);
   const [text, setText] = useState('');
@@ -259,7 +260,8 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
   /* the Enter held down and what its press did: repeats of one that sent, that an IME took or that did nothing do
      nothing until it is released; repeats of one that added a line add lines */
   const held = useRef<'send' | 'ime' | 'none' | 'line' | null>(null);
-  const lang = (own: unknown) => (own !== undefined ? undefined : builtIn);
+  /* an app's word (its `labels`, or the theme's `messages`) is in the page's language; a built-in one in builtIn's */
+  const lang = (own: unknown, key: string, section: object = words) => (own !== undefined || isSupplied(section, key) ? undefined : builtIn);
   const failure = !pending && error?.trim() ? error : undefined;
   const latest = useRef<() => void>(() => {});
   /* a Send put off until an IME commits is dropped once the question is answered or gone */
@@ -274,7 +276,7 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
         role="group" aria-labelledby={`${id}-q ${id}-a`} {...rest}>
         <StatusDot status={skipped ? 'skipped' : 'done'} />
         <span id={`${id}-q`} className="sg-request__question">{question}</span>
-        <span className="sg-request__answer"><Apart mark="→" /><span id={`${id}-a`} lang={skipped ? lang(labels.skipped) : undefined}>{skipped ? labels.skipped ?? words.skipped : response.text}</span></span>
+        <span className="sg-request__answer"><Apart mark="→" /><span id={`${id}-a`} lang={skipped ? lang(labels.skipped, 'skipped') : undefined}>{skipped ? labels.skipped ?? words.skipped : response.text}</span></span>
       </div>
     );
   }
@@ -325,7 +327,7 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
   return (
     <div ref={forwarded} className={cx('sg-request', className)} role="group" aria-labelledby={`${id}-t`}
       aria-busy={pending || undefined} {...rest}>
-      <Head id={id} needed={labels.needed ?? words.needed} neededLang={lang(labels.needed)} title={question} askedAt={askedAt} clockOffset={clockOffset} locale={loc} pending={pending} />
+      <Head id={id} needed={labels.needed ?? words.needed} neededLang={lang(labels.needed, 'needed')} title={question} askedAt={askedAt} clockOffset={clockOffset} locale={loc} pending={pending} />
       {offered.length > 0 && (
         <div className="sg-request__suggestions">
           {offered.map((s) => (
@@ -333,13 +335,13 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
           ))}
         </div>
       )}
-      <TextField multiline minRows={1} maxRows={6} label={<span lang={lang(labels.answer)}>{labels.answer ?? words.answer}</span>}
+      <TextField multiline minRows={1} maxRows={6} label={<span lang={lang(labels.answer, 'answer')}>{labels.answer ?? words.answer}</span>}
         value={text} onChange={(e) => setText(e.currentTarget.value)} onKeyDown={onKeyDown} {...ime} readOnly={pending}
         aria-describedby={failure ? `${id}-h ${id}-e` : `${id}-h`} fieldClassName="sg-request__field" />
-      <span id={`${id}-h`} hidden lang={builtIn}>{all.composer.hintEnter}</span>
+      <span id={`${id}-h`} hidden lang={lang(undefined, 'hintEnter', all.composer)}>{all.composer.hintEnter}</span>
       <div className="sg-request__actions">
-        <Button variant="filled" lang={lang(labels.send)} {...act('send')} disabled={!text.trim()} onClick={send}>{labels.send ?? all.composer.send}</Button>
-        <Button variant="plain" lang={lang(labels.skip)} {...act('skip')} onClick={() => respond({ kind: 'skip' }, 'skip')}>{labels.skip ?? words.skip}</Button>
+        <Button variant="filled" lang={lang(labels.send, 'send', all.composer)} {...act('send')} disabled={!text.trim()} onClick={send}>{labels.send ?? all.composer.send}</Button>
+        <Button variant="plain" lang={lang(labels.skip, 'skip')} {...act('skip')} onClick={() => respond({ kind: 'skip' }, 'skip')}>{labels.skip ?? words.skip}</Button>
       </div>
       <Failure id={id} error={failure} />
     </div>

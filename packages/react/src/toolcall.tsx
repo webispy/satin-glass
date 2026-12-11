@@ -15,7 +15,7 @@ import { Children, forwardRef, useRef, type HTMLAttributes, type ReactNode } fro
 import { cx, useMergedRefs, useControllable, useStableId } from './utils';
 import { ChevronDownIcon } from './icons';
 import { INERT } from './inert';
-import { messagesFor, useLocaleOf } from './messages';
+import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { StatusDot } from './controls';
 import { ElapsedClock, formatSpan, spanOf, usable, useFold, wordsLocale } from './elapsed';
 export { summarizeToolCallStatuses } from './tool-call-status';
@@ -111,8 +111,18 @@ export type ToolCallProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 't
 export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps>(function ToolCall(
   { name, title, icon, status, count, summary, wrap = false, trailing, failedCount, error, startedAt, endedAt, clockOffset, input, output, children, open: openProp, defaultOpen = false, onOpenChange, labels = {}, locale, className, ...rest }, ref,
 ) {
-  const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
-  const words = messagesFor(loc).agent;
+  const loc = useLocaleOf(locale);
+  const words = useMessages(loc).agent;
+  /* built-in words are marked with the language they are written in; an app's (labels, or the theme's messages) are
+     in the page's. A time is written in the language of the word it stands beside (the state, a section's heading),
+     and marked with it */
+  const builtIn = wordsLocale(loc);
+  const lang = (own: unknown, key: string, section: object = words) => (own !== undefined || isSupplied(section, key) ? undefined : builtIn);
+  const timeIn = (wordLang: string | undefined) => wordLang ?? loc;
+  /* a time beside the app's word is in the locale: marked with it when the component's own locale may differ from
+     the page's, and Intl writes in it (not in a fallback) */
+  const timeLang = (wordLang: string | undefined) => wordLang ?? (locale !== undefined && Intl.NumberFormat.supportedLocalesOf(loc).length ? loc : undefined);
+  const statusLang = lang(labels.status?.[status], status, words.status);
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
   const id = useStableId('sg-toolcall');
   const root = useRef<HTMLDivElement | null>(null), trigger = useRef<HTMLButtonElement>(null);
@@ -144,10 +154,10 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
      it is written in; the error has its own line and is read after it */
   const said = (
     <>
-      <span lang={labels.status?.[status] !== undefined ? undefined : builtIn}>{labels.status?.[status] ?? words.status[status]}</span>
-      {many > 0 && <>, <span lang={labels.calls ? undefined : builtIn}>{(labels.calls ?? words.calls)(many)}</span></>}
-      {failedN > 0 && <>, <span lang={labels.failed ? undefined : builtIn}>{failedWords}</span></>}
-      {span !== null && <>, <span lang={builtIn}>{formatSpan(span, builtIn, 'long')}</span></>}
+      <span lang={statusLang}>{labels.status?.[status] ?? words.status[status]}</span>
+      {many > 0 && <>, <span lang={lang(labels.calls, 'calls')}>{(labels.calls ?? words.calls)(many)}</span></>}
+      {failedN > 0 && <>, <span lang={lang(labels.failed, 'failed')}>{failedWords}</span></>}
+      {span !== null && <>, <span lang={timeLang(statusLang)}>{formatSpan(span, timeIn(statusLang), 'long')}</span></>}
     </>
   );
   /* the words are spaced in the markup, so a name worked out without the stylesheet keeps them apart (the spaces
@@ -164,29 +174,30 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
         <bdi className="sg-toolcall__name">{nameText}</bdi>
         {many > 0 && <>{' '}<span className="sg-toolcall__count">×{many}</span></>}
         {/* said in the description (hidden here): the count changes as the group runs, the name does not */}
-        {failedN > 0 && <>{' '}<span className="sg-toolcall__failed" aria-hidden="true" lang={labels.failed ? undefined : builtIn}>{failedWords}</span></>}
+        {failedN > 0 && <>{' '}<span className="sg-toolcall__failed" aria-hidden="true" lang={lang(labels.failed, 'failed')}>{failedWords}</span></>}
         {/* in a button, hidden from its name and read in its description (as ChoiceList's trailing); in a row of
             text, read where it stands */}
         {hasTrailing && <>{' '}<span id={`${id}-t`} className="sg-toolcall__trailing" aria-hidden={hasDetails || undefined}>{trailing}</span></>}
         {summary && <>{' '}<span className="sg-toolcall__summary">{summary}</span></>}
         </span>
       </span>
-      {span !== null && <span className="sg-toolcall__time" aria-hidden="true" lang={builtIn}>{formatSpan(span, builtIn)}</span>}
+      {span !== null && <span className="sg-toolcall__time" aria-hidden="true" lang={timeLang(statusLang)}>{formatSpan(span, timeIn(statusLang))}</span>}
       {hasDetails && <ChevronDownIcon className="sg-toolcall__chevron" />}
     </>
   );
-  const section = (s: ToolCallSection | undefined, label: string, own: boolean) => s && (
-    <div className="sg-toolcall__section">
+  const section = (s: ToolCallSection | undefined, label: string, own: unknown, key: 'input' | 'output') => s && (() => {
+    const headLang = lang(own, key);
+    return <div className="sg-toolcall__section">
       <div className="sg-toolcall__heading">
-        <span lang={own ? undefined : builtIn}>{label}</span>
+        <span lang={headLang}>{label}</span>
         {usable(s.durationMs) && s.durationMs >= 0 && <>
-          <span className="sg-toolcall__took" aria-hidden="true" lang={builtIn}>{formatSpan(s.durationMs, builtIn)}</span>
-          <span className="sg-visually-hidden" lang={builtIn}>, {formatSpan(s.durationMs, builtIn, 'long')}</span>
+          <span className="sg-toolcall__took" aria-hidden="true" lang={timeLang(headLang)}>{formatSpan(s.durationMs, timeIn(headLang))}</span>
+          <span className="sg-visually-hidden" lang={timeLang(headLang)}>, {formatSpan(s.durationMs, timeIn(headLang), 'long')}</span>
         </>}
       </div>
       {s.content}
-    </div>
-  );
+    </div>;
+  })();
 
   const forwarded = useMergedRefs(root, ref);
   return (
@@ -207,8 +218,8 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
         <div id={`${id}-p`} className="sg-toolcall__panel" inert={(!open && shut) ? INERT : undefined}>
           <div className="sg-toolcall__content">
             {children}
-            {section(input, labels.input ?? words.input, labels.input !== undefined)}
-            {section(output, labels.output ?? words.output, labels.output !== undefined)}
+            {section(input, labels.input ?? words.input, labels.input, 'input')}
+            {section(output, labels.output ?? words.output, labels.output, 'output')}
           </div>
         </div>
       )}

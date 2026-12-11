@@ -17,7 +17,7 @@ import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
 import { onPanelTab, useAnchored } from './overlay-hooks';
-import { messagesFor, useLocaleOf } from './messages';
+import { fallbackLang, isSupplied, useLocaleOf, useMessages, type Messages } from './messages';
 import { toTimeString } from './time-string';
 export { toTimeString };
 
@@ -428,7 +428,7 @@ const parse = (t?: string | null) => {
   return m ? { h: Math.min(23, +m[1]), m: Math.min(59, +m[2]) } : null;
 };
 /** what the locale writes for a time, and whether it uses a 12-hour clock with the period first (오전 7:30) or last (7:30 AM) */
-function timeLocale(locale: string, hour12?: boolean) {
+function timeLocale(locale: string, hour12: boolean | undefined, words: Messages) {
   const probe = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', ...(hour12 === undefined ? {} : { hour12 }) });
   const cycle = probe.resolvedOptions().hourCycle;
   const h12 = hour12 ?? (cycle === 'h11' || cycle === 'h12');
@@ -436,7 +436,6 @@ function timeLocale(locale: string, hour12?: boolean) {
   const am = parts(new Date(2000, 0, 1, 9)), pm = parts(new Date(2000, 0, 1, 21));
   const period = (p: Intl.DateTimeFormatPart[]) => p.find((x) => x.type === 'dayPeriod')?.value ?? '';
   const periodFirst = am.findIndex((x) => x.type === 'dayPeriod') < am.findIndex((x) => x.type === 'hour');
-  const words = messagesFor(locale);
   return {
     h12, periodFirst, periods: [period(am) || 'AM', period(pm) || 'PM'],
     format: (h: number, m: number) => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: h12 }).format(new Date(2000, 0, 1, h, m)),
@@ -467,8 +466,8 @@ export type TimeWheelProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | '
 /** Hour, minute (and period) wheels for a time of day. Shows `value`, or 09:00 until one is chosen. */
 export const TimeWheel = /* @__PURE__ */ forwardRef<HTMLDivElement, TimeWheelProps>(function TimeWheel({ value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, rows = 5, onCommit, disabled, 'aria-label': label, className, ...rest }, ref) {
   const [v, setV] = useControllable<string | null>(value, defaultValue, onChange as (x: string | null) => void);
-  const locale = useLocaleOf(localeProp);
-  const L = useMemo(() => timeLocale(locale, hour12), [locale, hour12]);
+  const locale = useLocaleOf(localeProp), words = useMessages(locale);
+  const L = useMemo(() => timeLocale(locale, hour12, words), [locale, hour12, words]);
   const t = parse(v) ?? { h: 9, m: 0 };
   const step = Math.max(1, Math.min(30, Math.floor(minuteStep)));
   const hours = useMemo(() => (L.h12
@@ -482,9 +481,9 @@ export const TimeWheel = /* @__PURE__ */ forwardRef<HTMLDivElement, TimeWheelPro
   const pm = t.h >= 12, h12v = ((t.h + 11) % 12) + 1;
   const put = (h: number, m: number) => setV(toTimeString(h, m));
   const cols = [
-    <Wheel key="h" aria-label={L.labels.hour} options={hours} value={L.h12 ? h12v : t.h} onCommit={onCommit} pageStep={3} align="end"
+    <Wheel key="h" aria-label={L.labels.hour} lang={fallbackLang(locale, isSupplied(words.time, 'hour'))} options={hours} value={L.h12 ? h12v : t.h} onCommit={onCommit} pageStep={3} align="end"
       onChange={(h) => put(L.h12 ? (h % 12) + (pm ? 12 : 0) : h, t.m)} />,
-    <Wheel key="m" aria-label={L.labels.minute} options={minutes} value={t.m} onCommit={onCommit} pageStep={Math.max(1, Math.round(15 / step))} align="start"
+    <Wheel key="m" aria-label={L.labels.minute} lang={fallbackLang(locale, isSupplied(words.time, 'minute'))} options={minutes} value={t.m} onCommit={onCommit} pageStep={Math.max(1, Math.round(15 / step))} align="start"
       onChange={(m) => put(t.h, m)} />,
   ];
   if (L.h12) {
@@ -492,8 +491,13 @@ export const TimeWheel = /* @__PURE__ */ forwardRef<HTMLDivElement, TimeWheelPro
       onChange={(p) => put((t.h % 12) + (p ? 12 : 0), t.m)} className="sg-wheel--period" />;
     if (L.periodFirst) cols.unshift(period); else cols.push(period);
   }
+  /* the built-in name in a language other than the wheels' (English under 'ja-JP'): a hidden text of its own, marked
+     with its language, names the group, so the wheels inside keep theirs */
+  const nameId = `${useStableId('sg-timewheel')}-name`;
+  const nameLang = label === undefined && rest['aria-labelledby'] === undefined ? fallbackLang(locale, isSupplied(words.time, 'choose')) : undefined;
   return (
-    <WheelGroup ref={ref} {...rest} rows={rows} disabled={disabled} aria-label={label ?? L.labels.choose} className={cx('sg-timewheel', className)}>
+    <WheelGroup ref={ref} {...rest} rows={rows} disabled={disabled} aria-label={nameLang ? undefined : label ?? L.labels.choose} aria-labelledby={nameLang ? nameId : rest['aria-labelledby']} className={cx('sg-timewheel', className)}>
+      {nameLang && <span id={nameId} hidden lang={nameLang}>{L.labels.choose}</span>}
       {cols.flatMap((c, i) => (i && (c.key === 'm') ? [<span key="sep" className="sg-wheels__sep" aria-hidden="true">:</span>, c] : [c]))}
     </WheelGroup>
   );
@@ -559,8 +563,8 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   const triggerRef = useMemo(() => mergeRefs(ref, trigger), [ref]);
   const auto = useStableId('sg-time');
   const fid = id ?? auto;
-  const locale = useLocaleOf(localeProp);
-  const L = useMemo(() => timeLocale(locale, hour12), [locale, hour12]);
+  const locale = useLocaleOf(localeProp), words = useMessages(locale);
+  const L = useMemo(() => timeLocale(locale, hour12, words), [locale, hour12, words]);
   const lightRef = useGlassLight();
   /* the draft as it opened: leaving without moving a wheel is not a choice (an empty field stays empty) */
   const opened = useRef<string | null>(null);
@@ -598,7 +602,10 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
      click outside or Tab away would leave */
   const t = parse(open && draft !== opened.current ? draft : v);
   const labelEl = useRef<HTMLSpanElement>(null), drawn = useLabelText(labelEl, label), inherited = useContext(LangCtx);
-  const n = pickerName(fid, label, ariaLabel, L.labels.choose, t != null, placeholder, labelLang, localeProp, inherited);
+  /* a built-in word in a language other than the field's (English under 'ja-JP' where the app gave no word of its
+     own) is marked with its language */
+  const fb = (section: object, key: string) => fallbackLang(locale, isSupplied(section, key));
+  const n = pickerName(fid, label, ariaLabel, L.labels.choose, t != null, placeholder, labelLang, localeProp, inherited, fb(words.time, 'choose'));
   const names = n.panel(drawn);
   return (
     <>
@@ -609,11 +616,11 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={cx(describedBy, appDescribedBy) || undefined}
           onClick={chain(onClick, () => { if (open) leave(); else { start(); setOpen(true); } })}>
-          <span className="sg-select__value" id={n.valueId}>{t ? <span className="sg-time-value">{L.format(t.h, t.m)}</span> : <span className="sg-select__placeholder">{placeholder ?? L.labels.placeholder}</span>}</span>
+          <span className="sg-select__value" id={n.valueId}>{t ? <span className="sg-time-value">{L.format(t.h, t.m)}</span> : <span className="sg-select__placeholder" lang={placeholder == null ? fb(words.time, 'placeholder') : undefined}>{placeholder ?? L.labels.placeholder}</span>}</span>
           <ClockIcon />
         </button>
-        {help && <span id={`${fid}-help`} className="sg-field__help">{help}</span>}
-        {required && <span id={`${fid}-req`} hidden>{messagesFor(locale).required}</span>}
+        {help && <span id={`${fid}-help`} className="sg-field__help" lang={!errorProp && missing !== undefined && !requiredMessage?.trim() ? fb(words.time, 'required') : undefined}>{help}</span>}
+        {required && <span id={`${fid}-req`} hidden lang={fb(words, 'required')}>{words.required}</span>}
       </div>
       {/* a disabled field submits nothing, as a disabled native control */}
       {name && <input type="hidden" name={name} form={form} value={v ?? ''} disabled={disabled} />}
@@ -624,8 +631,8 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
             <div data-sg-content {...names.content}>
               <TimeWheel value={draft} onChange={setDraft} minuteStep={minuteStep} hour12={hour12} locale={locale} onCommit={commit} />
               <div className="sg-timepicker-panel__actions">
-                <Button size="sm" variant="plain" onClick={cancel}>{L.labels.cancel}</Button>
-                <Button size="sm" variant="tinted" onClick={commit}>{L.labels.done}</Button>
+                <Button size="sm" variant="plain" onClick={cancel} lang={fb(words, 'cancel')}>{L.labels.cancel}</Button>
+                <Button size="sm" variant="tinted" onClick={commit} lang={fb(words.time, 'done')}>{L.labels.done}</Button>
               </div>
             </div>
           </div>

@@ -324,9 +324,11 @@ function callableOf(name, sym, decl) {
       if (destructured) {
         const defaults = Object.create(null);
         for (const el of p.name.elements) if (el.initializer) defaults[(el.propertyName ?? el.name).getText()] = el.initializer.getText();
+        /* a field's type as the signature writes it (Pick<MessagesOverride, 'weekdays'>), not expanded by the checker */
+        const declared = new Map(p.type && ts.isTypeLiteralNode(p.type) ? p.type.members.filter((m) => m.name && m.type).map((m) => [m.name.getText(), m.type]) : []);
         for (const f of checker.getPropertiesOfType(checker.getTypeAtLocation(p))) {
           const opt = (f.flags & ts.SymbolFlags.Optional) !== 0;
-          params.push({ name: `${pname}.${f.name}`, type: typeOf(f, d, opt), required: !opt, default: own_(defaults, f.name) ? defaults[f.name] : null, description: sentence((checker.getTypeAtLocation(p).isUnion() ? doc(f) : fieldDoc(f)) || tags.params[`${pname}.${f.name}`] || '') });
+          params.push({ name: `${pname}.${f.name}`, type: declared.has(f.name) ? typeText(declared.get(f.name)) : typeOf(f, d, opt), required: !opt, default: own_(defaults, f.name) ? defaults[f.name] : null, description: sentence((checker.getTypeAtLocation(p).isUnion() ? doc(f) : fieldDoc(f)) || tags.params[`${pname}.${f.name}`] || '') });
         }
       }
       return `${rest ? '...' : ''}${pname}${p.questionToken ? '?' : ''}: ${type}${init ? ` = ${init}` : ''}`;
