@@ -188,6 +188,7 @@
  "DataTable": {
   "target": "div.sg-table",
   "routes": {
+   "aria-describedby": "table[role=\"grid\"]",
    "aria-label": "table[role=\"grid\"]"
   },
   "owned": [

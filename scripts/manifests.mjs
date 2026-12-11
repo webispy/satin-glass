@@ -29,8 +29,10 @@ for (const dir of readdirSync(root)) {
   const main = pkg.exports['.'];
   if (pkg.main !== main.import) say(`main is ${pkg.main}; exports["."] is ${main.import}`);
   if (pkg.types !== main.types) say(`types is ${pkg.types}; exports["."] has ${main.types}`);
-  /* each subpath with types is in typesVersions, with the same file; nothing else is */
-  const want = Object.fromEntries(Object.entries(pkg.exports).filter(([k, v]) => k !== '.' && typeof v === 'object' && v.types).map(([k, v]) => [k.slice(2), [v.types]]));
+  /* each subpath with types is in typesVersions, with the same file, and so is a JSON file (its own types, under
+     resolveJsonModule); nothing else is */
+  const typed = ([k, v]) => k !== '.' && (typeof v === 'object' ? !!v.types : !k.includes('*') && v.endsWith('.json'));
+  const want = Object.fromEntries(Object.entries(pkg.exports).filter(typed).map(([k, v]) => [k.slice(2), [typeof v === 'object' ? v.types : v]]));
   /* one map, for every TypeScript version: a range before it would be read first, and left unchecked */
   const ranges = Object.keys(pkg.typesVersions ?? {});
   if (ranges.some((r) => r !== '*')) say(`typesVersions has ${ranges.join(', ')}; only "*" is checked, so only "*" is allowed`);

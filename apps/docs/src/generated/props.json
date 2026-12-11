@@ -6869,6 +6869,13 @@
     "common": true
    },
    {
+    "name": "aria-describedby",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The ids of elements that describe the table, read after its name: set on the grid itself, not on the box that scrolls around it."
+   },
+   {
     "name": "aria-label",
     "type": "string",
     "required": true,
@@ -7895,7 +7902,14 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "A rise is bad for this metric (costs, errors, churn)."
+    "description": "A rise is bad for this metric (costs, errors, churn); `deltaMeaning`, when set, comes first."
+   },
+   {
+    "name": "deltaMeaning",
+    "type": "\"neutral\" | \"increase-is-good\" | \"decrease-is-good\"",
+    "required": false,
+    "default": null,
+    "description": "What a change means, which sets its colour: a rise is good, a fall is good, or neither (the change keeps the label's colour). The arrow and the words read out still follow the direction, and no change is always neutral. Default: from `invert` (a rise is good, or bad with `invert`)."
    },
    {
     "name": "hint",
@@ -7927,10 +7941,10 @@
    },
    {
     "name": "labels",
-    "type": "{ up?: string; down?: string; flat?: string; }",
+    "type": "{ up?: ReactNode; down?: ReactNode; flat?: ReactNode; }",
     "required": false,
     "default": "{}",
-    "description": "Spoken words for the direction (default: Up / Down / No change, in Korean for a Korean locale)."
+    "description": "Spoken words for the direction (default: Up / Down / No change, in Korean for a Korean locale); an element (a span with its own `lang`, say) for words in another language than the text around them."
    }
   ],
   "inherits": [

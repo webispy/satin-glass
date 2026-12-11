@@ -1130,6 +1130,7 @@
     "selection"
    ],
    "suites": [
+    "a2ui-satin.mjs",
     "a2ui.mjs",
     "edge.mjs",
     "matrix.mjs",
@@ -1191,6 +1192,7 @@
     "lists"
    ],
    "suites": [
+    "a2ui-satin.mjs",
     "a2ui.mjs",
     "keyvalue.mjs",
     "parts.mjs",
@@ -1376,6 +1378,7 @@
     "table"
    ],
    "suites": [
+    "a2ui-satin.mjs",
     "a2ui.mjs",
     "data.mjs",
     "matrix.mjs",
@@ -1617,6 +1620,7 @@
     "lab"
    ],
    "suites": [
+    "a2ui-satin.mjs",
     "a2ui.mjs",
     "interact.mjs",
     "matrix.mjs",
@@ -1838,6 +1842,7 @@
     "foundation.css"
    ],
    "pages": [
+    "a2ui",
     "colors",
     "conversation",
     "feedback",
@@ -1912,6 +1917,7 @@
     "foundation.css"
    ],
    "pages": [
+    "a2ui",
     "buttons",
     "charts",
     "conversation",
@@ -1927,6 +1933,8 @@
     "type"
    ],
    "suites": [
+    "a2ui-satin.mjs",
+    "a2ui.mjs",
     "code.mjs",
     "corners.mjs",
     "interact.mjs",
@@ -1937,7 +1945,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:723-781",
+   "src": "table.tsx:726-784",
    "category": "data",
    "uses": [
     "Button",
@@ -2476,6 +2484,7 @@
    "classes": [],
    "stylesheets": [],
    "pages": [
+    "a2ui",
     "buttons",
     "charts",
     "conversation",
@@ -2496,7 +2505,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:154-695",
+   "src": "table.tsx:157-698",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -2594,16 +2603,22 @@
     "selection.css"
    ],
    "pages": [
+    "a2ui",
     "dashboard",
     "evaluation",
+    "lab",
     "table"
    ],
    "suites": [
+    "a2ui-satin.mjs",
+    "a2ui.mjs",
     "data.mjs",
     "matrix.mjs",
+    "overflow.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "rtl.mjs"
+    "rtl.mjs",
+    "selection.mjs"
    ]
   },
   "DatePicker": {
@@ -2809,6 +2824,7 @@
     "selection"
    ],
    "suites": [
+    "a2ui-satin.mjs",
     "a2ui.mjs",
     "axe.mjs",
     "blur-budget.mjs",
@@ -3849,12 +3865,16 @@
     "foundation.css"
    ],
    "pages": [
+    "a2ui",
     "conversation",
     "conversation-example",
     "form",
+    "lab",
     "lists"
    ],
    "suites": [
+    "a2ui-satin.mjs",
+    "a2ui.mjs",
     "conversation-example.mjs",
     "interact.mjs",
     "keyvalue.mjs",
@@ -4367,6 +4387,7 @@
     "lists"
    ],
    "suites": [
+    "a2ui-satin.mjs",
     "a2ui.mjs",
     "corners.mjs",
     "display.mjs",
@@ -5917,6 +5938,7 @@
     "selection"
    ],
    "suites": [
+    "a2ui-satin.mjs",
     "a2ui.mjs",
     "matrix.mjs",
     "selection.mjs"
@@ -6261,6 +6283,7 @@
     "*"
    ],
    "suites": [
+    "a2ui-satin.mjs",
     "a2ui.mjs",
     "edge.mjs",
     "interact.mjs",
@@ -6763,10 +6786,12 @@
     "layout.css"
    ],
    "pages": [
+    "a2ui",
     "charts",
     "dashboard",
     "display",
     "evaluation",
+    "lab",
     "table"
    ],
    "suites": [
@@ -6946,12 +6971,15 @@
     "data.css"
    ],
    "pages": [
+    "a2ui",
     "charts",
-    "dashboard"
+    "dashboard",
+    "lab"
    ],
    "suites": [
     "css-split.mjs",
-    "data.mjs"
+    "data.mjs",
+    "message.mjs"
    ]
   },
   "Spinner": {
@@ -7103,7 +7131,7 @@
    ]
   },
   "Stat": {
-   "src": "stat.tsx:41-86",
+   "src": "stat.tsx:46-93",
    "category": "data",
    "uses": [
     "Skeleton",
@@ -7156,10 +7184,14 @@
     "foundation.css"
    ],
    "pages": [
+    "a2ui",
     "charts",
-    "dashboard"
+    "dashboard",
+    "lab"
    ],
    "suites": [
+    "a2ui-satin.mjs",
+    "a2ui.mjs",
     "data.mjs",
     "matrix.mjs"
    ]
@@ -8331,6 +8363,7 @@
     "selection"
    ],
    "suites": [
+    "a2ui-satin.mjs",
     "a2ui.mjs",
     "axe.mjs",
     "blur-budget.mjs",
@@ -8607,6 +8640,7 @@
     "*"
    ],
    "suites": [
+    "a2ui-satin.mjs",
     "a2ui.mjs",
     "axe.mjs",
     "blur-budget.mjs",
@@ -8771,9 +8805,11 @@
     "overlays.css"
    ],
    "pages": [
+    "a2ui",
     "dashboard",
     "evaluation",
     "feedback",
+    "lab",
     "table"
    ],
    "suites": [
@@ -8856,6 +8892,7 @@
     "lab"
    ],
    "suites": [
+    "a2ui-satin.mjs",
     "a2ui.mjs",
     "matrix.mjs"
    ]
@@ -14741,14 +14778,14 @@
   "stat.tsx": [
    {
     "name": "Arrow",
-    "lines": "37-39",
+    "lines": "42-44",
     "owners": [
      "Stat"
     ]
    },
    {
     "name": "Stat",
-    "lines": "41-86",
+    "lines": "46-93",
     "owners": [
      "Stat"
     ]
@@ -14877,42 +14914,42 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "147",
+    "lines": "150",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
-    "lines": "148",
+    "lines": "151",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "FOCUSABLE",
-    "lines": "149",
+    "lines": "152",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "INNER_TABBABLE",
-    "lines": "150-151",
+    "lines": "153-154",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "154-695",
+    "lines": "157-698",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "723-781",
+    "lines": "726-784",
     "owners": [
      "ColumnChooser"
     ]

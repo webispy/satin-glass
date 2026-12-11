@@ -39,6 +39,9 @@ function AgentReply({ send }: { send: (envelope: unknown) => void }) {
   - `icons`: what to draw for each icon name.
   - `allowUrl(url, use)`: the URL policy.
   - `versions`: which protocol versions to accept and advertise. Defaults to `['1.0', '0.9']`, where `'0.9'` is v0.9.1.
+  - `additionalCatalogs`: catalogs to accept besides the basic ones, such as `satinCatalogV1` from `@satin-glass/a2ui/satin`. Each is registered and advertised only while its protocol version is enabled. Changing the list starts a new session.
+  - `timeZone`: the IANA time zone for a date and time whose format names none, such as `'Europe/Lisbon'`. Defaults to the device's.
+- Server rendering: render the session empty on the server and feed its surfaces on the client, after hydration. A session that already holds surfaces cannot be rendered on the server: `@a2ui/react` 0.17 has no server snapshot for them.
 - `<A2uiSurfaces a2ui>` draws every surface in one region. `<A2uiSurface a2ui surfaceId>` draws one surface. Both take `lang`, the language of the agent's content when it differs from the page's.
 - Both also take `ground`, which says where the app draws them. With `'page'` (the default) the agent's outermost Card is a Satin surface card, and a Card inside it has a hairline. When the surfaces already sit inside a card, sheet or bubble of the app's own, pass `ground="surface"`: every agent Card is then drawn with a hairline, so nothing lifts twice. A dialog the agent opens starts again. `<A2uiProvider ground>` sets it for the surfaces inside, and a surface's own option comes first.
 - `satinCatalogs()` returns the catalogs, for an app that manages its own processor. Such an app draws its surfaces with `@a2ui/react`'s `A2uiSurface` inside `<A2uiProvider>`, which gives the components their words, icons, media URL policy and report handler.

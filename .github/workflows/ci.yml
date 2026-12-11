@@ -147,6 +147,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
       - run: pnpm build && pnpm --filter docs build
+      - name: The site serves each A2UI catalog at its ID, the frozen copy byte for byte (scripts/a2ui-catalogs.mjs)
+        run: node scripts/a2ui-catalogs.mjs
       # WebKit on a shared runner misses one timing check or another in most runs (#113): its failed checks are
       # reported as warnings on the run and in the job's summary, and neither the job nor the commit turns red; WebKit
       # is checked on macOS in the nightly run (nightly.yml). Only the suites that measure motion as it happens

@@ -3,7 +3,7 @@
    and its options may still change in a minor release (#62). */
 export { useA2ui, type A2uiOptions, type A2uiSession, type A2uiReport, type OutboundEnvelope } from './session';
 export { A2uiSurfaces, A2uiSurface, A2uiProvider } from './surfaces';
-export { satinCatalogs, BASIC_CATALOG_IDS, type SatinCatalogOptions } from './catalogs';
+export { satinCatalogs, BASIC_CATALOG_IDS, type SatinCatalogOptions, type AdditionalCatalog } from './catalogs';
 export { defaultAllowUrl, type AllowUrl, type UrlUse } from './urls';
 export type { A2uiWords } from './words';
 export type { Diagnostic, Ground } from './components/shared';

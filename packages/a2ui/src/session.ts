@@ -2,10 +2,10 @@
    The session object and its methods keep their identity across renders and read the options of the last committed
    render, so a transport subscribed to `process` once stays subscribed. Its surfaces are a snapshot that components
    subscribe to, so a memoised consumer of the session still sees them change. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useInsertionEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { MessageProcessor, type A2uiErrorPayload, type A2uiWarningPayload, type OutboundMessageListener, type SurfaceModel } from '@a2ui/web_core';
 import { useLocale } from '@satin-glass/react';
-import { BASIC_CATALOG_IDS, satinCatalogs } from './catalogs';
+import { buildCatalogs, enabledCatalogs, type AdditionalCatalog, type Registration } from './catalogs';
 import { defaultAllowUrl, type AllowUrl } from './urls';
 import { wordLangFor, wordsFor, type A2uiWords } from './words';
 import type { Diagnostic, Env } from './components/shared';
@@ -26,6 +26,10 @@ export type A2uiOptions = {
   onReport?: (report: A2uiReport) => void;
   /** the language for formatting and for the built-in words; default the nearest ThemeProvider's */
   locale?: string;
+  /** the IANA time zone an instant (a `datetime` value of the Satin catalog) is shown in when its format names none,
+      such as `'Europe/Lisbon'`; default the device's. (On a server, render the session empty and feed its surfaces on
+      the client: `@a2ui/react` 0.17 cannot render surfaces on the server.) */
+  timeZone?: string;
   /** overrides for any of the built-in words */
   words?: Partial<A2uiWords>;
   /** what to draw for each A2UI icon name (`accountCircle`, `send` …); a name left out draws a neutral glyph */
@@ -36,23 +40,33 @@ export type A2uiOptions = {
       `v0.9.1`). Default `['1.0', '0.9']`, since many agents still send v0.9.1. Pass `['1.0']` when every agent the
       app talks to sends v1.0. */
   versions?: Version[];
+  /** catalogs to accept besides the basic ones, such as `satinCatalogV1` from `@satin-glass/a2ui/satin`. Each is
+      registered, and advertised, only while its protocol version is in `versions`. Changing the list (by the
+      catalogs' versions and IDs) starts a new session on commit, as changing `versions` does: the processor and
+      what `capabilities()` says change together. A catalog whose `create()` makes another ID or version than it
+      declares is left out, and reported. Default none. */
+  additionalCatalogs?: readonly AdditionalCatalog[];
 };
 
 export type A2uiSession = {
   /** feed messages that arrived from the agent, each once and in order: one envelope, an array, or JSONL text
       (complete lines; a line that does not parse is reported and skipped). Each envelope is checked, copied and
-      processed on its own, so one the agent got wrong is reported and the others still apply. Nothing is thrown. */
+      processed on its own, so one the agent got wrong is reported and the others still apply; a `reset()` from a
+      report callback ends the feed. Nothing is thrown. Once the component that owns the session has unmounted, what
+      is fed is discarded with the session (and counted in one report). */
   process: (input: unknown) => void;
   /** the surfaces, in the order they were created (components subscribe with `subscribe`) */
   readonly surfaces: SurfaceModel[];
-  /** what to tell the agent the renderer supports: per enabled protocol version, that version's catalog. When
-      enabled, v0.9.1 is listed under both `v0.9.1` (its key in the protocol) and `v0.9` (read by agents that know
-      only that key). */
+  /** what to tell the agent the renderer supports: per enabled protocol version, that version's basic catalog, then
+      the additional catalogs of that version. When enabled, v0.9.1 is listed under both `v0.9.1` (its key in the
+      protocol) and `v0.9` (read by agents that know only that key). It says what the processor of the moment holds,
+      never more. */
   capabilities: () => Record<string, { supportedCatalogIds: string[] }>;
   /** the data model of the surfaces that asked for it (`sendDataModel`), for the given protocol version */
   dataModel: (version: Version) => unknown;
-  /** forget every surface and start a new session; the old one sends nothing more. Does nothing once the component
-      that owns the session has unmounted. */
+  /** forget every surface and start a new session; the old one sends nothing more. Works while the component that
+      owns the session is mounted, hidden by Suspense or Activity included; from its unmount on, it does nothing and is
+      reported. */
   reset: () => void;
   /** the web_core processor of the moment, for what this API does not cover */
   readonly processor: MessageProcessor;
@@ -86,18 +100,28 @@ const teller = () => {
 };
 const textOf = (r: A2uiReport) => (r.kind === 'error' ? `${r.error.code}: ${r.error.message}` : r.kind === 'warning' ? `${r.warning.code}: ${r.warning.message}` : r.message);
 
-type Live = { proc: MessageProcessor; retired: boolean; stop: () => void };
+/* a processor, with what it was made with: its session key, its versions and the catalogs it holds, from which
+   check() and capabilities() read, so neither gets ahead of it */
+type Live = {
+  proc: MessageProcessor; retired: boolean; stop: () => void; key: string; versions: Version[]; registered: Registration[];
+  /* the catalogs left out when it was made, told once it is the session's processor and committed (never during a
+     render, and once under StrictMode) */
+  refused: { id: string; why: string }[]; told: boolean;
+};
 type Committed = { options: A2uiOptions; locale: string; versions: Version[] };
+/* what makes a session: its versions (in any order) and the additional catalogs registered for them, each as its
+   version and ID */
+const sessionKey = (versions: Version[], extra: readonly AdditionalCatalog[] | undefined) =>
+  JSON.stringify([[...new Set(versions)].sort(), enabledCatalogs(extra, versions).map((c) => [c.version, c.id])]);
 
 export function useA2ui(options: A2uiOptions = {}): A2uiSession {
   const themeLocale = useLocale();
   const locale = options.locale ?? themeLocale;
   const versions = options.versions ?? ['1.0', '0.9'];
-  /* the same versions in another order are the same session */
-  const vkey = [...new Set(versions)].sort().join();
+  /* the same versions in another order, with the same catalogs, are the same session */
+  const vkey = sessionKey(versions, options.additionalCatalogs);
   /* what the last committed render asked for: a render that is never committed changes nothing */
   const committed = useRef<Committed>({ options, locale, versions });
-  useLayoutEffect(() => { committed.current = { options, locale, versions }; });
 
   const api = useMemo(() => {
     const once = teller();
@@ -105,26 +129,30 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
       const own = committed.current.options.onReport;
       if (own) own(r); else once(`${r.kind}:${r.kind === 'diagnostic' ? r.componentId : ''}:${textOf(r)}`, textOf(r));
     };
-    const state = {} as { live: Live; versions: string; open: boolean; ended: boolean; pending?: ReturnType<typeof setTimeout>; snapshot: SurfaceModel[]; icons: Set<string>; env?: Env };
+    const state = {} as { live: Live; ended: boolean; deleted: boolean; late: number; snapshot: SurfaceModel[]; icons: Set<string>; env?: Env };
     const listeners = new Set<() => void>();
     const publish = (list: SurfaceModel[]) => { state.snapshot = list; listeners.forEach((l) => l()); };
     /* the environment of the last committed render; the components read it through the store */
     const publishEnv = (env: Env) => { if (state.env === env) return; state.env = env; listeners.forEach((l) => l()); };
     /* each processor is watched from the moment it is made, so messages processed before any effect still report */
     const make = (): Live => {
-      const live: Live = { proc: undefined as never, retired: false, stop: () => {} };
+      const { versions: vs, options: o } = committed.current;
+      const refused: { id: string; why: string }[] = [];
+      const { catalogs, registered } = buildCatalogs({
+        versions: vs, additionalCatalogs: o.additionalCatalogs, locale: () => committed.current.locale,
+        allowUrl: () => committed.current.options.allowUrl ?? defaultAllowUrl,
+        onRefusedPattern: (pattern) => report({ kind: 'diagnostic', code: 'refused-pattern', componentId: '', message: `A regex check was not run: its work is not bounded (${pattern.slice(0, 80)}).` }),
+        onRefusedCatalog: (id, why) => refused.push({ id, why }),
+      });
+      const live: Live = { proc: undefined as never, retired: false, stop: () => {}, key: sessionKey(vs, o.additionalCatalogs), versions: [...new Set(vs)], registered, refused, told: false };
       const proc = new MessageProcessor(
-        satinCatalogs({
-          versions: committed.current.versions, locale: () => committed.current.locale,
-          allowUrl: () => committed.current.options.allowUrl ?? defaultAllowUrl,
-          onRefusedPattern: (pattern) => report({ kind: 'diagnostic', code: 'refused-pattern', componentId: '', message: `A regex check was not run: its work is not bounded (${pattern.slice(0, 80)}).` }),
-        }),
+        catalogs,
         undefined,
         {
           unifiedOutbound: true,
           /* a retired processor, or a session whose component has unmounted, sends nothing */
           outboundListener: (m) => {
-            if (live.retired || state.ended || (!state.open && state.pending !== undefined)) return;
+            if (live.retired || state.ended || state.deleted) return;
             const send = committed.current.options.onOutbound;
             if (send) send(m); else once('no-outbound', 'A message for the agent was dropped: pass onOutbound to useA2ui.');
           },
@@ -152,15 +180,22 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
       return live;
     };
     const retire = (live: Live) => { if (live.retired) return; live.retired = true; live.stop(); live.proc.dispose(); };
-    const swap = () => { const old = state.live; state.live = make(); state.versions = [...new Set(committed.current.versions)].sort().join(); retire(old); publish([]); };
-    state.live = make(); state.versions = [...new Set(committed.current.versions)].sort().join();
-    state.open = false; state.ended = false; state.snapshot = []; state.icons = new Set();
+    /* the refusals of the session's processor, told once: after it is installed, so that a message an app feeds from
+       its report goes to it */
+    const tell = (live: Live) => {
+      if (live.told || live.retired || state.live !== live) return;
+      live.told = true;
+      for (const { id, why } of live.refused) report({ kind: 'diagnostic', code: 'refused-catalog', componentId: '', message: `The catalog ${id} was left out: ${why}.` });
+    };
+    const swap = () => { const old = state.live; state.live = make(); retire(old); publish([]); tell(state.live); };
+    state.live = make();
+    state.deleted = false; state.ended = false; state.snapshot = []; state.icons = new Set(); state.late = 0;
 
     /* one wire envelope: an object with the version and exactly one message of that version's kinds */
     const check = (m: unknown): string | undefined => {
       if (!m || typeof m !== 'object' || Array.isArray(m)) return 'A message that is not an object was refused.';
       const { version, ...rest } = m as Record<string, unknown>;
-      const accepted = committed.current.versions.flatMap((v) => ACCEPTS[v]);
+      const accepted = state.live.versions.flatMap((v) => ACCEPTS[v]);
       if (typeof version !== 'string' || !accepted.includes(version)) {
         return `A message of protocol version ${version === undefined ? '0.8 (no version)' : String(version)} was refused: this session accepts ${accepted.join(', ')}.`;
       }
@@ -169,19 +204,22 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
       return undefined;
     };
     const process = (input: unknown) => {
-      if (state.ended || !state.open && state.pending !== undefined) { report({ kind: 'input', message: 'A message arrived after the session ended; it was dropped.' }); return; }
-      let list: unknown[];
-      if (typeof input === 'string') {
-        list = [];
-        input.split(/\r?\n/).forEach((line, i) => {
-          if (!line.trim()) return;
-          try { list.push(JSON.parse(line)); } catch { report({ kind: 'input', message: `Line ${i + 1} of the JSONL input is not JSON; it was skipped.` }); }
-        });
-      } else list = Array.isArray(input) ? input : [input];
+      if (state.ended) { report({ kind: 'input', message: 'A message arrived after the session ended; it was dropped.' }); return; }
+      /* the processor this feed is for: a reset while it runs (from a report callback, say) ends it, the rest having
+         been meant for the old session. JSONL is parsed and applied line by line, in order */
       const live = state.live;
-      for (const m of list) {
-        /* a reset while this batch runs (from a report callback, say) ends it: the rest was meant for the old session */
+      const lines = typeof input === 'string' ? input.split(/\r?\n/) : undefined;
+      const list = lines ?? (Array.isArray(input) ? input : [input]);
+      for (let i = 0; i < list.length; i++) {
         if (state.live !== live || live.retired) return;
+        let m: unknown = list[i];
+        if (lines) {
+          if (!lines[i].trim()) continue;
+          try { m = JSON.parse(lines[i]); } catch { report({ kind: 'input', message: `Line ${i + 1} of the JSONL input is not JSON; it was skipped.` }); continue; }
+        }
+        /* the component that owns the session has unmounted, and the session ends at the next tick: the envelope is
+           applied as usual, in order, sends nothing, and is counted in what is reported then */
+        if (state.deleted) state.late++;
         const why = check(m);
         if (why) { report({ kind: 'input', message: why }); continue; }
         let copy: unknown;
@@ -193,31 +231,60 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
     const session: A2uiSession = {
       process,
       get surfaces() { return state.snapshot; },
-      /* web_core (0.16.1, 0.17.0) lists every registered catalog under every version; each version gets its own here */
-      capabilities: () => Object.fromEntries(committed.current.versions.flatMap((v) => ADVERTISED[v].map((key) => [key, { supportedCatalogIds: [BASIC_CATALOG_IDS[v]] }]))),
+      /* web_core (0.16.1, 0.17.0) lists every registered catalog under every version; each version gets its own here,
+         from what the live processor was made with */
+      capabilities: () => {
+        const { versions: vs, registered } = state.live;
+        return Object.fromEntries(vs.flatMap((v) => ADVERTISED[v].map((key) => [key, { supportedCatalogIds: registered.filter((c) => c.version === v).map((c) => c.id) }])));
+      },
       dataModel: (version) => (state.live.retired ? undefined : state.live.proc.getClientDataModel(WIRE[version])),
-      reset: () => { if (state.ended) { report({ kind: 'input', message: 'reset() was called after the session ended; nothing was done.' }); return; } swap(); },
+      reset: () => {
+        if (state.ended || state.deleted) { report({ kind: 'input', message: 'reset() was called after the session\'s component unmounted; nothing was done.' }); return; }
+        swap();
+      },
       get processor() { return state.live.proc; },
       subscribe: (l) => { listeners.add(l); return () => { listeners.delete(l); }; },
       getSnapshot: () => state.snapshot,
       get env() { return state.env!; },
     };
-    return { state, swap, retire, report, session, publishEnv };
+    /* the surfaces, cleared once the session has ended (its listeners have left with its component) */
+    const clear = () => { state.snapshot = []; listeners.forEach((l) => l()); };
+    return { state, swap, retire, report, session, publishEnv, tell, clear };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* a different set of versions is a different session, changed once that render is committed */
-  useEffect(() => { if (api.state.versions !== vkey && !api.state.ended) api.swap(); }, [vkey, api]);
-
-  /* mounted: the session is open. Unmounted: it closes at once (nothing in, nothing out) and its processor is let go a
-     tick later, so StrictMode's trial unmount, followed by a remount in the same tick, keeps its surfaces */
-  useEffect(() => {
-    clearTimeout(api.state.pending); api.state.pending = undefined;
-    api.state.open = true;
+  /* The session lives as long as the component that owns it, and only a real unmount ends it: an insertion effect's
+     cleanup runs then and when Fast Refresh replaces the session, but at no other time (React 19: not when Suspense
+     or Activity hides the tree, which runs layout cleanups, and passive ones for Activity, nor in StrictMode's
+     replay, which leaves insertion effects alone). Fast Refresh recomputes the useMemo above, so the owner gets a new
+     session and this cleanup ends the old one as it is replaced. From then on the session sends nothing and reset()
+     does nothing; what is fed in the same tick is applied, in order, and counted; and a tick later the session ends:
+     the surfaces are cleared and the processor let go first, then the app is told how many envelopes arrived
+     meanwhile, so a callback that throws cannot keep the processor alive. */
+  useInsertionEffect(() => {
+    const s = api.state;
     return () => {
-      api.state.open = false;
-      api.state.pending = setTimeout(() => { api.state.pending = undefined; if (!api.state.open) { api.state.ended = true; api.retire(api.state.live); } }, 0);
+      s.deleted = true;
+      setTimeout(() => {
+        s.ended = true;
+        const late = s.late; s.late = 0;
+        api.retire(s.live);
+        api.clear();
+        if (late) api.report({ kind: 'input', message: `${late === 1 ? 'An envelope' : `${late} envelopes`} arrived after the session's component unmounted; ${late === 1 ? 'it was' : 'they were'} discarded with the session.` });
+      }, 0);
     };
   }, [api]);
+
+  /* the committed render's options; and a different set of versions or catalogs is a different session, whose
+     processor, and with it what check() takes and capabilities() says, changes here in the same step. A layout effect
+     of a child (run before this one) still sees the old processor and what it holds; one of the app's after this
+     hook, and every passive effect, sees the new ones */
+  useLayoutEffect(() => {
+    committed.current = { options, locale, versions };
+    if (api.state.live.key !== vkey && !api.state.ended) api.swap();
+    /* the first processor's refusals, once it is committed */
+    api.tell(api.state.live);
+  });
+
 
   /* re-render the owner when the surfaces change */
   useSyncExternalStore(api.session.subscribe, api.session.getSnapshot, api.session.getSnapshot);
@@ -225,14 +292,15 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
   const wordLang = useMemo(() => wordLangFor(locale, options.words), [locale, options.words]);
   const icons = options.icons;
   const allowUrl = options.allowUrl;
+  const timeZone = options.timeZone;
   const env = useMemo<Env>(() => ({
-    locale, words, wordLang, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
+    locale, words, wordLang, timeZone, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
     warn: (d) => {
       /* a missing icon is reported once per name for the whole session */
       if (d.code === 'missing-icon') { if (api.state.icons.has(d.message)) return; api.state.icons.add(d.message); }
       api.report({ kind: 'diagnostic', ...d });
     },
-  }), [locale, words, wordLang, icons, allowUrl, api]);
+  }), [locale, words, wordLang, timeZone, icons, allowUrl, api]);
   /* the first render's environment is the session's until a render commits; a render that never commits (an abandoned
      transition) leaves the committed one in place */
   if (!api.state.env) api.state.env = env;

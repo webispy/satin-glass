@@ -2,16 +2,23 @@
    binder's props, child building, and the accessible-name policy. */
 import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Text, VisuallyHidden } from '@satin-glass/react';
+import type { DataContext } from '@a2ui/web_core';
 import { checkPart, type A2uiWords, type MessagePart } from '../words';
 import type { AllowUrl } from '../urls';
 
-export type Diagnostic = { code: 'label-conflict' | 'missing-icon' | 'untitled-modal' | 'refused-url' | 'refused-pattern'; surfaceId?: string; componentId: string; message: string };
+/** a local report about one component. `invalid-data`: data a Satin catalog component is bound to is not of the
+    shape it takes (it keeps its last good drawing); `rows-cut`: a Satin Table drew only its first 5,000 rows;
+    `refused-catalog`: an additional catalog was left out (its `create()` threw, or made a catalog of another ID or
+    protocol version than it declares) */
+export type Diagnostic = { code: 'label-conflict' | 'missing-icon' | 'untitled-modal' | 'refused-url' | 'refused-pattern' | 'invalid-data' | 'rows-cut' | 'refused-catalog'; surfaceId?: string; componentId: string; message: string };
 export type Env = {
   /** the session's language: the built-in words, and the pickers' formats */
   locale: string;
   words: A2uiWords;
   /** the language each word is in (a built-in word can fall back to English) */
   wordLang: (key: keyof A2uiWords) => string;
+  /** the time zone an instant is shown in when its own format names none; undefined for the device's */
+  timeZone?: string;
   icons: Record<string, ReactNode>;
   allowUrl: AllowUrl;
   warn: (d: Diagnostic) => void;
@@ -106,7 +113,7 @@ export type Rendered<P> = {
   context: { componentModel: { id: string; properties: Record<string, unknown> }; surfaceComponents?: {
     get(id: string): { type: string; properties?: Record<string, unknown>; onUpdated?: Subscribable<unknown> } | undefined; has(id: string): boolean;
     onCreated?: Subscribable<{ id: string }>; onDeleted?: Subscribable<string>;
-  }; dataContext?: { resolvePath(path: string): string } };
+  }; dataContext?: Pick<DataContext, 'resolvePath' | 'dataModel'> };
   accessibilityRef?: (el: Element | null) => void;
 };
 

@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webispy.github.io/satin-glass/a2ui/catalogs/satin/v1/catalog.json",
+  "protocolVersion": "1.0",
+  "title": "Satin Glass catalog, v1",
+  "description": "Components drawn with Satin Glass controls beside the A2UI basic catalog, on protocol v1.0: Table, Facts and Stat. A component names this catalog with \"@catalogId\"; a function call in it runs in the surface's default catalog.",
+  "catalogId": "https://webispy.github.io/satin-glass/a2ui/catalogs/satin/v1/catalog.json",
+  "components": {
+    "Table": {
+      "type": "object",
+      "description": "A table of records the user can read and sort. Sorting is local: it writes nothing back.",
+      "properties": {
+        "component": {
+          "const": "Table"
+        },
+        "caption": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString",
+          "description": "The table's visible name, shown above it."
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[^@]",
+                "description": "The field of each row this column shows."
+              },
+              "label": {
+                "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString",
+                "description": "The column's header."
+              },
+              "format": {
+                "$ref": "#/$defs/Format"
+              }
+            },
+            "required": [
+              "key",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "description": "The columns, in order. Each key is used once. A column aligns its values by its format: numbers at the end."
+        },
+        "rows": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "propertyNames": {
+                  "pattern": "^[^@]"
+                },
+                "description": "One row: its fields by name, each a string, a number or null (missing)."
+              }
+            },
+            {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+            }
+          ],
+          "description": "The rows: a list of records, or a binding to one. A table of more than 50 rows scrolls inside a fixed height; past 5,000 rows only the first 5,000 are drawn, and the table says so."
+        },
+        "rowKey": {
+          "type": "string",
+          "pattern": "^[^@]",
+          "description": "The field that identifies each row: unique, a string or a number. Sorting and focus follow it."
+        },
+        "sortable": {
+          "type": "boolean",
+          "description": "The headers sort the rows by their raw values: ascending, descending, then the rows' own order. A missing value sorts last.",
+          "default": false
+        }
+      },
+      "required": [
+        "component",
+        "caption",
+        "columns",
+        "rows",
+        "rowKey"
+      ]
+    },
+    "Facts": {
+      "type": "object",
+      "description": "Labelled facts, such as a booking or an order. The renderer chooses the layout.",
+      "properties": {
+        "component": {
+          "const": "Facts"
+        },
+        "label": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString",
+          "description": "The list's visible name, if any."
+        },
+        "items": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "The term."
+                  },
+                  "value": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The value: a string, a number or null (missing)."
+                  },
+                  "format": {
+                    "$ref": "#/$defs/Format"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+            }
+          ],
+          "description": "The facts, in order: a list of { label, value, format? }, or a binding to one. Each value can be copied."
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "Stat": {
+      "type": "object",
+      "description": "One number that matters, and how it moved. The change is written in `deltaFormat`, by default the value's format.",
+      "properties": {
+        "component": {
+          "const": "Stat"
+        },
+        "label": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString",
+          "description": "What the number is."
+        },
+        "value": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicNumber",
+          "description": "The number."
+        },
+        "format": {
+          "$ref": "#/$defs/NumberFormat"
+        },
+        "delta": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicNumber",
+          "description": "The change against the comparison, signed. Its direction comes from its sign."
+        },
+        "deltaFormat": {
+          "$ref": "#/$defs/NumberFormat"
+        },
+        "comparison": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString",
+          "description": "What the change is measured against, such as \"vs last week\"."
+        },
+        "deltaMeaning": {
+          "type": "string",
+          "enum": [
+            "increase-is-good",
+            "decrease-is-good",
+            "neutral"
+          ],
+          "description": "Whether a rise is good, bad or neither. Without it, a rise is not shown as good.",
+          "default": "neutral"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "value",
+        "format"
+      ]
+    }
+  },
+  "$defs": {
+    "Format": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "number"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "currency"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "The ISO 4217 code of the currency, such as \"EUR\"."
+            }
+          },
+          "required": [
+            "kind",
+            "currency"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "percent"
+            },
+            "percentOf": {
+              "type": "string",
+              "enum": [
+                "fraction",
+                "whole"
+              ],
+              "description": "What the value is a percentage of: \"fraction\" writes 0.12 as 12%, \"whole\" writes 12 as 12%."
+            }
+          },
+          "required": [
+            "kind",
+            "percentOf"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "date"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "A calendar day with no time zone, written \"YYYY-MM-DD\"."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "datetime"
+            },
+            "timeZone": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The IANA time zone the instant is shown in, such as \"Europe/Lisbon\". Default: the session's."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "An instant, written in ISO 8601 with its offset or \"Z\"."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "text"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "description": "How a value is written, in the session's locale (the one the renderer was given, even where the page's differs)."
+    },
+    "NumberFormat": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "number"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "currency"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "The ISO 4217 code of the currency, such as \"EUR\"."
+            }
+          },
+          "required": [
+            "kind",
+            "currency"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "percent"
+            },
+            "percentOf": {
+              "type": "string",
+              "enum": [
+                "fraction",
+                "whole"
+              ],
+              "description": "What the value is a percentage of: \"fraction\" writes 0.12 as 12%, \"whole\" writes 12 as 12%."
+            }
+          },
+          "required": [
+            "kind",
+            "percentOf"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "description": "How a number is written, in the session's locale."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Table"
+        },
+        {
+          "$ref": "#/components/Facts"
+        },
+        {
+          "$ref": "#/components/Stat"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "not": {}
+    }
+  }
+}
