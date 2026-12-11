@@ -2,7 +2,7 @@
    binder's props, child building, and the accessible-name policy. */
 import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Text, VisuallyHidden } from '@satin-glass/react';
-import { checkText, type A2uiWords } from '../words';
+import { checkPart, type A2uiWords, type MessagePart } from '../words';
 import type { AllowUrl } from '../urls';
 
 export type Diagnostic = { code: 'label-conflict' | 'missing-icon' | 'untitled-modal' | 'refused-url' | 'refused-pattern'; surfaceId?: string; componentId: string; message: string };
@@ -23,6 +23,10 @@ export const CardDepthContext = createContext(0);
 /** the language of the agent's content when it differs from the page's (the surfaces' `lang`): a dialog the agent opens
     is portalled out of the surface's region, so its title and content take it from here (#62) */
 export const AgentLangContext = createContext<string | undefined>(undefined);
+/** marks where the agent's content is drawn, read in the agent's language or else the page's: the surfaces' region,
+    and a Modal's content, portalled out of it */
+export const CONTENT = 'data-a2ui-content';
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 /** the language an element is read in where it stands: its nearest `lang`, else the document's ('' when none is
     given). An overlay portalled out of the surface reads that language from its opener when it opens: what the agent
     wrote keeps the language it had in the surface (#451) */
@@ -217,15 +221,34 @@ export function revealFields(scope: Set<FieldEntry>, paths: string[]): HTMLEleme
   return hits.filter((f) => f.invalid()).map((f) => f.el()).filter((e): e is HTMLElement => !!e?.isConnected && !e.closest('[inert]'))
     .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
 }
-export function useFieldErrors(r: Rendered<unknown>, own: string[] = []) {
+/** a message of several parts, each read in its own language: one of the session's words in its own (env.wordLang),
+    the agent's text in the language of the agent's content (#453). A message joins the agent's checks to the session's
+    words; the agent's text takes the language of the nearest content marker (the surfaces' region or a Modal's
+    content), or inherits where it is drawn when there is none */
+export function Parts({ parts }: { parts: MessagePart[] }) {
+  const env = useEnv(), box = useRef<HTMLSpanElement>(null);
+  /* rendered again when the surfaces' language changes, so its text carries the new one */
+  useContext(AgentLangContext);
+  /* the agent's text carries the language of the content it belongs to, read from the nearest content marker after
+     each render (a field's own wrapper can carry the session's, as a single picker's does for its formats). Not known
+     on the server: it inherits */
+  useIsoLayoutEffect(() => {
+    const el = box.current, at = el?.closest(`[${CONTENT}]`);
+    for (const s of Array.from(el?.querySelectorAll<HTMLElement>(':scope > [data-agent]') ?? [])) if (at) s.setAttribute('lang', langAt(at)); else s.removeAttribute('lang');
+  });
+  return <span ref={box} style={{ display: 'contents' }}>{parts.map((p, i) => <Fragment key={i}>{i ? ' ' : null}{p.word ? <span lang={env.wordLang(p.word)}>{p.text}</span> : <span data-agent="">{p.text}</span>}</Fragment>)}</span>;
+}
+export const uniqueParts = (parts: MessagePart[]) => { const seen = new Set<string>(); return parts.filter((p) => p.text && !seen.has(p.text) && !!seen.add(p.text)); };
+/** a field's errors: the agent's checks, then the field's own (the session's words, by name) */
+export function useFieldErrors(r: Rendered<unknown>, own: (keyof A2uiWords)[] = []) {
   const env = useEnv();
   const [left, setLeft] = useState(false);
   const id = useId();
   const inside = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const errors = [...(r.props.validationErrors ?? []).map((m) => checkText(String(m), env.words)), ...own].filter(Boolean);
-  const shown = left && errors.length ? [...new Set(errors)].join(' ') : undefined;
+  const errors = [...(r.props.validationErrors ?? []).map((m) => checkPart(String(m), env.words)), ...own.map((w): MessagePart => ({ text: env.words[w] as string, word: w }))].filter((p) => p.text);
+  const shown = left && errors.length ? <Parts parts={uniqueParts(errors)} /> : undefined;
   /* registered in its surface: a press on a blocked button whose checks read this field's value shows its errors */
   const scope = useContext(FieldScopeContext);
   const host = useRef<HTMLElement | null>(null), latest = useRef({ r, errors });

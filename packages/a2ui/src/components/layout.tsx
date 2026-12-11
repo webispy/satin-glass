@@ -1,7 +1,7 @@
 /* Text, Row, Column, List, Card, Divider, Tabs and Modal of the A2UI basic catalog, drawn with Satin controls. */
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Button, Card, CardBody, Dialog, Divider, Stack, Tabs, Text } from '@satin-glass/react';
-import { agentA11y, AgentLangContext, CardDepthContext, langAt, EdgeContext, FlowContext, grow, InButtonContext, InTriggerContext, MEDIA_TEXT_MIN, PANEL_MIN, RowContext, useEnv, useHostSink, useSlot, type Child, type Edge, type Rendered } from './shared';
+import { agentA11y, AgentLangContext, CardDepthContext, CONTENT, langAt, EdgeContext, FlowContext, grow, InButtonContext, InTriggerContext, MEDIA_TEXT_MIN, PANEL_MIN, RowContext, useEnv, useHostSink, useSlot, type Child, type Edge, type Rendered } from './shared';
 
 /* ---- Text: the catalog's basic Markdown — headings, bold, italics, inline code, lists and paragraphs. No HTML, and
    links and images are their text only, as the catalog allows. v0.9.1 names headings with `variant` h1–h5. */
@@ -501,7 +501,7 @@ export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
       <Dialog lang={shell} open={open} onClose={() => setOpen(false)} title={label ? (ownLang !== undefined ? <span lang={ownLang}>{label}</span> : label) : titleLang !== shell ? <span lang={titleLang}>{env.words.dialog}</span> : env.words.dialog} role="dialog" dismissible
         actions={<Button variant="tinted" onClick={() => setOpen(false)}>{env.words.close}</Button>}>
         {/* an overlay: its first Card is the outermost again */}
-        <CardDepthContext.Provider value={0}><div lang={ownLang} style={{ display: 'contents' }}>{props.content ? buildChild(props.content) : null}</div></CardDepthContext.Provider>
+        <CardDepthContext.Provider value={0}><div {...{ [CONTENT]: '' }} lang={ownLang} style={{ display: 'contents' }}>{props.content ? buildChild(props.content) : null}</div></CardDepthContext.Provider>
       </Dialog>
     </Fragment>
   );

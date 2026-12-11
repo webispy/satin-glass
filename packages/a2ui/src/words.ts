@@ -80,8 +80,11 @@ const COUNTED: [RegExp, 'minLength' | 'maxLength' | 'minValue' | 'maxValue'][] =
   [/^Minimum length is (.+)\.$/, 'minLength'], [/^Maximum length is (.+)\.$/, 'maxLength'],
   [/^Minimum value is (.+)\.$/, 'minValue'], [/^Maximum value is (.+)\.$/, 'maxValue'],
 ];
-export function checkText(message: string, words: A2uiWords): string {
-  for (const [en, key] of FIXED) if (message === en) return words[key] as string;
-  for (const [re, key] of COUNTED) { const m = re.exec(message); if (m) return words[key](m[1]); }
-  return message;
+/** a part of a message: one of the session's words (`word` names it, so its language is known) or the agent's text */
+export type MessagePart = { text: string; word?: keyof A2uiWords };
+export function checkPart(message: string, words: A2uiWords): MessagePart {
+  for (const [en, key] of FIXED) if (message === en) return { text: words[key] as string, word: key };
+  for (const [re, key] of COUNTED) { const m = re.exec(message); if (m) return { text: words[key](m[1]), word: key }; }
+  return { text: message };
 }
+export const checkText = (message: string, words: A2uiWords): string => checkPart(message, words).text;

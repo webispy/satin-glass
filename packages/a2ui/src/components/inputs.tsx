@@ -3,8 +3,8 @@
    left it; a button its checks disable says why at once. */
 import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Checkbox, Chip, ChipGroup, ChoiceList, DatePicker, SegmentedControl, Radio, RadioGroup, SearchField, Slider, Stack, Text, TextField, TimePicker, VisuallyHidden } from '@satin-glass/react';
-import { AgentLangContext, fieldBox, grow, ids, InButtonContext, FieldScopeContext, pathsIn, resolvePaths, revealFields, useAgentName, useEnv, useFieldErrors, useSlot, type Rendered } from './shared';
-import { checkText } from '../words';
+import { AgentLangContext, fieldBox, Parts, uniqueParts, grow, ids, InButtonContext, FieldScopeContext, pathsIn, resolvePaths, revealFields, useAgentName, useEnv, useFieldErrors, useSlot, type Rendered } from './shared';
+import { checkPart, type MessagePart } from '../words';
 import { inPress } from '../urls';
 import { MAX_TEXT, safePattern } from '../patterns';
 
@@ -15,7 +15,9 @@ export function A2uiButton(r: Rendered<{ child?: string; variant?: keyof typeof 
   const env = useEnv(), why = useId();
   const { ref, aria, described, describe } = useAgentName<HTMLButtonElement>(r);
   const blocked = props.isValid === false;
-  const reason = blocked ? ([...new Set((props.validationErrors ?? []).filter(Boolean).map((m) => checkText(String(m), env.words)))].join(' ') || env.words.fix) : undefined;
+  const checks = blocked ? uniqueParts((props.validationErrors ?? []).filter(Boolean).map((m) => checkPart(String(m), env.words))) : [];
+  const reasonParts: MessagePart[] | undefined = !blocked ? undefined : checks.length ? checks : env.words.fix ? [{ text: env.words.fix, word: 'fix' }] : undefined;
+  const reason = reasonParts && <Parts parts={reasonParts} />;
   /* a button is as wide as its label (the catalog's own renderer does the same), placed by its Column's alignment
      (at the start when the Column stretches); weighted in a Row, it takes its share. It is made prominent by its
      variant's fill, not by its width (design language §8) */
@@ -28,7 +30,8 @@ export function A2uiButton(r: Rendered<{ child?: string; variant?: keyof typeof 
   const scope = useContext(FieldScopeContext);
   const [tried, setTried] = useState(false), [attempt, setAttempt] = useState(0), [toFix, setToFix] = useState(0);
   const targets = useRef<HTMLElement[]>([]), self = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => { if (!blocked) setTried(false); }, [blocked]);
+  /* once the checks pass, the press is forgotten: if they fail again, nothing is said until the next press */
+  useEffect(() => { if (!blocked) { setTried(false); setAttempt(0); setToFix(0); } }, [blocked]);
   /* the focus goes to the first field still wrong that takes it (a disabled one does not), or stays on the button */
   useEffect(() => {
     if (!attempt) return;
@@ -47,7 +50,8 @@ export function A2uiButton(r: Rendered<{ child?: string; variant?: keyof typeof 
   };
   /* each refused press is said, as a new node so that it is said again: the reason, which was already the button's
      description, and how many fields need attention (the focus may move to one of them, or not move at all) */
-  const said = reason && attempt ? [reason, toFix ? env.words.fieldsToFix(toFix) : ''].filter(Boolean).join(' ') : '';
+  const saying: MessagePart[] = blocked && attempt ? [...(reasonParts ?? []), ...(toFix ? [{ text: env.words.fieldsToFix(toFix), word: 'fieldsToFix' as const }] : [])].filter((p) => p.text) : [];
+  const said = saying.length ? <Parts parts={saying} /> : null;
   return (
     <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: share ? 'stretch' : 'flex-start', gap: 4, maxWidth: '100%', ...(share ? grow(props.weight) : { width: 'fit-content' }) }}>
       <Button ref={(el: HTMLButtonElement | null) => { self.current = el; ref(el); }} variant={BUTTON[props.variant ?? 'default'] ?? 'tinted'} aria-disabled={blocked || undefined} aria-describedby={ids(described, reason ? why : undefined)} {...aria}
@@ -82,7 +86,7 @@ export function A2uiTextField(r: Rendered<{ label?: unknown; value?: unknown; se
     told.current = source;
     env.warn({ code: 'refused-pattern', componentId: r.context.componentModel.id, message: `A validationRegexp was not used: its work is not bounded (${source.slice(0, 80)}).` });
   });
-  const mismatch = safe && value && (value.length > MAX_TEXT || !safe.test(value)) ? [env.words.format] : [];
+  const mismatch = safe && value && (value.length > MAX_TEXT || !safe.test(value)) ? ['format' as const] : [];
   const fe = useFieldErrors(r, mismatch);
   /* Satin's field writes its error with the id `<id>-help`; the agent's description is added to it, not put over it */
   const fieldId = useId();
@@ -298,7 +302,7 @@ export function A2uiDateTimeInput(r: Rendered<{ value?: unknown; setValue?: (v: 
   /* the half chosen so far, and a refused whole, for the value they were chosen against */
   const [draft, setDraft] = useState<{ against: string; date?: string; time?: string; refused?: boolean }>({ against: value });
   const own = draft.against === value ? draft : { against: value };
-  const fe = useFieldErrors(r, own.refused ? [env.words.range] : []);
+  const fe = useFieldErrors(r, own.refused ? ['range'] : []);
   const d = own.date ?? parts.date, t = own.time ?? parts.time;
   const write = (next: { date?: string; time?: string }) => {
     const nd = next.date ?? d, nt = next.time ?? t;
