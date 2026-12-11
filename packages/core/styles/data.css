@@ -1348,6 +1348,74 @@
 .sg-interval__ref { position: absolute; top: -2px; width: 1.5px; height: 18px; margin-left: -0.75px; background: var(--sg-label-tertiary); border-radius: var(--sg-radius-full); }
 .sg-interval__range { position: absolute; top: 4px; height: 6px; border-radius: var(--sg-radius-full); background: color-mix(in srgb, var(--_c) 35%, transparent); }
 .sg-interval__dot { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--_c); box-shadow: 0 0 0 2px var(--sg-surface); }
+/* SpanChart (#416): spans of time on lanes. The lane names in a column at the inline start (as wide as the longest, up
+   to 30%, then an ellipsis; laneWidth sets it), the ticks over the plot and "Now" under it, all in one grid so the
+   columns line up; past maxHeight the lanes scroll under the axis and over "Now", which stay. Marks take their kind's
+   colour from --_c (spanchart.tsx); the sizes are the study's (#416): 14 px bars in 24 px levels, unseen 24 px hit
+   areas, a keyboard ring round the mark, a 16 px caption line over a level holding a running bar */
+.sg-spanchart__frame { display: grid; grid-template-columns: fit-content(30%) minmax(0, 1fr); column-gap: 12px; min-width: 0; }
+.sg-spanchart__frame[data-scroll] { overflow-y: auto; overscroll-behavior-y: contain; scroll-padding-top: 22px; scroll-padding-bottom: 20px; scrollbar-width: thin; scrollbar-color: var(--_sg-thumb) transparent; }
+.sg-spanchart__frame[data-scroll] > * { scrollbar-color: auto; }
+.sg-spanchart__frame[data-scroll] > :is(.sg-spanchart__corner, .sg-spanchart__axis) { position: sticky; top: 0; z-index: 3; background: var(--sg-surface); }
+.sg-spanchart__frame[data-scroll] > :is(.sg-spanchart__corner--foot, .sg-spanchart__foot) { position: sticky; top: auto; bottom: 0; z-index: 3; background: var(--sg-surface); }
+.sg-spanchart__axis { height: 22px; min-width: 0; }
+.sg-spanchart__foot { min-width: 0; }
+.sg-spanchart svg { display: block; overflow: visible; direction: ltr; }   /* placed by the script on either side; the words keep their own direction */
+.sg-spanchart__lanes { position: relative; min-width: 0; }
+.sg-spanchart__sizer, .sg-spanchart__lane { font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); letter-spacing: var(--sg-text-footnote-tracking); white-space: nowrap; }
+.sg-spanchart__sizer { height: 0; overflow: hidden; visibility: hidden; }   /* the names in the flow, unseen: they size the column */
+.sg-spanchart__lane { position: absolute; top: 0; inset-inline: 0; overflow: hidden; text-overflow: ellipsis; color: var(--sg-label-secondary); }   /* centred on its lane's first bar (a transform the script writes) */
+.sg-spanchart__plot { position: relative; min-width: 0; outline: none; border-radius: var(--sg-radius-sm); touch-action: pan-y; }
+.sg-spanchart__plot[role="img"]:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.sg-spanchart__mark { transform-box: fill-box; transform-origin: 0 50%; }   /* a bar grows from its start (right to left, the marks' group is mirrored) */
+.sg-spanchart__body { fill: var(--_c); }
+.sg-spanchart__mark[data-form="skip"] .sg-spanchart__body { fill: var(--sg-surface); stroke: var(--_c); stroke-width: 2; }   /* never ran: hollow */
+.sg-spanchart__mark[data-form="unknown"] .sg-spanchart__body { stroke: var(--_c); stroke-width: 1.5; stroke-linejoin: round; }   /* its end not known: a diamond at its start */
+.sg-spanchart__mark[data-form="span"][data-status="unknown"] .sg-spanchart__body { fill-opacity: 0.2; stroke: var(--_c); stroke-width: 1.5; stroke-dasharray: 0 3; stroke-linecap: round; }   /* its state not known: a dotted outline */
+/* failed: the failure glyph (#252) on a 16 px disc at the end, ringed in the surface so it stands off the bar */
+.sg-spanchart__fail-disc { fill: var(--sg-danger-text); stroke: var(--sg-surface); stroke-width: 1.5; }
+.sg-spanchart__fail-mark { fill: none; stroke: var(--sg-surface); stroke-width: 1.8; stroke-linecap: round; }
+.sg-spanchart__fail-dot { fill: var(--sg-surface); }
+/* chosen: the accent outline 1.5 px clear of the mark (the accent as checked for text: the fill accent is too dark on
+   dark high contrast) and a lifted fill, its sheen from above; the keyboard ring stays apart, on the hit area */
+.sg-spanchart__chosen { fill: none; stroke: var(--sg-accent-text); stroke-width: 2; }
+.sg-spanchart__mark[data-chosen] .sg-spanchart__body { filter: drop-shadow(0 2px 3px rgba(var(--sg-shadow-color), calc(0.28 * var(--sg-shadow-strength)))); }
+[data-sg-theme$="-hc"] .sg-spanchart__sheen { display: none; }
+/* "Running" over a running bar: the caption text, still, with a halo of the surface over the gridlines */
+.sg-spanchart__caption { fill: var(--sg-label-secondary); font-size: var(--sg-text-caption-size); font-weight: var(--sg-text-caption-weight); letter-spacing: var(--sg-text-caption-tracking); paint-order: stroke; stroke: var(--sg-surface); stroke-width: 3px; stroke-linejoin: round; }
+.sg-spanchart__now { stroke: var(--sg-label-tertiary); stroke-width: 1; shape-rendering: crispEdges; }   /* neutral: the accent is kept for actions and the choice */
+.sg-spanchart__now-text { fill: var(--sg-label-secondary); font-size: 11.5px; font-weight: 560; }
+/* each bar's button: its hit area, unseen, placed by a transform (spanchart.tsx); its keyboard ring is drawn round the
+   mark instead (below), so it is even on every side and stays clear of the caption line */
+.sg-spanchart__hit { appearance: none; position: absolute; top: 0; left: 0; height: 24px; transform-origin: 0 0; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sg-spanchart__hit:focus { outline: none; }
+/* the keyboard ring: the focus ring's colour and width, 2 px clear of the mark, concentric with it */
+.sg-spanchart__focus { fill: none; stroke: var(--sg-focus-ring); stroke-width: var(--sg-focus-width); pointer-events: none; }
+/* the tooltip wraps a long name and stays inside the plot (its place is clamped by its width) */
+.sg-spanchart__tip { white-space: normal; min-width: min(140px, 100%); max-width: min(18rem, 100%); }
+.sg-spanchart__tip :is(.sg-chart__tip-title, .sg-chart__tip-row) { word-break: keep-all; overflow-wrap: anywhere; }
+.sg-spanchart__tip .sg-chart__tip-row b { min-width: 0; }
+.sg-spanchart__none, .sg-spanchart__empty { display: grid; place-items: center; height: 100%; min-height: 64px; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); }
+/* the table for screen readers, unseen: laid out by its first row, so a running item's cell changing each tick does not
+   lay out every row again (at CPU ×4, 2,000 rows: 30 ms a tick with automatic widths, 10 ms with fixed ones) */
+.sg-spanchart__table { table-layout: fixed; width: 40rem; }
+/* forced colours: every mark in the system's text colour on its background (kinds are named in the tooltip and table) */
+@media (forced-colors: active) {
+  .sg-spanchart__body, .sg-spanchart__mark[data-form="unknown"] .sg-spanchart__body { fill: CanvasText; stroke: CanvasText; }
+  .sg-spanchart__mark[data-form="skip"] .sg-spanchart__body, .sg-spanchart__mark[data-form="span"][data-status="unknown"] .sg-spanchart__body { fill: Canvas; stroke: CanvasText; }
+  .sg-spanchart__fail-disc { fill: CanvasText; stroke: Canvas; }
+  .sg-spanchart__fail-mark { stroke: Canvas; }
+  .sg-spanchart__fail-dot { fill: Canvas; }
+  .sg-spanchart__chosen { stroke: Highlight; }
+  .sg-spanchart__focus { stroke: CanvasText; }
+  .sg-spanchart__mark[data-chosen] .sg-spanchart__body { filter: none; }
+  .sg-spanchart__sheen { display: none; }
+  .sg-spanchart__caption { fill: CanvasText; stroke: Canvas; }
+  .sg-spanchart__now { stroke: CanvasText; }
+  .sg-spanchart__now-text { fill: CanvasText; }
+  .sg-spanchart__frame[data-scroll] { scrollbar-color: auto; }
+  .sg-spanchart__frame[data-scroll] > :is(.sg-spanchart__corner, .sg-spanchart__axis, .sg-spanchart__corner--foot, .sg-spanchart__foot) { background: Canvas; }
+}
 
 /* ---------------------------------------------------------------- DataTable */
 /* isolation: the sticky header, columns and summary rows stack inside the table only — without it their z-index

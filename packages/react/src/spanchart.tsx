@@ -1,0 +1,1310 @@
+/* SpanChart (#416): spans of time on lanes. Each lane is a row (a conversation, each sub-agent it started), each item a
+   bar from its start to its end on a shared time axis, so what ran at the same time can be seen and picked.
+   - Marks (the study chosen in #416): a bar spans its true times, its start square, its end rounded when done, square
+     when stopped, with the failure glyph (#252) when failed, a dotted outline when its state is not known. A running
+     bar ends solid and square on the now line, "Running" above it in the caption text (no animation of its own: it
+     follows the bar). A span under 8 px is an 8 px capsule centred on its time; one that never ran (skipped) a
+     hollow marker at its start, one whose end is not known a diamond there. The chosen bar has the accent outline and a
+     lifted fill; keyboard focus is a ring 2 px clear of the mark, concentric with it, while the 24 × 24 px hit area
+     stays unseen.
+   - Levels: items that overlap in time, or whose hit areas would, stack within their lane, each in the first free
+     level by start; a level holding a running bar has a caption line above it, which no focus ring reaches.
+   - Not actionable: the plot is one tab stop (role img) with the sibling charts' keys. Actionable (`selectable` or
+     `onItemActivate`): a group of native buttons with one roving tab stop, arrows within and across lanes.
+   - Motion: the first draw grows each bar from its start, lane by lane, then fades in "Running" and the now line; a
+     change to the items (other than appending), to the domain or to the hidden kinds moves the axis and every mark on
+     one progress, painted from a frame callback (#85), unless more than 200 marks would be painted each frame (drawn
+     at once then). A change of `now`, or items appended, is drawn at once: content arriving, not an answer to the
+     hand.
+   - A live run's default axis ends past now by steps of a tenth of the run (1, 2 or 5 × 10ⁿ s, from 2 s), so a tick
+     of now redraws only the running bars and the lanes they are on until now reaches the end. */
+import { forwardRef, memo, startTransition, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, springTiming, timing, activeIn, deepActive, holdsFocus } from '@satin-glass/core';
+import { cx, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { useLocaleOf, useMessages } from './messages';
+import { COLOR, ChartChrome, setAttrs, tickTextW, type TickFont } from './chart-kit';
+import { formatSpan } from './elapsed';
+import type { ChartSeries } from './charts';
+import type { ToolCallStatus } from './toolcall';
+
+/** one row of a SpanChart (its `lanes`): a conversation, a sub-agent, a worker */
+export type SpanLane = {
+  /** unique among the lanes: what an item's `laneId` names (a later lane with the same id is left out) */
+  id: string;
+  /** its name at the start of its row, in the tooltip and table, and after each item's label in its accessible name */
+  label: string;
+};
+
+/** one span of a SpanChart (its `items`): a model call, a tool run, a step */
+export type SpanItem = {
+  /** unique among the items: keeps focus, selection and its place across changes */
+  id: string;
+  /** the `id` of the lane it is drawn on; an item whose `laneId` matches no lane is left out of the plot and kept in the
+      table */
+  laneId: string;
+  /** when it started, in Unix epoch milliseconds on the items' clock (as in ToolCall and TaskList) */
+  startedAt: number;
+  /** when it ended, on the same clock; left out while it runs, or when its end is not known */
+  endedAt?: number;
+  /** its name: first in its accessible name, the tooltip's title and its row in the table */
+  label: string;
+  /** the `key` of one of the chart's `kinds`: its colour, and its kind's name in the tooltip and the table */
+  kind?: string;
+  /** its state: 'running', 'done', 'failed', 'skipped' (never ran), 'stopped' or 'unknown' (default: 'running' without
+      `endedAt`, 'done' with it). A running item with an end is read as done; a finished one without an end is drawn
+      at its start, its duration unknown */
+  status?: ToolCallStatus;
+};
+
+export type SpanChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
+  /** the rows, in order, each named by its `label` */
+  lanes: SpanLane[];
+  /** the spans, each on the lane its `laneId` names */
+  items: SpanItem[];
+  /** the current time on the items' clock (epoch ms): a running item's bar ends here and the axis reaches it. A live app
+      passes it from its own timer, already on the items' clock (`Date.now() + clockOffset`); the chart keeps no clock.
+      Default: the latest start or end among the items, so the server and the browser draw the same */
+  now?: number;
+  /** the span of time the axis shows, [from, to] in epoch ms (default: from the earliest start to the latest end or
+      `now`, whichever is later; one second wide when these are the same instant. During a live run the axis extends
+      in steps; the Now line shows the current time). Spans crossing it are cut at its edges; items wholly outside
+      it are neither drawn nor reached by the keyboard, but still appear in the table. Ignored unless finite and
+      increasing */
+  domain?: [number, number];
+  /** 'elapsed' (default): times read from the domain's start ("0s", "1.5s"); 'clock': times of day */
+  time?: 'elapsed' | 'clock';
+  /** with `time="clock"`, the IANA time zone to write times in (default: the device's; the server's table then leaves
+      them out until the page is hydrated, so the two match; a zone the browser does not know is read as left out) */
+  timeZone?: string;
+  /** writes the ticks and every start and end (given the epoch ms), in place of the elapsed or clock times; durations
+      keep the agent components' words ("380 ms", "1.2 sec") */
+  timeFormat?: (t: number) => string;
+  /** what the items' `kind`s are: each `key` with its `label` (legend, tooltip, table) and `color` (default: the chart
+      palette in this order). Without kinds every bar takes the first chart colour */
+  kinds?: ChartSeries[];
+  /** keys above the plot that hide and show kinds (with two or more kinds among the items); one always stays shown */
+  legend?: boolean;
+  /** the bars become buttons, and a click, Enter or Space on one chooses it */
+  selectable?: boolean;
+  /** the chosen item's id (controlled); null for none. Given without `selectable`, it marks the item while the plot
+      stays non-interactive (a single image, not buttons) */
+  selected?: string | null;
+  /** the item chosen at first, uncontrolled (default: none) */
+  defaultSelected?: string | null;
+  /** called when the choice changes (a click, Enter or Space on another bar), never on a focus move */
+  onSelectedChange?: (id: string, item: SpanItem) => void;
+  /** called on every click, Enter or Space on a bar, the chosen one included (to open an item's details again).
+      When given, the bars become buttons even without `selectable` */
+  onItemActivate?: (item: SpanItem) => void;
+  /** the lane names' column: a length in px, or any CSS width (default: the longest name, up to 30% of the chart; a
+      longer one ends in an ellipsis and is read in full in the tooltip, the table and each item's accessible name) */
+  laneWidth?: number | string;
+  /** past this height the lanes scroll under a sticky axis (px, or any CSS length; default: no limit) */
+  maxHeight?: number | string;
+  /** BCP 47 locale for the times and the words the chart writes (default: the ThemeProvider's `locale`, else 'en-US') */
+  locale?: string;
+  'aria-label': string;
+  /** a note under the chart (source, what it shows), its figcaption */
+  caption?: ReactNode;
+  className?: string; style?: CSSProperties;
+};
+
+/* ---- measurements (the study chosen in #416) */
+const LEVEL = 24;      /* a level: the hit area's least height and width */
+const BAR = 14;        /* a bar's thickness, 5 px in from its level's edges */
+const BAR_IN = (LEVEL - BAR) / 2;
+const MIN = 8;         /* narrower than this, a span is an 8 px capsule */
+const CAP = 16;        /* the caption line over a level holding a running bar (the caption text role, 12 on 16) */
+const GAP = 4;         /* the caption's line ends 4 px above the bar, its text 4 px before (or past) the now line */
+const RING_K = 3;      /* the focus ring's centre line, from the mark: --sg-focus-offset and half --sg-focus-width (it
+                          reaches 4 px past the mark, within the 5 px between a bar and its hit area's edge) */
+const GLYPH = 16;      /* the failure glyph's disc, centred on the end */
+const R_END = 6;       /* --sg-radius-xs: a done bar's rounded end, at most 40 % of its length */
+const PAD = 4;         /* above and below a lane's levels */
+const AXIS_H = 22;     /* the ticks over the plot */
+const FOOT_H = 20;     /* "Now" under it */
+const INSET = 4;       /* "Now" is kept this far inside the plot's edges */
+
+const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/** a live run's headroom step: the largest of 1, 2 or 5 × 10ⁿ seconds within a tenth of the time it has run; in use from
+    2 s (a run of 20 s), so a short one keeps its exact end */
+function headroomStep(elapsed: number): number {
+  const x = elapsed / 10 / 1000;
+  if (!(x > 0)) return 0;
+  const p = 10 ** Math.floor(Math.log10(x) + 1e-9);
+  for (const m of [5, 2, 1]) if (m * p <= x * (1 + 1e-9)) return m * p * 1000;
+  return p * 1000;
+}
+const HEADROOM_MIN = 2000;
+/* the most marks a move paints frame by frame, counting those drawn before and after once each: at CPU ×4, 200 keep
+   95 % of a zoom's or a hiding's frames within 16.7 ms, 300 do not (#416); more are drawn at once */
+const MOVE_MAX = 200;
+
+/* ---- words for times */
+const nfs = new Map<string, Intl.NumberFormat>();
+function unitNf(locale: string, unit: string, display: 'narrow' | 'long', digits: number) {
+  const k = `${locale}|${unit}|${display}|${digits}`;
+  let f = nfs.get(k);
+  if (!f) { f = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: display, maximumFractionDigits: digits }); nfs.set(k, f); }
+  return f;
+}
+/** a time from the origin: seconds to `digits` decimals under a minute ("1.85 seconds", "0s"), then hours, minutes and
+    seconds ("1m 30s"); before the origin with a minus sign */
+function offsetText(ms: number, locale: string, display: 'narrow' | 'long', digits: number): string {
+  const q = 10 ** (3 - digits);
+  let v = Math.round(Math.abs(ms) / q) * q;
+  const sign = ms < 0 && v > 0 ? '−' : '';
+  if (v < 60000) return sign + unitNf(locale, 'second', display, digits).format(v / 1000);
+  const h = Math.floor(v / 3600000); v -= h * 3600000;
+  const m = Math.floor(v / 60000); v -= m * 60000;
+  const parts: string[] = [];
+  if (h) parts.push(unitNf(locale, 'hour', display, 0).format(h));
+  if (m) parts.push(unitNf(locale, 'minute', display, 0).format(m));
+  if (v) parts.push(unitNf(locale, 'second', display, digits).format(v / 1000));
+  return sign + parts.join(' ');
+}
+/* the decimals a start or end is read with: hundredths under ten seconds, tenths under a minute, then whole seconds */
+const readDigits = (ms: number) => (Math.abs(ms) < 10000 ? 2 : Math.abs(ms) < 60000 ? 1 : 0);
+const dtfs = new Map<string, Intl.DateTimeFormat | null>();
+/** a time of day in the locale, with seconds (and `frac` digits of them) or without; null for a zone Intl does not know */
+function clockFmt(locale: string, zone: string | undefined, sec: boolean, frac: number): Intl.DateTimeFormat | null {
+  const k = `${locale}|${zone ?? ''}|${sec}|${frac}`;
+  if (dtfs.has(k)) return dtfs.get(k)!;
+  let f: Intl.DateTimeFormat | null;
+  try {
+    f = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', ...(sec ? { second: '2-digit' } : {}), ...(frac ? { fractionalSecondDigits: frac as 1 | 2 | 3 } : {}), ...(zone ? { timeZone: zone } : {}) });
+  } catch { f = null; }
+  dtfs.set(k, f);
+  return f;
+}
+
+/* ---- the items, read once per change of them (not of `now`) */
+type Form = 'span' | 'open' | 'unknown' | 'skip';
+type Entry = {
+  item: SpanItem; i: number;
+  /** its lane's index; -1 on no known lane */
+  lane: number;
+  status: ToolCallStatus;
+  /** its end when it has a usable one */
+  end: number | undefined;
+  /** how it is drawn: a span with its end, an open (running) one, a diamond at its start (end unknown), a hollow
+      marker there (never ran); null when it is not drawn */
+  form: Form | null;
+  color: string; kind: ChartSeries | undefined;
+  /** what it is (sigOf): what its drawing is cached by, and its words with its label and its kind's name */
+  sig: string;
+};
+/** the lanes, each id once (a later lane with an id already given is left out) */
+function readLanes(lanesIn: SpanLane[], warn: (msg: string) => void) {
+  const seen = new Set<string>(), lanes: SpanLane[] = [];
+  for (const l of lanesIn) {
+    if (seen.has(l.id)) { warn(`lane "${l.id}" is given twice: the later one is left out`); continue; }
+    seen.add(l.id); lanes.push(l);
+  }
+  return lanes;
+}
+function readItems(lanes: SpanLane[], items: SpanItem[], kinds: ChartSeries[], warn: (msg: string) => void) {
+  const laneIx = new Map(lanes.map((l, i) => [l.id, i]));
+  const kindIx = new Map(kinds.map((k, i) => [k.key, i]));
+  const seen = new Set<string>(), byId = new Map<string, Entry>();
+  const entries = items.map((item, i): Entry => {
+    const s = item.startedAt, e0 = item.endedAt;
+    const ok = finite(s) && (e0 === undefined || (finite(e0) && e0 >= s));
+    const lane = laneIx.get(item.laneId) ?? -1;
+    let status: ToolCallStatus = item.status ?? (e0 === undefined ? 'running' : 'done');
+    if (status === 'running' && e0 !== undefined) { warn(`item "${item.id}" is running and has an end: it is read as done`); status = 'done'; }
+    const dup = seen.has(item.id);
+    seen.add(item.id);
+    if (!ok) warn(`item "${item.id}" has a start or end that is not a time, or ends before it starts: it is listed in the table, not drawn`);
+    else if (lane < 0) warn(`item "${item.id}" is on lane "${item.laneId}", which is not among the lanes: it is listed in the table, not drawn`);
+    if (dup) warn(`item id "${item.id}" is given twice: the later one is listed in the table, not drawn`);
+    const form: Form | null = !ok || lane < 0 || dup ? null : status === 'skipped' ? 'skip' : status === 'running' ? 'open' : e0 === undefined ? 'unknown' : 'span';
+    const ki = item.kind === undefined ? undefined : kindIx.get(item.kind);
+    const en: Entry = { item, i, lane, status, end: ok ? e0 : undefined, form, color: ki === undefined ? COLOR(0) : kinds[ki].color ?? COLOR(ki), kind: ki === undefined ? undefined : kinds[ki], sig: sigOf(item) };
+    if (!dup) byId.set(item.id, en);
+    return en;
+  });
+  return { entries, byId };
+}
+/* what an item is, to tell a change from items appended: a list whose old part is the same is an append */
+const sigOf = (it: SpanItem) => `${it.id}\u0000${it.laneId}\u0000${it.startedAt}\u0000${it.endedAt}\u0000${it.status}\u0000${it.kind}`;
+
+/* ---- the geometry of a mark, along the time axis from its start edge (mirrored right to left when drawn) */
+type Shape = { x0: number; x1: number; r0: number; r1: number; glyph: number | null; e0: number; e1: number; cut: boolean };
+/** a mark's extent at the scale U on a plot W px wide, null when none of it shows. t1 is its end as drawn (a running
+    one's: now) */
+function shapeOf(e: Entry, t0: number, t1: number, U: (t: number) => number, W: number): Shape | null {
+  const a = U(t0);
+  if (e.form === 'skip' || e.form === 'unknown') {
+    /* shown when its time is in the domain (not when only its marker's edge reaches in) */
+    const h = e.form === 'skip' ? 6 : 7;
+    if (a < -0.01 || a > W + 0.01) return null;
+    return { x0: a, x1: a, r0: 0, r1: 0, glyph: null, e0: a - h, e1: a + h, cut: false };
+  }
+  let b = U(t1);
+  if (b < 0 || a > W) return null;
+  if (e.form === 'open') {
+    /* the running end on the now line's pixel (the line is drawn on the next one) */
+    const cut = b > W;
+    b = cut ? W : Math.round(b);
+    if (b - a < MIN) return { x0: b - MIN, x1: b, r0: MIN / 2, r1: 0, glyph: null, e0: b - MIN, e1: b, cut };
+    return { x0: Math.max(0, a), x1: b, r0: 0, r1: 0, glyph: null, e0: Math.max(0, a), e1: b, cut };
+  }
+  const failed = e.status === 'failed', round = e.status === 'done' || e.status === 'unknown';
+  if (b - a < MIN) {
+    const c = (a + b) / 2;
+    if (c < -MIN / 2 || c > W + MIN / 2) return null;
+    const x1 = c + MIN / 2;
+    return { x0: c - MIN / 2, x1, r0: MIN / 2, r1: round ? MIN / 2 : 0, glyph: failed ? x1 : null, e0: c - MIN / 2, e1: failed ? x1 + GLYPH / 2 : x1, cut: false };
+  }
+  const cut = b > W, x0 = Math.max(0, a), x1 = Math.min(W, b);
+  const glyph = failed && !cut ? x1 : null;
+  return { x0, x1, r0: 0, r1: round && !cut ? Math.min(R_END, 0.4 * (x1 - x0)) : 0, glyph, e0: x0, e1: glyph === null ? x1 : x1 + GLYPH / 2, cut };
+}
+/** the hit area along the axis: the mark's extent, 24 px at least (centred on the mark), kept inside the plot */
+function hitOf(s: Shape, W: number): [number, number] {
+  let a = s.e0, b = s.e1;
+  if (b - a < LEVEL) { const c = (a + b) / 2; a = c - LEVEL / 2; b = c + LEVEL / 2; }
+  if (a < 0) { b -= a; a = 0; }
+  if (b > W) { a = Math.max(0, a - (b - W)); b = W; }
+  return [a, b];
+}
+/** a bar with its own radius at the start corners and at the end corners */
+function barPath(x0: number, x1: number, y: number, h: number, r0: number, r1: number) {
+  const w = Math.max(0, x1 - x0), f = (n: number) => +n.toFixed(2);
+  r0 = Math.max(0, Math.min(r0, w / 2, h / 2)); r1 = Math.max(0, Math.min(r1, w / 2, h / 2));
+  return `M${f(x0 + r0)},${f(y)}H${f(x1 - r1)}` + (r1 ? `A${f(r1)},${f(r1)} 0 0 1 ${f(x1)},${f(y + r1)}` : '') + `V${f(y + h - r1)}` + (r1 ? `A${f(r1)},${f(r1)} 0 0 1 ${f(x1 - r1)},${f(y + h)}` : '')
+    + `H${f(x0 + r0)}` + (r0 ? `A${f(r0)},${f(r0)} 0 0 1 ${f(x0)},${f(y + h - r0)}` : '') + `V${f(y + r0)}` + (r0 ? `A${f(r0)},${f(r0)} 0 0 1 ${f(x0 + r0)},${f(y)}` : '') + 'Z';
+}
+/** a mark's body (and, chosen, its outline 1.5 px clear of it, concentric) */
+function bodyPath(e: Entry, s: Shape, y: number): string {
+  const cy = y + BAR / 2, c = s.x0;
+  if (e.form === 'skip') return `M${c - 5},${cy}a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z`;
+  if (e.form === 'unknown') return `M${c},${cy - 6.5}L${c + 6.5},${cy}L${c},${cy + 6.5}L${c - 6.5},${cy}Z`;
+  /* the dotted outline drawn inside the bar's edge */
+  if (e.status === 'unknown') return barPath(s.x0 + 0.75, s.x1 - 0.75, y + 0.75, BAR - 1.5, s.r0, s.r1);
+  return barPath(s.x0, s.x1, y, BAR, s.r0, s.r1);
+}
+function ringPath(e: Entry, s: Shape, y: number, k: number): string {
+  const cy = y + BAR / 2;
+  if (e.form === 'skip' || e.form === 'unknown') { const r = (e.form === 'skip' ? 6 : 6.5) + k; return `M${s.x0 - r},${cy}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0Z`; }
+  /* a failed bar's ring goes round its glyph's disc too */
+  const x1 = s.glyph !== null ? s.glyph + GLYPH / 2 : s.x1, r1 = s.glyph !== null ? GLYPH / 2 + k : s.r1 ? s.r1 + k : 0;
+  return barPath(s.x0 - k, x1 + k, y - k, BAR + 2 * k, s.r0 ? s.r0 + k : 0, r1);
+}
+const chosenPath = (e: Entry, s: Shape, y: number) => ringPath(e, s, y, 2.5);
+/** the keyboard ring: 2 px wide, 2 px clear of the mark, concentric with it */
+const focusPath = (e: Entry, s: Shape, y: number) => ringPath(e, s, y, RING_K);
+
+/* ---- the layout a target is drawn at, and what a move draws between two of them */
+type Pos = { e: Entry; t0: number; t1: number; top: number; bar: number; op: number };
+type LanePos = { top: number; h: number; bar: number };
+type Tick = { t: number; label: string; o: number };
+type Snap = { d0: number; d1: number; h: number; marks: Map<string, Pos>; lanes: LanePos[]; ticks: Tick[]; byLane?: Pos[][] };
+const mixN = (a: number, b: number, p: number) => a + (b - a) * p;
+/** what a move shows at progress p from a to b: marks in both move, new ones fade in where they go, gone ones fade out
+    where they were; the ticks a leaves fade out as b's fade in; the height is the larger, until the move ends */
+function mix(a: Snap, b: Snap, p: number): Snap {
+  if (p >= 1) return b;
+  const marks = new Map<string, Pos>();
+  for (const [id, q] of b.marks) {
+    const f = a.marks.get(id) ?? { ...q, op: 0 };
+    marks.set(id, { e: q.e, t0: mixN(f.t0, q.t0, p), t1: mixN(f.t1, q.t1, p), top: mixN(f.top, q.top, p), bar: mixN(f.bar, q.bar, p), op: mixN(f.op, q.op, p) });
+  }
+  for (const [id, f] of a.marks) if (!b.marks.has(id)) marks.set(id, { ...f, op: f.op * (1 - p) });
+  const lanes = b.lanes.map((l, i) => { const f = a.lanes[i] ?? l; return { top: mixN(f.top, l.top, p), h: mixN(f.h, l.h, p), bar: mixN(f.bar, l.bar, p) }; });
+  const had = new Map(a.ticks.map((t) => [t.t, t]));
+  const ticks: Tick[] = b.ticks.map((t) => ({ ...t, o: had.has(t.t) ? 1 : p }));
+  for (const t of a.ticks) if (!b.ticks.some((n) => n.t === t.t)) ticks.push({ ...t, o: t.o * (1 - p) });
+  return { d0: mixN(a.d0, b.d0, p), d1: mixN(a.d1, b.d1, p), h: Math.max(a.h, b.h), marks, lanes, ticks };
+}
+
+/* tick steps in ms: 1 · 2 · 5 up to seconds, then the clock's own (15 s, 30 s, minutes, hours, days) */
+const STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1e3, 2e3, 5e3, 1e4, 15e3, 3e4, 6e4, 12e4, 3e5, 6e5, 9e5, 18e5, 36e5, 72e5, 108e5, 216e5, 432e5, 864e5];
+const fracDigits = (step: number) => (step >= 1000 ? 0 : step >= 100 ? 1 : step >= 10 ? 2 : 3);
+/** the ticks across a plot W px wide: the finest step whose labels, each centred on its time and held inside the plot,
+    stay 8 px apart (and 72 px at least between ticks, as in the study). Elapsed ticks count from the domain's start; clock ticks fall
+    on whole steps of the clock */
+function pickTicks(d0: number, d1: number, W: number, clock: boolean, label: (t: number, step: number) => string, textW: (s: string) => number): Tick[] {
+  const span = d1 - d0;
+  if (!(span > 0) || !(W > 0)) return [];
+  let last: Tick[] = [];
+  for (let i = 0; i < 64; i++) {
+    const step = i < STEPS.length ? STEPS[i] : STEPS[STEPS.length - 1] * 2 ** (i - STEPS.length + 1);
+    if ((step * W) / span < 72) continue;
+    const first = clock ? Math.ceil(d0 / step) * step : d0;
+    const ts: number[] = [];
+    for (let k = 0; ts.length < 400; k++) { const t = first + k * step; if (t > d1 + 1e-6) break; ts.push(t); }
+    const ticks = ts.map((t) => ({ t, label: label(t, step), o: 1 }));
+    last = ticks;
+    let end = -Infinity, fits = true;
+    for (const tk of ticks) {
+      const w = textW(tk.label), at = Math.max(0, Math.min(W - w, ((tk.t - d0) / span) * W - w / 2));
+      if (at < end + 8) { fits = false; break; }
+      end = at + w;
+    }
+    if (fits || step > span) return ticks;
+  }
+  return last;
+}
+
+type Fonts = { tick?: TickFont; cap?: TickFont; now?: TickFont };
+/** the fonts the ticks, the running caption and "Now" are drawn in, read from the chart's own probes once they are
+    drawn and again when their size changes or a web font arrives (each label is then measured on a canvas, no layout) */
+function useFonts(root: RefObject<HTMLElement | null>, ready: boolean): Fonts {
+  const [fonts, setFonts] = useState<Fonts>({});
+  const [loads, setLoads] = useState(0);
+  useIsoLayoutEffect(() => {
+    const el = root.current;
+    if (!ready || !el) return;
+    const probes = { tick: el.querySelector('[data-probe="tick"]'), cap: el.querySelector('[data-probe="cap"]'), now: el.querySelector('[data-probe="now"]') };
+    const read = () => setFonts((o) => {
+      const n: Fonts = {};
+      for (const k of ['tick', 'cap', 'now'] as const) {
+        const p = probes[k];
+        if (!p) continue;
+        const cs = getComputedStyle(p);
+        n[k] = { font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, spacing: cs.letterSpacing };
+      }
+      const same = (['tick', 'cap', 'now'] as const).every((k) => o[k]?.font === n[k]?.font && o[k]?.spacing === n[k]?.spacing);
+      return same ? o : n;
+    });
+    read();
+    if (typeof ResizeObserver === 'undefined' || !probes.tick) return;
+    const ro = new ResizeObserver(read);
+    ro.observe(probes.tick);
+    return () => ro.disconnect();
+  }, [ready, loads]);
+  useEffect(() => {
+    const f = root.current?.ownerDocument.fonts;
+    if (!f?.addEventListener) return;
+    const on = () => setLoads((n) => n + 1);
+    f.addEventListener('loadingdone', on);
+    return () => f.removeEventListener('loadingdone', on);
+  }, []);
+  return fonts;
+}
+
+/* ---- one drawing of the chart: what React renders and what a move's frame paints */
+type FMark = { id: string; e: Entry; op: number; s: Shape; y: number; d: string; hit: [number, number, number]; cap: { x: number; anchor: 'start' | 'end'; y: number } | null };
+type Frame = { marks: FMark[]; byId: Map<string, FMark>; ticks: { t: number; label: string; o: number; x: number; tx: number }[]; lanes: LanePos[]; nowX: number | null; nowTx: number; h: number; byLane?: FMark[][] };
+type Said = { name: string; start: string; startTip: string; end: string; endTip: string; dur: string; durTip: string; durCell: string; base: string[] };
+type Packed = { list: Entry[]; key: string; placed: { e: Entry; level: number; t1: number }[]; tops: number[]; bars: number[]; h: number };
+/* the nodes a move paints, collected once after each commit that a move paints over */
+type MarkNodes = { g: SVGGElement; body: Element | null; ring: Element | null; sheen: Element | null; glyph: Element | null };
+type Nodes = { marks: Map<string, MarkNodes>; caps: Map<string, Element>; hits: Map<string, { el: HTMLElement; w0: number }>; grid: Map<string, Element[]>; labels: HTMLElement[]; seps: Map<number, Element>; now: Element[]; nowText: Element | null; focus: Element | null; tip: HTMLElement | null };
+
+const EMPTY = new Set<string>();
+
+/** the plot's width, observed on whichever plot is mounted (it comes and goes with the lanes): read from a
+    ResizeObserver after the browser's own layout, as the sibling charts' (chart-kit's useWidth) */
+function useNodeWidth(fallback = 480) {
+  const node = useRef<HTMLDivElement | null>(null);
+  const ro = useRef<ResizeObserver | null>(null);
+  const [w, setW] = useState<number | null>(null);
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    if (el === node.current) return;
+    ro.current?.disconnect(); ro.current = null; node.current = el;
+    if (!el) { setW(null); return; }
+    if (typeof ResizeObserver === 'undefined') { setW(fallback); return; }
+    const o = new ResizeObserver(([e]) => { const v = Math.round(e.contentRect.width) || fallback; startTransition(() => setW(v)); });
+    o.observe(el); ro.current = o;
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  return [ref, w, node] as const;
+}
+
+/* the parts React renders and keeps while they do not change (a tick of `now` redraws only what it touches) */
+const Mark = /* @__PURE__ */ memo(function Mark({ fm, chosen, gid }: { fm: FMark; chosen: boolean; gid: string }) {
+  const e = fm.e, flat = e.form === 'span' || e.form === 'open';
+  return (
+    <g data-sid={fm.id} data-lane={e.lane} className="sg-spanchart__mark" data-form={e.form ?? undefined} data-status={e.status} data-chosen={chosen || undefined} opacity={fm.op < 1 ? fm.op.toFixed(3) : undefined} style={{ '--_c': e.color } as CSSProperties}>
+      {chosen && <path data-part="ring" className="sg-spanchart__chosen" d={chosenPath(e, fm.s, fm.y)} />}
+      <path data-part="body" className="sg-spanchart__body" d={fm.d} />
+      {chosen && flat && e.status !== 'unknown' && <path data-part="sheen" className="sg-spanchart__sheen" d={fm.d} fill={`url(#${gid}-sheen)`} />}
+      {fm.s.glyph !== null && (
+        <g data-part="glyph" className="sg-spanchart__fail" transform={`translate(${fm.s.glyph} ${fm.y + BAR / 2})`}>
+          <circle className="sg-spanchart__fail-disc" r={GLYPH / 2} />
+          <path className="sg-spanchart__fail-mark" d="M0,-4V0.6" />
+          <circle className="sg-spanchart__fail-dot" cy={3.6} r={1.15} />
+        </g>
+      )}
+    </g>
+  );
+});
+/* a bar's button: its hit area, placed by a transform (a move moves it without layout); events are the plot's */
+const Hit = /* @__PURE__ */ memo(function Hit({ id, left, top, width, tab, name, desc, current }: { id: string; left: number; top: number; width: number; tab: boolean; name: string; desc: string; current: boolean }) {
+  return <button type="button" className="sg-spanchart__hit" data-id={id} style={{ width, transform: `translate(${left}px, ${top}px)` }} tabIndex={tab ? 0 : -1} aria-label={name} aria-describedby={desc} aria-current={current ? 'true' : undefined} />;
+});
+const Desc = /* @__PURE__ */ memo(function Desc({ id, text }: { id: string; text: string }) { return <span id={id}>{text}</span>; });
+const Row = /* @__PURE__ */ memo(function Row({ head, cells }: { head: string; cells: string[] }) {
+  return <tr><th scope="row">{head}</th>{cells.map((c, j) => <td key={j}>{c}</td>)}</tr>;
+});
+/* a lane's worth of each: a tick of now re-renders only the lanes it changes (the rest keep their lists) */
+type HitProps = { id: string; left: number; top: number; width: number; name: string; desc: string };
+type RowProps = { key: number; head: string; cells: string[] };
+const LaneMarks = /* @__PURE__ */ memo(function LaneMarks({ fms, chosen, gid }: { fms: FMark[]; chosen: string | null; gid: string }) {
+  return <>{fms.map((fm) => <Mark key={fm.id} fm={fm} chosen={chosen === fm.id} gid={gid} />)}</>;
+});
+const LaneHits = /* @__PURE__ */ memo(function LaneHits({ list, tab, current }: { list: HitProps[]; tab: string | null; current: string | null }) {
+  return <>{list.map((h) => <Hit key={h.id} {...h} tab={h.id === tab} current={h.id === current} />)}</>;
+});
+const LaneDescs = /* @__PURE__ */ memo(function LaneDescs({ list }: { list: { id: string; dom: string; text: string }[] }) {
+  return <>{list.map((d) => <Desc key={d.id} id={d.dom} text={d.text} />)}</>;
+});
+const LaneRows = /* @__PURE__ */ memo(function LaneRows({ rows }: { rows: RowProps[] }) {
+  return <>{rows.map((r) => <Row key={r.key} head={r.head} cells={r.cells} />)}</>;
+});
+/* a test's view of what a chart keeps between renders, after each commit: a test sets a function at this key on
+   globalThis (nothing exported; an app has no use for it) */
+const PROBE = Symbol.for('@satin-glass/react SpanChart probe');
+type SpanProbe = Record<'pack' | 'pos' | 'drawn' | 'rows' | 'hits' | 'descs', Map<number, unknown>> & { said: Map<string, unknown>; move: { from: unknown; to: unknown; P: unknown } };
+/** drops what is kept for lanes past the first `n` (lanes removed): a list kept holds the items and words it was built
+    from */
+function trimTo(store: Map<number, unknown>, n: number) { for (const k of store.keys()) if (k >= n) store.delete(k); }
+/** a lane's list, built again only when what it is built from changes (`deps`, compared one by one): a lane a tick of
+    now leaves alone keeps its list, and its memoised part is not drawn again */
+function perLane<T>(store: Map<number, { deps: unknown[]; v: T }>, lane: number, deps: unknown[], build: () => T): T {
+  const c = store.get(lane);
+  if (c && c.deps.length === deps.length && c.deps.every((d, i) => d === deps[i])) return c.v;
+  const v = build();
+  store.set(lane, { deps, v });
+  return v;
+}
+
+export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>(function SpanChart({
+  lanes: lanesIn, items, now: nowProp, domain: domainProp, time = 'elapsed', timeZone, timeFormat, kinds: kindsIn, legend = true,
+  selectable = false, selected: selectedProp, defaultSelected, onSelectedChange, onItemActivate, laneWidth, maxHeight,
+  locale: localeProp, 'aria-label': label, caption, className, style, ...rest
+}, fref) {
+  const locale = useLocaleOf(localeProp), words = useMessages(locale);
+  const client = useClient();
+  const kinds = kindsIn ?? NO_KINDS;
+  const actionable = selectable || !!onItemActivate;
+  const [boxRef, measured, box] = useNodeWidth();
+  const frameRef = useRef<HTMLDivElement>(null);
+  const W = measured ?? 0;
+  const gid = useStableId('sg-span');
+  const [chosen, setChosen] = useControllable<string | null>(selectedProp, defaultSelected ?? null);
+
+  /* a problem with the data, said once per chart in the browser's console (never from the server) */
+  const warned = useRef<Set<string> | null>(null);
+  const warn = (msg: string) => {
+    if (typeof document === 'undefined') return;
+    const w = (warned.current ??= new Set());
+    if (w.has(msg)) return;
+    w.add(msg);
+    console.warn(`@satin-glass/react SpanChart: ${msg}`);
+  };
+
+  /* ---- the items, read once per change (not per tick of now); each kind's colour fixed before any is left out */
+  const kindsRes = useMemo(() => kinds.map((k, i) => (k.color ? k : { ...k, color: COLOR(i) })), [kinds]);
+  /* the lanes are kept while their ids and names are the same, whatever array they come in: an app that passes new
+     lanes (or items) with each tick of a live run keeps its words and drawing */
+  const lanesKeyIn = lanesIn.map((l) => `${l.id}\u0001${l.label}`).join('\u0000');
+  const lanes = useMemo(() => readLanes(lanesIn, warn), [lanesKeyIn]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const { entries, byId } = useMemo(() => readItems(lanes, items, kindsRes, warn), [lanes, items, kindsRes]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const sigs = useMemo(() => entries.map((e) => e.sig), [entries]);
+  /* the kinds among the items: the legend's keys */
+  const present = useMemo(() => kindsRes.filter((k) => entries.some((e) => e.kind === k)), [kindsRes, entries]);
+  /* hidden kinds: only those among the items count, and never all of them, nor any once the legend is gone (there would
+     be no key to show it again) */
+  const [hiddenRaw, setHidden] = useState<Set<string>>(EMPTY);
+  const presentKey = present.map((k) => k.key).join('\u0000');
+  const hidden = useMemo(() => {
+    if (present.length < 2 || !legend) return EMPTY;
+    const h = new Set(present.filter((k) => hiddenRaw.has(k.key)).map((k) => k.key));
+    return h.size === 0 || h.size >= present.length ? EMPTY : h;
+  }, [hiddenRaw, presentKey, legend]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const hiddenKey = [...hidden].sort().join('\u0000');
+  const toggle = (k: string) => setHidden(() => {
+    const n = new Set(hidden);
+    if (n.has(k)) n.delete(k); else if (present.length - n.size > 1) n.add(k);
+    return n;
+  });
+
+  /* ---- now and the domain: the origin stays put when kinds are hidden (it is read over every item) */
+  const drawable = useMemo(() => entries.filter((e) => e.form !== null), [entries]);
+  const latest = useMemo(() => { let m = -Infinity; for (const e of drawable) m = Math.max(m, e.item.startedAt, e.end ?? -Infinity); return m; }, [drawable]);
+  const earliest = useMemo(() => { let m = Infinity; for (const e of drawable) m = Math.min(m, e.item.startedAt); return m; }, [drawable]);
+  const now = finite(nowProp) ? nowProp : finite(latest) ? latest : 0;
+  const anyOpen = useMemo(() => drawable.some((e) => e.form === 'open'), [drawable]);
+  const explicit = Array.isArray(domainProp) && finite(domainProp[0]) && finite(domainProp[1]) && domainProp[1] > domainProp[0];
+  if (domainProp !== undefined && !explicit) warn('`domain` must be two finite times, the first earlier: it is ignored');
+  let d0: number, d1: number;
+  if (explicit) [d0, d1] = domainProp!;
+  else {
+    d0 = finite(earliest) ? earliest : now;
+    const last = finite(latest) ? latest : d0;
+    d1 = Math.max(last, now);
+    /* a live run's axis ends past now by whole steps, held until now passes the end: the scale (and with it every closed
+       bar) stays put between steps, rather than moving on every tick. The step and the end come from now (an item
+       ending later is reached exactly) */
+    if (anyOpen) { const step = headroomStep(now - d0); if (step >= HEADROOM_MIN) d1 = Math.max(last, d0 + (Math.floor((now - d0) / step) + 1) * step); }
+    if (!(d1 > d0)) d1 = d0 + 1000;
+  }
+  const origin = d0;
+  const running = anyOpen && drawable.some((e) => e.form === 'open' && !(e.kind && hidden.has(e.kind.key)));
+
+  /* ---- words: times, names and descriptions, formatted once per item (by what it is) and per way of writing times */
+  const zone = time === 'clock' ? timeZone : undefined;
+  const zoneOk = !zone || clockFmt(locale, zone, true, 0) !== null;
+  if (!zoneOk) warn(`timeZone "${zone}" is not a time zone this browser knows: times are written in the device's`);
+  const useZone = zoneOk ? zone : undefined;
+  /* clock times on the server only in a zone that both sides read the same */
+  const clockReady = time !== 'clock' || !!useZone || client;
+  const clockText = (t: number) => (clockReady ? clockFmt(locale, useZone, true, 0)?.format(t) ?? '' : '');
+  const timeText = (t: number) => (timeFormat ? timeFormat(t) : time === 'clock' ? clockText(t) : offsetText(t - origin, locale, 'long', readDigits(t - origin)));
+  /* the tooltip's times in the short words its durations use ("6.5 sec"), as ToolCall's */
+  const short = (ms: number) => (ms < 0 && Math.round(-ms) > 0 ? '−' : '') + formatSpan(Math.abs(ms), locale, 'short');
+  const tipText = (t: number) => (timeFormat ? timeFormat(t) : time === 'clock' ? clockText(t) : short(t - origin));
+  const statusWord = (s: ToolCallStatus) => words.agent.status[s];
+  const S = words.spanChart;
+  const saidCache = useRef<{ deps: unknown[]; map: Map<string, Said> }>({ deps: [], map: new Map() });
+  const saidDeps = [locale, time, useZone, clockReady, origin, timeFormat, words, lanes];
+  /* started afresh when the ways of writing change, or once it holds well more than the items (old readings of them) */
+  if (saidDeps.some((d, i) => d !== saidCache.current.deps[i]) || saidCache.current.map.size > 2 * entries.length + 64) saidCache.current = { deps: saidDeps, map: new Map() };
+  const saidOf = (e: Entry): Said => {
+    const c = saidCache.current.map, k = `${e.sig}\u0001${e.item.label}\u0001${e.kind?.label ?? ''}`;
+    let w = c.get(k);
+    if (w) return w;
+    const it = e.item, laneName = e.lane >= 0 ? lanes[e.lane].label : it.laneId;
+    const okStart = finite(it.startedAt);
+    const start = okStart ? timeText(it.startedAt) : '—', startTip = okStart ? tipText(it.startedAt) : '—';
+    const end = e.end !== undefined ? timeText(e.end) : '—', endTip = e.end !== undefined ? tipText(e.end) : '';
+    const ms = e.end !== undefined && okStart ? e.end - it.startedAt : null;
+    const unknown = e.form === 'unknown';
+    const dur = ms !== null ? formatSpan(ms, locale, 'long') : unknown ? S.durationUnknown : '—';
+    const durTip = ms !== null ? formatSpan(ms, locale, 'short') : unknown ? S.unknown : '';
+    const durCell = ms !== null ? dur : unknown ? S.unknown : '—';
+    const base = [e.kind?.label, statusWord(e.status), okStart ? S.startedAt(start) : '', e.end !== undefined ? S.endedAt(end) : ''].filter((x): x is string => !!x);
+    w = { name: `${it.label}, ${laneName}`, start, startTip, end, endTip, dur, durTip, durCell, base };
+    c.set(k, w);
+    return w;
+  };
+  /* a running item's time so far, from now */
+  const soFar = (e: Entry, display: 'long' | 'short') => formatSpan(Math.max(0, now - e.item.startedAt), locale, display);
+  const describe = (e: Entry) => {
+    const w = saidOf(e);
+    if (e.form === 'open') return [...w.base, S.soFar(soFar(e, 'long'))].join(', ');
+    return [...w.base, e.form === 'skip' ? '' : w.dur].filter(Boolean).join(', ');
+  };
+
+  /* ---- the table for screen readers: every item, in lane order, then by start (the server writes it too); a closed
+     item's row is kept as it was, a running one's says its time so far */
+  const tableOrder = useMemo(() => [...entries].sort((a, b) => (a.lane < 0 ? 1e9 : a.lane) - (b.lane < 0 ? 1e9 : b.lane) || (a.item.startedAt - b.item.startedAt || 0) || a.i - b.i), [entries]);
+  /* the rows by lane (items on no known lane last), each lane's kept while it does not change */
+  const tableGroups = useMemo(() => { const g: Entry[][] = []; let cur = NaN; for (const e of tableOrder) { if (e.lane !== cur) { g.push([]); cur = e.lane; } g[g.length - 1].push(e); } return g; }, [tableOrder]);
+  const rowLists = useRef(new Map<number, { deps: unknown[]; v: RowProps[] }>());
+  const hitLists = useRef(new Map<number, { deps: unknown[]; v: HitProps[] }>());
+  const descLists = useRef(new Map<number, { deps: unknown[]; v: { id: string; dom: string; text: string }[] }>());
+  const kindCol = present.length > 0;
+  const rowCache = useRef(new WeakMap<Said, { kindCol: boolean; cells: string[] }>());
+  const cellsOf = (e: Entry) => {
+    const w = saidOf(e), lane = e.lane >= 0 ? lanes[e.lane].label : e.item.laneId;
+    const tail = kindCol ? [e.kind?.label ?? ''] : [];
+    if (e.form === 'open') return [lane, w.start, w.end, S.soFar(soFar(e, 'long')), statusWord(e.status), ...tail];
+    const c = rowCache.current.get(w);
+    if (c && c.kindCol === kindCol) return c.cells;
+    const cells = [lane, w.start, w.end, w.durCell, statusWord(e.status), ...tail];
+    rowCache.current.set(w, { kindCol, cells });
+    return cells;
+  };
+
+  /* ---- direction, read after each commit once the width is known (as the horizontal BarChart) */
+  const [rtl, setRtl] = useState(false);
+  useIsoLayoutEffect(() => {
+    const el = box.current;
+    if (!el || measured === null) return;
+    const r = (getComputedStyle(el).direction || el.closest('[dir]')?.getAttribute('dir')) === 'rtl';
+    if (r !== rtl) setRtl(r);
+  });
+  const fonts = useFonts(frameRef, measured !== null);
+  const doc = box.current?.ownerDocument;
+  const textW = (s: string, f: 'tick' | 'cap' | 'now') => tickTextW(s, fonts[f], fonts[f] ? doc : undefined);
+  const capWord = words.agent.status.running, capW = textW(capWord, 'cap');
+
+  /* ---- each lane's items in order (hidden kinds left out), and all of them by start: what the keys walk */
+  const laneLists = useMemo(() => {
+    const out: Entry[][] = lanes.map(() => []);
+    for (const e of drawable) if (!(e.kind && hidden.has(e.kind.key))) out[e.lane].push(e);
+    for (const l of out) l.sort((a, b) => a.item.startedAt - b.item.startedAt || a.i - b.i);
+    return out;
+  }, [drawable, lanes, hidden]);
+  const orderAll = useMemo(() => laneLists.flat().sort((a, b) => a.item.startedAt - b.item.startedAt || a.lane - b.lane || a.i - b.i).map((e) => e.item.id), [laneLists]);
+
+  /* ---- the target: levels packed by hit areas at this width, lanes stacked, ticks picked. A lane whose items are all
+     closed keeps its packing while the scale holds; a tick of now repacks only the lanes with a running item */
+  const packCache = useRef(new Map<number, Packed>());
+  const posCache = useRef(new Map<number, { pk: Packed; top: number; pos: Pos[] }>());
+  const tickCache = useRef<{ key: string; ticks: Tick[] } | null>(null);
+  const target = useMemo((): Snap | null => {
+    if (measured === null) return null;
+    const span = d1 - d0, U = (t: number) => ((t - d0) / span) * W, scaleKey = `${d0}|${d1}|${W}`;
+    const marks = new Map<string, Pos>();
+    const lanePos: LanePos[] = [], byLane: Pos[][] = [];
+    let top = 0;
+    laneLists.forEach((list, li) => {
+      const open = list.some((e) => e.form === 'open'), key = open ? `${scaleKey}|${now}` : scaleKey;
+      let pk = packCache.current.get(li);
+      if (!pk || pk.list !== list || pk.key !== key) {
+        const ends: number[] = [], runs: boolean[] = [], placed: Packed['placed'] = [];
+        for (const e of list) {
+          const t1 = e.form === 'open' ? Math.max(e.item.startedAt, now) : e.end ?? e.item.startedAt;
+          const s = shapeOf(e, e.item.startedAt, t1, U, W);
+          if (!s) continue;
+          const [hx0, hx1] = hitOf(s, W);
+          let level = ends.findIndex((x) => x <= hx0 + 0.01);
+          if (level < 0) { level = ends.length; ends.push(hx1); runs.push(false); } else ends[level] = hx1;
+          if (e.form === 'open') runs[level] = true;
+          placed.push({ e, level, t1 });
+        }
+        /* each level's hit-area top and bar; a level holding a running bar has its caption line above, ending 4 px over
+           the bar: the bar's focus ring (4 px out) stops there, and the level above's rings stay in their own hit areas */
+        const tops: number[] = [], bars: number[] = [];
+        let y = PAD;
+        for (let l = 0; l < Math.max(1, ends.length); l++) {
+          if (runs[l]) { bars.push(y + CAP + GAP); tops.push(y + CAP + GAP - BAR_IN); y = tops[l] + LEVEL; } else { tops.push(y); bars.push(y + BAR_IN); y += LEVEL; }
+        }
+        pk = { list, key, placed, tops, bars, h: y + PAD };
+        packCache.current.set(li, pk);
+      }
+      /* a lane packed as before at the same height keeps its positions (and so its drawing, below) */
+      let pc = posCache.current.get(li);
+      if (!pc || pc.pk !== pk || pc.top !== top) {
+        const p0 = pk, y0 = top;
+        pc = { pk, top, pos: pk.placed.map((pl) => ({ e: pl.e, t0: pl.e.item.startedAt, t1: pl.t1, top: y0 + p0.tops[pl.level], bar: y0 + p0.bars[pl.level], op: 1 })) };
+        posCache.current.set(li, pc);
+      }
+      for (const q of pc.pos) marks.set(q.e.item.id, q);
+      byLane.push(pc.pos);
+      lanePos.push({ top, h: pk.h, bar: top + pk.bars[0] });
+      top += pk.h;
+    });
+    for (const k of packCache.current.keys()) if (k >= laneLists.length) { packCache.current.delete(k); posCache.current.delete(k); }
+    const tickKey = `${scaleKey}|${time}|${useZone}|${locale}|${origin}|${fonts.tick?.font}`;
+    /* default labels are kept while the scale holds; an app's formatter is asked again each time */
+    let ticks = !timeFormat && tickCache.current?.key === tickKey && tickCache.current.ticks;
+    if (!ticks) {
+      const tickLabel = (t: number, step: number) => (timeFormat ? timeFormat(t) : time === 'clock' ? clockFmt(locale, useZone, step < 60000, fracDigits(step))?.format(t) ?? '' : offsetText(t - origin, locale, 'narrow', fracDigits(step)));
+      ticks = pickTicks(d0, d1, W, time === 'clock', tickLabel, (s) => textW(s, 'tick'));
+      tickCache.current = timeFormat ? null : { key: tickKey, ticks };
+    }
+    return { d0, d1, h: top, marks, lanes: lanePos, ticks, byLane };
+  }, [measured, laneLists, d0, d1, now, timeFormat, time, useZone, locale, origin, fonts]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ---- a snapshot drawn: marks with their shapes, hit areas and captions; ticks; the now line. Marks that did not
+     change keep their drawing (`cache`, for the target; a move's frames are drawn afresh) */
+  type Drawn = Map<string, { k: string; fm: FMark }>;
+  const laneFm = useRef(new Map<number, { pos: Pos[]; scale: string; fms: FMark[]; drawn: Drawn }>());
+  const frameOf = (s: Snap, cache: boolean): Frame => {
+    const span = s.d1 - s.d0 || 1, U = (t: number) => ((t - s.d0) / span) * W, scale = `${s.d0}|${s.d1}|${W}`;
+    const marks: FMark[] = [], byIdF = new Map<string, FMark>();
+    /* a mark's drawing, kept (in its lane's `prev`, into `next`) while what it is drawn from holds */
+    const markOf = (id: string, p: Pos, prev?: Drawn, next?: Drawn): FMark | null => {
+      const open = p.e.form === 'open', t1 = open ? Math.max(p.t0, now) : p.t1;
+      const k = `${p.e.sig}|${p.e.i}|${p.e.lane}|${p.e.color}|${p.t0}|${t1}|${p.top}|${p.bar}|${p.op}|${scale}|${open ? capW : ''}`;
+      const c = prev?.get(id);
+      if (c && c.k === k) { next?.set(id, c); return c.fm; }
+      const sh = shapeOf(p.e, p.t0, t1, U, W);
+      if (!sh) return null;
+      const [hx0, hx1] = hitOf(sh, W);
+      let cap: FMark['cap'] = null;
+      if (open) {
+        /* "Running" ends 4 px before the now line; with no room before it (the plot's start), 4 px past it; cut by
+           the domain's end, it ends there, over the part that shows */
+        const y = p.bar - GAP - CAP / 2;
+        if (sh.cut) cap = { x: Math.max(capW, W), anchor: 'end', y };
+        else if (sh.x1 - GAP - capW >= 0) cap = { x: sh.x1 - GAP, anchor: 'end', y };
+        else cap = { x: Math.min(sh.x1 + 1 + GAP, Math.max(0, W - capW)), anchor: 'start', y };
+      }
+      const fm: FMark = { id, e: p.e, op: p.op, s: sh, y: p.bar, d: bodyPath(p.e, sh, p.bar), hit: [hx0, hx1 - hx0, p.top], cap };
+      next?.set(id, { k, fm });
+      return fm;
+    };
+    let byLane: FMark[][] | undefined;
+    if (cache && s.byLane) {
+      /* the target, lane by lane: a lane with the same positions at the same scale and nothing running keeps its
+         drawing, list and all (a tick of now redraws only the lanes it changes) */
+      byLane = s.byLane.map((pos, li) => {
+        const lc = laneFm.current.get(li);
+        if (lc && lc.pos === pos && lc.scale === scale && !pos.some((q) => q.e.form === 'open')) return lc.fms;
+        const fms: FMark[] = [], drawn: Drawn = new Map();
+        for (const q of pos) { const fm = markOf(q.e.item.id, q, lc?.drawn, drawn); if (fm) fms.push(fm); }
+        laneFm.current.set(li, { pos, scale, fms, drawn });
+        return fms;
+      });
+      for (const k of laneFm.current.keys()) if (k >= s.byLane.length) laneFm.current.delete(k);
+      for (const fms of byLane) for (const fm of fms) { marks.push(fm); byIdF.set(fm.id, fm); }
+    } else {
+      for (const [id, p] of s.marks) { const fm = markOf(id, p); if (fm) { marks.push(fm); byIdF.set(id, fm); } }
+    }
+    const ticks = s.ticks.map((t) => { const x = U(t.t), w = textW(t.label, 'tick'); return { ...t, x, tx: Math.max(w / 2, Math.min(W - w / 2, x)) }; });
+    const un = U(now), showNow = running && un >= -0.5 && un <= W + 0.5;
+    const nowX = showNow ? Math.round(Math.min(W, Math.max(0, un))) + 0.5 : null;
+    const nw = textW(S.now, 'now');
+    const mx = nowX === null ? 0 : rtl ? W - nowX : nowX;
+    return { marks, byId: byIdF, ticks, lanes: s.lanes, nowX, nowTx: Math.max(INSET + nw / 2, Math.min(W - INSET - nw / 2, mx)), h: s.h, byLane };
+  };
+  const T = useMemo(() => (target ? frameOf(target, true) : null), [target, now, rtl, capW, running]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const groupBy = (f: Frame) => { const out: FMark[][] = lanes.map(() => []); for (const fm of f.marks) (out[fm.e.lane] ??= []).push(fm); return out; };
+
+  /* ---- the move: one progress for the axis and every mark; at once for now, appends, a resize and reduced motion */
+  type Meta = { sigs: string[]; hidden: string; domain: string; W: number; rtl: boolean; lanes: string; fonts: Fonts };
+  const st = useRef<{ from: Snap | null; to: Snap | null; P: Spring | null; stop: (() => void) | null; meta: Meta | null; settle: boolean }>({ from: null, to: null, P: null, stop: null, meta: null, settle: false });
+  const [, rerender] = useState(0);
+  const painter = useRef<((s: Snap, final?: boolean) => boolean) | null>(null);
+  const m = st.current;
+  const laneKey = lanes.map((l) => l.id).join('\u0000');
+  /* what this render draws: the move as it is, or the target. A change the move cannot carry (new lanes, a new width,
+     direction or fonts) is drawn at once, here and in the effect below */
+  const carries = !!m.meta && m.meta.lanes === laneKey && m.meta.W === W && m.meta.rtl === rtl && m.meta.fonts === fonts;
+  const moving = !!m.P && !!m.from && !!m.to && carries;
+  const F = moving ? frameOf(mix(m.from!, m.to!, Math.min(1, Math.max(0, m.P!.value))), false) : T;
+  /* the frame last drawn or painted: what the pointer is matched against */
+  const lastFrame = useRef<Frame | null>(null);
+  lastFrame.current = F;
+  useIsoLayoutEffect(() => {
+    /* no plot (no lanes, or its width not known yet): no move, and nothing kept to move from */
+    if (!target) { m.stop?.(); m.stop = null; m.P = null; m.from = m.to = null; m.meta = null; return; }
+    const el = box.current;
+    const meta: Meta = { sigs, hidden: hiddenKey, domain: explicit ? `${d0},${d1}` : '', W, rtl, lanes: laneKey, fonts };
+    const prev = m.meta;
+    m.meta = meta;
+    const stop = () => { m.stop?.(); m.stop = null; m.P = null; };
+    /* drawn at once at the target; a move under way ends there, through the painter's final paint */
+    const settleNow = () => { const was = !!m.P; stop(); m.from = m.to = target; if (was) { m.settle = true; rerender((n) => n + 1); } };
+    if (!m.to || !prev || !el || prefersReducedMotion(el) || prev.W !== W || prev.rtl !== rtl || prev.lanes !== meta.lanes || prev.fonts !== fonts) {
+      const was = !!m.P;
+      stop(); m.from = m.to = target;
+      if (was) { m.settle = true; rerender((n) => n + 1); }
+      return;
+    }
+    const appended = sigs.length >= prev.sigs.length && prev.sigs.every((s, i) => s === sigs[i]);
+    if (prev.hidden === meta.hidden && prev.domain === meta.domain && appended) {
+      /* content arriving: drawn at once. A move under way carries on to the new target; what it did not have appears
+         where it goes, and a mark the new content moves to another level (or a lane that grows) gets there at once,
+         so a running bar never slides into another's place */
+      if (m.P && m.from && m.to) {
+        const from = new Map(m.from.marks), old = m.to.marks;
+        for (const [id, p] of target.marks) {
+          const f = from.get(id), o = old.get(id);
+          if (!f) from.set(id, p);
+          else if (!o || o.top !== p.top || o.bar !== p.bar) from.set(id, { ...f, top: p.top, bar: p.bar });
+        }
+        /* past the cap with what arrived (every mark before and after, each once): settled at once */
+        if (from.size > MOVE_MAX) { settleNow(); return; }
+        const lanesFrom = m.from.lanes.map((l, i) => (m.to!.lanes[i] && target.lanes[i] && (m.to!.lanes[i].h !== target.lanes[i].h || m.to!.lanes[i].top !== target.lanes[i].top) ? target.lanes[i] : l));
+        m.from = { ...m.from, marks: from, lanes: lanesFrom }; m.to = target;
+        rerender((n) => n + 1);
+      } else m.from = m.to = target;
+      return;
+    }
+    const p0 = m.P ? Math.min(1, Math.max(0, m.P.value)) : 1;
+    const from = m.P && m.from ? mix(m.from, m.to, p0) : m.to;
+    /* too many marks to paint each frame (those drawn before and after, each once): drawn at once, as for reduced motion */
+    let count = target.marks.size;
+    for (const id of from.marks.keys()) if (!target.marks.has(id)) count++;
+    if (count > MOVE_MAX) { settleNow(); return; }
+    m.from = from;
+    m.to = target;
+    /* the personality's smooth pace, never past the end (a scale swinging past would misread the times mid-way) */
+    m.P = new Spring(0, { response: motionFor(el).smooth.response, damping: 1 });
+    m.P.target = 1;
+    rerender((n) => n + 1);
+    m.stop ??= loop((dt) => {
+      const P = m.P;
+      if (!P || !m.from || !m.to) { m.stop = null; return false; }
+      /* reduced motion turned on while it runs: the move ends at its target at once */
+      if (prefersReducedMotion(box.current ?? el)) { m.P = null; m.from = m.to; m.stop = null; m.settle = true; rerender((n) => n + 1); return false; }
+      P.step(dt);
+      if (Math.abs(1 - P.value) < 0.001 && Math.abs(P.velocity) < 0.01) { m.P = null; m.from = m.to; m.stop = null; m.settle = true; rerender((n) => n + 1); return false; }
+      const s = mix(m.from, m.to, Math.min(1, Math.max(0, P.value)));
+      if (!painter.current?.(s)) rerender((n) => n + 1);
+      return true;
+    });
+  }, [target]);
+  useIsoLayoutEffect(() => () => { st.current.stop?.(); st.current.stop = null; st.current.P = null; }, []);
+
+  /* mirrored right to left: the marks by a transform of their group; text and hit areas placed on the mirrored side */
+  const X = (x: number) => (rtl ? W - x : x);
+  const flip = (a: 'start' | 'end') => (rtl ? (a === 'start' ? 'end' : 'start') : a);
+  const hitBox = (fm: FMark) => ({ left: rtl ? W - fm.hit[0] - fm.hit[1] : fm.hit[0], top: fm.hit[2], width: fm.hit[1] });
+  const isShown = (id: string | null | undefined): id is string => !!id && !!T?.byId.has(id);
+
+  /* ---- what is active (pointer, keys or focus), which bar has keyboard focus (its ring), and the tab stop */
+  const [active, setActive] = useState<string | null>(null);
+  const [kbd, setKbd] = useState(false);
+  /* the picture holds the focus: its keyboard ring is drawn only then */
+  const [plotFocus, setPlotFocus] = useState(false);
+  const [focused, setFocused] = useState<string | null>(null);
+  const [ringId, setRingId] = useState<string | null>(null);
+  const [last, setLast] = useState<string | null>(null);
+  const [said, setSaid] = useState('');
+  if (active !== null && T && !T.byId.has(active)) setActive(null);
+  /* where the last focused bar was (lane and start), to find its nearest neighbour once it is gone */
+  const focusInfo = useRef<{ id: string; laneId: string; start: number } | null>(null);
+  const shownIn = (lane: number) => (laneLists[lane] ?? []).filter((e) => isShown(e.item.id));
+  const nearestTo = (info: { laneId: string; start: number } | null) => {
+    if (!info) return undefined;
+    const lane = lanes.findIndex((l) => l.id === info.laneId);
+    if (lane < 0) return undefined;
+    let best: string | undefined, bd = Infinity;
+    for (const e of shownIn(lane)) { const d = Math.abs(e.item.startedAt - info.start); if (d < bd) { bd = d; best = e.item.id; } }
+    return best;
+  };
+  const firstShown = () => orderAll.find((id) => isShown(id));
+  /* focus inside: the focused bar holds the stop; else the chosen one, the last focused, its nearest neighbour, the first */
+  const tabStop = isShown(focused) ? focused : isShown(chosen) ? chosen : isShown(last) ? last : nearestTo(focusInfo.current) ?? firstShown();
+  const hitEl = (id: string) => { for (const b of box.current?.querySelectorAll<HTMLButtonElement>('button[data-id]') ?? []) if (b.dataset.id === id) return b; return null; };
+  const focusItem = (id: string) => { const el = hitEl(id); if (!el) return; el.focus(); el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); };
+  /* the focus a commit takes away. Given back only when three things hold: the chart owned the focus going into the
+     commit (a bar was focused, and no blur has handed it on); this commit removed that bar's button or an element
+     holding it, as the DOM records it (a move is a removal and an insertion; a mutation observer on the plot, read in
+     the commit, is the record); and the focus is now on the page (nothing, the body, or the host of the shadow root the
+     chart is in). It goes back to the same bar if it still shows, else to the nearest bar in its lane, else to the
+     first; in a move whose frame does not draw that bar's button yet, it waits for the move's next commit (unless the
+     focus goes elsewhere first). The bars turned into a picture, the focus goes to the picture. Otherwise the focused
+     bar and its ring are forgotten (and the picture's keyboard item with them), so no stale ring or tooltip is left */
+  const focusedId = useRef<string | null>(null);
+  /* the button that was focused (after a replacement, the bar's new button is another element) */
+  const focusedAt = useRef<Element | null>(null);
+  const pending = useRef<string | null>(null);
+  /* the plot's removals, watched while a bar is focused or a recovery waits */
+  const watch = useRef<{ mo: MutationObserver; on: Element } | null>(null);
+  const takeRemoved = () => { const w = watch.current; if (!w) return [] as Node[]; const out: Node[] = []; for (const r of w.mo.takeRecords()) out.push(...r.removedNodes); return out; };
+  const watchPlot = () => {
+    const el = box.current;
+    if (!el || typeof MutationObserver === 'undefined') return;
+    if (watch.current?.on === el) return;
+    watch.current?.mo.disconnect();
+    const mo = new MutationObserver(() => {});
+    mo.observe(el, { childList: true, subtree: true });
+    watch.current = { mo, on: el };
+  };
+  const unwatch = () => { watch.current?.mo.disconnect(); watch.current = null; };
+  const forgetBar = () => { focusedId.current = null; focusedAt.current = null; pending.current = null; };
+  useIsoLayoutEffect(() => () => unwatch(), []);
+  useIsoLayoutEffect(() => {
+    /* what this commit removed (records of an earlier commit were read, and dropped, by that commit's run) */
+    const removed = takeRemoved();
+    const el = box.current, f = focusedId.current;
+    if (!f && pending.current === null) { unwatch(); return; }
+    const d = el?.ownerDocument ?? document, host = el && (el.getRootNode() as ShadowRoot).host;
+    const page = (x: Element | null) => !x || x === d.body || x === d.documentElement || (!!host && x === host);
+    const onPage = () => page(el ? activeIn(el) : null) && page(deepActive(d));
+    const forget = () => {
+      forgetBar(); unwatch();
+      setFocused(null); setRingId(null);
+      if (!actionable) { setKbd(false); setActive(null); }
+    };
+    if (pending.current !== null) {
+      const id = pending.current;
+      if (hitEl(id) && onPage()) { pending.current = null; focusItem(id); return; }
+      if (moving && onPage()) { watchPlot(); return; }
+      /* the focus went elsewhere, or the move ended without that button: dropped, its ring with it */
+      pending.current = null;
+      if (!f) { forget(); return; }
+    }
+    /* the focus still in the plot: on a bar, kept watching; on the plot itself (the picture), the bar is let go */
+    if (el && holdsFocus(el)) {
+      if (activeIn(el) === el) { forgetBar(); unwatch(); setFocused(null); setRingId(null); } else watchPlot();
+      return;
+    }
+    const btn = focusedAt.current;
+    const took = !!btn && (!btn.isConnected || removed.some((n) => n === btn || n.contains(btn)));
+    if (took && onPage()) {
+      if (!actionable) {
+        /* the bars became a picture: the focus goes to it, its keyboard item kept */
+        forgetBar(); unwatch(); setFocused(null); setRingId(null);
+        if (el && el.tabIndex >= 0) { el.focus(); return; }
+        setKbd(false); setActive(null);
+        return;
+      }
+      const to = T?.byId.has(f!) ? f! : nearestTo(focusInfo.current) ?? firstShown();
+      if (to && hitEl(to)) { focusItem(to); return; }
+      if (to && moving) { focusedId.current = null; focusedAt.current = null; pending.current = to; watchPlot(); setFocused(null); return; }
+    }
+    forget();
+  });
+  const choose = (e: Entry) => {
+    onItemActivate?.(e.item);
+    if (selectable && chosen !== e.item.id) { setChosen(e.item.id); onSelectedChange?.(e.item.id, e.item); }
+  };
+  const onBarKey = (ev: KeyboardEvent<HTMLElement>, id: string) => {
+    /* the item as it is now (a drawing kept from before may hold an older reading of it) */
+    const ce = T?.byId.has(id) ? byId.get(id) : undefined;
+    if (!ce) return;
+    const cur = { e: ce };
+    const list = shownIn(cur.e.lane).map((e) => e.item.id), k = list.indexOf(id), ctrl = ev.ctrlKey || ev.metaKey;
+    const fwd = rtl ? 'ArrowLeft' : 'ArrowRight', back = rtl ? 'ArrowRight' : 'ArrowLeft';
+    let next: string | undefined;
+    if (ev.key === fwd) next = list[k + 1];
+    else if (ev.key === back) next = list[k - 1];
+    else if (ev.key === 'Home') next = ctrl ? firstShown() : list[0];
+    else if (ev.key === 'End') next = ctrl ? [...orderAll].reverse().find((x) => isShown(x)) : list[list.length - 1];
+    else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+      /* the next lane with a bar, then the one there overlapping this one's start, else the nearest start (the earlier
+         on a tie) */
+      const dir = ev.key === 'ArrowUp' ? -1 : 1, s = cur.e.item.startedAt;
+      let L = cur.e.lane + dir;
+      while (L >= 0 && L < laneLists.length && shownIn(L).length === 0) L += dir;
+      if (L >= 0 && L < laneLists.length) {
+        const cands = shownIn(L);
+        const endOf = (e: Entry) => (e.form === 'open' ? Math.max(e.item.startedAt, now) : e.end ?? e.item.startedAt);
+        let best = cands.find((e) => e.item.startedAt <= s && s <= endOf(e));
+        if (!best) for (const e of cands) { const d = Math.abs(e.item.startedAt - s), bd = best ? Math.abs(best.item.startedAt - s) : Infinity; if (d < bd || (d === bd && best && e.item.startedAt < best.item.startedAt)) best = e; }
+        next = best?.item.id;
+      }
+    } else return;
+    ev.preventDefault();
+    if (next && next !== id) focusItem(next);
+  };
+  /* the plot as a picture: → (↓) to the next item by start across lanes, ← (↑) back (mirrored right to left), Home/End,
+     Escape clears; the active item announced */
+  const onPlotKey = (ev: KeyboardEvent<HTMLDivElement>) => {
+    const order = orderAll.filter((id) => isShown(id)), n = order.length, k = active === null ? -1 : order.indexOf(active), key = ev.key;
+    const fwd = rtl ? 'ArrowLeft' : 'ArrowRight', back = rtl ? 'ArrowRight' : 'ArrowLeft';
+    let nx: number | null | undefined;
+    if (key === fwd || key === 'ArrowDown') nx = k < 0 ? 0 : Math.min(n - 1, k + 1);
+    else if (key === back || key === 'ArrowUp') nx = k < 0 ? n - 1 : Math.max(0, k - 1);
+    else if (key === 'Home') nx = 0;
+    else if (key === 'End') nx = n - 1;
+    else if (key === 'Escape') nx = null;
+    if (nx === undefined) return;
+    ev.preventDefault();
+    setKbd(true);
+    const id = nx !== null && nx >= 0 && nx < n ? order[nx] : null, e = id !== null ? byId.get(id) : undefined;
+    setActive(id);
+    /* said once, as the key moves there (a running item's time so far does not rewrite it every tick) */
+    setSaid(e ? `${saidOf(e).name}: ${describe(e)}` : '');
+  };
+  /* the mark under the pointer, by its hit area in the frame last drawn or painted */
+  const markAt = (ev: ReactPointerEvent<HTMLDivElement>) => {
+    const f = lastFrame.current;
+    if (!f) return null;
+    const r = ev.currentTarget.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+    for (const fm of f.marks) { const b = hitBox(fm); if (fm.op > 0.5 && x >= b.left && x <= b.left + b.width && y >= b.top && y <= b.top + LEVEL) return fm.id; }
+    return null;
+  };
+  /* the buttons' events, taken by the plot */
+  const hitOfEvent = (ev: { target: EventTarget | null }) => {
+    const b = (ev.target as Element | null)?.closest?.('button[data-id]') as HTMLButtonElement | null;
+    return b && box.current?.contains(b) ? b : null;
+  };
+  const buttonEvents = actionable ? {
+    onClick: (ev: ReactMouseEvent<HTMLDivElement>) => { const b = hitOfEvent(ev), e = b && byId.get(b.dataset.id!); if (e) choose(e); },
+    onKeyDown: (ev: KeyboardEvent<HTMLDivElement>) => { const b = hitOfEvent(ev); if (b) onBarKey(ev, b.dataset.id!); },
+    onFocus: (ev: ReactFocusEvent<HTMLDivElement>) => {
+      const b = hitOfEvent(ev);
+      if (!b) return;
+      const id = b.dataset.id!, e = byId.get(id);
+      focusedId.current = id; focusedAt.current = b; pending.current = null; watchPlot(); setFocused(id); setLast(id);
+      if (e && e.lane >= 0) focusInfo.current = { id, laneId: lanes[e.lane].id, start: e.item.startedAt };
+      const visible = (() => { try { return b.matches(':focus-visible'); } catch { return true; } })();
+      setRingId(visible ? id : null);
+      if (visible) { setKbd(true); setActive(id); }
+    },
+    onBlur: (ev: ReactFocusEvent<HTMLDivElement>) => {
+      const b = hitOfEvent(ev);
+      if (!b) return;
+      const id = b.dataset.id!, to = ev.relatedTarget as Node | null;
+      setActive((a) => (a === id ? null : a));
+      if (to && box.current?.contains(to)) return;
+      setRingId(null);
+      /* handed to another control: the chart no longer owns the focus (with none named, as when a commit takes the
+         button away, the check waits for the microtask below) */
+      if (to) { forgetBar(); setFocused(null); return; }
+      /* focus left the chart (not a bar taken away, which the recovery above handles) */
+      queueMicrotask(() => {
+        if (!b.isConnected) return;
+        if (!holdsFocus(box.current)) { focusedId.current = null; setFocused(null); }
+      });
+    },
+    onPointerOver: (ev: ReactPointerEvent<HTMLDivElement>) => { const b = hitOfEvent(ev); if (b) { setKbd(false); setActive(b.dataset.id!); } },
+    onPointerOut: (ev: ReactPointerEvent<HTMLDivElement>) => {
+      const b = hitOfEvent(ev);
+      if (!b || ev.pointerType === 'touch' || (ev.relatedTarget instanceof Node && b.contains(ev.relatedTarget))) return;
+      const id = b.dataset.id!;
+      setActive((a) => (a === id ? (ringId === id ? a : null) : a));
+    },
+    onPointerDown: (ev: ReactPointerEvent<HTMLDivElement>) => { const b = hitOfEvent(ev); if (b && ev.pointerType === 'touch') { setKbd(false); setActive(b.dataset.id!); } },
+  } : {};
+  /* the ring: the focused bar's while focus is visible on it, or the picture's active item picked by key */
+  const ring = actionable ? (isShown(ringId) ? ringId : null) : kbd && plotFocus && isShown(active) ? active : null;
+  /* an item picked by key is brought into view (the plot may scroll under its axis) */
+  useIsoLayoutEffect(() => { if (ring !== null && !actionable) box.current?.querySelector('.sg-spanchart__focus')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [ring]);
+
+  /* ---- painting a frame of a move (#85): what React drew, set to the move as it is now; the nodes are collected once
+     per commit, the buttons moved and sized by transforms */
+  const nodes = useRef<Nodes | null>(null);
+  useIsoLayoutEffect(() => {
+    nodes.current = null;
+    /* a move over: its last painted values give way to the target as React drew it (see the painter's `final`) */
+    if (m.settle) { if (m.P) m.settle = false; else if (F === T && target) { m.settle = false; painter.current?.(target, true); } }
+  });
+  const collect = (root: HTMLElement): Nodes => {
+    const marks = new Map<string, MarkNodes>(), caps = new Map<string, Element>(), hits: Nodes['hits'] = new Map(), grid = new Map<string, Element[]>(), seps = new Map<number, Element>();
+    for (const g of root.querySelectorAll<SVGGElement>('g[data-sid]')) marks.set(g.dataset.sid!, { g, body: g.querySelector('[data-part="body"]'), ring: g.querySelector('[data-part="ring"]'), sheen: g.querySelector('[data-part="sheen"]'), glyph: g.querySelector('[data-part="glyph"]') });
+    for (const el of root.querySelectorAll<SVGTextElement>('text[data-cap]')) caps.set(el.dataset.cap!, el);
+    for (const b of root.querySelectorAll<HTMLButtonElement>('button[data-id]')) hits.set(b.dataset.id!, { el: b, w0: parseFloat(b.style.width) || 1 });
+    for (const el of root.querySelectorAll<SVGElement>('[data-t]')) { const k = el.getAttribute('data-t')!; grid.set(k, [...(grid.get(k) ?? []), el]); }
+    for (const el of root.querySelectorAll('line[data-sep]')) seps.set(+el.getAttribute('data-sep')!, el);
+    return { marks, caps, hits, grid, labels: [...root.querySelectorAll<HTMLElement>('.sg-spanchart__lane')], seps, now: [...root.querySelectorAll('[data-now]')], nowText: root.querySelector('.sg-spanchart__now-text'), focus: root.querySelector('.sg-spanchart__focus'), tip: root.querySelector<HTMLElement>('.sg-spanchart__tip') };
+  };
+  /* `final`: the move is over (ended or cut short) and React has drawn its target. Painted once more at the target, every
+     painted attribute is left as React drew it, the buttons with their widths and no scale, so React's next changes
+     start from what is on the page */
+  painter.current = (s: Snap, final = false): boolean => {
+    const root = frameRef.current;
+    if (!root) return true;
+    const n = (nodes.current ??= collect(root));
+    const f = frameOf(s, false);
+    lastFrame.current = f;
+    const seen = new Set<string>();
+    for (const fm of f.marks) {
+      const mk = n.marks.get(fm.id);
+      if (!mk) return false;
+      seen.add(fm.id);
+      setAttrs(mk.g, { opacity: fm.op < 1 ? fm.op.toFixed(3) : null, display: null });
+      setAttrs(mk.body, { d: fm.d });
+      if (mk.ring) setAttrs(mk.ring, { d: chosenPath(fm.e, fm.s, fm.y) });
+      if (mk.sheen) setAttrs(mk.sheen, { d: fm.d });
+      if ((fm.s.glyph !== null) !== !!mk.glyph) return false;
+      if (mk.glyph && fm.s.glyph !== null) setAttrs(mk.glyph, { transform: `translate(${fm.s.glyph} ${fm.y + BAR / 2})` });
+      const cap = n.caps.get(fm.id);
+      if (!!cap !== !!fm.cap) return false;
+      if (cap && fm.cap) setAttrs(cap, { x: X(fm.cap.x), y: fm.cap.y, 'text-anchor': flip(fm.cap.anchor), opacity: fm.op < 1 ? fm.op.toFixed(3) : null, display: null });
+      const hit = n.hits.get(fm.id);
+      /* moved and sized by a transform from the width React drew it at: no layout while a move runs */
+      if (hit) {
+        const b = hitBox(fm);
+        if (final) { hit.el.style.width = `${b.width}px`; hit.el.style.transform = `translate(${b.left}px, ${b.top}px)`; }
+        else hit.el.style.transform = `translate(${b.left}px, ${b.top}px) scaleX(${(b.width / hit.w0).toFixed(4)})`;
+        hit.el.style.visibility = '';
+      }
+    }
+    /* marks that do not show in this frame (outside the domain as it moves): their captions and buttons with them */
+    for (const [id, mk] of n.marks) {
+      if (seen.has(id)) continue;
+      setAttrs(mk.g, { display: 'none' });
+      const cap = n.caps.get(id), hit = n.hits.get(id);
+      if (cap) setAttrs(cap, { display: 'none' });
+      if (hit) hit.el.style.visibility = 'hidden';
+    }
+    if (n.focus && ring !== null) { const fm = f.byId.get(ring); setAttrs(n.focus, fm ? { d: focusPath(fm.e, fm.s, fm.y), display: null } : { display: 'none' }); }
+    for (const t of f.ticks) {
+      const g = n.grid.get(String(t.t));
+      if (!g) return false;
+      for (const el of g) {
+        setAttrs(el, { opacity: t.o < 1 ? t.o.toFixed(3) : null });
+        const line = el.querySelector('line'), text = el.querySelector('text');
+        if (line) setAttrs(line, { x1: Math.round(X(t.x)) + 0.5, x2: Math.round(X(t.x)) + 0.5 });
+        if (text) setAttrs(text, { x: X(t.tx) });
+      }
+    }
+    /* the now line, its stubs over and under the plot and "Now", with the bars they end */
+    for (const el of n.now) setAttrs(el, f.nowX === null ? { visibility: 'hidden' } : { x1: X(f.nowX), x2: X(f.nowX), visibility: null });
+    if (n.nowText) setAttrs(n.nowText, { x: f.nowTx, visibility: f.nowX === null ? 'hidden' : null });
+    f.lanes.forEach((l, i) => {
+      const lab = n.labels[i];
+      if (lab) lab.style.transform = `translateY(${laneLabelTop(l)}px)`;
+      const sep = n.seps.get(i);
+      if (sep) setAttrs(sep, { y1: Math.round(l.top) + 0.5, y2: Math.round(l.top) + 0.5 });
+    });
+    if (active !== null && n.tip) {
+      const fm = f.byId.get(active);
+      if (fm) Object.assign(n.tip.style, tipPlace(fm, f.h));
+    }
+    return true;
+  };
+
+  /* ---- the entrance: each bar grows from its start, lane by lane; the captions and the now line fade in after */
+  useIsoLayoutEffect(() => {
+    const el = box.current;
+    if (!el || measured === null) return;
+    const svg = el.querySelector('svg');
+    if (!svg) return;
+    if (prefersReducedMotion(el)) { fade(frameRef.current ?? el, 0, 1, timing.appear); return; }
+    const grow = { response: motionFor(el).smooth.response, damping: 1 }, growMs = springTiming(grow, el).duration;
+    /* the captions and the now line fade in once the last bar has grown */
+    let grown = 0;
+    svg.querySelectorAll<SVGGElement>('g[data-sid]').forEach((g) => {
+      const delay = Math.min(+(g.dataset.lane ?? 0) * 40, 300);
+      grown = Math.max(grown, delay + growMs);
+      animate(g, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], grow, { delay, fill: 'backwards' });
+    });
+    frameRef.current?.querySelectorAll<SVGElement>('.sg-spanchart__caption:not([data-probe]), .sg-spanchart__now, .sg-spanchart__now-text').forEach((n) => {
+      animate(n, [{ opacity: 0 }, { opacity: 1 }], 'gentle', { delay: grown, fill: 'backwards' });
+    });
+  }, [measured !== null]);
+
+  const laneLabelTop = (l: LanePos | undefined) => (l ? l.bar + BAR / 2 - 9 : 0);
+  /* the tooltip under the hit area, or over it (and over a running bar's caption) in the plot's lower half; from the hit
+     area's start, or back from its end in the last 40 % of the plot; kept inside the plot by its width, read once it is
+     drawn */
+  const tipW = useRef(0);
+  const tipPlace = (fm: FMark, h: number): Partial<CSSStyleDeclaration> => {
+    const b = hitBox(fm), under = fm.hit[2] + LEVEL / 2 < h / 2, toEnd = b.left + b.width / 2 > W * 0.6, w = Math.min(tipW.current, W);
+    const left = Math.max(0, Math.min(W - w, toEnd ? b.left + b.width - w : b.left));
+    /* over a running bar, above its caption too ("Running" stays readable) */
+    const above = fm.cap ? Math.min(b.top, fm.cap.y - CAP / 2) : b.top;
+    return { left: `${left}px`, top: `${under ? b.top + LEVEL + 6 : above - 6}px`, transform: under ? 'none' : 'translateY(-100%)' };
+  };
+
+  /* ---- words for the active item */
+  const activeEntry = active !== null ? byId.get(active) : undefined;
+  const announce = !actionable && kbd && activeEntry ? said : '';
+
+  /* the height held before the width is known (the server, the first render): one level a lane, and a caption line for
+     a lane with a running item */
+  const rough = useRoughLanes(lanes, drawable);
+  const activeF = active !== null ? F?.byId.get(active) : undefined;
+  const showTip = !!activeF && !!activeEntry && (!moving || activeF.op > 0.5);
+  useIsoLayoutEffect(() => {
+    const tip = frameRef.current?.querySelector<HTMLElement>('.sg-spanchart__tip');
+    if (!tip || !activeF) return;
+    const w = tip.offsetWidth;
+    if (w !== tipW.current) { tipW.current = w; Object.assign(tip.style, tipPlace(activeF, F?.h ?? 0)); }
+  });
+
+  /* nothing to draw: no item on a lane, or none in the domain */
+  const nothing = drawable.length === 0 || (T !== null && T.marks.length === 0);
+  /* the marks by lane: the target's lists kept while a lane does not change; a move's drawn afresh */
+  const laneMarks = F ? (F === T && T.byLane ? T.byLane : groupBy(F)) : [];
+  /* the buttons' and descriptions' lists kept only while there are buttons, and only for the lanes there are; with no
+     lanes, nothing is kept (the empty figure holds no items, words or drawing) */
+  const buttons = !!(F && T && actionable && !nothing);
+  if (!buttons) { hitLists.current.clear(); descLists.current.clear(); }
+  else { trimTo(hitLists.current, laneMarks.length); trimTo(descLists.current, (T!.byLane ?? laneMarks).length); }
+  if (lanes.length === 0) { rowLists.current.clear(); packCache.current.clear(); posCache.current.clear(); laneFm.current.clear(); }
+  useIsoLayoutEffect(() => { (globalThis as { [PROBE]?: (c: SpanProbe) => void })[PROBE]?.({ pack: packCache.current, pos: posCache.current, drawn: laneFm.current, rows: rowLists.current, hits: hitLists.current, descs: descLists.current, said: saidCache.current.map, move: st.current }); });
+
+  /* ---- no lanes: the chart's empty figure */
+  if (lanes.length === 0) {
+    return (
+      <ChartChrome label={words.chartEmpty(label)} locale={locale} series={[]} hidden={hidden} toggle={toggle} legend={false} announce="" caption={caption} className={cx('sg-spanchart', className)} style={style} fref={fref} attrs={rest} table={null}>
+        <div className="sg-spanchart__empty">{S.noData}</div>
+      </ChartChrome>
+    );
+  }
+
+  const lanesPos = F?.lanes ?? rough.lanes;
+  const H = F?.h ?? rough.h;
+  const scroll = maxHeight !== undefined;
+  const frameStyle = {
+    ...(laneWidth !== undefined ? { gridTemplateColumns: `${typeof laneWidth === 'number' ? `${laneWidth}px` : laneWidth} minmax(0, 1fr)` } : {}),
+    ...(scroll ? { maxHeight: typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight } : {}),
+  } as CSSProperties;
+  const descId = (e: Entry) => `${gid}-d${e.i}`;
+  /* a lane's buttons: a mark leaving in a move has none; the words come from the items as they are now */
+  const hitsOf = (fms: FMark[]) => {
+    const list: HitProps[] = [];
+    for (const fm of fms) { const e = T!.byId.has(fm.id) ? byId.get(fm.id) : undefined; if (!e) continue; const b = hitBox(fm); list.push({ id: fm.id, left: b.left, top: b.top, width: b.width, name: saidOf(e).name, desc: descId(e) }); }
+    return list;
+  };
+  trimTo(rowLists.current, tableGroups.length);
+  const table = (
+    <div className="sg-visually-hidden"><table className="sg-spanchart__table">
+      <caption>{label}</caption>
+      {/* the corner, over the rows' own headers, is an empty data cell: a header with no name names nothing */}
+      <thead><tr><td />{[S.lane, S.start, S.end, S.duration, S.status, ...(kindCol ? [words.chartSeriesColumn] : [])].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+      <tbody>{tableGroups.map((g, i) => <LaneRows key={i} rows={perLane(rowLists.current, i, [g, saidCache.current.map, kindCol, g.some((e) => e.form === 'open') ? now : 0], () => g.map((e) => ({ key: e.i, head: e.item.label, cells: cellsOf(e) })))} />)}</tbody>
+    </table></div>
+  );
+  const chosenLane = chosen !== null ? byId.get(chosen)?.lane ?? -1 : -1;
+  const tabLane = tabStop ? byId.get(tabStop)?.lane ?? -1 : -1;
+  const ringF = ring !== null ? F?.byId.get(ring) : undefined;
+
+  const marksSvg = F && (
+    <svg className="sg-spanchart__svg" width={W} height={H} aria-hidden="true">
+      <defs>
+        <linearGradient id={`${gid}-sheen`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.38" /><stop offset="0.55" stopColor="#fff" stopOpacity="0" /></linearGradient>
+      </defs>
+      {F.ticks.map((t) => <g key={t.t} data-t={t.t} opacity={t.o < 1 ? t.o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={Math.round(X(t.x)) + 0.5} x2={Math.round(X(t.x)) + 0.5} y1={0} y2={H} /></g>)}
+      {lanesPos.map((l, i) => i > 0 && <line key={i} data-sep={i} className="sg-chart__grid" x1={0} x2={W} y1={Math.round(l.top) + 0.5} y2={Math.round(l.top) + 0.5} />)}
+      {running && <line data-now="plot" className="sg-spanchart__now" x1={X(F.nowX ?? 0)} x2={X(F.nowX ?? 0)} y1={0} y2={H} visibility={F.nowX === null ? 'hidden' : undefined} />}
+      <g transform={rtl ? `translate(${W} 0) scale(-1 1)` : undefined}>
+        {laneMarks.map((fms, i) => <LaneMarks key={lanes[i]?.id ?? i} fms={fms} chosen={chosenLane === i ? chosen : null} gid={gid} />)}
+        {ringF && <path data-part="focus" className="sg-spanchart__focus" d={focusPath(ringF.e, ringF.s, ringF.y)} />}
+      </g>
+      {F.marks.map((fm) => fm.cap && <text key={fm.id} data-cap={fm.id} className="sg-spanchart__caption" x={X(fm.cap.x)} y={fm.cap.y} textAnchor={flip(fm.cap.anchor)} dominantBaseline="central" opacity={fm.op < 1 ? fm.op.toFixed(3) : undefined}>{capWord}</text>)}
+    </svg>
+  );
+
+  return (
+    <ChartChrome label={label} locale={locale} series={present} hidden={hidden} toggle={toggle} legend={legend} announce={announce} caption={caption} className={cx('sg-spanchart', className)} style={style} fref={fref} attrs={rest}
+      table={table}>
+      <div ref={frameRef} className="sg-spanchart__frame" data-scroll={scroll || undefined} data-actionable={actionable || undefined} style={frameStyle}>
+        <div className="sg-spanchart__corner" aria-hidden="true" />
+        <div className="sg-spanchart__axis" aria-hidden="true">
+          {F && !nothing && (
+            <svg width={W} height={AXIS_H}>
+              <text data-probe="tick" className="sg-chart__tick" visibility="hidden">0</text>
+              <text data-probe="cap" className="sg-spanchart__caption" visibility="hidden">{capWord}</text>
+              {F.ticks.map((t) => <g key={t.t} data-t={t.t} opacity={t.o < 1 ? t.o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={Math.round(X(t.x)) + 0.5} x2={Math.round(X(t.x)) + 0.5} y1={AXIS_H - 4} y2={AXIS_H} /><text className="sg-chart__tick" x={X(t.tx)} y={12} textAnchor="middle">{t.label}</text></g>)}
+              {running && <line data-now="axis" className="sg-spanchart__now" x1={X(F.nowX ?? 0)} x2={X(F.nowX ?? 0)} y1={AXIS_H - 4} y2={AXIS_H} visibility={F.nowX === null ? 'hidden' : undefined} />}
+            </svg>
+          )}
+        </div>
+        <div className="sg-spanchart__lanes" aria-hidden="true" style={{ height: H }}>
+          <div className="sg-spanchart__sizer">{lanes.map((l) => <div key={l.id}>{l.label}</div>)}</div>
+          {lanes.map((l, i) => <div key={l.id} data-lane={i} className="sg-spanchart__lane" title={l.label} style={{ transform: `translateY(${laneLabelTop(lanesPos[i] ?? rough.lanes[i])}px)` }}>{l.label}</div>)}
+        </div>
+        <div ref={boxRef} className="sg-spanchart__plot" style={{ height: H }}
+          {...(nothing ? {} : actionable ? { role: 'group', 'aria-label': label, ...buttonEvents } : {
+            role: 'img', 'aria-label': label, tabIndex: 0,
+            onKeyDown: onPlotKey, onFocus: () => { forgetBar(); setFocused(null); setRingId(null); setPlotFocus(true); }, onBlur: () => { setPlotFocus(false); setActive(null); },
+            onPointerMove: (ev: ReactPointerEvent<HTMLDivElement>) => { setKbd(false); setActive(markAt(ev)); },
+            onPointerDown: (ev: ReactPointerEvent<HTMLDivElement>) => { setKbd(false); setActive(markAt(ev)); },
+            onPointerLeave: (ev: ReactPointerEvent<HTMLDivElement>) => { if (ev.pointerType !== 'touch') setActive(null); },
+            onPointerCancel: () => setActive(null),
+          })}>
+          {nothing ? <div className="sg-spanchart__none">{S.noSpans}</div> : marksSvg}
+          {buttons && laneMarks.map((fms, i) => (
+            <LaneHits key={lanes[i]?.id ?? i} list={F === T ? perLane(hitLists.current, i, [fms, byId, saidCache.current.map, rtl], () => hitsOf(fms)) : hitsOf(fms)} tab={tabLane === i ? tabStop ?? null : null} current={chosenLane === i ? chosen : null} />
+          ))}
+          {buttons && <div hidden>{(T!.byLane ?? groupBy(T!)).map((fms, i) => <LaneDescs key={lanes[i]?.id ?? i} list={perLane(descLists.current, i, [fms, byId, saidCache.current.map], () => fms.map((fm) => { const e = byId.get(fm.id)!; return { id: fm.id, dom: descId(e), text: describe(e) }; }))} />)}</div>}
+          {showTip && activeF && activeEntry && (
+            <div className="sg-chart__tip sg-spanchart__tip" aria-hidden="true" style={tipPlace(activeF, H) as CSSProperties}>
+              <div className="sg-chart__tip-title">{activeEntry.item.label}</div>
+              <div className="sg-chart__tip-row">{S.lane}<b>{activeEntry.lane >= 0 ? lanes[activeEntry.lane].label : ''}</b></div>
+              {activeEntry.kind && <div className="sg-chart__tip-row"><span className="sg-chart__swatch" style={{ background: activeEntry.color }} />{activeEntry.kind.label}</div>}
+              <div className="sg-chart__tip-row">{S.status}<b>{statusWord(activeEntry.status)}</b></div>
+              <div className="sg-chart__tip-row">{S.start}<b><bdi>{saidOf(activeEntry).startTip}</bdi></b></div>
+              {activeEntry.end !== undefined && <div className="sg-chart__tip-row">{S.end}<b><bdi>{saidOf(activeEntry).endTip}</bdi></b></div>}
+              {activeEntry.form !== 'skip' && <div className="sg-chart__tip-row">{S.duration}<b><bdi>{activeEntry.form === 'open' ? S.soFar(soFar(activeEntry, 'short')) : saidOf(activeEntry).durTip}</bdi></b></div>}
+            </div>
+          )}
+        </div>
+        {running && <>
+          <div className="sg-spanchart__corner sg-spanchart__corner--foot" aria-hidden="true" />
+          <div className="sg-spanchart__foot" aria-hidden="true" style={{ height: FOOT_H }}>
+            {F && (
+              <svg width={W} height={FOOT_H}>
+                <line data-now="foot" className="sg-spanchart__now" x1={X(F.nowX ?? 0)} x2={X(F.nowX ?? 0)} y1={0} y2={4} visibility={F.nowX === null ? 'hidden' : undefined} />
+                <text data-probe="now" className="sg-spanchart__now-text" x={F.nowTx} y={16} textAnchor="middle" visibility={F.nowX === null ? 'hidden' : undefined}>{S.now}</text>
+              </svg>
+            )}
+          </div>
+        </>}
+      </div>
+    </ChartChrome>
+  );
+});
+
+const NO_KINDS: ChartSeries[] = [];
+
+/** the lanes as the server and the first render hold them: one level each, with a caption line where an item runs */
+function useRoughLanes(lanes: SpanLane[], drawable: Entry[]) {
+  return useMemo(() => {
+    const runs = new Set(drawable.filter((e) => e.form === 'open').map((e) => e.lane));
+    let top = 0;
+    const out: LanePos[] = lanes.map((_, i) => {
+      const r = runs.has(i), bar = top + PAD + (r ? CAP + GAP : BAR_IN), h = PAD + (r ? CAP + GAP - BAR_IN : 0) + LEVEL + PAD;
+      const l = { top, h, bar };
+      top += h;
+      return l;
+    });
+    return { lanes: out, h: top };
+  }, [lanes, drawable]);
+}

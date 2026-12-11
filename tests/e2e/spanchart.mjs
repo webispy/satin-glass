@@ -1,0 +1,424 @@
+// SpanChart (#416) on the docs' charts page: the running bars end square on the now line with "Running" (실행 중)
+// 4 px above them and 4 px before the line, "Now" (현재) kept inside the plot; the hit areas are 24 px or more and never
+// overlap; the keyboard ring is drawn round the mark, even on every side, and never reaches into a caption line, for
+// every bar in turn at 1280 px and at 390 px; the keys move within a lane and between lanes, Enter chooses and the
+// demo's readout follows; hiding a kind takes its bars out; a change of the domain moves the bars, the now line and the
+// hit areas together, frame by frame; replaying the run grows the running bar with now and keeps the caption with it;
+// right to left mirrors the drawing and the arrow keys; forced colours draw every mark form in the system colours.
+// usage: node tests/e2e/spanchart.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
+// covers: data   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
+// components: SpanChart   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+import * as pw from './pw.mjs';
+const engine = process.env.BROWSER || 'chromium';
+const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
+let failed = 0;
+const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+const errors = [];
+const DEMO = '[data-demo="span-chart"]';
+
+/* the chart settled: drawn, its entrance over (no animation running on a mark), and still for two frames */
+const settled = async (p) => {
+  for (let i = 0; i < 100; i++) {
+    const still = await p.evaluate((DEMO) => new Promise((done) => {
+      const root = document.querySelector(`${DEMO} .sg-spanchart`);
+      if (!root?.querySelector('g[data-sid]') || root.getAnimations({ subtree: true }).some((a) => a.playState === 'running')) return done(false);
+      const snap = () => [...root.querySelectorAll('[data-part="body"]')].map((e) => e.getAttribute('d')).join() + [...root.querySelectorAll('g[data-sid], text[data-cap], .sg-spanchart__now')].map((e) => { const s = getComputedStyle(e); return s.transform + s.opacity; }).join() + [...root.querySelectorAll('button[data-id]')].map((e) => e.style.transform).join();
+      const a = snap();
+      requestAnimationFrame(() => requestAnimationFrame(() => done(snap() === a)));
+    }), DEMO);
+    if (still) return;
+    await p.waitForTimeout(100);
+  }
+  throw new Error('the chart did not settle');
+};
+const open = async (q = 'lang=ko', width = 1280, opts = {}) => {
+  const ctx = await b.newContext({ viewport: { width, height: 1000 }, ...opts });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(`${pw.GALLERY}/?${q}#/charts`);
+  await p.locator(DEMO).waitFor();
+  await p.locator(DEMO).scrollIntoViewIfNeeded();
+  await settled(p);
+  return p;
+};
+
+/* the drawing measured in the page: the now line, each running bar's end and its caption (by the text's advance, not
+   its box: Firefox's box takes in the halo's stroke), every hit area, and the caption lines (16 px, centred on the
+   caption's y) in page px */
+const geo = (p) => p.evaluate((DEMO) => {
+  const root = document.querySelector(`${DEMO} .sg-spanchart`), plot = root.querySelector('.sg-spanchart__plot');
+  const pr = plot.getBoundingClientRect();
+  const line = plot.querySelector('line.sg-spanchart__now'), lr = line?.getAttribute('visibility') === 'hidden' ? null : line?.getBoundingClientRect();
+  const caps = [...plot.querySelectorAll('text[data-cap]')].map((t) => {
+    const x0 = t.getStartPositionOfChar(0).x, y = +t.getAttribute('y') + pr.top;
+    const bar = plot.querySelector(`g[data-sid="${t.dataset.cap}"] [data-part="body"]`).getBoundingClientRect();
+    return { id: t.dataset.cap, text: t.textContent, left: pr.left + x0, right: pr.left + x0 + t.getComputedTextLength(), line: [y - 8, y + 8], bar: { left: bar.left, right: bar.right, top: bar.top } };
+  });
+  const hits = [...plot.querySelectorAll('button.sg-spanchart__hit')].map((h) => { const r = h.getBoundingClientRect(); return { id: h.dataset.id, name: h.getAttribute('aria-label'), left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height }; });
+  const nowText = root.querySelector('.sg-spanchart__now-text');
+  const nt = nowText && nowText.getAttribute('visibility') !== 'hidden' ? nowText.getBoundingClientRect() : null;
+  return { plot: { left: pr.left, right: pr.right, top: pr.top, bottom: pr.bottom }, now: lr ? lr.left + lr.width / 2 : null, nowText: nt && { left: nt.left, right: nt.right, text: nowText.textContent }, caps, hits };
+}, DEMO);
+/* the focused bar's ring as drawn: its outer edge (the path's centre line, 1 px out to the stroke's edge) and its
+   distance from the mark on each side. Shapes are measured by their geometry on the page (Firefox's boxes take in the
+   stroke) */
+const ringOf = (p) => p.evaluate((DEMO) => {
+  const path = document.querySelector(`${DEMO} .sg-spanchart__focus`), a = document.activeElement;
+  if (!path || path.getAttribute('display') === 'none') return null;
+  const box = (el) => {
+    const bb = el.getBBox(), m = el.getScreenCTM();
+    const pts = [[bb.x, bb.y], [bb.x + bb.width, bb.y], [bb.x, bb.y + bb.height], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
+    const xs = pts.map((q) => q.x), ys = pts.map((q) => q.y);
+    return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+  };
+  const r = box(path), id = a?.dataset?.id;
+  const g = document.querySelector(`${DEMO} g[data-sid="${id}"]`), body = g && box(g.querySelector('[data-part="body"]'));
+  const circle = g?.querySelector('[data-part="glyph"] circle'), glyph = circle && box(circle);
+  const right = glyph ? Math.max(body.right, glyph.right) : body.right;
+  return { id, name: a.getAttribute('aria-label'), form: g?.dataset.form, outer: { top: r.top - 1, bottom: r.bottom + 1, left: r.left - 1, right: r.right + 1 }, sides: [body.top - r.top, r.bottom - body.bottom, body.left - r.left, r.right - right] };
+}, DEMO);
+const near = (a, b, d = 1) => Math.abs(a - b) <= d;
+const overlaps = (hits) => {
+  const out = [];
+  for (let i = 0; i < hits.length; i++) for (let j = i + 1; j < hits.length; j++) {
+    const a = hits[i], c = hits[j];
+    if (a.left < c.right - 0.5 && c.left < a.right - 0.5 && a.top < c.bottom - 0.5 && c.top < a.bottom - 0.5) out.push(`${a.name} × ${c.name}`);
+  }
+  return out;
+};
+const intoCaption = (ring, caps) => caps.filter((c) => ring.outer.top < c.line[1] - 0.5 && ring.outer.bottom > c.line[0] + 0.5 && ring.outer.left < c.right && ring.outer.right > c.left).map((c) => c.id);
+const checkLayout = (label, g, word) => {
+  ok(`${label}: two running bars, each with its caption`, g.caps.length === 2 && g.caps.every((c) => c.text === word), JSON.stringify(g.caps.map((c) => c.text)));
+  ok(`${label}: running bars end on the now line`, g.now !== null && g.caps.every((c) => near(c.bar.right, g.now, 1)), `${g.now} ${g.caps.map((c) => c.bar.right).join(' ')}`);
+  /* 4 px from the line's 1 px stroke: 4.5 from its centre, with half a pixel either way */
+  ok(`${label}: each caption ends 4 px before the now line`, g.caps.every((c) => g.now - c.right >= 4 && g.now - c.right <= 5.5), g.caps.map((c) => (g.now - c.right).toFixed(1)).join(' '));
+  ok(`${label}: each caption line ends 4 px above its bar`, g.caps.every((c) => near(c.bar.top - c.line[1], 4, 0.5)), g.caps.map((c) => (c.bar.top - c.line[1]).toFixed(1)).join(' '));
+  ok(`${label}: "Now" stays inside the plot, 4 px in`, g.nowText && g.nowText.left >= g.plot.left + 3.5 && g.nowText.right <= g.plot.right - 3.5, JSON.stringify(g.nowText));
+  ok(`${label}: hit areas 24 px or more`, g.hits.every((h) => h.w >= 23.9 && h.h >= 23.9), g.hits.filter((h) => h.w < 23.9).map((h) => h.name).join(', '));
+  const ov = overlaps(g.hits);
+  ok(`${label}: no hit areas overlap`, ov.length === 0, ov.join('; '));
+};
+/* each button against its mark, on all four sides: the mark's extent (with a failed bar's glyph), widened to 24 px about
+   its centre and kept inside the plot; 24 px tall about the bar's centre. No scale left over from a move, and no two
+   overlapping */
+const hitsMatch = async (p, label) => {
+  const r = await p.evaluate((DEMO) => {
+    const plot = document.querySelector(`${DEMO} .sg-spanchart__plot`), pr = plot.getBoundingClientRect();
+    const box = (el) => {
+      const bb = el.getBBox(), m = el.getScreenCTM();
+      const pts = [[bb.x, bb.y], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
+      return { left: Math.min(pts[0].x, pts[1].x), right: Math.max(pts[0].x, pts[1].x), top: Math.min(pts[0].y, pts[1].y), bottom: Math.max(pts[0].y, pts[1].y) };
+    };
+    const bad = [], rects = [];
+    for (const h of plot.querySelectorAll('button[data-id]')) {
+      const g = plot.querySelector(`g[data-sid="${h.dataset.id}"]`);
+      const b = box(g.querySelector('[data-part="body"]')), gl = g.querySelector('[data-part="glyph"] circle');
+      let l = b.left, rr = b.right;
+      if (gl) { const c = box(gl); l = Math.min(l, c.left); rr = Math.max(rr, c.right); }
+      if (rr - l < 24) { const c = (l + rr) / 2; l = c - 12; rr = c + 12; }
+      if (l < pr.left) { rr += pr.left - l; l = pr.left; }
+      if (rr > pr.right) { l = Math.max(pr.left, l - (rr - pr.right)); rr = pr.right; }
+      const cy = (b.top + b.bottom) / 2, want = { left: l, right: rr, top: cy - 12, bottom: cy + 12 };
+      const got = h.getBoundingClientRect();
+      rects.push({ id: h.dataset.id, left: got.left, right: got.right, top: got.top, bottom: got.bottom });
+      const off = ['left', 'right', 'top', 'bottom'].filter((k) => Math.abs(got[k] - want[k]) > 1.01);
+      if (off.length || /scale/.test(h.style.transform)) bad.push(`${h.getAttribute('aria-label')} ${off.map((k) => `${k} ${got[k].toFixed(1)}≠${want[k].toFixed(1)}`).join(' ')} ${h.style.transform}`);
+    }
+    return { bad, rects };
+  }, DEMO);
+  ok(`${label}: every button matches its mark on all four sides, unscaled`, r.bad.length === 0, r.bad.slice(0, 4).join('; '));
+  const ov = overlaps(r.rects.map((x) => ({ ...x, name: x.id })));
+  ok(`${label}: no buttons overlap`, ov.length === 0, ov.join('; '));
+};
+/* records every frame for `ms` into window.__frames: the now line, the running bars' ends, buttons that do not match
+   their marks as painted (four sides, as hitsMatch), captions or buttons shown for marks not drawn, and drawn marks
+   whose caption or button is hidden. With `track` (a mark's id) and `reverse` (a radio's name): on the first frame
+   where that mark is not drawn while a button still shows the move's scale, the radio is clicked from that frame;
+   from then on, each frame where the mark is drawn records whether its button and caption are there as they must be */
+const startSampler = (p, ms, opt = {}) => p.evaluate(([DEMO, ms, opt]) => {
+  const plot = document.querySelector(`${DEMO} .sg-spanchart__plot`);
+  const out = (window.__frames = []);
+  const t0 = performance.now();
+  const box = (el) => {
+    const bb = el.getBBox(), m = el.getScreenCTM();
+    const pts = [[bb.x, bb.y], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
+    return { left: Math.min(pts[0].x, pts[1].x), right: Math.max(pts[0].x, pts[1].x), top: Math.min(pts[0].y, pts[1].y), bottom: Math.max(pts[0].y, pts[1].y) };
+  };
+  const tick = () => {
+    const pr = plot.getBoundingClientRect();
+    const line = plot.querySelector('line.sg-spanchart__now'), shows = line && line.getAttribute('visibility') !== 'hidden';
+    const nx = shows ? line.getBoundingClientRect().left + 0.5 : null;
+    const drawn = (id) => { const g = plot.querySelector(`g[data-sid="${id}"]`); return !!g && g.getAttribute('display') !== 'none'; };
+    const running = [...plot.querySelectorAll('text[data-cap]')].filter((t) => drawn(t.dataset.cap)).map((t) => plot.querySelector(`g[data-sid="${t.dataset.cap}"] [data-part="body"]`).getBoundingClientRect().right);
+    const off = [], missing = [];
+    /* a shown button's sides that differ from its mark's as painted (the hit area round the body and glyph, 24 px at
+       least, kept inside the plot) */
+    const sidesOff = (h) => {
+      const g = plot.querySelector(`g[data-sid="${h.dataset.id}"]`);
+      const b = box(g.querySelector('[data-part="body"]')), gl = g.querySelector('[data-part="glyph"] circle');
+      let l = b.left, rr = b.right;
+      if (gl) { const c = box(gl); l = Math.min(l, c.left); rr = Math.max(rr, c.right); }
+      if (rr - l < 24) { const c = (l + rr) / 2; l = c - 12; rr = c + 12; }
+      if (l < pr.left) { rr += pr.left - l; l = pr.left; }
+      if (rr > pr.right) { l = Math.max(pr.left, l - (rr - pr.right)); rr = pr.right; }
+      const cy = (b.top + b.bottom) / 2, want = { left: l, right: rr, top: cy - 12, bottom: cy + 12 }, got = h.getBoundingClientRect();
+      return ['left', 'right', 'top', 'bottom'].filter((k) => Math.abs(got[k] - want[k]) > 1.01).map((k) => `${k} ${got[k].toFixed(1)}≠${want[k].toFixed(1)}`);
+    };
+    for (const h of plot.querySelectorAll('button[data-id]')) {
+      if (h.style.visibility === 'hidden' || !drawn(h.dataset.id)) continue;
+      const bad = sidesOff(h);
+      if (bad.length) off.push(`${h.dataset.id} ${bad.join(' ')}`);
+    }
+    /* the tracked mark: the turn back taken on the first frame it has left while the move still runs; then, on every
+       frame it is drawn, its button there and on its mark, its caption there at the mark's opacity */
+    let ret = null;
+    if (opt.track) {
+      const id = opt.track, scaled = [...plot.querySelectorAll('button[data-id]')].some((h) => h.style.visibility !== 'hidden' && /scaleX/.test(h.style.transform));
+      if (opt.reverse && window.__reversedAt === undefined && !drawn(id) && scaled) {
+        const radio = [...document.querySelectorAll(`${DEMO} [role="radio"]`)].find((r) => r.textContent.trim() === opt.reverse);
+        window.__reversedAt = performance.now() - t0;
+        radio.click();
+      } else if (window.__reversedAt !== undefined && drawn(id)) {
+        const g = plot.querySelector(`g[data-sid="${id}"]`), h = plot.querySelector(`button[data-id="${id}"]`), t = plot.querySelector(`text[data-cap="${id}"]`);
+        const gOp = +(g.getAttribute('opacity') ?? 1), tOp = t ? +(t.getAttribute('opacity') ?? 1) : null;
+        const bad = [];
+        if (!h || h.style.visibility === 'hidden') bad.push('no button');
+        else { const sides = sidesOff(h); if (sides.length) bad.push(`button ${sides.join(' ')}`); }
+        if (!t || t.getAttribute('display') === 'none') bad.push('no caption');
+        else if (Math.abs(tOp - gOp) > 0.01) bad.push(`caption opacity ${tOp} ≠ mark ${gOp}`);
+        ret = { op: gOp, bad };
+      }
+    }
+    const orphans = [
+      ...[...plot.querySelectorAll('text[data-cap]')].filter((t) => t.getAttribute('display') !== 'none' && +(t.getAttribute('opacity') ?? 1) > 0.05 && !drawn(t.dataset.cap)).map((t) => `caption ${t.dataset.cap}`),
+      ...[...plot.querySelectorAll('button[data-id]')].filter((h) => h.style.visibility !== 'hidden' && !drawn(h.dataset.id)).map((h) => `button ${h.dataset.id}`),
+    ];
+    /* the other way: a drawn mark with its button (or a running one with its caption) keeps it shown */
+    for (const g of plot.querySelectorAll('g[data-sid]')) {
+      if (!drawn(g.dataset.sid)) continue;
+      const h = plot.querySelector(`button[data-id="${g.dataset.sid}"]`), t = plot.querySelector(`text[data-cap="${g.dataset.sid}"]`);
+      if (h && h.style.visibility === 'hidden') missing.push(`button ${g.dataset.sid}`);
+      if (t && t.getAttribute('display') === 'none') missing.push(`caption ${g.dataset.sid}`);
+    }
+    out.push({ t: performance.now() - t0, nx, running, off, orphans, missing, ret });
+    if (performance.now() - t0 < ms) requestAnimationFrame(tick);
+  };
+  delete window.__reversedAt;
+  requestAnimationFrame(tick);
+}, [DEMO, ms, opt]);
+const name = (p) => p.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+/* keyboard focus on every bar in turn: each lane from its first bar to its last, lane after lane; the ring of each is
+   measured. Returns the rings seen and the names visited */
+const walk = async (p) => {
+  await p.locator(`${DEMO} button.sg-spanchart__hit[tabindex="0"]`).focus();
+  await p.keyboard.press('Control+Home');
+  const rings = [], seen = new Set();
+  for (let lane = 0; lane < 8; lane++) {
+    await p.keyboard.press('Home');
+    for (let i = 0; i < 20; i++) {
+      const r = await ringOf(p);
+      if (r) rings.push(r);
+      const n = await name(p);
+      seen.add(n);
+      await p.keyboard.press('ArrowRight');
+      if ((await name(p)) === n) break;
+    }
+    const n = await name(p);
+    await p.keyboard.press('ArrowDown');
+    if ((await name(p)) === n) break;
+  }
+  return { rings, seen };
+};
+const checkRings = (label, rings, caps, count) => {
+  ok(`${label}: every bar reached by the keys (${count})`, rings.length >= count, `${rings.length} rings`);
+  const into = rings.flatMap((r) => intoCaption(r, caps).map((c) => `${r.name} × ${c}`));
+  ok(`${label}: no focus ring reaches into a caption line`, into.length === 0, into.join('; '));
+  /* round a bar the ring's centre line is 3 px out on every side (2 px clear, 2 px wide) */
+  /* (a dotted outline is drawn 0.75 px inside its bar's edge: its ring is 3.75 px from the outline) */
+  const uneven = rings.filter((r) => r.form === 'span' || r.form === 'open').filter((r) => r.sides.some((d) => d < 2.5 || d > 4));
+  ok(`${label}: each bar's ring is even, 2 px clear on every side`, uneven.length === 0, uneven.map((r) => `${r.name} ${r.sides.map((d) => d.toFixed(1)).join('/')}`).join('; '));
+};
+
+/* ---- the layout, keys and rings in Korean at 1280 px */
+{
+  const p = await open('lang=ko');
+  const g = await geo(p);
+  checkLayout('ko 1280', g, '실행 중');
+  ok('ko: "현재" under the plot', g.nowText?.text === '현재', g.nowText?.text);
+  ok('ko: lanes named', (await p.locator(`${DEMO} .sg-spanchart__lane`).allTextContents()).join('|') === '메인|sub-1|sub-2|sub-3');
+  /* keyboard: the chosen bar is the tab stop; arrows within the lane, down to the next lane, Enter chooses */
+  const chosen = p.locator(`${DEMO} button.sg-spanchart__hit[tabindex="0"]`);
+  ok('one tab stop, the chosen bar', (await chosen.count()) === 1 && (await chosen.getAttribute('aria-label')) === 'build, sub-2', await chosen.getAttribute('aria-label'));
+  ok('the chosen bar is aria-current', (await chosen.getAttribute('aria-current')) === 'true');
+  await chosen.focus();
+  await p.keyboard.press('ArrowRight');
+  ok('→ moves within the lane by start', (await name(p)) === 'typecheck, sub-2', await name(p));
+  ok('the focused bar holds the tab stop', (await p.locator(`${DEMO} button.sg-spanchart__hit[tabindex="0"]`).getAttribute('aria-label')) === 'typecheck, sub-2');
+  await p.keyboard.press('ArrowDown');
+  ok('↓ moves to the next lane', ((await name(p)) ?? '').endsWith(', sub-3'), await name(p));
+  const ring = await ringOf(p);
+  ok('the focused bar shows its ring round the mark; the button draws none', ring !== null && (await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)) === 'none');
+  await p.keyboard.press('Enter');
+  await p.locator(DEMO).getByText(/^고른 막대: .*, sub-3$/).waitFor();
+  const readout = await p.locator(`${DEMO} >> text=/^고른 막대:/`).textContent();
+  ok('Enter chooses; the readout follows', readout.endsWith(', sub-3') && readout.includes((await name(p)).split(', ')[0]), readout);
+  ok('the description says the state', /실행 중|완료|중지|실패|알 수 없음|실행 안 함/.test(await p.evaluate(() => document.getElementById(document.activeElement.getAttribute('aria-describedby'))?.textContent ?? '')));
+  const w = await walk(p);
+  checkRings('ko 1280', w.rings, g.caps, g.hits.length);
+  ok('ko 1280: the walk visits every bar', w.seen.size === g.hits.length, `${w.seen.size} of ${g.hits.length}`);
+  /* hiding a kind (도구 실행) takes its bars out; one kind stays */
+  await p.locator(`${DEMO} .sg-chart__key`, { hasText: '도구 실행' }).click();
+  await p.waitForFunction((DEMO) => [...document.querySelectorAll(`${DEMO} g[data-sid]`)].every((g) => g.style.getPropertyValue('--_c').trim() === 'var(--sg-chart-1)'), DEMO);
+  await settled(p);
+  const g2 = await geo(p);
+  ok('hiding a kind takes its bars out; hit areas still apart', g2.hits.length > 0 && overlaps(g2.hits).length === 0, `${g2.hits.length} bars`);
+  /* bars that stay where they were keep their buttons exactly, with nothing left of the move on them */
+  await hitsMatch(p, 'a kind hidden, settled after the move');
+  await p.locator(`${DEMO} .sg-chart__key`, { hasText: '도구 실행' }).click();
+  await settled(p);
+  await hitsMatch(p, 'the kind shown again, settled after the move');
+
+  /* a change of the domain, sampled every frame: the running bars end on the now line while it shows; every button
+     shown matches its mark on all four sides as painted; a mark not drawn shows neither caption nor button, and a
+     mark drawn shows both */
+  const zoom = async (to, label, opt = {}) => {
+    await startSampler(p, 1000, opt);
+    await p.locator(DEMO).getByRole('radio', { name: to }).click();
+    await p.waitForFunction(() => window.__frames.at(-1)?.t >= 1000);
+    const frames = await p.evaluate(() => window.__frames);
+    const moving = frames.filter((f) => f.t > 30 && f.t < 400);
+    ok(`${label}: frames sampled while it runs`, moving.length >= 5, `${moving.length}`);
+    const offLine = frames.filter((f) => f.nx !== null && f.running.some((r) => Math.abs(r - f.nx) > 1.5));
+    ok(`${label}: running bars end on the now line in every frame`, offLine.length === 0, offLine.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.nx} vs ${f.running}`).join('; '));
+    const off = frames.filter((f) => f.off.length);
+    ok(`${label}: every button shown matches its mark on all four sides in every frame`, off.length === 0, off.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.off.slice(0, 2)}`).join('; '));
+    const orphaned = frames.filter((f) => f.orphans.length);
+    ok(`${label}: a mark not drawn shows neither caption nor button`, orphaned.length === 0, orphaned.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.orphans}`).join('; '));
+    const missing = frames.filter((f) => f.missing.length);
+    ok(`${label}: a mark drawn shows its caption and its button`, missing.length === 0, missing.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.missing}`).join('; '));
+    return frames;
+  };
+  /* the running bars' ids, the whole run shown */
+  const capIds = () => p.evaluate((DEMO) => [...document.querySelectorAll(`${DEMO} .sg-spanchart__plot text[data-cap]`)].filter((t) => t.getAttribute('display') !== 'none').map((t) => t.dataset.cap), DEMO);
+  const runningAll = await capIds();
+  const f1 = await zoom('처음 8초', 'domain move');
+  ok('domain move: a running bar leaves the frame on the way (the checks above saw it)', f1.some((f) => f.running.length < 2));
+  await settled(p);
+  await hitsMatch(p, 'first 8 seconds, settled after the move');
+  const g3 = await geo(p);
+  ok('first 8 seconds: the now line is past the domain, so not drawn; the caption ends at the cut edge', g3.now === null && g3.caps.length === 1 && g3.caps.every((c) => near(c.right, g3.plot.right, 1)), `${g3.now} ${g3.caps.map((c) => c.right.toFixed(1))} vs ${g3.plot.right}`);
+  const kept = new Set(await capIds());
+  const gone = runningAll.filter((id) => !kept.has(id));
+  ok('first 8 seconds: one running bar is out of the domain', runningAll.length === 2 && gone.length === 1, `${runningAll} → ${[...kept]}`);
+  await p.locator(DEMO).getByRole('radio', { name: '실행 전체' }).click();
+  await settled(p);
+  await hitsMatch(p, 'whole run, settled after the move back');
+  /* a zoom turned back half-way, on the frame where the running bar it takes out has left and the move still runs:
+     that bar comes back with its caption and its button in every frame it shows */
+  const f2 = await zoom('처음 8초', 'interrupted move', { track: gone[0], reverse: '실행 전체' });
+  const turnedAt = await p.evaluate(() => window.__reversedAt);
+  ok('interrupted move: turned back on a frame where the bar had left and buttons were still scaled', typeof turnedAt === 'number', String(turnedAt));
+  const shownAgain = f2.filter((f) => f.ret);
+  ok('interrupted move: the bar is drawn again in several frames of the move back', shownAgain.length >= 3 && shownAgain.some((f) => f.ret.op < 1), `${shownAgain.length} frames, opacities ${shownAgain.map((f) => f.ret.op).join(' ')}`);
+  const badReturn = shownAgain.filter((f) => f.ret.bad.length);
+  ok('interrupted move: in every frame it is drawn again, its button is on it and its caption at its opacity', badReturn.length === 0, badReturn.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.ret.bad}`).join('; '));
+  ok('interrupted move: both running bars at the end', f2.at(-1).running.length === 2, f2.map((f) => f.running.length).join(''));
+  await settled(p);
+  await hitsMatch(p, 'whole run, settled after the interrupted move');
+  const back = await p.evaluate((DEMO) => {
+    const plot = document.querySelector(`${DEMO} .sg-spanchart__plot`);
+    return [...plot.querySelectorAll('text[data-cap]')].map((t) => {
+      const h = plot.querySelector(`button[data-id="${t.dataset.cap}"]`);
+      return { id: t.dataset.cap, caption: t.getAttribute('display') !== 'none' && (t.getAttribute('opacity') ?? '1') === '1', button: !!h && h.style.visibility !== 'hidden' && h.getBoundingClientRect().width >= 24 };
+    });
+  }, DEMO);
+  ok('interrupted move: both running bars show their captions and buttons again', back.length === 2 && back.every((b) => b.caption && b.button), JSON.stringify(back));
+
+  /* replaying the run: now moves on, the running bar and its caption follow, nothing restarts or throws */
+  await p.locator(DEMO).getByRole('button', { name: '실행 다시 보기' }).click();
+  await p.waitForFunction((DEMO) => document.querySelectorAll(`${DEMO} text[data-cap]`).length > 0, DEMO);
+  const r1 = await geo(p);
+  await p.waitForFunction(([DEMO, x]) => { const l = document.querySelector(`${DEMO} .sg-spanchart__plot line.sg-spanchart__now`); return l && l.getBoundingClientRect().left > x + 10; }, [DEMO, r1.now ?? 0]);
+  /* the bars of the run before leave first (a short fade); then the running bars end on the line */
+  await p.waitForFunction((DEMO) => {
+    const plot = document.querySelector(`${DEMO} .sg-spanchart__plot`), l = plot.querySelector('line.sg-spanchart__now');
+    const x = l.getBoundingClientRect().left + 0.5;
+    return [...plot.querySelectorAll('text[data-cap]')].every((t) => Math.abs(plot.querySelector(`g[data-sid="${t.dataset.cap}"] [data-part="body"]`).getBoundingClientRect().right - x) <= 1);
+  }, DEMO, { timeout: 3000 }).catch(() => {});
+  const r2 = await geo(p);
+  ok('replay: now moves on', r1.now !== null && r2.now > r1.now + 10, `${r1.now} → ${r2.now}`);
+  ok('replay: running bars end on the now line as it moves', r2.caps.length > 0 && r2.caps.every((c) => near(c.bar.right, r2.now, 1)), r2.caps.map((c) => c.bar.right).join(' '));
+  await p.context().close();
+}
+
+/* ---- a phone: the layout, and keyboard focus on every bar in turn */
+{
+  const p = await open('lang=ko', 390);
+  const g = await geo(p);
+  checkLayout('ko 390', g, '실행 중');
+  ok('390: the plot fits the page', g.plot.right <= 390, String(g.plot.right));
+  const w = await walk(p);
+  checkRings('ko 390', w.rings, g.caps, g.hits.length);
+  ok('390: the walk visits every bar', w.seen.size === g.hits.length, `${w.seen.size} of ${g.hits.length}`);
+  await p.context().close();
+}
+{
+  const p = await open('lang=en&mode=dark');
+  const g = await geo(p);
+  checkLayout('en dark 1280', g, 'Running');
+  ok('en: "Now" under the plot', g.nowText?.text === 'Now', g.nowText?.text);
+  await p.context().close();
+}
+
+/* ---- right to left: the drawing mirrors and ←/→ follow it */
+{
+  const p = await open('lang=en');
+  await p.evaluate((DEMO) => document.querySelector(DEMO).setAttribute('dir', 'rtl'), DEMO);
+  /* a new width redraws, and the direction is read again (an app sets dir before the chart mounts) */
+  await p.setViewportSize({ width: 1000, height: 1000 });
+  await p.waitForFunction((DEMO) => document.querySelector(`${DEMO} .sg-spanchart__svg > g[transform]`)?.getAttribute('transform')?.includes('scale(-1 1)'), DEMO);
+  await settled(p);
+  const g = await geo(p);
+  const first = g.hits.find((h) => h.name === 'Plan the task, Main');
+  ok('rtl: the run starts at the right', first && near(first.right, g.plot.right, 13), first && `${first.right} vs ${g.plot.right}`);
+  ok('rtl: running bars end on the now line, to their left', g.caps.length === 2 && g.caps.every((c) => near(c.bar.left, g.now, 1)), `${g.now} ${g.caps.map((c) => c.bar.left).join(' ')}`);
+  ok('rtl: each caption sits after the now line, 4 px in', g.caps.every((c) => c.left - g.now >= 4 && c.left - g.now <= 5.5), g.caps.map((c) => (c.left - g.now).toFixed(1)).join(' '));
+  await p.locator(`${DEMO} button.sg-spanchart__hit[aria-label="Plan the task, Main"]`).focus();
+  await p.keyboard.press('ArrowLeft');
+  ok('rtl: ← moves later in the lane', (await name(p)) === 'read_file, Main', await name(p));
+  const ring = await ringOf(p);
+  ok('rtl: the ring is round the mirrored mark', ring !== null && ring.sides.every((d) => d >= 2.5 && d <= 3.5), ring && ring.sides.map((d) => d.toFixed(1)).join('/'));
+  await p.context().close();
+}
+
+/* ---- forced colours: every mark form in the system's colours */
+if (engine === 'chromium') {
+  const p = await open('lang=en', 1280, { forcedColors: 'active' });
+  const c = await p.evaluate((DEMO) => {
+    const sys = (v, prop = 'color') => { const d = document.createElement('div'); d.style[prop] = v; document.body.append(d); const c = getComputedStyle(d)[prop]; d.remove(); return c; };
+    const ct = sys('CanvasText'), cv = sys('Canvas'), hl = sys('Highlight');
+    const style = (sel) => [...document.querySelectorAll(`${DEMO} ${sel}`)].map((e) => { const s = getComputedStyle(e); return { fill: s.fill, stroke: s.stroke }; });
+    const all = (list, f) => list.length > 0 && list.every(f);
+    return {
+      span: all(style('g[data-form="span"]:not([data-status="unknown"]) [data-part="body"]'), (s) => s.fill === ct),
+      open: all(style('g[data-form="open"] [data-part="body"]'), (s) => s.fill === ct),
+      unknownEnd: all(style('g[data-form="unknown"] [data-part="body"]'), (s) => s.fill === ct),
+      unknownState: all(style('g[data-form="span"][data-status="unknown"] [data-part="body"]'), (s) => s.fill === cv && s.stroke === ct),
+      skip: all(style('g[data-form="skip"] [data-part="body"]'), (s) => s.fill === cv && s.stroke === ct),
+      fail: all(style('.sg-spanchart__fail-disc'), (s) => s.fill === ct),
+      chosen: all(style('.sg-spanchart__chosen'), (s) => s.stroke === hl),
+      caption: all(style('text[data-cap]'), (s) => s.fill === ct),
+      now: all(style('.sg-spanchart__plot line.sg-spanchart__now'), (s) => s.stroke === ct),
+    };
+  }, DEMO);
+  for (const [k, v] of Object.entries(c)) ok(`forced colours: ${k}`, v);
+  await p.locator(`${DEMO} button.sg-spanchart__hit[tabindex="0"]`).focus();
+  await p.keyboard.press('ArrowRight');
+  ok('forced colours: the focus ring in CanvasText', await p.evaluate((DEMO) => { const f = document.querySelector(`${DEMO} .sg-spanchart__focus`); const d = document.createElement('div'); d.style.color = 'CanvasText'; document.body.append(d); const ct = getComputedStyle(d).color; d.remove(); return !!f && getComputedStyle(f).stroke === ct; }, DEMO));
+  await p.context().close();
+}
+
+ok('no page errors', errors.length === 0, errors.join('; '));
+await b.close();
+console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
+process.exit(failed ? 1 : 0);

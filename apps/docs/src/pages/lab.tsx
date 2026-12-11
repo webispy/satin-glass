@@ -9,7 +9,7 @@ import { A2UI_ICONS } from '../a2ui/icons';
 import {
   Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
-  Message, MessageCopyButton, NumberField, Tabs, ThemeProvider, useTheme,
+  Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, useTheme, type SpanItem,
 } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download, SquareCheck, Star } from 'lucide-react';
 import { Demo, Page, Section } from '../shared';
@@ -112,8 +112,17 @@ function InShadow({ children }: { children: ReactNode }) {
   }, []);
   return <div ref={host} data-lab="shadow-root">{box && createPortal(<ThemeProvider theme={theme}>{children}</ThemeProvider>, box)}</div>;
 }
-function ShadowDemo() {
+/* a span chart in the shadow root (SpanChart's focus kept when its lanes are reordered under a focused bar, and left
+   alone when the focus moves outside as a bar is taken away); the reordering button does not take the focus */
+const SPAN_T0 = 1765440000000;
+const SPAN_ITEMS: SpanItem[] = [
+  { id: 'plan', laneId: 'main', startedAt: SPAN_T0, endedAt: SPAN_T0 + 2000, label: 'Plan' },
+  { id: 'search', laneId: 'main', startedAt: SPAN_T0 + 2500, endedAt: SPAN_T0 + 4000, label: 'Search' },
+  { id: 'write', laneId: 'sub', startedAt: SPAN_T0 + 1000, endedAt: SPAN_T0 + 3000, label: 'Write' },
+];
+function ShadowDemo({ spans }: { spans: { reversed: boolean; reverse: () => void; dropped: boolean } }) {
   const t = useT();
+  const spanLanes = [{ id: 'main', label: t({ en: 'Main', ko: '메인' }) }, { id: 'sub', label: 'sub-1' }];
   const [menu, setMenu] = useState(false), [at, setAt] = useState<HTMLButtonElement | null>(null), [dlg, setDlg] = useState(false), [sent, setSent] = useState<string | null>(null);
   const tabs = ['a', 'b', 'c'].map((v, i) => ({ value: v, label: t({ en: `Tab ${i + 1}`, ko: `탭 ${i + 1}` }), content: <Text>{t({ en: `Panel ${i + 1}`, ko: `패널 ${i + 1}` })}</Text> }));
   return (
@@ -133,6 +142,23 @@ function ShadowDemo() {
         <Button type="submit" variant="neutral">{t({ en: 'Submit', ko: '제출' })}</Button>
         <Text tone="secondary" data-lab="shadow-sent">{sent === null ? '' : t({ en: `Submitted: ${sent}`, ko: `제출됨: ${sent}` })}</Text>
       </form>
+      <div data-lab="shadow-spans">
+        <Button variant="neutral" onPointerDown={(e) => e.preventDefault()} onClick={spans.reverse}>{t({ en: 'Reverse the lanes', ko: '레인 순서 뒤집기' })}</Button>
+        <SpanChart aria-label={t({ en: 'Spans in a shadow root', ko: 'shadow root 안의 구간' })} lanes={spans.reversed ? [...spanLanes].reverse() : spanLanes}
+          items={spans.dropped ? SPAN_ITEMS.filter((x) => x.id !== 'search') : SPAN_ITEMS} now={SPAN_T0 + 4000} selectable />
+      </div>
+    </Stack>
+  );
+}
+
+/* the shadow root's demo, with a button outside it that takes a bar out of its span chart */
+function ShadowLab() {
+  const t = useT();
+  const [reversed, setReversed] = useState(false), [dropped, setDropped] = useState(false);
+  return (
+    <Stack gap={3}>
+      <InShadow><ShadowDemo spans={{ reversed, reverse: () => setReversed((v) => !v), dropped }} /></InShadow>
+      <div><Button variant="neutral" data-lab="shadow-drop" onClick={() => setDropped((v) => !v)}>{dropped ? t({ en: 'Put “Search” back', ko: '“Search” 다시 넣기' }) : t({ en: 'Take “Search” out', ko: '“Search” 빼기' })}</Button></div>
     </Stack>
   );
 }
@@ -362,9 +388,9 @@ export function Lab() {
         </Demo>
       </Section>
       <Section title={t({ en: 'Inside a shadow root', ko: 'shadow root 안에서' })} intro={<L
-        en="Rendered in an open shadow root, with the stylesheet loaded there and in the document. Arrow keys move focus within the tabs and the choice list, the menu and the dialog open in the document and return focus to the button that opened each, and submitting the form commits the number being typed. The automated checks (shadow-root.mjs) use it."
-        ko="열린 shadow root 안에 렌더링하고, 스타일시트는 그 안과 문서 양쪽에 넣었습니다. 방향키로 탭과 선택 목록 안에서 이동하고, 메뉴와 대화상자는 문서에 열렸다가 닫히면 이를 연 버튼으로 포커스를 돌려주며, 폼을 제출하면 입력 중인 숫자가 반영됩니다. 자동 검사(shadow-root.mjs)에서 이 데모를 사용합니다." />}>
-        <Demo><InShadow><ShadowDemo /></InShadow></Demo>
+        en="Rendered in an open shadow root, with the stylesheet loaded there and in the document. Arrow keys move focus within the tabs and the choice list, the menu and the dialog open in the document and return focus to the button that opened each, and submitting the form commits the number being typed. The span chart keeps focus on the bar when its lanes are reversed, and taking a bar out with the button outside leaves focus on that button. The automated checks (shadow-root.mjs) use it."
+        ko="열린 shadow root 안에 렌더링하고, 스타일시트는 그 안과 문서 양쪽에 넣었습니다. 방향키로 탭과 선택 목록 안에서 이동하고, 메뉴와 대화상자는 문서에 열렸다가 닫히면 이를 연 버튼으로 포커스를 돌려주며, 폼을 제출하면 입력 중인 숫자가 반영됩니다. 구간 차트는 레인 순서를 뒤집어도 막대의 포커스를 유지하고, 바깥 버튼으로 막대를 빼면 포커스는 그 버튼에 남습니다. 자동 검사(shadow-root.mjs)에서 이 데모를 사용합니다." />}>
+        <Demo><ShadowLab /></Demo>
       </Section>
       <ListSection level={3} header={t({ en: 'End', ko: '끝' })}><Stack><Text tone="tertiary">—</Text></Stack></ListSection>
     </Page>

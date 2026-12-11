@@ -3,10 +3,11 @@
 // arrows move within manual Tabs and a ChoiceList; a Menu and a Dialog open in the document's <body>, styled and in the
 // theme, and Escape gives the focus back to the button that opened them (the control itself, not the shadow host); a
 // second press on the menu's button closes it, and a press outside does too; Tab stays in the dialog; a submit commits
-// the number being typed. In all four themes for the styles, in both languages for the words.
+// the number being typed; a SpanChart keeps its focused bar as its lanes are reversed, and a bar taken out by a button
+// outside leaves the focus there. In all four themes for the styles, in both languages for the words.
 // usage: node tests/e2e/shadow-root.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-// components: Tabs, ChoiceList, Menu, MenuItem, Dialog, NumberField, Button, ThemeProvider   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: Tabs, ChoiceList, Menu, MenuItem, Dialog, NumberField, Button, ThemeProvider, SpanChart   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
@@ -14,8 +15,8 @@ let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
 const errors = [];
 const W = {
-  ko: { menu: '메뉴', dialog: '대화상자', close: '닫기', submit: '제출', toggle: '메뉴 토글', panel: '패널 3', sent: (n) => `제출됨: ${n}` },
-  en: { menu: 'Menu', dialog: 'Dialog', close: 'Close', submit: 'Submit', toggle: 'Toggle menu', panel: 'Panel 3', sent: (n) => `Submitted: ${n}` },
+  ko: { menu: '메뉴', dialog: '대화상자', close: '닫기', submit: '제출', toggle: '메뉴 토글', panel: '패널 3', sent: (n) => `제출됨: ${n}`, reverse: '레인 순서 뒤집기', main: '메인' },
+  en: { menu: 'Menu', dialog: 'Dialog', close: 'Close', submit: 'Submit', toggle: 'Toggle menu', panel: 'Panel 3', sent: (n) => `Submitted: ${n}`, reverse: 'Reverse the lanes', main: 'Main' },
 };
 const open = async (q) => {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
@@ -106,6 +107,53 @@ for (const lang of ['ko', 'en']) {
   ok(`${lang}: a submit from the field commits the number being typed`, (await S.locator('[data-lab="shadow-sent"]').textContent()).trim() === w.sent(7));
   await num.fill('9'); await num.evaluate((e) => e.form.reset()); await settle(p);
   ok(`${lang}: a reset puts the field back to its default`, (await num.inputValue()) === '1', await num.inputValue());
+
+  /* SpanChart: the lanes reversed under a focused bar (by a button that takes no focus): the focus, the tab stop and
+     the ring stay on that bar, and the keys go on from it */
+  const spans = S.locator('[data-lab="shadow-spans"]'), search = `Search, ${w.main}`, plan = `Plan, ${w.main}`;
+  const spanState = () => p.evaluate(() => { const r = document.querySelector('[data-lab="shadow-root"]').shadowRoot, c = r.querySelector('[data-lab="shadow-spans"]');
+    return { stops: [...c.querySelectorAll('button.sg-spanchart__hit[tabindex="0"]')].map((b) => b.getAttribute('aria-label')), ring: !!c.querySelector('.sg-spanchart__focus'), page: document.activeElement?.getAttribute('data-lab') ?? document.activeElement?.tagName }; });
+  await spans.locator(`button.sg-spanchart__hit[aria-label="${plan}"]`).focus();
+  await p.keyboard.press('ArrowRight'); await settle(p);
+  const before = await inner(p);
+  await spans.getByRole('button', { name: w.reverse }).click(); await settle(p);
+  const after = await inner(p), st = await spanState();
+  ok(`${lang}: SpanChart: the lanes reversed keep the focus, the tab stop and the ring on the focused bar`, before === search && after === search && st.stops.join() === search && st.ring, `focus ${before} → ${after}, ${JSON.stringify(st)}`);
+  /* the ring round Search's mark where it is drawn now: its centre line 3 px out on every side (as spanchart.mjs) */
+  const sides = await p.evaluate(() => {
+    const c = document.querySelector('[data-lab="shadow-root"]').shadowRoot.querySelector('[data-lab="shadow-spans"]');
+    const box = (el) => { const bb = el.getBBox(), m = el.getScreenCTM(), pts = [[bb.x, bb.y], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m)); return { left: Math.min(pts[0].x, pts[1].x), right: Math.max(pts[0].x, pts[1].x), top: Math.min(pts[0].y, pts[1].y), bottom: Math.max(pts[0].y, pts[1].y) }; };
+    const ring = c.querySelector('.sg-spanchart__focus'), body = c.querySelector('g[data-sid="search"] [data-part="body"]');
+    if (!ring || !body) return null;
+    const r = box(ring), b = box(body);
+    return [b.left - r.left, r.right - b.right, b.top - r.top, r.bottom - b.bottom];
+  });
+  ok(`${lang}: SpanChart: after the reversal the ring sits round Search's mark`, !!sides && sides.every((d) => d >= 2.5 && d <= 4), JSON.stringify(sides?.map((d) => +d.toFixed(2))));
+  await p.keyboard.press('ArrowLeft'); await settle(p);
+  ok(`${lang}: SpanChart: the keys go on from it`, (await inner(p)) === plan, `focus ${await inner(p)}`);
+  /* the focus taken away by the user, then the chart changed (by the button that takes no focus): it is not pulled
+     back. A press on the page's background first, then Tab out of the chart */
+  const reverse = spans.getByRole('button', { name: w.reverse });
+  /* a blank spot: the shadow root's top right corner, beside the tabs */
+  const hb = await p.locator('[data-lab="shadow-root"]').boundingBox();
+  await p.mouse.click(hb.x + hb.width - 4, hb.y + 4); await settle(p);
+  const bgFocus = await p.evaluate(() => document.activeElement?.tagName);
+  await reverse.click(); await settle(p);
+  const bgAfter = await spanState();
+  ok(`${lang}: SpanChart: a press on the background, then a chart change: the focus is not pulled back, no ring`, (await inner(p)) === null && bgAfter.page === bgFocus && !bgAfter.ring, `focus was ${bgFocus}, now inside ${await inner(p)}, ${JSON.stringify(bgAfter)}`);
+  await spans.locator(`button.sg-spanchart__hit[aria-label="${plan}"]`).focus(); await p.keyboard.press('ArrowRight'); await settle(p);
+  await p.keyboard.press('Tab'); await settle(p);
+  const tabbed = [await inner(p), await p.evaluate(() => document.activeElement?.getAttribute('data-lab') ?? document.activeElement?.tagName)];
+  await reverse.click(); await settle(p);
+  const tabAfter = [await inner(p), await p.evaluate(() => document.activeElement?.getAttribute('data-lab') ?? document.activeElement?.tagName)];
+  ok(`${lang}: SpanChart: Tab out, then a chart change: the focus stays where Tab put it`, JSON.stringify(tabbed) === JSON.stringify(tabAfter) && !(tabAfter[0] ?? '').includes(w.main) && !(tabAfter[0] ?? '').includes('sub-1'), `${JSON.stringify(tabbed)} → ${JSON.stringify(tabAfter)}`);
+  await spans.locator(`button.sg-spanchart__hit[aria-label="${plan}"]`).focus(); await settle(p);
+  /* a bar taken out by a button outside the shadow root, the focus moved there (by focus and Enter: WebKit on macOS
+     gives a pressed button no focus): the focus stays on that button */
+  await p.keyboard.press('ArrowRight'); await settle(p);
+  await p.locator('[data-lab="shadow-drop"]').focus(); await p.keyboard.press('Enter'); await settle(p);
+  const out = await spanState();
+  ok(`${lang}: SpanChart: a bar taken out from outside leaves the focus outside, and no ring`, (await inner(p)) === null && out.page === 'shadow-drop' && !out.ring && (await spans.locator(`button.sg-spanchart__hit[aria-label="${search}"]`).count()) === 0, `inside ${await inner(p)}, ${JSON.stringify(out)}`);
   if (lang === 'en') {
     /* an anchor in an area that scrolls inside the shadow root: the menu follows it */
     await p.evaluate(() => { const s = document.querySelector('[data-lab="shadow-root"]').shadowRoot.querySelector('.sg-stack'); s.style.maxHeight = '180px'; s.style.overflow = 'auto'; });
