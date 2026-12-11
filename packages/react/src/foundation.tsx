@@ -1,7 +1,8 @@
 import {
-  createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore,
+  forwardRef, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore,
   type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode, type ComponentPropsWithoutRef,
 } from 'react';
+import { createContext } from './context';
 import { createPortal } from 'react-dom';
 import { attachLight, createLayerOrder, setLayerOrder, type MotionName } from '@satin-glass/core';
 import { PortalOrder, SharedPortalOrder } from './portal-order';

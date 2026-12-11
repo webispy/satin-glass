@@ -1,9 +1,10 @@
 /* Checkbox, Radio / RadioGroup, ChoiceList (0.2). Checkbox and Radio wrap a real <input> so forms, keyboard and
    assistive technology work natively; the box, tick and dot are drawn by CSS (selection.css). */
 import {
-  createContext, forwardRef, useContext, useEffect, useMemo, useRef,
+  forwardRef, useContext, useEffect, useMemo, useRef,
   type CSSProperties, type FieldsetHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref,
 } from 'react';
+import { createContext } from './context';
 import { chain, cx, mergeRefs, useMergedRefs, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { CheckIcon } from './icons';

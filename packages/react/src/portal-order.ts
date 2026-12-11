@@ -1,5 +1,5 @@
 /* Internal (not exported): the opening a Portal belongs to, for the order of layers (#104). */
-import { createContext } from 'react';
+import { createContext } from './context';
 import type { LayerOrder } from '@satin-glass/core';
 
 /** the opening of the portal around: a portal rendered inside another's content is an overlay opened inside it */

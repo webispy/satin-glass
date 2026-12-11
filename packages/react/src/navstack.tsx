@@ -5,7 +5,8 @@
    Each page is a NavigationPage: the library's AppBar on top (its title, a back button named after the page below,
    trailing actions) and the page's content scrolling under it. Focus moves to the new page's title on push and back
    to the row that opened it on pop. */
-import { createContext, forwardRef, useCallback, useContext, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useCallback, useContext, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { createContext } from './context';
 import { animate, drag, fade, prefersReducedMotion, springTiming, timing } from '@satin-glass/core';
 import { cx, mergeRefs, stackSeeds, useIsoLayoutEffect } from './utils';
 import { AppBar, type AppBarProps } from './layout';
