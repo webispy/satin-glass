@@ -152,6 +152,18 @@ describe('Link', () => {
     expect(description(screen.getByRole('link'))).toBe('새 창');
   });
 
+  it('marks the built-in notice English under a locale it has no words for; its own words and the theme\'s language unmarked', () => {
+    const notice = () => document.getElementById(screen.getByRole('link').getAttribute('aria-describedby')!)!;
+    const { rerender } = render(<ThemeProvider theme={createTheme({ locale: 'ja-JP' })}><Link href="/x" target="_blank">報告</Link></ThemeProvider>);
+    expect([notice().textContent, notice().getAttribute('lang')]).toEqual(['opens in a new tab or window', 'en-US']);
+    rerender(<ThemeProvider theme={createTheme({ locale: 'ja-JP', messages: { opensInNewTab: '新しいタブで開きます' } })}><Link href="/x" target="_blank">報告</Link></ThemeProvider>);
+    expect([notice().textContent, notice().getAttribute('lang')]).toEqual(['新しいタブで開きます', null]);
+    rerender(<ThemeProvider theme={createTheme({ locale: 'ja-JP' })}><Link href="/x" target="_blank" labels={{ opensInNewTab: '新しいタブ' }}>報告</Link></ThemeProvider>);
+    expect(notice().getAttribute('lang')).toBeNull();
+    rerender(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><Link href="/x" target="_blank">보고서</Link></ThemeProvider>);
+    expect(notice().getAttribute('lang')).toBeNull();
+  });
+
   it('renders a router link with its own props, the class and the ref', () => {
     const ref = createRef<HTMLAnchorElement>();
     render(<Link component={RouterLink} to="/settings" ref={ref} target="_blank">Settings</Link>);

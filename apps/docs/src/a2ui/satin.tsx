@@ -95,7 +95,7 @@ export const wrongRow = (c: Copy): Message =>
   wrap({ updateDataModel: { surfaceId: SATIN_SURFACE, path: '/orders', value: [...ordersOf(c), { id: 'A-10548', placed: '2026-12-11T10:30:00Z', from: c.braga, items: 2, total: '61.20 EUR' }] } });
 
 /** a report as one line: what the app's onReport is given */
-const lineOf = (r: A2uiReport) => r.kind === 'diagnostic' ? `${r.code} · ${r.message}` : r.kind === 'input' ? r.message
+export const lineOf = (r: A2uiReport) => r.kind === 'diagnostic' ? `${r.code} · ${r.message}` : r.kind === 'input' ? r.message
   : r.kind === 'error' ? `error · ${r.error.message}` : `warning · ${r.warning.message}`;
 
 const SATIN: readonly AdditionalCatalog[] = [satinCatalogV1];
@@ -104,7 +104,7 @@ const ZONES = ['device', 'Asia/Seoul', 'America/New_York'] as const;
 
 /** a log under a demo: a region in the Tab order, named by its heading, so the keyboard can scroll it. `of`, read
     before the heading, tells apart the logs of two demos whose headings are the same (landmark names are unique) */
-function Log({ title, of, children, ...rest }: { title: string; of?: string; children: string; [data: `data-${string}`]: string }) {
+export function Log({ title, of, children, ...rest }: { title: string; of?: string; children: string; [data: `data-${string}`]: string }) {
   const id = useId(), ofId = `${id}-of`;
   return (
     <div className="a2ui-replay__side">

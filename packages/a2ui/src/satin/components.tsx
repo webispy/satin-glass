@@ -22,24 +22,27 @@ const NUMERIC = new Set(['number', 'currency', 'percent']);
 const DATETIME_WIDTH = 184;
 /** DataTable's own width for a column that sets none: a measured column is never narrower */
 const MIN_WIDTH = 120;
-const box: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 };
+export const box: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 };
 /** a missing cell: drawn empty (DataTable would show a dash and read "None"), sorted last */
 const EMPTY = <></>;
-const placeOf = (env: Env): Place => ({ locale: env.locale, timeZone: env.timeZone });
+export const placeOf = (env: Env): Place => ({ locale: env.locale, timeZone: env.timeZone });
 
 /** whether the agent wrote a property (an optional one bound to data not there yet is missing, not left out) */
-const written = (r: Rendered<unknown>, key: string) => r.context.componentModel.properties[key] !== undefined;
+export const written = (r: Rendered<unknown>, key: string) => r.context.componentModel.properties[key] !== undefined;
 /** the first part that is not there: a part of another shape first, then a missing one */
-function all(parts: Checked<unknown>[]): Checked<true> {
+export function all(parts: Checked<unknown>[]): Checked<true> {
   return parts.find((p) => p.state === 'wrong') ?? parts.find((p) => p.state === 'missing') ?? ok(true as const);
 }
 
-/* A record list bound to the data model. web_core (0.17.0) writes an update inside the list (`/rows/1/total`) into
-   the row in place, and its resolver then keeps the list it had, whose rows are the same objects: the component would
-   not hear of the change. So a bound list is read from the data model by its path, through the path's signal, whose
-   value is a new copy of the list at every change at the path, above it or under it; a literal list is the resolved
-   one. useSyncExternalStore reads the signal again once it has subscribed, so a change between the render and the
-   subscription is not lost. A path the model refuses (a forbidden segment) falls back to the resolved value. */
+/* A list or a record bound to the data model (a Table's rows, a Plan's steps, a Log's frame). web_core (0.17.0)
+   writes an update inside it (`/rows/1/total`, `/run/log/lines/7`) in place, and its resolver then keeps the value it
+   had, whose parts are the same objects: the component would not hear of the change. So a bound value is read from the
+   data model by its path, through the path's signal, whose value is a new shallow copy (of a list or of a record) at
+   every change at the path, above it or under it; a literal value is the resolved one. Only the top level is copied:
+   what is nested in it (a frame's `lines`) is the model's own, written in place, so each check below builds its own
+   projection and keeps none of it. useSyncExternalStore reads the signal again once it has subscribed, so a change
+   between the render and the subscription is not lost. A path the model refuses (a forbidden segment) falls back to
+   the resolved value. */
 type Store = { subscribe: (on: () => void) => () => void; get: () => unknown };
 /* what a store's read gives once the model has failed it: the binder's resolved value is drawn instead */
 const FAILED = Symbol('failed');
@@ -61,7 +64,7 @@ function storeOf(model: DataModel | undefined, abs: string | undefined): Store {
     },
   };
 }
-function useRecordList(r: Rendered<unknown>, key: string, resolved: unknown): unknown {
+export function useBound(r: Rendered<unknown>, key: string, resolved: unknown): unknown {
   const raw = r.context.componentModel.properties[key];
   const rel = isRecord(raw) ? (typeof raw['@path'] === 'string' ? raw['@path'] : typeof raw.path === 'string' ? raw.path : undefined) : undefined;
   const dc = r.context.dataContext, model = rel !== undefined ? dc?.dataModel : undefined;
@@ -76,7 +79,7 @@ function useRecordList(r: Rendered<unknown>, key: string, resolved: unknown): un
  * What to draw from a checked value: the value when it is valid; Satin's loading state while it is missing; the last
  * valid value (committed) while it is of another shape, reported once per shape until it is valid again.
  */
-function useChecked<T>(r: Rendered<unknown>, c: Checked<T>): { value: T | undefined; loading: boolean } {
+export function useChecked<T>(r: Rendered<unknown>, c: Checked<T>): { value: T | undefined; loading: boolean } {
   const env = useEnv(), surfaceId = useContext(SurfaceIdContext), id = r.context.componentModel.id;
   const last = useRef<T | undefined>(undefined), told = useRef(new Set<string>());
   useLayoutEffect(() => {
@@ -91,7 +94,7 @@ function useChecked<T>(r: Rendered<unknown>, c: Checked<T>): { value: T | undefi
 }
 
 /** the loading state of a component whose name has not arrived: lines of skeleton, and the session's word for it */
-function Placeholder({ lines = 3 }: { lines?: number }) {
+export function Placeholder({ lines = 3 }: { lines?: number }) {
   const env = useEnv();
   return (
     <div aria-busy="true" style={{ minWidth: 0 }}>
@@ -161,7 +164,7 @@ export function A2uiSatinTable(r: Rendered<TableProps>) {
   const rowKey = props.rowKey ?? '';
   const caption = useMemo(() => text(props.caption, 'its caption'), [props.caption]);
   const columns = useMemo(() => checkColumns(props.columns), [props.columns]);
-  const list = useRecordList(r, 'rows', props.rows);
+  const list = useBound(r, 'rows', props.rows);
   const place = useMemo(() => placeOf(env), [env]);
   const rows = useMemo(() => (columns.state === 'ok' ? checkRows(list, columns.value, rowKey, place) : MISSING), [list, columns, rowKey, place]);
   const model: Checked<TableModel> = useMemo(() => {
@@ -298,7 +301,7 @@ export function A2uiSatinFacts(r: Rendered<{ label?: unknown; items?: unknown }>
   const { props } = r;
   const env = useEnv(), labelId = useId();
   const label = written(r, 'label') ? text(props.label, 'its label') : ok(undefined);
-  const list = useRecordList(r, 'items', props.items);
+  const list = useBound(r, 'items', props.items);
   const place = useMemo(() => placeOf(env), [env]);
   const items = useMemo(() => checkFacts(list, place), [list, place]);
   const whole = all([label, items]);

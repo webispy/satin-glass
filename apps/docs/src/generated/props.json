@@ -9204,7 +9204,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US'). When set, it is also the `lang` of the pop-up card, which is shown apart from the text around the chip; the source's own text keeps `source.lang`."
    },
    {
     "name": "open",
@@ -12508,6 +12508,13 @@
   "description": "One source of an answer: a page, a file, a document.",
   "props": [
    {
+    "name": "id",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "What identifies the source, unique among the list's sources: SourceList keys its row by it, so a reorder moves the row (and a link with the focus in it) with its source; left out, the row is keyed by its place. Its number still comes from its place."
+   },
+   {
     "name": "title",
     "type": "string",
     "required": true,
@@ -12548,6 +12555,13 @@
     "required": false,
     "default": null,
     "description": "When it was published or changed: a `<time>` the app formats (the same text on the server and the client); in the card, not in the list."
+   },
+   {
+    "name": "lang",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "A BCP 47 language tag for the source's own text (`title`, `site` and `snippet`) when it differs from the language around it; it is set as their `lang` attribute. The date and the built-in words keep the component's language."
    }
   ],
   "inherits": []

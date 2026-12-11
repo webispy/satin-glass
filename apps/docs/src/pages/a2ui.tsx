@@ -10,6 +10,7 @@ import { L, useT } from '../i18n';
 import { alertTurn, deleteSurface, type Copy, type Version } from '../a2ui/fixtures';
 import { Gallery } from '../a2ui/gallery';
 import { RefusedDemo, SatinDemo } from '../a2ui/satin';
+import { AgentDemo } from '../a2ui/agent';
 
 type T = ReturnType<typeof useT>;
 const copy = (t: T): Copy => ({
@@ -106,8 +107,8 @@ export function A2ui() {
         </Demo>
       </Section>
       <Section title={t({ en: 'The Satin catalog', ko: 'Satin 카탈로그' })} intro={<L
-        en="A2UI's basic catalog has no table, no list of facts and no single figure to watch. The Satin catalog v1 adds them, on protocol v1.0 only: Table (drawn with DataTable), Facts (KeyValueList) and Stat (Stat). It is opt-in: an app that does not add it never loads it, and its sessions do not offer it to the agent."
-        ko="A2UI 기본 카탈로그에는 표, 항목별 정보 목록, 눈여겨볼 지표 하나를 보여 줄 컴포넌트가 없습니다. Satin 카탈로그 v1은 프로토콜 v1.0에서만 이 셋을 더합니다. Table(DataTable로 표시), Facts(KeyValueList), Stat(Stat)입니다. 앱이 직접 추가해야 쓸 수 있습니다. 추가하지 않은 앱은 이 카탈로그를 불러오지 않고, 세션도 에이전트에 알리지 않습니다." />}>
+        en="A2UI's basic catalog has no table, no list of facts, no single figure to watch, and nothing for the agent's own work. The Satin catalog v1 adds them, on protocol v1.0 only: Table (drawn with DataTable), Facts (KeyValueList) and Stat (Stat); Plan (TaskList), Sources (SourceList), CitedText (text with citations) and Log (LogView). It is opt-in: an app that does not add it never loads it, and its sessions do not offer it to the agent."
+        ko="A2UI 기본 카탈로그에는 표, 항목별 정보 목록, 눈여겨볼 지표 하나를 보여 줄 컴포넌트가 없고, 에이전트가 하는 일을 보여 줄 컴포넌트도 없습니다. Satin 카탈로그 v1은 프로토콜 v1.0에서만 이 컴포넌트를 추가합니다. Table(DataTable로 표시), Facts(KeyValueList), Stat(Stat), 그리고 Plan(TaskList), Sources(SourceList), CitedText(인용이 붙은 텍스트), Log(LogView)입니다. 앱이 직접 추가해야 쓸 수 있습니다. 추가하지 않은 앱은 이 카탈로그를 불러오지 않고, 세션도 에이전트에 알리지 않습니다." />}>
         <div className="guide">
           <p><L en={<>Pass <Code>satinCatalogV1</Code> from <Code>@satin-glass/a2ui/satin</Code> in the <Code>additionalCatalogs</Code> option. The session registers it and lists its ID under 1.0 in <Code>capabilities()</Code>, which the app passes on to the agent. A component the agent sends names the catalog with <Code>"@catalogId"</Code>; the rest of the surface stays on the basic catalog.</>}
             ko={<><Code>@satin-glass/a2ui/satin</Code>의 <Code>satinCatalogV1</Code>을 <Code>additionalCatalogs</Code> 옵션에 넘깁니다. 세션은 이 카탈로그를 등록하고, <Code>capabilities()</Code>의 1.0 항목에 ID를 넣습니다. 앱은 이 값을 에이전트에 전달합니다. 에이전트는 이 카탈로그의 컴포넌트에 <Code>"@catalogId"</Code>로 카탈로그를 지정하고, 서피스의 나머지는 기본 카탈로그를 그대로 씁니다.</>} /></p>
@@ -144,6 +145,17 @@ export function AgentScreen({ send }) {
         </div>
         <Demo col data-demo="a2ui-satin-refused">
           <RefusedDemo />
+        </Demo>
+        <div className="guide">
+          <p><L en={<>The catalog also draws the agent's own work. <Code>Plan</Code> (drawn with TaskList) is its plan, step by step. Each step has an <Code>id</Code>, and a change of status writes that step's <Code>status</Code> at its place in the list, so its row stays and its elapsed time keeps counting. <Code>Sources</Code> (SourceList) lists the sources of an answer, and <Code>CitedText</Code> writes the answer with a numbered citation wherever it names a source by its <Code>id</Code>; bound to the same path, the two agree on the numbers. <Code>Log</Code> (LogView) is long output, such as a build's or a tool's: the agent appends a line at the next index, and trims from the start by replacing the whole frame at once.</>}
+            ko={<>이 카탈로그는 에이전트가 하는 일도 보여 줍니다. <Code>Plan</Code>(TaskList로 표시)은 에이전트의 계획을 단계별로 보여 줍니다. 단계마다 <Code>id</Code>가 있고, 상태가 바뀌면 목록에서 해당 단계 위치의 <Code>status</Code>만 다시 씁니다. 그래서 행은 그대로 남고 경과 시간도 이어서 셉니다. <Code>Sources</Code>(SourceList)는 답변의 출처 목록이고, <Code>CitedText</Code>는 답변 문장에서 출처를 <Code>id</Code>로 가리킨 자리마다 번호 붙은 인용을 표시합니다. 두 컴포넌트를 같은 경로에 바인딩하면 번호가 서로 맞습니다. <Code>Log</Code>(LogView)는 빌드나 도구에서 나오는 긴 출력을 보여 줍니다. 에이전트는 다음 인덱스에 줄을 덧붙이고, 앞쪽 줄을 잘라 낼 때는 프레임 전체를 한 번에 바꿉니다.</>} /></p>
+          <p><L en={<>Below is an agent's turn on a question it has researched (the data is invented). Press ‘Replay’ to watch the plan and request log stream in, then the answer arrive with citations and a list of sources. A source's link must pass the app's <Code>allowUrl</Code> policy, as an <Code>openUrl</Code> action does, and opens in a new tab. Choose ‘All refused’ and every link becomes text, in an open card too; the app is told once about each source, with the code <Code>refused-url</Code>. ‘Reorder the sources’ renumbers the citations, and a focused link moves with its source. A citation of an ID the sources do not hold is drawn as [?], and reported once with <Code>unknown-ref</Code>.</>}
+            ko={<>아래는 에이전트가 질문을 조사한 결과입니다(가상 데이터입니다). ‘다시 재생’을 누르면 계획과 요청 로그가 차례로 들어온 뒤, 인용이 붙은 답변과 출처 목록이 나오는 과정을 볼 수 있습니다. 출처의 링크는 <Code>openUrl</Code> 액션과 마찬가지로 앱의 <Code>allowUrl</Code> 정책을 통과해야 하며, 새 탭에서 열립니다. ‘모두 거부’를 고르면 열려 있는 카드 안의 링크까지 모두 텍스트로 바뀌고, 앱은 출처마다 한 번씩 <Code>refused-url</Code> 코드로 보고를 받습니다. ‘출처 순서 바꾸기’를 누르면 인용 번호가 바뀌고, 포커스가 있는 링크는 해당 출처를 따라 이동합니다. 출처 목록에 없는 ID를 가리키는 인용은 [?]로 표시하고, <Code>unknown-ref</Code> 코드로 한 번 보고합니다.</>} /></p>
+          <p><L en={<>A log takes at most 10,000 lines. ‘Send 10,000 log lines’ sends a full frame, and ‘Add a line’ then writes the 10,001st, which is refused: the log keeps its last good frame, and the app is told once. ‘Trim the first half’ drops the oldest lines in one replacement, with <Code>firstLine</Code> raised by as many, so the remaining lines keep their numbers and a reader scrolled up stays on the same line. When the agent's times come from another clock, the app sets <Code>clockOffset</Code> (the agent's clock minus the device's, in milliseconds), and a running step's elapsed time counts from the start time the agent sent.</>}
+            ko={<>로그는 최대 10,000줄까지 받습니다. ‘로그 10,000줄 보내기’로 꽉 찬 프레임을 보낸 뒤 ‘한 줄 추가’를 누르면 10,001번째 줄을 쓰게 되는데, 이 줄은 거부됩니다. 로그는 마지막으로 올바르게 받은 프레임을 유지하고, 앱은 한 번 보고를 받습니다. ‘앞쪽 절반 잘라 내기’는 프레임을 한 번에 교체해 오래된 줄을 버리면서 <Code>firstLine</Code>을 버린 줄 수만큼 올립니다. 그래서 남은 줄은 번호가 그대로이고, 위로 스크롤해 읽던 위치도 같은 줄에 머뭅니다. 에이전트가 다른 시계로 시각을 적는다면 앱이 <Code>clockOffset</Code>(에이전트 시계에서 기기 시계를 뺀 값, 밀리초)을 설정합니다. 그러면 실행 중인 단계의 경과 시간을 에이전트가 기록한 시작 시각부터 셉니다.</>} /></p>
+        </div>
+        <Demo col data-demo="a2ui-agent">
+          <AgentDemo />
         </Demo>
       </Section>
       <Section title={t({ en: 'Examples from the A2UI project', ko: 'A2UI 프로젝트의 예제' })} intro={<L

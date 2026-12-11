@@ -1,5 +1,5 @@
 // @vitest-environment node
-/* The Satin catalog v1's document (#407, decision 3): what the models compute is the document shipped, the document
+/* The Satin catalog v1's document (#407, decision 3; #408 adds Plan, Sources, CitedText and Log before v1's release): what the models compute is the document shipped, the document
    shipped is the frozen copy of the released v1, it loads with Catalog.fromJson(), and it keeps to the A2UI catalog
    definition schema: validated as JSON Schema 2020-12 against web_core's own catalog_definition.json (with the common
    types it refers to), and checked with web_core's models of it. The copy the docs site serves at the ID is compared
@@ -10,10 +10,11 @@
 import { Catalog } from '@a2ui/web_core';
 import { ComponentDefinitionSchema, LeafDefinitionSchema, V10_STANDARD_DEFS } from '@a2ui/web_core/v1_0';
 import { satinCatalogV1, SATIN_CATALOG_V1_ID } from '../src/satin';
-import { TableApi } from '../src/satin/schema';
+import { PlanApi, SourcesApi, TableApi } from '../src/satin/schema';
 import shipped from '../src/satin/v1/catalog.json';
 import frozen from './fixtures/satin/v1/catalog.json';
 
+const NAMES = ['Table', 'Facts', 'Stat', 'Plan', 'Sources', 'CitedText', 'Log'];
 const computed = () => satinCatalogV1.create().toJson();
 /* this package's types are the browser's: node's fs and env are reached without them */
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
@@ -37,14 +38,14 @@ it('is identified by its URL, for protocol v1.0', () => {
   expect(shipped.protocolVersion).toBe('1.0');
   expect(shipped.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
   expect(satinCatalogV1).toMatchObject({ id: SATIN_CATALOG_V1_ID, version: '1.0' });
-  expect(Object.keys(shipped.components)).toEqual(['Table', 'Facts', 'Stat']);
+  expect(Object.keys(shipped.components)).toEqual(NAMES);
 });
 
 it('loads with Catalog.fromJson() and writes itself back unchanged', () => {
   const loaded = Catalog.fromJson(structuredClone(shipped));
   expect(loaded.id).toBe(SATIN_CATALOG_V1_ID);
   expect(loaded.protocolVersion).toBe('1.0');
-  expect([...loaded.components.keys()]).toEqual(['Table', 'Facts', 'Stat']);
+  expect([...loaded.components.keys()]).toEqual(NAMES);
   expect(loaded.functions.size).toBe(0);
   expect(loaded.toJson()).toEqual(shipped);
 });
@@ -63,7 +64,7 @@ it('keeps to the A2UI catalog definition schema (v1.0)', () => {
     if (name === 'anyComponent' || name === 'anyFunction') continue;
     expect(LeafDefinitionSchema.safeParse(def).success, `$defs/${name}`).toBe(true);
   }
-  expect(doc.$defs.anyComponent.oneOf).toEqual(['Table', 'Facts', 'Stat'].map((n) => ({ $ref: `#/components/${n}` })));
+  expect(doc.$defs.anyComponent.oneOf).toEqual(NAMES.map((n) => ({ $ref: `#/components/${n}` })));
   /* components: each a component definition, named by its `component` const; none is called Surface */
   for (const [name, def] of Object.entries<Record<string, any>>(doc.components)) {
     expect(name).not.toBe('Surface');
@@ -124,6 +125,45 @@ describe('JSON Schema 2020-12', () => {
     /* a function call in a Satin component names the surface's default catalog's function */
     expect(component('Table')({ ...table, caption: { '@call': 'formatString', args: { value: 'Orders: ${/n}' } } }), JSON.stringify(component('Table').errors)).toBe(true);
     expect(component('Table')({ ...table, caption: { '@call': 'noSuchFunction', args: {} } })).toBe(false);
+  });
+
+  it('takes the agent components as the processor does (#408)', async () => {
+    const ajv = validator(schemaFile('catalogs/basic/catalog.json'));
+    ajv.addSchema(structuredClone(shipped));
+    const component = (name: string) => ajv.getSchema(`${SATIN_CATALOG_V1_ID}#/components/${name}`)!;
+    const any = ajv.getSchema(`${SATIN_CATALOG_V1_ID}#/$defs/anyComponent`)!;
+    const plan = { id: 'p', component: 'Plan', label: 'Plan', steps: [{ id: 's1', title: 'Search flights', status: 'running', startedAt: 1765440000000 }, { id: 's2', title: 'Book', status: 'queued-later' }] };
+    const sources = { id: 'src', component: 'Sources', sources: { '@path': '/answer/sources' } };
+    const cited = { id: 'a', component: 'CitedText', sources: [{ id: 'web1', title: 'Climate', url: 'https://example.com', date: '2026-12-01' }], runs: ['Warm ', { sourceId: 'web1' }, '.'] };
+    const log = { id: 'l', component: 'Log', label: 'Build output', log: { firstLine: 3, lines: ['a', 'b'] } };
+    for (const c of [plan, sources, cited, log, { ...log, log: { '@path': '/run/log' }, label: undefined }]) {
+      expect(component(c.component)(c), `${c.component}: ${JSON.stringify(component(c.component).errors)}`).toBe(true);
+      expect(any(c)).toBe(true);
+    }
+    /* a status the catalog does not list is taken (drawn as unknown); one that is not a string is not */
+    expect(component('Plan')({ ...plan, steps: [{ id: 's', title: 'A', status: 3 }] })).toBe(false);
+    expect(component('Plan')({ ...plan, steps: [{ id: 's', title: 'A', change: 'added' }] })).toBe(false);
+    expect(component('Plan')({ ...plan, label: undefined })).toBe(false);
+    expect(component('CitedText')({ ...cited, runs: [{ sourceId: '' }] })).toBe(false);
+    expect(component('CitedText')({ ...cited, runs: ['[1]', { source: 'web1' }] })).toBe(false);
+    expect(component('CitedText')({ ...cited, sources: [{ id: 'web1', title: 'A', date: '1 Dec 2026' }] })).toBe(false);
+    expect(component('Sources')({ ...sources, sources: [{ id: 'web1', title: 'A', icon: 'globe' }] })).toBe(false);
+    expect(component('Log')({ ...log, log: { lines: ['a\nb'] } })).toBe(false);
+    expect(component('Log')({ ...log, log: { firstLine: 0, lines: [] } })).toBe(false);
+    expect(component('Log')({ ...log, log: { firstLine: 1.5, lines: [] } })).toBe(false);
+    /* 10,000 lines are taken, 10,001 are not */
+    expect(component('Log')({ ...log, log: { lines: Array.from({ length: 10000 }, () => '') } })).toBe(true);
+    expect(component('Log')({ ...log, log: { lines: Array.from({ length: 10001 }, () => '') } })).toBe(false);
+  });
+
+  it('an ID used twice in a list is a rule of the processor only, as a column key is', async () => {
+    const ajv = validator(schemaFile('catalogs/basic/catalog.json'));
+    ajv.addSchema(structuredClone(shipped));
+    const plan = ajv.getSchema(`${SATIN_CATALOG_V1_ID}#/components/Plan`)!;
+    const steps = [{ id: 's', title: 'A' }, { id: 's', title: 'B' }];
+    expect(plan({ id: 'p', component: 'Plan', label: 'Plan', steps })).toBe(true);
+    expect(PlanApi.schema.safeParse({ label: 'Plan', steps }).success).toBe(false);
+    expect(SourcesApi.schema.safeParse({ sources: [{ id: 'a', title: 'A' }, { id: 'a', title: 'B' }] }).success).toBe(false);
   });
 
   it('a column key used twice is a rule of the processor only: JSON Schema cannot say it, so the document takes it', async () => {

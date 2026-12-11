@@ -32,6 +32,30 @@ export function mediaUrl(raw: unknown, use: Exclude<UrlUse, 'open'>, allow: Allo
   return url && ['http:', 'https:', 'data:'].includes(url.protocol) && allow(url, use) ? url.href : undefined;
 }
 
+/** what a link's URL comes to: the exact absolute URL the policy approved; a refusal, with the absolute URL refused
+    when it resolved to one; or nothing yet */
+export type LinkUrl = { href: string } | { refused: string; url?: string } | { later: true };
+
+/**
+ * A link's address (a Satin source's `url`): the URL resolved against the document's base, as the browser resolves
+ * it (`https:notes` under an https page is a path of that page's, not the host `notes`), then, if it is http or https,
+ * passed to the policy as `'open'`; the exact URL it approved is the one drawn, as a native link that opens in a new
+ * tab. Refused, it is drawn as text. Until the document is known (`based` false: on the server, and in the render that
+ * hydrates) nothing is decided (`later`, drawn as text, not refused): the base and the page's origin, which the
+ * default policy reads, are the browser's, so the markup stays the server's whatever the URL.
+ */
+export function linkUrl(raw: string, allow: AllowUrl, based: boolean): LinkUrl {
+  if (!based) return { later: true };
+  const url = resolve(raw.trim());
+  if (!url) return { refused: 'it is not a URL' };
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return { refused: `it is a ${url.protocol} URL, not an http or https one`, url: url.href };
+  /* the address shown to the policy is the one drawn: read before the policy sees the URL object, which it could change */
+  const href = url.href;
+  let allowed = false;
+  try { allowed = !!allow(url, 'open'); } catch { allowed = false; }
+  return allowed ? { href } : { refused: 'the app\'s URL policy refused it', url: href };
+}
+
 /* a trusted press of an A2UI button (a script's synthetic click is not one: event.isTrusted is false) lets its own
    action open one URL, and only while that action runs: web_core resolves an action's function call, its nested
    calls included, inside the click, so the trust ends with it. A time window would also let another surface's

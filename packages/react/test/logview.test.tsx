@@ -299,10 +299,26 @@ describe('LogView', () => {
     expect(status()).toBe('1 of 2, line 2');
   });
 
-  it('keeps line numbers safe integers (2 ** 53)', () => {
+  it('keeps line numbers safe integers (2 ** 53): the last line may be MAX_SAFE_INTEGER itself', () => {
     const { container } = render(<LogView lines={['a', 'b']} firstLine={2 ** 53} />);
     const nums = [...container.querySelectorAll('.sg-logview__num')].map((x) => Number(x.textContent));
-    expect(nums).toEqual([Number.MAX_SAFE_INTEGER - 2, Number.MAX_SAFE_INTEGER - 1]);
+    expect(nums).toEqual([Number.MAX_SAFE_INTEGER - 1, Number.MAX_SAFE_INTEGER]);
+  });
+
+  it('draws a frame ending at MAX_SAFE_INTEGER as numbered (one line, two lines), and keeps the line kept by a trim', () => {
+    const max = Number.MAX_SAFE_INTEGER;
+    const drawn = (c: HTMLElement) => [...c.querySelectorAll('.sg-logview__line')].map((l) => `${(l as HTMLElement).dataset.line}:${l.textContent}`);
+    const one = render(<LogView lines={['only']} firstLine={max} />);
+    expect(drawn(one.container)).toEqual([`${max}:only`]);
+    one.unmount();
+    const { container, rerender } = render(<LogView lines={['a', 'b']} firstLine={max - 1} />);
+    expect(drawn(container)).toEqual([`${max - 1}:a`, `${max}:b`]);
+    expect([...container.querySelectorAll('.sg-logview__num')].map((x) => x.textContent)).toEqual([String(max - 1), String(max)]);
+    const b = container.querySelector(`.sg-logview__line[data-line="${max}"]`);
+    /* the first line dropped, firstLine raised by one: the same line, the same node */
+    rerender(<LogView lines={['b']} firstLine={max} />);
+    expect(drawn(container)).toEqual([`${max}:b`]);
+    expect(container.querySelector(`.sg-logview__line[data-line="${max}"]`)).toBe(b);
   });
 
   it('Show all lines, pressed with the focus on it, gives the focus to the log; then Ctrl/Cmd+F is the browser\'s', () => {

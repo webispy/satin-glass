@@ -1,7 +1,8 @@
 /* Link: a text link in prose and table cells (#6). */
-import { forwardRef, type AnchorHTMLAttributes, type ComponentPropsWithRef, type ComponentType, type ElementType, type ReactElement, type ReactNode, type Ref } from 'react';
+import { forwardRef, useContext, type AnchorHTMLAttributes, type ComponentPropsWithRef, type ComponentType, type ElementType, type ReactElement, type ReactNode, type Ref } from 'react';
 import { cx, relFor, useStableId } from './utils';
-import { useMessages } from './messages';
+import { useLocale } from './foundation';
+import { fallbackLang, isSupplied, NoticeCtx, useMessages } from './messages';
 
 type LinkOwnProps = {
   /** the text colour: 'accent' (default) uses the link colour; 'inherit' takes the surrounding text's (for a link in
@@ -67,7 +68,7 @@ export const Link = /* @__PURE__ */ forwardRef<HTMLAnchorElement, AnyLinkProps>(
   { component, tone = 'accent', external, labels, className, children, ...rest },
   ref,
 ) {
-  const m = useMessages();
+  const m = useMessages(), locale = useLocale(), given = useContext(NoticeCtx);
   const id = useStableId('sg-link');
   const Comp = (component ?? 'a') as 'a';
   const { href, target, rel, download, 'aria-describedby': describedBy } = rest;
@@ -85,10 +86,14 @@ export const Link = /* @__PURE__ */ forwardRef<HTMLAnchorElement, AnyLinkProps>(
   /* inside the link, so the parent keeps one child; hidden, so it is not part of the name (the visible text stays the
      name, WCAG 2.5.3), yet aria-describedby can still point at it, also when aria-label names the link */
   const extra = external || blank;
+  /* the notice is marked with the language it is written in: the app's word (labels, or the theme's messages) is in
+     the page's; a component's around the link says its own; the built-in word falls back to English under a locale it
+     has no words for ('ja-JP') */
+  const noticeLang = labels?.opensInNewTab !== undefined ? undefined : given ? given.lang : fallbackLang(locale, isSupplied(m, 'opensInNewTab'));
   const after = extra && (
     <>
       <Arrow />
-      {own && <span id={own} hidden>{labels?.opensInNewTab ?? m.opensInNewTab}</span>}
+      {own && <span id={own} hidden lang={noticeLang}>{labels?.opensInNewTab ?? given?.text ?? m.opensInNewTab}</span>}
     </>
   );
   /* every argument the component passes goes on (a NavLink passes its state; another may pass more) */
