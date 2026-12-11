@@ -7001,7 +7001,7 @@
    ]
   },
   "SplitView": {
-   "src": "splitview.tsx:129-341",
+   "src": "splitview.tsx:166-466",
    "category": "layout",
    "uses": [
     "CloseIcon",
@@ -7019,10 +7019,13 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "inert:INERT",
+    "inert:inertValue",
     "messages:useLocaleOf",
     "messages:useMessages",
     "splitview:GAP",
     "splitview:SplitCtx",
+    "splitview:boxed",
     "splitview:contentBlock",
     "splitview:contentInline",
     "splitview:lengthPx",
@@ -7044,9 +7047,12 @@
     "words:wordsScope"
    ],
    "core": [
+    "animate",
     "drag",
     "holdsFocus",
-    "isFocused"
+    "isFocused",
+    "motionFor",
+    "prefersReducedMotion"
    ],
    "classes": [
     "sg-splitview",
@@ -9409,7 +9415,7 @@
    "suites": []
   },
   "useSplitView": {
-   "src": "splitview.tsx:27-35",
+   "src": "splitview.tsx:37-47",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -12287,6 +12293,7 @@
     "owners": [
      "Accordion",
      "NavigationStack",
+     "SplitView",
      "Thinking",
      "ToolCall"
     ]
@@ -12297,6 +12304,7 @@
     "owners": [
      "Accordion",
      "NavigationStack",
+     "SplitView",
      "Thinking",
      "ToolCall"
     ]
@@ -14666,7 +14674,7 @@
   "splitview.tsx": [
    {
     "name": "SplitCtx",
-    "lines": "25",
+    "lines": "35",
     "owners": [
      "SplitView",
      "useSplitView"
@@ -14674,49 +14682,56 @@
    },
    {
     "name": "useSplitView",
-    "lines": "27-35",
+    "lines": "37-47",
     "owners": [
      "useSplitView"
     ]
    },
    {
     "name": "measure",
-    "lines": "100-112",
+    "lines": "130-142",
+    "owners": [
+     "SplitView"
+    ]
+   },
+   {
+    "name": "boxed",
+    "lines": "143-149",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "contentInline",
-    "lines": "113",
+    "lines": "150",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "contentBlock",
-    "lines": "114",
+    "lines": "151",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "GAP",
-    "lines": "115-116",
+    "lines": "152-153",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "lengthPx",
-    "lines": "117-127",
+    "lines": "154-164",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "SplitView",
-    "lines": "129-341",
+    "lines": "166-466",
     "owners": [
      "SplitView"
     ]

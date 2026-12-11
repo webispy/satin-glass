@@ -4,15 +4,17 @@
    switch follows the SplitView's width, not the window's, and moves nothing: no slide, the layout reflows. A pane can
    hold another SplitView, split again as deep as the app likes. */
 import { createContext, forwardRef, useContext, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { drag, holdsFocus, isFocused } from '@satin-glass/core';
+import { animate, drag, holdsFocus, isFocused, motionFor, prefersReducedMotion } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { Sheet } from './overlays';
 import { Drawer } from './drawer';
 import { IconButton } from './controls';
 import { CloseIcon } from './icons';
 import { useMessages } from './messages';
+import { INERT } from './inert';
 
-/** what useSplitView returns: which layout is in force, and the side pane's sheet or drawer */
+/** what useSplitView returns: which layout is in force, the side pane's sheet or drawer, and whether the side pane is
+    collapsed */
 export type SplitViewApi = {
   /** true below the breakpoint: the panes are not split, and the side pane opens as a sheet or drawer */
   narrow: boolean;
@@ -21,13 +23,23 @@ export type SplitViewApi = {
   /** asks to open or close the side pane's sheet or drawer (through `onOpenChange` when controlled); does nothing
       while wide */
   setOpen: (open: boolean) => void;
+  /** whether the side pane is collapsed while wide; kept while narrow too, where it changes nothing, and in force again
+      on widening */
+  collapsed: boolean;
+  /** asks to collapse or restore the side pane (through `onCollapsedChange` when controlled); does nothing while
+      narrow */
+  setCollapsed: (collapsed: boolean) => void;
+  /** the side pane's id while wide, for a toggle's `aria-controls` (with `aria-expanded` on the toggle) */
+  sideId: string;
 };
 const SplitCtx = /* @__PURE__ */ createContext<SplitViewApi | null>(null);
 
-/** Gives the controls inside a SplitView (in either pane) the nearest SplitView's layout and side pane's sheet or drawer: a
-    trigger shows itself while `narrow` and calls `setOpen(true)`. A trigger inside a nested SplitView gets the inner
-    one: read the outer one above the inner SplitView and pass it down. Throws when called outside a SplitView.
-    @returns whether the layout is narrow, and the sheet's or drawer's open state and setter */
+/** Gives the controls inside a SplitView (in either pane) the nearest SplitView's layout, its side pane's sheet or
+    drawer, and its collapsed state: a toggle calls `setOpen(true)` while `narrow`, and `setCollapsed(!collapsed)`
+    while wide, with `aria-expanded` and `aria-controls={sideId}` then. A control inside a nested SplitView gets the
+    inner one: read the outer one above the inner SplitView and pass it down. Throws when called outside a SplitView.
+    @returns whether the layout is narrow, the sheet's or drawer's open state and setter, the collapsed state and
+    setter, and the side pane's id */
 export function useSplitView(): SplitViewApi {
   const s = useContext(SplitCtx);
   if (!s) throw new Error('useSplitView: not inside a SplitView');
@@ -95,7 +107,25 @@ type SplitViewOpen =
       /** whether the sheet or drawer starts open when the SplitView first measures itself narrow (default false) */
       defaultOpen?: boolean;
     };
-export type SplitViewProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & SplitViewOwn & SplitViewOpen;
+type SplitViewCollapse =
+  | {
+      /** whether the side pane is collapsed while wide (the main pane takes the whole SplitView, the side pane is hidden
+          but kept, its content's state with it); set it to control it (with `onCollapsedChange`). It changes nothing
+          while narrow, and holds across the breakpoint both ways. What the side pane shows elsewhere (a dialog, a portal) is the
+          app's to close; a menu anchored in it closes as its anchor goes */
+      collapsed: boolean;
+      /** called when a control asks to collapse or restore the side pane (`setCollapsed` from useSplitView) */
+      onCollapsedChange: (collapsed: boolean) => void;
+      defaultCollapsed?: never;
+    }
+  | {
+      collapsed?: never;
+      /** called when a control asks to collapse or restore the side pane (`setCollapsed` from useSplitView) */
+      onCollapsedChange?: (collapsed: boolean) => void;
+      /** whether the side pane starts collapsed while wide (default false) */
+      defaultCollapsed?: boolean;
+    };
+export type SplitViewProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & SplitViewOwn & SplitViewOpen & SplitViewCollapse;
 
 /* an element's size in layout px, fractional, as a ResizeObserver reports it: from its computed size, so a scaled
    ancestor (a transform) does not change it; its content box, or its border box (the size a pane is drawn at) */
@@ -109,6 +139,13 @@ const measure = (el: HTMLElement, axis: 'inline' | 'block', box: 'content' | 'bo
   if (Number.isNaN(used)) { const r = el.getBoundingClientRect(); return (w ? r.width : r.height) - (box === 'content' ? edges : 0); }
   const border = cs.boxSizing === 'border-box' ? used : used + edges;
   return box === 'border' ? border : border - edges;
+};
+/* no box (inside a collapsed side pane, or any hidden ancestor): its width is no crossing; it is measured once it
+   has one. Where the browser has no checkVisibility, an ancestor drawn as display: none tells the same */
+const boxed = (el: HTMLElement) => {
+  if (typeof el.checkVisibility === 'function') return el.checkVisibility();
+  for (let e: HTMLElement | null = el; e; e = e.parentElement) if (getComputedStyle(e).display === 'none') return false;
+  return true;
 };
 const contentInline = (el: HTMLElement) => measure(el, 'inline', 'content');
 const contentBlock = (el: HTMLElement) => measure(el, 'block', 'content');
@@ -132,12 +169,14 @@ const lengthPx = (rootEl: HTMLElement, v: Length, stacked: boolean) => {
     out split; the SplitView measures itself before the browser paints after hydration (a narrow device can show the
     split layout until then). The side pane is drawn again when it moves between the two, and after its sheet closes:
     keep state it must not lose (a log, a draft) above the SplitView. When the SplitView grows past the breakpoint with
-    the sheet open, the sheet closes and the focus that was in it goes to the side pane; when it shrinks with the focus
-    in the side pane or on the handle, the focus goes to the main pane. */
+    the sheet open, the sheet closes and the focus that was in it goes to the side pane (the main pane when collapsed);
+    when it shrinks with the focus in the side pane or on the handle, the focus goes to the main pane. While wide, the
+    app can collapse the side pane and restore it at the size it had (`collapsed`, `setCollapsed` from useSplitView), from a
+    toggle of its own; collapsing with the focus in the side pane or on the handle moves it to the main pane. */
 export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewProps>(function SplitView({
   children, side, sideLabel, breakpoint = 900, sideSize: sizeProp, sidePlacement = 'end', narrowPresentation = 'sheet', onNarrowChange,
   variant = 'attached', resizable = false, minSideSize: minSideProp, minMainSize: minMainProp, onSideSizeChange,
-  open: openProp, onOpenChange, defaultOpen = false, className, style, ...rest
+  open: openProp, onOpenChange, defaultOpen = false, collapsed: collapsedProp, onCollapsedChange, defaultCollapsed = false, className, style, ...rest
 }, ref) {
   const root = useRef<HTMLDivElement>(null), main = useRef<HTMLDivElement>(null), aside = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null), handle = useRef<HTMLDivElement>(null);
@@ -171,9 +210,14 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
   const open = openProp ?? inner;
   const changed = useRef(onOpenChange); changed.current = onOpenChange;
   const ask = (o: boolean) => { if (openProp === undefined) setInner(o); changed.current?.(o); };
+  /* collapsed while wide: the app's when controlled; asking goes through onCollapsedChange either way */
+  const [innerCollapsed, setInnerCollapsed] = useState(defaultCollapsed);
+  const collapsed = collapsedProp ?? innerCollapsed;
+  const collapseChanged = useRef(onCollapsedChange); collapseChanged.current = onCollapsedChange;
+  const askCollapse = (c: boolean) => { if (collapsedProp === undefined) setInnerCollapsed(c); collapseChanged.current?.(c); };
   /* where the focus goes after a crossing, decided before it, while the pane that had it is still there */
   const refocus = useRef<'side' | 'main' | null>(null);
-  const state = useRef({ narrow, open, measured }); state.current = { narrow, open, measured };
+  const state = useRef({ narrow, open, measured, collapsed }); state.current = { narrow, open, measured, collapsed };
   const breakAt = useRef(breakpoint); breakAt.current = breakpoint;
   const reported = useRef(onNarrowChange); reported.current = onNarrowChange;
 
@@ -183,7 +227,7 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
     if (s.measured && now === s.narrow) return;
     if (s.measured) {
       /* each part asked in its own tree (the sheet is in <body>, the panes may be in a shadow root) */
-      if (!now && s.open && (holdsFocus(panel.current) || owns.current === 'sheet')) refocus.current = 'side';
+      if (!now && s.open && (holdsFocus(panel.current) || owns.current === 'sheet')) refocus.current = s.collapsed ? 'main' : 'side';
       else if (now && (holdsFocus(aside.current) || isFocused(handle.current) || owns.current === 'side')) refocus.current = 'main';
       /* growing past the breakpoint closes the sheet, once: a modal never appears on its own from a resize */
       if (!now && s.open) ask(false);
@@ -197,14 +241,19 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
   useIsoLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
-    applyRef.current(contentInline(el));
+    if (boxed(el)) applyRef.current(contentInline(el));
     if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => applyRef.current(e.contentRect.width));
+    const ro = new ResizeObserver(([e]) => {
+      /* resized mid-motion: the pane's travel is stale; it goes to where it was going, at once */
+      const r = run.current, along = /top|bottom/.test(el.dataset.side ?? '') ? e.contentRect.height : e.contentRect.width;
+      if (r.anim && Math.abs(along - r.room) > 0.5) { const a = aside.current; if (a && state.current.collapsed) a.hidden = true; r.end?.(); }
+      if (boxed(el)) applyRef.current(e.contentRect.width);
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
   /* a new breakpoint applies at once, by the same path */
-  useIsoLayoutEffect(() => { if (root.current && state.current.measured) apply(contentInline(root.current)); }, [breakpoint]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useIsoLayoutEffect(() => { if (root.current && state.current.measured && boxed(root.current)) apply(contentInline(root.current)); }, [breakpoint]);   // eslint-disable-line react-hooks/exhaustive-deps
   useIsoLayoutEffect(() => {
     if (!measured) return;
     reported.current?.(narrow);
@@ -215,12 +264,87 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
   }, [narrow, measured]);
 
   useIsoLayoutEffect(() => { if (narrow && open) readFlip(); }, [narrow, open, narrowPresentation]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const api = useMemo<SplitViewApi>(() => ({ narrow, open: narrow && open, setOpen: (o) => { if (state.current.narrow) ask(o); } }), [narrow, open]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* collapsed while wide: the side pane is going or gone */
+  const hide = !narrow && collapsed;
+  /* collapsing and restoring answer the press: the side pane slides out across the edge it shares with the main
+     pane (its margin there goes negative by its size and the gap or handle beside it), the main pane taking the room
+     as it goes, and back in on restore, at the smooth spring's pace without overshoot (a docked pane that swings past
+     its place opens a gap, and a split nested in the main pane would cross its breakpoint on the way). The side pane
+     keeps its size meanwhile, so nothing in it is laid out again; the SplitView clips the edge it leaves by (its
+     data-moving names that edge, for the stylesheet) and it takes no focus until it is in. The pane is hidden once
+     it is out; turned back midway, it goes on from where it is drawn. No motion under reduced motion; a crossing, a
+     new placement or look, or the SplitView resizing settles it at once (a motion still running then is dropped,
+     its end ignored). */
+  const [gone, setGone] = useState(collapsed);
+  const was = useRef({ hide, narrow });
+  /* the render that widens: a collapsed pane mounts hidden (nothing in it measures itself shown first) */
+  const widening = was.current.narrow && !narrow;
+  const run = useRef<{ n: number; anim: Animation | null; rest: number; end: (() => void) | null; held: Element[]; room: number }>({ n: 0, anim: null, rest: 0, end: null, held: [], room: 0 });
+  const drop = () => {
+    const r = run.current; r.n++;
+    r.anim?.cancel(); r.anim = null; r.end = null;
+    const el = root.current;
+    if (el) delete el.dataset.moving;
+    /* only the inert it set itself while coming in, and only if it stays in (turned back to go, React's own holds) */
+    if (!state.current.collapsed) r.held.forEach((x) => x.removeAttribute('inert'));
+    r.held = [];
+  };
+  useIsoLayoutEffect(() => {
+    const prev = was.current; was.current = { hide, narrow };
+    if (hide === prev.hide && narrow === prev.narrow) return;
+    const el = root.current, a = aside.current;
+    /* collapsing takes the focus away from the side pane or the handle: it goes to the main pane (owns catches a
+       focus the browser has already let go of, the handle having been removed in this commit) */
+    if (hide && !prev.hide && (owns.current === 'side' || holdsFocus(a))) { owns.current = null; main.current?.focus({ preventScroll: true }); }
+    const moving = !!run.current.anim;
+    const prop = stacked ? (sidePlacement === 'top' ? 'marginBlockStart' : 'marginBlockEnd') : (sidePlacement === 'start' ? 'marginInlineStart' : 'marginInlineEnd');
+    /* how far out it is drawn now (midway, if it was moving), and its own margin at rest (the app's, if it set one) */
+    const fromGone = gone, now = a ? parseFloat(getComputedStyle(a)[prop]) || 0 : 0;
+    const rest = moving ? run.current.rest : now;
+    drop();
+    if (narrow !== prev.narrow || !a || !el || prefersReducedMotion(el)) { setGone(collapsed); return; }
+    const n = run.current.n;
+    if (!hide) a.hidden = false;
+    const by = ([...el.children] as HTMLElement[]).find((c) => c.classList.contains('sg-splitview__gap') || c.classList.contains('sg-splitview__handle'));
+    const out = sizeOf(a) + (by ? (stacked ? by.offsetHeight : by.offsetWidth) : 0);
+    /* gone: its margin takes back its size and the gap beside it, and its own resting margin with them */
+    const fromM = fromGone ? -out : now, toM = hide ? -out : rest;
+    run.current.room = stacked ? contentBlock(el) : contentInline(el);
+    const rtl = getComputedStyle(el).direction === 'rtl';
+    el.dataset.moving = stacked ? sidePlacement : (sidePlacement === 'end') !== rtl ? 'right' : 'left';
+    /* coming in: nothing in it takes the focus until it is in (it is still clipped) */
+    if (!hide) { const held = [a, handle.current].filter((x): x is HTMLElement => !!x && !x.hasAttribute('inert')); held.forEach((x) => x.setAttribute('inert', '')); run.current.held = held; }
+    const m = motionFor(el);
+    const anim = animate(a, [{ [prop]: `${fromM}px` }, { [prop]: `${toM}px` }], { response: m.smooth.response, damping: 1 }, { fill: 'forwards' });
+    run.current.anim = anim; run.current.rest = rest;
+    if (!hide) setGone(false);
+    const end = () => {
+      if (run.current.n !== n) return;   /* a later change took over */
+      /* hidden in the same frame the motion lets go, before React says so */
+      if (hide) a.hidden = true;
+      drop();
+      setGone(hide);
+    };
+    run.current.end = end;
+    anim.finished.then(end, () => {});
+  }, [hide, narrow]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* a new placement, look or size mid-motion: it goes to where it was going, at once */
+  const shape = useRef(`${sidePlacement} ${variant} ${resizable} ${sideSize}`);
+  useIsoLayoutEffect(() => {
+    const now = `${sidePlacement} ${variant} ${resizable} ${sideSize}`;
+    if (now === shape.current) return;
+    shape.current = now;
+    if (run.current.anim) { const a = aside.current; if (a && collapsed) a.hidden = true; drop(); setGone(collapsed); }
+  }, [sidePlacement, variant, resizable, sideSize]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const sideId = useStableId('sg-splitview-side');
+  const api = useMemo<SplitViewApi>(() => ({
+    narrow, open: narrow && open, setOpen: (o) => { if (state.current.narrow) ask(o); },
+    collapsed, setCollapsed: (c) => { if (!state.current.narrow && c !== state.current.collapsed) askCollapse(c); }, sideId,
+  }), [narrow, open, collapsed, sideId]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---- the side pane's size: the user's (kept while mounted), within one range for the layout, the keys and ARIA */
   const [userSize, setUserSize] = useState<number | null>(null);
   const [aria, setAria] = useState<{ now: number; lo: number; hi: number } | null>(null);
-  const sideId = useStableId('sg-splitview-side');
   const sizeOf = (el: HTMLElement) => measure(el, stacked ? 'block' : 'inline', 'border');
   const range = () => {
     const el = root.current!, room = (stacked ? contentBlock(el) : contentInline(el)) - gap;
@@ -239,7 +363,7 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
     const rtl = root.current ? getComputedStyle(root.current).direction === 'rtl' : false;
     return (sidePlacement === 'end') !== rtl ? -1 : 1;
   };
-  const hasHandle = resizable && !narrow;
+  const hasHandle = resizable && !narrow && !collapsed;
   /* the handle's value and range, from the pane as drawn, whenever either changes size (a new placement draws a new
      pane) */
   useIsoLayoutEffect(() => {
@@ -306,19 +430,20 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
   const close = () => ask(false);
   const size = userSize !== null ? `${userSize}px` : typeof sideSize === 'number' ? `${sideSize}px` : sideSize;
   const pane = !narrow && (
-    <aside ref={aside} id={sideId} className="sg-splitview__side" aria-label={sideLabel} tabIndex={-1} {...own('side')}>{side}</aside>
+    <aside ref={aside} id={sideId} className="sg-splitview__side" aria-label={sideLabel} tabIndex={-1} hidden={(collapsed && (gone || widening)) || undefined} inert={collapsed && !gone ? INERT : undefined} {...own('side')}>{side}</aside>
   );
-  const between = !narrow && (hasHandle
-    ? <div ref={handle} className="sg-splitview__handle" role="separator" aria-orientation={stacked ? 'horizontal' : 'vertical'} tabIndex={0}
+  /* while it goes, the handle goes with it, inert */
+  const between = !narrow && (!collapsed || (!gone && !widening)) && (resizable
+    ? <div ref={handle} className="sg-splitview__handle" role="separator" inert={collapsed ? INERT : undefined} aria-orientation={stacked ? 'horizontal' : 'vertical'} tabIndex={0}
         aria-label={m.resizePane(sideLabel)} aria-controls={sideId} aria-valuenow={aria?.now} aria-valuemin={aria?.lo} aria-valuemax={aria?.hi}
-        data-sg-nodrag="" onKeyDown={onHandleKey} onClick={onHandleClick} onPointerDown={(e) => { dragged.current = false; pressAt.current = [e.clientX, e.clientY]; }} />
+        data-sg-nodrag="" {...own('side')} onKeyDown={onHandleKey} onClick={onHandleClick} onPointerDown={(e) => { dragged.current = false; pressAt.current = [e.clientX, e.clientY]; }} />
     : variant === 'panels' ? <div className="sg-splitview__gap" aria-hidden="true" /> : null);
   const first = sidePlacement === 'start' || sidePlacement === 'top';
   /* a drawer opens on its side of the page: flipped when the SplitView's direction is not the page's */
   const drawerSide = stacked ? sidePlacement : flipped ? (sidePlacement === 'start' ? 'end' : 'start') : sidePlacement;
   return (
     <SplitCtx.Provider value={api}>
-      <div ref={rootRef} {...rest} className={cx('sg-splitview', className)} data-narrow={narrow || undefined} data-side={sidePlacement} data-variant={variant}
+      <div ref={rootRef} {...rest} className={cx('sg-splitview', className)} data-narrow={narrow || undefined} data-side={sidePlacement} data-variant={variant} data-collapsed={hide || undefined}
         /* both set on every SplitView, so one inside a pane never inherits its parent's */
         /* resizable: between minSideSize and what leaves the main pane minMainSize, as the handle's range; half the
            SplitView caps the app's size, never below minSideSize, and not the user's */

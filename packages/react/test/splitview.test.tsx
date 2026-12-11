@@ -430,3 +430,261 @@ describe('nesting', () => {
     expect(inner.style.getPropertyValue('--_side-max')).toBe('50%');
   });
 });
+
+describe('collapse and restore (#26)', () => {
+  function Toggle() {
+    const { narrow, collapsed, setCollapsed, sideId } = useSplitView();
+    return <button type="button" aria-expanded={!collapsed} aria-controls={sideId} data-testid="toggle" onClick={() => setCollapsed(!collapsed)}>{narrow ? 'narrow' : 'wide'} {collapsed ? 'collapsed' : 'shown'}</button>;
+  }
+  const withToggle = (p: Partial<SplitViewProps> = {}) => render(
+    <SplitView {...({ sideLabel: 'Details', side: <input aria-label="Draft" />, resizable: true, ...p } as SplitViewProps)}>
+      <Toggle /><button type="button">In main</button>
+    </SplitView>,
+  );
+  const toggle = () => screen.getByTestId('toggle');
+  const aside = () => document.querySelector<HTMLElement>('.sg-splitview__side');
+  it('hides the side pane and its handle, keeps what is in it, and restores it at the user’s size', async () => {
+    const sizes: number[] = [], narrows: boolean[] = [];
+    withToggle({ onSideSizeChange: (v) => sizes.push(v), onNarrowChange: (n) => narrows.push(n) });
+    fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowLeft' });
+    expect(sizes).toEqual([376]);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Draft' }), { target: { value: 'half a thought' } });
+    fireEvent.click(toggle());
+    await act(async () => {});   /* the collapse has moved to its end */
+    expect(toggle().textContent).toBe('wide collapsed');
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(aside()!.hidden).toBe(true);
+    expect(toggle().getAttribute('aria-controls')).toBe(aside()!.id);
+    expect(screen.queryByRole('separator')).toBeNull();
+    expect(rootEl().dataset.collapsed).toBe('true');
+    fireEvent.click(toggle());
+    expect(aside()!.hidden).toBe(false);
+    expect((screen.getByRole('textbox', { name: 'Draft' }) as HTMLInputElement).value).toBe('half a thought');
+    expect(screen.getByRole('separator').getAttribute('aria-valuenow')).toBe('376');
+    expect([sizes, narrows]).toEqual([[376], [false]]);
+  });
+  /* animations the test ends by hand: each records its keyframes, and its end waits for finish() */
+  const held = () => {
+    const runs: { el: Element; kf: Keyframe[]; finish: () => void; cancelled: boolean }[] = [];
+    const real = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, kf: Keyframe[] | PropertyIndexedKeyframes | null) {
+      let done!: () => void, fail!: (e: unknown) => void;
+      const finished = new Promise<void>((res, rej) => { done = res; fail = rej; });
+      const r = { el: this, kf: kf as Keyframe[], finish: () => done(), cancelled: false };
+      runs.push(r);
+      return { finished, cancel() { r.cancelled = true; fail(new Error('cancelled')); }, finish() { done(); } } as unknown as Animation;
+    } as typeof Element.prototype.animate;
+    return { runs, restore: () => { Element.prototype.animate = real; } };
+  };
+  it('slides out at its own size, kept laid out (and inert) until the motion ends; back in on restore', async () => {
+    const h = held();
+    try {
+      withToggle({ variant: 'panels' });
+      fireEvent.click(toggle());
+      expect([aside()!.hidden, aside()!.getAttribute('inert'), rootEl().dataset.moving]).toEqual([false, '', 'right']);
+      /* the handle goes with it, inert (as React set it: the motion's own clean-up leaves that alone) */
+      expect(screen.getByRole('separator', { hidden: true }).hasAttribute('inert')).toBe(true);
+      expect(h.runs.map((r) => [r.el.className, r.kf.map((k) => k.marginInlineEnd)])).toEqual([['sg-splitview__side', ['0px', '-360px']]]);
+      await act(async () => { h.runs[0].finish(); });
+      expect([aside()!.hidden, rootEl().dataset.moving]).toEqual([true, undefined]);
+      fireEvent.click(toggle());
+      /* coming in: laid out, but nothing in it takes the focus until it is in */
+      expect([aside()!.hidden, aside()!.hasAttribute('inert'), screen.getByRole('separator', { hidden: true }).hasAttribute('inert')]).toEqual([false, true, true]);
+      expect(h.runs[1].kf.map((k) => k.marginInlineEnd)).toEqual(['-360px', '0px']);
+      await act(async () => { h.runs[1].finish(); });
+      expect([aside()!.hasAttribute('inert'), screen.getByRole('separator').hasAttribute('inert'), rootEl().dataset.moving]).toEqual([false, false, undefined]);
+    } finally { h.restore(); }
+  });
+  it('turned back midway, it goes on from where it is drawn, and the first motion’s end changes nothing', async () => {
+    const h = held();
+    try {
+      withToggle();
+      fireEvent.click(toggle());
+      aside()!.style.marginInlineEnd = '-150px';   /* drawn midway (jsdom does not run the motion) */
+      fireEvent.click(toggle());
+      expect(h.runs[0].cancelled).toBe(true);
+      expect(h.runs[1].kf.map((k) => k.marginInlineEnd)).toEqual(['-150px', '0px']);
+      await act(async () => { h.runs[0].finish(); });
+      expect(aside()!.hidden).toBe(false);
+      await act(async () => { h.runs[1].finish(); });
+      expect([aside()!.hidden, toggle().textContent]).toEqual([false, 'wide shown']);
+    } finally { h.restore(); }
+  });
+  it('an end already on its way when the pane is turned back changes nothing', async () => {
+    const h = held();
+    try {
+      withToggle();
+      fireEvent.click(toggle());
+      /* the collapse ends, and before its end is handled, the pane is restored */
+      await act(async () => { h.runs[0].finish(); fireEvent.click(toggle()); });
+      expect([aside()!.hidden, toggle().textContent]).toEqual([false, 'wide shown']);
+    } finally { h.restore(); }
+  });
+  it('a crossing mid-motion settles it, and a motion that ends late does not hide the pane shown on widening', async () => {
+    const h = held();
+    try {
+      const C = (c: boolean) => <SplitView sideLabel="Details" side={<input aria-label="Draft" />} resizable collapsed={c} onCollapsedChange={() => {}}><Toggle /></SplitView>;
+      const { rerender } = render(C(false));
+      rerender(C(true));
+      resize(600);
+      rerender(C(false));
+      resize(1000);
+      await act(async () => { h.runs[0].finish(); });
+      expect([aside()!.hidden, rootEl().dataset.moving]).toEqual([false, undefined]);
+    } finally { h.restore(); }
+  });
+  it('keeps the app’s own clip-path on the SplitView and margin on the pane', async () => {
+    const h = held();
+    try {
+      box.w = 600;
+      render(<SplitView sideLabel="Details" side="Side" style={{ clipPath: 'inset(0 round 16px)' }}><Toggle /></SplitView>);
+      resize(1000);
+      fireEvent.click(toggle());
+      await act(async () => { h.runs[0].finish(); });
+      expect(rootEl().style.clipPath).toBe('inset(0px round 16px)');
+      cleanup();
+      render(<SplitView sideLabel="Details" side="Side"><Toggle /></SplitView>);
+      aside()!.style.marginInlineEnd = '20px';
+      fireEvent.click(toggle());
+      /* out: it takes no room at all (its size and its own margin); back: to that margin */
+      expect(h.runs[1].kf.map((k) => k.marginInlineEnd)).toEqual(['20px', '-360px']);
+      fireEvent.click(toggle());
+      expect(h.runs[2].kf.map((k) => k.marginInlineEnd).at(-1)).toBe('20px');
+    } finally { h.restore(); }
+  });
+  it('restore turned back into a collapse: the pane and handle going out stay inert', () => {
+    const h = held();
+    try {
+      withToggle({ defaultCollapsed: true });
+      fireEvent.click(toggle());
+      fireEvent.click(toggle());
+      expect([aside()!.hasAttribute('inert'), screen.getByRole('separator', { hidden: true }).hasAttribute('inert'), rootEl().dataset.moving]).toEqual([true, true, 'right']);
+    } finally { h.restore(); }
+  });
+  it('a resize across the motion (the height of a side-by-side split) does not cut it short; along it, it does', () => {
+    const h = held();
+    try {
+      withToggle();
+      fireEvent.click(toggle());
+      resize(1000, 700);
+      expect(h.runs[0].cancelled).toBe(false);
+      resize(1100, 700);
+      expect([h.runs[0].cancelled, aside()!.hidden]).toEqual([true, true]);
+    } finally { h.restore(); }
+  });
+  it('a new size mid-motion settles it where it was going', () => {
+    const h = held();
+    try {
+      const S = (v: number) => <SplitView sideLabel="Details" side="Side" sideSize={v}><Toggle /></SplitView>;
+      const { rerender } = render(S(280));
+      fireEvent.click(toggle());
+      rerender(S(380));
+      expect([h.runs[0].cancelled, aside()!.hidden]).toEqual([true, true]);
+    } finally { h.restore(); }
+  });
+  it('widening into a collapsed pane: a split nested in it does not open its sheet', () => {
+    box.w = 600;
+    const C = (c: boolean) => <SplitView sideLabel="Outer" collapsed={c} onCollapsedChange={() => {}} side={<SplitView sideLabel="Inner" side="x" breakpoint={5000} defaultOpen>y</SplitView>}>Main</SplitView>;
+    const { rerender } = render(C(false));
+    rerender(C(true));
+    resize(1000);
+    expect(screen.queryByRole('dialog', { name: 'Inner' })).toBeNull();
+  });
+  it('a new placement mid-motion settles it where it was going', () => {
+    const h = held();
+    try {
+      const P = (pl: 'start' | 'end') => <SplitView sideLabel="Details" side="Side" sidePlacement={pl}><Toggle /></SplitView>;
+      const { rerender } = render(P('end'));
+      fireEvent.click(toggle());
+      rerender(P('start'));
+      expect([h.runs[0].cancelled, aside()!.hidden, rootEl().dataset.moving]).toEqual([true, true, undefined]);
+    } finally { h.restore(); }
+  });
+  it('restored while narrow, the focus in the sheet goes to the side pane on widening', () => {
+    box.w = 600;
+    const C = (c: boolean) => <SplitView sideLabel="Details" side={<button type="button">In side</button>} collapsed={c} onCollapsedChange={() => {}} defaultOpen><Toggle /></SplitView>;
+    const { rerender } = render(C(true));
+    act(() => screen.getByRole('button', { name: 'In side' }).focus());
+    rerender(C(false));
+    resize(1000);
+    expect(document.activeElement).toBe(aside());
+  });
+  it('collapsed while narrow: widening shows it collapsed at once, with no motion', () => {
+    const h = held();
+    try {
+      box.w = 600;
+      const C = (c: boolean) => <SplitView sideLabel="Details" side="Side" collapsed={c} onCollapsedChange={() => {}}><Toggle /></SplitView>;
+      const { rerender } = render(C(false));
+      rerender(C(true));
+      resize(1000);
+      expect([aside()!.hidden, rootEl().dataset.moving, h.runs.length]).toEqual([true, undefined, 0]);
+    } finally { h.restore(); }
+  });
+  it('no motion under reduced motion, nor across a crossing: hidden at once', () => {
+    render(<div data-sg-reduce-motion="true"><SplitView sideLabel="Details" side="Side"><Toggle /></SplitView></div>);
+    fireEvent.click(toggle());
+    expect(aside()!.hidden).toBe(true);
+    cleanup();
+    withToggle({ defaultCollapsed: true });
+    resize(600); resize(1000);
+    expect([aside()!.hidden, aside()!.dataset.moving]).toEqual([true, undefined]);
+  });
+  it('starts collapsed with defaultCollapsed, on the server too', () => {
+    const html = renderToString(<SplitView sideLabel="Details" side="Side" defaultCollapsed resizable>Main</SplitView>);
+    expect(html).toMatch(/<aside[^>]*hidden/);
+    expect(html).not.toMatch(/role="separator"/);
+    withToggle({ defaultCollapsed: true });
+    expect(aside()!.hidden).toBe(true);
+  });
+  it('controlled: a request goes to the app, and only what it sets shows', async () => {
+    const asked: boolean[] = [];
+    const { rerender } = withToggle({ collapsed: false, onCollapsedChange: (c) => asked.push(c) });
+    fireEvent.click(toggle());
+    expect([asked, aside()!.hidden]).toEqual([[true], false]);
+    rerender(<SplitView sideLabel="Details" side={<input aria-label="Draft" />} resizable collapsed onCollapsedChange={(c) => asked.push(c)}><Toggle /></SplitView>);
+    await act(async () => {});
+    expect(aside()!.hidden).toBe(true);
+  });
+  it('while narrow it changes nothing and asks nothing; widening again shows it collapsed still', () => {
+    const asked: boolean[] = [];
+    withToggle({ defaultCollapsed: true, onCollapsedChange: (c) => asked.push(c) });
+    resize(600);
+    expect(toggle().textContent).toBe('narrow collapsed');
+    fireEvent.click(toggle());
+    expect(asked).toEqual([]);
+    resize(1000);
+    expect(aside()!.hidden).toBe(true);
+  });
+  it('collapsing with the focus in the side pane, or on the handle, moves it to the main pane', () => {
+    const { rerender } = withToggle({ collapsed: false, onCollapsedChange: () => {} });
+    const C = (c: boolean) => <SplitView sideLabel="Details" side={<input aria-label="Draft" />} resizable collapsed={c} onCollapsedChange={() => {}}><Toggle /></SplitView>;
+    act(() => screen.getByRole('textbox', { name: 'Draft' }).focus());
+    rerender(C(true));
+    expect(document.activeElement?.className).toContain('sg-splitview__main');
+    rerender(C(false));
+    expect(document.activeElement?.className).toContain('sg-splitview__main');
+    act(() => screen.getByRole('separator').focus());
+    rerender(C(true));
+    expect(document.activeElement?.className).toContain('sg-splitview__main');
+  });
+  it('collapsing from a control in the main pane leaves the focus there', () => {
+    withToggle();
+    act(() => toggle().focus());
+    fireEvent.click(toggle());
+    expect(document.activeElement).toBe(toggle());
+  });
+  it('widening with the focus in the sheet while collapsed sends it to the main pane', () => {
+    box.w = 600;
+    render(<SplitView sideLabel="Details" side={<button type="button">In side</button>} defaultCollapsed defaultOpen>Main</SplitView>);
+    act(() => screen.getByRole('button', { name: 'In side' }).focus());
+    resize(1000);
+    expect(document.activeElement?.className).toContain('sg-splitview__main');
+  });
+  it('a SplitView inside a collapsed side pane does not take the collapse for a crossing', () => {
+    const inner: boolean[] = [];
+    /* jsdom has no checkVisibility: this goes by the ancestor drawn as display: none (the hidden side pane) */
+    render(<SplitView sideLabel="Outer" defaultCollapsed side={<SplitView sideLabel="Inner" side="x" onNarrowChange={(n) => inner.push(n)}>y</SplitView>}>Main</SplitView>);
+    resize(950);   /* the outer one stays wide: the inner one is there, hidden */
+    expect(inner).toEqual([]);
+  });
+});
