@@ -3,7 +3,7 @@
   "$id": "https://webispy.github.io/satin-glass/a2ui/catalogs/satin/v1/catalog.json",
   "protocolVersion": "1.0",
   "title": "Satin Glass catalog, v1",
-  "description": "Components drawn with Satin Glass controls beside the A2UI basic catalog, on protocol v1.0: Table, Facts and Stat. A component names this catalog with \"@catalogId\"; a function call in it runs in the surface's default catalog.",
+  "description": "Components drawn with Satin Glass controls beside the A2UI basic catalog, on protocol v1.0: Table, Facts, Stat, Plan, Sources, CitedText and Log. A component names this catalog with \"@catalogId\"; a function call in it runs in the surface's default catalog.",
   "catalogId": "https://webispy.github.io/satin-glass/a2ui/catalogs/satin/v1/catalog.json",
   "components": {
     "Table": {
@@ -199,6 +199,268 @@
         "value",
         "format"
       ]
+    },
+    "Plan": {
+      "type": "object",
+      "description": "An agent's plan, step by step, with each step's state and the time it took. It is read-only: nothing in it can be pressed.",
+      "properties": {
+        "component": {
+          "const": "Plan"
+        },
+        "label": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString",
+          "description": "The plan's visible heading, which names its list of steps."
+        },
+        "steps": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What identifies the step, unique among the plan's steps: its row stays the same as its status changes."
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What the step does: its row's name."
+                  },
+                  "status": {
+                    "type": "string",
+                    "description": "The step's state: \"pending\" (not started; the default), \"running\", \"waiting\" (for the user), \"done\", \"failed\", \"skipped\" (it never ran), \"stopped\" (it ran but did not finish) or \"unknown\" (the record does not say how it ended). Any other string is drawn as \"unknown\"."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "More about the step, in a line under it."
+                  },
+                  "startedAt": {
+                    "type": "number",
+                    "description": "When it started, in Unix epoch milliseconds on the agent's clock: while it runs or waits, a clock counts from it."
+                  },
+                  "endedAt": {
+                    "type": "number",
+                    "description": "When it ended, in Unix epoch milliseconds on the same clock: with startedAt, the time it took is shown once it is done, failed, stopped or unknown."
+                  }
+                },
+                "required": [
+                  "id",
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+            }
+          ],
+          "description": "The steps, in order: a list of { id, title, status?, description?, startedAt?, endedAt? }, or a binding to one. A status change writes the step's status at its place in the list (/plan/steps/2/status); a reorder replaces the whole list."
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "steps"
+      ]
+    },
+    "Sources": {
+      "type": "object",
+      "description": "The numbered sources of an answer, under a heading the renderer writes in the session's language. A CitedText bound to the same data numbers its citations by their place here.",
+      "properties": {
+        "component": {
+          "const": "Sources"
+        },
+        "sources": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What identifies the source, unique among the sources: a citation names it, and its row follows it when the list is reordered."
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The source's title: its link's text."
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "Where it is: an http or https address, which opens in a new tab. The app may refuse it; the title is then shown as text."
+                  },
+                  "site": {
+                    "type": "string",
+                    "description": "The site's or the publisher's name; left out, the address's host."
+                  },
+                  "snippet": {
+                    "type": "string",
+                    "description": "The passage the answer drew on, shown in the citation's card."
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "When it was published or changed: a calendar day, written \"YYYY-MM-DD\", shown in the session's locale."
+                  }
+                },
+                "required": [
+                  "id",
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+            }
+          ],
+          "description": "The sources, in the order of their numbers: a list of { id, title, url?, site?, snippet?, date? }, or a binding to one. An empty list shows nothing."
+        }
+      },
+      "required": [
+        "component",
+        "sources"
+      ]
+    },
+    "CitedText": {
+      "type": "object",
+      "description": "A paragraph of an answer with numbered citations of its sources. The text is plain: no markdown, HTML or links.",
+      "properties": {
+        "component": {
+          "const": "CitedText"
+        },
+        "sources": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What identifies the source, unique among the sources: a citation names it, and its row follows it when the list is reordered."
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The source's title: its link's text."
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "Where it is: an http or https address, which opens in a new tab. The app may refuse it; the title is then shown as text."
+                  },
+                  "site": {
+                    "type": "string",
+                    "description": "The site's or the publisher's name; left out, the address's host."
+                  },
+                  "snippet": {
+                    "type": "string",
+                    "description": "The passage the answer drew on, shown in the citation's card."
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "When it was published or changed: a calendar day, written \"YYYY-MM-DD\", shown in the session's locale."
+                  }
+                },
+                "required": [
+                  "id",
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+            }
+          ],
+          "description": "The sources the citations name: the same data as the answer's Sources (bind both to one path), or a list for an answer that shows none."
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "sourceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The ID of the source cited."
+                  }
+                },
+                "required": [
+                  "sourceId"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "description": "The answer's text, in order: plain text, and { sourceId } where a source is cited. A citation is drawn as a numbered chip (its number is the source's place in `sources`) whose card shows the source; while the sources have not arrived, or when none has that ID, as \"[?]\". The same source may be cited more than once."
+        }
+      },
+      "required": [
+        "component",
+        "sources",
+        "runs"
+      ]
+    },
+    "Log": {
+      "type": "object",
+      "description": "Long monospace output, such as a build log or a tool's output: it follows the last line as lines arrive, and the user can search, wrap and copy it. Nothing in it is sent back.",
+      "properties": {
+        "component": {
+          "const": "Log"
+        },
+        "label": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString",
+          "description": "The log's visible title; left out, the renderer's word for a log, in the session's language."
+        },
+        "log": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "firstLine": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "The number of the first line in `lines` (default 1). Trimming lines from the start replaces the whole frame once, with firstLine raised by as many lines as were dropped."
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[^\\r\\n]*$"
+                  },
+                  "maxItems": 10000,
+                  "description": "The lines, oldest first, each without a line break, at most 10,000. Append by writing the next index (/run/log/lines/<length>). Escapes such as ANSI colours are shown as text."
+                }
+              },
+              "required": [
+                "lines"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+            }
+          ],
+          "description": "The lines: { firstLine?, lines }, or a binding to one. The agent keeps them: it appends to stream and trims from the start. A frame of more than 10,000 lines is refused. A new run takes a new component ID."
+        }
+      },
+      "required": [
+        "component",
+        "log"
+      ]
     }
   },
   "$defs": {
@@ -367,6 +629,18 @@
         },
         {
           "$ref": "#/components/Stat"
+        },
+        {
+          "$ref": "#/components/Plan"
+        },
+        {
+          "$ref": "#/components/Sources"
+        },
+        {
+          "$ref": "#/components/CitedText"
+        },
+        {
+          "$ref": "#/components/Log"
         }
       ],
       "discriminator": {

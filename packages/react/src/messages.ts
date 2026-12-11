@@ -4,6 +4,7 @@
    (test/messages-source.test.ts checks that no component reads the tables directly). Internal: not exported from the
    package. */
 import { useContext } from 'react';
+import { createContext } from './context';
 import { useLocale } from './foundation';
 import { MessagesCtx } from './utils';
 import { wordsLocale } from './elapsed';
@@ -30,3 +31,7 @@ export const fallbackLang = (locale: string, own: boolean) => {
   const built = wordsLocale(locale);
   return own || languageOf(built) === languageOf(locale) ? undefined : built;
 };
+
+/** the new-tab notice a Link inside a component draws in that component's words (Citation's card, SourceList): the
+    text in the component's locale and the language it is written in (none for an app's word, which is in the page's) */
+export const NoticeCtx = /* @__PURE__ */ createContext<{ text: string; lang?: string } | null>(null);

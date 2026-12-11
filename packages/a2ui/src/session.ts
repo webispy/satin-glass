@@ -8,7 +8,7 @@ import { useLocale } from '@satin-glass/react';
 import { buildCatalogs, enabledCatalogs, type AdditionalCatalog, type Registration } from './catalogs';
 import { defaultAllowUrl, type AllowUrl } from './urls';
 import { wordLangFor, wordsFor, type A2uiWords } from './words';
-import type { Diagnostic, Env } from './components/shared';
+import { offsetOf, type Diagnostic, type Env } from './components/shared';
 import type { Version } from './functions';
 
 /** a message the renderer sends to the agent, as A2UI's wire format has it (an action, an error, a function call or
@@ -30,6 +30,10 @@ export type A2uiOptions = {
       such as `'Europe/Lisbon'`; default the device's. (On a server, render the session empty and feed its surfaces on
       the client: `@a2ui/react` 0.17 cannot render surfaces on the server.) */
   timeZone?: string;
+  /** the agent's clock minus this device's, in milliseconds: a Satin Plan step's live clock counts from the agent's
+      `startedAt` by it, so a step started on the agent reads the same on a device whose clock is off. Default 0 (also
+      for a value that is not a finite number). A change applies to the surfaces drawn, without starting them again. */
+  clockOffset?: number;
   /** overrides for any of the built-in words */
   words?: Partial<A2uiWords>;
   /** what to draw for each A2UI icon name (`accountCircle`, `send` …); a name left out draws a neutral glyph */
@@ -293,14 +297,15 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
   const icons = options.icons;
   const allowUrl = options.allowUrl;
   const timeZone = options.timeZone;
+  const clockOffset = offsetOf(options.clockOffset);
   const env = useMemo<Env>(() => ({
-    locale, words, wordLang, timeZone, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
+    locale, words, wordLang, timeZone, clockOffset, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
     warn: (d) => {
       /* a missing icon is reported once per name for the whole session */
       if (d.code === 'missing-icon') { if (api.state.icons.has(d.message)) return; api.state.icons.add(d.message); }
       api.report({ kind: 'diagnostic', ...d });
     },
-  }), [locale, words, wordLang, timeZone, icons, allowUrl, api]);
+  }), [locale, words, wordLang, timeZone, clockOffset, icons, allowUrl, api]);
   /* the first render's environment is the session's until a render commits; a render that never commits (an abandoned
      transition) leaves the committed one in place */
   if (!api.state.env) api.state.env = env;

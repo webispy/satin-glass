@@ -63,6 +63,79 @@ describe('Citation', () => {
     expect(document.activeElement).toBe(chip);
   });
 
+  it('with a locale, the card is in its language, the source\'s own words in `source.lang` (linked or not), the date and the new-tab notice in the locale\'s', async () => {
+    const own: Source = { title: 'Le climat', url: 'https://example.com/x', site: 'Météo', snippet: 'Août est chaud.', date: <time dateTime="2026-12-01">2026. 12. 1.</time>, lang: 'fr' };
+    const langOf = (el: Element | null) => el?.closest('[lang]')?.getAttribute('lang');
+    const { rerender } = render(<ThemeProvider theme={createTheme({ locale: 'en' })}><p>Claim<Citation index={1} source={own} locale="ko" linkProps={{ target: '_blank' }} /></p></ThemeProvider>);
+    await act(async () => { fireEvent.click(screen.getByRole('button')); });
+    const card = await screen.findByRole('dialog', { name: 'Le climat' });
+    const link = card.querySelector('a')!;
+    const notice = document.getElementById(link.getAttribute('aria-describedby')!)!;
+    const read = () => ({
+      title: langOf(card.querySelector('.sg-source__title span')), site: langOf(card.querySelector('.sg-source-card__site-name')),
+      snippet: langOf(card.querySelector('.sg-source-card__snippet')), date: langOf(card.querySelector('time')),
+    });
+    expect({ ...read(), link: langOf(link), notice: [langOf(notice), notice.textContent] }).toEqual({
+      title: 'fr', site: 'fr', snippet: 'fr', date: 'ko', link: 'ko', notice: ['ko', '새 탭 또는 창에서 열림'],
+    });
+    /* its link taken away: the title, now text, keeps its language */
+    rerender(<ThemeProvider theme={createTheme({ locale: 'en' })}><p>Claim<Citation index={1} source={{ ...own, url: undefined }} locale="ko" linkProps={{ target: '_blank' }} /></p></ThemeProvider>);
+    expect(card.querySelector('a')).toBeNull();
+    expect(read()).toEqual({ title: 'fr', site: 'fr', snippet: 'fr', date: 'ko' });
+  });
+
+  it('under a locale without built-in words (fr-FR), English theme: the card is fr-FR for the date, the notice, in English, is marked en-US; an app\'s translation is not marked', async () => {
+    const own: Source = { title: 'Le climat', url: 'https://example.com/x', date: <time dateTime="2026-12-01">1 déc. 2026</time>, lang: 'fr' };
+    const langOf = (el: Element | null) => el?.closest('[lang]')?.getAttribute('lang');
+    render(<ThemeProvider theme={createTheme({ locale: 'en' })}><p>Claim<Citation index={1} source={own} locale="fr-FR" linkProps={{ target: '_blank' }} /></p></ThemeProvider>);
+    await act(async () => { fireEvent.click(screen.getByRole('button')); });
+    const card = await screen.findByRole('dialog', { name: 'Le climat' });
+    const notice = document.getElementById(card.querySelector('a')!.getAttribute('aria-describedby')!)!;
+    expect([notice.textContent, langOf(notice)]).toEqual(['opens in a new tab or window', 'en-US']);
+    expect(langOf(card.querySelector('time'))).toBe('fr-FR');
+    cleanup();
+    render(<ThemeProvider theme={createTheme({ locale: 'fr-FR', messages: { opensInNewTab: 's\'ouvre dans un nouvel onglet' } })}><p>Claim<Citation index={1} source={own} locale="fr-FR" linkProps={{ target: '_blank' }} /></p></ThemeProvider>);
+    await act(async () => { fireEvent.click(screen.getByRole('button')); });
+    const card2 = await screen.findByRole('dialog', { name: 'Le climat' });
+    const notice2 = document.getElementById(card2.querySelector('a')!.getAttribute('aria-describedby')!)!;
+    /* a word from the theme's messages is marked with the theme's locale */
+    expect([notice2.textContent, notice2.getAttribute('lang'), langOf(notice2)]).toEqual(["s'ouvre dans un nouvel onglet", 'fr-FR', 'fr-FR']);
+  });
+
+  it('in text of another language: its built-in heading and notice marked with the language they are in, the titles with theirs', () => {
+    render(<div lang="fr"><SourceList locale="ko" sources={[{ title: 'Le climat', url: 'https://example.com/a', lang: 'fr' }]} linkProps={{ target: '_blank' }} /></div>);
+    const langOf = (el: Element | null) => el?.closest('[lang]')?.getAttribute('lang');
+    const link = screen.getByRole('link'), notice = document.getElementById(link.getAttribute('aria-describedby')!)!;
+    expect([screen.getByRole('heading').textContent, langOf(screen.getByRole('heading'))]).toEqual(['출처', 'ko']);
+    expect([notice.textContent, langOf(notice)]).toEqual(['새 탭 또는 창에서 열림', 'ko']);
+    expect(langOf(link.querySelector('span'))).toBe('fr');
+    /* the app's heading is in the page's language: not marked */
+    cleanup();
+    render(<SourceList sources={[{ title: 'A' }]} title="Read more" />);
+    expect(screen.getByRole('heading').getAttribute('lang')).toBeNull();
+    /* title={null} draws the built-in heading: marked as the built-in one is */
+    cleanup();
+    render(<div lang="fr"><SourceList locale="ko" sources={[{ title: 'A' }]} title={null} /></div>);
+    expect([screen.getByRole('heading').textContent, langOf(screen.getByRole('heading'))]).toEqual(['출처', 'ko']);
+  });
+
+  it('in text of another language, words from the theme\'s messages are marked with the theme\'s locale', () => {
+    const theme = createTheme({ locale: 'ko-KR', messages: { opensInNewTab: '새 창에서 열립니다', citation: { sources: '참고한 자료' } } });
+    render(<ThemeProvider theme={theme}><div lang="fr"><SourceList sources={[{ title: 'Le climat', url: 'https://example.com/a', lang: 'fr' }]} linkProps={{ target: '_blank' }} /></div></ThemeProvider>);
+    const langOf = (el: Element | null) => el?.closest('[lang]')?.getAttribute('lang');
+    const link = screen.getByRole('link'), notice = document.getElementById(link.getAttribute('aria-describedby')!)!;
+    expect([screen.getByRole('heading').textContent, langOf(screen.getByRole('heading'))]).toEqual(['참고한 자료', 'ko-KR']);
+    expect([notice.textContent, langOf(notice)]).toEqual(['새 창에서 열립니다', 'ko-KR']);
+    expect(langOf(link.querySelector('span'))).toBe('fr');
+  });
+
+  it('a site read from the address is not marked with the source\'s language; one it gives is', () => {
+    render(<SourceList sources={[{ title: 'A', url: 'https://example.com/a', lang: 'fr' }, { title: 'B', url: 'https://example.com/b', site: 'Exemple', lang: 'fr' }]} />);
+    const sites = [...document.querySelectorAll('.sg-sources__site')];
+    expect(sites.map((x) => [x.textContent, x.getAttribute('lang')])).toEqual([['example.com', null], ['Exemple', 'fr']]);
+    expect([...document.querySelectorAll('.sg-source__title span[lang]')].map((x) => x.getAttribute('lang'))).toEqual(['fr', 'fr']);
+  });
+
   it('a source without a url has a plain title and a page glyph', async () => {
     render(<Citation index={3} source={file} />);
     await act(async () => { fireEvent.click(screen.getByRole('button')); });
@@ -221,5 +294,34 @@ describe('SourceList', () => {
     screen.getByRole('heading', { level: 4, name: '출처' });
     rerender(<SourceList sources={[]} />);
     expect(container.querySelector('.sg-sources')).toBeNull();
+  });
+
+  it('a source with an id keeps its row across a reorder: the same link node, the focus on it, its new number', () => {
+    const a: Source = { id: 'a', title: 'Alpha', url: 'https://example.com/a' };
+    const b: Source = { id: 'b', title: 'Beta', url: 'https://example.com/b' };
+    const c: Source = { id: 'c', title: 'Gamma', url: 'https://example.com/c' };
+    const { rerender, container } = render(<SourceList sources={[a, b, c]} />);
+    const beta = screen.getByRole('link', { name: /Beta/ });
+    act(() => { beta.focus(); });
+    rerender(<SourceList sources={[c, a, b]} />);
+    expect(screen.getByRole('link', { name: /Beta/ })).toBe(beta);
+    expect(document.activeElement).toBe(beta);
+    expect(beta.closest('li')!.querySelector('.sg-sources__number')!.textContent).toBe('3');
+    expect([...container.querySelectorAll('.sg-sources__number')].map((n) => n.textContent)).toEqual(['1', '2', '3']);
+  });
+
+  it('without ids, rows are keyed by place as before; ids and places mixed, or an id used twice, never share a key', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { rerender } = render(<SourceList sources={[spring, file]} />);
+      const first = screen.getByRole('link', { name: /Spring physics/ }).closest('li');
+      /* by place: the first row is the same element, now holding the other source */
+      rerender(<SourceList sources={[{ ...spring, title: 'Other' }, file]} />);
+      expect(screen.getByRole('link', { name: /Other/ }).closest('li')).toBe(first);
+      /* an id that reads like a place, beside a source without one; and one id twice */
+      rerender(<SourceList sources={[{ id: '1', title: 'One' }, { title: 'Two' }, { id: 'x', title: 'Three' }, { id: 'x', title: 'Four' }]} />);
+      expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1One', '2Two', '3Three', '4Four']);
+      expect(errors).not.toHaveBeenCalled();
+    } finally { errors.mockRestore(); }
   });
 });

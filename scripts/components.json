@@ -1131,6 +1131,7 @@
     "selection"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "edge.mjs",
@@ -1379,6 +1380,7 @@
     "table"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "data.mjs",
@@ -1621,6 +1623,7 @@
     "lab"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "interact.mjs",
@@ -1701,7 +1704,7 @@
    ]
   },
   "Citation": {
-   "src": "citation.tsx:80-111",
+   "src": "citation.tsx:98-130",
    "category": "data",
    "uses": [
     "HoverCard",
@@ -1709,7 +1712,10 @@
     "useLocale"
    ],
    "usedBy": [],
-   "consumers": [],
+   "consumers": [
+    "Link",
+    "SourceList"
+   ],
    "internals": [
     "citation:GlobeGlyph",
     "citation:PageGlyph",
@@ -1717,22 +1723,28 @@
     "citation:SourceTitle",
     "citation:absolute",
     "citation:hostOf",
+    "citation:noticeOf",
+    "citation:siteLang",
     "citation:siteOf",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
+    "messages:NoticeCtx",
     "messages:useLocaleOf",
     "messages:useMessages",
     "utils:MessagesCtx",
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [],
@@ -1751,9 +1763,12 @@
     "data.css"
    ],
    "pages": [
-    "conversation"
+    "a2ui",
+    "conversation",
+    "lab"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "sources.mjs"
    ]
   },
@@ -1934,6 +1949,7 @@
     "type"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "code.mjs",
@@ -2611,6 +2627,7 @@
     "table"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "data.mjs",
@@ -2825,6 +2842,7 @@
     "selection"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "axe.mjs",
@@ -3691,14 +3709,18 @@
     "overlays.css"
    ],
    "pages": [
-    "conversation"
+    "a2ui",
+    "conversation",
+    "lab"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "axe.mjs",
     "blur-budget.mjs",
     "edge.mjs",
     "matrix.mjs",
     "messagelist.mjs",
+    "selection.mjs",
     "site.mjs",
     "sources.mjs"
    ]
@@ -3875,6 +3897,7 @@
     "lists"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "conversation-example.mjs",
@@ -3995,7 +4018,7 @@
    ]
   },
   "Link": {
-   "src": "link.tsx:63-114",
+   "src": "link.tsx:64-119",
    "category": "foundation",
    "uses": [
     "useLocale"
@@ -4010,8 +4033,11 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "link:Arrow",
     "link:INERT",
+    "messages:NoticeCtx",
+    "messages:fallbackLang",
     "messages:useLocaleOf",
     "messages:useMessages",
     "utils:MessagesCtx",
@@ -4021,11 +4047,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [],
@@ -4042,6 +4070,7 @@
     "conversation",
     "conversation-example",
     "display",
+    "lab",
     "overview",
     "type"
    ],
@@ -4163,7 +4192,7 @@
    ]
   },
   "LogView": {
-   "src": "logview.tsx:342-1049",
+   "src": "logview.tsx:342-1050",
    "category": "data",
    "uses": [
     "Button",
@@ -4280,9 +4309,14 @@
     "foundation.css"
    ],
    "pages": [
+    "a2ui",
+    "lab",
     "type"
    ],
    "suites": [
+    "a2ui-agent.mjs",
+    "a2ui-satin.mjs",
+    "a2ui.mjs",
     "code.mjs",
     "logview.mjs",
     "matrix.mjs"
@@ -4390,6 +4424,7 @@
     "lists"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "corners.mjs",
@@ -5943,6 +5978,7 @@
     "selection"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "matrix.mjs",
@@ -6289,6 +6325,7 @@
     "*"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "edge.mjs",
@@ -6879,14 +6916,17 @@
    ]
   },
   "SourceList": {
-   "src": "citation.tsx:132-160",
+   "src": "citation.tsx:162-195",
    "category": "data",
    "uses": [
     "Link",
     "useLocale"
    ],
    "usedBy": [],
-   "consumers": [],
+   "consumers": [
+    "Citation",
+    "Link"
+   ],
    "internals": [
     "citation:GlobeGlyph",
     "citation:PageGlyph",
@@ -6894,22 +6934,29 @@
     "citation:SourceTitle",
     "citation:absolute",
     "citation:hostOf",
+    "citation:noticeOf",
+    "citation:rowKeys",
+    "citation:siteLang",
     "citation:siteOf",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
+    "messages:NoticeCtx",
     "messages:useLocaleOf",
     "messages:useMessages",
     "utils:MessagesCtx",
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [],
@@ -6928,9 +6975,12 @@
     "data.css"
    ],
    "pages": [
-    "conversation"
+    "a2ui",
+    "conversation",
+    "lab"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "sources.mjs"
    ]
   },
@@ -7364,6 +7414,7 @@
     "lab"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "data.mjs",
@@ -7478,7 +7529,9 @@
     "data.css"
    ],
    "pages": [
+    "a2ui",
     "conversation",
+    "lab",
     "lists",
     "navigation"
    ],
@@ -8043,9 +8096,14 @@
     "foundation.css"
    ],
    "pages": [
-    "conversation"
+    "a2ui",
+    "conversation",
+    "lab"
    ],
    "suites": [
+    "a2ui-agent.mjs",
+    "a2ui-satin.mjs",
+    "a2ui.mjs",
     "matrix.mjs",
     "requests.mjs",
     "tasklist.mjs"
@@ -8097,9 +8155,12 @@
     "data.css"
    ],
    "pages": [
-    "conversation"
+    "a2ui",
+    "conversation",
+    "lab"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "requests.mjs",
     "tasklist.mjs",
     "toolcall.mjs"
@@ -8646,6 +8707,7 @@
     "selection"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "axe.mjs",
@@ -8923,6 +8985,7 @@
     "*"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "axe.mjs",
@@ -9175,6 +9238,7 @@
     "lab"
    ],
    "suites": [
+    "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "matrix.mjs"
@@ -10496,7 +10560,7 @@
   "citation.tsx": [
    {
     "name": "absolute",
-    "lines": "30",
+    "lines": "39",
     "owners": [
      "Citation",
      "SourceList"
@@ -10504,7 +10568,7 @@
    },
    {
     "name": "hostOf",
-    "lines": "31-35",
+    "lines": "40-44",
     "owners": [
      "Citation",
      "SourceList"
@@ -10512,7 +10576,15 @@
    },
    {
     "name": "siteOf",
-    "lines": "36",
+    "lines": "45",
+    "owners": [
+     "Citation",
+     "SourceList"
+    ]
+   },
+   {
+    "name": "siteLang",
+    "lines": "46-47",
     "owners": [
      "Citation",
      "SourceList"
@@ -10520,7 +10592,7 @@
    },
    {
     "name": "GlobeGlyph",
-    "lines": "38-42",
+    "lines": "49-53",
     "owners": [
      "Citation",
      "SourceList"
@@ -10528,7 +10600,7 @@
    },
    {
     "name": "PageGlyph",
-    "lines": "43-47",
+    "lines": "54-58",
     "owners": [
      "Citation",
      "SourceList"
@@ -10536,7 +10608,15 @@
    },
    {
     "name": "SourceIcon",
-    "lines": "48-50",
+    "lines": "59-61",
+    "owners": [
+     "Citation",
+     "SourceList"
+    ]
+   },
+   {
+    "name": "noticeOf",
+    "lines": "63-66",
     "owners": [
      "Citation",
      "SourceList"
@@ -10544,7 +10624,7 @@
    },
    {
     "name": "SourceTitle",
-    "lines": "52-64",
+    "lines": "68-81",
     "owners": [
      "Citation",
      "SourceList"
@@ -10552,14 +10632,21 @@
    },
    {
     "name": "Citation",
-    "lines": "80-111",
+    "lines": "98-130",
     "owners": [
      "Citation"
     ]
    },
    {
+    "name": "rowKeys",
+    "lines": "151-160",
+    "owners": [
+     "SourceList"
+    ]
+   },
+   {
     "name": "SourceList",
-    "lines": "132-160",
+    "lines": "162-195",
     "owners": [
      "SourceList"
     ]
@@ -11856,9 +11943,12 @@
     "owners": [
      "ApprovalRequest",
      "Calendar",
+     "Citation",
      "DatePicker",
      "DateRangePicker",
+     "Link",
      "QuestionRequest",
+     "SourceList",
      "StreamStatus",
      "TaskItem",
      "Thinking",
@@ -12807,21 +12897,21 @@
   "link.tsx": [
    {
     "name": "Arrow",
-    "lines": "47-51",
+    "lines": "48-52",
     "owners": [
      "Link"
     ]
    },
    {
     "name": "INERT",
-    "lines": "60-61",
+    "lines": "61-62",
     "owners": [
      "Link"
     ]
    },
    {
     "name": "Link",
-    "lines": "63-114",
+    "lines": "64-119",
     "owners": [
      "Link"
     ]
@@ -13047,14 +13137,14 @@
    },
    {
     "name": "LogView",
-    "lines": "342-1049",
+    "lines": "342-1050",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "WrapGlyph",
-    "lines": "1051-1056",
+    "lines": "1052-1057",
     "owners": [
      "LogView"
     ]
@@ -13363,7 +13453,7 @@
   "messages.ts": [
    {
     "name": "useLocaleOf",
-    "lines": "13-17",
+    "lines": "14-18",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -13429,7 +13519,7 @@
    },
    {
     "name": "useMessages",
-    "lines": "19-24",
+    "lines": "20-25",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -13494,13 +13584,23 @@
    },
    {
     "name": "fallbackLang",
-    "lines": "26-32",
+    "lines": "27-33",
     "owners": [
      "Calendar",
      "DatePicker",
      "DateRangePicker",
+     "Link",
      "TimePicker",
      "TimeWheel"
+    ]
+   },
+   {
+    "name": "NoticeCtx",
+    "lines": "35-37",
+    "owners": [
+     "Citation",
+     "Link",
+     "SourceList"
     ]
    }
   ],
@@ -17404,10 +17504,13 @@
     "owners": [
      "ApprovalRequest",
      "Calendar",
+     "Citation",
      "Composer",
      "DatePicker",
      "DateRangePicker",
+     "Link",
      "QuestionRequest",
+     "SourceList",
      "StreamStatus",
      "TaskItem",
      "ThemeProvider",
@@ -17424,10 +17527,13 @@
     "owners": [
      "ApprovalRequest",
      "Calendar",
+     "Citation",
      "Composer",
      "DatePicker",
      "DateRangePicker",
+     "Link",
      "QuestionRequest",
+     "SourceList",
      "StreamStatus",
      "TaskItem",
      "Thinking",

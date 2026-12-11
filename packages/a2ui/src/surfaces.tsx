@@ -4,7 +4,7 @@ import { useContext, useEffect, useId, useMemo, useRef, useState, useSyncExterna
 import { A2uiSurface as Surface } from '@a2ui/react';
 import type { SurfaceModel } from '@a2ui/web_core';
 import { useLocale } from '@satin-glass/react';
-import { AgentLangContext, CardDepthContext, CONTENT, EnvContext, FieldScopeContext, GroundContext, newFieldScope, SurfaceIdContext, type Diagnostic, type Env, type Ground } from './components/shared';
+import { AgentLangContext, CardDepthContext, CONTENT, EnvContext, FieldScopeContext, GroundContext, newFieldScope, offsetOf, SurfaceIdContext, type Diagnostic, type Env, type Ground } from './components/shared';
 import { defaultAllowUrl, type AllowUrl } from './urls';
 import { wordLangFor, wordsFor, type A2uiWords } from './words';
 import type { A2uiSession } from './session';
@@ -128,11 +128,13 @@ export function A2uiSurface({ a2ui, surfaceId, fallbackFocus, lang, ground, clas
 
 /** For an app that owns its own `MessageProcessor` (made with `satinCatalogs()`) and draws its surfaces with
     `@a2ui/react`'s `A2uiSurface`: gives the Satin components their words, icons, URL policy and reports. */
-export function A2uiProvider({ locale, timeZone, words, icons, allowUrl, onReport, ground, children }: {
+export function A2uiProvider({ locale, timeZone, clockOffset, words, icons, allowUrl, onReport, ground, children }: {
   locale?: string;
   /** the IANA time zone an instant is shown in when its format names none (see useA2ui's `timeZone`); default the
       device's */
   timeZone?: string;
+  /** the agent's clock minus this device's, in ms (see useA2ui's `clockOffset`); default 0 */
+  clockOffset?: number;
   words?: Partial<A2uiWords>; icons?: Record<string, ReactNode>; allowUrl?: AllowUrl;
   onReport?: (d: Diagnostic) => void;
   /** where the app draws the surfaces inside it (see A2uiSurfaces' `ground`); a surface's own option comes first */
@@ -141,16 +143,17 @@ export function A2uiProvider({ locale, timeZone, words, icons, allowUrl, onRepor
 }) {
   const themeLocale = useLocale();
   const report = useRef(onReport); report.current = onReport;
+  const offset = offsetOf(clockOffset);
   const env = useMemo<Env>(() => {
     const iconsTold = new Set<string>();
     return {
-      locale: locale ?? themeLocale, words: wordsFor(locale ?? themeLocale, words), wordLang: wordLangFor(locale ?? themeLocale, words), timeZone, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
+      locale: locale ?? themeLocale, words: wordsFor(locale ?? themeLocale, words), wordLang: wordLangFor(locale ?? themeLocale, words), timeZone, clockOffset: offset, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
       warn: (d) => {
         if (d.code === 'missing-icon') { if (iconsTold.has(d.message)) return; iconsTold.add(d.message); }
         if (report.current) report.current(d); else console.warn('[@satin-glass/a2ui]', d.message);
       },
     };
-  }, [locale, themeLocale, timeZone, words, icons, allowUrl]);
+  }, [locale, themeLocale, timeZone, offset, words, icons, allowUrl]);
   const outer = useContext(GroundContext), g = ground ?? outer;
   return (
     <EnvContext.Provider value={env}>

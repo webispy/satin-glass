@@ -9,8 +9,9 @@ import type { AllowUrl } from '../urls';
 /** a local report about one component. `invalid-data`: data a Satin catalog component is bound to is not of the
     shape it takes (it keeps its last good drawing); `rows-cut`: a Satin Table drew only its first 5,000 rows;
     `refused-catalog`: an additional catalog was left out (its `create()` threw, or made a catalog of another ID or
-    protocol version than it declares) */
-export type Diagnostic = { code: 'label-conflict' | 'missing-icon' | 'untitled-modal' | 'refused-url' | 'refused-pattern' | 'invalid-data' | 'rows-cut' | 'refused-catalog'; surfaceId?: string; componentId: string; message: string };
+    protocol version than it declares); `unknown-ref`: a Satin CitedText cites a source ID its sources do not hold (the
+    marker is drawn as "[?]") */
+export type Diagnostic = { code: 'label-conflict' | 'missing-icon' | 'untitled-modal' | 'refused-url' | 'refused-pattern' | 'invalid-data' | 'rows-cut' | 'refused-catalog' | 'unknown-ref'; surfaceId?: string; componentId: string; message: string };
 export type Env = {
   /** the session's language: the built-in words, and the pickers' formats */
   locale: string;
@@ -19,11 +20,16 @@ export type Env = {
   wordLang: (key: keyof A2uiWords) => string;
   /** the time zone an instant is shown in when its own format names none; undefined for the device's */
   timeZone?: string;
+  /** the agent's clock minus this device's, in ms (0 when not given or not finite): a step's live clock counts from
+      the agent's `startedAt` by it */
+  clockOffset: number;
   icons: Record<string, ReactNode>;
   allowUrl: AllowUrl;
   warn: (d: Diagnostic) => void;
 };
 export const EnvContext = createContext<Env | null>(null);
+/** a clock offset as given: a finite number of ms, else 0 */
+export const offsetOf = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? n : 0);
 /** how many agent Cards enclose this point: the outermost is drawn as a surface card, any inside it with a hairline
     (design language §8: a surface on a surface does not lift again). A Modal's dialog starts again at 0. */
 export const CardDepthContext = createContext(0);

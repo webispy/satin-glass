@@ -354,8 +354,9 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   const words = useMessages(loc).logView;
   const nf = useMemo(() => new Intl.NumberFormat(loc), [loc]);
   const fmt = (x: number) => nf.format(x);
-  /* line numbers stay safe integers to the last line (a larger one could not be counted on by one) */
-  const first = Math.min(Number.MAX_SAFE_INTEGER - lines.length, Math.max(Number.MIN_SAFE_INTEGER, Math.floor(Number.isFinite(firstLine) ? firstLine : 1)));
+  /* line numbers stay safe integers to the last line (a larger one could not be counted on by one): the last may be
+     MAX_SAFE_INTEGER itself */
+  const first = Math.min(Number.MAX_SAFE_INTEGER - Math.max(0, lines.length - 1), Math.max(Number.MIN_SAFE_INTEGER, Math.floor(Number.isFinite(firstLine) ? firstLine : 1)));
   const n = lines.length, last = first + n - 1;
   const [wrap, setWrap] = useControllable(wrapProp, defaultWrap, onWrapChange);
   const titleId = useStableId('sg-log');
@@ -420,7 +421,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     if (preBase.current > f || f - preBase.current > Math.max(65536, lastA - f + 1)) { preBase.current = f; preDirty.current = f; preTo.current = f - 1; }
     const want = Math.min(Math.max(a, f), lastA + 1);
     if (preDirty.current < want || preTo.current < want - 1) {
-      const from = Math.max(preBase.current, Math.min(preDirty.current, preTo.current + 1)), size = lastA + 2 - preBase.current;
+      const from = Math.max(preBase.current, Math.min(preDirty.current, preTo.current + 1)), size = lastA - preBase.current + 2;
       if (pre.current.length < size) { const grown = new Float64Array(Math.max(size, pre.current.length * 2)); grown.set(pre.current.subarray(0, from - preBase.current + 1)); pre.current = grown; }
       const p = pre.current;
       for (let x = from; x <= lastA; x++) p[x - preBase.current + 1] = p[x - preBase.current] + heightOf(x);
