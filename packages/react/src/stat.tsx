@@ -18,8 +18,12 @@ export type StatProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** which way the change went (arrow, colour and the words read out); set it when `delta` is not a signed string
       or number */
   direction?: 'up' | 'down' | 'flat';
-  /** a rise is bad for this metric (costs, errors, churn) */
+  /** a rise is bad for this metric (costs, errors, churn); `deltaMeaning`, when set, comes first */
   invert?: boolean;
+  /** what a change means, which sets its colour: a rise is good, a fall is good, or neither (the change keeps the
+      label's colour). The arrow and the words read out still follow the direction, and no change is always neutral.
+      Default: from `invert` (a rise is good, or bad with `invert`) */
+  deltaMeaning?: 'increase-is-good' | 'decrease-is-good' | 'neutral';
   /** a note after the change, e.g. "vs last week" */
   hint?: ReactNode;
   /** recent values for the sparkline */
@@ -29,8 +33,9 @@ export type StatProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** skeletons in place of the value, the change and the sparkline, each as tall as what it stands for, and
       aria-busy; the label stays */
   loading?: boolean;
-  /** spoken words for the direction (default: Up / Down / No change, in Korean for a Korean locale) */
-  labels?: { up?: string; down?: string; flat?: string };
+  /** spoken words for the direction (default: Up / Down / No change, in Korean for a Korean locale); an element (a
+      span with its own `lang`, say) for words in another language than the text around them */
+  labels?: { up?: ReactNode; down?: ReactNode; flat?: ReactNode };
   className?: string; style?: CSSProperties;
 };
 
@@ -38,13 +43,15 @@ const Arrow = ({ d }: { d: 'up' | 'down' | 'flat' }) => (
   <svg viewBox="0 0 16 16" aria-hidden="true" className="sg-stat__arrow">{d === 'flat' ? <path d="M3 8h10" /> : d === 'up' ? <path d="M8 13V3.5M4 7.5l4-4 4 4" /> : <path d="M8 3v9.5M4 8.5l4 4 4-4" />}</svg>
 );
 
-export const Stat = /* @__PURE__ */ forwardRef<HTMLDivElement, StatProps>(function Stat({ label, value, delta, direction, invert, hint, trend, icon, loading, labels = {}, className, 'aria-busy': appBusy, ...rest }, ref) {
+export const Stat = /* @__PURE__ */ forwardRef<HTMLDivElement, StatProps>(function Stat({ label, value, delta, direction, invert, deltaMeaning, hint, trend, icon, loading, labels = {}, className, 'aria-busy': appBusy, ...rest }, ref) {
   const val = useRef<HTMLDivElement>(null);
   const first = useRef(true);
   const words = useMessages().stat;
   const text = typeof delta === 'string' || typeof delta === 'number' ? String(delta) : '';
   const dir = direction ?? (/^\s*[-−–]/.test(text) ? 'down' : /^\s*\+/.test(text) || (parseFloat(text) > 0) ? 'up' : 'flat');
-  const good = dir === 'flat' ? 'neutral' : (dir === 'up') !== !!invert ? 'good' : 'bad';
+  /* the meaning, when given, over invert; no change, or a change that means neither, is neutral */
+  const falls = deltaMeaning ? deltaMeaning === 'decrease-is-good' : !!invert;
+  const good = dir === 'flat' || deltaMeaning === 'neutral' ? 'neutral' : (dir === 'up') !== falls ? 'good' : 'bad';
   /* a new value settles in from below (content change: instant under reduced motion) */
   useIsoLayoutEffect(() => {
     if (first.current) { first.current = false; return; }

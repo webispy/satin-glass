@@ -128,8 +128,12 @@ export function A2uiSurface({ a2ui, surfaceId, fallbackFocus, lang, ground, clas
 
 /** For an app that owns its own `MessageProcessor` (made with `satinCatalogs()`) and draws its surfaces with
     `@a2ui/react`'s `A2uiSurface`: gives the Satin components their words, icons, URL policy and reports. */
-export function A2uiProvider({ locale, words, icons, allowUrl, onReport, ground, children }: {
-  locale?: string; words?: Partial<A2uiWords>; icons?: Record<string, ReactNode>; allowUrl?: AllowUrl;
+export function A2uiProvider({ locale, timeZone, words, icons, allowUrl, onReport, ground, children }: {
+  locale?: string;
+  /** the IANA time zone an instant is shown in when its format names none (see useA2ui's `timeZone`); default the
+      device's */
+  timeZone?: string;
+  words?: Partial<A2uiWords>; icons?: Record<string, ReactNode>; allowUrl?: AllowUrl;
   onReport?: (d: Diagnostic) => void;
   /** where the app draws the surfaces inside it (see A2uiSurfaces' `ground`); a surface's own option comes first */
   ground?: Ground;
@@ -140,13 +144,13 @@ export function A2uiProvider({ locale, words, icons, allowUrl, onReport, ground,
   const env = useMemo<Env>(() => {
     const iconsTold = new Set<string>();
     return {
-      locale: locale ?? themeLocale, words: wordsFor(locale ?? themeLocale, words), wordLang: wordLangFor(locale ?? themeLocale, words), icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
+      locale: locale ?? themeLocale, words: wordsFor(locale ?? themeLocale, words), wordLang: wordLangFor(locale ?? themeLocale, words), timeZone, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
       warn: (d) => {
         if (d.code === 'missing-icon') { if (iconsTold.has(d.message)) return; iconsTold.add(d.message); }
         if (report.current) report.current(d); else console.warn('[@satin-glass/a2ui]', d.message);
       },
     };
-  }, [locale, themeLocale, words, icons, allowUrl]);
+  }, [locale, themeLocale, timeZone, words, icons, allowUrl]);
   const outer = useContext(GroundContext), g = ground ?? outer;
   return (
     <EnvContext.Provider value={env}>

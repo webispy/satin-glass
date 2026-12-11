@@ -92,6 +92,9 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
   rowKey: (row: T) => string;
   /** names the table for assistive technology */
   'aria-label': string;
+  /** the ids of elements that describe the table, read after its name: set on the grid itself, not on the box that
+      scrolls around it */
+  'aria-describedby'?: string;
   /** the sorted column and direction, or null (controlled; use with `onSortChange`) */
   sort?: SortState;
   /** the starting sort when uncontrolled */
@@ -152,7 +155,7 @@ const INNER_TABBABLE = ['a[href]', 'button', 'input', 'select', 'textarea', '[ta
 
 
 export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
-  rows, columns: allColumns, hiddenColumns, rowKey, 'aria-label': label, sort, defaultSort = null, onSortChange, manualSort, selectable,
+  rows, columns: allColumns, hiddenColumns, rowKey, 'aria-label': label, 'aria-describedby': describedBy, sort, defaultSort = null, onSortChange, manualSort, selectable,
   selected, defaultSelected = [], onSelectedChange, pinnedRows = [], columnLines = 'none', density = 'regular', maxHeight, loading, empty,
   onRowClick, rowCount, rowState, locale: localeProp, copyable, labels = {}, className, style, onScroll: appScroll, onPointerDown: appPointerDown, ...rest
 }: DataTableProps<T>, ref: Ref<HTMLDivElement>) {
@@ -618,7 +621,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       /* the table's own scroll and fling bookkeeping always runs, followed by the app's handlers */
       onScroll={(e) => { onScroll?.(); appScroll?.(e); }} onPointerDown={(e) => { if (flinging) endFling(); appPointerDown?.(e); }} aria-busy={loading || undefined}>
       {selectable && cols.length > 0 && <span id={`${id}-sel`} hidden>{t.selectRow}</span>}
-      <table role="grid" aria-label={label} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={{ minWidth }} onKeyDown={onKey} onCopy={onCopy}
+      <table role="grid" aria-label={label} aria-describedby={describedBy} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={{ minWidth }} onKeyDown={onKey} onCopy={onCopy}
         onBlur={(e) => {
           /* focus left the grid (a click elsewhere, Tab away): the grid no longer holds it, and must not take it
              back when that cell scrolls out of the window later. A cell taken out of the document loses focus

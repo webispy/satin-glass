@@ -542,6 +542,12 @@ body { background: var(--sg-bg); }
 @media (max-width: 759.98px) { .a2ui-replay { grid-template-columns: minmax(0, 1fr); } }
 .a2ui-replay__surface { min-height: 120px; border-radius: var(--sg-radius-lg); }
 .a2ui-replay__side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* the Satin catalog's demo: the surface across the width (a table needs it), its logs under it, side by side where
+   they fit */
+.a2ui-satin { display: flex; flex-direction: column; gap: 16px; width: 100%; min-width: 0; }
+.a2ui-satin__logs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; width: 100%; align-items: start; }
+/* the catalog's ID in the guide, a URL with no space: it breaks anywhere rather than widen a phone's page */
+.a2ui-url { overflow-wrap: anywhere; }
 /* the examples gallery: a grid of live examples, one opened in a wide sheet */
 .a2ui-gallery { display: flex; flex-direction: column; gap: 16px; width: 100%; min-width: 0; }
 .a2ui-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }

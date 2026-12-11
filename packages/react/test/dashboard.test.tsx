@@ -175,6 +175,46 @@ describe('Stat / Tag / CardHeader', () => {
     rerender(<Stat label="비용" value="$1" delta="-4%" invert />);
     expect(container.querySelector('.sg-stat__delta')!.getAttribute('data-good')).toBe('good');
   });
+  it('deltaMeaning sets the colour over invert; the arrow and the words still follow the direction', () => {
+    const { container, rerender } = render(<Stat label="방문" value="1" delta={5} direction="up" deltaMeaning="increase-is-good" />);
+    const delta = () => container.querySelector('.sg-stat__delta')!;
+    const state = () => [delta().getAttribute('data-good'), delta().querySelector('.sg-visually-hidden')!.textContent!.trim(), delta().querySelector('path')!.getAttribute('d')];
+    const up = state()[2];
+    expect(state()).toEqual(['good', 'Up', up]);
+    /* the same mounted Stat: good, neutral, good again */
+    rerender(<Stat label="방문" value="1" delta={5} direction="up" deltaMeaning="neutral" />);
+    expect(state()).toEqual(['neutral', 'Up', up]);
+    rerender(<Stat label="방문" value="1" delta={5} direction="up" deltaMeaning="increase-is-good" />);
+    expect(state()).toEqual(['good', 'Up', up]);
+    /* over invert, both ways */
+    rerender(<Stat label="방문" value="1" delta={5} direction="up" invert deltaMeaning="increase-is-good" />);
+    expect(state()[0]).toBe('good');
+    rerender(<Stat label="방문" value="1" delta={5} direction="up" deltaMeaning="decrease-is-good" />);
+    expect(state()[0]).toBe('bad');
+    rerender(<Stat label="방문" value="1" delta={-5} direction="down" invert deltaMeaning="neutral" />);
+    expect(state()[0]).toBe('neutral');
+    rerender(<Stat label="방문" value="1" delta={-5} direction="down" deltaMeaning="decrease-is-good" />);
+    expect(state().slice(0, 2)).toEqual(['good', 'Down']);
+    /* no change is neutral whatever the meaning */
+    rerender(<Stat label="방문" value="1" delta={0} direction="flat" deltaMeaning="increase-is-good" />);
+    expect(state().slice(0, 2)).toEqual(['neutral', 'No change']);
+    /* left out: invert's colours, as before */
+    rerender(<Stat label="방문" value="1" delta={5} direction="up" />);
+    expect(state()[0]).toBe('good');
+    rerender(<Stat label="방문" value="1" delta={5} direction="up" invert />);
+    expect(state()[0]).toBe('bad');
+  });
+  it('the sparkline takes the change\'s colour, neutral included', () => {
+    const { container } = render(<Stat label="방문" value="1" delta={5} direction="up" deltaMeaning="neutral" trend={[1, 2, 3]} />);
+    const spark = container.querySelector('.sg-stat__spark')!.outerHTML;
+    expect(spark).toContain('--sg-accent');
+    expect(spark).not.toMatch(/--sg-(success|danger)/);
+  });
+  it('the direction words can be elements, with a language of their own', () => {
+    const { container } = render(<Stat label="Visits" value="1" delta="+5" labels={{ up: <span lang="ko">증가</span> }} />);
+    const word = container.querySelector('.sg-stat__delta .sg-visually-hidden [lang="ko"]')!;
+    expect(word.textContent).toBe('증가');
+  });
   it('loading shows a skeleton and is aria-busy', () => {
     const { container } = render(<Stat label="방문" value="1" loading />);
     expect(container.firstElementChild!.getAttribute('aria-busy')).toBe('true');
@@ -365,6 +405,12 @@ describe('DataTable', () => {
   ];
   function T(p: Partial<React.ComponentProps<typeof DataTable<R>>>) { return <DataTable<R> aria-label="서버" rows={rows} columns={cols} rowKey={(r) => r.id} {...p} />; }
   const names = () => [...document.querySelectorAll('tbody:last-of-type tr')].map((tr) => tr.querySelector('th')?.textContent);
+  it('aria-describedby describes the grid, not the box that scrolls around it', () => {
+    const { container } = render(<><p id="note">Scores of the last 7 days</p><T aria-describedby="note" /></>);
+    const grid = screen.getByRole('grid', { name: '서버', description: 'Scores of the last 7 days' });
+    expect(grid.tagName).toBe('TABLE');
+    expect(container.querySelector('.sg-table')!.hasAttribute('aria-describedby')).toBe(false);
+  });
   it("a reset of a form around the table leaves its selection and every tick as they are (the selection is the table's)", async () => {
     function S() { const [s, setS] = useState<string[]>([]); return <form><T selectable selected={s} onSelectedChange={setS} /></form>; }
     const { container } = render(<S />);

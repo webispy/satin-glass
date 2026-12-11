@@ -3,11 +3,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { A2uiSurfaces, useA2ui, type OutboundEnvelope } from '@satin-glass/a2ui';
-import { Button, Link, SegmentedControl, Stack, Text } from '@satin-glass/react';
-import { Demo, Page, Section } from '../shared';
+import { SATIN_CATALOG_V1_ID } from '@satin-glass/a2ui/satin';
+import { Button, Code, Link, SegmentedControl, Stack, Text } from '@satin-glass/react';
+import { Demo, Page, Section, Snippet } from '../shared';
 import { L, useT } from '../i18n';
 import { alertTurn, deleteSurface, type Copy, type Version } from '../a2ui/fixtures';
 import { Gallery } from '../a2ui/gallery';
+import { RefusedDemo, SatinDemo } from '../a2ui/satin';
 
 type T = ReturnType<typeof useT>;
 const copy = (t: T): Copy => ({
@@ -101,6 +103,47 @@ export function A2ui() {
             <Button size="sm" tone="danger" onClick={() => setDel((n) => n + 1)}>{t({ en: 'Delete surface in 3 s', ko: '3초 뒤 서피스 삭제' })}</Button>
           </Stack>
           <Replay version={version} copy={c} run={run} del={del} />
+        </Demo>
+      </Section>
+      <Section title={t({ en: 'The Satin catalog', ko: 'Satin 카탈로그' })} intro={<L
+        en="A2UI's basic catalog has no table, no list of facts and no single figure to watch. The Satin catalog v1 adds them, on protocol v1.0 only: Table (drawn with DataTable), Facts (KeyValueList) and Stat (Stat). It is opt-in: an app that does not add it never loads it, and its sessions do not offer it to the agent."
+        ko="A2UI 기본 카탈로그에는 표, 항목별 정보 목록, 눈여겨볼 지표 하나를 보여 줄 컴포넌트가 없습니다. Satin 카탈로그 v1은 프로토콜 v1.0에서만 이 셋을 더합니다. Table(DataTable로 표시), Facts(KeyValueList), Stat(Stat)입니다. 앱이 직접 추가해야 쓸 수 있습니다. 추가하지 않은 앱은 이 카탈로그를 불러오지 않고, 세션도 에이전트에 알리지 않습니다." />}>
+        <div className="guide">
+          <p><L en={<>Pass <Code>satinCatalogV1</Code> from <Code>@satin-glass/a2ui/satin</Code> in the <Code>additionalCatalogs</Code> option. The session registers it and lists its ID under 1.0 in <Code>capabilities()</Code>, which the app passes on to the agent. A component the agent sends names the catalog with <Code>"@catalogId"</Code>; the rest of the surface stays on the basic catalog.</>}
+            ko={<><Code>@satin-glass/a2ui/satin</Code>의 <Code>satinCatalogV1</Code>을 <Code>additionalCatalogs</Code> 옵션에 넘깁니다. 세션은 이 카탈로그를 등록하고, <Code>capabilities()</Code>의 1.0 항목에 ID를 넣습니다. 앱은 이 값을 에이전트에 전달합니다. 에이전트는 이 카탈로그의 컴포넌트에 <Code>"@catalogId"</Code>로 카탈로그를 지정하고, 서피스의 나머지는 기본 카탈로그를 그대로 씁니다.</>} /></p>
+          <Snippet lang="tsx">{`import {
+  A2uiSurfaces,
+  useA2ui,
+} from '@satin-glass/a2ui';
+import { satinCatalogV1 } from '@satin-glass/a2ui/satin';
+
+const catalogs = [satinCatalogV1];
+
+export function AgentScreen({ send }) {
+  const a2ui = useA2ui({
+    additionalCatalogs: catalogs,
+    onOutbound: send,
+  });
+  // tell the agent a2ui.capabilities();
+  // pass what it sends to a2ui.process()
+  return <A2uiSurfaces a2ui={a2ui} />;
+}`}</Snippet>
+          <p><L en={<>The catalog's ID is the URL its catalog document is served at, <Link className="a2ui-url" href={SATIN_CATALOG_V1_ID} external target="_blank" rel="noreferrer">{SATIN_CATALOG_V1_ID}</Link>; the package ships the same file as <Code>@satin-glass/a2ui/satin/v1/catalog.json</Code>, for an agent that reads it without React. Once released, v1 does not change: a change to what goes over the wire takes a new ID.</>}
+            ko={<>카탈로그 ID는 카탈로그 문서가 있는 URL인 <Link className="a2ui-url" href={SATIN_CATALOG_V1_ID} external target="_blank" rel="noreferrer">{SATIN_CATALOG_V1_ID}</Link>입니다. React 없이 이 문서를 읽는 에이전트를 위해 패키지에도 같은 파일이 <Code>@satin-glass/a2ui/satin/v1/catalog.json</Code>으로 들어 있습니다. v1은 릴리스된 뒤에는 바뀌지 않습니다. 주고받는 메시지의 형식이 바뀌면 새 ID를 씁니다.</>} /></p>
+          <p><L en={<>Below, an agent reports a week of orders (the data is invented): two figures, the late orders in a table bound to the data model, and one order's facts. A header sorts the table, with the pointer or with Enter or Space; the sort writes nothing back to the agent. Times are written in the session's time zone, which the <Code>timeZone</Code> option sets (left out, the device's): choose one and the order times move with it. The delivery slot stays in Lisbon time, because its format names its own zone, and that comes first.</>}
+            ko={<>아래에서는 에이전트가 한 주의 주문을 보고합니다(가상 데이터입니다). 지표 두 개, 데이터 모델에 바인딩한 지연 주문 표, 주문 하나의 정보 목록입니다. 표는 헤더를 포인터로 누르거나 Enter 또는 Space 키를 눌러 정렬합니다. 정렬해도 에이전트에는 아무것도 보내지 않습니다. 시각은 세션의 시간대로 표시하며, 세션 시간대는 <Code>timeZone</Code> 옵션으로 정합니다(정하지 않으면 기기의 시간대). 시간대를 고르면 주문 시각이 함께 바뀝니다. 배송 시작 시각은 형식에 시간대를 따로 지정해 두었으므로, 그 시간대가 우선해 리스본 시각으로 남습니다.</>} /></p>
+          <p><L en={<>‘Send a row of the wrong shape’ sends the orders again with one total written as text. Nothing is thrown: the table keeps its last good drawing, and the app is told once, through <Code>onReport</Code>.</>}
+            ko={<>‘형식이 틀린 행 보내기’를 누르면 합계 하나를 텍스트로 적은 주문 목록을 다시 보냅니다. 예외는 던지지 않습니다. 표는 마지막으로 올바르게 그린 모습을 유지하고, 앱은 <Code>onReport</Code>로 한 번 보고를 받습니다.</>} /></p>
+        </div>
+        <Demo col data-demo="a2ui-satin">
+          <SatinDemo />
+        </Demo>
+        <div className="guide">
+          <p><L en={<>A catalog the session cannot use is left out, and the app is told with the code <Code>refused-catalog</Code>: one whose <Code>create()</Code> throws, or makes a different ID or protocol version from the one it declares. Below, the Satin catalog is declared for v0.9.1 though it is made for v1.0. The session leaves it out and lists only the basic catalog under v0.9.1, so the agent never sends a component the screen cannot draw.</>}
+            ko={<>세션이 쓸 수 없는 카탈로그는 빼고, <Code>refused-catalog</Code> 코드로 앱에 알립니다. <Code>create()</Code>가 예외를 던지거나, 선언한 것과 다른 ID나 프로토콜 버전의 카탈로그를 만드는 경우입니다. 아래에서는 v1.0용으로 만든 Satin 카탈로그를 v0.9.1용으로 선언했습니다. 세션은 이 카탈로그를 빼고 v0.9.1 항목에는 기본 카탈로그만 넣으므로, 에이전트는 화면이 그릴 수 없는 컴포넌트를 보내지 않습니다.</>} /></p>
+        </div>
+        <Demo col data-demo="a2ui-satin-refused">
+          <RefusedDemo />
         </Demo>
       </Section>
       <Section title={t({ en: 'Examples from the A2UI project', ko: 'A2UI 프로젝트의 예제' })} intro={<L

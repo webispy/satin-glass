@@ -27,12 +27,24 @@
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "satin": ["./dist/satin.d.ts"],
+      "satin/v1/catalog.json": ["./dist/satin/v1/catalog.json"]
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./satin": {
+      "types": "./dist/satin.d.ts",
+      "import": "./dist/satin.js",
+      "default": "./dist/satin.js"
+    },
+    "./satin/v1/catalog.json": "./dist/satin/v1/catalog.json"
   },
   "files": [
     "dist",
@@ -64,6 +76,7 @@
     "jsdom": "31.0.1",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.12",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "ajv": "8.20.0"
   }
 }
