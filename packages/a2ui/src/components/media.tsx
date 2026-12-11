@@ -4,7 +4,7 @@
    neutral glyph, so an icon-only button stays visible, and is reported once. */
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { MediaViewer } from '@satin-glass/react';
-import { agentA11y, AgentLangContext, BODY_PAD, EdgeContext, grow, InButtonContext, InTriggerContext, useEnv, useHostSink, useSlot, type Rendered } from './shared';
+import { agentA11y, AgentLangContext, BODY_PAD, langAt, EdgeContext, grow, InButtonContext, InTriggerContext, useEnv, useHostSink, useSlot, type Rendered } from './shared';
 import { mediaUrl, type UrlUse } from '../urls';
 
 function useUrl(r: Rendered<unknown>, raw: unknown, use: Exclude<UrlUse, 'open'>) {
@@ -45,9 +45,14 @@ export function isCropped(box: { w: number; h: number }, natural: { w: number; h
     a dialog's trigger there is no second button: the press belongs to them. */
 function EdgeImage({ src, alt, edge, header, fit, pressable, onError }: { src: string; alt: string; edge: string; header: boolean; fit: CSSProperties['objectFit']; pressable: boolean; onError: () => void }) {
   const env = useEnv();
-  /* the viewer is portalled out of the surface: it is named in the session's words, and the photo's description
-     carries the agent's language itself (#425) */
+  /* the viewer is portalled out of the surface: it is named in the session's words, read in its name's language, even
+     if Close is in another (#451), and the photo's description carries the language it has in the surface: the
+     agent's, or else the page's, read from the button when the viewer opens and again after each render while open
+     (#425) */
   const agentLang = useContext(AgentLangContext);
+  const [pageLang, setPageLang] = useState<string>();
+  useLayoutEffect(() => { if (open) setPageLang(langAt(button.current)); });
+  const shell = env.wordLang('wholeImage'), photoLang = agentLang ?? pageLang;
   const img = useRef<HTMLImageElement>(null), button = useRef<HTMLButtonElement>(null);
   const [cropped, setCropped] = useState(false), [open, setOpen] = useState(false), [focused, setFocused] = useState(false);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -94,12 +99,12 @@ function EdgeImage({ src, alt, edge, header, fit, pressable, onError }: { src: s
         style={{ display: 'block', width: '100%', borderRadius: 0, background: 'var(--sg-fill)', objectFit: fit, ...height }} />
       {asButton && (
         <button ref={button} type="button" className="sg-focusable" aria-haspopup="dialog" aria-label={alt ? `${env.words.wholeImage}: ${alt}` : env.words.wholeImage}
-          onClick={() => setOpen(true)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+          onClick={() => { setPageLang(langAt(button.current)); setOpen(true); }} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           style={{ position: 'absolute', inset: 0, appearance: 'none', margin: 0, padding: 0, border: 0, background: 'transparent', color: 'inherit', font: 'inherit',
             cursor: typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches ? 'zoom-in' : undefined, outlineOffset: -3 }} />
       )}
       {pressable && (
-        <MediaViewer open={open} onClose={() => { setOpen(false); setHold(true); }} items={[{ src, alt, lang: agentLang, ...(size ? { width: size.w, height: size.h } : {}) }]} getOrigin={() => button.current}
+        <MediaViewer lang={shell} open={open} onClose={() => { setOpen(false); setHold(true); }} items={[{ src, alt, lang: photoLang !== shell ? photoLang : undefined, ...(size ? { width: size.w, height: size.h } : {}) }]} getOrigin={() => button.current}
           aria-label={env.words.wholeImage} labels={{ close: env.words.close }} />
       )}
     </div>

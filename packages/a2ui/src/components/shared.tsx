@@ -10,6 +10,8 @@ export type Env = {
   /** the session's language: the built-in words, and the pickers' formats */
   locale: string;
   words: A2uiWords;
+  /** the language each word is in (a built-in word can fall back to English) */
+  wordLang: (key: keyof A2uiWords) => string;
   icons: Record<string, ReactNode>;
   allowUrl: AllowUrl;
   warn: (d: Diagnostic) => void;
@@ -21,6 +23,21 @@ export const CardDepthContext = createContext(0);
 /** the language of the agent's content when it differs from the page's (the surfaces' `lang`): a dialog the agent opens
     is portalled out of the surface's region, so its title and content take it from here (#62) */
 export const AgentLangContext = createContext<string | undefined>(undefined);
+/** the language an element is read in where it stands: its nearest `lang`, else the document's ('' when none is
+    given). An overlay portalled out of the surface reads that language from its opener when it opens: what the agent
+    wrote keeps the language it had in the surface (#451) */
+export function langAt(el: Element | null | undefined): string {
+  /* up through shadow roots: a shadow host's language is inherited inside its shadow root */
+  for (let at = el; at; ) {
+    const tagged = at.closest('[lang]');
+    if (tagged) return tagged.getAttribute('lang')!;
+    const root = at.getRootNode();
+    /* a shadow root by its shape, not its class: one made in another window (an iframe) is not an instance of this
+       window's ShadowRoot */
+    at = root.nodeType === 11 && 'host' in root ? (root as ShadowRoot).host : null;
+  }
+  return el?.ownerDocument.documentElement.lang ?? (typeof document !== 'undefined' ? document.documentElement.lang : '');
+}
 /** where the app draws the surfaces: on the page (the outermost agent Card lifts as a surface card) or already on a
     surface of the app's own (every agent Card keeps to it, with a hairline). Set by A2uiProvider, read by the
     surfaces; undefined: not said */
