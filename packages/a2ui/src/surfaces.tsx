@@ -1,6 +1,6 @@
 /* Where an A2UI session's surfaces are drawn. Each sits in the app's tree, under the nearest ThemeProvider, so its
    controls and the dialogs they open follow the app's theme, language and settings. */
-import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type ReactNode, type RefObject } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type HTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
 import { A2uiSurface as Surface } from '@a2ui/react';
 import type { SurfaceModel } from '@a2ui/web_core';
 import { useLocale } from '@satin-glass/react';
@@ -66,6 +66,20 @@ function Drawn({ s, focus }: { s: SurfaceModel; focus: ReturnType<typeof useFocu
   );
 }
 
+/* a region is named in the session's words, read in their language, and holds the agent's content in the agent's
+   language (#454). The name is a hidden span that carries the words' language. Given a language for the agent, the
+   region carries the name's language and the content's goes on an inner wrapper with no layout box of its own
+   (`display: contents`); given none, the region and its content keep the page's. */
+function Region({ lang, env, box, children, ...rest }: { lang?: string; env: Env; box?: Ref<HTMLDivElement>; children: ReactNode } & HTMLAttributes<HTMLDivElement>) {
+  const named = useId();
+  return (
+    <div {...rest} ref={box} role="region" aria-labelledby={named} lang={lang ? env.wordLang('surface') : undefined}>
+      <span id={named} lang={env.wordLang('surface')} hidden>{env.words.surface}</span>
+      <div lang={lang} {...{ [CONTENT]: '' }} style={{ display: 'contents' }}><AgentLangContext.Provider value={lang}>{children}</AgentLangContext.Provider></div>
+    </div>
+  );
+}
+
 /** Every surface of a session, in the order they were created, in one region that takes the focus when the agent
     deletes the surface that held it. `lang` is the language of the agent's content, when it differs from the page's. */
 export function A2uiSurfaces({ a2ui, lang, ground, className, style }: {
@@ -83,10 +97,10 @@ export function A2uiSurfaces({ a2ui, lang, ground, className, style }: {
   const depth = useGround(ground);
   return (
     <EnvContext.Provider value={env}><CardDepthContext.Provider value={depth}>
-      <div ref={box} role="region" aria-label={env.words.surface} tabIndex={-1} lang={lang} {...{ [CONTENT]: '' }} className={className}
+      <Region box={box} lang={lang} env={env} tabIndex={-1} className={className}
         style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, outline: 'none', ...style }}>
-        <AgentLangContext.Provider value={lang}>{surfaces.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}</AgentLangContext.Provider>
-      </div>
+        {surfaces.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}
+      </Region>
     </CardDepthContext.Provider></EnvContext.Provider>
   );
 }
@@ -105,9 +119,9 @@ export function A2uiSurface({ a2ui, surfaceId, fallbackFocus, lang, ground, clas
   const depth = useGround(ground);
   return (
     <EnvContext.Provider value={env}><CardDepthContext.Provider value={depth}>
-      <div role="region" aria-label={env.words.surface} lang={lang} {...{ [CONTENT]: '' }} className={className} style={{ minWidth: 0, ...style }}>
-        <AgentLangContext.Provider value={lang}>{mine.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}</AgentLangContext.Provider>
-      </div>
+      <Region lang={lang} env={env} className={className} style={{ minWidth: 0, ...style }}>
+        {mine.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}
+      </Region>
     </CardDepthContext.Provider></EnvContext.Provider>
   );
 }

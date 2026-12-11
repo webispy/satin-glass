@@ -2,7 +2,7 @@
    policy; a refused one draws nothing and raises a diagnostic. Icons come from the app (`useA2ui({ icons })`): the
    library draws only a minimal set of glyphs of its own (design language §1); a name the app did not give draws a
    neutral glyph, so an icon-only button stays visible, and is reported once. */
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { MediaViewer } from '@satin-glass/react';
 import { agentA11y, AgentLangContext, BODY_PAD, langAt, EdgeContext, grow, InButtonContext, InTriggerContext, useEnv, useHostSink, useSlot, type Rendered } from './shared';
 import { mediaUrl, type UrlUse } from '../urls';
@@ -54,6 +54,10 @@ function EdgeImage({ src, alt, edge, header, fit, pressable, onError }: { src: s
   useLayoutEffect(() => { if (open) setPageLang(langAt(button.current)); });
   const shell = env.wordLang('wholeImage'), photoLang = agentLang ?? pageLang;
   const img = useRef<HTMLImageElement>(null), button = useRef<HTMLButtonElement>(null);
+  /* the button's name joins the session's words and the agent's description, each read in its own language: two
+     spans beside it, one for the words in their language and one for the description in the surface's (#454). With
+     no description (or only spaces), the button itself carries the words' language */
+  const named = useId(), described = alt.trim() !== '';
   const [cropped, setCropped] = useState(false), [open, setOpen] = useState(false), [focused, setFocused] = useState(false);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [width, setWidth] = useState(0);
@@ -98,11 +102,13 @@ function EdgeImage({ src, alt, edge, header, fit, pressable, onError }: { src: s
       <img ref={img} src={src} alt={alt} aria-hidden={asButton || undefined} loading="lazy" decoding="async" referrerPolicy="no-referrer" onLoad={measure} onError={onError}
         style={{ display: 'block', width: '100%', borderRadius: 0, background: 'var(--sg-fill)', objectFit: fit, ...height }} />
       {asButton && (
-        <button ref={button} type="button" className="sg-focusable" aria-haspopup="dialog" aria-label={alt ? `${env.words.wholeImage}: ${alt}` : env.words.wholeImage}
+        <button ref={button} type="button" className="sg-focusable" aria-haspopup="dialog" aria-labelledby={described ? `${named}-w ${named}-a` : `${named}-w`} lang={described ? undefined : shell}
           onClick={() => { setPageLang(langAt(button.current)); setOpen(true); }} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           style={{ position: 'absolute', inset: 0, appearance: 'none', margin: 0, padding: 0, border: 0, background: 'transparent', color: 'inherit', font: 'inherit',
             cursor: typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches ? 'zoom-in' : undefined, outlineOffset: -3 }} />
       )}
+      {asButton && <span id={`${named}-w`} lang={shell} hidden>{described ? `${env.words.wholeImage}:` : env.words.wholeImage}</span>}
+      {asButton && described && <span id={`${named}-a`} hidden>{alt}</span>}
       {pressable && (
         <MediaViewer lang={shell} open={open} onClose={() => { setOpen(false); setHold(true); }} items={[{ src, alt, lang: photoLang !== shell ? photoLang : undefined, referrerPolicy: 'no-referrer', ...(size ? { width: size.w, height: size.h } : {}) }]} getOrigin={() => button.current}
           aria-label={env.words.wholeImage} labels={{ close: env.words.close }} />
