@@ -110,6 +110,7 @@ export const fixtures: Record<string, (p: P) => ReactElement> = {
   Sidebar: (p) => h('Sidebar', { 'aria-label': 'Main', ...p }, h('SidebarItem', { href: '#/a' }, 'A')),
   SidebarItem: (p) => h('Sidebar', { 'aria-label': 'Main' }, h('SidebarItem', { href: '#/a', ...p }, 'A')),
   SidebarSection: (p) => h('Sidebar', { 'aria-label': 'Main' }, h('SidebarSection', { header: 'Group', ...p }, h('SidebarItem', { href: '#/a' }, 'A'))),
+  SplitView: (p) => h('SplitView', { side: 'Side', sideLabel: 'Details', ...p }, 'Main'),
   Skeleton: (p) => h('Skeleton', p),
   Slider: (p) => h('Slider', { 'aria-label': 'Volume', ...p }),
   SourceList: (p) => h('SourceList', { sources: [source], ...p }),

@@ -1,8 +1,8 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  Accordion, AppBar, Avatar, Breadcrumbs, Button, IconButton, Link, List, ListItem, MediaViewer, SearchField, Skeleton, Stack, Text, Timeline, TimelineItem, useToast,
+  Accordion, AppBar, Avatar, Breadcrumbs, Button, IconButton, Link, List, ListItem, MediaViewer, SearchField, SegmentedControl, Skeleton, Slider, SplitView, Stack, Switch, Text, Timeline, TimelineItem, useSplitView, useToast,
 } from '@satin-glass/react';
-import { AlertTriangle, CheckCircle2, ChevronLeft, Folder, Home, MessageSquare, Pencil, Plus, Share, Star, UserPlus } from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, ChevronLeft, Folder, Home, MessageSquare, Pencil, Plus, Share, Star, UserPlus } from 'lucide-react';
 import { Demo, Page, Photo, Section, Usage } from '../shared';
 import { L, useT } from '../i18n';
 import TimelineExample from '../examples/display-timeline';
@@ -11,6 +11,8 @@ import AccordionExample from '../examples/display-accordion';
 import accordionSrc from '../examples/display-accordion?raw';
 import MediaViewerExample from '../examples/display-media-viewer';
 import mediaViewerSrc from '../examples/display-media-viewer?raw';
+import SplitViewExample from '../examples/display-split-view';
+import splitViewSrc from '../examples/display-split-view?raw';
 
 function usePlaces() {
   const t = useT();
@@ -182,6 +184,13 @@ export function Display() {
         </Demo>
         <Usage example={MediaViewerExample} code={mediaViewerSrc} />
       </Section>
+      <Section id="split-view" refs={['SplitView']} title={t({ en: 'Split view', ko: '분할 뷰' })} intro={<L
+        en="A main pane and a side pane: split where the split view's own width allows (900 px by default), and below that the main pane alone, the side pane opening in a sheet from the bottom when the app's own button opens it. The side pane goes at the start, the end, above or below; the panes share one surface (attached) or are two rounded panels; with resizable, a handle between them sets the side pane's size by dragging or with the arrow keys. A pane can hold another split view. Here the breakpoint is 640 px, set by the breakpoint option: drag the slider to change the width of the box."
+        ko="메인 패널과 사이드 패널입니다. 분할 뷰 자체의 너비가 충분하면(기본 900px) 나뉘어 놓이고, 그보다 좁으면 메인 패널만 보이고, 앱의 버튼을 누르면 사이드 패널이 아래에서 시트로 열립니다. 사이드 패널은 시작, 끝, 위, 아래에 둘 수 있고, 두 패널은 한 표면을 나눠 쓰거나(붙은 패널) 둥근 패널 두 개로 놓입니다. resizable을 켜면 사이에 손잡이가 생겨, 드래그하거나 방향키로 사이드 패널의 크기를 조절합니다. 패널 안에 분할 뷰를 또 넣을 수도 있습니다. 여기서는 breakpoint 옵션으로 기준을 640px로 정했으니, 슬라이더로 상자의 너비를 바꿔 보세요." />}>
+        <SplitViewDemo />
+        <NestedSplitDemo />
+        <Usage example={SplitViewExample} code={splitViewSrc} />
+      </Section>
       <MediaViewer open={viewer !== null} onClose={() => setViewer(null)} index={at} onIndexChange={setAt}
         aria-label={t({ en: 'Photo viewer', ko: '사진 보기' })} labels={{ close: t({ en: 'Close', ko: '닫기' }), previous: t({ en: 'Previous photo', ko: '이전 사진' }), next: t({ en: 'Next photo', ko: '다음 사진' }) }}
         getOrigin={(i) => thumbs.current[i]}
@@ -261,3 +270,91 @@ function Log({ entries, start, label }: { entries: LogEntry[]; start: number; la
 }
 function EventLog() { const t = useT(); return <Log entries={useActivity()} start={4} label={t({ en: 'Document activity', ko: '문서 활동' })} />; }
 function DeployLog() { const t = useT(); return <Log entries={useDeploys()} start={3} label={t({ en: 'Deploy log', ko: '배포 기록' })} />; }
+
+/* the chat's header: the process button shows only while the side pane is not beside it */
+/* a pane's scroll area: in a rounded panel it stops short of the corners it meets, so they do not cut its scrollbar
+   (4 px at the sides, 6 px at a rounded end: design-language §9, #242); `top` when nothing sits above it */
+function PaneScroll({ rim, top, children, style }: { rim: boolean; top?: boolean; children: ReactNode; style?: CSSProperties }) {
+  return <div style={{ flex: 1, minHeight: 0, overflow: 'auto', margin: rim ? `${top ? 6 : 0}px 4px 6px` : 0, ...style }}>{children}</div>;
+}
+/* the chat's header: the process button shows only while the side pane is not beside it. Inside a nested split the
+   SplitView to open is the outer one, read above the inner split and passed in */
+function ChatHeader({ split, show }: { split?: { narrow: boolean; setOpen: (o: boolean) => void }; show?: string }) {
+  const t = useT(), near = useSplitView(), { narrow, setOpen } = split ?? near;
+  return (
+    <AppBar attached level={3} title={t({ en: 'Garden assistant', ko: '텃밭 어시스턴트' })} style={{ position: 'relative' }}
+      trailing={narrow ? <Button size="sm" variant="tinted" startIcon={<Activity />} aria-haspopup="dialog" onClick={() => setOpen(true)}>{show ?? t({ en: 'Show process', ko: '진행 과정 보기' })}</Button> : undefined} />
+  );
+}
+type Placement = 'start' | 'end' | 'top' | 'bottom';
+function SplitViewDemo() {
+  const t = useT();
+  const [width, setWidth] = useState(860);
+  const [variant, setVariant] = useState<'attached' | 'panels'>('panels');
+  const [placement, setPlacement] = useState<Placement>('end');
+  const [resizable, setResizable] = useState(true);
+  const stacked = placement === 'top' || placement === 'bottom';
+  const steps = [
+    t({ en: 'Read the plot plan', ko: '텃밭 배치도 읽기' }), t({ en: 'Checked this week’s weather', ko: '이번 주 날씨 확인' }),
+    t({ en: 'Compared watering schedules', ko: '물 주기 일정 비교' }), t({ en: 'Drafted the reply', ko: '답변 작성' }),
+  ];
+  return (
+    <Demo col style={{ padding: 16, gap: 12, alignItems: 'stretch' }} data-demo="split-view">
+      <Stack direction="row" gap={12} align="center" style={{ flexWrap: 'wrap' }}>
+        <SegmentedControl size="sm" aria-label={t({ en: 'Look', ko: '모양' })} value={variant} onChange={setVariant} options={[
+          { value: 'attached', label: t({ en: 'Attached', ko: '붙은 패널' }) }, { value: 'panels', label: t({ en: 'Panels', ko: '둥근 패널' }) }]} />
+        <SegmentedControl size="sm" aria-label={t({ en: 'Side pane', ko: '사이드 패널' })} value={placement} onChange={setPlacement} options={[
+          { value: 'start', label: t({ en: 'Start', ko: '시작' }) }, { value: 'end', label: t({ en: 'End', ko: '끝' }) },
+          { value: 'top', label: t({ en: 'Top', ko: '위' }) }, { value: 'bottom', label: t({ en: 'Bottom', ko: '아래' }) }]} />
+        <label className="label-row" style={{ gap: 8 }}><Text variant="subhead">{t({ en: 'Resizable', ko: '크기 조절' })}</Text><Switch checked={resizable} onChange={setResizable} /></label>
+      </Stack>
+      <Stack direction="row" gap={12} align="center">
+        <Text variant="subhead" style={{ flex: 'none' }}>{t({ en: 'Width', ko: '너비' })}</Text>
+        <Slider aria-label={t({ en: 'Width of the box', ko: '상자의 너비' })} min={320} max={900} step={10} value={width} onChange={setWidth} format={(v) => `${v}px`} style={{ flex: 1 }} />
+      </Stack>
+      <div style={{ maxWidth: '100%', width, height: stacked ? 440 : 320, border: '1px solid var(--sg-separator)', borderRadius: 12, overflow: 'hidden', background: 'var(--sg-bg-grouped)', padding: variant === 'panels' ? 12 : 0 }}>
+        <SplitView variant={variant} sidePlacement={placement} resizable={resizable} breakpoint={640} sideSize={stacked ? 180 : 280} style={{ height: '100%' }}
+          sideLabel={t({ en: 'Process', ko: '진행 과정' })} side={
+            <PaneScroll rim={variant === 'panels'} top><List plain density="compact">{steps.map((s, i) => <ListItem key={i} leading={<CheckCircle2 />} plainLeading title={s} />)}</List></PaneScroll>
+          }>
+          <ChatHeader />
+          <PaneScroll rim={variant === 'panels'} style={{ padding: 16 }}>
+            <Text>{t({ en: 'Water the tomatoes in the morning, and the lettuce every other day while it stays dry.', ko: '토마토는 아침에 물을 주고, 상추는 건조한 동안 이틀에 한 번 주세요.' })}</Text>
+          </PaneScroll>
+        </SplitView>
+      </div>
+    </Demo>
+  );
+}
+
+/* a split split again: the chat above a log, with the process beside both */
+function NestedSplitDemo() {
+  const t = useT();
+  return (
+    <Demo col style={{ padding: 16, gap: 8, alignItems: 'stretch' }} data-demo="split-view-nested">
+      <Text variant="footnote" tone="secondary">{t({ en: 'Nested: a split inside a pane; each handle resizes its own split', ko: '중첩: 패널 안의 분할. 손잡이마다 해당 분할의 크기를 조절합니다.' })}</Text>
+      <div style={{ height: 460, border: '1px solid var(--sg-separator)', borderRadius: 12, overflow: 'hidden', background: 'var(--sg-bg-grouped)', padding: 12 }}>
+        <SplitView variant="panels" resizable breakpoint={640} sideSize={260} style={{ height: '100%' }} sideLabel={t({ en: 'Plan', ko: '계획' })} side={
+          <PaneScroll rim top><List plain density="compact">{[t({ en: 'Read the plot plan', ko: '텃밭 배치도 읽기' }), t({ en: 'Checked the weather', ko: '날씨 확인' }), t({ en: 'Drafted the reply', ko: '답변 작성' })].map((s, i) => <ListItem key={i} leading={<CheckCircle2 />} plainLeading title={s} />)}</List></PaneScroll>
+        }>
+          <ChatAndLog />
+        </SplitView>
+      </div>
+    </Demo>
+  );
+}
+/* the inner split, under the outer one: its header opens the outer split's process sheet */
+function ChatAndLog() {
+  const t = useT(), outer = useSplitView();
+  const lines = ['$ garden plan --week 50', 'read plot.yaml (12 beds)', 'fetched forecast: 3 dry days', 'watering: tomatoes daily, lettuce every 2 days', 'done in 1.4 s'];
+  return (
+    <SplitView variant="panels" resizable breakpoint={0} sidePlacement="bottom" sideSize={150} sideLabel={t({ en: 'Log', ko: '로그' })} side={
+      <PaneScroll rim top><pre lang="en" style={{ margin: 0, padding: 8, font: '12px/1.6 var(--sg-font-mono, monospace)', color: 'var(--sg-label-secondary)' }}>{lines.join('\n')}</pre></PaneScroll>
+    }>
+      <ChatHeader split={outer} show={t({ en: 'Show plan', ko: '계획 보기' })} />
+      <PaneScroll rim style={{ padding: 16 }}>
+        <Text>{t({ en: 'Water the tomatoes in the morning, and the lettuce every other day while it stays dry.', ko: '토마토는 아침에 물을 주고, 상추는 건조한 동안 이틀에 한 번 주세요.' })}</Text>
+      </PaneScroll>
+    </SplitView>
+  );
+}

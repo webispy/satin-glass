@@ -520,6 +520,9 @@
  "Spinner": {
   "target": "svg.sg-spinner"
  },
+ "SplitView": {
+  "target": "div.sg-splitview"
+ },
  "Stack": {
   "target": "div.sg-stack"
  },

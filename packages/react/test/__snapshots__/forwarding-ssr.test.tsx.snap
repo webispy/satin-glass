@@ -408,6 +408,10 @@ exports[`markup without extra props > Spinner: client, React 19 1`] = `"<div><sv
 
 exports[`markup without extra props > Spinner: server, React 19 1`] = `"<svg aria-label="Loading" class="sg-spinner" role="progressbar" style="--_s:20px" viewBox="0 0 24 24"><circle class="sg-spinner__track" cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="9" stroke-dasharray="18 100"></circle></svg>"`;
 
+exports[`markup without extra props > SplitView: client, React 19 1`] = `"<div><div class="sg-splitview" data-narrow="true" data-side="end" data-variant="attached" style="--_side-s: 360px; --_side-max: 50%;"><div class="sg-splitview__main" tabindex="-1">Main</div></div></div>"`;
+
+exports[`markup without extra props > SplitView: server, React 19 1`] = `"<div class="sg-splitview" data-side="end" data-variant="attached" style="--_side-s:360px;--_side-max:50%"><div class="sg-splitview__main" tabindex="-1">Main</div><aside aria-label="Details" class="sg-splitview__side" id="«id»" tabindex="-1">Side</aside></div>"`;
+
 exports[`markup without extra props > Stack: client, React 19 1`] = `"<div><div class="sg-stack">A</div></div>"`;
 
 exports[`markup without extra props > Stack: server, React 19 1`] = `"<div class="sg-stack">A</div>"`;

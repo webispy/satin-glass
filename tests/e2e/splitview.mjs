@@ -1,0 +1,285 @@
+// SplitView (#418) on the docs' layout page, case by case: each look (attached, panels) at each placement (start, end,
+// top, bottom) puts the side pane on its side at its size, the panels 12 px apart with the card's corner, the hairline
+// on the right edge; the handle sits in the gap (on the hairline when attached), is a separator named after its pane
+// with its value and range, keeps a 24 px target, and its capsule shows at 3:1 or more in all four themes; a drag
+// along the split resizes by the distance dragged (a move across it does not), the arrows step 16 px; below the
+// breakpoint (the SplitView's own width, a fraction counted) the side pane leaves, the app's button opens it in a
+// sheet titled by its label with a Close button, and growing past it closes the sheet and moves the focus to the side
+// pane; a phone opens the sheet over the page; right to left mirrors the sides, the arrows and the drag; a nested
+// split's handles each size their own split, the outer pane holding it draws no panel of its own, and a narrow outer
+// split opens its sheet from a button inside the inner one; forced colours draw the panels' edges.
+// usage: node tests/e2e/splitview.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
+// covers: layout   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
+// components: SplitView, useSplitView   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+import * as pw from './pw.mjs';
+const engine = process.env.BROWSER || 'chromium';
+const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
+let failed = 0;
+const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+const errors = [];
+const DEMO = '[data-demo="split-view"]', NESTED = '[data-demo="split-view-nested"]';
+const open = async (q = 'lang=ko', opts = {}) => {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 }, ...opts });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(`${pw.GALLERY}/?${q}#/display/split-view`);
+  await p.locator(DEMO).waitFor();
+  await p.locator(DEMO).scrollIntoViewIfNeeded();
+  await p.waitForTimeout(300);
+  return p;
+};
+const pick = async (p, name) => { await p.locator(DEMO).getByRole('radio', { name, exact: true }).click(); await p.waitForTimeout(150); };
+/* the demo's geometry: the panes, the gap, the handle and its capsule */
+const geo = (p, sel = DEMO) => p.evaluate((sel) => {
+  const s = document.querySelector(`${sel} .sg-splitview`), r = (e) => e && e.getBoundingClientRect();
+  const main = r(s.querySelector(':scope > .sg-splitview__main')), side = r(s.querySelector(':scope > .sg-splitview__side'));
+  const h = s.querySelector(':scope > [role="separator"]'), hr = r(h);
+  const pill = h && getComputedStyle(h, '::before'), hit = h && getComputedStyle(h, '::after');
+  const cs = getComputedStyle(s.querySelector(':scope > .sg-splitview__side') ?? s);
+  return {
+    variant: s.dataset.variant, side: s.dataset.side, narrow: s.hasAttribute('data-narrow'), main, sideBox: side, handle: hr,
+    name: h?.getAttribute('aria-label'), orient: h?.getAttribute('aria-orientation'),
+    aria: h && [h.getAttribute('aria-valuenow'), h.getAttribute('aria-valuemin'), h.getAttribute('aria-valuemax')].map(Number),
+    pill: pill && { w: parseFloat(pill.width), h: parseFloat(pill.height), bg: pill.backgroundColor },
+    hit: hit && { l: parseFloat(hit.left), r: parseFloat(hit.right), t: parseFloat(hit.top), b: parseFloat(hit.bottom) },
+    radius: cs.borderTopLeftRadius, borders: [cs.borderLeftWidth, cs.borderRightWidth, cs.borderTopWidth, cs.borderBottomWidth].map(parseFloat),
+  };
+}, sel);
+const near = (a, b, t = 1.01) => Math.abs(a - b) <= t;
+
+/* ---- every look at every placement */
+{
+  const p = await open();
+  for (const look of ['붙은 패널', '둥근 패널']) {
+    await pick(p, look);
+    for (const [place, side] of [['시작', 'start'], ['끝', 'end'], ['위', 'top'], ['아래', 'bottom']]) {
+      await pick(p, place);
+      const g = await geo(p), panels = g.variant === 'panels', stacked = side === 'top' || side === 'bottom';
+      const where = `${g.variant} ${side}`;
+      const gap = panels ? 12 : 0;
+      /* the side pane on its side of the main pane, the gap between them */
+      const placed = side === 'start' ? near(g.sideBox.right + gap, g.main.left) : side === 'end' ? near(g.main.right + gap, g.sideBox.left)
+        : side === 'top' ? near(g.sideBox.bottom + gap, g.main.top) : near(g.main.bottom + gap, g.sideBox.top);
+      ok(`${where}: the side pane sits on its side, ${gap} px from the main pane`, placed, JSON.stringify({ main: g.main, side: g.sideBox }));
+      ok(`${where}: at its size (280 beside, 180 above or below)`, near(stacked ? g.sideBox.height : g.sideBox.width, stacked ? 180 : 280), JSON.stringify(g.sideBox));
+      /* the look */
+      if (panels) ok(`${where}: panels have the card's corner and no hairline`, g.radius === '16px' && g.borders.every((w) => w === 0), `${g.radius} ${g.borders}`);
+      else {
+        const want = { start: [0, 1, 0, 0], end: [1, 0, 0, 0], top: [0, 0, 0, 1], bottom: [0, 0, 1, 0] }[side];
+        ok(`${where}: one hairline, towards the main pane`, JSON.stringify(g.borders) === JSON.stringify(want), JSON.stringify(g.borders));
+      }
+      /* the handle: between the panes, named, across the split, with a 24 px target and its value */
+      const mid = stacked ? (g.handle.top + g.handle.bottom) / 2 : (g.handle.left + g.handle.right) / 2;
+      const seam = side === 'start' ? (g.sideBox.right + g.main.left) / 2 : side === 'end' ? (g.main.right + g.sideBox.left) / 2
+        : side === 'top' ? (g.sideBox.bottom + g.main.top) / 2 : (g.main.bottom + g.sideBox.top) / 2;
+      ok(`${where}: the handle sits in the middle of the seam`, near(mid, seam), `${mid} vs ${seam}`);
+      ok(`${where}: a separator named after its pane, across the split`, g.name === '진행 과정 크기 조절' && g.orient === (stacked ? 'horizontal' : 'vertical'), `${g.name} ${g.orient}`);
+      const target = stacked ? g.handle.height - g.hit.t - g.hit.b : g.handle.width - g.hit.l - g.hit.r;
+      ok(`${where}: a 24 px target across the split`, target >= 24, String(target));
+      ok(`${where}: its value is the pane's size, within its range`, near(g.aria[0], stacked ? g.sideBox.height : g.sideBox.width) && g.aria[0] >= g.aria[1] && g.aria[0] <= g.aria[2], JSON.stringify(g.aria));
+      /* the pane before the seam keeps its edge: 1 px inside it, where its scrollbar would be, is not the handle */
+      const hit = await p.evaluate(([sel, stacked, side]) => {
+        const s = document.querySelector(`${sel} .sg-splitview`), h = s.querySelector(':scope > [role="separator"]').getBoundingClientRect();
+        const before = (side === 'start' || side === 'top' ? s.querySelector(':scope > .sg-splitview__side') : s.querySelector(':scope > .sg-splitview__main')).getBoundingClientRect();
+        const pt = stacked ? [h.left + h.width / 2, before.bottom - 1] : [before.right - 1, h.top + h.height / 2];
+        const at = document.elementFromPoint(...pt), inTarget = stacked ? [h.left + h.width / 2 + 30, h.bottom + 10] : [h.right + 10, h.top + h.height / 2];
+        return { before: at?.closest('[role="separator"]') === null, after: document.elementFromPoint(...inTarget)?.getAttribute('role') === 'separator' };
+      }, [DEMO, stacked, side]);
+      ok(`${where}: the target leaves the edge of the pane before the seam alone and reaches into the one after`, hit.before && hit.after, JSON.stringify(hit));
+    }
+  }
+  await p.context().close();
+}
+
+/* ---- dragging and the keys, beside and stacked */
+for (const [place, side] of [['끝', 'end'], ['시작', 'start'], ['아래', 'bottom'], ['위', 'top']]) {
+  const p = await open();
+  await pick(p, place);
+  const stacked = side === 'top' || side === 'bottom';
+  const before = await geo(p), size = (g) => stacked ? g.sideBox.height : g.sideBox.width;
+  const h = p.locator(`${DEMO} [role="separator"]`), hb = await h.boundingBox();
+  const cx = hb.x + hb.width / 2, cy = hb.y + hb.height / 2;
+  /* towards the main pane by 40 px grows the side pane by 40 */
+  const toMain = { start: [40, 0], end: [-40, 0], top: [0, 40], bottom: [0, -40] }[side];
+  await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + toMain[0], cy + toMain[1], { steps: 6 }); await p.mouse.up();
+  const dragged = await geo(p);
+  ok(`${side}: a drag of 40 px towards the main pane grows the side pane by 40`, near(size(dragged) - size(before), 40, 1.5), `${size(before)} → ${size(dragged)}`);
+  const resizing = await p.locator(`${DEMO} .sg-splitview`).getAttribute('data-resizing');
+  ok(`${side}: the resizing mark is gone after the release`, resizing === null);
+  /* a move across the split does nothing */
+  const hb2 = await h.boundingBox(), ax = hb2.x + hb2.width / 2, ay = hb2.y + hb2.height / 2;
+  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax + (stacked ? 60 : 1), ay + (stacked ? 1 : 60), { steps: 6 }); await p.mouse.up();
+  ok(`${side}: a move along the seam does not resize`, near(size(await geo(p)), size(dragged)));
+  /* the arrow towards the main pane: +16; Home and End: the range */
+  await h.focus();
+  await p.keyboard.press(stacked ? (side === 'top' ? 'ArrowDown' : 'ArrowUp') : side === 'start' ? 'ArrowRight' : 'ArrowLeft');
+  const keyed = await geo(p);
+  ok(`${side}: an arrow towards the main pane grows it by 16`, near(size(keyed) - size(dragged), 16, 1.5), `${size(dragged)} → ${size(keyed)}`);
+  await p.keyboard.press('End');
+  const end = await geo(p);
+  ok(`${side}: End leaves the main pane its minimum`, near(size(end), end.aria[2]) && near(stacked ? end.main.height : end.main.width, stacked ? 160 : 320, 1.5), JSON.stringify({ size: size(end), aria: end.aria, main: end.main }));
+  await p.keyboard.press('Home');
+  ok(`${side}: Home gives the side pane its minimum`, near(size(await geo(p)), stacked ? 120 : 240));
+  await p.context().close();
+}
+
+/* ---- the capsule shows at 3:1 or more, in all four themes, against what is around it */
+{
+  for (const mode of ['light', 'dark', 'light&hc=1', 'dark&hc=1']) {
+    const p = await open(`lang=ko&mode=${mode}`);
+    for (const look of ['붙은 패널', '둥근 패널']) {
+      await pick(p, look);
+      const c = await p.evaluate((sel) => {
+        const s = document.querySelector(`${sel} .sg-splitview`), h = s.querySelector('[role="separator"]');
+        const parse = (v) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#000'; c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; };
+        const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+        /* what lies behind: the side pane's surface when attached, the page in the gap between panels */
+        const behind = s.dataset.variant === 'panels' ? getComputedStyle(s.parentElement).backgroundColor : getComputedStyle(s.querySelector('.sg-splitview__side')).backgroundColor;
+        const pill = parse(getComputedStyle(h, '::before').backgroundColor), bg = parse(behind);
+        /* the capsule's colour over the background, as drawn */
+        const a = pill[3] / 255, mixed = [0, 1, 2].map((i) => pill[i] * a + bg[i] * (1 - a));
+        const [l1, l2] = [lum(mixed), lum(bg)].sort((x, y) => y - x);
+        return (l1 + 0.05) / (l2 + 0.05);
+      }, DEMO);
+      ok(`${mode} ${look}: the capsule shows at 3:1 or more`, c >= 3, c.toFixed(2));
+    }
+    await p.context().close();
+  }
+}
+
+/* ---- the breakpoint: the SplitView's own width; the sheet; growing past it with the sheet open */
+{
+  const p = await open();
+  const setBox = (w) => p.evaluate(([sel, w]) => { document.querySelector(`${sel} .sg-splitview`).parentElement.style.width = `${w}px`; }, [DEMO, w]);
+  /* panels: a 1 px border and 12 px padding around the SplitView */
+  await setBox(640 + 26); await p.waitForTimeout(150);
+  ok('at exactly the breakpoint the panes are split', !(await geo(p)).narrow);
+  await setBox(640 + 26 - 0.5); await p.waitForTimeout(150);
+  const g = await geo(p);
+  ok('half a pixel below it, the side pane leaves and the app’s button shows', g.narrow && !g.sideBox && await p.locator(DEMO).getByRole('button', { name: '진행 과정 보기' }).isVisible());
+  await p.locator(DEMO).getByRole('button', { name: '진행 과정 보기' }).click();
+  const sheet = p.getByRole('dialog', { name: '진행 과정' });
+  await sheet.waitFor(); await p.waitForTimeout(500);
+  ok('the button opens the side pane in a sheet titled by its label, with a Close button', await sheet.getByRole('button', { name: '닫기' }).isVisible() && /텃밭 배치도 읽기/.test(await sheet.textContent()));
+  await sheet.getByRole('button', { name: '닫기' }).focus();
+  await setBox(860); await p.waitForTimeout(600);
+  const back = await geo(p);
+  const focus = await p.evaluate(() => document.activeElement?.tagName + ' ' + document.activeElement?.getAttribute('aria-label'));
+  ok('growing past it closes the sheet and moves the focus to the side pane', !back.narrow && (await p.getByRole('dialog').count()) === 0 && focus === 'ASIDE 진행 과정', focus);
+  await setBox(500); await p.waitForTimeout(400);
+  ok('and narrowing again does not open it by itself', (await p.getByRole('dialog').count()) === 0);
+  await p.context().close();
+}
+
+/* ---- a phone: the sheet over the page */
+{
+  const p = await open('lang=ko', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  ok('390 px: the panes are not split', (await geo(p)).narrow);
+  await p.locator(DEMO).getByRole('button', { name: '진행 과정 보기' }).tap();
+  const sheet = p.getByRole('dialog', { name: '진행 과정' });
+  await sheet.waitFor(); await p.waitForTimeout(700);
+  const r = await sheet.boundingBox();
+  ok('390 px: the sheet spans the screen from the bottom', r && near(r.x, 8, 9) && r.width > 360 && near(r.y + r.height, 844, 12), JSON.stringify(r));
+  await p.context().close();
+}
+
+/* ---- right to left: the sides, the arrows and the drag mirror */
+{
+  const p = await open();
+  await p.evaluate((sel) => { document.querySelector(`${sel} .sg-splitview`).parentElement.setAttribute('dir', 'rtl'); }, DEMO);
+  await p.waitForTimeout(150);
+  const g = await geo(p);
+  ok('rtl: the side pane at the end is on the left', near(g.sideBox.right + 12, g.main.left), JSON.stringify({ side: g.sideBox, main: g.main }));
+  const h = p.locator(`${DEMO} [role="separator"]`);
+  await h.focus(); await p.keyboard.press('ArrowRight');
+  const keyed = await geo(p);
+  ok('rtl: ArrowRight (towards the main pane) grows it', near(keyed.sideBox.width - g.sideBox.width, 16, 1.5), `${g.sideBox.width} → ${keyed.sideBox.width}`);
+  const hb = await h.boundingBox(), cx = hb.x + hb.width / 2, cy = hb.y + hb.height / 2;
+  await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + 30, cy, { steps: 5 }); await p.mouse.up();
+  ok('rtl: a drag to the right grows it', near((await geo(p)).sideBox.width - keyed.sideBox.width, 30, 1.5));
+  await p.context().close();
+}
+
+/* ---- a press without dragging steps the pane; a crossing from the keyboard shows the focus it moves */
+{
+  const p = await open();
+  const h = p.locator(`${DEMO} [role="separator"]`);
+  const sizes = [];
+  for (let i = 0; i < 3; i++) { await h.click(); await p.waitForTimeout(100); sizes.push(Math.round((await geo(p)).sideBox.width)); }
+  const g = await geo(p);
+  ok('a press steps through the largest, the smallest and the app’s size', sizes[0] === g.aria[2] && sizes[1] === g.aria[1] && sizes[2] === 280, JSON.stringify([sizes, g.aria]));
+  await h.focus(); await p.keyboard.press('ArrowLeft');
+  await p.evaluate((sel) => { document.querySelector(`${sel} .sg-splitview`).parentElement.style.width = '500px'; }, DEMO);
+  await p.waitForTimeout(200);
+  const f = await p.evaluate(() => { const a = document.activeElement; return { cls: a.className, ring: getComputedStyle(a).outlineStyle }; });
+  ok('narrowing from the keyboard moves the focus to the main pane and shows it', /sg-splitview__main/.test(f.cls) && f.ring !== 'none', JSON.stringify(f));
+  await p.context().close();
+}
+
+/* ---- a scaled ancestor: the breakpoint compares layout px, the same on mount and on every resize */
+{
+  const p = await open();
+  const flips = await p.evaluate(async (sel) => {
+    const box = document.querySelector(`${sel} .sg-splitview`).parentElement;
+    box.style.width = `${640 + 26 + 40}px`; box.style.transform = 'scale(.8)'; box.style.transformOrigin = '0 0';
+    await new Promise((r) => setTimeout(r, 150));
+    const seen = [];
+    const mo = new MutationObserver(() => seen.push(document.querySelector(`${sel} .sg-splitview`).hasAttribute('data-narrow')));
+    mo.observe(document.querySelector(`${sel} .sg-splitview`), { attributes: true, attributeFilter: ['data-narrow'] });
+    box.style.width = `${640 + 26 + 30}px`;
+    await new Promise((r) => setTimeout(r, 150));
+    mo.disconnect();
+    return { seen, narrow: document.querySelector(`${sel} .sg-splitview`).hasAttribute('data-narrow') };
+  }, DEMO);
+  ok('scaled to 0.8, a split wider than the breakpoint stays split', !flips.narrow && flips.seen.length === 0, JSON.stringify(flips));
+  /* and the handle stays under the pointer: 40 px on screen moves the seam 40 px on screen */
+  const seam = () => p.evaluate((sel) => document.querySelector(`${sel} .sg-splitview__side`).getBoundingClientRect().left, DEMO);
+  const h = p.locator(`${DEMO} [role="separator"]`), hb = await h.boundingBox(), x0 = await seam();
+  await p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await p.mouse.down();
+  await p.mouse.move(hb.x + hb.width / 2 - 40, hb.y + hb.height / 2, { steps: 6 }); await p.mouse.up();
+  const x1 = await seam();
+  ok('scaled to 0.8, a drag of 40 px moves the seam 40 px on screen', near(x0 - x1, 40, 1.5), `${x0} → ${x1}`);
+  await p.context().close();
+}
+
+/* ---- nested: each handle its own split; no panel in a panel; the outer split's sheet from inside the inner one */
+{
+  const p = await open();
+  await p.locator(NESTED).scrollIntoViewIfNeeded();
+  const read = () => p.evaluate((sel) => {
+    const [outer, inner] = document.querySelectorAll(`${sel} .sg-splitview`);
+    const box = (e) => e?.getBoundingClientRect();
+    const holder = getComputedStyle(outer.querySelector(':scope > .sg-splitview__main'));
+    return { outerSide: box(outer.querySelector(':scope > .sg-splitview__side'))?.width, innerSide: box(inner.querySelector(':scope > .sg-splitview__side'))?.height,
+      holder: { bg: holder.backgroundColor, shadow: holder.boxShadow, radius: holder.borderTopLeftRadius }, outerNarrow: outer.hasAttribute('data-narrow') };
+  }, NESTED);
+  const before = await read();
+  ok('nested: the pane holding the inner split draws no panel', before.holder.bg === 'rgba(0, 0, 0, 0)' && before.holder.shadow === 'none' && before.holder.radius === '0px', JSON.stringify(before.holder));
+  const handles = p.locator(`${NESTED} [role="separator"]`);
+  ok('nested: two handles, each named after its pane', await handles.count() === 2 && await p.locator(NESTED).getByRole('separator', { name: '로그 크기 조절' }).count() === 1 && await p.locator(NESTED).getByRole('separator', { name: '계획 크기 조절' }).count() === 1);
+  await p.locator(NESTED).getByRole('separator', { name: '로그 크기 조절' }).focus(); await p.keyboard.press('ArrowUp');
+  const a = await read();
+  ok('nested: the inner handle sizes only the inner split', near(a.innerSide - before.innerSide, 16, 1.5) && near(a.outerSide, before.outerSide), JSON.stringify([before, a]));
+  await p.locator(NESTED).getByRole('separator', { name: '계획 크기 조절' }).focus(); await p.keyboard.press('ArrowLeft');
+  const c = await read();
+  ok('nested: the outer handle sizes only the outer split', near(c.outerSide - a.outerSide, 16, 1.5) && near(c.innerSide, a.innerSide), JSON.stringify([a, c]));
+  await p.evaluate((sel) => { document.querySelector(`${sel} .sg-splitview`).parentElement.style.width = '560px'; }, NESTED);
+  await p.waitForTimeout(200);
+  ok('nested: a narrow outer split keeps the inner one split', (await read()).outerNarrow && (await read()).innerSide > 0);
+  await p.locator(NESTED).getByRole('button', { name: '계획 보기' }).click();
+  ok('nested: the button inside the inner split opens the outer split’s sheet', await p.getByRole('dialog', { name: '계획' }).isVisible());
+  await p.context().close();
+}
+
+/* ---- forced colours: the panels keep their edges */
+{
+  const p = await open('lang=ko', { forcedColors: 'active' });
+  const w = await p.evaluate((sel) => getComputedStyle(document.querySelector(`${sel} .sg-splitview__main`)).borderTopWidth, DEMO);
+  ok('forced colours: the panels are drawn with an edge', w === '1px', w);
+  await p.context().close();
+}
+
+ok('no page errors during the whole run', errors.length === 0, [...new Set(errors)].slice(0, 3).join(' | '));
+console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
+await b.close();
+process.exitCode = failed ? 1 : 0;
