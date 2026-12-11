@@ -131,7 +131,7 @@ describe('the column chooser keeps its list inside the popover\'s rounded clip (
     expect(px(decl(input, 'top')!)).toBe(rowPad + boxTop);
     /* from the inline start, so right to left too; a nested row's box is as far in as its padding */
     expect([decl(input, 'left'), decl(input, 'inset-inline-start')]).toEqual(['auto', '0']);
-    expect(decl(rule('.sg-colchooser__item--nested .sg-check__input'), 'inset-inline-start')).toBe(decl(rule('.sg-colchooser__item--nested'), 'padding-inline-start')!.replace(/\s*!important$/, ''));
+    expect(decl(rule('.sg-colchooser__item--nested .sg-check__input'), 'inset-inline-start')).toBe(decl(rule('.sg-colchooser .sg-colchooser__item--nested'), 'padding-inline-start'));
   });
   it('capped to its least height, it still shows Show all (32 px) with its ring above and below, forced colours\' 1 px borders and the rim taken', () => {
     expect(px(decl(pb, '--_min-room')!) - 2 * b - 2).toBeGreaterThanOrEqual(32 + 2 * ring());

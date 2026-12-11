@@ -14,5 +14,17 @@
   "radius": [],
   "shadow": [],
   "time": [],
-  "scroll": []
+  "scroll": [],
+  "important": [
+    { "file": "foundation.css", "selector": ".sg-visually-hidden", "properties": ["position"], "reason": "hidden text stays out of the layout wherever an app places it; it is never meant to be restyled" },
+    { "file": "foundation.css", "at": "@scope ([data-sg-theme-switching]) to ([data-sg-theme]:not([data-sg-theme-switching]))", "selector": ":scope, *, *::before, *::after", "properties": ["transition"], "reason": "a theme switch changes every colour in one frame; nothing may trail it" },
+    { "file": "data.css", "selector": ".sg-message__avatar > .sg-avatar", "properties": ["--_s"], "reason": "the message's avatar slot is 24 px, over the size an Avatar sets inline on itself" },
+    { "file": "data.css", "at": "@media (forced-colors: active)", "selector": ".sg-composer__tray, .sg-composer__controls", "properties": ["-webkit-mask-image", "mask-image"], "reason": "forced colours: the fades would erase cards and controls, whatever else sets a mask" },
+    { "file": "data.css", "selector": ".sg-tasklist__item[data-sg-moving]", "properties": ["height", "padding-bottom", "overflow", "align-content"], "reason": "a row while it moves holds the height the motion measured, over anything the app sets, for the frames of the move" },
+    { "file": "layout.css", "selector": ".sg-timeline__item[data-sg-moving]", "properties": ["height", "padding-bottom", "overflow", "align-content"], "reason": "as .sg-tasklist__item[data-sg-moving]" },
+    { "file": "layout.css", "selector": ".sg-timeline[data-hold] *, .sg-timeline[data-hold] *::before, .sg-timeline[data-hold] *::after", "properties": ["transition"], "reason": "transitions held off for the frame a timeline lays out its rows again, so nothing animates from the old layout" },
+    { "file": "layout.css", "selector": ".sg-media__nav:disabled", "properties": ["opacity"], "reason": "a disabled previous or next button at the first or last item is gone, whatever hover or focus rule would show it" },
+    { "file": "navigation.css", "selector": ".sg-tabs__panel[hidden]", "properties": ["display"], "reason": "a hidden tab panel stays hidden, whatever display the app gives the panel" },
+    { "file": "selection.css", "selector": ".sg-calendar__nav[hidden]", "properties": ["display"], "reason": "the hidden month arrows keep their space (visibility: hidden), over the hidden attribute" }
+  ]
 }

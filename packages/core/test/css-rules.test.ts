@@ -13,6 +13,7 @@
      on, unless css-allowlist.json says why */
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import postcss, { type AtRule, type Container, type Document, type Rule } from 'postcss';
 
 const DIR = new URL('../styles/', import.meta.url);
 const allow = JSON.parse(readFileSync(new URL('./css-allowlist.json', import.meta.url), 'utf8')) as Record<'animate' | 'radius' | 'shadow' | 'time' | 'scroll', { selector: string; property?: string; value?: string; reason: string }[]>;
@@ -91,6 +92,47 @@ describe('stylesheets follow the foundation rules', () => {
     const stale = (['animate', 'radius', 'shadow', 'time', 'scroll'] as const).flatMap((k) => allow[k].filter((a) => !all.some(([kk, h]) => kk === k && h.selector.includes(a.selector) && (!a.property || a.property === h.what))).map((a) => `${k}: ${a.selector} ${a.property ?? ''}`));
     expect(stale).toEqual([]);
   });
+});
+
+/* `!im\70 ortant` (or a `!` with a comment after it) is !important to a browser and to the minifier, not to PostCSS:
+   at the end of the value, a `!` that is not escaped, then comments, then a name whose escapes spell "important" */
+const escapedImportant = (value: string) => {
+  const m = /(?<!\\)!(?:\s|\/\*[\s\S]*?\*\/)*((?:[a-z]|\\[0-9a-f]{1,6}\s?|\\[^0-9a-f\n])+)\s*$/i.exec(value);
+  if (!m) return false;
+  const word = m[1].replace(/\\([0-9a-f]{1,6})\s?/gi, (_, h) => { const c = parseInt(h, 16); return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : '\ufffd'; })
+    .replace(/\\(.)/g, '$1');
+  return word.toLowerCase() === 'important';
+};
+
+/* `!important` only where a rule holds a state the library must keep (a hidden panel, a row while it moves, a theme
+   switch's single frame, forced colours), each listed in css-allowlist.json by file, enclosing at-rules, exact
+   selector and property, with its reason. Inside styles.layer.css an `!important` beats an app's unlayered
+   `!important`, so any other rule raises its specificity instead, and the README's promise (unlayered app styles
+   win) holds for it (#460 L3). */
+describe('!important only for states, each listed with its reason', () => {
+  type Important = { file: string; at: string; selector: string; property: string };
+  const found: Important[] = [];
+  /* parsed (PostCSS, as docs-specs.mjs), so a string with a brace or a semicolon in it, or a declaration before a
+     nested rule, is read as CSS reads it; each declaration is known with its rule and the at-rules around it */
+  for (const file of readdirSync(DIR).filter((f) => f.endsWith('.css'))) {
+    postcss.parse(readFileSync(new URL(file, DIR), 'utf8')).walkDecls((d) => {
+      if (!d.important && !escapedImportant(d.value)) return;
+      const around: string[] = [];
+      let selector = '';
+      for (let n: Container | Document | undefined = d.parent; n && n.type !== 'root'; n = n.parent as Container | undefined) {
+        const prelude = n.type === 'rule' ? (n as Rule).selector : n.type === 'atrule' ? `@${(n as AtRule).name} ${(n as AtRule).params}`.trim() : '';
+        if (n === d.parent && n.type === 'rule') selector = prelude.replace(/\s+/g, ' ');
+        else around.unshift(prelude.replace(/\s+/g, ' '));
+      }
+      found.push({ file, at: around.join(' '), selector, property: d.prop });
+    });
+  }
+  const list = (allow as unknown as { important: { file: string; at?: string; selector: string; properties: string[]; reason: string }[] }).important;
+  const matches = (a: (typeof list)[number], h: Important) => a.file === h.file && (a.at ?? '') === h.at && a.selector === h.selector && a.properties.includes(h.property);
+  it('no !important outside the list', () =>
+    expect(found.filter((h) => !list.some((a) => matches(a, h) && a.reason.length > 10)).map((h) => `${h.file} ${h.at} ${h.selector} → ${h.property}`)).toEqual([]));
+  it('every listed !important still matches one', () =>
+    expect(list.flatMap((a) => a.properties.filter((p) => !found.some((h) => matches({ ...a, properties: [p] }, h))).map((p) => `${a.selector} ${p}`))).toEqual([]));
 });
 
 /* No `:dir()`: Chrome and Edge before 120 (the README's floor is 113) drop a rule that has it, and bundlers' CSS
