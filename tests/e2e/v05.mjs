@@ -372,10 +372,19 @@ await go('overlays');
     await p.locator('[data-demo="drawer"] button', { hasText: '로그 보기' }).click(); await wait(900);
     await grip.click(); await wait(100); await p.keyboard.press('Escape'); await wait(800);
     await p.locator('[data-demo="drawer"] button', { hasText: '로그 보기' }).click(); await wait(100);
-    /* held still mid-way, so the press lands on the grip where it is */
-    const offset = await lg.evaluate(async (d) => {
-      const all = d.getAnimations(); all.forEach((a) => a.pause()); await Promise.all(all.map((a) => a.ready));   /* a pause lands on the next frame */
-      return new DOMMatrix(getComputedStyle(d).transform).m42;
+    /* held still about 40 px short of its place whatever the runner's pace (a slow one had it 16 px short by the time
+       it paused), then two frames, so the press is hit-tested where the panel is drawn (Firefox sent a press made at
+       once to the scrim, or took the grip with the drag then 5–10 px off) */
+    /* (frame waits bounded: a page that stops drawing fails the case rather than hang the suite) */
+    const [offset, held] = await lg.evaluate(async (d) => {
+      const frames = () => Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise((r) => setTimeout(r, 1000))]);
+      const all = d.getAnimations(); if (!all.length) return [0, 'the entrance had ended'];
+      all.forEach((a) => a.pause()); await Promise.race([Promise.all(all.map((a) => a.ready)), new Promise((r) => setTimeout(r, 1000))]);   /* a pause lands on the next frame */
+      const y = () => new DOMMatrix(getComputedStyle(d).transform).m42;
+      /* from the entrance's start, so the place does not depend on where it was caught */
+      for (let t = 0; t < 2000; t += 5) { all.forEach((a) => { a.currentTime = t; }); if (y() <= 40) break; }
+      await frames();
+      return [y(), 'held'];
     });
     const g0 = await grip.boundingBox(), gx = g0.x + g0.width / 2, gy = g0.y + g0.height / 2;
     await p.mouse.move(gx, gy); await p.mouse.down();
@@ -383,9 +392,10 @@ await go('overlays');
     await lg.evaluate((d) => d.getAnimations().forEach((a) => { a.currentTime = (a.currentTime ?? 0) + 60; }));
     const moved = await lg.evaluate((d) => new DOMMatrix(getComputedStyle(d).transform).m42);
     for (let k = 1; k <= 5; k++) await p.mouse.move(gx, gy - k * 4);
+    await lg.evaluate(() => Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise((r) => setTimeout(r, 1000))]));
     const g1 = await grip.boundingBox(); await p.mouse.up();
     const off = Math.round((g1.y + g1.height / 2) - (gy - 20));
-    ok('drawer (bottom, resizable): a drag taken mid-entrance keeps the grip under the pointer', offset > 20 && offset - moved > 10 && Math.abs(off) <= 3, `pressed ${Math.round(offset)} px short of its place, taken ${Math.round(moved)} px short; grip ${off} px from the pointer`);
+    ok('drawer (bottom, resizable): a drag taken mid-entrance keeps the grip under the pointer', offset > 20 && offset - moved > 10 && Math.abs(off) <= 3, `${held}: pressed ${Math.round(offset)} px short of its place, taken ${Math.round(moved)} px short; grip ${off} px from the pointer`);
     await p.keyboard.press('Escape'); await wait(800);
   }
 }
