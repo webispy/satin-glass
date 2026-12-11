@@ -12,7 +12,9 @@ describe.each(cases)('%s', (_name, { messages }) => {
     const reports: A2uiReport[] = [];
     const sent: unknown[] = [];
     const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { container, session } = mount({ onReport: (r) => reports.push(r), onOutbound: (m) => { sent.push(m); }, icons: new Proxy({}, { get: () => '•' }) as Record<string, string> });
+    const { container, session } = mount({ onReport: (r) => reports.push(r), onOutbound: (m) => { sent.push(m); }, icons: new Proxy({}, { get: () => '•' }) as Record<string, string>,
+      /* the examples' pictures are on other origins: an app whose agent shows such pictures allows their origins */
+      allowUrl: (u) => u.protocol === 'https:' });
     act(() => session().process(messages));
     /* a binding to data the example never sends is a warning, not an error: the scaffold examples have no data */
     const problems = reports.filter((r) => (r.kind !== 'diagnostic' || r.code === 'refused-url') && !(r.kind === 'warning' && r.warning.code === 'MISSING_DATA_BINDING'));

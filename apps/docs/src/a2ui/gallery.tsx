@@ -4,7 +4,7 @@
    the app's URL policy (`allowUrl`).
    Every example is drawn live in a grid; one opens in a wide sheet beside the JSON it was drawn from. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { A2uiSurfaces, useA2ui, type A2uiReport, type A2uiSession, type AllowUrl, type OutboundEnvelope } from '@satin-glass/a2ui';
+import { A2uiSurfaces, defaultAllowUrl, useA2ui, type A2uiReport, type A2uiSession, type AllowUrl, type OutboundEnvelope } from '@satin-glass/a2ui';
 import { Button, Card, IconButton, SearchField, SegmentedControl, Sheet, Switch, Tabs, Text, useToast } from '@satin-glass/react';
 import { Bot, ChevronLeft, ChevronRight, Copy, Image as ImageIcon, MousePointerClick, X } from 'lucide-react';
 import { useT } from '../i18n';
@@ -36,6 +36,8 @@ const EXAMPLES: Record<V, Example[]> = Object.fromEntries((Object.keys(DIRS) as 
 const matches = (e: Example, q: string) => { const s = q.trim().toLowerCase(); return !s || e.name.toLowerCase().includes(s) || e.kinds.some((k) => k.toLowerCase().includes(s)); };
 
 const sameOrigin: AllowUrl = (u) => u.origin === location.origin;
+/* with the switch on, media from any https site too: the package's default keeps them to the page's own origin */
+const anyHttps: AllowUrl = (u, use) => u.protocol === 'https:' || defaultAllowUrl(u, use);
 
 /** one live example: its own session, replayed when it mounts and again from the start up to `step` messages (the
     step-by-step view). The examples are written in English, so their dates, numbers and check messages are English
@@ -52,7 +54,7 @@ function useExample(example: Example, media: boolean, step = example.fixture.mes
   const words = useMemo(() => ({ surface }), [surface]);
   /* the URL policy reaches surfaces already drawn: media refused with the switch off appear when it is turned on, and
      the surface keeps its state (a chosen tab) */
-  const a2ui = useA2ui({ onOutbound: (m) => setSent((l) => [...l, m]), onReport, icons: A2UI_ICONS, locale: 'en', words, allowUrl: media ? undefined : sameOrigin });
+  const a2ui = useA2ui({ onOutbound: (m) => setSent((l) => [...l, m]), onReport, icons: A2UI_ICONS, locale: 'en', words, allowUrl: media ? anyHttps : sameOrigin });
   useEffect(() => {
     setSent([]); setRefusedBy(new Set());
     a2ui.reset();

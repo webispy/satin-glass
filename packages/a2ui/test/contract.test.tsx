@@ -501,7 +501,7 @@ describe('focus after deletion', () => {
 
 describe('modal triggers', () => {
   it('makes an image trigger a button, and leaves one that already holds a control alone', () => {
-    const { feed } = mount({ onReport: () => {} });
+    const { feed } = mount({ onReport: () => {}, allowUrl: (u) => u.hostname === 'img.example' });
     feed(create('1.0'), components('1.0', [
       { id: 'root', component: 'Column', children: ['m1', 'm2'] },
       { id: 'm1', component: 'Modal', trigger: 'pic', content: 'c' },

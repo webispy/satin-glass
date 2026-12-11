@@ -7,11 +7,19 @@ export type UrlUse = 'image' | 'video' | 'audio' | 'poster' | 'open';
 /** Return false to refuse a URL an agent asked for. */
 export type AllowUrl = (url: URL, use: UrlUse) => boolean;
 
-/** The default policy: https and same-origin URLs; for media also `data:` images, video and audio; for `openUrl` also
-    `mailto:` and `tel:`. */
+/* the document's effective origin (window.origin: opaque, 'null', in a sandboxed frame even when its URL is https; a
+   srcdoc or about:blank frame's inherited one), never an opaque one, which any data: URL would match */
+const pageOrigin = () => (typeof window !== 'undefined' ? window.origin : undefined);
+const sameOrigin = (url: URL) => { const o = pageOrigin(); return !!o && o !== 'null' && url.origin === o; };
+
+/** The default policy. Media (images, video, audio, posters) load as soon as they are drawn, with no press, so a URL
+    an agent writes could carry what the page holds to any server (#460): by default they come only from the page's
+    own origin, or from `data:` images, video and audio. Allow another origin, such as the app's CDN, with
+    `allowUrl`. `openUrl`, which needs a press, also allows `https:`, `mailto:` and `tel:`. On a server, with no
+    page origin, only `data:` media URLs pass. */
 export const defaultAllowUrl: AllowUrl = (url, use) =>
-  url.protocol === 'https:' || (typeof location !== 'undefined' && url.origin === location.origin)
-  || (use === 'open' && (url.protocol === 'mailto:' || url.protocol === 'tel:'))
+  sameOrigin(url)
+  || (use === 'open' && (url.protocol === 'https:' || url.protocol === 'mailto:' || url.protocol === 'tel:'))
   || (use !== 'open' && url.protocol === 'data:' && /^data:(image|video|audio)\//.test(url.href));
 
 const base = () => (typeof document !== 'undefined' ? document.baseURI : typeof location !== 'undefined' ? location.href : undefined);
