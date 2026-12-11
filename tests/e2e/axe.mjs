@@ -2,7 +2,11 @@
 // reference's kinds of page), in light and in dark high contrast, and of the overlays opened (menus, dialogs, sheets,
 // pickers, a lifted context menu item; OPEN below) on the pages that show them: no violation of any impact, except
 // the rules EXEMPT names, each with its reason. Reads the docs in Korean unless E2E_LANG=en (pw.mjs); the full run does both.
-// usage: node tests/e2e/axe.mjs   (BROWSER=webkit|firefox, E2E_LANG=en; vite preview on :4173 or E2E_PORT)
+// E2E_REFERENCE=all walks every entry and guide the reference's rail lists (some 200 pages: components, types,
+// hooks, functions and the guides) in place of the few samples pages.mjs names, as the nightly axe run does
+// (nightly-axe.yml, #460): a change to the generator that breaks a spec table on a page no sample shows is caught
+// there. With E2E_PAGES=reference it walks the reference alone.
+// usage: node tests/e2e/axe.mjs   (BROWSER=webkit|firefox, E2E_LANG=en, E2E_REFERENCE=all; vite preview on :4173 or E2E_PORT)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
 import { readFileSync } from 'node:fs';
@@ -60,6 +64,25 @@ const report = (found) => [...found].slice(0, 8).map(([k, v]) => `${k}: ${v}`).j
   const found = new Map();
   /* every page but the foundation specimens (pages.mjs) */
   const audit = WALK.filter((x) => !SPECIMENS.includes(x.id));
+  /* every entry and guide in the reference's rail, read from the page, in place of its samples (each loaded anew:
+     an entry after another changes only the hash). Guarded: a rail that cannot be read must not pass by checking
+     the index alone */
+  const sampled = audit.findIndex((x) => x.id.startsWith('reference/'));
+  if (process.env.E2E_REFERENCE === 'all' && sampled >= 0) {
+    const p = await newPage();
+    await p.goto(`${pw.REFERENCE}/#/`);
+    await p.locator('main .docs__page .specs__list').first().waitFor({ timeout: 10000 }).catch(() => {});
+    const hrefs = await p.$$eval('.sg-sidebar a[href^="#/"]', (a) => [...new Set(a.map((x) => x.getAttribute('href')))].filter((h) => h !== '#/'));
+    await p.context().close();
+    /* a floor below today's count, and every sample among them */
+    const missing = audit.filter((x) => x.id.startsWith('reference/') && !hrefs.includes(`#/${x.id.slice(10)}`)).map((x) => x.id);
+    if (hrefs.length < 150 || missing.length) ok(`the reference's rail lists every entry (${hrefs.length} found)`, false, missing.length ? `not listed: ${missing.join(', ')}` : '');
+    /* an entry is up once its previous/next links are drawn (types, hooks and functions have no option table); a
+       guide once its sections are, not the index's (an unknown guide falls back to the index) */
+    const every = hrefs.map((h) => ({ id: `reference/${h.slice(2)}`, url: (origin, q = '') => `${origin}/reference/${q}${h}`, ready: [h.startsWith('#/guide/') ? 'main .docs__page:not(:has(.specs__list)) section' : 'main .docs__page .specs__neighbours'], fresh: true }));
+    audit.splice(sampled, audit.filter((x) => x.id.startsWith('reference/')).length, ...every);
+    console.log(`E2E_REFERENCE=all: ${every.length} reference pages`);
+  }
   /* every page walked, the list is never empty; only specimens asked for (E2E_PAGES), there is nothing to audit */
   if (!audit.length) { if (NARROWED) console.log(`(E2E_PAGES: ${PAGES.join(', ')}) only foundation specimens, which are not audited`); else ok('pages to audit', false); }
   for (const q of audit.length ? ['', '?mode=dark&hc=1'] : []) {
