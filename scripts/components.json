@@ -3194,7 +3194,7 @@
    ]
   },
   "Drawer": {
-   "src": "drawer.tsx:103-281",
+   "src": "drawer.tsx:108-379",
    "category": "overlays",
    "uses": [
     "CloseIcon",
@@ -11333,14 +11333,14 @@
   "drawer.tsx": [
    {
     "name": "ownsDrag",
-    "lines": "93-101",
+    "lines": "98-106",
     "owners": [
      "Drawer"
     ]
    },
    {
     "name": "Drawer",
-    "lines": "103-281",
+    "lines": "108-379",
     "owners": [
      "Drawer"
     ]

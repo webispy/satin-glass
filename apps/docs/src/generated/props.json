@@ -6253,7 +6253,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Top / bottom only: a grip on the free edge lets the user set the height, between minHeight and maxHeight."
+    "description": "Top / bottom only: a grip on the free edge lets the user set the height between `minHeight` and `maxHeight`, by dragging it, with Up / Down (16 px) and Home / End, or by pressing it without dragging, which steps through the smallest, the default (`defaultHeight`, else half the screen) and the largest."
    },
    {
     "name": "minHeight",
