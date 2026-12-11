@@ -1,0 +1,106 @@
+name: Nightly axe
+
+# The axe scan of every reference page (tests/e2e/axe.mjs with E2E_REFERENCE=all; #460), in Chromium, in Korean and
+# in English, each night main has changed since the last night that passed. A push to main scans the reference's
+# index and a few of its entries and guides; the spec tables are generated, so a change to the generator can break
+# pages no sample opens. Through run.mjs, as CI runs the suites: a suite that fails runs once more, alone.
+# A workflow of its own, not a job of nightly.yml: the publish workflows read that one's result as WebKit's, and an
+# accessibility finding on a docs page does not hold back a package.
+# A failed night opens an issue, or comments on the one still open, with the commits since the last night that passed.
+# A run by hand (workflow_dispatch) reports only in its own result and is not a night to compare with.
+
+on:
+  schedule:
+    - cron: '30 16 * * *'   # 01:30 in Seoul
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-axe
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Has main changed since the last night that passed?
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.p.outputs.run }}
+      since: ${{ steps.p.outputs.since }}
+    steps:
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          # as in nightly.yml: the latest scheduled night that passed, among those started before this one
+          since="$(gh run list -R "$GITHUB_REPOSITORY" --workflow nightly-axe.yml --branch "$GITHUB_REF_NAME" --event schedule --limit 200 --json databaseId,headSha,conclusion \
+            -q "map(select(.conclusion == \"success\" and .databaseId < $GITHUB_RUN_ID))[0].headSha // \"\"")"
+          echo "since=$since" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = schedule ] && [ "$since" = "$GITHUB_SHA" ]; then
+            echo "main is still at $GITHUB_SHA, which passed: nothing to run"; echo "run=" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=1" >> "$GITHUB_OUTPUT"
+          fi
+
+  axe:
+    name: axe over the whole reference
+    needs: plan
+    if: needs.plan.outputs.run == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # the browsers come with the image, as in ci.yml's e2e jobs; keep the tag in step with playwright in package.json
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --ipc=host
+    env:
+      E2E_ENGINES: chromium
+      E2E_FILES: axe.mjs
+      E2E_REFERENCE: all
+      E2E_PAGES: reference
+      E2E_TIMING: '0'
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
+      - run: pnpm build && pnpm --filter docs build
+      # Korean and English side by side (run.mjs adds the English scan when E2E_FILES=axe.mjs runs with E2E_REFERENCE=all)
+      - run: node tests/e2e/run.mjs
+      - name: Warn about suites that passed only on their second run
+        if: always()
+        run: node tests/e2e/flaky-report.mjs
+      - name: Keep the failures (with settings and load) for FLAKES.md
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-axe-failures
+          path: tests/e2e/failures/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  report:
+    name: Report a failed night
+    needs: [plan, axe]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE: ${{ needs.plan.outputs.since }}
+        run: |
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          range="${SINCE:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/${SINCE}...${GITHUB_SHA}}"
+          body="The axe scan of every reference page failed on main at $GITHUB_SHA: $run"$'\n\n'"Commits since the last night that passed: ${range:-(no night has passed yet)}"$'\n\n'"Run it again after a build (pnpm build && pnpm --filter docs build, then E2E_ENGINES=chromium E2E_FILES=axe.mjs E2E_REFERENCE=all E2E_PAGES=reference node tests/e2e/run.mjs) before fixing; a scan that then passes goes into tests/e2e/FLAKES.md."
+          title="Nightly axe: reference pages failed"
+          open="$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number,title -q "map(select(.title == \"$title\"))[0].number // \"\"")"
+          if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body "$body"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi

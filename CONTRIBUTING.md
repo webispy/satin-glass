@@ -150,7 +150,10 @@ nightly run instead (`.github/workflows/nightly.yml`): each night `main` has cha
 passed, it runs WebKit's part of the full run on a macOS runner, `wheel-motion` included, and a failed motion check
 fails the job. A failed night opens an issue, or comments on the one still open, with the commits since the last
 night that passed. So an engine-only failure shows after the merge: on the push to `main`, or in the next night's
-run.
+run. A push to `main` scans the reference's index and a few of its entries and guides with axe;
+`.github/workflows/nightly-axe.yml` scans every reference page each night `main` has changed, in Korean and in English
+(`E2E_REFERENCE=all`), and reports a failure the same way. A failure there does not hold back a release or a nightly
+package.
 
 ## Releases
 

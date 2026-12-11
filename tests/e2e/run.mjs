@@ -52,6 +52,8 @@
 //   E2E_FULL=1                        E2E_ENGINES names one engine's part of the full run, not a quick run (CI on main)
 //   E2E_LIST=1                        print the suites that would run, with their estimated time, and stop
 //   E2E_SKIP=a.mjs,b.mjs              leave these suites out (CI: what an engine cannot measure on a shared runner)
+//   E2E_REFERENCE=all                 axe.mjs scans every reference page, not a few samples; with E2E_FILES=axe.mjs in
+//                                     Chromium, it runs in English too (the nightly axe run: nightly-axe.yml)
 //   E2E_PORT=4180                     serve the docs on this port (unset: 4173, or the next free one up to 4189)
 //   E2E_RETRY=0                       no suite runs a second time (any phase): a first failure stands
 //   E2E_PAGES=charts,lab              the suites that walk every docs page walk only these (tests/e2e/pages.mjs; set
@@ -103,6 +105,9 @@ sharded(checks, 'render matrix', 'matrix.mjs', (b) => (b === 'chromium' ? 3 : 2)
    E2E_ONLY, not `e2e:changed` falling back to every suite), once, in Chromium (#3) */
 if (!QUICK && !PICKED && !ONLY && !process.env.E2E_CHANGED && ENGINES.includes('chromium')) {
   for (let i = 1; i <= 3; i++) checks.push([`render matrix · chromium en ${i}/3`, 'matrix.mjs', { BROWSER: 'chromium', SHARD: `${i}/3`, E2E_LANG: 'en' }]);
+  checks.push(['axe · chromium en', 'axe.mjs', { BROWSER: 'chromium', E2E_LANG: 'en' }]);
+} else if (process.env.E2E_REFERENCE === 'all' && FILES?.includes('axe.mjs') && ENGINES.includes('chromium')) {
+  /* the scan of every reference page asked for by name (nightly-axe.yml): in English as well */
   checks.push(['axe · chromium en', 'axe.mjs', { BROWSER: 'chromium', E2E_LANG: 'en' }]);
 }
 perEngine(checks, 'data components & dashboard', 'data.mjs');
@@ -254,7 +259,9 @@ const keepFailure = (label, env, text, phaseJobs) => {
   try {
     mkdirSync(FAILS, { recursive: true });
     const at = new Date().toISOString().replace(/[:.]/g, '-');
-    const head = `suite: ${label}\nenv: ${JSON.stringify(env)}\njobs at once: ${phaseJobs}\nload: ${loadavg().map((x) => x.toFixed(1)).join(' ')}\ncommit: ${sha}\nat: ${new Date().toISOString()}\n\n`;
+    /* with the run's settings that change what a suite checks, so that the record can be replayed as it ran */
+    const shell = Object.fromEntries(['E2E_PAGES', 'E2E_REFERENCE'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+    const head = `suite: ${label}\nenv: ${JSON.stringify({ ...shell, ...env })}\njobs at once: ${phaseJobs}\nload: ${loadavg().map((x) => x.toFixed(1)).join(' ')}\ncommit: ${sha}\nat: ${new Date().toISOString()}\n\n`;
     writeFileSync(new URL(`${at}-${label.replace(/[^\w]+/g, '-').slice(0, 80)}.log`, FAILS), head + text + '\n');
   } catch { /* keeping the record must never fail the run */ }
 };

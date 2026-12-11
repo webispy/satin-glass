@@ -6640,6 +6640,7 @@
     "*"
    ],
    "suites": [
+    "axe.mjs",
     "blur-budget.mjs",
     "composer.mjs",
     "data.mjs",

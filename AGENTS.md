@@ -98,7 +98,9 @@ defects these checks would have found.
   e2e:affected --dry`, or a fallback to the full run), also run `E2E_ENGINES=webkit E2E_FILES=wheel-motion.mjs node
   tests/e2e/run.mjs` after a build: no CI runner checks the wheel's lens in WebKit until the nightly run (#113).
   WebKit and Firefox are otherwise left to CI: all three engines on every push to `main`, and WebKit on macOS each
-  night `main` has changed (`.github/workflows/nightly.yml`), which opens an issue when it fails. The `changed` and
+  night `main` has changed (`.github/workflows/nightly.yml`), which opens an issue when it fails. The axe scan of
+  every reference page, in both languages, runs each night `main` has changed too
+  (`.github/workflows/nightly-axe.yml`; a push to `main` scans a few samples). The `changed` and
   `affected` commands compare uncommitted work on `main`, or a branch with its merge base; after committing on
   `main`, pass `--base origin/main`.
 - A suite that fails runs once more, alone, and fails the run only when it fails again; a pass on the second run is
