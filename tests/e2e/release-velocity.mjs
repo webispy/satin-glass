@@ -231,9 +231,23 @@ const openSheet = async () => {
 
 /* ================================================================ drawer (sideways, by its header, toward its edge) */
 const openDrawer = async () => {
-  const btn = p.getByRole('button', { name: '필터 열기' }).first(); await btn.scrollIntoViewIfNeeded(); await btn.tap(); await p.waitForTimeout(1000);
-  const t = await p.locator('.sg-drawer .sg-drawer__title').boundingBox();
-  return { x: t.x + Math.min(40, t.width / 2), y: t.y + t.height / 2, w: await p.locator('.sg-drawer').evaluate((e) => e.offsetWidth) };
+  const btn = p.getByRole('button', { name: '필터 열기' }).first(), title = p.locator('.sg-drawer .sg-drawer__title');
+  /* a tap that opened nothing (twice on one CI runner at 81b5710, not reproduced; FLAKES.md): reported with the events
+     that reached the page as they came (where, and on what), what is under the button's middle at the timeout and any
+     page errors, then tried once more; after two misses the drawer's cases are skipped, failed, and the rest run */
+  await p.evaluate(() => { window.__taps = []; for (const k of ['touchstart', 'touchend', 'touchcancel', 'pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(k, (e) => { const pt = e.changedTouches?.[0] ?? e; window.__taps.push(`${k}@${Math.round(pt.clientX)},${Math.round(pt.clientY)}:${e.target?.className || e.target?.tagName}`); }, true); });
+  for (let i = 0; i < 2; i++) {
+    await btn.scrollIntoViewIfNeeded(); await p.evaluate(() => { window.__taps.length = 0; });
+    await btn.tap();
+    if (await title.waitFor({ timeout: 3000 }).then(() => true, () => false)) {
+      await p.waitForTimeout(1000);
+      const t = await title.boundingBox();
+      if (t) return { x: t.x + Math.min(40, t.width / 2), y: t.y + t.height / 2, w: await p.locator('.sg-drawer').evaluate((e) => e.offsetWidth) };
+    }
+    ok(`drawer: a tap on its button opens it (try ${i + 1})`, false, JSON.stringify(await btn.evaluate((b) => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return { scrollY, box: [r.x, r.y, r.width, r.height].map(Math.round), atTimeout: String(hit?.className || hit?.tagName), onIt: !!hit && b.contains(hit), dialogs: document.querySelectorAll('[role=dialog]').length, events: window.__taps }; })) + ` · page errors: ${JSON.stringify(errs.slice(0, 3))}`);
+  }
+  return null;
 };
 {
   let d = await openDrawer();
@@ -247,7 +261,8 @@ const openDrawer = async () => {
     ['fast flick: closes', () => [[[-50, 0, 500], [140, 0, 2000]], true]],
   ];
   for (const [label, make] of cases) {
-    if (!(await p.locator('.sg-drawer').count())) d = await openDrawer();
+    if (d && !(await p.locator('.sg-drawer').count())) d = await openDrawer();
+    if (!d) { ok(`drawer ${label}: not run (the drawer did not open)`, false); continue; }
     const [legs0, dismissed] = make(d.w), legs = Array.isArray(legs0[0]) ? legs0 : [legs0], leg = legs[legs.length - 1];
     const rec = await measure('.sg-drawer', 'x', d, legs);
     const up = rec?.up ?? { inline: 0, v: 0, size: 1 };
