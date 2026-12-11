@@ -17,7 +17,8 @@
    so the data stylesheet alone draws it. Both describe the step, as its state does, so the
    name stays its title. Stepping between versions is the app's: a VariantPager above a TaskList keyed by the version,
    so a switch shows the other version at once rather than folding and opening its rows. */
-import { createContext, forwardRef, useContext, useMemo, useRef, type LiHTMLAttributes, type OlHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useContext, useMemo, useRef, type LiHTMLAttributes, type OlHTMLAttributes, type ReactNode } from 'react';
+import { createContext } from './context';
 import { cx, mergeRefs, useStableId } from './utils';
 import { CheckIcon } from './icons';
 import { messagesFor, useLocaleOf } from './messages';

@@ -16,7 +16,8 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '../src/');
 const WRAPPERS = new Set(['forwardRef', 'memo', 'createContext']);
 
 /* React's own: `forwardRef` imported from 'react' (under its name or another), or `React.forwardRef` /
-   `React['forwardRef']` on the namespace or default import of 'react'. A `memo` from elsewhere is not React's */
+   `React['forwardRef']` on the namespace or default import of 'react'; and `createContext` from './context', the
+   package's wrapper around React's (it counts a second copy of the package). A `memo` from elsewhere is not React's */
 type Names = { named: Map<string, string>; spaces: Set<string> };
 function wrapperOf(callee: ts.Expression, names: Names): string | undefined {
   if (ts.isIdentifier(callee)) return names.named.get(callee.text);
@@ -29,8 +30,15 @@ function wrapperOf(callee: ts.Expression, names: Names): string | undefined {
 function reactNames(source: ts.SourceFile): Names {
   const names: Names = { named: new Map(), spaces: new Set() };
   for (const s of source.statements) {
-    if (!ts.isImportDeclaration(s) || !ts.isStringLiteral(s.moduleSpecifier) || s.moduleSpecifier.text !== 'react' || !s.importClause) continue;
+    if (!ts.isImportDeclaration(s) || !ts.isStringLiteral(s.moduleSpecifier) || !s.importClause) continue;
     const c = s.importClause;
+    if (s.moduleSpecifier.text === './context') {
+      if (c.namedBindings && ts.isNamedImports(c.namedBindings)) {
+        for (const e of c.namedBindings.elements) if ((e.propertyName ?? e.name).text === 'createContext') names.named.set(e.name.text, 'createContext');
+      }
+      continue;
+    }
+    if (s.moduleSpecifier.text !== 'react') continue;
     if (c.name) names.spaces.add(c.name.text);
     if (c.namedBindings && ts.isNamespaceImport(c.namedBindings)) names.spaces.add(c.namedBindings.name.text);
     if (c.namedBindings && ts.isNamedImports(c.namedBindings)) {

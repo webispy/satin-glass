@@ -1,4 +1,5 @@
-import { createContext, useContext, useRef, type ReactNode, type RefObject } from 'react';
+import { useContext, useRef, type ReactNode, type RefObject } from 'react';
+import { createContext } from './context';
 import { useIsoLayoutEffect } from './utils';
 
 /* A badge slot's history, so a Badge can tell arriving from being there (design language §5: a badge pops when it

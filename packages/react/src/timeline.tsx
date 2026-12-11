@@ -13,7 +13,8 @@
    An item added (a new event at the top of a log) opens its row on the smooth spring, the line reaching down to the
    next as it does, and its mark pops in; one removed folds its row away first. Reduced motion: it fades in, and goes
    at once. */
-import { createContext, forwardRef, useContext, useMemo, useRef, type LiHTMLAttributes, type OlHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useContext, useMemo, useRef, type LiHTMLAttributes, type OlHTMLAttributes, type ReactNode } from 'react';
+import { createContext } from './context';
 import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, type Tone } from './utils';
 import { CheckIcon } from './icons';
