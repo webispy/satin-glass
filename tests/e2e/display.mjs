@@ -293,28 +293,51 @@ await go('display');
      same element, never back at the thumbnail, not full size at once) and ends open, the backdrop and the bars
      shown, its thumbnail hidden and the focus in the viewer; the old exit, ending meanwhile, leaves them be */
   await page.getByRole('button', { name: /숲길의 아침/ }).click(); await p.waitForTimeout(900);
-  const turn = await p.evaluate(async (rm) => {
+  /* the close is held where it is read and the reopening's animation caught as it is made and held: read at chosen
+     times, not frames. Read by frames, on a CI runner's WebKit the reopening began further down than the close was
+     read (#464), likely as WebKit's animation clock runs on within a task (the click's task opened the viewer some
+     20 ms of close later), and a late first frame could miss where it began */
+  const turn = await p.evaluate(async ([rm, SCRUB]) => {
+    const scrub = new Function(`return ${SCRUB}`)();
     const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
     const thumb = [...document.querySelectorAll('[data-demo=media] button')].find((b) => (b.getAttribute('aria-label') ?? '').includes('숲길'));
     const layer = () => document.querySelector('.sg-media .sg-media__dismiss[style], .sg-media [data-sg-slide] .sg-media__dismiss');
     const read = (el) => { const cs = getComputedStyle(el); return { a: new DOMMatrix(cs.transform).a, o: +cs.opacity }; };
     const root = document.querySelector('.sg-media'), l = [...document.querySelectorAll('.sg-media [data-sg-slide] .sg-media__dismiss')].find((x) => x.getBoundingClientRect().left >= 0 && x.getBoundingClientRect().left < innerWidth) ?? layer();
+    const target = rm ? root : l;   /* reduced motion: the viewer fades; else the photo's layer folds and grows */
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    let at = null;
-    for (let i = 0; i < 60 && !at; i++) { await frame(); const r = rm ? read(root) : read(l); if (rm ? r.o < 0.8 : r.a < 0.85) at = r; }
-    thumb.click();
-    const path = [];
-    for (let i = 0; i < 8; i++) { await frame(); path.push(rm ? read(root) : read(l)); }
+    let at = null, path = null;
+    for (let i = 0; i < 60 && !at; i++) { await frame(); const r = read(target); if (rm ? r.o < 0.8 : r.a < 0.85) at = r; }
+    if (!at) return { missed: 'close' };
+    const closing = root.getAnimations({ subtree: true }).filter((a) => a.id === 'sg-media'), made = [], animate = Element.prototype.animate;
+    try {
+      /* held where it is now (setting the time settles a pending pause) */
+      for (const a of closing) { a.pause(); a.currentTime = a.currentTime; }
+      at = read(target);
+      Element.prototype.animate = function (...args) { const a = animate.apply(this, args); if (this === target) { a.pause(); made.push(a); } return a; };
+      thumb.click();
+      const t0 = performance.now();
+      while (!made.length && performance.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 10));
+      if (!made.length) return { missed: 'reopening', at };
+      path = scrub(made, () => read(target), [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1]);
+    } finally {
+      /* the reopening cancels the close's (idle now); whatever is still held runs on */
+      Element.prototype.animate = animate;
+      [...closing, ...made].forEach((a) => a.playState === 'paused' && a.play());
+    }
     await new Promise((r) => setTimeout(r, 1200));
     const bd = document.querySelector('.sg-media__backdrop'), bar = document.querySelector('.sg-media__bar');
     return { at, path, same: document.querySelector('.sg-media') === root, layer: getComputedStyle(l).transform, backdrop: bd && +getComputedStyle(bd).opacity, bar: bar && +getComputedStyle(bar).opacity,
       root: +getComputedStyle(root).opacity, thumb: getComputedStyle(thumb).visibility, focusIn: root.contains(document.activeElement) };
-  }, reduced);
+  }, [reduced, pw.SCRUB]);
   const v = (r) => (reduced ? r.o : r.a);
-  const turned = turn.at && turn.same && Math.min(...turn.path.map(v)) >= v(turn.at) - 0.05 && v(turn.path[0]) < 0.99;
+  /* from where the close was held (never back at the thumbnail, not full size at once), never below it, moving, to 1
+     (the spring may pass 1 by a little and settle) */
+  const turned = !turn.missed && turn.same && Math.abs(v(turn.path[0]) - v(turn.at)) < 0.01 && Math.min(...turn.path.map(v)) >= v(turn.at) - 0.01
+    && v(turn.path[1]) > v(turn.path[0]) + 0.01 && Math.abs(v(turn.path.at(-1)) - 1) < 0.01;
   ok(`viewer${reduced ? ' (reduced motion)' : ''}: opened again as it closes, it turns round and ends open (#105)`,
     turned && turn.layer === 'none' && turn.backdrop === 1 && turn.bar === 1 && turn.root === 1 && turn.thumb === 'hidden' && turn.focusIn,
-    JSON.stringify({ at: turn.at && +v(turn.at).toFixed(3), path: turn.path.map((r) => +v(r).toFixed(3)), same: turn.same, layer: turn.layer, backdrop: turn.backdrop, bar: turn.bar, root: turn.root, thumb: turn.thumb, focusIn: turn.focusIn }));
+    JSON.stringify(turn.missed ? turn : { at: +v(turn.at).toFixed(3), path: turn.path.map((r) => +v(r).toFixed(3)), same: turn.same, layer: turn.layer, backdrop: turn.backdrop, bar: turn.bar, root: turn.root, thumb: turn.thumb, focusIn: turn.focusIn }));
   /* closed again: that close gives the thumbnail and the focus back as any close does */
   await p.keyboard.press('Escape'); await p.waitForTimeout(900);
   const back = await p.evaluate(() => { const t = [...document.querySelectorAll('[data-demo=media] button')].find((b) => (b.getAttribute('aria-label') ?? '').includes('숲길')); return { open: !!document.querySelector('.sg-media'), thumb: getComputedStyle(t).visibility, focus: document.activeElement === t }; });
