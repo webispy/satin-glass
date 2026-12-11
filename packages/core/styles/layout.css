@@ -271,3 +271,69 @@
   [data-kind="step"] > .sg-timeline__marker::after { border: 2px solid CanvasText; }
   [data-look="done"] > .sg-timeline__marker::after, [data-kind="step"] > .sg-timeline__marker::before, .sg-timeline__bead { background: Highlight; forced-color-adjust: none; }
 }
+/* ============================================================================================
+   SplitView (0.10): a main pane and a side pane, split from the SplitView's own breakpoint (beside, above or below);
+   below it the main pane fills and the side pane opens as a sheet or drawer (React). The SplitView fills the size the app gives
+   it and each pane lays its content out in a column, the part that scrolls being the app's own scroll area: a pane
+   never scrolls as a whole (a rounded panel's corners would cut its scrollbar, design-language §9 #242, and its
+   header would scroll away). 'attached' panes share one surface, a hairline between them; 'panels' are two rounded
+   panels (the card's corner, surface and shadow) with a 12 px gap. The side pane's size is at most half the
+   SplitView, or what the user set with the handle, as far as the main pane's minimum allows.
+   ============================================================================================ */
+/* the hairline: the strong separator in high contrast, decided at the nearest theme boundary (as prose's rules) */
+:where(:root, [data-sg-theme]) { --_sg-split-line: var(--sg-separator); }
+:where([data-sg-theme$="-hc"]) { --_sg-split-line: var(--sg-separator-strong); }
+@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_sg-split-line: var(--sg-separator-strong); } }
+.sg-splitview { --_sep: var(--_sg-split-line); display: flex; min-width: 0; min-height: 0; }
+.sg-splitview:is([data-side="top"], [data-side="bottom"]) { flex-direction: column; }
+/* each pane its own stacking context, so nothing in it (a header's z-index) rises over the handle's target */
+.sg-splitview > :is(.sg-splitview__main, .sg-splitview__side) { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; isolation: isolate; }
+/* a pane takes the focus when the one that had it goes (a crossing): shown only from the keyboard */
+.sg-splitview > :is(.sg-splitview__main, .sg-splitview__side):focus:not(:focus-visible) { outline: none; }
+.sg-splitview > :is(.sg-splitview__main, .sg-splitview__side):focus-visible { outline: var(--sg-focus-outline); outline-offset: -2px; }
+.sg-splitview > .sg-splitview__main { flex: 1 1 0; }
+.sg-splitview > .sg-splitview__side { flex: none; inline-size: min(var(--_side-s), var(--_side-max)); background: var(--sg-surface); color: var(--sg-label); }
+.sg-splitview:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__side { inline-size: auto; block-size: min(var(--_side-s), var(--_side-max)); }
+.sg-splitview[data-variant="attached"][data-side="end"] > .sg-splitview__side { border-inline-start: 1px solid var(--_sep); }
+.sg-splitview[data-variant="attached"][data-side="start"] > .sg-splitview__side { border-inline-end: 1px solid var(--_sep); }
+.sg-splitview[data-variant="attached"][data-side="bottom"] > .sg-splitview__side { border-block-start: 1px solid var(--_sep); }
+.sg-splitview[data-variant="attached"][data-side="top"] > .sg-splitview__side { border-block-end: 1px solid var(--_sep); }
+.sg-splitview[data-variant="panels"] > :is(.sg-splitview__main, .sg-splitview__side) {
+  border-radius: var(--sg-radius-lg); background: var(--sg-surface); color: var(--sg-label); box-shadow: var(--sg-shadow-sm), var(--sg-surface-outline);
+}
+/* a SplitView in a pane (a split split again) fills the pane; a pane of panels that holds panels of its own is no
+   panel itself, so its panels sit on the same 12 px grid as the others: never a panel in a panel */
+:is(.sg-splitview__main, .sg-splitview__side) > .sg-splitview { flex: 1 1 auto; }
+.sg-splitview[data-variant="panels"] > :is(.sg-splitview__main, .sg-splitview__side):has(> .sg-splitview[data-variant="panels"]) {
+  border-radius: 0; background: none; box-shadow: none; overflow: visible;
+}
+.sg-splitview__gap { flex: none; inline-size: 12px; block-size: 12px; }
+/* the handle: a capsule in the gap (on the hairline when attached) in the scrollbar's colour (3:1 or more on the
+   page and the surface), with a 24 px target across the split; drag it, press it, or use the arrow keys. The target
+   reaches into the pane after the seam (inline end, block end), never the one before it: a pane's scrollbar sits on
+   its inline end (left, right to left) and its block end, so the one at the seam stays the scrollbar's */
+.sg-splitview__handle { flex: none; position: relative; z-index: 1; inline-size: 12px; display: grid; place-items: center; cursor: col-resize; touch-action: none; border-radius: var(--sg-radius-full); }
+.sg-splitview__handle::after { content: ""; position: absolute; inset-block: 0; inset-inline: 0 -12px; }
+.sg-splitview__handle::before { content: ""; pointer-events: none; inline-size: 5px; block-size: 38px; border-radius: var(--sg-radius-full); background: var(--_sg-thumb); transition: background-color var(--sg-duration-fast) ease; }
+@media (hover: hover) { .sg-splitview__handle:hover::before { background: var(--sg-label-secondary); } }
+.sg-splitview[data-resizing] { cursor: col-resize; user-select: none; }
+.sg-splitview[data-resizing] > .sg-splitview__handle::before { background: var(--sg-label-secondary); }
+.sg-splitview__handle:focus-visible { outline: var(--sg-focus-outline); outline-offset: -2px; }
+.sg-splitview[data-variant="attached"] > .sg-splitview__handle { inline-size: 0; }
+.sg-splitview[data-variant="attached"] > .sg-splitview__handle::after { inset-inline: 0 -24px; }
+.sg-splitview[data-variant="attached"] > .sg-splitview__handle::before { position: absolute; inset-inline-start: -2.5px; inset-block-start: 50%; margin-block-start: -19px; }
+.sg-splitview[data-variant="attached"] > .sg-splitview__handle:focus-visible { outline-offset: 2px; }
+/* across a stacked split: the capsule lies flat and the handle moves up and down */
+.sg-splitview:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle { inline-size: auto; block-size: 12px; cursor: row-resize; }
+.sg-splitview:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle::after { inset-inline: 0; inset-block: 0 -12px; }
+.sg-splitview:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle::before { inline-size: 38px; block-size: 5px; }
+.sg-splitview:is([data-side="top"], [data-side="bottom"])[data-resizing] { cursor: row-resize; }
+.sg-splitview[data-variant="attached"]:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle { block-size: 0; }
+.sg-splitview[data-variant="attached"]:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle::after { inset-block: 0 -24px; }
+.sg-splitview[data-variant="attached"]:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle::before { inset-block-start: -2.5px; margin-block-start: 0; inset-inline-start: 50%; margin-inline-start: -19px; }
+@media (forced-colors: active) {
+  .sg-splitview { --_sep: CanvasText; }
+  .sg-splitview[data-variant="panels"] > :is(.sg-splitview__main, .sg-splitview__side) { border: 1px solid CanvasText; }
+  .sg-splitview[data-variant="panels"] > :is(.sg-splitview__main, .sg-splitview__side):has(> .sg-splitview[data-variant="panels"]) { border: 0; }
+  .sg-splitview__handle::before { background: CanvasText; }
+}

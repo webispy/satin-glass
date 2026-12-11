@@ -45,4 +45,5 @@ export * from './composerdock';
 export * from './wheel';
 export * from './weekday';
 export * from './navstack';
+export * from './splitview';
 export type { Anchor } from './overlay-hooks';

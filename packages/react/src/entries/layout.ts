@@ -5,3 +5,4 @@ export * from '../accordion';
 export * from '../skeleton';
 export * from '../media';
 export * from '../timeline';
+export * from '../splitview';

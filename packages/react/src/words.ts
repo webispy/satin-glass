@@ -32,6 +32,8 @@ const en = {
   progress: 'Progress',
   /** a handle that resizes a panel (Drawer) */
   resize: 'Resize',
+  /** a handle that resizes one of a SplitView's panes, by the pane's name */
+  resizePane: (label: string) => `Resize ${label}`,
   /** the button that removes a chip (Chip, a Combobox's chips), by its name when it has one */
   remove: (name?: string) => (name ? `Remove ${name}` : 'Remove'),
   /** a Stepper's name when it has no label */
@@ -214,7 +216,7 @@ export type Messages = typeof en;
 
 const ko: Messages = {
   clear: '지우기', close: '닫기', cancel: '취소', back: '뒤로', dismiss: '닫기', loading: '불러오는 중',
-  previous: '이전', next: '다음', search: '검색', tabs: '탭', progress: '진행률', resize: '크기 조절',
+  previous: '이전', next: '다음', search: '검색', tabs: '탭', progress: '진행률', resize: '크기 조절', resizePane: (label: string) => `${label} 크기 조절`,
   remove: (name) => (name ? `${name} 제거` : '제거'),
   value: '값', decrease: (label) => `${label} 줄이기`, increase: (label) => `${label} 늘리기`,
   page: '페이지', pageOf: (label, n, count) => `${count}개 중 ${n}번째 ${label}`,

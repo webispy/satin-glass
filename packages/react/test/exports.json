@@ -104,6 +104,7 @@
    "SourceList",
    "Sparkline",
    "Spinner",
+   "SplitView",
    "Stack",
    "Stat",
    "StatusDot",
@@ -150,6 +151,7 @@
    "useLocale",
    "useMotion",
    "useNavigation",
+   "useSplitView",
    "useTheme",
    "useToast"
   ],
@@ -273,6 +275,8 @@
    "SourceListProps",
    "SparklineProps",
    "SpinnerProps",
+   "SplitViewApi",
+   "SplitViewProps",
    "StackProps",
    "StatProps",
    "StatusDotProps",
@@ -538,8 +542,10 @@
    "ListSection",
    "MediaViewer",
    "Skeleton",
+   "SplitView",
    "Timeline",
-   "TimelineItem"
+   "TimelineItem",
+   "useSplitView"
   ],
   "types": [
    "AccordionItem",
@@ -551,6 +557,8 @@
    "MediaItem",
    "MediaViewerProps",
    "SkeletonProps",
+   "SplitViewApi",
+   "SplitViewProps",
    "TimelineItemProps",
    "TimelineProps",
    "TimelineStatus"

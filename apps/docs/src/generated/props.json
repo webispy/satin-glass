@@ -2796,6 +2796,147 @@
    "RefAttributes"
   ]
  },
+ "useSplitView": {
+  "kind": "hook",
+  "category": "layout",
+  "description": "Gives the controls inside a SplitView (in either pane) the nearest SplitView's layout and side pane's sheet or drawer: a trigger shows itself while `narrow` and calls `setOpen(true)`. A trigger inside a nested SplitView gets the inner one: read the outer one above the inner SplitView and pass it down. Throws when called outside a SplitView.",
+  "signatures": [
+   {
+    "code": "useSplitView(): SplitViewApi",
+    "params": [],
+    "returns": {
+     "type": "SplitViewApi",
+     "description": "Whether the layout is narrow, and the sheet's or drawer's open state and setter."
+    }
+   }
+  ]
+ },
+ "SplitView": {
+  "kind": "component",
+  "category": "layout",
+  "description": "A main pane and a side pane: split (beside, above or below) from `breakpoint`, the SplitView's own width, and below it the main pane alone, the side pane opening in a Sheet (or Drawer) titled `sideLabel` when the app opens it, from a trigger it shows while narrow (`useSplitView`). The server, and the first render on the client, lay the panes out split; the SplitView measures itself before the browser paints after hydration (a narrow device can show the split layout until then). The side pane is drawn again when it moves between the two, and after its sheet closes: keep state it must not lose (a log, a draft) above the SplitView. When the SplitView grows past the breakpoint with the sheet open, the sheet closes and the focus that was in it goes to the side pane; when it shrinks with the focus in the side pane or on the handle, the focus goes to the main pane.",
+  "props": [
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The main pane. Each pane fills the SplitView's height (beside) or width (above or below) and lays its content out in a column; the part that scrolls is the app's own scroll area (a MessageList, a LogView, or an element with `flex: 1` and `overflow: auto`): a pane never scrolls as a whole."
+   },
+   {
+    "name": "side",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The side pane's content, laid out as the main pane's."
+   },
+   {
+    "name": "sideLabel",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Names the side pane: its region while wide, its sheet's or drawer's title while narrow, and its resize handle. Required, in the app's language."
+   },
+   {
+    "name": "breakpoint",
+    "type": "number",
+    "required": false,
+    "default": "900",
+    "description": "The SplitView's own width, in px, from which the panes are split (default 900); below it the side pane opens as a sheet or drawer. Compared for every placement; 0 keeps the panes split at any width."
+   },
+   {
+    "name": "sideSize",
+    "type": "number | string",
+    "required": false,
+    "default": null,
+    "description": "The side pane's size while split, across the split (and its drawer's while narrow): its width beside the main pane, its height above or below it. px or any CSS length (default 360 px beside, 240 px above or below), never more than half the SplitView. With `resizable` it is also kept between `minSideSize` and what leaves the main pane `minMainSize`; once the user resizes the pane, their size holds while the SplitView stays mounted (a new `sideSize` does not replace it), and may pass half the SplitView."
+   },
+   {
+    "name": "sidePlacement",
+    "type": "\"end\" | \"start\" | \"top\" | \"bottom\"",
+    "required": false,
+    "default": "'end'",
+    "description": "Where the side pane sits while split: beside the main pane at its 'end' (default) or 'start', following the writing direction, or above ('top') or below ('bottom') it."
+   },
+   {
+    "name": "narrowPresentation",
+    "type": "\"sheet\" | \"drawer\"",
+    "required": false,
+    "default": "'sheet'",
+    "description": "How the side pane opens while narrow: 'sheet' (default), from the bottom, or 'drawer', from the edge named by `sidePlacement`, `sideSize` across."
+   },
+   {
+    "name": "onNarrowChange",
+    "type": "((narrow: boolean) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with `narrow` once the SplitView has measured itself, and again each time it crosses the breakpoint."
+   },
+   {
+    "name": "variant",
+    "type": "\"attached\" | \"panels\"",
+    "required": false,
+    "default": "'attached'",
+    "description": "'attached' (default): the panes share one surface, a hairline between them; 'panels': two rounded panels (a card's corner, surface and shadow) with a 12 px gap between them."
+   },
+   {
+    "name": "resizable",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "While split, a handle between the panes lets the user set the side pane's size: by dragging it, or with the arrow keys across the split (16 px a press) and Home / End, or by pressing it without dragging, which steps through the smallest, `sideSize` and the largest; between `minSideSize` and what leaves the main pane `minMainSize`. The size is kept while the SplitView stays mounted."
+   },
+   {
+    "name": "minSideSize",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The smallest the handle makes the side pane, in px (default 240 beside, 120 above or below)."
+   },
+   {
+    "name": "minMainSize",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The smallest the handle leaves the main pane, in px (default 320 beside, 160 above or below)."
+   },
+   {
+    "name": "onSideSizeChange",
+    "type": "((size: number) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the side pane's new size in px (its width beside, its height above or below) as the user resizes it."
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Whether the side pane's sheet or drawer is open while narrow; set it to control it (with `onOpenChange`). It is not shown while wide, and shows again when the SplitView narrows while it is still true."
+   },
+   {
+    "name": "onOpenChange",
+    "type": "((open: boolean) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when the sheet or drawer asks to close (scrim, swipe, Escape, its close button) or a control asks to open it (`setOpen` from useSplitView), and once with false when the SplitView grows past the breakpoint while open."
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Whether the sheet or drawer starts open when the SplitView first measures itself narrow (default false)."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "Tab": {
   "kind": "component",
   "category": "navigation",
@@ -8790,11 +8931,11 @@
     "description": "Shown or not, controlled; wins over `defaultOpen`."
    },
    {
-    "name": "placement",
-    "type": "Placement",
+    "name": "onOpenChange",
+    "type": "((open: boolean) => void)",
     "required": false,
-    "default": "'top'",
-    "description": "Where it opens against the trigger; it flips to the other side when there is no room."
+    "default": null,
+    "description": "Called when the card asks to open or close: on a hover, a keyboard focus or a press (true); on leaving it, Escape, a press on a pinned card's trigger or a press outside (false)."
    },
    {
     "name": "defaultOpen",
@@ -8804,11 +8945,11 @@
     "description": "Shown from the start, uncontrolled (read once; it appears after hydration, without taking focus)."
    },
    {
-    "name": "onOpenChange",
-    "type": "((open: boolean) => void)",
+    "name": "placement",
+    "type": "Placement",
     "required": false,
-    "default": null,
-    "description": "Called when the card asks to open or close: on a hover, a keyboard focus or a press (true); on leaving it, Escape, a press on a pinned card's trigger or a press outside (false)."
+    "default": "'top'",
+    "description": "Where it opens against the trigger; it flips to the other side when there is no room."
    }
   ],
   "inherits": [
@@ -9727,6 +9868,13 @@
     "description": "A handle that resizes a panel (Drawer)."
    },
    {
+    "name": "resizePane",
+    "type": "((label: string) => string)",
+    "required": false,
+    "default": null,
+    "description": "A handle that resizes one of a SplitView's panes, by the pane's name."
+   },
+   {
     "name": "remove",
     "type": "((name?: string) => string)",
     "required": false,
@@ -10125,7 +10273,7 @@
    },
    {
     "name": "messages",
-    "type": "{ clear?: string | undefined; close?: string | undefined; cancel?: string | undefined; back?: string | undefined; dismiss?: string | undefined; loading?: string | undefined; previous?: string | undefined; next?: string | undefined; search?: string | undefined; tabs?: string | undefined; progress?: string | undefined; resize?: string | undefined; remove?: ((name?: string) => string) | undefined; value?: string | undefined; decrease?: ((label: string) => string) | undefined; increase?: ((label: string) => string) | undefined; page?: string | undefined; pageOf?: ((label: string, n: number, count: number) => string) | undefined; people?: ((n: number) => string) | undefined; more?: ((n: number) => string) | undefined; breadcrumb?: string | undefined; hiddenLevels?: string | undefined; opensInNewTab?: string | undefined; numberInvalid?: string | undefined; numberClamped?: ((value: string, bound: \"min\" | \"max\") => string) | undefined; selectPlaceholder?: string | undefined; chooseRequired?: string | undefined; required?: string | undefined; combobox?: { empty?: string | undefined; loading?: string | undefined; toggle?: string | undefined; count?: ((n: number) => string) | undefined; } | undefined; filters?: { clear?: string | undefined; applied?: ((n: number) => string) | undefined; } | undefined; mediaViewer?: string | undefined; notifications?: string | undefined; pagination?: { nav?: string | undefined; previous?: string | undefined; next?: string | undefined; page?: ((n: number) => string) | undefined; } | undefined; stat?: { up?: string | undefined; down?: string | undefined; flat?: string | undefined; } | undefined; unavailable?: string | undefined; table?: { selectAll?: string | undefined; selectRow?: string | undefined; empty?: string | undefined; sortedAsc?: string | undefined; sortedDesc?: string | undefined; sortCleared?: string | undefined; columns?: string | undefined; showAll?: string | undefined; columnsShown?: ((shown: number, total: number) => string) | undefined; copied?: ((count: number) => string) | undefined; } | undefined; timeline?: { done?: string | undefined; current?: string | undefined; upcoming?: string | undefined; } | undefined; copy?: { action?: ((label: string) => string) | undefined; done?: string | undefined; failed?: string | undefined; field?: ((label: string) => string) | undefined; } | undefined; keyValue?: { empty?: string | undefined; showAll?: string | undefined; } | undefined; codeBlock?: { copy?: string | undefined; wrap?: string | undefined; code?: string | undefined; failed?: string | undefined; } | undefined; logView?: { log?: string | undefined; copy?: string | undefined; copied?: string | undefined; copyFailed?: string | undefined; field?: string | undefined; wrap?: string | undefined; search?: string | undefined; closeSearch?: string | undefined; previous?: string | undefined; next?: string | undefined; matches?: ((_n: number, _count: number, _line: number, f: { n: string; count: string; line: string; }) => string) | undefined; noMatches?: string | undefined; jumpToEnd?: string | undefined; newLines?: ((n: number, num: string) => string) | undefined; showAll?: string | undefined; } | undefined; message?: { you?: string | undefined; assistant?: string | undefined; system?: string | undefined; sending?: string | undefined; notSent?: string | undefined; retry?: string | undefined; actions?: string | undefined; copy?: string | undefined; copyFailed?: string | undefined; copyField?: string | undefined; } | undefined; variant?: { previous?: string | undefined; next?: string | undefined; position?: ((n: number, count: number) => string) | undefined; } | undefined; attachment?: { remove?: ((name: string) => string) | undefined; cancel?: ((name: string) => string) | undefined; retry?: ((name: string) => string) | undefined; queued?: string | undefined; uploading?: string | undefined; uploadingPercent?: ((percent: string) => string) | undefined; progressName?: ((name: string) => string) | undefined; failed?: string | undefined; announceDone?: ((name: string) => string) | undefined; announceFailed?: ((name: string) => string) | undefined; types?: { file?: string | undefined; image?: string | undefined; video?: string | undefined; audio?: string | undefined; pdf?: string | undefined; text?: string | undefined; archive?: string | undefined; spreadsheet?: string | undefined; } | undefined; } | undefined; stream?: { answering?: string | undefined; done?: string | undefined; stopped?: string | undefined; error?: string | undefined; } | undefined; thinking?: { active?: string | undefined; thoughtFor?: ((duration: string) => string) | undefined; complete?: string | undefined; } | undefined; agent?: { status?: { pending?: string | undefined; running?: string | undefined; waiting?: string | undefined; done?: string | undefined; failed?: string | undefined; skipped?: string | undefined; stopped?: string | undefined; unknown?: string | undefined; } | undefined; input?: string | undefined; output?: string | undefined; calls?: ((n: number) => string) | undefined; failed?: ((n: number) => string) | undefined; change?: { added?: string | undefined; removed?: string | undefined; edited?: string | undefined; } | undefined; previous?: string | undefined; approval?: { needed?: string | undefined; once?: string | undefined; always?: ((scope: string) => string) | undefined; deny?: string | undefined; decided?: { once?: string | undefined; always?: string | undefined; deny?: string | undefined; } | undefined; decidedAlways?: ((scope: string) => string) | undefined; } | undefined; question?: { needed?: string | undefined; answer?: string | undefined; skip?: string | undefined; skipped?: string | undefined; } | undefined; } | undefined; composer?: { field?: string | undefined; send?: string | undefined; stop?: string | undefined; sending?: string | undefined; answering?: string | undefined; stopping?: string | undefined; attach?: string | undefined; hintEnter?: string | undefined; hintMod?: string | undefined; empty?: string | undefined; group?: string | undefined; attachments?: string | undefined; limit?: string | undefined; limitFiles?: ((used: string, max: string, n: number) => string) | undefined; limitOf?: ((used: string, max: string) => string) | undefined; limitFilesOf?: ((used: string, max: string, n: number) => string) | undefined; limitReached?: string | undefined; limitOver?: string | undefined; limitOverShort?: string | undefined; limitOverNotice?: string | undefined; } | undefined; messageList?: { conversation?: string | undefined; jumpToLatest?: string | undefined; newMessages?: ((n: number, num: string) => string) | undefined; loadOlder?: string | undefined; loadingOlder?: string | undefined; loadOlderFailed?: string | undefined; showAll?: string | undefined; today?: string | undefined; yesterday?: string | undefined; } | undefined; citation?: { source?: ((n: number, title: string) => string) | undefined; sources?: string | undefined; } | undefined; chartSeries?: ((chart: string) => string) | undefined; chartSeriesColumn?: string | undefined; chartEmpty?: ((chart: string) => string) | undefined; weekdays?: { never?: string | undefined; every?: string | undefined; weekdays?: string | undefined; weekends?: string | undefined; } | undefined; time?: { hour?: string | undefined; minute?: string | undefined; period?: string | undefined; choose?: string | undefined; placeholder?: string | undefined; done?: string | undefined; required?: string | undefined; } | undefined; date?: { rangeStart?: string | undefined; rangeEnd?: string | undefined; pickNext?: ((x: string) => string) | undefined; partial?: ((label: string, date: string) => string) | undefined; days?: ((n: number) => string) | undefined; nights?: ((n: number) => string) | undefined; chooseRange?: string | undefined; prev?: string | undefined; next?: string | undefined; prevYear?: string | undefined; nextYear?: string | undefined; prevYears?: string | undefined; nextYears?: string | undefined; today?: string | undefined; choose?: string | undefined; placeholder?: string | undefined; required?: string | undefined; requiredRange?: string | undefined; pick?: string | undefined; year?: string | undefined; month?: string | undefined; pickYear?: string | undefined; pickMonth?: string | undefined; } | undefined; }",
+    "type": "{ clear?: string | undefined; close?: string | undefined; cancel?: string | undefined; back?: string | undefined; dismiss?: string | undefined; loading?: string | undefined; previous?: string | undefined; next?: string | undefined; search?: string | undefined; tabs?: string | undefined; progress?: string | undefined; resize?: string | undefined; resizePane?: ((label: string) => string) | undefined; remove?: ((name?: string) => string) | undefined; value?: string | undefined; decrease?: ((label: string) => string) | undefined; increase?: ((label: string) => string) | undefined; page?: string | undefined; pageOf?: ((label: string, n: number, count: number) => string) | undefined; people?: ((n: number) => string) | undefined; more?: ((n: number) => string) | undefined; breadcrumb?: string | undefined; hiddenLevels?: string | undefined; opensInNewTab?: string | undefined; numberInvalid?: string | undefined; numberClamped?: ((value: string, bound: \"min\" | \"max\") => string) | undefined; selectPlaceholder?: string | undefined; chooseRequired?: string | undefined; required?: string | undefined; combobox?: { empty?: string | undefined; loading?: string | undefined; toggle?: string | undefined; count?: ((n: number) => string) | undefined; } | undefined; filters?: { clear?: string | undefined; applied?: ((n: number) => string) | undefined; } | undefined; mediaViewer?: string | undefined; notifications?: string | undefined; pagination?: { nav?: string | undefined; previous?: string | undefined; next?: string | undefined; page?: ((n: number) => string) | undefined; } | undefined; stat?: { up?: string | undefined; down?: string | undefined; flat?: string | undefined; } | undefined; unavailable?: string | undefined; table?: { selectAll?: string | undefined; selectRow?: string | undefined; empty?: string | undefined; sortedAsc?: string | undefined; sortedDesc?: string | undefined; sortCleared?: string | undefined; columns?: string | undefined; showAll?: string | undefined; columnsShown?: ((shown: number, total: number) => string) | undefined; copied?: ((count: number) => string) | undefined; } | undefined; timeline?: { done?: string | undefined; current?: string | undefined; upcoming?: string | undefined; } | undefined; copy?: { action?: ((label: string) => string) | undefined; done?: string | undefined; failed?: string | undefined; field?: ((label: string) => string) | undefined; } | undefined; keyValue?: { empty?: string | undefined; showAll?: string | undefined; } | undefined; codeBlock?: { copy?: string | undefined; wrap?: string | undefined; code?: string | undefined; failed?: string | undefined; } | undefined; logView?: { log?: string | undefined; copy?: string | undefined; copied?: string | undefined; copyFailed?: string | undefined; field?: string | undefined; wrap?: string | undefined; search?: string | undefined; closeSearch?: string | undefined; previous?: string | undefined; next?: string | undefined; matches?: ((_n: number, _count: number, _line: number, f: { n: string; count: string; line: string; }) => string) | undefined; noMatches?: string | undefined; jumpToEnd?: string | undefined; newLines?: ((n: number, num: string) => string) | undefined; showAll?: string | undefined; } | undefined; message?: { you?: string | undefined; assistant?: string | undefined; system?: string | undefined; sending?: string | undefined; notSent?: string | undefined; retry?: string | undefined; actions?: string | undefined; copy?: string | undefined; copyFailed?: string | undefined; copyField?: string | undefined; } | undefined; variant?: { previous?: string | undefined; next?: string | undefined; position?: ((n: number, count: number) => string) | undefined; } | undefined; attachment?: { remove?: ((name: string) => string) | undefined; cancel?: ((name: string) => string) | undefined; retry?: ((name: string) => string) | undefined; queued?: string | undefined; uploading?: string | undefined; uploadingPercent?: ((percent: string) => string) | undefined; progressName?: ((name: string) => string) | undefined; failed?: string | undefined; announceDone?: ((name: string) => string) | undefined; announceFailed?: ((name: string) => string) | undefined; types?: { file?: string | undefined; image?: string | undefined; video?: string | undefined; audio?: string | undefined; pdf?: string | undefined; text?: string | undefined; archive?: string | undefined; spreadsheet?: string | undefined; } | undefined; } | undefined; stream?: { answering?: string | undefined; done?: string | undefined; stopped?: string | undefined; error?: string | undefined; } | undefined; thinking?: { active?: string | undefined; thoughtFor?: ((duration: string) => string) | undefined; complete?: string | undefined; } | undefined; agent?: { status?: { pending?: string | undefined; running?: string | undefined; waiting?: string | undefined; done?: string | undefined; failed?: string | undefined; skipped?: string | undefined; stopped?: string | undefined; unknown?: string | undefined; } | undefined; input?: string | undefined; output?: string | undefined; calls?: ((n: number) => string) | undefined; failed?: ((n: number) => string) | undefined; change?: { added?: string | undefined; removed?: string | undefined; edited?: string | undefined; } | undefined; previous?: string | undefined; approval?: { needed?: string | undefined; once?: string | undefined; always?: ((scope: string) => string) | undefined; deny?: string | undefined; decided?: { once?: string | undefined; always?: string | undefined; deny?: string | undefined; } | undefined; decidedAlways?: ((scope: string) => string) | undefined; } | undefined; question?: { needed?: string | undefined; answer?: string | undefined; skip?: string | undefined; skipped?: string | undefined; } | undefined; } | undefined; composer?: { field?: string | undefined; send?: string | undefined; stop?: string | undefined; sending?: string | undefined; answering?: string | undefined; stopping?: string | undefined; attach?: string | undefined; hintEnter?: string | undefined; hintMod?: string | undefined; empty?: string | undefined; group?: string | undefined; attachments?: string | undefined; limit?: string | undefined; limitFiles?: ((used: string, max: string, n: number) => string) | undefined; limitOf?: ((used: string, max: string) => string) | undefined; limitFilesOf?: ((used: string, max: string, n: number) => string) | undefined; limitReached?: string | undefined; limitOver?: string | undefined; limitOverShort?: string | undefined; limitOverNotice?: string | undefined; } | undefined; messageList?: { conversation?: string | undefined; jumpToLatest?: string | undefined; newMessages?: ((n: number, num: string) => string) | undefined; loadOlder?: string | undefined; loadingOlder?: string | undefined; loadOlderFailed?: string | undefined; showAll?: string | undefined; today?: string | undefined; yesterday?: string | undefined; } | undefined; citation?: { source?: ((n: number, title: string) => string) | undefined; sources?: string | undefined; } | undefined; chartSeries?: ((chart: string) => string) | undefined; chartSeriesColumn?: string | undefined; chartEmpty?: ((chart: string) => string) | undefined; weekdays?: { never?: string | undefined; every?: string | undefined; weekdays?: string | undefined; weekends?: string | undefined; } | undefined; time?: { hour?: string | undefined; minute?: string | undefined; period?: string | undefined; choose?: string | undefined; placeholder?: string | undefined; done?: string | undefined; required?: string | undefined; } | undefined; date?: { rangeStart?: string | undefined; rangeEnd?: string | undefined; pickNext?: ((x: string) => string) | undefined; partial?: ((label: string, date: string) => string) | undefined; days?: ((n: number) => string) | undefined; nights?: ((n: number) => string) | undefined; chooseRange?: string | undefined; prev?: string | undefined; next?: string | undefined; prevYear?: string | undefined; nextYear?: string | undefined; prevYears?: string | undefined; nextYears?: string | undefined; today?: string | undefined; choose?: string | undefined; placeholder?: string | undefined; required?: string | undefined; requiredRange?: string | undefined; pick?: string | undefined; year?: string | undefined; month?: string | undefined; pickYear?: string | undefined; pickMonth?: string | undefined; } | undefined; }",
     "required": false,
     "default": null,
     "description": "The words components write themselves (visible text, accessible names, announcements), for a language the built-in English and Korean do not cover, or to reword some: any part of the table, word by word. Put over the outer theme's messages while the language and script stay the same, else over the built-in words of the theme's language; a word that is blank or of the wrong kind is left out (a function that returns a blank word gives the built-in word). A built-in word left in English under another language is marked as English with `lang`. A component's own `labels` win; one whose own `locale` is in another language or script uses that language's built-in words. Words that are functions (built from a number or a name) cannot come from a server component: make such a theme in a client module."
@@ -10210,7 +10358,7 @@
    },
    {
     "name": "messages",
-    "type": "{ clear?: string | undefined; close?: string | undefined; cancel?: string | undefined; back?: string | undefined; dismiss?: string | undefined; loading?: string | undefined; previous?: string | undefined; next?: string | undefined; search?: string | undefined; tabs?: string | undefined; progress?: string | undefined; resize?: string | undefined; remove?: ((name?: string) => string) | undefined; value?: string | undefined; decrease?: ((label: string) => string) | undefined; increase?: ((label: string) => string) | undefined; page?: string | undefined; pageOf?: ((label: string, n: number, count: number) => string) | undefined; people?: ((n: number) => string) | undefined; more?: ((n: number) => string) | undefined; breadcrumb?: string | undefined; hiddenLevels?: string | undefined; opensInNewTab?: string | undefined; numberInvalid?: string | undefined; numberClamped?: ((value: string, bound: \"min\" | \"max\") => string) | undefined; selectPlaceholder?: string | undefined; chooseRequired?: string | undefined; required?: string | undefined; combobox?: { empty?: string | undefined; loading?: string | undefined; toggle?: string | undefined; count?: ((n: number) => string) | undefined; } | undefined; filters?: { clear?: string | undefined; applied?: ((n: number) => string) | undefined; } | undefined; mediaViewer?: string | undefined; notifications?: string | undefined; pagination?: { nav?: string | undefined; previous?: string | undefined; next?: string | undefined; page?: ((n: number) => string) | undefined; } | undefined; stat?: { up?: string | undefined; down?: string | undefined; flat?: string | undefined; } | undefined; unavailable?: string | undefined; table?: { selectAll?: string | undefined; selectRow?: string | undefined; empty?: string | undefined; sortedAsc?: string | undefined; sortedDesc?: string | undefined; sortCleared?: string | undefined; columns?: string | undefined; showAll?: string | undefined; columnsShown?: ((shown: number, total: number) => string) | undefined; copied?: ((count: number) => string) | undefined; } | undefined; timeline?: { done?: string | undefined; current?: string | undefined; upcoming?: string | undefined; } | undefined; copy?: { action?: ((label: string) => string) | undefined; done?: string | undefined; failed?: string | undefined; field?: ((label: string) => string) | undefined; } | undefined; keyValue?: { empty?: string | undefined; showAll?: string | undefined; } | undefined; codeBlock?: { copy?: string | undefined; wrap?: string | undefined; code?: string | undefined; failed?: string | undefined; } | undefined; logView?: { log?: string | undefined; copy?: string | undefined; copied?: string | undefined; copyFailed?: string | undefined; field?: string | undefined; wrap?: string | undefined; search?: string | undefined; closeSearch?: string | undefined; previous?: string | undefined; next?: string | undefined; matches?: ((_n: number, _count: number, _line: number, f: { n: string; count: string; line: string; }) => string) | undefined; noMatches?: string | undefined; jumpToEnd?: string | undefined; newLines?: ((n: number, num: string) => string) | undefined; showAll?: string | undefined; } | undefined; message?: { you?: string | undefined; assistant?: string | undefined; system?: string | undefined; sending?: string | undefined; notSent?: string | undefined; retry?: string | undefined; actions?: string | undefined; copy?: string | undefined; copyFailed?: string | undefined; copyField?: string | undefined; } | undefined; variant?: { previous?: string | undefined; next?: string | undefined; position?: ((n: number, count: number) => string) | undefined; } | undefined; attachment?: { remove?: ((name: string) => string) | undefined; cancel?: ((name: string) => string) | undefined; retry?: ((name: string) => string) | undefined; queued?: string | undefined; uploading?: string | undefined; uploadingPercent?: ((percent: string) => string) | undefined; progressName?: ((name: string) => string) | undefined; failed?: string | undefined; announceDone?: ((name: string) => string) | undefined; announceFailed?: ((name: string) => string) | undefined; types?: { file?: string | undefined; image?: string | undefined; video?: string | undefined; audio?: string | undefined; pdf?: string | undefined; text?: string | undefined; archive?: string | undefined; spreadsheet?: string | undefined; } | undefined; } | undefined; stream?: { answering?: string | undefined; done?: string | undefined; stopped?: string | undefined; error?: string | undefined; } | undefined; thinking?: { active?: string | undefined; thoughtFor?: ((duration: string) => string) | undefined; complete?: string | undefined; } | undefined; agent?: { status?: { pending?: string | undefined; running?: string | undefined; waiting?: string | undefined; done?: string | undefined; failed?: string | undefined; skipped?: string | undefined; stopped?: string | undefined; unknown?: string | undefined; } | undefined; input?: string | undefined; output?: string | undefined; calls?: ((n: number) => string) | undefined; failed?: ((n: number) => string) | undefined; change?: { added?: string | undefined; removed?: string | undefined; edited?: string | undefined; } | undefined; previous?: string | undefined; approval?: { needed?: string | undefined; once?: string | undefined; always?: ((scope: string) => string) | undefined; deny?: string | undefined; decided?: { once?: string | undefined; always?: string | undefined; deny?: string | undefined; } | undefined; decidedAlways?: ((scope: string) => string) | undefined; } | undefined; question?: { needed?: string | undefined; answer?: string | undefined; skip?: string | undefined; skipped?: string | undefined; } | undefined; } | undefined; composer?: { field?: string | undefined; send?: string | undefined; stop?: string | undefined; sending?: string | undefined; answering?: string | undefined; stopping?: string | undefined; attach?: string | undefined; hintEnter?: string | undefined; hintMod?: string | undefined; empty?: string | undefined; group?: string | undefined; attachments?: string | undefined; limit?: string | undefined; limitFiles?: ((used: string, max: string, n: number) => string) | undefined; limitOf?: ((used: string, max: string) => string) | undefined; limitFilesOf?: ((used: string, max: string, n: number) => string) | undefined; limitReached?: string | undefined; limitOver?: string | undefined; limitOverShort?: string | undefined; limitOverNotice?: string | undefined; } | undefined; messageList?: { conversation?: string | undefined; jumpToLatest?: string | undefined; newMessages?: ((n: number, num: string) => string) | undefined; loadOlder?: string | undefined; loadingOlder?: string | undefined; loadOlderFailed?: string | undefined; showAll?: string | undefined; today?: string | undefined; yesterday?: string | undefined; } | undefined; citation?: { source?: ((n: number, title: string) => string) | undefined; sources?: string | undefined; } | undefined; chartSeries?: ((chart: string) => string) | undefined; chartSeriesColumn?: string | undefined; chartEmpty?: ((chart: string) => string) | undefined; weekdays?: { never?: string | undefined; every?: string | undefined; weekdays?: string | undefined; weekends?: string | undefined; } | undefined; time?: { hour?: string | undefined; minute?: string | undefined; period?: string | undefined; choose?: string | undefined; placeholder?: string | undefined; done?: string | undefined; required?: string | undefined; } | undefined; date?: { rangeStart?: string | undefined; rangeEnd?: string | undefined; pickNext?: ((x: string) => string) | undefined; partial?: ((label: string, date: string) => string) | undefined; days?: ((n: number) => string) | undefined; nights?: ((n: number) => string) | undefined; chooseRange?: string | undefined; prev?: string | undefined; next?: string | undefined; prevYear?: string | undefined; nextYear?: string | undefined; prevYears?: string | undefined; nextYears?: string | undefined; today?: string | undefined; choose?: string | undefined; placeholder?: string | undefined; required?: string | undefined; requiredRange?: string | undefined; pick?: string | undefined; year?: string | undefined; month?: string | undefined; pickYear?: string | undefined; pickMonth?: string | undefined; } | undefined; }",
+    "type": "{ clear?: string | undefined; close?: string | undefined; cancel?: string | undefined; back?: string | undefined; dismiss?: string | undefined; loading?: string | undefined; previous?: string | undefined; next?: string | undefined; search?: string | undefined; tabs?: string | undefined; progress?: string | undefined; resize?: string | undefined; resizePane?: ((label: string) => string) | undefined; remove?: ((name?: string) => string) | undefined; value?: string | undefined; decrease?: ((label: string) => string) | undefined; increase?: ((label: string) => string) | undefined; page?: string | undefined; pageOf?: ((label: string, n: number, count: number) => string) | undefined; people?: ((n: number) => string) | undefined; more?: ((n: number) => string) | undefined; breadcrumb?: string | undefined; hiddenLevels?: string | undefined; opensInNewTab?: string | undefined; numberInvalid?: string | undefined; numberClamped?: ((value: string, bound: \"min\" | \"max\") => string) | undefined; selectPlaceholder?: string | undefined; chooseRequired?: string | undefined; required?: string | undefined; combobox?: { empty?: string | undefined; loading?: string | undefined; toggle?: string | undefined; count?: ((n: number) => string) | undefined; } | undefined; filters?: { clear?: string | undefined; applied?: ((n: number) => string) | undefined; } | undefined; mediaViewer?: string | undefined; notifications?: string | undefined; pagination?: { nav?: string | undefined; previous?: string | undefined; next?: string | undefined; page?: ((n: number) => string) | undefined; } | undefined; stat?: { up?: string | undefined; down?: string | undefined; flat?: string | undefined; } | undefined; unavailable?: string | undefined; table?: { selectAll?: string | undefined; selectRow?: string | undefined; empty?: string | undefined; sortedAsc?: string | undefined; sortedDesc?: string | undefined; sortCleared?: string | undefined; columns?: string | undefined; showAll?: string | undefined; columnsShown?: ((shown: number, total: number) => string) | undefined; copied?: ((count: number) => string) | undefined; } | undefined; timeline?: { done?: string | undefined; current?: string | undefined; upcoming?: string | undefined; } | undefined; copy?: { action?: ((label: string) => string) | undefined; done?: string | undefined; failed?: string | undefined; field?: ((label: string) => string) | undefined; } | undefined; keyValue?: { empty?: string | undefined; showAll?: string | undefined; } | undefined; codeBlock?: { copy?: string | undefined; wrap?: string | undefined; code?: string | undefined; failed?: string | undefined; } | undefined; logView?: { log?: string | undefined; copy?: string | undefined; copied?: string | undefined; copyFailed?: string | undefined; field?: string | undefined; wrap?: string | undefined; search?: string | undefined; closeSearch?: string | undefined; previous?: string | undefined; next?: string | undefined; matches?: ((_n: number, _count: number, _line: number, f: { n: string; count: string; line: string; }) => string) | undefined; noMatches?: string | undefined; jumpToEnd?: string | undefined; newLines?: ((n: number, num: string) => string) | undefined; showAll?: string | undefined; } | undefined; message?: { you?: string | undefined; assistant?: string | undefined; system?: string | undefined; sending?: string | undefined; notSent?: string | undefined; retry?: string | undefined; actions?: string | undefined; copy?: string | undefined; copyFailed?: string | undefined; copyField?: string | undefined; } | undefined; variant?: { previous?: string | undefined; next?: string | undefined; position?: ((n: number, count: number) => string) | undefined; } | undefined; attachment?: { remove?: ((name: string) => string) | undefined; cancel?: ((name: string) => string) | undefined; retry?: ((name: string) => string) | undefined; queued?: string | undefined; uploading?: string | undefined; uploadingPercent?: ((percent: string) => string) | undefined; progressName?: ((name: string) => string) | undefined; failed?: string | undefined; announceDone?: ((name: string) => string) | undefined; announceFailed?: ((name: string) => string) | undefined; types?: { file?: string | undefined; image?: string | undefined; video?: string | undefined; audio?: string | undefined; pdf?: string | undefined; text?: string | undefined; archive?: string | undefined; spreadsheet?: string | undefined; } | undefined; } | undefined; stream?: { answering?: string | undefined; done?: string | undefined; stopped?: string | undefined; error?: string | undefined; } | undefined; thinking?: { active?: string | undefined; thoughtFor?: ((duration: string) => string) | undefined; complete?: string | undefined; } | undefined; agent?: { status?: { pending?: string | undefined; running?: string | undefined; waiting?: string | undefined; done?: string | undefined; failed?: string | undefined; skipped?: string | undefined; stopped?: string | undefined; unknown?: string | undefined; } | undefined; input?: string | undefined; output?: string | undefined; calls?: ((n: number) => string) | undefined; failed?: ((n: number) => string) | undefined; change?: { added?: string | undefined; removed?: string | undefined; edited?: string | undefined; } | undefined; previous?: string | undefined; approval?: { needed?: string | undefined; once?: string | undefined; always?: ((scope: string) => string) | undefined; deny?: string | undefined; decided?: { once?: string | undefined; always?: string | undefined; deny?: string | undefined; } | undefined; decidedAlways?: ((scope: string) => string) | undefined; } | undefined; question?: { needed?: string | undefined; answer?: string | undefined; skip?: string | undefined; skipped?: string | undefined; } | undefined; } | undefined; composer?: { field?: string | undefined; send?: string | undefined; stop?: string | undefined; sending?: string | undefined; answering?: string | undefined; stopping?: string | undefined; attach?: string | undefined; hintEnter?: string | undefined; hintMod?: string | undefined; empty?: string | undefined; group?: string | undefined; attachments?: string | undefined; limit?: string | undefined; limitFiles?: ((used: string, max: string, n: number) => string) | undefined; limitOf?: ((used: string, max: string) => string) | undefined; limitFilesOf?: ((used: string, max: string, n: number) => string) | undefined; limitReached?: string | undefined; limitOver?: string | undefined; limitOverShort?: string | undefined; limitOverNotice?: string | undefined; } | undefined; messageList?: { conversation?: string | undefined; jumpToLatest?: string | undefined; newMessages?: ((n: number, num: string) => string) | undefined; loadOlder?: string | undefined; loadingOlder?: string | undefined; loadOlderFailed?: string | undefined; showAll?: string | undefined; today?: string | undefined; yesterday?: string | undefined; } | undefined; citation?: { source?: ((n: number, title: string) => string) | undefined; sources?: string | undefined; } | undefined; chartSeries?: ((chart: string) => string) | undefined; chartSeriesColumn?: string | undefined; chartEmpty?: ((chart: string) => string) | undefined; weekdays?: { never?: string | undefined; every?: string | undefined; weekdays?: string | undefined; weekends?: string | undefined; } | undefined; time?: { hour?: string | undefined; minute?: string | undefined; period?: string | undefined; choose?: string | undefined; placeholder?: string | undefined; done?: string | undefined; required?: string | undefined; } | undefined; date?: { rangeStart?: string | undefined; rangeEnd?: string | undefined; pickNext?: ((x: string) => string) | undefined; partial?: ((label: string, date: string) => string) | undefined; days?: ((n: number) => string) | undefined; nights?: ((n: number) => string) | undefined; chooseRange?: string | undefined; prev?: string | undefined; next?: string | undefined; prevYear?: string | undefined; nextYear?: string | undefined; prevYears?: string | undefined; nextYears?: string | undefined; today?: string | undefined; choose?: string | undefined; placeholder?: string | undefined; required?: string | undefined; requiredRange?: string | undefined; pick?: string | undefined; year?: string | undefined; month?: string | undefined; pickYear?: string | undefined; pickMonth?: string | undefined; } | undefined; }",
     "required": false,
     "default": null,
     "description": "The words in effect: this theme's `messages` over those of outer ThemeProviders with the same language and script, with words that are blank or of the wrong kind left out. Pass it to describeWeekdays with the locale, so it says what a component would."
@@ -10765,6 +10913,40 @@
   "kind": "props",
   "category": "layout",
   "of": "TimelineItem"
+ },
+ "SplitViewApi": {
+  "kind": "type",
+  "category": "layout",
+  "description": "What useSplitView returns: which layout is in force, and the side pane's sheet or drawer.",
+  "props": [
+   {
+    "name": "narrow",
+    "type": "boolean",
+    "required": true,
+    "default": null,
+    "description": "True below the breakpoint: the panes are not split, and the side pane opens as a sheet or drawer."
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "required": true,
+    "default": null,
+    "description": "Whether the side pane's sheet or drawer is open (never while wide)."
+   },
+   {
+    "name": "setOpen",
+    "type": "(open: boolean) => void",
+    "required": true,
+    "default": null,
+    "description": "Asks to open or close the side pane's sheet or drawer (through `onOpenChange` when controlled); does nothing while wide."
+   }
+  ],
+  "inherits": []
+ },
+ "SplitViewProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "SplitView"
  },
  "TabProps": {
   "kind": "props",

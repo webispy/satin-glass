@@ -1791,6 +1791,7 @@
     "Drawer",
     "LogView",
     "MediaViewer",
+    "SplitView",
     "Toaster"
    ],
    "consumers": [],
@@ -3202,7 +3203,9 @@
     "useGlassLight",
     "useLocale"
    ],
-   "usedBy": [],
+   "usedBy": [
+    "SplitView"
+   ],
    "consumers": [],
    "internals": [
     "context:COPY",
@@ -3627,6 +3630,7 @@
     "LogView",
     "MediaViewer",
     "MessageCopyButton",
+    "SplitView",
     "Toaster",
     "VariantPager"
    ],
@@ -6355,7 +6359,9 @@
     "Portal",
     "useGlassLight"
    ],
-   "usedBy": [],
+   "usedBy": [
+    "SplitView"
+   ],
    "consumers": [],
    "internals": [
     "glass-class:glassClass",
@@ -6439,6 +6445,7 @@
     "a2ui",
     "conversation-example",
     "dashboard",
+    "display",
     "overlays",
     "showcase"
    ],
@@ -6685,6 +6692,7 @@
     "a2ui",
     "charts",
     "conversation-example",
+    "display",
     "inputs",
     "lab",
     "material",
@@ -6858,6 +6866,70 @@
     "composer.mjs",
     "reduce-motion.mjs",
     "settings.mjs"
+   ]
+  },
+  "SplitView": {
+   "src": "splitview.tsx:129-341",
+   "category": "layout",
+   "uses": [
+    "CloseIcon",
+    "Drawer",
+    "IconButton",
+    "Sheet",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [
+    "useSplitView"
+   ],
+   "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "splitview:GAP",
+    "splitview:SplitCtx",
+    "splitview:contentBlock",
+    "splitview:contentInline",
+    "splitview:lengthPx",
+    "splitview:measure",
+    "utils:MessagesCtx",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:refInProps",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId",
+    "words:cached",
+    "words:en",
+    "words:ko",
+    "words:languageOf",
+    "words:messagesFor",
+    "words:objectParticle",
+    "words:plural",
+    "words:wordsScope"
+   ],
+   "core": [
+    "drag"
+   ],
+   "classes": [
+    "sg-splitview",
+    "sg-splitview-side",
+    "sg-splitview__gap",
+    "sg-splitview__handle",
+    "sg-splitview__main",
+    "sg-splitview__side"
+   ],
+   "stylesheets": [
+    "layout.css"
+   ],
+   "pages": [
+    "display"
+   ],
+   "suites": [
+    "splitview.mjs"
    ]
   },
   "Stack": {
@@ -7771,6 +7843,7 @@
     "Select",
     "SourceList",
     "Spinner",
+    "SplitView",
     "Stat",
     "Stepper",
     "StreamStatus",
@@ -9102,6 +9175,7 @@
     "Select",
     "SourceList",
     "Spinner",
+    "SplitView",
     "Stat",
     "Stepper",
     "StreamStatus",
@@ -9176,6 +9250,25 @@
     "lists"
    ],
    "suites": []
+  },
+  "useSplitView": {
+   "src": "splitview.tsx:27-35",
+   "category": "layout",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "splitview:SplitCtx"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "display"
+   ],
+   "suites": [
+    "splitview.mjs"
+   ]
   },
   "useTheme": {
    "src": "foundation.tsx:85-89",
@@ -10256,6 +10349,7 @@
      "SidebarItem",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -10349,6 +10443,7 @@
      "SidebarItem",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -10442,6 +10537,7 @@
      "SidebarItem",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -10535,6 +10631,7 @@
      "SidebarItem",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -12774,6 +12871,7 @@
      "Select",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -12837,6 +12935,7 @@
      "Select",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -14386,6 +14485,65 @@
     ]
    }
   ],
+  "splitview.tsx": [
+   {
+    "name": "SplitCtx",
+    "lines": "25",
+    "owners": [
+     "SplitView",
+     "useSplitView"
+    ]
+   },
+   {
+    "name": "useSplitView",
+    "lines": "27-35",
+    "owners": [
+     "useSplitView"
+    ]
+   },
+   {
+    "name": "measure",
+    "lines": "100-112",
+    "owners": [
+     "SplitView"
+    ]
+   },
+   {
+    "name": "contentInline",
+    "lines": "113",
+    "owners": [
+     "SplitView"
+    ]
+   },
+   {
+    "name": "contentBlock",
+    "lines": "114",
+    "owners": [
+     "SplitView"
+    ]
+   },
+   {
+    "name": "GAP",
+    "lines": "115-116",
+    "owners": [
+     "SplitView"
+    ]
+   },
+   {
+    "name": "lengthPx",
+    "lines": "117-127",
+    "owners": [
+     "SplitView"
+    ]
+   },
+   {
+    "name": "SplitView",
+    "lines": "129-341",
+    "owners": [
+     "SplitView"
+    ]
+   }
+  ],
   "stat.tsx": [
    {
     "name": "Arrow",
@@ -14811,6 +14969,7 @@
      "Select",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -14879,6 +15038,7 @@
      "Skeleton",
      "Slider",
      "Sparkline",
+     "SplitView",
      "Stat",
      "Stepper",
      "Switch",
@@ -14997,6 +15157,7 @@
      "SourceList",
      "Sparkline",
      "Spinner",
+     "SplitView",
      "Stack",
      "Stat",
      "StatusDot",
@@ -15153,6 +15314,7 @@
      "Skeleton",
      "Slider",
      "Sparkline",
+     "SplitView",
      "Stepper",
      "Switch",
      "TaskList",
@@ -15222,6 +15384,7 @@
      "Skeleton",
      "Slider",
      "Sparkline",
+     "SplitView",
      "Stepper",
      "Switch",
      "TaskList",
@@ -15307,6 +15470,7 @@
      "SidebarItem",
      "SidebarSection",
      "Sparkline",
+     "SplitView",
      "Tabs",
      "TaskItem",
      "TextField",
@@ -15357,6 +15521,7 @@
      "SidebarItem",
      "SidebarSection",
      "Sparkline",
+     "SplitView",
      "Tabs",
      "TaskItem",
      "TextField",
@@ -15751,6 +15916,7 @@
      "Select",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -15815,6 +15981,7 @@
      "Select",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -15834,7 +16001,7 @@
    },
    {
     "name": "en",
-    "lines": "10-210",
+    "lines": "10-212",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -15879,6 +16046,7 @@
      "Select",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -15898,7 +16066,7 @@
    },
    {
     "name": "ko",
-    "lines": "215-311",
+    "lines": "217-313",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -15943,6 +16111,7 @@
      "Select",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -15962,7 +16131,7 @@
    },
    {
     "name": "cached",
-    "lines": "313-325",
+    "lines": "315-327",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -16007,6 +16176,7 @@
      "Select",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -16026,7 +16196,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "326-330",
+    "lines": "328-332",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -16071,6 +16241,7 @@
      "Select",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -16090,12 +16261,12 @@
    },
    {
     "name": "freeze",
-    "lines": "332-333",
+    "lines": "334-335",
     "owners": []
    },
    {
     "name": "messagesFor",
-    "lines": "336-337",
+    "lines": "338-339",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -16140,6 +16311,7 @@
      "Select",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -16159,7 +16331,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "339-343",
+    "lines": "341-345",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -16204,6 +16376,7 @@
      "Select",
      "SourceList",
      "Spinner",
+     "SplitView",
      "Stat",
      "Stepper",
      "StreamStatus",
@@ -16222,7 +16395,7 @@
    },
    {
     "name": "clean",
-    "lines": "353-368",
+    "lines": "355-370",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -16230,21 +16403,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "369-373",
+    "lines": "371-375",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "374-380",
+    "lines": "376-382",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "382-383",
+    "lines": "384-385",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -16264,7 +16437,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "384-385",
+    "lines": "386-387",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -16282,7 +16455,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "387-408",
+    "lines": "389-410",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -16290,7 +16463,7 @@
    },
    {
     "name": "<module>",
-    "lines": "334,334",
+    "lines": "336,336",
     "owners": []
    }
   ]

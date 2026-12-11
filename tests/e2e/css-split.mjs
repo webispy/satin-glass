@@ -17,7 +17,7 @@ const dist = (p) => readFileSync(new URL(`../../packages/react/dist/${p}`, impor
 const docsCss = readFileSync(new URL('../../apps/docs/src/docs.css', import.meta.url), 'utf8');
 const CATS = ['foundation', 'controls', 'layout', 'navigation', 'selection', 'overlays', 'feedback', 'data'];
 /* what each category needs besides foundation — keep in step with the README's table */
-export const DEPS = { controls: [], layout: [], navigation: [], selection: ['controls', 'overlays'], overlays: [], feedback: [], data: ['controls', 'selection', 'overlays', 'layout'] };
+export const DEPS = { controls: [], layout: ['controls', 'overlays'], navigation: [], selection: ['controls', 'overlays'], overlays: [], feedback: [], data: ['controls', 'selection', 'overlays', 'layout'] };
 const cat = Object.fromEntries(CATS.map((c) => [c, dist(`css/${c}.css`)]));
 const full = dist('styles.css'), layered = dist('styles.layer.css'), minified = dist('styles.min.css');
 import { PAGES as WALK, NARROWED } from './pages.mjs';

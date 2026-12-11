@@ -21,6 +21,7 @@
     { "en": "tab bar", "ko": "탭 바", "not": ["탭바"] },
     { "en": "app bar", "ko": "앱 바", "not": ["앱바"] },
     { "en": "sidebar", "ko": "사이드바", "not": ["사이드 바"] },
+    { "en": "split view", "ko": "분할 뷰", "not": ["스플릿 뷰", "스플릿뷰", "분할뷰"] },
     { "en": "pagination", "ko": "페이지네이션", "not": ["페이지 매김"], "note": "the component and the technique; moving between pages is 페이지 이동" },
     { "en": "scroll", "ko": "스크롤" },
     { "en": "line wrapping", "ko": "줄바꿈" },
