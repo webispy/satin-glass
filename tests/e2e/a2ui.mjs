@@ -159,8 +159,8 @@ async function openExample(p, q) {
   ok('the sheet is named by the example', (await p.getByRole('dialog', { name: 'Coffee Order' }).count()) === 1);
   ok('v1.0: the messages are v1.0 messages', /"version": "1\.0"/.test(await firstJson(p)), (await firstJson(p)).slice(0, 40));
   /* the region is named in the page's language; only what the example drew is marked as English */
-  const langs = await p.evaluate(() => { const r = document.querySelector('.a2ui-inspector__surface'); return { region: r.closest('[lang]')?.getAttribute('lang') ?? '', drawn: [...r.children].map((c) => c.getAttribute('lang')) }; });
-  ok('the screen\'s region is in the page\'s language, what it drew in English', !/^en/.test(langs.region) && langs.drawn.length > 0 && langs.drawn.every((l) => l === 'en'), JSON.stringify(langs));
+  const langs = await p.evaluate(() => { const r = document.querySelector('.a2ui-inspector__surface'); const label = document.getElementById(r.getAttribute('aria-labelledby')); return { region: r.closest('[lang]')?.getAttribute('lang') ?? '', name: label?.textContent, nameLang: label?.closest('[lang]')?.getAttribute('lang') ?? '', drawn: [...r.querySelectorAll('[data-a2ui-surface]')].map((c) => c.closest('[lang]')?.getAttribute('lang')) }; });
+  ok('the screen\'s region is in the page\'s language, what it drew in English', langs.region === 'ko' && langs.nameLang === 'ko' && langs.name === '에이전트 콘텐츠' && langs.drawn.length > 0 && langs.drawn.every((l) => l === 'en'), JSON.stringify(langs));
   const label = () => p.locator('.a2ui-steps__label').textContent();
   const blocks = () => p.locator('.a2ui-inspector__panel .a2ui-code__block').count();
   ok('it opens with every message applied, one JSON block per message', /메시지 3개 모두 적용/.test(await label()) && (await blocks()) === 3, `${await label()} · ${await blocks()}`);

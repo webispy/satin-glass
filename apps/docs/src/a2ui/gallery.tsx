@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { A2uiSurfaces, defaultAllowUrl, useA2ui, type A2uiReport, type A2uiSession, type AllowUrl, type OutboundEnvelope } from '@satin-glass/a2ui';
 import { Button, Card, IconButton, SearchField, SegmentedControl, Sheet, Switch, Tabs, Text, useToast } from '@satin-glass/react';
 import { Bot, ChevronLeft, ChevronRight, Copy, Image as ImageIcon, MousePointerClick, X } from 'lucide-react';
-import { useT } from '../i18n';
+import { useLang, useT } from '../i18n';
 import { A2UI_ICONS } from './icons';
 
 type Message = Record<string, unknown>;
@@ -76,21 +76,18 @@ function MediaSwitch({ media, setMedia }: { media: boolean; setMedia: (on: boole
   );
 }
 
-/** an example's surfaces: the region is named in the page's language, what the agent drew is marked as English.
-    A2uiSurfaces puts its `lang` on the region itself, so the name would be read in English too: the language is set
-    here on each surface inside the region instead, as the agent creates them */
+/** an example's surfaces: what the agent drew is marked as English, the region and its name in the page's language.
+    The name is the page's phrase given to an English session, so A2uiSurfaces marks both as English: they are marked
+    again here */
 function Surfaces({ a2ui, className }: { a2ui: A2uiSession; className: string }) {
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null), lang = useLang();
   useLayoutEffect(() => {
-    const region = box.current?.firstElementChild;
+    const region = box.current?.querySelector('[role="region"]');
     if (!region) return;
-    const mark = () => region.querySelectorAll(':scope > [data-a2ui-surface]:not([lang])').forEach((s) => s.setAttribute('lang', 'en'));
-    mark();
-    const watch = new MutationObserver(mark);
-    watch.observe(region, { childList: true });
-    return () => watch.disconnect();
-  }, []);
-  return <div ref={box} style={{ display: 'contents' }}><A2uiSurfaces a2ui={a2ui} className={className} /></div>;
+    region.setAttribute('lang', lang);
+    document.getElementById(region.getAttribute('aria-labelledby') ?? '')?.setAttribute('lang', lang);
+  });
+  return <div ref={box} style={{ display: 'contents' }}><A2uiSurfaces a2ui={a2ui} lang="en" className={className} /></div>;
 }
 
 /* ── the toolbar: finding on the left, the settings for every example on the right ── */

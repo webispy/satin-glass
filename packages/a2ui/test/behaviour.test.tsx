@@ -271,7 +271,7 @@ describe.each<V>(['1.0', '0.9'])('protocol v%s', (v) => {
     const reports: A2uiReport[] = [];
     const { feed, container } = mount({ versions: [v === '1.0' ? '0.9' : '1.0'], onReport: (r) => reports.push(r) });
     feed(create(v), components(v, [{ id: 'root', component: 'Text', text: 'x' }]));
-    expect(container.textContent).toBe('');
+    expect(container.querySelector('[data-a2ui-content]')!.textContent).toBe('');
     expect(reports.filter((r) => r.kind === 'input')).toHaveLength(2);
   });
 
@@ -417,6 +417,25 @@ it('names the region and the built-in words in the nearest ThemeProvider\'s lang
   const { feed } = mount({}, 'ko');
   feed(create('1.0'));
   expect(screen.getByRole('region', { name: '에이전트 콘텐츠' })).toBeTruthy();
+});
+
+/* the region is named in the session's words, read in their language; the agent's content inside it is in the
+   agent's (#454). Given no language for the agent, the region and its content keep the page's */
+it('names the region in the session\'s language and holds the agent\'s content in the agent\'s', () => {
+  let session: ReturnType<typeof useA2ui> | undefined;
+  function App({ lang }: { lang?: string }) { const a2ui = useA2ui({ locale: 'ko' }); session = a2ui; return <A2uiSurfaces a2ui={a2ui} lang={lang} />; }
+  const { rerender } = render(<ThemeProvider><App lang="ja" /></ThemeProvider>);
+  act(() => { session!.process([create('1.0'), components('1.0', [{ id: 'root', component: 'Text', text: '本文' }])]); });
+  const region = screen.getByRole('region', { name: '에이전트 콘텐츠' });
+  const name = () => document.getElementById(region.getAttribute('aria-labelledby')!)!;
+  expect(region.getAttribute('lang')).toBe('ko');
+  expect(name().getAttribute('lang')).toBe('ko');
+  expect(screen.getByText('本文').closest('[lang]')?.getAttribute('lang')).toBe('ja');
+  /* with no agent language, the region and its content keep the page's; the name still carries the words' */
+  rerender(<ThemeProvider><App /></ThemeProvider>);
+  expect(region.hasAttribute('lang')).toBe(false);
+  expect(name().getAttribute('lang')).toBe('ko');
+  expect(screen.getByText('本文').closest('[lang]')).toBeNull();
 });
 
 describe.each<V>(['1.0', '0.9'])('formatDate in v%s', (v) => {
@@ -788,6 +807,31 @@ describe.each<V>(['1.0', '0.9'])('the whole image in v%s', (v) => {
     expect(viewer.closest('[lang]')?.getAttribute('lang')).not.toBe('ja');
     expect(within(viewer).getByAltText('ポスター').getAttribute('lang')).toBe('ja');
     expect(within(viewer).getByRole('button', { name: 'Close' }).closest('[lang]')?.getAttribute('lang')).not.toBe('ja');
+  });
+  /* the button's name joins the session's words and the agent's description, each read in its own language: it
+     refers to two spans beside the button, so several cropped images keep distinct names (#454) */
+  it('names the button from the session\'s words and the agent\'s description, each in its own language (#454)', async () => {
+    function App() { const a2ui = useA2ui({ allowUrl: () => true, locale: 'ko' }); useEffect(() => { a2ui.process([create(v), components(v, [
+      { id: 'root', component: 'Column', children: ['c1', 'c2'] },
+      { id: 'c1', component: 'Card', child: 'p1' }, { ...poster, id: 'p1', description: 'ポスター' },
+      { id: 'c2', component: 'Card', child: 'p2' }, { ...poster, id: 'p2', description: '地図' }])]); }, [a2ui]); return <A2uiSurfaces a2ui={a2ui} lang="ja" />; }
+    render(<ThemeProvider><App /></ThemeProvider>);
+    crop(await screen.findByAltText('ポスター') as HTMLImageElement);
+    crop(screen.getByAltText('地図') as HTMLImageElement);
+    const open = screen.getByRole('button', { name: '사진 전체 보기: ポスター' });
+    expect(screen.getByRole('button', { name: '사진 전체 보기: 地図' })).not.toBe(open);
+    const [words, desc] = open.getAttribute('aria-labelledby')!.split(' ').map((id) => document.getElementById(id)!);
+    expect([words.textContent, words.closest('[lang]')?.getAttribute('lang')]).toEqual(['사진 전체 보기:', 'ko']);
+    expect([desc.textContent, desc.closest('[lang]')?.getAttribute('lang')]).toEqual(['ポスター', 'ja']);
+    expect(words.closest('[role="region"]')).not.toBeNull();
+  });
+  it('gives the button the language of the session\'s words when the photo\'s description is only spaces (#454)', async () => {
+    function App() { const a2ui = useA2ui({ allowUrl: () => true, locale: 'ko' }); useEffect(() => { a2ui.process([create(v), inCard({ ...poster, description: ' ' })]); }, [a2ui]); return <A2uiSurfaces a2ui={a2ui} lang="ja" />; }
+    const { container } = render(<ThemeProvider><App /></ThemeProvider>);
+    await act(async () => { await Promise.resolve(); });
+    crop(container.querySelector('img')!);
+    const open = screen.getByRole('button', { name: '사진 전체 보기' });
+    expect(open.getAttribute('lang')).toBe('ko');
   });
   /* the window widened while the viewer was open, so the photo is no longer cropped: closing it still gives the focus
      back to the button that opened it (the viewer returns it as it closes), which stays while it has the focus */
