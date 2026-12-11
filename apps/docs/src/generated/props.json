@@ -2799,14 +2799,14 @@
  "useSplitView": {
   "kind": "hook",
   "category": "layout",
-  "description": "Gives the controls inside a SplitView (in either pane) the nearest SplitView's layout and side pane's sheet or drawer: a trigger shows itself while `narrow` and calls `setOpen(true)`. A trigger inside a nested SplitView gets the inner one: read the outer one above the inner SplitView and pass it down. Throws when called outside a SplitView.",
+  "description": "Gives the controls inside a SplitView (in either pane) the nearest SplitView's layout, its side pane's sheet or drawer, and its collapsed state: a toggle calls `setOpen(true)` while `narrow`, and `setCollapsed(!collapsed)` while wide, with `aria-expanded` and `aria-controls={sideId}` then. A control inside a nested SplitView gets the inner one: read the outer one above the inner SplitView and pass it down. Throws when called outside a SplitView.",
   "signatures": [
    {
     "code": "useSplitView(): SplitViewApi",
     "params": [],
     "returns": {
      "type": "SplitViewApi",
-     "description": "Whether the layout is narrow, and the sheet's or drawer's open state and setter."
+     "description": "Whether the layout is narrow, the sheet's or drawer's open state and setter, the collapsed state and setter, and the side pane's id."
     }
    }
   ]
@@ -2814,7 +2814,7 @@
  "SplitView": {
   "kind": "component",
   "category": "layout",
-  "description": "A main pane and a side pane: split (beside, above or below) from `breakpoint`, the SplitView's own width, and below it the main pane alone, the side pane opening in a Sheet (or Drawer) titled `sideLabel` when the app opens it, from a trigger it shows while narrow (`useSplitView`). The server, and the first render on the client, lay the panes out split; the SplitView measures itself before the browser paints after hydration (a narrow device can show the split layout until then). The side pane is drawn again when it moves between the two, and after its sheet closes: keep state it must not lose (a log, a draft) above the SplitView. When the SplitView grows past the breakpoint with the sheet open, the sheet closes and the focus that was in it goes to the side pane; when it shrinks with the focus in the side pane or on the handle, the focus goes to the main pane.",
+  "description": "A main pane and a side pane: split (beside, above or below) from `breakpoint`, the SplitView's own width, and below it the main pane alone, the side pane opening in a Sheet (or Drawer) titled `sideLabel` when the app opens it, from a trigger it shows while narrow (`useSplitView`). The server, and the first render on the client, lay the panes out split; the SplitView measures itself before the browser paints after hydration (a narrow device can show the split layout until then). The side pane is drawn again when it moves between the two, and after its sheet closes: keep state it must not lose (a log, a draft) above the SplitView. When the SplitView grows past the breakpoint with the sheet open, the sheet closes and the focus that was in it goes to the side pane (the main pane when collapsed); when it shrinks with the focus in the side pane or on the handle, the focus goes to the main pane. While wide, the app can collapse the side pane and restore it at the size it had (`collapsed`, `setCollapsed` from useSplitView), from a toggle of its own; collapsing with the focus in the side pane or on the handle moves it to the main pane.",
   "props": [
    {
     "name": "children",
@@ -2927,6 +2927,27 @@
     "required": false,
     "default": "false",
     "description": "Whether the sheet or drawer starts open when the SplitView first measures itself narrow (default false)."
+   },
+   {
+    "name": "collapsed",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Whether the side pane is collapsed while wide (the main pane takes the whole SplitView, the side pane is hidden but kept, its content's state with it); set it to control it (with `onCollapsedChange`). It changes nothing while narrow, and holds across the breakpoint both ways. What the side pane shows elsewhere (a dialog, a portal) is the app's to close; a menu anchored in it closes as its anchor goes."
+   },
+   {
+    "name": "onCollapsedChange",
+    "type": "((collapsed: boolean) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when a control asks to collapse or restore the side pane (`setCollapsed` from useSplitView)."
+   },
+   {
+    "name": "defaultCollapsed",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "Whether the side pane starts collapsed while wide (default false)."
    }
   ],
   "inherits": [
@@ -10917,7 +10938,7 @@
  "SplitViewApi": {
   "kind": "type",
   "category": "layout",
-  "description": "What useSplitView returns: which layout is in force, and the side pane's sheet or drawer.",
+  "description": "What useSplitView returns: which layout is in force, the side pane's sheet or drawer, and whether the side pane is collapsed.",
   "props": [
    {
     "name": "narrow",
@@ -10939,6 +10960,27 @@
     "required": true,
     "default": null,
     "description": "Asks to open or close the side pane's sheet or drawer (through `onOpenChange` when controlled); does nothing while wide."
+   },
+   {
+    "name": "collapsed",
+    "type": "boolean",
+    "required": true,
+    "default": null,
+    "description": "Whether the side pane is collapsed while wide; kept while narrow too, where it changes nothing, and in force again on widening."
+   },
+   {
+    "name": "setCollapsed",
+    "type": "(collapsed: boolean) => void",
+    "required": true,
+    "default": null,
+    "description": "Asks to collapse or restore the side pane (through `onCollapsedChange` when controlled); does nothing while narrow."
+   },
+   {
+    "name": "sideId",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The side pane's id while wide, for a toggle's `aria-controls` (with `aria-expanded` on the toggle)."
    }
   ],
   "inherits": []

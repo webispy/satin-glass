@@ -288,6 +288,16 @@
 .sg-splitview:is([data-side="top"], [data-side="bottom"]) { flex-direction: column; }
 /* each pane its own stacking context, so nothing in it (a header's z-index) rises over the handle's target */
 .sg-splitview > :is(.sg-splitview__main, .sg-splitview__side) { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; isolation: isolate; }
+/* collapsed while wide: the side pane is kept but takes no room (its display: flex above would otherwise win over hidden) */
+.sg-splitview > .sg-splitview__side[hidden] { display: none; }
+/* collapsing or restoring: the side pane slides across the edge data-moving names; that edge clips it (the others
+   leave room for the panels' shadows), and along its axis it adds nothing to a scrolling ancestor's overflow */
+.sg-splitview:is([data-moving="left"], [data-moving="right"]) { overflow-x: clip; }
+.sg-splitview:is([data-moving="top"], [data-moving="bottom"]) { overflow-y: clip; }
+.sg-splitview[data-moving="right"] { clip-path: inset(-24px 0 -24px -24px); }
+.sg-splitview[data-moving="left"] { clip-path: inset(-24px -24px -24px 0); }
+.sg-splitview[data-moving="top"] { clip-path: inset(0 -24px -24px -24px); }
+.sg-splitview[data-moving="bottom"] { clip-path: inset(-24px -24px 0 -24px); }
 /* a pane takes the focus when the one that had it goes (a crossing): shown only from the keyboard */
 .sg-splitview > :is(.sg-splitview__main, .sg-splitview__side):focus:not(:focus-visible) { outline: none; }
 .sg-splitview > :is(.sg-splitview__main, .sg-splitview__side):focus-visible { outline: var(--sg-focus-outline); outline-offset: -2px; }

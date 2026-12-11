@@ -185,8 +185,8 @@ export function Display() {
         <Usage example={MediaViewerExample} code={mediaViewerSrc} />
       </Section>
       <Section id="split-view" refs={['SplitView']} title={t({ en: 'Split view', ko: '분할 뷰' })} intro={<L
-        en="A main pane and a side pane: split where the split view's own width allows (900 px by default), and below that the main pane alone, the side pane opening in a sheet from the bottom when the app's own button opens it. The side pane goes at the start, the end, above or below; the panes share one surface (attached) or are two rounded panels; with resizable, a handle between them sets the side pane's size by dragging or with the arrow keys. A pane can hold another split view. Here the breakpoint is 640 px, set by the breakpoint option: drag the slider to change the width of the box."
-        ko="메인 패널과 사이드 패널입니다. 분할 뷰 자체의 너비가 충분하면(기본 900px) 나뉘어 놓이고, 그보다 좁으면 메인 패널만 보이고, 앱의 버튼을 누르면 사이드 패널이 아래에서 시트로 열립니다. 사이드 패널은 시작, 끝, 위, 아래에 둘 수 있고, 두 패널은 한 표면을 나눠 쓰거나(붙은 패널) 둥근 패널 두 개로 놓입니다. resizable을 켜면 사이에 손잡이가 생겨, 드래그하거나 방향키로 사이드 패널의 크기를 조절합니다. 패널 안에 분할 뷰를 또 넣을 수도 있습니다. 여기서는 breakpoint 옵션으로 기준을 640px로 정했으니, 슬라이더로 상자의 너비를 바꿔 보세요." />}>
+        en="A main pane and a side pane: split where the split view's own width allows (900 px by default), and below that the main pane alone, the side pane opening in a sheet from the bottom when the app's own button opens it. The side pane goes at the start, the end, above or below; the panes share one surface (attached) or are two rounded panels; with resizable, a handle between them sets the side pane's size by dragging or with the arrow keys. While split, the app's own button can collapse the side pane and bring it back at the size it had (here, Hide process). A pane can hold another split view. Here the breakpoint is 640 px, set by the breakpoint option: drag the slider to change the width of the box."
+        ko="메인 패널과 사이드 패널입니다. 분할 뷰 자체의 너비가 충분하면(기본 900px) 나뉘어 놓이고, 그보다 좁으면 메인 패널만 보이고, 앱의 버튼을 누르면 사이드 패널이 아래에서 시트로 열립니다. 사이드 패널은 시작, 끝, 위, 아래에 둘 수 있고, 두 패널은 한 표면을 나눠 쓰거나(붙은 패널) 둥근 패널 두 개로 놓입니다. resizable을 켜면 사이에 손잡이가 생겨, 드래그하거나 방향키로 사이드 패널의 크기를 조절합니다. 나뉘어 있을 때는 앱의 버튼으로 사이드 패널을 접었다가, 접기 전 크기 그대로 다시 펼 수 있습니다(여기서는 진행 과정 숨기기). 패널 안에 분할 뷰를 또 넣을 수도 있습니다. 여기서는 breakpoint 옵션으로 기준을 640px로 정했으니, 슬라이더로 상자의 너비를 바꿔 보세요." />}>
         <SplitViewDemo />
         <NestedSplitDemo />
         <Usage example={SplitViewExample} code={splitViewSrc} />
@@ -271,19 +271,24 @@ function Log({ entries, start, label }: { entries: LogEntry[]; start: number; la
 function EventLog() { const t = useT(); return <Log entries={useActivity()} start={4} label={t({ en: 'Document activity', ko: '문서 활동' })} />; }
 function DeployLog() { const t = useT(); return <Log entries={useDeploys()} start={3} label={t({ en: 'Deploy log', ko: '배포 기록' })} />; }
 
-/* the chat's header: the process button shows only while the side pane is not beside it */
 /* a pane's scroll area: in a rounded panel it stops short of the corners it meets, so they do not cut its scrollbar
    (4 px at the sides, 6 px at a rounded end: design-language §9, #242); `top` when nothing sits above it */
 function PaneScroll({ rim, top, children, style }: { rim: boolean; top?: boolean; children: ReactNode; style?: CSSProperties }) {
   return <div style={{ flex: 1, minHeight: 0, overflow: 'auto', margin: rim ? `${top ? 6 : 0}px 4px 6px` : 0, ...style }}>{children}</div>;
 }
-/* the chat's header: the process button shows only while the side pane is not beside it. Inside a nested split the
-   SplitView to open is the outer one, read above the inner split and passed in */
+/* the chat's header: the process button opens the side pane's sheet while narrow, and collapses and restores it while
+   split. Inside a nested split the SplitView to open is the outer one, read above the inner split and passed in (and
+   the button shows only while narrow) */
 function ChatHeader({ split, show }: { split?: { narrow: boolean; setOpen: (o: boolean) => void }; show?: string }) {
   const t = useT(), near = useSplitView(), { narrow, setOpen } = split ?? near;
+  /* while split, the same button collapses the process and restores it (this SplitView's own, not a nested one's) */
+  const toggle = !split && !narrow;
   return (
     <AppBar attached level={3} title={t({ en: 'Garden assistant', ko: '텃밭 어시스턴트' })} style={{ position: 'relative' }}
-      trailing={narrow ? <Button size="sm" variant="tinted" startIcon={<Activity />} aria-haspopup="dialog" onClick={() => setOpen(true)}>{show ?? t({ en: 'Show process', ko: '진행 과정 보기' })}</Button> : undefined} />
+      trailing={narrow
+        ? <Button size="sm" variant="tinted" startIcon={<Activity />} aria-haspopup="dialog" onClick={() => setOpen(true)}>{show ?? t({ en: 'Show process', ko: '진행 과정 보기' })}</Button>
+        : toggle ? <Button size="sm" variant="tinted" startIcon={<Activity />} aria-expanded={!near.collapsed} aria-controls={near.sideId} onClick={() => near.setCollapsed(!near.collapsed)}>
+            {near.collapsed ? t({ en: 'Show process', ko: '진행 과정 보기' }) : t({ en: 'Hide process', ko: '진행 과정 숨기기' })}</Button> : undefined} />
   );
 }
 type Placement = 'start' | 'end' | 'top' | 'bottom';

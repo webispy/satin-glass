@@ -7,7 +7,8 @@
 // sheet titled by its label with a Close button, and growing past it closes the sheet and moves the focus to the side
 // pane; a phone opens the sheet over the page; right to left mirrors the sides, the arrows and the drag; a nested
 // split's handles each size their own split, the outer pane holding it draws no panel of its own, and a narrow outer
-// split opens its sheet from a button inside the inner one; forced colours draw the panels' edges.
+// split opens its sheet from a button inside the inner one; the app's button collapses the side pane (it slides out at its
+// size, at once under reduced motion) and restores it at its size; forced colours draw the panels' edges.
 // usage: node tests/e2e/splitview.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: layout   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 // components: SplitView, useSplitView   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
@@ -278,6 +279,50 @@ for (const [place, side] of [['끝', 'end'], ['시작', 'start'], ['아래', 'bo
   ok('nested: a narrow outer split keeps the inner one split', (await read()).outerNarrow && (await read()).innerSide > 0);
   await p.locator(NESTED).getByRole('button', { name: '계획 보기' }).click();
   ok('nested: the button inside the inner split opens the outer split’s sheet', await p.getByRole('dialog', { name: '계획' }).isVisible());
+  await p.context().close();
+}
+
+/* ---- collapse and restore (#26): the app's button folds the side pane away and brings it back at its size, the
+   side pane's size moving with the main pane taking the room; at once under reduced motion */
+for (const q of ['lang=ko', 'lang=ko&rm=1']) {
+  const p = await open(q);
+  const read = () => p.evaluate((sel) => {
+    const r = document.querySelector(`${sel} .sg-splitview`), a = r.querySelector('.sg-splitview__side'), m = r.querySelector('.sg-splitview__main');
+    const cs = getComputedStyle(r), room = r.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const rr = r.getBoundingClientRect(), ar = a.getBoundingClientRect();
+    return { room: Math.round(room), main: Math.round(m.getBoundingClientRect().width), side: a.hidden ? null : Math.round(ar.width), past: a.hidden ? 0 : Math.round(ar.right - rr.right),
+      handle: !!r.querySelector('[role="separator"]:not([inert])'), focus: document.activeElement?.textContent?.trim().slice(0, 30) };
+  }, DEMO);
+  const before = await read(), aria = await p.locator(`${DEMO} [role="separator"]`).getAttribute('aria-valuenow');
+  const btn = p.locator(DEMO).getByRole('button', { name: '진행 과정 숨기기' });
+  await btn.focus(); await p.keyboard.press('Enter');
+  /* mid-way: once it has started moving (an engine's first frame can be late) */
+  const started = (on) => p.waitForFunction(([sel, on]) => { const r = document.querySelector(`${sel} .sg-splitview`), a = r.querySelector('.sg-splitview__side');
+    return on ? 'moving' in r.dataset && a.getBoundingClientRect().right - r.getBoundingClientRect().right > 4 : true; }, [DEMO, on], { timeout: 2000 }).catch(() => {});
+  if (!q.includes('rm=1')) await started(true); else await p.waitForTimeout(40);
+  const mid = await read();
+  await p.waitForTimeout(700);
+  const after = await read();
+  const reduced = q.includes('rm=1');
+  ok(`collapse${reduced ? ' (reduced motion)' : ''}: ${reduced ? 'at once' : 'the side pane slides out at its size as the main pane widens'}`, reduced ? mid.side === null && mid.main === mid.room : mid.side === before.side && mid.past > 0 && mid.main > before.main && mid.main < mid.room, JSON.stringify([before, mid]));
+  ok(`collapse${reduced ? ' (reduced motion)' : ''}: the main pane takes the whole split, no handle, the focus stays on the button`, after.side === null && after.main === after.room && !after.handle && after.focus === '진행 과정 보기'
+    && await p.locator(DEMO).getByRole('button', { name: '진행 과정 보기' }).getAttribute('aria-expanded') === 'false', JSON.stringify(after));
+  await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+  const back = await read(), aria2 = await p.locator(`${DEMO} [role="separator"]`).getAttribute('aria-valuenow');
+  ok(`restore${reduced ? ' (reduced motion)' : ''}: back at the size it had, the handle with it`, back.side === before.side && back.main === before.main && back.handle && aria2 === aria, JSON.stringify([back, aria, aria2]));
+  if (!reduced) {
+    /* turned back midway: it comes back in from where it is, and ends where it began */
+    await p.keyboard.press('Enter'); await started(true); await p.waitForTimeout(60); const out = await read();
+    /* turned back: two readings once the way back has begun, the second further in */
+    await p.keyboard.press('Enter'); await p.waitForTimeout(40); const turning0 = await read(); await p.waitForTimeout(50); const turning = await read(); await p.waitForTimeout(700); const turned = await read();
+    /* in a scrolling ancestor, the pane on its way out adds no scroll width */
+    await p.evaluate((sel) => { document.querySelector(`${sel} .sg-splitview`).parentElement.style.overflow = 'auto'; }, DEMO);
+    const sw = () => p.evaluate((sel) => { const w = document.querySelector(`${sel} .sg-splitview`).parentElement; return w.scrollWidth - w.clientWidth; }, DEMO);
+    await p.keyboard.press('Enter'); await p.waitForTimeout(100); const spill = await sw(); await p.waitForTimeout(700);
+    await p.keyboard.press('Enter'); await p.waitForTimeout(100); const spillIn = await sw(); await p.waitForTimeout(700);
+    ok('collapse in a scrolling ancestor: no scroll width while it slides, either way', spill === 0 && spillIn === 0, `${spill} / ${spillIn}`);
+    ok('collapse turned back midway: back in from where it was, to its size', out.past > 0 && turning.past < turning0.past && turned.side === before.side && turned.main === before.main && turned.past === 0, JSON.stringify([out, turning0, turning, turned]));
+  }
   await p.context().close();
 }
 
