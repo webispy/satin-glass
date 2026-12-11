@@ -1,9 +1,11 @@
-import { forwardRef, useEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from 'react';
+import { Children, Fragment, forwardRef, isValidElement, useEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, mergeRefs, useMergedRefs, plainTone, relFor, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { CheckIcon, ChevronRightIcon } from './icons';
 import { BadgeSlotProvider, useSlotHistory } from './badge-slot';
+import { useMessages } from './messages';
+import { createOverflowStrip, glide, prefersReducedMotion, type OverflowStrip } from '@satin-glass/core';
 
 /** content worth a slot or a line: 0 is content; null, undefined, booleans and '' are not (React draws nothing for them) */
 const shown = (n: ReactNode) => n !== undefined && n !== null && typeof n !== 'boolean' && n !== '';
@@ -146,6 +148,127 @@ export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(f
         {content}
       </Inner>
     </li>
+  );
+});
+
+/* ================================================================================================ StatusBar */
+export type StatusBarProps = HTMLAttributes<HTMLDivElement> & {
+  /** the second group, at the end of the bar (quick settings, say); the children are the first, at the start */
+  trailing?: ReactNode;
+  /** a thin line between neighbouring items in each group (none between the two groups, where the space parts them):
+      true draws a short one, 12 px, in the middle of the bar; 'full' spans the bar's height, meeting the hairline on
+      top, for bars whose items read as cells. Default false. Drawn, not read out */
+  dividers?: boolean | 'full';
+};
+/* bare text becomes an item, fragments opened (it could not shrink, or take a divider, otherwise); an empty string is
+   nothing */
+const items = (n: ReactNode): ReactNode => Children.map(n, (c) => (c === '' ? null
+  : typeof c === 'string' || typeof c === 'number' || typeof c === 'bigint' ? <StatusItem>{c}</StatusItem>
+  : isValidElement<{ children?: ReactNode }>(c) && c.type === Fragment ? items(c.props.children) : c));
+/** A bar along the bottom of an app's shell: state and counts at the start (its children), quick settings at the end
+    (`trailing`). Always attached: an opaque surface with a hairline on its top edge, no glass, so it never counts
+    against the one floating bar a screen has (design language §8.4); where it goes is the app's, the last row of its
+    shell. A region, named by `aria-labelledby`, else `aria-label`, else the built-in "Status bar" (which stays as the
+    name when the element `aria-labelledby` points to is missing). Not live: counts and states change often, so an item
+    to be announced carries `aria-live` itself. Narrow, the items share the room and the longest shrinks first, with an
+    ellipsis; past that the bar scrolls sideways (its ends fade where more waits, and it takes the focus itself then,
+    for the arrow keys), so every button stays within reach. */
+export const StatusBar = /* @__PURE__ */ forwardRef<HTMLDivElement, StatusBarProps>(function StatusBar({ trailing, dividers = false, className, children, 'aria-label': labelProp, 'aria-labelledby': labelledBy, ...rest }, ref) {
+  const words = useMessages();
+  const track = useRef<HTMLDivElement>(null);
+  const tail = items(trailing), hasTail = Children.count(tail) > 0;
+  /* the ends fade where more items wait (core overflow strip), and an overflowing track is a tab stop of its own, so
+     text alone can be scrolled from the keyboard (Firefox makes it one anyway) */
+  const strip = useRef<OverflowStrip | null>(null);
+  useEffect(() => {
+    const t = track.current; if (!t) return;
+    /* the ends: the first and last items drawn (one hidden by the app does not mark its end as clipped) */
+    const s = strip.current = createOverflowStrip(t, () => [...t.children].filter((c) => !c.classList.contains('sg-statusbar__spacer') && c.getClientRects().length > 0) as HTMLElement[]);
+    const over = () => t.scrollWidth - t.clientWidth > 1;
+    const fit = () => { if (over()) t.tabIndex = 0; else t.removeAttribute('tabindex'); };
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { s.refresh(); fit(); });
+    /* the track, each item, and items coming and going (an item of the app's own may change without this rendering) */
+    const watch = () => { ro?.disconnect(); ro?.observe(t); [...t.children].forEach((c) => ro?.observe(c)); s.refresh(); fit(); };
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(watch);
+    mo?.observe(t, { childList: true }); watch();
+    /* a control that takes the focus is brought clear of the faded ends, its ring whole: in the next frame, after the
+       browser's own scroll into view (WebKit's came after the focus event and undid it) */
+    /* (only while it still has the focus and the track overflows: a reveal asked of a strip that fits waits for it to
+       overflow, which could scroll to a control long left) */
+    let raf = 0;
+    const reveal = (el: Element | null) => {
+      cancelAnimationFrame(raf);
+      if (el === t || !(el instanceof HTMLElement) || !t.contains(el)) return;
+      raf = requestAnimationFrame(() => { if (el.ownerDocument.activeElement === el && over()) s.reveal(el.closest<HTMLElement>('.sg-statusbar__track > *') ?? el); });
+    };
+    const focus = (e: FocusEvent) => reveal(e.target as Element | null);
+    const blur = (e: FocusEvent) => { if (!t.contains(e.relatedTarget as Node | null)) cancelAnimationFrame(raf); };
+    reveal(t.ownerDocument.activeElement);   /* focused before this ran (autoFocus) */
+    /* the track itself, focused: the arrows scroll it, presses adding up (core glide), Home and End go to its ends
+       (WebKit scrolls nothing by itself) */
+    const keys = (e: KeyboardEvent) => {
+      if (e.target !== t || e.altKey || e.ctrlKey || e.metaKey) return;
+      const rtl = getComputedStyle(t).direction === 'rtl', g = glide(t), step = 40;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') g.by((e.key === 'ArrowRight') !== rtl ? step : -step);
+      else if (e.key === 'Home' || e.key === 'End') { g.stop(); t.scrollTo({ left: e.key === 'Home' ? 0 : (t.scrollWidth - t.clientWidth) * (rtl ? -1 : 1), behavior: prefersReducedMotion(t) ? 'auto' : 'smooth' }); }
+      else return;
+      e.preventDefault();
+    };
+    t.addEventListener('focusin', focus); t.addEventListener('focusout', blur); t.addEventListener('keydown', keys);
+    return () => { cancelAnimationFrame(raf); t.removeEventListener('focusin', focus); t.removeEventListener('focusout', blur); t.removeEventListener('keydown', keys); mo?.disconnect(); ro?.disconnect(); s.destroy(); strip.current = null; };
+  }, []);
+  /* a new look (dividers) changes the gaps without any box resizing */
+  useEffect(() => { strip.current?.refresh(); const t = track.current; if (t) { const over = t.scrollWidth - t.clientWidth > 1; if (over) t.tabIndex = 0; else t.removeAttribute('tabindex'); } }, [dividers]);
+  return (
+    <div ref={ref} role="region" aria-label={labelProp?.trim() || words.statusBar} aria-labelledby={labelledBy?.trim() || undefined} className={cx('sg-statusbar', dividers && 'sg-statusbar--dividers', dividers === 'full' && 'sg-statusbar--dividers-full', className)} {...rest}>
+      {/* the items are the track's own flex items, so text in either group shrinks before anything scrolls; the
+          spacer keeps the groups apart, 12 px at least */}
+      <div ref={track} className="sg-statusbar__track">
+        {items(children)}
+        {hasTail && <span className="sg-statusbar__spacer" aria-hidden="true" />}
+        {tail}
+      </div>
+    </div>
+  );
+});
+
+export type StatusItemProps = HTMLAttributes<HTMLSpanElement> & {
+  /** a small mark before the text (a StatusDot, an icon): decorative, so the text says what it means */
+  icon?: ReactNode;
+};
+/** One piece of state in a StatusBar: text, with an optional mark before it. Narrow, a long text shrinks with an
+    ellipsis and keeps its first few characters; a short one (four characters or fewer) keeps its size. */
+export const StatusItem = /* @__PURE__ */ forwardRef<HTMLSpanElement, StatusItemProps>(function StatusItem({ icon, className, children, ...rest }, ref) {
+  const short = (typeof children === 'string' || typeof children === 'number' || typeof children === 'bigint') && [...String(children)].length <= 4;
+  return (
+    <span ref={ref} className={cx('sg-statusbar__item', short && 'sg-statusbar__item--short', className)} {...rest}>
+      {shown(icon) && <span className="sg-statusbar__icon" aria-hidden="true">{icon}</span>}
+      {shown(children) && <span className="sg-statusbar__text">{children}</span>}
+    </span>
+  );
+});
+
+export type StatusButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
+  /** a small mark before the text, or alone with `label`: decorative */
+  icon?: ReactNode;
+} & ({
+  /** the visible text, which is also the button's name (give either this or `label`) */
+  children: string | number;
+  label?: never;
+} | {
+  children?: never;
+  /** the name of a button that shows only its icon, read out and shown as its title (give either this or children) */
+  label: string;
+});
+/** A quick setting in a StatusBar: a flat native button (type "button"), 24 px tall and at least as wide, that keeps
+    its size (it does not shrink). Named by its text, or by `label` when it shows only its icon. */
+export const StatusButton = /* @__PURE__ */ forwardRef<HTMLButtonElement, StatusButtonProps>(function StatusButton({ icon, label, className, children, type = 'button', title, ...rest }, ref) {
+  const only = !shown(children);
+  return (
+    <button ref={ref} type={type} aria-label={only ? label : undefined} title={title ?? (only ? label : undefined)} className={cx('sg-statusbar__button', only && 'sg-statusbar__button--icon', className)} {...rest}>
+      {shown(icon) && <span className="sg-statusbar__icon" aria-hidden="true">{icon}</span>}
+      {!only && <span className="sg-statusbar__text">{children}</span>}
+    </button>
   );
 });
 

@@ -3,11 +3,11 @@ import {
   ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, StatusDot, Button, ButtonGroup, Card, CardBody, CardMedia, Chip, ChipGroup, ContextMenu, Dialog, Glass,
   ChoiceList, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuRadioGroup, MenuSeparator, NavigationPage, NavigationStack, PageControl, Pagination, Popover, Progress, SearchField,
   ScrollFade, SegmentedControl, Sheet, Sidebar, SidebarItem, SidebarSection, Slider, Spinner, Stack, Stepper, Switch, Tab, TabBar, TabBarAction,
-  Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField, KeyValueList, Tag, AttachmentCard, MediaViewer, Code,
+  StatusBar, StatusItem, StatusButton, Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField, KeyValueList, Tag, AttachmentCard, MediaViewer, Code,
 } from '@satin-glass/react';
 import {
   Bell, Bike, Bookmark, Car, ChevronLeft, Copy, Download, Footprints, Heart, Home, Map, MoreHorizontal, Moon, Pencil, Plus, Search,
-  Settings, Share, Star, Trash2, User, Wifi, Sun, Monitor, Lock, KeyRound, Smartphone, Laptop, ShieldCheck, Mail, Plane, MapPin, Compass, Info, ShoppingBag, Package, MessageSquare, BarChart3,
+  Settings, Share, Star, Trash2, User, Wifi, Bot, Cpu, Sun, Monitor, Lock, KeyRound, Smartphone, Laptop, ShieldCheck, Mail, Plane, MapPin, Compass, Info, ShoppingBag, Package, MessageSquare, BarChart3,
 } from 'lucide-react';
 import { Demo, Page, Photo, Section, Usage, photoSrc } from '../shared';
 import { L, useT } from '../i18n';
@@ -280,6 +280,11 @@ export function Navigation() {
             <AppBar level={3} title={t({ en: 'Favourites', ko: '즐겨찾기' })} leading={<IconButton icon={<ChevronLeft />} label={t({ en: 'Back', ko: '뒤로' })} />} trailing={<><IconButton icon={<Share />} label={t({ en: 'Share', ko: '공유' })} /><IconButton icon={<Plus />} label={t({ en: 'Add', ko: '추가' })} /></>} style={{ position: 'relative' }} />
           </div>
         </Demo>
+      </Section>
+      <Section id="status-bar" refs={['StatusBar', 'StatusItem', 'StatusButton']} title={t({ en: 'Status bar', ko: '상태 표시줄' })} intro={<L
+        en="A status bar runs along the bottom of an app's shell: state and counts at the start, quick settings at the end. It is always an opaque bar flush with the edge, never glass, so it leaves the screen's one floating bar to navigation. Screen readers find it as a region named “Status bar”, and it announces nothing by itself: give aria-live to an item whose changes should be read out. dividers draws a thin line between neighbouring items in each group; dividers=&quot;full&quot; spans the bar's height. When the bar is narrow, the items share the room and the longest shrinks first, with an ellipsis; past that, the bar scrolls sideways so every button stays within reach. A menu from a quick setting opens upwards with placement=&quot;top-end&quot;."
+        ko="상태 표시줄은 앱 화면 맨 아래에 놓입니다. 앞쪽에는 상태와 개수를, 뒤쪽에는 빠른 설정을 둡니다. 유리를 쓰지 않고 늘 가장자리에 붙은 불투명한 바이므로, 한 화면에 하나만 두는 떠 있는 바의 자리는 내비게이션에 남겨 둡니다. 스크린 리더에서는 ‘상태 표시줄’이라는 이름의 영역으로 찾을 수 있고, 바 자체는 아무것도 알리지 않습니다. 값이 바뀔 때 알려야 하는 항목에는 aria-live를 줍니다. dividers를 주면 같은 묶음 안에서 이웃한 항목 사이에 가는 구분선이 생기고, dividers=&quot;full&quot;은 바의 높이 전체로 긋습니다. 폭이 좁으면 항목들이 자리를 나눠 가지며 가장 긴 항목이 먼저 말줄임표로 줄어들고, 그래도 넘치면 바가 가로로 스크롤되어 모든 버튼을 누를 수 있습니다. 빠른 설정 버튼의 메뉴는 placement=&quot;top-end&quot;를 주어 위로 엽니다." />}>
+        <StatusBarDemo />
       </Section>
       <Section id="scroll-fade" refs={['ScrollFade']} title={t({ en: 'Scroll fade', ko: '스크롤 페이드' })} intro={<L
         en='ScrollFade fades scrolling content into the page’s background behind a bar or at the edge of a scrolling area, so it does not cut off sharply. Put it first in the scrolling area for the top edge (the default), or last with edge="bottom" for the bottom edge. It is 28 px tall unless the CSS variable --sg-scroll-fade-size is set. Under a floating bar, as under the tab bar here, set the variable to the sum of the bar’s distance from the edge, its height and about 40 px, so the fade reaches past the bar. Left at 0, --sg-scroll-fade-solid lets content show faintly through a translucent bar; set to the bar’s distance from the edge plus its height, it keeps the background solid behind the bar (the third switch).'
@@ -1012,6 +1017,40 @@ function LogBody() {
       <SegmentedControl size="sm" aria-label={t({ en: 'Log level', ko: '로그 레벨' })} value={lv} onChange={setLv} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, { value: 'warn', label: t({ en: 'Warnings and up', ko: '경고 이상' }) }, { value: 'error', label: t({ en: 'Errors', ko: '오류' }) }]} style={{ alignSelf: 'flex-start' }} />
       <div className="console__log" role="log">{shown.map((l) => <div key={l.t + l.m} className={`log--${l.lv}`}><span className="log__t">{l.t}</span> {l.m}</div>)}</div>
     </div>
+  );
+}
+
+/* a status bar along the bottom of an app's shell: state on the left, quick settings on the right; the model setting
+   opens its menu upwards. On a phone the longest item gives way first */
+function StatusBarDemo() {
+  const t = useT();
+  const toast = useToast();
+  const [menu, setMenu] = useState(false), [model, setModel] = useState('large'), [dividers, setDividers] = useState('short');
+  const btn = useRef<HTMLButtonElement>(null);
+  const models: Record<string, string> = { large: t({ en: 'Large model', ko: '큰 모델' }), small: t({ en: 'Small model', ko: '작은 모델' }) };
+  return (
+    <>
+      <Demo style={{ padding: 0, height: 240, gap: 0, flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch', overflow: 'hidden' }} data-demo="status-bar">
+        <AppBar attached level={3} title={t({ en: 'Workspace', ko: '작업 공간' })} />
+        <div style={{ flex: 1, padding: 16 }}>
+          <SegmentedControl size="sm" aria-label={t({ en: 'Dividers between items', ko: '항목 사이 구분선' })} value={dividers} onChange={setDividers} options={[
+            { value: 'none', label: t({ en: 'No dividers', ko: '구분선 없음' }) }, { value: 'short', label: t({ en: 'Short', ko: '짧게' }) }, { value: 'full', label: t({ en: 'Full height', ko: '높이 전체' }) }]} />
+        </div>
+        <StatusBar dividers={dividers === 'full' ? 'full' : dividers === 'short'} trailing={<>
+          <StatusButton ref={btn} icon={<Cpu />} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>{models[model]}</StatusButton>
+          <StatusButton icon={<Bell />} label={t({ en: 'Notifications', ko: '알림' })} onClick={() => toast({ title: t({ en: 'No new notifications', ko: '새 알림이 없습니다' }) })} />
+        </>}>
+          <StatusItem icon={<StatusDot status="done" />}>{t({ en: 'Connected', ko: '연결됨' })}</StatusItem>
+          <StatusItem icon={<Bot />}>{t({ en: '3 running', ko: '에이전트 3개 실행 중' })}</StatusItem>
+          <StatusItem>{t({ en: '1,204 tokens', ko: '토큰 1,204개' })}</StatusItem>
+        </StatusBar>
+      </Demo>
+      <Menu open={menu} onClose={() => setMenu(false)} anchor={btn.current} placement="top-end" aria-label={t({ en: 'Model', ko: '모델' })}>
+        <MenuRadioGroup label={t({ en: 'Model', ko: '모델' })} value={model} onChange={(v) => { setModel(v); setMenu(false); }}>
+          <MenuItem value="large">{models.large}</MenuItem><MenuItem value="small">{models.small}</MenuItem>
+        </MenuRadioGroup>
+      </Menu>
+    </>
   );
 }
 

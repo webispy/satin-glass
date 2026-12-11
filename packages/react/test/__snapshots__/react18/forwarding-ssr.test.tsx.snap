@@ -424,9 +424,21 @@ exports[`markup without extra props > Stat: client, React 18 1`] = `"<div><div c
 
 exports[`markup without extra props > Stat: server, React 18 1`] = `"<div class="sg-stat"><div class="sg-stat__head"><span class="sg-stat__label">Users</span></div><div class="sg-stat__value">1,204</div></div>"`;
 
+exports[`markup without extra props > StatusBar: client, React 18 1`] = `"<div><div aria-label="Status bar" class="sg-statusbar" role="region"><div class="sg-statusbar__track"><span class="sg-statusbar__item"><span class="sg-statusbar__text">Ready</span></span></div></div></div>"`;
+
+exports[`markup without extra props > StatusBar: server, React 18 1`] = `"<div aria-label="Status bar" class="sg-statusbar" role="region"><div class="sg-statusbar__track"><span class="sg-statusbar__item"><span class="sg-statusbar__text">Ready</span></span></div></div>"`;
+
+exports[`markup without extra props > StatusButton: client, React 18 1`] = `"<div><button class="sg-statusbar__button" type="button"><span class="sg-statusbar__text">UTF-8</span></button></div>"`;
+
+exports[`markup without extra props > StatusButton: server, React 18 1`] = `"<button class="sg-statusbar__button" type="button"><span class="sg-statusbar__text">UTF-8</span></button>"`;
+
 exports[`markup without extra props > StatusDot: client, React 18 1`] = `"<div><span aria-hidden="true" class="sg-statusdot" data-status="online"><svg aria-hidden="true" class="sg-statusdot__svg" focusable="false" viewBox="0 0 12 12"></svg></span></div>"`;
 
 exports[`markup without extra props > StatusDot: server, React 18 1`] = `"<span aria-hidden="true" class="sg-statusdot" data-status="online"><svg aria-hidden="true" class="sg-statusdot__svg" focusable="false" viewBox="0 0 12 12"></svg></span>"`;
+
+exports[`markup without extra props > StatusItem: client, React 18 1`] = `"<div><span class="sg-statusbar__item"><span class="sg-statusbar__text">Ready</span></span></div>"`;
+
+exports[`markup without extra props > StatusItem: server, React 18 1`] = `"<span class="sg-statusbar__item"><span class="sg-statusbar__text">Ready</span></span>"`;
 
 exports[`markup without extra props > Stepper: client, React 18 1`] = `"<div><div aria-label="Count" class="sg-stepper" role="group"><button aria-label="Decrease Value" class="sg-stepper__btn" type="button"><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M5.5 12h13"></path></svg></button><span aria-live="polite" class="sg-stepper__value"><span>0</span></span><button aria-label="Increase Value" class="sg-stepper__btn" type="button"><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"></path></svg></button></div></div>"`;
 

@@ -533,8 +533,17 @@
  "Stat": {
   "target": "div.sg-stat"
  },
+ "StatusBar": {
+  "target": "div.sg-statusbar"
+ },
+ "StatusButton": {
+  "target": "button.sg-statusbar__button"
+ },
  "StatusDot": {
   "target": "span.sg-statusdot"
+ },
+ "StatusItem": {
+  "target": "span.sg-statusbar__item"
  },
  "Stepper": {
   "target": "div.sg-stepper[role=\"group\"]"
