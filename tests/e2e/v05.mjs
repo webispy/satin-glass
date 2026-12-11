@@ -4,7 +4,8 @@
 // +N as a button that opens the rest and gets focus back. Timeline: one current step that follows prev/next however
 // fast they are pressed (every mark ends where its status says, nothing left mid-move); a log that grows and shrinks
 // leaves only its rows, at rest. Drawer: modal, named, focus in and back, a Switch's thumb dragged inside it leaves it
-// where it is, Escape and the scrim close it, the start drawer comes from the start edge. Combobox: narrows as you
+// where it is, Escape and the scrim close it, the start drawer comes from the start edge, a bottom drawer's grip sets
+// its height by keys and steps it by a press. Combobox: narrows as you
 // type, ↓ and Enter choose, Escape goes back to the chosen name, nothing found says so. Accordion: opens and closes to
 // rest with no inline styles left; a closed region is inert; a single accordion keeps one open. Panel scroll areas
 // (#242), with classic scrollbars: a drawer's text keeps its width as its body starts to overflow; the scrollers in
@@ -347,11 +348,46 @@ await go('overlays');
   await p.keyboard.press('ArrowUp'); await wait(100);
   const upH = Math.round((await lg.boundingBox()).height);
   ok('drawer (bottom, resizable): the grip takes it to its bounds and Up grows it, and says so', hiH > 700 && loH < 200 && upH === loH + 16 && await grip.getAttribute('aria-valuenow') === String(upH), `${hiH} / ${loH} / ${upH} (aria ${await grip.getAttribute('aria-valuenow')})`);
+  /* pressed without dragging (#467, WCAG 2.5.7): the default (300), the largest, the smallest, round again */
+  const steps = [];
+  /* at its largest the grip is at the top centre, under the toasts an earlier step left (one with an action stays):
+     dismiss them first */
+  for (const b of await p.locator('.sg-toast').getByRole('button', { name: '닫기' }).all()) await b.click().catch(() => {});
+  await p.locator('.sg-toast').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  for (let k = 0; k < 4; k++) { await grip.click(); await wait(100); steps.push(Math.round((await lg.boundingBox()).height)); }
+  ok('drawer (bottom, resizable): a press on the grip steps through the default, the largest and the smallest, round again, and says so',
+    JSON.stringify(steps) === JSON.stringify([300, hiH, loH, 300]) && await grip.getAttribute('aria-valuenow') === '300', `${steps} (aria ${await grip.getAttribute('aria-valuenow')})`);
+  /* leave it at its smallest (not its default) so the reopening below shows a height that was kept */
+  await grip.click(); await wait(100); await grip.click(); await wait(100);
+  const left = Math.round((await lg.boundingBox()).height);
   await p.keyboard.press('Escape'); await wait(800);
   ok('drawer (bottom): Escape closes it', !(await lg.isVisible().catch(() => false)));
   await p.locator('[data-demo="drawer"] button', { hasText: '로그 보기' }).click(); await wait(900);
-  ok('drawer (bottom, resizable): it opens again at the height it was left', Math.round((await lg.boundingBox()).height) === upH);
+  ok('drawer (bottom, resizable): it opens again at the height it was left', left === loH && Math.round((await lg.boundingBox()).height) === loH, `${left} / ${Math.round((await lg.boundingBox()).height)} (smallest ${loH})`);
   await p.keyboard.press('Escape'); await wait(800);
+  /* a drag that takes the grip while the drawer is still coming in: the grip stays under the pointer (the entrance's
+     offset goes as the drag begins; reduced motion: no entrance) */
+  if (!/rm=1/.test(Q)) {
+    /* from its default height, with room to give back the entrance's offset above its smallest */
+    await p.locator('[data-demo="drawer"] button', { hasText: '로그 보기' }).click(); await wait(900);
+    await grip.click(); await wait(100); await p.keyboard.press('Escape'); await wait(800);
+    await p.locator('[data-demo="drawer"] button', { hasText: '로그 보기' }).click(); await wait(100);
+    /* held still mid-way, so the press lands on the grip where it is */
+    const offset = await lg.evaluate(async (d) => {
+      const all = d.getAnimations(); all.forEach((a) => a.pause()); await Promise.all(all.map((a) => a.ready));   /* a pause lands on the next frame */
+      return new DOMMatrix(getComputedStyle(d).transform).m42;
+    });
+    const g0 = await grip.boundingBox(), gx = g0.x + g0.width / 2, gy = g0.y + g0.height / 2;
+    await p.mouse.move(gx, gy); await p.mouse.down();
+    /* the entrance moves on while the pointer holds still, then the drag takes over */
+    await lg.evaluate((d) => d.getAnimations().forEach((a) => { a.currentTime = (a.currentTime ?? 0) + 60; }));
+    const moved = await lg.evaluate((d) => new DOMMatrix(getComputedStyle(d).transform).m42);
+    for (let k = 1; k <= 5; k++) await p.mouse.move(gx, gy - k * 4);
+    const g1 = await grip.boundingBox(); await p.mouse.up();
+    const off = Math.round((g1.y + g1.height / 2) - (gy - 20));
+    ok('drawer (bottom, resizable): a drag taken mid-entrance keeps the grip under the pointer', offset > 20 && offset - moved > 10 && Math.abs(off) <= 3, `pressed ${Math.round(offset)} px short of its place, taken ${Math.round(moved)} px short; grip ${off} px from the pointer`);
+    await p.keyboard.press('Escape'); await wait(800);
+  }
 }
 
 /* ================================================================ Combobox */

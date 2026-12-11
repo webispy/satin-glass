@@ -11,13 +11,14 @@
    (default half the screen), its body scrolls, and its header is what you drag toward the edge to put it away.
    Content that rises from the bottom to be read or filled in (sized to itself, with a grabber) is a Sheet; a list of
    actions is an ActionSheet.
-   `resizable` (top / bottom): a grip on the free edge sets the height - dragged, it follows 1:1 and stops at
-   minHeight / maxHeight (default: the header plus a few lines / the screen); it is a focusable separator (Up / Down by
-   16 px, Home / End). The header still drags the drawer away. The height is kept across openings (uncontrolled), or
-   controlled with height + onHeightChange. */
-import { forwardRef, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+   `resizable` (top / bottom): a grip on the free edge sets the height - dragged, it follows 1:1 and stops at minHeight
+   / maxHeight (default: the header plus a few lines / the screen); pressed without dragging, it steps the height
+   through the smallest, the default (defaultHeight, else half the screen) and the largest, round again (WCAG 2.5.7); it
+   is a focusable separator (Up / Down by 16 px, Home / End). The header still drags the drawer away. The height is kept
+   across openings (uncontrolled), or controlled with height + onHeightChange. */
+import { forwardRef, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { animate, drag, fade, focusables, inLayerAbove, prefersReducedMotion, pushLayer, springTiming, trapFocus, timing, easing, motionFor } from '@satin-glass/core';
-import { cx, mergeRefs, releaseSeed, resisted, useStableId } from './utils';
+import { cx, mergeRefs, releaseSeed, resisted, useIsoLayoutEffect, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
@@ -39,12 +40,16 @@ type DrawerBase = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'child
 };
 type Length = number | string;
 type Fixed = {
-  /** top / bottom only: a grip on the free edge lets the user set the height, between minHeight and maxHeight */
+  /** top / bottom only: a grip on the free edge lets the user set the height between `minHeight` and `maxHeight`, by
+      dragging it, with Up / Down (16 px) and Home / End, or by pressing it without dragging, which steps through the
+      smallest, the default (`defaultHeight`, else half the screen) and the largest */
   resizable?: false; minHeight?: never; maxHeight?: never; defaultHeight?: never; onHeightChange?: never;
 };
 /** top / bottom only: the user sets the height with a grip on the free edge (onHeightChange gets px) */
 type Resizable = {
-  /** top / bottom only: a grip on the free edge lets the user set the height, between minHeight and maxHeight */
+  /** top / bottom only: a grip on the free edge lets the user set the height between `minHeight` and `maxHeight`, by
+      dragging it, with Up / Down (16 px) and Home / End, or by pressing it without dragging, which steps through the
+      smallest, the default (`defaultHeight`, else half the screen) and the largest */
   resizable: true;
   /** the minimum height the grip allows (default: the header plus a few lines) */
   minHeight?: Length;
@@ -137,17 +142,32 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   const px = (v: Length | undefined, p: HTMLElement, fallback: number) => {
     if (v === undefined) return fallback;
     if (typeof v === 'number') return v;
-    const probe = document.createElement('div'); probe.style.cssText = `position:absolute;visibility:hidden;height:${v}`;
-    p.parentElement!.appendChild(probe); const h = probe.offsetHeight; probe.remove(); return h || fallback;
+    /* measured inside the panel (its custom properties apply) in a box as tall as the wrapper's content box (what a
+       percentage of the panel's own height is of) */
+    const wrap = p.parentElement!, cs = getComputedStyle(wrap);
+    const room = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const box = document.createElement('div'), probe = document.createElement('div'), fill = document.createElement('div');
+    box.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;top:0;left:0;width:1px;height:${room}px`;
+    probe.style.cssText = `height:${v};overflow:hidden`; fill.style.height = '1px';
+    /* a length the browser does not take falls back: one it rejects outright (no height set), or one that comes to
+       nothing at layout (a missing var(): the probe is as tall as what is in it); a valid 0 is 0 */
+    if (!probe.style.height) return fallback;
+    probe.appendChild(fill); box.appendChild(probe); p.appendChild(box);
+    const h = probe.offsetHeight; fill.style.height = '2px'; const auto = probe.offsetHeight !== h; box.remove();
+    return auto ? fallback : h;
   };
   const bounds = (p: HTMLElement) => {
     const wrap = p.parentElement!, cs = getComputedStyle(wrap);
     const room = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     const head = p.querySelector<HTMLElement>('.sg-drawer__header')?.offsetHeight ?? 56;
-    const lo = Math.min(room, px(minHeight, p, head + (grip.current?.offsetHeight ?? 0) + 48));
+    /* never below the header and the grip, so the grip (and the close button) stays in reach */
+    const floor = head + (grip.current?.offsetHeight ?? 0);
+    const lo = Math.min(room, Math.max(floor, px(minHeight, p, floor + 48)));
     return { lo, hi: Math.max(lo, Math.min(room, px(maxHeight, p, room))) };
   };
   const commit = (h: number) => { if (props.height === undefined) setOwnH(h); onHeightChange?.(h); };
+  /* the drag is set up as the drawer opens: it reads the bounds and the callbacks of the latest render */
+  const live = useRef({ bounds, commit }); live.current = { bounds, commit };
   const growSign = side === 'bottom' ? -1 : 1;   /* a bottom drawer grows as its top edge goes up */
   const onGripKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const p = panel.current; if (!p) return;
@@ -161,6 +181,49 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     p.style.setProperty('--_h', `${h}px`); commit(h);
   };
   const [gripNow, setGripNow] = useState<{ now: number; lo: number; hi: number } | null>(null);
+  /* a press on the grip that does not drag (a tap, a click, a head pointer) steps the height to the next of the
+     smallest, the drawer's default (defaultHeight, else half the screen) and the largest, round again from the largest:
+     resizing without dragging (WCAG 2.5.7). Through commit only: a controlled drawer shows what the app sets. A press
+     counts while it stays within 4 px and no drag took it; one cancelled, or cut short as the drawer hides or closes,
+     does not, nor does one that wandered and came back. A click with no press before it (assistive input) steps. */
+  /* one press at a time, decided at its own release: a second pointer on the grip makes it no press. The click a
+     pointer sends after it (detail 1 and up) is swallowed; a click with detail 0, or with no pointer press just
+     before it, is assistive input and steps. */
+  const press = useRef<{ ok: boolean; off: () => void } | null>(null);
+  const settled = useRef(-Infinity);   /* when the last press was released (stepped or not): its click is not a new one */
+  const endPress = (released = false) => { const q = press.current; if (q) { q.off(); press.current = null; if (released) settled.current = performance.now(); } };
+  const voidPress = () => { if (press.current) press.current.ok = false; };
+  const step = () => {
+    const p = panel.current;
+    if (!p || !open) return;   /* nothing to step on a drawer on its way out */
+    const { lo, hi } = bounds(p), now = Math.round(p.offsetHeight);
+    const at = (v: number) => Math.round(Math.min(hi, Math.max(lo, v)));
+    const stops = [...new Set([at(lo), at(px(defaultHeight ?? '50dvh', p, (lo + hi) / 2)), at(hi)])].sort((a, b) => a - b);
+    const next = stops.find((v) => v > now) ?? stops[0];
+    if (next !== now) commit(next);
+  };
+  const stepRef = useRef(step); stepRef.current = step;
+  const onGripDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (press.current) { voidPress(); return; }
+    const pid = e.pointerId, sx = e.clientX, sy = e.clientY;
+    const far = (m: PointerEvent) => Math.hypot(m.clientX - sx, m.clientY - sy) > 4;
+    const move = (m: PointerEvent) => { if (m.pointerId === pid && far(m)) voidPress(); };
+    const up = (m: PointerEvent) => {
+      if (m.pointerId !== pid) return;
+      const q = press.current, go = !!q && q.ok && !far(m);
+      endPress(true);
+      if (go) stepRef.current();
+    };
+    const cancel = (m: PointerEvent) => { if (m.pointerId === pid) { voidPress(); endPress(); } };
+    addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', cancel, true);
+    press.current = { ok: true, off: () => { removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true); } };
+  };
+  /* the grip gone (unmounted, or no longer resizable) mid-press: the press goes with it */
+  useIsoLayoutEffect(() => () => { press.current?.off(); press.current = null; }, [side, resizable]);
+  const onGripClick = (e: { detail: number }) => {
+    if (e.detail === 0 || (!press.current && performance.now() - settled.current >= 1000)) step();
+  };
 
   const { mounted } = useOverlayLifecycle(open, (from) => {
     const p = panel.current!;
@@ -218,27 +281,42 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
       },
     });
     /* the grip: the free edge follows the pointer 1:1, between the bounds; it stops there, nothing springs */
-    let h0 = 0, v0 = '', wrote = '', lim = { lo: 0, hi: 0 };
+    let h0 = 0, v0 = '', wrote = '', lim = { lo: 0, hi: 0 }, sizing = false, e0 = 0;
+    const edge = () => { const r = p.getBoundingClientRect(); return side === 'bottom' ? r.top : r.bottom; };
+    /* from 4 px on it is a drag (short of that a press steps the height, above): from there the edge follows 1:1 from where
+       the press began; the entrance runs on until then */
     const offGrip = resizable && grip.current ? drag(grip.current, {
-      axis: 'y', threshold: 0,
-      start: () => { h0 = p.offsetHeight; v0 = p.style.getPropertyValue('--_h'); wrote = ''; lim = bounds(p); p.getAnimations().forEach((a) => a.cancel()); p.dataset.resizing = ''; },
+      axis: 'y', threshold: 4,
+      start: () => { h0 = p.offsetHeight; v0 = p.style.getPropertyValue('--_h'); wrote = ''; lim = live.current.bounds(p); sizing = false; e0 = edge(); },
       move: ({ dy }) => {
+        if (!sizing) {
+          sizing = true; voidPress();
+          /* the edge goes back under the pointer, where it was pressed: taken mid-entrance, the entrance's offset goes
+             (and it may have moved on while the pointer held still); the height may have changed meanwhile too */
+          p.getAnimations().forEach((a) => a.cancel()); h0 = p.offsetHeight - growSign * (edge() - e0);
+          p.dataset.resizing = '';
+        }
         /* the app set a new height meanwhile (a controlled one): that is the height a cancel goes back to */
         const now = p.style.getPropertyValue('--_h'); if (now !== (wrote || v0)) v0 = now;
         const h = Math.min(lim.hi, Math.max(lim.lo, h0 + growSign * dy)); wrote = `${h.toFixed(1)}px`; p.style.setProperty('--_h', wrote);
+        setGripNow({ now: Math.round(h), lo: lim.lo, hi: lim.hi });
       },
       /* cancelled (hidden mid-resize, #79, or the system took the pointer): back to the height it started at, and the
          app is not told of a height nobody let go at */
       end: (_, cancelled) => {
         delete p.dataset.resizing;
-        if (cancelled) { if (p.style.getPropertyValue('--_h') === wrote) p.style.setProperty('--_h', v0); return; }
-        const h = Math.round(p.offsetHeight); commit(h); setGripNow({ now: h, ...bounds(p) });
+        if (cancelled) {
+          if (p.style.getPropertyValue('--_h') === wrote) p.style.setProperty('--_h', v0);
+          if (wrote) setGripNow({ now: Math.round(p.offsetHeight), ...live.current.bounds(p) });
+          return;
+        }
+        const h = Math.round(p.offsetHeight); live.current.commit(h); setGripNow({ now: h, ...live.current.bounds(p) });
       },
     }) : Object.assign(() => {}, { cancel() {} });
     if (resizable) setGripNow({ now: p.offsetHeight, ...bounds(p) });
     /* hidden mid-drag or mid-resize (#79): the gesture is cancelled (its release would land elsewhere) and the drawer
        shown again at rest */
-    release.set(() => { pop(); trap(); off(); offGrip(); }, { hide: () => { off.cancel(); offGrip.cancel(); fling.clear(); pop.pause(true); }, show: () => { x = 0; raw = 0; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
+    release.set(() => { voidPress(); endPress(); pop(); trap(); off(); offGrip(); }, { hide: () => { voidPress(); endPress(); off.cancel(); offGrip.cancel(); fling.clear(); pop.pause(true); }, show: () => { x = 0; raw = 0; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
     /* the smooth spring's pace with the gentle one's damping: quick, and it does not swing past its edge (a panel
        docked to an edge that overshoots opens a gap there); re-opened mid-exit, from where it is (#106) */
     const m = motionFor(p);
@@ -252,12 +330,32 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
        mid-entrance), like the sheet */
     return exitEdge(p, offscreen(p), timing.sheetOut, fling.take());
   }, release);
+  /* the grip's value follows the height as drawn: after a press, or a controlled height the app sets; when the app
+     declines, the height and the value stay */
+  useIsoLayoutEffect(() => {
+    const p = panel.current;
+    if (!(mounted && top && resizable && p)) return;
+    /* the range always holds the drawn height (bounds lowered under it while open: it says so until it is moved) */
+    const read = () => setGripNow((was) => {
+      const now = Math.round(p.offsetHeight), b = bounds(p), n = { now, lo: Math.min(b.lo, now), hi: Math.max(b.hi, now) };
+      return was && was.now === n.now && was.lo === n.lo && was.hi === n.hi ? was : n;
+    });
+    read();
+    /* and whenever the drawn height or the room changes without the option: a new screen size for 50dvh, a height
+       capped by it, bounds that follow the screen */
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(p); ro.observe(p.parentElement!);   /* the wrapper: a new screen size moves the bounds */
+    const head = p.querySelector('.sg-drawer__header'); if (head) ro.observe(head);   /* and the floor, its height */
+    return () => ro.disconnect();
+  }, [mounted, String(height), String(minHeight), String(maxHeight)]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!mounted) return null;
   const w = typeof width === 'number' ? `${width}px` : width, h = typeof height === 'number' ? `${height}px` : height;
   const gripEl = top && resizable ? (
     <div ref={grip} className="sg-drawer__grip" role="separator" aria-orientation="horizontal" tabIndex={0} aria-label={labels?.resize ?? m.resize}
       aria-controls={`${id}-b`} aria-valuenow={gripNow?.now} aria-valuemin={gripNow ? Math.round(gripNow.lo) : undefined} aria-valuemax={gripNow ? Math.round(gripNow.hi) : undefined}
-      onKeyDown={(e) => { onGripKey(e); const p = panel.current; if (p) setGripNow({ now: Math.round(p.offsetHeight), ...bounds(p) }); }} />
+      onKeyDown={(e) => { onGripKey(e); const p = panel.current; if (p) setGripNow({ now: Math.round(p.offsetHeight), ...bounds(p) }); }}
+      onPointerDown={onGripDown} onClick={onGripClick} />
   ) : null;
   return (
     <Portal>
