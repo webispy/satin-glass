@@ -275,8 +275,10 @@ for (const [place, side] of [['끝', 'end'], ['시작', 'start'], ['아래', 'bo
   const c = await read();
   ok('nested: the outer handle sizes only the outer split', near(c.outerSide - a.outerSide, 16, 1.5) && near(c.innerSide, a.innerSide), JSON.stringify([a, c]));
   await p.evaluate((sel) => { document.querySelector(`${sel} .sg-splitview`).parentElement.style.width = '560px'; }, NESTED);
-  await p.waitForTimeout(200);
-  ok('nested: a narrow outer split keeps the inner one split', (await read()).outerNarrow && (await read()).innerSide > 0);
+  /* read once the outer split has gone narrow (a ResizeObserver and a render, not a set time) */
+  await p.waitForFunction((sel) => document.querySelector(`${sel} .sg-splitview`).hasAttribute('data-narrow'), NESTED, { timeout: 3000 }).catch(() => {});
+  const narrowed = await read();
+  ok('nested: a narrow outer split keeps the inner one split', narrowed.outerNarrow && narrowed.innerSide > 0, JSON.stringify({ outerNarrow: narrowed.outerNarrow, innerSide: narrowed.innerSide }));
   await p.locator(NESTED).getByRole('button', { name: '계획 보기' }).click();
   ok('nested: the button inside the inner split opens the outer split’s sheet', await p.getByRole('dialog', { name: '계획' }).isVisible());
   await p.context().close();
@@ -313,15 +315,31 @@ for (const q of ['lang=ko', 'lang=ko&rm=1']) {
   if (!reduced) {
     /* turned back midway: it comes back in from where it is, and ends where it began */
     await p.keyboard.press('Enter'); await started(true); await p.waitForTimeout(60); const out = await read();
-    /* turned back: two readings once the way back has begun, the second further in */
-    await p.keyboard.press('Enter'); await p.waitForTimeout(40); const turning0 = await read(); await p.waitForTimeout(50); const turning = await read(); await p.waitForTimeout(700); const turned = await read();
+    /* turned back: every frame recorded from before the press to the end, the press marked by its keydown (two
+       readings at set times missed the way back on a WebKit CI runner that held the frames for over 90 ms) */
+    await p.evaluate((sel) => {
+      const r = document.querySelector(`${sel} .sg-splitview`), a = r.querySelector('.sg-splitview__side'), s = window.__sv = { rec: [], at: -1, done: false }, t0 = performance.now();
+      document.addEventListener('keydown', () => { s.at = s.rec.length; }, { capture: true, once: true });
+      const f = () => { s.rec.push({ past: a.hidden ? 0 : Math.round(a.getBoundingClientRect().right - r.getBoundingClientRect().right), moving: 'moving' in r.dataset });
+        if (performance.now() - t0 < 2000) requestAnimationFrame(f); else s.done = true; };
+      requestAnimationFrame(f);
+    }, DEMO);
+    await p.waitForFunction(() => window.__sv.rec.length >= 2, null, { timeout: 2000 });   /* frames before the press */
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => window.__sv.done, null, { timeout: 5000 });
+    const { rec, at } = await p.evaluate(() => window.__sv);
+    const from = rec[at - 1]?.past ?? 0, after = rec.slice(Math.max(at, 0));   /* where it was at the press */
+    const turning = { from, first: after[0]?.past, most: Math.max(...after.map((k) => k.past)), inward: after.some((k) => k.moving && k.past > 0 && k.past < from - 4), last: after.at(-1)?.past };
+    await p.waitForFunction((sel) => !('moving' in document.querySelector(`${sel} .sg-splitview`).dataset), DEMO, { timeout: 3000 }).catch(() => {});
+    const turned = await read();
     /* in a scrolling ancestor, the pane on its way out adds no scroll width */
     await p.evaluate((sel) => { document.querySelector(`${sel} .sg-splitview`).parentElement.style.overflow = 'auto'; }, DEMO);
     const sw = () => p.evaluate((sel) => { const w = document.querySelector(`${sel} .sg-splitview`).parentElement; return w.scrollWidth - w.clientWidth; }, DEMO);
     await p.keyboard.press('Enter'); await p.waitForTimeout(100); const spill = await sw(); await p.waitForTimeout(700);
     await p.keyboard.press('Enter'); await p.waitForTimeout(100); const spillIn = await sw(); await p.waitForTimeout(700);
     ok('collapse in a scrolling ancestor: no scroll width while it slides, either way', spill === 0 && spillIn === 0, `${spill} / ${spillIn}`);
-    ok('collapse turned back midway: back in from where it was, to its size', out.past > 0 && turning.past < turning0.past && turned.side === before.side && turned.main === before.main && turned.past === 0, JSON.stringify([out, turning0, turning, turned]));
+    ok('collapse turned back midway: back in from where it was (no jump in or out), seen moving in, to its size', at >= 1 && from > 4 && turning.first > 0 && turning.most <= from + 20 && turning.inward && turning.last === 0
+      && turned.side === before.side && turned.main === before.main && turned.past === 0 && turned.handle, JSON.stringify([out, turning, turned]));
   }
   await p.context().close();
 }
