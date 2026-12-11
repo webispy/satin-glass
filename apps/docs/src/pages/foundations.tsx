@@ -131,7 +131,7 @@ function CodeSection() {
       ko={<><Code>Code</Code>는 문장 속 코드를, <Code>CodeBlock</Code>은 읽고 복사할 코드를 담습니다. 코드는 받은 그대로 보여 주고 복사하므로 포맷은 앱이 먼저 합니다. 하이라이터는 들어 있지 않으니 쓰는 하이라이터의 마크업을 <Code>highlighted</Code>에 넘기되, <Code>code</Code>와 같은 텍스트로 읽혀야 합니다.</>} />}>
       <div className="grid grid--2">
         <Demo col data-demo="code">
-          <Text>{t({ en: 'Pass ', ko: '' })}<Code>locale</Code>{t({ en: ' to ', ko: '을 ' })}<Code>createTheme</Code>{t({ en: ' to change the built-in words.', ko: '에 넘기면 기본 문구가 바뀝니다.' })}</Text>
+          <Text>{t({ en: 'Pass ', ko: '' })}<Code>locale</Code>{t({ en: ' to ', ko: '을 ' })}<Code>createTheme</Code>{t({ en: ' to change the built-in words.', ko: '에 넘기면 내장 문구가 바뀝니다.' })}</Text>
           <Text variant="footnote" tone="secondary">{t({ en: 'A long token such as ', ko: '' })}<Code>run_7f3c9a1e-58d2-4b6f-9e0a-2c41d7b8f6e3</Code>{t({ en: ' breaks only when it does not fit the line.', ko: '처럼 긴 토큰은 한 줄에 들어가지 않을 때만 끊깁니다.' })}</Text>
           {/* nothing set: no label and no header, the copy button beside the code */}
           <CodeBlock code="npm i @satin-glass/react" />

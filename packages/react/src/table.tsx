@@ -22,7 +22,8 @@ import { Checkbox } from './selection';
 import { Button, type ButtonVariant } from './controls';
 import { Popover } from './overlays';
 import type { Placement } from '@satin-glass/core';
-import { messagesFor, useLocaleOf, useMessages } from './messages';
+import { useLocaleOf, useMessages } from './messages';
+import { languageOf } from './words';
 import { CopyStatus, focusIn, type CopyState } from './copy';
 import { cellText, field, headerTextOf, isEmpty, record, shownColumns, sortRows } from './table-text';
 export { tableToCSV, type TableCSVOptions } from './table-text';
@@ -154,7 +155,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   selected, defaultSelected = [], onSelectedChange, pinnedRows = [], columnLines = 'none', density = 'regular', maxHeight, loading, empty,
   onRowClick, rowCount, rowState, locale: localeProp, copyable, labels = {}, className, style, onScroll: appScroll, onPointerDown: appPointerDown, ...rest
 }: DataTableProps<T>, ref: Ref<HTMLDivElement>) {
-  const locale = useLocaleOf(localeProp), words = messagesFor(locale), t = words.table, none = words.keyValue.empty;
+  const locale = useLocaleOf(localeProp), words = useMessages(locale), t = words.table, none = words.keyValue.empty;
   const [sortState, setSort] = useControllable<SortState>(sort, defaultSort, onSortChange);
   const [sel, setSel] = useControllable<string[]>(selected, defaultSelected, onSelectedChange);
   const selSet = useMemo(() => new Set(sel), [sel]);
@@ -568,7 +569,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   /* a row's checkbox: named by the app's words for the row (blank: as if none); else by the built-in words and the
      row's header cell, the first column shown, in the language's order ("Select row Alice", "Alice 행 선택"), so that
      each says which row it selects. The built-in words sit in one hidden span per table */
-  const headerFirst = words === messagesFor('ko');
+  const headerFirst = languageOf(locale) === 'ko';
   const selectName = (row: T, ri: number) => {
     const own = labels.selectRow?.(row);
     if (own?.trim()) return { 'aria-label': own };

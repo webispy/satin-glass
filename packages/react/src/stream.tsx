@@ -15,7 +15,7 @@ import { cx, useMergedRefs, useControllable, useStableId } from './utils';
 import { ElapsedClock, formatDuration, spanOf, useFold, wordsLocale } from './elapsed';
 import { ChevronDownIcon } from './icons';
 import { INERT } from './inert';
-import { messagesFor, useLocaleOf } from './messages';
+import { isSupplied, useLocaleOf, useMessages } from './messages';
 
 /* ================================================================================================ StreamingCaret */
 /* aria-hidden is its own: the mark is not read */
@@ -63,12 +63,14 @@ type Attempt = { id: string | number | undefined; state: StreamState; told: Set<
     answer starts, then "Answer ready", "Answer stopped" or "Could not finish the answer", each once per answer. */
 export const StreamStatus = /* @__PURE__ */ forwardRef<HTMLDivElement, StreamStatusProps>(function StreamStatus({ state = 'idle', answerId, labels = {}, locale, className, ...rest }, ref) {
   const loc = useLocaleOf(locale);
-  const words = messagesFor(loc).stream, builtIn = wordsLocale(loc);
-  /* the words, and the language of the built-in ones (the app's own words take the page's) */
-  const own = (w: string | undefined, d: string): [string, string | undefined] => (w === undefined ? [d, builtIn] : [w, undefined]);
+  const words = useMessages(loc).stream, builtIn = wordsLocale(loc);
+  /* the words, and the language of the built-in ones (the app's own words, from its labels or the theme's messages,
+     take the page's) */
+  const own = (w: string | undefined, key: keyof typeof words): [string, string | undefined] =>
+    (w === undefined ? [words[key], isSupplied(words, key) ? undefined : builtIn] : [w, undefined]);
   const text: Record<Exclude<StreamState, 'idle'>, [string, string | undefined]> = {
-    streaming: own(labels.answering, words.answering), done: own(labels.done, words.done),
-    stopped: own(labels.stopped, words.stopped), error: own(labels.error, words.error),
+    streaming: own(labels.answering, 'answering'), done: own(labels.done, 'done'),
+    stopped: own(labels.stopped, 'stopped'), error: own(labels.error, 'error'),
   };
   /* the words at the time of a change: a later change of labels does not announce again */
   const latest = useRef(text);
@@ -134,7 +136,7 @@ export type ThinkingProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
       is a row, so details that start arriving later turn the line into a row */
   plain?: boolean;
   /** words of its own, over the locale's: the header while thinking, after it when there is no duration to give,
-      and the finished header around a formatted duration ("Thought for 12 seconds") */
+      and the finished header around a duration written in the locale ("Thought for 12 seconds") */
   labels?: { thinking?: string; complete?: string; thoughtFor?: (duration: string) => string };
   /** the locale of the built-in words and of the durations (default: the theme's, else 'en-US') */
   locale?: string;
@@ -148,7 +150,7 @@ export const Thinking = /* @__PURE__ */ forwardRef<HTMLDivElement, ThinkingProps
   { active = false, startedAt, endedAt, summary, open: openProp, defaultOpen = false, onOpenChange, children, plain = false, labels = {}, locale, className, ...rest }, ref,
 ) {
   const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
-  const words = messagesFor(loc).thinking;
+  const words = useMessages(loc).thinking;
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
   const id = useStableId('sg-thinking');
   const root = useRef<HTMLDivElement | null>(null), trigger = useRef<HTMLButtonElement>(null);
@@ -156,13 +158,15 @@ export const Thinking = /* @__PURE__ */ forwardRef<HTMLDivElement, ThinkingProps
   const shut = useFold(root, trigger, open, 'sg-thinking');
   const hasDetails = Children.toArray(children).length > 0;
 
-  /* the header's words, and their language when they are the built-in ones (the app's take the page's); a duration
-     is written in the words' language ("1 minute 5 seconds" in an English phrase under a French locale) */
+  /* the header's words, and their language when they are the built-in ones (the app's, from its labels or the
+     theme's messages, take the page's); a duration is written in the words' language ("1 minute 5 seconds" in an
+     English phrase under a French locale), or in the locale for the app's own words */
   const span = spanOf(startedAt, endedAt);
-  const [title, titleLang] = active ? (labels.thinking !== undefined ? [labels.thinking] : [words.active, builtIn])
+  const lang = (key: keyof typeof words) => (isSupplied(words, key) ? undefined : builtIn);
+  const [title, titleLang] = active ? (labels.thinking !== undefined ? [labels.thinking] : [words.active, lang('active')])
     : summary !== undefined ? [summary]
-    : span !== null ? (labels.thoughtFor ? [labels.thoughtFor(formatDuration(span / 1000, builtIn))] : [words.thoughtFor(formatDuration(span / 1000, builtIn)), builtIn])
-    : labels.complete !== undefined ? [labels.complete] : [words.complete, builtIn];
+    : span !== null ? (labels.thoughtFor ? [labels.thoughtFor(formatDuration(span / 1000, loc))] : [words.thoughtFor(formatDuration(span / 1000, lang('thoughtFor') ?? loc)), lang('thoughtFor')])
+    : labels.complete !== undefined ? [labels.complete] : [words.complete, lang('complete')];
 
   const forwarded = useMergedRefs(root, ref);
   return (

@@ -1,7 +1,7 @@
 /* Server components (#460): packs the built packages, installs them in a Next.js app (the App Router, whose
    components are server components unless marked otherwise), builds it with Turbopack and with webpack, and checks
-   the page a server component wrote with the package's plain functions. Run after `pnpm build`:
-   node tests/rsc/run.mjs. Needs the npm registry. */
+   the page a server component wrote with the package's plain functions and a theme's messages. Run after
+   `pnpm build`: node tests/rsc/run.mjs. Needs the npm registry. */
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -34,5 +34,7 @@ for (const bundler of ['--turbopack', '--webpack']) {
   if (!out) throw new Error(`next build ${bundler}: no output on the page`);
   deepStrictEqual(JSON.parse(decode(out[1])), expected, `next build ${bundler}`);
   if (!/role="meter"/.test(html) || !/>OK</.test(html)) throw new Error(`next build ${bundler}: components missing from the page`);
+  /* a theme's words: strings from the server layout's theme, functions from a theme made in a client module */
+  if (!/class="sg-meter__value"[^>]*>측정 안 됨</.test(html) || !html.includes('aria-label="2 페이지로"')) throw new Error(`next build ${bundler}: the theme's messages are missing from the page`);
   console.log(`next ${NEXT} build ${bundler}: the plain functions ran in server components, and the components rendered`);
 }

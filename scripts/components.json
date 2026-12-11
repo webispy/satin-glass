@@ -73,6 +73,10 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
@@ -94,6 +98,7 @@
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:useRelease",
     "overlay-hooks:wayBack",
+    "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
     "utils:idSafe",
@@ -104,11 +109,14 @@
     "utils:useIsoLayoutEffect",
     "utils:usePresence",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "animate",
@@ -246,7 +254,7 @@
    ]
   },
   "ApprovalRequest": {
-   "src": "requests.tsx:160-209",
+   "src": "requests.tsx:160-210",
    "category": "data",
    "uses": [
     "Button",
@@ -257,16 +265,22 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "elapsed:ElapsedClock",
     "elapsed:MAX_DELAY",
     "elapsed:activeIn",
     "elapsed:usable",
     "elapsed:wordsLocale",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "requests:Apart",
     "requests:Failure",
     "requests:Head",
     "requests:useRecord",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -274,11 +288,16 @@
     "utils:useIsoLayoutEffect",
     "utils:useMergedRefs",
     "utils:useStableId",
+    "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [
     "Spring",
@@ -339,12 +358,18 @@
     "attachment:kindOf",
     "attachment:set",
     "attachment:splitName",
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "copy:focusIn",
     "copy:isShadow",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "number-format:UNITS",
     "number-format:formatBytes",
     "use-spring-follow:useSpringFollow",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -352,11 +377,14 @@
     "utils:useIsoLayoutEffect",
     "utils:useMergedRefs",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "Spring",
@@ -445,14 +473,22 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -586,19 +622,27 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "feedback:CLOSE",
     "feedback:TONE_ICON",
     "feedback:giveFocus",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "animate",
@@ -637,7 +681,7 @@
    ]
   },
   "BarChart": {
-   "src": "charts.tsx:1161-1165",
+   "src": "charts.tsx:1162-1166",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -689,15 +733,24 @@
     "charts:useWidth",
     "charts:within",
     "charts:yAxisWidth",
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "ticks:STEP",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:useIsoLayoutEffect",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "Spring",
@@ -750,7 +803,7 @@
    ]
   },
   "BarMeter": {
-   "src": "charts.tsx:1796-1804",
+   "src": "charts.tsx:1797-1805",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -790,14 +843,22 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -935,7 +996,7 @@
    ]
   },
   "Calendar": {
-   "src": "date.tsx:146-674",
+   "src": "date.tsx:146-676",
    "category": "selection",
    "uses": [
     "ChevronDownIcon",
@@ -987,7 +1048,11 @@
     "date:watchDay",
     "date:ymd",
     "date:zone",
+    "elapsed:wordsLocale",
+    "messages:fallbackLang",
     "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -995,11 +1060,16 @@
     "utils:useIsoLayoutEffect",
     "utils:useResettable",
     "utils:useStableId",
+    "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [
     "Spring",
@@ -1077,15 +1147,19 @@
     "controls:CardInButton",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:relFor",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -1409,14 +1483,22 @@
    ],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -1463,6 +1545,10 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
@@ -1482,6 +1568,7 @@
     "form-field:watched",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -1489,11 +1576,14 @@
     "utils:tabStop",
     "utils:useIsoLayoutEffect",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -1608,14 +1698,22 @@
     "citation:absolute",
     "citation:hostOf",
     "citation:siteOf",
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -1753,6 +1851,10 @@
     "codeblock:LENGTH",
     "codeblock:WrapGlyph",
     "codeblock:capStyle",
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "copy:CopyGlyph",
     "copy:CopyStatus",
     "copy:focusIn",
@@ -1760,15 +1862,19 @@
     "copy:useCopy",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useIsoLayoutEffect",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -1815,7 +1921,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:721-779",
+   "src": "table.tsx:722-780",
    "category": "data",
    "uses": [
     "Button",
@@ -1826,19 +1932,27 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -1957,6 +2071,7 @@
     "overlay-hooks:visibleFocus",
     "overlay-hooks:vvState",
     "overlay-hooks:wayBack",
+    "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
     "utils:idSafe",
@@ -1969,11 +2084,14 @@
     "utils:usePresence",
     "utils:useResettable",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "bloomIn",
@@ -2065,7 +2183,7 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:203-1304",
+   "src": "composer.tsx:204-1315",
    "category": "data",
    "uses": [
     "Button",
@@ -2090,23 +2208,34 @@
     "composer:keysOf",
     "composer:summaryList",
     "composer:summaryParts",
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "number-format:UNITS",
     "number-format:formatBytes",
     "overlay-hooks:anchorOf",
     "overlay-hooks:anchorsPanelIn",
     "overlay-hooks:openPanels",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
     "utils:useStableId",
+    "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [
     "createOverflowStrip",
@@ -2339,7 +2468,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:152-693",
+   "src": "table.tsx:153-694",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -2351,10 +2480,15 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "copy:CopyStatus",
     "copy:focusIn",
     "copy:isShadow",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "table-text:FORMULA",
     "table-text:cellText",
     "table-text:collatorFor",
@@ -2370,17 +2504,21 @@
     "table:INNER_TABBABLE",
     "table:ROW_H",
     "table:SEL_W",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -2438,7 +2576,7 @@
    ]
   },
   "DatePicker": {
-   "src": "date.tsx:854-922",
+   "src": "date.tsx:856-927",
    "category": "selection",
    "uses": [
     "Calendar",
@@ -2469,6 +2607,7 @@
     "date:watchDay",
     "date:ymd",
     "date:zone",
+    "elapsed:wordsLocale",
     "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
@@ -2487,7 +2626,9 @@
     "form-field:watch",
     "form-field:watched",
     "glass-class:glassClass",
+    "messages:fallbackLang",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "overlay-hooks:AnchorSource",
     "overlay-hooks:CONTROL",
     "overlay-hooks:OTHER_ROLES",
@@ -2538,6 +2679,7 @@
     "overlay-hooks:vvState",
     "overlay-hooks:wayBack",
     "utils:LangCtx",
+    "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
     "utils:idSafe",
@@ -2552,11 +2694,16 @@
     "utils:usePresence",
     "utils:useResettable",
     "utils:useStableId",
+    "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [
     "bloomIn",
@@ -2640,7 +2787,7 @@
    ]
   },
   "DateRangePicker": {
-   "src": "date.tsx:1105-1197",
+   "src": "date.tsx:1110-1203",
    "category": "selection",
    "uses": [
     "Portal",
@@ -2676,6 +2823,7 @@
     "date:watchDay",
     "date:ymd",
     "date:zone",
+    "elapsed:wordsLocale",
     "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
@@ -2694,7 +2842,9 @@
     "form-field:watch",
     "form-field:watched",
     "glass-class:glassClass",
+    "messages:fallbackLang",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "overlay-hooks:AnchorSource",
     "overlay-hooks:CONTROL",
     "overlay-hooks:OTHER_ROLES",
@@ -2745,6 +2895,7 @@
     "overlay-hooks:vvState",
     "overlay-hooks:wayBack",
     "utils:LangCtx",
+    "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
     "utils:idSafe",
@@ -2759,11 +2910,16 @@
     "utils:usePresence",
     "utils:useResettable",
     "utils:useStableId",
+    "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [
     "bloomIn",
@@ -2932,7 +3088,7 @@
    ]
   },
   "Divider": {
-   "src": "foundation.tsx:367-369",
+   "src": "foundation.tsx:389-391",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -2958,7 +3114,7 @@
    ]
   },
   "DonutChart": {
-   "src": "charts.tsx:1609-1722",
+   "src": "charts.tsx:1610-1723",
    "category": "data",
    "uses": [
     "useLocale"
@@ -2977,16 +3133,25 @@
     "charts:usePainter",
     "charts:useTween",
     "charts:within",
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "Spring",
@@ -3040,6 +3205,10 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "drawer:ownsDrag",
     "glass-class:glassClass",
     "messages:useLocaleOf",
@@ -3067,6 +3236,7 @@
     "overlay-hooks:useSwipeRelease",
     "overlay-hooks:watchPanelScroll",
     "overlay-hooks:wayBack",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -3078,11 +3248,14 @@
     "utils:useIsoLayoutEffect",
     "utils:usePresence",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "animate",
@@ -3212,16 +3385,24 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -3242,7 +3423,7 @@
    ]
   },
   "Glass": {
-   "src": "foundation.tsx:288-308",
+   "src": "foundation.tsx:310-330",
    "category": "foundation",
    "uses": [
     "useGlassLight"
@@ -3494,7 +3675,7 @@
    "suites": []
   },
   "IntervalPlot": {
-   "src": "charts.tsx:1826-1837",
+   "src": "charts.tsx:1827-1838",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -3533,6 +3714,10 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "copy:CopyGlyph",
     "copy:CopyStatus",
     "copy:ManualCopy",
@@ -3545,14 +3730,18 @@
     "keyvalue:isEmpty",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -3598,7 +3787,7 @@
    ]
   },
   "LineChart": {
-   "src": "charts.tsx:546-699",
+   "src": "charts.tsx:547-700",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -3641,17 +3830,26 @@
     "charts:useWidth",
     "charts:within",
     "charts:yAxisWidth",
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "ticks:STEP",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useIsoLayoutEffect",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "Spring",
@@ -3709,19 +3907,27 @@
    ],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "link:Arrow",
     "link:INERT",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:relFor",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -3875,6 +4081,10 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "copy:CopyGlyph",
     "copy:CopyStatus",
     "copy:ManualCopy",
@@ -3914,15 +4124,20 @@
     "logview:viewOf",
     "logview:wide",
     "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useIsoLayoutEffect",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -3987,6 +4202,10 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "media:GAP",
     "media:OWN",
     "media:fadeOwn",
@@ -4002,6 +4221,7 @@
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:useRelease",
     "overlay-hooks:wayBack",
+    "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
     "utils:mergeRefs",
@@ -4010,11 +4230,14 @@
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:usePresence",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "Spring",
@@ -4411,9 +4634,14 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "message:ClockGlyph",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -4421,11 +4649,14 @@
     "utils:useIsoLayoutEffect",
     "utils:useMergedRefs",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -4488,6 +4719,10 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "copy:CopyGlyph",
     "copy:CopyStatus",
     "copy:ManualCopy",
@@ -4496,12 +4731,16 @@
     "copy:useCopy",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -4540,6 +4779,10 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messagelist:ALL_UP_TO",
     "messagelist:Content",
     "messagelist:DownGlyph",
@@ -4575,16 +4818,21 @@
     "messagelist:watchFocus",
     "messagelist:zoneOf",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "overlay-hooks:anchorOf",
     "overlay-hooks:anchorsPanelIn",
     "overlay-hooks:openPanels",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:useIsoLayoutEffect",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "easing",
@@ -4639,16 +4887,25 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "meter:clamp",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -4697,7 +4954,7 @@
    "suites": []
   },
   "MotionScope": {
-   "src": "foundation.tsx:97-109",
+   "src": "foundation.tsx:110-122",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -4787,17 +5044,21 @@
     "navstack:NavCtx",
     "navstack:PageCtx",
     "navstack:SHIFT",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:releaseSeed",
     "utils:stackSeeds",
     "utils:useIsoLayoutEffect",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "animate",
@@ -4838,6 +5099,10 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
     "number-format:BIDI",
@@ -4856,6 +5121,7 @@
     "number-format:unbig",
     "number:ok",
     "number:subscribe",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -4863,11 +5129,14 @@
     "utils:useIsoLayoutEffect",
     "utils:useMergedRefs",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -4912,20 +5181,28 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
     "utils:useMergedRefs",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "drag"
@@ -4973,14 +5250,22 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -5171,7 +5456,7 @@
    ]
   },
   "Portal": {
-   "src": "foundation.tsx:212-240",
+   "src": "foundation.tsx:234-262",
    "category": "foundation",
    "uses": [
     "useMotion",
@@ -5258,18 +5543,26 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
     "use-spring-follow:useSpringFollow",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "Spring",
@@ -5322,7 +5615,7 @@
    ]
   },
   "QuestionRequest": {
-   "src": "requests.tsx:244-347",
+   "src": "requests.tsx:245-349",
    "category": "data",
    "uses": [
     "Button",
@@ -5334,16 +5627,22 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "elapsed:ElapsedClock",
     "elapsed:MAX_DELAY",
     "elapsed:activeIn",
     "elapsed:usable",
     "elapsed:wordsLocale",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "requests:Apart",
     "requests:Failure",
     "requests:Head",
     "requests:useRecord",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -5351,11 +5650,16 @@
     "utils:useIsoLayoutEffect",
     "utils:useMergedRefs",
     "utils:useStableId",
+    "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [
     "Spring",
@@ -5497,7 +5801,7 @@
    ]
   },
   "RangeCalendar": {
-   "src": "date.tsx:992-1055",
+   "src": "date.tsx:997-1060",
    "category": "selection",
    "uses": [
     "Calendar",
@@ -5535,14 +5839,19 @@
     "date:ymd",
     "date:zone",
     "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:useIsoLayoutEffect",
     "utils:useResettable",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -5561,7 +5870,7 @@
    ]
   },
   "ScatterChart": {
-   "src": "charts.tsx:816-1066",
+   "src": "charts.tsx:817-1067",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -5598,15 +5907,24 @@
     "charts:usePainter",
     "charts:useWidth",
     "charts:yAxisWidth",
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "ticks:STEP",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:useIsoLayoutEffect",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "Spring",
@@ -5691,15 +6009,23 @@
    ],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -5912,6 +6238,7 @@
     "select:isGroup",
     "select:textOf",
     "utils:INITIALS",
+    "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
     "utils:idSafe",
@@ -5925,11 +6252,14 @@
     "utils:usePresence",
     "utils:useResettable",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "bloomIn",
@@ -6392,14 +6722,22 @@
     "citation:absolute",
     "citation:hostOf",
     "citation:siteOf",
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -6424,7 +6762,7 @@
    ]
   },
   "Sparkline": {
-   "src": "charts.tsx:1739-1780",
+   "src": "charts.tsx:1740-1781",
    "category": "data",
    "uses": [],
    "usedBy": [
@@ -6488,14 +6826,22 @@
    ],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -6515,7 +6861,7 @@
    ]
   },
   "Stack": {
-   "src": "foundation.tsx:357-360",
+   "src": "foundation.tsx:379-382",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -6553,16 +6899,24 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
     "stat:Arrow",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:useIsoLayoutEffect",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "animate",
@@ -6649,19 +7003,27 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "controls:validStep",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
     "utils:useMergedRefs",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "prefersReducedMotion"
@@ -6688,7 +7050,7 @@
    ]
   },
   "StreamStatus": {
-   "src": "stream.tsx:59-106",
+   "src": "stream.tsx:59-108",
    "category": "feedback",
    "uses": [
     "useLocale"
@@ -6696,14 +7058,25 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "elapsed:wordsLocale",
     "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
+    "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -6878,14 +7251,18 @@
     "messages:useMessages",
     "use-bridge:itemsOf",
     "use-bridge:useBridge",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:tabStop",
     "utils:useIsoLayoutEffect",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "createBridge",
@@ -7074,7 +7451,7 @@
    ]
   },
   "TaskItem": {
-   "src": "tasklist.tsx:113-188",
+   "src": "tasklist.tsx:113-196",
    "category": "data",
    "uses": [
     "CheckIcon",
@@ -7096,15 +7473,22 @@
     "elapsed:usable",
     "elapsed:wordsLocale",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "tasklist:WordsCtx",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useStableId",
+    "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -7193,7 +7577,7 @@
    ]
   },
   "Text": {
-   "src": "foundation.tsx:328-333",
+   "src": "foundation.tsx:350-355",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -7259,6 +7643,10 @@
    ],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "controls:TWIN",
     "controls:px",
     "controls:rowCount",
@@ -7266,6 +7654,7 @@
     "controls:useGrowFallback",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -7273,11 +7662,14 @@
     "utils:useIsoLayoutEffect",
     "utils:useMergedRefs",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -7327,18 +7719,71 @@
    ]
   },
   "ThemeProvider": {
-   "src": "foundation.tsx:155-204",
+   "src": "foundation.tsx:168-226",
    "category": "foundation",
    "uses": [
     "createTheme"
    ],
    "usedBy": [],
    "consumers": [
+    "ActionSheet",
+    "ApprovalRequest",
+    "AttachmentCard",
+    "AvatarGroup",
+    "Banner",
+    "BarChart",
+    "Breadcrumbs",
+    "Calendar",
+    "Card",
+    "Chip",
+    "ChipGroup",
+    "Citation",
+    "CodeBlock",
+    "ColumnChooser",
+    "Combobox",
+    "Composer",
+    "DataTable",
     "DatePicker",
     "DateRangePicker",
+    "DonutChart",
+    "Drawer",
+    "FilterBar",
+    "KeyValueList",
+    "LineChart",
+    "Link",
+    "LogView",
+    "MediaViewer",
+    "Message",
+    "MessageCopyButton",
+    "MessageList",
+    "Meter",
     "MotionScope",
+    "NavigationStack",
+    "NumberField",
+    "PageControl",
+    "Pagination",
     "Portal",
+    "Progress",
+    "QuestionRequest",
+    "RangeCalendar",
+    "ScatterChart",
+    "SearchField",
+    "Select",
+    "SourceList",
+    "Spinner",
+    "Stat",
+    "Stepper",
+    "StreamStatus",
+    "TabBar",
+    "TaskItem",
+    "TextField",
+    "Thinking",
     "TimePicker",
+    "TimeWheel",
+    "TimelineItem",
+    "Toaster",
+    "ToolCall",
+    "VariantPager",
     "useLocale",
     "useMotion",
     "useTheme"
@@ -7356,9 +7801,23 @@
     "foundation:useMedia",
     "foundation:useSwitchHold",
     "utils:LangCtx",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:noSubscribe",
-    "utils:useClient"
+    "utils:useClient",
+    "words:addMessages",
+    "words:cached",
+    "words:clean",
+    "words:deepMerge",
+    "words:en",
+    "words:ko",
+    "words:languageOf",
+    "words:mergeMessages",
+    "words:messagesFor",
+    "words:objectParticle",
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -7383,7 +7842,7 @@
    ]
   },
   "Thinking": {
-   "src": "stream.tsx:143-188",
+   "src": "stream.tsx:145-192",
    "category": "feedback",
    "uses": [
     "ChevronDownIcon",
@@ -7393,6 +7852,10 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "elapsed:ElapsedClock",
     "elapsed:MAX_DELAY",
     "elapsed:activeIn",
@@ -7405,6 +7868,8 @@
     "inert:INERT",
     "inert:inertValue",
     "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -7412,11 +7877,16 @@
     "utils:useIsoLayoutEffect",
     "utils:useMergedRefs",
     "utils:useStableId",
+    "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [
     "Spring",
@@ -7449,7 +7919,7 @@
    ]
   },
   "TimePicker": {
-   "src": "wheel.tsx:545-636",
+   "src": "wheel.tsx:549-643",
    "category": "selection",
    "uses": [
     "Button",
@@ -7466,6 +7936,7 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
@@ -7484,7 +7955,9 @@
     "form-field:watch",
     "form-field:watched",
     "glass-class:glassClass",
+    "messages:fallbackLang",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "overlay-hooks:AnchorSource",
     "overlay-hooks:CONTROL",
     "overlay-hooks:OTHER_ROLES",
@@ -7535,6 +8008,7 @@
     "overlay-hooks:vvState",
     "overlay-hooks:wayBack",
     "utils:LangCtx",
+    "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
     "utils:idSafe",
@@ -7552,11 +8026,16 @@
     "wheel:ClockIcon",
     "wheel:parse",
     "wheel:timeLocale",
+    "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [
     "bloomIn",
@@ -7639,7 +8118,7 @@
    ]
   },
   "TimeWheel": {
-   "src": "wheel.tsx:467-500",
+   "src": "wheel.tsx:466-504",
    "category": "selection",
    "uses": [
     "Wheel",
@@ -7653,16 +8132,31 @@
    ],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
+    "elapsed:wordsLocale",
+    "messages:fallbackLang",
     "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
+    "utils:idSafe",
+    "utils:useStableId",
     "wheel:pad",
     "wheel:parse",
     "wheel:timeLocale",
+    "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -7754,12 +8248,16 @@
     "messages:useLocaleOf",
     "messages:useMessages",
     "timeline:LabelsCtx",
+    "utils:MessagesCtx",
     "utils:cx",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -7819,17 +8317,21 @@
     "overlays:seat",
     "overlays:spoken",
     "overlays:stays",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
     "utils:useStableId",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [
     "animate",
@@ -7885,7 +8387,7 @@
    ]
   },
   "ToolCall": {
-   "src": "toolcall.tsx:109-217",
+   "src": "toolcall.tsx:109-228",
    "category": "data",
    "uses": [
     "ChevronDownIcon",
@@ -7896,6 +8398,10 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "elapsed:ElapsedClock",
     "elapsed:MAX_DELAY",
     "elapsed:activeIn",
@@ -7909,7 +8415,9 @@
     "inert:INERT",
     "inert:inertValue",
     "messages:useLocaleOf",
+    "messages:useMessages",
     "toolcall:graphemes",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -7917,11 +8425,16 @@
     "utils:useIsoLayoutEffect",
     "utils:useMergedRefs",
     "utils:useStableId",
+    "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [
     "Spring",
@@ -8042,17 +8555,25 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:MessagesCtx",
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
+    "words:cached",
     "words:en",
     "words:ko",
+    "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
@@ -8078,7 +8599,7 @@
    ]
   },
   "VisuallyHidden": {
-   "src": "foundation.tsx:371-374",
+   "src": "foundation.tsx:393-396",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -8261,7 +8782,7 @@
    "suites": []
   },
   "describeWeekdays": {
-   "src": "weekday-words.ts:9-29",
+   "src": "weekday-words.ts:9-32",
    "category": "selection",
    "uses": [],
    "usedBy": [],
@@ -8269,11 +8790,16 @@
    "internals": [
     "weekday-words:weekdayNames",
     "weekday-words:weekdayOrder",
+    "words:cached",
+    "words:clean",
     "words:en",
     "words:ko",
+    "words:languageOf",
+    "words:mergeMessages",
     "words:messagesFor",
     "words:objectParticle",
-    "words:plural"
+    "words:plural",
+    "words:supplied"
    ],
    "core": [],
    "classes": [],
@@ -8437,7 +8963,7 @@
    "suites": []
   },
   "useControllable": {
-   "src": "utils.ts:59-70",
+   "src": "utils.ts:66-77",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -8474,7 +9000,7 @@
    "suites": []
   },
   "useGlassLight": {
-   "src": "foundation.tsx:267-279",
+   "src": "foundation.tsx:289-301",
    "category": "foundation",
    "uses": [
     "useTheme"
@@ -8514,7 +9040,7 @@
    "suites": []
   },
   "useImageTint": {
-   "src": "utils.ts:196-223",
+   "src": "utils.ts:203-230",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -8527,7 +9053,7 @@
    "suites": []
   },
   "useLocale": {
-   "src": "foundation.tsx:77-81",
+   "src": "foundation.tsx:90-94",
    "category": "foundation",
    "uses": [
     "createTheme"
@@ -8608,7 +9134,7 @@
    "suites": []
   },
   "useMotion": {
-   "src": "foundation.tsx:87-90",
+   "src": "foundation.tsx:100-103",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -8652,7 +9178,7 @@
    "suites": []
   },
   "useTheme": {
-   "src": "foundation.tsx:72-76",
+   "src": "foundation.tsx:85-89",
    "category": "foundation",
    "uses": [
     "createTheme"
@@ -9146,7 +9672,7 @@
    },
    {
     "name": "ChartChrome",
-    "lines": "450-468",
+    "lines": "450-469",
     "owners": [
      "BarChart",
      "LineChart",
@@ -9155,7 +9681,7 @@
    },
    {
     "name": "useHidden",
-    "lines": "470-478",
+    "lines": "471-479",
     "owners": [
      "BarChart",
      "LineChart",
@@ -9164,7 +9690,7 @@
    },
    {
     "name": "plotKeys",
-    "lines": "480-493",
+    "lines": "481-494",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -9174,7 +9700,7 @@
    },
    {
     "name": "tipShift",
-    "lines": "496-497",
+    "lines": "497-498",
     "owners": [
      "BarChart",
      "LineChart",
@@ -9183,7 +9709,7 @@
    },
    {
     "name": "Tip",
-    "lines": "498-506",
+    "lines": "499-507",
     "owners": [
      "BarChart",
      "LineChart",
@@ -9192,7 +9718,7 @@
    },
    {
     "name": "M",
-    "lines": "508",
+    "lines": "509",
     "owners": [
      "BarChart",
      "LineChart",
@@ -9201,7 +9727,7 @@
    },
    {
     "name": "within",
-    "lines": "509-510",
+    "lines": "510-511",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -9210,7 +9736,7 @@
    },
    {
     "name": "yAxisWidth",
-    "lines": "511",
+    "lines": "512",
     "owners": [
      "BarChart",
      "LineChart",
@@ -9219,161 +9745,161 @@
    },
    {
     "name": "LineChart",
-    "lines": "546-699",
+    "lines": "547-700",
     "owners": [
      "LineChart"
     ]
    },
    {
     "name": "lg",
-    "lines": "751",
+    "lines": "752",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "logTicks",
-    "lines": "752-759",
+    "lines": "753-760",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "axisOf",
-    "lines": "760-773",
+    "lines": "761-774",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "carriedPlace",
-    "lines": "779-789",
+    "lines": "780-790",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "drawnTicks",
-    "lines": "790-814",
+    "lines": "791-815",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "ScatterChart",
-    "lines": "816-1066",
+    "lines": "817-1067",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "barPath",
-    "lines": "1090-1099",
+    "lines": "1091-1100",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "barPathH",
-    "lines": "1101-1108",
+    "lines": "1102-1109",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "barModel",
-    "lines": "1110-1139",
+    "lines": "1111-1140",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "stackPieces",
-    "lines": "1140-1153",
+    "lines": "1141-1154",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useBarTable",
-    "lines": "1154-1159",
+    "lines": "1155-1160",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarChart",
-    "lines": "1161-1165",
+    "lines": "1162-1166",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarColumns",
-    "lines": "1167-1332",
+    "lines": "1168-1333",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "ROW",
-    "lines": "1334-1342",
+    "lines": "1335-1343",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowBand",
-    "lines": "1343",
+    "lines": "1344",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTicks",
-    "lines": "1344-1361",
+    "lines": "1345-1362",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTickLabels",
-    "lines": "1362-1376",
+    "lines": "1363-1377",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarRows",
-    "lines": "1378-1576",
+    "lines": "1379-1577",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "DonutChart",
-    "lines": "1609-1722",
+    "lines": "1610-1723",
     "owners": [
      "DonutChart"
     ]
    },
    {
     "name": "Sparkline",
-    "lines": "1739-1780",
+    "lines": "1740-1781",
     "owners": [
      "Sparkline"
     ]
    },
    {
     "name": "BarMeter",
-    "lines": "1796-1804",
+    "lines": "1797-1805",
     "owners": [
      "BarMeter"
     ]
    },
    {
     "name": "IntervalPlot",
-    "lines": "1826-1837",
+    "lines": "1827-1838",
     "owners": [
      "IntervalPlot"
     ]
@@ -9544,91 +10070,91 @@
   "composer.tsx": [
    {
     "name": "SendGlyph",
-    "lines": "150-155",
+    "lines": "151-156",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "StopGlyph",
-    "lines": "156-158",
+    "lines": "157-159",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "AttachGlyph",
-    "lines": "159-163",
+    "lines": "160-164",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "ComposerField",
-    "lines": "165-171",
+    "lines": "166-172",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "MIN_FIELD",
-    "lines": "173-174",
+    "lines": "174-175",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "isPart",
-    "lines": "175-177",
+    "lines": "176-178",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "summaryList",
-    "lines": "178",
+    "lines": "179",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "summaryParts",
-    "lines": "179-181",
+    "lines": "180-182",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "isEnter",
-    "lines": "183-184",
+    "lines": "184-185",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "carriesFiles",
-    "lines": "186-187",
+    "lines": "187-188",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "keysOf",
-    "lines": "189-193",
+    "lines": "190-194",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "BeforeCommit",
-    "lines": "194-201",
+    "lines": "195-202",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "Composer",
-    "lines": "203-1304",
+    "lines": "204-1315",
     "owners": [
      "Composer"
     ]
@@ -9669,43 +10195,86 @@
     "name": "COPY",
     "lines": "16",
     "owners": [
+     "ActionSheet",
+     "ApprovalRequest",
+     "AttachmentCard",
+     "AvatarGroup",
      "Badge",
      "BadgeAnchor",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
      "Calendar",
      "Card",
      "CardBody",
+     "Chip",
+     "ChipGroup",
      "ChoiceList",
+     "Citation",
+     "CodeBlock",
+     "ColumnChooser",
      "Combobox",
+     "Composer",
      "ContextMenu",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
      "HoverCard",
      "IconButton",
+     "KeyValueList",
+     "LineChart",
+     "Link",
      "ListItem",
+     "LogView",
+     "MediaViewer",
      "Menu",
      "MenuItem",
      "MenuRadioGroup",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
      "MotionScope",
      "NavigationPage",
      "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
      "Popover",
      "Portal",
+     "Progress",
+     "QuestionRequest",
      "Radio",
      "RadioGroup",
      "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
      "Select",
      "SidebarItem",
+     "SourceList",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
      "TabBar",
      "TabBarAction",
      "Tabs",
      "TaskItem",
      "TaskList",
+     "TextField",
      "ThemeProvider",
+     "Thinking",
      "TimePicker",
+     "TimeWheel",
      "Timeline",
      "TimelineItem",
      "Toaster",
+     "ToolCall",
      "Tooltip",
+     "VariantPager",
      "Wheel",
      "WheelGroup",
      "useLocale",
@@ -9719,43 +10288,86 @@
     "name": "counted",
     "lines": "17",
     "owners": [
+     "ActionSheet",
+     "ApprovalRequest",
+     "AttachmentCard",
+     "AvatarGroup",
      "Badge",
      "BadgeAnchor",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
      "Calendar",
      "Card",
      "CardBody",
+     "Chip",
+     "ChipGroup",
      "ChoiceList",
+     "Citation",
+     "CodeBlock",
+     "ColumnChooser",
      "Combobox",
+     "Composer",
      "ContextMenu",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
      "HoverCard",
      "IconButton",
+     "KeyValueList",
+     "LineChart",
+     "Link",
      "ListItem",
+     "LogView",
+     "MediaViewer",
      "Menu",
      "MenuItem",
      "MenuRadioGroup",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
      "MotionScope",
      "NavigationPage",
      "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
      "Popover",
      "Portal",
+     "Progress",
+     "QuestionRequest",
      "Radio",
      "RadioGroup",
      "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
      "Select",
      "SidebarItem",
+     "SourceList",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
      "TabBar",
      "TabBarAction",
      "Tabs",
      "TaskItem",
      "TaskList",
+     "TextField",
      "ThemeProvider",
+     "Thinking",
      "TimePicker",
+     "TimeWheel",
      "Timeline",
      "TimelineItem",
      "Toaster",
+     "ToolCall",
      "Tooltip",
+     "VariantPager",
      "Wheel",
      "WheelGroup",
      "useLocale",
@@ -9769,43 +10381,86 @@
     "name": "countCopy",
     "lines": "18-25",
     "owners": [
+     "ActionSheet",
+     "ApprovalRequest",
+     "AttachmentCard",
+     "AvatarGroup",
      "Badge",
      "BadgeAnchor",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
      "Calendar",
      "Card",
      "CardBody",
+     "Chip",
+     "ChipGroup",
      "ChoiceList",
+     "Citation",
+     "CodeBlock",
+     "ColumnChooser",
      "Combobox",
+     "Composer",
      "ContextMenu",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
      "HoverCard",
      "IconButton",
+     "KeyValueList",
+     "LineChart",
+     "Link",
      "ListItem",
+     "LogView",
+     "MediaViewer",
      "Menu",
      "MenuItem",
      "MenuRadioGroup",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
      "MotionScope",
      "NavigationPage",
      "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
      "Popover",
      "Portal",
+     "Progress",
+     "QuestionRequest",
      "Radio",
      "RadioGroup",
      "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
      "Select",
      "SidebarItem",
+     "SourceList",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
      "TabBar",
      "TabBarAction",
      "Tabs",
      "TaskItem",
      "TaskList",
+     "TextField",
      "ThemeProvider",
+     "Thinking",
      "TimePicker",
+     "TimeWheel",
      "Timeline",
      "TimelineItem",
      "Toaster",
+     "ToolCall",
      "Tooltip",
+     "VariantPager",
      "Wheel",
      "WheelGroup",
      "useLocale",
@@ -9819,43 +10474,86 @@
     "name": "createContext",
     "lines": "27-31",
     "owners": [
+     "ActionSheet",
+     "ApprovalRequest",
+     "AttachmentCard",
+     "AvatarGroup",
      "Badge",
      "BadgeAnchor",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
      "Calendar",
      "Card",
      "CardBody",
+     "Chip",
+     "ChipGroup",
      "ChoiceList",
+     "Citation",
+     "CodeBlock",
+     "ColumnChooser",
      "Combobox",
+     "Composer",
      "ContextMenu",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
      "HoverCard",
      "IconButton",
+     "KeyValueList",
+     "LineChart",
+     "Link",
      "ListItem",
+     "LogView",
+     "MediaViewer",
      "Menu",
      "MenuItem",
      "MenuRadioGroup",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
      "MotionScope",
      "NavigationPage",
      "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
      "Popover",
      "Portal",
+     "Progress",
+     "QuestionRequest",
      "Radio",
      "RadioGroup",
      "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
      "Select",
      "SidebarItem",
+     "SourceList",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
      "TabBar",
      "TabBarAction",
      "Tabs",
      "TaskItem",
      "TaskList",
+     "TextField",
      "ThemeProvider",
+     "Thinking",
      "TimePicker",
+     "TimeWheel",
      "Timeline",
      "TimelineItem",
      "Toaster",
+     "ToolCall",
      "Tooltip",
+     "VariantPager",
      "Wheel",
      "WheelGroup",
      "useLocale",
@@ -10417,49 +11115,49 @@
    },
    {
     "name": "Calendar",
-    "lines": "146-674",
+    "lines": "146-676",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "holdsFocus",
-    "lines": "681-682",
+    "lines": "683-684",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "useGridKeys",
-    "lines": "683-734",
+    "lines": "685-736",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "GridCells",
-    "lines": "735-741",
+    "lines": "737-743",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "MonthGrid",
-    "lines": "742-752",
+    "lines": "744-754",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "YearGrid",
-    "lines": "753-806",
+    "lines": "755-808",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "CalendarIcon",
-    "lines": "850-852",
+    "lines": "852-854",
     "owners": [
      "DatePicker",
      "DateRangePicker"
@@ -10467,21 +11165,21 @@
    },
    {
     "name": "DatePicker",
-    "lines": "854-922",
+    "lines": "856-927",
     "owners": [
      "DatePicker"
     ]
    },
    {
     "name": "bandGeometry",
-    "lines": "924-944",
+    "lines": "929-949",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "utcDay",
-    "lines": "953-954",
+    "lines": "958-959",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -10489,7 +11187,7 @@
    },
    {
     "name": "spanDays",
-    "lines": "955",
+    "lines": "960",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -10497,7 +11195,7 @@
    },
    {
     "name": "useRangeValue",
-    "lines": "958-965",
+    "lines": "963-970",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -10505,7 +11203,7 @@
    },
    {
     "name": "PanelMonths",
-    "lines": "989-990",
+    "lines": "994-995",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -10513,14 +11211,14 @@
    },
    {
     "name": "RangeCalendar",
-    "lines": "992-1055",
+    "lines": "997-1060",
     "owners": [
      "RangeCalendar"
     ]
    },
    {
     "name": "formatRange",
-    "lines": "1057-1061",
+    "lines": "1062-1066",
     "owners": [
      "Calendar",
      "DateRangePicker",
@@ -10529,7 +11227,7 @@
    },
    {
     "name": "DateRangePicker",
-    "lines": "1105-1197",
+    "lines": "1110-1203",
     "owners": [
      "DateRangePicker"
     ]
@@ -10554,19 +11252,24 @@
   "elapsed.tsx": [
    {
     "name": "wordsLocale",
-    "lines": "14-15",
+    "lines": "15-16",
     "owners": [
      "ApprovalRequest",
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
      "QuestionRequest",
      "StreamStatus",
      "TaskItem",
      "Thinking",
+     "TimePicker",
+     "TimeWheel",
      "ToolCall"
     ]
    },
    {
     "name": "activeIn",
-    "lines": "17-22",
+    "lines": "18-23",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest",
@@ -10578,7 +11281,7 @@
    },
    {
     "name": "MAX_DELAY",
-    "lines": "24-25",
+    "lines": "25-26",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest",
@@ -10589,7 +11292,7 @@
    },
    {
     "name": "usable",
-    "lines": "27",
+    "lines": "28",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest",
@@ -10600,7 +11303,7 @@
    },
    {
     "name": "spanOf",
-    "lines": "29-30",
+    "lines": "30-31",
     "owners": [
      "TaskItem",
      "Thinking",
@@ -10609,7 +11312,7 @@
    },
    {
     "name": "formatDuration",
-    "lines": "33-40",
+    "lines": "34-41",
     "owners": [
      "TaskItem",
      "Thinking",
@@ -10618,7 +11321,7 @@
    },
    {
     "name": "formatSpan",
-    "lines": "42-51",
+    "lines": "43-52",
     "owners": [
      "TaskItem",
      "ToolCall"
@@ -10626,7 +11329,7 @@
    },
    {
     "name": "ElapsedClock",
-    "lines": "53-79",
+    "lines": "54-80",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest",
@@ -10637,7 +11340,7 @@
    },
    {
     "name": "settle",
-    "lines": "83-88",
+    "lines": "84-89",
     "owners": [
      "Thinking",
      "ToolCall"
@@ -10645,7 +11348,7 @@
    },
    {
     "name": "useFold",
-    "lines": "90-154",
+    "lines": "91-155",
     "owners": [
      "Thinking",
      "ToolCall"
@@ -10969,7 +11672,7 @@
   "foundation.tsx": [
    {
     "name": "ThemeCtx",
-    "lines": "71",
+    "lines": "84",
     "owners": [
      "ThemeProvider",
      "useLocale",
@@ -10978,21 +11681,21 @@
    },
    {
     "name": "useTheme",
-    "lines": "72-76",
+    "lines": "85-89",
     "owners": [
      "useTheme"
     ]
    },
    {
     "name": "useLocale",
-    "lines": "77-81",
+    "lines": "90-94",
     "owners": [
      "useLocale"
     ]
    },
    {
     "name": "ProvidedCtx",
-    "lines": "82-83",
+    "lines": "95-96",
     "owners": [
      "Portal",
      "ThemeProvider"
@@ -11000,7 +11703,7 @@
    },
    {
     "name": "MotionCtx",
-    "lines": "85-86",
+    "lines": "98-99",
     "owners": [
      "MotionScope",
      "ThemeProvider",
@@ -11009,35 +11712,35 @@
    },
    {
     "name": "useMotion",
-    "lines": "87-90",
+    "lines": "100-103",
     "owners": [
      "useMotion"
     ]
    },
    {
     "name": "MotionScope",
-    "lines": "97-109",
+    "lines": "110-122",
     "owners": [
      "MotionScope"
     ]
    },
    {
     "name": "noMedia",
-    "lines": "111-118",
+    "lines": "124-131",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "useMedia",
-    "lines": "119-123",
+    "lines": "132-136",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "useSwitchHold",
-    "lines": "125-143",
+    "lines": "138-156",
     "owners": [
      "Portal",
      "ThemeProvider"
@@ -11045,7 +11748,7 @@
    },
    {
     "name": "tokenStyle",
-    "lines": "145-146",
+    "lines": "158-159",
     "owners": [
      "Portal",
      "ThemeProvider"
@@ -11053,77 +11756,77 @@
    },
    {
     "name": "ThemeProvider",
-    "lines": "155-204",
+    "lines": "168-226",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "Portal",
-    "lines": "212-240",
+    "lines": "234-262",
     "owners": [
      "Portal"
     ]
    },
    {
     "name": "useGlassLight",
-    "lines": "267-279",
+    "lines": "289-301",
     "owners": [
      "useGlassLight"
     ]
    },
    {
     "name": "Glass",
-    "lines": "288-308",
+    "lines": "310-330",
     "owners": [
      "Glass"
     ]
    },
    {
     "name": "defaultTag",
-    "lines": "326",
+    "lines": "348",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Text",
-    "lines": "328-333",
+    "lines": "350-355",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "SPACE_STEPS",
-    "lines": "335-337",
+    "lines": "357-359",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "space",
-    "lines": "338-339",
+    "lines": "360-361",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Stack",
-    "lines": "357-360",
+    "lines": "379-382",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Divider",
-    "lines": "367-369",
+    "lines": "389-391",
     "owners": [
      "Divider"
     ]
    },
    {
     "name": "VisuallyHidden",
-    "lines": "371-374",
+    "lines": "393-396",
     "owners": [
      "VisuallyHidden"
     ]
@@ -12026,7 +12729,7 @@
   "messages.ts": [
    {
     "name": "useLocaleOf",
-    "lines": "7-11",
+    "lines": "13-17",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -12089,12 +12792,16 @@
    },
    {
     "name": "useMessages",
-    "lines": "13-14",
+    "lines": "19-24",
     "owners": [
      "ActionSheet",
+     "ApprovalRequest",
+     "AttachmentCard",
      "AvatarGroup",
      "Banner",
+     "BarChart",
      "Breadcrumbs",
+     "Calendar",
      "Card",
      "Chip",
      "ChipGroup",
@@ -12102,29 +12809,58 @@
      "CodeBlock",
      "ColumnChooser",
      "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DonutChart",
      "Drawer",
      "FilterBar",
      "KeyValueList",
+     "LineChart",
      "Link",
+     "LogView",
      "MediaViewer",
      "Message",
      "MessageCopyButton",
+     "MessageList",
+     "Meter",
      "NavigationStack",
      "NumberField",
      "PageControl",
      "Pagination",
      "Progress",
+     "QuestionRequest",
+     "RangeCalendar",
+     "ScatterChart",
      "SearchField",
      "Select",
      "SourceList",
      "Spinner",
      "Stat",
      "Stepper",
+     "StreamStatus",
      "TabBar",
+     "TaskItem",
      "TextField",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
      "TimelineItem",
      "Toaster",
+     "ToolCall",
      "VariantPager"
+    ]
+   },
+   {
+    "name": "fallbackLang",
+    "lines": "26-32",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "TimePicker",
+     "TimeWheel"
     ]
    }
   ],
@@ -13465,14 +14201,14 @@
    },
    {
     "name": "ApprovalRequest",
-    "lines": "160-209",
+    "lines": "160-210",
     "owners": [
      "ApprovalRequest"
     ]
    },
    {
     "name": "QuestionRequest",
-    "lines": "244-347",
+    "lines": "245-349",
     "owners": [
      "QuestionRequest"
     ]
@@ -13676,14 +14412,14 @@
    },
    {
     "name": "StreamStatus",
-    "lines": "59-106",
+    "lines": "59-108",
     "owners": [
      "StreamStatus"
     ]
    },
    {
     "name": "Thinking",
-    "lines": "143-188",
+    "lines": "145-192",
     "owners": [
      "Thinking"
     ]
@@ -13789,42 +14525,42 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "145",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
     "lines": "146",
     "owners": [
      "DataTable"
     ]
    },
    {
-    "name": "FOCUSABLE",
+    "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
     "lines": "147",
     "owners": [
      "DataTable"
     ]
    },
    {
+    "name": "FOCUSABLE",
+    "lines": "148",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "INNER_TABBABLE",
-    "lines": "148-149",
+    "lines": "149-150",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "152-693",
+    "lines": "153-694",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "721-779",
+    "lines": "722-780",
     "owners": [
      "ColumnChooser"
     ]
@@ -13873,7 +14609,7 @@
    },
    {
     "name": "TaskItem",
-    "lines": "113-188",
+    "lines": "113-196",
     "owners": [
      "TaskItem"
     ]
@@ -13980,7 +14716,7 @@
    },
    {
     "name": "ToolCall",
-    "lines": "109-217",
+    "lines": "109-228",
     "owners": [
      "ToolCall"
     ]
@@ -14019,7 +14755,7 @@
   "utils.ts": [
    {
     "name": "LangCtx",
-    "lines": "4-7",
+    "lines": "5-8",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -14029,8 +14765,71 @@
     ]
    },
    {
+    "name": "MessagesCtx",
+    "lines": "10-14",
+    "owners": [
+     "ActionSheet",
+     "ApprovalRequest",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "Card",
+     "Chip",
+     "ChipGroup",
+     "Citation",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "LogView",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "QuestionRequest",
+     "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "SourceList",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "TaskItem",
+     "TextField",
+     "ThemeProvider",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "ToolCall",
+     "VariantPager"
+    ]
+   },
+   {
     "name": "useIsoLayoutEffect",
-    "lines": "9",
+    "lines": "16",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -14100,7 +14899,7 @@
    },
    {
     "name": "plainTone",
-    "lines": "14-17",
+    "lines": "21-24",
     "owners": [
      "ListItem",
      "MenuItem",
@@ -14109,7 +14908,7 @@
    },
    {
     "name": "cx",
-    "lines": "19-21",
+    "lines": "26-28",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -14231,7 +15030,7 @@
    },
    {
     "name": "releaseSeed",
-    "lines": "23-32",
+    "lines": "30-39",
     "owners": [
      "Drawer",
      "NavigationStack",
@@ -14240,14 +15039,14 @@
    },
    {
     "name": "stackSeeds",
-    "lines": "33-53",
+    "lines": "40-60",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "resisted",
-    "lines": "54-57",
+    "lines": "61-64",
     "owners": [
      "Drawer",
      "Sheet"
@@ -14255,14 +15054,14 @@
    },
    {
     "name": "useControllable",
-    "lines": "59-70",
+    "lines": "66-77",
     "owners": [
      "useControllable"
     ]
    },
    {
     "name": "useResettable",
-    "lines": "71-88",
+    "lines": "78-95",
     "owners": [
      "Calendar",
      "Checkbox",
@@ -14278,7 +15077,7 @@
    },
    {
     "name": "InTooltip",
-    "lines": "90-92",
+    "lines": "97-99",
     "owners": [
      "IconButton",
      "TabBarAction",
@@ -14287,7 +15086,7 @@
    },
    {
     "name": "chain",
-    "lines": "94-100",
+    "lines": "101-107",
     "owners": [
      "ActionSheet",
      "ChoiceList",
@@ -14309,7 +15108,7 @@
    },
    {
     "name": "refInProps",
-    "lines": "102-104",
+    "lines": "109-111",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -14370,7 +15169,7 @@
    },
    {
     "name": "refOf",
-    "lines": "105-110",
+    "lines": "112-117",
     "owners": [
      "HoverCard",
      "Tooltip"
@@ -14378,7 +15177,7 @@
    },
    {
     "name": "mergeRefs",
-    "lines": "112-140",
+    "lines": "119-147",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -14439,7 +15238,7 @@
    },
    {
     "name": "useMergedRefs",
-    "lines": "142-147",
+    "lines": "149-154",
     "owners": [
      "AppBar",
      "ApprovalRequest",
@@ -14462,7 +15261,7 @@
    },
    {
     "name": "relFor",
-    "lines": "149-160",
+    "lines": "156-167",
     "owners": [
      "Card",
      "Link",
@@ -14471,7 +15270,7 @@
    },
    {
     "name": "idSafe",
-    "lines": "162-168",
+    "lines": "169-175",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -14513,6 +15312,7 @@
      "TextField",
      "Thinking",
      "TimePicker",
+     "TimeWheel",
      "Toaster",
      "ToolCall",
      "Tooltip"
@@ -14520,7 +15320,7 @@
    },
    {
     "name": "useStableId",
-    "lines": "169-171",
+    "lines": "176-178",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -14562,6 +15362,7 @@
      "TextField",
      "Thinking",
      "TimePicker",
+     "TimeWheel",
      "Toaster",
      "ToolCall",
      "Tooltip"
@@ -14569,7 +15370,7 @@
    },
    {
     "name": "noSubscribe",
-    "lines": "173",
+    "lines": "180",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -14593,7 +15394,7 @@
    },
    {
     "name": "useClient",
-    "lines": "174-180",
+    "lines": "181-187",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -14617,7 +15418,7 @@
    },
    {
     "name": "usePresence",
-    "lines": "182-194",
+    "lines": "189-201",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -14637,14 +15438,14 @@
    },
    {
     "name": "useImageTint",
-    "lines": "196-223",
+    "lines": "203-230",
     "owners": [
      "useImageTint"
     ]
    },
    {
     "name": "tabStop",
-    "lines": "225-231",
+    "lines": "232-238",
     "owners": [
      "ChipGroup",
      "SegmentedControl",
@@ -14654,7 +15455,7 @@
    },
    {
     "name": "INITIALS",
-    "lines": "233-237",
+    "lines": "240-244",
     "owners": [
      "Menu",
      "Select",
@@ -14663,7 +15464,7 @@
    },
    {
     "name": "startsWithTyped",
-    "lines": "238-251",
+    "lines": "245-258",
     "owners": [
      "Menu",
      "Select",
@@ -14672,7 +15473,7 @@
    },
    {
     "name": "popupLabel",
-    "lines": "253-258",
+    "lines": "260-265",
     "owners": [
      "Combobox",
      "Select"
@@ -14680,7 +15481,7 @@
    },
    {
     "name": "pickerName",
-    "lines": "260-300",
+    "lines": "267-308",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -14689,7 +15490,7 @@
    },
    {
     "name": "spoken",
-    "lines": "302-312",
+    "lines": "310-320",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -14698,7 +15499,7 @@
    },
    {
     "name": "useLabelText",
-    "lines": "314-330",
+    "lines": "322-338",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -14734,7 +15535,7 @@
    },
    {
     "name": "describeWeekdays",
-    "lines": "9-29",
+    "lines": "9-32",
     "owners": [
      "describeWeekdays"
     ]
@@ -14874,7 +15675,7 @@
    },
    {
     "name": "timeLocale",
-    "lines": "430-445",
+    "lines": "430-444",
     "owners": [
      "TimePicker",
      "TimeWheel"
@@ -14882,21 +15683,21 @@
    },
    {
     "name": "TimeWheel",
-    "lines": "467-500",
+    "lines": "466-504",
     "owners": [
      "TimeWheel"
     ]
    },
    {
     "name": "ClockIcon",
-    "lines": "541-543",
+    "lines": "545-547",
     "owners": [
      "TimePicker"
     ]
    },
    {
     "name": "TimePicker",
-    "lines": "545-636",
+    "lines": "549-643",
     "owners": [
      "TimePicker"
     ]
@@ -14956,6 +15757,7 @@
      "TabBar",
      "TaskItem",
      "TextField",
+     "ThemeProvider",
      "Thinking",
      "TimePicker",
      "TimeWheel",
@@ -15019,6 +15821,7 @@
      "TabBar",
      "TaskItem",
      "TextField",
+     "ThemeProvider",
      "Thinking",
      "TimePicker",
      "TimeWheel",
@@ -15031,7 +15834,7 @@
    },
    {
     "name": "en",
-    "lines": "10-155",
+    "lines": "10-210",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -15082,6 +15885,7 @@
      "TabBar",
      "TaskItem",
      "TextField",
+     "ThemeProvider",
      "Thinking",
      "TimePicker",
      "TimeWheel",
@@ -15094,7 +15898,7 @@
    },
    {
     "name": "ko",
-    "lines": "158-254",
+    "lines": "215-311",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -15145,6 +15949,7 @@
      "TabBar",
      "TaskItem",
      "TextField",
+     "ThemeProvider",
      "Thinking",
      "TimePicker",
      "TimeWheel",
@@ -15156,8 +15961,8 @@
     ]
    },
    {
-    "name": "messagesFor",
-    "lines": "256-257",
+    "name": "cached",
+    "lines": "313-325",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -15208,6 +16013,7 @@
      "TabBar",
      "TaskItem",
      "TextField",
+     "ThemeProvider",
      "Thinking",
      "TimePicker",
      "TimeWheel",
@@ -15217,6 +16023,275 @@
      "VariantPager",
      "describeWeekdays"
     ]
+   },
+   {
+    "name": "languageOf",
+    "lines": "326-330",
+    "owners": [
+     "ActionSheet",
+     "ApprovalRequest",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "Card",
+     "Chip",
+     "ChipGroup",
+     "Citation",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "LogView",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "QuestionRequest",
+     "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "SourceList",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "TaskItem",
+     "TextField",
+     "ThemeProvider",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "ToolCall",
+     "VariantPager",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "freeze",
+    "lines": "332-333",
+    "owners": []
+   },
+   {
+    "name": "messagesFor",
+    "lines": "336-337",
+    "owners": [
+     "ActionSheet",
+     "ApprovalRequest",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "Card",
+     "Chip",
+     "ChipGroup",
+     "Citation",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "LogView",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "QuestionRequest",
+     "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "SourceList",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "TaskItem",
+     "TextField",
+     "ThemeProvider",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "ToolCall",
+     "VariantPager",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "wordsScope",
+    "lines": "339-343",
+    "owners": [
+     "ActionSheet",
+     "ApprovalRequest",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "Card",
+     "Chip",
+     "ChipGroup",
+     "Citation",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "LogView",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "QuestionRequest",
+     "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "SourceList",
+     "Spinner",
+     "Stat",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "TaskItem",
+     "TextField",
+     "ThemeProvider",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "ToolCall",
+     "VariantPager"
+    ]
+   },
+   {
+    "name": "clean",
+    "lines": "353-368",
+    "owners": [
+     "ThemeProvider",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "deepMerge",
+    "lines": "369-373",
+    "owners": [
+     "ThemeProvider"
+    ]
+   },
+   {
+    "name": "addMessages",
+    "lines": "374-380",
+    "owners": [
+     "ThemeProvider"
+    ]
+   },
+   {
+    "name": "supplied",
+    "lines": "382-383",
+    "owners": [
+     "ApprovalRequest",
+     "Calendar",
+     "Composer",
+     "DatePicker",
+     "DateRangePicker",
+     "QuestionRequest",
+     "StreamStatus",
+     "TaskItem",
+     "ThemeProvider",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "ToolCall",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "isSupplied",
+    "lines": "384-385",
+    "owners": [
+     "ApprovalRequest",
+     "Calendar",
+     "Composer",
+     "DatePicker",
+     "DateRangePicker",
+     "QuestionRequest",
+     "StreamStatus",
+     "TaskItem",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "ToolCall"
+    ]
+   },
+   {
+    "name": "mergeMessages",
+    "lines": "387-408",
+    "owners": [
+     "ThemeProvider",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "<module>",
+    "lines": "334,334",
+    "owners": []
    }
   ]
  }

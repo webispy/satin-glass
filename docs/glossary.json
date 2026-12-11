@@ -29,6 +29,7 @@
     { "en": "reduced transparency", "ko": "투명도 줄이기" },
     { "en": "high contrast", "ko": "고대비", "note": "the theme's setting; the operating system's own setting may keep its own name" },
     { "en": "right to left (RTL)", "ko": "오른쪽에서 왼쪽" },
+    { "en": "built-in words", "ko": "내장 문구", "avoid": ["기본 문구"], "note": "the words components write themselves (names, announcements, placeholders); a theme's messages replace them. 기본 stays right for a default value" },
     { "en": "minify", "ko": "minify", "avoid": ["축소", "압축"], "note": "shrinking a stylesheet or script by its spelling; 압축 is gzip or Brotli on the wire" }
   ],
   "names": [

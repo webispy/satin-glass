@@ -41,7 +41,13 @@ import { ThemeProvider, createTheme, Button } from '@satin-glass/react';
 </ThemeProvider>
 ```
 
-테마에서 언어를 정하지 않으면 `en-US`다. 한국어 앱은 `createTheme({ locale: 'ko-KR' })`로 한 번 정하면 날짜·시간·숫자·표 정렬과 컴포넌트에 내장된 문구가 모두 그 언어를 따른다. 형식은 모든 로케일을 지원하고, 내장 문구는 영어와 한국어가 있다(다른 언어는 영어).
+테마에서 언어를 정하지 않으면 `en-US`다. 한국어 앱은 `createTheme({ locale: 'ko-KR' })`로 한 번 정하면 날짜·시간·숫자·표 정렬과 컴포넌트에 내장된 문구가 모두 그 언어를 따른다. 형식은 모든 로케일을 지원하고, 내장 문구는 영어와 한국어가 있다(다른 언어는 영어). 다른 언어에서는 테마의 `messages`에 문구를 넣는다. 전체가 아니라 필요한 문구만 하나씩 넣을 수 있고(`MessagesOverride` 타입에 모든 키가 있다), 넣지 않은 문구(빈 문자열 포함)는 언어와 문자 체계가 같은 가장 가까운 바깥 `ThemeProvider`의 것을 쓰고, 없으면 내장 문구를 쓴다. 함수가 빈 문자열을 돌려주면 내장 문구를 대신 쓴다. 컴포넌트의 `labels`는 여전히 우선하고, 다른 언어에서 그대로 남은 내장 영어 문구는 스크린 리더가 영어로 읽도록 `lang`으로 표시한다. 예:
+
+```tsx
+const theme = createTheme({ locale: 'ja-JP', messages: { cancel: 'キャンセル', time: { hour: '時', minute: '分', done: '完了' } } });
+```
+
+React 서버 컴포넌트(예: Next.js App Router)에서 이 라이브러리의 컴포넌트는 클라이언트 컴포넌트다. 서버 컴포넌트는 이를 렌더링하고 데이터를 넘길 수 있지만 함수는 넘길 수 없다. `createTheme`, `tableToCSV`, `niceTicks`, `pageWindow` 같은 일반 함수는 클라이언트 전용이 아니어서, 서버 컴포넌트에서도 루트나 카테고리 경로에서 가져와 호출할 수 있다. 문자열로만 된 `messages`를 담은 테마도 서버 컴포넌트에서 만들어 넘길 수 있다. 함수로 된 문구(``date: { days: (n) => `${n}日` }``)는 서버 컴포넌트에서 넘길 수 없으므로, 그런 테마는 클라이언트 모듈(`'use client'`가 있고 `ThemeProvider`를 렌더링하는 파일)에서 만든다.
 
 ### 카테고리별로 나눠 쓰기
 

@@ -1,3 +1,4 @@
+import { messagesFor, wordsScope, type Messages, type MessagesOverride } from './words';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
 import { createContext } from './context';
 
@@ -5,6 +6,12 @@ import { createContext } from './context';
    ThemeProvider provides it and portals write it as `lang`; a part that sets another `lang` reads it to give its own
    words their language back */
 export const LangCtx = /* @__PURE__ */ createContext<string | undefined>(undefined);
+
+/* the words in effect: the nearest ThemeProvider's `messages` over its outer providers' (while the language and
+   script stay the same: `scope`, wordsScope), put over the built-in table of its language (`table`); `over` is the
+   app's words alone. A component whose own locale is in another scope reads the built-in table of that one
+   instead (messages.ts) */
+export const MessagesCtx = /* @__PURE__ */ createContext<{ scope: string; over: MessagesOverride | undefined; table: Messages }>({ scope: wordsScope('en-US'), over: undefined, table: messagesFor('en-US') });
 
 export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -270,7 +277,7 @@ export const popupLabel = (label: unknown, labelId: string | undefined, fallback
    other than the picker's (`labelLang`, #425) cannot be a referenced span with its own `lang`: its language goes on
    the panel, and the panel's content is given its own language back. */
 export function pickerName(fid: string, label: unknown, ariaLabel: string | undefined, fallback: string, shown: boolean, placeholder: unknown,
-  labelLang: string | undefined, localeProp: string | undefined, inherited: string | undefined) {
+  labelLang: string | undefined, localeProp: string | undefined, inherited: string | undefined, fallbackLang?: string) {
   const mine = ariaLabel?.trim() ? ariaLabel : undefined;
   const labelId = label ? `${fid}-label` : undefined;
   const nameId = mine || !labelId ? `${fid}-name` : labelId, valueId = `${fid}-value`;
@@ -280,8 +287,9 @@ export function pickerName(fid: string, label: unknown, ariaLabel: string | unde
     labelId, nameId, valueId,
     /* the text of the hidden span, or null when the visible label names the field or the placeholder alone does */
     own,
-    /* its language: `labelLang` for the app's own words, not for the built-in ones (#425) */
-    ownLang: own !== null && own === mine ? labelLang : undefined,
+    /* its language: `labelLang` for the app's own words (#425); for the built-in name, the language it is written
+       in where that is not the field's (`fallbackLang`) */
+    ownLang: own === null ? undefined : own === mine ? labelLang : fallbackLang,
     button: alone ? valueId : `${nameId} ${valueId}`,
     /* `drawn`: a JSX label's text, from useLabelText. The panel's name is read in the panel's language, so a name in
        `labelLang` puts that on the panel, and gives its content the language it would have had (#425): the picker's

@@ -19,7 +19,8 @@ import {
 import { createOverflowStrip, easing, glide, motionFor, prefersReducedMotion, springTiming, timing, type OverflowStrip } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { Button, IconButton, Spinner, TextField, type TextAreaFieldProps } from './controls';
-import { messagesFor, useLocaleOf } from './messages';
+import { isSupplied, useLocaleOf, useMessages } from './messages';
+import { languageOf } from './words';
 import { formatBytes } from './number-format';
 import { useTheme } from './foundation';
 import { anchorsPanelIn } from './overlay-hooks';
@@ -212,13 +213,14 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
   }, ref,
 ) {
   const locale = useLocaleOf(localeProp);
-  const w = messagesFor(locale).composer;
+  const w = useMessages(locale).composer;
   const word = (k: keyof ComposerWords) => labels[k] ?? w[k];
   /* the built-in words' language, on every word taken from the catalogue, whatever the page around says (a Korean page
      with no theme gets the default English words, marked English): the locale's, or English for a language the words
      are not written in. Never on an app's own `labels` (in its language), the draft or the app's controls */
-  const sub = locale.split(/[-_]/)[0].toLowerCase(), wordsLang = sub === 'ko' || sub === 'en' ? locale : 'en';
-  const langOf = (k: keyof ComposerWords) => (labels[k] === undefined ? wordsLang : undefined);
+  const sub = languageOf(locale), wordsLang = sub === 'ko' || sub === 'en' ? locale : 'en';
+  /* a built-in word is marked with its language; an app's (its labels, or the theme's messages) takes the page's */
+  const langOf = (k: keyof ComposerWords) => (labels[k] === undefined && !isSupplied(w, k) ? wordsLang : undefined);
   const status = statusProp === 'sending' || statusProp === 'streaming' || statusProp === 'stopping' ? statusProp : 'idle';
 
   /* the draft as the composer knows it, for whether there is something to send; the field itself holds it while
@@ -1201,9 +1203,16 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     const shown = files ? w.limitFiles(used, max, m) : <><bdi>{used}</bdi> / <bdi>{max}</bdi></>;
     const state = u > m ? 'over' : u === m ? 'reached' : undefined;
     /* what a screen reader hears: the built-in words' language throughout (the sizes too, not the page locale's units
-       inside English words) */
-    const [sUsed, sMax] = wordsLang === locale ? [used, max] : amounts(wordsLang);
-    const said = (files ? w.limitFilesOf(sUsed, sMax, m) : w.limitOf(sUsed, sMax)) + (state === 'over' ? `, ${w.limitOver}` : state === 'reached' ? `, ${w.limitReached}` : '');
+       inside English words), or the page's when the theme supplies the phrase */
+    const saidOwn = isSupplied(w, files ? 'limitFilesOf' : 'limitOf'), saidLang = saidOwn ? locale : wordsLang;
+    const [sUsed, sMax] = saidLang === locale ? [used, max] : amounts(wordsLang);
+    /* the state after the amount, in the same value when both are in one language; when the app supplied only one
+       of them, the state is the meter's description instead, marked with its own language (while live: a leaving
+       ledge's copy keeps it in the value, so no two elements share an id) */
+    const stateKey = state === 'over' ? 'limitOver' : state === 'reached' ? 'limitReached' : undefined;
+    const stateLang = stateKey && (isSupplied(w, stateKey) ? locale : wordsLang);
+    const stateApart = live && stateKey !== undefined && stateLang !== saidLang, stateId = `${ids.limit}-state`;
+    const said = (files ? w.limitFilesOf(sUsed, sMax, m) : w.limitOf(sUsed, sMax)) + (stateKey && !stateApart ? `, ${w[stateKey]}` : '');
     /* named by a word of its own (its language marked there); what it reads in the built-in words' language; the
        amount written left to right whatever the page's direction. Past the limit, words say so before the amount: a
        sentence with no reason of the app's, a short phrase beside one (the reason may be about something else —
@@ -1211,13 +1220,15 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     const overKey = reason ? 'limitOver' : 'limitOverNotice';
     return (
       <span className="sg-composer__limit" data-state={state}>
-        {state === 'over' && <span className="sg-composer__limit-words" aria-hidden="true" lang={labels[overKey]?.trim() ? undefined : wordsLang}>{labels[overKey]?.trim() ? labels[overKey] : reason ? w.limitOverShort : w.limitOverNotice}</span>}
-        <span className="sg-composer__limit-meter" role="meter" aria-labelledby={live ? ids.limit : undefined} lang={wordsLang}
+        {state === 'over' && <span className="sg-composer__limit-words" aria-hidden="true" lang={labels[overKey]?.trim() || isSupplied(w, reason ? 'limitOverShort' : 'limitOverNotice') ? undefined : wordsLang}>{labels[overKey]?.trim() ? labels[overKey] : reason ? w.limitOverShort : w.limitOverNotice}</span>}
+        <span className="sg-composer__limit-meter" role="meter" aria-labelledby={live ? ids.limit : undefined} aria-describedby={stateApart ? stateId : undefined} lang={saidOwn ? undefined : wordsLang}
           aria-valuemin={0} aria-valuemax={m} aria-valuenow={Math.min(u, m)} aria-valuetext={said}>
-          {/* a size is written in the locale's units (so in its language); a file count in the built-in words */}
-          <span className="sg-composer__limit-text" aria-hidden="true" dir="ltr" lang={files ? undefined : locale} data-unit={files ? 'files' : undefined}>{shown}</span>
+          {/* a size is written in the locale's units (so in its language); a file count in the words that write it,
+              marked on its own (the meter around it takes the spoken phrase's) */}
+          <span className="sg-composer__limit-text" aria-hidden="true" dir="ltr" lang={!files ? locale : isSupplied(w, 'limitFiles') ? (saidOwn ? undefined : locale) : saidOwn ? wordsLang : undefined} data-unit={files ? 'files' : undefined}>{shown}</span>
           <span className="sg-composer__limit-track" aria-hidden="true"><span className="sg-composer__limit-fill" style={{ inlineSize: `${Math.min(1, u / m) * 100}%` }} /></span>
         </span>
+        {stateApart && <span id={stateId} hidden lang={stateLang}>{w[stateKey!]}</span>}
       </span>
     );
   };
@@ -1296,7 +1307,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       {builtInName && <span id={ids.name} className="sg-visually-hidden" aria-hidden="true" lang={langOf('field')}>{word('field')}</span>}
       <span id={ids.group} className="sg-visually-hidden" aria-hidden="true" lang={langOf('group')}>{word('group')}</span>
       {hasTray && <span id={ids.tray} className="sg-visually-hidden" aria-hidden="true" lang={langOf('attachments')}>{word('attachments')}</span>}
-      {limitShown && <span id={ids.limit} className="sg-visually-hidden" aria-hidden="true" lang={labels.limit?.trim() ? undefined : wordsLang}>{labels.limit?.trim() ? labels.limit : w.limit}</span>}
+      {limitShown && <span id={ids.limit} className="sg-visually-hidden" aria-hidden="true" lang={labels.limit?.trim() || isSupplied(w, 'limit') ? undefined : wordsLang}>{labels.limit?.trim() ? labels.limit : w.limit}</span>}
       <span id={ids.hint} hidden lang={langOf(hintKey)}>{word(hintKey)}</span>
       {emptyNote && <span id={ids.empty} hidden lang={langOf('empty')}>{word('empty')}</span>}
     </div>

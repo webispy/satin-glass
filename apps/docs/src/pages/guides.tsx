@@ -90,6 +90,7 @@ function useThemeOptions() {
     ['grooves', `'inset' | 'flat'`, `'inset'`, t({ en: 'Rails, fields and troughs cut in, or drawn as a flat tint.', ko: '레일·입력란·트랙을 오목하게 파거나 평평한 틴트로 그립니다.' })],
     ['light', 'boolean', 'true', t({ en: 'The soft sheen that follows the pointer on glass.', ko: '유리 위에서 포인터를 따르는 은은한 광택.' })],
     ['locale', 'string', `'en-US'`, t({ en: 'The language, a BCP 47 tag: how dates, times and numbers are written, how text sorts, and the words components write themselves.', ko: '언어(BCP 47 태그): 날짜·시간·숫자 표기, 텍스트 정렬, 컴포넌트 내장 문구의 언어.' })],
+    ['messages', 'MessagesOverride', '–', t({ en: <>The words components write themselves, for a language other than English or Korean, or to reword some: any part of the table, word by word (<code>{"{ cancel: 'キャンセル', time: { done: '完了' } }"}</code>). A component's own <code>labels</code> win.</>, ko: <>컴포넌트 내장 문구. 영어·한국어가 아닌 언어이거나 일부 문구를 바꿀 때, 필요한 문구만 하나씩 넣습니다(<code>{"{ cancel: 'キャンセル', time: { done: '完了' } }"}</code>). 컴포넌트의 <code>labels</code>가 우선합니다.</> })],
     ['tokens', 'Record<string, string>', '–', t({ en: <>CSS variables to override: <code>{'{ accent: \'#0a7\' }'}</code> sets <code>--sg-accent</code>.</>, ko: <>바꿀 CSS 변수: <code>{'{ accent: \'#0a7\' }'}</code>는 <code>--sg-accent</code>를 바꿉니다.</> })],
   ] as const;
 }
@@ -230,8 +231,8 @@ export function Accessibility() {
               ko={<>보이는 라벨이 짧은 필드에 더 긴 이름이 필요하면 <Code>aria-label</Code>을 지정합니다. 모든 폼 컨트롤에서 <Code>label</Code> 대신 접근성 이름이 되며, 라벨 텍스트를 단어로 포함해야 합니다("B" 라벨이면 "비교할 호출 (B)").</>} /></li>
             <li><L en="Not colour alone: a status shown in colour also shows in text or an icon (Tag and Banner take both)."
               ko="색에만 기대지 않기: 색으로 나타내는 상태는 텍스트나 아이콘으로도 함께 보여 줍니다(Tag와 Banner는 둘 다 받습니다)." /></li>
-            <li><L en={<>The page's language on <Code>{'<html lang>'}</Code>, and the same language once in <Code>{"createTheme({ locale })"}</Code>: dates, times, numbers and sorting follow any locale; the words components write themselves come in English and Korean (other languages get English).</>}
-              ko={<><Code>{'<html lang>'}</Code>에 페이지 언어를 적고, 같은 언어를 <Code>{"createTheme({ locale })"}</Code>에 한 번 정합니다. 날짜·시간·숫자·정렬은 어떤 locale이든 따르고, 컴포넌트 내장 문구는 영어와 한국어를 지원합니다(그 밖의 언어는 영어로 표시).</>} /></li>
+            <li><L en={<>The page's language on <Code>{'<html lang>'}</Code>, and the same language once in <Code>{"createTheme({ locale })"}</Code>: dates, times, numbers and sorting follow any locale; the words components write themselves come in English and Korean. For another language, pass your words as <Code>{"createTheme({ locale, messages })"}</Code>; the ones you leave out stay English. When your words name a control that shows a label (a page number, say), keep that label inside the name as a word.</>}
+              ko={<><Code>{'<html lang>'}</Code>에 페이지 언어를 적고, 같은 언어를 <Code>{"createTheme({ locale })"}</Code>에 한 번 정합니다. 날짜·시간·숫자·정렬은 어떤 로케일이든 따르고, 컴포넌트 내장 문구는 영어와 한국어를 지원합니다. 다른 언어에서는 <Code>{"createTheme({ locale, messages })"}</Code>로 문구를 넣고, 넣지 않은 문구는 영어로 표시됩니다. 보이는 라벨이 있는 컨트롤의 접근성 이름에는 그 라벨이 단어로 들어가야 합니다.</>} /></li>
           </ul>
         </div>
       </Section>

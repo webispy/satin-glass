@@ -10,7 +10,7 @@ import { forwardRef, useCallback, useEffect, useRef, useState, type CSSPropertie
 import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { IconButton } from './controls';
 import { ChevronDownIcon, CloseIcon, ErrorIcon } from './icons';
-import { messagesFor, useLocaleOf } from './messages';
+import { useLocaleOf, useMessages } from './messages';
 import { focusIn } from './copy';
 import { useSpringFollow } from './use-spring-follow';
 import { easing, timing } from '@satin-glass/core';
@@ -217,7 +217,7 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
     labels = {}, locale: localeProp, className, style, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest }, ref,
 ) {
   const locale = useLocaleOf(localeProp);
-  const w = messagesFor(locale).attachment;
+  const w = useMessages(locale).attachment;
   const status: Status = statusProp === 'uploading' || statusProp === 'error' || statusProp === 'queued'
     ? statusProp : 'done';
   const [stem, ext] = splitName(name);

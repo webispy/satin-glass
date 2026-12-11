@@ -8,9 +8,10 @@ import { attachLight, createLayerOrder, setLayerOrder, type MotionName } from '@
 import { PortalOrder, SharedPortalOrder } from './portal-order';
 import type { TextStyle } from '@satin-glass/tokens';
 import { glassClass } from './glass-class';
-import { cx, LangCtx, mergeRefs, useMergedRefs, plainTone, useClient } from './utils';
+import { cx, LangCtx, MessagesCtx, mergeRefs, useMergedRefs, plainTone, useClient } from './utils';
 import { createTheme } from './theme';
-export { createTheme };
+import { addMessages, mergeMessages, messagesFor, wordsScope, type MessagesOverride } from './words';
+export { createTheme, type MessagesOverride };
 
 /* ================================================================================================ Theme */
 /** light or dark colours, or 'system' to follow the device (prefers-color-scheme) */
@@ -46,6 +47,15 @@ export type Theme = {
       (other languages get English). Set it once for the app; a component's own `locale` prop wins, and unset inherits
       the outer theme, then 'en-US'. The element gets it as `lang`, and so do its portals */
   locale?: string;
+  /** the words components write themselves (visible text, accessible names, announcements), for a language the
+      built-in English and Korean do not cover, or to reword some: any part of the table, word by word. Put over the
+      outer theme's messages while the language and script stay the same, else over the built-in words of the
+      theme's language; a word that is blank or of the wrong kind is left out (a function that returns a blank word
+      gives the built-in word). A built-in word left in English under another language is marked as English with
+      `lang`. A component's own `labels` win; one whose own `locale` is in another language or script uses that
+      language's built-in words. Words that are functions
+      (built from a number or a name) cannot come from a server component: make such a theme in a client module */
+  messages?: MessagesOverride;
   /** the Composer's row of controls (stacked) when they do not fit on one line: 'scroll' (default) keeps one line
       that scrolls sideways, its ends faded where more wait; 'wrap' wraps them onto further lines. A Composer's own
       `controlsOverflow` wins; unset inherits the outer theme */
@@ -66,6 +76,9 @@ export type ResolvedTheme = Theme & {
   grooves: GrooveStyle;
   /** the language in effect: this theme's `locale`, else an outer ThemeProvider's, else 'en-US' */
   locale: string;
+  /** the words in effect: this theme's `messages` over those of outer ThemeProviders with the same language and
+      script, with words that are blank or of the wrong kind left out. Pass it to describeWeekdays with the locale, so it says what a component would */
+  messages?: MessagesOverride;
 };
 
 const ThemeCtx = /* @__PURE__ */ createContext<ResolvedTheme>({ ...createTheme(), scheme: 'light', name: 'light', reducedTransparency: false, reducedMotion: false, grooves: 'inset', locale: 'en-US' });
@@ -162,6 +175,12 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
   const outerGrooves = useContext(ThemeCtx).grooves, outerOverflow = useContext(ThemeCtx).composerControlsOverflow;
   const outerLang = useContext(LangCtx);
   const lang = theme.locale ?? outerLang;
+  const outerWords = useContext(MessagesCtx);
+  const words = useMemo(() => {
+    const loc = lang ?? 'en-US', scope = wordsScope(loc);
+    const over = addMessages(scope === outerWords.scope ? outerWords.over : undefined, theme.messages);
+    return { scope, over, table: mergeMessages(messagesFor(loc), over) };
+  }, [lang, outerWords, theme.messages]);
   /* the class on the provider counts as reduced transparency, as it does in CSS (where it wins over the attribute the
      provider writes): resolved here too, so panels in portals, which leave the provider's DOM, follow it (#91) */
   const classRT = typeof className === 'string' && className.split(/[ \t\n\f\r]+/).includes('sg-reduce-transparency');   /* HTML's class tokens: split on ASCII whitespace only */
@@ -175,8 +194,9 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
       grooves: theme.grooves ?? outerGrooves,
       composerControlsOverflow: theme.composerControlsOverflow ?? outerOverflow,
       locale: lang ?? 'en-US',
+      messages: words.over,
     };
-  }, [theme, sysDark, sysMore, sysRT, sysRM, outerGrooves, outerOverflow, lang, classRT]);
+  }, [theme, sysDark, sysMore, sysRT, sysRM, outerGrooves, outerOverflow, lang, classRT, words.over]);
   /* every setting is written resolved on the element, so the nearest provider decides for CSS, JS and portals alike.
      Reduced motion that follows the system is not known on the server, nor while hydrating: it is written "system"
      then, which neither forces motion on nor off, so the CSS follows the media query and prefersReducedMotion() asks
@@ -193,9 +213,11 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
      <ProvidedCtx.Provider value={true}>
      <MotionCtx.Provider value={motion}>
      <LangCtx.Provider value={lang}>
+     <MessagesCtx.Provider value={words}>
       <div ref={ref} lang={theme.locale} data-sg-theme={resolved.name} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={reduceMotion} data-sg-reduce-transparency={reduceTransparency} data-sg-grooves={resolved.grooves} className={cx('sg-root', reduceTransparency === 'true' && 'sg-reduce-transparency', className)} style={{ ...tokenStyle(theme.tokens), ...style }} {...rest}>
         {children}
       </div>
+     </MessagesCtx.Provider>
      </LangCtx.Provider>
      </MotionCtx.Provider>
      </ProvidedCtx.Provider>

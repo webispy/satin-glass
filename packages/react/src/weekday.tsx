@@ -3,7 +3,7 @@
    says a set the way people do ("매일", "주중", "월, 수, 금"). Days are numbers as in Date#getDay (0 = Sunday). */
 import { forwardRef, useMemo, type HTMLAttributes } from 'react';
 import { cx, useControllable } from './utils';
-import { messagesFor, useLocaleOf } from './messages';
+import { useLocaleOf } from './messages';
 import { weekdayNames, weekdayOrder } from './weekday-words';
 export { describeWeekdays } from './weekday-words';
 

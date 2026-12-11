@@ -27,7 +27,7 @@ import {
 import { flushSync } from 'react-dom';
 import { Button, IconButton, SearchField } from './controls';
 import { ChevronDownIcon, CloseIcon, SearchIcon } from './icons';
-import { messagesFor, useLocaleOf } from './messages';
+import { useLocaleOf, useMessages } from './messages';
 import { CopyGlyph, CopyStatus, ManualCopy, focusIn, useCopy } from './copy';
 import { cx, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 
@@ -350,7 +350,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   }, ref,
 ) {
   const loc = useLocaleOf(locale);
-  const words = messagesFor(loc).logView;
+  const words = useMessages(loc).logView;
   const nf = useMemo(() => new Intl.NumberFormat(loc), [loc]);
   const fmt = (x: number) => nf.format(x);
   /* line numbers stay safe integers to the last line (a larger one could not be counted on by one) */

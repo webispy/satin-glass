@@ -3,6 +3,7 @@ import {
   Button, describeWeekdays, meterTone, niceTicks, pageWindow, summarizeToolCallStatuses, tableToCSV, toISODate, toTimeString,
 } from '@satin-glass/react';
 import { Meter, tableToCSV as fromData } from '@satin-glass/react/data';
+import { Paged } from './paged';
 
 export default function Page() {
   const out = {
@@ -16,5 +17,5 @@ export default function Page() {
     summarizeToolCallStatuses: summarizeToolCallStatuses(['done', 'failed']),
     meterTone: meterTone(90, 0, 100, 30, 70, 10),
   };
-  return <main><pre id="out">{JSON.stringify(out)}</pre><Button>OK</Button><Meter value={40} label="Usage" /></main>;
+  return <main><pre id="out">{JSON.stringify(out)}</pre><Button>OK</Button><Meter value={40} label="Usage" /><Meter value={Number.NaN} label="Down" /><Paged /></main>;
 }

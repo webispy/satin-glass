@@ -7,7 +7,7 @@
    is shown under the bar and read with it. */
 import { forwardRef, useMemo, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, useStableId, type Tone } from './utils';
-import { messagesFor, useLocaleOf } from './messages';
+import { useLocaleOf, useMessages } from './messages';
 import { meterTone } from './meter-tone';
 export { meterTone };
 
@@ -49,12 +49,12 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 export const Meter = /* @__PURE__ */ forwardRef<HTMLDivElement, MeterProps>(function Meter({ value, min = 0, max = 100, label, format, valueText, low, high, optimum, tone, status, showValue = true, size = 'md', labels, className, ...rest }, ref) {
   const id = useStableId('sg-meter');
-  const locale = useLocaleOf();
+  const locale = useLocaleOf(), words = useMessages();
   const pct = useMemo(() => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }), [locale]);
   const ok = Number.isFinite(value) && Number.isFinite(min) && Number.isFinite(max) && max > min;
   const v = ok ? clamp(value, min, max) : 0;
   const p = ok ? (v - min) / (max - min) : 0;
-  const shown = ok ? (format ? format(v) : pct.format(p)) : labels?.unavailable ?? messagesFor(locale).unavailable;
+  const shown = ok ? (format ? format(v) : pct.format(p)) : labels?.unavailable ?? words.unavailable;
   const t = tone ?? (ok ? meterTone(v, min, max, low, high, optimum) : null) ?? 'accent';
   return (
     <div ref={ref} {...rest} className={cx('sg-meter', size === 'sm' && 'sg-meter--sm', className)} data-tone={t}>

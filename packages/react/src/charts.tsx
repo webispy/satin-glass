@@ -10,7 +10,7 @@
 import { forwardRef, startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, timing } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId, type Tone } from './utils';
-import { messagesFor, useLocaleOf } from './messages';
+import { useLocaleOf, useMessages } from './messages';
 import { niceTicks, STEP } from './ticks';
 export { niceTicks };
 
@@ -448,10 +448,11 @@ function srTable(label: string, head: string[], rows: { head: string; cells: str
   );
 }
 function ChartChrome({ label, series, hidden, toggle, legend, table, announce, children, className, style, caption, locale, fref, attrs }: ChartChromeProps) {
+  const words = useMessages(locale);
   return (
     <figure ref={fref} {...attrs} className={cx('sg-chart', className)} style={style} aria-label={label}>
       {legend && series.length > 1 && (
-        <div className="sg-chart__legend" role="group" aria-label={messagesFor(locale).chartSeries(label)}>
+        <div className="sg-chart__legend" role="group" aria-label={words.chartSeries(label)}>
           {series.map((s, i) => (
             <button key={s.key} type="button" className="sg-chart__key" aria-pressed={!hidden.has(s.key)} onClick={() => toggle(s.key)}>
               <span className="sg-chart__swatch" style={{ background: s.color ?? COLOR(i) }} aria-hidden="true" />{s.label}
@@ -814,7 +815,7 @@ function drawnTicks(s: Shown, axis: 0 | 1, from: number[], to: number[], p: numb
 }
 
 export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChartProps>(function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp, highlight, xScale = 'linear', yScale = 'linear', xLabel = x, yLabel = y, xFormat, yFormat, height = 280, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, ...rest }, fref) {
-  const locale = useLocaleOf(localeProp);
+  const locale = useLocaleOf(localeProp), words = useMessages(locale);
   const fx = xFormat ?? defaultFmt(locale), fy = yFormat ?? defaultFmt(locale), groups = groupsProp ?? NO_GROUPS;
   const [box, measured] = useWidth<HTMLDivElement>();
   const width = measured ?? 0;
@@ -1034,9 +1035,9 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
   ];
   const announce = kbd && active !== null ? `${name(active)}: ${xLabel} ${fx(num(data[active], x, xl)!)}, ${yLabel} ${fy(num(data[active], y, yl)!)}` : '';
   const cell = (d: ChartDatum, k: string, f: Fmt) => (typeof d[k] === 'number' ? f(d[k] as number) : '—');
-  const table = useMemo(() => srTable(label, [xLabel, yLabel, ...(group ? [messagesFor(locale).chartSeriesColumn] : [])],
+  const table = useMemo(() => srTable(label, [xLabel, yLabel, ...(group ? [words.chartSeriesColumn] : [])],
     data.map((d) => ({ head: String(d[pointLabel] ?? ''), cells: [cell(d, x, fx), cell(d, y, fy), ...(group ? [groups[gi(d)]?.label ?? String(d[group] ?? '')] : [])] }))),
-  [label, data, x, y, pointLabel, group, groups, xLabel, yLabel, fx, fy, locale]);
+  [label, data, x, y, pointLabel, group, groups, xLabel, yLabel, fx, fy, words]);
   /* while it moves, every tick the move can draw is mounted and the painter shows the ones it does */
   const mounted = (q: { on: boolean }) => q.on || moving;
   return (
@@ -1607,7 +1608,7 @@ export type DonutChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
 };
 
 export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProps>(function DonutChart({ data, size = 180, thickness = 22, centerLabel, centerValue, format, locale: localeProp, 'aria-label': label, className, style, ...rest }, ref) {
-  const locale = useLocaleOf(localeProp);
+  const locale = useLocaleOf(localeProp), words = useMessages(locale);
   const fmt = format ?? defaultFmt(locale);
   /* a share counts only a finite value above 0 (a NaN poisoned every share); the total shown is the real one (an
      empty or all-zero donut said "1"), and only the division is guarded */
@@ -1687,7 +1688,7 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
   const say = (i: number) => `${data[i].label}: ${value(data[i])} (${pct.format(part(data[i]) / total)})`;
   return (
     <figure ref={figRef} {...rest} className={cx('sg-chart', 'sg-donut', className)} style={style} aria-label={label}>
-      <div className="sg-donut__ring" tabIndex={0} role="img" aria-label={sum === 0 ? messagesFor(locale).chartEmpty(label) : label} style={{ width: size, height: size }}
+      <div className="sg-donut__ring" tabIndex={0} role="img" aria-label={sum === 0 ? words.chartEmpty(label) : label} style={{ width: size, height: size }}
         onKeyDown={(e) => { setKbd(true); plotKeys(e, data.length, active, setActive); }} onBlur={() => setActive(null)}
         onPointerMove={(e) => { touch.current = e.pointerType === 'touch'; if (!touch.current) { setKbd(false); setActive(at(e)); } }}
         onPointerLeave={hover(null)} onPointerDown={(e) => { touch.current = e.pointerType === 'touch'; }}

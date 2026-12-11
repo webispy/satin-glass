@@ -1,8 +1,14 @@
-/* The words components write themselves, by the locale in effect: the tables are in words.ts (no React, so
-   plain functions such as describeWeekdays can read them on a server). Internal: not exported from the package. */
+/* The words components write themselves, by the locale in effect: the built-in tables are in words.ts (no React, so
+   plain functions such as describeWeekdays can read them on a server), and a theme's `messages` go over them
+   (ThemeProvider, MessagesCtx). Every component reads its words through useMessages, so the theme's words reach it
+   (test/messages-source.test.ts checks that no component reads the tables directly). Internal: not exported from the
+   package. */
+import { useContext } from 'react';
 import { useLocale } from './foundation';
-import { messagesFor, type Messages } from './words';
-export { messagesFor, type Messages };
+import { MessagesCtx } from './utils';
+import { wordsLocale } from './elapsed';
+import { isSupplied, languageOf, messagesFor, wordsScope, type Messages } from './words';
+export { isSupplied, type Messages };
 
 /** the locale in effect for a component: its own `locale` prop, else the theme's (else 'en-US') */
 export function useLocaleOf(own?: string): string {
@@ -10,5 +16,17 @@ export function useLocaleOf(own?: string): string {
   return own ?? theme;
 }
 
-/** the words for a component: by its own `locale` prop when it has one, else by the theme's locale */
-export const useMessages = (own?: string): Messages => messagesFor(useLocaleOf(own));
+/** the words for a component: the theme's (its `messages` over the built-in words) when the component's language
+    and script are the theme's; the built-in words of its own language when its own `locale` prop names another */
+export function useMessages(own?: string): Messages {
+  const ctx = useContext(MessagesCtx), locale = useLocaleOf(own);
+  return wordsScope(locale) === ctx.scope ? ctx.table : messagesFor(locale);
+}
+
+/** the `lang` for a built-in word in a field that takes the language around it (a picker's placeholder, its buttons):
+    English under 'ja-JP', where the built-in words fall back to English; none for the app's word (`own`, true when
+    it is), or when the built-in words are in the locale's language already */
+export const fallbackLang = (locale: string, own: boolean) => {
+  const built = wordsLocale(locale);
+  return own || languageOf(built) === languageOf(locale) ? undefined : built;
+};

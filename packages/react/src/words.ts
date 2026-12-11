@@ -8,32 +8,79 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const objectParticle = (w: string) => { const c = w.trim().charCodeAt(w.trim().length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 === 0 ? '를' : '을'; };
 
 const en = {
-  clear: 'Clear', close: 'Close', cancel: 'Cancel', back: 'Back', dismiss: 'Dismiss', loading: 'Loading',
-  previous: 'Previous', next: 'Next', search: 'Search', tabs: 'Tabs', progress: 'Progress', resize: 'Resize',
+  /** the button that empties a field (TextField, SearchField, Combobox) */
+  clear: 'Clear',
+  /** the button that closes a panel (Drawer, the media viewer) */
+  close: 'Close',
+  /** the button that leaves without a choice (an ActionSheet's, a SearchField's, a TimePicker's) */
+  cancel: 'Cancel',
+  /** the button that goes back a page (NavigationStack) */
+  back: 'Back',
+  /** the button that takes a notice away (Banner, a toast) */
+  dismiss: 'Dismiss',
+  /** what a Spinner is called when it has no label of its own */
+  loading: 'Loading',
+  /** the button to the previous item (the media viewer) */
+  previous: 'Previous',
+  /** the button to the next item (the media viewer) */
+  next: 'Next',
+  /** a SearchField's name and placeholder when the app gives neither */
+  search: 'Search',
+  /** a TabBar's name when it has no label */
+  tabs: 'Tabs',
+  /** a Progress bar's name when it has no label */
+  progress: 'Progress',
+  /** a handle that resizes a panel (Drawer) */
+  resize: 'Resize',
+  /** the button that removes a chip (Chip, a Combobox's chips), by its name when it has one */
   remove: (name?: string) => (name ? `Remove ${name}` : 'Remove'),
-  value: 'Value', decrease: (label: string) => `Decrease ${label}`, increase: (label: string) => `Increase ${label}`,
-  page: 'Page', pageOf: (label: string, n: number, count: number) => `${label} ${n} of ${count}`,
-  people: (n: number) => plural(n, 'person', 'people'), more: (n: number) => `${n} more`,
-  breadcrumb: 'Breadcrumb', hiddenLevels: 'Show hidden levels',
+  /** a Stepper's name when it has no label */
+  value: 'Value',
+  /** a Stepper's minus button, by the field's name */
+  decrease: (label: string) => `Decrease ${label}`,
+  /** a Stepper's plus button, by the field's name */
+  increase: (label: string) => `Increase ${label}`,
+  /** a PageControl's name when it has no label */
+  page: 'Page',
+  /** a PageControl's dot: the control's name, the page and how many there are */
+  pageOf: (label: string, n: number, count: number) => `${label} ${n} of ${count}`,
+  /** an AvatarGroup's name: how many people it shows */
+  people: (n: number) => plural(n, 'person', 'people'),
+  /** an AvatarGroup's overflow chip: how many more there are */
+  more: (n: number) => `${n} more`,
+  /** a Breadcrumbs' name when it has no label */
+  breadcrumb: 'Breadcrumb',
+  /** the Breadcrumbs button that shows the levels folded away */
+  hiddenLevels: 'Show hidden levels',
   /** a link with target="_blank": the browser decides whether it is a tab or a window */
   opensInNewTab: 'opens in a new tab or window',
   /** a NumberField whose text is not a number, under the field and announced */
   numberInvalid: 'Enter a number',
   /** announced when a NumberField moves a typed number into its range as it is committed (leaving it, Enter, a form submit) */
   numberClamped: (value: string, bound: 'min' | 'max') => `Changed to ${value}, the ${bound === 'max' ? 'highest' : 'lowest'} allowed`,
+  /** a Select's text while nothing is chosen, unless the app gives a placeholder */
   selectPlaceholder: 'Select…',
   /** a required choice field (Select, Combobox, ChipGroup) left empty when its form is submitted: under it and as the
       form's message */
   chooseRequired: 'Choose an option',
   /** read as the description of a required field whose role cannot say so (a date or time field's button) */
   required: 'Required',
+  /** Combobox: no matching option, options loading, the button that shows them, and how many are chosen */
   combobox: { empty: 'No results', loading: 'Loading…', toggle: 'Show suggestions', count: (n: number) => `${n} selected` },
+  /** FilterBar: its clear button and how many filters are on */
   filters: { clear: 'Clear', applied: (n: number) => `${n} applied` },
+  /** the full-screen media viewer's name */
   mediaViewer: 'Media viewer',
+  /** the Toaster's region, where toasts are announced */
   notifications: 'Notifications',
+  /** Pagination: its name, its previous and next buttons, and each page button (keep the page number a separate
+      word in `page`: "3 페이지", not "3페이지") */
   pagination: { nav: 'Pagination', previous: 'Previous page', next: 'Next page', page: (n: number) => `Page ${n}` },
+  /** Stat: the direction of its change, said with the number */
   stat: { up: 'Up', down: 'Down', flat: 'No change' },
+  /** a Meter whose value cannot be shown */
   unavailable: 'Unavailable',
+  /** DataTable and ColumnChooser: selection, sorting, the empty table, the column chooser and copying */
   table: {
     selectAll: 'Select all rows', selectRow: 'Select row', empty: 'No data', sortedAsc: 'sorted ascending', sortedDesc: 'sorted descending',
     /** announced after the column's name when its sort is turned off */
@@ -44,10 +91,12 @@ const en = {
     /** said after a copy from a copyable DataTable */
     copied: (count: number) => (count === 1 ? '1 row copied' : `${count} rows copied`),
   },
+  /** Timeline: the state of each step, said with it */
   timeline: { done: 'Completed', current: 'Current', upcoming: 'Upcoming' },
   /** copy buttons (KeyValueList): the button's name, what is said after a copy, and the field that holds the text
       when the browser refuses to copy it */
   copy: { action: (label: string) => `Copy ${label}`, done: 'Copied', failed: 'Could not copy. Copy it from the field under the value.', field: (label: string) => `${label}, to copy` },
+  /** KeyValueList: a missing value (also a DataTable's empty cell), and the button that shows a long one whole */
   keyValue: { empty: 'None', showAll: 'Show in full' },
   /** CodeBlock: its copy button, its wrap toggle, the code area's name when the block has no label, and what is said
       after a refused copy (the code is there to select) */
@@ -136,13 +185,19 @@ const en = {
   },
   /** Citation's name (the visible number stays a word in it) and SourceList's heading */
   citation: { source: (n: number, title: string) => `Source ${n}: ${title}`, sources: 'Sources' },
+  /** a chart's legend: its name, from the chart's */
   chartSeries: (chart: string) => `${chart} — series`,
   /** the header of the series column in a chart's table for screen readers (a ScatterChart with `group`) */
   chartSeriesColumn: 'Series',
   /** a donut with nothing to share out (no data, or no positive value) */
   chartEmpty: (chart: string) => `${chart}: no data`,
+  /** WeekdayPicker and describeWeekdays: no day, every day, Monday to Friday, Saturday and Sunday */
   weekdays: { never: 'Never', every: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' },
+  /** TimePicker and TimeWheel: the wheels' names, the panel's name, the field's text while empty, its done button and
+      the form's message when a required one is left empty */
   time: { hour: 'Hour', minute: 'Minute', period: 'AM/PM', choose: 'Choose a time', placeholder: 'Select a time', done: 'Done', required: 'Choose a time' },
+  /** Calendar, RangeCalendar, DatePicker and DateRangePicker: the ends of a range, the length of a stay, moving by
+      month and year, the field's text while empty and the form's messages when a required one is left empty */
   date: {
     rangeStart: 'start date', rangeEnd: 'end date', pickNext: (x: string) => `Choose the ${x}`,
     partial: (label: string, date: string) => `${label[0].toUpperCase()}${label.slice(1)}: ${date}`,
@@ -153,6 +208,8 @@ const en = {
     pick: 'Choose month and year', year: 'Year', month: 'Month', pickYear: 'Choose a year', pickMonth: 'Choose a month',
   },
 };
+/** Every built-in word, in sections as the components use them: a string, or a function that builds the words from a
+    number or a name. The keys are part of the public contract; the English and Korean wording is not. */
 export type Messages = typeof en;
 
 const ko: Messages = {
@@ -253,6 +310,99 @@ const ko: Messages = {
   },
 };
 
-/** the words for a BCP 47 locale: Korean for 'ko', English for anything else */
-export const messagesFor = (locale: string): Messages => (locale.split(/[-_]/)[0].toLowerCase() === 'ko' ? ko : en);
+/* a cache of what a locale tag works out to, kept small: tags can come from requests, and a server lives long */
+const cached = (work: (locale: string) => string) => {
+  const seen = new Map<string, string>();
+  return (locale: string) => {
+    let s = seen.get(locale);
+    if (s === undefined) {
+      s = work(locale);
+      if (seen.size >= 64) seen.clear();
+      seen.set(locale, s);
+    }
+    return s;
+  };
+};
+/** the language of a BCP 47 locale, canonical and lower case ('ja' for 'ja-JP', 'ko' for 'kor'): used to pick the
+    built-in table, and to mark and order words */
+export const languageOf = /* @__PURE__ */ cached((locale) => {
+  try { return new Intl.Locale(locale.replace(/_/g, '-')).language.toLowerCase(); } catch { return locale.split(/[-_]/)[0].toLowerCase(); }
+});
 
+/* the tables are shared by every component: frozen, so nothing can change them */
+const freeze = <T extends object>(o: T): T => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
+freeze(en); freeze(ko);
+
+/** the built-in words for a BCP 47 locale: Korean for 'ko', English for anything else */
+export const messagesFor = (locale: string): Messages => (languageOf(locale) === 'ko' ? ko : en);
+
+/** what one set of an app's words is written for: the language and its script ('ja-Jpan', 'zh-Hant' for 'zh-TW',
+    'zh-Hans' for 'zh-CN'), so regional variants share words and two scripts of one language do not */
+export const wordsScope = /* @__PURE__ */ cached((locale) => {
+  try { const l = new Intl.Locale(locale.replace(/_/g, '-')).maximize(); return `${l.language.toLowerCase()}-${l.script ?? ''}`; } catch { return languageOf(locale); }
+});
+
+type Partly<T> = T extends (...a: never[]) => unknown ? T : T extends object ? { [K in keyof T]?: Partly<T[K]> } : T;
+/** Any part of the words components write themselves (visible text, accessible names, announcements), for a theme's
+    `messages`: sections as the components use them (`time`, `date`, `table`…), each word a string or, where the
+    built-in word is built from a number or a name, a function. Every key at any depth may be left out. The keys are
+    part of the contract; the built-in English and Korean wording is not */
+export type MessagesOverride = Partly<Messages>;
+
+type Loose = Record<string, unknown>;
+/* an app's words, kept only where they fit the built-in table: a known key, a word of the same kind (a string, not
+   blank, for a string; a function for a function), a section for a section. Anything else is left out, so the next
+   word down shows (an outer theme's, else the built-in one) */
+const clean = (kinds: Loose, o: Loose): Loose | undefined => {
+  let out: Loose | undefined;
+  for (const [k, v] of Object.entries(o)) {
+    if (!Object.prototype.hasOwnProperty.call(kinds, k)) continue;
+    const was = kinds[k];
+    let keep: unknown;
+    if (typeof was === 'string') keep = typeof v === 'string' && v.trim() !== '' ? v : undefined;
+    else if (typeof was === 'function') keep = typeof v === 'function' ? v : undefined;
+    else if (was && typeof was === 'object' && v && typeof v === 'object' && !Array.isArray(v)) keep = clean(was as Loose, v as Loose);
+    if (keep !== undefined) (out ??= {})[k] = keep;
+  }
+  return out;
+};
+const deepMerge = (a: Loose, b: Loose): Loose => {
+  const out: Loose = { ...a };
+  for (const [k, v] of Object.entries(b)) out[k] = v && typeof v === 'object' && a[k] && typeof a[k] === 'object' ? deepMerge(a[k] as Loose, v as Loose) : v;
+  return out;
+};
+/** an outer theme's words with an inner one's put over them, word by word; the inner theme's words that do not fit
+    the built-in table are left out, so the outer word stays */
+export function addMessages(outer: MessagesOverride | undefined, inner: MessagesOverride | undefined): MessagesOverride | undefined {
+  const mine = inner && clean(en as unknown as Loose, inner as Loose);
+  if (!mine) return outer;
+  return (outer ? deepMerge(outer as Loose, mine) : mine) as MessagesOverride;
+}
+
+/* the words an app supplied, by section: a word found here is in the app's language, not the built-in one */
+const supplied = new WeakMap<object, Set<string>>();
+/** whether `section[key]` is a word an app supplied through `messages` (in the theme's language), not a built-in one */
+export const isSupplied = (section: object, key: string) => supplied.get(section)?.has(key) ?? false;
+
+/** the built-in table with an app's words put in, word by word (keeping only those that fit, as addMessages does) */
+export function mergeMessages(base: Messages, over: MessagesOverride | undefined): Messages {
+  const fit = over && clean(base as unknown as Loose, over as Loose);
+  if (!fit) return base;
+  const merge = (b: Loose, o: Loose): Loose => {
+    const out: Loose = { ...b }, mine = new Set<string>();
+    for (const [k, v] of Object.entries(o)) {
+      if (typeof v === 'object') out[k] = merge(b[k] as Loose, v as Loose);
+      else if (typeof v === 'function') {
+        /* a word built by the app's function: a blank one gives the built-in word instead, so a control is never
+           left without a name. Limit: that word is still counted as the app's (no lang of its own), and is built
+           from the arguments as the component formats them for the app's words (a duration in the locale) */
+        const own = v as (...a: unknown[]) => unknown, built = b[k] as (...a: unknown[]) => unknown;
+        out[k] = (...a: unknown[]) => { const r = own(...a); return typeof r === 'string' && r.trim() !== '' ? r : built(...a); };
+        mine.add(k);
+      } else { out[k] = v; mine.add(k); }
+    }
+    if (mine.size) supplied.set(out, mine);
+    return Object.freeze(out);
+  };
+  return merge(base as unknown as Loose, fit) as unknown as Messages;
+}
