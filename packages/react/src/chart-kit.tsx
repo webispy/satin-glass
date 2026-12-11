@@ -1,0 +1,107 @@
+/* Internal: what the charts share (charts.tsx and spanchart.tsx): the palette, the width a chart lays out to, the
+   figure around a chart (legend, caption, live region, the table for screen readers), hiding a series, measuring a
+   label and setting attributes while a move is painted. Not exported from the package. */
+import { startTransition, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react';
+import { cx } from './utils';
+import { useMessages } from './messages';
+import type { ChartSeries } from './charts';
+
+export const COLOR = (i: number) => `var(--sg-chart-${(i % 6) + 1})`;
+
+/** The width a chart lays out to. Read from a ResizeObserver — after the browser's own layout, never by forcing
+    one (reading clientWidth while a whole dashboard mounts made every chart pay for a synchronous page layout).
+    Until it is known (one frame) the chart holds its height with an empty box; the drawing then renders as a
+    transition, in slices. The server writes that same empty box, so the browser's first render matches it and
+    hydrates; without a ResizeObserver the fallback width is used, from the effect. */
+export function useWidth<T extends HTMLElement>(fallback = 480) {
+  const ref = useRef<T>(null);
+  const [w, setW] = useState<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof ResizeObserver === 'undefined') { setW(fallback); return; }
+    const ro = new ResizeObserver(([e]) => { const v = Math.round(e.contentRect.width) || fallback; startTransition(() => setW(v)); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w] as const;
+}
+
+/** sets attributes on an element (null removes one); nothing when the element is not there */
+export function setAttrs(el: Element | null | undefined, a: Record<string, string | number | null>) {
+  if (!el) return;
+  for (const k in a) { const v = a[k]; if (v === null) el.removeAttribute(k); else el.setAttribute(k, String(v)); }
+}
+
+/** a tick label's width: measured in the tick's own font, in its own document, when both are given and that document
+    can measure text (a canvas: no layout is read; digits as 0, the ticks' figures being tabular); otherwise near
+    enough (6.5 px a character; wide characters about an em) */
+const tickCtxs = new WeakMap<Document, CanvasRenderingContext2D | null>();
+export const tickTextW = (t: string, font?: TickFont, doc?: Document) => {
+  if (font && doc) {
+    let c = tickCtxs.get(doc);
+    /* (a page without canvas text, as jsdom: the estimate) */
+    if (c === undefined) { c = doc.defaultView && 'CanvasRenderingContext2D' in doc.defaultView ? doc.createElement('canvas').getContext('2d') : null; tickCtxs.set(doc, c); }
+    if (c) {
+      c.font = font.font;
+      /* 'normal' is ignored by the canvas, which would keep the last chart's spacing */
+      if ('letterSpacing' in c) c.letterSpacing = font.spacing === 'normal' ? '0px' : font.spacing;
+      return c.measureText(t.replace(/\d/g, '0')).width;
+    }
+  }
+  return [...t].reduce((a, c) => a + (c.charCodeAt(0) > 0x1100 ? 11.5 : 6.5), 0);
+};
+export type TickFont = { font: string; spacing: string };
+
+export type ChartChromeProps = {
+  label: string; series: ChartSeries[]; hidden: Set<string>; toggle: (k: string) => void; legend: boolean;
+  /** the data table for screen readers (srTable), memoised by the chart on its data */
+  table: ReactNode; announce: string; children: ReactNode; className?: string; style?: CSSProperties; caption?: ReactNode;
+  /** the chart's resolved locale, for the words it writes */
+  locale: string;
+  /** the app's ref and attributes, for the figure */
+  fref?: Ref<HTMLElement>; attrs?: HTMLAttributes<HTMLElement>;
+};
+/** The full data as a table for screen readers. Each chart memoises it on its data, not on the animated values:
+    a morph renders every frame, and rebuilding a row per datum each time made long series stutter. */
+export function srTable(label: string, head: string[], rows: { head: string; cells: string[] }[]): ReactNode {
+  /* the wrapper holds the 1px box: a table grows to its content whatever width it is given, and a wide one (a scatter's four columns) made narrow pages scroll sideways */
+  return (
+    <div className="sg-visually-hidden"><table>
+      <caption>{label}</caption>
+      {/* the corner, over the rows' own headers, is an empty data cell: a header with no name names nothing */}
+      <thead><tr><td />{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={i}><th scope="row">{r.head}</th>{r.cells.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
+    </table></div>
+  );
+}
+export function ChartChrome({ label, series, hidden, toggle, legend, table, announce, children, className, style, caption, locale, fref, attrs }: ChartChromeProps) {
+  const words = useMessages(locale);
+  return (
+    <figure ref={fref} {...attrs} className={cx('sg-chart', className)} style={style} aria-label={label}>
+      {legend && series.length > 1 && (
+        <div className="sg-chart__legend" role="group" aria-label={words.chartSeries(label)}>
+          {series.map((s, i) => (
+            <button key={s.key} type="button" className="sg-chart__key" aria-pressed={!hidden.has(s.key)} onClick={() => toggle(s.key)}>
+              <span className="sg-chart__swatch" style={{ background: s.color ?? COLOR(i) }} aria-hidden="true" />{s.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {children}
+      {caption && <figcaption className="sg-chart__caption">{caption}</figcaption>}
+      <div className="sg-visually-hidden" aria-live="polite">{announce}</div>
+      {table}
+    </figure>
+  );
+}
+
+export function useHidden(series: ChartSeries[]) {
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  const toggle = (k: string) => setHidden((h) => {
+    const n = new Set(h);
+    if (n.has(k)) n.delete(k); else if (series.length - n.size > 1) n.add(k);   /* at least one series stays */
+    return n;
+  });
+  return [hidden, toggle] as const;
+}

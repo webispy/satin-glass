@@ -1,7 +1,7 @@
 /* Charts and figures: KPI stats, line / area, bars, donut, sparklines and the small marks that live in table cells. */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  BarChart, BarMeter, Button, DonutChart, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, Sparkline, Stack, Stat, Text,
+  BarChart, BarMeter, Button, DonutChart, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, type SpanItem,
 } from '@satin-glass/react';
 import { CircleDollarSign, MousePointerClick, RotateCcw, ShoppingBag } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
@@ -13,6 +13,8 @@ import ChartsMeter from '../examples/charts-meter';
 import chartsMeterSrc from '../examples/charts-meter?raw';
 import ChartsLine from '../examples/charts-line';
 import chartsLineSrc from '../examples/charts-line?raw';
+import ChartsSpan from '../examples/charts-span';
+import chartsSpanSrc from '../examples/charts-span?raw';
 
 type Day = ShopData['DAYS'][number];
 type Key = 'visits' | 'orders' | 'revenue';
@@ -25,13 +27,14 @@ export function ChartsPage() {
   return (
     <Page title={t({ en: 'Charts and measures', ko: '차트와 지표' })}
       intro={<L
-      en="Charts drawn in SVG, with series colours from theme tokens (--sg-chart-1…6). Moving between points with the keyboard reads each value aloud, and line, bar and scatter charts also give the full data as a table hidden from view."
-      ko="SVG로 그린 차트로, 계열 색은 테마 토큰(--sg-chart-1…6)을 씁니다. 키보드로 점 사이를 옮겨 다니면 값을 읽어 주고, 선·막대·산점도 차트는 전체 데이터를 화면에 보이지 않는 표로도 제공합니다." />}>
+      en="Charts drawn in SVG, with series colours from theme tokens (--sg-chart-1…6). Moving between points with the keyboard reads each value aloud, and line, bar, scatter and span charts also give the full data as a table hidden from view."
+      ko="SVG로 그린 차트로, 계열 색은 테마 토큰(--sg-chart-1…6)을 씁니다. 키보드로 점 사이를 옮겨 다니면 값을 읽어 주고, 선·막대·산점도·구간 차트는 전체 데이터를 화면에 보이지 않는 표로도 제공합니다." />}>
       <Stats />
       <Meters />
       <Lines />
       <Bars />
       <Scatter />
+      <Spans />
       <Donut />
       <Small />
     </Page>
@@ -205,6 +208,74 @@ function Scatter() {
           group="category" groups={d.CATEGORIES.map((c) => ({ key: c.key, label: c.label }))} highlight={top} xScale={scale} height={280} locale={locale}
           xLabel={t({ en: 'Price (₩)', ko: '가격(원)' })} yLabel={y === 'sold' ? t({ en: 'Units sold, 30 days', ko: '30일 판매량' }) : t({ en: 'Rating (out of 5)', ko: '평점(5점 만점)' })} xFormat={(v) => d.wonShort(v)} yFormat={(v) => (y === 'rating' ? v.toFixed(1) : d.num(v))} />
       </Demo>
+    </Section>
+  );
+}
+
+/* an agent's run on four lanes: the main conversation and three sub-agents it started, in seconds from its start */
+const RUN_T0 = 1765440000000;
+type RunItem = { id: string; lane: string; start: number; end?: number; label: { en: string; ko: string }; kind: 'model' | 'tool'; status?: SpanItem['status'] };
+/* model calls named by what each did, so their buttons and the readout tell them apart */
+const call = (en: string, ko: string) => ({ en, ko });
+const tool = (name: string) => ({ en: name, ko: name });
+const RUN: RunItem[] = [
+  { id: 'm1', lane: 'main', start: 0, end: 1.85, label: call('Plan the task', '작업 계획'), kind: 'model' },
+  { id: 'm2', lane: 'main', start: 1.9, end: 1.95, label: tool('read_file'), kind: 'tool' },
+  { id: 'm3', lane: 'main', start: 2.0, end: 4.6, label: call('Split the work', '작업 나누기'), kind: 'model' },
+  { id: 's1a', lane: 'sub-1', start: 2.2, end: 3.9, label: call('Plan the search', '검색 계획'), kind: 'model' },
+  { id: 's2a', lane: 'sub-2', start: 2.3, end: 5.0, label: call('Plan the build', '빌드 계획'), kind: 'model' },
+  { id: 's3a', lane: 'sub-3', start: 2.4, end: 3.1, label: call('Plan the preview', '미리보기 계획'), kind: 'model' },
+  { id: 's3b', lane: 'sub-3', start: 3.2, label: tool('deploy_preview'), kind: 'tool', status: 'done' },
+  { id: 's1b', lane: 'sub-1', start: 3.95, end: 4.02, label: tool('grep'), kind: 'tool' },
+  { id: 's1c', lane: 'sub-1', start: 4.1, end: 5.6, label: call('Summarise the findings', '찾은 내용 요약'), kind: 'model', status: 'stopped' },
+  { id: 'm4', lane: 'main', start: 4.7, end: 7.9, label: tool('web_search'), kind: 'tool' },
+  { id: 'm5', lane: 'main', start: 4.8, end: 6.0, label: tool('fetch_url'), kind: 'tool', status: 'failed' },
+  { id: 's2b', lane: 'sub-2', start: 5.1, end: 9.8, label: tool('build'), kind: 'tool' },
+  { id: 's2c', lane: 'sub-2', start: 5.2, end: 8.4, label: tool('typecheck'), kind: 'tool', status: 'unknown' },
+  { id: 's1d', lane: 'sub-1', start: 5.7, label: tool('lint'), kind: 'tool', status: 'skipped' },
+  { id: 's3c', lane: 'sub-3', start: 6.5, label: call('Check the preview', '미리보기 확인'), kind: 'model' },
+  { id: 'm6', lane: 'main', start: 8.0, end: 10.3, label: call('Read the results', '결과 읽기'), kind: 'model' },
+  { id: 's2d', lane: 'sub-2', start: 9.9, end: 11.6, label: call('Report the build', '빌드 보고'), kind: 'model' },
+  { id: 'm7', lane: 'main', start: 10.4, label: tool('run_tests'), kind: 'tool' },
+  { id: 's3d', lane: 'sub-3', start: 12.0, end: 12.06, label: tool('screenshot'), kind: 'tool' },
+];
+const RUN_NOW = 12.4, RUN_END = 14;
+/* the run as it stood at `at` seconds: what had started, a span not yet over still running */
+const runAt = (at: number, t: (p: { en: string; ko: string }) => string): SpanItem[] => RUN.filter((r) => r.start <= at).map((r) => {
+  const over = r.end === undefined ? r.status !== undefined : r.end <= at;
+  return { id: r.id, laneId: r.lane, startedAt: RUN_T0 + r.start * 1000, endedAt: over && r.end !== undefined ? RUN_T0 + r.end * 1000 : undefined, label: t(r.label), kind: r.kind, status: over ? r.status : undefined };
+});
+
+function Spans() {
+  const t = useT(), locale = useLocale();
+  const [at, setAt] = useState(RUN_NOW);
+  const [playing, setPlaying] = useState(false);
+  const [chosen, setChosen] = useState<string | null>('s2b');
+  const [zoom, setZoom] = useState<'all' | 'start'>('all');
+  useEffect(() => {
+    if (!playing) return;
+    const id = setInterval(() => setAt((a) => { const n = Math.round((a + 0.25) * 100) / 100; if (n >= RUN_END) { setPlaying(false); return RUN_END; } return n; }), 250);
+    return () => clearInterval(id);
+  }, [playing]);
+  const items = useMemo(() => runAt(at, t), [at, t]);
+  const lanes = useMemo(() => [{ id: 'main', label: t({ en: 'Main', ko: '메인' }) }, { id: 'sub-1', label: 'sub-1' }, { id: 'sub-2', label: 'sub-2' }, { id: 'sub-3', label: 'sub-3' }], [t]);
+  const kinds = useMemo(() => [{ key: 'model', label: t({ en: 'Model call', ko: '모델 호출' }) }, { key: 'tool', label: t({ en: 'Tool run', ko: '도구 실행' }) }], [t]);
+  const picked = items.find((i) => i.id === chosen);
+  return (
+    <Section id="span-chart" refs={['SpanChart']} title={t({ en: 'Span chart (SpanChart)', ko: '구간 차트 (SpanChart)' })} intro={<L
+      en="Spans of time on lanes, such as an agent's model calls and tool runs beside those of the sub-agents it started, so what ran at the same time can be seen. A running span ends at the “Now” line with “Running” above it; one narrower than 8 px is drawn as a short capsule at that point. With the selectable option, the bars are buttons: the arrow keys move within and between lanes, and Enter or Space chooses the bar."
+      ko="에이전트와 하위 에이전트의 모델 호출·도구 실행을 나란히 놓듯, 시간 구간을 레인별로 그려 동시에 실행된 작업을 한눈에 봅니다. 실행 중인 구간은 ‘현재’ 선에서 끝나고 위에 ‘실행 중’이 붙으며, 폭이 8px보다 좁은 구간은 그 시점에 짧은 캡슐로 그립니다. selectable 옵션을 주면 막대가 버튼이 되어 방향키로 레인 안과 레인 사이를 옮겨 다니고 Enter나 Space로 고릅니다." />}>
+      <Demo col data-demo="span-chart">
+        <Stack direction="row" gap={2} wrap align="center">
+          <Button size="sm" variant="neutral" startIcon={<RotateCcw />} onClick={() => { setAt(0); setPlaying(true); }} disabled={playing}>{t({ en: 'Replay the run', ko: '실행 다시 보기' })}</Button>
+          <SegmentedControl size="sm" aria-label={t({ en: 'Time range', ko: '시간 범위' })} value={zoom} onChange={setZoom} options={[{ value: 'all', label: t({ en: 'Whole run', ko: '실행 전체' }) }, { value: 'start', label: t({ en: 'First 8 seconds', ko: '처음 8초' }) }]} />
+          <Text variant="footnote" tone="secondary">{picked ? t({ en: `Chosen: ${picked.label}, ${lanes.find((l) => l.id === picked.laneId)?.label}`, ko: `고른 막대: ${picked.label}, ${lanes.find((l) => l.id === picked.laneId)?.label}` }) : t({ en: 'Nothing chosen', ko: '고른 막대 없음' })}</Text>
+        </Stack>
+        <SpanChart aria-label={t({ en: 'Agent run timeline', ko: '에이전트 실행 타임라인' })} lanes={lanes} items={items} kinds={kinds} now={RUN_T0 + at * 1000}
+          domain={[RUN_T0, RUN_T0 + (zoom === 'all' ? RUN_END : 8) * 1000]} selectable selected={chosen} onSelectedChange={(id) => setChosen(id)} locale={locale}
+          caption={<bdi>{t({ en: 'A mock run of one agent and three sub-agents, 14 seconds long.', ko: '에이전트 하나와 하위 에이전트 셋의 14초 실행 예시입니다.' })}</bdi>} />
+      </Demo>
+      <Usage example={ChartsSpan} code={chartsSpanSrc} />
     </Section>
   );
 }

@@ -511,6 +511,9 @@
    "aria-label": "ol.sg-sources__list"
   }
  },
+ "SpanChart": {
+  "target": "figure.sg-chart.sg-spanchart"
+ },
  "Sparkline": {
   "target": "div.sg-sparkline",
   "owned": [

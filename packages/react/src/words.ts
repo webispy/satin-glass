@@ -193,6 +193,16 @@ const en = {
   chartSeriesColumn: 'Series',
   /** a donut with nothing to share out (no data, or no positive value) */
   chartEmpty: (chart: string) => `${chart}: no data`,
+  /** SpanChart (#416): its table's headings; a span that ended without a known end (in a sentence, and as the value of
+      a Duration row or cell); the line at the current time; a
+      chart with no lanes, and lanes with nothing to draw; a span's start and end ("started at 2 seconds"), and how long
+      a running one has run so far ("3.4 seconds so far"). Its statuses are `agent.status`'s */
+  spanChart: {
+    lane: 'Lane', start: 'Start', end: 'End', duration: 'Duration', status: 'Status',
+    durationUnknown: 'duration unknown', unknown: 'Unknown', now: 'Now', noData: 'No data', noSpans: 'No spans',
+    startedAt: (time: string) => `started at ${time}`, endedAt: (time: string) => `ended at ${time}`,
+    soFar: (duration: string) => `${duration} so far`,
+  },
   /** WeekdayPicker and describeWeekdays: no day, every day, Monday to Friday, Saturday and Sunday */
   weekdays: { never: 'Never', every: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' },
   /** TimePicker and TimeWheel: the wheels' names, the panel's name, the field's text while empty, its done button and
@@ -300,6 +310,12 @@ const ko: Messages = {
   chartSeries: (chart) => `${chart} — 계열`,
   chartSeriesColumn: '계열',
   chartEmpty: (chart) => `${chart}: 데이터 없음`,
+  spanChart: {
+    lane: '레인', start: '시작', end: '종료', duration: '소요 시간', status: '상태',
+    durationUnknown: '소요 시간 알 수 없음', unknown: '알 수 없음', now: '현재', noData: '데이터 없음', noSpans: '구간 없음',
+    startedAt: (time) => `${time}에 시작`, endedAt: (time) => `${time}에 종료`,
+    soFar: (duration) => `지금까지 ${duration}`,
+  },
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },
   time: { hour: '시', minute: '분', period: '오전/오후', choose: '시간 선택', placeholder: '시간 선택', done: '완료', required: '시간을 선택하세요' },
   date: {
