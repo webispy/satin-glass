@@ -302,6 +302,24 @@ describe.each<V>(['1.0', '0.9'])('protocol v%s', (v) => {
     expect(reports.filter((r) => r.kind === 'diagnostic' && r.code === 'refused-url')).toHaveLength(2);
   });
 
+  it('by default loads media only from the page\'s origin and data: URLs, with no referrer (#460)', () => {
+    const reports: A2uiReport[] = [];
+    const { feed, container } = mount({ onReport: (r) => reports.push(r) });
+    feed(create(v), components(v, [
+      { id: 'root', component: 'Column', children: ['own', 'rel', 'inline', 'other', 'leak', 'text'] },
+      { id: 'own', component: 'Image', url: `${location.origin}/a.png`, description: 'Own' },
+      { id: 'rel', component: 'Image', url: '/b.png', description: 'Relative' },
+      { id: 'inline', component: 'Image', url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', description: 'Inline' },
+      { id: 'other', component: 'Image', url: 'https://cdn.example/c.png', description: 'Other' },
+      { id: 'leak', component: 'Image', url: 'https://attacker.example/p.png?d=secret', description: 'Leak' },
+      { id: 'text', component: 'Image', url: 'data:text/html,<b>x</b>', description: 'Text' },
+    ]));
+    const imgs = [...container.querySelectorAll('img')];
+    expect(imgs.map((i) => i.getAttribute('alt'))).toEqual(['Own', 'Relative', 'Inline']);
+    expect(imgs.map((i) => i.getAttribute('referrerpolicy'))).toEqual(['no-referrer', 'no-referrer', 'no-referrer']);
+    expect(reports.filter((r) => r.kind === 'diagnostic' && r.code === 'refused-url')).toHaveLength(3);
+  });
+
   describe('ChoicePicker binds a list of strings', () => {
     const picker = (extra: Record<string, unknown>) => [
       create(v), data(v, { pick: ['b'] }),
@@ -667,7 +685,9 @@ describe.each<V>(['1.0', '0.9'])('the whole image in v%s', (v) => {
     const open = screen.getByRole('button', { name: 'View the whole image: Poster' });
     expect(open.getAttribute('aria-haspopup')).toBe('dialog');
     fireEvent.click(open);
-    expect(await screen.findByRole('dialog')).toBeTruthy();
+    const dialog = await screen.findByRole('dialog');
+    /* the viewer's own copy of the photo is requested without a referrer too (#460) */
+    expect([...dialog.querySelectorAll('img')].map((i) => i.getAttribute('referrerpolicy'))).toEqual(['no-referrer']);
   });
   it('leaves an image that is not cropped as an image', () => {
     const { feed } = mount({ allowUrl: () => true });

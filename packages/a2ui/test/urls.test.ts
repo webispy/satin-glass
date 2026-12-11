@@ -1,5 +1,5 @@
-/* openUrl's trust, on its own: which click's action may open a URL, and for how long */
-import { inPress, openUrl } from '../src/urls';
+/* openUrl's trust, on its own: which click's action may open a URL, and for how long; and the default policy */
+import { defaultAllowUrl, inPress, openUrl } from '../src/urls';
 
 const allow = () => true;
 const press = () => ({ isTrusted: true });
@@ -44,4 +44,24 @@ it('opens nothing when the browser says no gesture is live, even inside a press'
   Object.defineProperty(navigator, 'userActivation', { value: { isActive: false }, configurable: true });
   expect(inPress(press(), () => openUrl('https://a.example', allow))).toBe(false);
   expect(open).not.toHaveBeenCalled();
+});
+
+it('the default policy: media from the page or data:, opening also https, mailto: and tel: (#460)', () => {
+  const ok = (u: string, use: Parameters<typeof defaultAllowUrl>[1]) => defaultAllowUrl(new URL(u, location.href), use);
+  expect(['image', 'video', 'audio', 'poster'].map((use) => ok('https://cdn.example/a', use as 'image'))).toEqual([false, false, false, false]);
+  expect(ok('/a.png', 'image')).toBe(true);
+  expect(ok('data:video/mp4;base64,AAAA', 'video')).toBe(true);
+  expect(ok('data:text/html,x', 'image')).toBe(false);
+  expect(['https://a.example', 'mailto:a@b.example', 'tel:123', '/here'].map((u) => ok(u, 'open'))).toEqual([true, true, true, true]);
+  expect(ok('http://a.example', 'open')).toBe(false);
+  expect(ok('data:image/png;base64,AAAA', 'open')).toBe(false);
+});
+
+it('the default policy takes no media from the page itself when its origin is opaque (a sandboxed frame)', () => {
+  const was = Object.getOwnPropertyDescriptor(window, 'origin');
+  Object.defineProperty(window, 'origin', { configurable: true, get: () => 'null' });
+  try {
+    expect(defaultAllowUrl(new URL('/a.png', location.href), 'image')).toBe(false);
+    expect(defaultAllowUrl(new URL('data:image/png;base64,AAAA'), 'image')).toBe(true);
+  } finally { if (was) Object.defineProperty(window, 'origin', was); else delete (window as { origin?: string }).origin; }
 });

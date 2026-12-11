@@ -95,7 +95,7 @@ function EdgeImage({ src, alt, edge, header, fit, pressable, onError }: { src: s
   return (
     <div data-a2ui-edge={edge} style={{ position: 'relative', alignSelf: 'stretch', marginInline: -BODY_PAD.inline,
       marginBlockStart: edge === 'bottom' ? undefined : -BODY_PAD.top, marginBlockEnd: edge === 'top' ? undefined : -BODY_PAD.bottom }}>
-      <img ref={img} src={src} alt={alt} aria-hidden={asButton || undefined} loading="lazy" decoding="async" onLoad={measure} onError={onError}
+      <img ref={img} src={src} alt={alt} aria-hidden={asButton || undefined} loading="lazy" decoding="async" referrerPolicy="no-referrer" onLoad={measure} onError={onError}
         style={{ display: 'block', width: '100%', borderRadius: 0, background: 'var(--sg-fill)', objectFit: fit, ...height }} />
       {asButton && (
         <button ref={button} type="button" className="sg-focusable" aria-haspopup="dialog" aria-label={alt ? `${env.words.wholeImage}: ${alt}` : env.words.wholeImage}
@@ -104,7 +104,7 @@ function EdgeImage({ src, alt, edge, header, fit, pressable, onError }: { src: s
             cursor: typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches ? 'zoom-in' : undefined, outlineOffset: -3 }} />
       )}
       {pressable && (
-        <MediaViewer lang={shell} open={open} onClose={() => { setOpen(false); setHold(true); }} items={[{ src, alt, lang: photoLang !== shell ? photoLang : undefined, ...(size ? { width: size.w, height: size.h } : {}) }]} getOrigin={() => button.current}
+        <MediaViewer lang={shell} open={open} onClose={() => { setOpen(false); setHold(true); }} items={[{ src, alt, lang: photoLang !== shell ? photoLang : undefined, referrerPolicy: 'no-referrer', ...(size ? { width: size.w, height: size.h } : {}) }]} getOrigin={() => button.current}
           aria-label={env.words.wholeImage} labels={{ close: env.words.close }} />
       )}
     </div>
@@ -134,7 +134,7 @@ export function A2uiImage(r: Rendered<{ url?: unknown; description?: unknown; fi
     return <EdgeImage src={url} alt={alt} edge={edge} header={variant === 'header'} fit={FIT[props.fit ?? ''] ?? 'cover'} pressable={!inButton && !inTrigger} onError={() => setFailed(url)} />;
   }
   return (
-    <img src={url} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(url)}
+    <img src={url} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(url)}
       style={{ display: 'block', objectFit: FIT[props.fit ?? 'fill'] ?? 'fill', borderRadius: variant === 'avatar' ? '50%' : variant === 'icon' ? 0 : 'var(--sg-radius-md)', ...SIZE[variant], ...grow(props.weight),
         /* a stretching Row or Column would stretch a feature image out of shape: it keeps its own size at the start */
         ...((variant === 'mediumFeature' || variant === 'largeFeature') && !props.weight && slot.align === 'stretch' ? { alignSelf: 'flex-start' } : {}) }} />
