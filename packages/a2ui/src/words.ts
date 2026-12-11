@@ -58,8 +58,16 @@ const ko: A2uiWords = {
   minValue: (n) => `${n} 이상을 입력하세요.`, maxValue: (n) => `${n} 이하를 입력하세요.`,
 };
 
+const subtag = (locale: string) => locale.split(/[-_]/)[0].toLowerCase();
 export const wordsFor = (locale: string, own?: Partial<A2uiWords>): A2uiWords =>
-  ({ ...(locale.split(/[-_]/)[0].toLowerCase() === 'ko' ? ko : en), ...own });
+  ({ ...(subtag(locale) === 'ko' ? ko : en), ...own });
+/** the language a word is in: the session's for a word the app gave, and for a built-in one in the session's language;
+    else the language it falls back to (English for a session in neither English nor Korean) (#451) */
+export const wordLangFor = (locale: string, own?: Partial<A2uiWords>) => {
+  const built = subtag(locale) === 'ko' ? 'ko' : 'en';
+  /* the app's word as wordsFor takes it: an own, enumerable property (what a spread copies) */
+  return (key: keyof A2uiWords): string => (own && Object.prototype.propertyIsEnumerable.call(own, key) || subtag(locale) === built ? locale : built);
+};
 
 /* web_core's own check messages (and this package's), used when the agent's check has none: shown in the session's
    language. A message the agent wrote is shown as it is. */

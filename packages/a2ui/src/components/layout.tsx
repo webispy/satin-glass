@@ -1,7 +1,7 @@
 /* Text, Row, Column, List, Card, Divider, Tabs and Modal of the A2UI basic catalog, drawn with Satin controls. */
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Button, Card, CardBody, Dialog, Divider, Stack, Tabs, Text } from '@satin-glass/react';
-import { agentA11y, AgentLangContext, CardDepthContext, EdgeContext, FlowContext, grow, InButtonContext, InTriggerContext, MEDIA_TEXT_MIN, PANEL_MIN, RowContext, useEnv, useHostSink, useSlot, type Child, type Edge, type Rendered } from './shared';
+import { agentA11y, AgentLangContext, CardDepthContext, langAt, EdgeContext, FlowContext, grow, InButtonContext, InTriggerContext, MEDIA_TEXT_MIN, PANEL_MIN, RowContext, useEnv, useHostSink, useSlot, type Child, type Edge, type Rendered } from './shared';
 
 /* ---- Text: the catalog's basic Markdown — headings, bold, italics, inline code, lists and paragraphs. No HTML, and
    links and images are their text only, as the catalog allows. v0.9.1 names headings with `variant` h1–h5. */
@@ -471,7 +471,15 @@ export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
     const mo = new MutationObserver(check); mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['alt', 'tabindex', 'role'] });
     return () => mo.disconnect();
   }, []);
-  const openKey = (e: { key: string; preventDefault: () => void }) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(true); } };
+  /* the dialog is portalled out of the surface: its own words (the session's) are read in their language, and what
+     the agent wrote is read in the language it has in the surface: the agent's, or else the page's, read from the
+     trigger when the dialog opens and again after each render while open, in case either changes (#451) */
+  const [pageLang, setPageLang] = useState<string>();
+  const show = () => { setPageLang(langAt(slot.current)); setOpen(true); };
+  useLayoutEffect(() => { if (open) setPageLang(langAt(slot.current)); });
+  const shell = env.wordLang('close'), own = agentLang ?? pageLang, ownLang = own !== shell ? own : undefined;
+  const titleLang = env.wordLang('dialog');
+  const openKey = (e: { key: string; preventDefault: () => void }) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); } };
   const warned = useRef(false);
   useLayoutEffect(() => {
     if (label || warned.current) return;
@@ -481,18 +489,19 @@ export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
   return (
     <Fragment>
       {/* the trigger is whatever the agent made it (usually a Button): a click, or Enter and Space on it, opens the dialog */}
-      <span ref={slot} onClick={() => setOpen(true)} {...(inert
+      <span ref={slot} onClick={show} {...(inert
         ? { role: 'button', tabIndex: 0, onKeyDown: openKey, className: 'sg-a2ui-trigger', style: { display: 'inline-flex', cursor: 'pointer', borderRadius: 'var(--sg-radius-sm)', maxWidth: '100%' } }
         : { style: { display: 'contents' } })}>
         <InTriggerContext.Provider value={true}>{props.trigger ? buildChild(props.trigger) : null}</InTriggerContext.Provider>
       </span>
-      {/* the agent's language on what the agent wrote (its label and content), not on the dialog's own words (#62). The
-          content's wrapper is always there (display: contents), so a language set or cleared while open does not
-          remount it; built-in words inside the content take the agent's language, as they do in the surface's region */}
-      <Dialog open={open} onClose={() => setOpen(false)} title={label && agentLang ? <span lang={agentLang}>{label}</span> : label ?? env.words.dialog} role="dialog" dismissible
+      {/* the agent's language on what the agent wrote (its label and content), not on the dialog's own words (#62), which
+          carry their own language (#451). The content's wrapper is always there (display: contents), so a language set
+          or cleared while open does not remount it; built-in words inside the content take the agent's language, as
+          they do in the surface's region */}
+      <Dialog lang={shell} open={open} onClose={() => setOpen(false)} title={label ? (ownLang !== undefined ? <span lang={ownLang}>{label}</span> : label) : titleLang !== shell ? <span lang={titleLang}>{env.words.dialog}</span> : env.words.dialog} role="dialog" dismissible
         actions={<Button variant="tinted" onClick={() => setOpen(false)}>{env.words.close}</Button>}>
         {/* an overlay: its first Card is the outermost again */}
-        <CardDepthContext.Provider value={0}><div lang={agentLang} style={{ display: 'contents' }}>{props.content ? buildChild(props.content) : null}</div></CardDepthContext.Provider>
+        <CardDepthContext.Provider value={0}><div lang={ownLang} style={{ display: 'contents' }}>{props.content ? buildChild(props.content) : null}</div></CardDepthContext.Provider>
       </Dialog>
     </Fragment>
   );

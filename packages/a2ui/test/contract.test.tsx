@@ -1,6 +1,6 @@
-import { StrictMode, useLayoutEffect, useRef } from 'react';
+import { StrictMode, useLayoutEffect, useRef, useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { ThemeProvider } from '@satin-glass/react';
+import { ThemeProvider, createTheme } from '@satin-glass/react';
 import { A2uiSurfaces, useA2ui, type A2uiReport, type A2uiSession } from '../src';
 import { a11y, components, create, data, frame, mount, path, remove, tick, type V } from './helpers';
 
@@ -15,6 +15,8 @@ vi.mock('../src/urls', async (importOriginal) => {
 const asPress = (run: () => void) => { trust.on = true; try { run(); } finally { trust.on = false; } };
 import { safePattern } from '../src/patterns';
 import { against } from '../src/components/inputs';
+import { langAt } from '../src/components/shared';
+import { wordLangFor } from '../src/words';
 
 it('keeps what it processed during StrictMode\'s first setup through the trial unmount', async () => {
   const reports: A2uiReport[] = [];
@@ -206,6 +208,70 @@ describe.each<V>(['1.0', '0.9'])('v%s', (v) => {
     /* the built-in Close word is the app's */
     expect(screen.getByRole('button', { name: 'Close' }).closest('[lang]')?.getAttribute('lang')).not.toBe('ja');
     expect(dialog).toBeTruthy();
+  });
+
+  /* the dialog is portalled out of the surface: its own words (the session's Korean) are read in Korean, not in the
+     page's English, while what the agent wrote keeps the page's English it had in the surface (#451) */
+  it('reads a modal\'s own words in the session\'s language and the agent\'s content in the page\'s language', async () => {
+    const { feed } = mount({ locale: 'ko' }, 'en');
+    feed(create(v), components(v, [
+      { id: 'root', component: 'Modal', trigger: 'open', content: 'body', ...a11y(v, 'Rules') },
+      { id: 'open', component: 'Button', child: 'ot', action: { event: { name: 'opened' } } }, { id: 'ot', component: 'Text', text: 'See the rules' },
+      { id: 'body', component: 'Text', text: 'No surprises.' },
+    ]));
+    fireEvent.click(screen.getByRole('button', { name: 'See the rules' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Rules' });
+    expect(dialog.getAttribute('lang')).toBe('ko');
+    expect(screen.getByRole('button', { name: '닫기' }).closest('[lang]')!.getAttribute('lang')).toBe('ko');
+    expect(screen.getByText('Rules', { selector: 'span' }).closest('[lang]')!.getAttribute('lang')).toBe('en');
+    expect(screen.getByText('No surprises.').closest('[lang]')!.getAttribute('lang')).toBe('en');
+  });
+
+  /* a session in a language with no built-in words of its own reads them in English, the language they fall back to;
+     a word the app gave is in the session's (#451) */
+  it('tags a modal\'s fallback words with the language they are in', async () => {
+    const { feed } = mount({ locale: 'fr', words: { close: 'Fermer' } }, 'en');
+    feed(create(v), components(v, [
+      { id: 'root', component: 'Modal', trigger: 'open', content: 'body' },
+      { id: 'open', component: 'Button', child: 'ot', action: { event: { name: 'opened' } } }, { id: 'ot', component: 'Text', text: 'Open' },
+      { id: 'body', component: 'Text', text: 'Body' },
+    ]));
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Details' });
+    expect(dialog.getAttribute('lang')).toBe('fr');
+    expect(screen.getByText('Details').closest('[lang]')!.getAttribute('lang')).toBe('en');
+    expect(screen.getByText('Body').closest('[lang]')!.getAttribute('lang')).toBe('en');
+  });
+  /* the agent's language cleared while the dialog is open: its title and content go back to the page's (#451) */
+  it('follows the agent\'s language when it is cleared and set while a modal is open', async () => {
+    let session: A2uiSession | undefined, setLang: (l: string | undefined) => void = () => {};
+    function App() { const a2ui = useA2ui({}); session = a2ui; const [l, set] = useState<string | undefined>('ja'); setLang = set; return <A2uiSurfaces a2ui={a2ui} lang={l} />; }
+    render(<ThemeProvider theme={createTheme({ locale: 'en' })}><App /></ThemeProvider>);
+    act(() => { session!.process([create(v), components(v, [
+      { id: 'root', component: 'Modal', trigger: 'open', content: 'body', ...a11y(v, 'Rules') },
+      { id: 'open', component: 'Button', child: 'ot', action: { event: { name: 'opened' } } }, { id: 'ot', component: 'Text', text: 'Open' },
+      { id: 'body', component: 'Text', text: 'Body' },
+    ])]); });
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await screen.findByRole('dialog', { name: 'Rules' });
+    expect(screen.getByText('Body').closest('[lang]')!.getAttribute('lang')).toBe('ja');
+    act(() => setLang(undefined));
+    expect(screen.getByText('Body').closest('[lang]')!.getAttribute('lang')).toBe('en');
+    expect(screen.getByText('Rules').closest('[lang]')!.getAttribute('lang')).toBe('en');
+    act(() => setLang('de'));
+    expect(screen.getByText('Body').closest('[lang]')!.getAttribute('lang')).toBe('de');
+  });
+  it('gives a word the session\'s language when the app gave it as an own property or the session has built-in words, else English', () => {
+    expect(wordLangFor('fr', { close: 'Fermer' })('close')).toBe('fr');
+    expect(wordLangFor('fr', Object.create({ close: 'Fermer' }))('close')).toBe('en');
+    expect(wordLangFor('ko-KR')('close')).toBe('ko-KR');
+    expect(wordLangFor('fr')('dialog')).toBe('en');
+  });
+  it('reads an element\'s language through a shadow root\'s host', () => {
+    const host = document.createElement('div'); host.lang = 'ja'; document.body.append(host);
+    const inner = document.createElement('span'); host.attachShadow({ mode: 'open' }).append(inner);
+    expect(langAt(inner)).toBe('ja');
+    host.remove();
   });
 
   /* a picker's panel is portalled out of the surface and named in words: the agent's are read in its language there

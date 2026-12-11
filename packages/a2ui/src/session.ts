@@ -7,7 +7,7 @@ import { MessageProcessor, type A2uiErrorPayload, type A2uiWarningPayload, type 
 import { useLocale } from '@satin-glass/react';
 import { BASIC_CATALOG_IDS, satinCatalogs } from './catalogs';
 import { defaultAllowUrl, type AllowUrl } from './urls';
-import { wordsFor, type A2uiWords } from './words';
+import { wordLangFor, wordsFor, type A2uiWords } from './words';
 import type { Diagnostic, Env } from './components/shared';
 import type { Version } from './functions';
 
@@ -222,16 +222,17 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
   /* re-render the owner when the surfaces change */
   useSyncExternalStore(api.session.subscribe, api.session.getSnapshot, api.session.getSnapshot);
   const words = useMemo(() => wordsFor(locale, options.words), [locale, options.words]);
+  const wordLang = useMemo(() => wordLangFor(locale, options.words), [locale, options.words]);
   const icons = options.icons;
   const allowUrl = options.allowUrl;
   const env = useMemo<Env>(() => ({
-    locale, words, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
+    locale, words, wordLang, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
     warn: (d) => {
       /* a missing icon is reported once per name for the whole session */
       if (d.code === 'missing-icon') { if (api.state.icons.has(d.message)) return; api.state.icons.add(d.message); }
       api.report({ kind: 'diagnostic', ...d });
     },
-  }), [locale, words, icons, allowUrl, api]);
+  }), [locale, words, wordLang, icons, allowUrl, api]);
   /* the first render's environment is the session's until a render commits; a render that never commits (an abandoned
      transition) leaves the committed one in place */
   if (!api.state.env) api.state.env = env;
