@@ -44,6 +44,7 @@ const DIRECTIVE = /^['"]use client['"];/;
 /* the public entries, from the package's exports: '.' is index, './data' is data … */
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const ENTRIES = Object.entries(pkg.exports).filter(([, v]) => typeof v === 'object' && v.import).map(([k]) => (k === '.' ? 'index' : k.slice(2)));
+/* main, types and typesVersions: scripts/manifests.mjs, after every package is built */
 const outputs = readdirSync(dist).filter((f) => f.endsWith('.js'));
 for (const f of outputs) {
   /* everything tsup wrote (the client entries and their chunks) is client code */
