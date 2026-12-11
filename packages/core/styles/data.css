@@ -1385,7 +1385,7 @@
 .sg-table [data-align="end"] { text-align: end; }
 .sg-table [data-align="center"] { text-align: center; }
 .sg-table thead th { position: sticky; top: 0; z-index: 3; --_bg: var(--_head-bg); --_hline: var(--sg-separator-strong); color: var(--sg-label-secondary); font-size: 13px; font-weight: 600; padding-top: 8px; padding-bottom: 8px; vertical-align: bottom; }
-.sg-table__group { text-align: start !important; padding-bottom: 6px !important; }
+.sg-table thead .sg-table__group { text-align: start; padding-bottom: 6px; }
 .sg-table__group span { display: block; padding-bottom: 6px; border-bottom: 2px solid var(--sg-separator-strong); color: var(--sg-label-secondary); font-weight: 600; font-size: 12.5px; }
 .sg-table thead tr:first-child .sg-table__group { --_hline: transparent; }
 .sg-table__head { display: inline-flex; flex-direction: column; min-width: 0; max-width: 100%; vertical-align: bottom; }
@@ -1449,15 +1449,15 @@
    colour, so the grid reads as one weight */
 .sg-table .sg-table__vline { --_vline: var(--sg-separator); }
 [data-sg-theme$="-hc"] .sg-table .sg-table__vline { --_vline: var(--sg-separator-strong); }
-.sg-table__check { padding: 0 !important; text-align: center !important; }
+.sg-table .sg-table__check { padding: 0; text-align: center; }
 .sg-table__checkbox { vertical-align: middle; }
-.sg-table thead .sg-table__check { padding-bottom: 8px !important; }   /* on the header text's line, like the other header cells */
+.sg-table thead .sg-table__check { padding-bottom: 8px; }   /* on the header text's line, like the other header cells */
 .sg-table thead .sg-table__checkbox { margin-bottom: -1px; }   /* the 22 px box centred on the 20 px header line */
 .sg-table__checkbox .sg-check__input { top: 0; }
 .sg-table__checkbox .sg-check__box { margin-top: 0; }
 .sg-table__none { color: var(--sg-label-tertiary); }
-.sg-table__empty { height: auto !important; padding: 0 !important; white-space: normal !important; }
-.sg-table__busy td { position: sticky; top: var(--_head-h, 0px) !important; z-index: 6 !important; height: 0; padding: 0 !important; overflow: visible !important; background: none !important; }
+.sg-table tbody td.sg-table__empty { height: auto; padding: 0; white-space: normal; }
+.sg-table .sg-table__busy td { position: sticky; top: var(--_head-h, 0px); z-index: 6; height: 0; padding: 0; overflow: visible; background: none; }
 .sg-table__busy span { position: absolute; left: 0; right: 0; top: -2px; height: 2px; overflow: hidden; background: var(--sg-accent-soft); }
 .sg-table__busy span::after { content: ""; position: absolute; inset: 0; width: var(--_rm-full, 30%); background: var(--sg-accent); transform: var(--_rm-none, translateX(-100%)); animation: var(--_rm-pulse, sg-indeterminate-busy 1.3s cubic-bezier(0.45, 0, 0.2, 1) infinite); }
 @keyframes sg-indeterminate-busy { to { transform: translateX(340%); } }   /* a 30 % bar from just off the left edge to just off the right */
@@ -1515,7 +1515,7 @@
 .sg-colchooser .sg-check__input { top: 5px; left: auto; inset-inline-start: 0; }
 .sg-colchooser .sg-check__text { font-size: 15px; line-height: 20px; }
 .sg-colchooser__group .sg-check__text { font-weight: 620; }
-.sg-colchooser__item--nested { padding-inline-start: 30px !important; }
+.sg-colchooser .sg-colchooser__item--nested { padding-inline-start: 30px; }
 .sg-colchooser__item--nested .sg-check__input { inset-inline-start: 30px; }
 .sg-colchooser__foot { display: flex; justify-content: flex-end; padding-top: 4px; }
 
