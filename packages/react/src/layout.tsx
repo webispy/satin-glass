@@ -62,9 +62,8 @@ export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
   /** a chevron at the end: the row leads to another page */
   chevron?: boolean;
   /** colours the title: 'accent' for an action row, 'danger' for a destructive one; 'neutral' (the default) leaves it
-      plain. 'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be removed from the
-      type in 0.10 */
-  tone?: 'neutral' | 'accent' | 'danger' | 'default';
+      plain */
+  tone?: 'neutral' | 'accent' | 'danger';
   /** makes the whole row a button; with `href` the row is a link, and this runs when it is clicked, before the link
       is followed (as on Button and Link). On a button or link row, the `ref`, `className`, `style`, handlers and the
       other attributes (`aria-current`, `aria-label`, `id`, `data-*`) go to that button or link, the element that

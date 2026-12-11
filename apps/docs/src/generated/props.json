@@ -301,10 +301,10 @@
    },
    {
     "name": "tone",
-    "type": "\"neutral\" | \"secondary\" | \"tertiary\" | \"accent\" | \"danger\" | \"success\" | \"default\"",
+    "type": "\"neutral\" | \"secondary\" | \"tertiary\" | \"accent\" | \"danger\" | \"success\"",
     "required": false,
     "default": "'neutral'",
-    "description": "The colour: 'secondary' and 'tertiary' for less important text, or a status colour; 'neutral' (the default) uses the surrounding colour. 'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be removed from the type in 0.10."
+    "description": "The colour: 'secondary' and 'tertiary' for less important text, or a status colour; 'neutral' (the default) uses the surrounding colour."
    },
    {
     "name": "truncate",
@@ -2385,10 +2385,10 @@
    },
    {
     "name": "tone",
-    "type": "\"neutral\" | \"accent\" | \"danger\" | \"default\"",
+    "type": "\"neutral\" | \"accent\" | \"danger\"",
     "required": false,
     "default": "'neutral'",
-    "description": "Colours the title: 'accent' for an action row, 'danger' for a destructive one; 'neutral' (the default) leaves it plain. 'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be removed from the type in 0.10."
+    "description": "Colours the title: 'accent' for an action row, 'danger' for a destructive one; 'neutral' (the default) leaves it plain."
    },
    {
     "name": "href",
@@ -5599,10 +5599,10 @@
    },
    {
     "name": "tone",
-    "type": "\"neutral\" | \"danger\" | \"default\"",
+    "type": "\"neutral\" | \"danger\"",
     "required": false,
     "default": "'neutral'",
-    "description": "'danger' colours a destructive item; 'neutral' (the default) is a plain one. 'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be removed from the type in 0.10."
+    "description": "'danger' colours a destructive item; 'neutral' (the default) is a plain one."
    },
    {
     "name": "disabled",
@@ -10870,10 +10870,10 @@
    },
    {
     "name": "tone",
-    "type": "\"neutral\" | \"danger\" | \"default\"",
+    "type": "\"neutral\" | \"danger\"",
     "required": false,
     "default": null,
-    "description": "'danger' draws the row in the danger colour, for a destructive action; 'neutral' (the default) is a plain row. 'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be removed from the type in 0.10."
+    "description": "'danger' draws the row in the danger colour, for a destructive action; 'neutral' (the default) is a plain row."
    },
    {
     "name": "icon",
