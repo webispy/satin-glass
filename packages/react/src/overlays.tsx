@@ -208,9 +208,8 @@ export type MenuItemProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onSel
   icon?: ReactNode;
   /** quiet text at the end, e.g. a keyboard shortcut */
   hint?: ReactNode;
-  /** 'danger' colours a destructive item; 'neutral' (the default) is a plain one. 'default' (deprecated) was the name
-      before 0.9: it is the same as 'neutral' and will be removed from the type in 0.10 */
-  tone?: 'neutral' | 'danger' | 'default';
+  /** 'danger' colours a destructive item; 'neutral' (the default) is a plain one */
+  tone?: 'neutral' | 'danger';
   disabled?: boolean;
   /** set (true or false) to make a checkable item (menuitemcheckbox) with a check mark when true. Inside a
       `MenuRadioGroup` it is ignored: the item is a radio (menuitemradio), checked when its `value` is the group's */
@@ -407,10 +406,8 @@ export type ActionSheetAction = {
   label: ReactNode;
   /** called when the row is chosen, after the sheet has asked to close (onClose with 'action') */
   onSelect?: () => void;
-  /** 'danger' draws the row in the danger colour, for a destructive action; 'neutral' (the default) is a plain row.
-      'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be removed from the type in
-      0.10 */
-  tone?: 'neutral' | 'danger' | 'default';
+  /** 'danger' draws the row in the danger colour, for a destructive action; 'neutral' (the default) is a plain row */
+  tone?: 'neutral' | 'danger';
   /** an icon before the label */
   icon?: ReactNode;
   /** the row cannot be chosen */

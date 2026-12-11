@@ -315,9 +315,8 @@ export type TextProps<E extends ElementType = 'p'> = PolyProps<E, {
       headline h4, the rest p */
   variant?: TextStyle;
   /** the colour: 'secondary' and 'tertiary' for less important text, or a status colour; 'neutral' (the default) uses
-      the surrounding colour. 'default' (deprecated) was the name before 0.9: it is the same as 'neutral' and will be
-      removed from the type in 0.10 */
-  tone?: 'neutral' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'success' | 'default';
+      the surrounding colour */
+  tone?: 'neutral' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'success';
   /** one line, cut off with an ellipsis when it does not fit */
   truncate?: boolean;
   /** tabular figures: digits line up in columns and do not shift as a number changes */
