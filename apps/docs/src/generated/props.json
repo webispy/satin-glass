@@ -10308,6 +10308,13 @@
     "description": "Natural height, with `width`."
    },
    {
+    "name": "referrerPolicy",
+    "type": "HTMLAttributeReferrerPolicy",
+    "required": false,
+    "default": null,
+    "description": "The referrer policy for the request for `src`, as on an `<img>`: 'no-referrer' sends no Referer header (default: the page's policy)."
+   },
+   {
     "name": "render",
     "type": "(() => ReactNode)",
     "required": false,
