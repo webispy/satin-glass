@@ -19,6 +19,7 @@
     { "en": "placeholder", "ko": "플레이스홀더" },
     { "en": "filter bar", "ko": "필터 바", "not": ["필터바"] },
     { "en": "tab bar", "ko": "탭 바", "not": ["탭바"] },
+    { "en": "status bar", "ko": "상태 표시줄", "not": ["상태바", "상태 바", "스테이터스 바"], "note": "the bar along the bottom of an app's shell (StatusBar)" },
     { "en": "app bar", "ko": "앱 바", "not": ["앱바"] },
     { "en": "sidebar", "ko": "사이드바", "not": ["사이드 바"] },
     { "en": "split view", "ko": "분할 뷰", "not": ["스플릿 뷰", "스플릿뷰", "분할뷰"] },

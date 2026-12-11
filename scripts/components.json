@@ -200,7 +200,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:174-222",
+   "src": "layout.tsx:297-345",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -4051,7 +4051,7 @@
    ]
   },
   "List": {
-   "src": "layout.tsx:30-40",
+   "src": "layout.tsx:32-42",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -4078,7 +4078,7 @@
    ]
   },
   "ListItem": {
-   "src": "layout.tsx:98-150",
+   "src": "layout.tsx:100-152",
    "category": "layout",
    "uses": [
     "CheckIcon",
@@ -4137,7 +4137,7 @@
    ]
   },
   "ListSection": {
-   "src": "layout.tsx:11-28",
+   "src": "layout.tsx:13-30",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -4675,6 +4675,7 @@
    "pages": [
     "conversation",
     "conversation-example",
+    "navigation",
     "overlays"
    ],
    "suites": [
@@ -4709,6 +4710,7 @@
    "pages": [
     "conversation",
     "conversation-example",
+    "navigation",
     "overlays"
    ],
    "suites": [
@@ -6119,7 +6121,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:224-241",
+   "src": "layout.tsx:347-364",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -6624,7 +6626,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:255-325",
+   "src": "layout.tsx:378-448",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -6680,11 +6682,12 @@
     "rtl.mjs",
     "settings.mjs",
     "sidebar.mjs",
-    "site.mjs"
+    "site.mjs",
+    "statusbar.mjs"
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:366-388",
+   "src": "layout.tsx:489-511",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -6734,7 +6737,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:334-344",
+   "src": "layout.tsx:457-467",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -7367,6 +7370,83 @@
     "matrix.mjs"
    ]
   },
+  "StatusBar": {
+   "src": "layout.tsx:168-233",
+   "category": "navigation",
+   "uses": [
+    "StatusItem",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
+    "layout:items",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:MessagesCtx",
+    "utils:cx",
+    "words:cached",
+    "words:en",
+    "words:ko",
+    "words:languageOf",
+    "words:messagesFor",
+    "words:objectParticle",
+    "words:plural",
+    "words:wordsScope"
+   ],
+   "core": [
+    "createOverflowStrip",
+    "glide",
+    "prefersReducedMotion"
+   ],
+   "classes": [
+    "sg-statusbar",
+    "sg-statusbar--dividers",
+    "sg-statusbar--dividers-full",
+    "sg-statusbar__spacer",
+    "sg-statusbar__track"
+   ],
+   "stylesheets": [
+    "navigation.css"
+   ],
+   "pages": [
+    "navigation"
+   ],
+   "suites": [
+    "statusbar.mjs"
+   ]
+  },
+  "StatusButton": {
+   "src": "layout.tsx:263-273",
+   "category": "navigation",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "layout:shown",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-statusbar__button",
+    "sg-statusbar__button--icon",
+    "sg-statusbar__icon",
+    "sg-statusbar__text"
+   ],
+   "stylesheets": [
+    "navigation.css"
+   ],
+   "pages": [
+    "navigation"
+   ],
+   "suites": [
+    "statusbar.mjs"
+   ]
+  },
   "StatusDot": {
    "src": "controls.tsx:1148-1172",
    "category": "controls",
@@ -7399,13 +7479,43 @@
    ],
    "pages": [
     "conversation",
-    "lists"
+    "lists",
+    "navigation"
    ],
    "suites": [
     "parts.mjs",
     "requests.mjs",
     "tasklist.mjs",
     "toolcall.mjs"
+   ]
+  },
+  "StatusItem": {
+   "src": "layout.tsx:239-249",
+   "category": "navigation",
+   "uses": [],
+   "usedBy": [
+    "StatusBar"
+   ],
+   "consumers": [],
+   "internals": [
+    "layout:shown",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-statusbar__icon",
+    "sg-statusbar__item",
+    "sg-statusbar__item--short",
+    "sg-statusbar__text"
+   ],
+   "stylesheets": [
+    "navigation.css"
+   ],
+   "pages": [
+    "navigation"
+   ],
+   "suites": [
+    "statusbar.mjs"
    ]
   },
   "Stepper": {
@@ -8195,6 +8305,7 @@
     "Spinner",
     "SplitView",
     "Stat",
+    "StatusBar",
     "Stepper",
     "StreamStatus",
     "TabBar",
@@ -9552,6 +9663,7 @@
     "Spinner",
     "SplitView",
     "Stat",
+    "StatusBar",
     "Stepper",
     "StreamStatus",
     "TabBar",
@@ -9694,6 +9806,7 @@
     "conversation-example",
     "dashboard",
     "display",
+    "navigation",
     "overlays",
     "selection",
     "showcase"
@@ -10734,6 +10847,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -10829,6 +10943,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -10924,6 +11039,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -11019,6 +11135,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -12591,67 +12708,97 @@
   "layout.tsx": [
    {
     "name": "shown",
-    "lines": "8-9",
+    "lines": "10-11",
     "owners": [
      "AppBar",
      "ListSection",
      "Sidebar",
      "SidebarItem",
-     "SidebarSection"
+     "SidebarSection",
+     "StatusButton",
+     "StatusItem"
     ]
    },
    {
     "name": "ListSection",
-    "lines": "11-28",
+    "lines": "13-30",
     "owners": [
      "ListSection"
     ]
    },
    {
     "name": "List",
-    "lines": "30-40",
+    "lines": "32-42",
     "owners": [
      "List"
     ]
    },
    {
     "name": "ListItem",
-    "lines": "98-150",
+    "lines": "100-152",
     "owners": [
      "ListItem"
     ]
    },
    {
+    "name": "items",
+    "lines": "163-167",
+    "owners": [
+     "StatusBar"
+    ]
+   },
+   {
+    "name": "StatusBar",
+    "lines": "168-233",
+    "owners": [
+     "StatusBar"
+    ]
+   },
+   {
+    "name": "StatusItem",
+    "lines": "239-249",
+    "owners": [
+     "StatusItem"
+    ]
+   },
+   {
+    "name": "StatusButton",
+    "lines": "263-273",
+    "owners": [
+     "StatusButton"
+    ]
+   },
+   {
     "name": "AppBar",
-    "lines": "174-222",
+    "lines": "297-345",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "224-241",
+    "lines": "347-364",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "Sidebar",
-    "lines": "255-325",
+    "lines": "378-448",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "334-344",
+    "lines": "457-467",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "366-388",
+    "lines": "489-511",
     "owners": [
      "SidebarItem"
     ]
@@ -13264,6 +13411,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -13329,6 +13477,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -15779,6 +15928,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -15970,7 +16120,10 @@
      "SplitView",
      "Stack",
      "Stat",
+     "StatusBar",
+     "StatusButton",
      "StatusDot",
+     "StatusItem",
      "Stepper",
      "StreamStatus",
      "StreamingCaret",
@@ -16733,6 +16886,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -16799,6 +16953,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -16817,7 +16972,7 @@
    },
    {
     "name": "en",
-    "lines": "10-222",
+    "lines": "10-224",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -16865,6 +17020,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -16883,7 +17039,7 @@
    },
    {
     "name": "ko",
-    "lines": "227-329",
+    "lines": "229-331",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -16931,6 +17087,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -16949,7 +17106,7 @@
    },
    {
     "name": "cached",
-    "lines": "331-343",
+    "lines": "333-345",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -16997,6 +17154,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -17015,7 +17173,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "344-348",
+    "lines": "346-350",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -17063,6 +17221,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -17081,12 +17240,12 @@
    },
    {
     "name": "freeze",
-    "lines": "350-351",
+    "lines": "352-353",
     "owners": []
    },
    {
     "name": "messagesFor",
-    "lines": "354-355",
+    "lines": "356-357",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -17134,6 +17293,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -17152,7 +17312,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "357-361",
+    "lines": "359-363",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -17200,6 +17360,7 @@
      "Spinner",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "StreamStatus",
      "TabBar",
@@ -17217,7 +17378,7 @@
    },
    {
     "name": "clean",
-    "lines": "371-386",
+    "lines": "373-388",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -17225,21 +17386,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "387-391",
+    "lines": "389-393",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "392-398",
+    "lines": "394-400",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "400-401",
+    "lines": "402-403",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -17259,7 +17420,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "402-403",
+    "lines": "404-405",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -17277,7 +17438,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "405-426",
+    "lines": "407-428",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -17285,7 +17446,7 @@
    },
    {
     "name": "<module>",
-    "lines": "352,352",
+    "lines": "354,354",
     "owners": []
    }
   ]
