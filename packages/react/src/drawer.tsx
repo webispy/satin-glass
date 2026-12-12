@@ -16,7 +16,7 @@
    through the smallest, the default (defaultHeight, else half the screen) and the largest, round again (WCAG 2.5.7); it
    is a focusable separator (Up / Down by 16 px, Home / End). The header still drags the drawer away. The height is kept
    across openings (uncontrolled), or controlled with height + onHeightChange. */
-import { forwardRef, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { animate, drag, fade, focusables, inLayerAbove, prefersReducedMotion, pushLayer, springTiming, trapFocus, timing, easing, motionFor } from '@satin-glass/core';
 import { cx, mergeRefs, releaseSeed, resisted, useIsoLayoutEffect, useStableId } from './utils';
 import { Portal, useGlassLight } from './foundation';
@@ -189,10 +189,25 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   /* one press at a time, decided at its own release: a second pointer on the grip makes it no press. The click a
      pointer sends after it (detail 1 and up) is swallowed; a click with detail 0, or with no pointer press just
      before it, is assistive input and steps. */
-  const press = useRef<{ ok: boolean; off: () => void } | null>(null);
+  const press = useRef<{ ok: boolean; off: () => void; pid: number } | null>(null);
   const settled = useRef(-Infinity);   /* when the last press was released (stepped or not): its click is not a new one */
   const endPress = (released = false) => { const q = press.current; if (q) { q.off(); press.current = null; if (released) settled.current = performance.now(); } };
   const voidPress = () => { if (press.current) press.current.ok = false; };
+  /* a press the drawer's close cuts off (#493): its own listeners go with the close, but its release is still awaited
+     and settles it, so the click a pointer sends after it, on the same panel opened again, is not taken for a new
+     press that steps the height */
+  const awaiting = useRef<(() => void) | null>(null);   /* stops waiting for that release (also when the drawer goes) */
+  const dropPress = () => {
+    const q = press.current;
+    voidPress(); endPress();
+    if (!q) return;
+    awaiting.current?.();
+    const stop = () => { removeEventListener('pointerup', done, true); removeEventListener('pointercancel', done, true); awaiting.current = null; };
+    const done = (m: PointerEvent) => { if (m.pointerId === q.pid) { settled.current = performance.now(); stop(); } };
+    addEventListener('pointerup', done, true); addEventListener('pointercancel', done, true);
+    awaiting.current = stop;
+  };
+  useEffect(() => () => awaiting.current?.(), []);
   const step = () => {
     const p = panel.current;
     if (!p || !open) return;   /* nothing to step on a drawer on its way out */
@@ -217,7 +232,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     };
     const cancel = (m: PointerEvent) => { if (m.pointerId === pid) { voidPress(); endPress(); } };
     addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', cancel, true);
-    press.current = { ok: true, off: () => { removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true); } };
+    press.current = { ok: true, pid, off: () => { removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true); } };
   };
   /* the grip gone (unmounted, or no longer resizable) mid-press: the press goes with it */
   useIsoLayoutEffect(() => () => { press.current?.off(); press.current = null; }, [side, resizable]);
@@ -319,7 +334,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     /* closed mid-resize: the resize is cancelled before the grip's listeners go (its end takes the height back to where
        it started and the mark of a resize away: a drawer reopened during its exit is the same panel, and the toasts
        hold still while one is marked, #469) */
-    release.set(() => { voidPress(); endPress(); pop(); trap(); off(); offGrip.cancel(); offGrip(); }, { hide: () => { voidPress(); endPress(); off.cancel(); offGrip.cancel(); fling.clear(); pop.pause(true); }, show: () => { x = 0; raw = 0; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
+    release.set(() => { dropPress(); pop(); trap(); off(); offGrip.cancel(); offGrip(); }, { hide: () => { dropPress(); off.cancel(); offGrip.cancel(); fling.clear(); pop.pause(true); }, show: () => { x = 0; raw = 0; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
     /* the smooth spring's pace with the gentle one's damping: quick, and it does not swing past its edge (a panel
        docked to an edge that overshoots opens a gap there); re-opened mid-exit, from where it is (#106) */
     const m = motionFor(p);

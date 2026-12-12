@@ -3408,7 +3408,7 @@
    ]
   },
   "Drawer": {
-   "src": "drawer.tsx:108-382",
+   "src": "drawer.tsx:108-397",
    "category": "overlays",
    "uses": [
     "CloseIcon",
@@ -12391,7 +12391,7 @@
    },
    {
     "name": "Drawer",
-    "lines": "108-382",
+    "lines": "108-397",
     "owners": [
      "Drawer"
     ]

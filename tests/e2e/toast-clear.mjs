@@ -105,6 +105,23 @@ const settle = (p) => p.waitForTimeout(600);
   await p.close();
 }
 
+/* ---- a press held through the close and the reopening (#493): its release is not a press on the reopened grip,
+   which would step the height (WebKit sends a click there) */
+{
+  const p = await open();
+  const opener = p.getByRole('button', { name: '로그 보기 (bottom, 크기 조절)' });
+  await opener.click(); await p.waitForTimeout(900);
+  const g = await p.locator('.sg-drawer__grip').boundingBox(), g0 = Math.round((await p.locator('.sg-drawer').boundingBox()).height);
+  await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await p.mouse.down(); await p.mouse.move(g.x + g.width / 2, g.y - 40, { steps: 4 });
+  await p.keyboard.press('Escape'); await p.waitForTimeout(60);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+  const g1 = await p.locator('.sg-drawer__grip').boundingBox();
+  await p.mouse.move(g1.x + g1.width / 2, g1.y + g1.height / 2); await p.mouse.up(); await p.waitForTimeout(700);
+  const h = Math.round((await p.locator('.sg-drawer').boundingBox()).height);
+  ok('a press held through the close and the reopening, let go on the reopened grip: the height stays as it was', h === g0, JSON.stringify({ g0, h }));
+  await p.close();
+}
+
 /* ---- a sheet taller than a short screen: its grabber and header are at the top edge */
 {
   const p = await open();
