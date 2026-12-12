@@ -7,7 +7,8 @@
 //     sending wheel events
 //   · calm and reduced motion: no squeeze (reduced motion also lands on the row at once)
 //   · the row in the lens is magnified, the others recede; the columns of a group share one lens
-//   · a click or a key pops as soon as its row arrives (as quick as a turn); a two-row column (AM/PM) squeezes too
+//   · a click or a key lets the lens go as soon as its row arrives, not after its spring's tail; a two-row column
+//     (AM/PM) squeezes too
 //   · a disabled wheel (an alarm that is off) does not turn and leaves the tab order
 // usage: node tests/e2e/wheel-motion.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: selection   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
@@ -129,12 +130,25 @@ const scales = await cols.nth(MIN).evaluate((sc) => {
 ok('the row in the lens is magnified, its neighbours recede', Math.abs(scales[0] - 1.14) < 0.01 && scales[1] < 1 && scales[2] < scales[1], scales.map((x) => x.toFixed(3)).join(' / '));
 
 /* ---------------------------------------------------------------- a click is as quick as a turn */
-const homeAfter = (fr) => { let t = 0; fr.forEach((x) => { if (x[4]) t = x[0]; }); return t; };
-await place(MIN, 30); await settle(); await hover(MIN);
-r = record(MIN, 1100); await p.mouse.wheel(0, 36); const byWheel = homeAfter(await r); await settle();
+/* a click glides the rows on a spring and the lens lets go as the row reaches it (within a fifth of a row), not after
+   the spring's tail. Counted in frames from that arrival to the squeeze halving: 2–3 in every engine, on a Mac and in
+   the CI image; letting go only once the spring lands takes 15 here and 5–7 there. It was compared with a notch's time
+   home, which a runner without a GPU broke: there a frame of the glide takes up to 130 ms, the springs step at most
+   50 ms a frame, and the click's whole motion runs late in wall time while a notch (scrolled by the browser) does not */
+await place(MIN, 31); await settle(); await hover(MIN);
+const rowH = await cols.nth(MIN).evaluate((sc) => sc.firstElementChild.offsetHeight);
 const two = await cols.nth(MIN).locator('.sg-wheel__item').nth(33).boundingBox();
-r = record(MIN, 1100); await p.mouse.click(two.x + two.width / 2, two.y + two.height / 2); const byClick = homeAfter(await r); await settle();
-ok('a click two rows away pops as soon as the row reaches the lens (home about as soon as after a notch)', byClick > 0 && byClick - byWheel < 120, `notch ${Math.round(byWheel)} ms, click ${Math.round(byClick)} ms`);
+r = record(MIN, 1100); await p.mouse.click(two.x + two.width / 2, two.y + two.height / 2); fr = await r; await settle();
+{
+  const end = 33 * rowH, arrive = fr.findIndex((x) => Math.abs(x[1] - end) < rowH * 0.2);
+  /* landed: in place to the eye from here on (where a lens that waited for the spring would let go) */
+  let land = fr.length; while (land > 0 && Math.abs(fr[land - 1][1] - end) < 0.5) land--;
+  let peak = 0; fr.forEach((x, i) => { if (x[3] < fr[peak][3]) peak = i; });
+  const half = fr.findIndex((x, i) => i > peak && x[3] > fr[peak][3] / 2);
+  ok('a click two rows away lets the lens go as soon as the row reaches it (squeeze halved within 4 frames of arriving, before the row lands)',
+    Math.abs(fr.at(-1)[1] - end) < 0.5 && arrive > 0 && fr[peak][3] < -5 && half >= arrive && half - arrive <= 4 && half < land && rest(fr),
+    `arrives frame ${arrive}, lands frame ${land}, squeeze ${fr[peak][3].toFixed(1)} px, halved frame ${half} (${Math.round(fr[half]?.[0] - fr[arrive]?.[0])} ms)`);
+}
 
 /* ---------------------------------------------------------------- a two-row column (AM/PM) */
 const PER = 0;
