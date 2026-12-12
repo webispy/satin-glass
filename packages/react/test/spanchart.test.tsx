@@ -909,13 +909,34 @@ describe('SpanChart: moves with many marks', () => {
       const r = render(mk(2.4));
       await flush();
       await wait(600);
-      r.rerender(mk(1.2));
-      await wait(30);
-      /* the last bar of a lane, from 2.28 s: off the end at the target (1.2 s), drawn mid-way while the axis moves */
-      expect(!!r.container.querySelector('g[data-sid="m19"]:not([display="none"])')).toBe(moves);
-      await wait(1500);
-      expect(r.container.querySelector('g[data-sid="m19"]')).toBeNull();
-      expect(extent(r.container, 'm1')).toEqual([70, 128.33]);
+      /* the frames are run by hand from here, 16 ms apart on a clock of the test's own (performance.now() reads it too, so
+         the move's first step is 16 ms however long the render takes): a slow runner cannot run several between reads */
+      const frames: FrameRequestCallback[] = [];
+      let clock = performance.now();
+      const now = vi.spyOn(performance, 'now').mockImplementation(() => clock);
+      vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
+      vi.stubGlobal('cancelAnimationFrame', () => {});
+      const step = (k: number) => act(() => { for (let i = 0; i < k && frames.length; i++) { clock += 16; frames.splice(0).forEach((f) => f(clock)); } });
+      try {
+        r.rerender(mk(1.2));
+        if (moves) {
+          /* no frame yet: m1 where it was (x 35); one frame on, part of the way to the target (x 70), and the last bar of
+             a lane, from 2.28 s, off the end at the target, is still drawn */
+          expect(extent(r.container, 'm1')[0]).toBe(35);
+          step(1);
+          const mid = extent(r.container, 'm1')[0];
+          expect(mid > 35 && mid < 70).toBe(true);
+          expect(!!r.container.querySelector('g[data-sid="m19"]:not([display="none"])')).toBe(true);
+          step(500);
+          expect(frames.length).toBe(0);
+        }
+        /* drawn at once before any frame, or settled once the frames have run */
+        expect(r.container.querySelector('g[data-sid="m19"]')).toBeNull();
+        expect(extent(r.container, 'm1')).toEqual([70, 128.33]);
+      } finally {
+        vi.unstubAllGlobals();
+        now.mockRestore();
+      }
     });
   }
 });
