@@ -13,3 +13,4 @@ export * from './meter-tone';
 export * from './tool-call-status';
 export * from './weekday-words';
 export * from './table-text';
+export * from './diff-lines';

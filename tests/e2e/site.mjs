@@ -311,7 +311,7 @@ for (const w of [1280, 901, 900, 390]) {
   const pick = (name) => after(async () => { await p.locator('.specs__tools').getByRole('combobox').click(); await p.getByRole('option', { name }).click(); });
   await pick('데이터');
   const d = await index(), of = (t) => d.sections.find((s) => s.title === t)?.names ?? [];
-  ok('reference index: a category narrows every section (data: no hooks; its types and functions)', titles(d) === '컴포넌트,타입,함수' && of('타입').includes('ChartSeries') && !of('타입').includes('ToastOptions') && of('함수').join() === 'meterTone,niceTicks,summarizeToolCallStatuses,tableToCSV' && of('컴포넌트').includes('DataTable'), JSON.stringify({ titles: titles(d), types: of('타입'), functions: of('함수') }));
+  ok('reference index: a category narrows every section (data: no hooks; its types and functions)', titles(d) === '컴포넌트,타입,함수' && of('타입').includes('ChartSeries') && !of('타입').includes('ToastOptions') && of('함수').join() === 'diffLines,meterTone,niceTicks,summarizeToolCallStatuses,tableToCSV' && of('컴포넌트').includes('DataTable'), JSON.stringify({ titles: titles(d), types: of('타입'), functions: of('함수') }));
   await pick('전체');
   /* Back from a hook's entry: the index as it was, the focus on the hook's row */
   await p.locator('.docs__page .specs__list a[href="#/useToast"]').click();

@@ -165,6 +165,11 @@ pairs.push(['on-accent', 'accent-hover', 4.5], ['on-accent', 'accent-pressed', 4
   /* a placeholder in a field, whose trough is the soft groove */
   ['label-secondary', 'groove-soft@bg', 4.5], ['label-secondary', 'groove-soft@surface', 4.5], ['label-secondary', 'groove-soft@bg-grouped', 4.5],
   ['#ffffff', 'glass-fill-clear@#ffffff', 4.5]);
+/* DiffView (#29): a removed side's danger tint and an added side's success tint over the surface: the text on them,
+   the numbers and glyphs in secondary text, and the scroller's focus ring drawn over them */
+pairs.push(['label', 'danger-soft@surface', 7], ['label', 'success-soft@surface', 7],
+  ['label-secondary', 'danger-soft@surface', 4.5], ['label-secondary', 'success-soft@surface', 4.5],
+  ['focus-ring', 'danger-soft@surface', 3], ['focus-ring', 'success-soft@surface', 3]);
 /* high contrast only: the outline a groove or field gets is non-text and must reach 3:1 against the page */
 const hcOnly = new Set(['separator-strong/bg']);
 pairs.push(['separator-strong', 'bg', 3]);
