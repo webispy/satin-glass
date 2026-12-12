@@ -48,8 +48,8 @@ export function Dashboard() {
             <Text variant="footnote" tone="secondary" as="span">{t({ en: 'As of Nov 18, 6:00 PM', ko: '11월 18일 18:00 기준' })}</Text>
           </div>
           <div className="dash__tools">
-            <SegmentedControl aria-label={t({ en: 'Period', ko: '기간' })} value={period} onChange={setPeriod} options={[{ value: '7', label: t({ en: '7 days', ko: '7일' }) }, { value: '30', label: t({ en: '30 days', ko: '30일' }) }]} />
-            <Tooltip content={t({ en: 'Download the data shown as CSV', ko: '보이는 데이터를 CSV로 내려받아요' })}><IconButton icon={<Download />} label={t({ en: 'Download', ko: '내려받기' })} variant="glass" onClick={() => toast({ title: t({ en: 'Preparing the CSV', ko: 'CSV를 준비하고 있어요' }) })} /></Tooltip>
+            <SegmentedControl data-case="period" aria-label={t({ en: 'Period', ko: '기간' })} value={period} onChange={setPeriod} options={[{ value: '7', label: t({ en: '7 days', ko: '7일' }) }, { value: '30', label: t({ en: '30 days', ko: '30일' }) }]} />
+            <Tooltip content={t({ en: 'Download the data shown as CSV', ko: '보이는 데이터를 CSV로 내려받아요' })}><IconButton data-case="download" icon={<Download />} label={t({ en: 'Download', ko: '내려받기' })} variant="glass" onClick={() => toast({ title: t({ en: 'Preparing the CSV', ko: 'CSV를 준비하고 있어요' }) })} /></Tooltip>
           </div>
         </header>
         <Tabs aria-label={t({ en: 'Store management', ko: '스토어 관리' })} value={section} onChange={setSection} panelClassName="dash__panel" items={[
@@ -86,7 +86,7 @@ function Overview({ period, onShowLow, onShowOrders }: { period: '7' | '30'; onS
       {banner && LOW.length > 0 && (
         <Banner tone="warning" title={t({ en: LOW.length === 1 ? '1 product will run out of stock within 7 days' : `${LOW.length} products will run out of stock within 7 days`, ko: `재고가 7일 안에 바닥나는 상품이 ${LOW.length}개 있어요` })}
           onDismiss={() => setBanner(false)} dismissLabel={t({ en: 'Dismiss', ko: '알림 닫기' })}
-          actions={<Button size="sm" variant="tinted" onClick={onShowLow}>{t({ en: 'View products', ko: '상품 보기' })}</Button>}>
+          actions={<Button size="sm" variant="tinted" data-case="view-low-stock" onClick={onShowLow}>{t({ en: 'View products', ko: '상품 보기' })}</Button>}>
           {LOW.slice(0, 3).map((p) => p.name).join(', ')}{LOW.length > 3 ? t({ en: ` and ${LOW.length - 3} more`, ko: ` 외 ${LOW.length - 3}개` }) : ''}
         </Banner>
       )}
@@ -99,7 +99,7 @@ function Overview({ period, onShowLow, onShowOrders }: { period: '7' | '30'; onS
       <div className="grid dash__charts">
         <Card>
           <CardHeader title={metric === 'visits' ? t({ en: 'Daily visits', ko: '일별 방문' }) : t({ en: 'Daily orders', ko: '일별 주문' })} description={t({ en: `Conversion rate ${conv.toFixed(1)}%`, ko: `구매 전환율 ${conv.toFixed(1)}%` })}
-            actions={<SegmentedControl size="sm" aria-label={t({ en: 'Chart metric', ko: '차트 지표' })} value={metric} onChange={setMetric} options={[{ value: 'visits', label: visits }, { value: 'orders', label: orders }]} />} />
+            actions={<SegmentedControl size="sm" data-case="metric" aria-label={t({ en: 'Chart metric', ko: '차트 지표' })} value={metric} onChange={setMetric} options={[{ value: 'visits', label: visits }, { value: 'orders', label: orders }]} />} />
           <CardBody>
             <LineChart aria-label={metric === 'visits' ? t({ en: 'Daily visits and return visits', ko: '일별 방문과 재방문' }) : t({ en: 'Daily orders', ko: '일별 주문' })} data={days} x="day" area height={220} locale={locale}
               series={metric === 'visits' ? [{ key: 'visits', label: visits }, { key: 'returning', label: t({ en: 'Returning', ko: '재방문' }) }] : [{ key: 'orders', label: orders }]} />
@@ -186,20 +186,20 @@ function Orders() {
     <Card>
       <CardBody className="dash__table-card">
         <div className="dash__filters">
-          <FilterBar aria-label={t({ en: 'Order filters', ko: '주문 필터' })} className="dash__filterbar" count={applied} onClear={reset} labels={labels.filter}>
-            <SearchField aria-label={t({ en: 'Find an order', ko: '주문 찾기' })} placeholder={t({ en: 'Customer, product, order no.', ko: '주문자, 상품, 주문 번호' })} value={q} onChange={(e) => setQ(e.currentTarget.value)} style={{ width: 240 }} />
-            <Select variant="filter" label={t({ en: 'Status', ko: '상태' })} value={status} onChange={setStatus} options={[{ value: 'all', label: all }, ...(Object.keys(d.STATUS) as OrderStatus[]).map((k) => ({ value: k, label: d.STATUS[k].label }))]} />
+          <FilterBar data-case="order-filters" aria-label={t({ en: 'Order filters', ko: '주문 필터' })} className="dash__filterbar" count={applied} onClear={reset} labels={labels.filter}>
+            <SearchField data-case="order-search" aria-label={t({ en: 'Find an order', ko: '주문 찾기' })} placeholder={t({ en: 'Customer, product, order no.', ko: '주문자, 상품, 주문 번호' })} value={q} onChange={(e) => setQ(e.currentTarget.value)} style={{ width: 240 }} />
+            <Select variant="filter" data-case="status" label={t({ en: 'Status', ko: '상태' })} value={status} onChange={setStatus} options={[{ value: 'all', label: all }, ...(Object.keys(d.STATUS) as OrderStatus[]).map((k) => ({ value: k, label: d.STATUS[k].label }))]} />
             <Select variant="filter" label={t({ en: 'Channel', ko: '경로' })} value={channel} onChange={setChannel} options={[{ value: 'all', label: all }, ...d.CHANNELS.map((c) => ({ value: c, label: c }))]} />
           </FilterBar>
           {sel.length > 0 ? (
             <span className="dash__bulk">
               <Text variant="subhead" as="span">{t({ en: `${sel.length} selected`, ko: `${sel.length}건 선택` })}</Text>
-              <Button size="sm" variant="tinted" onClick={() => { toast({ title: t({ en: `Marked ${sel.length} ${sel.length === 1 ? 'order' : 'orders'} as “Ready to ship”`, ko: `${sel.length}건을 ‘배송 준비’로 바꿨어요` }), tone: 'success' }); setSel([]); }}>{t({ en: 'Ready to ship', ko: '배송 준비' })}</Button>
-              <IconButton size="sm" icon={<X />} label={t({ en: 'Clear selection', ko: '선택 해제' })} onClick={() => setSel([])} />
+              <Button size="sm" variant="tinted" data-case="ready-to-ship" onClick={() => { toast({ title: t({ en: `Marked ${sel.length} ${sel.length === 1 ? 'order' : 'orders'} as “Ready to ship”`, ko: `${sel.length}건을 ‘배송 준비’로 바꿨어요` }), tone: 'success' }); setSel([]); }}>{t({ en: 'Ready to ship', ko: '배송 준비' })}</Button>
+              <IconButton size="sm" data-case="clear-selection" icon={<X />} label={t({ en: 'Clear selection', ko: '선택 해제' })} onClick={() => setSel([])} />
             </span>
           ) : <Text variant="footnote" tone="secondary" as="span">{t({ en: found.length === 1 ? '1 order' : `${total} orders`, ko: `${total}건` })}</Text>}
         </div>
-        <DataTable<Order> aria-label={t({ en: 'Orders', ko: '주문' })} rows={rows} rowKey={(o) => o.id} columns={orderColumns} manualSort sort={sort} onSortChange={(s) => { setSort(s); setPage(1); }}
+        <DataTable<Order> data-case="orders" aria-label={t({ en: 'Orders', ko: '주문' })} rows={rows} rowKey={(o) => o.id} columns={orderColumns} manualSort sort={sort} onSortChange={(s) => { setSort(s); setPage(1); }}
           selectable selected={sel} onSelectedChange={setSel} rowCount={found.length} density="compact" labels={{ ...labels.table, selectRow: (o) => t({ en: `Select order ${o.id}`, ko: `주문 ${o.id} 선택` }) }}
           empty={<EmptyState size="sm" icon={<PackageSearch />} title={t({ en: 'No orders match', ko: '조건에 맞는 주문이 없어요' })}
             description={q ? t({ en: `Nothing found for “${q}”.`, ko: `‘${q}’ 검색 결과가 없어요.` }) : t({ en: 'Try another status or channel.', ko: '다른 상태나 경로를 선택해 보세요.' })}
@@ -252,12 +252,12 @@ function Products({ lowOnly, setLowOnly }: { lowOnly: boolean; setLowOnly: (v: b
       <CardBody className="dash__table-card">
         <div className="dash__filters">
           <FilterBar aria-label={t({ en: 'Product filters', ko: '상품 필터' })} className="dash__filterbar" count={cats.length + (lowOnly ? 1 : 0)} onClear={clear} labels={labels.filter}>
-            {d.CATEGORIES.map((c) => <Chip key={c.key} selected={cats.includes(c.key)} onSelectedChange={(on) => setCats((x) => (on ? [...x, c.key] : x.filter((y) => y !== c.key)))}>{c.label}</Chip>)}
-            <Chip selected={lowOnly} onSelectedChange={setLowOnly}>{t({ en: 'Low stock only', ko: '재고 부족만' })}</Chip>
+            {d.CATEGORIES.map((c) => <Chip key={c.key} data-case={c.key} selected={cats.includes(c.key)} onSelectedChange={(on) => setCats((x) => (on ? [...x, c.key] : x.filter((y) => y !== c.key)))}>{c.label}</Chip>)}
+            <Chip data-case="low-stock-only" selected={lowOnly} onSelectedChange={setLowOnly}>{t({ en: 'Low stock only', ko: '재고 부족만' })}</Chip>
           </FilterBar>
           <Text variant="footnote" tone="secondary" as="span">{t({ en: rows.length === 1 ? '1 product' : `${rows.length} products`, ko: `상품 ${rows.length}개` })}</Text>
         </div>
-        <DataTable<Product> aria-label={t({ en: 'Products', ko: '상품' })} rows={rows} rowKey={(p) => p.id} columns={cols} pinnedRows={live.length ? [totals] : []} defaultSort={{ key: 'sold', dir: 'desc' }} maxHeight={520}
+        <DataTable<Product> data-case="products" aria-label={t({ en: 'Products', ko: '상품' })} rows={rows} rowKey={(p) => p.id} columns={cols} pinnedRows={live.length ? [totals] : []} defaultSort={{ key: 'sold', dir: 'desc' }} maxHeight={520}
           rowState={(p) => (p.paused ? { muted: true } : undefined)} labels={labels.table}
           empty={<EmptyState size="sm" icon={<PackageSearch />} title={t({ en: 'No products match', ko: '조건에 맞는 상품이 없어요' })} actions={<Button size="sm" variant="neutral" onClick={clear}>{t({ en: 'Clear filters', ko: '필터 초기화' })}</Button>} />} />
       </CardBody>

@@ -133,8 +133,8 @@ function Bars() {
       <div className="grid grid--2" style={{ marginTop: 16 }}>
         <Demo col data-demo="bar-signed">
           <Stack direction="row" gap={2} wrap>
-            <SegmentedControl size="sm" aria-label={t({ en: 'Compared with', ko: '비교 기준' })} value={vs} onChange={setVs} options={[{ value: 'month', label: t({ en: 'Month before', ko: '전월' }) }, { value: 'year', label: t({ en: 'Year before', ko: '전년 같은 달' }) }]} />
-            <SegmentedControl size="sm" aria-label={t({ en: 'Layout of the change in orders', ko: '주문 증감 막대 배치' })} value={signedLayout} onChange={setSignedLayout} options={layoutOptions} />
+            <SegmentedControl size="sm" data-case="compare" aria-label={t({ en: 'Compared with', ko: '비교 기준' })} value={vs} onChange={setVs} options={[{ value: 'month', label: t({ en: 'Month before', ko: '전월' }) }, { value: 'year', label: t({ en: 'Year before', ko: '전년 같은 달' }) }]} />
+            <SegmentedControl size="sm" data-case="layout" aria-label={t({ en: 'Layout of the change in orders', ko: '주문 증감 막대 배치' })} value={signedLayout} onChange={setSignedLayout} options={layoutOptions} />
           </Stack>
           <BarChart aria-label={vs === 'month' ? t({ en: 'Change in orders from the month before, by channel', ko: '전월 대비 채널별 주문 증감' }) : t({ en: 'Change in orders from the same month a year before, by channel', ko: '전년 같은 달 대비 채널별 주문 증감' })}
             data={d.ORDER_CHANGE[vs]} x="month" stacked={signedLayout === 'stack'} height={240} locale={locale} yFormat={change} series={channels} />

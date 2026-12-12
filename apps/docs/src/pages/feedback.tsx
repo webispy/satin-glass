@@ -173,8 +173,8 @@ export function FeedbackPage() {
         ko="아이콘만 있는 버튼처럼 짧은 설명이 필요한 컨트롤에 씁니다. 터치 기기에서는 뜨지 않으므로 꼭 필요한 정보는 담지 않습니다." />}>
         <Demo data-demo="tooltips">
           <div className="tool-row" role="toolbar" aria-label={t({ en: 'Text style', ko: '글자 모양' })}>
-            <Tooltip content={t({ en: 'Bold (⌘B)', ko: '굵게 (⌘B)' })}><IconButton icon={<Bold />} label={t({ en: 'Bold', ko: '굵게' })} onClick={() => setCount((c) => c + 1)} /></Tooltip>
-            <Tooltip content={t({ en: 'Italic (⌘I)', ko: '기울임 (⌘I)' })}><IconButton icon={<Italic />} label={t({ en: 'Italic', ko: '기울임' })} /></Tooltip>
+            <Tooltip content={t({ en: 'Bold (⌘B)', ko: '굵게 (⌘B)' })}><IconButton data-case="bold" icon={<Bold />} label={t({ en: 'Bold', ko: '굵게' })} onClick={() => setCount((c) => c + 1)} /></Tooltip>
+            <Tooltip content={t({ en: 'Italic (⌘I)', ko: '기울임 (⌘I)' })}><IconButton data-case="italic" icon={<Italic />} label={t({ en: 'Italic', ko: '기울임' })} /></Tooltip>
             <Tooltip content={t({ en: 'Underline (⌘U)', ko: '밑줄 (⌘U)' })}><IconButton icon={<Underline />} label={t({ en: 'Underline', ko: '밑줄' })} /></Tooltip>
             <Tooltip content={t({ en: 'Insert link (⌘K)', ko: '링크 넣기 (⌘K)' })} placement="bottom"><IconButton icon={<Link2 />} label={t({ en: 'Link', ko: '링크' })} /></Tooltip>
           </div>

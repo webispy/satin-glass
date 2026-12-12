@@ -163,9 +163,9 @@ export function Selection() {
         en='Small pill selects to line up above a list or a table (variant="filter"). Each shows its name with the current value, as in ‘Category All’, and screen readers read it that way.'
         ko="목록이나 표 위에 나란히 놓는 작은 필 셀렉트입니다(variant=&quot;filter&quot;). ‘분류 전체’처럼 이름과 현재 값을 함께 보여 주고, 스크린 리더도 그렇게 읽습니다." />}>
         <Demo data-demo="filter-select">
-          <Select variant="filter" label={t({ en: 'Category', ko: '분류' })} value={fCat} onChange={setFCat} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, { value: 'wear', label: t({ en: 'Clothing', ko: '의류' }) }, { value: 'home', label: t({ en: 'Home', ko: '생활' }) }, { value: 'kitchen', label: t({ en: 'Kitchen', ko: '주방' }) }, { value: 'digital', label: t({ en: 'Digital', ko: '디지털' }) }]} />
+          <Select variant="filter" data-case="category" label={t({ en: 'Category', ko: '분류' })} value={fCat} onChange={setFCat} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, { value: 'wear', label: t({ en: 'Clothing', ko: '의류' }) }, { value: 'home', label: t({ en: 'Home', ko: '생활' }) }, { value: 'kitchen', label: t({ en: 'Kitchen', ko: '주방' }) }, { value: 'digital', label: t({ en: 'Digital', ko: '디지털' }) }]} />
           <Select variant="filter" label={t({ en: 'Delivery', ko: '배송' })} value={fShip} onChange={setFShip} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, { value: 'today', label: t({ en: 'Ships today', ko: '오늘 출발' }) }, { value: 'free', label: t({ en: 'Free delivery', ko: '무료 배송' }) }]} />
-          <Select variant="filter" label={t({ en: 'Sort', ko: '정렬' })} value={fSort} onChange={setFSort} options={[{ value: 'new', label: t({ en: 'Newest', ko: '최신순' }) }, { value: 'sold', label: t({ en: 'Best selling', ko: '판매량순' }) }, { value: 'low', label: t({ en: 'Price: low to high', ko: '낮은 가격순' }) }, { value: 'high', label: t({ en: 'Price: high to low', ko: '높은 가격순' }) }]} />
+          <Select variant="filter" data-case="sort" label={t({ en: 'Sort', ko: '정렬' })} value={fSort} onChange={setFSort} options={[{ value: 'new', label: t({ en: 'Newest', ko: '최신순' }) }, { value: 'sold', label: t({ en: 'Best selling', ko: '판매량순' }) }, { value: 'low', label: t({ en: 'Price: low to high', ko: '낮은 가격순' }) }, { value: 'high', label: t({ en: 'Price: high to low', ko: '높은 가격순' }) }]} />
         </Demo>
       </Section>
 

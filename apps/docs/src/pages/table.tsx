@@ -84,7 +84,7 @@ function Selection() {
           <Text variant="subhead" as="span">{sel.length ? t({ en: `${sel.length} selected`, ko: `${sel.length}개 선택됨` }) : t({ en: 'Select some products', ko: '상품을 선택해 보세요' })}</Text>
           <span className="table-bar__actions">
             <Button size="sm" variant="tinted" disabled={!sel.length}>{t({ en: 'Stop selling', ko: '판매 중지' })}</Button>
-            <Button size="sm" variant="plain" disabled={!sel.length} onClick={() => setSel([])}>{t({ en: 'Clear selection', ko: '선택 해제' })}</Button>
+            <Button size="sm" variant="plain" data-case="clear-selection" disabled={!sel.length} onClick={() => setSel([])}>{t({ en: 'Clear selection', ko: '선택 해제' })}</Button>
             <Button size="sm" variant="plain" onClick={() => {
               /* the file is the app's to make: here a download of what the table shows */
               const csv = tableToCSV(d.PRODUCTS.slice(0, 8), [c.name, c.category, c.price, c.stock], { sort, locale: d.locale, bom: true });
@@ -216,7 +216,7 @@ function States() {
       ko="처음 불러올 때는 행 모양의 스켈레톤을, 다시 불러올 때는 흐려진 행 위에 진행 표시줄을 보여 줍니다. 행이 없으면 무엇이 비었고 무엇을 할 수 있는지 알려 줍니다." />}>
       <Demo col data-demo="table-states">
         <Stack direction="row" gap={3} wrap align="center">
-          <Button size="sm" variant="neutral" onClick={() => setLoading(true)} disabled={loading}>{t({ en: 'Reload', ko: '다시 불러오기' })}</Button>
+          <Button size="sm" variant="neutral" data-case="reload" onClick={() => setLoading(true)} disabled={loading}>{t({ en: 'Reload', ko: '다시 불러오기' })}</Button>
           <Switch aria-label={t({ en: 'Show no results', ko: '빈 결과 보기' })} checked={emptyOn} onChange={setEmptyOn} /><Text variant="subhead" as="span">{t({ en: 'No results', ko: '결과 없음' })}</Text>
         </Stack>
         <DataTable<Product> aria-label={t({ en: 'Products loading', ko: '불러오는 상품 목록' })} rows={rows} rowKey={(p) => p.id} columns={[c.name, c.category, c.price, c.stock]} loading={loading} labels={labels}

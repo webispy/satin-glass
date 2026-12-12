@@ -4,8 +4,9 @@
 //   charts: stat, line, bar, donut · dashboard: how the parts work together, axe on every section.
 // usage: node tests/e2e/data.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173); Q for settings)
 // covers: data, navigation, feedback, overlays, layout   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-// components: Tooltip   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: Accordion, Chip, FilterBar, IconButton, SegmentedControl, Sheet, Switch, Tooltip   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
+import { words } from './words.mjs';
 import { readFileSync } from 'node:fs';
 import { motions, springAt } from '../../packages/core/dist/index.js';
 const engine = process.env.BROWSER || 'chromium', Q = process.env.Q || '';
@@ -22,7 +23,17 @@ const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
 const active = () => p.evaluate(() => { const a = document.activeElement; const c = a?.closest('[data-r]'); return { tag: a?.tagName, r: c ? +c.dataset.r : null, c: c ? +c.dataset.c : null, grid: a?.closest('[role=grid]')?.getAttribute('aria-label') ?? null, text: (a?.textContent ?? '').trim().slice(0, 30) }; });
 const bodyRows = (grid) => grid.locator('tbody:last-of-type tr:not([aria-hidden])');
 const firstCells = (grid) => bodyRows(grid).evaluateAll((trs) => trs.map((tr) => tr.querySelector('th')?.textContent?.trim()));
-const PAGER = { name: (n) => `${n} 페이지` };
+/* a demo's own words, as its page writes them in English and Korean (t({ en, ko })): where they are what tells one
+   element from another, or what a check reads */
+const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
+/* the pagers' names, as the demos give them (their labels), looked up exactly */
+const PAGER = { name: (n) => L(`Page ${n}`, `${n} 페이지`), previous: L('Previous page', '이전 페이지'), next: L('Next page', '다음 페이지') };
+/* an element by a hook of the demo's (data-case) and its role, so that losing either fails */
+const hook = (scope, role, id) => scope.getByRole(role).and(scope.locator(`[data-case="${id}"]`));
+/* the listbox a select trigger opens (portalled: found through its aria-controls) */
+const options = async (trigger) => p.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`).getByRole('option');
+/* a header's sort button, by the column's place in the grid (data-c: the cells' own coordinates) */
+const sortButton = (grid, c) => grid.locator(`thead th[data-c="${c}"]`).getByRole('button');
 /* where an element's left edge is once it has held still for three frames (or after 3 s): a fixed wait reads a move
    still running on a slow engine (WebKit on a CI runner draws far fewer frames, #113) */
 const restingLeft = (loc) => loc.evaluate((e) => new Promise((done) => {
@@ -50,11 +61,13 @@ await go('navigation');
   const m = demo('tabs-many'), list = m.locator('.sg-tabs__list'), mt = m.getByRole('tab');
   const fade = await list.evaluate((e) => ({ end: e.hasAttribute('data-sg-more-end'), scrolls: e.scrollWidth > e.clientWidth }));
   ok('tabs: too many for the width — the list scrolls sideways and fades where more tabs wait', fade.scrolls && fade.end, JSON.stringify(fade));
-  await m.getByRole('tab', { name: '디지털' }).focus();
+  /* from the tab selected at the start, four to the right */
+  const from = await mt.evaluateAll((ts) => ts.findIndex((e) => e.getAttribute('aria-selected') === 'true'));
+  await mt.nth(from).focus();
   for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight');
   await p.waitForTimeout(500);
   const focusedTab = await p.evaluate(() => document.activeElement?.textContent?.trim());
-  ok('tabs (manual): arrows move focus only; the selection stays', focusedTab === '할인 중' && (await m.getByRole('tab', { name: '디지털' }).getAttribute('aria-selected')) === 'true', focusedTab);
+  ok('tabs (manual): arrows move focus only; the selection stays', from >= 0 && await mt.nth(from + 4).evaluate((e) => e === document.activeElement) && (await mt.nth(from).getAttribute('aria-selected')) === 'true', `${focusedTab} (tab ${from} → ${from + 4})`);
   await p.keyboard.press('Enter'); await p.waitForTimeout(700);
   const seen = await m.evaluate((e) => { const l = e.querySelector('.sg-tabs__list').getBoundingClientRect(), t = e.querySelector('[aria-selected=true]').getBoundingClientRect(); return { inView: t.left >= l.left - 1 && t.right <= l.right + 1, start: e.querySelector('.sg-tabs__list').hasAttribute('data-sg-more-start') }; });
   ok('tabs (manual): Enter selects; the far tab is scrolled into view and the start now fades', (await mt.last().getAttribute('aria-selected')) === 'true' && seen.inView && seen.start, JSON.stringify(seen));
@@ -62,11 +75,11 @@ await go('navigation');
   const pg = demo('pagination').locator('nav').first();
   await pg.scrollIntoViewIfNeeded();
   const count0 = await pg.locator('li').count();
-  await pg.getByRole('button', { name: PAGER.name(7) }).click(); await p.waitForTimeout(100);
+  await pg.getByRole('button', { name: PAGER.name(7), exact: true }).click(); await p.waitForTimeout(100);
   const count1 = await pg.locator('li').count();
-  ok('pagination: a page becomes current (aria-current) and the number of buttons stays put', (await pg.getByRole('button', { name: PAGER.name(7) }).getAttribute('aria-current')) === 'page' && count0 === count1, `${count0} → ${count1}`);
-  await pg.getByRole('button', { name: PAGER.name(40) }).click(); await p.waitForTimeout(100);
-  ok('pagination: on the last page Next is disabled', await pg.getByRole('button', { name: '다음 페이지' }).isDisabled());
+  ok('pagination: a page becomes current (aria-current) and the number of buttons stays put', (await pg.getByRole('button', { name: PAGER.name(7), exact: true }).getAttribute('aria-current')) === 'page' && count0 === count1, `${count0} → ${count1}`);
+  await pg.getByRole('button', { name: PAGER.name(40), exact: true }).click(); await p.waitForTimeout(100);
+  ok('pagination: on the last page Next is disabled', await pg.getByRole('button', { name: PAGER.next, exact: true }).isDisabled());
   const narrow = demo('pagination').locator('nav').last();
   ok('pagination: in a narrow box it reads "40 / 40" instead of buttons', (await narrow.locator('.sg-pagination__compact').isVisible()) && !(await narrow.locator('.sg-pagination__pages').isVisible()));
 }
@@ -109,8 +122,9 @@ await go('feedback');
   /* the banner unmounts only after its 110 ms fade and the spring that closes the gap, which a busy runner can stretch
      past a fixed wait: wait for it to go, then measure */
   /* from the keyboard (a click does not focus a button in WebKit): the focus is on the close button as it goes */
-  await d.getByRole('button', { name: '알림 닫기' }).focus(); await p.keyboard.press('Enter');
-  const gone = await d.getByText('11월 정기 점검').waitFor({ state: 'detached', timeout: 3000 })
+  /* the info banner is the dismissible one, its close button its only button */
+  await d.locator('.sg-banner--info').getByRole('button').focus(); await p.keyboard.press('Enter');
+  const gone = await d.locator('.sg-banner--info').waitFor({ state: 'detached', timeout: 3000 })
     .then(() => true, (e) => { if (e.name === 'TimeoutError') return false; throw e; });
   const y1 = await rel();
   /* the focus was on its close button: it goes on to the next control, not to the page (screen readers lose their place) */
@@ -136,7 +150,9 @@ await go('feedback');
   if (!/rm=1/.test(Q)) ok('banner: the content below closes the gap smoothly — no step over 20 px a frame, no stop over 100 ms part way', moving > 0 && step <= 20 && still <= 100, JSON.stringify({ step: +step.toFixed(1), still: Math.round(still), frames: gone1 - moving }));
   ok('banner: a live danger banner is an alert; quiet ones have no role', (await d.locator('.sg-banner--danger').getAttribute('role')) === 'alert' && (await d.locator('.sg-banner--success').getAttribute('role')) === null);
 
-  const t = demo('tooltips'), bold = t.getByRole('button', { name: '굵게' });
+  const t = demo('tooltips'), bold = hook(t, 'button', 'bold'), italic = hook(t, 'button', 'italic');
+  /* whether this button's tooltip is up: its aria-describedby names a tooltip in the page */
+  const described = (b) => b.evaluate((e) => (e.getAttribute('aria-describedby') ?? '').split(/\s+/).some((id) => id && document.getElementById(id)?.getAttribute('role') === 'tooltip'));
   await bold.scrollIntoViewIfNeeded();
   await bold.hover(); await p.waitForTimeout(250);
   const early = await p.getByRole('tooltip').count();
@@ -153,8 +169,7 @@ await go('feedback');
     const id = await tip.getAttribute('id');
     /* the leave on this button, and the arrival where its tooltip is (a page-wide pointermove: it is timed even if
        the tooltip has closed by then) */
-    await p.evaluate(() => {
-      const b = [...document.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === '굵게' || x.textContent === '굵게');
+    await bold.evaluate((b) => {
       const r = document.querySelector('[role="tooltip"]').getBoundingClientRect();
       const at = window.__tipMove = { leave: 0, enter: 0 };
       b.addEventListener('pointerleave', () => { at.leave ||= performance.now(); }, { once: true });
@@ -173,13 +188,14 @@ await go('feedback');
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   ok('tooltip: Escape closes it', (await tip.count()) === 0);
   await bold.hover(); await p.waitForTimeout(700);
-  await t.getByRole('button', { name: '기울임' }).hover();
-  /* well before the 500 ms delay (the previous tooltip may still be fading out meanwhile, so look for this one) */
-  const warm = await p.getByRole('tooltip').filter({ hasText: '기울임' }).waitFor({ timeout: 300 }).then(() => true, () => false);
+  await italic.hover();
+  /* well before the 500 ms delay (the previous tooltip may still be fading out meanwhile, so look for this one: as
+     described() reads it) */
+  const warm = await p.waitForFunction((e) => (e.getAttribute('aria-describedby') ?? '').split(/\s+/).some((id) => id && document.getElementById(id)?.getAttribute('role') === 'tooltip'), await italic.elementHandle(), { timeout: 300 }).then(() => true, () => false);
   ok('tooltip: moving to a neighbour shows its tooltip at once (warm)', warm);
   await p.mouse.move(5, 500); await p.waitForTimeout(400);
   await t.locator('.term').focus(); await p.keyboard.press(TAB); await p.keyboard.press('Shift+' + TAB); await p.waitForTimeout(150);
-  ok('tooltip: keyboard focus shows it at once', (await p.getByRole('tooltip').textContent().catch(() => '')).includes('순매출') || (await p.getByRole('tooltip').count()) === 1);
+  ok('tooltip: keyboard focus shows it at once', await described(t.locator('.term')) && (await p.getByRole('tooltip').count()) === 1);
   await p.keyboard.press('Escape');
   /* Tab from one button to the next: the next tooltip takes over, and the one before goes at once (§5), as it does
      for the pointer. It used to fade out for 110 ms over the new one */
@@ -187,24 +203,28 @@ await go('feedback');
   await p.evaluate(() => { window.__tips = []; const t0 = performance.now(); const f = () => { window.__tips.push([...document.querySelectorAll('.sg-tooltip')].filter((x) => +getComputedStyle(x).opacity > 0.02).length); if (performance.now() - t0 < 250) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await p.keyboard.press(TAB); await p.waitForTimeout(400);
   const tips = await p.evaluate(() => window.__tips);
-  ok('tooltip: Tab to the next button — the tooltip before goes at once, the two never show together', tips.length > 5 && Math.max(...tips) === 1 && (await p.getByRole('tooltip').textContent()).includes('기울임'), JSON.stringify(tips));
+  ok('tooltip: Tab to the next button — the tooltip before goes at once, the two never show together', tips.length > 5 && Math.max(...tips) === 1 && (await p.getByRole('tooltip').count()) === 1 && await described(italic), JSON.stringify(tips));
   await p.keyboard.press('Escape');
 }
 
 /* ================================================================ selection: filter select */
 await go('selection');
 {
-  const f = demo('filter-select').getByRole('combobox', { name: /분류/ });
+  const f = hook(demo('filter-select'), 'combobox', 'category');
   await f.scrollIntoViewIfNeeded(); await f.click(); await p.waitForTimeout(400);
-  await p.getByRole('option', { name: '주방' }).click(); await p.waitForTimeout(350);
-  ok('filter select: reads "label value" and changes', (await f.textContent()).replace(/\s+/g, '') === '분류주방');
+  /* Kitchen: the pill then reads its own label, then that option's */
+  const label = await f.locator('.sg-select__prefix').textContent(), kitchen = (await options(f)).and(p.getByRole('option', { name: L('Kitchen', '주방'), exact: true })), value = await kitchen.textContent();
+  await kitchen.click(); await p.waitForTimeout(350);
+  ok('filter select: reads "label value" and changes', (await f.textContent()).replace(/\s+/g, '') === `${label}${value}`.replace(/\s+/g, ''), `${await f.textContent()} (${label} + ${value})`);
 }
 /* a value longer than the room left: it ends in an ellipsis inside the pill, the label and the chevron stay whole, and
    the open list, which has room for it, shows it in full (#119) */
 {
-  const d = demo('filter-select'), f = d.getByRole('combobox', { name: /정렬/ });
+  const d = demo('filter-select'), f = hook(d, 'combobox', 'sort');
   await f.click(); await p.waitForTimeout(400);
-  await p.getByRole('option', { name: '높은 가격순' }).click(); await p.waitForTimeout(350);
+  /* the longest value */
+  const highToLow = async () => (await options(f)).and(p.getByRole('option', { name: L('Price: high to low', '높은 가격순'), exact: true }));
+  await (await highToLow()).click(); await p.waitForTimeout(350);
   const parts = (e) => {
     const R = (x) => x.getBoundingClientRect(), s = e.querySelector('.sg-select__value > span'), pre = e.querySelector('.sg-select__prefix');
     return { pill: R(e), value: R(e.querySelector('.sg-select__value')), chev: R(e.querySelector('.sg-select__chevrons')), pre: R(pre),
@@ -228,7 +248,7 @@ await go('selection');
   ok('filter select: a pill whose value fits keeps its width', before.some((w) => w <= room) && after.every((w, i) => (before[i] <= room ? w === before[i] : w <= room + 0.5)),
     `${before} → ${after} in ${room.toFixed(1)}`);
   await f.click(); await p.waitForTimeout(400);
-  const whole = await p.getByRole('option', { name: '높은 가격순' }).locator('.sg-option__label').evaluate((e) => e.scrollWidth <= e.clientWidth);
+  const whole = await (await highToLow()).locator('.sg-option__label').evaluate((e) => e.scrollWidth <= e.clientWidth);
   ok('filter select: the open list shows the long value in full', whole);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   await d.evaluate((e) => { e.style.width = ''; });
@@ -253,17 +273,20 @@ await go('selection');
 /* ================================================================ display: accordion */
 await go('display');
 {
-  const d = demo('accordion'), acc = d.getByRole('button', { name: /교환과 반품/ });
-  /* Tab from a section's title: past a closed section's link to the next title, into an open one's link (#161) */
-  const tabFrom = async () => { await acc.focus(); await p.keyboard.press(TAB); return p.evaluate(() => document.activeElement?.textContent?.trim() ?? ''); };
+  /* the returns section (its content holds a link), followed by the gift wrapping one */
+  const d = demo('accordion'), returns = d.locator('[data-value="return"]'), acc = returns.getByRole('button');
+  /* Tab from a section's title: past a closed section's link to the next title, into an open one's link (#161).
+     Where the focus lands: the section it is in and what it is */
+  const tabFrom = async () => { await acc.focus(); await p.keyboard.press(TAB); return p.evaluate(() => { const a = document.activeElement; return `${a?.closest('[data-value]')?.getAttribute('data-value')}:${a?.tagName}:${a?.textContent?.trim()}`; }); };
   await acc.scrollIntoViewIfNeeded();
   const pastClosed = await tabFrom();
-  ok('accordion: Tab skips the link in a closed section', pastClosed.startsWith('선물 포장'), pastClosed);
+  ok('accordion: Tab skips the link in a closed section', pastClosed.startsWith('gift:BUTTON:'), pastClosed);
   await acc.click(); await p.waitForTimeout(600);
-  const region = d.getByRole('region', { name: /교환과 반품/ });
-  ok('accordion: opens its region', (await acc.getAttribute('aria-expanded')) === 'true' && (await region.boundingBox()).height > 10);
+  const region = returns.getByRole('region');
+  ok('accordion: opens its region', (await acc.getAttribute('aria-expanded')) === 'true' && (await region.boundingBox()).height > 10
+    && (await region.getAttribute('aria-labelledby')) === (await acc.getAttribute('id')));
   const intoOpen = await tabFrom();
-  ok('accordion: Tab reaches the link in an open section', intoOpen === '반품 안내 보기', intoOpen);
+  ok('accordion: Tab reaches the link in an open section', intoOpen.startsWith('return:A:'), intoOpen);
   /* the region folds on a spring, which a busy runner can stretch past a fixed wait: wait for it to be closed */
   const h = await region.elementHandle();
   await acc.click();
@@ -273,8 +296,8 @@ await go('display');
   ok('accordion: closes it again (the region folds to nothing and is inert)', closed && expanded === 'false',
     await h.evaluate((e, x) => `connected ${e.isConnected}, height ${e.getBoundingClientRect().height.toFixed(1)}, inert ${e.inert}, aria-expanded ${x}`, expanded));
   const pastClosedAgain = await tabFrom();
-  ok('accordion: closed again, Tab skips its link again', pastClosedAgain.startsWith('선물 포장'), pastClosedAgain);
-  const s = demo('accordion-single'), [a, c] = [s.getByRole('button', { name: /취소/ }), s.getByRole('button', { name: /영수증/ })];
+  ok('accordion: closed again, Tab skips its link again', pastClosedAgain.startsWith('gift:BUTTON:'), pastClosedAgain);
+  const s = demo('accordion-single'), [a, c] = ['a', 'b'].map((v) => s.locator(`[data-value="${v}"]`).getByRole('button'));
   await a.click(); await p.waitForTimeout(200); await c.click(); await p.waitForTimeout(200);
   ok('accordion (single): opening one closes the other', (await a.getAttribute('aria-expanded')) === 'false' && (await c.getAttribute('aria-expanded')) === 'true');
 }
@@ -283,9 +306,9 @@ await go('display');
 await go('table');
 {
   /* sort */
-  const grid = p.getByRole('grid', { name: '상품 목록', exact: true });
+  const grid = demo('table-basic').getByRole('grid');
   const before = await firstCells(grid);
-  const sb = grid.getByRole('button', { name: /^상품$/ });
+  const sb = sortButton(grid, 0);   /* the product names */
   await sb.click(); await p.waitForTimeout(150);
   const asc = await firstCells(grid);
   ok('table: clicking a header sorts ascending (aria-sort) and announces it', asc.every((n, i, a) => i === 0 || a[i - 1].localeCompare(n, undefined, { numeric: true, sensitivity: 'base' }) <= 0)
@@ -293,8 +316,9 @@ await go('table');
   await sb.click(); await sb.click(); await p.waitForTimeout(150);
   ok('table: the third click turns sorting off (original order)', JSON.stringify(await firstCells(grid)) === JSON.stringify(before));
   const cleared = await demo('table-basic').locator('[aria-live]').first().textContent();
-  ok('table: turning the sort off is announced too', cleared === '상품 정렬 해제', cleared);
-  const soldBtn = grid.getByRole('button', { name: /판매량/ });
+  /* the column's header, then the table's own word */
+  ok('table: turning the sort off is announced too', cleared === `${await sb.locator('.sg-table__title').textContent()} ${words().table.sortCleared}`, cleared);
+  const soldBtn = sortButton(grid, 4);   /* units sold */
   await soldBtn.click(); await p.waitForTimeout(150);
   ok('table: a "more is better" column sorts high → low first (firstSort)', (await soldBtn.evaluate((e) => e.closest('th').getAttribute('aria-sort'))) === 'descending');
   /* header text: every column on one line — inline-flex headers used to take their baseline from the sort icon */
@@ -311,11 +335,11 @@ await go('table');
   ok('table: the sort icon shows one chevron, pointing the sorted way', dir.sort === 'descending' ? on(dir.down) && off(dir.up) : on(dir.up) && off(dir.down), JSON.stringify(dir));
   const digits = await grid.evaluate((t) => { const s = document.createElement('span'); s.style.position = 'absolute'; t.querySelector('tbody td').appendChild(s); const w = (x) => { s.textContent = x; return s.getBoundingClientRect().width; }; const r = [w('1111'), w('8888')]; s.remove(); return r; });
   ok('table: numbers use tabular figures (every digit the same width)', Math.abs(digits[0] - digits[1]) < 0.1, digits.map((d) => d.toFixed(2)).join(' vs '));
-  await demo('table-basic').getByRole('radio', { name: '촘촘하게' }).click(); await p.waitForTimeout(200);
+  await demo('table-basic').getByRole('radio').nth(1).click(); await p.waitForTimeout(200);   /* compact */
   ok('table: density — compact rows are 36 px', Math.round((await bodyRows(grid).first().boundingBox()).height) === 36);
 
-  const cells = p.getByRole('grid', { name: '판매량과 재고 상태', exact: true });
-  const days = cells.getByRole('button', { name: /소진 예상/ });
+  const cells = demo('table-cells').getByRole('grid');
+  const days = sortButton(cells, 2);   /* runs out in (days) */
   /* what the cell shows (an empty one's dash; its "없음" is for screen readers) */
   const col = async () => bodyRows(cells).evaluateAll((trs) => trs.map((tr) => { const td = tr.querySelectorAll('td')[1]; return (td?.querySelector('.sg-table__none [aria-hidden]') ?? td)?.textContent.trim(); }));
   await days.click(); await p.waitForTimeout(150);
@@ -330,7 +354,7 @@ await go('table');
 
   /* (#128) growing and wrapping columns: the value columns share the room the field column leaves; long values wrap
      and the row grows by whole lines, its first line where a one-line row has it */
-  const cmp = p.getByRole('grid', { name: '요청 A와 B 비교', exact: true });
+  const cmp = demo('table-compare').getByRole('grid');
   await cmp.scrollIntoViewIfNeeded();
   const geo = await cmp.evaluate((t) => {
     const box = t.closest('.sg-table'), w = [...t.querySelectorAll('thead th')].map((x) => x.getBoundingClientRect().width);
@@ -353,12 +377,13 @@ await go('table');
     geo.h[0] === 44 && geo.h.every((x) => (x - 44) % 20 === 0) && geo.h.some((x) => x > 44) && geo.line.every((y) => y < 1.5), JSON.stringify(geo.h) + ' ' + JSON.stringify(geo.line.map((y) => +y.toFixed(1))));
 
   /* selection */
-  const sg = p.getByRole('grid', { name: '선택할 수 있는 상품 목록', exact: true });
+  const sg = demo('table-select').getByRole('grid');
   const boxes = sg.locator('tbody:last-of-type input[type=checkbox]');
   await sg.scrollIntoViewIfNeeded();
   await boxes.nth(0).click(); await boxes.nth(3).click({ modifiers: ['Shift'] }); await p.waitForTimeout(150);
-  const head = sg.getByRole('checkbox', { name: '모든 행 선택' });
-  ok('table: Shift-click selects a range; the header box goes mixed; the bar counts them', (await sg.locator('tbody:last-of-type tr[aria-selected=true]').count()) === 4 && await head.evaluate((e) => e.indeterminate) && (await demo('table-select').getByText('4개 선택됨').count()) === 1);
+  const head = sg.locator('thead').getByRole('checkbox');
+  const bar = await demo('table-select').locator('.table-bar > :first-child').textContent();
+  ok('table: Shift-click selects a range; the header box goes mixed; the bar counts them', (await sg.locator('tbody:last-of-type tr[aria-selected=true]').count()) === 4 && await head.evaluate((e) => e.indeterminate) && /(^|\D)4(\D|$)/.test(bar), bar);
   await head.click(); await p.waitForTimeout(100);
   ok('table: the header box selects every row', (await sg.locator('tbody:last-of-type tr[aria-selected=true]').count()) === 8);
   await head.click(); await p.waitForTimeout(100);
@@ -384,8 +409,8 @@ await go('table');
   /* the text has the data (numbers bare), the cells their formatted look: compare the name and the category, and that
      the price and the stock are the numbers the cells show */
   const sameRows = (got, exp) => got.length === exp.length && got.every((r, i) => r[0] === exp[i][0] && r[1] === exp[i][1] && exp[i][2].replace(/\D/g, '') === r[2] && exp[i][3].replace(/\D/g, '') === r[3] && r.length === 4);
-  ok('table: Ctrl/Cmd+C copies the chosen rows, in order, tab-separated, and says so', !!c1?.done && sameRows(rowsOf(c1.text), chosenRows) && said1 === '행 2개를 복사했습니다', JSON.stringify({ c1, chosenRows, said1 }));
-  await demo('table-select').getByRole('button', { name: '선택 해제' }).click();
+  ok('table: Ctrl/Cmd+C copies the chosen rows, in order, tab-separated, and says so', !!c1?.done && sameRows(rowsOf(c1.text), chosenRows) && said1 === words().table.copied(2), JSON.stringify({ c1, chosenRows, said1 }));
+  await hook(demo('table-select'), 'button', 'clear-selection').click();
   await sg.locator('tbody:last-of-type tr').nth(5).locator('th').click();
   await p.keyboard.press('ControlOrMeta+c'); await p.waitForTimeout(150);
   const c2 = await p.evaluate(() => window.__copies.at(-1));
@@ -393,11 +418,11 @@ await go('table');
   ok('table: with none chosen, the focused row', !!c2?.done && sameRows(rowsOf(c2.text), focused) && (await sg.locator('tbody:last-of-type tr[aria-selected=true]').count()) === 0, JSON.stringify({ c2, focused }));
 
   /* keyboard grid (groups, pinned rows, sticky column) */
-  const gg = p.getByRole('grid', { name: '상품 판매와 재고', exact: true });
+  const gg = demo('table-groups').getByRole('grid');
   await demo('table-groups').locator('.sg-colchooser__button').focus();   /* the column chooser, at the toolbar's end, comes just before the grid */
   await p.keyboard.press(TAB);
   const a0 = await active();
-  ok('table: one Tab stop leads into the grid', a0.grid === '상품 판매와 재고' && a0.r !== null, JSON.stringify(a0));
+  ok('table: one Tab stop leads into the grid', a0.grid === (await gg.getAttribute('aria-label')) && a0.r !== null, JSON.stringify(a0));
   await p.keyboard.press('ArrowDown'); const a1 = await active();
   await p.keyboard.press('ArrowRight'); const a2 = await active();
   ok('table: arrows move between cells', a1.r === a0.r + 1 && a1.c === a0.c && a2.c === a1.c + 1, `${JSON.stringify(a0)} → ${JSON.stringify(a1)} → ${JSON.stringify(a2)}`);
@@ -427,27 +452,32 @@ await go('table');
     }
     return { ends: g.map((x, i) => (i < g.length - 1 && x !== g[i + 1] ? i : -1)).filter((i) => i >= 0) };
   });
-  const lineSwitch = demo('table-groups').getByRole('radiogroup', { name: '세로줄' });
+  /* the column lines switch: none, between groups, every column */
+  const lineSwitch = demo('table-groups').getByRole('radiogroup'), lineRadio = (i) => lineSwitch.getByRole('radio').nth(i);
   const gl = await lineCols(), ge = await groupEnds();
-  /* default 'groups' in the demo: the frozen name column (0), the column before 판매, and each group's end but the last */
+  /* default 'groups' in the demo: the frozen name column (0), the column before the sales group, and each group's end
+     but the last */
   const want = [...new Set([0, ...ge.ends])].sort((x, y) => x - y);
   ok('table lines: \'groups\' draws a line at the frozen seam and wherever the header group changes', JSON.stringify(gl) === JSON.stringify(want), `${JSON.stringify(gl)} vs ${JSON.stringify(want)}`);
-  await lineSwitch.getByRole('radio', { name: '모든 열' }).click(); await p.waitForTimeout(150);
+  await lineRadio(2).click(); await p.waitForTimeout(150);
   const all = await lineCols(), nCols = await gg.evaluate((t) => t.querySelectorAll('thead tr:last-child th').length + t.querySelectorAll('thead tr:first-child th[rowspan]').length);
   ok('table lines: \'all\' draws one between every pair of columns (not after the last)', all.length === nCols - 1, `${all.length} lines, ${nCols} columns`);
   const labelWhole = await gg.evaluate((t) => [...t.querySelectorAll('thead tr:first-child .sg-table__group')].every((th) => th.classList.contains('sg-table__vline') || th === t.querySelector('thead tr:first-child th:last-child')));
   ok('table lines: …and a group label keeps one line at its end, none through it', labelWhole);
-  await lineSwitch.getByRole('radio', { name: '세로줄 없음' }).click(); await p.waitForTimeout(150);
+  await lineRadio(0).click(); await p.waitForTimeout(150);
   ok('table lines: \'none\' keeps only the frozen seam', JSON.stringify(await lineCols()) === '[0]', JSON.stringify(await lineCols()));
-  await lineSwitch.getByRole('radio', { name: '그룹 사이' }).click(); await p.waitForTimeout(150);
-  /* hide the stock group's last column: the line moves to the column that now ends the group */
-  await demo('table-groups').getByRole('button', { name: /^열/ }).click(); await p.waitForTimeout(400);
-  await p.getByRole('checkbox', { name: '소진 예상', exact: true }).click(); await p.waitForTimeout(150);
+  await lineRadio(1).click(); await p.waitForTimeout(150);
+  /* hide the stock group's last column (days until it runs out): the line moves to the column that now ends the
+     group, stock. The columns by their headers as the demo names them (a column carries no key in the page) */
+  const chooser = demo('table-groups').locator('.sg-colchooser__button');
+  const runsOut = () => p.locator('.sg-colchooser').getByRole('checkbox', { name: L('Runs out in', '소진 예상'), exact: true });
+  await chooser.click(); await p.waitForTimeout(400);
+  await runsOut().click(); await p.waitForTimeout(150);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-  const stockEnd = await gg.evaluate((t) => +[...t.querySelectorAll('thead tr:last-child th')].find((th) => th.textContent.includes('재고')).dataset.c);
+  const stockEnd = await gg.evaluate((t, name) => +([...t.querySelectorAll('thead th[data-c]')].find((th) => th.querySelector('.sg-table__title')?.textContent === name)?.dataset.c ?? -1), L('In stock', '재고'));
   ok('table lines: hiding the column at a group\'s end moves the line with the group', (await lineCols()).includes(stockEnd), `${JSON.stringify(await lineCols())}, stock at ${stockEnd}`);
-  await demo('table-groups').getByRole('button', { name: /^열/ }).click(); await p.waitForTimeout(400);
-  await p.getByRole('checkbox', { name: '소진 예상', exact: true }).click(); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await chooser.click(); await p.waitForTimeout(400);
+  await runsOut().click(); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   const gbox = demo('table-groups').locator('.sg-table');
   await gbox.evaluate((e) => { e.scrollTop = 200; e.scrollLeft = 400; }); await p.waitForTimeout(200);
   const g = await gbox.evaluate((e) => {
@@ -469,31 +499,32 @@ await go('table');
   /* states */
   const st = demo('table-states');
   await st.scrollIntoViewIfNeeded();
-  await st.getByRole('button', { name: '다시 불러오기' }).click(); await p.waitForTimeout(100);
+  await hook(st, 'button', 'reload').click(); await p.waitForTimeout(100);
   ok('table: reloading dims the rows under a progress line', (await st.locator('.sg-table--loading').count()) === 1 && (await st.locator('.sg-table__busy').count()) === 1);
   /* the line is really painted: on the header's bottom edge, above it (it used to be clipped / hidden behind the header) */
   const busyLine = await st.evaluate((d) => { const s = d.querySelector('.sg-table__busy span').getBoundingClientRect(), h = d.querySelector('thead').getBoundingClientRect(); const hit = document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2); return { onEdge: Math.abs(s.bottom - h.bottom) < 1, h: s.height, top: !!hit?.closest('.sg-table__busy') }; });
   ok('table: the progress line is visible on the header\'s bottom edge', busyLine.onEdge && busyLine.h >= 2 && busyLine.top, JSON.stringify(busyLine));
   await p.waitForTimeout(1700);
-  await st.getByRole('switch', { name: '빈 결과 보기' }).click(); await p.waitForTimeout(200);
-  ok('table: no rows shows the empty state', (await st.getByText('조건에 맞는 상품이 없어요').count()) === 1);
-  await st.getByRole('button', { name: '필터 초기화' }).click(); await p.waitForTimeout(200);
+  await st.getByRole('switch').click(); await p.waitForTimeout(200);
+  ok('table: no rows shows the empty state', (await st.locator('.sg-empty').count()) === 1);
+  await st.locator('.sg-empty').getByRole('button').click(); await p.waitForTimeout(200);
   ok('table: its action brings the rows back', (await bodyRows(st.getByRole('grid')).count()) === 5);
 
   /* server mode */
-  const sv = demo('table-server'), srv = sv.getByRole('grid');
+  const sv = demo('table-server'), srv = sv.getByRole('grid'), svPager = sv.getByRole('navigation');
   await sv.scrollIntoViewIfNeeded(); await p.waitForTimeout(700);
   ok('server table: 20 rows; aria-rowcount tells the real total', (await srv.locator('tbody tr').count()) === 20 && (await srv.getAttribute('aria-rowcount')) === '5001');
-  await sv.getByRole('button', { name: PAGER.name(2) }).click(); await p.waitForTimeout(80);
+  await svPager.getByRole('button', { name: PAGER.name(2), exact: true }).click(); await p.waitForTimeout(80);
   const dim = await sv.locator('.sg-table--loading').count(), line = await sv.locator('.sg-table__busy').count();
   await p.waitForTimeout(600);
-  ok('pagination + server: page 2 — the rows dim under a progress line, then the next 20', dim === 1 && line === 1 && (await sv.getByRole('button', { name: PAGER.name(2) }).getAttribute('aria-current')) === 'page' && (await sv.getByText('5,000건 중 21–40').count()) === 1);
-  await srv.getByRole('button', { name: /금액/ }).click(); await p.waitForTimeout(700);
+  const range = await sv.locator('.table-pager > :first-child').textContent();
+  ok('pagination + server: page 2 — the rows dim under a progress line, then the next 20', dim === 1 && line === 1 && (await svPager.getByRole('button', { name: PAGER.name(2), exact: true }).getAttribute('aria-current')) === 'page' && range === L('21–40 of 5,000', '5,000건 중 21–40'), range);
+  await sortButton(srv, 4).click(); await p.waitForTimeout(700);   /* the amount */
   const amounts = await srv.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => +tr.querySelectorAll('td')[3].textContent.replace(/[₩,]/g, '')));
-  const arrowX = async () => (await sv.getByRole('button', { name: '이전 페이지' }).boundingBox()).x;
+  const arrowX = async () => (await svPager.getByRole('button', { name: PAGER.previous, exact: true }).boundingBox()).x;
   const xs = [await arrowX()];
-  for (const n of [3, 4, 5]) { await sv.getByRole('button', { name: PAGER.name(n), exact: true }).click(); await p.waitForTimeout(650); xs.push(await arrowX()); }
-  await sv.getByRole('button', { name: PAGER.name(250) }).click(); await p.waitForTimeout(650); xs.push(await arrowX());
+  for (const n of [3, 4, 5]) { await svPager.getByRole('button', { name: PAGER.name(n), exact: true }).click(); await p.waitForTimeout(650); xs.push(await arrowX()); }
+  await svPager.getByRole('button', { name: PAGER.name(250), exact: true }).click(); await p.waitForTimeout(650); xs.push(await arrowX());
   ok('pagination: the arrows stay put while the window of pages moves (every slot the same width)', Math.max(...xs) - Math.min(...xs) < 0.5, xs.map((x) => x.toFixed(1)).join(' '));
   /* a count of three digits or more widens every slot: the row turns compact before it spills out of its box, at
      every width (it used to switch at 400 px whatever the count, so 250 pages overflowed by 35 px just above it).
@@ -515,8 +546,8 @@ await go('table');
     return out;
   });
   ok('pagination: with three to five digits the pages show only where they fit (no spill past the box)', spill[0].attr === '3' && spill.every((x) => x.from !== null && x.spill <= 0.5), JSON.stringify(spill));
-  await sv.getByRole('button', { name: PAGER.name(1), exact: true }).click(); await p.waitForTimeout(650);
-  ok('server table: sorting goes to the "server" (back to page 1, highest first)', amounts.every((v, i) => i === 0 || amounts[i - 1] >= v) && (await sv.getByRole('button', { name: PAGER.name(1) }).getAttribute('aria-current')) === 'page', amounts.slice(0, 4).join(','));
+  await svPager.getByRole('button', { name: PAGER.name(1), exact: true }).click(); await p.waitForTimeout(650);
+  ok('server table: sorting goes to the "server" (back to page 1, highest first)', amounts.every((v, i) => i === 0 || amounts[i - 1] >= v) && (await svPager.getByRole('button', { name: PAGER.name(1), exact: true }).getAttribute('aria-current')) === 'page', amounts.slice(0, 4).join(','));
 
   /* 5,000 rows */
   const vd = demo('table-virtual'), big = vd.getByRole('grid'), vbox = vd.locator('.sg-table');
@@ -549,7 +580,7 @@ await go('charts');
   const s = demo('stats');
   const statH = () => s.locator('.sg-stat').evaluateAll((ss) => ss.map((e) => e.getBoundingClientRect().height));
   const restH = await statH();
-  await s.getByRole('button', { name: '다시 불러오기' }).click(); await p.waitForTimeout(100);
+  await s.getByRole('button').click(); await p.waitForTimeout(100);   /* reload, the demo's one button */
   const busy = await s.locator('.sg-stat[aria-busy=true]').count();
   const loadH = await statH();
   ok('stat: loading keeps each card\'s height (nothing below moves)', loadH.every((h, i) => Math.abs(h - restH[i]) < 0.5), `${restH.join(',')} → ${loadH.join(',')}`);
@@ -572,10 +603,11 @@ await go('charts');
   await plot.focus(); await p.keyboard.press('End'); await p.waitForTimeout(100);
   const said = await l.locator('[aria-live]').first().textContent();
   ok('line chart: focusable; End moves to the last point and announces it', said.startsWith('11/18') && said.includes('방문'), said);
-  const key = l.getByRole('button', { name: '재방문' });
+  /* the legend's keys, in the series' order: visits, return visits */
+  const key = l.locator('.sg-chart__key').nth(1);
   await key.click(); await p.waitForTimeout(500);
   ok('line chart: a legend key hides its series (aria-pressed false)', (await key.getAttribute('aria-pressed')) === 'false' && (await l.locator('.sg-chart__line').count()) === 1);
-  const other = l.getByRole('button', { name: '방문', exact: true });
+  const other = l.locator('.sg-chart__key').nth(0);
   await other.click(); await p.waitForTimeout(200);
   ok('line chart: the last visible series cannot be hidden', (await other.getAttribute('aria-pressed')) === 'true');
   await key.click();
@@ -667,12 +699,12 @@ await go('charts');
     ok('bar chart, stacked: the tooltip lists the series from the top of the bar down', order.tip.length === 3 && order.tip.join() === order.drawn.join(), JSON.stringify(order));
     await p.mouse.move(2, 2);
   }
-  await bar.getByRole('radio', { name: '묶음' }).click(); await p.waitForTimeout(700);
+  await bar.getByRole('radio').nth(0).click(); await p.waitForTimeout(700);   /* back to grouped */
 
   /* values below zero (#156). Each bar as drawn: the end on the zero line (where its path starts), its far end, its
      radius and which end is round (the arcs' sweep: 1 rounds the top, 0 the bottom), and the zero line */
   const signed = demo('bar-signed');
-  /* the pointer parked first: left on the 묶음 option above, the scroll can bring a bar of this chart under it, and a
+  /* the pointer parked first: left on the grouped option above, the scroll can bring a bar of this chart under it, and a
      pointermove there (WebKit on macOS sends one) makes that bar the active one, so the keys would go on from it */
   await p.mouse.move(2, 2);
   await signed.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
@@ -697,17 +729,17 @@ await go('charts');
   ok('bar chart below zero: the keyboard readout gives the sign', (await signed.locator('[aria-live]').textContent()).includes('-140'), await signed.locator('[aria-live]').textContent());
   await p.keyboard.press('Escape'); await signed.locator('.sg-chart__plot').blur();
   /* a change, frame by frame as painted (as the grouped → stacked check above reads it) */
-  const film = (name) => signed.evaluate(async (el, [name, f]) => {
+  const film = ([control, nth]) => signed.evaluate(async (el, [control, nth, f]) => {
     const read = (0, eval)(f);
     const box = document.createElement('div'); box.style.cssText = 'position: fixed; left: 0; top: 0; height: 1px; opacity: 0; pointer-events: none';
     document.body.append(box);
     const out = [read(el)]; let ts = 0, w = 1;
     const ro = new ResizeObserver(() => { if (ts) out.push(read(el)); }); ro.observe(box);
-    [...el.querySelectorAll('[role=radio]')].find((r) => r.textContent.trim() === name).click();
+    el.querySelectorAll(`[role=radiogroup][data-case="${control}"] [role=radio]`)[nth].click();
     for (let i = 0; i < 70; i++) { ts = await new Promise(requestAnimationFrame); box.style.width = `${(w = 3 - w)}px`; }
     await new Promise(requestAnimationFrame); ro.disconnect(); box.remove();
     return out;
-  }, [name, DRAWN]);
+  }, [control, nth, DRAWN]);
   /* what every frame must hold: no bar rounder than it is tall, none on the wrong side of the zero line, and (for a
      change of data in a stack) no piece drawn over another; how many frames it moves in; and the largest step of a
      visible far end or of the zero line as a share of its whole path, against the morph's spring in three of loop()'s
@@ -744,10 +776,11 @@ await go('charts');
     for (const [k, path] of paths) if (path > 2) share = Math.max(share, steps.get(k) / path);
     return { moved, round, side, over: +over.toFixed(1), flip, share: +share.toFixed(2) };
   };
-  /* each move with whether bars change sides in it (month → year: four grouped bars do; year → month, stacked: five pieces) */
-  const moves = [['전년 같은 달', false, true, 'grouped, a change of data: bars cross zero and the zero line moves'], ['누적', false, false, 'grouped → stacked'], ['전월', true, true, 'stacked, a change of data: pieces change stacks']];
-  for (const [name, stack, flips, what] of moves) {
-    const j = judge(await film(name), stack);
+  /* each move, the option pressed (the comparison: month before, year before; the layout: grouped, stacked), with
+     whether bars change sides in it (month → year: four grouped bars do; year → month, stacked: five pieces) */
+  const moves = [[['compare', 1], false, true, 'grouped, a change of data: bars cross zero and the zero line moves'], [['layout', 1], false, false, 'grouped → stacked'], [['compare', 0], true, true, 'stacked, a change of data: pieces change stacks']];
+  for (const [option, stack, flips, what] of moves) {
+    const j = judge(await film(option), stack);
     if (/rm=1/.test(Q)) ok(`bar chart below zero (reduced motion): ${what}, at once`, j.moved <= 1 && j.round === 0 && j.side === 0, JSON.stringify(j));
     else ok(`bar chart below zero: ${what}, over many frames; never rounder than tall, never across the zero line${stack ? ', no piece over another' : ''}`,
       j.moved >= 8 && j.round === 0 && j.side === 0 && j.over === 0 && (j.flip > 0) === flips && (stack || j.share < most), `${JSON.stringify(j)}${stack ? '' : ` (limit ${most.toFixed(2)})`}`);
@@ -765,7 +798,7 @@ await go('charts');
   }, DRAWN);
   ok('bar chart below zero, stacked: two stacks meet on the zero line, 2 px seams within each, each rounded at its far end',
     stacks.every((c) => c.feet.every((d) => Math.abs(d) < 0.01) && c.seams.every((g) => Math.abs(g - 2) < 0.01) && c.outer.every((r) => r > 3)), JSON.stringify(stacks));
-  await signed.getByRole('radio', { name: '묶음' }).click(); await p.waitForTimeout(700);
+  await hook(signed, 'radiogroup', 'layout').getByRole('radio').nth(0).click(); await p.waitForTimeout(700);   /* grouped */
   /* every value below zero: the zero line runs along the top of the plot and every bar hangs from it */
   const neg = demo('bar-negative'); await neg.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
   const all = await neg.evaluate((el, f) => (0, eval)(f)(el), DRAWN);
@@ -800,7 +833,9 @@ await go('charts');
 
   const ring = demo('donut').locator('.sg-donut__ring');
   await ring.focus(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150);
-  ok('donut: arrow keys pick a slice; the centre and the announcement say its share', (await demo('donut').locator('.sg-donut__label').textContent()) === '의류' && (await demo('donut').locator('[aria-live]').textContent()).includes('의류'));
+  /* the first slice, named as its legend names it */
+  const firstSlice = await demo('donut').locator('.sg-donut__name').first().textContent();
+  ok('donut: arrow keys pick a slice; the centre and the announcement say its share', (await demo('donut').locator('.sg-donut__label').textContent()) === firstSlice && (await demo('donut').locator('[aria-live]').textContent()).includes(firstSlice), firstSlice);
   await ring.blur();
 
   /* a mouse resting on a slice — at its middle and right at its inner edge, where the lift moves the slice away from
@@ -834,27 +869,32 @@ await go('dashboard');
   const d = demo('dashboard');
   /* controls side by side are one height: the period switch and the download button (default size), the order filters */
   const hOf = (loc) => loc.evaluate((e) => e.getBoundingClientRect().height);
-  const head = [await hOf(d.getByRole('radiogroup', { name: '기간' })), await hOf(d.getByRole('button', { name: '내려받기' }))];
+  const period = hook(d, 'radiogroup', 'period');
+  const head = [await hOf(period), await hOf(hook(d, 'button', 'download'))];
   ok('dashboard: the period switch and the download button are the same height (40)', head.every((h) => Math.abs(h - 40) < 0.5), JSON.stringify(head));
   const before = await d.locator('.sg-stat__value').first().textContent();
-  await d.getByRole('radio', { name: '30일' }).click(); await p.waitForTimeout(100);
+  await period.getByRole('radio').nth(1).click(); await p.waitForTimeout(100);   /* 30 days */
   const busy = await d.locator('.sg-stat[aria-busy=true]').count();
   await p.waitForTimeout(1000);
   ok('dashboard: the period switch reloads the stats (skeletons, then the 30-day numbers)', busy === 4 && (await d.locator('.sg-stat[aria-busy=true]').count()) === 0 && (await d.locator('.sg-stat__value').first().textContent()) !== before);
   ok('dashboard: …and redraws the chart with 30 days', (await d.locator('.sg-chart').first().locator('table tbody tr').count()) === 30);
-  await d.getByRole('radio', { name: '주문', exact: true }).click(); await p.waitForTimeout(600);
+  await hook(d, 'radiogroup', 'metric').getByRole('radio').nth(1).click(); await p.waitForTimeout(600);   /* orders */
   ok('dashboard: the card\'s segmented control swaps the chart (one series)', (await d.locator('.sg-chart').first().locator('.sg-chart__line').count()) === 1 && (await d.getByRole('heading', { name: '일별 주문' }).count()) === 1);
 
-  await d.getByRole('button', { name: '상품 보기' }).click(); await p.waitForTimeout(700);
-  const lowChip = d.getByRole('button', { name: '재고 부족만' });
-  ok('dashboard: the banner\'s action opens the products tab filtered to low stock', (await d.getByRole('tab', { name: '상품' }).getAttribute('aria-selected')) === 'true' && (await lowChip.getAttribute('aria-pressed')) === 'true'
-    && (await d.getByRole('grid', { name: '상품', exact: true }).locator('tbody:last-of-type tr').evaluateAll((trs) => trs.every((tr) => tr.textContent.includes('재고 부족')))));
+  /* the tabs: overview, orders, products */
+  const tab = (i) => d.getByRole('tab').nth(i);
+  const pg = d.locator('[data-case="products"]').getByRole('grid');
+  await hook(d, 'button', 'view-low-stock').click(); await p.waitForTimeout(700);
+  const lowChip = hook(d, 'button', 'low-stock-only');
+  /* every row low on stock: its status tag the danger one */
+  ok('dashboard: the banner\'s action opens the products tab filtered to low stock', (await tab(2).getAttribute('aria-selected')) === 'true' && (await lowChip.getAttribute('aria-pressed')) === 'true'
+    && (await pg.locator('tbody:last-of-type tr').evaluateAll((trs) => trs.every((tr) => tr.querySelector('.sg-tag[data-tone="danger"]')))));
   await lowChip.click(); await p.waitForTimeout(200);
-  await d.getByRole('button', { name: '문구' }).click(); await p.waitForTimeout(200);
-  const cats = await d.getByRole('grid', { name: '상품', exact: true }).locator('tbody:last-of-type tr').evaluateAll((trs) => trs.map((tr) => tr.querySelectorAll('td')[0].textContent));
-  ok('dashboard: a category chip filters the table', cats.length === 4 && cats.every((c) => c === '문구'), cats.join(','));
+  const paper = hook(d, 'button', 'paper'), paperName = (await paper.textContent()).trim();
+  await paper.click(); await p.waitForTimeout(200);
+  const cats = await pg.locator('tbody:last-of-type tr').evaluateAll((trs) => trs.map((tr) => tr.querySelectorAll('td')[0].textContent));
+  ok('dashboard: a category chip filters the table', cats.length === 4 && cats.every((c) => c === paperName), `${cats.join(',')} (${paperName})`);
   /* the name cell holds one button: the grid hands focus to it, Enter opens the product sheet */
-  const pg = d.getByRole('grid', { name: '상품', exact: true });
   await pg.locator('tbody:last-of-type tr').first().locator('td').first().click();
   await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(50);
   const a = await active();
@@ -862,35 +902,41 @@ await go('dashboard');
   const product = (await p.evaluate(() => document.activeElement?.textContent?.trim())) ?? '';
   await p.keyboard.press('Enter'); await p.waitForTimeout(700);
   const sheet = p.getByRole('dialog');
-  ok('dashboard: the product sheet opens, titled with the product, with its details', (await sheet.count()) === 1 && (await p.getByRole('dialog', { name: product }).count()) === 1 && (await sheet.locator('.sg-sparkline').count()) === 1 && (await sheet.getByRole('button', { name: /배송/ }).count()) === 1);
+  ok('dashboard: the product sheet opens, titled with the product, with its details', (await sheet.count()) === 1 && (await p.getByRole('dialog', { name: product }).count()) === 1 && (await sheet.locator('.sg-sparkline').count()) === 1 && (await sheet.locator('[data-value="ship"]').getByRole('button').count()) === 1);
   await p.keyboard.press('Escape'); await p.waitForTimeout(700);
   ok('dashboard: Escape closes it and focus returns to the product', (await sheet.count()) === 0 && (await p.evaluate(() => document.activeElement?.className)) === 'dash__link');
 
-  await d.getByRole('tab', { name: /주문/ }).click(); await p.waitForTimeout(500);
-  const og = d.getByRole('grid', { name: '주문', exact: true });
-  const fh = await d.getByRole('group', { name: '주문 필터' }).evaluate((g) => [...g.querySelectorAll('.sg-search, .sg-select')].map((e) => e.getBoundingClientRect().height));
+  await tab(1).click(); await p.waitForTimeout(500);
+  const og = d.locator('[data-case="orders"]').getByRole('grid');
+  const fh = await hook(d, 'group', 'order-filters').evaluate((g) => [...g.querySelectorAll('.sg-search, .sg-select')].map((e) => e.getBoundingClientRect().height));
   ok('dashboard: the order filters are one height (the filter bar\'s 32)', fh.length === 3 && fh.every((h) => Math.abs(h - 32) < 0.5), JSON.stringify(fh));
   ok('dashboard: the orders tab shows the first 15 of 5,000', (await og.locator('tbody tr').count()) === 15 && (await og.getAttribute('aria-rowcount')) === '5001');
   const boxes = og.locator('tbody input[type=checkbox]');
   await boxes.nth(0).click(); await boxes.nth(1).click(); await p.waitForTimeout(150);
-  ok('dashboard: selecting rows brings up the bulk action', (await d.getByText('2건 선택').count()) === 1 && (await d.getByRole('button', { name: '배송 준비' }).count()) === 1);
-  await d.getByRole('button', { name: '선택 해제' }).click(); await p.waitForTimeout(100);
-  const status = d.getByRole('combobox', { name: /상태/ });
-  await status.click(); await p.waitForTimeout(400); await p.getByRole('option', { name: '환불' }).click(); await p.waitForTimeout(300);
+  const bulk = d.locator('.dash__bulk'), counted = bulk.locator(':scope > :first-child');
+  ok('dashboard: selecting rows brings up the bulk action', /(^|\D)2(\D|$)/.test(await counted.textContent().catch(() => '')) && (await hook(bulk, 'button', 'ready-to-ship').count()) === 1, await counted.textContent().catch(() => 'no bulk bar'));
+  await hook(d, 'button', 'clear-selection').click(); await p.waitForTimeout(100);
+  const status = hook(d, 'combobox', 'status'), statusAll = await status.textContent();
+  /* refunded, by the name the demo gives it (an option carries no value in the page) */
+  await status.click(); await p.waitForTimeout(400);
+  const refundedName = L('Refunded', '환불');
+  await (await options(status)).and(p.getByRole('option', { name: refundedName, exact: true })).click(); await p.waitForTimeout(300);
   const st = await og.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => tr.querySelector('.sg-tag')?.textContent));
-  ok('dashboard: the status filter narrows the orders', st.length > 0 && st.every((s) => s === '환불'), `${st.length} rows`);
-  await d.getByRole('searchbox', { name: '주문 찾기' }).or(d.getByRole('textbox', { name: '주문 찾기' })).first().fill('없는주문'); await p.waitForTimeout(300);
-  ok('dashboard: no match shows the empty state, with a way out', (await d.getByText('조건에 맞는 주문이 없어요').count()) === 1);
-  await d.locator('.sg-empty').getByRole('button', { name: '필터 초기화' }).click(); await p.waitForTimeout(300);
-  ok('dashboard: …which clears every filter', (await og.locator('tbody tr').count()) === 15 && (await status.textContent()).includes('전체'));
+  ok('dashboard: the status filter narrows the orders', st.length > 0 && st.every((s) => s === refundedName), `${st.length} rows (${refundedName})`);
+  /* a query no order matches, in either language */
+  await hook(d, 'searchbox', 'order-search').fill('없는주문'); await p.waitForTimeout(300);
+  const empty = d.locator('[data-case="orders"] .sg-empty');
+  ok('dashboard: no match shows the empty state, with a way out', (await empty.count()) === 1);
+  await empty.getByRole('button').click(); await p.waitForTimeout(300);
+  ok('dashboard: …which clears every filter', (await og.locator('tbody tr').count()) === 15 && (await status.textContent()) === statusAll, `${await status.textContent()} (was ${statusAll})`);
 
   const axe = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
   const found = [];
-  for (const tab of ['개요', '주문', '상품']) {
-    await d.getByRole('tab', { name: new RegExp(tab) }).click(); await p.waitForTimeout(1200);
+  for (const [i, name] of ['overview', 'orders', 'products'].entries()) {
+    await tab(i).click(); await p.waitForTimeout(1200);
     await p.addScriptTag({ content: axe });
     const v = await p.evaluate(async () => (await window.axe.run(document.querySelector('[data-demo=dashboard]'), { resultTypes: ['violations'] })).violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.id} ×${x.nodes.length}: ${x.nodes[0]?.target}`));
-    found.push(...v.map((x) => `${tab}: ${x}`));
+    found.push(...v.map((x) => `${name}: ${x}`));
   }
   ok('axe: every dashboard tab — no serious or critical violations', found.length === 0, found.join(' | '));
 }
@@ -908,11 +954,11 @@ await go('dashboard');
   const d = m.locator('[data-demo=donut]'); await d.scrollIntoViewIfNeeded(); await m.waitForTimeout(900);
   const slice = (i) => d.locator('.sg-donut__slice').nth(i), center = () => d.locator('.sg-donut__label').textContent();
   const tapSlice = async (i) => { const pt = await slice(i).evaluate((e) => { const r = e.getBoundingClientRect(); let best = null; for (let y = r.top + 2; y < r.bottom - 2; y += 3) for (let x = r.left + 2; x < r.right - 2; x += 3) if (document.elementFromPoint(x, y) === e) { const dd = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2); if (!best || dd < best.d) best = { x, y, d: dd }; } return best; }); await m.touchscreen.tap(pt.x, pt.y); await m.waitForTimeout(350); };
-  const rest = await center();
+  const rest = await center(), names = await d.locator('.sg-donut__name').allTextContents();
   await tapSlice(1); const c1 = await center();
   await tapSlice(3); const c2 = await center();
   await tapSlice(3); const c3 = await center();
-  ok('donut (touch): a tap selects a slice and it stays after the finger lifts; another tap moves it; the same tap clears it', c1 === '생활' && c2 === '문구' && c3 === rest, `${c1} → ${c2} → ${c3}`);
+  ok('donut (touch): a tap selects a slice and it stays after the finger lifts; another tap moves it; the same tap clears it', c1 === names[1] && c2 === names[3] && c3 === rest, `${c1} → ${c2} → ${c3}`);
   await tapSlice(0); await m.touchscreen.tap(20, 200); await m.waitForTimeout(350);
   ok('donut (touch): tapping outside the chart clears the selection', (await center()) === rest);
   await m.goto(`${pw.GALLERY}/${Q}#/table`); await m.waitForTimeout(1200);

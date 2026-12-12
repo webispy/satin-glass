@@ -58,6 +58,7 @@
     "type"
    ],
    "suites": [
+    "data.mjs",
     "reduce-motion.mjs",
     "v05.mjs"
    ]
@@ -1556,6 +1557,7 @@
     "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
+    "data.mjs",
     "edge.mjs",
     "interact.mjs",
     "parts.mjs",
@@ -3634,6 +3636,7 @@
     "table"
    ],
    "suites": [
+    "data.mjs",
     "v06.mjs"
    ]
   },
@@ -3883,6 +3886,7 @@
     "*"
    ],
    "suites": [
+    "data.mjs",
     "interact.mjs",
     "touch.mjs"
    ]
@@ -6464,6 +6468,7 @@
     "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
+    "data.mjs",
     "edge.mjs",
     "interact.mjs",
     "matrix.mjs",
@@ -6788,6 +6793,7 @@
     "a2ui.mjs",
     "axe.mjs",
     "blur-budget.mjs",
+    "data.mjs",
     "edge.mjs",
     "interact.mjs",
     "matrix.mjs",
@@ -7912,6 +7918,7 @@
     "*"
    ],
    "suites": [
+    "data.mjs",
     "edge.mjs",
     "interact.mjs",
     "reduce-motion.mjs",
