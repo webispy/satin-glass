@@ -6,12 +6,13 @@
    message sent gets a fixed reply. Every name and number is made up. */
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
+  ComposerDock, SegmentedControl, Text,
   AppBar, Button, CodeBlock, Composer, Drawer, EmptyState, IconButton, LogView, Menu, MenuItem, MenuRadioGroup, Message, MessageList, Prose,
   Sidebar, SidebarItem, SidebarSection, SplitView, StatusBar, StatusButton, StatusDot, StatusItem, Tabs, TaskItem, TaskList, ToolCall,
   useSplitView, useToast,
 } from '@satin-glass/react';
-import { Bot, Cpu, ListChecks, Menu as MenuIcon, PanelRightClose, PanelRightOpen, Plus, SquarePen } from 'lucide-react';
-import { Page } from '../shared';
+import { Bot, Cpu, ListChecks, Maximize2, Menu as MenuIcon, Minimize2, PanelRightClose, PanelRightOpen, Plus, SquarePen } from 'lucide-react';
+import { Page, useFullScreen } from '../shared';
 import { L, useLang, useT, type Lang, type Pair } from '../i18n';
 
 /* ---------------------------------------------------------------- the made-up run */
@@ -67,16 +68,25 @@ const CONVERSATIONS: Conversation[] = [
 /* ---------------------------------------------------------------- the page */
 export function WorkspaceExample() {
   const t = useT();
+  /* where the composer sits, as in the conversation example: under the list, or floating over its bottom (ComposerDock) */
+  const [layout, setLayout] = useState<'flow' | 'float'>('flow');
   return (
     <Page title={t({ en: 'Agent workspace', ko: '에이전트 작업 화면' })} intro={<L
-      en="The screen of a made-up agent app, built only from the library's parts: a list of conversations in a sidebar, the open conversation, an inspector beside it that can be resized or collapsed, and a status bar. When the workspace has less room, as on a phone, the sidebar moves into a drawer, and then the inspector into a sheet. The agent's run is scripted, and every name and number is made up."
-      ko="라이브러리의 컴포넌트만 조합해 만든 가상 에이전트 앱 화면입니다. 사이드바의 대화 목록, 열린 대화, 크기를 조절하거나 접을 수 있는 인스펙터, 상태 표시줄로 이루어져 있습니다. 휴대폰처럼 작업 화면이 좁아지면 사이드바가 먼저 드로어로, 이어서 인스펙터가 시트로 바뀝니다. 에이전트 실행은 미리 짜 둔 것이고, 이름과 숫자는 모두 지어낸 것입니다." />}>
-      <Workspace />
+      en="The screen of a made-up agent app, built only from the library's parts: a list of conversations in a sidebar, the open conversation, an inspector beside it that can be resized or collapsed, and a status bar. When the workspace has less room, as on a phone, the sidebar moves into a drawer, and then the inspector into a sheet. Full screen, in the app bar, shows the workspace as an app's screen. The agent's run is scripted, and every name and number is made up."
+      ko="라이브러리의 컴포넌트만 조합해 만든 가상 에이전트 앱 화면입니다. 사이드바의 대화 목록, 열린 대화, 크기를 조절하거나 접을 수 있는 인스펙터, 상태 표시줄로 이루어져 있습니다. 휴대폰처럼 작업 화면이 좁아지면 사이드바가 먼저 드로어로, 이어서 인스펙터가 시트로 바뀝니다. 앱 바의 전체 화면 버튼을 누르면 앱 화면처럼 볼 수 있습니다. 에이전트 실행은 미리 짜 둔 것이고, 이름과 숫자는 모두 지어낸 것입니다." />}>
+      <div className="ws-layout">
+        <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Composer', ko: '입력란' })}</Text>
+        <SegmentedControl aria-label={t({ en: 'Composer', ko: '입력란' })} value={layout} onChange={setLayout} size="sm" options={[
+          { value: 'flow', label: t({ en: 'Under the list', ko: '목록 아래' }) },
+          { value: 'float', label: t({ en: 'Floating', ko: '떠 있음' }) },
+        ]} />
+      </div>
+      <Workspace floating={layout === 'float'} />
     </Page>
   );
 }
 
-function Workspace() {
+function Workspace({ floating }: { floating: boolean }) {
   const t = useT(), lang = useLang();
   const toast = useToast();
 
@@ -161,7 +171,9 @@ function Workspace() {
      while the sidebar is still there). Crossing it moves the focus along with what held it: from a row in the drawer
      to the same row in the sidebar, from the drawer's button or another of its controls to the chosen row, and from
      the sidebar to the drawer's button */
-  const root = useRef<HTMLDivElement>(null), side = useRef<HTMLElement>(null), drawerBody = useRef<HTMLDivElement>(null), opener = useRef<HTMLButtonElement>(null);
+  const root = useRef<HTMLDivElement>(null), side = useRef<HTMLElement>(null), opener = useRef<HTMLButtonElement>(null);
+  /* full screen, as an app's screen (the docs' shared hook: the visual viewport, the page behind inert) */
+  const [full, toggleFull] = useFullScreen(root, 'ws');
   const [roomy, setRoomy] = useState(true);
   const was = useRef(roomy), handoff = useRef<{ to: 'sidebar'; id: string | null } | { to: 'opener' } | null>(null);
   useEffect(() => {
@@ -170,7 +182,7 @@ function Workspace() {
       const next = e.contentRect.width >= SIDEBAR + SPLIT;
       if (next === was.current) return;
       const a = document.activeElement;
-      handoff.current = next && (drawerBody.current?.contains(a) || a === opener.current) ? { to: 'sidebar', id: (a as HTMLElement | null)?.dataset?.conversation ?? null }
+      handoff.current = next && ((a as HTMLElement | null)?.closest?.('.ws__drawer-panel') || a === opener.current) ? { to: 'sidebar', id: (a as HTMLElement | null)?.dataset?.conversation ?? null }
         : !next && side.current?.contains(a) ? { to: 'opener' } : null;
       was.current = next; setRoomy(next);
     });
@@ -202,32 +214,38 @@ function Workspace() {
   );
   const newButton = <Button variant="tinted" size="sm" block startIcon={<Plus />} onClick={create}>{names.create}</Button>;
 
+  /* the conversation and its composer, placed by the composer control above the example */
+  const messages = (
+    <MessageList className="ws__list" items={conversation.turns} itemKey={(x) => x.id} renderItem={(x) => (
+      <Message speaker={x.speaker} author={x.speaker === 'assistant' ? t({ en: 'Recipe agent', ko: '레시피 에이전트' }) : undefined}>
+        <Prose><p>{x.text[lang]}</p></Prose>
+        {x.tools && <div className="ws__tools">
+          <ToolCall name="search" title={t({ en: 'Search code', ko: '코드 검색' })} status="done" summary="amount" startedAt={0} endedAt={640} />
+          <ToolCall name="read_file" title={t({ en: 'Read file', ko: '파일 읽기' })} status="done" summary="src/recipes/model.ts" startedAt={0} endedAt={210}
+            output={{ content: <CodeBlock label="TypeScript" code={'type Amount = {\n  amount: number;\n  unit: "g" | "ml" | "cup" | "tbsp";\n};'} /> }} />
+        </div>}
+        {x.ask && !answered && <div className="ws__ask">
+          <Button size="sm" variant="filled" onClick={() => answer(true)}>{t({ en: 'Open it', ko: '열기' })}</Button>
+          <Button size="sm" variant="tinted" onClick={() => answer(false)}>{t({ en: 'Not yet', ko: '나중에' })}</Button>
+        </div>}
+      </Message>
+    )} />
+  );
+  const composer = (
+    <Composer ref={field} layout="inline" onSend={send} value={drafts[current] ?? ''} onChange={(e) => { const v = e.target.value; setDrafts((d) => ({ ...d, [current]: v })); }} placeholder={t({ en: 'Message the agent', ko: '에이전트에게 메시지 보내기' })} />
+  );
   return (
-    <div className="ws" ref={root} data-demo="workspace" data-roomy={roomy || undefined}>
+    <div className="ws" ref={root} data-demo="workspace" data-roomy={roomy || undefined} data-full={full ? '' : undefined}>
       <div className="ws__body">
         {roomy && <Sidebar ref={side} attached className="ws__sidebar" style={{ width: SIDEBAR }} aria-label={names.list} footer={newButton}>{list(setCurrent)}</Sidebar>}
         <SplitView className="ws__split" variant="attached" resizable breakpoint={SPLIT} sideSize={340} minSideSize={260} minMainSize={320}
           collapsed={collapsed} onCollapsedChange={setCollapsed} open={sheet} onOpenChange={setSheet}
           sideLabel={t({ en: 'Inspector', ko: '인스펙터' })}
           side={<Inspector lang={lang} running={current === 'units'} statusOf={statusOf} times={times} lines={lines} tab={tab} setTab={setTab} />}>
-          <Head title={conversation.title[lang]} roomy={roomy} opener={opener} onMenu={() => setDrawer(true)} onCreate={create} collapsed={collapsed} setCollapsed={setCollapsed} />
-          <MessageList className="ws__list" items={conversation.turns} itemKey={(x) => x.id} renderItem={(x) => (
-            <Message speaker={x.speaker} author={x.speaker === 'assistant' ? t({ en: 'Recipe agent', ko: '레시피 에이전트' }) : undefined}>
-              <Prose><p>{x.text[lang]}</p></Prose>
-              {x.tools && <div className="ws__tools">
-                <ToolCall name="search" title={t({ en: 'Search code', ko: '코드 검색' })} status="done" summary="amount" startedAt={0} endedAt={640} />
-                <ToolCall name="read_file" title={t({ en: 'Read file', ko: '파일 읽기' })} status="done" summary="src/recipes/model.ts" startedAt={0} endedAt={210}
-                  output={{ content: <CodeBlock label="TypeScript" code={'type Amount = {\n  amount: number;\n  unit: "g" | "ml" | "cup" | "tbsp";\n};'} /> }} />
-              </div>}
-              {x.ask && !answered && <div className="ws__ask">
-                <Button size="sm" variant="filled" onClick={() => answer(true)}>{t({ en: 'Open it', ko: '열기' })}</Button>
-                <Button size="sm" variant="tinted" onClick={() => answer(false)}>{t({ en: 'Not yet', ko: '나중에' })}</Button>
-              </div>}
-            </Message>
-          )} />
-          <div className="ws__composer">
-            <Composer ref={field} layout="inline" onSend={send} value={drafts[current] ?? ''} onChange={(e) => { const v = e.target.value; setDrafts((d) => ({ ...d, [current]: v })); }} placeholder={t({ en: 'Message the agent', ko: '에이전트에게 메시지 보내기' })} />
-          </div>
+          <Head title={conversation.title[lang]} roomy={roomy} opener={opener} onMenu={() => setDrawer(true)} onCreate={create} collapsed={collapsed} setCollapsed={setCollapsed} full={full} toggleFull={toggleFull} />
+          {floating
+            ? <ComposerDock className="ws__dock" composer={composer}>{messages}</ComposerDock>
+            : <>{messages}<div className="ws__composer">{composer}</div></>}
         </SplitView>
       </div>
       <StatusBar dividers trailing={<>
@@ -247,8 +265,9 @@ function Workspace() {
           <MenuItem value="large">{models.large}</MenuItem><MenuItem value="small">{models.small}</MenuItem>
         </MenuRadioGroup>
       </Menu>
-      <Drawer open={drawer} onClose={() => setDrawer(false)} side="start" width={300} title={names.list}>
-        <div className="ws__drawer" ref={drawerBody}>{list((id) => { setCurrent(id); setDrawer(false); }, false)}{newButton}</div>
+      {/* the panel's class: the focus anywhere in it (its Close button included) is carried to the sidebar */}
+      <Drawer open={drawer} onClose={() => setDrawer(false)} side="start" width={300} title={names.list} className="ws__drawer-panel">
+        <div className="ws__drawer">{list((id) => { setCurrent(id); setDrawer(false); }, false)}{newButton}</div>
       </Drawer>
     </div>
   );
@@ -256,8 +275,9 @@ function Workspace() {
 
 /* the conversation's app bar: the drawer's button while the sidebar is in its drawer; the inspector's button, which
    opens its sheet when narrow and shows or hides it beside the conversation otherwise */
-function Head({ title, roomy, opener, onMenu, onCreate, collapsed, setCollapsed }: {
+function Head({ title, roomy, opener, onMenu, onCreate, collapsed, setCollapsed, full, toggleFull }: {
   title: string; roomy: boolean; opener: RefObject<HTMLButtonElement | null>; onMenu: () => void; onCreate: () => void; collapsed: boolean; setCollapsed: (v: boolean) => void;
+  full: boolean; toggleFull: () => void;
 }) {
   const t = useT();
   const { narrow, open, setOpen, sideId } = useSplitView();
@@ -267,6 +287,7 @@ function Head({ title, roomy, opener, onMenu, onCreate, collapsed, setCollapsed 
       leading={roomy ? undefined : <IconButton ref={opener} icon={<MenuIcon />} label={t({ en: 'Conversations', ko: '대화 목록' })} aria-haspopup="dialog" onClick={onMenu} />}
       trailing={<>
         <IconButton icon={<SquarePen />} label={t({ en: 'New conversation', ko: '새 대화' })} onClick={onCreate} />
+        <IconButton icon={full ? <Minimize2 /> : <Maximize2 />} label={t({ en: 'Full screen', ko: '전체 화면' })} aria-pressed={full} onClick={toggleFull} data-full-button="" />
         {narrow
           ? <IconButton icon={<PanelRightOpen />} label={show} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} />
           : <IconButton icon={collapsed ? <PanelRightOpen /> : <PanelRightClose />} label={collapsed ? show : t({ en: 'Hide inspector', ko: '인스펙터 숨기기' })}

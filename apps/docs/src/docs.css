@@ -800,3 +800,16 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: kee
    a frame later): the threshold is the example's SIDEBAR + SPLIT */
 .ws { container-type: inline-size; }
 @container (width < 888px) { .ws__sidebar { display: none; } }
+/* the agent workspace's composer control, above it; with the composer floating, the list fills the pane under it */
+.ws-layout { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.ws__dock { flex: 1 1 0; min-height: 0; }
+/* full screen, as an app's screen: the visible part of the window, the bars clear of a phone's notch and home
+   indicator (not above a keyboard) */
+/* (scrolling, should a keyboard and a long draft leave less room than the bars and the composer need) */
+.ws[data-full] { overflow-y: auto; }
+.ws[data-full] .ws__body { min-height: 200px; }
+.ws[data-full] { position: fixed; z-index: 60; top: var(--ws-vt, 0px); left: var(--ws-vl, 0px); width: var(--ws-vw, 100%); height: var(--ws-vh, 100dvh); min-height: 0; border-radius: 0; box-shadow: none; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); box-sizing: border-box; }
+.ws[data-full] .ws__bar { padding-top: env(safe-area-inset-top); }
+.ws[data-full] > .sg-statusbar { padding-bottom: env(safe-area-inset-bottom); }
+.ws[data-full][data-keyboard] > .sg-statusbar { padding-bottom: 0; }
+.ws[data-full] .ws__dock { --sg-composer-dock-bottom-inset: 12px; }
