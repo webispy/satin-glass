@@ -455,3 +455,19 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
   .sg-statusbar__track[data-sg-more-start], .sg-statusbar__track[data-sg-more-end] { -webkit-mask-image: none; mask-image: none; }
   .sg-statusbar__track::-webkit-scrollbar { display: initial; }
 }
+
+/* ---- forced colours (#59): the chosen pill tab and page are filled with Highlight, the tabs underlined in it; the
+   tab bar's drop is a Highlight ring, like the segmented control's (see controls.css); a pill tab keeps its shape
+   with an inset outline */
+@media (forced-colors: active) {
+  .sg-tabs__indicator { forced-color-adjust: none; background: Highlight; }
+  .sg-tabs__list:has(> .sg-tabs__tab[aria-selected="true"]:disabled) > .sg-tabs__indicator { background: GrayText; }   /* the chosen tab disabled */
+  .sg-tabs--pill .sg-tabs__tab:where(:not(:focus-visible)) { outline: 1px solid CanvasText; outline-offset: -1px; }
+  :is(.sg-tabs--pill .sg-tabs__tab[aria-selected="true"], .sg-pagination__page[aria-current="page"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  :is(.sg-tabs--pill .sg-tabs__tab[aria-selected="true"], [data-sg-theme] .sg-tabs--pill .sg-tabs__tab[aria-selected="true"], .sg-pagination__page[aria-current="page"]) { box-shadow: none; }   /* no theme shadow, a high-contrast ring included */
+  :is(.sg-tabs--pill .sg-tabs__tab[aria-selected="true"], .sg-pagination__page[aria-current="page"]):focus-visible { outline-color: CanvasText; }
+  .sg-tabs--pill .sg-tabs__tab[aria-selected="true"]:disabled { background: Canvas; color: GrayText; }
+  /* the held drop's tint and the high-contrast themes' transparent one are overridden: :is() matches their weight */
+  :is(.sg-tabbar__track, [data-sg-theme] .sg-tabbar__track[data-sg-pressing]) .sg-tabbar__indicator { background: none; box-shadow: none; outline: 2px solid Highlight; outline-offset: -2px; }
+  .sg-tabbar__track:is([data-sg-more-start], [data-sg-more-end]) { -webkit-mask-image: none; mask-image: none; }
+}

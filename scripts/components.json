@@ -686,7 +686,8 @@
    "suites": [
     "composer-dock.mjs",
     "conversation-example.mjs",
-    "data.mjs"
+    "data.mjs",
+    "forced-colours.mjs"
    ]
   },
   "BarChart": {
@@ -955,6 +956,7 @@
     "composer.mjs",
     "data.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "matrix.mjs",
     "messagelist.mjs",
@@ -1140,6 +1142,7 @@
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "matrix.mjs",
     "pickers.mjs",
     "range.mjs",
@@ -1201,6 +1204,7 @@
    "suites": [
     "a2ui-satin.mjs",
     "a2ui.mjs",
+    "forced-colours.mjs",
     "keyvalue.mjs",
     "parts.mjs",
     "reduce-motion.mjs"
@@ -1390,6 +1394,7 @@
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "data.mjs",
+    "forced-colours.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "rtl.mjs",
@@ -1557,6 +1562,7 @@
     "composer.mjs",
     "conversation-example.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "parts.mjs",
     "reduce-motion.mjs"
@@ -2236,6 +2242,7 @@
     "blur-budget.mjs",
     "data.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
@@ -2377,6 +2384,7 @@
     "conversation-example.mjs",
     "corners.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "matrix.mjs",
     "requests.mjs",
     "workspace.mjs"
@@ -2647,6 +2655,7 @@
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "data.mjs",
+    "forced-colours.mjs",
     "matrix.mjs",
     "overflow.mjs",
     "reduce-motion.mjs",
@@ -2866,6 +2875,7 @@
     "corners.mjs",
     "data.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "matrix.mjs",
     "pickers.mjs",
     "range.mjs",
@@ -3092,6 +3102,7 @@
     "corners.mjs",
     "data.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "matrix.mjs",
     "pickers.mjs",
     "range.mjs",
@@ -3283,6 +3294,7 @@
    ],
    "suites": [
     "diffview.mjs",
+    "forced-colours.mjs",
     "matrix.mjs"
    ]
   },
@@ -5461,6 +5473,7 @@
    "suites": [
     "a2ui.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "matrix.mjs",
     "number.mjs",
@@ -5589,6 +5602,7 @@
    ],
    "suites": [
     "data.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "matrix.mjs",
     "rtl.mjs"
@@ -5900,6 +5914,7 @@
    ],
    "suites": [
     "edge.mjs",
+    "forced-colours.mjs",
     "rtl.mjs"
    ]
   },
@@ -6049,6 +6064,7 @@
    ],
    "suites": [
     "data.mjs",
+    "forced-colours.mjs",
     "reduce-motion.mjs",
     "rtl.mjs",
     "selection.mjs"
@@ -6465,6 +6481,7 @@
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "matrix.mjs",
     "overflow.mjs",
@@ -6671,6 +6688,7 @@
     "corners.mjs",
     "data.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
@@ -6849,6 +6867,7 @@
     "composer.mjs",
     "data.mjs",
     "diffview.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "matrix.mjs",
     "messagelist.mjs",
@@ -7049,6 +7068,7 @@
     "blur-budget.mjs",
     "conversation-example.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
@@ -7288,6 +7308,7 @@
    "suites": [
     "a2ui.mjs",
     "data.mjs",
+    "forced-colours.mjs",
     "matrix.mjs",
     "shadow-root.mjs",
     "spanchart.mjs",
@@ -7779,6 +7800,7 @@
    ],
    "suites": [
     "edge.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs"
@@ -7913,6 +7935,7 @@
    ],
    "suites": [
     "edge.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "reduce-motion.mjs",
     "rtl.mjs",
@@ -7943,6 +7966,7 @@
     "data.mjs",
     "display.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "matrix.mjs",
     "overflow.mjs",
@@ -8038,6 +8062,7 @@
     "data.mjs",
     "display.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "matrix.mjs",
     "overflow.mjs",
@@ -8149,6 +8174,7 @@
    ],
    "suites": [
     "data.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "overflow.mjs",
     "reduce-motion.mjs",
@@ -8186,6 +8212,7 @@
    "suites": [
     "data.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "toolcall.mjs"
    ]
   },
@@ -8465,6 +8492,7 @@
    "suites": [
     "composer.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "interact.mjs",
     "number.mjs",
     "reduce-motion.mjs",
@@ -8880,6 +8908,7 @@
     "corners.mjs",
     "data.mjs",
     "edge.mjs",
+    "forced-colours.mjs",
     "matrix.mjs",
     "pickers.mjs",
     "reduce-motion.mjs",
@@ -9450,6 +9479,7 @@
     "type"
    ],
    "suites": [
+    "forced-colours.mjs",
     "matrix.mjs",
     "treeview.mjs"
    ]
@@ -9564,6 +9594,7 @@
     "selection"
    ],
    "suites": [
+    "forced-colours.mjs",
     "pickers.mjs",
     "wheel-motion.mjs"
    ]
@@ -9631,6 +9662,7 @@
     "selection"
    ],
    "suites": [
+    "forced-colours.mjs",
     "pickers.mjs",
     "ring-contrast.mjs",
     "touch.mjs",
@@ -9672,6 +9704,7 @@
     "selection"
    ],
    "suites": [
+    "forced-colours.mjs",
     "wheel-motion.mjs"
    ]
   },

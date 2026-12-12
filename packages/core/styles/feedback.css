@@ -164,3 +164,9 @@
   .sg-thinking__chevron { color: CanvasText; }
   .sg-streaming-caret::before { border-color: CanvasText; }
 }
+
+/* ---- forced colours (#59): a tag's and a banner's edge, in the text colour (their tints are dropped); an inset
+   outline, so nothing moves */
+@media (forced-colors: active) {
+  .sg-tag, .sg-banner { outline: 1px solid CanvasText; outline-offset: -1px; }
+}

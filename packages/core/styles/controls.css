@@ -494,3 +494,47 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
 .sg-filterbar .sg-chip, .sg-filterbar .sg-button { height: var(--sg-size-control-sm); }
 .sg-filterbar__applied { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; }
 .sg-filterbar__count { font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
+
+/* ---- forced colours (#59): every control keeps an edge in the text colour, and what is on or chosen is filled with
+   the system's selection colour (Highlight, its text HighlightText), as a pressed toggle button already is. The
+   system drops fills, grooves and shadows, and these controls rely on them for their shape. The edges are inset
+   outlines, not borders, so nothing moves or wraps when forced colours come on; a focused control shows its focus
+   ring instead (:where keeps the focus rules' weight above the edge's) */
+@media (forced-colors: active) {
+  .sg-field__control:where(:not(:focus-within)) { outline: 1px solid CanvasText; outline-offset: -1px; }   /* its input takes the focus */
+  :is(.sg-stepper, .sg-segmented, .sg-chip:not(.sg-chip--static), .sg-slider__track, .sg-progress,
+  .sg-button:is(.sg-button--filled, .sg-button--tinted, .sg-button--neutral)):where(:not(:focus-visible)) { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-switch::before, .sg-switch::after { outline: 1px solid CanvasText; outline-offset: -1px; box-shadow: none; }
+  /* the on rail is filled; while dragged it shows by the dragged position (data-drag, by opacity above), not the
+     value. The knob is ringed, not coloured for a rail: it shows on either, and on both while one fades into the
+     other */
+  .sg-switch::after { forced-color-adjust: none; background: Highlight; }
+  .sg-switch__knob { forced-color-adjust: none; background: Canvas; box-shadow: none; outline: 2px solid CanvasText; outline-offset: -2px; }
+  .sg-slider__fill, .sg-progress__bar { forced-color-adjust: none; background: Highlight; }
+  .sg-slider__thumb { forced-color-adjust: none; background: Canvas; box-shadow: none; outline: 2px solid CanvasText; outline-offset: -2px; }
+  .sg-slider:focus-visible:not([data-sg-pointer]) .sg-slider__thumb { outline: var(--sg-focus-outline); outline-color: CanvasText; outline-offset: var(--sg-focus-offset); }
+  /* the segmented control's drop is a Highlight ring, not a fill: it glides after a tap and follows a drag on its own
+     time, so a label coloured for a fill would sit off it, HighlightText on Canvas, for part of every move. Its
+     labels keep the text colour; the strip's end fades are dropped with the fills, or they would fade its edge */
+  .sg-segmented__indicator { background: none; box-shadow: none; outline: 2px solid Highlight; outline-offset: -2px; }
+  .sg-segmented:is([data-sg-more-start], [data-sg-more-end]) { -webkit-mask-image: none; mask-image: none; }
+  .sg-chip:is([aria-pressed="true"], [aria-checked="true"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  /* the parts that keep their own colours keep no theme shadow (a high-contrast theme's selection ring included:
+     the :is() arm with [data-sg-theme] matches its weight) */
+  :is(.sg-chip, [data-sg-theme] .sg-chip):is([aria-pressed="true"], [aria-checked="true"]) { box-shadow: none; }
+  .sg-chip:is([aria-pressed="true"], [aria-checked="true"]):focus-visible { outline-color: CanvasText; }
+  /* over media the dots keep their own white (the system does not recolour the picture under them) */
+  .sg-pagecontrol--on-media .sg-pagecontrol__dot { forced-color-adjust: none; }
+  .sg-pagecontrol:not(.sg-pagecontrol--on-media) .sg-pagecontrol__dot { forced-color-adjust: none; background: CanvasText; }
+  .sg-pagecontrol:not(.sg-pagecontrol--on-media) .sg-pagecontrol__dot[aria-current="true"] { background: Highlight; }
+  .sg-pagecontrol:not(.sg-pagecontrol--on-media) .sg-pagecontrol__dot:focus-visible { outline-color: CanvasText; }
+  /* a pressed toggle button (filled with Highlight above, near the top of this file) keeps no theme stroke or ring */
+  :is(:where(.sg-button--plain, .sg-button--neutral)[aria-pressed="true"], [data-sg-theme] :where(.sg-button--plain, .sg-button--neutral)[aria-pressed="true"]) { box-shadow: none; }
+  /* disabled: GrayText, whether chosen or not; an aria-disabled control can still take focus, and its ring stays a ring */
+  :is(.sg-chip, .sg-segmented__item, .sg-button):is(:disabled, [aria-disabled="true"]), .sg-chip[data-disabled] { color: GrayText; }
+  :is(:is(.sg-chip, .sg-segmented__item, .sg-button):is(:disabled, [aria-disabled="true"]), .sg-chip[data-disabled]):where(:not(:focus-visible)) { outline-color: GrayText; }
+  :is(.sg-chip, .sg-button):is([aria-pressed="true"], [aria-checked="true"]):is(:disabled, [aria-disabled="true"]) { background: Canvas; }
+  .sg-switch:disabled::before, .sg-switch:disabled::after, .sg-switch:disabled .sg-switch__knob { outline-color: GrayText; }
+  .sg-switch:disabled::after, .sg-slider[aria-disabled="true"] .sg-slider__fill { background: GrayText; }
+  .sg-slider[aria-disabled="true"] .sg-slider__thumb { outline-color: GrayText; }
+}

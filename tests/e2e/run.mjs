@@ -132,6 +132,8 @@ if (ENGINES.includes('chromium')) for (let i = 1, n = sharesOf(3); i <= n; i++) 
 if (ENGINES.includes('chromium')) checks.push(['concentric corners · chromium', 'corners.mjs', {}]);
 /* the docs in both languages (no Korean left in English pages, every option described): content, not rendering — once, in Chromium */
 if (ENGINES.includes('chromium')) checks.push(['docs in both languages · chromium', 'i18n.mjs', {}]);
+/* forced colours (#59): every control keeps an edge, every chosen thing looks chosen, on every page — Chromium emulates them */
+if (ENGINES.includes('chromium')) checks.push(['forced colours: edges and chosen states · chromium', 'forced-colours.mjs', {}]);
 perEngine(checks, 'blur budget', 'blur-budget.mjs');
 /* text links: colour, underline, new-tab notice, focus over two lines (forced colours in Chromium) */
 perEngine(checks, 'text links', 'link.mjs');
@@ -229,13 +231,13 @@ const only = (l) => l.filter(([label, file, env]) => {
    longest first, to the share with the least so far, by the time each took on a CI runner (Chromium; other
    engines a third longer); every runner computes the same split */
 const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'edge.mjs': 75, 'axe.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'interact.mjs': 59, 'data.mjs': 57,
-  'corners.mjs': 51, 'reduce-motion.mjs': 49, 'pickers.mjs': 37, 'wheel-motion.mjs': 33, 'display.mjs': 32, 'selection.mjs': 28,
+  'corners.mjs': 51, 'forced-colours.mjs': 60, 'reduce-motion.mjs': 49, 'pickers.mjs': 37, 'wheel-motion.mjs': 33, 'display.mjs': 32, 'selection.mjs': 28,
   'blur-budget.mjs': 23, 'touch.mjs': 23, 'release-velocity.mjs': 30, 'range.mjs': 15, 'v05.mjs': 45, 'toast-clear.mjs': 12, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'a2ui-satin.mjs': 20, 'a2ui-agent.mjs': 25, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'splitview.mjs': 20, 'statusbar.mjs': 14, 'shadow-root.mjs': 24, 'spanchart.mjs': 12, 'parts.mjs': 8, 'code.mjs': 8, 'logview.mjs': 21, 'prose.mjs': 6, 'message.mjs': 6, 'versions.mjs': 8, 'sources.mjs': 12, 'attachment.mjs': 8, 'stream.mjs': 16, 'toolcall.mjs': 14, 'tasklist.mjs': 16, 'requests.mjs': 14, 'composer.mjs': 13, 'composer-motion.mjs': 5, 'composer-dock.mjs': 20, 'messagelist.mjs': 40, 'conversation-example.mjs': 20, 'workspace.mjs': 45, 'diffview.mjs': 12, 'treeview.mjs': 13 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
    in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which
    then holds more of the walk. Never under 5 s: a browser still starts */
-const WALK = { 'matrix.mjs': 1, 'axe.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'i18n.mjs': 0.9, 'corners.mjs': 0.7, 'edge.mjs': 0.1 };
+const WALK = { 'matrix.mjs': 1, 'axe.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'i18n.mjs': 0.9, 'corners.mjs': 0.7, 'forced-colours.mjs': 0.8, 'edge.mjs': 0.1 };
 const FOCUS = JSON.parse((/within\((\[[^\]]*\])\)/.exec(readFileSync(new URL('./focus.mjs', import.meta.url), 'utf8'))?.[1] ?? '[]').replaceAll("'", '"'));
 const FULL_SHARES = { 'sweep.mjs': (env) => (env.WIDTH ? 4 : 6), 'css-split.mjs': () => 3 };
 const scale = (file, env) => {

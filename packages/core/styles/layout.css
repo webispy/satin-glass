@@ -347,3 +347,9 @@
   .sg-splitview[data-variant="panels"] > :is(.sg-splitview__main, .sg-splitview__side):has(> .sg-splitview[data-variant="panels"]) { border: 0; }
   .sg-splitview__handle::before { background: CanvasText; }
 }
+
+/* ---- forced colours (#59): a card's and a grouped list's edge, in the text colour (surfaces are told apart by their
+   fill and shadow, which the system drops); an inset outline, so nothing moves */
+@media (forced-colors: active) {
+  .sg-card, .sg-list:not(.sg-list--plain) { outline: 1px solid CanvasText; outline-offset: -1px; }
+}

@@ -1183,9 +1183,10 @@
     :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable[data-disabled="true"]) {
     color: GrayText;
   }
-  .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]):not(:focus-visible) {
-    outline: 2px solid Highlight; outline-offset: -2px;
-  }
+  /* chosen: filled like any chip (controls.css), over the dock's own fill; disabled: GrayText, edge included */
+  .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]) { background: Highlight; }
+  .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]):is(:disabled, [aria-disabled="true"]) { background: Canvas; }
+  .sg-composer-dock__above .sg-chip:is(:disabled, [aria-disabled="true"]):not(:focus-visible) { outline-color: GrayText; }
 }
 
 /* ---------------------------------------------------------------- ToolCall (#19)

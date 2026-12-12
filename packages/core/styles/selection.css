@@ -386,3 +386,50 @@
 .sg-select--filter .sg-select__chevrons { width: 16px; height: 16px; }
 .sg-select__prefix { color: var(--sg-label-secondary); white-space: nowrap; }
 @media (hover: hover) { .sg-select--filter:hover:not(:disabled) { background: var(--sg-fill); } }
+
+/* ---- forced colours (#59): the boxes, the trigger, the chips, the weekdays and the wheels keep an edge in the
+   text colour; what is checked or chosen is filled with Highlight (see controls.css) */
+@media (forced-colors: active) {
+  .sg-check__input + .sg-check__box { box-shadow: none; outline: 1.5px solid CanvasText; outline-offset: -1.5px; }
+  /* a radio is :indeterminate while its group has no value: only a checkbox's dash means mixed (as above). The
+     chosen box's accent ring (box-shadow) would show through the opt-out, so it goes too */
+  .sg-check__input:is(:checked, [type="checkbox"]:indeterminate) + .sg-check__box { forced-color-adjust: none; background: Highlight; box-shadow: none; color: HighlightText; }
+  .sg-check__input:is(:checked, [type="checkbox"]:indeterminate) + .sg-check__box .sg-check__mark { color: HighlightText; }
+  .sg-check__input:is(:checked, [type="checkbox"]:indeterminate):focus-visible + .sg-check__box { outline-color: CanvasText; }
+  .sg-check__dot { forced-color-adjust: none; background: HighlightText; }
+  /* disabled, by itself or by a fieldset: the input says so, whatever the wrapper does */
+  .sg-check__input:disabled + .sg-check__box { outline-color: GrayText; }
+  .sg-check__input:disabled:is(:checked, [type="checkbox"]:indeterminate) + .sg-check__box { background: GrayText; }
+  .sg-check__input:disabled:is(:checked, [type="checkbox"]:indeterminate) + .sg-check__box .sg-check__mark { color: Canvas; }
+  .sg-check__input:disabled:checked + .sg-check__box .sg-check__dot { background: Canvas; }
+  :is(.sg-select, .sg-combobox__chip, .sg-calendar__chip):where(:not(:focus-visible)) { outline: 1px solid CanvasText; outline-offset: -1px; }
+  /* a chosen day, month, year or weekday, and a range's two ends, are filled; the days between sit inside the band's
+     edge. Unchosen days, months and years stay text, as in a printed calendar */
+  .sg-day[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; background-image: none; box-shadow: none; color: HighlightText; }
+  .sg-day[aria-pressed="true"]::after { background: HighlightText; }
+  .sg-day:is(*, :focus-visible) > .sg-day__face { forced-color-adjust: none; background: Highlight; background-image: none; box-shadow: none; }
+  .sg-calendar__seg { box-shadow: none; outline: 1px solid Highlight; outline-offset: -1px; }
+  .sg-calendar__seg[data-kind="faint"] { outline-style: dashed; }
+  .sg-calendar__cell:is(*, :focus-visible)::before { forced-color-adjust: none; background: Highlight; background-image: none; box-shadow: none; }
+  .sg-calendar__cell[aria-selected="true"] { forced-color-adjust: none; color: HighlightText; }
+  .sg-weekday:where(:not(:focus-visible)) { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-weekday::before { forced-color-adjust: none; background: Highlight; background-image: none; box-shadow: none; }
+  .sg-weekday[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; }
+  /* a chosen one keeps no shadow in the theme's colours, at rest or focused (the focus backing, a range's, the
+     current month's ring, a high-contrast theme's: the :is() arms match their weight); its focus ring is in the text
+     colour */
+  :is(.sg-day[aria-pressed="true"], .sg-calendar__cell[aria-selected="true"], .sg-weekday[aria-pressed="true"],
+    [data-sg-theme] .sg-calendar__cell[data-current][aria-selected="true"], .sg-calendar__grid[aria-multiselectable] .sg-day[aria-pressed="true"]):is(*, :focus-visible) { box-shadow: none; }
+  :is(.sg-day, .sg-calendar__cell, .sg-weekday):is([aria-pressed="true"], [aria-selected="true"]):focus-visible { outline-color: CanvasText; }
+  /* a chosen day that has become unavailable (a controlled value past min or max): GrayText, not Highlight */
+  .sg-day[aria-pressed="true"][aria-disabled="true"], .sg-day[aria-disabled="true"] > .sg-day__face { background: GrayText; color: Canvas; }
+  .sg-calendar__cell[aria-selected="true"][aria-disabled="true"] { color: Canvas; }
+  .sg-calendar__cell[aria-selected="true"][aria-disabled="true"]::before { background: GrayText; }
+  .sg-weekday:disabled { color: GrayText; outline-color: GrayText; }
+  .sg-weekday:disabled::before { background: GrayText; }
+  .sg-weekday[aria-pressed="true"]:disabled { color: Canvas; }
+  /* the wheels: their frame in the text colour, and the lens around the chosen row ringed in Highlight (a fill would
+     hide the rows passing under it) */
+  .sg-wheels, .sg-wheel:not(.sg-wheels > .sg-wheel) { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-wheels__lens { background: none; box-shadow: none; outline: 2px solid Highlight; outline-offset: -2px; }
+}

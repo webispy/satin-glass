@@ -150,9 +150,13 @@ const pairs: [string, string, number][] = [
   ['chart-1', 'surface', 3], ['chart-2', 'surface', 3], ['chart-3', 'surface', 3], ['chart-4', 'surface', 3], ['chart-5', 'surface', 3], ['chart-6', 'surface', 3],
 ];
 /* a few pairs need a composited background (translucent fill over the surface) or plain white text */
-const composite = (fill: string, under: string) => {
-  const m = fill.match(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/);
-  if (!m) return fill;
+/* only a whole hex or rgb()/rgba() value is read: one inside color-mix() or followed by more would be checked as a
+   colour the browser never draws, so anything else is left unreadable and fails below (#59) */
+const composite = (fill: string | undefined, under: string | undefined) => {
+  if (fill === undefined || under === undefined || !/^#[0-9a-f]{6}$/i.test(under)) return `unreadable: ${fill} over ${under}`;
+  if (/^#[0-9a-f]{6}$/i.test(fill)) return fill;
+  const m = fill.match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);
+  if (!m || [1, 2, 3].some((i) => +m[i] > 255) || (m[4] !== undefined && +m[4] > 1)) return `unreadable: ${fill}`;
   const a = m[4] === undefined ? 1 : +m[4];
   const u = [1, 3, 5].map((i) => parseInt(under.slice(i, i + 2), 16));
   return '#' + [1, 2, 3].map((i, k) => Math.round(+m[i] * a + u[k] * (1 - a)).toString(16).padStart(2, '0')).join('');
@@ -183,6 +187,10 @@ for (const t of Object.keys(themes) as ThemeName[]) {
   /* a badge with no rim: its fill is its shape */
   if (th['badge-rim'] === 'transparent') th['badge-rim'] = th['badge-fill'];
   const row = pairs.filter(([fg, bg]) => t.endsWith('hc') || !hcOnly.has(`${fg}/${bg}`)).map(([fg, bg, min]) => {
+    /* a colour the check cannot read (a missing token, rgba() where a hex is needed) fails: a ratio of NaN is below no
+       target, so it would pass by checking nothing (#59) */
+    const readable = (c: string | undefined) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+    if (!readable(th[fg]) || !readable(th[bg])) { failed++; return `✗ ${fg}/${bg} unreadable (${th[fg]} on ${th[bg]})`; }
     const r = contrast(th[fg], th[bg]);
     const target = t.endsWith('hc') && !hcOnly.has(`${fg}/${bg}`) ? Math.max(min, min >= 4.5 ? 7 : 4.5) : min;
     if (r < target) failed++;
