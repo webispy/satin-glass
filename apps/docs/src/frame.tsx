@@ -2,7 +2,7 @@
    and the frame of the gallery and the reference — a sidebar (a drawer on narrow screens) beside a page, with the
    floating top bar of display settings. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ThemeProvider, createTheme, Sidebar, Glass, IconButton, Drawer, Popover, Toaster, type GrooveStyle, type ThemeMode } from '@satin-glass/react';
+import { ThemeProvider, createTheme, Sidebar, Glass, IconButton, Popover, Toaster, type GrooveStyle, type ThemeMode } from '@satin-glass/react';
 import type { MotionName } from '@satin-glass/tokens';
 import { ExternalLink, Menu as MenuIcon, SlidersHorizontal, X } from 'lucide-react';
 import { DisplaySettingsProvider, DisplaySettingsList, LanguageSwitch, useDisplaySettings, type DisplaySettings } from './settings';
@@ -139,10 +139,22 @@ export function SettingsControls() {
     rubber-bands at its ends, the header stays put): the brand (home), the documents — the open one marked, as a site's
     top navigation marks its section — and GitHub, the page's contents where the rail is hidden, then the language and
     the display settings. Moving between documents changes the whole screen, so it sits above the screen, not inside a
-    document's sidebar. On narrow screens a menu takes the documents' place (`menu`: the frame's drawer; without it, on
-    the introduction, a drawer of the documents) and the language is among the settings. */
+    document's sidebar. On narrow screens a menu takes the documents' place (`menu`: the frame's drawer; the
+    introduction, with no pages to list, keeps the links to the other documents and GitHub) and the language is among
+    the settings. */
 export function SiteHeader({ doc, inert, menu }: { doc: Doc; inert?: boolean; menu?: { ref: React.Ref<HTMLButtonElement>; open: boolean; toggle: () => void; label: string } }) {
   const t = useT(), site = useSite();
+  /* a link the window hides as it narrows (the open document's at 900 px; GitHub's on the smallest phones, the
+     introduction's footer has it) gives the focus to the brand, which is home */
+  useEffect(() => {
+    let raf = 0;
+    const check = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+      const a = document.activeElement as HTMLElement | null;
+      if (a?.closest('.site-head__nav') && !a.getClientRects().length) document.querySelector<HTMLElement>('.site-head__brand')?.focus();
+    }); };
+    addEventListener('resize', check);
+    return () => { removeEventListener('resize', check); cancelAnimationFrame(raf); };
+  }, []);
   const docs: { id: Doc; label: string }[] = [
     { id: 'home', label: t({ en: 'Home', ko: '홈' }) },
     { id: 'gallery', label: t({ en: 'Gallery', ko: '갤러리' }) },
@@ -154,7 +166,7 @@ export function SiteHeader({ doc, inert, menu }: { doc: Doc; inert?: boolean; me
         reference) to the page. A button, not a link: the documents route by the hash, which a #main would change */}
     <button type="button" className="skip-link" inert={inert || undefined}
       onClick={() => document.getElementById('content')?.focus()}>{t({ en: 'Skip to content', ko: '본문으로 건너뛰기' })}</button>
-    <header className="site-head" inert={inert || undefined}>
+    <header className={doc === 'home' ? 'site-head site-head--home' : 'site-head'} inert={inert || undefined}>
       {/* a glass bar floating 12 px from the edges, as the sidebar is: the page shows through it as it scrolls under */}
       <Glass className="site-head__bar">
       <a className="site-head__brand" href={site('home')}>
@@ -162,10 +174,11 @@ export function SiteHeader({ doc, inert, menu }: { doc: Doc; inert?: boolean; me
         <b>Satin Glass</b>
       </a>
       {/* narrow screens: after the brand, where the document links are on wide ones, the menu: the document's pages
-          (and the documents) in a drawer */}
+          (and the documents) in a drawer. The introduction has no pages to list: it keeps the document links (all but
+          its own, which the brand is) */}
       {menu
         ? <IconButton ref={menu.ref} className="site-head__menu" variant="plain" icon={<MenuIcon />} label={menu.label} aria-expanded={menu.open} aria-controls="docs-nav" onClick={menu.toggle} />
-        : <SiteMenu />}
+        : null}
       <nav className="site-head__nav" aria-label={t({ en: 'Site', ko: '사이트' })}>
         {docs.map((d) => <a key={d.id} href={site(d.id)} aria-current={d.id === doc ? 'page' : undefined}>{d.label}</a>)}
         <a href="https://github.com/webispy/satin-glass">GitHub</a>
@@ -179,49 +192,7 @@ export function SiteHeader({ doc, inert, menu }: { doc: Doc; inert?: boolean; me
   );
 }
 
-/* the introduction's menu on narrow screens: a drawer that holds what the others' drawer starts with (it has no pages
-   of its own to list) */
-function SiteMenu() {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  /* left open while the window widens past 900 px, it closes */
-  const narrow = useNarrow();
-  useEffect(() => { if (!narrow && open) setOpen(false); }, [narrow]);
-  /* however it closes, once the drawer has left the page: if the focus went nowhere (the drawer gives it back to its
-     button as its exit starts, and the button is hidden on a wide window), it goes to the menu button on a narrow
-     window, else to the document links that took its place (the open one). Watched until the drawer has gone, however
-     long its exit takes (a fixed 400 ms ran out first on a slow machine and lost the focus); opening it again ends the
-     watch */
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (open) { wasOpen.current = true; return; }
-    if (!wasOpen.current) return;
-    wasOpen.current = false;
-    const land = () => {
-      const a = document.activeElement as HTMLElement | null;
-      if (a && a !== document.body && a.isConnected && a.getClientRects().length) return;
-      /* where the window is now (it may have narrowed again before the page drew it), and whichever of the two shows */
-      const ways = ['.site-head__nav a[aria-current]', '.site-head__menu'];
-      if (matchMedia('(max-width: 900px)').matches) ways.reverse();
-      for (const w of ways) { const el = document.querySelector<HTMLElement>(w); if (el?.getClientRects().length) { el.focus(); break; } }
-    };
-    const gone = () => !document.querySelector('.docs__site-drawer');
-    if (gone()) { land(); return; }
-    const mo = new MutationObserver(() => { if (gone()) { mo.disconnect(); land(); } });
-    mo.observe(document.body, { childList: true, subtree: true });
-    return () => mo.disconnect();
-  }, [open]);
-  return (
-    <>
-      <IconButton className="site-head__menu" variant="plain" icon={<MenuIcon />} label={t({ en: 'Menu', ko: '메뉴' })} aria-expanded={open} onClick={() => setOpen(true)} />
-      <Drawer open={open} onClose={() => setOpen(false)} side="start" width={290} title="Satin Glass" trailing={<GitHubLink />} className="docs__site-drawer">
-        <DrawerSites doc="home" />
-      </Drawer>
-    </>
-  );
-}
-
-/* the top of the drawer on narrow screens, on every document: the site's name and GitHub, then the three documents
+/* the top of the drawer on narrow screens, in the gallery and the reference: the site's name and GitHub, then the three documents
    side by side, the open one marked (as the header marks it on wide screens) */
 function GitHubLink() {
   return <a className="docs__github" href="https://github.com/webispy/satin-glass">GitHub<ExternalLink aria-hidden="true" /></a>;

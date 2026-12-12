@@ -17,10 +17,10 @@
 //     directly with what their kind has; on a phone a long signature or definition wraps inside its block
 //   · the first Tab stop skips to the page; the window's title names the page; a contents link is the section's own
 //     address; on a phone a reference entry's options are a list and its other tables stay
-//   · narrow screens: the header's menu opens the document's pages in a drawer that starts with the documents (on the
-//     introduction, a drawer of the documents), modal (Tab stays in it), which says whose pages
-//     they are and closes with Escape, focus back on the menu button; one left open while the window widens stays
-//     closed when it narrows again
+//   · narrow screens: the header's menu opens the document's pages in a drawer that starts with the documents, modal
+//     (Tab stays in it), which says whose pages they are and closes with Escape, focus back on the menu button; one
+//     left open while the window widens stays closed when it narrows again. The introduction has no menu: it keeps
+//     the links to the other documents and GitHub, and a focused one keeps the focus across 900 px
 // usage: node tests/e2e/site.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: navigation, controls   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 // components: Sidebar, SearchField, SegmentedControl, Glass, Link   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
@@ -132,8 +132,10 @@ for (const w of [1280, 901, 900, 390]) {
     ok(`header at ${w} px (${doc}): nothing scrolls sideways`, r.sw <= r.vw, `${r.sw} > ${r.vw}`);
     await p.close();
   }
-  /* moving between documents moves nothing in it: the bar, the brand, the menu and the settings in the same places */
-  ok(`header at ${w} px: the same on the three documents`, places.every((x) => x === places[0]), places.join(' / '));
+  /* moving between documents moves nothing in it: the bar, the brand and the settings in the same places, and the menu
+     where there is one (the introduction has none: it keeps its links to the others on a phone) */
+  const keep = (x) => x.split(' | ').filter((_, i) => i !== 2).join(' | ');
+  ok(`header at ${w} px: the same on the three documents`, places.every((x) => keep(x) === keep(places[0])) && places[1] === places[2], places.join(' / '));
 }
 /* nor across the 900/901 px boundary: the bar, the brand and the settings stay put while the menu gives way to the
    document links */
@@ -145,37 +147,36 @@ for (const w of [1280, 901, 900, 390]) {
   ok('header across 900/901 px: nothing moves but the menu giving way to the document links', a === c && !menu, `${a} → ${c}${menu ? ' (menu still shown)' : ''}`);
   await p.close();
 }
-/* the introduction's menu on a phone: a drawer of the documents, as the others' drawer starts */
-{
-  const p = await open(`${pw.ORIGIN}/?lang=ko`, { width: 390, height: 844 });
-  /* where the drawer and the focus are, read until they are where they should be, up to 5 s: its entry and exit take
-     longer on a slow runner than a fixed wait (CI's WebKit read it still there 600 ms after Escape) */
-  const where = () => p.evaluate(() => ({ open: !!document.querySelector('.docs__site-drawer'), inside: !!document.querySelector('.docs__site-drawer')?.contains(document.activeElement), expanded: document.querySelector('.site-head__menu')?.getAttribute('aria-expanded'), focus: document.activeElement?.closest('.site-head__nav') ? document.activeElement.textContent : document.activeElement?.classList.contains('site-head__menu') ? 'menu' : document.activeElement?.tagName }));
-  const until = async (done) => { const end = Date.now() + 5000; let x = await where(); while (!done(x) && Date.now() < end) { await p.waitForTimeout(100); x = await where(); } return x; };
-  await p.locator('.site-head__menu').click();
-  const first = await until((x) => x.open && x.inside);
-  const d = await p.evaluate(() => ({ dialog: document.querySelector('[role="dialog"]')?.getAttribute('aria-label') ?? document.querySelector('[role="dialog"]')?.textContent?.slice(0, 20), docs: [...document.querySelectorAll('[role="dialog"] .docs__sites a')].map((a) => a.textContent), current: document.querySelector('[role="dialog"] .docs__sites a[aria-current="page"]')?.textContent, github: !!document.querySelector('[role="dialog"] .docs__github') }));
-  ok('introduction at 390 px: the menu opens a drawer with the documents, the introduction marked, and GitHub', first.inside && d.docs.join() === '홈,갤러리,레퍼런스' && d.current === '홈' && d.github, JSON.stringify({ ...d, inside: first.inside }));
-  await p.keyboard.press('Escape');
-  const back = await until((x) => !x.open && x.focus === 'menu');
-  ok('introduction: Escape closes it, focus back on the menu', !back.open && back.focus === 'menu', JSON.stringify(back));
-  /* left open while the window widens past 900 px: it closes, and focus goes to the document links that took the
-     menu's place, once the drawer has left */
-  await p.locator('.site-head__menu').click();
-  const opened = await until((x) => x.open && x.inside);
-  await p.setViewportSize({ width: 1000, height: 844 });
-  const wide = await until((x) => !x.open && x.focus === '홈');
-  ok('introduction: a drawer left open while the window widens closes, focus on the open document\'s link', opened.inside && !wide.open && wide.focus === '홈', JSON.stringify({ opened, wide }));
-  /* narrowed again while it is still leaving: the focus goes to the menu button, there again */
-  await p.setViewportSize({ width: 390, height: 844 });
-  await p.locator('.site-head__menu').click();
-  const again = await until((x) => x.open && x.inside);
-  await p.setViewportSize({ width: 1000, height: 844 });
-  /* closed, and still in the page as it leaves */
-  const leaving = await until((x) => x.expanded === 'false');
-  await p.setViewportSize({ width: 390, height: 844 });
-  const back2 = await until((x) => !x.open && x.focus === 'menu');
-  ok('introduction: narrowed again while the drawer leaves, focus on the menu button', again.inside && leaving.open && leaving.expanded === 'false' && !back2.open && back2.focus === 'menu', JSON.stringify({ again: again.inside, leaving, back2 }));
+/* the introduction on a phone: no menu (it has no pages to list), the links to the other documents and GitHub where
+   the others have their menu, its own left to the brand; clear of the settings, in both languages. A link focused
+   keeps the focus as the window crosses 900 px, as it is the same link on both sides */
+for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320], ['en', 320]]) {
+  const p = await open(`${pw.ORIGIN}/?lang=${lang}`, { width: w, height: 844 });
+  const h = await p.evaluate(() => {
+    const shown = [...document.querySelectorAll('.site-head__nav a')].filter((a) => a.getClientRects().length);
+    const end = document.querySelector('.site-head__end').getBoundingClientRect().left;
+    /* the settings button inside the bar (the bar clips what spills), as far from its end as on the other documents */
+    const bar = document.querySelector('.site-head__bar').getBoundingClientRect(), set = document.querySelector('.docs__settings-btn').getBoundingClientRect();
+    return { menu: !!document.querySelector('.site-head__menu')?.getClientRects().length, links: shown.map((a) => a.textContent), right: Math.round(Math.max(...shown.map((a) => a.getBoundingClientRect().right))), end: Math.round(end), inBar: set.right <= bar.right, gap: Math.round(bar.right - set.right), sw: document.documentElement.scrollWidth - innerWidth };
+  });
+  const want = (lang === 'ko' ? ['갤러리', '레퍼런스'] : ['Gallery', 'Reference']).concat(w >= 360 ? ['GitHub'] : []).join();
+  ok(`introduction at ${w} px (${lang}): no menu; the links to the other documents${w >= 360 ? ' and GitHub' : ''}, clear of the settings, which fit the bar`, !h.menu && h.links.join() === want && h.right <= h.end - 8 && h.inBar && h.sw <= 0, JSON.stringify(h));
+  if (lang === 'ko' && w === 390) {
+    /* Tab from the brand: the links, then the settings */
+    await p.locator('.site-head__brand').focus();
+    const order = [];
+    for (let i = 0; i < 4; i++) { await p.keyboard.press('Tab'); order.push(await p.evaluate(() => document.activeElement?.textContent || document.activeElement?.getAttribute('aria-label'))); }
+    ok('introduction at 390 px: Tab from the brand goes through the links to the settings', order.join() === '갤러리,레퍼런스,GitHub,표시 설정', order.join());
+    /* the open document's link, focused on a wide window, hidden as it narrows: the focus goes to the brand */
+    await p.setViewportSize({ width: 1000, height: 844 }); await p.waitForTimeout(200);
+    await p.locator('.site-head__nav a[aria-current]').focus();
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
+    ok('introduction: the open document\'s link focused as the window narrows past 900 px: the focus on the brand', await p.evaluate(() => !!document.activeElement?.classList.contains('site-head__brand')));
+    await p.locator('.site-head__nav a', { hasText: '갤러리' }).focus();
+    const kept = [];
+    for (const w of [1000, 390]) { await p.setViewportSize({ width: w, height: 844 }); await p.waitForTimeout(200); kept.push(await p.evaluate(() => document.activeElement?.textContent)); }
+    ok('introduction: a focused link keeps the focus as the window widens past 900 px and narrows again', kept.join() === '갤러리,갤러리', kept.join());
+  }
   await p.close();
 }
 
