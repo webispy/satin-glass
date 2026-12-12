@@ -145,6 +145,7 @@ export const fixtures: Record<string, (p: P) => ReactElement> = {
   Toaster: (p) => h('Toaster', p),
   ToolCall: (p) => h('ToolCall', { name: 'search', status: 'done', ...p }),
   Tooltip: (p) => h('Tooltip', { content: 'Save the file', delay: 0, ...p }, h('button', {}, 'Save')),
+  TreeView: (p) => h('TreeView', { label: 'Files', items: [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta', children: [{ id: 'c', label: 'Gamma' }] }], defaultExpanded: ['b'], ...p }),
   VariantPager: (p) => h('VariantPager', { version: 1, versionCount: 3, onChange: noop, ...p }),
   VisuallyHidden: (p) => h('VisuallyHidden', p, 'Hidden'),
   WeekdayPicker: (p) => h('WeekdayPicker', { 'aria-label': 'Days', ...p }),

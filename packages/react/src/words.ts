@@ -129,6 +129,14 @@ const en = {
       [counts.added && `${f.added} added`, counts.removed && `${f.removed} removed`, counts.changed && `${f.changed} changed`].filter(Boolean).join(', '),
     sameAsBefore: 'Same as before', wrap: 'Wrap lines',
   },
+  /** TreeView: a branch's children loading and failing to load, each called with the branch's label for the status
+      line that is read ("Loading src") and without one for the line shown in the tree ("Loading…"); the failed line's
+      Retry, and the words shown when the tree has no items */
+  treeView: {
+    loading: (label?: string) => (label === undefined ? 'Loading…' : `Loading ${label}`),
+    loadFailed: (label?: string) => (label === undefined ? 'Could not load' : `Could not load ${label}`),
+    retry: 'Retry', empty: 'No items',
+  },
   /** Message: who spoke (for a message with no author), the delivery line, its Retry button, the actions group, and the
       copy button's words */
   message: {
@@ -285,6 +293,11 @@ const ko: Messages = {
     noChanges: '변경 사항 없음', position: '줄',
     summary: (counts, f) => [counts.added && `${f.added}개 추가`, counts.removed && `${f.removed}개 삭제`, counts.changed && `${f.changed}개 변경`].filter(Boolean).join(', '),
     sameAsBefore: '이전과 같음', wrap: '줄바꿈',
+  },
+  treeView: {
+    loading: (label) => (label === undefined ? '불러오는 중…' : `${label} 불러오는 중`),
+    loadFailed: (label) => (label === undefined ? '불러오지 못했습니다' : `불러오지 못했습니다: ${label}`),
+    retry: '다시 시도', empty: '항목 없음',
   },
   message: {
     you: '나', assistant: '어시스턴트', system: '시스템', sending: '보내는 중', notSent: '보내지 못했습니다', retry: '다시 시도', actions: '메시지 동작',

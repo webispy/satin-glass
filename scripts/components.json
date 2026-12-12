@@ -962,7 +962,8 @@
     "requests.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
-    "shadow-root.mjs"
+    "shadow-root.mjs",
+    "treeview.mjs"
    ]
   },
   "ButtonGroup": {
@@ -1306,7 +1307,8 @@
     "MessageCopyButton",
     "Select",
     "TaskItem",
-    "TimelineItem"
+    "TimelineItem",
+    "TreeView"
    ],
    "consumers": [],
    "internals": [
@@ -1480,6 +1482,7 @@
     "ListItem",
     "MediaViewer",
     "Pagination",
+    "TreeView",
     "VariantPager"
    ],
    "consumers": [],
@@ -3520,6 +3523,7 @@
     "ring-contrast.mjs",
     "rtl.mjs",
     "settings.mjs",
+    "treeview.mjs",
     "v05.mjs",
     "workspace.mjs"
    ]
@@ -3568,7 +3572,8 @@
     "Message",
     "MessageList",
     "QuestionRequest",
-    "Toaster"
+    "Toaster",
+    "TreeView"
    ],
    "consumers": [],
    "internals": [
@@ -3674,6 +3679,7 @@
     "settings.mjs",
     "site.mjs",
     "stream.mjs",
+    "treeview.mjs",
     "v05.mjs"
    ]
   },
@@ -4729,6 +4735,7 @@
     "selection.mjs",
     "settings.mjs",
     "shadow-root.mjs",
+    "treeview.mjs",
     "v05.mjs",
     "v06.mjs"
    ]
@@ -5753,6 +5760,7 @@
     "selection.mjs",
     "settings.mjs",
     "site.mjs",
+    "treeview.mjs",
     "v05.mjs",
     "v06.mjs"
    ]
@@ -5780,7 +5788,8 @@
     "Sheet",
     "TimePicker",
     "Toaster",
-    "Tooltip"
+    "Tooltip",
+    "TreeView"
    ],
    "consumers": [
     "ContextMenu"
@@ -6373,7 +6382,8 @@
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
-    "site.mjs"
+    "site.mjs",
+    "treeview.mjs"
    ]
   },
   "SearchIcon": {
@@ -6847,6 +6857,7 @@
     "sidebar.mjs",
     "site.mjs",
     "statusbar.mjs",
+    "treeview.mjs",
     "workspace.mjs"
    ]
   },
@@ -8528,6 +8539,7 @@
     "TimelineItem",
     "Toaster",
     "ToolCall",
+    "TreeView",
     "VariantPager",
     "useLocale",
     "useMotion",
@@ -9150,6 +9162,7 @@
     "requests.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
+    "treeview.mjs",
     "v05.mjs"
    ]
   },
@@ -9311,6 +9324,122 @@
    ],
    "suites": [
     "data.mjs"
+   ]
+  },
+  "TreeView": {
+   "src": "treeview.tsx:274-836",
+   "category": "data",
+   "uses": [
+    "CheckIcon",
+    "ChevronRightIcon",
+    "ErrorIcon",
+    "Portal",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
+    "elapsed:activeIn",
+    "elapsed:wordsLocale",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "treeview:RETRY",
+    "treeview:TreeNode",
+    "treeview:enc",
+    "treeview:firstSelOf",
+    "treeview:flatten",
+    "treeview:indexItems",
+    "treeview:isBranch",
+    "treeview:itemId",
+    "treeview:labelId",
+    "treeview:replacement",
+    "treeview:retryId",
+    "treeview:sameNode",
+    "treeview:selectedIn",
+    "treeview:textOf",
+    "treeview:toLoad",
+    "treeview:tokensOf",
+    "treeview:trailId",
+    "typeahead:TYPEAHEAD_MS",
+    "typeahead:createTypeAhead",
+    "utils:INITIALS",
+    "utils:MessagesCtx",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:refInProps",
+    "utils:startsWithTyped",
+    "utils:useIsoLayoutEffect",
+    "utils:useMergedRefs",
+    "utils:useStableId",
+    "words:cached",
+    "words:en",
+    "words:isSupplied",
+    "words:ko",
+    "words:languageOf",
+    "words:messagesFor",
+    "words:objectParticle",
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
+   ],
+   "core": [
+    "animate",
+    "deepActive",
+    "dirOf",
+    "fade",
+    "place",
+    "prefersReducedMotion",
+    "pushLayer",
+    "timing"
+   ],
+   "classes": [
+    "sg-check__box",
+    "sg-check__mark",
+    "sg-check__tick",
+    "sg-portal--anchored",
+    "sg-portal--passthrough",
+    "sg-tooltip",
+    "sg-tree",
+    "sg-tree--connectors",
+    "sg-tree--guides",
+    "sg-tree--scroll",
+    "sg-tree__action",
+    "sg-tree__box",
+    "sg-tree__check",
+    "sg-tree__chevron",
+    "sg-tree__empty",
+    "sg-tree__error",
+    "sg-tree__group",
+    "sg-tree__icon",
+    "sg-tree__item",
+    "sg-tree__label",
+    "sg-tree__list",
+    "sg-tree__loading",
+    "sg-tree__retry",
+    "sg-tree__row",
+    "sg-tree__tip",
+    "sg-tree__toggle",
+    "sg-tree__trailing",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css",
+    "overlays.css",
+    "selection.css"
+   ],
+   "pages": [
+    "type"
+   ],
+   "suites": [
+    "matrix.mjs",
+    "treeview.mjs"
    ]
   },
   "VariantPager": {
@@ -9779,6 +9908,7 @@
     "Thinking",
     "TimeWheel",
     "ToolCall",
+    "TreeView",
     "WeekdayPicker",
     "Wheel"
    ],
@@ -9914,6 +10044,7 @@
     "TimelineItem",
     "Toaster",
     "ToolCall",
+    "TreeView",
     "VariantPager",
     "WeekdayPicker"
    ],
@@ -11130,6 +11261,7 @@
      "Toaster",
      "ToolCall",
      "Tooltip",
+     "TreeView",
      "VariantPager",
      "Wheel",
      "WheelGroup",
@@ -11227,6 +11359,7 @@
      "Toaster",
      "ToolCall",
      "Tooltip",
+     "TreeView",
      "VariantPager",
      "Wheel",
      "WheelGroup",
@@ -11324,6 +11457,7 @@
      "Toaster",
      "ToolCall",
      "Tooltip",
+     "TreeView",
      "VariantPager",
      "Wheel",
      "WheelGroup",
@@ -11421,6 +11555,7 @@
      "Toaster",
      "ToolCall",
      "Tooltip",
+     "TreeView",
      "VariantPager",
      "Wheel",
      "WheelGroup",
@@ -12231,7 +12366,8 @@
      "Thinking",
      "TimePicker",
      "TimeWheel",
-     "ToolCall"
+     "ToolCall",
+     "TreeView"
     ]
    },
    {
@@ -12244,7 +12380,8 @@
      "TaskList",
      "Thinking",
      "Timeline",
-     "ToolCall"
+     "ToolCall",
+     "TreeView"
     ]
    },
    {
@@ -13792,6 +13929,7 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "TreeView",
      "VariantPager",
      "WeekdayPicker"
     ]
@@ -13859,6 +13997,7 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "TreeView",
      "VariantPager"
     ]
    },
@@ -16216,6 +16355,150 @@
     ]
    }
   ],
+  "treeview.tsx": [
+   {
+    "name": "isBranch",
+    "lines": "121-122",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "toLoad",
+    "lines": "123",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "textOf",
+    "lines": "124",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "enc",
+    "lines": "125-126",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "RETRY",
+    "lines": "127",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "indexItems",
+    "lines": "133-140",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "flatten",
+    "lines": "146-168",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "tokensOf",
+    "lines": "174-187",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "selectedIn",
+    "lines": "188-190",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "itemId",
+    "lines": "206-208",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "labelId",
+    "lines": "209",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "trailId",
+    "lines": "210",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "retryId",
+    "lines": "211",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "sameNode",
+    "lines": "217",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "TreeNode",
+    "lines": "218-271",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "TreeView",
+    "lines": "274-836",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "firstSelOf",
+    "lines": "838-842",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "replacement",
+    "lines": "844-859",
+    "owners": [
+     "TreeView"
+    ]
+   }
+  ],
+  "typeahead.ts": [
+   {
+    "name": "TYPEAHEAD_MS",
+    "lines": "15-16",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "createTypeAhead",
+    "lines": "28-54",
+    "owners": [
+     "TreeView"
+    ]
+   }
+  ],
   "use-bridge.ts": [
    {
     "name": "itemsOf",
@@ -16322,6 +16605,7 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "TreeView",
      "VariantPager"
     ]
    },
@@ -16393,6 +16677,7 @@
      "Toaster",
      "ToolCall",
      "Tooltip",
+     "TreeView",
      "VariantPager",
      "Wheel",
      "useControllable"
@@ -16528,6 +16813,7 @@
      "Toaster",
      "ToolCall",
      "Tooltip",
+     "TreeView",
      "VariantPager",
      "VisuallyHidden",
      "WeekdayPicker",
@@ -16671,6 +16957,7 @@
      "Toaster",
      "ToolCall",
      "Tooltip",
+     "TreeView",
      "VariantPager",
      "Wheel"
     ]
@@ -16741,6 +17028,7 @@
      "Toaster",
      "ToolCall",
      "Tooltip",
+     "TreeView",
      "VariantPager",
      "Wheel"
     ]
@@ -16765,7 +17053,8 @@
      "Switch",
      "TextField",
      "Thinking",
-     "ToolCall"
+     "ToolCall",
+     "TreeView"
     ]
    },
    {
@@ -16827,7 +17116,8 @@
      "TimeWheel",
      "Toaster",
      "ToolCall",
-     "Tooltip"
+     "Tooltip",
+     "TreeView"
     ]
    },
    {
@@ -16880,7 +17170,8 @@
      "TimeWheel",
      "Toaster",
      "ToolCall",
-     "Tooltip"
+     "Tooltip",
+     "TreeView"
     ]
    },
    {
@@ -16976,6 +17267,7 @@
     "owners": [
      "Menu",
      "Select",
+     "TreeView",
      "Wheel"
     ]
    },
@@ -16985,6 +17277,7 @@
     "owners": [
      "Menu",
      "Select",
+     "TreeView",
      "Wheel"
     ]
    },
@@ -17285,6 +17578,7 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "TreeView",
      "VariantPager",
      "describeWeekdays"
     ]
@@ -17353,13 +17647,14 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "TreeView",
      "VariantPager",
      "describeWeekdays"
     ]
    },
    {
     "name": "en",
-    "lines": "10-238",
+    "lines": "10-246",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -17421,13 +17716,14 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "TreeView",
      "VariantPager",
      "describeWeekdays"
     ]
    },
    {
     "name": "ko",
-    "lines": "243-353",
+    "lines": "251-366",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -17489,13 +17785,14 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "TreeView",
      "VariantPager",
      "describeWeekdays"
     ]
    },
    {
     "name": "cached",
-    "lines": "355-367",
+    "lines": "368-380",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -17557,153 +17854,13 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "TreeView",
      "VariantPager",
      "describeWeekdays"
     ]
    },
    {
     "name": "languageOf",
-    "lines": "368-372",
-    "owners": [
-     "ActionSheet",
-     "ApprovalRequest",
-     "AttachmentCard",
-     "AvatarGroup",
-     "Banner",
-     "BarChart",
-     "Breadcrumbs",
-     "Calendar",
-     "Card",
-     "Chip",
-     "ChipGroup",
-     "Citation",
-     "CodeBlock",
-     "ColumnChooser",
-     "Combobox",
-     "Composer",
-     "DataTable",
-     "DatePicker",
-     "DateRangePicker",
-     "DiffView",
-     "DonutChart",
-     "Drawer",
-     "FilterBar",
-     "KeyValueList",
-     "LineChart",
-     "Link",
-     "LogView",
-     "MediaViewer",
-     "Message",
-     "MessageCopyButton",
-     "MessageList",
-     "Meter",
-     "NavigationStack",
-     "NumberField",
-     "PageControl",
-     "Pagination",
-     "Progress",
-     "QuestionRequest",
-     "RangeCalendar",
-     "ScatterChart",
-     "SearchField",
-     "Select",
-     "SourceList",
-     "SpanChart",
-     "Spinner",
-     "SplitView",
-     "Stat",
-     "StatusBar",
-     "Stepper",
-     "StreamStatus",
-     "TabBar",
-     "TaskItem",
-     "TextField",
-     "ThemeProvider",
-     "Thinking",
-     "TimePicker",
-     "TimeWheel",
-     "TimelineItem",
-     "Toaster",
-     "ToolCall",
-     "VariantPager",
-     "describeWeekdays"
-    ]
-   },
-   {
-    "name": "freeze",
-    "lines": "374-375",
-    "owners": []
-   },
-   {
-    "name": "messagesFor",
-    "lines": "378-379",
-    "owners": [
-     "ActionSheet",
-     "ApprovalRequest",
-     "AttachmentCard",
-     "AvatarGroup",
-     "Banner",
-     "BarChart",
-     "Breadcrumbs",
-     "Calendar",
-     "Card",
-     "Chip",
-     "ChipGroup",
-     "Citation",
-     "CodeBlock",
-     "ColumnChooser",
-     "Combobox",
-     "Composer",
-     "DataTable",
-     "DatePicker",
-     "DateRangePicker",
-     "DiffView",
-     "DonutChart",
-     "Drawer",
-     "FilterBar",
-     "KeyValueList",
-     "LineChart",
-     "Link",
-     "LogView",
-     "MediaViewer",
-     "Message",
-     "MessageCopyButton",
-     "MessageList",
-     "Meter",
-     "NavigationStack",
-     "NumberField",
-     "PageControl",
-     "Pagination",
-     "Progress",
-     "QuestionRequest",
-     "RangeCalendar",
-     "ScatterChart",
-     "SearchField",
-     "Select",
-     "SourceList",
-     "SpanChart",
-     "Spinner",
-     "SplitView",
-     "Stat",
-     "StatusBar",
-     "Stepper",
-     "StreamStatus",
-     "TabBar",
-     "TaskItem",
-     "TextField",
-     "ThemeProvider",
-     "Thinking",
-     "TimePicker",
-     "TimeWheel",
-     "TimelineItem",
-     "Toaster",
-     "ToolCall",
-     "VariantPager",
-     "describeWeekdays"
-    ]
-   },
-   {
-    "name": "wordsScope",
     "lines": "381-385",
     "owners": [
      "ActionSheet",
@@ -17766,12 +17923,156 @@
      "TimelineItem",
      "Toaster",
      "ToolCall",
+     "TreeView",
+     "VariantPager",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "freeze",
+    "lines": "387-388",
+    "owners": []
+   },
+   {
+    "name": "messagesFor",
+    "lines": "391-392",
+    "owners": [
+     "ActionSheet",
+     "ApprovalRequest",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "Card",
+     "Chip",
+     "ChipGroup",
+     "Citation",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DiffView",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "LogView",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "QuestionRequest",
+     "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "SourceList",
+     "SpanChart",
+     "Spinner",
+     "SplitView",
+     "Stat",
+     "StatusBar",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "TaskItem",
+     "TextField",
+     "ThemeProvider",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "ToolCall",
+     "TreeView",
+     "VariantPager",
+     "describeWeekdays"
+    ]
+   },
+   {
+    "name": "wordsScope",
+    "lines": "394-398",
+    "owners": [
+     "ActionSheet",
+     "ApprovalRequest",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "Card",
+     "Chip",
+     "ChipGroup",
+     "Citation",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DiffView",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "LogView",
+     "MediaViewer",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "QuestionRequest",
+     "RangeCalendar",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "SourceList",
+     "SpanChart",
+     "Spinner",
+     "SplitView",
+     "Stat",
+     "StatusBar",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "TaskItem",
+     "TextField",
+     "ThemeProvider",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "ToolCall",
+     "TreeView",
      "VariantPager"
     ]
    },
    {
     "name": "clean",
-    "lines": "395-410",
+    "lines": "408-423",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -17779,21 +18080,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "411-415",
+    "lines": "424-428",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "416-422",
+    "lines": "429-435",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "424-425",
+    "lines": "437-438",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -17812,12 +18113,13 @@
      "TimePicker",
      "TimeWheel",
      "ToolCall",
+     "TreeView",
      "describeWeekdays"
     ]
    },
    {
     "name": "isSupplied",
-    "lines": "426-427",
+    "lines": "439-440",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -17834,12 +18136,13 @@
      "Thinking",
      "TimePicker",
      "TimeWheel",
-     "ToolCall"
+     "ToolCall",
+     "TreeView"
     ]
    },
    {
     "name": "mergeMessages",
-    "lines": "429-450",
+    "lines": "442-463",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -17847,7 +18150,7 @@
    },
    {
     "name": "<module>",
-    "lines": "376,376",
+    "lines": "389,389",
     "owners": []
    }
   ]

@@ -246,6 +246,9 @@ function settingOfQualifier(q) {
   if (/data-sg-reduce-motion/.test(q)) return 'reduced-motion';
   if (/^:dir\(rtl\)$|\[dir="?rtl|data-sg-rtl/.test(q)) return 'rtl';
   if (/^\[data-sg-theme\]$/.test(q)) return '';   /* any theme root: no condition */
+  /* the document's root when no theme is set (:root:not([data-sg-theme]) in a prefers-contrast rule): the at-rule's
+     setting is the condition */
+  if (/^:root$|^:not\(\[data-sg-theme\]\)$/.test(q)) return '';
   return null;
 }
 /* an at-rule as a setting, '' (no condition: it narrows to pointers that hover, or uses a supported feature), or null
@@ -322,8 +325,11 @@ function a11yOf(name) {
     ].join(' ');
     for (const [, r] of found.matchAll(/'([a-z]+)'/g)) if (ROLE.test(r)) roles.add(r);
   }
+  /* in the code, not in its comments (a comment's "<nav>" is no element); an element that says another role in
+     writing (<ul role="tree">) does not carry its own, one given an expression (role={role}) may */
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
   for (const [el, role] of [['dialog', 'dialog'], ['nav', 'navigation'], ['aside', 'complementary'], ['table', 'table'], ['ul', 'list'], ['ol', 'list'], ['progress', 'progressbar'], ['meter', 'meter']]) {
-    if (new RegExp(`<${el}\\b`).test(src)) roles.add(role);
+    if (new RegExp(`<${el}\\b(?![^>]*\\brole=["'])`).test(code)) roles.add(role);
   }
   for (const m of src.matchAll(/<input\b[^>]*\btype=["'](checkbox|radio)["']/g)) roles.add(m[1]);
   /* a heading, written out (<h2>) or at a level given (`h${level}`: ListSection, Accordion, EmptyState) */
@@ -405,6 +411,17 @@ function sheet(name) {
   /* the blocks of the exports it renders (Composer renders Button) are theirs: their sheets list those rules, unless
      nothing would be left (IconButton is a Button with a modifier) */
   const theirs = new Set(e.uses.filter((u) => manifest.exports[u]).flatMap((u) => manifest.exports[u].classes.map(blockOf)));
+  /* so is a block whose elements it renders (in a className) but not the block itself, when an export in another file
+     writes the block (TreeView draws Checkbox's box, sg-check__box, without sg-check): the rules for those elements
+     elsewhere (.sg-table__checkbox .sg-check__box) are not about it, and a rule that adds one of its own classes to
+     them (.sg-tree__box.sg-check__box) is not a place it is styled in */
+  const borrowed = new Set([...own].filter((c) => c.includes('__')).map(blockOf).filter((blk) => !own.has(blk) && !theirs.has(blk)
+    && new RegExp(`className="[^"]*\\b${blk}__`).test(src)
+    && Object.entries(manifest.exports).some(([n, x]) => n !== name && x.src.split(':')[0] !== file0 && x.classes.includes(blk))));
+  for (const blk of borrowed) theirs.add(blk);
+  /* the borrowed elements it writes: their bare rules (.sg-check__box alone) are still how they look here, the part's
+     defaults; a rule that asks for anything else of theirs (.sg-check--radio .sg-check__box) is the other one's */
+  const borrowedEls = new Set([...own].filter((c) => borrowed.has(blockOf(c))));
   const kept = [...own].filter((c) => !theirs.has(blockOf(c)));
   if (kept.length) for (const c of [...own]) if (!kept.includes(c)) own.delete(c);
   const blocks = new Set([...own].map(blockOf));
@@ -424,9 +441,14 @@ function sheet(name) {
          after it (an element, an attribute, another component's class) naming a part inside it */
       let k = compounds.length - 1;
       while (k >= 0 && !classesIn(compounds[k]).some((c) => own.has(c))) k--;
+      /* alone, or under a setting's root only (:where([data-sg-theme$="-hc"]) .sg-check__box) */
+      const bareEl = compounds.slice(0, -1).every((c) => !classesIn(c).length && qualifiers(c).length > 0 && qualifiers(c).every((q) => settingOfQualifier(q) !== null))
+        && /^\.(sg-[a-z0-9_-]+)(::[a-z-]+)?$/.exec(compounds.at(-1));
+      const borrowedBare = k < 0 && bareEl && borrowedEls.has(bareEl[1]) ? bareEl[1] : null;
+      if (borrowedBare) k = compounds.length - 1;
       if (k < 0) continue;
-      const subjectOwn = classesIn(compounds[k]).filter((c) => own.has(c)), tail = compounds.slice(k + 1);
-      const foreign = compounds.slice(0, k + 1).flatMap(classesIn).find((c) => !mine(c) && !SHARED.test(c));
+      const subjectOwn = borrowedBare ? [borrowedBare] : classesIn(compounds[k]).filter((c) => own.has(c)), tail = compounds.slice(k + 1);
+      const foreign = compounds.slice(0, k + 1).flatMap(classesIn).find((c) => !mine(c) && !SHARED.test(c) && !borrowed.has(blockOf(c)));
       if (foreign) { styledIn.add(blockOf(foreign)); continue; }
       /* a class of its block it never writes is another component's: a modifier of an element it writes (.sg-check--radio
          in Checkbox), or an element in the part itself or inside it (the radio's dot). A modifier of an element a

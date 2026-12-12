@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { contrast, palette, STEPS, motions, springAt, springDuration, typography, SPRING_NAMES, type Hue, type MotionName, type SpringName } from '@satin-glass/tokens';
-import { Button, Card, CardBody, Code, CodeBlock, DiffView, diffLines, KeyValueList, LogView, Prose, Stat, type DiffRow, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
+import { Button, Card, CardBody, Code, CodeBlock, DiffView, diffLines, TreeView, type TreeItem, KeyValueList, LogView, Prose, Stat, type DiffRow, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Footprints, Bike, Car } from 'lucide-react';
-import { Sun, Sparkles, MousePointer2, Braces } from 'lucide-react';
+import { Sun, Sparkles, MousePointer2, Braces, File, FileCode2, FileText, Folder, Image as ImageIcon } from 'lucide-react';
 import { Snippet, Demo, Page, Photo, Section, Usage, sceneTint } from '../shared';
 import { L, useLocale, useT, type Pair } from '../i18n';
 import { useSite } from '../frame';
@@ -14,6 +14,8 @@ import TypeLog from '../examples/type-log';
 import typeLogSrc from '../examples/type-log?raw';
 import TypeDiff from '../examples/type-diff';
 import typeDiffSrc from '../examples/type-diff?raw';
+import TypeTree from '../examples/type-tree';
+import typeTreeSrc from '../examples/type-tree?raw';
 import TypeProse from '../examples/type-prose';
 import typeProseSrc from '../examples/type-prose?raw';
 
@@ -96,6 +98,7 @@ import { NavLink } from 'react-router';
       <CodeSection />
       <LogSection />
       <DiffSection />
+      <TreeSection />
       <ProseSection />
     </Page>
   );
@@ -349,6 +352,81 @@ function DiffSection() {
         }} />
       </Demo>
       <Usage example={TypeDiff} code={typeDiffSrc} />
+    </Section>
+  );
+}
+
+/* a workspace's files (invented): folders open and close, files are chosen; "generated" loads its children when it
+   first opens */
+const folder = <Folder />, codeIcon = <FileCode2 />, textIcon = <FileText />, fileIcon = <File />, imageIcon = <ImageIcon />;
+const WORKSPACE = (ko: boolean): TreeItem[] => [
+  { id: 'apps', label: 'apps', icon: folder, selectable: false, children: [
+    { id: 'apps/web', label: 'web', icon: folder, selectable: false, children: [
+      { id: 'apps/web/src', label: 'src', icon: folder, selectable: false, children: [
+        { id: 'w/grid', label: 'DataGrid.tsx', icon: codeIcon },
+        { id: 'w/head', label: 'DataGridHeader.tsx', icon: codeIcon },
+        { id: 'w/hook', label: 'useKeyboardSelectionWithTypeAheadAndShiftRanges.test.ts', icon: codeIcon },
+        { id: 'w/main', label: 'main.tsx', icon: codeIcon },
+      ] },
+      { id: 'apps/web/generated', label: 'generated', icon: folder, selectable: false, hasChildren: true },
+      { id: 'apps/web/pkg', label: 'package.json', icon: fileIcon },
+    ] },
+  ] },
+  { id: 'notes', label: ko ? '회의록' : 'notes', icon: folder, selectable: false, children: [
+    { id: 'n/plan', label: ko ? '4분기 계획.md' : 'Quarterly plan.md', icon: textIcon },
+    { id: 'n/retro', label: ko ? '회고.md' : 'Retrospective.md', icon: textIcon },
+  ] },
+  { id: 'readme', label: 'README.md', icon: textIcon },
+];
+const GENERATED: TreeItem[] = [{ id: 'g/schema', label: 'schema.ts', icon: codeIcon }, { id: 'g/client', label: 'client.ts', icon: codeIcon }];
+const putChildren = (list: readonly TreeItem[], id: string, children: TreeItem[]): TreeItem[] =>
+  list.map((it) => (it.id === id ? { ...it, children } : it.children ? { ...it, children: putChildren(it.children, id, children) } : it));
+const ATTACH = (ko: boolean): TreeItem[] => [
+  { id: 'a/reports', label: ko ? '보고서' : 'Reports', icon: folder, selectable: false, children: [
+    { id: 'a/q3', label: ko ? '3분기 사용량 검토.pdf' : 'Q3 usage review.pdf', icon: textIcon, trailing: '2.4 MB' },
+    { id: 'a/q4', label: ko ? '4분기 지역별 예측과 가정 정리.xlsx' : 'Q4 forecast with regional breakdown.xlsx', icon: textIcon, trailing: '860 KB' },
+  ] },
+  { id: 'a/shots', label: ko ? '스크린샷' : 'Screenshots', icon: folder, selectable: false, children: [
+    { id: 'a/s1', label: 'onboarding-01.png', icon: imageIcon, trailing: '1.1 MB' },
+    { id: 'a/s2', label: 'onboarding-02.png', icon: imageIcon, trailing: '1.3 MB' },
+    { id: 'a/s3', label: 'error-state.png', icon: imageIcon, trailing: '640 KB', disabled: true },
+  ] },
+  { id: 'a/notes', label: ko ? '회의 기록.md' : 'Meeting notes.md', icon: textIcon, trailing: '12 KB' },
+];
+
+function TreeSection() {
+  const t = useT(), locale = useLocale(), ko = locale.startsWith('ko');
+  const base = useMemo(() => WORKSPACE(ko), [ko]);
+  const [loaded, setLoaded] = useState<TreeItem[] | null>(null);
+  const files = useMemo(() => (loaded ? putChildren(base, 'apps/web/generated', loaded) : base), [base, loaded]);
+  const [opened, setOpened] = useState('DataGrid.tsx');
+  const load = () => new Promise<void>((done) => { setTimeout(() => { setLoaded(GENERATED); done(); }, 800); });
+  const attach = useMemo(() => ATTACH(ko), [ko]);
+  const [chosen, setChosen] = useState<string[]>(['a/q3']);
+  const nf = new Intl.NumberFormat(locale);
+  return (
+    <Section id="tree" refs={['TreeView']} title={t({ en: 'Tree view', ko: '트리 뷰' })} intro={<L
+      en={<><Code>TreeView</Code> shows nested items as an outline that opens and closes: a workspace's files, an attachment picker, an agent run's steps. It is one Tab stop: the arrow keys move between rows, → opens a closed branch or moves into an open one, ← closes an open branch or moves to its parent, Home and End go to the ends, and typing a name's first letters finds the row. Rows are 36 px and each level indents 20 px; a label that does not fit ends in an ellipsis and shows in full in a tooltip, or wraps with <Code>wrap</Code>.</>}
+      ko={<><Code>TreeView</Code>는 중첩된 항목을 펼치고 접는 개요로 보여 줍니다. 작업 공간의 파일, 첨부 파일 고르기, 에이전트 실행 단계 같은 곳에 씁니다. Tab 정지점은 하나이고, 방향키로 행 사이를 움직입니다. →는 접힌 항목을 펼치거나 펼친 항목의 첫 자식으로 가고, ←는 펼친 항목을 접거나 부모 항목으로 갑니다. Home과 End는 처음과 끝으로 가고, 이름의 첫 글자를 입력하면 그 행을 찾습니다. 행은 36px이고 단계마다 20px씩 들여씁니다. 다 들어가지 않는 라벨은 말줄임표로 끝나고 툴팁에 전체가 보이며, <Code>wrap</Code>을 주면 줄을 바꿉니다.</>} />}>
+      <Demo col data-demo="treeview" caption={<L
+        en={<>One item chosen (<Code>selectable="single"</Code>), marked by a check: a press or Enter chooses a file and the app shows it (<Code>onItemActivate</Code>), while Space only chooses it; folders have <Code>selectable: false</Code>, so pressing one opens or closes it without choosing it. “generated” has <Code>hasChildren</Code> and no children yet, so opening it calls <Code>onLoadChildren</Code>, and the app puts the children into <Code>items</Code>. <Code>indentGuides="connectors"</Code> draws the lines of a terminal's tree; <Code>true</Code> draws one line under each open branch, and by default there are none.</>}
+        ko={<>하나를 고르고 체크로 표시합니다(<Code>selectable="single"</Code>). 파일을 누르거나 Enter를 누르면 그 파일을 고르고 앱이 보여 주며(<Code>onItemActivate</Code>), Space로는 고르기만 합니다. 폴더는 <Code>selectable: false</Code>라서 고를 수 없고, 누르면 펼쳐지거나 접히기만 합니다. “generated”는 <Code>hasChildren</Code>이 있고 아직 자식이 없어서, 펼치면 <Code>onLoadChildren</Code>이 불리고 앱이 자식을 <Code>items</Code>에 넣습니다. <Code>indentGuides="connectors"</Code>는 터미널의 tree 명령처럼 선을 긋고, <Code>true</Code>는 펼친 항목마다 그 아래로 선을 하나 긋습니다. 기본은 선이 없습니다.</>} />}>
+        <div style={{ width: '100%', maxWidth: 520 }}>
+          <TreeView label={t({ en: 'Workspace files', ko: '작업 공간 파일' })} items={files} selectable="single" defaultSelected={['w/grid']} indentGuides="connectors"
+            defaultExpanded={['apps', 'apps/web', 'apps/web/src', 'notes']} onLoadChildren={load}
+            onItemActivate={(it) => setOpened(typeof it.label === 'string' ? it.label : it.id)} />
+        </div>
+        <Text variant="footnote" tone="secondary" data-demo-out="opened">{t({ en: 'Showing: ', ko: '보고 있는 파일: ' })}<strong>{opened}</strong></Text>
+      </Demo>
+      <Demo col data-demo="treeview-attach" caption={<L
+        en={<>A set of items (<Code>selectable="multiple"</Code>): a checkbox at the start and a tint mark the chosen rows. Pressing a row or Space chooses or clears one, Shift with a press or Shift+↑·↓ chooses a range, and Ctrl/Cmd+A chooses every row shown. The sizes are the rows' <Code>trailing</Code>, read as their description; a disabled row can be focused but not chosen.</>}
+        ko={<>여러 개를 고릅니다(<Code>selectable="multiple"</Code>). 고른 행은 앞쪽의 체크박스와 옅은 색으로 표시합니다. 행을 누르거나 Space로 하나씩 고르거나 풀고, Shift를 누른 채 행을 누르거나 Shift+↑·↓로 범위를 고르며, Ctrl/Cmd+A로 보이는 행을 모두 고릅니다. 크기는 행의 <Code>trailing</Code>이고 행의 설명으로 읽힙니다. 비활성화된 행은 포커스할 수 있지만 고를 수 없습니다.</>} />}>
+        <div style={{ width: '100%', maxWidth: 520 }}>
+          <TreeView label={t({ en: 'Files to attach', ko: '첨부할 파일' })} items={attach} selectable="multiple" selected={chosen} onSelectedChange={setChosen} defaultExpanded={['a/reports', 'a/shots']} />
+        </div>
+        <Text variant="footnote" tone="secondary">{t({ en: `${nf.format(chosen.length)} chosen`, ko: `${nf.format(chosen.length)}개 선택됨` })}</Text>
+      </Demo>
+      <Usage example={TypeTree} code={typeTreeSrc} />
     </Section>
   );
 }
