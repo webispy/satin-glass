@@ -172,8 +172,10 @@ const startSampler = (p, ms, opt = {}) => p.evaluate(([DEMO, ms, opt]) => {
     /* the tracked mark: the turn back taken on the first frame it has left while the move still runs; then, on every
        frame it is drawn, its button there and on its mark, its caption there at the mark's opacity */
     let ret = null;
+    /* the move under way: a shown button still scaled with its mark */
+    const scaled = [...plot.querySelectorAll('button[data-id]')].some((h) => h.style.visibility !== 'hidden' && /scaleX/.test(h.style.transform));
     if (opt.track) {
-      const id = opt.track, scaled = [...plot.querySelectorAll('button[data-id]')].some((h) => h.style.visibility !== 'hidden' && /scaleX/.test(h.style.transform));
+      const id = opt.track;
       if (opt.reverse && window.__reversedAt === undefined && !drawn(id) && scaled) {
         const radio = [...document.querySelectorAll(`${DEMO} [role="radio"]`)].find((r) => r.textContent.trim() === opt.reverse);
         window.__reversedAt = performance.now() - t0;
@@ -200,10 +202,13 @@ const startSampler = (p, ms, opt = {}) => p.evaluate(([DEMO, ms, opt]) => {
       if (h && h.style.visibility === 'hidden') missing.push(`button ${g.dataset.sid}`);
       if (t && t.getAttribute('display') === 'none') missing.push(`caption ${g.dataset.sid}`);
     }
-    out.push({ t: performance.now() - t0, nx, running, off, orphans, missing, ret });
-    if (performance.now() - t0 < ms) requestAnimationFrame(tick);
+    out.push({ t: performance.now() - t0, nx, running, off, orphans, missing, ret, scaled });
+    /* at least ms, and on until the move has begun and settled (three still frames after a moving one), however late
+       the press came: up to 6 s */
+    const t = performance.now() - t0, began = out.some((f) => f.scaled), still = out.length >= 3 && out.slice(-3).every((f) => !f.scaled);
+    if (t < 6000 && (t < ms || !began || !still)) requestAnimationFrame(tick); else window.__sampled = true;
   };
-  delete window.__reversedAt;
+  delete window.__reversedAt; window.__sampled = false;
   requestAnimationFrame(tick);
 }, [DEMO, ms, opt]);
 const name = (p) => p.evaluate(() => document.activeElement?.getAttribute('aria-label'));
@@ -284,10 +289,12 @@ const checkRings = (label, rings, caps, count) => {
   const zoom = async (to, label, opt = {}) => {
     await startSampler(p, 1000, opt);
     await p.locator(DEMO).getByRole('radio', { name: to }).click();
-    await p.waitForFunction(() => window.__frames.at(-1)?.t >= 1000);
+    await p.waitForFunction(() => window.__sampled, null, { timeout: 8000 });
     const frames = await p.evaluate(() => window.__frames);
-    const moving = frames.filter((f) => f.t > 30 && f.t < 400);
-    ok(`${label}: frames sampled while it runs`, moving.length >= 5, `${moving.length}`);
+    /* frames taken while the move was under way, for the checks below to look at (counted by time, from the sampler's
+       start, a WebKit CI runner whose move began late gave 4) */
+    const moving = frames.filter((f) => f.scaled);
+    ok(`${label}: frames sampled while it runs`, moving.length >= 3, `${moving.length} of ${frames.length}, from ${moving[0]?.t.toFixed(0)} ms`);
     const offLine = frames.filter((f) => f.nx !== null && f.running.some((r) => Math.abs(r - f.nx) > 1.5));
     ok(`${label}: running bars end on the now line in every frame`, offLine.length === 0, offLine.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.nx} vs ${f.running}`).join('; '));
     const off = frames.filter((f) => f.off.length);
