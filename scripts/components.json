@@ -903,6 +903,7 @@
     "ApprovalRequest",
     "ColumnChooser",
     "Composer",
+    "DiffView",
     "FilterBar",
     "IconButton",
     "LogView",
@@ -1401,6 +1402,7 @@
     "AttachmentCard",
     "Calendar",
     "Combobox",
+    "DiffView",
     "LogView",
     "Select",
     "Thinking",
@@ -3186,6 +3188,98 @@
     "v05.mjs"
    ]
   },
+  "DiffView": {
+   "src": "diffview.tsx:145-369",
+   "category": "data",
+   "uses": [
+    "Button",
+    "ChevronDownIcon",
+    "IconButton",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
+    "diffview:GLYPH",
+    "diffview:WrapGlyph",
+    "diffview:cap",
+    "diffview:lf",
+    "diffview:plan",
+    "elapsed:activeIn",
+    "elapsed:wordsLocale",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:MessagesCtx",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId",
+    "words:cached",
+    "words:en",
+    "words:isSupplied",
+    "words:ko",
+    "words:languageOf",
+    "words:messagesFor",
+    "words:objectParticle",
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
+   ],
+   "core": [
+    "deepActive"
+   ],
+   "classes": [
+    "sg-diff",
+    "sg-diff-name",
+    "sg-diff-sum",
+    "sg-diffview",
+    "sg-diffview--head",
+    "sg-diffview--plain",
+    "sg-diffview__actions",
+    "sg-diffview__button",
+    "sg-diffview__chevron",
+    "sg-diffview__columns",
+    "sg-diffview__counts",
+    "sg-diffview__fold",
+    "sg-diffview__fold-button",
+    "sg-diffview__fold-cell",
+    "sg-diffview__frame",
+    "sg-diffview__glyph",
+    "sg-diffview__head",
+    "sg-diffview__kind",
+    "sg-diffview__line",
+    "sg-diffview__mark",
+    "sg-diffview__num",
+    "sg-diffview__row",
+    "sg-diffview__scroll",
+    "sg-diffview__side",
+    "sg-diffview__sr",
+    "sg-diffview__summary",
+    "sg-diffview__table",
+    "sg-diffview__tbody",
+    "sg-diffview__text",
+    "sg-diffview__thead",
+    "sg-diffview__title",
+    "sg-more-end",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "type"
+   ],
+   "suites": [
+    "diffview.mjs",
+    "matrix.mjs"
+   ]
+  },
   "Divider": {
    "src": "foundation.tsx:389-391",
    "category": "foundation",
@@ -3747,6 +3841,7 @@
     "Calendar",
     "CodeBlock",
     "Composer",
+    "DiffView",
     "Drawer",
     "KeyValueList",
     "LogView",
@@ -3904,12 +3999,14 @@
     "conversation-example",
     "form",
     "lab",
-    "lists"
+    "lists",
+    "type"
    ],
    "suites": [
     "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
+    "code.mjs",
     "conversation-example.mjs",
     "interact.mjs",
     "keyvalue.mjs",
@@ -6733,6 +6830,7 @@
     "blur-budget.mjs",
     "composer.mjs",
     "data.mjs",
+    "diffview.mjs",
     "interact.mjs",
     "matrix.mjs",
     "messagelist.mjs",
@@ -6861,7 +6959,8 @@
     "display",
     "evaluation",
     "lab",
-    "table"
+    "table",
+    "type"
    ],
    "suites": [
     "display.mjs",
@@ -7223,12 +7322,14 @@
     "a2ui",
     "charts",
     "dashboard",
-    "lab"
+    "lab",
+    "type"
    ],
    "suites": [
     "css-split.mjs",
     "data.mjs",
-    "message.mjs"
+    "message.mjs",
+    "prose.mjs"
    ]
   },
   "Spinner": {
@@ -7438,7 +7539,8 @@
     "a2ui",
     "charts",
     "dashboard",
-    "lab"
+    "lab",
+    "type"
    ],
    "suites": [
     "a2ui-agent.mjs",
@@ -8379,6 +8481,7 @@
     "DataTable",
     "DatePicker",
     "DateRangePicker",
+    "DiffView",
     "DonutChart",
     "Drawer",
     "FilterBar",
@@ -9473,6 +9576,28 @@
    ],
    "suites": []
   },
+  "diffLines": {
+   "src": "diff-lines.ts:160-212",
+   "category": "data",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "diff-lines:TRACE_LIMIT",
+    "diff-lines:align",
+    "diff-lines:anchors",
+    "diff-lines:editScript",
+    "diff-lines:linesOf",
+    "diff-lines:whole"
+   ],
+   "core": [],
+   "classes": [],
+   "stylesheets": [],
+   "pages": [
+    "type"
+   ],
+   "suites": []
+  },
   "meterTone": {
    "src": "meter-tone.ts:5-22",
    "category": "data",
@@ -9635,6 +9760,7 @@
     "ChoiceList",
     "CodeBlock",
     "DataTable",
+    "DiffView",
     "LogView",
     "MediaViewer",
     "PageControl",
@@ -9743,6 +9869,7 @@
     "DataTable",
     "DatePicker",
     "DateRangePicker",
+    "DiffView",
     "DonutChart",
     "Drawer",
     "FilterBar",
@@ -10939,6 +11066,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -11035,6 +11163,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -11131,6 +11260,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -11227,6 +11357,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -11965,6 +12096,101 @@
     ]
    }
   ],
+  "diff-lines.ts": [
+   {
+    "name": "linesOf",
+    "lines": "66-72",
+    "owners": [
+     "diffLines"
+    ]
+   },
+   {
+    "name": "TRACE_LIMIT",
+    "lines": "74-75",
+    "owners": [
+     "diffLines"
+    ]
+   },
+   {
+    "name": "editScript",
+    "lines": "77-111",
+    "owners": [
+     "diffLines"
+    ]
+   },
+   {
+    "name": "whole",
+    "lines": "113-114",
+    "owners": [
+     "diffLines"
+    ]
+   },
+   {
+    "name": "anchors",
+    "lines": "116-135",
+    "owners": [
+     "diffLines"
+    ]
+   },
+   {
+    "name": "align",
+    "lines": "137-158",
+    "owners": [
+     "diffLines"
+    ]
+   },
+   {
+    "name": "diffLines",
+    "lines": "160-212",
+    "owners": [
+     "diffLines"
+    ]
+   }
+  ],
+  "diffview.tsx": [
+   {
+    "name": "WrapGlyph",
+    "lines": "100-105",
+    "owners": [
+     "DiffView"
+    ]
+   },
+   {
+    "name": "GLYPH",
+    "lines": "107",
+    "owners": [
+     "DiffView"
+    ]
+   },
+   {
+    "name": "lf",
+    "lines": "108-110",
+    "owners": [
+     "DiffView"
+    ]
+   },
+   {
+    "name": "cap",
+    "lines": "111",
+    "owners": [
+     "DiffView"
+    ]
+   },
+   {
+    "name": "plan",
+    "lines": "116-143",
+    "owners": [
+     "DiffView"
+    ]
+   },
+   {
+    "name": "DiffView",
+    "lines": "145-369",
+    "owners": [
+     "DiffView"
+    ]
+   }
+  ],
   "drawer.tsx": [
    {
     "name": "ownsDrag",
@@ -11991,6 +12217,7 @@
      "Citation",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "Link",
      "QuestionRequest",
      "SourceList",
@@ -12007,6 +12234,7 @@
     "lines": "18-23",
     "owners": [
      "ApprovalRequest",
+     "DiffView",
      "QuestionRequest",
      "TaskList",
      "Thinking",
@@ -13519,6 +13747,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -13585,6 +13814,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -16046,6 +16276,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -16114,6 +16345,7 @@
      "DatePicker",
      "DateRangePicker",
      "Dialog",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "HoverCard",
@@ -16209,6 +16441,7 @@
      "DatePicker",
      "DateRangePicker",
      "Dialog",
+     "DiffView",
      "Divider",
      "DonutChart",
      "Drawer",
@@ -16560,6 +16793,7 @@
      "DatePicker",
      "DateRangePicker",
      "Dialog",
+     "DiffView",
      "Drawer",
      "HoverCard",
      "KeyValueList",
@@ -16612,6 +16846,7 @@
      "DatePicker",
      "DateRangePicker",
      "Dialog",
+     "DiffView",
      "Drawer",
      "HoverCard",
      "KeyValueList",
@@ -17004,6 +17239,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -17071,6 +17307,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -17117,7 +17354,7 @@
    },
    {
     "name": "en",
-    "lines": "10-224",
+    "lines": "10-238",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -17138,6 +17375,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -17184,7 +17422,7 @@
    },
    {
     "name": "ko",
-    "lines": "229-331",
+    "lines": "243-353",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -17205,6 +17443,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -17251,7 +17490,7 @@
    },
    {
     "name": "cached",
-    "lines": "333-345",
+    "lines": "355-367",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -17272,6 +17511,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -17318,7 +17558,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "346-350",
+    "lines": "368-372",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -17339,6 +17579,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -17385,12 +17626,12 @@
    },
    {
     "name": "freeze",
-    "lines": "352-353",
+    "lines": "374-375",
     "owners": []
    },
    {
     "name": "messagesFor",
-    "lines": "356-357",
+    "lines": "378-379",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -17411,6 +17652,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -17457,7 +17699,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "359-363",
+    "lines": "381-385",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -17478,6 +17720,7 @@
      "DataTable",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "DonutChart",
      "Drawer",
      "FilterBar",
@@ -17523,7 +17766,7 @@
    },
    {
     "name": "clean",
-    "lines": "373-388",
+    "lines": "395-410",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -17531,21 +17774,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "389-393",
+    "lines": "411-415",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "394-400",
+    "lines": "416-422",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "402-403",
+    "lines": "424-425",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -17553,6 +17796,7 @@
      "Composer",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "Link",
      "QuestionRequest",
      "SourceList",
@@ -17568,7 +17812,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "404-405",
+    "lines": "426-427",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -17576,6 +17820,7 @@
      "Composer",
      "DatePicker",
      "DateRangePicker",
+     "DiffView",
      "Link",
      "QuestionRequest",
      "SourceList",
@@ -17589,7 +17834,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "407-428",
+    "lines": "429-450",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -17597,7 +17842,7 @@
    },
    {
     "name": "<module>",
-    "lines": "354,354",
+    "lines": "376,376",
     "owners": []
    }
   ]

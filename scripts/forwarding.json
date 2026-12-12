@@ -232,6 +232,9 @@
    "aria-labelledby"
   ]
  },
+ "DiffView": {
+  "target": "div.sg-diffview"
+ },
  "Divider": {
   "target": "hr.sg-divider"
  },

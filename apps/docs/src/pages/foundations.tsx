@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { contrast, palette, STEPS, motions, springAt, springDuration, typography, SPRING_NAMES, type Hue, type MotionName, type SpringName } from '@satin-glass/tokens';
-import { Button, Card, CardBody, Code, CodeBlock, LogView, Prose, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
+import { Button, Card, CardBody, Code, CodeBlock, DiffView, diffLines, KeyValueList, LogView, Prose, Stat, type DiffRow, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Footprints, Bike, Car } from 'lucide-react';
 import { Sun, Sparkles, MousePointer2, Braces } from 'lucide-react';
 import { Snippet, Demo, Page, Photo, Section, Usage, sceneTint } from '../shared';
-import { L, useT, type Pair } from '../i18n';
+import { L, useLocale, useT, type Pair } from '../i18n';
 import { useSite } from '../frame';
 import TypeLink from '../examples/type-link';
 import typeLinkSrc from '../examples/type-link?raw';
@@ -12,6 +12,8 @@ import TypeCode from '../examples/type-code';
 import typeCodeSrc from '../examples/type-code?raw';
 import TypeLog from '../examples/type-log';
 import typeLogSrc from '../examples/type-log?raw';
+import TypeDiff from '../examples/type-diff';
+import typeDiffSrc from '../examples/type-diff?raw';
 import TypeProse from '../examples/type-prose';
 import typeProseSrc from '../examples/type-prose?raw';
 
@@ -93,6 +95,7 @@ import { NavLink } from 'react-router';
       </Section>
       <CodeSection />
       <LogSection />
+      <DiffSection />
       <ProseSection />
     </Page>
   );
@@ -201,6 +204,151 @@ function LogSection() {
         <LogView lines={log.lines} firstLine={log.first} follow={follow} onFollowChange={setFollow} label={t({ en: 'Build log', ko: '빌드 로그' })} style={{ width: '100%' }} />
       </Demo>
       <Usage example={TypeLog} code={typeLogSrc} />
+    </Section>
+  );
+}
+
+/* a config file's two versions, for diffLines */
+const DIFF_BEFORE = `import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { resolve } from 'node:path';
+
+const root = resolve(__dirname, 'src');
+
+export default defineConfig({
+  root,
+  base: '/',
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@': root,
+      '~styles': resolve(root, 'styles'),
+    },
+  },
+  server: {
+    port: 5173,
+    strictPort: false,
+    open: true,
+  },
+  build: {
+    outDir: resolve(__dirname, 'dist'),
+    emptyOutDir: true,
+    sourcemap: false,
+    target: 'es2020',
+    rollupOptions: {
+      input: {
+        main: resolve(root, 'index.html'),
+      },
+    },
+  },
+  preview: {
+    port: 4173,
+  },
+});
+`;
+
+const DIFF_AFTER = `import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { resolve } from 'node:path';
+
+const root = resolve(__dirname, 'src');
+
+export default defineConfig({
+  root,
+  base: './',
+  plugins: [react({ babel: { plugins: [] } })],
+  resolve: {
+    alias: {
+      '@': root,
+      '~styles': resolve(root, 'styles'),
+      '~fixtures': resolve(__dirname, 'test/fixtures'),
+    },
+  },
+  server: {
+    port: 5173,
+    strictPort: true,
+  },
+  build: {
+    outDir: resolve(__dirname, 'dist'),
+    emptyOutDir: true,
+    sourcemap: true,
+    target: 'es2022',
+    rollupOptions: {
+      input: {
+        main: resolve(root, 'index.html'),
+        embed: resolve(root, 'embed.html'),
+      },
+    },
+  },
+  preview: {
+    port: 4173,
+  },
+});
+`;
+
+/* two consecutive requests an agent made to a model (made up): the conversation so far, compared item by item */
+type Msg = { role: string; content: unknown };
+function requests(ko: boolean): [Msg[], Msg[]] {
+  const task = ko ? '파서 모듈에서 실패하는 테스트를 찾아 고쳐 줘.' : 'Find the failing test in the parser module and fix it.';
+  const sys: Msg = { role: 'system', content: ko ? '저장소에서 작업하는 코딩 에이전트입니다. 도구를 써서 확인한 뒤 답하세요.' : 'You are a coding agent working in a repository. Check with the tools before you answer.' };
+  const user: Msg = { role: 'user', content: task };
+  const call = { type: 'tool_use', id: 'call_07', name: 'run_tests', input: { path: 'packages/parser' } };
+  const a41: Msg = { role: 'assistant', content: [{ type: 'text', text: ko ? '테스트를 먼저 돌려 보겠습니다.' : 'I will run the tests first.' }, call] };
+  const t41: Msg = { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'call_07', content: ko ? '2개 실패: parses empty input, keeps trailing comma' : '2 failed: parses empty input, keeps trailing comma', cache_control: { type: 'ephemeral' } }] };
+  const t42: Msg = { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'call_07', content: ko ? '2개 실패: parses empty input, keeps trailing comma' : '2 failed: parses empty input, keeps trailing comma' }] };
+  const a42: Msg = { role: 'assistant', content: [{ type: 'text', text: ko ? '빈 입력에서 토크나이저가 마지막 토큰을 버립니다. 파일을 열어 보겠습니다.' : 'The tokenizer drops the last token on empty input. Opening the file.' }, { type: 'tool_use', id: 'call_08', name: 'read_file', input: { path: 'packages/parser/src/tokenize.ts' } }] };
+  const r42: Msg = { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'call_08', content: 'export function tokenize(src: string) { … }', cache_control: { type: 'ephemeral' } }] };
+  return [[sys, user, a41, t41], [sys, user, a41, t42, a42, r42]];
+}
+
+/* the app marks the rows: by position, through the longer array */
+function byPosition(a: Msg[], b: Msg[]): DiffRow[] {
+  const rows: DiffRow[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] && JSON.stringify(a[i], null, 2), y = b[i] && JSON.stringify(b[i], null, 2);
+    if (x !== undefined && y !== undefined) rows.push(x === y ? { kind: 'same', text: x, beforeNumber: i, afterNumber: i, id: String(i) } : { kind: 'changed', before: x, after: y, beforeNumber: i, afterNumber: i, id: String(i) });
+    else if (y !== undefined) rows.push({ kind: 'added', after: y, afterNumber: i, id: String(i) });
+    else if (x !== undefined) rows.push({ kind: 'removed', before: x, beforeNumber: i, id: String(i) });
+  }
+  return rows;
+}
+
+function DiffSection() {
+  const t = useT(), locale = useLocale();
+  const config = useMemo(() => diffLines(DIFF_BEFORE, DIFF_AFTER), []);
+  const [a, b] = useMemo(() => requests(locale.startsWith('ko')), [locale]);
+  const messages = useMemo(() => byPosition(a, b), [a, b]);
+  const nf = new Intl.NumberFormat(locale);
+  const was = (n: number) => t({ en: `Request 41: ${nf.format(n)}`, ko: `요청 41: ${nf.format(n)}` });
+  return (
+    <Section id="diff" refs={['DiffView', 'diffLines']} title={t({ en: 'Diff', ko: '변경 비교' })} intro={<L
+      en={<><Code>DiffView</Code> compares two versions row by row and marks each row added, removed, changed or unchanged, with a glyph and a word read aloud as well as a colour. From 640 px of its own width the two versions stand side by side; narrower, they share one column, a changed row's before above its after. Long lines wrap by default, so both sides show at once; with the wrap toggle off, the rows scroll sideways and the end edge fades while more lies that way.</>}
+      ko={<><Code>DiffView</Code>는 두 버전을 행 단위로 비교하고, 행마다 추가됨·삭제됨·변경됨·변경 없음을 표시합니다. 색만이 아니라 기호와 스크린 리더가 읽는 말로도 알립니다. 뷰의 너비가 640px 이상이면 두 버전을 나란히 놓고, 그보다 좁으면 한 열에 놓아 변경된 행은 이전 내용을 위에, 이후 내용을 아래에 둡니다. 긴 줄은 기본으로 줄바꿈되어 양쪽이 한 번에 보입니다. 줄바꿈 토글을 끄면 행이 가로로 스크롤되고, 끝 쪽에 내용이 더 있는 동안 끝 가장자리를 페이드합니다.</>} />}>
+      <Demo col data-demo="diffview" caption={<L
+        en={<>For two texts, pass <Code>diffLines(before, after)</Code>: it compares them line by line and numbers each side from 1. <Code>context={'{3}'}</Code> keeps three unchanged lines on each side of a change and folds longer runs into a button that shows them. Without it, every row shows, so the browser's Find reaches every line.</>}
+        ko={<>두 텍스트를 비교할 때는 <Code>diffLines(before, after)</Code>를 넘깁니다. 줄 단위로 비교하고 양쪽 줄 번호를 1부터 매깁니다. <Code>context={'{3}'}</Code>를 주면 변경된 줄 앞뒤로 변경 없는 줄을 세 줄씩 남기고, 그보다 긴 구간은 버튼으로 접습니다. 버튼을 누르면 접힌 줄이 보입니다. 이 옵션을 주지 않으면 모든 행이 보이므로 브라우저의 페이지 내 검색으로 모든 줄을 찾을 수 있습니다.</>} />}>
+        <DiffView rows={config} label="vite.config.ts" context={3} showWrapToggle />
+      </Demo>
+      <Demo col data-demo="diffview-rows" caption={<L
+        en={<>When the items are not lines of text but have a position or key of their own, the app marks the rows. Here two consecutive requests to a model are compared item by item: each position is unchanged, changed or only in one request. The labels option gives the view its own words for the sides, the kinds and the word before each number, and a context of 0 folds the unchanged items into one button.</>}
+        ko={<>텍스트 줄이 아니라 고유한 위치나 키가 있는 항목을 비교할 때는 앱이 행의 종류를 정합니다. 여기서는 모델에 연달아 보낸 두 요청을 항목별로 비교합니다. 위치마다 변경 없음, 변경됨, 한쪽 요청에만 있음 가운데 하나로 표시합니다. labels 옵션으로 양쪽 이름과 종류, 번호 앞의 말을 정하고, context를 0으로 주어 변경 없는 항목은 버튼 하나로 접습니다.</>} />}>
+        <div className="grid grid--3 stat-grid">
+          <Stat label={t({ en: 'Messages', ko: '메시지' })} value={nf.format(b.length)} delta={`+${nf.format(b.length - a.length)}`} deltaMeaning="neutral" hint={was(a.length)} />
+          <Stat label={t({ en: 'Input tokens', ko: '입력 토큰' })} value={nf.format(13902)} delta={`+${nf.format(1422)}`} deltaMeaning="neutral" hint={was(12480)} />
+          <Stat label={t({ en: 'Cache reads', ko: '캐시 읽기' })} value={nf.format(12416)} delta={`+${nf.format(1152)}`} deltaMeaning="increase-is-good" hint={was(11264)} />
+        </div>
+        <KeyValueList mono density="compact" locale={locale} items={[
+          { id: 'ct', label: 'content-type', value: 'application/json' },
+          { id: 'ua', label: 'user-agent', value: 'agent-runner/0.3' },
+          { id: 'req', label: 'x-request-id', value: 'req_7f3a92c4e1' },
+        ]} />
+        <DiffView rows={messages} label="messages" context={0} showWrapToggle locale={locale} labels={{
+          before: t({ en: 'Request 41', ko: '요청 41' }), after: t({ en: 'Request 42', ko: '요청 42' }),
+          kind: { added: t({ en: 'Only in 42', ko: '42에만 있음' }), removed: t({ en: 'Only in 41', ko: '41에만 있음' }) },
+          position: t({ en: 'Position', ko: '위치' }),
+        }} />
+      </Demo>
+      <Usage example={TypeDiff} code={typeDiffSrc} />
     </Section>
   );
 }

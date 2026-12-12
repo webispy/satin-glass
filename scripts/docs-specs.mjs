@@ -133,6 +133,50 @@ function expand(sel, n = 0) {
   return splitTop(sel.slice(open + 1, close), /,/).flatMap((a) => expand(`${before}${a}${after}`, n + 1)).slice(0, 64);
 }
 const compoundsOf = (sel) => splitTop(sel, /[\s>+~]/);   /* combinators at the top level only, not in :has(> …) */
+
+/* ---- a component's switches: private variables its own rules set to nothing or to `initial` (DiffView's --_inl and
+   --_spl), which other rules read as `var(--_inl, A)`: A where the switch is on, the property's initial value where it
+   is off. The rule that sets them with no other condition (on the component's own class) gives their default; each
+   other rule that sets them (a modifier, an attribute, a container query) is a variant, and the rules that read them
+   are spelt out for the default and for each variant (around them: the variant's selector but its last compound).
+   Switches set on :root or a theme boundary (reduced transparency's --_rt) are settings, read as written */
+{
+  const SW = /^--_[a-z0-9-]+$/, flag = (v) => (v.trim() === '' ? '' : v.trim() === 'initial' ? 'initial' : null);
+  const setters = RULES.filter((r) => r.decls.some(([p, v]) => SW.test(p) && flag(v) !== null));
+  const names = new Set(setters.flatMap((r) => r.decls.filter(([p, v]) => SW.test(p) && flag(v) !== null).map(([p]) => p)));
+  for (const n of [...names]) { const fs = new Set(setters.flatMap((r) => r.decls.filter(([p]) => p === n).map(([, v]) => flag(v)))); if (fs.size < 2) names.delete(n); }
+  const state = (r) => Object.fromEntries(r.decls.filter(([p, v]) => names.has(p) && flag(v) !== null).map(([p, v]) => [p, flag(v)]));
+  const own = setters.filter((r) => Object.keys(state(r)).length);
+  const base = own.find((r) => !r.at.length && /^\.sg-[a-z0-9_-]+$/.test(r.selector));
+  if (base) {
+    const def = state(base), switches = new Set(Object.keys(def));
+    const variants = own.filter((r) => r !== base && Object.keys(state(r)).every((n) => switches.has(n)))
+      .map((r) => ({ prefix: r.selector.slice(0, r.selector.length - compoundsOf(r.selector).at(-1).length).trim(), at: r.at, st: { ...def, ...state(r) } }));
+    /* var(--_x, A) with the switch on is A, off is nothing */
+    const resolve = (v, st) => {
+      let out = v, i;
+      for (let guard = 0; guard < 100; guard++) {
+        const m = [...out.matchAll(/var\((--_[a-z0-9-]+)\s*,/g)].reverse().find((x) => x[1] in st);
+        if (!m) break;
+        i = m.index; const end = closeOf(out, i + 3), fb = splitTop(out.slice(i + 4, end), /,/).slice(1).join(', ');
+        out = out.slice(0, i) + (st[m[1]] === 'initial' ? fb : '') + out.slice(end + 1);
+      }
+      return out.replace(/\s+/g, ' ').trim();
+    };
+    const reads = (v) => [...switches].some((n) => new RegExp(`var\\(${n}\\b`).test(v));
+    const extra = [];
+    for (const r of RULES) {
+      if (!r.decls.some(([, v]) => reads(v))) continue;
+      const plain = r.decls.filter(([, v]) => !reads(v)), switched = r.decls.filter(([, v]) => reads(v));
+      r.decls = [...plain, ...switched.map(([p, v]) => [p, resolve(v, def)]).filter(([, v]) => v)];
+      for (const vr of variants) {
+        const decls = switched.map(([p, v]) => [p, resolve(v, vr.st)]).filter(([, v]) => v);
+        if (decls.length) extra.push({ file: r.file, selector: `${vr.prefix} ${r.selector}`, at: [...vr.at, ...r.at], decls });
+      }
+    }
+    RULES.push(...extra);
+  }
+}
 /* the classes a compound selects by: not those inside :not() or :has(), which exclude or look elsewhere */
 const stripFns = (c) => { let s = c, m; while ((m = /:(not|has)\(/.exec(s))) s = s.slice(0, m.index) + s.slice(closeOf(s, m.index + m[0].length - 1) + 1); return s; };
 const classesIn = (compound) => [...stripFns(compound).matchAll(/\.(sg-[a-z0-9_-]+)/g)].map((m) => m[1]);
@@ -247,7 +291,7 @@ function sourceOf(name) {
   take(file, lines);
   for (const internal of e.internals) {
     const [mod, decl] = internal.split(':');
-    if (/^(utils|glass-class|inert|messages)$/.test(mod)) continue;   /* helpers every component reaches */
+    if (/^(utils|glass-class|inert|messages|words)$/.test(mod)) continue;   /* helpers every component reaches (words: the built-in words, whose 'End' is no key) */
     const f = `${mod}.tsx` in FILES ? `${mod}.tsx` : `${mod}.ts`;
     const d = FILES[f]?.find((x) => x.name === decl);
     if (d) take(f, d.lines);

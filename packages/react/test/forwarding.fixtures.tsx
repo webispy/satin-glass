@@ -62,6 +62,7 @@ export const fixtures: Record<string, (p: P) => ReactElement> = {
   DatePicker: (p) => h('DatePicker', { label: 'Day', ...p }),
   DateRangePicker: (p) => h('DateRangePicker', { label: 'Stay', ...p }),
   Dialog: (p) => h('Dialog', { open: true, onClose: noop, title: 'Delete?', ...p }, 'Body'),
+  DiffView: (p) => h('DiffView', { rows: [{ kind: 'same', text: 'one' }, { kind: 'changed', before: 'two', after: 'three' }], ...p }),
   Divider: (p) => h('Divider', p),
   DonutChart: (p) => h('DonutChart', { 'aria-label': 'Share', data: [{ label: 'A', value: 1 }, { label: 'B', value: 2 }], ...p }),
   Drawer: (p) => h('Drawer', { open: true, onClose: noop, title: 'Menu', ...p }, 'Body'),

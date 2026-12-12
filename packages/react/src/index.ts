@@ -33,6 +33,7 @@ export * from './table';
 export * from './keyvalue';
 export * from './codeblock';
 export * from './logview';
+export * from './diffview';
 export * from './toolcall';
 export * from './tasklist';
 export * from './requests';

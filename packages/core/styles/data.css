@@ -215,6 +215,154 @@
   .sg-button.sg-logview__button:is([aria-pressed="true"], [aria-expanded="true"]):focus-visible { outline-color: HighlightText; }
 }
 
+/* ---------------------------------------------------------------- DiffView (#29)
+   Paired rows marked by their change, on CodeBlock's surface: a header (the label, the summary "+12 −3 ~2" and the
+   wrap toggle) over a scroller that holds a native table. The table is a grid; its row groups and rows are subgrids,
+   so every row shares one set of columns and the two text columns are as wide as each other (1fr tracks; not wrapped,
+   in a max-content grid, each is as wide as the longest line of either side). Side by side (split): the kind glyph,
+   then each side's number and text, a 1 px line between the sides. In one column (inline): both numbers, then the
+   text with its own − or +, a changed row's before above its after. 'auto' is split from 640 px of the view's width
+   (a container query: nothing is measured, the server's markup is the first paint); 'split' and 'inline' force one.
+   Lines wrap by default and go back to the column's start. Not wrapped, the table scrolls sideways and the gutter at
+   the start stays put (sticky, on opaque fills: the tint laid over the surface): the glyphs and the before numbers
+   side by side, both numbers and the − or + in one column. Side by side, the after numbers travel with their text: a
+   column in the middle could only stay by covering the before side; while more lies past the end, that edge fades.
+   The column headers stay at the top. Each line is
+   at least 20 px, an empty one too. A side that is removed (a removed row, a changed row's before) is a danger tint,
+   one that is added a success tint; an unchanged row and an absent side have none. No cell is taken out of the table
+   in either layout: one column clips the cells it does not show (an absent side, an unchanged row's repeated text, the
+   glyph column), so every cell keeps its column and its header. High contrast, by the nearest theme boundary (or the
+   system's setting with no theme, as Message's bubble): the surface's outline, the strong separator for the header's
+   lines, and a 2 px bar at each tinted side's start; forced colours drop the fills and draw the bar in CanvasText.
+   Lines run left to right in a right-to-left page */
+:where(:root, [data-sg-theme]) { --_diff-bar: 0px; --_diff-rule: var(--sg-separator); }
+:where([data-sg-theme$="-hc"]) { --_diff-bar: 2px; --_diff-rule: var(--sg-separator-strong); }
+@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_diff-bar: 2px; --_diff-rule: var(--sg-separator-strong); } }
+.sg-diffview { --_diff-bar-color: transparent; --_radius: var(--sg-radius-lg); --_head: max(36px, calc(var(--sg-size-control-sm) + 4px)); --_nest: calc((var(--_head) - var(--sg-size-control-sm)) / 2); container: sg-diffview / inline-size; position: relative; display: flow-root; min-width: 0; border-radius: var(--_radius); background: var(--sg-surface); box-shadow: var(--sg-surface-outline), inset 0 0 0 1px var(--sg-separator), var(--sg-lit-edge); overflow: hidden; }
+.sg-diffview__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; box-sizing: border-box; min-height: calc(var(--_head) + 1px); padding: 6px 16px; border-bottom: 1px solid var(--_diff-rule); }
+.sg-diffview__title { flex: 1 1 auto; min-width: 0; color: var(--sg-label-secondary); font-size: 13px; line-height: 18px; font-weight: 560; overflow-wrap: anywhere; }
+.sg-diffview__summary { flex: none; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); white-space: nowrap; }
+.sg-diffview__counts { display: inline-flex; gap: 8px; font-weight: 560; }
+.sg-diffview__counts > [data-kind="added"] { color: var(--sg-success-text); }
+.sg-diffview__counts > [data-kind="removed"] { color: var(--sg-danger-text); }
+/* the buttons keep to the end; in the header, as far from it as from the top (--_nest), sharing the corner's curve */
+.sg-diffview__actions { display: flex; flex: none; gap: 2px; margin-block: calc(var(--_nest) - 6px); margin-inline: auto calc(var(--_nest) - 16px); }
+.sg-diffview:not(.sg-diffview--head) > .sg-diffview__actions { float: var(--_sg-end, right); margin: 0 0 0 4px; padding: 4px 4px 4px 0; }
+.sg-diffview--head .sg-button.sg-diffview__button { border-radius: calc(var(--_radius) - var(--_nest)); }
+.sg-button.sg-diffview__button:not([aria-pressed="true"]) { color: var(--sg-label-secondary); }
+.sg-button.sg-diffview__button:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* the frame stops short of the rounded corners (CodeBlock's rim, §9): 4 px in from the sides, 6 px up from the bottom,
+   and down from the top with no header. It holds the scroller and draws its focus ring over it: the scroller's own
+   outline would lie under the sticky headers, the numbers and the rows' opaque fills */
+.sg-diffview__frame { position: relative; display: flow-root; min-width: 0; margin: 0 4px 6px; border-radius: 0 0 calc(var(--_radius) - 4px) calc(var(--_radius) - 4px); }
+.sg-diffview:not(.sg-diffview--head) .sg-diffview__frame { margin-block-start: 6px; border-radius: calc(var(--_radius) - 4px); }
+.sg-diffview__scroll { position: relative; box-sizing: border-box; min-width: 0; padding-block-end: 4px; overflow: auto; overscroll-behavior-x: contain; border-radius: inherit; font-family: var(--sg-font-mono); font-size: 13px; line-height: 20px; color: var(--sg-label); tab-size: 4; }
+.sg-diffview__scroll:focus-visible { outline: none; }
+.sg-diffview__frame:has(> .sg-diffview__scroll:focus-visible)::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); pointer-events: none; }
+/* more of the rows past the end (not wrapped): that edge fades over 24 px, as a table's does (#303). The fade ends at
+   the vertical scrollbar's gutter and leaves the horizontal one whole (--_sb-w, --_sb-h: measured by DiffView). Off
+   while the keyboard is in the scroller (on it or on a fold button), so nothing focused is faded, and in forced
+   colours */
+@media (forced-colors: none) {
+  .sg-diffview__scroll[data-sg-more-end]:not(:focus-visible, :has(:focus-visible)) {
+    --_fade-end: calc(100% - var(--_sb-w, 0px));
+    -webkit-mask-image: linear-gradient(to right, #000 calc(var(--_fade-end) - 24px), transparent var(--_fade-end), #000 var(--_fade-end)), linear-gradient(#000, #000);
+            mask-image: linear-gradient(to right, #000 calc(var(--_fade-end) - 24px), transparent var(--_fade-end), #000 var(--_fade-end)), linear-gradient(#000, #000);
+    -webkit-mask-size: 100% 100%, 100% var(--_sb-h, 0px); mask-size: 100% 100%, 100% var(--_sb-h, 0px);
+    -webkit-mask-position: 0 0, 0 100%; mask-position: 0 0, 0 100%;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  }
+}
+/* The layout in force, for one set of rules: of --_inl and --_spl, the one that is `initial` (invalid, so a var()
+   takes its fallback) names it, the other is empty. `var(--_inl, A) var(--_spl, B)` is A in one column and B side by
+   side; `var(--_inl, A)` alone is A in one column and the property's initial value side by side. Set on the table, by
+   `layout` and, for 'auto', by the container query, so forced inline and narrow auto share every rule below */
+.sg-diffview__table { --_inl: ; --_spl: initial; }
+.sg-diffview[data-layout="inline"] .sg-diffview__table { --_inl: initial; --_spl: ; }
+@container sg-diffview (width < 640px) { .sg-diffview[data-layout="auto"] .sg-diffview__table { --_inl: initial; --_spl: ; } }
+/* the columns (--_tpl), from the kind glyph's width (--_g) and the numbers' (--_n: the longest number's digits, which
+   DiffView writes as --_digits, and 8 px either side); wrapped, the text columns may shrink below their longest line */
+.sg-diffview__table { --_g: calc(1ch + 12px); --_n: calc(var(--_digits, 1) * 1ch + 16px); --_fr: 1fr; --_tpl: var(--_inl, [num-b] var(--_n) [num-a] var(--_n) [text] var(--_fr)) var(--_spl, [kind] var(--_g) [num-b] var(--_n) [text-b] var(--_fr) [num-a] var(--_n) [text-a] var(--_fr)); display: grid; grid-template-columns: var(--_tpl); box-sizing: border-box; width: max-content; min-width: 100%; margin: 0; border-spacing: 0; }
+.sg-diffview--plain .sg-diffview__table { --_n: 0px; }
+.sg-diffview[data-wrap] .sg-diffview__table { --_fr: minmax(0, 1fr); width: auto; }
+.sg-diffview__thead, .sg-diffview__tbody, .sg-diffview__columns, .sg-diffview__row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.sg-diffview__table :where(td, th) { box-sizing: border-box; padding: 0; font-weight: inherit; text-align: start; }
+/* the column headers keep to the top: the side names shown (in one column, a legend: "− Before + After"), the
+   numbers' and the glyphs' read only */
+.sg-diffview__thead { position: sticky; top: 0; z-index: 2; }
+.sg-diffview__columns { display: var(--_inl, flex) var(--_spl, grid); gap: var(--_inl, 4px 16px); padding-inline-start: var(--_inl, calc(2 * var(--_n) + 4px)); background: var(--sg-surface); border-bottom: 1px solid var(--_diff-rule); font-family: var(--sg-font-sans, inherit); font-size: 12px; line-height: 20px; font-weight: 560; color: var(--sg-label-secondary); }
+.sg-diffview__columns > * { padding-block: 4px; white-space: nowrap; }
+.sg-diffview__columns > .sg-diffview__side { display: var(--_inl, flex) var(--_spl, block); gap: 6px; min-width: 0; padding-inline: var(--_inl, 0px) var(--_spl, 8px 12px); overflow: hidden; text-overflow: ellipsis; }
+.sg-diffview__columns .sg-diffview__mark { display: var(--_inl, block) var(--_spl, none); }
+.sg-diffview__row { position: relative; }
+/* every cell on the row's first line (its place in the columns is set below, out of the DOM's order) */
+.sg-diffview__columns > *, .sg-diffview__row > * { grid-row: 1; }
+.sg-diffview__kind { grid-column: var(--_spl, kind); position: var(--_inl, absolute) var(--_spl, sticky); left: 0; z-index: 1; text-align: center; color: var(--sg-label-secondary); background: var(--sg-surface); -webkit-user-select: none; user-select: none; }
+.sg-diffview__num { z-index: 1; padding-inline: 8px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); background: var(--sg-surface); white-space: nowrap; -webkit-user-select: none; user-select: none; }
+.sg-diffview__row > .sg-diffview__num { text-align: end; }
+.sg-diffview__num[data-side="before"] { grid-column: num-b; position: sticky; left: var(--_inl, 0px) var(--_spl, var(--_g)); }
+.sg-diffview__num[data-side="after"] { grid-column: num-a; position: var(--_inl, sticky) var(--_spl, static); left: var(--_inl, var(--_n)) var(--_spl, auto); }
+/* in one column a changed, added or removed line's number spans both number columns, so its fill runs unbroken; the
+   number stays in its own column */
+.sg-diffview__row:not([data-kind="same"]) > .sg-diffview__num[data-side="before"] { grid-column: var(--_inl, num-b / text) var(--_spl, num-b); padding-inline-end: var(--_inl, calc(var(--_n) + 8px)) var(--_spl, 8px); }
+.sg-diffview__row:not([data-kind="same"]) > .sg-diffview__num[data-side="after"] { grid-column: var(--_inl, num-b / text) var(--_spl, num-a); padding-inline-start: var(--_inl, calc(var(--_n) + 8px)) var(--_spl, 8px); left: var(--_inl, 0px) var(--_spl, auto); }
+.sg-diffview__side[data-side="before"] { grid-column: var(--_inl, text) var(--_spl, text-b); }
+.sg-diffview__side[data-side="after"] { grid-column: var(--_inl, text) var(--_spl, text-a); }
+.sg-diffview__row[data-kind="changed"] > [data-side="after"] { grid-row: var(--_inl, 2) var(--_spl, 1); }
+/* clipped in one column, kept in the table: the glyph column, the column headers but the side names, an absent side,
+   and an unchanged row's after cell (its text is the before cell's) */
+.sg-diffview__row > .sg-diffview__kind,
+.sg-diffview__columns > :not(.sg-diffview__side),
+.sg-diffview__row[data-kind="same"] > .sg-diffview__side[data-side="after"],
+.sg-diffview__row[data-kind="removed"] > [data-side="after"],
+.sg-diffview__row[data-kind="added"] > [data-side="before"] { width: var(--_inl, 1px); height: var(--_inl, 1px); overflow: var(--_inl, hidden); clip-path: var(--_inl, inset(50%)); }
+.sg-diffview__columns > .sg-diffview__num { position: var(--_inl, absolute) var(--_spl, static); }
+.sg-diffview__columns > .sg-diffview__num[data-side="before"] { position: var(--_inl, absolute) var(--_spl, sticky); }
+.sg-diffview__row[data-kind="same"] > .sg-diffview__side[data-side="after"],
+.sg-diffview__row[data-kind="removed"] > .sg-diffview__side[data-side="after"],
+.sg-diffview__row[data-kind="added"] > .sg-diffview__side[data-side="before"] { position: var(--_inl, absolute); }
+.sg-diffview__row[data-kind="removed"] > .sg-diffview__num[data-side="after"] { position: var(--_inl, absolute) var(--_spl, static); }
+.sg-diffview__row[data-kind="added"] > .sg-diffview__num[data-side="before"] { position: var(--_inl, absolute) var(--_spl, sticky); }
+.sg-diffview__row > .sg-diffview__side { background: var(--sg-surface); }
+.sg-diffview__line { display: flex; min-height: 20px; background: inherit; }
+/* in one column, an unchanged row's after text is the before text again: gone, so Find and a copy meet it once (its cell
+   still reads "Same as before") */
+.sg-diffview__row[data-kind="same"] > .sg-diffview__side[data-side="after"] > .sg-diffview__line { display: var(--_inl, none) var(--_spl, flex); }
+/* the − or + of one column, keeping to the start beside the numbers */
+.sg-diffview__row .sg-diffview__mark { display: var(--_inl, block) var(--_spl, none); position: sticky; left: calc(2 * var(--_n)); z-index: 1; flex: none; width: var(--_g); text-align: center; color: var(--sg-label-secondary); background: inherit; -webkit-user-select: none; user-select: none; }
+.sg-diffview__text { flex: 1 1 auto; padding-inline: 8px 12px; white-space: pre; }
+.sg-diffview[data-wrap] .sg-diffview__side { min-width: 0; }
+.sg-diffview[data-wrap] .sg-diffview__text { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* the words read and not shown (a kind, a side's name, the word before a number): left out of a text selection */
+.sg-diffview__sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; -webkit-user-select: none; user-select: none; }
+/* a side's tint over the surface, opaque, so a sticky number or glyph covers the text that scrolls under it */
+.sg-diffview [data-tint] { background: linear-gradient(var(--_tint), var(--_tint)), var(--sg-surface); }
+.sg-diffview [data-tint="removed"] { --_tint: var(--sg-danger-soft); --_diff-bar-color: var(--sg-danger-text); }
+.sg-diffview [data-tint="added"] { --_tint: var(--sg-success-soft); --_diff-bar-color: var(--sg-success-text); }
+/* a side's start (its number, or its text without numbers): the high-contrast bar of a tinted side (--_diff-bar, 0
+   otherwise; its colour --_diff-bar-color, transparent but on a tint); side by side, the after side's start also draws
+   the 1 px line between the sides. Without numbers the line's opaque fill would cover the cell's, so the line draws them
+   too, and in one column the − or + that keeps to the start over it */
+.sg-diffview__num, .sg-diffview--plain .sg-diffview__side, .sg-diffview--plain .sg-diffview__row :is(.sg-diffview__line, .sg-diffview__mark) { box-shadow: inset var(--_diff-bar) 0 0 var(--_diff-bar-color); }
+.sg-diffview__num[data-side="after"], .sg-diffview--plain .sg-diffview__side[data-side="after"], .sg-diffview--plain .sg-diffview__row [data-side="after"] .sg-diffview__line { box-shadow: inset var(--_diff-bar) 0 0 var(--_diff-bar-color), inset var(--_spl, 1px) 0 0 var(--sg-separator); }
+/* a folded run: its button, at the start however far the rows scroll; open, the chevron turns (at once: §5) */
+.sg-diffview__fold { display: block; grid-column: 1 / -1; padding-block: 2px; background: var(--sg-fill); font-family: var(--sg-font-sans, inherit); }
+.sg-diffview__fold-cell { display: block; }
+.sg-button.sg-diffview__fold-button { position: sticky; left: 4px; color: var(--sg-label-secondary); }   /* secondary text: the accent on the fold's fill is 4.43:1 in light */
+.sg-diffview__fold[data-open] .sg-diffview__chevron { transform: rotate(180deg); }
+/* no subgrid (Chrome and Edge before 117): each row lays out the same columns itself, at the table's width */
+@supports not (grid-template-columns: subgrid) {
+  .sg-diffview__thead, .sg-diffview__tbody { display: block; }
+  .sg-diffview__row, .sg-diffview__columns { grid-template-columns: var(--_tpl); }
+}
+@media (forced-colors: active) {
+  .sg-diffview { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-diffview__head, .sg-diffview__columns { border-bottom-color: CanvasText; }
+  .sg-diffview [data-tint] { background: Canvas; }
+  .sg-diffview__num[data-tint], .sg-diffview--plain .sg-diffview__side[data-tint] { border-inline-start: 2px solid CanvasText; }
+  .sg-button.sg-diffview__button[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
+}
+
 /* ---------------------------------------------------------------- Message (#13)
    One turn in a conversation. The person's own message is a bubble at the inline end, on the neutral fill (accent is
    for choices and actions, §8.2), 16 px corners like a card, at most 80% of the column or 35rem; an answer is open text

@@ -115,6 +115,20 @@ const en = {
     newLines: (n: number, num: string) => `${num} new ${new Intl.PluralRules('en').select(n) === 'one' ? 'line' : 'lines'}`,
     showAll: 'Show all lines',
   },
+  /** DiffView: its name when it has no label, the side names, each kind of row (read, not shown), the folded run's
+      button (shown and hidden), the summary when nothing changed, the word read before a number, the summary as read
+      ("12 added, 3 removed, 2 changed"; a count of 0 is left out), what an unchanged row's after cell reads (its text
+      is the before cell's), and the wrap toggle */
+  diffView: {
+    changes: 'Changes', before: 'Before', after: 'After',
+    kind: { added: 'Added', removed: 'Removed', changed: 'Changed', same: 'Unchanged' },
+    unchanged: (n: number, num: string) => `Show ${num} unchanged ${new Intl.PluralRules('en').select(n) === 'one' ? 'row' : 'rows'}`,
+    hide: (n: number, num: string) => `Hide ${num} unchanged ${new Intl.PluralRules('en').select(n) === 'one' ? 'row' : 'rows'}`,
+    noChanges: 'No changes', position: 'Line',
+    summary: (counts: { added: number; removed: number; changed: number }, f: { added: string; removed: string; changed: string }) =>
+      [counts.added && `${f.added} added`, counts.removed && `${f.removed} removed`, counts.changed && `${f.changed} changed`].filter(Boolean).join(', '),
+    sameAsBefore: 'Same as before', wrap: 'Wrap lines',
+  },
   /** Message: who spoke (for a message with no author), the delivery line, its Retry button, the actions group, and the
       copy button's words */
   message: {
@@ -263,6 +277,14 @@ const ko: Messages = {
     matches: (_n, _count, _line, f) => `${f.count}개 중 ${f.n}번째, ${f.line}번째 줄`,
     noMatches: '결과 없음', jumpToEnd: '로그 끝으로 이동', newLines: (_n, num) => `새 로그 ${num}줄`,
     showAll: '모든 줄 보기',
+  },
+  diffView: {
+    changes: '변경 사항', before: '이전', after: '이후',
+    kind: { added: '추가됨', removed: '삭제됨', changed: '변경됨', same: '변경 없음' },
+    unchanged: (_n, num) => `변경 없는 행 ${num}개 보기`, hide: (_n, num) => `변경 없는 행 ${num}개 숨기기`,
+    noChanges: '변경 사항 없음', position: '줄',
+    summary: (counts, f) => [counts.added && `${f.added}개 추가`, counts.removed && `${f.removed}개 삭제`, counts.changed && `${f.changed}개 변경`].filter(Boolean).join(', '),
+    sameAsBefore: '이전과 같음', wrap: '줄바꿈',
   },
   message: {
     you: '나', assistant: '어시스턴트', system: '시스템', sending: '보내는 중', notSent: '보내지 못했습니다', retry: '다시 시도', actions: '메시지 동작',
