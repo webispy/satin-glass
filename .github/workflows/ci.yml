@@ -136,6 +136,8 @@ jobs:
       E2E_JOBS: ${{ matrix.jobs }}
       E2E_SKIP: ${{ matrix.skip }}
       E2E_TIMING: '0'
+      # the image the visual baselines were made in (tests/e2e/spec/visual.spec.mjs): they are compared here
+      E2E_VISUAL: '1'
       E2E_SHARD: ${{ matrix.shard }}/${{ matrix.of }}
       HOME: /root
     steps:

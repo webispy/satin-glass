@@ -15,6 +15,8 @@
 //     each category's listed dependencies only, and with the layered build (Chromium)
 //   concentric corners: boxes nested near a corner follow inner = outer − gap (Chromium)
 //   focus visible: Tab through each page; the focused area must change, in all themes and forced colours (Chromium)
+//   visual baselines: the header, the display settings and the overlays against PNGs made in CI's image (Chromium,
+//     compared only with E2E_VISUAL=1; a failure's expected, actual and diff are kept in tests/e2e/failures/)
 //   the A2UI gallery: every example of both versions, search, the media switch, an example stepped through
 //   the 0.6 parts: column chooser, multiple combobox, filter bar, pill tabs, scatter chart
 //   settings at the nearest boundary: nested themes, high contrast, reduced motion, reduce transparency in portals
@@ -56,6 +58,8 @@
 //                                     Chromium, it runs in English too (the nightly axe run: nightly-axe.yml)
 //   E2E_PORT=4180                     serve the docs on this port (unset: 4173, or the next free one up to 4189)
 //   E2E_RETRY=0                       no suite runs a second time (any phase): a first failure stands
+//   E2E_VISUAL=1                      compare the visual baselines (spec/visual.spec.mjs): only in CI's image, which
+//                                     CI's e2e job and scripts/visual-baselines.sh run in; unset, that spec skips
 //   E2E_PAGES=charts,lab              the suites that walk every docs page walk only these (tests/e2e/pages.mjs; set
 //                                     by `pnpm e2e:affected` and a pull request's CI for a change that reaches only
 //                                     some pages); the sharded ones run in fewer shares then, one page or more each
@@ -63,11 +67,11 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { availableParallelism, tmpdir } from 'node:os';
 import { setTimeout as wait } from 'node:timers/promises';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 /* E2E_PAGES is read (and an unknown page refused) here once, before anything starts; the suites inherit it */
 import { PAGES, ALL_PAGES, NARROWED, SITE_PAGES, SPECIMENS, walkShare } from './pages.mjs';
 
@@ -131,6 +135,9 @@ if (ENGINES.includes('chromium')) for (let i = 1, n = sharesOf(4); i <= n; i++) 
 if (ENGINES.includes('chromium')) for (let i = 1, n = sharesOf(3); i <= n; i++) checks.push([`stylesheets split by category · chromium ${i}/${n}`, 'css-split.mjs', { E2E_PART: `${i}/${n}` }]);
 /* nested corners stay concentric (design-language.md 9): a static layout check, once, in Chromium */
 if (ENGINES.includes('chromium')) checks.push(['concentric corners · chromium', 'corners.mjs', {}]);
+/* the visual baselines (#38): the header, the display settings and the overlays, against PNGs made in CI's image;
+   once, in Chromium, and compared only where E2E_VISUAL=1 says it is that image (elsewhere one SKIP) */
+if (ENGINES.includes('chromium')) checks.push(['visual baselines · chromium', 'spec/visual.spec.mjs', {}]);
 /* the docs in both languages (no Korean left in English pages, every option described): content, not rendering — once, in Chromium */
 if (ENGINES.includes('chromium')) checks.push(['docs in both languages · chromium', 'i18n.mjs', {}]);
 /* forced colours (#59): every control keeps an edge, every chosen thing looks chosen, on every page — Chromium emulates them */
@@ -233,7 +240,7 @@ const only = (l) => l.filter(([label, file, env]) => {
    engines a third longer); every runner computes the same split */
 const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'axe.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'interact.mjs': 59, 'data.mjs': 57,
   'corners.mjs': 51, 'forced-colours.mjs': 60, 'reduce-motion.mjs': 49, 'pickers.mjs': 37, 'wheel-motion.mjs': 33, 'display.mjs': 32, 'selection.mjs': 28,
-  'blur-budget.mjs': 23, 'touch.mjs': 23, 'release-velocity.mjs': 30, 'range.mjs': 15, 'v05.mjs': 45, 'toast-clear.mjs': 12, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'a2ui-satin.mjs': 20, 'a2ui-agent.mjs': 25, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'splitview.mjs': 20, 'statusbar.mjs': 14, 'shadow-root.mjs': 24, 'spanchart.mjs': 12, 'parts.mjs': 8, 'code.mjs': 8, 'logview.mjs': 21, 'prose.mjs': 6, 'message.mjs': 6, 'versions.mjs': 8, 'sources.mjs': 12, 'attachment.mjs': 8, 'stream.mjs': 16, 'toolcall.mjs': 14, 'tasklist.mjs': 16, 'requests.mjs': 14, 'composer.mjs': 13, 'composer-motion.mjs': 5, 'composer-dock.mjs': 20, 'messagelist.mjs': 40, 'conversation-example.mjs': 20, 'workspace.mjs': 45, 'diffview.mjs': 12, 'treeview.mjs': 13 };
+  'blur-budget.mjs': 23, 'touch.mjs': 23, 'release-velocity.mjs': 30, 'range.mjs': 15, 'v05.mjs': 45, 'toast-clear.mjs': 12, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'a2ui-satin.mjs': 20, 'a2ui-agent.mjs': 25, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'splitview.mjs': 20, 'statusbar.mjs': 14, 'shadow-root.mjs': 24, 'spanchart.mjs': 12, 'parts.mjs': 8, 'code.mjs': 8, 'logview.mjs': 21, 'prose.mjs': 6, 'message.mjs': 6, 'versions.mjs': 8, 'sources.mjs': 12, 'attachment.mjs': 8, 'stream.mjs': 16, 'toolcall.mjs': 14, 'tasklist.mjs': 16, 'requests.mjs': 14, 'composer.mjs': 13, 'composer-motion.mjs': 5, 'composer-dock.mjs': 20, 'messagelist.mjs': 40, 'conversation-example.mjs': 20, 'workspace.mjs': 45, 'diffview.mjs': 12, 'treeview.mjs': 13, 'spec/visual.spec.mjs': 100 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
    in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which
@@ -271,15 +278,28 @@ const LOG = new URL('./last-run.log', import.meta.url);   /* every suite's whole
    commit), so a failure that passes on a rerun can still be traced: tests/e2e/FLAKES.md lists the ones under watch */
 const FAILS = new URL('./failures/', import.meta.url);
 const sha = (() => { try { return execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim(); } catch { return '?'; } })();
-const keepFailure = (label, env, text, phaseJobs) => {
+const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
+const slug = (label) => label.replace(/[^\w]+/g, '-').slice(0, 80);
+const keepFailure = (label, env, text, phaseJobs, at = stamp()) => {
   try {
     mkdirSync(FAILS, { recursive: true });
-    const at = new Date().toISOString().replace(/[:.]/g, '-');
     /* with the run's settings that change what a suite checks, so that the record can be replayed as it ran */
-    const shell = Object.fromEntries(['E2E_PAGES', 'E2E_REFERENCE'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+    const shell = Object.fromEntries(['E2E_PAGES', 'E2E_REFERENCE', 'E2E_VISUAL'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
     const head = `suite: ${label}\nenv: ${JSON.stringify({ ...shell, ...env })}\njobs at once: ${phaseJobs}\nload: ${loadavg().map((x) => x.toFixed(1)).join(' ')}\ncommit: ${sha}\nat: ${new Date().toISOString()}\n\n`;
-    writeFileSync(new URL(`${at}-${label.replace(/[^\w]+/g, '-').slice(0, 80)}.log`, FAILS), head + text + '\n');
+    writeFileSync(new URL(`${at}-${slug(label)}.log`, FAILS), head + text + '\n');
   } catch { /* keeping the record must never fail the run */ }
+};
+/* a failed spec's pictures (a screenshot comparison's expected, actual and diff, whichever it made) from its output
+   folder, before that is removed: into failures/<at>-<suite>-attempt<N>/, by their paths there, so CI's upload of
+   failures/ carries them, the first attempt's too when the second passes */
+const keepShots = (label, out, attempt, at) => {
+  try {
+    const pngs = readdirSync(out, { recursive: true }).filter((f) => String(f).endsWith('.png'));
+    if (!pngs.length) return;
+    const to = join(fileURLToPath(FAILS), `${at}-${slug(label)}-attempt${attempt}`);
+    for (const f of pngs) { mkdirSync(join(to, dirname(f)), { recursive: true }); copyFileSync(join(out, f), join(to, f)); }
+    console.log(`${pngs.length} picture(s) of the failure kept in ${to}`);
+  } catch (e) { console.warn(`warning: the pictures of ${label}'s failure were not all kept: ${e.message}`); /* never fails the run */ }
 };
 let phaseJobs = 1, kept = 0, phaseName = '';
 const firstFails = new Map();   /* label -> how it failed the first time */
@@ -297,7 +317,7 @@ const command = (file) => {
   return { args: [PW_CLI, 'test', '--config', 'tests/e2e/playwright.config.mjs', `${`tests/e2e/${file}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`], env: { E2E_PW_OUT: out }, out };
 };
 const run = ([label, file, env], record = true) => new Promise((res) => {
-  const t = performance.now(), out = [], how = command(file);
+  const t = performance.now(), out = [], how = command(file), attempt = firstFails.has(label) ? 2 : 1;
   /* Korean unless the suite is one of the English runs: an E2E_LANG left in the shell does not turn every suite */
   const c = spawn('node', how.args, { env: { ...process.env, E2E_LANG: 'ko', ...env, ...how.env } });
   c.stdout.on('data', (d) => out.push(d)); c.stderr.on('data', (d) => out.push(d));
@@ -308,7 +328,7 @@ const run = ([label, file, env], record = true) => new Promise((res) => {
     console.log(`\n=== ${pass ? 'PASS' : 'FAIL'}  ${label}  (${secs(t)})`);
     /* the log also keeps the phase and how the suite ended, for CI to tell a failed check from a crash */
     logs.push(`=== ${pass ? 'PASS' : 'FAIL'}  ${label}  (${secs(t)})\n--- phase ${phaseName}, ${signal ? `signal ${signal}` : `exit ${n}`}\n${text}\n`);
-    if (!pass) { kept++; keepFailure(label, env, text, phaseJobs); }
+    if (!pass) { const at = stamp(); kept++; keepFailure(label, env, text, phaseJobs, at); if (how.out) keepShots(label, how.out, attempt, at); }
     if (VERBOSE || !pass) console.log(text);
     else console.log(text.split('\n').pop());
     if (record) results.push([label, pass]);

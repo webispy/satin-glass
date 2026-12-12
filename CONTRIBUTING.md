@@ -101,6 +101,17 @@ tests/e2e/playwright.config.mjs -g 'dialog' --trace on`. `-g` picks the tests wh
 `tests/e2e/test-results/`. The output reads as it did before the move: a line for each check, then the page-error
 check and `ALL PASSED` or `N FAILED`.
 
+`tests/e2e/spec/visual.spec.mjs` compares the docs header, the display settings and the overlays with baselines kept in
+`tests/e2e/spec/__screenshots__/linux-chromium/`. Text and glass draw a little differently on each system, so there is
+one set, made in the Linux image CI runs in, and the spec compares only when `E2E_VISUAL=1` marks that environment (as
+in CI's e2e job); elsewhere it prints one `SKIP` and passes. A run never writes a baseline: a missing baseline or a
+mismatch fails, and the expected, actual and diff pictures are kept in `tests/e2e/failures/`, which CI uploads.
+When a change is meant to alter what these surfaces look like, run `scripts/visual-baselines.sh` (it needs Docker and
+works on Apple Silicon, slowly): it takes the worktree into that image, builds and serves the docs, and writes the
+baselines that are missing or no longer match, into the worktree only once the whole run has passed. Check each
+updated baseline before committing it with your change. `scripts/visual-baselines.sh --compare` checks the baselines
+as CI does.
+
 `pnpm e2e:affected` narrows `e2e:changed` from categories to components: it traces each changed line of
 `packages/react/src` to the declarations on it and the exports that reach them (an unexported helper leads to every
 export using it), adds the exports that render or call those or read a context they provide, and runs their suites

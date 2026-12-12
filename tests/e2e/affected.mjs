@@ -60,8 +60,10 @@ const suites = new Map();    /* suite -> why */
    be walked instead, if it must */
 const reached = new Set();
 let everyPage = null;
-/* the suites E2E_PAGES narrows: those that walk every page, and focus.mjs, which narrows a list of its own */
-const walks = (s) => importsOf(s).includes('pages.mjs');
+/* the suites E2E_PAGES narrows: those that walk every page, and focus.mjs, which narrows a list of its own. A suite
+   that takes only ALL_PAGES from pages.mjs (the router's ids, to check its own list of routes against: the visual
+   baselines) walks nothing, and E2E_PAGES leaves it as it is */
+const walks = (s) => importsOf(s).includes('pages.mjs') && !onlyRouteIds(s);
 /* a suite picked for itself: one that E2E_PAGES narrows then walks all its pages */
 const pickWhole = (s, why) => { if (!suites.has(s)) suites.set(s, why); if (walks(s)) everyPage ??= `${s}: ${why}`; };
 /* the routes that show a docs module (apps/docs/src/<mod>), or a module that imports a file `named` matches, in any
@@ -100,6 +102,12 @@ const e2eFiles = [...readdirSync(new URL(E2E_DIR, ROOT)).filter((s) => s.endsWit
 const isSuite = (s) => /^\/\/ covers: /m.test(read(`${E2E_DIR}${s}`));
 /* the files of tests/e2e/ one imports (`from './h.mjs'`, `import '../h.mjs'`, either quote), by the same paths */
 function importsOf(s) { return [...read(`${E2E_DIR}${s}`).matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => posix.join(posix.dirname(s), m[1])); }
+function onlyRouteIds(s) {
+  const from = [...read(`${E2E_DIR}${s}`).matchAll(/import\s*(\{[^}]*\}|[^'"]*?)\s*from\s*['"]((?:\.{1,2}\/)+pages\.mjs)['"]/g)];
+  return from.length > 0 && from.every((m) => /^\{\s*ALL_PAGES\s*,?\s*\}$/.test(m[1]));
+}
+/* the specs that compare screenshots (toHaveScreenshot), whose baselines are under spec/__screenshots__/ */
+const shotSpecs = () => e2eFiles.filter((s) => s.startsWith('spec/') && isSuite(s) && /\btoHaveScreenshot\b/.test(read(`${E2E_DIR}${s}`)));
 const consumers = (helper) => {   /* every suite that imports it, directly or through other helpers */
   const seen = new Set([helper]), todo = [helper], out = new Set();
   while (todo.length) { const h = todo.pop(); for (const s of e2eFiles) if (!seen.has(s) && importsOf(s).includes(h)) { seen.add(s); (isSuite(s) ? out : null)?.add(s); todo.push(s); } }
@@ -134,6 +142,13 @@ for (const f of files) {
     log(`  ${f}: the reference (${REF_SUITES.join(', ')})`); continue;
   }
   if (SELECTOR.test(f)) { everything ??= `${f}: the selection, the runner or CI`; continue; }
+  /* a baseline picture (spec/__screenshots__/): the specs that compare screenshots; none found, everything */
+  if (f.startsWith(`${E2E_DIR}spec/__screenshots__/`)) {
+    const specs = shotSpecs();
+    if (!specs.length) { everything ??= `${f}: a baseline no spec compares`; continue; }
+    for (const s of specs) pickWhole(s, 'its baselines changed');
+    log(`  ${f}: a baseline of ${specs.join(', ')}`); continue;
+  }
   /* the A2UI fixtures are test data the docs gallery also draws (apps/docs/src/a2ui/gallery.tsx) */
   if (/^packages\/a2ui\/test\/fixtures\//.test(f)) {
     pickWhole('a2ui.mjs', 'changed');

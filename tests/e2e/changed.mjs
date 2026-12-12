@@ -144,6 +144,11 @@ for (const f of files) {
   } else if (/^packages\/a2ui\/test\/fixtures\//.test(f)) {
     /* the A2UI fixtures are test data the docs gallery also draws */
     suites.add('a2ui.mjs'); why.push(`${f}: the A2UI gallery`);
+  } else if (/^tests\/e2e\/spec\/__screenshots__\//.test(f)) {
+    /* a baseline picture: the specs that compare screenshots (none found: everything) */
+    const specs = E2E.filter((s) => s.startsWith('spec/') && /^\/\/ covers: /m.test(read(`tests/e2e/${s}`)) && /\btoHaveScreenshot\b/.test(read(`tests/e2e/${s}`)));
+    if (!specs.length) everything(f, 'a baseline no spec compares');
+    else { specs.forEach((s) => suites.add(s)); why.push(`${f}: a baseline of ${specs.join(', ')}`); }
   } else if ((m = f.match(/^tests\/e2e\/((?:spec\/)?[\w.-]+\.mjs)$/)) && !['run.mjs', 'changed.mjs', 'affected.mjs', 'flaky-report.mjs', 'pw.mjs', 'pages.mjs'].includes(m[1]) && existsSync(new URL(f, ROOT))) {
     /* Playwright Test's harness runs every spec; a shared helper (no `covers:` line) the suites that import it */
     const helper = !/^\/\/ covers: /m.test(read(`tests/e2e/${m[1]}`));
