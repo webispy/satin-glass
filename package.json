@@ -18,6 +18,7 @@
     "e2e:affected": "node tests/e2e/affected.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "^26.6.6",
     "axe-core": "4.14.1",
     "playwright": "1.65.1",

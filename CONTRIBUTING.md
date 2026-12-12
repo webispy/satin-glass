@@ -91,6 +91,16 @@ A new e2e suite needs two things to run at all: an entry in the phase lists of `
 `EST`), and a `// covers: <categories>` line near its top (category names, `*` for any, `css` for any stylesheet)
 so that `e2e:changed` picks it.
 
+The suites are moving to Playwright Test one at a time (#60). A suite that has moved lives in `tests/e2e/spec/` as
+`<name>.spec.mjs`, and `run.mjs` and suite selection name it by its path under `tests/e2e/`
+(`E2E_FILES=spec/edge.spec.mjs`). Each of its tests opens a page of its own (steps that build on one another share
+one), so you can run a single case against a docs build that is already served: start `pnpm --filter docs preview`
+(port 4173; set `E2E_PORT` when you serve it on another), then run `BROWSER=webkit pnpm exec playwright test --config
+tests/e2e/playwright.config.mjs -g 'dialog' --trace on`. `-g` picks the tests whose titles match, `BROWSER` the engine
+(Chromium when unset), and `--trace on` records a trace of each, which `pnpm exec playwright show-trace` opens from
+`tests/e2e/test-results/`. The output reads as it did before the move: a line for each check, then the page-error
+check and `ALL PASSED` or `N FAILED`.
+
 `pnpm e2e:affected` narrows `e2e:changed` from categories to components: it traces each changed line of
 `packages/react/src` to the declarations on it and the exports that reach them (an unexported helper leads to every
 export using it), adds the exports that render or call those or read a context they provide, and runs their suites

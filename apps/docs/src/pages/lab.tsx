@@ -175,8 +175,8 @@ export function Lab() {
   const [n, setN] = useState(0);
   return (
     <Page title={t({ en: 'Edge-case lab', ko: '예외 상황 랩' })} intro={<L
-      en="Long text, many items, disabled states, controlled values the parent does not apply, and empty states, all on one page. The automated checks (edge.mjs) use it."
-      ko="긴 텍스트, 많은 항목, 비활성 상태, 반영되지 않는 제어 값, 빈 상태를 모아 둔 페이지입니다. 자동 검사(edge.mjs)에서 이 페이지를 사용합니다." />}>
+      en="Long text, many items, disabled states, controlled values the parent does not apply, and empty states, all on one page. The automated checks (edge.spec.mjs) use it."
+      ko="긴 텍스트, 많은 항목, 비활성 상태, 반영되지 않는 제어 값, 빈 상태를 모아 둔 페이지입니다. 자동 검사(edge.spec.mjs)에서 이 페이지를 사용합니다." />}>
       <Section title={t({ en: 'Long text', ko: '긴 텍스트' })}>
         <Demo col>
           <div data-lab="long-buttons" style={{ display: 'flex', gap: 8, maxWidth: 360 }}>

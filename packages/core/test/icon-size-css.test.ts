@@ -5,7 +5,7 @@
    selectors are pinned as written: each weighs (0,1,1) (:where() adds nothing), as the descendant rules they
    replace did, so an app's override of those still wins. The measured
    sizes (default and set, wrapped and composed icons, the leading box and the separator) are checked in the browser
-   in tests/e2e/edge.mjs. */
+   in tests/e2e/spec/edge.spec.mjs. */
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

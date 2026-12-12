@@ -125,6 +125,56 @@ test('run.mjs: a change that only registers new suites picks them; any other cha
   assert.equal(addedSuites(base, `${reg}\nif (x) checks.push(['n', 'new-thing.mjs', {}]);`), null, 'the new suite named elsewhere too');
   assert.equal(addedSuites(base, base.replace(anchor, `${anchor}\nperEngine(checks, 'p', 'prose.mjs');`)), null, 'a suite the base already runs');
   assert.equal(addedSuites(base, reg.replace("'overflow.mjs', {", "'overflow .mjs', {")), null, 'a space put into a file name');
+  /* a Playwright Test spec (tests/e2e/spec, #60), registered the same way by its path */
+  const spec = base.replace(anchor, `${anchor}\nperEngine(checks, 'new spec', 'spec/new-thing.spec.mjs');`).replace("'prose.mjs': 6,", "'prose.mjs': 6, 'spec/new-thing.spec.mjs': 9,");
+  assert.deepEqual(addedSuites(base, spec), ['spec/new-thing.spec.mjs'], 'a spec');
+  assert.equal(addedSuites(base, spec.replace("'settings.mjs': 4", "'settings.mjs': 5")), null, 'a spec, and an estimate changed too');
+  assert.equal(addedSuites(base, base.replace("'spec/edge.spec.mjs');", "'spec/edge2.spec.mjs');")), null, 'a spec replaced');
   /* and through affected.mjs, against a commit (the working tree is the head) */
   assert.equal(pick('tests/e2e/run.mjs').all, true, 'run.mjs as it is: everything');
+});
+
+/* the suites moved to Playwright Test (tests/e2e/spec, #60): named spec/<name>.spec.mjs by the selection and the runner */
+const SPEC = 'spec/edge.spec.mjs';
+const listed = (env) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_BROAD: '', E2E_PAGES: '', ...env } });
+test('a spec changed: that spec alone, walking every page', () => {
+  const p = pick(`tests/e2e/${SPEC}`);
+  assert.equal(p.all, false); assert.deepEqual(p.files, [SPEC]);
+  assert.equal(p.pages, null, 'it walks every page (it imports PAGES from ../pages.mjs)');
+  assert.equal(pick(`tests/e2e/${SPEC}`, 'apps/docs/src/pages/charts.tsx').pages, null);
+});
+test('Playwright Test\'s settings, fixtures or reporter changed: every spec, nothing else', () => {
+  for (const f of ['tests/e2e/playwright.config.mjs', 'tests/e2e/fixtures.mjs', 'tests/e2e/line-reporter.mjs']) {
+    const p = pick(f);
+    assert.equal(p.all, false, f); assert.deepEqual(p.files, [SPEC], f); assert.deepEqual(p.broad, [], f);
+    /* and by category (e2e:changed): the same */
+    const c = JSON.parse(spawnSync('node', ['tests/e2e/changed.mjs', '--json', '--files', f], { encoding: 'utf8' }).stdout);
+    assert.equal(c.all, false, f); assert.deepEqual(c.files, [SPEC], f);
+  }
+});
+test('a spec that covers every page (`covers: *`): once, every page, for a change by category; with --broad', () => {
+  const p = pick('packages/core/styles/controls.css');
+  assert.ok(p.broad.includes(SPEC), `${SPEC} in ${p.broad}`);
+  const r = spawnSync('node', ['tests/e2e/affected.mjs', '--json', '--broad', '--base', 'HEAD', '--files', 'apps/docs/src/pages/charts.tsx'], { encoding: 'utf8' });
+  assert.ok(JSON.parse(r.stdout).files.includes(SPEC), '--broad');
+  const c = JSON.parse(spawnSync('node', ['tests/e2e/changed.mjs', '--json', '--files', 'packages/core/styles/controls.css'], { encoding: 'utf8' }).stdout);
+  assert.ok(c.broad.includes(SPEC), `e2e:changed: ${c.broad}`);
+});
+test('a spec in the runner\'s plan: its estimate, scaled by the pages walked (E2E_PAGES)', () => {
+  const secs = (x) => +new RegExp(`(\\d+)s\\s+edge cases · chromium$`, 'm').exec(x.stdout)?.[1];
+  const all = listed({ E2E_FILES: SPEC }), one = listed({ E2E_FILES: SPEC, E2E_PAGES: 'charts' });
+  assert.equal(all.status, 0, all.stderr); assert.equal(one.status, 0, one.stderr);
+  assert.equal(secs(all), 75, all.stdout);
+  assert.ok(secs(one) < secs(all) && secs(one) > 60, `${secs(one)}s narrowed, ${secs(all)}s every page`);
+});
+test('what the selection picks, the runner runs: a spec and its harness', () => {
+  for (const f of [`tests/e2e/${SPEC}`, 'tests/e2e/fixtures.mjs']) {
+    const p = pick(f), l = listed({ E2E_FILES: p.files.join(','), E2E_BROAD: p.broad.join(','), E2E_CHANGED: '1' });
+    assert.equal(l.status, 0, l.stderr);
+    assert.match(l.stdout, /^\s*\d+s\s+edge cases · chromium$/m, f);
+    assert.match(l.stdout, /^1 suites, /m, f);
+  }
+  /* the manifest names it as the runner does */
+  const m = spawnSync('node', ['scripts/components.mjs', '--show', 'Tag'], { encoding: 'utf8' });
+  assert.match(m.stdout, /"spec\/edge\.spec\.mjs"/);
 });

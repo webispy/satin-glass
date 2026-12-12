@@ -21,6 +21,7 @@
 // Before a release the full `pnpm e2e` still runs: this is for checking work in progress quickly.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { posix } from 'node:path';
 import { changedFiles } from '../../scripts/changed-files.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
@@ -28,6 +29,14 @@ const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 const CATS = ['foundation', 'controls', 'layout', 'navigation', 'selection', 'overlays', 'feedback', 'data'];
 const DEPENDENTS = { controls: ['selection', 'data'], overlays: ['selection', 'data'], layout: ['data'], selection: ['data'] };
 const IGNORE = [/\.md$/, /^docs\//, /^LICENSE$/, /^packages\/[^/]+\/LICENSE$/, /^packages\/[^/]+\/test\//, /^\.gitignore$/];
+/* the e2e suites and helpers by their path under tests/e2e/: the suites moved to Playwright Test are spec/<name>.spec.mjs
+   (#60), which the runner names them by too */
+const E2E = [...readdirSync(new URL('tests/e2e/', ROOT)).filter((f) => f.endsWith('.mjs')),
+  ...(existsSync(new URL('tests/e2e/spec/', ROOT)) ? readdirSync(new URL('tests/e2e/spec/', ROOT)).filter((f) => f.endsWith('.spec.mjs')).map((f) => `spec/${f}`) : [])];
+/* the files of tests/e2e/ a suite or helper imports (`from './h.mjs'`, `import '../h.mjs'`), by the same paths */
+const importsOf = (s) => [...read(`tests/e2e/${s}`).matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => posix.join(posix.dirname(s), m[1]));
+/* Playwright Test's settings, fixtures and reporter: every spec runs with them, though none imports the first and last */
+const HARNESS = ['playwright.config.mjs', 'fixtures.mjs', 'line-reporter.mjs'];
 
 /* react source file -> categories, from the entries; and who imports whom, so a change reaches the components
    built on the changed file (a component that renders another category's component is covered with it) */
@@ -135,11 +144,11 @@ for (const f of files) {
   } else if (/^packages\/a2ui\/test\/fixtures\//.test(f)) {
     /* the A2UI fixtures are test data the docs gallery also draws */
     suites.add('a2ui.mjs'); why.push(`${f}: the A2UI gallery`);
-  } else if ((m = f.match(/^tests\/e2e\/([\w-]+\.mjs)$/)) && !['run.mjs', 'changed.mjs', 'affected.mjs', 'flaky-report.mjs', 'pw.mjs', 'pages.mjs'].includes(m[1]) && existsSync(new URL(f, ROOT))) {
-    /* a shared helper (no `covers:` line) runs the suites that import it */
-    const helper = existsSync(new URL(`tests/e2e/${m[1]}`, ROOT)) && !/^\/\/ covers: /m.test(read(`tests/e2e/${m[1]}`));
-    const users = helper ? readdirSync(new URL('tests/e2e/', ROOT)).filter((s) => s.endsWith('.mjs') && new RegExp(`(?:from|import)\\s*['"]\\./${m[1].replace('.', '\\.')}['"]`).test(read(`tests/e2e/${s}`))) : [m[1]];
-    users.forEach((s) => suites.add(s)); why.push(`${f}: ${helper ? `imported by ${users.join(', ') || 'no suite'}` : 'that suite'}`);
+  } else if ((m = f.match(/^tests\/e2e\/((?:spec\/)?[\w.-]+\.mjs)$/)) && !['run.mjs', 'changed.mjs', 'affected.mjs', 'flaky-report.mjs', 'pw.mjs', 'pages.mjs'].includes(m[1]) && existsSync(new URL(f, ROOT))) {
+    /* Playwright Test's harness runs every spec; a shared helper (no `covers:` line) the suites that import it */
+    const helper = !/^\/\/ covers: /m.test(read(`tests/e2e/${m[1]}`));
+    const users = HARNESS.includes(m[1]) ? E2E.filter((s) => s.startsWith('spec/')) : helper ? E2E.filter((s) => importsOf(s).includes(m[1])) : [m[1]];
+    users.forEach((s) => suites.add(s)); why.push(`${f}: ${HARNESS.includes(m[1]) ? `Playwright Test's harness, ${users.join(', ') || 'no spec'}` : helper ? `imported by ${users.join(', ') || 'no suite'}` : 'that suite'}`);
   } else if (/^packages\/tokens\//.test(f)) { css = true; everything(f, 'design tokens'); }
   else everything(f, /^packages\/core\/src\//.test(f) ? 'core behaviour shared by every category' : /^apps\/docs\//.test(f) ? 'the docs app frame' : 'not mapped to a category');
 }
@@ -148,8 +157,8 @@ for (let grew = true; grew;) { grew = false; for (const c of [...cssCats]) for (
 
 /* suites and what they cover */
 const covers = {};
-for (const f of readdirSync(new URL('tests/e2e/', ROOT))) {
-  const m = f.endsWith('.mjs') && read(`tests/e2e/${f}`).match(/^\/\/ covers: ([^(]+?)\s*(?:\(|$)/m);
+for (const f of E2E) {
+  const m = read(`tests/e2e/${f}`).match(/^\/\/ covers: ([^(]+?)\s*(?:\(|$)/m);
   if (m) covers[f] = m[1].split(',').map((s) => s.trim());
 }
 const full = [], broad = [];
