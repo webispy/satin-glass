@@ -243,7 +243,8 @@
     "display",
     "lists",
     "navigation",
-    "showcase"
+    "showcase",
+    "workspace"
    ],
    "suites": [
     "blur-budget.mjs",
@@ -558,7 +559,8 @@
     "lists",
     "motion",
     "navigation",
-    "showcase"
+    "showcase",
+    "workspace"
    ],
    "suites": [
     "data.mjs",
@@ -1429,7 +1431,8 @@
     "overlays",
     "selection",
     "table",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": []
   },
@@ -1806,7 +1809,8 @@
     "selection",
     "showcase",
     "table",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": [
     "composer.mjs",
@@ -1946,7 +1950,8 @@
     "overlays",
     "selection",
     "table",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": [
     "a2ui-agent.mjs",
@@ -2354,7 +2359,8 @@
    ],
    "pages": [
     "conversation",
-    "conversation-example"
+    "conversation-example",
+    "workspace"
    ],
    "suites": [
     "attachment.mjs",
@@ -2366,7 +2372,8 @@
     "corners.mjs",
     "edge.mjs",
     "matrix.mjs",
-    "requests.mjs"
+    "requests.mjs",
+    "workspace.mjs"
    ]
   },
   "ComposerDock": {
@@ -2517,7 +2524,8 @@
     "overlays",
     "selection",
     "table",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": []
   },
@@ -3414,7 +3422,8 @@
     "ring-contrast.mjs",
     "rtl.mjs",
     "settings.mjs",
-    "v05.mjs"
+    "v05.mjs",
+    "workspace.mjs"
    ]
   },
   "EmptyState": {
@@ -3443,7 +3452,8 @@
     "dashboard",
     "evaluation",
     "feedback",
-    "table"
+    "table",
+    "workspace"
    ],
    "suites": [
     "data.mjs"
@@ -4311,7 +4321,8 @@
    "pages": [
     "a2ui",
     "lab",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": [
     "a2ui-agent.mjs",
@@ -4599,7 +4610,8 @@
     "selection",
     "showcase",
     "table",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": [
     "axe.mjs",
@@ -4673,7 +4685,8 @@
     "selection",
     "showcase",
     "table",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": [
     "composer-motion.mjs",
@@ -4711,7 +4724,8 @@
     "conversation",
     "conversation-example",
     "navigation",
-    "overlays"
+    "overlays",
+    "workspace"
    ],
    "suites": [
     "parts.mjs"
@@ -4746,7 +4760,8 @@
     "conversation",
     "conversation-example",
     "navigation",
-    "overlays"
+    "overlays",
+    "workspace"
    ],
    "suites": [
     "composer-motion.mjs",
@@ -4852,7 +4867,8 @@
     "conversation",
     "conversation-example",
     "feedback",
-    "lab"
+    "lab",
+    "workspace"
    ],
    "suites": [
     "a2ui.mjs",
@@ -4863,7 +4879,8 @@
     "message.mjs",
     "messagelist.mjs",
     "requests.mjs",
-    "versions.mjs"
+    "versions.mjs",
+    "workspace.mjs"
    ]
   },
   "MessageCopyButton": {
@@ -5031,13 +5048,15 @@
    ],
    "pages": [
     "conversation",
-    "conversation-example"
+    "conversation-example",
+    "workspace"
    ],
    "suites": [
     "composer-dock.mjs",
     "composer.mjs",
     "conversation-example.mjs",
-    "messagelist.mjs"
+    "messagelist.mjs",
+    "workspace.mjs"
    ]
   },
   "Meter": {
@@ -5791,7 +5810,8 @@
    "pages": [
     "conversation",
     "conversation-example",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": [
     "prose.mjs"
@@ -6240,7 +6260,8 @@
     "navigation",
     "showcase",
     "table",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": [
     "blur-budget.mjs",
@@ -6279,7 +6300,8 @@
     "navigation",
     "showcase",
     "table",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": []
   },
@@ -6645,7 +6667,8 @@
     "dashboard",
     "display",
     "overlays",
-    "showcase"
+    "showcase",
+    "workspace"
    ],
    "suites": [
     "a2ui.mjs",
@@ -6720,7 +6743,8 @@
     "settings.mjs",
     "sidebar.mjs",
     "site.mjs",
-    "statusbar.mjs"
+    "statusbar.mjs",
+    "workspace.mjs"
    ]
   },
   "SidebarItem": {
@@ -6770,7 +6794,8 @@
    "suites": [
     "ring-contrast.mjs",
     "sidebar.mjs",
-    "site.mjs"
+    "site.mjs",
+    "workspace.mjs"
    ]
   },
   "SidebarSection": {
@@ -7319,10 +7344,12 @@
     "layout.css"
    ],
    "pages": [
-    "display"
+    "display",
+    "workspace"
    ],
    "suites": [
-    "splitview.mjs"
+    "splitview.mjs",
+    "workspace.mjs"
    ]
   },
   "Stack": {
@@ -7465,10 +7492,12 @@
     "navigation.css"
    ],
    "pages": [
-    "navigation"
+    "navigation",
+    "workspace"
    ],
    "suites": [
-    "statusbar.mjs"
+    "statusbar.mjs",
+    "workspace.mjs"
    ]
   },
   "StatusButton": {
@@ -7492,10 +7521,12 @@
     "navigation.css"
    ],
    "pages": [
-    "navigation"
+    "navigation",
+    "workspace"
    ],
    "suites": [
-    "statusbar.mjs"
+    "statusbar.mjs",
+    "workspace.mjs"
    ]
   },
   "StatusDot": {
@@ -7533,7 +7564,8 @@
     "conversation",
     "lab",
     "lists",
-    "navigation"
+    "navigation",
+    "workspace"
    ],
    "suites": [
     "parts.mjs",
@@ -7565,10 +7597,12 @@
     "navigation.css"
    ],
    "pages": [
-    "navigation"
+    "navigation",
+    "workspace"
    ],
    "suites": [
-    "statusbar.mjs"
+    "statusbar.mjs",
+    "workspace.mjs"
    ]
   },
   "Stepper": {
@@ -7989,7 +8023,8 @@
     "dashboard",
     "evaluation",
     "lab",
-    "navigation"
+    "navigation",
+    "workspace"
    ],
    "suites": [
     "data.mjs",
@@ -7997,7 +8032,8 @@
     "overflow.mjs",
     "reduce-motion.mjs",
     "shadow-root.mjs",
-    "v06.mjs"
+    "v06.mjs",
+    "workspace.mjs"
    ]
   },
   "Tag": {
@@ -8098,7 +8134,8 @@
    "pages": [
     "a2ui",
     "conversation",
-    "lab"
+    "lab",
+    "workspace"
    ],
    "suites": [
     "a2ui-agent.mjs",
@@ -8106,7 +8143,8 @@
     "a2ui.mjs",
     "matrix.mjs",
     "requests.mjs",
-    "tasklist.mjs"
+    "tasklist.mjs",
+    "workspace.mjs"
    ]
   },
   "TaskList": {
@@ -8157,13 +8195,15 @@
    "pages": [
     "a2ui",
     "conversation",
-    "lab"
+    "lab",
+    "workspace"
    ],
    "suites": [
     "a2ui-agent.mjs",
     "requests.mjs",
     "tasklist.mjs",
-    "toolcall.mjs"
+    "toolcall.mjs",
+    "workspace.mjs"
    ]
   },
   "Text": {
@@ -8210,7 +8250,8 @@
     "selection",
     "showcase",
     "table",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": [
     "edge.mjs",
@@ -8297,7 +8338,8 @@
     "overlays",
     "showcase",
     "table",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": [
     "composer.mjs",
@@ -9090,7 +9132,8 @@
     "foundation.css"
    ],
    "pages": [
-    "conversation"
+    "conversation",
+    "workspace"
    ],
    "suites": [
     "matrix.mjs",
@@ -9815,7 +9858,8 @@
    "classes": [],
    "stylesheets": [],
    "pages": [
-    "display"
+    "display",
+    "workspace"
    ],
    "suites": [
     "splitview.mjs"
@@ -9873,7 +9917,8 @@
     "navigation",
     "overlays",
     "selection",
-    "showcase"
+    "showcase",
+    "workspace"
    ],
    "suites": []
   }
