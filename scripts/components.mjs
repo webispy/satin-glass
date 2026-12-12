@@ -30,6 +30,7 @@
 import ts from 'typescript';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
@@ -301,9 +302,11 @@ export function manifest() {
   const writers = {};   /* class -> exports that write it */
   for (const [n, e] of Object.entries(out)) for (const c of e.classes) (writers[c] ??= []).push(n);
   const routeSet = new Set(ROUTES), suiteRoutes = {};   /* suite -> the routes it opens ('*': every page) */
+  const covered = [];
   for (const f of ls(E2E).filter((f) => f.endsWith('.mjs'))) {
     const src = read(`${E2E}${f}`);
     if (!/^\/\/ covers: /m.test(src)) continue;   /* helpers and runners */
+    covered.push(f);
     /* the pages it opens (`#/id`, or an id passed to its own `go('table')`), or every page when it walks them all
        (imports PAGES, or WALK with the other documents' pages too, from pages.mjs; one that only narrows a list of its own
        with `within` opens that list) */
@@ -321,6 +324,12 @@ export function manifest() {
     }
     for (const n of hit) out[n].suites.push(f);
   }
+  /* every suite must be one the runner runs: one it does not runs nowhere, in CI or in \`pnpm e2e:affected\`
+     (statusbar.mjs went unrun so). The runner says so itself, asked for them all in its list mode, which starts
+     nothing; reading its source for the names passed a registration commented out, or a name in its table of times */
+  const asked = spawnSync(process.execPath, [fileURLToPath(new URL(`${E2E}run.mjs`, ROOT))], { cwd: fileURLToPath(ROOT), encoding: 'utf8',
+    env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: covered.join(','), E2E_BROAD: '', E2E_PAGES: '' } });
+  if (asked.status !== 0) throw new Error(`every e2e suite with a \`// covers:\` line must be registered in ${E2E}run.mjs: ${(asked.stderr || asked.stdout).trim()}`);
   /* an element that draws nothing is tested through the export that reads it: Tab through TabBar's suites */
   for (const [n, d] of Object.entries(exportNode)) if (d.propsOf) for (const u of out[n].usedBy) for (const f of out[u].suites) if (!out[n].suites.includes(f)) out[n].suites.push(f);
   for (const e of Object.values(out)) { e.pages.sort(); e.suites.sort(); e.usedBy.sort(); e.consumers.sort(); }
