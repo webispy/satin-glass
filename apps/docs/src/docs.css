@@ -780,3 +780,23 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: kee
 /* a field the browser scrolls to (Tab, or the first invalid one on submit) stops below the fixed site header, with
    its label; only in the form example, as a demo with its own scroller (an attached Sidebar) scrolls by its own rules */
 .form-example :is(input, select, textarea, button, [tabindex]) { scroll-margin-top: calc(48px + var(--site-head)); }
+
+/* the agent workspace example (#30): the sidebar, the split view and the status bar fill a frame of their own */
+.ws { display: flex; flex-direction: column; height: min(720px, calc(100dvh - 120px)); min-height: 480px; border-radius: calc(var(--sg-radius-md) + 8px); /* concentric with the app bar's buttons, 8 px in */ overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--sg-separator); background: var(--sg-bg); }
+.ws__body { flex: 1; min-height: 0; display: flex; }
+.ws__sidebar { flex: none; }
+.ws__split { flex: 1; min-width: 0; height: 100%; }
+.ws__list { flex: 1; min-height: 0; }
+.ws__tools { margin-top: 8px; }
+.ws__composer { padding: 8px 12px 12px; }
+.ws__inspector { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 8px 12px 0; }
+.ws__inspector > .sg-tabs { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.ws__panel { flex: 1; min-height: 0; overflow: auto; padding: 12px 0; }
+.ws__log { height: 100%; }
+.ws__drawer { display: flex; flex-direction: column; gap: 12px; }
+.ws__ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+/* the sidebar leaves in the same frame as the width that sends it into its drawer (the example's React state follows
+   a frame later): the threshold is the example's SIDEBAR + SPLIT */
+.ws { container-type: inline-size; }
+@container (width < 888px) { .ws__sidebar { display: none; } }
