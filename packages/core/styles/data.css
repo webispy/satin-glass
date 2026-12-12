@@ -1779,3 +1779,115 @@
   .sg-request:not(.sg-request--record) { outline: 1px solid CanvasText; outline-offset: -1px; }
   .sg-request__alert { color: CanvasText; }
 }
+
+/* ---------------------------------------------------------------- TreeView (#28)
+   Nested items as the ARIA tree pattern: each row is an li[role=treeitem] holding its 36 px row and, while open, its
+   children's ul[role=group]. The focus sits on the li; the ring is drawn on its row, inset, so it never surrounds the
+   open subtree. Rows indent 20 px per level (TaskList's children); a leaf keeps the chevron's room so labels at one
+   level align. Only open branches are rendered, and each row skips layout and paint while off screen
+   (content-visibility, remembering its last size), so thousands of open rows stay in the DOM and the accessibility
+   tree. Opening shows the children at once (a §5 exception: trees are opened over and over while browsing, and the
+   next → must find them there); only the chevron turns, on the snappy spring */
+.sg-tree { position: relative; min-width: 0; color: var(--sg-label); }
+.sg-tree--scroll { overflow: auto; overscroll-behavior-y: contain; }
+.sg-tree__list, .sg-tree__group { list-style: none; margin: 0; padding: 0; }
+.sg-tree__item, .sg-tree__item:focus-visible { outline: none; }   /* the ring is the row's (over the root's rule for any [tabindex]) */
+.sg-tree__row {
+  display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 36px; padding-block: 8px;
+  padding-inline: calc(4px + var(--_lvl, 0) * 20px) 12px;
+  font-size: var(--sg-text-item-size); line-height: 20px; cursor: default; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  content-visibility: auto; contain-intrinsic-block-size: auto 20px;   /* the content box: with the padding, 36 px */
+}
+/* hover and press wash the full width over any selection tint, as ListItem's rows; a disabled row takes none */
+@media (hover: hover) { .sg-tree__item:not([aria-disabled="true"]) > .sg-tree__row:hover { background-image: linear-gradient(var(--sg-fill), var(--sg-fill)); } }
+.sg-tree__item:not([aria-disabled="true"]) > .sg-tree__row:active { background-image: linear-gradient(var(--sg-fill-strong), var(--sg-fill-strong)); }
+.sg-tree__item:focus-visible > .sg-tree__row { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* (#286, #355) on glass, a row with keyboard focus lies on the theme's opaque raised ground (a selected row's tint over
+   it), and its ring sits 1 px inside the row, so the plate is on both sides of the ring whatever shows through the
+   glass; as Select's active option. None in high contrast, where the glass is opaque (--_sg-focus-back) */
+:where(.sg-glass) .sg-tree__item:focus-visible > .sg-tree__row { background-color: var(--_sg-focus-back, var(--sg-bg-elevated)); outline-offset: calc(-1 * var(--sg-focus-width) - 1px); }
+:where(.sg-glass) .sg-tree__list[aria-multiselectable="true"] .sg-tree__item[aria-selected="true"]:focus-visible > .sg-tree__row { background-color: var(--_sg-focus-back, var(--sg-bg-elevated)); background-image: linear-gradient(color-mix(in srgb, var(--sg-accent) 9%, transparent), color-mix(in srgb, var(--sg-accent) 9%, transparent)); }
+/* the chevron: 16 px in a 24 × 36 hit area at the row's start; it turns a quarter on the snappy spring when the branch
+   opens, mirrored right to left (it points to the start's opposite there) */
+.sg-tree__toggle { flex: none; align-self: flex-start; display: grid; place-items: center; width: 24px; height: 36px; margin-block: -8px; }
+.sg-tree__item[aria-expanded] > .sg-tree__row > .sg-tree__toggle { cursor: pointer; }
+.sg-tree__chevron { width: 16px; height: 16px; color: var(--sg-label-tertiary); transform: scaleX(var(--_sg-flip, 1)); transition: var(--_rm-none, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
+.sg-tree__item[aria-expanded="true"] > .sg-tree__row .sg-tree__chevron { transform: scaleX(var(--_sg-flip, 1)) rotate(90deg); }
+.sg-tree__icon { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: var(--sg-label-secondary); }
+.sg-tree__icon > svg { width: 18px; height: 18px; }
+.sg-tree__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-tree__trailing { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 50%; overflow: hidden; white-space: nowrap; font-size: 13px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
+/* single: the item the app shows, a check at the end (ListItem's `selected`), room kept on every eligible row; it
+   grows from half size on the snappy spring, at once with reduced motion */
+.sg-tree__check { flex: none; width: 16px; height: 16px; color: var(--sg-accent-text); opacity: 0; transform: var(--_rm-none, scale(0.5)); transition: var(--_rm-none, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
+.sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-tree__check { opacity: 1; transform: none; }
+/* multiple: a picked set, Checkbox's drawn box after the chevron (not focusable: the row's aria-selected is its state)
+   and the soft highlight tint of a table's chosen rows. A row that cannot be picked keeps the box's room */
+.sg-tree__box, .sg-tree__box.sg-check__box { flex: none; width: 22px; height: 22px; margin-block: -1px; }   /* on the 20 px line: the row stays 36 */
+.sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box { background: var(--sg-accent); box-shadow: inset 0 0 0 1.5px var(--sg-accent); }
+.sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box .sg-check__tick { stroke-dashoffset: var(--_rm-zero, 3); opacity: 1; transition: var(--_rm-fade-t, opacity 0s, stroke-dashoffset var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
+.sg-tree__list[aria-multiselectable="true"] .sg-tree__item[aria-selected="true"] > .sg-tree__row { background-color: color-mix(in srgb, var(--sg-accent) 9%, transparent); }
+/* unavailable: dimmed, the chevron kept (it still opens) */
+.sg-tree__item[aria-disabled="true"] > .sg-tree__row > :not(.sg-tree__toggle, .sg-tree__check) { opacity: 0.42; }
+/* a branch loading its children: one line at the children's level, where their labels start */
+.sg-tree__loading { box-sizing: border-box; min-height: 36px; padding-block: 8px; padding-inline: calc(4px + var(--_lvl, 0) * 20px + 30px) 12px; font-size: 13px; line-height: 20px; color: var(--sg-label-secondary); }
+/* failed: a row that retries, at the children's level */
+.sg-tree__retry > .sg-tree__row > .sg-tree__label { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }   /* short words: they wrap rather than hide the action */
+.sg-tree__error { flex: none; width: 16px; height: 16px; color: var(--sg-danger-text); }
+.sg-tree__action { margin-inline-start: 2px; color: var(--sg-accent-text); font-weight: 590; white-space: nowrap; }
+.sg-tree__empty { box-sizing: border-box; padding: 8px 12px; font-size: var(--sg-text-item-size); line-height: 20px; color: var(--sg-label-secondary); outline: none; }
+.sg-tree__empty:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* wrap: long labels run on in 20 px lines; the chevron, box, icon and check stay on the first line */
+.sg-tree[data-wrap] .sg-tree__row { align-items: flex-start; }
+.sg-tree[data-wrap] .sg-tree__label { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }   /* Korean breaks between words; a long path anywhere */
+.sg-tree[data-wrap] .sg-tree__icon { margin-top: 1px; }
+.sg-tree[data-wrap] .sg-tree__check, .sg-tree[data-wrap] .sg-tree__error { margin-top: 2px; }
+.sg-tree__retry .sg-tree__error { align-self: flex-start; margin-top: 2px; }   /* its words wrap even without wrap: the icon stays on their first line */
+/* indentGuides: a static 1 px line in the separator colour (the strong one in high contrast), drawn by empty
+   pseudo-elements that take no pointer. A row's padding gives its level (--_lvl on the li, which its row and groups
+   inherit), so the parent's chevron centre is 16 px + 20 px a level from the start. Each row is its own stacking
+   context (content-visibility's paint containment) and comes after the strokes that cross it, so its focus ring,
+   wash and tint paint over them */
+/* the colour is set at each theme boundary (as DiffView's bar), so a tree takes the nearest theme's: a normal theme
+   inside a high-contrast one keeps the normal separator */
+:where(:root, [data-sg-theme]) { --_tree-guide: var(--sg-separator); }
+:where([data-sg-theme$="-hc"]) { --_tree-guide: var(--sg-separator-strong); }
+@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_tree-guide: var(--sg-separator-strong); } }
+/* true: one line per open group, under its parent's chevron, from below the parent row to the group's last row */
+.sg-tree--guides .sg-tree__group { position: relative; }
+.sg-tree--guides .sg-tree__group::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: calc(15.5px + var(--_lvl, 0) * 20px); border-inline-start: 1px solid var(--_tree-guide); pointer-events: none; }
+/* 'connectors': the terminal tree's ├── and └──. Each child of a group draws, on its own row, the rail under its
+   parent's chevron (::before), the row's full height or, for the last child, down to its first line's middle (18 px:
+   the elbow), and an arm at that height (::after) reaching the item: 4 px before the first thing it draws (a leaf's
+   icon or label, 34 px; a branch's chevron stroke, 13 px). An open branch hangs its children's rail from 4 px under
+   its own chevron (24 px) to its row's end, on its toggle's ::after placed against the row, so the line leaves the
+   parent as the terminal's does. Below an open child that is not the last, its group carries the parent's rail on
+   through its rows (::after). The row's own strokes sit behind its content in its own stacking context: over its wash and tint,
+   under its focus ring. So the strokes of rows off screen are skipped with the rows (content-visibility), and a group adds
+   one. A loading line (a sole child, no row) draws its own with a leaf's end; a retry row is a row */
+.sg-tree--connectors .sg-tree__row { position: relative; isolation: isolate; }
+.sg-tree--connectors .sg-tree__group > li > .sg-tree__row::before, .sg-tree--connectors .sg-tree__group > li > .sg-tree__row::after { z-index: -1; }   /* over the row's wash and tint, under its focus ring */
+.sg-tree--connectors .sg-tree__group > li > .sg-tree__row::before, .sg-tree--connectors .sg-tree__group > li > .sg-tree__row::after,
+.sg-tree--connectors .sg-tree__loading::before, .sg-tree--connectors .sg-tree__loading::after,
+.sg-tree--connectors .sg-tree__group > li:not(:last-child) > .sg-tree__group::after,
+.sg-tree--connectors .sg-tree__item[aria-expanded="true"] > .sg-tree__row > .sg-tree__toggle::after { content: ''; position: absolute; pointer-events: none; }
+.sg-tree--connectors .sg-tree__loading { position: relative; }
+.sg-tree--connectors .sg-tree__group > li:not(:last-child) > .sg-tree__group { position: relative; }
+.sg-tree--connectors .sg-tree__group > li > .sg-tree__row::before, .sg-tree--connectors .sg-tree__loading::before,
+.sg-tree--connectors .sg-tree__group > li:not(:last-child) > .sg-tree__group::after { inset-block: 0; inset-inline-start: calc(var(--_lvl, 1) * 20px - 4.5px); border-inline-start: 1px solid var(--_tree-guide); }
+.sg-tree--connectors .sg-tree__group > li:last-child > .sg-tree__row::before, .sg-tree--connectors .sg-tree__loading::before { bottom: auto; height: 18.5px; }
+.sg-tree--connectors .sg-tree__group > li > .sg-tree__row::after, .sg-tree--connectors .sg-tree__loading::after { top: 17.5px; inset-inline-start: calc(var(--_lvl, 1) * 20px - 4px); width: 34px; border-block-start: 1px solid var(--_tree-guide); }
+.sg-tree--connectors .sg-tree__group > li[aria-expanded] > .sg-tree__row::after { width: 13px; }
+/* a set's leaf with nothing to choose keeps the checkbox's room empty (22 px and the 6 px gap): its arm crosses it */
+.sg-tree--connectors .sg-tree__list[aria-multiselectable="true"] .sg-tree__group > li:not([aria-expanded], [aria-selected], .sg-tree__retry) > .sg-tree__row::after { width: 62px; }
+/* the hang: an open item always renders its group (rows, a loading line or a retry row), so aria-expanded is enough */
+.sg-tree--connectors .sg-tree__item[aria-expanded="true"] > .sg-tree__row > .sg-tree__toggle::after { z-index: -1; inset-block: 24px 0; inset-inline-start: calc(15.5px + var(--_lvl, 0) * 20px); border-inline-start: 1px solid var(--_tree-guide); }
+/* a focused row rises over every stroke of either kind, so its ring is whole (a positioned stroke later in the tree,
+   as a group's line, would paint over a row that is not) */
+:is(.sg-tree--guides, .sg-tree--connectors) .sg-tree__item:focus-visible > .sg-tree__row { position: relative; z-index: 1; }
+@media (forced-colors: active) {
+  .sg-tree { --_tree-guide: GrayText; }   /* the guides' strokes: TaskList's structural line */
+  .sg-tree__box.sg-check__box { border: 1px solid CanvasText; }
+  .sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box { background: Highlight; }
+  .sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box .sg-check__mark { color: HighlightText; }
+}

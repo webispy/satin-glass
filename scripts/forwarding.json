@@ -675,6 +675,13 @@
    "role"
   ]
  },
+ "TreeView": {
+  "target": "div.sg-tree",
+  "routes": {
+   "aria-describedby": "ul[role=\"tree\"]",
+   "aria-label": "ul[role=\"tree\"]"
+  }
+ },
  "VariantPager": {
   "target": "div.sg-variant-pager"
  },

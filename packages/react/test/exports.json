@@ -136,6 +136,7 @@
    "Toaster",
    "ToolCall",
    "Tooltip",
+   "TreeView",
    "VariantPager",
    "VisuallyHidden",
    "WeekdayPicker",
@@ -330,6 +331,8 @@
    "ToolCallSection",
    "ToolCallStatus",
    "TooltipProps",
+   "TreeItem",
+   "TreeViewProps",
    "VariantPagerProps",
    "WeekdayPickerProps",
    "WheelOption",
@@ -416,6 +419,7 @@
    "TaskItem",
    "TaskList",
    "ToolCall",
+   "TreeView",
    "VariantPager",
    "diffLines",
    "meterTone",
@@ -473,6 +477,8 @@
    "ToolCallProps",
    "ToolCallSection",
    "ToolCallStatus",
+   "TreeItem",
+   "TreeViewProps",
    "VariantPagerProps"
   ]
  },

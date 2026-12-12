@@ -30,6 +30,7 @@
     { "en": "removed", "ko": "삭제됨", "avoid": ["제거됨"], "note": "a diff row's kind (DiffView); 제거 stays right for taking an item out of a list or a filter" },
     { "en": "changed", "ko": "변경됨", "avoid": ["수정됨"], "note": "a diff row's kind (DiffView)" },
     { "en": "unchanged", "ko": "변경 없음", "avoid": ["동일"], "note": "a diff row's kind (DiffView); an unchanged row's after side reads 이전과 같음 (Same as before)" },
+    { "en": "tree view", "ko": "트리 뷰", "not": ["트리뷰"], "note": "nested items that open and close (TreeView); a row's children are 펼치다 (expand) and 접다 (collapse)" },
     { "en": "pagination", "ko": "페이지네이션", "not": ["페이지 매김"], "note": "the component and the technique; moving between pages is 페이지 이동" },
     { "en": "scroll", "ko": "스크롤" },
     { "en": "line wrapping", "ko": "줄바꿈" },
