@@ -51,7 +51,7 @@ export function Showcase() {
               {/* one floating glass bar per screen: the tab bar floats at the bottom, so the top bar is attached
                   (opaque, flush with the edge) — design-language.md 8.4 */}
               <AppBar scrollTarget={scroller} attached title={t({ en: 'Explore', ko: '둘러보기' })}
-                leading={<IconButton variant="plain" icon={<Settings2 />} label={t({ en: 'Settings', ko: '설정' })} onClick={() => setSettings(true)} />}
+                leading={<IconButton variant="plain" data-case="settings" icon={<Settings2 />} label={t({ en: 'Settings', ko: '설정' })} onClick={() => setSettings(true)} />}
                 trailing={<span style={{ display: 'inline-flex', gap: 8 }}>
                   <IconButton variant="plain" icon={<Search />} label={t({ en: 'Search', ko: '검색' })} onClick={() => setSearch(true)} />
                   <IconButton ref={moreBtn} variant="plain" icon={<MoreHorizontal />} label={t({ en: 'More', ko: '더 보기' })} onClick={() => setMenu((v) => !v)} />
@@ -91,7 +91,7 @@ export function Showcase() {
                   <List>
                     {PLACES.slice(0, 5).map((p) => (
                       <ListItem key={p.name} leading={<Compass />} tileColor={sceneTint(p.scene)} title={p.name} subtitle={`${p.dist} · ${t(KIND[p.kind])}`}
-                        trailing={<IconButton size="sm" icon={<Info />} label={t({ en: `About ${p.name}`, ko: `${p.name} 정보` })} onClick={(e) => setInfo({ el: e.currentTarget, name: p.name })} />} />
+                        trailing={<IconButton size="sm" data-case={`about-${p.scene}`} icon={<Info />} label={t({ en: `About ${p.name}`, ko: `${p.name} 정보` })} onClick={(e) => setInfo({ el: e.currentTarget, name: p.name })} />} />
                     ))}
                   </List>
                 </ListSection>

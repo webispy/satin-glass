@@ -12,6 +12,7 @@
 // the drawer, sheet, dialog, menu and combobox list stay inside their panels' rounded corners.
 // usage: node tests/e2e/v05.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173); Q for settings)
 // covers: data, controls, layout, overlays, selection
+// components: AvatarGroup, Button, Combobox, Dialog, Drawer, Meter, Slider, Timeline   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium', Q = process.env.Q || '';
 const b = await pw[engine].launch();
@@ -23,12 +24,20 @@ const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${co
 const wait = (ms) => p.waitForTimeout(ms);
 const go = async (route) => { await p.goto(`${pw.GALLERY}/${Q}#/${route}`); await wait(900); };
 const focused = () => p.evaluate(() => { const a = document.activeElement; return a ? (a.getAttribute('aria-label') || a.textContent || '').trim().slice(0, 40) : ''; });
+/* a demo's own words, as its page writes them in English and Korean (t({ en, ko })): where they are what tells one
+   element from another, or what a check reads */
+const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
+/* an element by a hook of the demo's (data-case) and its role, so that losing either fails (`o`: getByRole's options,
+   such as includeHidden for a control the page hides from the role tree while a modal is open) */
+const hook = (scope, role, id, o = {}) => scope.getByRole(role, o).and(scope.locator(`[data-case="${id}"]`));
+/* whether the element has the focus */
+const has = (loc) => loc.evaluate((e) => e === document.activeElement);
 
 /* ================================================================ Meter */
 await go('charts');
 {
   const demo = p.locator('[data-demo="meter"]');
-  const m = demo.getByRole('meter', { name: '저장 공간' });
+  const m = demo.getByRole('meter', { name: L('Storage', '저장 공간'), exact: true });
   ok('meter: role, name and value', await m.count() === 1 && await m.getAttribute('aria-valuenow') === '37.4' && await m.getAttribute('aria-valuemax') === '50', `now ${await m.getAttribute('aria-valuenow')}`);
   ok('meter: value text from format', await m.getAttribute('aria-valuetext') === '37.4 GB / 50 GB', await m.getAttribute('aria-valuetext'));
   const fill = await m.evaluate((t) => t.querySelector('.sg-meter__fill').getBoundingClientRect().width / t.getBoundingClientRect().width);
@@ -37,9 +46,10 @@ await go('charts');
      third of a pixel at 18 %) */
   const ends = await p.locator('.sg-meter__fill, .sg-barmeter__fill').evaluateAll((fs) => fs.filter((f) => f.offsetWidth > 0).map((f) => { const cs = getComputedStyle(f); return { scaled: cs.transform !== 'none', rx: Math.min(parseFloat(cs.borderTopRightRadius), f.offsetHeight / 2, f.offsetWidth / 2), h: f.offsetHeight, w: f.offsetWidth }; }));
   ok('meter and bar meter: every fill ends in a half circle', ends.length >= 4 && ends.every((e) => !e.scaled && (e.w < e.h || Math.abs(e.rx - e.h / 2) < 0.01)), JSON.stringify(ends.slice(0, 6)));
-  /* an unknown value is not a meter (no value to report): its name and "unavailable" are plain text */
-  const na = demo.locator('.sg-meter', { hasText: '응답 시간 목표' });
-  ok('meter: an unknown value shows as unavailable, with no meter role', await na.getByRole('meter').count() === 0 && /알 수 없음/.test(await na.innerText()), (await na.innerText()).replace(/\s+/g, ' '));
+  /* an unknown value is not a meter (no value to report): its name and "unavailable" (the demo's labels) are plain
+     text. Found by its class and the demo's hook: it has no role to find it by */
+  const na = demo.locator('.sg-meter[data-case="unknown"]');
+  ok('meter: an unknown value shows as unavailable, with no meter role', await na.getByRole('meter').count() === 0 && (await na.innerText()).includes(L('Unknown', '알 수 없음')), (await na.innerText()).replace(/\s+/g, ' '));
   /* the band follows the value: drive the slider beside the second storage meter to each end */
   const bands = p.locator('[data-demo="meter-bands"]'), slider = bands.getByRole('slider');
   const tone = () => bands.locator('.sg-meter').getAttribute('data-tone');
@@ -48,33 +58,33 @@ await go('charts');
   await p.keyboard.press('End'); await wait(150);
   const high = await tone(), highText = await bands.locator('.sg-meter').innerText();
   ok('meter: the tone follows the value\'s band (low ≠ high)', low && high && low !== high, `${low} → ${high}`);
-  ok('meter: the status follows too', lowText !== highText && /거의 다 찼어요/.test(highText), highText.replace(/\s+/g, ' ').slice(0, 60));
+  ok('meter: the status follows too', lowText !== highText && highText.includes(L('Almost full', '거의 다 찼어요')), highText.replace(/\s+/g, ' ').slice(0, 60));
 }
 
 /* ================================================================ AvatarGroup */
 await go('lists');
 {
   const demo = p.locator('[data-demo="avatar-group"]');
-  const g8 = demo.getByRole('group', { name: '참여자 8명' }).first();
+  const g8 = demo.getByRole('group', { name: L('8 people', '참여자 8명'), exact: true }).first();
   ok('avatar group: named by its head count', await g8.count() === 1);
   ok('avatar group: four faces and +4', await g8.locator('.sg-avatar:not(.sg-avatar-group__more)').count() === 4 && /\+4/.test(await g8.innerText()), (await g8.innerText()).replace(/\s+/g, ' '));
   /* a large rest shows capped (99+) and is named by what it shows, then the real count */
-  const more = demo.getByRole('button', { name: /나머지 125명/ });
+  const more = demo.getByRole('button', { name: new RegExp(L('125 more', '나머지 125명')) });
   const moreName = (await more.innerText()).replace(/\s+/g, ' ').trim();
   ok('avatar group: +N is a button named by what it shows, then the rest', await more.count() === 1 && /^99\+/.test(moreName), moreName);
   await more.click(); await wait(500);
   const panel = p.locator('.sg-portal [role="dialog"], .sg-portal .sg-popover').first();
   ok('avatar group: +N opens the rest', await panel.isVisible().catch(() => false));
   await p.keyboard.press('Escape'); await wait(500);
-  ok('avatar group: Escape closes it and focus is back on +N', /나머지 125명/.test(await focused()), await focused());
+  ok('avatar group: Escape closes it and focus is back on +N', await has(more), await focused());
 }
 
 /* ================================================================ Timeline: steps */
 await go('display');
 {
-  const list = p.getByRole('list', { name: '주문 진행' });
   const demo = p.locator('[data-demo="timeline-steps"]');
-  const next = demo.getByRole('button', { name: '다음 단계' }), prev = demo.getByRole('button', { name: '이전 단계' });
+  const list = demo.getByRole('list', { name: L('Order progress', '주문 진행'), exact: true });
+  const next = hook(demo, 'button', 'next-step'), prev = hook(demo, 'button', 'previous-step');
   const state = () => list.evaluate((ol) => [...ol.querySelectorAll(':scope > li.sg-timeline__item')].map((li) => ({ s: li.dataset.status, look: li.dataset.look, cur: li.getAttribute('aria-current'), pass: li.hasAttribute('data-pass'), fill: li.style.getPropertyValue('--_fill') })));
   const at = async () => (await state()).findIndex((x) => x.cur === 'step');
   await list.scrollIntoViewIfNeeded();
@@ -99,29 +109,33 @@ await go('display');
 }
 /* ================================================================ Timeline: a log that grows and shrinks */
 {
-  const list = p.getByRole('list', { name: '문서 활동' });
+  /* the demo's first log, by its own name (the deploy log under it is built the same way); its buttons are in the
+     row after it */
   const demo = p.locator('[data-demo="timeline-events"]');
+  const list = demo.getByRole('list', { name: L('Document activity', '문서 활동'), exact: true });
+  const bar = list.locator('xpath=following-sibling::*[1]'), nextRow = hook(bar, 'button', 'next'), prevRow = hook(bar, 'button', 'previous');
+  const approved = L('Review approved', '검토 승인');   /* the entry Next adds first */
   const rows = () => list.evaluate((ol) => [...ol.querySelectorAll(':scope > li.sg-timeline__item')].map((li) => ({ t: li.querySelector('.sg-timeline__title')?.textContent, phase: li.dataset.phase, h: li.hasAttribute('data-sg-moving') ? 'moving' : '', pb: li.style.paddingBottom })));
   await list.scrollIntoViewIfNeeded();
   const n0 = (await rows()).length;
   /* at rest: the entering or leaving rows' inline height and padding are cleared when their motion ends; on a slow
      runner that is later than a fixed wait, so wait for it (up to 5 s) */
-  const atRest = (n, first) => p.waitForFunction(([n, first]) => {
-    const it = [...document.querySelectorAll('[aria-label="문서 활동"] > li.sg-timeline__item')];
+  const atRest = async (n, first) => p.waitForFunction(([ol, n, first]) => {
+    const it = [...ol.querySelectorAll(':scope > li.sg-timeline__item')];
     return it.length === n && (first == null || it[0]?.querySelector('.sg-timeline__title')?.textContent === first)
       && it.every((li) => !li.hasAttribute('data-sg-moving') && !li.style.paddingBottom && li.dataset.phase !== 'leave');
-  }, [n, first], { timeout: 5000 }).catch(() => {});
-  await demo.getByRole('button', { name: '다음', exact: true }).first().click(); await atRest(n0 + 1, '검토 승인');
+  }, [await list.elementHandle(), n, first], { timeout: 5000 }).catch(() => {});
+  await nextRow.click(); await atRest(n0 + 1, approved);
   let r = await rows();
-  ok('timeline log: next adds the newest row at the top, at rest', r.length === n0 + 1 && r[0].t === '검토 승인' && r.every((x) => !x.h && !x.pb && x.phase !== 'leave'), JSON.stringify(r[0]));
+  ok('timeline log: next adds the newest row at the top, at rest', r.length === n0 + 1 && r[0].t === approved && r.every((x) => !x.h && !x.pb && x.phase !== 'leave'), JSON.stringify(r[0]));
   /* a row added before another, motion on (#387): it opens to its own height, past it only by the spring's overshoot
      (up to about 5 % with the playful personality; a line drawn past its end, read as its height, once made the
      target run away), and comes to rest where its last frame was. Read as laid out */
   if (!/rm=1/.test(Q)) {
-    await demo.getByRole('button', { name: '이전', exact: true }).first().click(); await atRest(n0, null);
+    await prevRow.click(); await atRest(n0, null);
     const opened = await list.evaluate((ol) => new Promise((res) => {
       const laid = (li) => Math.round(parseFloat(getComputedStyle(li).height) * 10) / 10, out = [], t0 = performance.now();
-      [...document.querySelectorAll('[data-demo="timeline-events"] button')].find((b) => b.textContent === '다음').click();
+      ol.nextElementSibling.querySelector('button[data-case="next"]').click();
       const f = () => {
         const li = ol.querySelector(':scope > li.sg-timeline__item');
         if (li && li.hasAttribute('data-sg-moving')) out.push(laid(li));
@@ -134,9 +148,9 @@ await go('display');
     ok('timeline log: a row added before another opens to its own height and rests where its last frame was',
       opened.rest !== null && opened.out.length >= 3 && Math.max(...opened.out) <= opened.rest * 1.08 && Math.abs(opened.out.at(-1) - opened.rest) <= 1.5,
       JSON.stringify({ rest: opened.rest, max: Math.max(...opened.out), last: opened.out.at(-1), n: opened.out.length }));
-    await atRest(n0 + 1, '검토 승인');
+    await atRest(n0 + 1, approved);
   }
-  await demo.getByRole('button', { name: '이전', exact: true }).first().click(); await demo.getByRole('button', { name: '이전', exact: true }).first().click(); await atRest(n0 - 1, null);
+  await prevRow.click(); await prevRow.click(); await atRest(n0 - 1, null);
   r = await rows();
   ok('timeline log: prev removes rows completely (no leaving rows left behind)', r.length === n0 - 1 && r.every((x) => !x.h && !x.pb && x.phase !== 'leave'), `${r.length} rows`);
 }
@@ -204,14 +218,16 @@ await go('display');
 /* ================================================================ Drawer */
 await go('overlays');
 {
-  /* found by text, not role: while the drawer is open the page (and this button) is hidden from the role tree */
-  const opener = p.locator('[data-demo="drawer"] button', { hasText: '필터 열기' });
+  /* hidden elements included: while the drawer is open the page (and this button) is hidden from the role tree */
+  const drawers = p.locator('[data-demo="drawer"]'), opener = hook(drawers, 'button', 'open-filters', { includeHidden: true });
+  const openLogs = hook(drawers, 'button', 'open-logs', { includeHidden: true });
   await opener.scrollIntoViewIfNeeded(); await opener.click(); await wait(900);
-  const dlg = p.getByRole('dialog', { name: '필터' });
+  /* by its exact accessible name too: a drawer that loses its name is not found */
+  const dlg = hook(p, 'dialog', 'filters', { name: L('Filters', '필터'), exact: true });
   ok('drawer: opens as a named modal dialog', await dlg.isVisible() && await dlg.getAttribute('aria-modal') === 'true');
   ok('drawer: focus goes into it', await dlg.evaluate((d) => d.contains(document.activeElement)));
   /* to the body's first control, not the header's Reset (it clears the filters on Enter) */
-  ok('drawer: first focus is the body\'s first control, not a header action', await dlg.evaluate((d) => !!document.activeElement?.closest('.sg-drawer__body')) && await focused() !== '초기화', await focused());
+  ok('drawer: first focus is the body\'s first control, not a header action', await dlg.evaluate((d) => !!document.activeElement?.closest('.sg-drawer__body')) && !(await has(hook(dlg, 'button', 'reset-filters'))), await focused());
   /* a click on the header's blank space keeps the focus in the panel */
   {
     const t = await dlg.locator('.sg-drawer__title').boundingBox();
@@ -242,10 +258,10 @@ await go('overlays');
     await sw.press('Space'); await wait(300);   /* back on, as the demo starts (a key's click always toggles) */
   }
   await p.keyboard.press('Escape'); await wait(900);
-  ok('drawer: Escape closes it and focus goes back to its button', !(await dlg.isVisible().catch(() => false)) && await focused() === '필터 열기', await focused());
-  const start = p.locator('[data-demo="drawer"] button', { hasText: '메뉴 (start)' });
+  ok('drawer: Escape closes it and focus goes back to its button', !(await dlg.isVisible().catch(() => false)) && await has(opener), await focused());
+  const start = hook(drawers, 'button', 'open-menu', { includeHidden: true });
   await start.click(); await wait(900);
-  const nav = p.getByRole('dialog', { name: '둘러보기' });
+  const nav = hook(p, 'dialog', 'browse');
   const nb = await nav.boundingBox();
   ok('drawer (start): comes in from the start edge', nb && nb.x < 24, `x ${nb && Math.round(nb.x)}`);
   await p.mouse.click(1200, 450); await wait(900);
@@ -278,8 +294,7 @@ await go('overlays');
     const there = await p.evaluate(() => window.__scrimTest.s.isConnected);
     await p.mouse.click(x, y); await wait(100);
     await p.evaluate(() => { window.__scrimTest.held.forEach((a) => a.play()); delete window.__scrimTest; }); await wait(900);
-    const dlg2 = p.getByRole('dialog', { name: '필터' });
-    ok('drawer: closing, its scrim takes no press: one on the page meanwhile reaches the page', going.onOpener && going.held > 0 && there && await dlg2.isVisible(), `under the point: ${going.hit}, exit held (${going.held} animation(s)), still closing at the press ${there}, filter drawer open ${await dlg2.isVisible()}`);
+    ok('drawer: closing, its scrim takes no press: one on the page meanwhile reaches the page', going.onOpener && going.held > 0 && there && await dlg.isVisible(), `under the point: ${going.hit}, exit held (${going.held} animation(s)), still closing at the press ${there}, filter drawer open ${await dlg.isVisible()}`);
     ok('drawer: closing, the panel itself takes no press (inert): one over it reaches what is under it', going.inert && !going.overPanel, `inert ${going.inert}, under its middle: ${going.over}`);
     await p.keyboard.press('Escape'); await wait(900);
   }
@@ -287,10 +302,12 @@ await go('overlays');
      away (paused as its scrim loses .is-open), a second press where Delete still shows goes to the page under it:
      one toast, not two */
   {
-    const del = p.locator('.docs__page button', { hasText: '장소 삭제…' });
+    const del = hook(p, 'button', 'delete-place');
     await del.scrollIntoViewIfNeeded(); await del.click(); await wait(900);
-    const dialog = p.getByRole('alertdialog', { name: '이 장소를 삭제할까요?' });
-    const toasts = () => p.locator('.sg-toast', { hasText: '삭제했어요' }).count();
+    /* the alert dialog and its Delete by their exact names too (the demo's words), so a lost or wrong name fails */
+    const dialog = hook(p, 'alertdialog', 'delete-place-dialog', { name: L('Delete this place?', '이 장소를 삭제할까요?'), exact: true });
+    /* the toast Delete brings, by its title (the demo's words) */
+    const toasts = () => p.locator('.sg-toast', { hasText: L('Deleted', '삭제했어요') }).count();
     const before = await toasts();
     await p.evaluate(() => {
       const panel = document.querySelector('.sg-dialog'), s = panel.closest('.sg-portal').querySelector('.sg-scrim');
@@ -299,7 +316,7 @@ await go('overlays');
           if (s.classList.contains('is-open')) return;
           mo.disconnect();
           window.__dlgTest.held = panel.getAnimations(); window.__dlgTest.held.forEach((a) => a.pause());
-          const b = [...panel.querySelectorAll('button')].find((x) => x.textContent.trim() === '삭제'), r = b.getBoundingClientRect();
+          const b = panel.querySelector('button[data-case="confirm-delete"]'), r = b.getBoundingClientRect();
           const x = r.left + r.width / 2, y = r.top + r.height / 2, under = document.elementFromPoint(x, y);
           /* what the press will reach, marked to put it back after (an accordion's trigger: it opens) */
           const t = under?.closest('[aria-expanded]'); if (t) { t.setAttribute('data-test-under', t.getAttribute('aria-expanded')); }
@@ -308,7 +325,7 @@ await go('overlays');
         mo.observe(s, { attributes: true, attributeFilter: ['class'] });
       }) };
     });
-    await dialog.getByRole('button', { name: '삭제', exact: true }).click();
+    await hook(dialog, 'button', 'confirm-delete', { name: L('Delete', '삭제'), exact: true }).click();
     const going = await p.evaluate(() => window.__dlgTest.seen);
     await p.mouse.click(going.x, going.y); await wait(100);
     const there = await p.evaluate(() => !!document.querySelector('.sg-dialog'));
@@ -322,25 +339,25 @@ await go('overlays');
   }
   /* top and bottom: docked to the edge, the full width, dragged away by the header */
   await p.keyboard.press('Backquote'); await wait(900);
-  const con = p.getByRole('dialog', { name: '콘솔' }), cb = await con.boundingBox();
-  ok('drawer (top): the ` key opens the console at the top edge, the full width, focus in its prompt', cb && cb.y < 24 && cb.width > 1200 && await focused() === '명령', `y ${cb && Math.round(cb.y)} w ${cb && Math.round(cb.width)} focus ${await focused()}`);
+  const con = hook(p, 'dialog', 'console'), cb = await con.boundingBox();
+  ok('drawer (top): the ` key opens the console at the top edge, the full width, focus in its prompt', cb && cb.y < 24 && cb.width > 1200 && await has(hook(con, 'textbox', 'console-prompt')), `y ${cb && Math.round(cb.y)} w ${cb && Math.round(cb.width)} focus ${await focused()}`);
   /* its header is at the top of the screen, with little room to drag up: shrink it to its least height with the grip
      first, then a slow drag of the header past 30 % of that puts it away (no flick speed to depend on; reduced
      motion: no drag) */
   if (!/rm=1/.test(Q)) {
-    await con.getByRole('separator', { name: '콘솔 크기' }).focus(); await p.keyboard.press('Home'); await wait(150);
+    await con.getByRole('separator', { name: L('Console size', '콘솔 크기'), exact: true }).focus();   /* its resize grip, by the demo's label */ await p.keyboard.press('Home'); await wait(150);
     const hb = await con.locator('.sg-drawer__header').boundingBox(), small = (await con.boundingBox()).height;
     await p.mouse.move(hb.x + 300, hb.y + hb.height - 4); await p.mouse.down();
     for (let k = 1; k <= 10; k++) { await p.mouse.move(hb.x + 300, hb.y + hb.height - 4 - k * 5); await wait(40); }
     await p.mouse.up(); await wait(900);
     ok('drawer (top): dragging its header up past a third of its height puts it away', !(await con.isVisible().catch(() => false)), `height ${Math.round(small)}`);
   } else { await p.keyboard.press('Escape'); await wait(600); }
-  await p.locator('[data-demo="drawer"] button', { hasText: '로그 보기' }).click(); await wait(900);
-  const lg = p.getByRole('dialog', { name: '배포 로그' }), lb = await lg.boundingBox();
+  await openLogs.click(); await wait(900);
+  const lg = hook(p, 'dialog', 'logs'), lb = await lg.boundingBox();
   ok('drawer (bottom, resizable): first focus is in its body, not on the resize grip', await lg.evaluate((d) => !!document.activeElement?.closest('.sg-drawer__body')), await focused());
   ok('drawer (bottom): docked to the bottom edge, the full width, its own height', lb && Math.abs(lb.y + lb.height - (900 - 8)) < 3 && lb.width > 1200 && Math.abs(lb.height - 300) < 2, JSON.stringify(lb && { y: Math.round(lb.y), h: Math.round(lb.height) }));
   /* resizable: the grip is a separator; Home / End take it to its bounds, Up grows a bottom drawer */
-  const grip = lg.getByRole('separator', { name: '로그 창 크기' });
+  const grip = lg.getByRole('separator', { name: L('Log panel size', '로그 창 크기'), exact: true });
   await grip.focus(); await p.keyboard.press('End'); await wait(100);
   const hiH = Math.round((await lg.boundingBox()).height);
   await p.keyboard.press('Home'); await wait(100);
@@ -360,16 +377,16 @@ await go('overlays');
   const left = Math.round((await lg.boundingBox()).height);
   await p.keyboard.press('Escape'); await wait(800);
   ok('drawer (bottom): Escape closes it', !(await lg.isVisible().catch(() => false)));
-  await p.locator('[data-demo="drawer"] button', { hasText: '로그 보기' }).click(); await wait(900);
+  await openLogs.click(); await wait(900);
   ok('drawer (bottom, resizable): it opens again at the height it was left', left === loH && Math.round((await lg.boundingBox()).height) === loH, `${left} / ${Math.round((await lg.boundingBox()).height)} (smallest ${loH})`);
   await p.keyboard.press('Escape'); await wait(800);
   /* a drag that takes the grip while the drawer is still coming in: the grip stays under the pointer (the entrance's
      offset goes as the drag begins; reduced motion: no entrance) */
   if (!/rm=1/.test(Q)) {
     /* from its default height, with room to give back the entrance's offset above its smallest */
-    await p.locator('[data-demo="drawer"] button', { hasText: '로그 보기' }).click(); await wait(900);
+    await openLogs.click(); await wait(900);
     await grip.click(); await wait(100); await p.keyboard.press('Escape'); await wait(800);
-    await p.locator('[data-demo="drawer"] button', { hasText: '로그 보기' }).click(); await wait(100);
+    await openLogs.click(); await wait(100);
     /* held still about 40 px short of its place whatever the runner's pace (a slow one had it 16 px short by the time
        it paused), then two frames, so the press is hit-tested where the panel is drawn (Firefox sent a press made at
        once to the scrim, or took the grip with the drag then 5–10 px off) */
@@ -401,13 +418,14 @@ await go('overlays');
 /* ================================================================ Combobox */
 await go('selection');
 {
-  const cb = p.getByRole('combobox', { name: '도시', exact: true });
+  const cb = hook(p.locator('[data-demo="combobox"]'), 'combobox', 'city');
   await cb.scrollIntoViewIfNeeded();
-  ok('combobox: shows the chosen value\'s name', await cb.inputValue() === '부산', await cb.inputValue());
-  await cb.click(); await cb.fill('대'); await wait(600);
+  ok('combobox: shows the chosen value\'s name', await cb.inputValue() === L('Busan', '부산'), await cb.inputValue());
+  const typed = L('Dae', '대');   /* the start of two of the demo's cities */
+  await cb.click(); await cb.fill(typed); await wait(600);
   ok('combobox: typing opens the list', await cb.getAttribute('aria-expanded') === 'true');
   const opts = await p.getByRole('option').allInnerTexts();
-  ok('combobox: the list narrows to what matches', opts.length >= 2 && opts.every((o) => o.includes('대')), opts.join(',').slice(0, 80));
+  ok('combobox: the list narrows to what matches', opts.length >= 2 && opts.every((o) => o.includes(typed)), opts.join(',').slice(0, 80));
   await p.keyboard.press('ArrowDown'); await wait(150);
   const active = await cb.getAttribute('aria-activedescendant');
   ok('combobox: ↓ marks an option while focus stays in the field', !!active && await cb.evaluate((e) => document.activeElement === e), active ?? 'none');
@@ -415,7 +433,7 @@ await go('selection');
   await p.keyboard.press('Enter'); await wait(500);
   ok('combobox: Enter chooses it and closes the list', await cb.inputValue() === want && await cb.getAttribute('aria-expanded') === 'false', `${await cb.inputValue()} / ${want}`);
   await cb.fill('없는도시'); await wait(600);
-  ok('combobox: nothing found says so', await p.getByText('맞는 항목이 없어요').isVisible().catch(() => false));
+  ok('combobox: nothing found says so', await p.getByText(L('No matches', '맞는 항목이 없어요'), { exact: true }).isVisible().catch(() => false));   /* the demo's labels.empty */
   await p.keyboard.press('Escape'); await wait(500);
   if (await cb.getAttribute('aria-expanded') === 'true') { await p.keyboard.press('Escape'); await wait(400); }
   ok('combobox: Escape goes back to the chosen name', await cb.inputValue() === want, await cb.inputValue());
@@ -445,12 +463,12 @@ await go('selection');
   /* the focused control's ring (2 px wide, 2 px out) against its scroller's client area (a horizontal bar excluded);
      `ring`: whether it shows one (Firefox shows none for a focus made by script after pointer use) */
   const ringIn = (ss) => q.evaluate((ss) => { const a = document.activeElement, sc = a.closest(ss), s = sc.getBoundingClientRect(), r = a.getBoundingClientRect(), top = s.top + sc.clientTop;
-    return { name: (a.textContent || '').trim().slice(0, 12), ring: a.matches(':focus-visible'), scrolled: `${sc.scrollTop}/${sc.scrollHeight - sc.clientHeight}`, below: Math.round((top + sc.clientHeight - r.bottom - 4) * 10) / 10, above: Math.round((r.top - 4 - top) * 10) / 10 }; }, ss);
+    return { name: a.dataset.case ?? (a.textContent || '').trim().slice(0, 12), ring: a.matches(':focus-visible'), scrolled: `${sc.scrollTop}/${sc.scrollHeight - sc.clientHeight}`, below: Math.round((top + sc.clientHeight - r.bottom - 4) * 10) / 10, above: Math.round((r.top - 4 - top) * 10) / 10 }; }, ss);
   await open('overlays');
   /* the panels' bar: thin, the system's own in forced colours */
   const classic = await q.evaluate(() => { const d = document.createElement('div'); d.style.cssText = `position:absolute;width:100px;height:100px;overflow:scroll;scrollbar-width:${matchMedia('(forced-colors: active)').matches ? 'auto' : 'thin'}`; document.body.append(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; });
   if (!classic) console.log(`SKIP panel scroll areas, the gutter checks: ${engine} headless draws overlay scrollbars here`);
-  await q.locator('[data-demo="drawer"] button', { hasText: '필터 열기' }).click(); await q.waitForTimeout(900);
+  await hook(q.locator('[data-demo="drawer"]'), 'button', 'open-filters').click(); await q.waitForTimeout(900);
   /* the text box and its gaps to the panel's inner edges, before and after the body starts to overflow */
   const text = () => q.evaluate(() => { const b = document.querySelector('.sg-drawer__body'), t = b.firstElementChild.getBoundingClientRect(), pr = b.parentElement.getBoundingClientRect(), pc = getComputedStyle(b.parentElement);
     return { width: t.width, start: t.left - pr.left - parseFloat(pc.borderLeftWidth), end: pr.right - t.right - parseFloat(pc.borderRightWidth), overflow: b.scrollHeight > b.clientHeight, gutter: b.offsetWidth - b.clientWidth }; });
@@ -466,7 +484,7 @@ await go('selection');
   ok('panel scroll areas — drawer: its scroller stops short of the rounded corners (the thumb is not cut)', end.room > 0, `room ${end.room.toFixed(2)} px`);
   await q.keyboard.press('Escape'); await q.waitForTimeout(800);
   /* the resizable bottom drawer at its least height: inside the curve, and it still scrolls */
-  await q.locator('[data-demo="drawer"] button', { hasText: '로그 보기' }).click(); await q.waitForTimeout(900);
+  await hook(q.locator('[data-demo="drawer"]'), 'button', 'open-logs').click(); await q.waitForTimeout(900);
   await q.locator('.sg-drawer__grip').focus(); await q.keyboard.press('Home'); await q.waitForTimeout(400);
   const low = await rim('.sg-drawer', '.sg-drawer__body'), lowH = await q.locator('.sg-drawer').evaluate((d) => d.offsetHeight);
   const moved = await q.locator('.sg-drawer__body').evaluate((b) => { b.scrollTop = 40; return b.scrollTop; });
@@ -475,17 +493,17 @@ await go('selection');
   /* the sheet; the dialog in a short window, so it scrolls (its first focus, and each action reached by keys, show
      their whole rings); a menu held short; the combobox's list */
   await open('overlays', 420);
-  await q.getByRole('button', { name: '장소 편집' }).click(); await q.waitForTimeout(900);
+  await hook(q, 'button', 'edit-place').click(); await q.waitForTimeout(900);
   const sh = await rim('.sg-sheet', '.sg-sheet__body');
   ok('panel scroll areas — sheet: stops short of the corners, its gutter kept', sh.room > 0 && sh.gutter === classic, JSON.stringify(sh));
   await q.keyboard.press('Escape'); await q.waitForTimeout(800);
   /* the dialog keeps its gutter with nothing to scroll, too (it fits this window) */
-  await q.getByRole('button', { name: '장소 삭제…' }).click(); await q.waitForTimeout(900);
+  await hook(q, 'button', 'delete-place').click(); await q.waitForTimeout(900);
   const roomy = await rim('.sg-dialog', '.sg-dialog__scroll');
   await q.keyboard.press('Escape'); await q.waitForTimeout(800);
   await open('overlays', 230);
   /* the page where it was once the opener has the focus (focusing it scrolls the page to it) */
-  await q.getByRole('button', { name: '장소 삭제…' }).focus(); const y0 = await q.evaluate(() => scrollY);
+  await hook(q, 'button', 'delete-place').focus(); const y0 = await q.evaluate(() => scrollY);
   await q.keyboard.press('Enter'); await q.waitForTimeout(900);
   const dl = await rim('.sg-dialog', '.sg-dialog__scroll');
   /* its first focus (made without scrolling, then brought into view by the scroller: whole, and its ring whole when
@@ -494,18 +512,18 @@ await go('selection');
   for (let k = 0; k < 2; k++) { await q.keyboard.press('Shift+Tab'); await q.waitForTimeout(300); rings.push(await ringIn('.sg-dialog__scroll')); }
   ok('panel scroll areas — dialog: keeps its gutter, stops short of all four corners; its first focus and the actions reached by keys show their whole rings',
     !roomy.overflow && roomy.gutter === classic && dl.room > 0 && dl.overflow && dl.gutter === classic && rings.every((r) => r.below >= (r.ring ? -0.5 : -4.5) && r.above >= (r.ring ? -0.5 : -4.5)) && rings.slice(1).every((r) => r.ring)
-      && rings.map((r) => r.name).join() === '취소,삭제,취소' && await q.evaluate(() => scrollY) === y0, `${JSON.stringify({ roomy, dl })} rings ${JSON.stringify(rings)}`);
+      && rings.map((r) => r.name).join() === 'keep-place,confirm-delete,keep-place' && await q.evaluate(() => scrollY) === y0, `${JSON.stringify({ roomy, dl })} rings ${JSON.stringify(rings)}`);
   await q.keyboard.press('Escape'); await q.waitForTimeout(800);
   await open('overlays');
   await q.addStyleTag({ content: '.sg-menu { max-height: 150px; }' });
-  await q.getByRole('button', { name: '길찾기' }).click(); await q.waitForTimeout(700);
+  await hook(q, 'button', 'directions').click(); await q.waitForTimeout(700);
   const mn = await rim('.sg-menu', '.sg-menu > [data-sg-content]');
   /* from the glass's inner edges (forced colours give it a 1 px border) */
   const row = await q.evaluate(() => { const g = document.querySelector('.sg-menu'), m = g.getBoundingClientRect(), cs = getComputedStyle(g), i = g.querySelector('.sg-menu__item').getBoundingClientRect(); return [i.left - m.left - parseFloat(cs.borderLeftWidth), m.right - i.right - parseFloat(cs.borderRightWidth)]; });
   ok('panel scroll areas — menu: stops short of the corners, its rows still 6 px in from the start (and the bar, then 6 px, from the end)', mn.room > 0 && mn.overflow && Math.abs(row[0] - 6) < 0.5 && Math.abs(row[1] - 6 - mn.gutter) < 0.5, `${JSON.stringify(mn)} row ${row}`);
   await q.keyboard.press('Escape'); await q.waitForTimeout(500);
   await open('selection');
-  const city = q.getByRole('combobox', { name: '도시', exact: true });
+  const city = hook(q.locator('[data-demo="combobox"]'), 'combobox', 'city');
   await city.scrollIntoViewIfNeeded(); await city.click(); await q.waitForTimeout(700);
   const lb = await rim('.sg-combobox__panel', '.sg-combobox__panel > [data-sg-content]');
   /* ↓ to a row past the fold: the list scrolls, and the row lands whole at the list's edge, as far in from the glass
@@ -526,13 +544,13 @@ await go('selection');
     f.on('pageerror', (e) => errs.push(e.message));
     await f.goto(`${pw.GALLERY}/${Q}#/overlays`); await f.waitForTimeout(900);
     const sys = await f.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:100px;height:100px;overflow:scroll'; document.body.append(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; });
-    await f.locator('[data-demo="drawer"] button', { hasText: '필터 열기' }).click(); await f.waitForTimeout(900);
+    await hook(f.locator('[data-demo="drawer"]'), 'button', 'open-filters').click(); await f.waitForTimeout(900);
     const fd = await f.evaluate(() => { const b = document.querySelector('.sg-drawer__body'), t = b.firstElementChild.getBoundingClientRect(), pr = b.parentElement.getBoundingClientRect(), pc = getComputedStyle(b.parentElement);
       return { gutter: b.offsetWidth - b.clientWidth, start: t.left - pr.left - parseFloat(pc.borderLeftWidth), end: pr.right - t.right - parseFloat(pc.borderRightWidth) }; });
     await f.keyboard.press('Escape'); await f.waitForTimeout(800);
     /* a list held to its least height (the window short, the field in the middle): one 40 px row, seen whole */
     await f.goto(`${pw.GALLERY}/${Q}#/selection`); await f.waitForTimeout(900);
-    const fcity = f.getByRole('combobox', { name: '도시', exact: true });
+    const fcity = hook(f.locator('[data-demo="combobox"]'), 'combobox', 'city');
     await f.setViewportSize({ width: 1280, height: 180 });
     await fcity.evaluate((el) => { const r = el.getBoundingClientRect(); scrollBy(0, r.top + r.height / 2 - innerHeight / 2); }); await f.waitForTimeout(300);
     await fcity.click(); await f.waitForTimeout(700);

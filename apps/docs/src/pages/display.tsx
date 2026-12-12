@@ -219,8 +219,8 @@ function OrderSteps() {
         {ORDER_STEPS.map((s, i) => <TimelineItem key={s.title} status={i < at ? 'done' : i === at ? 'current' : 'upcoming'} title={s.title} time={s.time} description={s.description} />)}
       </Timeline>
       <Stack direction="row" gap={2} wrap>
-        <Button size="sm" variant="neutral" disabled={at === 0} onClick={() => setAt((n) => Math.max(0, n - 1))}>{t({ en: 'Previous step', ko: '이전 단계' })}</Button>
-        <Button size="sm" variant="tinted" disabled={at === ORDER_STEPS.length - 1} onClick={() => setAt((n) => Math.min(ORDER_STEPS.length - 1, n + 1))}>{t({ en: 'Next step', ko: '다음 단계' })}</Button>
+        <Button size="sm" variant="neutral" data-case="previous-step" disabled={at === 0} onClick={() => setAt((n) => Math.max(0, n - 1))}>{t({ en: 'Previous step', ko: '이전 단계' })}</Button>
+        <Button size="sm" variant="tinted" data-case="next-step" disabled={at === ORDER_STEPS.length - 1} onClick={() => setAt((n) => Math.min(ORDER_STEPS.length - 1, n + 1))}>{t({ en: 'Next step', ko: '다음 단계' })}</Button>
         <Button size="sm" variant="plain" onClick={() => setAt(0)}>{t({ en: 'To the start', ko: '처음으로' })}</Button>
         <Button size="sm" variant="plain" onClick={() => setAt(ORDER_STEPS.length - 1)}>{t({ en: 'To the end', ko: '끝으로' })}</Button>
       </Stack>
@@ -262,8 +262,8 @@ function Log({ entries, start, label }: { entries: LogEntry[]; start: number; la
           : <TimelineItem key={e.id} tone={e.tone} title={e.title} time={e.time} description={e.description} />))}
       </Timeline>
       <Stack direction="row" gap={2} wrap>
-        <Button size="sm" variant="neutral" disabled={n <= 1} onClick={() => setN((x) => Math.max(1, x - 1))}>{t({ en: 'Previous', ko: '이전' })}</Button>
-        <Button size="sm" variant="tinted" disabled={n >= entries.length} onClick={() => setN((x) => Math.min(entries.length, x + 1))}>{t({ en: 'Next', ko: '다음' })}</Button>
+        <Button size="sm" variant="neutral" data-case="previous" disabled={n <= 1} onClick={() => setN((x) => Math.max(1, x - 1))}>{t({ en: 'Previous', ko: '이전' })}</Button>
+        <Button size="sm" variant="tinted" data-case="next" disabled={n >= entries.length} onClick={() => setN((x) => Math.min(entries.length, x + 1))}>{t({ en: 'Next', ko: '다음' })}</Button>
       </Stack>
     </>
   );

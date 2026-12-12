@@ -1,7 +1,8 @@
 // Interaction checks on the docs app (vite preview on :4173 or E2E_PORT). usage: node tests/e2e/interact.mjs [shotDir]
 // covers: controls, navigation, overlays, layout   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-// components: Badge, BadgeAnchor, Tabs   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: Badge, BadgeAnchor, Button, IconButton, Stepper, Switch, Tabs   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
+import { words } from './words.mjs';
 const chromium = pw[process.env.BROWSER || 'chromium'];
 const out = process.argv[2];
 const b = await chromium.launch();
@@ -18,6 +19,13 @@ let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
 const shot = async (n) => out && p.screenshot({ path: `${out}/i-${n}.png` });
 const center = async (loc) => { const r = await loc.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+/* a demo's own words, as its page (or the site's settings) writes them in English and Korean (t({ en, ko })): where
+   they are what tells one element from another, or what a check reads */
+const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
+/* an element by a hook of the demo's (data-case) and its role, so that losing either fails */
+const hook = (scope, role, id) => scope.getByRole(role).and(scope.locator(`[data-case="${id}"]`));
+/* whether the element has the focus */
+const has = (loc) => loc.evaluate((e) => e === document.activeElement);
 
 /* ---------- tab bar: tap travels as a stretching drop, drag follows the finger, release selects ---------- */
 await p.goto(`${pw.GALLERY}/#/navigation`); await p.waitForTimeout(600);
@@ -110,7 +118,7 @@ ok('button group: same height and corner as the buttons beside it', gh === ih &&
 /* a press from the keyboard that starts loading keeps the focus on the button, and Tab goes on from there (#122).
    The demo loads for 1.5 s. WebKit's Tab skips buttons (a macOS setting): there the Tab step is not checked */
 {
-  const dl = p.getByRole('button', { name: '다운로드' }), webkit = (process.env.BROWSER || 'chromium') === 'webkit';
+  const dl = hook(p, 'button', 'download'), webkit = (process.env.BROWSER || 'chromium') === 'webkit';
   const idle = async () => p.waitForFunction((e) => !e.hasAttribute('data-loading'), await dl.elementHandle());
   const state = () => dl.evaluate((e) => {
     const s = getComputedStyle(e);
@@ -122,7 +130,7 @@ ok('button group: same height and corner as the buttons beside it', gh === ih &&
     /* reached as a keyboard user does, from the button before it (Firefox shows no ring for a focus set by script after
        a click); WebKit's Tab skips buttons, so there the script sets it (and the ring comes with the key press) */
     if (webkit) await dl.focus();
-    else { await p.getByRole('button', { name: '크게', exact: true }).focus(); await p.keyboard.press('Tab'); }
+    else { await hook(p, 'button', 'large').focus(); await p.keyboard.press('Tab'); }
     const before = await state();
     await p.keyboard.press(key); await p.waitForTimeout(350);   /* the label has faded */
     const s = await state();
@@ -138,7 +146,7 @@ ok('button group: same height and corner as the buttons beside it', gh === ih &&
   if (!webkit) {
     await p.keyboard.press('Tab');
     const next = await p.evaluate(() => document.activeElement?.textContent.trim());
-    ok('button loading: Tab goes on to the next control, not from the top of the page', next === '추가', `next "${next}"`);
+    ok('button loading: Tab goes on to the next control, not from the top of the page', await has(hook(p, 'button', 'add')), `next "${next}"`);
     await p.keyboard.press('Shift+Tab');
     const back = await state();
     ok('button loading: Shift+Tab comes back onto it while it is still loading', back.focused && back.busy === 'true', JSON.stringify(back));
@@ -171,7 +179,7 @@ ok('button group: same height and corner as the buttons beside it', gh === ih &&
   /* the live-arrival demo: its count starts empty; the first message brings the badge, the second changes its count */
   await q.evaluate(() => { location.hash = '#/lists'; }); await q.waitForTimeout(600); await anims();
   const demo = q.locator('[data-demo="badge-arrival"]'); await demo.scrollIntoViewIfNeeded();
-  const more = demo.getByRole('button', { name: '새 메시지' });
+  const more = hook(demo, 'button', 'new-message');
   const reduced = /[?&]rm=1/.test(Q);   /* the usual matrix runs this suite without rm=1; reduce-motion.mjs checks the fade */
   await more.click(); await q.waitForTimeout(100);
   const arrive = await anims();
@@ -315,7 +323,7 @@ ok('text field: clear button empties the field and keeps focus', (await field.in
 
 /* ---------- overlays ---------- */
 await p.goto(`${pw.GALLERY}/#/overlays`); await p.waitForTimeout(600);
-const dirBtn = p.getByRole('button', { name: '길찾기' });
+const dirBtn = hook(p, 'button', 'directions');
 /* its size as the bloom starts and 16 ms in, read on the bloom's own clock: a fixed 80 ms after the click read 1.01 on
    a busy CI runner, the bloom already past full size */
 const early = await dirBtn.evaluate((btn) => new Promise((res) => {
@@ -342,7 +350,7 @@ ok('menu: blooms from the anchor (scaled < 1 early, placed below it)', early.eve
      for the same curve; frame pacing as such is perf.mjs's */
 await p.keyboard.press('Escape'); await p.waitForTimeout(400);
 const bloom = await p.evaluate(() => new Promise((res) => {
-  const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '길찾기');
+  const btn = document.querySelector('button[data-case="directions"]');
   btn.click();
   let n = 0;
   const f = () => {
@@ -375,7 +383,7 @@ ok('menu: Esc closes', (await p.locator('.sg-menu').count()) === 0);
    narrower than that plus the 12 px gutters caps it (at 390 px, one with a classic scrollbar: 375 less 24). Gutters
    measured against the view less a classic scrollbar */
 {
-  const infoBtn = p.getByRole('button', { name: '정보', exact: true });
+  const infoBtn = hook(p, 'button', 'info');
   await infoBtn.click(); await p.waitForTimeout(600);
   const pop = p.locator('.sg-portal .sg-popover');
   const measure = async () => ((await pop.count()) === 1 ? pop.evaluate((e) => { const r = e.getBoundingClientRect(), vw = document.documentElement.clientWidth; return { w: e.offsetWidth, l: Math.round(r.left), r: Math.round(vw - r.right), vw }; }) : null);
@@ -460,7 +468,7 @@ if ((process.env.BROWSER || 'chromium') === 'chromium') {
   await p.evaluate(() => { document.querySelector('[data-e2e-spacer]')?.remove(); scrollTo(0, 0); });
 }
 
-await p.getByRole('button', { name: '장소 삭제…' }).click(); await p.waitForTimeout(600); await shot('dialog');
+await hook(p, 'button', 'delete-place').click(); await p.waitForTimeout(600); await shot('dialog');
 ok('dialog: opens modal with focus inside', (await p.locator('[role=alertdialog]').count()) === 1 && await p.evaluate(() => !!document.activeElement?.closest('[role=alertdialog]')));
 await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
 ok('dialog: Tab stays inside', await p.evaluate(() => !!document.activeElement?.closest('[role=alertdialog]')));
@@ -478,7 +486,7 @@ await p.keyboard.press('Escape');
 await p.waitForFunction(() => !document.querySelector('[role=alertdialog]') && document.body.style.overflow !== 'hidden', null, { timeout: 2000 }).catch(() => {});
 ok('dialog: Esc closes and unlocks scroll', (await p.locator('[role=alertdialog]').count()) === 0 && await p.evaluate(() => document.body.style.overflow !== 'hidden'));
 
-await p.getByRole('button', { name: '장소 편집' }).click(); await p.waitForTimeout(800); await shot('sheet');
+await hook(p, 'button', 'edit-place').click(); await p.waitForTimeout(800); await shot('sheet');
 const sheet = p.locator('.sg-sheet');
 ok('sheet: opens', (await sheet.count()) === 1);
 {
@@ -488,7 +496,7 @@ ok('sheet: opens', (await sheet.count()) === 1);
 }
 /* a switch dragged inside the sheet, out to the right, then down past the sheet: it lets go and nothing sticks */
 {
-  const s1 = p.getByRole('switch', { name: '지도에 고정' }), before1 = await s1.getAttribute('aria-checked');
+  const s1 = hook(sheet, 'switch', 'pin-to-map'), before1 = await s1.getAttribute('aria-checked');
   const r = await s1.boundingBox(), sb = await sheet.boundingBox();
   await p.mouse.move(r.x + r.width - 8, r.y + r.height / 2); await p.mouse.down();
   await p.mouse.move(sb.x + sb.width + 80, r.y + r.height / 2, { steps: 8 });
@@ -515,16 +523,16 @@ const g2 = await p.locator('.sg-sheet__grabber').boundingBox();
 await p.mouse.move(g2.x + g2.width / 2, g2.y + 8); await p.mouse.down();
 await p.mouse.move(g2.x + g2.width / 2, g2.y + 420, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(700);
 ok('sheet: a long drag (or a quick flick) dismisses', (await sheet.count()) === 0);
-await p.getByRole('button', { name: '장소 편집' }).click(); await p.waitForTimeout(700);
-await p.locator('.sg-sheet__header').getByRole('button', { name: '취소' }).click(); await p.waitForTimeout(600);
+await hook(p, 'button', 'edit-place').click(); await p.waitForTimeout(700);
+await hook(p.locator('.sg-sheet__header'), 'button', 'sheet-cancel').click(); await p.waitForTimeout(600);
 ok('sheet: header Cancel closes it', (await sheet.count()) === 0);
-await p.getByRole('button', { name: '장소 편집' }).click(); await p.waitForTimeout(700);
+await hook(p, 'button', 'edit-place').click(); await p.waitForTimeout(700);
 /* closed once its exit has run: waited for up to 3 s (a slow runner, #299, plays the exit past 600 ms) */
-await p.locator('.sg-sheet__header').getByRole('button', { name: '완료' }).click(); await p.waitForTimeout(600);
+await hook(p.locator('.sg-sheet__header'), 'button', 'sheet-done').click(); await p.waitForTimeout(600);
 const sheetGone = await sheet.first().waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false);
 ok('sheet: header Done closes it (and toasts)', sheetGone && (await sheet.count()) === 0 && (await p.locator('.sg-toast').count()) >= 1);
 
-await p.getByRole('button', { name: '공유 옵션…' }).click(); await p.waitForTimeout(600); await shot('actionsheet');
+await hook(p, 'button', 'share-options').click(); await p.waitForTimeout(600); await shot('actionsheet');
 ok('action sheet: opens with focus on Cancel', await p.evaluate(() => document.activeElement?.hasAttribute('data-cancel')));
 await p.keyboard.press('Enter'); await p.waitForTimeout(500);
 ok('action sheet: Cancel closes', (await p.locator('.sg-actionsheet').count()) === 0);
@@ -532,7 +540,7 @@ ok('action sheet: Cancel closes', (await p.locator('.sg-actionsheet').count()) =
    heading and rows scroll together above the close row */
 {
   await p.setViewportSize({ width: 667, height: 250 }); await p.waitForTimeout(300);
-  await p.getByRole('button', { name: '공유 옵션…' }).click(); await p.waitForTimeout(700);
+  await hook(p, 'button', 'share-options').click(); await p.waitForTimeout(700);
   const m = await p.evaluate(() => {
     const a = document.querySelector('.sg-actionsheet'), r = a.getBoundingClientRect(), list = a.querySelector('.sg-actionsheet__list');
     const t = a.querySelector('.sg-actionsheet__title').getBoundingClientRect(), c = a.querySelector('[data-cancel]').getBoundingClientRect();
@@ -551,7 +559,7 @@ ok('action sheet: Cancel closes', (await p.locator('.sg-actionsheet').count()) =
   /* a press is not a keyboard move: scrolled to the first action, the heading out of view, a click near the action's
      top edge still lands on it (the list does not move under the pointer) and chooses it */
   await p.keyboard.press('Escape'); await p.waitForTimeout(600);
-  await p.getByRole('button', { name: '공유 옵션…' }).click(); await p.waitForTimeout(700);
+  await hook(p, 'button', 'share-options').click(); await p.waitForTimeout(700);
   const at = await p.evaluate(() => { const l = document.querySelector('.sg-actionsheet__list'), a = l.querySelector('.sg-actionsheet__action'); l.scrollTop = a.offsetTop - l.offsetTop; const r = a.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 4, top: l.scrollTop }; });
   await p.mouse.click(at.x, at.y); await p.waitForTimeout(700);
   const chose = await p.evaluate(() => !document.querySelector('.sg-actionsheet'));
@@ -576,7 +584,7 @@ ok('action sheet: Cancel closes', (await p.locator('.sg-actionsheet').count()) =
   ok('visually hidden text at the end of a long, unpositioned scroll area stays at its containing block\'s corner, inside the scroll area\'s frame', at >= 0 && at <= 120, `${at} px down`);
 }
 
-const photo = p.getByRole('button', { name: '노을 사진' });
+const photo = hook(p, 'button', 'photo');
 await photo.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);   /* the page grew: it may start below the fold */
 const [px, py] = await center(photo);
 await p.mouse.move(px, py); await p.mouse.down(); await p.waitForTimeout(650); await p.mouse.up(); await p.waitForTimeout(500); await shot('context');
@@ -609,20 +617,21 @@ ok('context menu: Esc closes and the lift goes away', (await p.locator('.sg-menu
   await p.keyboard.press('Escape'); await p.waitForTimeout(500);
 }
 
-await p.getByRole('button', { name: '토스트', exact: true }).click(); await p.waitForTimeout(500); await shot('toast');
+await hook(p, 'button', 'toast').click(); await p.waitForTimeout(500); await shot('toast');
 /* said through the Toaster's own status region, there before the toast came (#311); the toast itself has no role */
 await p.waitForTimeout(200);
 const said = await p.evaluate(() => { const r = document.querySelector('.sg-portal--toasts > [role="status"]'); return { text: r?.textContent ?? null, own: document.querySelector('.sg-toast')?.getAttribute('role') ?? null }; });
 ok('toast: said once through the Toaster\'s status region, its words in it; the toast has no role of its own', said.text === '오프라인 지도를 받았어요. 서울 · 312 MB.' && said.own === null, JSON.stringify(said));
-await p.getByRole('button', { name: '오류 토스트' }).click(); await p.waitForTimeout(500);
+await hook(p, 'button', 'error-toast').click(); await p.waitForTimeout(500);
 const alerted = await p.evaluate(() => document.querySelector('.sg-portal--toasts > [role="alert"]')?.textContent ?? null);
 ok('error toast: said through the alert region, its action\'s name with it', alerted === '연결이 끊겼어요. 다시 시도.', JSON.stringify(alerted));
 /* an action and no duration: it stays until dismissed (#303) */
 await p.mouse.move(5, 600); await p.waitForTimeout(4600);
-const errToast = p.locator('.sg-toast').filter({ hasText: '연결이 끊겼어요' });
+const errToast = p.locator('.sg-toast[data-tone="danger"]');
 ok('error toast with an action: still there after 4.6 s', (await errToast.count()) === 1);
 const n0 = await p.locator('.sg-toast').count();
-await errToast.getByRole('button', { name: '다시 시도' }).click(); await p.waitForTimeout(500);
+/* its action, by the demo's label for it */
+await errToast.getByRole('button', { name: L('Try again', '다시 시도'), exact: true }).click(); await p.waitForTimeout(500);
 ok('toast: its action button works (and dismisses it)', (await p.locator('.sg-toast').count()) < n0);
 /* WCAG 2.2.1: the toasts' 4 s stop while the pointer is over them or the focus is in one; the focus in a toast that
    leaves goes back where it came from, not to the page */
@@ -630,7 +639,7 @@ ok('toast: its action button works (and dismisses it)', (await p.locator('.sg-to
   /* the pointer off the toasts first (it clicked the action of one): they are held under it */
   await p.mouse.move(5, 600);
   await p.waitForFunction(() => !document.querySelector('.sg-toast'), null, { timeout: 6000 }).catch(() => {});
-  const err = p.getByRole('button', { name: '토스트', exact: true });
+  const err = hook(p, 'button', 'toast');
   await err.click(); await p.waitForTimeout(400);
   const t = p.locator('.sg-toast').first(), tb = await t.boundingBox();
   await p.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2); await p.waitForTimeout(4600);
@@ -639,18 +648,18 @@ ok('toast: its action button works (and dismisses it)', (await p.locator('.sg-to
   ok('toast: held while the pointer is over it, gone once it has left and the rest of its time has run', held === 1 && (await p.locator('.sg-toast').count()) === 0, `${held} after 4.6 s under the pointer`);
   /* its dismiss button: named by the built-in word, described by the toast's title (#303) */
   await err.focus(); await err.press('Enter'); await p.waitForTimeout(400);
-  const close = p.locator('.sg-toast').getByRole('button', { name: '닫기' });
+  const close = p.locator('.sg-toast').getByRole('button', { name: words().dismiss, exact: true });
   const desc = await close.evaluate((b) => document.getElementById(b.getAttribute('aria-describedby'))?.textContent);
-  ok('toast: a dismiss button, "닫기", described by the toast\'s title', desc === '오프라인 지도를 받았어요', JSON.stringify(desc));
+  ok('toast: a dismiss button, "닫기", described by the toast\'s title', desc === L('Offline map downloaded', '오프라인 지도를 받았어요'), JSON.stringify(desc));
   await close.focus(); await p.waitForTimeout(4600);
   const kept = await p.locator('.sg-toast').count();
   await p.keyboard.press('Enter'); await p.waitForTimeout(500);
   const back = await p.evaluate(() => document.activeElement?.textContent?.trim());
-  ok('toast: held while the focus is in it; dismissed, it gives the focus back where it came from', kept === 1 && (await p.locator('.sg-toast').count()) === 0 && back === '토스트', `${kept} after 4.6 s, focus on "${back}"`);
+  ok('toast: held while the focus is in it; dismissed, it gives the focus back where it came from', kept === 1 && (await p.locator('.sg-toast').count()) === 0 && await has(err), `${kept} after 4.6 s, focus on "${back}"`);
   /* a fourth: the oldest leaves as a toast leaves (up and away over a few frames), not cut from the stack */
   await p.mouse.move(5, 600);
   await p.waitForFunction(() => !document.querySelector('.sg-toast'), null, { timeout: 6000 }).catch(() => {});
-  const plain = p.getByRole('button', { name: '토스트', exact: true });
+  const plain = hook(p, 'button', 'toast');
   await plain.click(); await p.waitForTimeout(100);
   await p.locator('.sg-toast').first().evaluate((e) => { e.dataset.e2eFirst = '1'; });
   for (let i = 0; i < 2; i++) { await plain.click(); await p.waitForTimeout(250); }
@@ -694,8 +703,10 @@ const second = (await p.locator('.sg-popover').count()) === 1 ? await p.locator(
 const vis = (await p.locator('.sg-popover').count()) === 1 ? await p.locator('.sg-popover').evaluate((e) => +getComputedStyle(e).opacity) : 0;
 await shot('popover-switch');
 ok('popover: tapping another ⓘ while one is open opens the new one', second && second !== first && vis > 0.95, `${first?.slice(0, 6)} → ${second?.slice(0, 6)}, opacity ${vis}`);
-await infos.nth(3).click(); await p.waitForTimeout(600);
-ok('popover: …and again', (await p.locator('.sg-popover').count()) === 1 && (await p.locator('.sg-popover').textContent()).includes('별빛'));
+/* Starlight Lookout's ⓘ (about-3: its scene in showcase.tsx's PLACE_DATA); the popover tells about that place */
+await hook(p.locator('.phone'), 'button', 'about-3').click(); await p.waitForTimeout(600);
+const third = (await p.locator('.sg-popover').count()) === 1 ? (await p.locator('.sg-popover .sg-text--headline').textContent())?.trim() : '';
+ok('popover: …and again', third === L('Starlight Lookout', '별빛 전망대'), third);
 /* closed once its exit has run: waited for up to 3 s (a slow runner, #299, plays the exit past 400 ms) */
 await p.keyboard.press('Escape'); await p.waitForTimeout(400);
 const popGone = await p.locator('.sg-popover').first().waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false);
@@ -751,7 +762,8 @@ await p.goto(`${pw.GALLERY}/#/inputs`); await p.waitForTimeout(600);
   ok('slider: a press on the track travels there with motion (not a jump)', mids >= 2 && Math.abs(after - before) > 40, `in-between frames ${mids}, ${before.toFixed(0)} → ${after.toFixed(0)}`);
 }
 {
-  const plus = p.getByRole('button', { name: '인원 늘리기' });
+  /* the guests stepper's +: named by the built-in word around the demo's label */
+  const plus = hook(p.locator('.docs__page'), 'group', 'guests').getByRole('button', { name: words().increase(L('Guests', '인원')), exact: true });
   await plus.click();
   await p.waitForTimeout(30);
   const roll = await p.locator('.docs__page .sg-stepper__value').first().evaluate((box) => {
@@ -782,8 +794,8 @@ await p.goto(`${pw.GALLERY}/#/inputs`); await p.waitForTimeout(600);
 await p.goto(`${pw.GALLERY}/#/overlays`); await p.waitForTimeout(600);
 {
   /* error toast (with an action) on top, a plain one below; dismissing the top one makes the other glide up */
-  await p.getByRole('button', { name: '오류 토스트' }).click(); await p.waitForTimeout(120);
-  await p.getByRole('button', { name: '토스트', exact: true }).click(); await p.waitForTimeout(600);
+  await hook(p, 'button', 'error-toast').click(); await p.waitForTimeout(120);
+  await hook(p, 'button', 'toast').click(); await p.waitForTimeout(600);
   /* the glide is a Web Animation of the lower toast's translate, which starts once the other has gone: held at chosen
      times (motionAfter) rather than read once a frame, as a runner drawing a frame every few hundred ms (#299) shows
      too little of it. It rises from where it was, more than 20 px, through places in between, with no step over 35 % of
@@ -938,7 +950,7 @@ await p.goto(`${pw.GALLERY}/#/motion`); await p.waitForTimeout(900);
   }));
   ok('personalities: even playful, the segmented drop stays inside the track', out <= 0.5, `max outside ${out.toFixed(2)}px`);
 
-  await cols.nth(2).getByRole('button', { name: '메뉴' }).click(); await p.waitForTimeout(100);
+  await hook(cols.nth(2), 'button', 'menu').click(); await p.waitForTimeout(100);
   const pm = await p.evaluate(() => document.querySelector('.sg-menu')?.closest('.sg-portal')?.getAttribute('data-sg-motion'));
   ok('personalities: a menu opened inside a playful scope blooms with the playful springs (portal carries it)', pm === 'playful', String(pm));
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
@@ -953,10 +965,10 @@ await p.goto(`${pw.GALLERY}/#/motion`); await p.waitForTimeout(900);
   }
   /* open a menu and a dialog too (they are rendered on demand) */
   await p.goto(`${pw.GALLERY}/#/overlays`); await p.waitForTimeout(400);
-  await p.getByRole('button', { name: '길찾기' }).click(); await p.waitForTimeout(400);
+  await hook(p, 'button', 'directions').click(); await p.waitForTimeout(400);
   offenders.push(...await p.evaluate(() => [...document.querySelectorAll('.sg-menu')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => 'menu: ' + e.className)));
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-  await p.getByRole('button', { name: '장소 삭제…' }).click(); await p.waitForTimeout(500);
+  await hook(p, 'button', 'delete-place').click(); await p.waitForTimeout(500);
   offenders.push(...await p.evaluate(() => [...document.querySelectorAll('.sg-dialog')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => 'dialog: ' + e.className)));
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   ok('glass surfaces clip and never scroll themselves (so the light cannot add scrollbars)', offenders.length === 0, offenders.slice(0, 4).join(' | '));
@@ -977,21 +989,23 @@ await p.goto(`${pw.GALLERY}/#/motion`); await p.waitForTimeout(900);
   const rootAttr = () => p.evaluate(() => document.querySelector('.sg-root')?.getAttribute('data-sg-reduce-motion'));
   await p.setViewportSize({ width: 820, height: 900 });
   await p.goto(`${pw.GALLERY}/#/overview`); await p.waitForTimeout(500);
-  await p.getByRole('button', { name: '표시 설정' }).click(); await p.waitForTimeout(500);
-  const inPop = p.locator('.sg-popover').getByRole('switch', { name: '동작 줄이기' });
+  /* the site header's settings button (its class), and its switches by their names (the site's settings words) */
+  const settings = p.getByRole('button').and(p.locator('.docs__settings-btn')), reduceMotion = L('Reduce motion', '동작 줄이기');
+  await settings.click(); await p.waitForTimeout(500);
+  const inPop = p.locator('.sg-popover').getByRole('switch', { name: reduceMotion, exact: true });
   await inPop.click(); await p.waitForTimeout(200);
   ok('narrow window: the site header\'s settings button opens them all in a popover, and its toggle works', (await rootAttr()) === 'true', `reduce-motion ${await rootAttr()}`);
   await inPop.click(); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   await p.setViewportSize({ width: 1280, height: 900 });
 
   await p.goto(`${pw.GALLERY}/#/showcase`); await p.waitForTimeout(600);
-  await p.getByRole('button', { name: '설정', exact: true }).click(); await p.waitForTimeout(700);
-  await p.locator('.sg-sheet').getByRole('switch', { name: '동작 줄이기' }).click(); await p.waitForTimeout(200);
+  await hook(p, 'button', 'settings').click(); await p.waitForTimeout(700);
+  await p.locator('.sg-sheet').getByRole('switch', { name: reduceMotion, exact: true }).click(); await p.waitForTimeout(200);
   const applied = await rootAttr();
   await p.keyboard.press('Escape'); await p.waitForTimeout(500);
   /* the site's own settings say the same: the switch in the header's popover is on, and turns it back off */
-  await p.getByRole('button', { name: '표시 설정' }).click(); await p.waitForTimeout(500);
-  const headSwitch = p.locator('.sg-popover').getByRole('switch', { name: '동작 줄이기' });
+  await settings.click(); await p.waitForTimeout(500);
+  const headSwitch = p.locator('.sg-popover').getByRole('switch', { name: reduceMotion, exact: true });
   const shown = await headSwitch.getAttribute('aria-checked');
   ok('showcase settings sheet: 동작 줄이기 applies to the whole app (and the site\'s settings reflect it)', applied === 'true' && shown === 'true', `root ${applied}, header settings ${shown}`);
   await headSwitch.click(); await p.keyboard.press('Escape'); await p.waitForTimeout(400);

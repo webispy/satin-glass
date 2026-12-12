@@ -67,14 +67,14 @@ export function Selection() {
         ko="일부만 선택된 상태(indeterminate)도 표시할 수 있습니다." />}>
         <div className="grid grid--2">
           <Demo col>
-            <Checkbox label={t({ en: 'All amenities', ko: '편의시설 모두' })} indeterminate={some} checked={all} onChange={(on) => setAm(on ? AMENITIES.map(([k]) => k) : [])} />
+            <Checkbox data-case="all-amenities" label={t({ en: 'All amenities', ko: '편의시설 모두' })} indeterminate={some} checked={all} onChange={(on) => setAm(on ? AMENITIES.map(([k]) => k) : [])} />
             <Stack gap={3} style={{ paddingLeft: 32 }}>
-              {AMENITIES.map(([k, l]) => <Checkbox key={k} label={l} checked={am.includes(k)} onChange={(on) => setAm((x) => (on ? [...x, k] : x.filter((y) => y !== k)))} />)}
+              {AMENITIES.map(([k, l]) => <Checkbox key={k} data-case={k} label={l} checked={am.includes(k)} onChange={(on) => setAm((x) => (on ? [...x, k] : x.filter((y) => y !== k)))} />)}
             </Stack>
           </Demo>
           <Demo col>
             <Checkbox label={t({ en: 'I agree to the terms of use', ko: '이용 약관에 동의' })} description={t({ en: 'Place details are kept up to date by the community.', ko: '장소 정보는 커뮤니티 기여로 갱신돼요.' })} checked={agree} onChange={setAgree} />
-            <Checkbox label={t({ en: 'Marketing emails (optional)', ko: '마케팅 수신 (선택)' })} defaultChecked />
+            <Checkbox data-case="marketing" label={t({ en: 'Marketing emails (optional)', ko: '마케팅 수신 (선택)' })} defaultChecked />
             <Checkbox label={t({ en: 'Disabled', ko: '비활성' })} disabled />
             <Button variant="filled" disabled={!agree} onClick={() => toast({ title: t({ en: 'Saved', ko: '저장했어요' }), tone: 'success' })}>{t({ en: 'Continue', ko: '계속' })}</Button>
           </Demo>
@@ -86,11 +86,11 @@ export function Selection() {
         en="Moving focus with the arrow keys chooses at once, and Tab enters the group at the chosen option."
         ko="방향키로 포커스를 옮기면 바로 선택되고, Tab으로 그룹에 들어오면 선택된 항목에 포커스가 갑니다." />}>
         <Demo style={{ alignItems: 'flex-start' }}>
-          <RadioGroup label={t({ en: 'Travel mode', ko: '이동 수단' })} value={mode} onChange={setMode}>
+          <RadioGroup data-case="travel-mode" label={t({ en: 'Travel mode', ko: '이동 수단' })} value={mode} onChange={setMode}>
             <Radio value="walk" label={t({ en: 'Walk', ko: '도보' })} description={t({ en: 'Includes stairs and slopes', ko: '계단·오르막 포함' })} />
-            <Radio value="bike" label={t({ en: 'Bike', ko: '자전거' })} />
-            <Radio value="car" label={t({ en: 'Car', ko: '자동차' })} />
-            <Radio value="boat" label={t({ en: 'Ferry (suspended)', ko: '배 (운항 중단)' })} disabled />
+            <Radio value="bike" data-case="bike" label={t({ en: 'Bike', ko: '자전거' })} />
+            <Radio value="car" data-case="car" label={t({ en: 'Car', ko: '자동차' })} />
+            <Radio value="boat" data-case="boat" label={t({ en: 'Ferry (suspended)', ko: '배 (운항 중단)' })} disabled />
           </RadioGroup>
           <RadioGroup label={t({ en: 'Units', ko: '단위' })} direction="row" value={unit} onChange={setUnit}>
             <Radio value="km" label={t({ en: 'Kilometres', ko: '킬로미터' })} /><Radio value="mi" label={t({ en: 'Miles', ko: '마일' })} />
@@ -103,14 +103,14 @@ export function Selection() {
         ko="설정 화면처럼 목록의 행이 곧 선택지입니다. 하나만 선택하거나, multiple을 주면 여러 개를 선택합니다. 선택지의 이름은 제목뿐이고, 아래 줄과 행 끝의 내용(trailing)은 설명으로 읽힙니다." />}>
         <div className="grid grid--2">
           <ListSection level={3} header={t({ en: 'Appearance', ko: '화면 모드' })}>
-            <ChoiceList aria-label={t({ en: 'Appearance', ko: '화면 모드' })} value={appearance} onChange={setAppearance} options={[
+            <ChoiceList data-case="appearance" aria-label={t({ en: 'Appearance', ko: '화면 모드' })} value={appearance} onChange={setAppearance} options={[
               { value: 'light', label: t({ en: 'Light', ko: '라이트' }), icon: <Sun />, tileColor: 'var(--sg-amber-500)' },
               { value: 'dark', label: t({ en: 'Dark', ko: '다크' }), icon: <Moon />, tileColor: 'var(--sg-iris-700)' },
               { value: 'system', label: t({ en: 'System', ko: '시스템 설정' }), description: t({ en: 'Follows the device setting', ko: '기기 설정을 따라요' }), icon: <Monitor />, tileColor: 'var(--sg-slate-500)' },
             ]} />
           </ListSection>
           <ListSection level={3} header={t({ en: 'Notify me about', ko: '알림 받을 항목' })} footer={t({ en: `${notif.length} selected`, ko: `${notif.length}개 선택` })}>
-            <ChoiceList multiple aria-label={t({ en: 'Notify me about', ko: '알림 받을 항목' })} value={notif} onChange={setNotif} options={[
+            <ChoiceList multiple data-case="notify" aria-label={t({ en: 'Notify me about', ko: '알림 받을 항목' })} value={notif} onChange={setNotif} options={[
               { value: 'sunset', label: t({ en: '30 minutes before sunset', ko: '일몰 30분 전' }) },
               { value: 'weather', label: t({ en: 'Weather alerts', ko: '날씨 경보' }) },
               { value: 'nearby', label: t({ en: 'New places nearby', ko: '가까운 새 장소' }) },
@@ -118,7 +118,7 @@ export function Selection() {
             ]} />
           </ListSection>
           <ListSection level={3} header={t({ en: 'Route to the trailhead', ko: '등산로 입구까지' })} footer={t({ en: 'Plain icons without a tile, and the time each route takes at the end of the row.', ko: '타일 없는 아이콘을 쓰고, 행 끝에 걸리는 시간을 보여 줍니다.' })}>
-            <ChoiceList aria-label={t({ en: 'Route to the trailhead', ko: '등산로 입구까지' })} value={route} onChange={setRoute} options={[
+            <ChoiceList data-case="route" aria-label={t({ en: 'Route to the trailhead', ko: '등산로 입구까지' })} value={route} onChange={setRoute} options={[
               { value: 'walk', label: t({ en: 'Walk', ko: '도보' }), icon: <Footprints />, plainIcon: true, trailing: t({ en: '48 min', ko: '48분' }) },
               { value: 'bike', label: t({ en: 'Bike', ko: '자전거' }), description: t({ en: 'Shared bikes at the station', ko: '역 앞 공유 자전거' }), icon: <Bike />, plainIcon: true, trailing: t({ en: '17 min', ko: '17분' }) },
               { value: 'bus', label: t({ en: 'Train and bus', ko: '기차와 버스' }), icon: <Train />, plainIcon: true, trailing: t({ en: '26 min', ko: '26분' }) },
@@ -133,13 +133,13 @@ export function Selection() {
         ko="포커스는 버튼에 둔 채 ↑↓로 항목 사이를 이동하고 Enter로 선택하며, 글자를 입력하면 그 글자로 시작하는 항목으로 이동합니다." />}>
         <div className="grid grid--2">
           <Demo col>
-            <Select label={t({ en: 'Travel mode', ko: '이동 수단' })} value={mode} onChange={setMode} options={[
+            <Select data-case="travel-mode-select" label={t({ en: 'Travel mode', ko: '이동 수단' })} value={mode} onChange={setMode} options={[
               { value: 'walk', label: t({ en: 'Walk', ko: '도보' }), icon: <Footprints /> },
               { value: 'bike', label: t({ en: 'Bike', ko: '자전거' }), icon: <Bike /> },
               { value: 'car', label: t({ en: 'Car', ko: '자동차' }), icon: <Car />, description: t({ en: 'Only where you can park', ko: '주차 가능한 곳만' }) },
               { value: 'train', label: t({ en: 'Train', ko: '기차' }), icon: <Train />, disabled: true },
             ]} />
-            <Select label={t({ en: 'Region', ko: '지역' })} placeholder={t({ en: 'Choose a region', ko: '지역 선택' })} value={region} onChange={setRegion} helperText={t({ en: 'Narrows the places to this region', ko: '장소 목록이 이 지역으로 좁혀져요' })} name="region" options={[
+            <Select data-case="region" label={t({ en: 'Region', ko: '지역' })} placeholder={t({ en: 'Choose a region', ko: '지역 선택' })} value={region} onChange={setRegion} helperText={t({ en: 'Narrows the places to this region', ko: '장소 목록이 이 지역으로 좁혀져요' })} name="region" options={[
               { label: t({ en: 'Seoul area', ko: '수도권' }), options: [{ value: 'seoul', label: t({ en: 'Seoul', ko: '서울' }) }, { value: 'incheon', label: t({ en: 'Incheon', ko: '인천' }) }, { value: 'gyeonggi', label: t({ en: 'Gyeonggi', ko: '경기' }) }] },
               { label: t({ en: 'Gangwon · Chungcheong', ko: '강원·충청' }), options: [{ value: 'gangwon', label: t({ en: 'Gangwon', ko: '강원' }) }, { value: 'chungbuk', label: t({ en: 'North Chungcheong', ko: '충북' }) }, { value: 'chungnam', label: t({ en: 'South Chungcheong', ko: '충남' }) }, { value: 'daejeon', label: t({ en: 'Daejeon', ko: '대전' }) }] },
               { label: t({ en: 'Yeongnam', ko: '영남' }), options: [{ value: 'busan', label: t({ en: 'Busan', ko: '부산' }) }, { value: 'daegu', label: t({ en: 'Daegu', ko: '대구' }) }, { value: 'ulsan', label: t({ en: 'Ulsan', ko: '울산' }) }, { value: 'gyeongbuk', label: t({ en: 'North Gyeongsang', ko: '경북' }) }, { value: 'gyeongnam', label: t({ en: 'South Gyeongsang', ko: '경남' }) }] },
@@ -150,9 +150,9 @@ export function Selection() {
           <Demo col>
             <Text variant="subhead" tone="secondary">{t({ en: 'Inside a list row (inline)', ko: '목록 행 안에서 (inline)' })}</Text>
             <List>
-              <ListItem leading={<MapPin />} tileColor="var(--sg-coral-500)" title={t({ en: 'Distance unit', ko: '거리 단위' })} trailing={<Select variant="inline" aria-label={t({ en: 'Distance unit', ko: '거리 단위' })} value={unit} onChange={setUnit} options={[{ value: 'km', label: t({ en: 'Kilometres', ko: '킬로미터' }) }, { value: 'mi', label: t({ en: 'Miles', ko: '마일' }) }]} />} />
+              <ListItem leading={<MapPin />} tileColor="var(--sg-coral-500)" title={t({ en: 'Distance unit', ko: '거리 단위' })} trailing={<Select variant="inline" data-case="distance-unit" aria-label={t({ en: 'Distance unit', ko: '거리 단위' })} value={unit} onChange={setUnit} options={[{ value: 'km', label: t({ en: 'Kilometres', ko: '킬로미터' }) }, { value: 'mi', label: t({ en: 'Miles', ko: '마일' }) }]} />} />
               <ListItem leading={<Wifi />} tileColor="var(--sg-azure-500)" title={t({ en: 'Map downloads', ko: '지도 다운로드' })} trailing={<Select variant="inline" aria-label={t({ en: 'Map downloads', ko: '지도 다운로드' })} defaultValue="wifi" options={[{ value: 'wifi', label: t({ en: 'Wi‑Fi only', ko: 'Wi‑Fi에서만' }) }, { value: 'always', label: t({ en: 'Always', ko: '항상' }) }, { value: 'never', label: t({ en: 'Never', ko: '안 함' }) }]} />} />
-              <ListItem leading={<Bell />} tileColor="var(--sg-rose-500)" title={t({ en: 'Sound', ko: '소리' })} trailing={<Select variant="inline" aria-label={t({ en: 'Sound', ko: '소리' })} defaultValue="chime" placement="bottom-end" options={[{ value: 'chime', label: t({ en: 'Chime', ko: '차임' }) }, { value: 'bell', label: t({ en: 'Bell', ko: '종' }) }, { value: 'none', label: t({ en: 'None', ko: '없음' }) }]} />} />
+              <ListItem leading={<Bell />} tileColor="var(--sg-rose-500)" title={t({ en: 'Sound', ko: '소리' })} trailing={<Select variant="inline" data-case="sound" aria-label={t({ en: 'Sound', ko: '소리' })} defaultValue="chime" placement="bottom-end" options={[{ value: 'chime', label: t({ en: 'Chime', ko: '차임' }) }, { value: 'bell', label: t({ en: 'Bell', ko: '종' }) }, { value: 'none', label: t({ en: 'None', ko: '없음' }) }]} />} />
             </List>
           </Demo>
         </div>
@@ -174,11 +174,11 @@ export function Selection() {
         ko="방향키로 하루·한 주, PageUp/PageDown으로 한 달(Shift와 함께 누르면 1년)씩 이동합니다. 위쪽의 연도나 월을 누르면 고를 수 있는 그리드가 열리고, 연도 그리드에서 1·9·8·0을 차례로 입력하면 1980년으로 갑니다." />}>
         <div className="grid grid--2">
           <Demo col data-demo="date">
-            <DatePicker label={t({ en: 'Date of birth', ko: '생년월일' })} locale={locale} value={birth} onChange={setBirth} openTo="year" defaultMonth={new Date(1990, 0, 1)} min={new Date(1920, 0, 1)} max={new Date()} name="birth" helperText={t({ en: 'Year → month → day', ko: '연도 → 월 → 날짜 순서로' })} />
-            <DatePicker label={t({ en: 'Date of birth (wheels)', ko: '생년월일 (휠로 선택)' })} locale={locale} monthPicker="wheel" openTo="month" defaultMonth={new Date(1990, 0, 1)} min={new Date(1920, 0, 1)} max={new Date()} helperText="monthPicker=&quot;wheel&quot;" />
-            <DatePicker label={t({ en: 'Visit date', ko: '방문 날짜' })} locale={locale} value={date} onChange={setDate} min={new Date()} max={maxDate} helperText={t({ en: 'Within 3 months of today', ko: '오늘부터 3개월 이내' })} name="visit" />
-            <DatePicker label={t({ en: 'Weekends only (weekdays disabled)', ko: '주말만 (평일 선택 불가)' })} locale={locale} isDateDisabled={(d) => d.getDay() !== 0 && d.getDay() !== 6} />
-            <DatePicker label={t({ en: 'Korean, Monday first', ko: '영어(English), 월요일 시작' })} locale={otherLocale} weekStartsOn={1} />
+            <DatePicker data-case="birth" label={t({ en: 'Date of birth', ko: '생년월일' })} locale={locale} value={birth} onChange={setBirth} openTo="year" defaultMonth={new Date(1990, 0, 1)} min={new Date(1920, 0, 1)} max={new Date()} name="birth" helperText={t({ en: 'Year → month → day', ko: '연도 → 월 → 날짜 순서로' })} />
+            <DatePicker data-case="birth-wheels" label={t({ en: 'Date of birth (wheels)', ko: '생년월일 (휠로 선택)' })} locale={locale} monthPicker="wheel" openTo="month" defaultMonth={new Date(1990, 0, 1)} min={new Date(1920, 0, 1)} max={new Date()} helperText="monthPicker=&quot;wheel&quot;" />
+            <DatePicker data-case="visit" label={t({ en: 'Visit date', ko: '방문 날짜' })} locale={locale} value={date} onChange={setDate} min={new Date()} max={maxDate} helperText={t({ en: 'Within 3 months of today', ko: '오늘부터 3개월 이내' })} name="visit" />
+            <DatePicker data-case="weekends" label={t({ en: 'Weekends only (weekdays disabled)', ko: '주말만 (평일 선택 불가)' })} locale={locale} isDateDisabled={(d) => d.getDay() !== 0 && d.getDay() !== 6} />
+            <DatePicker data-case="date-other-locale" label={t({ en: 'Korean, Monday first', ko: '영어(English), 월요일 시작' })} locale={otherLocale} weekStartsOn={1} />
           </Demo>
           <Demo center data-demo="calendar">
             <Calendar value={cal} onChange={setCal} locale={locale} aria-label={t({ en: 'Calendar', ko: '달력' })} />
@@ -226,9 +226,9 @@ export function Selection() {
         ko="시간은 휠을 튕기거나 끌거나 스크롤하거나 칸을 눌러 선택하고, 키보드로는 위아래 방향키나 숫자 입력을 씁니다. 요일 선택기로는 여러 요일을 선택하고, describeWeekdays는 선택한 요일을 ‘주중’, ‘월, 수, 금’처럼 말로 바꿔 줍니다." />}>
         <div className="grid grid--2">
           <Demo col data-demo="time">
-            <TimePicker label={t({ en: 'Meeting starts', ko: '회의 시작' })} locale={locale} value={meet} onChange={setMeet} minuteStep={5} name="meet" helperText={t({ en: 'In 5-minute steps', ko: '5분 단위' })} />
-            <TimePicker label={t({ en: '24-hour clock', ko: '24시간제' })} locale={locale} hour12={false} defaultValue="18:45" />
-            <TimePicker label={t({ en: 'Korean (ko-KR)', ko: '영어 표기 (en-US)' })} locale={otherLocale} defaultValue="21:15" />
+            <TimePicker data-case="meet" label={t({ en: 'Meeting starts', ko: '회의 시작' })} locale={locale} value={meet} onChange={setMeet} minuteStep={5} name="meet" helperText={t({ en: 'In 5-minute steps', ko: '5분 단위' })} />
+            <TimePicker data-case="hour24" label={t({ en: '24-hour clock', ko: '24시간제' })} locale={locale} hour12={false} defaultValue="18:45" />
+            <TimePicker data-case="time-other-locale" label={t({ en: 'Korean (ko-KR)', ko: '영어 표기 (en-US)' })} locale={otherLocale} defaultValue="21:15" />
             <Stack gap={1.5}>
               <Text variant="footnote" tone="secondary" style={{ fontWeight: 620 }}>{t({ en: 'Opening days', ko: '영업일' })}</Text>
               <WeekdayPicker aria-label={t({ en: 'Opening days', ko: '영업일' })} locale={locale} defaultValue={[1, 2, 3, 4, 5]} weekStartsOn={1} size="sm" />
@@ -321,8 +321,8 @@ function Combos() {
       ko="입력하면 맞는 항목만 남고 ↑↓와 Enter로 선택하며, Esc를 누르거나 포커스를 밖으로 옮기면 이미 선택한 값으로 돌아갑니다(입력란을 비운 채 벗어나면 값이 지워집니다). 서버에서 필터링할 때는 filter=&quot;none&quot;으로 받은 항목을 그대로 보여 줍니다." />}>
       <div className="grid grid--2">
         <Demo col data-demo="combobox">
-          <Combobox label={t({ en: 'City', ko: '도시' })} placeholder={t({ en: 'City name', ko: '도시 이름' })} options={CITIES} value={city} onChange={setCity} labels={COMBO_LABELS} helperText={t({ en: 'Mokpo is unavailable right now', ko: '목포는 지금 고를 수 없어요' })} name="city" />
-          <Combobox label={t({ en: 'Owner', ko: '담당자' })} placeholder={t({ en: 'Name or team', ko: '이름 또는 팀' })} value={owner} onChange={setOwner} labels={COMBO_LABELS}
+          <Combobox data-case="city" label={t({ en: 'City', ko: '도시' })} placeholder={t({ en: 'City name', ko: '도시 이름' })} options={CITIES} value={city} onChange={setCity} labels={COMBO_LABELS} helperText={t({ en: 'Mokpo is unavailable right now', ko: '목포는 지금 고를 수 없어요' })} name="city" />
+          <Combobox data-case="owner" label={t({ en: 'Owner', ko: '담당자' })} placeholder={t({ en: 'Name or team', ko: '이름 또는 팀' })} value={owner} onChange={setOwner} labels={COMBO_LABELS}
             options={PEOPLE.map(([value, name, team]) => ({ value, label: name, description: team, icon: <Avatar name={name} size={24} /> }))}
             filter={(o, text) => `${o.label} ${o.description}`.toLocaleLowerCase().includes(text.toLocaleLowerCase())} />
           <Combobox label={t({ en: 'Disabled', ko: '비활성' })} options={CITIES} defaultValue="seoul" disabled labels={COMBO_LABELS} />

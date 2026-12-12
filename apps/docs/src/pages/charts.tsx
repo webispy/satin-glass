@@ -57,7 +57,7 @@ function Meters() {
           <Meter label={t({ en: 'API calls this month', ko: '이번 달 API 호출' })} value={8200} max={10000} format={(v) => `${v.toLocaleString(locale)} / 10,000`} />
           <Meter label={t({ en: 'Customer satisfaction', ko: '고객 만족도' })} value={4.3} min={1} max={5} low={3} high={4} optimum={5} format={(v) => `${v.toFixed(1)} / 5`} status={t({ en: 'Good · up 0.2 on last month', ko: '좋아요 · 지난달보다 0.2 올랐어요' })} />
           <Meter label={t({ en: 'Battery', ko: '배터리' })} size="sm" value={18} low={20} high={80} optimum={100} status={t({ en: 'Needs charging', ko: '충전이 필요해요' })} />
-          <Meter label={t({ en: 'Response time target', ko: '응답 시간 목표' })} value={Number.NaN} labels={{ unavailable: t({ en: 'Unknown', ko: '알 수 없음' }) }} status={t({ en: 'Measuring', ko: '측정 중이에요' })} />
+          <Meter data-case="unknown" label={t({ en: 'Response time target', ko: '응답 시간 목표' })} value={Number.NaN} labels={{ unavailable: t({ en: 'Unknown', ko: '알 수 없음' }) }} status={t({ en: 'Measuring', ko: '측정 중이에요' })} />
         </Demo>
         <Demo col data-demo="meter-bands">
           <Text variant="subhead" tone="secondary">{t({ en: 'Change the value and the colour and text follow the band (warning from 30 GB, bad from 45 GB)', ko: '값을 바꾸면 구간에 따라 색과 문구가 바뀝니다 (30 GB부터 주의, 45 GB부터 나쁨)' })}</Text>

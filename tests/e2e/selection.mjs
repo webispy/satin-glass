@@ -1,7 +1,7 @@
 // Selection & input components in a real browser: checkbox, radio, choice list, select, calendar, date picker.
 // usage: node tests/e2e/selection.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT; Q for settings)
 // covers: selection   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-// components: RadioGroup, ChoiceList   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: Button, Checkbox, ChoiceList, Combobox, ContextMenu, DatePicker, Radio, RadioGroup, Select   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium', Q = process.env.Q || '';
 const b = await pw[engine].launch();
@@ -22,21 +22,28 @@ const frames = (act, read, ms = 450) => p.evaluate(({ act, read, ms }) => new Pr
 const between = (xs, a, z) => xs.filter((x) => Math.abs(x - a) > 0.01 && Math.abs(x - z) > 0.01).length;
 const reduced = /rm=1/.test(Q);
 const page = p.locator('.docs__page');
+/* a demo's own words, as its page writes them in English and Korean (t({ en, ko })): where they are what tells one
+   element from another (a choice list's rows, a select's options), or what a check reads */
+const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
+/* an element by a hook of the demo's (data-case) and its role, so that losing either fails */
+const hook = (scope, role, id) => scope.getByRole(role).and(scope.locator(`[data-case="${id}"]`));
+/* the listbox a select trigger opens (portalled: found through its aria-controls) */
+const listOf = async (trigger) => p.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
 
 await go('selection');
 /* ---------------- checkbox */
 {
-  const c = p.getByRole('checkbox', { name: '마케팅 수신 (선택)' });
+  const c = hook(p, 'checkbox', 'marketing');
   const tick = await frames(`() => document.querySelectorAll('.sg-check__input')[6].click()`, `() => parseFloat(getComputedStyle(document.querySelectorAll('.sg-check__tick')[6]).strokeDashoffset)`);
   const now = await c.isChecked();
   ok('checkbox: click toggles; the tick is drawn over several frames', !now && (reduced || between(tick, 0, 20) >= 2), `checked ${now}, drawing frames ${between(tick, 0, 20)}`);
   await c.focus(); await p.keyboard.press('Space');
   ok('checkbox: Space toggles', await c.isChecked());
-  const parent = p.getByRole('checkbox', { name: '편의시설 모두' });
+  const parent = hook(p, 'checkbox', 'all-amenities');
   const ind0 = await parent.evaluate((e) => e.indeterminate);
   await parent.click(); await p.waitForTimeout(200);
   const allChecked = await p.locator('.sg-check__input').evaluateAll((xs) => xs.slice(1, 5).every((x) => x.checked));
-  await p.getByRole('checkbox', { name: '화장실' }).click();
+  await hook(p, 'checkbox', 'toilet').click();
   const ind1 = await parent.evaluate((e) => e.indeterminate);
   ok('checkbox: "all" shows mixed, checks every child, and goes mixed again when one is cleared', ind0 && allChecked && ind1, `${ind0} → all ${allChecked} → ${ind1}`);
   await p.waitForTimeout(300);
@@ -47,16 +54,16 @@ await go('selection');
 }
 /* ---------------- radio */
 {
-  const bike = p.getByRole('group', { name: '이동 수단' }).getByRole('radio', { name: '자전거' });   /* the choice list below has one too */
+  const mode = hook(p, 'group', 'travel-mode'), bike = hook(mode, 'radio', 'bike');   /* the choice list below has one too */
   const dot = await frames(`() => document.querySelectorAll('.sg-check--radio .sg-check__input')[1].click()`, `() => new DOMMatrix(getComputedStyle(document.querySelectorAll('.sg-check--radio .sg-check__dot')[1]).transform).a`);
   ok('radio: click selects; the dot grows over several frames', await bike.isChecked() && (reduced || between(dot, 0, 1) >= 2), `growing frames ${between(dot, 0, 1)}`);
   await bike.focus(); await p.keyboard.press('ArrowDown');
-  ok('radio: ↓ moves to and selects the next (native radio group)', await p.getByRole('radio', { name: '자동차' }).isChecked());
+  ok('radio: ↓ moves to and selects the next (native radio group)', await hook(mode, 'radio', 'car').isChecked());
   await p.keyboard.press('ArrowDown');
-  ok('radio: a disabled radio is skipped by the arrows', !(await p.getByRole('radio', { name: '배 (운항 중단)' }).isChecked()));
+  ok('radio: a disabled radio is skipped by the arrows', !(await hook(mode, 'radio', 'boat').isChecked()));
   /* a group with nothing chosen (a RadioGroup with no value): every radio of it is :indeterminate then, and none may
      look chosen. Cleared here in the page, as such a group renders, and put back after */
-  const none = await p.getByRole('group', { name: '이동 수단' }).evaluate(async (g) => {
+  const none = await mode.evaluate(async (g) => {
     const ins = [...g.querySelectorAll('.sg-check__input')], was = ins.find((i) => i.checked);
     /* an unchosen radio's box as it is drawn at rest (the arrows above have just moved the choice, and the box they
        left eases out of the chosen colour), in whatever theme the page is in */
@@ -72,18 +79,19 @@ await go('selection');
 }
 /* ---------------- choice list */
 {
-  const dark = page.getByRole('radio', { name: '다크' });
+  /* the rows by their titles: the options' names, the page's words */
+  const appearance = hook(page, 'radiogroup', 'appearance');
+  const dark = appearance.getByRole('radio', { name: L('Dark', '다크'), exact: true }), system = appearance.getByRole('radio', { name: L('System', '시스템 설정'), exact: true });
   await dark.click(); await p.waitForTimeout(400);
   ok('choice list: clicking a row chooses it (checkmark shows)', (await dark.getAttribute('aria-checked')) === 'true' && await dark.locator('.sg-choice__check').evaluate((e) => +getComputedStyle(e).opacity > 0.5));
   await dark.focus(); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150);   /* WebKit does not focus a clicked button */
-  ok('choice list: ↓ moves focus and selection to the next row', (await page.getByRole('radio', { name: /시스템 설정/ }).getAttribute('aria-checked')) === 'true');
+  ok('choice list: ↓ moves focus and selection to the next row', (await system.getAttribute('aria-checked')) === 'true');
   /* #125: the title alone names an option; the line under it and the trailing slot describe it */
   const described = (l) => l.evaluate((e) => (e.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map((id) => document.getElementById(id)?.textContent).join(' | '));
-  const system = page.getByRole('radio', { name: '시스템 설정', exact: true });
-  ok('choice list: the description line is read as the description, not the name', (await system.count()) === 1 && await described(system) === '기기 설정을 따라요', await described(system));
-  const route = page.getByRole('radiogroup', { name: '등산로 입구까지' });
-  const bike = route.getByRole('radio', { name: '자전거', exact: true }), ferry = route.getByRole('radio', { name: '배', exact: true });
-  ok('choice list (trailing): the time at the end is read after the description; a disabled row still says it is coming', await described(bike) === '역 앞 공유 자전거 | 17분' && await described(ferry) === '준비 중' && (await ferry.getAttribute('aria-disabled')) === 'true', `${await described(bike)} / ${await described(ferry)}`);
+  ok('choice list: the description line is read as the description, not the name', (await system.count()) === 1 && await described(system) === L('Follows the device setting', '기기 설정을 따라요'), await described(system));
+  const route = hook(page, 'radiogroup', 'route');
+  const bike = route.getByRole('radio', { name: L('Bike', '자전거'), exact: true }), ferry = route.getByRole('radio', { name: L('Ferry', '배'), exact: true });
+  ok('choice list (trailing): the time at the end is read after the description; a disabled row still says it is coming', await described(bike) === `${L('Shared bikes at the station', '역 앞 공유 자전거')} | ${L('17 min', '17분')}` && await described(ferry) === L('Coming soon', '준비 중') && (await ferry.getAttribute('aria-disabled')) === 'true', `${await described(bike)} / ${await described(ferry)}`);
   const row = await bike.evaluate((b) => {
     const r = (sel) => b.querySelector(sel).getBoundingClientRect(), lead = b.querySelector('.sg-list-item__leading');
     const t = r('.sg-list-item__text'), tr = r('.sg-list-item__trailing'), ch = r('.sg-choice__check'), bb = b.getBoundingClientRect();
@@ -91,16 +99,18 @@ await go('selection');
   });
   ok('choice list (plainIcon, trailing): the icon has no tile in the same 30 px box; text, trailing and check in that order, the check 16 px from the end', /rgba\(0, 0, 0, 0\)|transparent/.test(row.tile) && row.lead === 30 && row.order && row.end === 16, JSON.stringify(row));
   /* focused first: WebKit does not focus a clicked button */
-  const bus = route.getByRole('radio', { name: '기차와 버스' });
+  const bus = route.getByRole('radio', { name: L('Train and bus', '기차와 버스'), exact: true }), walk = route.getByRole('radio', { name: L('Walk', '도보'), exact: true });
   await bus.click(); await bus.focus(); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150);
-  ok('choice list (trailing): ↓ from the last enabled row skips the disabled one and wraps to the first', (await route.getByRole('radio', { name: '도보' }).getAttribute('aria-checked')) === 'true' && (await route.getByRole('radio', { name: '도보' }).evaluate((e) => e === document.activeElement)));
-  const weather = p.getByRole('checkbox', { name: '날씨 경보' });
+  ok('choice list (trailing): ↓ from the last enabled row skips the disabled one and wraps to the first', (await walk.getAttribute('aria-checked')) === 'true' && (await walk.evaluate((e) => e === document.activeElement)));
+  const weather = hook(page, 'group', 'notify').getByRole('checkbox', { name: L('Weather alerts', '날씨 경보'), exact: true });
   await weather.click(); await weather.press('Space');
   ok('choice list (multiple): click and Space toggle independently', (await weather.getAttribute('aria-checked')) === 'false');
 }
 /* ---------------- select */
 {
-  const cb = p.getByRole('combobox', { name: /이동 수단/ });
+  const cb = hook(p, 'combobox', 'travel-mode-select');
+  /* its options by their names, the page's words (the trigger shows the chosen one's) */
+  const walk = L('Walk', '도보'), car = L('Car', '자동차');
   await cb.scrollIntoViewIfNeeded();
   /* bloom: sample the panel's scale while a real click opens it */
   await p.evaluate(() => { window.__sc = []; window.__rec = true; const f = () => { const l = document.querySelector('.sg-listbox'); if (l) window.__sc.push(new DOMMatrix(getComputedStyle(l).transform).d); if (window.__rec) requestAnimationFrame(f); }; requestAnimationFrame(f); });
@@ -110,13 +120,13 @@ await go('selection');
   const lr = await lb.boundingBox(), cr = await cb.boundingBox();
   const beside = lr.y >= cr.y + cr.height - 1 || lr.y + lr.height <= cr.y + 1;   /* below, or flipped above near the bottom */
   ok('select: click opens a listbox beside the field, at least as wide, blooming in', (await lb.count()) === 1 && beside && lr.width >= cr.width - 1 && (reduced || sc.some((x) => x > 0.05 && x < 0.95)), `width ${lr.width.toFixed(0)} vs ${cr.width.toFixed(0)}, bloom frames ${sc.filter((x) => x > 0.05 && x < 0.95).length}`);
-  await p.getByRole('option', { name: '도보' }).click(); await p.waitForTimeout(450);
-  ok('select: clicking an option chooses it, closes, focus stays on the field', (await cb.textContent()).includes('도보') && (await p.getByRole('listbox').count()) === 0 && await cb.evaluate((e) => e === document.activeElement), await cb.textContent());
-  /* keyboard from a known state (도보): ↓ opens on it, End → last enabled (자동차; 기차 is disabled), Enter chooses */
+  await (await listOf(cb)).getByRole('option', { name: walk, exact: true }).click(); await p.waitForTimeout(450);
+  ok('select: clicking an option chooses it, closes, focus stays on the field', (await cb.textContent()).includes(walk) && (await p.getByRole('listbox').count()) === 0 && await cb.evaluate((e) => e === document.activeElement), await cb.textContent());
+  /* keyboard from a known state (Walk): ↓ opens on it, End → last enabled (Car; Train is disabled), Enter chooses */
   await cb.focus(); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(250);
   const act0 = await p.evaluate(() => document.getElementById(document.activeElement.getAttribute('aria-activedescendant'))?.textContent);
   await p.keyboard.press('End'); await p.keyboard.press('Enter'); await p.waitForTimeout(350);
-  ok('select (keyboard): ↓ opens on the current option, End goes to the last enabled one (skips disabled), Enter chooses', act0?.includes('도보') && (await cb.textContent()).includes('자동차'), `${act0} → ${await cb.textContent()}`);
+  ok('select (keyboard): ↓ opens on the current option, End goes to the last enabled one (skips disabled), Enter chooses', act0?.includes(walk) && (await cb.textContent()).includes(car), `${act0} → ${await cb.textContent()}`);
   await cb.focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(250); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   ok('select: Escape closes, focus stays on the field', (await p.getByRole('listbox').count()) === 0 && await cb.evaluate((e) => e === document.activeElement));
   /* a Korean keyboard on a button can send a bare consonant (there is nothing to compose a syllable in): ㅈ finds the
@@ -129,7 +139,7 @@ await go('selection');
   ok('select: a Korean initial consonant (ㅈ) opens the list on 자전거, a second ㅈ moves to 자동차', (await p.getByRole('listbox').count()) === 1 && j1.includes('자전거') && j2.includes('자동차'), `${j1} → ${j2}`);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 
-  const region = p.getByRole('combobox', { name: /지역/ });
+  const region = hook(p, 'combobox', 'region');
   await region.focus(); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(250);
   await p.keyboard.press('End'); await p.waitForTimeout(200);
   const vis = await p.evaluate(() => { const lb = document.querySelector('.sg-listbox [data-sg-content]').getBoundingClientRect(); const a = document.querySelector('.sg-option[data-active]').getBoundingClientRect(); return a.top >= lb.top - 1 && a.bottom <= lb.bottom + 1; });
@@ -142,21 +152,21 @@ await go('selection');
   const gone = await p.waitForFunction((id) => !!id && !document.getElementById(id), listId, { timeout: 5000 }).then(() => true, () => false);
   ok('select: a click outside closes it', gone && (await p.getByRole('listbox').count()) === 0, gone ? '' : `list ${listId} still in the page`);
 
-  const inl = p.getByRole('combobox', { name: '소리' });
+  const inl = hook(p, 'combobox', 'sound');
   await inl.click(); await p.waitForTimeout(400);
   const ir = await inl.boundingBox(), il = await p.getByRole('listbox').boundingBox();
   ok('select (inline, bottom-end): the panel aligns to the field\'s right edge', Math.abs(il.x + il.width - (ir.x + ir.width)) < 2, `${(il.x + il.width).toFixed(0)} vs ${(ir.x + ir.width).toFixed(0)}`);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 }
-/* ---------------- regression: a select whose chosen option is the last one (inline "거리 단위" → 마일) must not
+/* ---------------- regression: a select whose chosen option is the last one (the inline distance unit → miles) must not
    scroll its own panel while it blooms (the glass rim and the items used to step down 4 px) */
 {
-  const unit = p.getByRole('combobox', { name: '거리 단위' });
+  const unit = hook(p, 'combobox', 'distance-unit');
   await unit.scrollIntoViewIfNeeded(); await unit.click(); await p.waitForTimeout(500);
-  await p.getByRole('option', { name: '마일' }).click(); await p.waitForTimeout(500);
+  await (await listOf(unit)).getByRole('option', { name: L('Miles', '마일'), exact: true }).click(); await p.waitForTimeout(500);
   const st = await p.evaluate(() => new Promise((res) => {
     const out = []; const t0 = performance.now();
-    document.querySelector('[role=combobox][aria-label="거리 단위"]').click();
+    document.querySelector('[role=combobox][data-case="distance-unit"]').click();
     const f = () => { const l = document.querySelector('.sg-listbox'); if (l) out.push(l.scrollTop); if (performance.now() - t0 < 600) requestAnimationFrame(f); else res(out); };
     requestAnimationFrame(f);
   }));
@@ -166,7 +176,7 @@ await go('selection');
 
 /* ---------------- date picker & calendar */
 {
-  const dp = p.getByRole('button', { name: /방문 날짜/ });
+  const dp = hook(p, 'button', 'visit'), weekends = hook(p, 'button', 'weekends');
   await dp.scrollIntoViewIfNeeded(); await dp.click(); await p.waitForTimeout(500);
   const dlg = p.getByRole('dialog');
   const focusDay = () => p.evaluate(() => document.activeElement?.getAttribute('data-date'));
@@ -188,22 +198,25 @@ await go('selection');
   await dp.click(); await p.waitForTimeout(500);
   await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab'); await p.waitForTimeout(400);   /* Option+Tab in Safari: its Tab skips buttons */
   const nextName = await p.evaluate(() => document.activeElement?.getAttribute('aria-labelledby')?.split(' ').map((id) => document.getElementById(id)?.textContent).join(' '));
-  ok('date picker: Tab past the day grid closes the panel and goes on to the next field', (await dlg.count()) === 0 && /주말만/.test(nextName ?? '') && (await dp.textContent()).trim() === before, `focus on ${nextName}`);
+  ok('date picker: Tab past the day grid closes the panel and goes on to the next field', (await dlg.count()) === 0 && await weekends.evaluate((e) => e === document.activeElement) && (await dp.textContent()).trim() === before, `focus on ${nextName}`);
   await dp.click(); await p.waitForTimeout(500);
   const stops = await p.evaluate(() => [...document.querySelectorAll('.sg-datepicker-panel button')].filter((b) => b.tabIndex >= 0 && !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden').length);
   for (let i = 0; i < stops; i++) await p.keyboard.press('Shift+Tab');
   await p.waitForTimeout(400);
   ok('date picker: Shift+Tab before its first stop closes the panel onto the field', (await dlg.count()) === 0 && await dp.evaluate((e) => e === document.activeElement), `${stops} stops, focus ${await p.evaluate(() => document.activeElement?.textContent?.slice(0, 20))}`);
-  const wk = p.getByRole('button', { name: /주말만/ });
-  await wk.click(); await p.waitForTimeout(400);
+  await weekends.click(); await p.waitForTimeout(400);
   const weekdays = await p.locator('.sg-datepicker-panel .sg-day').evaluateAll((bs) => bs.filter((x) => { const d = new Date(x.dataset.date + 'T12:00'); return d.getDay() !== 0 && d.getDay() !== 6; }).every((x) => x.getAttribute('aria-disabled') === 'true'));
   ok('date picker: isDateDisabled disables weekdays', weekdays);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-  const en = p.getByRole('button', { name: /English/ });
-  await en.click(); await p.waitForTimeout(400);
+  /* the demo in the other language from the docs': en-US when they read Korean (Monday first, the month chip before
+     the year), ko-KR when they read English (월 first, the year chip before the month) */
+  const other = hook(p, 'button', 'date-other-locale');
+  await other.click(); await p.waitForTimeout(400);
   const head = await p.locator('.sg-datepicker-panel th').allTextContents();
   const chipsEn = await p.locator('.sg-datepicker-panel .sg-calendar__chip').allTextContents();
-  ok('date picker: locale en-US, Monday first, the month chip before the year', head[0] === 'M' && /^[A-Z][a-z]+$/.test(chipsEn[0]) && /^\d{4}$/.test(chipsEn[1]), `${head.join('')} / ${chipsEn.join(' · ')}`);
+  ok('date picker: locale en-US, Monday first, the month chip before the year', pw.LANG === 'en'
+    ? head.join('') === '월화수목금토일' && /^\d{4}년$/.test(chipsEn[0]) && /^\d{1,2}월$/.test(chipsEn[1])
+    : head[0] === 'M' && /^[A-Z][a-z]+$/.test(chipsEn[0]) && /^\d{4}$/.test(chipsEn[1]), `${head.join('')} / ${chipsEn.join(' · ')}`);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 }
 
@@ -252,7 +265,7 @@ await go('selection');
   /* every frame while wheel-scrolling, the panel is exactly where the anchor is (no frame of lag) */
   await go('selection');
   {
-    const dp = p.getByRole('button', { name: /방문 날짜/ });
+    const dp = hook(p, 'button', 'visit');
     await dp.scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 200)); await dp.click(); await p.waitForTimeout(600);
     await p.evaluate(() => { window.__g = []; window.__on = true; const pn = document.querySelector('.sg-datepicker-panel'), a = document.querySelector('[aria-haspopup=dialog]');
       const f = () => { window.__g.push(pn.getBoundingClientRect().top - a.getBoundingClientRect().top); if (window.__on) requestAnimationFrame(f); }; requestAnimationFrame(f); });
@@ -265,18 +278,18 @@ await go('selection');
     await p.keyboard.press('Escape'); await p.waitForTimeout(350);
   }
   await go('selection');
-  const dp = p.getByRole('button', { name: /방문 날짜/ });
+  const dp = hook(p, 'button', 'visit');
   await check('date picker', () => dp.click(), '.sg-datepicker-panel', dp);
-  const sel = p.getByRole('combobox', { name: /이동 수단/ });
+  const sel = hook(p, 'combobox', 'travel-mode-select');
   await check('select', () => sel.click(), '.sg-listbox', sel);
   await go('overlays');
-  const info = p.locator('.docs__page').getByRole('button', { name: '정보' });
+  const info = hook(page, 'button', 'info');
   await check('popover', () => info.click(), '.sg-popover', info);
-  const dir = p.locator('.docs__page').getByRole('button', { name: '길찾기' });
+  const dir = hook(page, 'button', 'directions');
   await check('menu', () => dir.click(), '.sg-menu', dir);
   /* context menu: a lifted item over a scrim — the page holds still while it is open */
   await p.setViewportSize({ width: 1280, height: 480 });
-  const item = p.locator('.docs__page').getByRole('button', { name: '노을 사진' });
+  const item = hook(page, 'button', 'photo');
   if (await item.count()) {
     await item.scrollIntoViewIfNeeded(); await item.click({ button: 'right' }); await p.waitForTimeout(500);
     const y0 = await p.evaluate(() => scrollY);
@@ -346,7 +359,7 @@ for (const lang of ['en', 'ko']) {
   }
 }
 
-/* ---------------- a list that fits neither above nor below its field (#240): a short window, the 담당자 field 170 px
+/* ---------------- a list that fits neither above nor below its field (#240): a short window, the owner field 170 px
    down, so 150 px are left above it and 66 below (less the gap and the gutter), and its five people need more than
    either. The list opens on the larger side, against the field and not over it, capped to that side's room (12 px
    from the window's edge), and scrolls: its last person can be scrolled into sight. Then the window grows back: it is
@@ -354,7 +367,7 @@ for (const lang of ['en', 'ko']) {
 {
   await go('selection');
   await p.setViewportSize({ width: 1280, height: 300 }); await p.waitForTimeout(300);
-  const owner = p.getByRole('combobox', { name: /담당자/ });
+  const owner = hook(p, 'combobox', 'owner');
   await owner.evaluate((el) => { scrollBy(0, el.closest('.sg-field__control').getBoundingClientRect().top - 170); });
   await p.waitForTimeout(200);
   await owner.click(); await p.waitForTimeout(700);
@@ -398,7 +411,7 @@ for (const lang of ['en', 'ko']) {
   await go('selection');
   for (const [name, open, sel] of [
     ['select', () => p.locator('.sg-select').nth(1), '.sg-portal [role=listbox]'],
-    ['date picker', () => p.getByRole('button', { name: /방문 날짜/ }), '.sg-portal .sg-datepicker-panel'],
+    ['date picker', () => hook(p, 'button', 'visit'), '.sg-portal .sg-datepicker-panel'],
   ]) {
     await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(300);
     const field = open(); await field.scrollIntoViewIfNeeded(); await field.click(); await p.waitForTimeout(700);

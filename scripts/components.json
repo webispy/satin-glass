@@ -961,13 +961,16 @@
     "interact.mjs",
     "matrix.mjs",
     "messagelist.mjs",
+    "pickers.mjs",
     "reduce-motion.mjs",
     "requests.mjs",
     "ring-contrast.mjs",
+    "selection.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "touch.mjs",
-    "treeview.mjs"
+    "treeview.mjs",
+    "v05.mjs"
    ]
   },
   "ButtonGroup": {
@@ -1714,6 +1717,7 @@
     "edge.mjs",
     "interact.mjs",
     "parts.mjs",
+    "pickers.mjs",
     "rtl.mjs",
     "selection.mjs",
     "settings.mjs",
@@ -2505,6 +2509,7 @@
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
+    "selection.mjs",
     "v05.mjs"
    ]
   },
@@ -4296,6 +4301,7 @@
     "edge.mjs",
     "interact.mjs",
     "parts.mjs",
+    "pickers.mjs",
     "rtl.mjs",
     "selection.mjs"
    ]
@@ -7080,7 +7086,8 @@
     "ring-contrast.mjs",
     "rtl.mjs",
     "settings.mjs",
-    "touch.mjs"
+    "touch.mjs",
+    "v05.mjs"
    ]
   },
   "SourceList": {
@@ -7943,6 +7950,7 @@
     "edge.mjs",
     "forced-colours.mjs",
     "interact.mjs",
+    "pickers.mjs",
     "reduce-motion.mjs",
     "rtl.mjs",
     "settings.mjs",
@@ -8409,6 +8417,7 @@
    ],
    "suites": [
     "edge.mjs",
+    "interact.mjs",
     "keyvalue.mjs",
     "parts.mjs",
     "stream.mjs"
@@ -8982,6 +8991,7 @@
     "selection"
    ],
    "suites": [
+    "pickers.mjs",
     "wheel-motion.mjs"
    ]
   },

@@ -78,10 +78,10 @@ export function Buttons() {
         <Demo>
           <Button size="sm" variant="filled">{t({ en: 'Small', ko: '작게' })}</Button>
           <Button variant="filled">{t({ en: 'Medium', ko: '보통' })}</Button>
-          <Button size="lg" variant="filled">{t({ en: 'Large', ko: '크게' })}</Button>
-          <Button variant="filled" loading={loading} onClick={() => { setLoading(true); setTimeout(() => setLoading(false), 1500); }}>{t({ en: 'Download', ko: '다운로드' })}</Button>
+          <Button size="lg" variant="filled" data-case="large">{t({ en: 'Large', ko: '크게' })}</Button>
+          <Button variant="filled" data-case="download" loading={loading} onClick={() => { setLoading(true); setTimeout(() => setLoading(false), 1500); }}>{t({ en: 'Download', ko: '다운로드' })}</Button>
           <Button variant="filled" disabled>{t({ en: 'Disabled', ko: '비활성' })}</Button>
-          <Button variant="tinted" startIcon={<Plus />} shape="round">{t({ en: 'Add', ko: '추가' })}</Button>
+          <Button variant="tinted" data-case="add" startIcon={<Plus />} shape="round">{t({ en: 'Add', ko: '추가' })}</Button>
         </Demo>
       </Section>
       <Section id="toggle-buttons" title={t({ en: 'Toggle buttons', ko: '켜고 끄는 버튼' })} intro={<L
@@ -162,7 +162,7 @@ export function Inputs() {
           <div className="label-row"><Text>Wi‑Fi</Text><Switch checked={wifi} onChange={setWifi} aria-label="Wi‑Fi" /></div>
           <div className="label-row"><Text>{t({ en: 'Offline maps', ko: '오프라인 지도' })}</Text><Switch defaultChecked={false} aria-label={t({ en: 'Offline maps', ko: '오프라인 지도' })} /></div>
           <div className="label-row" style={{ gap: 24 }}><Text style={{ flex: 'none' }}>{t({ en: 'Distance', ko: '거리' })}</Text><Slider value={vol} onChange={setVol} format={(v) => `${v} km`} aria-label={t({ en: 'Distance', ko: '거리' })} style={{ flex: 1, maxWidth: 360 }} /></div>
-          <div className="label-row"><Text>{t({ en: 'Guests', ko: '인원' })}</Text><Stepper value={guests} onChange={setGuests} min={1} max={12} label={t({ en: 'Guests', ko: '인원' })} format={(v) => t({ en: v === 1 ? '1 guest' : `${v} guests`, ko: `${v}명` })} /></div>
+          <div className="label-row"><Text>{t({ en: 'Guests', ko: '인원' })}</Text><Stepper data-case="guests" value={guests} onChange={setGuests} min={1} max={12} label={t({ en: 'Guests', ko: '인원' })} format={(v) => t({ en: v === 1 ? '1 guest' : `${v} guests`, ko: `${v}명` })} /></div>
         </Demo>
         <Usage example={InputsControls} code={inputsControlsSrc} />
       </Section>
@@ -381,12 +381,12 @@ function SettingsRoot() {
   const [notif, setNotif] = useState(true);
   const [mode, setMode] = useState<Mode>('system');
   return (
-    <NavigationPage level={2} title={t({ en: 'Settings', ko: '설정' })} largeTitle>
+    <NavigationPage level={2} data-case="settings-page" title={t({ en: 'Settings', ko: '설정' })} largeTitle>
       <ListSection level={3} header={t({ en: 'Account', ko: '계정' })} footer={t({ en: 'Notifications can be set separately on each device.', ko: '알림은 기기마다 따로 설정할 수 있어요.' })}>
         <List>
-          <ListItem leading={<User />} tileColor="var(--sg-iris-500)" title={t({ en: 'Profile', ko: '프로필' })} subtitle="hello@example.com" chevron onClick={() => nav.push(<ProfilePage />)} />
+          <ListItem leading={<User />} tileColor="var(--sg-iris-500)" title={t({ en: 'Profile', ko: '프로필' })} subtitle="hello@example.com" chevron data-case="profile-row" onClick={() => nav.push(<ProfilePage />)} />
           <ListItem leading={<Bell />} tileColor="var(--sg-coral-500)" title={t({ en: 'Notifications', ko: '알림' })} trailing={<Switch checked={notif} onChange={setNotif} aria-label={t({ en: 'Notifications', ko: '알림' })} />} />
-          <ListItem leading={<Moon />} tileColor="var(--sg-orchid-600)" title={t({ en: 'Appearance', ko: '화면 모드' })} trailing={modes[mode]} chevron onClick={() => nav.push(<AppearancePage initial={mode} onChange={setMode} />)} />
+          <ListItem leading={<Moon />} tileColor="var(--sg-orchid-600)" title={t({ en: 'Appearance', ko: '화면 모드' })} trailing={modes[mode]} chevron data-case="appearance-row" onClick={() => nav.push(<AppearancePage initial={mode} onChange={setMode} />)} />
           <ListItem leading={<Wifi />} tileColor="var(--sg-azure-500)" title={t({ en: 'Offline maps', ko: '오프라인 지도' })} trailing={<Badge tone="accent">NEW</Badge>} chevron onClick={() => nav.push(<OfflineMapsPage />)} />
         </List>
       </ListSection>
@@ -406,7 +406,7 @@ function ProfilePage() {
   const t = useT();
   const nav = useNavigation();
   return (
-    <NavigationPage level={2} title={t({ en: 'Profile', ko: '프로필' })}>
+    <NavigationPage level={2} data-case="profile-page" title={t({ en: 'Profile', ko: '프로필' })}>
       <div style={{ display: 'grid', justifyItems: 'center', gap: 6, paddingTop: 4 }}>
         <Avatar name="Kim Minji" size={72} />
         <Text variant="headline">{t({ en: 'Kim Minji', ko: '김민지' })}</Text>
@@ -414,7 +414,7 @@ function ProfilePage() {
       <ListSection>
         <List>
           <ListItem leading={<Mail />} tileColor="var(--sg-azure-500)" title={t({ en: 'Email', ko: '이메일' })} trailing="hello@example.com" />
-          <ListItem leading={<ShieldCheck />} tileColor="var(--sg-jade-600)" title={t({ en: 'Account security', ko: '계정 보안' })} chevron onClick={() => nav.push(<SecurityPage />)} />
+          <ListItem leading={<ShieldCheck />} tileColor="var(--sg-jade-600)" title={t({ en: 'Account security', ko: '계정 보안' })} chevron data-case="security-row" onClick={() => nav.push(<SecurityPage />)} />
         </List>
       </ListSection>
     </NavigationPage>
@@ -425,11 +425,11 @@ function SecurityPage() {
   const nav = useNavigation();
   const [twoStep, setTwoStep] = useState(true);
   return (
-    <NavigationPage level={2} title={t({ en: 'Account security', ko: '계정 보안' })}>
+    <NavigationPage level={2} data-case="security-page" title={t({ en: 'Account security', ko: '계정 보안' })}>
       <ListSection footer={t({ en: 'With two-step verification on, signing in on a new device also asks for a code.', ko: '2단계 인증을 켜면 새 기기에서 로그인할 때 확인 코드를 한 번 더 받아요.' })}>
         <List>
-          <ListItem leading={<KeyRound />} tileColor="var(--sg-amber-500)" title={t({ en: 'Change password', ko: '비밀번호 변경' })} chevron onClick={() => nav.push(<PasswordPage />)} />
-          <ListItem leading={<Lock />} tileColor="var(--sg-slate-500)" title={t({ en: 'Two-step verification', ko: '2단계 인증' })} trailing={<Switch checked={twoStep} onChange={setTwoStep} aria-label={t({ en: 'Two-step verification', ko: '2단계 인증' })} />} />
+          <ListItem leading={<KeyRound />} tileColor="var(--sg-amber-500)" title={t({ en: 'Change password', ko: '비밀번호 변경' })} chevron data-case="password-row" onClick={() => nav.push(<PasswordPage />)} />
+          <ListItem leading={<Lock />} tileColor="var(--sg-slate-500)" title={t({ en: 'Two-step verification', ko: '2단계 인증' })} trailing={<Switch data-case="two-step" checked={twoStep} onChange={setTwoStep} aria-label={t({ en: 'Two-step verification', ko: '2단계 인증' })} />} />
           <ListItem leading={<Smartphone />} tileColor="var(--sg-iris-500)" title={t({ en: 'Signed-in devices', ko: '로그인한 기기' })} trailing={t({ en: '2', ko: '2대' })} chevron onClick={() => nav.push(<DevicesPage />)} />
         </List>
       </ListSection>
@@ -440,7 +440,7 @@ function PasswordPage() {
   const t = useT();
   const nav = useNavigation();
   return (
-    <NavigationPage level={2} title={t({ en: 'Change password', ko: '비밀번호 변경' })} trailing={<Button size="sm" variant="plain" onClick={() => nav.popToRoot()}>{t({ en: 'Done', ko: '완료' })}</Button>}>
+    <NavigationPage level={2} data-case="password-page" title={t({ en: 'Change password', ko: '비밀번호 변경' })} trailing={<Button size="sm" variant="plain" data-case="password-done" onClick={() => nav.popToRoot()}>{t({ en: 'Done', ko: '완료' })}</Button>}>
       <Stack gap={4}>
         <TextField label={t({ en: 'Current password', ko: '현재 비밀번호' })} type="password" />
         <TextField label={t({ en: 'New password', ko: '새 비밀번호' })} type="password" helperText={t({ en: '8 or more characters, mixing numbers and symbols', ko: '8자 이상, 숫자와 기호를 섞어서' })} />
@@ -540,7 +540,7 @@ function BadgeArrival() {
       <BadgeAnchor badge={n > 0 && <Badge>{n}</Badge>}>
         <span role="img" aria-label={t({ en: 'Inbox', ko: '받은편지함' })} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, color: 'var(--sg-label-secondary)' }}><Mail aria-hidden="true" /></span>
       </BadgeAnchor>
-      <Button size="sm" variant="tinted" onClick={() => setN((v) => v + 1)}>{t({ en: 'New message', ko: '새 메시지' })}</Button>
+      <Button size="sm" variant="tinted" data-case="new-message" onClick={() => setN((v) => v + 1)}>{t({ en: 'New message', ko: '새 메시지' })}</Button>
       <Button size="sm" variant="plain" disabled={n === 0} onClick={() => setN(0)}>{t({ en: 'Mark as read', ko: '읽음으로 표시' })}</Button>
     </Demo>
   );
@@ -576,15 +576,15 @@ function Drawers() {
       en="A modal panel that comes in from an edge of the screen, for work that should not leave the current screen, such as filters or a detail view (for a side area that stays in view, use Sidebar). Side drawers follow the writing direction ('end', the default, or 'start'); top and bottom drawers are full-width tool panels such as a console or a log."
       ko="화면 가장자리에서 들어오는 모달 패널로, 필터나 상세 보기처럼 지금 화면을 떠나지 않고 할 일에 씁니다(계속 보이는 옆 영역에는 Sidebar를 씁니다). 옆 드로어는 글 방향을 따르며(기본값 'end', 또는 'start'), 위·아래 드로어는 콘솔이나 로그처럼 화면 전체 폭을 쓰는 도구 패널입니다." />}>
       <Demo data-demo="drawer">
-        <Button variant="filled" onClick={() => setFilters(true)}>{t({ en: 'Open filters', ko: '필터 열기' })}</Button>
-        <Button variant="tinted" onClick={() => setNav(true)}>{t({ en: 'Menu (start)', ko: '메뉴 (start)' })}</Button>
+        <Button variant="filled" data-case="open-filters" onClick={() => setFilters(true)}>{t({ en: 'Open filters', ko: '필터 열기' })}</Button>
+        <Button variant="tinted" data-case="open-menu" onClick={() => setNav(true)}>{t({ en: 'Menu (start)', ko: '메뉴 (start)' })}</Button>
         <Button variant="neutral" onClick={() => setDetail(true)}>{t({ en: 'Order details (wide)', ko: '주문 상세 (넓게)' })}</Button>
         <Button variant="neutral" onClick={() => setConsoleOpen(true)}>{t({ en: 'Console (top, ` key)', ko: '콘솔 (top, ` 키)' })}</Button>
-        <Button variant="neutral" onClick={() => setLogs(true)}>{t({ en: 'Logs (bottom, resizable)', ko: '로그 보기 (bottom, 크기 조절)' })}</Button>
+        <Button variant="neutral" data-case="open-logs" onClick={() => setLogs(true)}>{t({ en: 'Logs (bottom, resizable)', ko: '로그 보기 (bottom, 크기 조절)' })}</Button>
       </Demo>
       <Usage example={OverlaysDrawer} code={overlaysDrawerSrc} />
-      <Drawer open={filters} onClose={() => setFilters(false)} title={t({ en: 'Filters', ko: '필터' })} labels={{ close }}
-        trailing={<Button size="sm" variant="plain" onClick={() => { setSort('new'); setOpen24(true); setKinds(['cafe']); }}>{t({ en: 'Reset', ko: '초기화' })}</Button>}>
+      <Drawer data-case="filters" open={filters} onClose={() => setFilters(false)} title={t({ en: 'Filters', ko: '필터' })} labels={{ close }}
+        trailing={<Button size="sm" variant="plain" data-case="reset-filters" onClick={() => { setSort('new'); setOpen24(true); setKinds(['cafe']); }}>{t({ en: 'Reset', ko: '초기화' })}</Button>}>
         <Stack gap={5}>
           <Select label={t({ en: 'Sort', ko: '정렬' })} value={sort} onChange={setSort} options={[{ value: 'new', label: t({ en: 'Newest', ko: '최신순' }) }, { value: 'near', label: t({ en: 'Nearest', ko: '가까운 순' }) }, { value: 'star', label: t({ en: 'Highest rated', ko: '별점 높은 순' }) }]} />
           <ChoiceList aria-label={t({ en: 'Kind', ko: '종류' })} multiple value={kinds} onChange={setKinds} options={[{ value: 'cafe', label: t({ en: 'Cafés', ko: '카페' }) }, { value: 'food', label: t({ en: 'Restaurants', ko: '음식점' }) }, { value: 'park', label: t({ en: 'Parks', ko: '공원' }) }]} />
@@ -593,10 +593,10 @@ function Drawers() {
           <Button variant="filled" onClick={() => setFilters(false)}>{t({ en: 'Show results', ko: '결과 보기' })}</Button>
         </Stack>
       </Drawer>
-      <Drawer open={consoleOpen} onClose={() => setConsoleOpen(false)} side="top" resizable defaultHeight={320} title={t({ en: 'Console', ko: '콘솔' })} labels={{ close, resize: t({ en: 'Console size', ko: '콘솔 크기' }) }}>
+      <Drawer data-case="console" open={consoleOpen} onClose={() => setConsoleOpen(false)} side="top" resizable defaultHeight={320} title={t({ en: 'Console', ko: '콘솔' })} labels={{ close, resize: t({ en: 'Console size', ko: '콘솔 크기' }) }}>
         <ConsoleBody />
       </Drawer>
-      <Drawer open={logs} onClose={() => setLogs(false)} side="bottom" resizable defaultHeight={300} title={t({ en: 'Deploy log', ko: '배포 로그' })} labels={{ close, resize: t({ en: 'Log panel size', ko: '로그 창 크기' }) }}>
+      <Drawer data-case="logs" open={logs} onClose={() => setLogs(false)} side="bottom" resizable defaultHeight={300} title={t({ en: 'Deploy log', ko: '배포 로그' })} labels={{ close, resize: t({ en: 'Log panel size', ko: '로그 창 크기' }) }}>
         <LogBody />
       </Drawer>
       {/* a wide detail panel: the list stays in view beside it on a desktop, and it is the whole width on a phone */}
@@ -628,7 +628,7 @@ function Drawers() {
           </Stack>
         </Stack>
       </Drawer>
-      <Drawer open={nav} onClose={() => setNav(false)} side="start" title={t({ en: 'Browse', ko: '둘러보기' })} labels={{ close }}>
+      <Drawer data-case="browse" open={nav} onClose={() => setNav(false)} side="start" title={t({ en: 'Browse', ko: '둘러보기' })} labels={{ close }}>
         <List>
           <ListItem leading={<Home />} tileColor="var(--sg-azure-500)" title={t({ en: 'Home', ko: '홈' })} onClick={() => setNav(false)} />
           <ListItem leading={<Map />} tileColor="var(--sg-jade-500)" title={t({ en: 'Map', ko: '지도' })} onClick={() => setNav(false)} />
@@ -886,7 +886,7 @@ export function Overlays() {
         en="Items where only one is chosen, such as a travel mode or a model, go in a MenuRadioGroup: screen readers then announce them as radio buttons in one group, not as separate checkboxes. Outside a group, an item with the checked option stays a checkbox, for settings that are on or off independently. A popover fits its content, up to 340 px wide; the width option sets its width instead (here 360 px). Either way it stays at least 12 px clear of the screen's edges."
         ko="이동 수단이나 모델처럼 하나만 고르는 항목은 MenuRadioGroup으로 묶습니다. 그러면 스크린 리더가 각각의 체크박스가 아니라 한 그룹의 라디오 버튼으로 읽습니다. 그룹 밖에서 checked 옵션을 준 항목은 체크박스로 남으니, 따로따로 켜고 끄는 설정에 씁니다. 팝오버는 내용에 맞춰 최대 340px까지 넓어집니다. width 옵션을 주면 그 너비가 됩니다(여기서는 360px). 어느 쪽이든 화면 가장자리와 최소 12px 간격을 둡니다." />}>
         <Demo>
-          <Button ref={menuBtn} variant="glass" startIcon={<Footprints />} onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>{t({ en: 'Directions', ko: '길찾기' })}</Button>
+          <Button ref={menuBtn} variant="glass" data-case="directions" startIcon={<Footprints />} onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>{t({ en: 'Directions', ko: '길찾기' })}</Button>
           <Menu open={menu} onClose={() => setMenu(false)} anchor={menuBtn.current} aria-label={t({ en: 'Directions', ko: '길찾기' })}>
             <MenuRadioGroup label={t({ en: 'Travel mode', ko: '이동 수단' })} value={mode} onChange={setMode}>
               <MenuItem icon={<Footprints />} value="walk">{t({ en: 'Walk', ko: '도보' })}</MenuItem>
@@ -896,7 +896,7 @@ export function Overlays() {
             <MenuSeparator />
             <MenuItem icon={<Copy />} onSelect={() => toast({ title: t({ en: 'Address copied', ko: '주소를 복사했어요' }), tone: 'success' })}>{t({ en: 'Copy address', ko: '주소 복사' })}</MenuItem>
           </Menu>
-          <Button ref={popBtn} variant="tinted" startIcon={<Info />} onClick={() => setPop((v) => !v)} aria-haspopup="dialog" aria-expanded={pop}>{t({ en: 'Info', ko: '정보' })}</Button>
+          <Button ref={popBtn} variant="tinted" data-case="info" startIcon={<Info />} onClick={() => setPop((v) => !v)} aria-haspopup="dialog" aria-expanded={pop}>{t({ en: 'Info', ko: '정보' })}</Button>
           <Popover open={pop} onClose={() => setPop(false)} anchor={popBtn.current} width={360} aria-label={t({ en: 'About this place', ko: '장소 정보' })}>
             <Stack gap={2}>
               <Text variant="headline">{t({ en: 'Heron Point', ko: '헤론 포인트' })}</Text>
@@ -909,23 +909,23 @@ export function Overlays() {
       </Section>
       <Section id="dialogs-and-sheets" refs={['Dialog', 'ActionSheet', 'Sheet']} title={t({ en: 'Dialog · action sheet · sheet', ko: '대화상자 · 액션 시트 · 시트' })}>
         <Demo>
-          <Button variant="tinted" tone="danger" onClick={() => setDialog(true)}>{t({ en: 'Delete place…', ko: '장소 삭제…' })}</Button>
-          <Dialog role="alertdialog" open={dialog} onClose={() => setDialog(false)} icon={<Trash2 />} tone="danger" title={t({ en: 'Delete this place?', ko: '이 장소를 삭제할까요?' })}
-            actions={<><Button variant="neutral" onClick={() => setDialog(false)}>{t({ en: 'Cancel', ko: '취소' })}</Button><Button variant="filled" tone="danger" onClick={() => { setDialog(false); toast({ title: t({ en: 'Deleted', ko: '삭제했어요' }), action: { label: t({ en: 'Undo', ko: '실행 취소' }), onClick: () => {} } }); }}>{t({ en: 'Delete', ko: '삭제' })}</Button></>}>
+          <Button variant="tinted" tone="danger" data-case="delete-place" onClick={() => setDialog(true)}>{t({ en: 'Delete place…', ko: '장소 삭제…' })}</Button>
+          <Dialog role="alertdialog" data-case="delete-place-dialog" open={dialog} onClose={() => setDialog(false)} icon={<Trash2 />} tone="danger" title={t({ en: 'Delete this place?', ko: '이 장소를 삭제할까요?' })}
+            actions={<><Button variant="neutral" data-case="keep-place" onClick={() => setDialog(false)}>{t({ en: 'Cancel', ko: '취소' })}</Button><Button variant="filled" tone="danger" data-case="confirm-delete" onClick={() => { setDialog(false); toast({ title: t({ en: 'Deleted', ko: '삭제했어요' }), action: { label: t({ en: 'Undo', ko: '실행 취소' }), onClick: () => {} } }); }}>{t({ en: 'Delete', ko: '삭제' })}</Button></>}>
             {t({ en: 'Its photos and notes are deleted too, and this can\'t be undone.', ko: '사진과 메모도 함께 지워지고 되돌릴 수 없어요.' })}
           </Dialog>
-          <Button variant="neutral" onClick={() => setAs(true)}>{t({ en: 'Share options…', ko: '공유 옵션…' })}</Button>
+          <Button variant="neutral" data-case="share-options" onClick={() => setAs(true)}>{t({ en: 'Share options…', ko: '공유 옵션…' })}</Button>
           <ActionSheet open={as} onClose={() => setAs(false)} cancelLabel={t({ en: 'Close', ko: '닫기' })} title={t({ en: 'Heron Point', ko: '헤론 포인트' })} message={t({ en: 'How would you like to send this place?', ko: '이 장소를 어떻게 보낼까요?' })}
             actions={[{ label: t({ en: 'Copy link', ko: '링크 복사' }), icon: <Copy size={18} /> }, { label: t({ en: 'Save map image', ko: '지도 이미지 저장' }), icon: <Download size={18} /> }, { label: t({ en: 'Remove from list', ko: '목록에서 삭제' }), tone: 'danger', icon: <Trash2 size={18} /> }]} />
-          <Button variant="filled" onClick={() => setSheet(true)} startIcon={<Pencil />}>{t({ en: 'Edit place', ko: '장소 편집' })}</Button>
+          <Button variant="filled" data-case="edit-place" onClick={() => setSheet(true)} startIcon={<Pencil />}>{t({ en: 'Edit place', ko: '장소 편집' })}</Button>
           <Sheet open={sheet} onClose={() => setSheet(false)} title={t({ en: 'Edit place', ko: '장소 편집' })}
-            leading={<Button variant="plain" onClick={() => setSheet(false)}>{t({ en: 'Cancel', ko: '취소' })}</Button>}
-            trailing={<Button variant="plain" style={{ fontWeight: 700 }} onClick={() => { setSheet(false); toast({ title: t({ en: 'Saved', ko: '저장했어요' }), tone: 'success' }); }}>{t({ en: 'Done', ko: '완료' })}</Button>}>
+            leading={<Button variant="plain" data-case="sheet-cancel" onClick={() => setSheet(false)}>{t({ en: 'Cancel', ko: '취소' })}</Button>}
+            trailing={<Button variant="plain" data-case="sheet-done" style={{ fontWeight: 700 }} onClick={() => { setSheet(false); toast({ title: t({ en: 'Saved', ko: '저장했어요' }), tone: 'success' }); }}>{t({ en: 'Done', ko: '완료' })}</Button>}>
             <Stack gap={4}>
               <TextField label={t({ en: 'Name', ko: '이름' })} defaultValue={t({ en: 'Heron Point', ko: '헤론 포인트' })} clearable />
               <TextField label={t({ en: 'Notes', ko: '메모' })} multiline defaultValue={t({ en: 'Park in the public car park left of the entrance.', ko: '주차는 입구 왼쪽 공영주차장.' })} />
               <ListSection level={3} header={t({ en: 'Options', ko: '옵션' })}><List>
-                <ListItem title={t({ en: 'Pin to map', ko: '지도에 고정' })} trailing={<Switch defaultChecked aria-label={t({ en: 'Pin to map', ko: '지도에 고정' })} />} />
+                <ListItem title={t({ en: 'Pin to map', ko: '지도에 고정' })} trailing={<Switch data-case="pin-to-map" defaultChecked aria-label={t({ en: 'Pin to map', ko: '지도에 고정' })} />} />
                 <ListItem title={t({ en: 'Save offline', ko: '오프라인 저장' })} trailing={<Switch aria-label={t({ en: 'Save offline', ko: '오프라인 저장' })} />} />
               </List></ListSection>
               <Text variant="footnote" tone="tertiary">{t({ en: 'Drag the handle or the title down to close.', ko: '손잡이나 제목 부분을 아래로 끌어 닫을 수 있어요.' })}</Text>
@@ -942,10 +942,10 @@ export function Overlays() {
           <ContextMenu aria-label={t({ en: 'Photo', ko: '사진' })} menu={<>
             <MenuItem icon={<Share />}>{t({ en: 'Share', ko: '공유' })}</MenuItem><MenuItem icon={<Heart />}>{t({ en: 'Favourite', ko: '즐겨찾기' })}</MenuItem><MenuItem icon={<Copy />}>{t({ en: 'Copy', ko: '복사' })}</MenuItem>
             <MenuSeparator /><MenuItem icon={<Trash2 />} tone="danger">{t({ en: 'Delete', ko: '삭제' })}</MenuItem></>}>
-            <button type="button" style={{ border: 0, padding: 0, borderRadius: 16, overflow: 'hidden', width: 180, height: 120, cursor: 'pointer' }} aria-label={t({ en: 'Sunset photo', ko: '노을 사진' })}><Photo scene={1} style={{ width: '100%', height: '100%' }} /></button>
+            <button type="button" data-case="photo" style={{ border: 0, padding: 0, borderRadius: 16, overflow: 'hidden', width: 180, height: 120, cursor: 'pointer' }} aria-label={t({ en: 'Sunset photo', ko: '노을 사진' })}><Photo scene={1} style={{ width: '100%', height: '100%' }} /></button>
           </ContextMenu>
-          <Button variant="neutral" onClick={() => toast({ title: t({ en: 'Offline map downloaded', ko: '오프라인 지도를 받았어요' }), description: t({ en: 'Seoul · 312 MB', ko: '서울 · 312 MB' }), tone: 'success' })}>{t({ en: 'Toast', ko: '토스트' })}</Button>
-          <Button variant="neutral" onClick={() => toast({ title: t({ en: 'Connection lost', ko: '연결이 끊겼어요' }), tone: 'danger', action: { label: t({ en: 'Try again', ko: '다시 시도' }), onClick: () => {} } })}>{t({ en: 'Error toast', ko: '오류 토스트' })}</Button>
+          <Button variant="neutral" data-case="toast" onClick={() => toast({ title: t({ en: 'Offline map downloaded', ko: '오프라인 지도를 받았어요' }), description: t({ en: 'Seoul · 312 MB', ko: '서울 · 312 MB' }), tone: 'success' })}>{t({ en: 'Toast', ko: '토스트' })}</Button>
+          <Button variant="neutral" data-case="error-toast" onClick={() => toast({ title: t({ en: 'Connection lost', ko: '연결이 끊겼어요' }), tone: 'danger', action: { label: t({ en: 'Try again', ko: '다시 시도' }), onClick: () => {} } })}>{t({ en: 'Error toast', ko: '오류 토스트' })}</Button>
         </Demo>
         <Usage example={OverlaysToast} code={overlaysToastSrc} />
       </Section>
@@ -980,7 +980,7 @@ function ConsoleBody() {
       <div ref={log} className="console__log" role="log" aria-live="polite">{lines.map((l, i) => <div key={i} className={l.startsWith('> ') ? 'console__cmd' : undefined}>{l}</div>)}</div>
       <form className="console__prompt" onSubmit={(e) => { e.preventDefault(); run(cmd); setCmd(''); }}>
         <span aria-hidden="true">&gt;</span>
-        <input aria-label={t({ en: 'Command', ko: '명령' })} value={cmd} onChange={(e) => setCmd(e.target.value)} autoComplete="off" spellCheck={false} data-autofocus />
+        <input data-case="console-prompt" aria-label={t({ en: 'Command', ko: '명령' })} value={cmd} onChange={(e) => setCmd(e.target.value)} autoComplete="off" spellCheck={false} data-autofocus />
       </form>
     </div>
   );
