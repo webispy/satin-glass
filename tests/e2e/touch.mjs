@@ -3,6 +3,7 @@
 //   sheet: a short slow drag springs back, a long drag closes it, the header drags too
 //   switch, slider, segmented control, tab bar: the drag follows the finger and lands where it is released
 //   wheel: a flick runs on with momentum and lands on a row; navigation stack: swipe from the edge to go back
+//   glass: a tap presses a glass button in, and its light does not gather
 // usage: node tests/e2e/touch.mjs   (Chromium only; E2E_PORT (default 4173); Q for settings)
 // covers: controls, navigation, overlays, selection   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 import * as pw from './pw.mjs';
@@ -100,6 +101,27 @@ await go('lists');
   await swipe(box.x + 8, y, box.x + box.width * 0.7, y, 14, 25);
   const mid = await follow; await p.waitForTimeout(900);
   ok('navigation stack: the page follows the finger and a long edge swipe goes back', mid > 20 && (await title()) === '설정' && (await n.locator('.sg-nav__page').count()) === 1, `mid ${Math.round(mid)} px, now ${await title()}`);
+}
+
+/* glass under a finger: a held tap presses it in, but no light gathers or follows (design-language.md §1, 눌림): the
+   sheen stays dark through the press and after the lift, every frame, and never asks for a layer (will-change) */
+{
+  await p.goto(`${pw.GALLERY}/?mode=dark${Q.replace(/^\?/, '&')}#/buttons`); await p.waitForTimeout(1200);
+  const g = p.locator('.docs__page .sg-button--glass:not(.sg-button--icon)').first();
+  await g.scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
+  const bb = await g.boundingBox(), x = bb.x + bb.width / 2, y = bb.y + bb.height / 2;
+  await g.evaluate((e) => {
+    window.__sheen = []; window.__run = true;
+    const f = () => { if (!window.__run) return; window.__sheen.push({ o: +getComputedStyle(e, '::after').opacity, lit: e.hasAttribute('data-sg-lit'), wc: getComputedStyle(e, '::after').willChange, act: e.matches(':active'), sc: new DOMMatrix(getComputedStyle(e).transform).a }); requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await p.waitForTimeout(300);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await p.waitForTimeout(900);
+  const s = await p.evaluate(() => { window.__run = false; return window.__sheen; });
+  const r = { frames: s.length, active: s.filter((f) => f.act).length, maxOpacity: Math.max(...s.map((f) => f.o)), lit: s.filter((f) => f.lit).length, layer: s.filter((f) => f.wc !== 'auto').length, minScale: Math.min(...s.map((f) => f.sc)) };
+  ok('glass button: a held tap presses it in, and no light gathers through the press or after the lift', r.active > 0 && r.minScale < 0.97 && r.maxOpacity === 0 && r.lit === 0 && r.layer === 0, JSON.stringify(r));
 }
 
 ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

@@ -745,8 +745,8 @@ export function Material() {
   const tintLabel = t({ en: 'Tint regular with the background colour', ko: 'regular에 배경 색 스며들게 하기' });
   return (
     <Page title={t({ en: 'Material', ko: '재질' })} intro={<L
-      en="Satin glass scatters light evenly instead of bending it, so what is behind shows through softly, the same in every browser. A fixed light from above gives the edge a bright top and a shaded bottom, and a faint sheen spreads where the pointer (or finger) is."
-      ko="새틴 유리는 빛을 굴절시키지 않고 고르게 흩뜨려서 뒤가 부드럽게 비치며, 모든 브라우저에서 같은 모습입니다. 위에서 오는 고정된 빛이 테두리의 밝은 윗변과 그늘진 아랫변을 만들고, 포인터(터치에서는 손가락)가 있는 곳에 옅은 광택이 번집니다." />}>
+      en="Satin glass scatters light evenly instead of bending it, so what is behind shows through softly, the same in every browser. A fixed light from above gives the edge a bright top and a shaded bottom, and a faint sheen spreads where a mouse or pen is. Touch shows no sheen: a finger would cover the spot, and a glow switching on and off under it reads as a flash."
+      ko="새틴 유리는 빛을 굴절시키지 않고 고르게 흩뜨려서 뒤가 부드럽게 비치며, 모든 브라우저에서 같은 모습입니다. 위에서 오는 고정된 빛이 테두리의 밝은 윗변과 그늘진 아랫변을 만들고, 마우스·펜 포인터가 있는 곳에 옅은 광택이 번집니다. 터치에는 광택이 없습니다. 손가락이 닿은 자리를 가리고, 그 아래에서 켜졌다 꺼지는 빛은 번쩍임으로 보이기 때문입니다." />}>
       <Section id="variants" refs={['Glass']} title={t({ en: 'Variants', ko: '변형' })} intro={<L
         en="regular · strong (panels) · subtle (secondary surfaces) · clear (over photos). Move the pointer over the cards."
         ko="regular · strong(패널) · subtle(보조 표면) · clear(사진 위). 포인터를 카드 위로 움직여 보세요." />}>

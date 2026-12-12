@@ -7,7 +7,7 @@
 
 This document records the values the design language settles on and why; it is written in Korean. In brief:
 
-- **Principles (§0)**, in priority order: *satin glass* (a grained translucency that scatters light, never a refracting lens); *two lights* (a fixed light from above gives form and a soft sheen follows the pointer); *surface tension* (a selection stretches towards where it is going and sticks when it arrives, never leaving its rail); *touch* (what is pressed sinks and gathers light; what you hold or have chosen is raised, and the track it moves along is a groove); *small, rare delight* (one visible movement per action, nothing added to repeated actions); *smooth for everyone* (high contrast, reduced transparency and reduced motion are first-class, focus is always visible, 60 fps holds). The last one is a floor that is never traded away.
+- **Principles (§0)**, in priority order: *satin glass* (a grained translucency that scatters light, never a refracting lens); *two lights* (a fixed light from above gives form and a soft sheen follows a mouse or pen); *surface tension* (a selection stretches towards where it is going and sticks when it arrives, never leaving its rail); *touch* (what is pressed sinks, and gathers light when a mouse or pen presses it, not a finger; what you hold or have chosen is raised, and the track it moves along is a groove); *small, rare delight* (one visible movement per action, nothing added to repeated actions); *smooth for everyone* (high contrast, reduced transparency and reduced motion are first-class, focus is always visible, 60 fps holds). The last one is a floor that is never traded away.
 - **Decisions (§1)**: blur plus grain on glass, no refraction; fixed radii by role; floating bars sit 12 px from the screen edge (dense screens may attach the top bar and the sidebar as opaque panels instead); an OKLCH palette of 11 hues × 11 steps with an iris accent; Pretendard as the recommended font; a minimal built-in icon set; selections that move like a drop; popups that bloom from their anchor; five named springs.
 - **Tokens (§2)**: colours are checked for WCAG contrast at build time (7:1 body text, 4.5:1 secondary and accent text; 7:1 for all three in high contrast); spacing on a 4 px scale; text roles for controls; springs as CSS `linear()` easings with matching JS springs.
 - **Performance (§3)**: `transform` and `opacity` animate freely, paint-only properties only in short state changes, anything else only from one checked allowlist; values come from tokens. A blur budget: no blurred glass nested in blurred glass, at most three layers of blur at any point and six large glass surfaces on a screen. Finished animations release their compositing layers.
@@ -23,9 +23,9 @@ This document records the values the design language settles on and why; it is w
 | 원칙 | 뜻 | 이것으로 정해지는 것 |
 |---|---|---|
 | **새틴 유리** | 빛을 굴절시키는 맑은 유리가 아니라, 빛을 고르게 흩뜨리는 결 있는 반투명. 뒤가 부드럽게 비치되 렌즈처럼 휘지 않는다 | 블러 + 미세한 결, 굴절·렌즈 효과 없음, 점 반사광 대신 번지는 광택 |
-| **두 개의 빛** | 위에서 오는 고정된 빛이 형태를, 손끝을 따르는 새틴 광택이 생기를 준다 | 밝은 윗변·그늘진 아랫변·홈과 볼록(8장)은 고정, 포인터 광택만 움직임 |
+| **두 개의 빛** | 위에서 오는 고정된 빛이 형태를, 마우스·펜 포인터를 따르는 새틴 광택이 생기를 준다 | 밝은 윗변·그늘진 아랫변·홈과 볼록(8장)은 고정, 포인터 광택만 움직임 |
 | **표면장력** | 선택은 가는 쪽으로 늘어났다가 도착하면 달라붙는다. 제 레일을 떠나지 않고, 차분할수록 점성이 높다 | 물방울 다리(탭 바·세그먼트·스위치), 성격별 squash·gel(6장) |
-| **손끝의 감촉** | 눌리는 것은 들어가고 손가락 아래로 빛이 모인다. 잡는 것·고른 것은 볼록, 그것이 움직이는 길은 홈 | 눌림 0.965배, 깊이 토큰(8장) |
+| **손끝의 감촉** | 눌리는 것은 들어가고, 마우스·펜으로 누르면 그 자리에 빛이 모인다(터치는 들어가기만 한다). 잡는 것·고른 것은 볼록, 그것이 움직이는 길은 홈 | 눌림 0.965배, 깊이 토큰(8장) |
 | **작고 드문 기쁨** | 한 번의 조작에 눈에 띄는 움직임은 하나. 반복하는 조작에는 효과를 얹지 않는다 | 반복 조작 중에는 손에 답하는 움직임만: 휠 렌즈는 줄이 끄는 쪽으로 오므라들었다가 줄이 멈출 때 한 번 튀어나와 제자리로. 장식 효과(빛 스침, 색 바뀜)는 없음 |
 | **누구에게나 매끄럽게** | 고대비는 윤곽선, 투명도 줄이기는 불투명 판, 동작 줄이기는 짧고 넘치지 않는 움직임. 포커스는 언제나 보이고 60fps를 지킨다 | 4장 접근성, 3장 성능 규칙, e2e `focus`·`settings`·`perf` |
 
@@ -43,7 +43,7 @@ This document records the values the design language settles on and why; it is w
 | 아이콘 | 라이브러리는 자체로 그린 최소 글리프만 포함. 앱은 Lucide 등을 쓴다 | 라이브러리를 가볍게. 아이콘 세트는 앱이 고른다 |
 | 탭 선택 | **물방울 다리**: 선택 표시가 바 안에서 앞쪽 끝이 먼저 늘어나 다음 탭까지 이어졌다가 모임. 끌면 바 안에서 손가락을 따라감 | 세그먼트 컨트롤·스위치와 같은 물방울 언어 |
 | 팝업 등장 | **피어남(bloom)**: 앵커에 가장 가까운 점에서 앵커 반대쪽으로 펼쳐짐(메뉴는 가로 0.6 · 세로 0.3배에서 시작). `pop` 스프링으로 ~110ms 만에 90 %, 한 번 넘쳤다 자리 잡음. 닫힐 때는 150ms 만에 앵커 쪽으로 접혀 사라짐. transform·opacity만 사용 | 합성기에서만 실행, 빠른 체감 |
-| 눌림 | 살짝 들어감(0.965배) + 손가락 아래로 빛이 모임 | 물리적인 감각 |
+| 눌림 | 살짝 들어감(0.965배) + 마우스·펜으로 누르면 빛이 모임. 터치는 들어가기만 함 | 물리적인 감각. 손가락은 누른 자리를 가리고, 그 아래에서 넓은 빛이 켜졌다가 손을 뗄 때 사라지면 번쩍임으로 보인다 |
 | 스위치 | 탭 바와 같은 물방울: 양 끝이 각자 스프링으로 움직여(둘 다 성격의 snappy에서 파생, 앞쪽이 더 빠름 — 7장) 가는 쪽으로 늘어났다 모임. 켤 때·끌 때 똑같고 레일을 벗어나지 않음. 누르면 갈 쪽으로 6px 뻗음. 끌다가 위아래 48px·좌우 120px 넘게 벗어나면 놓아 줌 | 일관성, 오조작 방지 |
 | 모션 | **이름 붙은 스프링 5개**(snappy · smooth · bouncy · gentle · pop). CSS는 `linear()` 이징, 손가락 동작은 같은 값의 JS 스프링. 값은 6장의 생성된 표 | 일관성, 성능 |
 | 컨텍스트 메뉴 배경 | 어둡게만 하고 항목은 1.03배로 떠오름 | 성능 |
@@ -307,7 +307,7 @@ This document records the values the design language settles on and why; it is w
 2. **고른 것의 표시** — 선택을 무엇으로 보여 주는지는 역할이 정한다(8.2).
 3. **화면의 쌓임** — 바·패널·덮개가 어떤 순서로 겹치고 닫히는지(8.3).
 
-**빛은 위에서 온다(고정).** 볼록한 것은 윗변이 밝고 아랫변이 그늘지며 아래로 짧은 그림자가 진다. 오목한 것은 안쪽 윗변이 그늘진다. 층이 높을수록 그림자는 더 멀리, 넓게 퍼진다(뜬 만큼 바닥에서 멀어진다). 움직이는 빛은 유리의 새틴 광택 하나뿐이고(1장), 테두리의 밝은 변·그림자 방향·볼록면의 광택은 포인터를 따라 돌지 않는다. 포인터가 없을 때(키보드·터치)와 동작 줄이기에서는 광택이 꺼지고 고정된 빛만 남는다.
+**빛은 위에서 온다(고정).** 볼록한 것은 윗변이 밝고 아랫변이 그늘지며 아래로 짧은 그림자가 진다. 오목한 것은 안쪽 윗변이 그늘진다. 층이 높을수록 그림자는 더 멀리, 넓게 퍼진다(뜬 만큼 바닥에서 멀어진다). 움직이는 빛은 유리의 새틴 광택 하나뿐이고(1장), 테두리의 밝은 변·그림자 방향·볼록면의 광택은 포인터를 따라 돌지 않는다. 광택은 마우스와 펜에만 있다. 키보드만 쓸 때와 터치에서는 광택이 없고(터치는 누를 때도 켜지지 않는다, 1장 눌림), 동작 줄이기에서도 꺼져 고정된 빛만 남는다.
 
 ### 8.1 층과 부위의 재질
 

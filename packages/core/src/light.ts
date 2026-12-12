@@ -1,9 +1,10 @@
 import { duration } from '@satin-glass/tokens';
 import { prefersReducedMotion } from './motion';
-import { containsDeep, shadowRootsOf } from './overlay';
+import { shadowRootsOf } from './overlay';
 
-/* Light-following glass: every registered glass surface carries a soft highlight that sits where the pointer is
-   (or where the finger presses). One passive pointermove listener, rAF-batched, rects cached until scroll/resize.
+/* Light-following glass: every registered glass surface carries a soft highlight that sits where a mouse or pen is.
+   A finger lights nothing: it covers the spot it presses, and a wide glow switching on under it and fading out as it
+   lifts reads as a flash; the press-in answers a tap (design-language.md §1). One passive pointermove listener, rAF-batched, rects cached until scroll/resize.
    The highlight is moved with a transform on a composited pseudo-element, so moving it never repaints the glass.
 
    Per frame the work is kept to what changes: --sg-hx/-hy/-hk are registered (@property, not inherited, so a write
@@ -43,8 +44,6 @@ type Entry = {
 const entries = new Set<Entry>();
 const byEl = new WeakMap<HTMLElement, Entry>();
 let raf = 0, px = -1e4, py = -1e4, pending = false, dirty = true, bound = false, epoch = 0, moved = false;
-/* the element a finger pressed (a touch keeps its target while it moves, even off it): only the glass holding it is lit */
-let touched: Element | null = null;
 let wake: ReturnType<typeof setTimeout> | null = null;
 let mo: MutationObserver | null = null, mq: MediaQueryList | null = null;
 
@@ -95,12 +94,7 @@ function frame() {
       x = px - r.left; y = py - r.top;
       const dx = Math.max(r.left - px, 0, px - r.right), dy = Math.max(r.top - py, 0, py - r.bottom);
       const d = Math.hypot(dx, dy);
-      /* a finger lights only the glass it pressed, fully, wherever the finger goes until it lifts (design-language.md
-         8: with no pointer, as for touch, there is no sheen; a press gathers light under the finger). Lit by reach, a
-         tap on anything else lit every glass within 220 px, the floating bar above it among them, making and dropping
-         its sheen's layer on every tap, which iOS Safari shows as the glass flashing. The pressed element decides,
-         not the rect: a glass that shrinks as it is pressed, or a glass behind an overlay, is judged rightly */
-      k = touched ? (containsDeep(e.el, touched) ? 1 : 0) : d >= REACH ? 0 : 1 - d / REACH;
+      k = d >= REACH ? 0 : 1 - d / REACH;
     }
     e.nk = (k * k).toFixed(3); e.nx = `${x.toFixed(1)}px`; e.ny = `${y.toFixed(1)}px`;
     if (pointer && !e.off) { e.mx = e.nx; e.my = e.ny; }
@@ -137,16 +131,60 @@ function frame() {
   if (next < Infinity) wake = setTimeout(() => { wake = null; schedule(); }, Math.ceil(next - t) + 1);
 }
 const schedule = () => { if (bound && !pending) { pending = true; raf = requestAnimationFrame(frame); } };
+/* a finger is no light: its touches move nothing, and its leaving (after every lift) does not put out a mouse's light
+   on a device that has both. No frame, no write and no sheen layer for a tap (lit by a tap, the glass under it made
+   and dropped its layer, which iOS Safari showed as a flash) */
 const onMove = (ev: PointerEvent) => {
-  if (ev.pointerType === 'touch' && ev.type === 'pointermove' && ev.buttons === 0) return;
+  if (ev.pointerType === 'touch') return;
+  if (ev.type === 'pointermove') onPressMove(ev);
   px = ev.clientX; py = ev.clientY; moved = true;
-  const at = ev.composedPath?.()[0] ?? ev.target;   /* itself, inside a shadow root too */
-  touched = ev.pointerType === 'touch' && at instanceof Element ? at : null;
-  /* a press measures again: the layout may have moved the glass since it was last measured */
-  if (touched && ev.type === 'pointerdown') dirty = true;
   schedule();
 };
-const onLeave = () => { px = py = -1e4; touched = null; moved = true; schedule(); };
+const onLeave = (ev: Event) => {
+  if ((ev as PointerEvent).pointerType === 'touch') return;
+  px = py = -1e4; moved = true; schedule();
+};
+/* A press gathers the light (foundation.css: pressable glass at full strength while :active or .is-pressed, only
+   with [data-sg-press-light]): set on the registered pressable glass a mouse or pen presses, or a key presses (below),
+   in the same event, and taken off when the last press holding it ends. A touch sets nothing, so a tapped glass only
+   presses in. Each press is held by its pointer (its id) or by the keyboard ('key'), so one press ending leaves
+   another's light; a pointer whose release was missed (let go outside the window) lets go at its next move, a
+   context menu or a lost capture, and the keyboard's when the focus leaves */
+const pressLit = new Map<HTMLElement, Set<number | 'key'>>();
+/* the elements the event passed through, slots and shadow hosts included */
+const pathOf = (ev: Event): Element[] => {
+  const path = ev.composedPath?.();
+  if (path?.length) return path.filter((n): n is Element => n instanceof Element);
+  const out: Element[] = [];
+  for (let n: Element | null = ev.target instanceof Element ? ev.target : null; n; n = n.parentElement) out.push(n);
+  return out;
+};
+const lightPress = (n: Element, by: number | 'key') => {
+  const el = n as HTMLElement, e = byEl.get(el);
+  /* glass the stylesheet keeps flat (nested) shows no sheen to gather */
+  if (!e || e.hidden || !el.classList.contains('sg-pressable')) return false;
+  const owners = pressLit.get(el);
+  if (owners) { owners.add(by); return true; }
+  pressLit.set(el, new Set([by])); el.setAttribute('data-sg-press-light', '');
+  return true;
+};
+const unlightPress = (by?: number | 'key') => {
+  for (const [el, owners] of pressLit) {
+    if (by !== undefined) { owners.delete(by); if (owners.size) continue; }
+    el.removeAttribute('data-sg-press-light'); pressLit.delete(el);
+  }
+};
+const lights = (ev: PointerEvent) => ev.pointerType === 'mouse' || ev.pointerType === 'pen';
+const onPress = (ev: PointerEvent) => {
+  if (!lights(ev) || ev.button !== 0) return;
+  for (const n of pathOf(ev)) lightPress(n, ev.pointerId);
+};
+const onPressEnd = (ev: PointerEvent) => { if (lights(ev)) unlightPress(ev.pointerId); };
+/* a move with the main button up: its release went elsewhere (outside the window) */
+const onPressMove = (ev: PointerEvent) => { if (pressLit.size && lights(ev) && !(ev.buttons & 1)) unlightPress(ev.pointerId); };
+/* the focus left the control a key holds down (its keyup may land elsewhere), or a context menu took the press */
+const onFocusOut = () => { unlightPress('key'); unhold(); };
+const unlightPressAll = () => { unlightPress(); unhold(); };
 /* A key press (Space) shows the sheen of a pressable glass at full strength (foundation.css), where its values put
    it. Every frame used to write every surface's position, so it showed where the pointer is (often far off, or
    nowhere when the pointer had left the window); a surface the light has not reached since then is given that
@@ -155,14 +193,18 @@ const onLeave = () => { px = py = -1e4; touched = null; moved = true; schedule()
 const PRESS = new Set([' ', 'Enter']);
 const onKeyDown = (ev: KeyboardEvent) => {
   if (!PRESS.has(ev.key)) return;
-  const at = ev.composedPath?.()[0] ?? ev.target;
-  for (let n: Element | null = at instanceof Element ? at : null; n; n = n.parentElement ?? ((n.getRootNode() as ShadowRoot).host ?? null)) {
+  for (const n of pathOf(ev)) {
     const e = byEl.get(n as HTMLElement);
-    if (e && !e.held && n.classList.contains('sg-pressable')) { e.held = true; schedule(); }
+    if (e && n.classList.contains('sg-pressable')) {
+      lightPress(n, 'key');
+      if (!e.held) { e.held = true; schedule(); }
+    }
   }
 };
-const release = () => { for (const e of entries) if (e.held) { e.held = false; schedule(); } };
-const onKeyUp = (ev: KeyboardEvent) => { if (PRESS.has(ev.key)) release(); };
+const unhold = () => { for (const e of entries) if (e.held) { e.held = false; schedule(); } };
+/* the window lost focus: no press goes on */
+const release = () => { unlightPress(); unhold(); };
+const onKeyUp = (ev: KeyboardEvent) => { if (PRESS.has(ev.key)) { unlightPress('key'); unhold(); } };
 /* a scroll or resize moves the surfaces under a pointer that may be still: one that shows the sheen is measured
    again in a frame (it fades out, or follows), the others only when the pointer next moves */
 const invalidate = () => { dirty = true; for (const e of entries) if (e.lit) { schedule(); return; } };
@@ -201,6 +243,8 @@ const watchRoots = (el: Element, mine = shadowRootsOf(el)): ShadowRoot[] => {
     if (n) continue;
     mo?.observe(sr, WATCH);
     sr.addEventListener('scroll', invalidate, { passive: true, capture: true });
+    /* focus moving inside a shadow root does not reach the window */
+    sr.addEventListener('focusout', onFocusOut, { passive: true, capture: true });
   }
   return mine;
 };
@@ -211,6 +255,7 @@ const unwatchRoots = (mine: ShadowRoot[]) => {
     if (n > 0) { roots.set(sr, n); continue; }
     roots.delete(sr); dropped = true;
     sr.removeEventListener('scroll', invalidate, { capture: true });
+    sr.removeEventListener('focusout', onFocusOut, { capture: true });
   }
   /* an observer cannot stop watching one node: watched again from the start, without the roots let go of */
   if (dropped && mo) {
@@ -233,6 +278,12 @@ function bind() {
   bound = true;
   window.addEventListener('pointermove', onMove, { passive: true });
   window.addEventListener('pointerdown', onMove, { passive: true });
+  window.addEventListener('pointerdown', onPress, { passive: true, capture: true });
+  window.addEventListener('pointerup', onPressEnd, { passive: true, capture: true });
+  window.addEventListener('pointercancel', onPressEnd, { passive: true, capture: true });
+  window.addEventListener('lostpointercapture', onPressEnd, { passive: true, capture: true });
+  window.addEventListener('contextmenu', unlightPressAll, { passive: true, capture: true });
+  window.addEventListener('focusout', onFocusOut, { passive: true, capture: true });
   document.documentElement.addEventListener('pointerleave', onLeave);
   window.addEventListener('scroll', invalidate, { passive: true, capture: true });
   window.addEventListener('resize', invalidate, { passive: true });
@@ -253,6 +304,12 @@ function unbind() {
   bound = false;
   window.removeEventListener('pointermove', onMove);
   window.removeEventListener('pointerdown', onMove);
+  window.removeEventListener('pointerdown', onPress, { capture: true });
+  window.removeEventListener('pointerup', onPressEnd, { capture: true });
+  window.removeEventListener('pointercancel', onPressEnd, { capture: true });
+  window.removeEventListener('lostpointercapture', onPressEnd, { capture: true });
+  window.removeEventListener('contextmenu', unlightPressAll, { capture: true });
+  window.removeEventListener('focusout', onFocusOut, { capture: true });
   document.documentElement.removeEventListener('pointerleave', onLeave);
   window.removeEventListener('scroll', invalidate, { capture: true });
   window.removeEventListener('resize', invalidate);
@@ -260,12 +317,13 @@ function unbind() {
   window.removeEventListener('keyup', onKeyUp, { capture: true });
   window.removeEventListener('blur', release);
   mo?.disconnect(); mo = null;
-  for (const r of roots.keys()) r.removeEventListener('scroll', invalidate, { capture: true });
+  for (const r of roots.keys()) { r.removeEventListener('scroll', invalidate, { capture: true }); r.removeEventListener('focusout', onFocusOut, { capture: true }); }
   roots.clear();
   mq?.removeEventListener?.('change', reconsider); mq = null;
   if (wake) { clearTimeout(wake); wake = null; }
   if (pending) { cancelAnimationFrame(raf); pending = false; }
-  px = py = -1e4; moved = false; touched = null; dirty = true; epoch++;
+  unlightPress();
+  px = py = -1e4; moved = false; dirty = true; epoch++;
 }
 
 /** Registers a glass element for the pointer light. Returns an unregister function. */
@@ -287,6 +345,7 @@ export function attachLight(el: HTMLElement): () => void {
     /* leave the element as it was before, so a later attach starts from the CSS initial values it assumes */
     el.style.removeProperty('--sg-hx'); el.style.removeProperty('--sg-hy'); el.style.removeProperty('--sg-hk');
     el.removeAttribute('data-sg-lit');
+    if (pressLit.delete(el)) el.removeAttribute('data-sg-press-light');
     unwatchRoots(e.roots);
     if (!entries.size) unbind();
   };

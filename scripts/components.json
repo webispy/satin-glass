@@ -963,6 +963,7 @@
     "ring-contrast.mjs",
     "settings.mjs",
     "shadow-root.mjs",
+    "touch.mjs",
     "treeview.mjs"
    ]
   },
@@ -3286,7 +3287,7 @@
    ]
   },
   "Divider": {
-   "src": "foundation.tsx:389-391",
+   "src": "foundation.tsx:390-392",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -3637,7 +3638,7 @@
    ]
   },
   "Glass": {
-   "src": "foundation.tsx:310-330",
+   "src": "foundation.tsx:311-331",
    "category": "foundation",
    "uses": [
     "useGlassLight"
@@ -3882,7 +3883,8 @@
     "*"
    ],
    "suites": [
-    "interact.mjs"
+    "interact.mjs",
+    "touch.mjs"
    ]
   },
   "InfoIcon": {
@@ -7471,7 +7473,7 @@
    ]
   },
   "Stack": {
-   "src": "foundation.tsx:379-382",
+   "src": "foundation.tsx:380-383",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -8326,7 +8328,7 @@
    ]
   },
   "Text": {
-   "src": "foundation.tsx:350-355",
+   "src": "foundation.tsx:351-356",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -9508,7 +9510,7 @@
    ]
   },
   "VisuallyHidden": {
-   "src": "foundation.tsx:393-396",
+   "src": "foundation.tsx:394-397",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -9936,7 +9938,7 @@
    "suites": []
   },
   "useGlassLight": {
-   "src": "foundation.tsx:289-301",
+   "src": "foundation.tsx:290-302",
    "category": "foundation",
    "uses": [
     "useTheme"
@@ -12887,63 +12889,63 @@
    },
    {
     "name": "useGlassLight",
-    "lines": "289-301",
+    "lines": "290-302",
     "owners": [
      "useGlassLight"
     ]
    },
    {
     "name": "Glass",
-    "lines": "310-330",
+    "lines": "311-331",
     "owners": [
      "Glass"
     ]
    },
    {
     "name": "defaultTag",
-    "lines": "348",
+    "lines": "349",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Text",
-    "lines": "350-355",
+    "lines": "351-356",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "SPACE_STEPS",
-    "lines": "357-359",
+    "lines": "358-360",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "space",
-    "lines": "360-361",
+    "lines": "361-362",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Stack",
-    "lines": "379-382",
+    "lines": "380-383",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Divider",
-    "lines": "389-391",
+    "lines": "390-392",
     "owners": [
      "Divider"
     ]
    },
    {
     "name": "VisuallyHidden",
-    "lines": "393-396",
+    "lines": "394-397",
     "owners": [
      "VisuallyHidden"
     ]

@@ -31,7 +31,7 @@ export type Theme = {
       descendants up to the next ThemeProvider, which decides for itself; panels in portals take their provider's
       setting, so they follow such a class only where no ThemeProvider is above them (from html or body) */
   reduceTransparency: boolean | 'system';
-  /** pointer-following highlight on glass */
+  /** the sheen on glass that follows a mouse or pen and, on pressable glass, gathers where you press with it */
   light: boolean;
   /** CSS variable overrides, e.g. { accent: '#0a7' } → --sg-accent */
   tokens?: Record<string, string>;
@@ -275,7 +275,8 @@ export type GlassOwnProps = {
   variant?: GlassVariant;
   /** how high it sits: 'float' (default: bars, menus, panels) or 'overlay' over a scrim (sheets, dialogs), with a deeper shadow */
   level?: GlassLevel;
-  /** pointer-following highlight (default: theme.light) */
+  /** the sheen that follows a mouse or pen and, on pressable glass, gathers where you press with it; touch shows no
+      sheen (default: theme.light) */
   light?: boolean;
   /** colour that seeps into the fill (e.g. from useImageTint) */
   tint?: string;

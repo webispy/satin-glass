@@ -60,8 +60,8 @@ export function Buttons() {
   const [details, setDetails] = useState(true), [saved, setSaved] = useState(false), [follow, setFollow] = useState(true);
   return (
     <Page title={t({ en: 'Buttons', ko: '버튼' })} intro={<L
-      en="Filled, tinted (the default), glass, plain and neutral. A button sinks slightly when pressed, and a glass button gathers light under the finger."
-      ko="채움(filled) · 틴트(tinted, 기본) · 유리(glass) · 평면(plain) · 중립(neutral). 누르면 살짝 들어가고, 유리 버튼은 손가락 아래로 빛이 모입니다." />}>
+      en="Filled, tinted (the default), glass, plain and neutral. A button sinks slightly when pressed; a glass button also gathers light where a mouse or pen presses."
+      ko="채움(filled) · 틴트(tinted, 기본) · 유리(glass) · 평면(plain) · 중립(neutral). 누르면 살짝 들어가고, 유리 버튼은 마우스·펜으로 누르면 그 자리에 빛이 모입니다." />}>
       <Section id="variants" refs={['Button']} title={t({ en: 'Variants', ko: '변형' })}>
         <Demo>
           <Button variant="filled">{t({ en: 'Continue', ko: '계속' })}</Button>

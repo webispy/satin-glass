@@ -53,34 +53,116 @@ describe('pointer light', () => {
     expect(near.style.getPropertyValue('--sg-hk')).toBe('1.000');
   });
 
-  it('lights only the glass a finger pressed, and none from a press elsewhere', () => {
+  it('lights nothing for a finger: no write, no layer and no press light, and its lift leaves a mouse\'s light on', () => {
+    const btn = attach(glass('btn', 0, 200, document.body, 'sg-glass sg-pressable'));
     const bar = attach(glass('bar', 0, 0));
-    let top = 200;
-    const btn = attach(glass('btn', 0, 200));
-    btn.getBoundingClientRect = () => new DOMRect(0, top, 100, 100);
-    const other = document.body.appendChild(document.createElement('button'));
-    const touch = (type: string, target: Element, x: number, y: number) => {
-      target.dispatchEvent(Object.assign(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, buttons: 1 }), { pointerType: 'touch' }));
+    const ev = (type: string, target: Element, x: number, y: number, pointerType: string, buttons = 1) => {
+      target.dispatchEvent(Object.assign(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, composed: true, buttons, button: 0 }), { pointerType }));
       flush();
     };
-    const lift = () => { document.documentElement.dispatchEvent(new Event('pointerleave')); flush(); };
-    touch('pointerdown', other, 50, 150);   /* 50 px from both glasses: within a mouse's reach, but a finger is on neither */
-    expect(bar.style.getPropertyValue('--sg-hk')).toBe('0.000');
-    expect(btn.style.getPropertyValue('--sg-hk')).toBe('0.000');
-    expect(bar.hasAttribute('data-sg-lit') || btn.hasAttribute('data-sg-lit')).toBe(false);
-    lift();
-    top = 260;   /* the layout moved the button since it was measured */
-    touch('pointerdown', btn, 40, 270);
-    expect(btn.style.getPropertyValue('--sg-hk')).toBe('1.000');
-    expect(btn.style.getPropertyValue('--sg-hy')).toBe('10.0px');
+    log.length = 0;
+    ev('pointerdown', btn, 40, 250, 'touch');
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(false);
+    ev('pointermove', btn, 40, 260, 'touch');
+    ev('pointerup', btn, 40, 260, 'touch', 0);
+    document.documentElement.dispatchEvent(Object.assign(new Event('pointerleave'), { pointerType: 'touch' })); flush();
+    expect(log.filter((l) => l.startsWith('write'))).toEqual([]);
+    expect(btn.hasAttribute('data-sg-lit') || bar.hasAttribute('data-sg-lit')).toBe(false);
+    /* a mouse on a device that has a screen to touch too: a tap and its lift leave the mouse's light where it is */
+    move(50, 50);
+    expect(bar.style.getPropertyValue('--sg-hk')).toBe('1.000');
+    ev('pointerdown', btn, 40, 250, 'touch');
+    document.documentElement.dispatchEvent(Object.assign(new Event('pointerleave'), { pointerType: 'touch' })); flush();
+    expect(bar.style.getPropertyValue('--sg-hk')).toBe('1.000');
+    expect(bar.style.getPropertyValue('--sg-hx')).toBe('50.0px');
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(false);
+  });
+
+  it('lets the light gather on a press by a mouse, a pen or a key, until it ends', () => {
+    const btn = attach(glass('btn', 0, 0, document.body, 'sg-glass sg-pressable'));
+    const plain = attach(glass('plain', 200, 0));
+    const inner = btn.appendChild(document.createElement('span'));
+    const ev = (type: string, target: Element, pointerType: string, button = 0) => {
+      target.dispatchEvent(Object.assign(new MouseEvent(type, { clientX: 40, clientY: 40, bubbles: true, composed: true, button, buttons: type === 'pointerup' ? 0 : 1 }), { pointerType, pointerId: 1 }));
+      flush();
+    };
+    for (const kind of ['mouse', 'pen']) {
+      ev('pointerdown', inner, kind);
+      expect(btn.hasAttribute('data-sg-press-light')).toBe(true);
+      ev('pointerup', inner, kind);
+      expect(btn.hasAttribute('data-sg-press-light')).toBe(false);
+    }
+    ev('pointerdown', inner, 'mouse', 2);   /* a secondary button presses nothing */
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(false);
+    ev('pointerdown', inner, 'mouse');
+    ev('pointercancel', inner, 'mouse');
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(false);
+    ev('pointerdown', plain, 'mouse');   /* glass that does not press gathers no light */
+    expect(plain.hasAttribute('data-sg-press-light')).toBe(false);
+    ev('pointerup', plain, 'mouse');
+    key(inner, 'keydown');
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(true);
+    key(inner, 'keyup');
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(false);
+    /* one press ending leaves another's light: a key held while a mouse clicks elsewhere, and the other way round */
+    key(inner, 'keydown');
+    ev('pointerdown', plain, 'mouse'); ev('pointerup', plain, 'mouse');
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(true);
+    ev('pointerdown', inner, 'mouse');
+    key(inner, 'keyup');
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(true);
+    ev('pointerup', inner, 'mouse');
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(false);
+    /* a release missed outside the window: the next move of that pointer with the button up lets go of its press,
+       and only its own (a pen still holds the other glass) */
+    const other = attach(glass('other', 0, 600, document.body, 'sg-glass sg-pressable'));
+    other.dispatchEvent(Object.assign(new MouseEvent('pointerdown', { bubbles: true, button: 0, buttons: 1 }), { pointerType: 'pen', pointerId: 2 })); flush();
+    ev('pointerdown', inner, 'mouse');
+    window.dispatchEvent(Object.assign(new MouseEvent('pointermove', { clientX: 5, clientY: 5, buttons: 0 }), { pointerType: 'mouse', pointerId: 1 })); flush();
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(false);
+    expect(other.hasAttribute('data-sg-press-light')).toBe(true);
+    other.dispatchEvent(Object.assign(new MouseEvent('pointerup', { bubbles: true, button: 0 }), { pointerType: 'pen', pointerId: 2 })); flush();
+    expect(other.hasAttribute('data-sg-press-light')).toBe(false);
+    /* a key held while the focus leaves lets go, its layer too once the fade is over (its keyup may never come) */
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    move(40, 40); move(5000, 5000);   /* a light that has been on the glass, then far off */
+    vi.advanceTimersByTime(2000); flush();
+    key(inner, 'keydown');
     expect(btn.hasAttribute('data-sg-lit')).toBe(true);
-    expect(bar.hasAttribute('data-sg-lit')).toBe(false);
-    touch('pointermove', btn, 40, 500);   /* dragged off it, still pressed: it stays lit */
-    expect(btn.style.getPropertyValue('--sg-hk')).toBe('1.000');
-    lift();
-    expect(btn.style.getPropertyValue('--sg-hk')).toBe('0.000');
-    move(50, 150);   /* a mouse at the first place reaches both rims */
-    expect(Number(bar.style.getPropertyValue('--sg-hk'))).toBeGreaterThan(0);
+    inner.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(false);
+    flush(); vi.advanceTimersByTime(2000); flush();
+    expect(btn.hasAttribute('data-sg-lit')).toBe(false);
+    vi.useRealTimers();
+    key(inner, 'keyup');
+    /* a pointer of no known kind gathers nothing */
+    ev('pointerdown', inner, '');
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(false);
+    /* a press on content slotted into a shadow root reaches the pressable glass inside it */
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = host.attachShadow({ mode: 'open' });
+    const sb = root.appendChild(document.createElement('button'));
+    sb.className = 'sg-glass sg-pressable'; sb.appendChild(document.createElement('slot'));
+    sb.getBoundingClientRect = () => new DOMRect(0, 400, 100, 100);
+    attach(sb);
+    const slotted = host.appendChild(document.createElement('span'));
+    ev('pointerdown', slotted, 'mouse');
+    expect(sb.hasAttribute('data-sg-press-light')).toBe(true);
+    ev('pointerup', slotted, 'mouse');
+    expect(sb.hasAttribute('data-sg-press-light')).toBe(false);
+    /* a key held on a control in the shadow root lets go when the focus moves to another one in it, which the window
+       does not hear */
+    const c1 = root.appendChild(document.createElement('button')), c2 = root.appendChild(document.createElement('button'));
+    sb.appendChild(c1);
+    const press = (type: string) => { c1.dispatchEvent(new KeyboardEvent(type, { key: ' ', bubbles: true, composed: true })); flush(); };
+    c1.focus(); press('keydown');
+    expect(sb.hasAttribute('data-sg-press-light')).toBe(true);
+    c2.focus();
+    expect(sb.hasAttribute('data-sg-press-light')).toBe(false);
+    press('keyup');
+    ev('pointerdown', inner, 'mouse');
+    detach.splice(0).forEach((d) => d());   /* let go of while pressed: left as it was */
+    expect(btn.hasAttribute('data-sg-press-light')).toBe(false);
   });
 
   it('reads every rect before it writes anything (after a scroll)', () => {
@@ -119,7 +201,10 @@ describe('pointer light', () => {
     offA();
     expect(remove.mock.calls.filter(([t]) => t === 'pointermove')).toHaveLength(0);
     offB();
-    for (const t of ['pointermove', 'pointerdown', 'scroll', 'resize']) expect(remove.mock.calls.some(([u]) => u === t)).toBe(true);
+    /* every listener added is removed, with the same callback and phase */
+    const phase = (o: unknown) => (typeof o === 'boolean' ? o : !!(o as AddEventListenerOptions | undefined)?.capture);
+    const sig = (c: unknown[]) => `${c[0]} ${phase(c[2])}`;
+    for (const c of add.mock.calls) expect(remove.mock.calls.some((r) => sig(r) === sig(c) && r[1] === c[1]), sig(c)).toBe(true);
     log.length = 0;
     move(50, 50);
     expect(frames).toHaveLength(0);

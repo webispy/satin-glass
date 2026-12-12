@@ -247,7 +247,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Pointer-following highlight (default: theme.light)."
+    "description": "The sheen that follows a mouse or pen and, on pressable glass, gathers where you press with it; touch shows no sheen (default: theme.light)."
    },
    {
     "name": "tint",
@@ -10813,7 +10813,7 @@
     "type": "boolean",
     "required": true,
     "default": null,
-    "description": "Pointer-following highlight on glass."
+    "description": "The sheen on glass that follows a mouse or pen and, on pressable glass, gathers where you press with it."
    },
    {
     "name": "tokens",
@@ -10898,7 +10898,7 @@
     "type": "boolean",
     "required": true,
     "default": null,
-    "description": "Pointer-following highlight on glass."
+    "description": "The sheen on glass that follows a mouse or pen and, on pressable glass, gathers where you press with it."
    },
    {
     "name": "tokens",

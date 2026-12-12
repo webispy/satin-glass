@@ -88,7 +88,7 @@ ok('button group: same height and corner as the buttons beside it', gh === ih &&
       && r.off.pressed === 'false' && !r.off.fill && !r.off.line), JSON.stringify(rows));
 }
 
-/* a glass button held down with Space sinks and its light gathers, as pressable glass does under a finger (§1).
+/* a glass button held down with Space sinks and its light gathers, as pressable glass does under a mouse or pen (§1).
    Where a held Space makes the button :active (Chromium, WebKit; Firefox does not, for any pressable glass) */
 {
   const g = p.locator('.docs__page .sg-button--glass:not(.sg-button--icon)').first();
