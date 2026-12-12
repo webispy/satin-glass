@@ -126,7 +126,8 @@
   content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; box-shadow: var(--sg-depth-inset);
   transition: opacity var(--sg-duration-base) var(--sg-ease-out);
 }
-.sg-switch::before { background: var(--sg-groove); }
+/* the off rail is a track that shows a value: its edge holds 3:1 (--sg-track-edge); the on rail is the accent's own fill */
+.sg-switch::before { background: var(--sg-groove); box-shadow: var(--sg-track-edge), var(--sg-depth-inset); }
 .sg-switch::after { background: var(--sg-accent); opacity: 0; }
 .sg-switch[aria-checked="true"]::before, .sg-switch[data-drag="on"]::before { opacity: 0; }
 .sg-switch[aria-checked="true"]::after, .sg-switch[data-drag="on"]::after { opacity: 1; }
@@ -166,7 +167,7 @@
    (data-sg-pointer, set by the press and cleared by a key or a blur) */
 .sg-slider:focus-visible:not([data-sg-pointer]) .sg-slider__thumb { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-slider[aria-disabled="true"] { opacity: 0.42; cursor: default; }
-.sg-slider__track { position: absolute; left: 0; right: 0; top: 13px; height: 6px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
+.sg-slider__track { position: absolute; left: 0; right: 0; top: 13px; height: 6px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-track-edge), var(--sg-depth-inset); overflow: hidden; }
 .sg-slider__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--sg-accent); transform-origin: var(--_sg-start, left) center; transform: scaleX(var(--_fp, 0)); }   /* from the inline start (foundation.css); its end is under the thumb */
 /* position (translate) and gel (transform) come from the JS spring every frame; the press swell (scale) is a CSS spring */
 .sg-slider__thumb {
@@ -444,7 +445,7 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
 /* ============================================================================================
    Progress, spinner, page control
    ============================================================================================ */
-.sg-progress { position: relative; width: 100%; min-width: 48px; height: 6px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
+.sg-progress { position: relative; width: 100%; min-width: 48px; height: 6px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-track-edge), var(--sg-depth-inset); overflow: hidden; }
 /* the whole track's length, slid in from the inline start as far as its share (--_p, driven by a JS spring): its round
    end leads, whole, and the track's round clip shapes the other (a scale squashed the end, and a width is layout in
    every frame). Right to left (foundation.css) it comes in from the right */
