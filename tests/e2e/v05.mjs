@@ -350,10 +350,8 @@ await go('overlays');
   ok('drawer (bottom, resizable): the grip takes it to its bounds and Up grows it, and says so', hiH > 700 && loH < 200 && upH === loH + 16 && await grip.getAttribute('aria-valuenow') === String(upH), `${hiH} / ${loH} / ${upH} (aria ${await grip.getAttribute('aria-valuenow')})`);
   /* pressed without dragging (#467, WCAG 2.5.7): the default (300), the largest, the smallest, round again */
   const steps = [];
-  /* at its largest the grip is at the top centre, under the toasts an earlier step left (one with an action stays):
-     dismiss them first */
-  for (const b of await p.locator('.sg-toast').getByRole('button', { name: '닫기' }).all()) await b.click().catch(() => {});
-  await p.locator('.sg-toast').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  /* at its largest the grip is at the top centre, where the toasts left by an earlier step sit: they move clear of it
+     (#469; toast-clear.mjs), so the presses reach it with them still there */
   for (let k = 0; k < 4; k++) { await grip.click(); await wait(100); steps.push(Math.round((await lg.boundingBox()).height)); }
   ok('drawer (bottom, resizable): a press on the grip steps through the default, the largest and the smallest, round again, and says so',
     JSON.stringify(steps) === JSON.stringify([300, hiH, loH, 300]) && await grip.getAttribute('aria-valuenow') === '300', `${steps} (aria ${await grip.getAttribute('aria-valuenow')})`);

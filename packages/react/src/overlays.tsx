@@ -774,9 +774,80 @@ const hearLeft = () => {
   if (leftHeard++ === 0 && typeof document !== 'undefined') document.addEventListener('focusout', onLeft, true);
   return () => { if (--leftHeard === 0) { document.removeEventListener('focusout', onLeft, true); lastLeft = null; } };
 };
+/* ---- the toasts keep clear of the top modal panel's handles (#469): a drawer's header and resize grip, a sheet's
+   grabber and header. The stack stays on its edge; where a toast would cover one, the whole stack moves inward until
+   it is 8 px past it, measured from the stack's own place each time (so it never chases itself). Layout boxes, not
+   drawn ones: a panel sliding in or dragged to dismiss is measured at rest, and a toast entering where it will sit.
+   While the top drawer is resized the stack holds where it is, and is placed again once the drawer is let go. */
+const KEEP_CLEAR = '.sg-drawer__header, .sg-drawer__grip, [data-sg-drag]';
+type Box = { l: number; t: number; r: number; b: number };
+/* an element's box in the viewport by layout (offsets, and the borders of the boxes they are measured from;
+   transforms left out) */
+function layoutBox(e: HTMLElement): Box {
+  let l = 0, t = 0;
+  for (let n: HTMLElement | null = e; n; ) {
+    l += n.offsetLeft; t += n.offsetTop;
+    const up = n.offsetParent as HTMLElement | null;
+    if (up) { l += up.clientLeft; t += up.clientTop; }
+    n = up;
+  }
+  return { l, t, r: l + e.offsetWidth, b: t + e.offsetHeight };
+}
+/* the top modal panel the reader sees, if any */
+function topModal(doc: Document): HTMLElement | undefined {
+  const covered = (e: Element) => !!closestDeep(e, '[inert], [aria-hidden="true"]');
+  return [...doc.querySelectorAll<HTMLElement>('[aria-modal="true"]')].reverse()
+    .find((m) => !covered(m) && m.offsetWidth > 0 && getComputedStyle(m).visibility !== 'hidden');
+}
+/* how far (px, inward) the stack moves: 0 when it covers none of the top panel's handles; null to hold it where it is
+   (the panel being resized) */
+function clearance(region: HTMLElement, edge: 'top' | 'bottom', now: number): number | null {
+  const top = topModal(region.ownerDocument);
+  if (top?.hasAttribute('data-resizing')) return null;
+  const keep = top ? [...top.querySelectorAll<HTMLElement>(KEEP_CLEAR)].filter((e) => e.offsetWidth > 0 && e.offsetHeight > 0).map(layoutBox) : [];
+  if (!keep.length) return 0;
+  /* the cards where they would be with no move (the stack is now `now` px in from its edge) */
+  const back = edge === 'top' ? -now : now;
+  const cards = [...region.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.offsetWidth > 0).map(layoutBox).map((c) => ({ ...c, t: c.t + back, b: c.b + back }));
+  if (!cards.length) return 0;
+  /* moved only where a card covers a handle, then 8 px past it; each move can bring a card onto another handle, so
+     until nothing is covered (at most once per card and handle) */
+  let shift = 0;
+  for (let i = 0; i <= cards.length * keep.length; i++) {
+    let more = 0;
+    for (const c of cards) {
+      const t = c.t + (edge === 'top' ? shift : -shift), b = c.b + (edge === 'top' ? shift : -shift);
+      for (const k of keep) {
+        if (c.r <= k.l || c.l >= k.r || b <= k.t || t >= k.b) continue;
+        more = Math.max(more, edge === 'top' ? k.b + 8 - t : b - (k.t - 8));
+      }
+    }
+    if (more <= 0) break;
+    shift += more;
+  }
+  /* never out of sight: as far as the stack can go and still be in the part of the page the reader sees (less a
+     pinch zoom or a phone's keyboard), measured as the boxes are (the layout viewport's coordinates) */
+  const vv = region.ownerDocument.defaultView?.visualViewport, vTop = vv ? vv.offsetTop : 0;
+  const vBottom = vTop + (vv ? vv.height : region.ownerDocument.defaultView?.innerHeight ?? 0);
+  const room = Math.max(0, edge === 'top' ? vBottom - 12 - Math.max(...cards.map((c) => c.b)) : Math.min(...cards.map((c) => c.t)) - (vTop + 12));
+  if (shift <= room) return shift;
+  /* no room for all of it: the least move in sight that covers nothing (just past a handle, or touching it), else as
+     far as there is room for */
+  const covers = (s: number) => cards.some((c) => keep.some((k) => {
+    const t = c.t + (edge === 'top' ? s : -s), b = c.b + (edge === 'top' ? s : -s);
+    return !(c.r <= k.l || c.l >= k.r || b <= k.t || t >= k.b);
+  }));
+  /* (and not short of the part in sight, where a pinch zoom has panned it away from the edge) */
+  const least = Math.max(0, edge === 'top' ? vTop + 12 - Math.min(...cards.map((c) => c.t)) : Math.max(...cards.map((c) => c.b)) - (vBottom - 12));
+  const tries = [0, ...cards.flatMap((c) => keep.flatMap((k) => (edge === 'top' ? [k.b + 8 - c.t, k.b - c.t] : [c.b - (k.t - 8), c.b - k.t])))]
+    .filter((s) => s >= (least <= room ? least : 0) && s <= room).sort((a, b) => a - b);
+  return tries.find((s) => !covers(s)) ?? room;
+}
+
 export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'role'> & {
   children?: ReactNode;
-  /** the edge the toasts appear at, and swipe towards to dismiss */
+  /** the edge the toasts appear at, and swipe towards to dismiss. When the stack would cover the top modal panel's
+      handles (a Drawer's header and resize grip, a Sheet's grabber and header), it moves inward just past them */
   position?: 'top' | 'bottom';
 }>(function Toaster({ children, position = 'top', className, 'aria-label': ariaLabel, onPointerEnter, onPointerLeave, onFocus, onBlur, ...rest }, ref) {
   const [items, setItems] = useState<ToastItem[]>([]);
@@ -858,6 +929,75 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
     return () => mo.disconnect();
   }, [focusIn]);
   const ctx = useMemo<ToasterCtx>(() => ({ held: hover || focusIn, giveBack, announce, leaving: leavingOne, drawn: drawn.current }), [hover, focusIn, giveBack, announce, leavingOne]);
+  /* clear of the top modal panel's handles (above): placed before paint as the toasts change, and again as the page
+     changes under them, while there are toasts */
+  const shown = items.some((t) => !t.queued);
+  const shiftNow = useRef(0);
+  const placeStack = useCallback(() => {
+    const r = region.current;
+    if (!r) return;
+    const s = clearance(r, position, shiftNow.current);
+    if (s === null) return;
+    /* whole pixels, and the same number kept as set (the next measure takes it back off) */
+    const px = Math.round(s);
+    if (px === shiftNow.current) return;
+    shiftNow.current = px;
+    r.style.setProperty('--_clear', `${px}px`);
+  }, [position]);
+  useIsoLayoutEffect(placeStack, [items, placeStack]);
+  useEffect(() => {
+    const r = region.current;
+    if (!shown || !r) { if (r && shiftNow.current) { shiftNow.current = 0; r.style.removeProperty('--_clear'); } return; }
+    const doc = r.ownerDocument, win = doc.defaultView, vv = win?.visualViewport;
+    let raf = 0;
+    const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(placeStack); };
+    /* what is watched: the toasts' own size, the top panel and its handles (their sizes, a drawer let go, its side
+       changed); the page's own content is not (a stream of messages under a toast costs nothing here) */
+    const ro = new ResizeObserver(soon);
+    let watched: HTMLElement | undefined;
+    const observeAll = () => {
+      ro.disconnect();
+      ro.observe(r);
+      for (const c of r.children) ro.observe(c, { box: 'border-box' });   /* each toast: one can grow sideways without the region changing */
+      if (!watched) return;
+      ro.observe(watched);
+      for (const e of watched.querySelectorAll<HTMLElement>(KEEP_CLEAR)) ro.observe(e);
+    };
+    /* in the panel: a drawer let go, its side changed, a handle added or taken away (the rest of its content is not
+       looked at) */
+    const handle = (n: Node) => n instanceof Element && (n.matches(KEEP_CLEAR) || !!n.querySelector(KEEP_CLEAR));
+    const inPanel = new MutationObserver((rs) => {
+      if (!rs.some((x) => x.type === 'attributes' || [...x.addedNodes, ...x.removedNodes].some(handle))) return;
+      observeAll(); soon();
+    });
+    const watch = () => {
+      const m = topModal(doc);
+      if (m === watched) return;
+      watched = m;
+      inPanel.disconnect();
+      observeAll();
+      if (m) inPanel.observe(m.parentElement ?? m, { attributes: true, childList: true, subtree: true, attributeFilter: ['data-resizing', 'data-side'] });
+    };
+    watch();
+    /* the toasts themselves, as they come and go */
+    const cards = new MutationObserver(() => { observeAll(); soon(); });
+    cards.observe(r, { childList: true });
+    /* panels coming and going (portals are the body's children), covered and uncovered (the layer stack marks the
+       body's children inert or hidden) */
+    const panels = new MutationObserver(() => { watch(); soon(); });
+    panels.observe(doc.body, { childList: true });
+    const marks = new MutationObserver(() => { watch(); soon(); });
+    const markAll = () => { marks.disconnect(); for (const c of doc.body.children) marks.observe(c, { attributes: true, attributeFilter: ['inert', 'aria-hidden'] }); };
+    markAll();
+    const rewatch = new MutationObserver(markAll);
+    rewatch.observe(doc.body, { childList: true });
+    win?.addEventListener('resize', soon);
+    vv?.addEventListener('resize', soon); vv?.addEventListener('scroll', soon);
+    return () => {
+      cancelAnimationFrame(raf); ro.disconnect(); inPanel.disconnect(); cards.disconnect(); panels.disconnect(); marks.disconnect(); rewatch.disconnect();
+      win?.removeEventListener('resize', soon); vv?.removeEventListener('resize', soon); vv?.removeEventListener('scroll', soon);
+    };
+  }, [shown, placeStack]);
   return (
     <ToastCtx.Provider value={push}>
       {children}

@@ -6285,7 +6285,7 @@
     "type": "\"top\" | \"bottom\"",
     "required": false,
     "default": "'top'",
-    "description": "The edge the toasts appear at, and swipe towards to dismiss."
+    "description": "The edge the toasts appear at, and swipe towards to dismiss. When the stack would cover the top modal panel's handles (a Drawer's header and resize grip, a Sheet's grabber and header), it moves inward just past them."
    }
   ],
   "inherits": [

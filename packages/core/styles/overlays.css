@@ -153,8 +153,8 @@
 .sg-lift { position: fixed; margin: 0; pointer-events: none; border-radius: var(--sg-radius-lg); overflow: hidden; box-shadow: var(--sg-shadow-lg); will-change: transform; }
 
 /* ---- Toast ---- */
-.sg-toaster { position: fixed; z-index: var(--sg-z-toast); left: 0; right: 0; top: max(12px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; padding: 0 12px; }
-.sg-toaster--bottom { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); flex-direction: column-reverse; }
+.sg-toaster { position: fixed; z-index: var(--sg-z-toast); left: 0; right: 0; top: calc(max(12px, env(safe-area-inset-top)) + var(--_clear, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; padding: 0 12px; }
+.sg-toaster--bottom { top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--_clear, 0px)); flex-direction: column-reverse; }
 .sg-toast {
   pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 48px; max-width: min(460px, 100%);
   padding: 8px 8px 8px 14px; --_radius: var(--sg-radius-lg); touch-action: pan-y; will-change: transform;

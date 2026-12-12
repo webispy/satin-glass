@@ -91,6 +91,7 @@ function usePageColours() {
 }
 function PageColours() { usePageColours(); return null; }
 
+const TOASTS_AT: 'top' | 'bottom' = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toasts') === 'bottom' ? 'bottom' : 'top';
 /** The display settings and the theme they make, for one document. */
 export function Themed({ children }: { children: ReactNode }) {
   const display = useDisplayState();
@@ -102,7 +103,8 @@ export function Themed({ children }: { children: ReactNode }) {
     <DisplaySettingsProvider value={display}>
       <ThemeProvider theme={theme} style={{ minHeight: '100vh' }}>
         <PageColours />
-        <Toaster>{children}</Toaster>
+        {/* `?toasts=bottom`: the toasts at the bottom edge, for the e2e suites (toast-clear.mjs) */}
+        <Toaster position={TOASTS_AT}>{children}</Toaster>
       </ThemeProvider>
     </DisplaySettingsProvider>
   );

@@ -316,7 +316,10 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     if (resizable) setGripNow({ now: p.offsetHeight, ...bounds(p) });
     /* hidden mid-drag or mid-resize (#79): the gesture is cancelled (its release would land elsewhere) and the drawer
        shown again at rest */
-    release.set(() => { voidPress(); endPress(); pop(); trap(); off(); offGrip(); }, { hide: () => { voidPress(); endPress(); off.cancel(); offGrip.cancel(); fling.clear(); pop.pause(true); }, show: () => { x = 0; raw = 0; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
+    /* closed mid-resize: the resize is cancelled before the grip's listeners go (its end takes the height back to where
+       it started and the mark of a resize away: a drawer reopened during its exit is the same panel, and the toasts
+       hold still while one is marked, #469) */
+    release.set(() => { voidPress(); endPress(); pop(); trap(); off(); offGrip.cancel(); offGrip(); }, { hide: () => { voidPress(); endPress(); off.cancel(); offGrip.cancel(); fling.clear(); pop.pause(true); }, show: () => { x = 0; raw = 0; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
     /* the smooth spring's pace with the gentle one's damping: quick, and it does not swing past its edge (a panel
        docked to an edge that overshoots opens a gap there); re-opened mid-exit, from where it is (#106) */
     const m = motionFor(p);
