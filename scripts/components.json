@@ -3501,7 +3501,10 @@
     "selection.css"
    ],
    "pages": [
-    "*"
+    "display",
+    "evaluation",
+    "overlays",
+    "workspace"
    ],
    "suites": [
     "axe.mjs",
@@ -3510,7 +3513,6 @@
     "edge.mjs",
     "interact.mjs",
     "matrix.mjs",
-    "messagelist.mjs",
     "reduce-motion.mjs",
     "release-velocity.mjs",
     "ring-contrast.mjs",

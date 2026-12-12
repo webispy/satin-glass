@@ -46,9 +46,17 @@ html, body { margin: 0; height: 100%; }
   .site-head__brand b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .site-head__menu { display: inline-flex; flex: none; margin-inline-start: 4px; }
   .site-head__nav, .site-head__end .sg-segmented { display: none; }
+  /* the introduction: no menu (it has no pages to list), the links to the other documents and GitHub (its own is the
+     brand) */
+  .site-head--home .site-head__nav { display: flex; gap: 18px; margin-inline-start: 12px; }
+  .site-head--home .site-head__nav a[aria-current] { display: none; }
   .site-head__end { margin-inline-start: auto; }
   .site-head__contents { flex: 1 1 auto; margin-inline: 4px 0; padding-inline-start: 8px; }
   .site-head__contents .docs__contents-btn { width: 100%; height: 40px; }
+}
+/* the smallest phones: the introduction's header leaves GitHub to its footer, so the settings keep their room */
+@media (max-width: 359px) {
+  .site-head--home .site-head__nav a[href^="https://github.com"] { display: none; }
 }
 body { background: var(--sg-bg); }
 #root { min-height: 100%; }
