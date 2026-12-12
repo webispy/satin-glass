@@ -8557,7 +8557,7 @@
    ]
   },
   "TimePicker": {
-   "src": "wheel.tsx:549-643",
+   "src": "wheel.tsx:571-665",
    "category": "selection",
    "uses": [
     "Button",
@@ -8768,7 +8768,7 @@
    ]
   },
   "TimeWheel": {
-   "src": "wheel.tsx:466-504",
+   "src": "wheel.tsx:488-526",
    "category": "selection",
    "uses": [
     "Wheel",
@@ -9320,7 +9320,7 @@
    ]
   },
   "Wheel": {
-   "src": "wheel.tsx:146-406",
+   "src": "wheel.tsx:146-428",
    "category": "selection",
    "uses": [
     "useControllable"
@@ -9389,7 +9389,7 @@
    ]
   },
   "WheelGroup": {
-   "src": "wheel.tsx:408-422",
+   "src": "wheel.tsx:430-444",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -16923,28 +16923,28 @@
    },
    {
     "name": "Wheel",
-    "lines": "146-406",
+    "lines": "146-428",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "WheelGroup",
-    "lines": "408-422",
+    "lines": "430-444",
     "owners": [
      "WheelGroup"
     ]
    },
    {
     "name": "pad",
-    "lines": "424-425",
+    "lines": "446-447",
     "owners": [
      "TimeWheel"
     ]
    },
    {
     "name": "parse",
-    "lines": "426-429",
+    "lines": "448-451",
     "owners": [
      "TimePicker",
      "TimeWheel"
@@ -16952,7 +16952,7 @@
    },
    {
     "name": "timeLocale",
-    "lines": "430-444",
+    "lines": "452-466",
     "owners": [
      "TimePicker",
      "TimeWheel"
@@ -16960,21 +16960,21 @@
    },
    {
     "name": "TimeWheel",
-    "lines": "466-504",
+    "lines": "488-526",
     "owners": [
      "TimeWheel"
     ]
    },
    {
     "name": "ClockIcon",
-    "lines": "545-547",
+    "lines": "567-569",
     "owners": [
      "TimePicker"
     ]
    },
    {
     "name": "TimePicker",
-    "lines": "549-643",
+    "lines": "571-665",
     "owners": [
      "TimePicker"
     ]

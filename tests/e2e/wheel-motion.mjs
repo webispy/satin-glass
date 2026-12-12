@@ -8,7 +8,7 @@
 //   · calm and reduced motion: no squeeze (reduced motion also lands on the row at once)
 //   · the row in the lens is magnified, the others recede; the columns of a group share one lens
 //   · a click or a key lets the lens go as soon as its row arrives, not after its spring's tail; a two-row column
-//     (AM/PM) squeezes too
+//     (AM/PM) squeezes too, also when its wheel event and the scroll it caused reach the page out of step
 //   · a disabled wheel (an alarm that is off) does not turn and leaves the tab order
 // usage: node tests/e2e/wheel-motion.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: selection   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
@@ -152,11 +152,49 @@ r = record(MIN, 1100); await p.mouse.click(two.x + two.width / 2, two.y + two.he
 
 /* ---------------------------------------------------------------- a two-row column (AM/PM) */
 const PER = 0;
+/* the gesture of one notch toward `dir`: that edge comes in, then pops out past its size, and is home */
+const gesture = (fr, dir) => { const [lo, hi] = span(fr, dir > 0 ? 3 : 2); return (dir > 0 ? lo < -3 && hi > 0.3 : hi > 3 && lo < -0.3) && rest(fr); };
 await hover(PER);
 const perTop = await cols.nth(PER).evaluate((sc) => sc.scrollTop);
 r = record(PER, 900); await p.mouse.wheel(0, perTop > 0 ? -36 : 36); fr = await r;
-ok('AM/PM: one notch reaches the end and still squeezes and pops (it is a turn, not a push on the end)', fr.some((x) => x[4]) && rest(fr), `${fr.filter((x) => x[4]).length} frames`);
+const perEnd = await cols.nth(PER).evaluate((sc) => [sc.scrollTop, sc.scrollHeight - sc.clientHeight]);
+ok('AM/PM: one notch reaches the end and still squeezes and pops (it is a turn, not a push on the end)', gesture(fr, perTop > 0 ? -1 : 1) && Math.abs(perEnd[0] - (perTop > 0 ? 0 : perEnd[1])) < 0.5,
+  `top ${span(fr, 2).map((x) => x.toFixed(1))}, bottom ${span(fr, 3).map((x) => x.toFixed(1))}, at ${perEnd[0]}`);
 await settle();
+/* the same notch with its wheel event heard after its scroll: Firefox scrolls a passive wheel on the compositor, and a
+   busy main thread (a runner without a GPU) hears the scroll first. The column already sits at its end when the event
+   comes; it is still this turn, not a push on the end (it was taken for one: no squeeze, no pop) */
+{
+  const at = () => cols.nth(PER).evaluate((sc) => sc.scrollTop);
+  /* the column's far end written by the wheel itself first (a click on that row), then left by a real notch: a write
+     from long ago at the place the hand scrolls back to is not the wheel's own scroll */
+  const far = (await at()) > 0 ? 0 : 1, endTop = await cols.nth(PER).evaluate((sc) => sc.scrollHeight - sc.clientHeight);
+  await cols.nth(PER).locator('.sg-wheel__item').nth(far).click(); await settle();
+  const written = await at();
+  await hover(PER); await p.mouse.wheel(0, far ? -36 : 36); await settle(); await p.waitForTimeout(300);
+  const back = await at(), dirA = back > 0 ? -1 : 1;
+  ok('AM/PM: set up, the wheel wrote the far end, and a notch left it', Math.abs(written - far * endTop) < 0.5 && Math.abs(back - (1 - far) * endTop) < 0.5, `wrote ${written}, left to ${back}`);
+  r = record(PER, 900);
+  await cols.nth(PER).evaluate((sc) => new Promise((res) => {
+    const to = sc.scrollTop > 0 ? 0 : sc.scrollHeight - sc.clientHeight;
+    sc.addEventListener('scroll', () => requestAnimationFrame(() => { sc.dispatchEvent(new WheelEvent('wheel', { deltaY: to > 0 ? 36 : -36, bubbles: true })); res(); }), { once: true });
+    sc.scrollTop = to;
+  }));
+  fr = await r;
+  ok('AM/PM: a notch whose wheel event comes after its scroll still squeezes and pops', gesture(fr, dirA) && Math.abs((await at()) - far * endTop) < 0.5, `top ${span(fr, 2).map((x) => x.toFixed(1))}, bottom ${span(fr, 3).map((x) => x.toFixed(1))}`);
+  await settle();
+  /* and late the other way: the event first, its scroll 250 ms on, after the wheel has settled (140 ms) */
+  const from = await at(), dirB = from > 0 ? -1 : 1;
+  r = record(PER, 1100);
+  await cols.nth(PER).evaluate((sc) => new Promise((res) => {
+    const to = sc.scrollTop > 0 ? 0 : sc.scrollHeight - sc.clientHeight;
+    sc.dispatchEvent(new WheelEvent('wheel', { deltaY: to > 0 ? 36 : -36, bubbles: true }));
+    setTimeout(() => { sc.scrollTop = to; res(); }, 250);
+  }));
+  fr = await r;
+  ok('AM/PM: a notch whose scroll comes 250 ms after its wheel event still squeezes and pops', gesture(fr, dirB) && (await at()) !== from, `top ${span(fr, 2).map((x) => x.toFixed(1))}, bottom ${span(fr, 3).map((x) => x.toFixed(1))}`);
+  await settle();
+}
 
 /* ---------------------------------------------------------------- an alarm that is off */
 const sw = p.locator('[data-demo="alarm"]').getByRole('switch', { name: '알람 켜기' });

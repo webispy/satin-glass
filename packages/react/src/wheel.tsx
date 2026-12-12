@@ -153,7 +153,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   const disabled = Boolean(ownDisabled || group?.disabled);
   const isOff = useRef(disabled); isOff.current = disabled;
   const [live, setLive] = useState(idx);
-  const s = useRef({ timer: 0, raf: 0, dragging: false, user: false, mounted: false, typed: '', typedAt: 0, target: -1, dragged: 0, waits: 0, anim: null as (() => void) | null, hand: false, touching: false, lastAt: -1, prevTop: 0, wrote: NaN, yields: false,
+  const s = useRef({ timer: 0, raf: 0, dragging: false, user: false, mounted: false, typed: '', typedAt: 0, target: -1, dragged: 0, waits: 0, anim: null as (() => void) | null, hand: false, touching: false, lastAt: -1, prevTop: 0, wrote: NaN, yields: false, looseAt: -1, looseDir: 0, wheelAt: -1, wheelDir: 0, wroteAt: -1, scrollH: 0,
     h: 0, fade: 0.3, fadeAt: -1e9, lens: null as HTMLElement | null }).current;
   const opts = useRef(options); opts.current = options;
   /* what the spinbutton reads as its value: the whole number each row shows (10 o'clock is 10, 1월 is 1, 2026년 is
@@ -223,8 +223,9 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   const go = (i: number, smooth: boolean, yields = false) => {
     const el = sc.current; if (!el) return;
     s.target = i; stop(); s.yields = yields;
+    if (!yields) s.wheelAt = -1;   /* a key's, a click's or a new value's: a late scroll is no longer the last wheel's */
     const top = i * rowH();
-    if (!smooth || prefersReducedMotion(el)) { el.scrollTop = top; paint(); if (smooth) land(i); return; }
+    if (!smooth || prefersReducedMotion(el)) { el.scrollTop = top; s.wrote = top; s.wroteAt = performance.now(); paint(); if (smooth) land(i); return; }
     const sp = new Spring(el.scrollTop, 'snappy', el); sp.target = top; s.wrote = el.scrollTop;
     let arrived = false;
     s.anim = loop((dt) => {
@@ -234,7 +235,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
       if (!arrived && Math.abs(sp.value - top) < rowH() * 0.2) { arrived = true; if (s.hand) { const lens = lensOf(); if (lens) letGo(lens); } }
       /* landed once it is in place to the eye (the spring's sub-pixel tail would hold the value and the lens back) */
       if (Math.abs(sp.value - top) > 0.5 || Math.abs(sp.velocity) > 12) return;
-      el.scrollTop = top; paint(); s.anim = null; land(i);
+      el.scrollTop = top; s.wrote = top; s.wroteAt = performance.now(); paint(); s.anim = null; land(i);
       return false;
     });
   };
@@ -257,6 +258,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
 
   useIsoLayoutEffect(() => {
     const el = sc.current; if (!el) return;
+    s.scrollH = el.scrollHeight;
     const onScroll = () => {
       setLive(clamp(Math.round(el.scrollTop / rowH())));
       /* a settling spring, and a scroll that is not its own: the browser is still playing what the hand did (on a slow
@@ -267,6 +269,20 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
       /* the hand's direction (not the settling spring's, which may pull back the other way): from where the spring last
          put it, when the browser takes over from the spring */
       const d = el.scrollTop - (theirs ? s.wrote : s.prevTop); s.prevTop = el.scrollTop;
+      /* one of ours: the scroll of a write made just now (a write left from long ago is not: the hand may scroll back
+         to the same place) */
+      const mine = Math.abs(el.scrollTop - s.wrote) <= 1 && performance.now() - s.wroteAt < 200;
+      /* seen away from it, a write is spent: coming back there is the hand's */
+      if (!s.anim && !mine) s.wrote = NaN;
+      /* the browser clamping after the content changed (fewer rows), which no hand did */
+      const clamped = el.scrollHeight !== s.scrollH; s.scrollH = el.scrollHeight;
+      const free = !s.hand && !s.dragging && !s.anim && !mine && !clamped && Math.abs(d) > 0.3;
+      /* the other order, late: a wheel event heard, the wheel settled 140 ms on with nothing scrolled, and its scroll
+         comes now (a busy main thread can take longer than that). It is still that turn, once */
+      if (free && Math.sign(d) === s.wheelDir && performance.now() - s.wheelAt < 500) { s.hand = true; s.user = true; s.wheelAt = -1; }
+      /* a scroll nobody has claimed: the wheel event that caused it may come after it (Firefox scrolls a passive wheel
+         on the compositor, and a busy main thread hears the scroll first) */
+      else if (free) { s.looseAt = performance.now(); s.looseDir = Math.sign(d); }
       if (theirs) { stop(); s.hand = true; }
       if (s.hand && Math.abs(d) > 0.3) { const lens = lensOf(); if (lens) turning(lens, s.anim ? 0 : Math.sign(d)); }
       if (s.anim) return;   /* our own spring: it paints and lands by itself */
@@ -285,13 +301,19 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
       /* at the end and not just moved there (a browser may apply the scroll before this event: one notch on a
          two-row column already sits at its end) */
       const atEnd = (dir < 0 && el.scrollTop <= 0.5) || (dir > 0 && el.scrollTop >= el.scrollHeight - el.clientHeight - 0.5);
-      if (atEnd && Math.abs(el.scrollTop - s.prevTop) < 0.5) {
+      /* this wheel's own scroll, heard first (above): it is a turn that has already reached the end, so the lens is
+         told which way now, as no scroll will follow */
+      const heard = !s.hand && s.looseDir === dir && performance.now() - s.looseAt < 250;
+      s.looseAt = -1;
+      if (atEnd && !heard && Math.abs(el.scrollTop - s.prevTop) < 0.5) {
         if (s.hand && !s.dragging && !s.anim) settle();
         return;
       }
       user();
+      /* its scroll already heard: nothing late to wait for */
+      if (heard) { s.wheelAt = -1; const lens = lensOf(); if (lens) turning(lens, dir); } else { s.wheelAt = performance.now(); s.wheelDir = dir; }
     };
-    const touchStart = () => { s.touching = true; user(); };
+    const touchStart = () => { s.touching = true; s.wheelAt = -1; user(); };
     const touchEnd = () => { s.touching = false; later(); };
     el.addEventListener('scroll', onScroll, { passive: true });
     el.addEventListener('scrollend', onEnd);
@@ -304,7 +326,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     const off = drag(el, {
       axis: 'y', threshold: 3,
       start: (i) => i.event.pointerType === 'mouse' && !isOff.current ? (top0 = el.scrollTop, undefined) : false,
-      move: (i) => { if (!s.dragging) { s.dragging = true; s.user = true; s.hand = true; stop(); } el.scrollTop = top0 - i.dy; },
+      move: (i) => { if (!s.dragging) { s.dragging = true; s.user = true; s.hand = true; s.wheelAt = -1; stop(); } el.scrollTop = top0 - i.dy; },
       end: (i) => {
         if (!s.dragging) return;
         s.dragging = false;
@@ -335,7 +357,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
       const h = measure(); if (h === s.h) return; s.h = h;
       /* a spring on its way to a row heads for that row at the new height (its target was at the old one) */
       if (s.anim && s.target >= 0) { go(s.target, true, s.yields); return; }
-      if (!s.user && !s.dragging) { el.scrollTop = at.current * h; paint(); }
+      if (!s.user && !s.dragging) { el.scrollTop = at.current * h; s.wrote = el.scrollTop; s.wroteAt = performance.now(); paint(); }
     });
     ro.observe(el);
     return () => ro.disconnect();
