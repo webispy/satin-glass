@@ -1,5 +1,5 @@
 import { messagesFor, wordsScope, type Messages, type MessagesOverride } from './words';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
 import { createContext } from './context';
 
 /* the locale some provider above set, if any: only a set one becomes `lang` (else the page's own lang stands).
@@ -68,7 +68,10 @@ export const resisted = (v: number, d: number): number => v / Math.sqrt(Math.max
     initialiser or an updater.
     @param value the controlled value; undefined leaves the hook to keep the value itself
     @param defaultValue the starting value while uncontrolled
-    @param onChange called with the new value whenever the setter is called, controlled or not
+    @param onChange called with the new value whenever the setter is called, controlled or not. The one given takes
+    effect when its render commits, before the commit sets up layout effects and attaches refs, so a render React
+    throws away (a suspended transition) does not replace it. Call the setter from events and effects, not during
+    render
     @returns the current value, and a function that sets it: it keeps the new value when uncontrolled, and calls
     `onChange` either way */
 export function useControllable<T>(value: T | undefined, defaultValue: T, onChange?: (v: T) => void): [T, (v: T) => void] {
@@ -81,11 +84,14 @@ export function useResettable<T>(value: T | undefined, defaultValue: T, onChange
   const [inner, setInner] = useState(defaultValue);
   const controlled = value !== undefined;
   const current = controlled ? (value as T) : inner;
+  /* the committed onChange and default: a render that never commits (a suspended transition) neither replaces the
+     callback that the shown component calls (#488) nor reaches a reset. Written in an insertion effect, which runs
+     in the commit before layout effects are set up and refs attached, so a setter called from those in the same
+     commit (a child's layout effect moving the focus, a blur) already calls the new callback; one called earlier in
+     the commit (a child's layout cleanup or ref detachment) still calls the one before. On the server none runs */
   const cb = useRef(onChange);
-  cb.current = onChange;
-  /* the committed default: a render that never commits (a suspended transition) does not reach a reset */
   const def = useRef(defaultValue);
-  useIsoLayoutEffect(() => { def.current = defaultValue; });
+  useInsertionEffect(() => { cb.current = onChange; def.current = defaultValue; });
   const set = useCallback((v: T) => {
     if (!controlled) setInner(v);
     cb.current?.(v);

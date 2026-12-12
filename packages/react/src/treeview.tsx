@@ -295,13 +295,9 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
   const base = useStableId('sg-tree');
   const mode = selectable === 'single' || selectable === 'multiple' ? selectable : undefined;
 
-  /* the app's callbacks as committed: a render React throws away does not swap them (the refs are written after
-     commit, below) */
-  const expCb = useRef(onExpandedChange), selCb = useRef(onSelectedChange);
-  const onExp = useRef((ids: string[]) => expCb.current?.(ids)).current;
-  const onSel = useRef((ids: string[]) => selCb.current?.(ids)).current;
-  const [exp, setExp] = useControllable<string[]>(expanded, defaultExpanded, onExp);
-  const [rawSel, setSel] = useControllable<string[]>(selected, defaultSelected, onSel);
+  /* useControllable calls the app's callbacks as committed: a render React throws away does not swap them (#488) */
+  const [exp, setExp] = useControllable<string[]>(expanded, defaultExpanded, onExpandedChange);
+  const [rawSel, setSel] = useControllable<string[]>(selected, defaultSelected, onSelectedChange);
   const openSet = useMemo(() => new Set(exp), [exp]);
   /* single keeps the first id, and a repeated id counts once; without selectable nothing is selected */
   const sel = useMemo(() => {
@@ -354,7 +350,6 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
   useIsoLayoutEffect(() => {
     live.current = { rows, posOf, byDom, index, exp, sel, selSet, openSet, mode };
     activateRef.current = onItemActivate; loadRef.current = onLoadChildren;
-    expCb.current = onExpandedChange; selCb.current = onSelectedChange;
     committed.current = { salt, rows: tokens };
     voice.current = voiceNow;
     /* the selection as committed is not the one the anchor's gesture left (the app changed it, even to come back to

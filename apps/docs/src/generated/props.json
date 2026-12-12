@@ -26,7 +26,7 @@
       "type": "(v: T) => void",
       "required": false,
       "default": null,
-      "description": "Called with the new value whenever the setter is called, controlled or not."
+      "description": "Called with the new value whenever the setter is called, controlled or not. The one given takes effect when its render commits, before the commit sets up layout effects and attaches refs, so a render React throws away (a suspended transition) does not replace it. Call the setter from events and effects, not during render."
      }
     ],
     "returns": {

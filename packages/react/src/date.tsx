@@ -8,7 +8,7 @@
    RangeCalendar and DateRangePicker (0.4) choose a start and an end on the same grid: the days between are joined
    by one band whose head rides a spring: it follows the pointer while the end is chosen and runs a touch past the
    end when it is picked, which the end day then takes (stretch, then stick). */
-import { forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, useCallback, useContext, useEffect, useInsertionEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { createContext } from './context';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, type Placement, timing, deepActive, eventWithin, isFocused, shadowRootsOf } from '@satin-glass/core';
 import { chain, cx, LangCtx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
@@ -89,8 +89,9 @@ const dayOf = (k: number | null) => (k === null ? null : fromKey(k));
    zone. A value the app passes is the app's: it is read in the zone in force (pass local dates, see the README). */
 function useDayValue(value: Date | null | undefined, defaultValue: Date | null, onChange?: (d: Date | null) => void): [Date | null, (d: Date | null) => void, () => void] {
   const [k, setK, reset] = useResettable<number | null>(value === undefined ? undefined : keyOf(value), keyOf(defaultValue));
+  /* the committed onChange, as useResettable keeps its own (#488) */
   const cb = useRef(onChange);
-  cb.current = onChange;
+  useInsertionEffect(() => { cb.current = onChange; });
   return [value === undefined ? dayOf(k) : value, useCallback((d: Date | null) => { setK(keyOf(d)); cb.current?.(d); }, [setK]), reset];
 }
 /* an element the page shows: checkVisibility (with visibility: hidden counted) where there is one; else a box laid
@@ -967,7 +968,7 @@ function useRangeValue(value: DateRange | null | undefined, defaultValue: DateRa
   const keys = (r: DateRange | null | undefined): RangeKeys | undefined => (r === undefined ? undefined : r && { s: ymd(r.start), e: ymd(r.end) });
   const [k, setK, reset] = useResettable<RangeKeys>(keys(value), keys(defaultValue) ?? null);
   const cb = useRef(onChange);
-  cb.current = onChange;
+  useInsertionEffect(() => { cb.current = onChange; });
   return [value === undefined ? k && { start: fromKey(k.s), end: fromKey(k.e) } : value,
     useCallback((r: DateRange | null) => { setK(keys(r) ?? null); cb.current?.(r); }, [setK]), reset];
 }
