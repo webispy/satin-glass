@@ -2419,14 +2419,16 @@
    ],
    "pages": [
     "conversation",
-    "conversation-example"
+    "conversation-example",
+    "workspace"
    ],
    "suites": [
     "attachment.mjs",
     "composer-dock.mjs",
     "composer-motion.mjs",
     "composer.mjs",
-    "messagelist.mjs"
+    "messagelist.mjs",
+    "workspace.mjs"
    ]
   },
   "ContextMenu": {
@@ -5830,7 +5832,8 @@
     "settings.mjs",
     "shadow-root.mjs",
     "site.mjs",
-    "v05.mjs"
+    "v05.mjs",
+    "workspace.mjs"
    ]
   },
   "Progress": {

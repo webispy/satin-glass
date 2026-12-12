@@ -280,3 +280,62 @@ export function photoSrc(scene = 0) {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 export const sceneTint = (scene: number) => ['#6f7be0', '#e07a55', '#3fb39a', '#5b3f8f', '#86aee0', '#e0a53a'][scene % 6];
+
+/** Full screen for an example, as an app's screen: the element fills the visible part of the window. Its box follows
+    the visual viewport, so a phone's keyboard pushes its bottom up instead of covering it (iOS lays the keyboard over
+    the page without resizing it) and a pinch zoom keeps it in view; the element gets `data-keyboard` while a keyboard
+    is up, as the home indicator's inset is not kept above one. The page behind is inert and does not
+    scroll, and gets its scroll position back afterwards. The element's stylesheet places it from the CSS variables
+    `--{prefix}-vh`, `-vw`, `-vt` and `-vl` (the visual viewport's height, width, top and left) while in full screen. */
+export function useFullScreen(ref: RefObject<HTMLElement | null>, prefix: string): [boolean, () => void] {
+  const [full, setFull] = useState(false);
+  /* where the page was, read on the press: once the element leaves the page's flow, the page can be too short to stay
+     scrolled there */
+  const backTo = useRef(0);
+  const toggleFull = () => { if (!full) backTo.current = window.scrollY; setFull(!full); };
+  useEffect(() => {
+    const el = ref.current, vv = window.visualViewport, html = document.documentElement;
+    if (!full || !el) return;
+    const fit = () => {
+      if (!vv) return;
+      el.style.setProperty(`--${prefix}-vh`, `${vv.height}px`);
+      el.style.setProperty(`--${prefix}-vw`, `${vv.width}px`);
+      el.style.setProperty(`--${prefix}-vt`, `${vv.offsetTop}px`);
+      el.style.setProperty(`--${prefix}-vl`, `${vv.offsetLeft}px`);
+      /* zoomed in, the visual viewport is the window over the scale; a keyboard is what takes more than that */
+      el.toggleAttribute('data-keyboard', window.innerHeight - vv.height * vv.scale > 80);
+    };
+    fit();
+    vv?.addEventListener('resize', fit);
+    vv?.addEventListener('scroll', fit);
+    const was = html.style.overflow, y = backTo.current;
+    html.style.overflow = 'hidden';
+    /* everything around the element, up to the body, out of reach of Tab and screen readers; the status regions
+       keep speaking, and overlays (portals) open above it. The mark goes on the children of what is around (on the
+       thing itself only when it has none), so it never meets an inert its owner sets and clears, such as the docs'
+       navigation drawer's as the window crosses its breakpoint */
+    const made: HTMLElement[] = [];
+    const skip = '.sg-portal, [aria-live], [role="status"], [role="alert"], script, style, template';
+    for (let n: HTMLElement | null = el; n && n !== document.body; n = n.parentElement) {
+      for (const sib of Array.from(n.parentElement?.children ?? []) as HTMLElement[]) {
+        if (sib === n || sib.matches(skip)) continue;
+        const kids = Array.from(sib.children) as HTMLElement[];
+        for (const x of kids.length ? kids : [sib]) {
+          if (x.inert || x.matches(skip)) continue;
+          x.inert = true;
+          made.push(x);
+        }
+      }
+    }
+    return () => {
+      vv?.removeEventListener('resize', fit);
+      vv?.removeEventListener('scroll', fit);
+      for (const sib of made) sib.inert = false;
+      html.style.overflow = was;
+      window.scrollTo(window.scrollX, y);
+      for (const k of [`--${prefix}-vh`, `--${prefix}-vw`, `--${prefix}-vt`, `--${prefix}-vl`]) el.style.removeProperty(k);
+      el.removeAttribute('data-keyboard');
+    };
+  }, [full, prefix]);
+  return [full, toggleFull];
+}

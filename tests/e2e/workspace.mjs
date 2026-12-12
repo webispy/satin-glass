@@ -3,11 +3,13 @@
 // below it, crossing both ways with the focus carried along; each conversation with its own messages, and an
 // inspector with nothing to show in one without a run; the inspector's tab kept as it moves into its sheet; the run's
 // last step asks in the conversation, the status bar says so, and the answer becomes the reader's message with the
-// focus on the composer (said in a toast too when it arrives under the drawer); a draft per conversation; at phone
-// width, in both languages, nothing scrolls sideways and no status text is cut off.
+// focus on the composer (said in a toast too when it arrives under the drawer); a draft per conversation; the composer
+// floating over the list's bottom (ComposerDock) when chosen; full screen on a phone: the window filled, the page
+// behind inert and still, and back where it was afterwards; at phone width, in both languages, nothing scrolls
+// sideways and no status text is cut off.
 // usage: node tests/e2e/workspace.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
 // covers: data, controls, overlays, feedback, navigation
-// components: Sidebar, SidebarItem, SplitView, StatusBar, StatusItem, Drawer, MessageList, TaskList, TaskItem, Tabs, Composer   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: Sidebar, SidebarItem, SplitView, StatusBar, StatusItem, Drawer, MessageList, TaskList, TaskItem, Tabs, Composer, ComposerDock   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
 const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
@@ -71,6 +73,13 @@ const width = async (p, w) => { await p.locator(WS).evaluate((el, w) => { el.sty
   await width(p, 1000);
   const fromOpener = await p.evaluate(() => ({ current: document.activeElement?.getAttribute('aria-current'), inSidebar: !!document.activeElement?.closest('.ws__sidebar') }));
   ok('widening with the drawer’s button focused moves the focus to the chosen row', fromOpener.inSidebar && fromOpener.current === 'page', JSON.stringify(fromOpener));
+  /* from the drawer's Close button (in its header, outside its list): to the chosen row */
+  await width(p, 800);
+  await p.locator(WS).getByRole('button', { name: '대화 목록' }).click();
+  await p.getByRole('dialog', { name: '대화 목록' }).getByRole('button', { name: '닫기' }).focus();
+  await width(p, 1000);
+  const fromClose = await p.evaluate(() => ({ current: document.activeElement?.getAttribute('aria-current'), inSidebar: !!document.activeElement?.closest('.ws__sidebar') }));
+  ok('widening with the drawer’s Close button focused moves the focus to the chosen row', fromClose.inSidebar && fromClose.current === 'page', JSON.stringify(fromClose));
   await p.context().close();
 }
 
@@ -156,6 +165,44 @@ const width = async (p, w) => { await p.locator(WS).evaluate((el, w) => { el.sty
   const snap = () => p.locator(WS).evaluate((el) => [el.querySelectorAll('.sg-message').length, el.querySelector('.sg-statusbar').textContent, [...el.querySelectorAll('.sg-tasklist__item')].map((i) => i.dataset.status).join()].join('|'));
   const s1 = await snap(); await p.waitForTimeout(4500);
   ok('after the answer, the run stays still', (await snap()) === s1, s1);
+  await p.context().close();
+}
+
+/* ---- the composer floating over the list's bottom, and back under it */
+{
+  const p = await open();
+  const place = () => p.locator(WS).evaluate((el) => {
+    const c = el.querySelector('.sg-composer').getBoundingClientRect(), l = el.querySelector('.ws__list').getBoundingClientRect();
+    return { dock: !!el.querySelector('.ws__dock'), under: Math.round(l.bottom - c.top), inside: c.top > l.top && c.bottom <= l.bottom + 1 };
+  });
+  await p.locator('.ws-layout').getByRole('radio', { name: '떠 있음' }).click(); await p.waitForTimeout(400);
+  const float = await place();
+  await p.locator('.ws-layout').getByRole('radio', { name: '목록 아래' }).click(); await p.waitForTimeout(400);
+  const flow = await place();
+  ok('floating: the composer over the list\'s bottom (the list runs on under it); under the list: below it', float.dock && float.under > 0 && float.inside && !flow.dock && flow.under <= 0, JSON.stringify({ float, flow }));
+  await p.context().close();
+}
+
+/* ---- full screen on a phone: the window filled, the page behind inert and still, and back where it was */
+{
+  const p = await open('lang=ko', { width: 390, height: 844 });
+  await p.locator(WS).scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+  const y0 = await p.evaluate(() => scrollY);
+  const btn = p.locator(WS).getByRole('button', { name: '전체 화면' });
+  await btn.click(); await p.waitForTimeout(500);
+  const on = await p.evaluate(() => {
+    const el = document.querySelector('[data-demo="workspace"]'), r = el.getBoundingClientRect();
+    return { box: [r.left, r.top, r.width, r.height].map(Math.round), pressed: el.querySelector('[data-full-button]').getAttribute('aria-pressed'), headInert: !!document.querySelector('.site-head__brand')?.closest('[inert]'), overflow: document.documentElement.style.overflow };
+  });
+  ok('full screen at 390 px: the workspace fills the window, the button pressed, the page behind inert and not scrolling', on.box.join() === '0,0,390,844' && on.pressed === 'true' && on.headInert && on.overflow === 'hidden', JSON.stringify(on));
+  /* Tab goes round the workspace, never to the page behind (past its last control, out to the browser's own, as at a
+     page's end: the body) */
+  const stops = [];
+  for (let i = 0; i < 25; i++) { await p.keyboard.press('Tab'); stops.push(await p.evaluate(() => { const a = document.activeElement; return a?.closest('[data-demo="workspace"]') || a?.closest('.sg-portal') ? 'in' : `${a?.tagName}.${a?.className}`; })); }
+  ok('full screen: Tab stays in the workspace (or leaves for the browser), never on the page behind', stops.every((x) => x === 'in' || x === 'BODY.') && stops.includes('in'), [...new Set(stops)].join(' '));
+  await btn.click(); await p.waitForTimeout(500);
+  const off = await p.evaluate(() => ({ full: document.querySelector('[data-demo="workspace"]').hasAttribute('data-full'), y: Math.round(scrollY), headInert: !!document.querySelector('.site-head__brand')?.closest('[inert]') }));
+  ok('leaving full screen: back in the page where it was, nothing left inert', !off.full && Math.abs(off.y - y0) <= 1 && !off.headInert, JSON.stringify({ y0, ...off }));
   await p.context().close();
 }
 

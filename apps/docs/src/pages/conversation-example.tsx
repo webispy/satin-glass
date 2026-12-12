@@ -12,7 +12,7 @@ import {
   MessageList, Meter, Popover, Prose, SegmentedControl, Sheet, Slider, StreamingCaret, StreamStatus, Text, Thinking, useToast, type StreamState,
 } from '@satin-glass/react';
 import { Cpu, Gauge, Link2, Maximize2, Minimize2, RotateCcw, SlidersHorizontal, SquarePen, Sprout } from 'lucide-react';
-import { Page } from '../shared';
+import { Page, useFullScreen } from '../shared';
 import { L, useLang, useLocale, useT, type Lang, type Pair } from '../i18n';
 
 /* ---------------------------------------------------------------- the made-up assistant */
@@ -285,56 +285,8 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
      keyboard pushes the composer up instead of covering it (iOS lays the keyboard over the page without resizing it)
      and a pinch zoom keeps it in view; above the keyboard, the home indicator's inset is not kept. The page behind is
      inert and does not scroll, and gets its scroll position back afterwards. The usage panel goes behind its button */
-  const [full, setFull] = useState(false);
   const chat = useRef<HTMLDivElement>(null);
-  /* where the page was, read on the press: once the conversation leaves the page's flow, the page can be too short to
-     stay scrolled there */
-  const backTo = useRef(0);
-  const toggleFull = () => { if (!full) backTo.current = window.scrollY; setFull(!full); };
-  useEffect(() => {
-    const el = chat.current, vv = window.visualViewport, html = document.documentElement;
-    if (!full || !el) return;
-    const fit = () => {
-      if (!vv) return;
-      el.style.setProperty('--cx-vh', `${vv.height}px`);
-      el.style.setProperty('--cx-vw', `${vv.width}px`);
-      el.style.setProperty('--cx-vt', `${vv.offsetTop}px`);
-      el.style.setProperty('--cx-vl', `${vv.offsetLeft}px`);
-      /* zoomed in, the visual viewport is the window over the scale; a keyboard is what takes more than that */
-      el.toggleAttribute('data-keyboard', window.innerHeight - vv.height * vv.scale > 80);
-    };
-    fit();
-    vv?.addEventListener('resize', fit);
-    vv?.addEventListener('scroll', fit);
-    const was = html.style.overflow, y = backTo.current;
-    html.style.overflow = 'hidden';
-    /* everything around the conversation, up to the body, out of reach of Tab and screen readers; the status regions
-       keep speaking, and overlays (portals) open above it. The mark goes on the children of what is around (on the
-       thing itself only when it has none), so it never meets an inert its owner sets and clears, such as the docs'
-       navigation drawer's as the window crosses its breakpoint */
-    const made: HTMLElement[] = [];
-    const skip = '.sg-portal, [aria-live], [role="status"], [role="alert"], script, style, template';
-    for (let n: HTMLElement | null = el; n && n !== document.body; n = n.parentElement) {
-      for (const sib of Array.from(n.parentElement?.children ?? []) as HTMLElement[]) {
-        if (sib === n || sib.matches(skip)) continue;
-        const kids = Array.from(sib.children) as HTMLElement[];
-        for (const x of kids.length ? kids : [sib]) {
-          if (x.inert || x.matches(skip)) continue;
-          x.inert = true;
-          made.push(x);
-        }
-      }
-    }
-    return () => {
-      vv?.removeEventListener('resize', fit);
-      vv?.removeEventListener('scroll', fit);
-      for (const sib of made) sib.inert = false;
-      html.style.overflow = was;
-      window.scrollTo(window.scrollX, y);
-      for (const k of ['--cx-vh', '--cx-vw', '--cx-vt', '--cx-vl']) el.style.removeProperty(k);
-      el.removeAttribute('data-keyboard');
-    };
-  }, [full]);
+  const [full, toggleFull] = useFullScreen(chat, 'cx');
 
   /* the conversation's size set by the grips (unset: its column's width and its own height), and the sizes as they
      are: the conversation's (shown in the size bar above the example) and the example's (the room it has), kept current
