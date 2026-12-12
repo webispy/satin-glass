@@ -175,7 +175,10 @@ const darkHc: Semantic = {
   'label-disabled': p.slate[500],
   'separator': p.slate[400],
   'separator-strong': p.slate[200],
-  'accent': p.iris[800], 'accent-hover': p.iris[900], 'accent-pressed': p.iris[950], 'accent-text': p.iris[200], 'accent-on-soft': p.iris[100], 'link-text': p.iris[200],
+  /* the accent is light and its ink black (#59): on black no iris step gives both 3:1 for the fill (a progress bar's
+     extent, a checked box, the on rail) and 7:1 for white text on it (iris-700: 3.13 and 6.70); iris-300 gives 12.33
+     both ways, as the platforms' own dark high-contrast palettes do. Hover lightens, a press darkens */
+  'accent': p.iris[300], 'accent-hover': p.iris[200], 'accent-pressed': p.iris[400], 'on-accent': '#000000', 'accent-text': p.iris[200], 'accent-on-soft': p.iris[100], 'link-text': p.iris[200],
   'danger-fill': p.ruby[800], 'danger-on-soft': p.ruby[100], 'badge-fill': p.ruby[800],
   'danger-text': p.ruby[200], 'success-text': p.jade[200], 'info-text': p.azure[200], 'warning-text': p.amber[200],
   'focus-ring': '#ffffff',

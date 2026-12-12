@@ -83,7 +83,7 @@
 .sg-button--glass.sg-button--sm { --_radius: var(--sg-radius-sm); }
 .sg-button--glass.sg-button--round { --_radius: var(--sg-radius-full); }
 
-.sg-button[data-tone="danger"] { --sg-accent: var(--sg-danger-fill); --sg-accent-hover: color-mix(in oklab, var(--sg-danger-fill), #000 12%); --sg-accent-pressed: color-mix(in oklab, var(--sg-danger-fill), #000 22%); --sg-accent-soft: var(--sg-danger-soft); --sg-accent-text: var(--sg-danger-text); --sg-accent-on-soft: var(--sg-danger-on-soft); }
+.sg-button[data-tone="danger"] { --sg-on-accent: #ffffff; --sg-accent: var(--sg-danger-fill); --sg-accent-hover: color-mix(in oklab, var(--sg-danger-fill), #000 12%); --sg-accent-pressed: color-mix(in oklab, var(--sg-danger-fill), #000 22%); --sg-accent-soft: var(--sg-danger-soft); --sg-accent-text: var(--sg-danger-text); --sg-accent-on-soft: var(--sg-danger-on-soft); }
 .sg-button[data-tone="neutral"] { --sg-accent-text: var(--sg-label); }
 /* loading: the label fades out as the spinner fades in (no hard swap) */
 .sg-button__spinner { position: absolute; inset: 0; display: grid; place-items: center; animation: sg-fade-in var(--sg-duration-base) var(--sg-ease-out) backwards; animation-name: var(--_rm-fade, sg-fade-in); }

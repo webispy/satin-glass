@@ -745,6 +745,14 @@
   --_dim: color-mix(in srgb, var(--sg-accent) 42%, var(--sg-surface));
   opacity: 1; background: var(--_dim); color: color-mix(in srgb, var(--sg-on-accent) 42%, var(--_dim));
 }
+/* dark high contrast's accent is light with black ink, and the blend of the two goes muddy (1.9:1): unavailable reads
+   as the page's disabled colours there (from the system too, outside any theme an app sets; forced colours keep theirs) */
+@media not (forced-colors: active) {
+  [data-sg-theme="dark-hc"] .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled) { --_dim: var(--sg-surface); color: var(--sg-label-disabled); }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) and (not (forced-colors: active)) {
+  .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled):not([data-sg-theme] *) { --_dim: var(--sg-surface); color: var(--sg-label-disabled); }
+}
 /* the notice area: a ledge above the card, outside its box (the card keeps the room as its top margin, as tall as
    the ledge shows, measured: data-sg-fit). Its text 8 px above and below, 18 px in (the field's text start);
    its fill and hairline reach 26 px (30 px) down behind the card, painted only outside the card's rounded corners,

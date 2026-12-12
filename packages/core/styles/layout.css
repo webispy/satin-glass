@@ -49,6 +49,15 @@
 .sg-list-item--action:active { background: var(--sg-fill-strong); }
 .sg-list-item--action:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
 .sg-list-item__leading { --_lead-icon: var(--sg-list-leading-icon-size, 18px); flex: none; display: grid; place-items: center; width: max(30px, var(--_lead-icon)); height: max(30px, var(--_lead-icon)); border-radius: var(--sg-radius-sm); color: #fff; background: var(--_tile, var(--sg-accent)); }
+/* the default tile is the accent, with its ink (black on dark high contrast's light accent); an app's tileColor keeps
+   white, and a plain icon (no tile) its own colour below. A status dot in a tile draws in the tile's ink: its own
+   colours are for the page, and the marks that tell its states apart would vanish on the tile (forced colours keep
+   theirs) */
+.sg-list-item__leading:not(.sg-list-item__leading--plain):not([style*="--_tile"]) { color: var(--sg-on-accent); }
+@media not (forced-colors: active) {
+  .sg-list-item__leading:not(.sg-list-item__leading--plain) .sg-statusdot :is(.sg-statusdot__ring, .sg-statusdot__mark) { stroke: currentColor; }
+  .sg-list-item__leading:not(.sg-list-item__leading--plain) .sg-statusdot :is(.sg-statusdot__core, .sg-statusdot__stop) { fill: currentColor; }
+}
 /* the leading icon's size (#131) is --sg-list-leading-icon-size (default 18 px), set on the List, a row or any element
    around them: read here and never declared, so it inherits (ListItem and ChoiceList rows alike). A length above zero
    in px or rem (not em: where the registration is missing, Firefox before 128, an em resolves at each element that

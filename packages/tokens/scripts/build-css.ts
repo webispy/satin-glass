@@ -82,7 +82,9 @@ const darkDepth = [
   decl('depth-inset', 'inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.08), inset 0 1px 2px rgba(0, 0, 0, 0.55), inset 0 2px 6px rgba(0, 0, 0, 0.28)'),
 ];
 out.push('[data-sg-theme="dark"] {', ...darkDepth, '}');
-out.push('[data-sg-theme="dark-hc"] {', decl('depth-raised-bg', 'var(--sg-fill-strong)'), '}');
+/* dark high contrast's accent is light (#59): a white handle would be 1.7:1 on the filled rail, so the handle is
+   black there, its white outline (--sg-depth-raised) showing it on the empty rail */
+out.push('[data-sg-theme="dark-hc"] {', decl('depth-raised-bg', 'var(--sg-fill-strong)'), decl('depth-handle-bg', '#000000'), '}');
 out.push('@media (prefers-color-scheme: dark) {', '  :root:not([data-sg-theme]) {', ...darkDepth.map((d) => '  ' + d), '  }', '}');
 /* high contrast: depth turns into outlines, so every groove, knob and chosen thing keeps a visible edge (3:1 for
    non-text) through the same tokens — no component needs its own high-contrast rule */
@@ -130,6 +132,8 @@ const sys = (q: string, t: ThemeName, scheme: 'light' | 'dark') =>
 out.push(sys('(prefers-color-scheme: dark)', 'dark', 'dark'));
 out.push(sys('(prefers-contrast: more) and (prefers-color-scheme: light)', 'light-hc', 'light'));
 out.push(sys('(prefers-contrast: more) and (prefers-color-scheme: dark)', 'dark-hc', 'dark'));
+/* the same as the dark-hc theme's own depth above, when the system asks for it */
+out.push(`@media (prefers-contrast: more) and (prefers-color-scheme: dark) {\n  :root:not([data-sg-theme]) { ${decl('depth-raised-bg', 'var(--sg-fill-strong)').trim()} ${decl('depth-handle-bg', '#000000').trim()} }\n}`);
 
 mkdirSync(new URL('../dist/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../dist/tokens.css', import.meta.url), out.join('\n') + '\n');
@@ -174,6 +178,13 @@ pairs.push(['on-accent', 'accent-hover', 4.5], ['on-accent', 'accent-pressed', 4
 pairs.push(['label', 'danger-soft@surface', 7], ['label', 'success-soft@surface', 7],
   ['label-secondary', 'danger-soft@surface', 4.5], ['label-secondary', 'success-soft@surface', 4.5],
   ['focus-ring', 'danger-soft@surface', 3], ['focus-ring', 'success-soft@surface', 3]);
+/* the selected tab bar label and sidebar item, and the item's count (#59): on the selection tint, over the glass, over each page ground
+   (in high contrast the tint is transparent and the glass opaque); the fill's own extent against the page and a card
+   (a progress bar, a checked box, the on rail: non-text) */
+pairs.push(['accent-on-soft', 'sel@bg', 4.5], ['accent-on-soft', 'sel@bg-grouped', 4.5], ['accent-on-soft', 'sel@surface', 4.5],
+  ['label-secondary', 'accent-soft@surface', 4.5],   /* the count on an attached sidebar's current item */
+  ['label-secondary', 'sel@bg', 4.5], ['label-secondary', 'sel@bg-grouped', 4.5], ['label-secondary', 'sel@surface', 4.5],
+  ['accent', 'bg', 3], ['accent', 'surface', 3]);
 /* high contrast only: the outline a groove or field gets is non-text and must reach 3:1 against the page */
 const hcOnly = new Set(['separator-strong/bg']);
 pairs.push(['separator-strong', 'bg', 3]);
@@ -181,7 +192,10 @@ const mix = (a: string, b: string, t: number) => '#' + [1, 3, 5].map((i) => Math
 let failed = 0;
 for (const t of Object.keys(themes) as ThemeName[]) {
   const th = { ...(themes[t] as Record<string, string>), '#ffffff': '#ffffff' } as Record<string, string>;
-  for (const [, bg] of pairs) if (bg.includes('@')) { const [f, u] = bg.split('@'); th[bg] = composite(th[f], th[u]); }
+  /* the selection tint over regular glass over a ground ('transparent' is no layer) */
+  const layer = (f: string | undefined, u: string | undefined) => (f === 'transparent' ? u : composite(f, u));
+  for (const [, bg] of pairs) if (bg.startsWith('sel@')) { const u = bg.slice(4); th[bg] = layer(th['glass-selection'], layer(th['glass-fill'], th[u])) as string; }
+  for (const [, bg] of pairs) if (bg.includes('@') && !bg.startsWith('sel@')) { const [f, u] = bg.split('@'); th[bg] = composite(th[f], th[u]); }
   /* DataTable's selected row: color-mix(in srgb, surface, accent 9%) */
   th['selected-row'] = mix(th['surface'], th['accent'], 0.09);
   /* a badge with no rim: its fill is its shape */

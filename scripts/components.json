@@ -7704,7 +7704,8 @@
    ],
    "stylesheets": [
     "controls.css",
-    "data.css"
+    "data.css",
+    "layout.css"
    ],
    "pages": [
     "a2ui",
@@ -8344,7 +8345,8 @@
    ],
    "stylesheets": [
     "controls.css",
-    "data.css"
+    "data.css",
+    "layout.css"
    ],
    "pages": [
     "a2ui",
