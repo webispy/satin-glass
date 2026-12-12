@@ -174,6 +174,7 @@
     "ring-contrast.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "v05.mjs"
    ]
   },
@@ -255,6 +256,7 @@
     "pickers.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
+    "spec/visual.spec.mjs",
     "touch.mjs"
    ]
   },
@@ -966,6 +968,7 @@
     "settings.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "touch.mjs",
     "treeview.mjs"
    ]
@@ -1717,7 +1720,8 @@
     "selection.mjs",
     "settings.mjs",
     "shadow-root.mjs",
-    "spec/edge.spec.mjs"
+    "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "Citation": {
@@ -3204,6 +3208,7 @@
     "settings.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "v05.mjs"
    ]
   },
@@ -3538,6 +3543,7 @@
     "rtl.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "toast-clear.mjs",
     "v05.mjs",
     "workspace.mjs"
@@ -3694,6 +3700,7 @@
     "ring-contrast.mjs",
     "settings.mjs",
     "site.mjs",
+    "spec/visual.spec.mjs",
     "stream.mjs",
     "treeview.mjs",
     "v05.mjs"
@@ -3900,6 +3907,7 @@
    "suites": [
     "data.mjs",
     "interact.mjs",
+    "spec/visual.spec.mjs",
     "touch.mjs"
    ]
   },
@@ -4238,7 +4246,8 @@
    ],
    "suites": [
     "display.mjs",
-    "settings.mjs"
+    "settings.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "ListItem": {
@@ -4297,7 +4306,8 @@
     "parts.mjs",
     "rtl.mjs",
     "selection.mjs",
-    "spec/edge.spec.mjs"
+    "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "ListSection": {
@@ -4323,7 +4333,8 @@
     "*"
    ],
    "suites": [
-    "pickers.mjs"
+    "pickers.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "LogView": {
@@ -4753,6 +4764,7 @@
     "settings.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "treeview.mjs",
     "v05.mjs",
     "v06.mjs"
@@ -4825,6 +4837,7 @@
     "ring-contrast.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "v05.mjs"
    ]
   },
@@ -4893,7 +4906,8 @@
     "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
-    "parts.mjs"
+    "parts.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "MenuSeparator": {
@@ -4917,7 +4931,8 @@
     "showcase"
    ],
    "suites": [
-    "parts.mjs"
+    "parts.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "Message": {
@@ -5780,6 +5795,7 @@
     "settings.mjs",
     "site.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "treeview.mjs",
     "v05.mjs",
     "v06.mjs"
@@ -5863,6 +5879,7 @@
     "shadow-root.mjs",
     "site.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "v05.mjs",
     "workspace.mjs"
    ]
@@ -6491,6 +6508,7 @@
     "requests.mjs",
     "site.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "touch.mjs"
    ]
   },
@@ -6699,6 +6717,7 @@
     "selection.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "textarea.mjs",
     "v05.mjs",
     "v06.mjs"
@@ -6818,6 +6837,7 @@
     "ring-contrast.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "toast-clear.mjs",
     "touch.mjs",
     "v05.mjs"
@@ -6883,6 +6903,7 @@
     "settings.mjs",
     "sidebar.mjs",
     "site.mjs",
+    "spec/visual.spec.mjs",
     "statusbar.mjs",
     "treeview.mjs",
     "workspace.mjs"
@@ -7524,7 +7545,8 @@
    "suites": [
     "a2ui.mjs",
     "settings.mjs",
-    "shadow-root.mjs"
+    "shadow-root.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "Stat": {
@@ -7946,6 +7968,7 @@
     "rtl.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "v05.mjs"
    ]
   },
@@ -8411,6 +8434,7 @@
     "keyvalue.mjs",
     "parts.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "stream.mjs"
    ]
   },
@@ -8504,6 +8528,7 @@
     "selection.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "textarea.mjs"
    ]
   },
@@ -8633,7 +8658,8 @@
     "settings.mjs",
     "shadow-root.mjs",
     "site.mjs",
-    "spec/edge.spec.mjs"
+    "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "Thinking": {
@@ -9208,6 +9234,7 @@
     "rtl.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/visual.spec.mjs",
     "toast-clear.mjs",
     "treeview.mjs",
     "v05.mjs"
@@ -10233,7 +10260,9 @@
     "showcase",
     "workspace"
    ],
-   "suites": []
+   "suites": [
+    "spec/visual.spec.mjs"
+   ]
   }
  },
  "files": {

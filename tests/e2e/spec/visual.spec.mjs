@@ -1,0 +1,251 @@
+// Visual baselines (#38): the surfaces whose defects reached the owner before any test caught them (the docs header,
+// the display settings and the overlays), captured settled and compared with PNGs kept in the repository.
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/visual.spec.mjs (E2E_VISUAL=1 to compare); the baselines are
+// made and checked in the CI image by scripts/visual-baselines.sh [--compare].
+// covers: css, foundation, navigation, overlays   (categories, for `pnpm e2e:changed`; css = any stylesheet)
+// components: Glass, IconButton, Button, Popover, Menu, MenuItem, MenuRadioGroup, Dialog, Sheet, ActionSheet, Drawer, Toaster, useToast, Sidebar, SegmentedControl, Switch, List, ListItem, ListSection, MenuSeparator, Select, TextField, ChoiceList, Text, Stack   (for `pnpm e2e:affected`: exports this spec finds by role or text, or that its pictures show)
+//
+// One set of baselines: Chromium in the image CI runs in (mcr.microsoft.com/playwright:v1.65.1-noble, linux/amd64),
+// under tests/e2e/spec/__screenshots__/linux-chromium/ (playwright.config.mjs). Other machines draw text and glass
+// a little differently, so the comparison runs only where E2E_VISUAL=1 says it is that image (CI's e2e job and the
+// updater set it): elsewhere the spec prints one SKIP and passes. Set, a machine that is not that image (another
+// system, architecture, engine or Playwright) fails, and so does one with snapshots ignored. The last test passes only
+// when every case listed here matched its baseline, and the folder holds a baseline for each case and nothing else. A
+// run never writes a baseline (updateSnapshots 'none'): a missing baseline fails, both times run.mjs runs the spec,
+// and stays missing; only the updater writes them (--update-snapshots=changed).
+//
+// The cases are listed here, each named for its surface, state, width, language and theme (the PNG's name). Their
+// gallery routes are checked against the router's (ALL_PAGES); E2E_PAGES, E2E_LANG and Q change none of them: the
+// language and the theme are in each case's URL, and checked on the page before the capture. Each case is a test
+// with a page of its own, 900 px high at one device pixel per CSS pixel, used with a mouse. It is captured settled:
+// the route and the open state shown, the fonts loaded, the pointer gone from the page and no glass lit by it
+// ([data-sg-lit], core/light.ts), nothing moving (pw.quiet), then with animations stopped and the caret hidden.
+// Motion stays as the reader has it: these are the states the motion comes to rest in.
+//
+// What a crop shows: the element by default; an anchored panel with its trigger, the smallest box around both (a panel
+// that moved off its anchor changes the picture), so that no table cell or heading of the page comes into it; the
+// modal dialog once with the whole window, scrim included, and the header once over the scrolled page. The header's
+// inset from the window's edges and the drawer's end edge are measured as well.
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { test, expect, check, skip, engine, pw } from '../fixtures.mjs';
+import { ALL_PAGES } from '../pages.mjs';
+
+const ENABLED = process.env.E2E_VISUAL === '1';
+/* the image the baselines were made in */
+const IMAGE = { platform: 'linux', arch: 'x64', engine: 'chromium', playwright: '1.65.1' };
+const HERE = { platform: process.platform, arch: process.arch, engine, playwright: createRequire(import.meta.url)('@playwright/test/package.json').version };
+const H = 900;
+
+/* ---- the cases ---- */
+const THEMES = { light: { mode: 'light' }, dark: { mode: 'dark' }, 'light-hc': { mode: 'light', hc: 1 }, 'dark-hc': { mode: 'dark', hc: 1 } };
+const cell = (surface, width, lang, theme, rt = false) => ({ name: `${surface}-${width}-${lang}-${theme}${rt ? '-rt' : ''}`, surface, width, lang, theme, rt });
+const CASES = [
+  /* the header on a page with sections (its contents button): 900/901 is where the menu gives way to the documents'
+     links, 1515/1516 where the contents button gives way to the rail (docs.css) */
+  ...[390, 900, 901, 1280, 1515, 1516].map((w) => cell('header', w, 'ko', 'light')),
+  ...[390, 1280].map((w) => cell('header', w, 'ko', 'dark')),
+  ...[901, 1280].map((w) => cell('header', w, 'en', 'light')),
+  cell('header-scrolled', 1280, 'ko', 'light'),
+  /* the site's display settings (a popover at every width), and the Showcase's own settings sheet */
+  ...[390, 1280].flatMap((w) => ['light', 'dark'].map((th) => cell('settings-popover', w, 'ko', th))),
+  cell('settings-popover', 1280, 'ko', 'dark-hc'),
+  cell('settings-popover', 1280, 'ko', 'light', true),
+  cell('showcase-settings-sheet', 390, 'ko', 'light-hc'),
+  /* the Overlays page */
+  cell('overlay-dialog-viewport', 1280, 'ko', 'light'),
+  ...['sheet', 'popover', 'menu', 'drawer-end', 'action-sheet', 'toast'].map((o) => cell(`overlay-${o}`, 1280, 'ko', 'light')),
+  ...['dialog', 'sheet', 'popover', 'menu', 'drawer-end'].map((o) => cell(`overlay-${o}`, 1280, 'ko', 'dark')),
+  ...['sheet', 'popover', 'menu', 'action-sheet'].map((o) => cell(`overlay-${o}`, 390, 'ko', 'light')),
+];
+const ROUTE = (surface) => (surface.startsWith('header') || surface === 'settings-popover' ? 'table' : surface.startsWith('showcase') ? 'showcase' : 'overlays');
+
+/* ---- settling ---- */
+/* the page's address: the language and the settings before the hash, nothing else of the run's */
+const url = (c) => {
+  const q = new URLSearchParams({ lang: c.lang, ...THEMES[c.theme], ...(c.rt ? { rt: 1 } : {}) });
+  return `${pw.GALLERY}/?${q}#/${ROUTE(c.surface)}`;
+};
+/* the pointer leaves the page: the light engine puts the glass out when the pointer leaves the document
+   (core/light.ts, pointerleave). The mouse rests at the window's corner, clear of every control */
+const park = async (p) => {
+  await p.mouse.move(0, 0);
+  await p.evaluate(() => document.documentElement.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse', clientX: -1, clientY: -1 })));
+};
+const settle = async (p, c) => {
+  await p.evaluate(() => document.fonts.ready);
+  await park(p);
+  check(`${c.name}: no glass lit by the pointer`, await pw.until(p, () => !document.querySelector('[data-sg-lit]'), undefined, { max: 5000 }));
+  expect(await pw.quiet(p, { max: 8000 }), `${c.name}: the page settles`).toBe(true);
+};
+/* the smallest box around both rectangles, inside the window */
+const union = async (p, ...locs) => {
+  const rs = await Promise.all(locs.map((l) => l.boundingBox()));
+  const vw = p.viewportSize().width;
+  const x0 = Math.max(0, Math.floor(Math.min(...rs.map((r) => r.x)))), y0 = Math.max(0, Math.floor(Math.min(...rs.map((r) => r.y))));
+  const x1 = Math.min(vw, Math.ceil(Math.max(...rs.map((r) => r.x + r.width)))), y1 = Math.min(H, Math.ceil(Math.max(...rs.map((r) => r.y + r.height))));
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+};
+/* a trigger scrolled to the middle of the window (the page behind a panel is the same every time), then pressed */
+const press = async (p, trigger) => {
+  await trigger.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  expect(await pw.quiet(p), 'the page settles before the press').toBe(true);
+  await trigger.click();
+};
+const COMPARED = () => join(test.info().project.outputDir, '.visual-compared');
+const IGNORED = 'E2E_VISUAL=1, but snapshots are ignored (ignoreSnapshots): nothing would be compared';
+const shoot = async (target, c, options = {}) => {
+  if (test.info().project.ignoreSnapshots) throw new Error(IGNORED);
+  /* no baseline: Playwright fails without taking the picture (updateSnapshots 'none'), so take it here, as the
+     comparison would have (playwright.config.mjs), for run.mjs to keep in failures/: what to look at before committing
+     one made by the updater */
+  if (!existsSync(test.info().snapshotPath(`${c.name}.png`, { kind: 'screenshot' }))) {
+    await target.screenshot({ path: test.info().outputPath(`${c.name}-actual.png`), animations: 'disabled', caret: 'hide', scale: 'css', ...options });
+  }
+  await expect(target).toHaveScreenshot(`${c.name}.png`, { timeout: 30_000, ...options });
+  /* counted once it matched: the last test wants every case */
+  mkdirSync(COMPARED(), { recursive: true });
+  writeFileSync(join(COMPARED(), c.name), '');
+};
+
+/* ---- each surface: open it, check where it is, capture it ---- */
+const SURFACE = {
+  async header(p, c) {
+    const bar = p.locator('.site-head__bar');
+    const r = await bar.boundingBox();
+    check(`${c.name}: the bar sits 12 px inside the window`, Math.abs(r.x - 12) < 0.5 && Math.abs(r.y - 12) < 0.5 && Math.abs(c.width - 12 - (r.x + r.width)) < 0.5, JSON.stringify(r));
+    const s = await p.evaluate(() => ({
+      menu: !!document.querySelector('.site-head__menu')?.getClientRects().length,
+      links: !!document.querySelector('.site-head__nav')?.getClientRects().length,
+      contents: !!document.querySelector('#docs-contents-head .docs__contents-btn'),
+      rail: !!document.querySelector('.docs__toc')?.getClientRects().length,
+    }));
+    check(`${c.name}: ${c.width <= 900 ? 'the menu, not the documents\' links' : 'the documents\' links, not the menu'}`, s.menu === c.width <= 900 && s.links === c.width > 900, JSON.stringify(s));
+    check(`${c.name}: ${c.width >= 1516 ? 'the rail, not the contents button' : 'the contents button, not the rail'}`, s.contents === c.width < 1516 && s.rail === c.width >= 1516, JSON.stringify(s));
+    await shoot(p.locator('.site-head'), c);
+  },
+  async 'header-scrolled'(p, c) {
+    /* the page's first table under the glass */
+    await p.evaluate(() => scrollTo({ top: 520, behavior: 'instant' }));
+    await settle(p, c);
+    check(`${c.name}: scrolled 520 px`, (await p.evaluate(() => scrollY)) === 520);
+    return SURFACE.header(p, c);
+  },
+  async 'settings-popover'(p, c) {
+    const btn = p.locator('.docs__settings-btn');
+    await btn.click();
+    const panel = p.locator('.sg-popover');
+    await expect(panel).toBeVisible();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    await settle(p, c);
+    await shoot(p, c, { clip: await union(p, btn, panel) });
+  },
+  async 'showcase-settings-sheet'(p, c) {
+    await press(p, p.locator('.docs__page .sg-appbar').getByRole('button', { name: '설정', exact: true }));
+    const sheet = p.getByRole('dialog', { name: '설정' });
+    await expect(sheet).toBeVisible();
+    await settle(p, c);
+    await shoot(sheet, c);
+  },
+  async 'overlay-menu'(p, c) {
+    const btn = p.locator('#demo-menu-popover button[aria-haspopup="menu"]');
+    await press(p, btn);
+    const panel = p.getByRole('menu');
+    await expect(panel).toBeVisible();
+    await settle(p, c);
+    await shoot(p, c, { clip: await union(p, btn, panel) });
+  },
+  async 'overlay-popover'(p, c) {
+    const btn = p.locator('#demo-menu-popover button[aria-haspopup="dialog"]');
+    await press(p, btn);
+    const panel = p.locator('.sg-popover');
+    await expect(panel).toBeVisible();
+    await settle(p, c);
+    await shoot(p, c, { clip: await union(p, btn, panel) });
+  },
+  async 'overlay-dialog'(p, c, whole = false) {
+    await press(p, p.getByRole('button', { name: '장소 삭제…', exact: true }));
+    const panel = p.getByRole('alertdialog');
+    await expect(panel).toBeVisible();
+    await settle(p, c);
+    await shoot(whole ? p : panel, c);
+  },
+  'overlay-dialog-viewport': (p, c) => SURFACE['overlay-dialog'](p, c, true),
+  async 'overlay-sheet'(p, c) {
+    await press(p, p.getByRole('button', { name: '장소 편집', exact: true }));
+    const panel = p.getByRole('dialog', { name: '장소 편집' });
+    await expect(panel).toBeVisible();
+    await settle(p, c);
+    await shoot(panel, c);
+  },
+  async 'overlay-action-sheet'(p, c) {
+    await press(p, p.getByRole('button', { name: '공유 옵션…', exact: true }));
+    const panel = p.locator('.sg-actionsheet');
+    await expect(panel).toBeVisible();
+    await settle(p, c);
+    await shoot(panel, c);
+  },
+  async 'overlay-drawer-end'(p, c) {
+    await press(p, p.getByRole('button', { name: '필터 열기', exact: true }));
+    const panel = p.getByRole('dialog', { name: '필터' });
+    await expect(panel).toBeVisible();
+    await settle(p, c);
+    /* the end drawer stands on the window's end edge, 8 px in, as its wrap pads it (overlays.css) */
+    const r = await panel.boundingBox();
+    check(`${c.name}: its end edge 8 px from the window's`, Math.abs(c.width - 8 - (r.x + r.width)) < 0.5 && Math.abs(r.y - 8) < 0.5, JSON.stringify(r));
+    await shoot(panel, c);
+  },
+  async 'overlay-toast'(p, c) {
+    await press(p, p.getByRole('button', { name: '토스트', exact: true }));
+    const toast = p.locator('.sg-toast');
+    await expect(toast).toBeVisible();
+    /* focus in the toast holds its timer: it stays for as long as the capture takes */
+    const close = toast.locator('.sg-toast__close');
+    await close.focus();
+    check(`${c.name}: the dismiss button holds the focus`, await close.evaluate((e) => document.activeElement === e));
+    await settle(p, c);
+    check(`${c.name}: still focused once settled`, await close.evaluate((e) => document.activeElement === e));
+    await shoot(toast, c);
+  },
+};
+
+if (!ENABLED) {
+  test('visual baselines', () => skip('visual baselines', 'compared only in the CI image (E2E_VISUAL=1)'));
+} else if (Object.keys(IMAGE).some((k) => IMAGE[k] !== HERE[k])) {
+  test('visual baselines', () => {
+    throw new Error(`E2E_VISUAL=1, but this is not the image the baselines come from: ${Object.keys(IMAGE).filter((k) => IMAGE[k] !== HERE[k]).map((k) => `${k} ${HERE[k]}, not ${IMAGE[k]}`).join('; ')} (scripts/visual-baselines.sh runs it)`);
+  });
+} else {
+  const unknown = [...new Set(CASES.map((c) => ROUTE(c.surface)))].filter((r) => !ALL_PAGES.includes(r));
+  if (unknown.length) throw new Error(`visual baselines: routes apps/docs/src/routes.ts does not have: ${unknown.join(', ')}`);
+  for (const c of CASES) {
+    test(c.name, async ({ newPage }) => {
+      const p = await newPage({ viewport: { width: c.width, height: H }, deviceScaleFactor: 1, hasTouch: false, isMobile: false, locale: c.lang === 'en' ? 'en-US' : 'ko-KR' });
+      await p.goto(url(c));
+      const route = ROUTE(c.surface);
+      await expect(p.locator(`.docs__nav a[aria-current="page"][href="#/${route}"]`)).toBeAttached();
+      await expect(p.locator('main .docs__page > *').first()).toBeVisible();
+      /* the language and the theme the URL asked for */
+      const got = await p.evaluate(() => { const r = document.querySelector('#root > .sg-root'); return { lang: document.documentElement.lang, theme: r?.getAttribute('data-sg-theme'), rt: !!r?.classList.contains('sg-reduce-transparency') }; });
+      expect(got, `${c.name}: the page's language and theme`).toEqual({ lang: c.lang, theme: c.theme, rt: c.rt });
+      await settle(p, c);
+      await SURFACE[c.surface](p, c);
+    });
+  }
+  /* a run with E2E_VISUAL=1 passes only when every case matched (none filtered, skipped or failed), and the folder
+     holds a baseline for each case and nothing else (a case taken away takes its baseline with it) */
+  test('visual baselines: every case compared', () => {
+    if (test.info().project.ignoreSnapshots) throw new Error(IGNORED);
+    const names = CASES.map((c) => c.name).sort();
+    let done = [];
+    try { done = readdirSync(COMPARED()); } catch { /* none */ }
+    const diff = (a, b) => a.filter((x) => !b.includes(x));
+    const left = diff(names, done), extra = diff(done, names);
+    check('visual baselines: every case matched its baseline', !left.length && !extra.length, `${done.length} of ${names.length}${left.length ? `; not matched: ${left.join(', ')}` : ''}${extra.length ? `; not a case: ${extra.join(', ')}` : ''}`);
+    const dir = dirname(test.info().snapshotPath(`${names[0]}.png`, { kind: 'screenshot' }));
+    const files = readdirSync(dir).filter((f) => f !== '.DS_Store');
+    const orphans = files.filter((f) => !f.endsWith('.png') || !names.includes(f.slice(0, -4))), missing = names.filter((n) => !files.includes(`${n}.png`));
+    check(`visual baselines: ${dir.split('/').slice(-3).join('/')} holds one baseline per case`, !orphans.length && !missing.length, `${orphans.length ? `not a case: ${orphans.join(', ')}` : ''}${orphans.length && missing.length ? '; ' : ''}${missing.length ? `missing: ${missing.join(', ')}` : ''}`);
+  });
+}
