@@ -35,6 +35,7 @@
 // or when a suite that walks every page was picked for itself (it changed, or a helper it imports did).
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { posix } from 'node:path';
 import { changedFiles } from '../../scripts/changed-files.mjs';
 import { manifest, parse } from '../../scripts/components.mjs';
 import { addedSuites } from '../../scripts/suite-registration.mjs';
@@ -60,7 +61,7 @@ const suites = new Map();    /* suite -> why */
 const reached = new Set();
 let everyPage = null;
 /* the suites E2E_PAGES narrows: those that walk every page, and focus.mjs, which narrows a list of its own */
-const walks = (s) => /from '\.\/pages\.mjs'/.test(read(`tests/e2e/${s}`));
+const walks = (s) => importsOf(s).includes('pages.mjs');
 /* a suite picked for itself: one that E2E_PAGES narrows then walks all its pages */
 const pickWhole = (s, why) => { if (!suites.has(s)) suites.set(s, why); if (walks(s)) everyPage ??= `${s}: ${why}`; };
 /* the routes that show a docs module (apps/docs/src/<mod>), or a module that imports a file `named` matches, in any
@@ -91,17 +92,21 @@ const parseLines = (s) => s.split(',').map((r) => r.split('-').map(Number)).map(
 /* the selection itself, the runner and its shared helpers, the workflows that run the suites (ci.yml, nightly.yml): a
    change to them can change what runs, so everything. The other workflows (docs, publishing) run no suite */
 const SELECTOR = /^(tests\/e2e\/(affected|changed|run|pw|pages|flaky-report)\.mjs|scripts\/(ci-plan|components|changed-files|suite-registration)\.mjs|\.github\/workflows\/(ci|nightly)\.yml)$/;
-/* the e2e suites and their helpers, and who imports whom among them (a helper can import another) */
+/* the e2e suites and their helpers, and who imports whom among them (a helper can import another), by their path under
+   tests/e2e/: the suites moved to Playwright Test are spec/<name>.spec.mjs (#60), which the runner names them by too */
 const E2E_DIR = 'tests/e2e/';
-const e2eFiles = readdirSync(new URL(E2E_DIR, ROOT)).filter((s) => s.endsWith('.mjs'));
+const e2eFiles = [...readdirSync(new URL(E2E_DIR, ROOT)).filter((s) => s.endsWith('.mjs')),
+  ...(existsSync(new URL(`${E2E_DIR}spec/`, ROOT)) ? readdirSync(new URL(`${E2E_DIR}spec/`, ROOT)).filter((s) => s.endsWith('.spec.mjs')).map((s) => `spec/${s}`) : [])];
 const isSuite = (s) => /^\/\/ covers: /m.test(read(`${E2E_DIR}${s}`));
+/* the files of tests/e2e/ one imports (`from './h.mjs'`, `import '../h.mjs'`, either quote), by the same paths */
+function importsOf(s) { return [...read(`${E2E_DIR}${s}`).matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => posix.join(posix.dirname(s), m[1])); }
 const consumers = (helper) => {   /* every suite that imports it, directly or through other helpers */
   const seen = new Set([helper]), todo = [helper], out = new Set();
-  /* `from './h'` or `import './h'`, either quote */
-  const imports = (src, h) => new RegExp(`(?:from|import)\\s*['"]\\./${h.replace('.', '\\.')}['"]`).test(src);
-  while (todo.length) { const h = todo.pop(); for (const s of e2eFiles) if (!seen.has(s) && imports(read(`${E2E_DIR}${s}`), h)) { seen.add(s); (isSuite(s) ? out : null)?.add(s); todo.push(s); } }
+  while (todo.length) { const h = todo.pop(); for (const s of e2eFiles) if (!seen.has(s) && importsOf(s).includes(h)) { seen.add(s); (isSuite(s) ? out : null)?.add(s); todo.push(s); } }
   return [...out];
 };
+/* Playwright Test's settings, fixtures and reporter: every spec runs with them, though none imports the first and last */
+const HARNESS = ['playwright.config.mjs', 'fixtures.mjs', 'line-reporter.mjs'];
 let everything = null;   /* why every suite runs */
 
 /* the suites that open the reference document, whose entries generated/props.json fills: those that name it, and
@@ -204,10 +209,11 @@ for (const f of files) {
     for (const s of [...open, 'a2ui.mjs', 'i18n.mjs']) if (!suites.has(s)) suites.set(s, `@satin-glass/a2ui, drawn on ${routes.join(', ')}`);
     routes.forEach((r) => reached.add(r));
     log(`  ${f}: @satin-glass/a2ui, the pages ${routes.join(', ')}`);
-  } else if ((m = f.match(/^tests\/e2e\/([\w-]+\.mjs)$/))) {
+  } else if ((m = f.match(/^tests\/e2e\/((?:spec\/)?[\w.-]+\.mjs)$/))) {
     /* a suite or helper gone (deleted or renamed away): the runner may still name it, so everything */
     if (!existsSync(new URL(f, ROOT))) { everything ??= `${f}: gone`; continue; }
-    if (isSuite(m[1])) pickWhole(m[1], 'changed');
+    if (HARNESS.includes(m[1])) for (const s of e2eFiles.filter((x) => x.startsWith('spec/') && isSuite(x))) pickWhole(s, `runs with ${m[1]}`);
+    else if (isSuite(m[1])) pickWhole(m[1], 'changed');
     /* a suite that lost its `// covers:` line is out of the selection, though the runner may still run it */
     else if (base && /^\/\/ covers: /m.test(git('show', `${base}:${f}`).stdout ?? '')) everything ??= `${f}: no longer says what it covers`;
     else for (const s of consumers(m[1])) pickWhole(s, `imports ${m[1]}`);
@@ -251,8 +257,8 @@ for (const n of targets.keys()) {
 
 /* suites, and what each covers */
 const covers = {};
-for (const f of readdirSync(new URL('tests/e2e/', ROOT))) {
-  const c = f.endsWith('.mjs') && read(`tests/e2e/${f}`).match(/^\/\/ covers: ([^(]+?)\s*(?:\(|$)/m);
+for (const f of e2eFiles) {
+  const c = read(`tests/e2e/${f}`).match(/^\/\/ covers: ([^(]+?)\s*(?:\(|$)/m);
   if (c) covers[f] = c[1].split(',').map((s) => s.trim());
 }
 const broad = (s) => covers[s]?.includes('*');

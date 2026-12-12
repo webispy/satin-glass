@@ -1,7 +1,7 @@
 /* Pixel-art icons drawn on a 16 px grid, for the icon size demos (#131): shown at 16 or 32 px every pixel is the same
    size, at 12 or 18 px they come out uneven (crispEdges) or blurred. Each row is a string, '#' a filled pixel; runs of
-   pixels become one rect. Their own size is 24 px, so a slot that stopped sizing them would show it (edge.mjs measures
-   them at the slot's size). */
+   pixels become one rect. Their own size is 24 px, so a slot that stopped sizing them would show it (edge.spec.mjs
+   measures them at the slot's size). */
 import type { SVGProps } from 'react';
 
 function bitmap(rows: string[]) {

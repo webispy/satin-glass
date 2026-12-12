@@ -303,14 +303,17 @@ export function manifest() {
   for (const [n, e] of Object.entries(out)) for (const c of e.classes) (writers[c] ??= []).push(n);
   const routeSet = new Set(ROUTES), suiteRoutes = {};   /* suite -> the routes it opens ('*': every page) */
   const covered = [];
-  for (const f of ls(E2E).filter((f) => f.endsWith('.mjs'))) {
+  /* by their path under tests/e2e/, as the runner names them: the suites moved to Playwright Test are
+     spec/<name>.spec.mjs (#60), and import pages.mjs as ../pages.mjs */
+  const suiteFiles = [...ls(E2E).filter((f) => f.endsWith('.mjs')), ...(existsSync(new URL(`${E2E}spec/`, ROOT)) ? ls(`${E2E}spec/`).filter((f) => f.endsWith('.spec.mjs')).map((f) => `spec/${f}`) : [])];
+  for (const f of suiteFiles) {
     const src = read(`${E2E}${f}`);
     if (!/^\/\/ covers: /m.test(src)) continue;   /* helpers and runners */
     covered.push(f);
     /* the pages it opens (`#/id`, or an id passed to its own `go('table')`), or every page when it walks them all
        (imports PAGES, or WALK with the other documents' pages too, from pages.mjs; one that only narrows a list of its own
        with `within` opens that list) */
-    const visits = /import\s*\{[^}]*\b(?:PAGES|WALK)\b[^}]*\}\s*from\s*'\.\/pages\.mjs'/.test(src) ? null : new Set([...src.matchAll(/#\/([a-z0-9-]+)|['"`]([a-z0-9-]+)['"`]/g)].map((m) => m[1] ?? m[2]).filter((id) => routeSet.has(id)));
+    const visits = new RegExp(`import\\s*\\{[^}]*\\b(?:PAGES|WALK)\\b[^}]*\\}\\s*from\\s*'${f.startsWith('spec/') ? '\\.\\.' : '\\.'}/pages\\.mjs'`).test(src) ? null : new Set([...src.matchAll(/#\/([a-z0-9-]+)|['"`]([a-z0-9-]+)['"`]/g)].map((m) => m[1] ?? m[2]).filter((id) => routeSet.has(id)));
     suiteRoutes[f] = visits ? [...visits].sort() : ['*'];
     const onPage = (n) => !visits || out[n].pages.some((p) => p === '*' || visits.has(p));
     const hit = new Set();

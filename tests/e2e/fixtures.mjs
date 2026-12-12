@@ -1,0 +1,73 @@
+// What a spec of tests/e2e/spec (Playwright Test, #60) imports instead of '@playwright/test': `test` and `expect`,
+// with the settings every suite runs under taken from pw.mjs, not copied: the engine BROWSER names (chromium unless
+// set), the docs' language (E2E_LANG), the guard that keeps every request on this machine, and Firefox's MOZ_APP_DATA
+// on macOS. `Q` (the setting variants) is not applied here: a spec that reads it builds its URLs with it, as a suite
+// of its own does.
+//
+// Fixtures:
+//   browser     the engine's browser, launched by pw.mjs; one per worker, as a suite of its own launched one
+//   pageErrors  this test's page errors and console errors (those of pages opened with newPage), attached to its
+//               result as `page-errors`: line-reporter.mjs adds them up over the run, so a worker that restarts after
+//               a failure loses none
+//   newPage     newPage(options): a page in a context of its own, with `pageOptions` (a spec's `test.use`) and then
+//               `options` as the context's options, its errors collected; every context it made is closed after the
+//               test, whatever happened in it, and a close that fails fails the test (as a suite of its own failed)
+// A browser or a page a spec makes by hand gets the same locale and guard from `launch` (a browser with options of
+// its own, as edge's with visible scrollbars) and from `browser.newPage` / `browser.newContext`.
+//
+// Checks: `check(name, cond, detail)` prints the line a suite of its own printed (`PASS name — detail` or `FAIL …`)
+// and records a failure softly, so the steps after it still run, as `ok()` did; `skip(name, reason)` prints
+// `SKIP name: reason`, as the suites do, and skips the rest of the test, for a check this engine cannot make here
+// (no classic scrollbar): no failure.
+import { test as base, expect } from '@playwright/test';
+import * as pw from './pw.mjs';
+
+export { expect, pw };
+export const engine = process.env.BROWSER || 'chromium';
+export const launch = (options) => pw[engine].launch(options);
+
+/* a page error, or an error the docs' own code logs (not a request refused off this machine) */
+const own = (m) => m.type() === 'error' && (m.location()?.url ?? '').includes('localhost') && !/https?:\/\/(?!localhost)/.test(m.text());
+export const watch = (page, errors) => {
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (own(m)) errors.push(m.text()); });
+  return page;
+};
+
+export const test = base.extend({
+  browser: [async ({}, use) => {
+    const b = await launch();
+    await use(b);
+    await b.close();
+  }, { scope: 'worker', timeout: 0 }],
+  pageOptions: [{}, { option: true }],
+  pageErrors: async ({}, use, info) => {
+    const errors = [];
+    await use(errors);
+    if (errors.length) await info.attach('page-errors', { body: JSON.stringify(errors), contentType: 'application/json' });
+  },
+  newPage: async ({ browser, pageOptions, pageErrors }, use) => {
+    const made = [];
+    await use(async (options = {}) => {
+      const ctx = await browser.newContext({ ...pageOptions, ...options });
+      made.push(ctx);
+      return watch(await ctx.newPage(), pageErrors);
+    });
+    /* every one tried, then the first failure (or all of them) reported */
+    const failed = (await Promise.allSettled(made.map((ctx) => ctx.close()))).filter((r) => r.status === 'rejected').map((r) => r.reason);
+    if (failed.length > 1) throw new AggregateError(failed, `${failed.length} contexts did not close: ${failed.map((e) => e?.message ?? e).join(' | ')}`);
+    if (failed.length) throw failed[0];
+  },
+});
+
+/* how a check's own failure starts (its step's title too): line-reporter.mjs knows it by this, as one that printed its
+   FAIL line already */
+export const CHECK = 'check: ';
+export const check = (name, cond, detail = '') => {
+  console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
+  expect.soft(!!cond, `${CHECK}${name}`).toBe(true);
+};
+export const skip = (name, reason) => {
+  console.log(`SKIP ${name}: ${reason}`);
+  test.skip(true, reason);
+};

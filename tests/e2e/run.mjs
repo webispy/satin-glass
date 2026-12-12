@@ -61,12 +61,13 @@
 //                                     some pages); the sharded ones run in fewer shares then, one page or more each
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { availableParallelism } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { setTimeout as wait } from 'node:timers/promises';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 /* E2E_PAGES is read (and an unknown page refused) here once, before anything starts; the suites inherit it */
 import { PAGES, ALL_PAGES, NARROWED, SITE_PAGES, SPECIMENS, walkShare } from './pages.mjs';
 
@@ -93,7 +94,7 @@ const sharded = (to, label, file, shardsFor) => { for (const b of ENGINES) { con
 /* the strips' browsing (wheel latching, pan, fling) depends on real time between events: its own run, in the motion phase */
 for (const b of ENGINES) checks.push([`many items (overflowing segmented / tab bar) · ${b}`, 'overflow.mjs', { BROWSER: b, OVF_PART: 'checks' }]);
 for (const b of ENGINES) motion.push([`strip browsing (wheel, pan, fling) · ${b}`, 'overflow.mjs', { BROWSER: b, OVF_PART: 'browse' }]);
-perEngine(checks, 'edge cases', 'edge.mjs');
+perEngine(checks, 'edge cases', 'spec/edge.spec.mjs');
 perEngine(checks, 'right to left by the nearest dir', 'rtl.mjs');
 perEngine(checks, 'sidebar: sections, attached, header and footer', 'sidebar.mjs');
 perEngine(checks, 'status bar: groups, dividers, narrow widths, keys, menu', 'statusbar.mjs');
@@ -230,14 +231,14 @@ const only = (l) => l.filter(([label, file, env]) => {
 /* E2E_SHARD=k/n: this machine runs the k-th of n shares (CI runs the shares on separate runners). Suites go,
    longest first, to the share with the least so far, by the time each took on a CI runner (Chromium; other
    engines a third longer); every runner computes the same split */
-const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'edge.mjs': 75, 'axe.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'interact.mjs': 59, 'data.mjs': 57,
+const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'axe.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'interact.mjs': 59, 'data.mjs': 57,
   'corners.mjs': 51, 'forced-colours.mjs': 60, 'reduce-motion.mjs': 49, 'pickers.mjs': 37, 'wheel-motion.mjs': 33, 'display.mjs': 32, 'selection.mjs': 28,
   'blur-budget.mjs': 23, 'touch.mjs': 23, 'release-velocity.mjs': 30, 'range.mjs': 15, 'v05.mjs': 45, 'toast-clear.mjs': 12, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'a2ui-satin.mjs': 20, 'a2ui-agent.mjs': 25, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'splitview.mjs': 20, 'statusbar.mjs': 14, 'shadow-root.mjs': 24, 'spanchart.mjs': 12, 'parts.mjs': 8, 'code.mjs': 8, 'logview.mjs': 21, 'prose.mjs': 6, 'message.mjs': 6, 'versions.mjs': 8, 'sources.mjs': 12, 'attachment.mjs': 8, 'stream.mjs': 16, 'toolcall.mjs': 14, 'tasklist.mjs': 16, 'requests.mjs': 14, 'composer.mjs': 13, 'composer-motion.mjs': 5, 'composer-dock.mjs': 20, 'messagelist.mjs': 40, 'conversation-example.mjs': 20, 'workspace.mjs': 45, 'diffview.mjs': 12, 'treeview.mjs': 13 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
    in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which
    then holds more of the walk. Never under 5 s: a browser still starts */
-const WALK = { 'matrix.mjs': 1, 'axe.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'i18n.mjs': 0.9, 'corners.mjs': 0.7, 'forced-colours.mjs': 0.8, 'edge.mjs': 0.1 };
+const WALK = { 'matrix.mjs': 1, 'axe.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'i18n.mjs': 0.9, 'corners.mjs': 0.7, 'forced-colours.mjs': 0.8, 'spec/edge.spec.mjs': 0.1 };
 const FOCUS = JSON.parse((/within\((\[[^\]]*\])\)/.exec(readFileSync(new URL('./focus.mjs', import.meta.url), 'utf8'))?.[1] ?? '[]').replaceAll("'", '"'));
 const FULL_SHARES = { 'sweep.mjs': (env) => (env.WIDTH ? 4 : 6), 'css-split.mjs': () => 3 };
 const scale = (file, env) => {
@@ -284,10 +285,21 @@ let phaseJobs = 1, kept = 0, phaseName = '';
 const firstFails = new Map();   /* label -> how it failed the first time */
 const flaky = [];   /* suites that passed on their second run */
 const secs = (t) => `${((performance.now() - t) / 1000).toFixed(0)}s`;
+/* a suite moved to Playwright Test (tests/e2e/spec, #60): its CLI on that one file (it reads a path as a pattern, so
+   the path is escaped and anchored at its end), each run with an output folder of its own, as Playwright empties it;
+   removed once the run's result is kept, and a folder that will not go is only warned about */
+const PW_CLI = createRequire(import.meta.url).resolve('@playwright/test/cli');
+const command = (file) => {
+  if (!file.endsWith('.spec.mjs')) return { args: [`tests/e2e/${file}`] };
+  /* a folder that cannot be made here is left to Playwright to make: the run goes on and its verdict is kept */
+  let out;
+  try { out = mkdtempSync(join(tmpdir(), 'satin-glass-e2e-pw-')); } catch { out = join(tmpdir(), `satin-glass-e2e-pw-${process.pid}-${performance.now().toFixed(0)}-${Math.random().toString(36).slice(2)}`); }
+  return { args: [PW_CLI, 'test', '--config', 'tests/e2e/playwright.config.mjs', `${`tests/e2e/${file}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`], env: { E2E_PW_OUT: out }, out };
+};
 const run = ([label, file, env], record = true) => new Promise((res) => {
-  const t = performance.now(), out = [];
+  const t = performance.now(), out = [], how = command(file);
   /* Korean unless the suite is one of the English runs: an E2E_LANG left in the shell does not turn every suite */
-  const c = spawn('node', [`tests/e2e/${file}`], { env: { ...process.env, E2E_LANG: 'ko', ...env } });
+  const c = spawn('node', how.args, { env: { ...process.env, E2E_LANG: 'ko', ...env, ...how.env } });
   c.stdout.on('data', (d) => out.push(d)); c.stderr.on('data', (d) => out.push(d));
   /* close, not exit: exit can come while stdout or stderr still hold output (an error thrown in teardown, after the
      suite's summary line), and the log would end before it */
@@ -301,6 +313,7 @@ const run = ([label, file, env], record = true) => new Promise((res) => {
     else console.log(text.split('\n').pop());
     if (record) results.push([label, pass]);
     if (!pass) firstFails.set(label, { phase: phaseName, checks: [...new Set(text.split('\n').filter((l) => /^FAIL [^ ]/.test(l)).map((l) => l.slice(5)))], last: text.split('\n').filter((l) => l.trim()).pop() ?? '' });
+    if (how.out) try { rmSync(how.out, { recursive: true, force: true }); } catch (e) { console.log(`warning: ${label}: could not remove ${how.out} (${e.message})`); }
     res(pass);
   });
 });
