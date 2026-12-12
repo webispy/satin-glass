@@ -43,7 +43,8 @@ const sides = (v: string) => {
   return { bs: t, ie: r, be: b, is: l };
 };
 
-const R = (token: string) => px(radius[token.replace(/^var\(--sg-radius-|\)$/g, '') as keyof typeof radius]);
+/* a radius token, read through a public option's fallback: var(--sg-sidebar-radius, var(--sg-radius-xl)) is the xl one */
+const R = (token: string) => px(radius[token.replace(/^var\(--sg-[a-z-]+-radius, /, '').replace(/^var\(--sg-radius-|\)+$/g, '') as keyof typeof radius]);
 /* a focus ring's reach outside its control: the width and offset the foundation declares */
 const ring = () => { const root = rules.find((r) => decl(r.body, '--sg-focus-width'))!.body; return px(decl(root, '--sg-focus-width')!) + px(decl(root, '--sg-focus-offset')!); };
 

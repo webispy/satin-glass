@@ -1,6 +1,6 @@
 /* Edge cases in one place: long text, many items, disabled and refused (controlled) states, empty states.
    The e2e edge suite drives this page; it is also a quick way to eyeball the awkward cases. */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { A2uiSurfaces, useA2ui } from '@satin-glass/a2ui';
 import chatMessage from '../../../../packages/a2ui/test/fixtures/v1/chat-message.json';
@@ -10,6 +10,7 @@ import {
   Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
   Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, useTheme, type SpanItem,
+  AppBar, Sidebar, SidebarItem, SidebarSection, SplitView,
 } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download, SquareCheck, Star } from 'lucide-react';
 import { Demo, Page, Section } from '../shared';
@@ -375,6 +376,29 @@ export function Lab() {
           <SelectableMessage speaker="user" />
           <SelectableMessage speaker="assistant" />
           <div data-lab="message-check-empty"><Message speaker="assistant" selected actions={<MessageCopyButton copyText="" />}>{t({ en: 'Thinking…', ko: '생각하는 중…' })}</Message></div>
+        </Demo>
+      </Section>
+      <Section title={t({ en: 'Panels inside a rounded frame (#484)', ko: '둥근 틀 안의 패널 (#484)' })} intro={<L
+        en="A floating sidebar and SplitView panels set 12 px inside a frame with a 28 px corner, and 12 px apart. The frame passes its radius down as --sg-frame-radius and the sidebar takes 28 − 12 as --sg-sidebar-radius; the button at the foot of the sidebar and the icon buttons at the ends of the attached app bar follow the corner they sit in."
+        ko="모서리 반경이 28px인 틀 안에 떠 있는 사이드바와 분할 뷰 패널을 둘레와 사이 모두 12px 간격으로 둡니다. 틀이 반경을 --sg-frame-radius로 넘기고 사이드바는 28 − 12를 --sg-sidebar-radius로 씁니다. 사이드바 푸터의 버튼과 붙은 앱 바 양 끝의 아이콘 버튼은 각자 놓인 모서리의 반경을 따릅니다." />}>
+        <Demo data-lab="frame-panels" style={{ padding: 16 }}>
+          {/* on a phone the sidebar would leave the panels no room: the panels alone, their bar's corners still checked */}
+          <style>{'@media (max-width: 600px) { .lab-frame__sidebar { display: none !important; } }'}</style>
+          <div style={{ '--sg-frame-radius': '28px', borderRadius: 'var(--sg-frame-radius)', padding: 12, gap: 12, display: 'flex', height: 300, width: '100%', background: 'var(--sg-bg-grouped)', boxShadow: 'inset 0 0 0 1px var(--sg-separator)' } as CSSProperties}>
+            <Sidebar aria-label={t({ en: 'Projects', ko: '프로젝트' })} style={{ '--sg-sidebar-radius': 'calc(var(--sg-frame-radius) - 12px)', width: 200, flex: 'none', color: 'var(--sg-label)' } as CSSProperties} className="lab-frame__sidebar"
+              footer={<Button variant="tinted" size="sm" block>{t({ en: 'New project', ko: '새 프로젝트' })}</Button>}>
+              <SidebarSection header={t({ en: 'Projects', ko: '프로젝트' })}>
+                <SidebarItem icon={<Home />} selected>{t({ en: 'Garden', ko: '텃밭' })}</SidebarItem>
+                <SidebarItem icon={<Map />}>{t({ en: 'Trips', ko: '여행' })}</SidebarItem>
+              </SidebarSection>
+            </Sidebar>
+            <SplitView variant="panels" breakpoint={520} sideSize={160} style={{ flex: 1, minWidth: 0 }} sideLabel={t({ en: 'Details', ko: '세부 정보' })} side={<Stack style={{ padding: 16 }}><Text tone="secondary">{t({ en: 'Details', ko: '세부 정보' })}</Text></Stack>}>
+              <AppBar attached level={3} style={{ position: 'relative' }} title={t({ en: 'Garden', ko: '텃밭' })}
+                leading={<IconButton icon={<Search />} label={t({ en: 'Search', ko: '검색' })} />}
+                trailing={<IconButton icon={<Share />} label={t({ en: 'Share', ko: '공유' })} />} />
+              <Stack style={{ padding: 16 }}><Text>{t({ en: 'Water the tomatoes in the morning.', ko: '토마토는 아침에 물을 주세요.' })}</Text></Stack>
+            </SplitView>
+          </div>
         </Demo>
       </Section>
       <Section title={t({ en: 'Rapid presses', ko: '빠르게 여러 번 누르기' })}>

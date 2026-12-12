@@ -34,6 +34,22 @@
 .sg-appbar__bar--solid { --_radius: 0px; border-radius: 0; background: var(--sg-surface); box-shadow: inset 0 -1px 0 var(--sg-separator); color: var(--sg-label); }
 .sg-appbar__leading { display: flex; align-items: center; gap: 4px; justify-self: start; min-width: 0; }
 .sg-appbar__trailing { display: flex; align-items: center; gap: 4px; justify-self: end; min-width: 0; }
+/* an attached bar at the top of a SplitView panel: the icon buttons at its two ends sit 8 px from the panel's side and
+   its top, so their outer top corner is concentric with the panel's (--sg-frame-radius: 16 - 8 = 8, never under 4 px),
+   on hover too. Small and large buttons are not 8 px from the top, and round ones keep their circle; a pane that holds
+   panels is no panel (#484) */
+.sg-splitview[data-variant="panels"] > :is(.sg-splitview__main, .sg-splitview__side):not(:has(> .sg-splitview[data-variant="panels"])) > .sg-appbar--attached:first-child > .sg-appbar__bar--solid > .sg-appbar__leading > .sg-button--icon:first-child:not(.sg-button--sm, .sg-button--lg, .sg-button--round) {
+  --_cr-role: var(--sg-radius-md); --_cr-d: calc(var(--sg-frame-radius) - 8px);
+  --_cr-on: clamp(0px, calc(var(--_cr-d) * 1000), 1px);
+  --_cr: min(calc(max(4px, var(--_cr-d)) + (1px - var(--_cr-on)) * 100000), calc(var(--_cr-role) + var(--_cr-on) * 100000));
+  border-start-start-radius: var(--_cr);
+}
+.sg-splitview[data-variant="panels"] > :is(.sg-splitview__main, .sg-splitview__side):not(:has(> .sg-splitview[data-variant="panels"])) > .sg-appbar--attached:first-child > .sg-appbar__bar--solid > .sg-appbar__trailing > .sg-button--icon:last-child:not(.sg-button--sm, .sg-button--lg, .sg-button--round) {
+  --_cr-role: var(--sg-radius-md); --_cr-d: calc(var(--sg-frame-radius) - 8px);
+  --_cr-on: clamp(0px, calc(var(--_cr-d) * 1000), 1px);
+  --_cr: min(calc(max(4px, var(--_cr-d)) + (1px - var(--_cr-on)) * 100000), calc(var(--_cr-role) + var(--_cr-on) * 100000));
+  border-start-end-radius: var(--_cr);
+}
 .sg-appbar__title { margin: 0; font-size: 17px; line-height: 24px; font-weight: 650; letter-spacing: -0.01em; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* large title hand-over, driven by scroll (--_p: 0 = large title fully below the bar, 1 = fully under it).
    Scroll-linked, so no transitions: it is exactly where the finger puts it. The small title rises 6 px into place
@@ -148,7 +164,7 @@
    --sg-size-bar-inset), or attached: an opaque surface flush with the start edge, for dense screens (8.4)
    ============================================================================================ */
 /* the glass clips; an inner element scrolls (a scrolling glass would let its pointer highlight grow the scroll area) */
-.sg-sidebar { display: flex; flex-direction: column; width: 260px; --_radius: var(--sg-radius-xl); --_sb-ring-back: initial; --_sb-ring-in: initial; }   /* (#355) the ring's band, cleared on every sidebar: below */
+.sg-sidebar { display: flex; flex-direction: column; width: 260px; --_radius: var(--sg-sidebar-radius, var(--sg-radius-xl)); --_sb-r: var(--_radius); --_sb-item-r: var(--sg-radius-md); --_sb-ring-back: initial; --_sb-ring-in: initial; }   /* (#355) the ring's band, cleared on every sidebar: below */
 /* the frame scrolls only when the header and footer leave the list less than its minimum (a short window, large
    text): the list keeps at least 120 px (or the whole frame when shorter), then everything scrolls together and every
    row and control stays reachable */
@@ -177,7 +193,18 @@
    120 px at which the frame starts to scroll stay where they were. Only the sidebar's own frame and list take it
    (child combinators: a sidebar nested in one does not). The attached sidebar is square and the plain one
    (glass={false}) is not clipped: neither takes a rim */
-.sg-sidebar.sg-glass { --_rim: 6px; --_rim-b: 8px; }
+/* its rows sit 10 px in from its sides: 22 - 10 = 12, the control radius; a sidebar given another --sg-sidebar-radius
+   takes them along (#484). Declared on the sidebar, so a sidebar nested in it decides for itself.
+   The corner rule (design-language.md 9) in CSS, here and below: d = R - g; above 0 the radius is max(4px, d), else
+   the control's own (--_cr-role). --_cr-on is 1px when d > 0 and 0 when not, and picks one side of a min() (CSS
+   cannot divide a length or branch on it, and sign() is not in every supported browser) */
+.sg-sidebar.sg-glass {
+  --_rim: 6px; --_rim-b: 8px;
+  --_cr-role: var(--sg-radius-md); --_cr-d: calc(var(--_radius) - 10px);
+  --_cr-on: clamp(0px, calc(var(--_cr-d) * 1000), 1px);
+  --_cr: min(calc(max(4px, var(--_cr-d)) + (1px - var(--_cr-on)) * 100000), calc(var(--_cr-role) + var(--_cr-on) * 100000));
+  --_sb-item-r: var(--_cr);
+}
 .sg-sidebar.sg-glass > .sg-sidebar__frame > .sg-sidebar__scroll:is(:first-child, :last-child), .sg-sidebar.sg-glass > .sg-sidebar__frame[data-sg-scrolls] > .sg-sidebar__scroll { --_ri: var(--_rim); }
 .sg-sidebar.sg-glass > .sg-sidebar__frame > .sg-sidebar__scroll:first-child { --_rb-s: var(--_rim-b); }
 .sg-sidebar.sg-glass > .sg-sidebar__frame > .sg-sidebar__scroll:last-child { --_rb-e: var(--_rim-b); }
@@ -205,6 +232,17 @@
 .sg-sidebar__header, .sg-sidebar__footer { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .sg-sidebar__header { padding: 10px 10px 8px; }   /* 8 px below its last control, so the list's top fade does not start against it */
 .sg-sidebar__footer { padding: 10px; border-top: 1px solid var(--sg-separator); }
+/* the last button in a floating sidebar's footer stretches across it (the footer is a column; an icon button keeps
+   its square), 10 px from its sides and its bottom: its bottom corners are
+   concentric with the sidebar's (22 - 10 = 12; a sidebar given a smaller --sg-sidebar-radius, in a rounded frame, takes
+   its buttons down with it, never under 4 px). Not when the frame scrolls (its insets differ then) (#484) */
+.sg-sidebar.sg-glass > .sg-sidebar__frame:not([data-sg-scrolls]) > .sg-sidebar__footer:last-child > .sg-button:last-child:not(.sg-button--icon, .sg-button--round) {
+  --_cr-role: var(--sg-radius-md); --_cr-d: calc(var(--_sb-r) - 10px);
+  --_cr-on: clamp(0px, calc(var(--_cr-d) * 1000), 1px);
+  --_cr: min(calc(max(4px, var(--_cr-d)) + (1px - var(--_cr-on)) * 100000), calc(var(--_cr-role) + var(--_cr-on) * 100000));
+  border-end-start-radius: var(--_cr); border-end-end-radius: var(--_cr);
+}
+.sg-sidebar.sg-glass > .sg-sidebar__frame:not([data-sg-scrolls]) > .sg-sidebar__footer:last-child > .sg-button--sm:last-child:not(.sg-button--icon, .sg-button--round) { --_cr-role: var(--sg-radius-sm); }
 .sg-sidebar--attached { --_radius: 0px; border-radius: 0; background: var(--sg-surface); color: var(--sg-label); border-inline-end: 1px solid var(--sg-separator); }
 [data-sg-theme$="-hc"] :is(.sg-sidebar--attached, .sg-sidebar__footer) { border-color: var(--sg-separator-strong); }
 .sg-sidebar__section { flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -215,7 +253,7 @@
 /* the item sets its own type (the item text role): nothing around it changes its weight or line height */
 .sg-sidebar__item {
   appearance: none; border: 0; margin: 0; font: inherit; width: 100%; flex-shrink: 0; text-align: start;
-  display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 8px 10px; border-radius: var(--sg-radius-md);
+  display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 8px 10px; border-radius: var(--_sb-item-r, var(--sg-radius-md));
   background: none; color: var(--sg-label); cursor: pointer; text-decoration: none;
   font-size: var(--sg-text-item-size); line-height: var(--sg-text-item-line); font-weight: var(--sg-text-item-weight); letter-spacing: var(--sg-text-item-tracking);
   transition: background-color var(--sg-duration-instant) ease;
