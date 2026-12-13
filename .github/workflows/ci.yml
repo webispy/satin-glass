@@ -177,9 +177,11 @@ jobs:
             }).filter((s) => !passed.has(s.name));
             /* a warning only for a suite of the motion phase (it measures animation as it happens: #113) that ran to its
                end and failed by its own checks: exit 1, its last line the count of failed checks, and none of them a
-               page or console error. Anything else fails the job */
+               page or console error. The last line of a spec names the failures no check printed (`N FAILED, M not
+               by a check`, tests/e2e/line-reporter.mjs): those fail the job too. Anything else fails the job */
             const why = (s) => s.phase !== "motion" ? "a failed check in a suite that does not measure motion"
               : s.exit !== "1" ? `ended with ${s.exit}` : /^all passed$/i.test(s.last.trim()) ? "failed after all its checks passed"
+              : /^\d+ FAILED, (\d+) not by a check$/i.test(s.last.trim()) ? `${/(\d+) not by a check/i.exec(s.last)[1]} failure(s) no check printed (an error, a timeout, a test stopped or not run)`
               : !/^\d+ (CHECKS )?FAILED$/i.test(s.last.trim()) ? "stopped before its end"
               : !s.checks.length ? "failed without a failed check" : s.checks.some((c) => /page error|console error/i.test(c)) ? "a page error" : "";
             const esc = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");

@@ -12,8 +12,10 @@
 //     it left out.
 //   - The page errors each test attached (fixtures.mjs, `page-errors`) are added up over the run, whichever worker
 //     saw them, and checked once at the end, as edge.mjs's last check did: `no page errors during the whole run`.
-//   - The last line: `ALL PASSED`, or `N FAILED` with N the FAIL lines printed (CI reads it, .github/workflows/ci.yml).
-//     The run fails whenever a FAIL line was printed, though Playwright would have passed it.
+//   - The last line: `ALL PASSED`, or `N FAILED` with N the FAIL lines printed, then `, M not by a check` when M of
+//     them are this reporter's own (an error, a timeout, a test stopped or not run): CI's WebKit job lets a motion
+//     suite's failed checks pass as warnings, and only those (.github/workflows/ci.yml). The run fails whenever a FAIL
+//     line was printed, though Playwright would have passed it.
 import { relative } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 
@@ -37,6 +39,8 @@ export default class LineReporter {
     this.began = new Set();
     this.ended = new Set();
     this.failed = 0;
+    /* of them, the FAIL lines this reporter printed itself: no check's verdict */
+    this.other = 0;
     this.errors = [];
     /* per test: its output not yet put out (a decoder and the open line), and the FAIL lines it printed */
     this.open = new Map();
@@ -48,11 +52,14 @@ export default class LineReporter {
     if (/^FAIL /.test(text)) this.failed++;
   }
 
+  /* a FAIL line of this reporter's own: a failure no check printed */
+  own(text) { this.line(`FAIL ${text}`); this.other++; }
+
   /* a failure that is not a check's: its first line as the FAIL line, the rest (Playwright's call log, the stack) under it */
   fail(name, error) {
     const [first, ...rest] = clean(error.message ?? error.value ?? 'unknown error').split('\n');
     const stack = clean(error.stack ?? '').split('\n').filter((l) => /^\s+at /.test(l));
-    this.line(`FAIL ${name} — ${first}`);
+    this.own(`${name} — ${first}`);
     for (const l of [...rest, ...stack]) if (l.trim()) process.stdout.write(`  ${l.trimStart()}\n`);
   }
 
@@ -90,7 +97,7 @@ export default class LineReporter {
     for (const a of result.attachments) if (a.name === 'page-errors' && a.body) this.errors.push(...JSON.parse(a.body.toString()));
     const name = title(test);
     if (result.status === 'skipped') {
-      if (!skipped(test, result)) this.line(`FAIL ${name} — not run: skipped`);
+      if (!skipped(test, result)) this.own(`${name} — not run: skipped`);
       return;
     }
     /* a check's error stands for itself only when this test printed its FAIL line (one line for one error) */
@@ -105,8 +112,8 @@ export default class LineReporter {
     }
     /* interrupted, or out of time, with no error that says so: said here, whatever else it printed before */
     if (result.status === 'interrupted' || result.status === 'timedOut') {
-      if (!saidStop) this.line(`FAIL ${name} — ${result.status === 'interrupted' ? 'interrupted' : 'ended timedOut'}`);
-    } else if (result.status !== 'passed' && !stood && !reported) this.line(`FAIL ${name} — ended ${result.status}`);
+      if (!saidStop) this.own(`${name} — ${result.status === 'interrupted' ? 'interrupted' : 'ended timedOut'}`);
+    } else if (result.status !== 'passed' && !stood && !reported) this.own(`${name} — ended ${result.status}`);
   }
 
   onError(error) {
@@ -122,16 +129,18 @@ export default class LineReporter {
       return undefined;
     }
     const why = result.status === 'interrupted' ? 'the run was interrupted' : result.status === 'timedout' ? 'the run timed out' : 'the run ended before it';
-    for (const t of this.tests) if (!this.ended.has(t) && !skipped(t)) this.line(`FAIL ${title(t)} — ${this.began.has(t) ? 'stopped' : 'not run'}: ${why}`);
-    if (result.status !== 'passed' && !this.failed) this.line(`FAIL the run — ended ${result.status}`);
+    const left = this.tests.filter((t) => !this.ended.has(t) && !skipped(t));
+    for (const t of left) this.own(`${title(t)} — ${this.began.has(t) ? 'stopped' : 'not run'}: ${why}`);
+    /* interrupted or out of time after its last test ended: said, though every test's own verdict is in */
+    if ((result.status === 'interrupted' || result.status === 'timedout') && !left.length) this.own(`the run — ${why.slice(8)}`);
+    else if (result.status !== 'passed' && !this.failed) this.own(`the run — ended ${result.status}`);
     /* edge.mjs's last check, over every test of the run */
     const seen = [...new Set(this.errors)].slice(0, 3).join(' | ');
     this.line(`${this.errors.length ? 'FAIL' : 'PASS'} no page errors during the whole run${seen ? ` — ${seen}` : ''}`);
-    /* CI's WebKit job reads this line and run.mjs's exit, and lets a motion suite's failed checks pass as a warning (#113).
-       Before a motion suite moves here, give a failure that is not a check's (a timeout, a crash, a test not run) a
-       kind CI can read, so that it is not let pass as a check would be: edge is of the checks phase, where any failure
-       fails the job */
-    this.line(this.failed ? `${this.failed} FAILED` : 'ALL PASSED');
+    /* CI's WebKit job reads this line and run.mjs's exit, and lets a motion suite's failed checks pass as a warning
+       (#113): what no check printed is named, for it to fail the job. The page errors' line is a check's, and CI fails
+       the job on it by its words */
+    this.line(this.failed ? `${this.failed} FAILED${this.other ? `, ${this.other} not by a check` : ''}` : 'ALL PASSED');
     return this.failed ? { status: 'failed' } : undefined;
   }
 }
