@@ -1154,11 +1154,11 @@
     "forced-colours.mjs",
     "matrix.mjs",
     "pickers.mjs",
-    "range.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "selection.mjs",
-    "spec/edge.spec.mjs"
+    "spec/edge.spec.mjs",
+    "spec/range.spec.mjs"
    ]
   },
   "Card": {
@@ -2895,12 +2895,12 @@
     "forced-colours.mjs",
     "matrix.mjs",
     "pickers.mjs",
-    "range.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "selection.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/range.spec.mjs",
     "spec/v05.spec.mjs",
     "target-size.mjs",
     "touch.mjs",
@@ -3124,12 +3124,12 @@
     "forced-colours.mjs",
     "matrix.mjs",
     "pickers.mjs",
-    "range.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "selection.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/range.spec.mjs",
     "spec/v05.spec.mjs",
     "target-size.mjs",
     "touch.mjs",
@@ -5903,13 +5903,13 @@
     "interact.mjs",
     "parts.mjs",
     "prose.mjs",
-    "range.mjs",
     "ring-contrast.mjs",
     "selection.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "site.mjs",
     "spec/edge.spec.mjs",
+    "spec/range.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
@@ -6253,7 +6253,7 @@
     "selection"
    ],
    "suites": [
-    "range.mjs"
+    "spec/range.spec.mjs"
    ]
   },
   "ScatterChart": {
