@@ -12,14 +12,21 @@
 //
 // Screenshots (spec/visual.spec.mjs, #38): one set of baselines, made in CI's image (Chromium, linux/amd64), under
 // spec/__screenshots__/linux-chromium/ by the case's name. A run never writes one: a missing baseline or a mismatch
-// fails, and only scripts/visual-baselines.sh passes --update-snapshots=changed. A pixel counts as changed when its
-// colour is more than `threshold` apart (pixelmatch's YIQ distance, 0 to 1), and no pixel may change. Measured in the
-// image: two fresh runs of one build differ in no pixel even at 0; 3 % of blue mixed into the glass fill shows only at
-// 0.02 and below (Playwright's default, 0.2, passed it), and removing the menu's 1 px separator shows at 0.05 and
-// below. 0.02 catches both on light glass and leaves a margin of about 3 brightness levels per pixel for differences
-// in CPU rounding (CI's native amd64 runners vs the updater's emulated amd64). On dark glass the same 3 % tint still
-// passes at 0.02 (it shows only at 0.01): there it fails only through the light cases. Captured with animations
-// stopped and the caret hidden, at one picture pixel per CSS pixel.
+// fails, and only scripts/visual-baselines.sh passes --update-snapshots=changed. Compared with Playwright's ssim-cie94
+// comparator (`_comparator`; `threshold` is pixelmatch's and unused): a pixel within one just-noticeable difference
+// (CIE94 ΔE of 1) does not count; one further apart counts when the 3×3 pixels round it are flat in either picture,
+// and otherwise only when the structure round it differs as well (local SSIM under 0.99), so text antialiased a
+// little differently does not count. Up to 60 changed pixels pass. CI's native runners do not all draw text alike (by
+// CPU): on one runner the high-contrast segmented controls' labels came out 975 pixels apart from the baselines for
+// pixelmatch at 0.02, the setting used before, and 25 for ssim-cie94 (one glyph), in both of two runs; another runner
+// matched them. The smallest real changes measured count far over 60: the menu's 1 px separator removed 188, the
+// track edge added to a sheet's switches (#504) 202 and more, a sidebar row's corners (#506) 472, 3 % of blue mixed
+// into the light glass fill 1,570 and more. A change under one ΔE everywhere passes: that tint does on a toast, as it
+// did on dark glass at 0.02. Two fresh runs of one build on one machine in the image differ in no pixel. Upgrading
+// Playwright (the spec checks its version) means checking that `_comparator` still takes effect: a clean run passes
+// under either comparator, so make one case fail on purpose (the separator above fails at 188 pixels, and passed
+// pixelmatch at its default, 0.2). Captured with animations stopped and the caret hidden, at one picture pixel per CSS
+// pixel.
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
@@ -36,5 +43,5 @@ export default defineConfig({
   use: { actionTimeout: 30_000, navigationTimeout: 30_000 },
   snapshotPathTemplate: '{testDir}/__screenshots__/linux-chromium/{arg}{ext}',
   updateSnapshots: 'none',
-  expect: { toHaveScreenshot: { threshold: 0.02, maxDiffPixels: 0, animations: 'disabled', caret: 'hide', scale: 'css' } },
+  expect: { toHaveScreenshot: { _comparator: 'ssim-cie94', maxDiffPixels: 60, animations: 'disabled', caret: 'hide', scale: 'css' } },
 });

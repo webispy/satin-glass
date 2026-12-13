@@ -26,8 +26,9 @@
 // that moved off its anchor changes the picture), so that no table cell or heading of the page comes into it; the
 // modal dialog once with the whole window, scrim included, and the header once over the scrolled page. The header's
 // inset from the window's edges and the drawer's end edge are measured as well.
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { cpus } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test, expect, check, skip, engine, pw } from '../fixtures.mjs';
 import { ALL_PAGES } from '../pages.mjs';
@@ -235,6 +236,13 @@ if (!ENABLED) {
   }
   /* a run with E2E_VISUAL=1 passes only when every case matched (none filtered, skipped or failed), and the folder
      holds a baseline for each case and nothing else (a case taken away takes its baseline with it) */
+  /* the runner's CPU, printed with the verdict: CI's runners differ in it, and with it in how they antialias text */
+  const runner = () => {
+    let flags = null;
+    try { flags = /^flags\s*:(.*)$/m.exec(readFileSync('/proc/cpuinfo', 'utf8'))?.[1].trim().split(/\s+/) ?? null; } catch { /* not Linux */ }
+    const ext = flags ? ['avx2', 'avx512f'].map((f) => `${f} ${flags.includes(f) ? 'yes' : 'no'}`).join(', ') : 'flags unknown';
+    return `${cpus()[0]?.model?.trim() || 'CPU unknown'}; ${ext}`;
+  };
   test('visual baselines: every case compared', () => {
     if (test.info().project.ignoreSnapshots) throw new Error(IGNORED);
     const names = CASES.map((c) => c.name).sort();
@@ -242,7 +250,7 @@ if (!ENABLED) {
     try { done = readdirSync(COMPARED()); } catch { /* none */ }
     const diff = (a, b) => a.filter((x) => !b.includes(x));
     const left = diff(names, done), extra = diff(done, names);
-    check('visual baselines: every case matched its baseline', !left.length && !extra.length, `${done.length} of ${names.length}${left.length ? `; not matched: ${left.join(', ')}` : ''}${extra.length ? `; not a case: ${extra.join(', ')}` : ''}`);
+    check('visual baselines: every case matched its baseline', !left.length && !extra.length, `${done.length} of ${names.length} (${runner()})${left.length ? `; not matched: ${left.join(', ')}` : ''}${extra.length ? `; not a case: ${extra.join(', ')}` : ''}`);
     const dir = dirname(test.info().snapshotPath(`${names[0]}.png`, { kind: 'screenshot' }));
     const files = readdirSync(dir).filter((f) => f !== '.DS_Store');
     const orphans = files.filter((f) => !f.endsWith('.png') || !names.includes(f.slice(0, -4))), missing = names.filter((n) => !files.includes(`${n}.png`));
