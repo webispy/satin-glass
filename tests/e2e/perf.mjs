@@ -277,7 +277,12 @@ await measure('showcase scroll under glass bars', async () => { await p.mouse.mo
 await p.goto(`${GALLERY}/#/display`); await p.waitForTimeout(900);
 {
   const sc = p.locator('[data-scroll=largetitle]'), r = await sc.boundingBox();
-  await measure('large title hand-over while scrolling', async () => { await p.mouse.move(r.x + r.width / 2, r.y + 300); for (let i = 0; i < 10; i++) await p.mouse.wheel(0, 15); }, 700);
+  /* informational (#253): during this compositor scroll the rAF interval reads Chromium's main-frame scheduling more
+     than the page's work. In a probe of 10 rounds per condition, nearly every round had one or two 33 ms gaps at the
+     hand-over whatever was switched off (the app bar's blur transition, its buttons' glass, the list's blur), and with
+     the bar removed the gaps grew. measure() still prints the frame reporters' verdict on its line, though an
+     informational case is left out of the shadow summary at the end */
+  await measure('large title hand-over while scrolling (informational, #253)', async () => { await p.mouse.move(r.x + r.width / 2, r.y + 300); for (let i = 0; i < 10; i++) await p.mouse.wheel(0, 15); }, 700);
   await sc.evaluate((e) => { e.scrollTop = 0; });
   await p.getByRole('button', { name: '다시 불러오기' }).click(); await p.waitForTimeout(100);
   await measure('skeleton light sweep (11 placeholders)', async () => {}, 900);
