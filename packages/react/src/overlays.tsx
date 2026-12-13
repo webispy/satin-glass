@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { createContext } from './context';
 import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
-import { chain, cx, mergeRefs, plainTone, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId } from './utils';
+import { chain, cx, mergeRefs, plainTone, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { PortalOrder, SharedPortalOrder } from './portal-order';
@@ -46,7 +46,7 @@ export const Dialog = /* @__PURE__ */ forwardRef<HTMLDivElement, DialogProps>(fu
   const scroller = usePanelScroll();
   const release = useRelease(panel);
   /* Escape calls the latest onClose, not the one from the render the dialog opened in */
-  const close = useRef(onClose); close.current = onClose;
+  const close = useLatest(onClose);
   const { mounted } = useOverlayLifecycle(open, (from) => {
     const p = panel.current!;
     scrim.current?.classList.add('is-open');
@@ -111,7 +111,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
   const release = useRelease(panel);
   const swiped = useRef(false);
   const fling = useSwipeRelease(open);
-  const close = useRef(onClose); close.current = onClose;
+  const close = useLatest(onClose);
   /* read during the drag, so a change while open applies at once (as in the drawer) */
   const canSwipe = useRef(dismissible); canSwipe.current = dismissible;
   const wide = () => adaptive && typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
@@ -436,7 +436,7 @@ export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionShee
   const id = useStableId('sg-as');
   const l1 = useGlassLight();
   const boxRef = useMemo(() => mergeRefs(ref, box, l1), [ref, l1]);
-  const close = useRef(onClose); close.current = onClose;   /* Escape calls the latest onClose */
+  const close = useLatest(onClose);   /* Escape calls the latest onClose */
   const { mounted } = useOverlayLifecycle(open, (from) => {
     const b = box.current!;
     scrim.current?.classList.add('is-open');

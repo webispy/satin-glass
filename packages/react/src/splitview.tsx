@@ -5,7 +5,7 @@
    hold another SplitView, split again as deep as the app likes. */
 import { createContext, forwardRef, useContext, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { animate, drag, holdsFocus, isFocused, motionFor, prefersReducedMotion } from '@satin-glass/core';
-import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, mergeRefs, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { Sheet } from './overlays';
 import { Drawer } from './drawer';
 import { IconButton } from './controls';
@@ -208,18 +208,18 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
   /* the sheet's state: the app's when controlled; asking (open, close) goes through onOpenChange either way */
   const [inner, setInner] = useState(false);
   const open = openProp ?? inner;
-  const changed = useRef(onOpenChange); changed.current = onOpenChange;
+  const changed = useLatest(onOpenChange);
   const ask = (o: boolean) => { if (openProp === undefined) setInner(o); changed.current?.(o); };
   /* collapsed while wide: the app's when controlled; asking goes through onCollapsedChange either way */
   const [innerCollapsed, setInnerCollapsed] = useState(defaultCollapsed);
   const collapsed = collapsedProp ?? innerCollapsed;
-  const collapseChanged = useRef(onCollapsedChange); collapseChanged.current = onCollapsedChange;
+  const collapseChanged = useLatest(onCollapsedChange);
   const askCollapse = (c: boolean) => { if (collapsedProp === undefined) setInnerCollapsed(c); collapseChanged.current?.(c); };
   /* where the focus goes after a crossing, decided before it, while the pane that had it is still there */
   const refocus = useRef<'side' | 'main' | null>(null);
   const state = useRef({ narrow, open, measured, collapsed }); state.current = { narrow, open, measured, collapsed };
   const breakAt = useRef(breakpoint); breakAt.current = breakpoint;
-  const reported = useRef(onNarrowChange); reported.current = onNarrowChange;
+  const reported = useLatest(onNarrowChange);
 
   /* one path for every crossing, measured or from a new breakpoint */
   const apply = (width: number) => {
@@ -356,7 +356,7 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
     setUserSize(v);
     onSideSizeChange?.(v);
   };
-  const setSizeRef = useRef(setSize); setSizeRef.current = setSize;
+  const setSizeRef = useLatest(setSize);
   /* +1 when moving the handle right (or down) enlarges the side pane: a pane on the left, or on top */
   const grows = () => {
     if (stacked) return sidePlacement === 'top' ? 1 : -1;

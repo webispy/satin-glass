@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { useState } from 'react';
+import { Suspense, startTransition, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SplitView, ThemeProvider, createTheme, useSplitView, type SplitViewProps } from '../src';
 
@@ -366,6 +366,28 @@ describe('the handle, without dragging and within its range', () => {
     fireEvent.pointerDown(h, { pointerId: 1, button: 0, clientX: 500, clientY: 300, pointerType: 'mouse' });
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 480, clientY: 300 });
     expect([a, b]).toEqual([[], [380]]);
+  });
+  /* #498: a render React throws away (a suspended transition) does not replace what the shown SplitView calls */
+  const never = new Promise<never>(() => {});
+  function Hold({ on }: { on: boolean }) { if (on) throw never; return null; }
+  it('under a suspended transition, a drag and a child\'s setCollapsed call the committed callbacks', async () => {
+    const a = { size: vi.fn(), collapsed: vi.fn() }, b = { size: vi.fn(), collapsed: vi.fn() };
+    let api!: ReturnType<typeof useSplitView>, swap!: () => void;
+    function Grab() { const s = useSplitView(); useLayoutEffect(() => { api = s; }); return null; }
+    function App() {
+      const [cb, set] = useState({ f: a, hold: false });
+      swap = () => set({ f: b, hold: true });
+      return <Suspense fallback="loading"><SplitView sideLabel="Details" side="Side" resizable onSideSizeChange={cb.f.size} onCollapsedChange={cb.f.collapsed}><Grab /></SplitView><Hold on={cb.hold} /></Suspense>;
+    }
+    render(<App />);
+    await act(async () => { startTransition(() => swap()); });
+    const h = screen.getByRole('separator');
+    fireEvent.pointerDown(h, { pointerId: 1, button: 0, clientX: 500, clientY: 300, pointerType: 'mouse' });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 480, clientY: 300 });
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 480, clientY: 300 });
+    act(() => { api.setCollapsed(true); });
+    expect(a.size).toHaveBeenCalled(); expect(a.collapsed).toHaveBeenCalledWith(true);
+    expect(b.size).not.toHaveBeenCalled(); expect(b.collapsed).not.toHaveBeenCalled();
   });
 });
 

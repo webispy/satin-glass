@@ -6,7 +6,7 @@ import {
   focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, pastClosed, place, pushLayer, tabFrom, type Placement, viewRect, wayBackIn, closeHidden, pressedNow, withPress, overlayAround, retireHidden,
   isFocused, deepActive, containsDeep, eventWithin, composedParent, shadowRootsOf, holdsFocus, closestDeep, closestComposed, hearFocusIn,
 } from '@satin-glass/core';
-import { useIsoLayoutEffect, usePresence } from './utils';
+import { useIsoLayoutEffect, usePresence, useLatest } from './utils';
 
 /** why an overlay asks to close; 'backdrop': a press outside it (or Tab leaving a menu or popover); 'anchor': the
     element an anchored panel points at is no longer on screen (it was hidden — a responsive layout swapping one
@@ -752,7 +752,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
   const panel = useRef<HTMLDivElement>(null);
   const source = useContext(AnchorSource), sourceRef = useRef(source); sourceRef.current = source;
   const release = useRelease(panel);
-  const close = useRef(onClose); close.current = onClose;
+  const close = useLatest(onClose);
   const before = useRef<Element | null>(null);
   /* while open: what the panel is placed against, and how to place it against another */
   type Following = { at: Anchor; rect: DOMRect; to: (a: Anchor) => void; leave: (fresh?: boolean) => void };

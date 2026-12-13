@@ -11,7 +11,7 @@
 import { forwardRef, useCallback, useContext, useEffect, useInsertionEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { createContext } from './context';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, type Placement, timing, deepActive, eventWithin, isFocused, shadowRootsOf } from '@satin-glass/core';
-import { chain, cx, LangCtx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { chain, cx, LangCtx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId, useLatest } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -1047,8 +1047,7 @@ export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCal
     : !draft.end ? `${t.partial(S, fmtDay.format(draft.start))} · ${t.pickNext(E)}`
     : `${formatRange(fmtDay, draft.start, draft.end)} · ${length(draft.start, draft.end)}`;
   /* the context's pick calls the latest one, with this render's setter and onPartial */
-  const latestPick = useRef(pick);
-  latestPick.current = pick;
+  const latestPick = useLatest(pick);
   const ctx = useMemo<RangeCtx>(() => ({ start: draft.start, end: draft.end, pick: (d: Date) => latestPick.current(d), reach, starts: S, ends: E, months, room: panel }),
     [draft.start ? ymd(draft.start) : 0, draft.end ? ymd(draft.end) : 0, minLength, maxLength, S, E, min ? ymd(min) : 0, max ? ymd(max) : 0, isDateDisabled, zone, months, panel]);   /* its days are Dates of this zone */
   return (

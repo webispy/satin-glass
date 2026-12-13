@@ -7,7 +7,7 @@ import { createContext } from './context';
 import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing, shadowRootsOf } from '@satin-glass/core';
 import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
 import { useFormField } from './form-field';
-import { chain, cx, InTooltip, mergeRefs, useMergedRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { chain, cx, InTooltip, mergeRefs, useMergedRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
@@ -442,7 +442,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
   }, [v, showValue]);
   const vRef = useRef(v); vRef.current = v;
   /* the latest callback and range for the long-lived observer and drag handlers */
-  const endRef = useRef(onChangeEnd); endRef.current = onChangeEnd;
+  const endRef = useLatest(onChangeEnd);
   /* the thumb is driven by a JS spring so it can carry character: on a press it travels with the personality's
      snappy spring; while dragged it trails the finger by `lag` and stretches with speed by `gel` (squash & stretch) */
   const motor = useRef<{ pos: Spring; W: number; tracking: boolean; finger: number; stop: (() => void) | null } | null>(null);

@@ -78,6 +78,16 @@ export function useControllable<T>(value: T | undefined, defaultValue: T, onChan
   const [current, set] = useResettable(value, defaultValue, onChange);
   return [current, set];
 }
+/* the committed value of an app's callback, for handlers and effects to call: written in an insertion effect, as
+   useControllable writes its onChange (#488), so a render React throws away (a suspended transition) never replaces
+   the callback the shown component calls, and a handler or layout effect in the same commit already sees the new one;
+   only a call earlier in the commit (a child's layout cleanup, a ref detachment, including an app's call to a
+   component's setter from there) still sees the one before, which is still the committed one (#498) */
+export function useLatest<T>(value: T): RefObject<T> {
+  const ref = useRef(value);
+  useInsertionEffect(() => { ref.current = value; });
+  return ref;
+}
 /* useControllable with a third function, internal: it puts the latest `defaultValue` back while uncontrolled (a form's
    reset), calling no onChange; controlled, it does nothing, the value being the app's */
 export function useResettable<T>(value: T | undefined, defaultValue: T, onChange?: (v: T) => void): [T, (v: T) => void, () => void] {

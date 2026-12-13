@@ -14,7 +14,7 @@
    the focus staying where it is; an `error` is shown under the buttons, which work again for a retry.
    A button's words wrap rather than end in an ellipsis: an "always" grant shows all of what it covers before it is
    given. */
-import { forwardRef, useRef, useState, type CompositionEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, useInsertionEffect, useRef, useState, type CompositionEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { animate, loop, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { ErrorIcon } from './icons';
@@ -263,7 +263,11 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
   /* an app's word (its `labels`, or the theme's `messages`) is in the page's language; a built-in one in builtIn's */
   const lang = (own: unknown, key: string, section: object = words) => (own !== undefined || isSupplied(section, key) ? undefined : builtIn);
   const failure = !pending && error?.trim() ? error : undefined;
+  /* the Send of the latest commit, for one put off until an IME commits (#498): `sendNow` is set further down, past the
+     early return of an answered question, and published in the commit */
   const latest = useRef<() => void>(() => {});
+  let sendNow: () => void = () => {};
+  useInsertionEffect(() => { latest.current = sendNow; });
   /* a Send put off until an IME commits is dropped once the question is answered or gone */
   const asking = useRef(false);
   useIsoLayoutEffect(() => { asking.current = response === undefined; return () => { asking.current = false; }; });
@@ -289,7 +293,7 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
     if (composing.current) { later.current = true; return; }
     respond({ kind: 'answer', text }, 'send');
   };
-  latest.current = send;
+  sendNow = send;
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     /* an IME may report its Enter as Process */
     const enter = e.key === 'Enter' || (e.key === 'Process' && e.code === 'Enter');

@@ -2,7 +2,7 @@
    [data-sg-item] children) and is not exported from any entry point (exports.test.ts holds the public list). */
 import { useRef } from 'react';
 import { createBridge, createOverflowStrip, type Bridge, type OverflowStrip } from '@satin-glass/core';
-import { useIsoLayoutEffect } from './utils';
+import { useIsoLayoutEffect, useLatest } from './utils';
 
 const itemsOf = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLElement>(':scope > [data-sg-item]'));
 
@@ -10,8 +10,9 @@ const itemsOf = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLElement>('
     the items do not fit (the selected item is kept in view). */
 export function useBridge(container: React.RefObject<HTMLElement | null>, indicator: React.RefObject<HTMLElement | null>, index: number, onDragCommit: (i: number) => void, draggable = true) {
   const bridge = useRef<Bridge | null>(null), strip = useRef<OverflowStrip | null>(null), sizes = useRef<ResizeObserver | null>(null);
-  const commit = useRef(onDragCommit); commit.current = onDragCommit;
-  const at = useRef(index); at.current = index;
+  /* as committed (#498): a render React throws away neither replaces the callback nor moves where a refused drop goes */
+  const commit = useLatest(onDragCommit);
+  const at = useLatest(index);
   /* set up again whenever the track, the indicator or `draggable` changes (Tabs switched from pills to the
      underline gains an indicator; a TabBar made draggable later). `draggable` alone sets up only the drop, so the
      strip keeps where the user scrolled it */

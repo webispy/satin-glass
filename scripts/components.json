@@ -108,6 +108,7 @@
     "utils:refInProps",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:usePresence",
     "utils:useStableId",
     "words:cached",
@@ -2151,6 +2152,7 @@
     "utils:refInProps",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:usePresence",
     "utils:useResettable",
     "utils:useStableId",
@@ -2796,6 +2798,7 @@
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:useLabelText",
+    "utils:useLatest",
     "utils:usePresence",
     "utils:useResettable",
     "utils:useStableId",
@@ -2906,7 +2909,7 @@
    ]
   },
   "DateRangePicker": {
-   "src": "date.tsx:1114-1207",
+   "src": "date.tsx:1113-1206",
    "category": "selection",
    "uses": [
     "Portal",
@@ -3026,6 +3029,7 @@
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:useLabelText",
+    "utils:useLatest",
     "utils:usePresence",
     "utils:useResettable",
     "utils:useStableId",
@@ -3165,6 +3169,7 @@
     "utils:refInProps",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:usePresence",
     "utils:useStableId"
    ],
@@ -3480,6 +3485,7 @@
     "utils:resisted",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:usePresence",
     "utils:useStableId",
     "words:cached",
@@ -3800,6 +3806,7 @@
     "utils:refOf",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:usePresence",
     "utils:useStableId"
    ],
@@ -4529,6 +4536,7 @@
     "utils:refInProps",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:usePresence",
     "words:cached",
     "words:en",
@@ -4682,6 +4690,7 @@
     "utils:startsWithTyped",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:usePresence"
    ],
    "core": [
@@ -5392,6 +5401,7 @@
     "utils:releaseSeed",
     "utils:stackSeeds",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "words:cached",
     "words:en",
     "words:ko",
@@ -5434,7 +5444,7 @@
    ]
   },
   "NumberField": {
-   "src": "number.tsx:74-320",
+   "src": "number.tsx:74-319",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -5470,6 +5480,7 @@
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:useMergedRefs",
     "utils:useStableId",
     "words:cached",
@@ -5740,6 +5751,7 @@
     "utils:refInProps",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:usePresence"
    ],
    "core": [
@@ -5987,7 +5999,7 @@
    ]
   },
   "QuestionRequest": {
-   "src": "requests.tsx:245-349",
+   "src": "requests.tsx:245-353",
    "category": "data",
    "uses": [
     "Button",
@@ -6176,7 +6188,7 @@
    ]
   },
   "RangeCalendar": {
-   "src": "date.tsx:1001-1064",
+   "src": "date.tsx:1001-1063",
    "category": "selection",
    "uses": [
     "Calendar",
@@ -6217,6 +6229,7 @@
     "messages:useMessages",
     "utils:MessagesCtx",
     "utils:cx",
+    "utils:useLatest",
     "utils:useResettable",
     "words:cached",
     "words:en",
@@ -6492,7 +6505,8 @@
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:tabStop",
-    "utils:useIsoLayoutEffect"
+    "utils:useIsoLayoutEffect",
+    "utils:useLatest"
    ],
    "core": [
     "createBridge",
@@ -6632,6 +6646,7 @@
     "utils:startsWithTyped",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:usePresence",
     "utils:useResettable",
     "utils:useStableId",
@@ -6789,6 +6804,7 @@
     "utils:resisted",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:usePresence",
     "utils:useStableId"
    ],
@@ -7073,6 +7089,7 @@
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:useMergedRefs"
    ],
    "core": [
@@ -7505,6 +7522,7 @@
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:useStableId",
     "words:cached",
     "words:en",
@@ -8070,6 +8088,7 @@
     "utils:cx",
     "utils:tabStop",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "words:cached",
     "words:en",
     "words:ko",
@@ -8194,6 +8213,7 @@
     "utils:idSafe",
     "utils:tabStop",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:useStableId"
    ],
    "core": [
@@ -8869,6 +8889,7 @@
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:useLabelText",
+    "utils:useLatest",
     "utils:usePresence",
     "utils:useResettable",
     "utils:useStableId",
@@ -10074,7 +10095,7 @@
    "suites": []
   },
   "useImageTint": {
-   "src": "utils.ts:209-236",
+   "src": "utils.ts:219-246",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -12324,14 +12345,14 @@
    },
    {
     "name": "RangeCalendar",
-    "lines": "1001-1064",
+    "lines": "1001-1063",
     "owners": [
      "RangeCalendar"
     ]
    },
    {
     "name": "formatRange",
-    "lines": "1066-1070",
+    "lines": "1065-1069",
     "owners": [
      "Calendar",
      "DateRangePicker",
@@ -12340,7 +12361,7 @@
    },
    {
     "name": "DateRangePicker",
-    "lines": "1114-1207",
+    "lines": "1113-1206",
     "owners": [
      "DateRangePicker"
     ]
@@ -14344,7 +14365,7 @@
    },
    {
     "name": "NumberField",
-    "lines": "74-320",
+    "lines": "74-319",
     "owners": [
      "NumberField"
     ]
@@ -15526,7 +15547,7 @@
    },
    {
     "name": "QuestionRequest",
-    "lines": "245-349",
+    "lines": "245-353",
     "owners": [
      "QuestionRequest"
     ]
@@ -16649,7 +16670,7 @@
    },
    {
     "name": "useBridge",
-    "lines": "9-61",
+    "lines": "9-62",
     "owners": [
      "SegmentedControl",
      "TabBar",
@@ -16989,8 +17010,35 @@
     ]
    },
    {
+    "name": "useLatest",
+    "lines": "81-90",
+    "owners": [
+     "ActionSheet",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "Dialog",
+     "Drawer",
+     "HoverCard",
+     "MediaViewer",
+     "Menu",
+     "NavigationStack",
+     "NumberField",
+     "Popover",
+     "RangeCalendar",
+     "SegmentedControl",
+     "Select",
+     "Sheet",
+     "Slider",
+     "SplitView",
+     "TabBar",
+     "Tabs",
+     "TimePicker"
+    ]
+   },
+   {
     "name": "useResettable",
-    "lines": "81-101",
+    "lines": "91-111",
     "owners": [
      "Calendar",
      "Checkbox",
@@ -17006,7 +17054,7 @@
    },
    {
     "name": "InTooltip",
-    "lines": "103-105",
+    "lines": "113-115",
     "owners": [
      "IconButton",
      "TabBarAction",
@@ -17015,7 +17063,7 @@
    },
    {
     "name": "chain",
-    "lines": "107-113",
+    "lines": "117-123",
     "owners": [
      "ActionSheet",
      "ChoiceList",
@@ -17037,7 +17085,7 @@
    },
    {
     "name": "refInProps",
-    "lines": "115-117",
+    "lines": "125-127",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -17100,7 +17148,7 @@
    },
    {
     "name": "refOf",
-    "lines": "118-123",
+    "lines": "128-133",
     "owners": [
      "HoverCard",
      "Tooltip"
@@ -17108,7 +17156,7 @@
    },
    {
     "name": "mergeRefs",
-    "lines": "125-153",
+    "lines": "135-163",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -17171,7 +17219,7 @@
    },
    {
     "name": "useMergedRefs",
-    "lines": "155-160",
+    "lines": "165-170",
     "owners": [
      "AppBar",
      "ApprovalRequest",
@@ -17195,7 +17243,7 @@
    },
    {
     "name": "relFor",
-    "lines": "162-173",
+    "lines": "172-183",
     "owners": [
      "Card",
      "Link",
@@ -17204,7 +17252,7 @@
    },
    {
     "name": "idSafe",
-    "lines": "175-181",
+    "lines": "185-191",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -17258,7 +17306,7 @@
    },
    {
     "name": "useStableId",
-    "lines": "182-184",
+    "lines": "192-194",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -17312,7 +17360,7 @@
    },
    {
     "name": "noSubscribe",
-    "lines": "186",
+    "lines": "196",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -17337,7 +17385,7 @@
    },
    {
     "name": "useClient",
-    "lines": "187-193",
+    "lines": "197-203",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -17362,7 +17410,7 @@
    },
    {
     "name": "usePresence",
-    "lines": "195-207",
+    "lines": "205-217",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -17382,14 +17430,14 @@
    },
    {
     "name": "useImageTint",
-    "lines": "209-236",
+    "lines": "219-246",
     "owners": [
      "useImageTint"
     ]
    },
    {
     "name": "tabStop",
-    "lines": "238-244",
+    "lines": "248-254",
     "owners": [
      "ChipGroup",
      "SegmentedControl",
@@ -17399,7 +17447,7 @@
    },
    {
     "name": "INITIALS",
-    "lines": "246-250",
+    "lines": "256-260",
     "owners": [
      "Menu",
      "Select",
@@ -17409,7 +17457,7 @@
    },
    {
     "name": "startsWithTyped",
-    "lines": "251-264",
+    "lines": "261-274",
     "owners": [
      "Menu",
      "Select",
@@ -17419,7 +17467,7 @@
    },
    {
     "name": "popupLabel",
-    "lines": "266-271",
+    "lines": "276-281",
     "owners": [
      "Combobox",
      "Select"
@@ -17427,7 +17475,7 @@
    },
    {
     "name": "pickerName",
-    "lines": "273-314",
+    "lines": "283-324",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -17436,7 +17484,7 @@
    },
    {
     "name": "spoken",
-    "lines": "316-326",
+    "lines": "326-336",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -17445,7 +17493,7 @@
    },
    {
     "name": "useLabelText",
-    "lines": "328-344",
+    "lines": "338-354",
     "owners": [
      "DatePicker",
      "DateRangePicker",

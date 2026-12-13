@@ -9,7 +9,7 @@ import {
   type ReactElement, type ReactNode, type Ref,
 } from 'react';
 import { focusables, openedInside, type Placement, isFocused } from '@satin-glass/core';
-import { chain, cx, mergeRefs, refOf, useClient, useIsoLayoutEffect, useStableId } from './utils';
+import { chain, cx, mergeRefs, refOf, useClient, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { onPanelTab, useAnchored } from './overlay-hooks';
@@ -110,7 +110,7 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
   const ownTriggerId = useStableId('sg-hovercard-trigger');
   const lightRef = useGlassLight();
   const keepDrawn = useCallback((el: HTMLDivElement | null) => { if (el) drawn.current = el; }, []);
-  const change = useRef(onOpenChange); change.current = onOpenChange;
+  const change = useLatest(onOpenChange);
   const me = useRef<Open>({ busy: () => false, closeNow: () => true, retry: () => {}, passed: () => {}, how: null });
 
   /* asks to show or hide it; what goes with a close (the focus, the pin) is done once it has closed (below), so a

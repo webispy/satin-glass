@@ -5,7 +5,7 @@
    the finger and settles without overshoot. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributeReferrerPolicy, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timing, easing, isFocused, deepActive, containsDeep, closestDeep } from '@satin-glass/core';
-import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect } from './utils';
+import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest } from './utils';
 import { Portal, useTheme } from './foundation';
 import { IconButton } from './controls';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from './icons';
@@ -80,7 +80,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   const [chrome, setChrome] = useState(true);
   const [zoomed, setZoomed] = useState(false);
   const release = useRelease(root);
-  const close = useRef(onClose); close.current = onClose;
+  const close = useLatest(onClose);
   const atRef = useRef(at); atRef.current = at;
   const swiped = useRef(false);
   /* closing: a gesture still under way (begun before the close) is let go where it is, with no release: it moves,
@@ -186,7 +186,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
     if (t) t.style.visibility = 'hidden';
     hiddenThumb.current = t;
   };
-  const hideThumbNow = useRef(hideThumb); hideThumbNow.current = hideThumb;
+  const hideThumbNow = useLatest(hideThumb);   /* the committed getOrigin (#498) */
   useEffect(() => { if (open) hideThumb(at); }, [at]);
 
   /* ---------------------------------------------------------------- size */

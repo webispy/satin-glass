@@ -4,7 +4,7 @@ import {
   type InputHTMLAttributes, type KeyboardEvent, type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, useMergedRefs, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { numberSyntax, plain, shift, stepFrom, type NumberFormatOptions } from './number-format';
 import { isFocused, shadowRootsOf } from '@satin-glass/core';
@@ -182,8 +182,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   };
 
   /* the wheel, when asked: only with focus and the pointer on the field; trackpads add up to a step */
-  const wheelRef = useRef({ on: wheel, step: stepBy, can: stepped });
-  wheelRef.current = { on: wheel, step: stepBy, can: stepped };
+  const wheelRef = useLatest({ on: wheel, step: stepBy, can: stepped });
   useEffect(() => {
     const t = el.current;
     if (!t) return;
@@ -245,7 +244,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     at.forEach((r) => { r.addEventListener('submit', submit, true); r.addEventListener('reset', reset, true); });
     return () => { at.forEach((r) => { r.removeEventListener('submit', submit, true); r.removeEventListener('reset', reset, true); }); timers.forEach(clearTimeout); };
   }, [controlled]);
-  const commitRef = useRef(commit); commitRef.current = commit;
+  const commitRef = useLatest(commit);
   const defaultRef = useRef(defaultValue); defaultRef.current = defaultValue;
 
   const keys = (e: KeyboardEvent<HTMLInputElement>) => {

@@ -18,7 +18,7 @@
    across openings (uncontrolled), or controlled with height + onHeightChange. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { animate, drag, fade, focusables, inLayerAbove, prefersReducedMotion, pushLayer, springTiming, trapFocus, timing, easing, motionFor } from '@satin-glass/core';
-import { cx, mergeRefs, releaseSeed, resisted, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, mergeRefs, releaseSeed, resisted, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
@@ -129,7 +129,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   const release = useRelease(panel);
   const swiped = useRef(false);
   const fling = useSwipeRelease(open);
-  const close = useRef(onClose); close.current = onClose;
+  const close = useLatest(onClose);
   const canSwipe = useRef(dismissible); canSwipe.current = dismissible;
   /* +1 when the drawer sits on the right (or bottom) edge and leaves that way, -1 on the left (or top) */
   const sign = (p: HTMLElement) => (top ? (side === 'bottom' ? 1 : -1) : (side === 'end') !== (getComputedStyle(p).direction === 'rtl') ? 1 : -1);
@@ -166,8 +166,8 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     return { lo, hi: Math.max(lo, Math.min(room, px(maxHeight, p, room))) };
   };
   const commit = (h: number) => { if (props.height === undefined) setOwnH(h); onHeightChange?.(h); };
-  /* the drag is set up as the drawer opens: it reads the bounds and the callbacks of the latest render */
-  const live = useRef({ bounds, commit }); live.current = { bounds, commit };
+  /* the drag is set up as the drawer opens: it reads the bounds and the callbacks of the latest commit (#498) */
+  const live = useLatest({ bounds, commit });
   const growSign = side === 'bottom' ? -1 : 1;   /* a bottom drawer grows as its top edge goes up */
   const onGripKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const p = panel.current; if (!p) return;
@@ -217,7 +217,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     const next = stops.find((v) => v > now) ?? stops[0];
     if (next !== now) commit(next);
   };
-  const stepRef = useRef(step); stepRef.current = step;
+  const stepRef = useLatest(step);
   const onGripDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (press.current) { voidPress(); return; }

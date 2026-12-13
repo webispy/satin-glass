@@ -4,6 +4,7 @@
    screen), and the screen is 800 px tall. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import { Suspense, startTransition, useState } from 'react';
 import { Drawer } from '../src';
 
 const len = (v: string) => (v.endsWith('dvh') ? 8 * parseFloat(v) : parseFloat(v) || 0);
@@ -63,6 +64,23 @@ describe('a press on the grip', () => {
     fireEvent.pointerUp(window, at(100, 400));
     fireEvent.click(grip(), { detail: 1 });
     expect(seen).toEqual([600]);
+  });
+  it('under a suspended transition that would replace onHeightChange, the press reports to the committed one (#498)', async () => {
+    const a = vi.fn(), b = vi.fn();
+    const never = new Promise<never>(() => {});
+    function Hold({ on }: { on: boolean }) { if (on) throw never; return null; }
+    let swap!: () => void;
+    function App() {
+      const [s, set] = useState({ f: a, hold: false });
+      swap = () => set({ f: b, hold: true });
+      return <Suspense fallback="loading"><Drawer open onClose={() => {}} side="bottom" resizable minHeight="200px" maxHeight="600px" title="Log" defaultHeight="300px" onHeightChange={s.f}>body</Drawer><Hold on={s.hold} /></Suspense>;
+    }
+    render(<App />); settle();
+    await act(async () => { startTransition(() => swap()); });
+    fireEvent.pointerDown(grip(), at(100, 400));
+    fireEvent.pointerUp(window, at(100, 400));
+    expect(a).toHaveBeenCalledWith(600);
+    expect(b).not.toHaveBeenCalled();
   });
   it('a click with no press before it (assistive input) steps', () => {
     const seen: number[] = [];

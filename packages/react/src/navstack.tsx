@@ -8,7 +8,7 @@
 import { forwardRef, useCallback, useContext, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { createContext } from './context';
 import { animate, drag, fade, prefersReducedMotion, springTiming, timing, deepActive, containsDeep } from '@satin-glass/core';
-import { cx, mergeRefs, stackSeeds, useIsoLayoutEffect } from './utils';
+import { cx, mergeRefs, stackSeeds, useIsoLayoutEffect, useLatest } from './utils';
 import { AppBar, type AppBarProps } from './layout';
 import { emptySlot } from './badge-slot';
 import { Button } from './controls';
@@ -76,7 +76,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
   const busy = useRef(false);
   const st = useRef({ entries, move }); st.current = { entries, move };
   const depth = entries.length;
-  const depthCb = useRef(onDepthChange); depthCb.current = onDepthChange;
+  const depthCb = useLatest(onDepthChange);
 
   const layer = (i: number) => pages.current[i] ?? null;
   const shade = (i: number) => layer(i)?.querySelector<HTMLElement>(':scope > .sg-nav__shade') ?? null;
