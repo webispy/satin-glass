@@ -968,11 +968,11 @@
     "reduce-motion.mjs",
     "requests.mjs",
     "ring-contrast.mjs",
-    "selection.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "touch.mjs",
@@ -1156,9 +1156,9 @@
     "pickers.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "selection.mjs",
     "spec/edge.spec.mjs",
-    "spec/range.spec.mjs"
+    "spec/range.spec.mjs",
+    "spec/selection.spec.mjs"
    ]
   },
   "Card": {
@@ -1407,8 +1407,8 @@
     "matrix.mjs",
     "reduce-motion.mjs",
     "rtl.mjs",
-    "selection.mjs",
-    "spec/data.spec.mjs"
+    "spec/data.spec.mjs",
+    "spec/selection.spec.mjs"
    ]
   },
   "ChevronDownIcon": {
@@ -1724,10 +1724,10 @@
     "parts.mjs",
     "pickers.mjs",
     "rtl.mjs",
-    "selection.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -2258,9 +2258,9 @@
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "selection.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "target-size.mjs",
     "v06.mjs"
@@ -2519,8 +2519,8 @@
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "selection.mjs",
     "spec/edge.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/v05.spec.mjs"
    ]
   },
@@ -2678,8 +2678,8 @@
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "rtl.mjs",
-    "selection.mjs",
-    "spec/data.spec.mjs"
+    "spec/data.spec.mjs",
+    "spec/selection.spec.mjs"
    ]
   },
   "DatePicker": {
@@ -2897,10 +2897,10 @@
     "pickers.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "selection.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/range.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "target-size.mjs",
     "touch.mjs",
@@ -3126,10 +3126,10 @@
     "pickers.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "selection.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/range.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "target-size.mjs",
     "touch.mjs",
@@ -3877,10 +3877,10 @@
     "blur-budget.mjs",
     "matrix.mjs",
     "messagelist.mjs",
-    "selection.mjs",
     "site.mjs",
     "sources.mjs",
     "spec/edge.spec.mjs",
+    "spec/selection.spec.mjs",
     "target-size.mjs"
    ]
   },
@@ -4329,8 +4329,8 @@
     "parts.mjs",
     "pickers.mjs",
     "rtl.mjs",
-    "selection.mjs",
     "spec/edge.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -4786,10 +4786,10 @@
     "messagelist.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "selection.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
@@ -5525,10 +5525,10 @@
     "matrix.mjs",
     "number.mjs",
     "reduce-motion.mjs",
-    "selection.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
+    "spec/selection.spec.mjs",
     "textarea.mjs"
    ]
   },
@@ -5821,10 +5821,10 @@
     "messagelist.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "selection.mjs",
     "settings.mjs",
     "site.mjs",
     "spec/edge.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
@@ -5904,12 +5904,12 @@
     "parts.mjs",
     "prose.mjs",
     "ring-contrast.mjs",
-    "selection.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "site.mjs",
     "spec/edge.spec.mjs",
     "spec/range.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
@@ -6119,8 +6119,8 @@
     "forced-colours.mjs",
     "reduce-motion.mjs",
     "rtl.mjs",
-    "selection.mjs",
-    "spec/data.spec.mjs"
+    "spec/data.spec.mjs",
+    "spec/selection.spec.mjs"
    ]
   },
   "RadioGroup": {
@@ -6184,7 +6184,7 @@
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "matrix.mjs",
-    "selection.mjs"
+    "spec/selection.spec.mjs"
    ]
   },
   "RangeCalendar": {
@@ -6748,10 +6748,10 @@
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "selection.mjs",
     "settings.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
@@ -8573,9 +8573,9 @@
     "interact.mjs",
     "number.mjs",
     "reduce-motion.mjs",
-    "selection.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/visual.spec.mjs",
     "textarea.mjs"
    ]
@@ -8992,9 +8992,9 @@
     "pickers.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "selection.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "target-size.mjs",
     "touch.mjs",
