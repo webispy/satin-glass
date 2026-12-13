@@ -671,7 +671,8 @@ button.a2ui-code__head:focus-visible { outline: var(--sg-focus-outline); outline
 .docs__title b { font-size: 17px; line-height: 20px; letter-spacing: -0.01em; }
 .docs__title small { display: block; font-size: 12px; line-height: 16px; color: var(--sg-label-tertiary); font-weight: 500; }
 /* a demo section's (or page's) links to the reference entries of what it shows */
-.section__refs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 0; color: var(--sg-label-secondary); font-size: 13px; line-height: 18px; }
+/* wrapped rows 6 px apart: the 19 px links' centres then sit 25 px apart (WCAG 2.5.8 spacing; at 4 px they were 23) */
+.section__refs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0 0; color: var(--sg-label-secondary); font-size: 13px; line-height: 18px; }
 .section__refs > svg { width: 15px; height: 15px; flex: none; }
 .section__refs a { color: var(--sg-link-text); text-underline-offset: 3px; }
 .section__refs code { font-family: var(--sg-font-mono); font-size: 12.5px; }

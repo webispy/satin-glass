@@ -14,6 +14,7 @@
 //   stylesheets split by category: every page computes the same with the per-category files in any order, with
 //     each category's listed dependencies only, and with the layered build (Chromium)
 //   concentric corners: boxes nested near a corner follow inner = outer − gap (Chromium)
+//   target size: pointer targets are 24 px, or spaced so a 24 px circle meets no other (Chromium)
 //   focus visible: Tab through each page; the focused area must change, in all themes and forced colours (Chromium)
 //   visual baselines: the header, the display settings and the overlays against PNGs made in CI's image (Chromium,
 //     compared only with E2E_VISUAL=1; a failure's expected, actual and diff are kept in tests/e2e/failures/)
@@ -135,6 +136,8 @@ if (ENGINES.includes('chromium')) for (let i = 1, n = sharesOf(4); i <= n; i++) 
 if (ENGINES.includes('chromium')) for (let i = 1, n = sharesOf(3); i <= n; i++) checks.push([`stylesheets split by category · chromium ${i}/${n}`, 'css-split.mjs', { E2E_PART: `${i}/${n}` }]);
 /* nested corners stay concentric (design-language.md 9): a static layout check, once, in Chromium */
 if (ENGINES.includes('chromium')) checks.push(['concentric corners · chromium', 'corners.mjs', {}]);
+/* pointer targets are 24 px or spaced (design-language.md 4, WCAG 2.5.8): a static layout check, once, in Chromium */
+if (ENGINES.includes('chromium')) for (const w of ['1280', '390']) checks.push([`target size · chromium ${w} px`, 'target-size.mjs', { WIDTH: w }]);
 /* the visual baselines (#38): the header, the display settings and the overlays, against PNGs made in CI's image;
    once, in Chromium, and compared only where E2E_VISUAL=1 says it is that image (elsewhere one SKIP) */
 if (ENGINES.includes('chromium')) checks.push(['visual baselines · chromium', 'spec/visual.spec.mjs', {}]);
@@ -239,13 +242,13 @@ const only = (l) => l.filter(([label, file, env]) => {
    longest first, to the share with the least so far, by the time each took on a CI runner (Chromium; other
    engines a third longer); every runner computes the same split */
 const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'axe.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'interact.mjs': 59, 'data.mjs': 57,
-  'corners.mjs': 51, 'forced-colours.mjs': 60, 'reduce-motion.mjs': 49, 'pickers.mjs': 37, 'wheel-motion.mjs': 33, 'display.mjs': 32, 'selection.mjs': 28,
+  'corners.mjs': 51, 'target-size.mjs': 75, 'forced-colours.mjs': 60, 'reduce-motion.mjs': 49, 'pickers.mjs': 37, 'wheel-motion.mjs': 33, 'display.mjs': 32, 'selection.mjs': 28,
   'blur-budget.mjs': 23, 'touch.mjs': 23, 'release-velocity.mjs': 30, 'range.mjs': 15, 'v05.mjs': 45, 'toast-clear.mjs': 12, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'a2ui-satin.mjs': 20, 'a2ui-agent.mjs': 25, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'splitview.mjs': 20, 'statusbar.mjs': 14, 'shadow-root.mjs': 24, 'spanchart.mjs': 12, 'parts.mjs': 8, 'code.mjs': 8, 'logview.mjs': 21, 'prose.mjs': 6, 'message.mjs': 6, 'versions.mjs': 8, 'sources.mjs': 12, 'attachment.mjs': 8, 'stream.mjs': 16, 'toolcall.mjs': 14, 'tasklist.mjs': 16, 'requests.mjs': 14, 'composer.mjs': 13, 'composer-motion.mjs': 5, 'composer-dock.mjs': 20, 'messagelist.mjs': 40, 'conversation-example.mjs': 20, 'workspace.mjs': 45, 'diffview.mjs': 12, 'treeview.mjs': 13, 'spec/visual.spec.mjs': 100 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
    in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which
    then holds more of the walk. Never under 5 s: a browser still starts */
-const WALK = { 'matrix.mjs': 1, 'axe.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'i18n.mjs': 0.9, 'corners.mjs': 0.7, 'forced-colours.mjs': 0.8, 'spec/edge.spec.mjs': 0.1 };
+const WALK = { 'matrix.mjs': 1, 'axe.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'i18n.mjs': 0.9, 'corners.mjs': 0.7, 'target-size.mjs': 0.8, 'forced-colours.mjs': 0.8, 'spec/edge.spec.mjs': 0.1 };
 const FOCUS = JSON.parse((/within\((\[[^\]]*\])\)/.exec(readFileSync(new URL('./focus.mjs', import.meta.url), 'utf8'))?.[1] ?? '[]').replaceAll("'", '"'));
 const FULL_SHARES = { 'sweep.mjs': (env) => (env.WIDTH ? 4 : 6), 'css-split.mjs': () => 3 };
 const scale = (file, env) => {

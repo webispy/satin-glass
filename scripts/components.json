@@ -175,6 +175,7 @@
     "settings.mjs",
     "spec/edge.spec.mjs",
     "spec/visual.spec.mjs",
+    "target-size.mjs",
     "v05.mjs"
    ]
   },
@@ -2258,6 +2259,7 @@
     "ring-contrast.mjs",
     "selection.mjs",
     "spec/edge.spec.mjs",
+    "target-size.mjs",
     "v05.mjs",
     "v06.mjs"
    ]
@@ -2399,6 +2401,7 @@
     "matrix.mjs",
     "requests.mjs",
     "spec/edge.spec.mjs",
+    "target-size.mjs",
     "workspace.mjs"
    ]
   },
@@ -2895,6 +2898,7 @@
     "ring-contrast.mjs",
     "selection.mjs",
     "spec/edge.spec.mjs",
+    "target-size.mjs",
     "touch.mjs",
     "v05.mjs",
     "v06.mjs",
@@ -3122,6 +3126,7 @@
     "ring-contrast.mjs",
     "selection.mjs",
     "spec/edge.spec.mjs",
+    "target-size.mjs",
     "touch.mjs",
     "v05.mjs",
     "v06.mjs",
@@ -3552,6 +3557,7 @@
     "settings.mjs",
     "spec/edge.spec.mjs",
     "spec/visual.spec.mjs",
+    "target-size.mjs",
     "toast-clear.mjs",
     "v05.mjs",
     "workspace.mjs"
@@ -3867,7 +3873,8 @@
     "selection.mjs",
     "site.mjs",
     "sources.mjs",
-    "spec/edge.spec.mjs"
+    "spec/edge.spec.mjs",
+    "target-size.mjs"
    ]
   },
   "IconButton": {
@@ -4775,6 +4782,7 @@
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
     "spec/visual.spec.mjs",
+    "target-size.mjs",
     "treeview.mjs",
     "v05.mjs",
     "v06.mjs"
@@ -5806,6 +5814,7 @@
     "site.mjs",
     "spec/edge.spec.mjs",
     "spec/visual.spec.mjs",
+    "target-size.mjs",
     "treeview.mjs",
     "v05.mjs",
     "v06.mjs"
@@ -5890,6 +5899,7 @@
     "site.mjs",
     "spec/edge.spec.mjs",
     "spec/visual.spec.mjs",
+    "target-size.mjs",
     "v05.mjs",
     "workspace.mjs"
    ]
@@ -6728,6 +6738,7 @@
     "settings.mjs",
     "spec/edge.spec.mjs",
     "spec/visual.spec.mjs",
+    "target-size.mjs",
     "textarea.mjs",
     "v05.mjs",
     "v06.mjs"
@@ -6849,6 +6860,7 @@
     "settings.mjs",
     "spec/edge.spec.mjs",
     "spec/visual.spec.mjs",
+    "target-size.mjs",
     "toast-clear.mjs",
     "touch.mjs",
     "v05.mjs"
@@ -8964,6 +8976,7 @@
     "ring-contrast.mjs",
     "selection.mjs",
     "spec/edge.spec.mjs",
+    "target-size.mjs",
     "touch.mjs",
     "v05.mjs",
     "v06.mjs"
@@ -9717,6 +9730,7 @@
     "forced-colours.mjs",
     "pickers.mjs",
     "ring-contrast.mjs",
+    "target-size.mjs",
     "touch.mjs",
     "wheel-motion.mjs"
    ]

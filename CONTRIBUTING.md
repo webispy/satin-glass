@@ -77,7 +77,7 @@ Signed-off-by: Your Name <you@example.com>
    example in `apps/docs/src/examples/`. Run `node scripts/docs-props.mjs`; its reference entry is generated.
    Add it to the category table in `README.md` and `README.ko.md`.
 5. Add unit tests for its behaviour. Once the design is chosen, add e2e for interaction and motion (see below).
-   The suites that walk every page (`corners`, `blur-budget`, `focus`, `edge` with 320 px reflow, `axe`,
+   The suites that walk every page (`corners`, `target-size`, `blur-budget`, `focus`, `edge` with 320 px reflow, `axe`,
    `matrix`, `sweep`, `css-split`, `i18n`) pick it up by themselves.
 
 A pull request does not edit `CHANGELOG.md`: every open pull request would change the same lines and conflict with
