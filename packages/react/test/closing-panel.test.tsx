@@ -1,6 +1,6 @@
 /* A modal panel that is closing takes no press and no focus (#369): once its focus has gone back it is inert until it
    has gone, and opened again mid-exit it is not, before its first focus. Whether a press then passes through it is
-   checked in the browser, in tests/e2e/v05.mjs (jsdom does not honour inert). */
+   checked in the browser, in tests/e2e/spec/v05.spec.mjs (jsdom does not honour inert). */
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Activity, useLayoutEffect, useRef, useState, type ReactElement } from 'react';

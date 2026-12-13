@@ -16,7 +16,8 @@ describe('Accordion variant', () => {
     expect(container.firstElementChild!.className).toBe('sg-accordion sg-accordion--inset mine');
     expect(renderToString(createElement(Accordion, { items, variant: 'inset' }))).toContain('class="sg-accordion sg-accordion--inset"');
   });
-  /* the CSS reaches only the root's own items (child combinators): tests/e2e/v05.mjs checks the computed style */
+  /* the CSS reaches only the root's own items (child combinators): tests/e2e/spec/v05.spec.mjs checks the computed
+     style */
   it('a nested accordion keeps its own class', () => {
     const { container } = render(<Accordion variant="inset" defaultValue={['a']} items={[{ value: 'a', title: 'A', content: <Accordion items={items} /> }]} />);
     const [outer, inner] = container.querySelectorAll('.sg-accordion');

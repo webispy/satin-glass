@@ -60,7 +60,7 @@
    "suites": [
     "data.mjs",
     "reduce-motion.mjs",
-    "v05.mjs"
+    "spec/v05.spec.mjs"
    ]
   },
   "ActionSheet": {
@@ -174,9 +174,9 @@
     "ring-contrast.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
-    "target-size.mjs",
-    "v05.mjs"
+    "target-size.mjs"
    ]
   },
   "AlertIcon": {
@@ -470,7 +470,7 @@
    "suites": [
     "display.mjs",
     "spec/edge.spec.mjs",
-    "v05.mjs"
+    "spec/v05.spec.mjs"
    ]
   },
   "AvatarGroup": {
@@ -515,7 +515,7 @@
    "suites": [
     "interact.mjs",
     "matrix.mjs",
-    "v05.mjs"
+    "spec/v05.spec.mjs"
    ]
   },
   "Badge": {
@@ -844,7 +844,7 @@
    "suites": [
     "data.mjs",
     "rtl.mjs",
-    "v05.mjs"
+    "spec/v05.spec.mjs"
    ]
   },
   "Breadcrumbs": {
@@ -972,10 +972,10 @@
     "settings.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "touch.mjs",
-    "treeview.mjs",
-    "v05.mjs"
+    "treeview.mjs"
    ]
   },
   "ButtonGroup": {
@@ -2259,8 +2259,8 @@
     "ring-contrast.mjs",
     "selection.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "target-size.mjs",
-    "v05.mjs",
     "v06.mjs"
    ]
   },
@@ -2519,7 +2519,7 @@
     "ring-contrast.mjs",
     "selection.mjs",
     "spec/edge.spec.mjs",
-    "v05.mjs"
+    "spec/v05.spec.mjs"
    ]
   },
   "CopyIcon": {
@@ -2898,9 +2898,9 @@
     "ring-contrast.mjs",
     "selection.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "target-size.mjs",
     "touch.mjs",
-    "v05.mjs",
     "v06.mjs",
     "wheel-motion.mjs"
    ]
@@ -3126,9 +3126,9 @@
     "ring-contrast.mjs",
     "selection.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "target-size.mjs",
     "touch.mjs",
-    "v05.mjs",
     "v06.mjs",
     "wheel-motion.mjs"
    ]
@@ -3220,8 +3220,8 @@
     "settings.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
-    "spec/visual.spec.mjs",
-    "v05.mjs"
+    "spec/v05.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "DiffView": {
@@ -3556,10 +3556,10 @@
     "rtl.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
     "toast-clear.mjs",
-    "v05.mjs",
     "workspace.mjs"
    ]
   },
@@ -3714,10 +3714,10 @@
     "ring-contrast.mjs",
     "settings.mjs",
     "site.mjs",
+    "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "stream.mjs",
-    "treeview.mjs",
-    "v05.mjs"
+    "treeview.mjs"
    ]
   },
   "HoverCard": {
@@ -4781,10 +4781,10 @@
     "settings.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
     "treeview.mjs",
-    "v05.mjs",
     "v06.mjs"
    ]
   },
@@ -4855,8 +4855,8 @@
     "ring-contrast.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
-    "spec/visual.spec.mjs",
-    "v05.mjs"
+    "spec/v05.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "MenuLabel": {
@@ -5269,7 +5269,7 @@
    "suites": [
     "conversation-example.mjs",
     "rtl.mjs",
-    "v05.mjs"
+    "spec/v05.spec.mjs"
    ]
   },
   "MinusIcon": {
@@ -5813,10 +5813,10 @@
     "settings.mjs",
     "site.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
     "treeview.mjs",
-    "v05.mjs",
     "v06.mjs"
    ]
   },
@@ -5898,9 +5898,9 @@
     "shadow-root.mjs",
     "site.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
-    "v05.mjs",
     "workspace.mjs"
    ]
   },
@@ -6737,10 +6737,10 @@
     "selection.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
     "textarea.mjs",
-    "v05.mjs",
     "v06.mjs"
    ]
   },
@@ -6859,11 +6859,11 @@
     "ring-contrast.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
     "toast-clear.mjs",
-    "touch.mjs",
-    "v05.mjs"
+    "touch.mjs"
    ]
   },
   "Sidebar": {
@@ -7124,8 +7124,8 @@
     "rtl.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
-    "touch.mjs",
-    "v05.mjs"
+    "spec/v05.spec.mjs",
+    "touch.mjs"
    ]
   },
   "SourceList": {
@@ -7996,8 +7996,8 @@
     "rtl.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
-    "spec/visual.spec.mjs",
-    "v05.mjs"
+    "spec/v05.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "Tab": {
@@ -8976,9 +8976,9 @@
     "ring-contrast.mjs",
     "selection.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "target-size.mjs",
     "touch.mjs",
-    "v05.mjs",
     "v06.mjs"
    ]
   },
@@ -9094,7 +9094,7 @@
     "overlays"
    ],
    "suites": [
-    "v05.mjs"
+    "spec/v05.spec.mjs"
    ]
   },
   "TimelineItem": {
@@ -9148,7 +9148,7 @@
    "suites": [
     "interact.mjs",
     "matrix.mjs",
-    "v05.mjs"
+    "spec/v05.spec.mjs"
    ]
   },
   "Toaster": {
@@ -9266,10 +9266,10 @@
     "rtl.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "toast-clear.mjs",
-    "treeview.mjs",
-    "v05.mjs"
+    "treeview.mjs"
    ]
   },
   "ToolCall": {
