@@ -26,6 +26,8 @@
 // components: Sidebar, SearchField, SegmentedControl, Glass, Link   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 import * as pw from './pw.mjs';
 const engine = process.env.BROWSER || 'chromium';
+/* WebKit moves to buttons and links with Alt+Tab, as Safari does with Option+Tab (its Tab skips them by default) */
+const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
 const b = await pw[engine].launch();
 let failed = 0;
 const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
@@ -204,7 +206,7 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320], ['en', 320]]) {
     /* Tab from the brand: the links, then the settings */
     await p.locator('.site-head__brand').focus();
     const order = [];
-    for (let i = 0; i < 4; i++) { await p.keyboard.press('Tab'); order.push(await p.evaluate(() => document.activeElement?.textContent || document.activeElement?.getAttribute('aria-label'))); }
+    for (let i = 0; i < 4; i++) { await p.keyboard.press(TAB); order.push(await p.evaluate(() => document.activeElement?.textContent || document.activeElement?.getAttribute('aria-label'))); }
     ok('introduction at 390 px: Tab from the brand goes through the links to the settings', order.join() === '갤러리,레퍼런스,GitHub,표시 설정', order.join());
     /* the open document's link, focused on a wide window, hidden as it narrows: the focus goes to the brand */
     await p.setViewportSize({ width: 1000, height: 844 }); await p.waitForTimeout(200);
@@ -439,8 +441,6 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320], ['en', 320]]) {
 }
 
 /* ---- narrow screens: the document's pages in a drawer ---- */
-/* WebKit moves to buttons and links with Alt+Tab, as Safari does with Option+Tab (its Tab skips them by default) */
-const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
 for (const [doc, url, title] of [['gallery', `${pw.GALLERY}/?lang=ko#/buttons`, '갤러리'], ['reference', `${pw.REFERENCE}/?lang=ko#/Button`, '레퍼런스']]) {
   const p = await open(url, { width: 390, height: 844 });
   const menu = p.locator('.site-head__menu');
