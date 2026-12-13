@@ -140,7 +140,7 @@ test('run.mjs: a change that only registers new suites picks them; any other cha
 /* the suites moved to Playwright Test (tests/e2e/spec, #60): named spec/<name>.spec.mjs by the selection and the runner */
 const SPEC = 'spec/edge.spec.mjs';
 /* every spec there is: what a change to their harness picks */
-const SPECS = ['spec/data.spec.mjs', SPEC, 'spec/range.spec.mjs', 'spec/selection.spec.mjs', 'spec/v05.spec.mjs', 'spec/visual.spec.mjs'];
+const SPECS = ['spec/data.spec.mjs', SPEC, 'spec/pickers.spec.mjs', 'spec/range.spec.mjs', 'spec/selection.spec.mjs', 'spec/v05.spec.mjs', 'spec/visual.spec.mjs'];
 const listed = (env) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_BROAD: '', E2E_PAGES: '', ...env } });
 test('a spec changed: that spec alone, walking every page', () => {
   const p = pick(`tests/e2e/${SPEC}`);

@@ -256,9 +256,9 @@
     "display.mjs",
     "interact.mjs",
     "matrix.mjs",
-    "pickers.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
+    "spec/pickers.spec.mjs",
     "spec/visual.spec.mjs",
     "touch.mjs"
    ]
@@ -964,7 +964,6 @@
     "interact.mjs",
     "matrix.mjs",
     "messagelist.mjs",
-    "pickers.mjs",
     "reduce-motion.mjs",
     "requests.mjs",
     "ring-contrast.mjs",
@@ -972,6 +971,7 @@
     "shadow-root.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/pickers.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
@@ -1153,10 +1153,10 @@
     "a2ui.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
-    "pickers.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "spec/edge.spec.mjs",
+    "spec/pickers.spec.mjs",
     "spec/range.spec.mjs",
     "spec/selection.spec.mjs"
    ]
@@ -1722,11 +1722,11 @@
     "display.mjs",
     "interact.mjs",
     "parts.mjs",
-    "pickers.mjs",
     "rtl.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
+    "spec/pickers.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -2894,11 +2894,11 @@
     "corners.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
-    "pickers.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/pickers.spec.mjs",
     "spec/range.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
@@ -3123,11 +3123,11 @@
     "corners.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
-    "pickers.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/pickers.spec.mjs",
     "spec/range.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
@@ -4327,9 +4327,9 @@
     "display.mjs",
     "interact.mjs",
     "parts.mjs",
-    "pickers.mjs",
     "rtl.mjs",
     "spec/edge.spec.mjs",
+    "spec/pickers.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -4357,7 +4357,7 @@
     "*"
    ],
    "suites": [
-    "pickers.mjs",
+    "spec/pickers.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -5367,8 +5367,8 @@
    "suites": [
     "interact.mjs",
     "matrix.mjs",
-    "pickers.mjs",
-    "rtl.mjs"
+    "rtl.mjs",
+    "spec/pickers.spec.mjs"
    ]
   },
   "NavigationStack": {
@@ -5437,9 +5437,9 @@
     "lists"
    ],
    "suites": [
-    "pickers.mjs",
     "release-velocity.mjs",
     "rtl.mjs",
+    "spec/pickers.spec.mjs",
     "touch.mjs"
    ]
   },
@@ -8007,12 +8007,12 @@
    "suites": [
     "forced-colours.mjs",
     "interact.mjs",
-    "pickers.mjs",
     "reduce-motion.mjs",
     "rtl.mjs",
     "settings.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/pickers.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -8989,11 +8989,11 @@
     "corners.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
-    "pickers.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/pickers.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "target-size.mjs",
@@ -9058,7 +9058,7 @@
     "selection"
    ],
    "suites": [
-    "pickers.mjs",
+    "spec/pickers.spec.mjs",
     "wheel-motion.mjs"
    ]
   },
@@ -9679,7 +9679,7 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "pickers.mjs",
+    "spec/pickers.spec.mjs",
     "wheel-motion.mjs"
    ]
   },
@@ -9748,8 +9748,8 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "pickers.mjs",
     "ring-contrast.mjs",
+    "spec/pickers.spec.mjs",
     "target-size.mjs",
     "touch.mjs",
     "wheel-motion.mjs"
