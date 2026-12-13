@@ -1,5 +1,5 @@
 /* `inert` under React 18 and 19 (#161): React 18 drops a boolean `inert`, so every component writes it through
-   INERT (src/inert.ts). Whether Tab skips a closed region is checked in the browser, in tests/e2e/data.mjs. */
+   INERT (src/inert.ts). Whether Tab skips a closed region is checked in the browser, in tests/e2e/spec/data.spec.mjs. */
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { createElement } from 'react';

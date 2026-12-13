@@ -118,7 +118,7 @@ if (!QUICK && !PICKED && !ONLY && !process.env.E2E_CHANGED && ENGINES.includes('
   /* the scan of every reference page asked for by name (nightly-axe.yml): in English as well */
   checks.push(['axe · chromium en', 'axe.mjs', { BROWSER: 'chromium', E2E_LANG: 'en' }]);
 }
-perEngine(checks, 'data components & dashboard', 'data.mjs');
+perEngine(checks, 'data components & dashboard', 'spec/data.spec.mjs');
 perEngine(checks, 'focus ring contrast: stepper, loading table', 'ring-contrast.mjs');
 perEngine(checks, 'settings decide at the nearest boundary', 'settings.mjs');
 perEngine(checks, 'A2UI gallery', 'a2ui.mjs');
@@ -198,7 +198,7 @@ perEngine(checks, 'agent workspace example: breakpoints, focus, conversations, t
 /* keyboard focus visible in every theme and with forced colours (emulated in Chromium) */
 /* one share per theme (five): as one suite it was the longest of the run */
 if (ENGINES.includes('chromium')) for (let i = 1; i <= 5; i++) checks.push([`focus visible · chromium ${i}/5`, 'focus.mjs', { SHARD: `${i}/5` }]);
-variants(checks, 'data components & dashboard', 'data.mjs', ['?motion=playful', '?mode=dark&hc=1&rt=1', '?rm=1']);
+variants(checks, 'data components & dashboard', 'spec/data.spec.mjs', ['?motion=playful', '?mode=dark&hc=1&rt=1', '?rm=1']);
 
 perEngine(motion, 'interactions', 'interact.mjs');
 variants(motion, 'interactions', 'interact.mjs', ['?motion=calm', '?motion=playful', '?mode=dark&hc=1&rt=1', '?mode=light&hc=1']);
@@ -241,7 +241,7 @@ const only = (l) => l.filter(([label, file, env]) => {
 /* E2E_SHARD=k/n: this machine runs the k-th of n shares (CI runs the shares on separate runners). Suites go,
    longest first, to the share with the least so far, by the time each took on a CI runner (Chromium; other
    engines a third longer); every runner computes the same split */
-const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'axe.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'interact.mjs': 59, 'data.mjs': 57,
+const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'axe.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'interact.mjs': 59, 'spec/data.spec.mjs': 78,
   'corners.mjs': 51, 'target-size.mjs': 75, 'forced-colours.mjs': 60, 'reduce-motion.mjs': 49, 'pickers.mjs': 37, 'wheel-motion.mjs': 33, 'display.mjs': 32, 'selection.mjs': 28,
   'blur-budget.mjs': 23, 'touch.mjs': 23, 'release-velocity.mjs': 30, 'range.mjs': 15, 'spec/v05.spec.mjs': 45, 'toast-clear.mjs': 12, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'a2ui-satin.mjs': 20, 'a2ui-agent.mjs': 25, 'v06.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'splitview.mjs': 20, 'statusbar.mjs': 14, 'shadow-root.mjs': 24, 'spanchart.mjs': 12, 'parts.mjs': 8, 'code.mjs': 8, 'logview.mjs': 21, 'prose.mjs': 6, 'message.mjs': 6, 'versions.mjs': 8, 'sources.mjs': 12, 'attachment.mjs': 8, 'stream.mjs': 16, 'toolcall.mjs': 14, 'tasklist.mjs': 16, 'requests.mjs': 14, 'composer.mjs': 13, 'composer-motion.mjs': 5, 'composer-dock.mjs': 20, 'messagelist.mjs': 40, 'conversation-example.mjs': 20, 'workspace.mjs': 45, 'diffview.mjs': 12, 'treeview.mjs': 13, 'spec/visual.spec.mjs': 100 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
