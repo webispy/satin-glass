@@ -62,7 +62,7 @@ body { background: var(--sg-bg); }
 #root { min-height: 100%; }
 
 .docs { min-height: calc(100vh - var(--site-head)); display: grid; grid-template-columns: 276px 1fr; }
-.docs__nav { position: fixed; top: var(--site-head); inset-inline-start: 0; width: 276px; height: calc(100vh - var(--site-head)); box-sizing: border-box; padding: 12px; }   /* fixed: the page rubber-bands, the sidebar stays; on the grid's start side (a demo's right-to-left setting flips the grid) */
+.docs__nav { position: fixed; z-index: 41; top: var(--site-head); inset-inline-start: 0; width: 276px; height: calc(100vh - var(--site-head)); box-sizing: border-box; padding: 12px; }   /* fixed: the page rubber-bands, the sidebar stays; a layer above the header (40), which floats at its height, so the header's shadow falls under it, not on its top (the drawer below 901 px is 50); on the grid's start side (a demo's right-to-left setting flips the grid) */
 .docs__main { grid-column: 2; }   /* beside the fixed sidebar's column; one column on narrow screens (below), with no width between the two where neither holds */
 .docs__nav .sg-sidebar { height: 100%; width: 100%; }
 .docs__main { min-width: 0; padding-top: 12px; container: main / inline-size; }   /* the page frame below measures the room it has, not the window */

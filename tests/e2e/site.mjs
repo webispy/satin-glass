@@ -5,7 +5,7 @@
 //     brings the section into view on opening, on another section's hash and on Back
 //   · the header: the open document marked; its links carry the language and display settings; fixed on wide
 //     screens, at every width (the page scrolls under it), in the same place on the three documents and across 900/901
-//     px; nothing scrolls sideways
+//     px; nothing scrolls sideways; its shadow falls under the sidebar, not on it
 //   · the document takes the theme's background and colour scheme (what shows past the page's ends), and follows it
 //   · the page frame: the reading column starts in the same place on every page, with a contents rail or without,
 //     and never jumps back or narrows as the window widens, also with a scrollbar that takes room; the rail comes in
@@ -145,6 +145,45 @@ for (const w of [1280, 901, 900, 390]) {
   const a = await at(); await p.setViewportSize({ width: 901, height: 800 }); await p.waitForTimeout(200); const c = await at();
   const menu = await p.evaluate(() => !!document.querySelector('.site-head__menu')?.getBoundingClientRect().width);
   ok('header across 900/901 px: nothing moves but the menu giving way to the document links', a === c && !menu, `${a} → ${c}${menu ? ' (menu still shown)' : ''}`);
+  await p.close();
+}
+/* the header's shadow falls under the sidebar, not on it: the two float at one height, 12 px apart, and the header's
+   shadow reaches some 20 px down. The order they are painted in, read at the sidebar's top with the header's shadow
+   and without it, the sidebar made opaque white for the reads (its glass would show what is under it, blurred). And, so the
+   check can fail, the same with the sidebar put under the header: there the shadow shows */
+for (const [w, mode] of [[1280, 'light'], [901, 'dark']]) {
+  const p = await open(`${pw.GALLERY}/?lang=ko&mode=${mode}#/buttons`, { width: w, height: 800 });
+  const css = (text) => p.evaluate((text) => { let e = document.getElementById('e2e-layer'); if (!e) { e = document.createElement('style'); e.id = 'e2e-layer'; document.head.append(e); } e.textContent = text; }, text);
+  const OPAQUE = '.docs__nav .sg-sidebar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: #fff !important; }';   /* white in either theme: the most a shadow can show on */
+  const NO_SHADOW = '.site-head__bar { box-shadow: none !important; }';
+  const UNDER = '.docs__nav { z-index: 39 !important; }';
+  await css(OPAQUE); await p.waitForTimeout(100);
+  const at = await p.evaluate(() => {
+    const bar = document.querySelector('.site-head__bar').getBoundingClientRect(), sb = document.querySelector('.docs__nav .sg-sidebar'), r = sb.getBoundingClientRect();
+    const x = Math.round(r.left + r.width * 0.7), y = Math.ceil(r.top) + 1;
+    return { x, y, gap: Math.round(r.top - bar.bottom), seen: sb.contains(document.elementFromPoint(x, y + 2)) && sb.contains(document.elementFromPoint(x, y + 20)), inside: y + 24 <= innerHeight };
+  });
+  const column = async () => {
+    const png = await p.screenshot({ clip: { x: at.x, y: at.y, width: 1, height: 24 } });
+    return p.evaluate(async (src) => {
+      const img = new Image(); img.src = src; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, 1, img.height).data;
+      return Array.from({ length: img.height }, (_, i) => d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]);
+    }, `data:image/png;base64,${png.toString('base64')}`);
+  };
+  const differ = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  const lit = await column();
+  await css(OPAQUE + NO_SHADOW); await p.waitForTimeout(100);
+  const off = await column();
+  await css(OPAQUE + UNDER); await p.waitForTimeout(100);
+  const under = await column();
+  await css(OPAQUE + UNDER + NO_SHADOW); await p.waitForTimeout(100);
+  const underOff = await column();
+  const on = differ(lit, off), control = differ(under, underOff);
+  ok(`header at ${w} px, ${mode}: its shadow falls under the sidebar, not on it`, at.seen && at.inside && at.gap === 12 && on <= 3 && control >= 12,
+    `sidebar ${at.gap} px below the bar, read where it is shown ${at.seen}; its top ${on} darker with the header's shadow (sum of RGB), ${control} with the sidebar put under the header`);
   await p.close();
 }
 /* the introduction on a phone: no menu (it has no pages to list), the links to the other documents and GitHub where
