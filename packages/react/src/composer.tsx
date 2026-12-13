@@ -17,7 +17,7 @@ import {
   type ChangeEvent, type ClipboardEvent, type CompositionEvent, type CSSProperties, type DragEvent, type FocusEvent, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
 import { createOverflowStrip, easing, glide, motionFor, prefersReducedMotion, springTiming, timing, type OverflowStrip, activeIn } from '@satin-glass/core';
-import { cx, mergeRefs, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, mergeRefs, useIsoLayoutEffect, useLatest, useStableId } from './utils';
 import { Button, IconButton, Spinner, TextField, type TextAreaFieldProps } from './controls';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { languageOf } from './words';
@@ -273,8 +273,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
      React is not followed: React does not support that either) */
   const resets = useRef<Event[]>([]);
   const resetDone = () => resets.current.some((e) => !e.defaultPrevented);
-  const controlled = useRef(false);
-  controlled.current = value !== undefined;
+  const controlled = useLatest(value !== undefined);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const resetListener = useRef<((e: Event) => void) | null>(null);
   if (!resetListener.current) {

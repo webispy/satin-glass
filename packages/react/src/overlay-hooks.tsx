@@ -386,7 +386,8 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
   /* 'idle' → 'open' → 'exiting' → idle. Re-opened while exiting (e.g. a click on another anchor closes and
      re-opens in two events): the exit is abandoned and enter runs again, so the overlay never gets stuck. */
   const phase = useRef<'idle' | 'open' | 'exiting'>('idle');
-  const wanted = useRef(open); wanted.current = open;
+  /* open, as committed (#521): read in effects, never in a cleanup */
+  const wanted = useLatest(open);
   /* what had the focus before the overlay opened, for its focus trap to give it back to when a control in the overlay
      has taken it by then (an `autoFocus` field, focused in the commit that mounts it, before enter runs, #291). Read
      in each commit from the one that opens it until enter runs, in an insertion effect: before the layout work of that
@@ -750,7 +751,7 @@ export const AnchorSource = /* @__PURE__ */ createContext<(() => Element | null)
 
 export function useAnchored(open: boolean, anchor: Anchor, placement: Placement, onClose: (r: CloseReason) => void, focusFirst: ((p: HTMLElement) => void) | null, opts: { matchWidth?: boolean; lockScroll?: boolean; tab?: 'close' | 'edge' } = {}) {
   const panel = useRef<HTMLDivElement>(null);
-  const source = useContext(AnchorSource), sourceRef = useRef(source); sourceRef.current = source;
+  const source = useContext(AnchorSource), sourceRef = useLatest(source);
   const release = useRelease(panel);
   const close = useLatest(onClose);
   const before = useRef<Element | null>(null);

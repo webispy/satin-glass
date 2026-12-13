@@ -31,7 +31,7 @@
    press first. */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { useIsoLayoutEffect } from './utils';
+import { useIsoLayoutEffect, useLatest } from './utils';
 
 type Item = { carrier: HTMLSelectElement; seq: number; show: (seq: number) => void };
 type Owned = { form?: HTMLFormElement | null };
@@ -177,8 +177,7 @@ export function useFormField({ control, focus, required, form, disabled, filled,
   const undecided = useRef(new Set<number>());
   const taken = useRef<number | null>(null);
   const [epoch, setEpoch] = useState(0);
-  const epochNow = useRef(epoch);
-  epochNow.current = epoch;
+  const epochNow = useLatest(epoch);
   const until = useRef(-1);
   const apply = (at: number) => {
     taken.current = null;

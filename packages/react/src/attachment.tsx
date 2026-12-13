@@ -7,7 +7,7 @@
    a card, not a capsule: capsules are for chips, toggles and badges (design language §1, §9), and this holds two lines
    and several controls. */
 import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react';
-import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, useMergedRefs, useIsoLayoutEffect, useLatest, useStableId } from './utils';
 import { IconButton } from './controls';
 import { ChevronDownIcon, CloseIcon, ErrorIcon } from './icons';
 import { useLocaleOf, useMessages } from './messages';
@@ -247,8 +247,7 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
   const [broken, setBroken] = useState<string>();
   const [tried, setTried] = useState(thumbnailSrc);
   if (tried !== thumbnailSrc) { setTried(thumbnailSrc); setBroken(undefined); }
-  const shownSrc = useRef(thumbnailSrc);
-  shownSrc.current = thumbnailSrc;
+  const shownSrc = useLatest(thumbnailSrc);
   const fail = useCallback((src: string) => { if (shownSrc.current === src) setBroken(src); }, []);
   const img = useRef<HTMLImageElement>(null);
   const showThumb = Boolean(thumbnailSrc) && broken !== thumbnailSrc;

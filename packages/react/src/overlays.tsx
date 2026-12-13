@@ -609,7 +609,7 @@ export const ContextMenu = /* @__PURE__ */ forwardRef<HTMLDivElement, ContextMen
     /* the copy keeps the item's own corners (a list row's, a card's), which its clip and shadow follow */
     setState({ open: true, rect: src.getBoundingClientRect(), clone: liftCopy(src), radius: getComputedStyle(src).borderRadius });
   }, [previewSelector]);
-  const opener = useRef(openMenu); opener.current = openMenu;
+  const opener = useLatest(openMenu);
   /* the listeners sit on the child's element, which the child can replace (a re-render with another root element):
      a watch on the host's own children moves them to the new one */
   useEffect(() => {
@@ -1050,7 +1050,7 @@ function ToastView({ t, edge, toaster, onDone }: { t: ToastItem; edge: 'top' | '
     el.current.animate(reduced ? [{ opacity }, { opacity: 0 }] : [{ transform: from, opacity }, { transform: `translateY(${sign * 24}px) scale(0.96)`, opacity: 0 }], { duration: reduced ? timing.leave : timing.toastOut, easing: easing.exit, fill: 'both' })
       .finished.then(onDone, onDone);
   }, [onDone, sign, toaster.giveBack, toaster.leaving, t.id]);
-  const leaveNow = useRef(leave); leaveNow.current = leave;
+  const leaveNow = useLatest(leave);
   useIsoLayoutEffect(() => {
     const e = el.current!;
     toaster.drawn.add(t.id);

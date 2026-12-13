@@ -15,7 +15,7 @@ import {
   type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type Ref,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest, useStableId } from './utils';
 import { Tooltip } from './feedback';
 import { Skeleton } from './skeleton';
 import { Checkbox } from './selection';
@@ -258,7 +258,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   };
   useIsoLayoutEffect(measure, [virtual, sorted.length, rowH]);
   /* the observer calls the latest measure: the first render's kept its row height and row count */
-  const measureRef = useRef(measure); measureRef.current = measure;
+  const measureRef = useLatest(measure);
   useEffect(() => {
     if (!virtual || typeof ResizeObserver === 'undefined' || !box.current) return;
     const ro = new ResizeObserver(() => measureRef.current()); ro.observe(box.current);

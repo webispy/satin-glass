@@ -172,10 +172,10 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
   const [on, setOn] = useControllable(checked, defaultChecked, onChange);
   const el = useRef<HTMLButtonElement>(null);
   const dragged = useRef(false);
-  const onRef = useRef(on); onRef.current = on;
+  const onRef = useLatest(on);
   /* press / drag looks live in React state so a re-render never strips them mid-gesture */
   const [pressed, setPressed] = useState(false);
-  const pressedRef = useRef(false); pressedRef.current = pressed;
+  const pressedRef = useLatest(pressed);
   const [draggingSw, setDraggingSw] = useState(false);
 
   /* ---- the thumb: two edges on JS springs (like the tab bar's drop), so a retarget mid-flight keeps its speed.
@@ -633,7 +633,8 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   /* kept within min..max when it is shown, announced and stepped from, whatever was given (as in Slider): a default
      of 0 with a min of 1 shows 1 */
   const v = Math.min(max, Math.max(min, given));
-  const vr = useRef(v); vr.current = v;            /* latest value, for hold-to-repeat */
+  /* latest value, for hold-to-repeat: the committed one, and each step's as it is asked for */
+  const vr = useLatest(v);
   /* direction of the last change, for the roll: up when increasing, down when decreasing */
   /* odometer: the new number rolls in from the side it came from, the old one rolls out the other way */
   const shown = useRef(v);
@@ -1714,7 +1715,7 @@ export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageContro
   const [p, setP] = useControllable(page, defaultPage, onChange);
   const el = useRef<HTMLDivElement>(null);
   const lightRef = useGlassLight(Boolean(glass));
-  const pr = useRef(p); pr.current = p;
+  const pr = useLatest(p);
   /* scrub: slide along the dots to jump pages. Taken down in a layout effect (as Switch's drag), so a page hidden while
      the next one loads does not measure its hidden dots and change page */
   useIsoLayoutEffect(() => {

@@ -346,7 +346,7 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
      calendar's own root, a shadow root too); a calendar shown later (mounted hidden) is tried again when it gets a
      size, or on its next render. Its listeners go once it is done or has given up */
   const autoDone = useRef(false), autoGaveUp = useRef(false), autoTry = useRef<() => void>(() => {}), autoOff = useRef<() => void>(() => {});
-  autoTry.current = () => {
+  const tryAuto = () => {
     if (!autoFocus || pending || unmeasured || boundFocus.current || autoDone.current || autoGaveUp.current) return;
     const btn = root.current?.querySelector<HTMLButtonElement>(`.sg-day[data-date="${toISODate(tabDay)}"]`);
     if (!btn || !shownOnPage(btn)) return;
@@ -354,6 +354,8 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
     const host = btn.getRootNode() as Document | ShadowRoot;
     if (host.activeElement === btn) { autoDone.current = true; autoOff.current(); }
   };
+  /* the attempt as committed (#521): a render thrown away does not change the day it would focus */
+  useInsertionEffect(() => { autoTry.current = tryAuto; });
   useEffect(() => { autoTry.current(); });
   useEffect(() => {
     const el = root.current;

@@ -18,7 +18,7 @@
      hand.
    - A live run's default axis ends past now by steps of a tenth of the run (1, 2 or 5 × 10ⁿ s, from 2 s), so a tick
      of now redraws only the running bars and the lanes they are on until now reaches the end. */
-import { forwardRef, memo, startTransition, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import { forwardRef, memo, startTransition, useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, springTiming, timing, activeIn, deepActive, holdsFocus } from '@satin-glass/core';
 import { cx, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { useLocaleOf, useMessages } from './messages';
@@ -762,7 +762,10 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   const F = moving ? frameOf(mix(m.from!, m.to!, Math.min(1, Math.max(0, m.P!.value))), false) : T;
   /* the frame last drawn or painted: what the pointer is matched against */
   const lastFrame = useRef<Frame | null>(null);
-  lastFrame.current = F;
+  /* as committed (#521), unless the painter has painted since this render began: what it painted is then what is on
+     the page (React leaves a painted attribute it does not change) */
+  const paints = useRef(0), paintsAtRender = paints.current;
+  useInsertionEffect(() => { if (paints.current === paintsAtRender) lastFrame.current = F; });
   useIsoLayoutEffect(() => {
     /* no plot (no lanes, or its width not known yet): no move, and nothing kept to move from */
     if (!target) { m.stop?.(); m.stop = null; m.P = null; m.from = m.to = null; m.meta = null; return; }
@@ -1054,12 +1057,12 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   /* `final`: the move is over (ended or cut short) and React has drawn its target. Painted once more at the target, every
      painted attribute is left as React drew it, the buttons with their widths and no scale, so React's next changes
      start from what is on the page */
-  painter.current = (s: Snap, final = false): boolean => {
+  const paint = (s: Snap, final = false): boolean => {
     const root = frameRef.current;
     if (!root) return true;
     const n = (nodes.current ??= collect(root));
     const f = frameOf(s, false);
-    lastFrame.current = f;
+    painted.current = f;
     const seen = new Set<string>();
     for (const fm of f.marks) {
       const mk = n.marks.get(fm.id);
@@ -1117,6 +1120,18 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     }
     return true;
   };
+  /* the painter as committed (#521): a render thrown away does not change what a running move paints. The frame it
+     painted is the one hit-tested only once all of it is on the page (one it could not paint whole asks React to draw
+     it instead) */
+  const painted = useRef<Frame | null>(null);
+  useInsertionEffect(() => {
+    painter.current = (s, final) => {
+      painted.current = null;
+      const ok = paint(s, final);
+      if (ok && painted.current) { lastFrame.current = painted.current; paints.current++; }
+      return ok;
+    };
+  });
 
   /* ---- the entrance: each bar grows from its start, lane by lane; the captions and the now line fade in after */
   useIsoLayoutEffect(() => {

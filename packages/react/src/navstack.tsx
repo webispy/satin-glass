@@ -74,7 +74,17 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
   const pages = useRef<(HTMLDivElement | null)[]>([]);
   const keySeq = useRef(0);
   const busy = useRef(false);
-  const st = useRef({ entries, move }); st.current = { entries, move };
+  /* the entries and the move as committed (#521), and as asked since and not yet committed: a commit in between (a
+     parent's, from a callback) does not put back what came before the ask, and a page's cleanup in the commit that
+     removes it (a push from it) counts from the ask. Read through `stack` */
+  const st = useLatest({ entries, move });
+  const asked = useRef<{ entries: Entry[]; move: Move } | null>(null);
+  const stack = () => asked.current ?? st.current;
+  const askMove = (m: Move) => { asked.current = { entries: stack().entries, move: m }; setMove(m); };
+  useIsoLayoutEffect(() => {
+    const a = asked.current;
+    if (a && a.move === move && a.entries.length === entries.length && a.entries.at(-1)?.key === entries.at(-1)?.key) asked.current = null;
+  }, [entries, move]);
   const depth = entries.length;
   const depthCb = useLatest(onDepthChange);
 
@@ -102,8 +112,10 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
     if (busy.current) return;
     busy.current = true;
     const from = deepActive();   /* the control itself, inside a shadow root too: where the focus goes back */
-    setEntries((e) => [...e, { key: ++keySeq.current, node, from }]);
-    setMove({ dir: 'push', top: st.current.entries.length + 1 });
+    const cur = stack().entries, entry = { key: ++keySeq.current, node, from }, move = { dir: 'push' as const, top: cur.length + 1 };
+    asked.current = { entries: [...cur, entry], move };
+    setEntries((e) => [...e, entry]);
+    setMove(move);
   }, []);
 
   /* pop: slide the top page off (from where a swipe left it, if any) over page `to`, then drop everything above it.
@@ -111,17 +123,18 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
      `drawnW`: the width the swipe drew the pages with (measured when it began; the stack may have been resized since) */
   const popFrom = useCallback((dx = 0, vx = 0, toIndex?: number, drawnW?: number) => {
     side();   /* the shadow's side, read again (reduced motion pops without reading it) */
-    const top = st.current.entries.length;
+    const top = stack().entries.length;
     if (top === 0) return;
     const to = Math.max(0, Math.min(top - 1, toIndex ?? top - 1));
     busy.current = true;
-    setMove({ dir: 'pop', top, to });
+    askMove({ dir: 'pop', top, to });
     const a = layer(top), b = layer(to), sh = shade(to), W = width();
     const done = () => {
-      const e = st.current.entries[to];   /* the entry pushed from page `to` remembers the row that pushed it */
+      const e = stack().entries[to];   /* the entry pushed from page `to` remembers the row that pushed it */
       /* the leaving page keeps its end state until React removes it: cancelling its animation here put it back over
          the screen for a frame (a flash of the page just left) */
       clear(b, sh);
+      asked.current = { entries: stack().entries.slice(0, to), move: null };
       setEntries((x) => x.slice(0, to));
       setMove(null);
       busy.current = false;
@@ -169,7 +182,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
     const top = move.top, a = layer(top), b = layer(top - 1), sh = shade(top - 1), W = width();
     const done = () => {
       clear(a, b, sh);
-      setMove(null);
+      askMove(null);
       busy.current = false;
       depthCb.current?.(top);
     };
@@ -190,15 +203,15 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
     return drag(el, {
       axis: 'x', threshold: 8,
       start: (i) => {
-        if (i.event.pointerType === 'mouse' || busy.current || st.current.entries.length === 0) return false;
+        if (i.event.pointerType === 'mouse' || busy.current || stack().entries.length === 0) return false;
         const r = el.getBoundingClientRect();
         if ((side() > 0 ? i.x - r.left : r.right - i.x) > 28) return false;
         W = r.width; x0 = 0;
         return undefined;
       },
       move: (i) => {
-        const top = st.current.entries.length;
-        if (!busy.current) { busy.current = true; setMove({ dir: 'drag', top }); }
+        const top = stack().entries.length;
+        if (!busy.current) { busy.current = true; askMove({ dir: 'drag', top }); }
         x0 = Math.max(0, Math.min(W, i.dx * side()));
         const a = layer(top), b = layer(top - 1), sh = shade(top - 1);
         if (a) a.style.transform = tx(x0);
@@ -206,8 +219,8 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
         if (sh) sh.style.opacity = String(1 - x0 / W);
       },
       end: (i, cancelled) => {
-        if (st.current.move?.dir !== 'drag') return;
-        const top = st.current.entries.length, a = layer(top), b = layer(top - 1), sh = shade(top - 1);
+        if (stack().move?.dir !== 'drag') return;
+        const top = stack().entries.length, a = layer(top), b = layer(top - 1), sh = shade(top - 1);
         for (const e of [a, b, sh]) if (e) { e.style.transform = ''; e.style.opacity = ''; }
         /* the speed the page was drawn moving at: the finger's, unless the page was held at an end (the drag is
            clamped there); a cancelled gesture, or reduced motion, goes on from rest */
@@ -215,7 +228,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
         if (!cancelled && (x0 > W * 0.4 || (i.vx * side() > 500 && x0 > 16))) { popFrom(x0, v, undefined, W); return; }
         /* not far enough: back into place, at the speed it was let go at, from where the swipe drew the pages (with the
            width it measured) to where they rest in the stack as it is now (under 1 px from there: done) */
-        const back = () => { clear(a, b, sh); setMove(null); busy.current = false; };
+        const back = () => { clear(a, b, sh); askMove(null); busy.current = false; };
         const now = width(), seeds = stackSeeds(v, x0, W, now, SHIFT, false);
         if (seeds.top === null && seeds.below === null && seeds.shade === null) { back(); return; }
         const [t, tb, ts] = layerTimings(a, seeds);

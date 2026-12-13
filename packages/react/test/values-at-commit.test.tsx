@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Suspense, startTransition, useState, type ReactElement } from 'react';
-import { HoverCard, MediaViewer, NumberField, Slider, Wheel } from '../src';
+import { AttachmentCard, HoverCard, MediaViewer, NumberField, Slider, Stepper, Wheel } from '../src';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -93,5 +93,84 @@ describe('values in refs are the committed ones under a suspended transition', (
     await held(0, 1, (i) => <MediaViewer open onClose={() => {}} items={items} index={i} onIndexChange={next} aria-label="photos" />);
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' });
     expect(next).toHaveBeenCalledWith(1);
+  });
+  it('Stepper: a press steps from the shown value, not the suspended one', async () => {
+    const change = vi.fn();
+    await held(5, 9, (v) => <Stepper label="n" value={v} onChange={change} />);
+    fireEvent.click(screen.getAllByRole('button')[1]);
+    expect(change).toHaveBeenCalledWith(6);
+  });
+
+  it('AttachmentCard: a failed thumbnail for the shown source is marked broken', async () => {
+    const r = await held('a.png', 'b.png', (src) => <AttachmentCard name="f.png" thumbnailSrc={src} />);
+    const img = r.container.querySelector('img')!;
+    expect(img.getAttribute('src')).toBe('a.png');
+    fireEvent.error(img);
+    expect(r.container.querySelector('img')).toBeNull();
+  });
+});
+
+describe('NavigationStack: a push from a popped page\'s cleanup (#521)', () => {
+  it('counts from the entries the pop left', async () => {
+    const depth = vi.fn();
+    const { useNavigation, NavigationStack } = await import('../src');
+    const { useLayoutEffect } = await import('react');
+    let nav!: ReturnType<typeof useNavigation>;
+    function Grab() { nav = useNavigation(); return null; }
+    function Leaving() { const n = useNavigation(); useLayoutEffect(() => () => { n.push(<p>replacement</p>); }, [n]); return <p>leaving</p>; }
+    vi.spyOn(window, 'matchMedia').mockImplementation((q: string) => ({ matches: q.includes('reduce'), media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false }) as MediaQueryList);
+    render(<NavigationStack onDepthChange={depth}><Grab /><p>root</p></NavigationStack>);
+    await act(async () => { nav.push(<Leaving />); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    await act(async () => { nav.pop(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 600)); });
+    expect(screen.getByText('replacement')).toBeTruthy();
+    expect(depth.mock.calls.at(-1)?.[0]).toBe(1);
+  });
+});
+
+describe('NavigationStack: what was asked survives a commit in between (#521)', () => {
+  const reduce = () => vi.spyOn(window, 'matchMedia').mockImplementation((q: string) => ({ matches: q.includes('reduce'), media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false }) as MediaQueryList);
+  it('a parent commit from onDepthChange does not put back the depth before a pop', async () => {
+    const { useNavigation, NavigationStack } = await import('../src');
+    const { useLayoutEffect } = await import('react');
+    const { flushSync } = await import('react-dom');
+    const depth = vi.fn();
+    let nav!: ReturnType<typeof useNavigation>;
+    function Grab() { nav = useNavigation(); return null; }
+    function Leaving() { const n = useNavigation(); useLayoutEffect(() => () => { n.push(<p>replacement</p>); }, [n]); return <p>leaving</p>; }
+    function App() {
+      const [, set] = useState(0);
+      return <NavigationStack onDepthChange={(d) => { depth(d); flushSync(() => set((x) => x + 1)); }}><Grab /><p>root</p></NavigationStack>;
+    }
+    reduce();
+    render(<App />);
+    await act(async () => { nav.push(<Leaving />); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    await act(async () => { nav.pop(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 600)); });
+    expect(screen.getByText('replacement')).toBeTruthy();
+    expect(depth.mock.calls.at(-1)?.[0]).toBe(1);
+  });
+
+  it('a swipe let go before its first commit does not hold the stack', async () => {
+    const { useNavigation, NavigationStack } = await import('../src');
+    let nav!: ReturnType<typeof useNavigation>;
+    function Grab() { nav = useNavigation(); return null; }
+    reduce();
+    const r = render(<NavigationStack><Grab /><p>root</p></NavigationStack>);
+    await act(async () => { nav.push(<p>second</p>); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    const box = r.container.querySelector('.sg-nav') as HTMLElement;
+    vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 400, top: 0, bottom: 600, width: 400, height: 600, x: 0, y: 0, toJSON() {} } as DOMRect);
+    act(() => {
+      fireEvent.pointerDown(box, { pointerId: 3, button: 0, clientX: 5, clientY: 100, pointerType: 'touch', isPrimary: true });
+      fireEvent.pointerMove(window, { pointerId: 3, clientX: 40, clientY: 100, pointerType: 'touch', isPrimary: true });
+      fireEvent.pointerUp(window, { pointerId: 3, clientX: 40, clientY: 100, pointerType: 'touch', isPrimary: true });
+    });
+    await act(async () => { await new Promise((r) => setTimeout(r, 600)); });
+    await act(async () => { nav.push(<p>third</p>); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    expect(screen.getByText('third')).toBeTruthy();
   });
 });
