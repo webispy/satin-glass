@@ -130,7 +130,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   const swiped = useRef(false);
   const fling = useSwipeRelease(open);
   const close = useLatest(onClose);
-  const canSwipe = useRef(dismissible); canSwipe.current = dismissible;
+  const canSwipe = useLatest(dismissible);
   /* +1 when the drawer sits on the right (or bottom) edge and leaves that way, -1 on the left (or top) */
   const sign = (p: HTMLElement) => (top ? (side === 'bottom' ? 1 : -1) : (side === 'end') !== (getComputedStyle(p).direction === 'rtl') ? 1 : -1);
   const offscreen = (p: HTMLElement) => (side === 'top' ? 'translateY(calc(-100% - 16px - env(safe-area-inset-top, 0px)))'
@@ -287,7 +287,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
          spring back starts with it; a cancelled one starts from rest (reduced motion has no drag) */
       end: ({ vx, vy }, cancelled) => {
         const pv = top ? vy : vx, v = s * raw > 0 ? pv : resisted(pv, raw);
-        if (!cancelled && (s * x > extent() * 0.3 || s * pv > 900)) { swiped.current = true; fling.arm(top ? { x: 0, y: v } : { x: v, y: 0 }, began, p); close.current('swipe'); return; }
+        if (!cancelled && canSwipe.current && (s * x > extent() * 0.3 || s * pv > 900)) { swiped.current = true; fling.arm(top ? { x: 0, y: v } : { x: v, y: 0 }, began, p); close.current('swipe'); return; }
         p.style.transform = '';
         if (scrim.current) scrim.current.style.opacity = '';
         const seed = releaseSeed(cancelled || prefersReducedMotion(p) ? 0 : v, x, 0);

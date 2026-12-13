@@ -3727,7 +3727,7 @@
    ]
   },
   "HoverCard": {
-   "src": "hovercard.tsx:77-382",
+   "src": "hovercard.tsx:76-392",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -7487,7 +7487,7 @@
    ]
   },
   "SplitView": {
-   "src": "splitview.tsx:166-466",
+   "src": "splitview.tsx:166-470",
    "category": "layout",
    "uses": [
     "CloseIcon",
@@ -9706,6 +9706,7 @@
     "utils:refInProps",
     "utils:startsWithTyped",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "wheel:GroupContext",
     "wheel:HOLD",
     "wheel:Lens",
@@ -13103,42 +13104,42 @@
   "hovercard.tsx": [
    {
     "name": "current",
-    "lines": "53",
+    "lines": "52",
     "owners": [
      "HoverCard"
     ]
    },
    {
     "name": "waiting",
-    "lines": "54",
+    "lines": "53",
     "owners": [
      "HoverCard"
     ]
    },
    {
     "name": "leaving",
-    "lines": "55",
+    "lines": "54",
     "owners": [
      "HoverCard"
     ]
    },
    {
     "name": "warmUntil",
-    "lines": "56",
+    "lines": "55",
     "owners": [
      "HoverCard"
     ]
    },
    {
     "name": "inHull",
-    "lines": "60-75",
+    "lines": "59-74",
     "owners": [
      "HoverCard"
     ]
    },
    {
     "name": "HoverCard",
-    "lines": "77-382",
+    "lines": "76-392",
     "owners": [
      "HoverCard"
     ]
@@ -16172,7 +16173,7 @@
    },
    {
     "name": "SplitView",
-    "lines": "166-466",
+    "lines": "166-470",
     "owners": [
      "SplitView"
     ]
@@ -17033,7 +17034,8 @@
      "SplitView",
      "TabBar",
      "Tabs",
-     "TimePicker"
+     "TimePicker",
+     "Wheel"
     ]
    },
    {

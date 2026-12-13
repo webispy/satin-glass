@@ -217,15 +217,19 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
   const askCollapse = (c: boolean) => { if (collapsedProp === undefined) setInnerCollapsed(c); collapseChanged.current?.(c); };
   /* where the focus goes after a crossing, decided before it, while the pane that had it is still there */
   const refocus = useRef<'side' | 'main' | null>(null);
-  const state = useRef({ narrow, open, measured, collapsed }); state.current = { narrow, open, measured, collapsed };
-  const breakAt = useRef(breakpoint); breakAt.current = breakpoint;
+  /* what the app or the user set, and the layout, as committed (#521): the public setters judge by what is shown */
+  const state = useLatest({ open, collapsed, narrow });
+  /* the layout as last measured: written only here and in apply, never by a render, so a commit in between (another
+     option changing while a resize is still on its way to the screen) does not put back the layout before it */
+  const seen = useRef({ narrow: false, measured: false });
+  const breakAt = useLatest(breakpoint);
   const reported = useLatest(onNarrowChange);
 
   /* one path for every crossing, measured or from a new breakpoint */
   const apply = (width: number) => {
-    const now = width < breakAt.current, s = state.current;
-    if (s.measured && now === s.narrow) return;
-    if (s.measured) {
+    const now = width < breakAt.current, s = state.current, was = seen.current;
+    if (was.measured && now === was.narrow) return;
+    if (was.measured) {
       /* each part asked in its own tree (the sheet is in <body>, the panes may be in a shadow root) */
       if (!now && s.open && (holdsFocus(panel.current) || owns.current === 'sheet')) refocus.current = s.collapsed ? 'main' : 'side';
       else if (now && (holdsFocus(aside.current) || isFocused(handle.current) || owns.current === 'side')) refocus.current = 'main';
@@ -233,11 +237,11 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
       if (!now && s.open) ask(false);
     } else if (now && defaultOpen && openProp === undefined) setInner(true);
     if (now) readFlip();
-    state.current = { ...s, narrow: now, measured: true };
+    seen.current = { narrow: now, measured: true };
     setNarrow(now);
     setMeasured(true);
   };
-  const applyRef = useRef(apply); applyRef.current = apply;
+  const applyRef = useLatest(apply);
   useIsoLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -253,7 +257,7 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
     return () => ro.disconnect();
   }, []);
   /* a new breakpoint applies at once, by the same path */
-  useIsoLayoutEffect(() => { if (root.current && state.current.measured && boxed(root.current)) apply(contentInline(root.current)); }, [breakpoint]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useIsoLayoutEffect(() => { if (root.current && seen.current.measured && boxed(root.current)) apply(contentInline(root.current)); }, [breakpoint]);   // eslint-disable-line react-hooks/exhaustive-deps
   useIsoLayoutEffect(() => {
     if (!measured) return;
     reported.current?.(narrow);

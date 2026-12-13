@@ -245,7 +245,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     return () => { at.forEach((r) => { r.removeEventListener('submit', submit, true); r.removeEventListener('reset', reset, true); }); timers.forEach(clearTimeout); };
   }, [controlled]);
   const commitRef = useLatest(commit);
-  const defaultRef = useRef(defaultValue); defaultRef.current = defaultValue;
+  const defaultRef = useLatest(defaultValue);
 
   const keys = (e: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(e);

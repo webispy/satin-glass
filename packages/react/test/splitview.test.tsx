@@ -170,6 +170,23 @@ describe('focus across a crossing', () => {
     resize(600);
     expect(document.activeElement).toBe(rootEl().querySelector('.sg-splitview__main'));
   });
+  it('a resize is judged by the committed breakpoint, not one a suspended transition rendered (#521)', async () => {
+    box = { w: 500, h: 600 };
+    const pending = new Promise<never>(() => {});
+    function Wait({ on }: { on: boolean }) { if (on) throw pending; return null; }
+    let swap!: () => void;
+    function App() {
+      const [s, set] = useState({ at: 600, hold: false });
+      swap = () => set({ at: 400, hold: true });
+      return <ThemeProvider><Suspense fallback="loading"><SplitView sideLabel="Details" side="Side" breakpoint={s.at}><Trigger /></SplitView><Wait on={s.hold} /></Suspense></ThemeProvider>;
+    }
+    render(<App />);
+    resize(500);
+    expect(state()).toMatch(/^narrow/);
+    await act(async () => { startTransition(() => swap()); });
+    resize(501);
+    expect(state()).toMatch(/^narrow/);
+  });
   it('a new breakpoint takes the same path', () => {
     const { rerender } = split({ breakpoint: 700 });
     act(() => screen.getByRole('button', { name: 'In side' }).focus());

@@ -81,7 +81,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   const [zoomed, setZoomed] = useState(false);
   const release = useRelease(root);
   const close = useLatest(onClose);
-  const atRef = useRef(at); atRef.current = at;
+  const atRef = useLatest(at);
   const swiped = useRef(false);
   /* closing: a gesture still under way (begun before the close) is let go where it is, with no release: it moves,
      pages and closes nothing more, in this opening or the next (#369). The photo's way back starts from where it is */

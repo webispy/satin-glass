@@ -113,7 +113,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
   const fling = useSwipeRelease(open);
   const close = useLatest(onClose);
   /* read during the drag, so a change while open applies at once (as in the drawer) */
-  const canSwipe = useRef(dismissible); canSwipe.current = dismissible;
+  const canSwipe = useLatest(dismissible);
   const wide = () => adaptive && typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
   /* a bloom (wide) is core's and not tracked: crossing to the edge path mid-bloom (the window resized across 900 px)
      it is cancelled outright, as bloomIn and bloomOut cancel the panel's animations themselves */

@@ -6,8 +6,7 @@
 import {
   cloneElement, forwardRef, isValidElement, useCallback, useEffect, useMemo, useRef, useState,
   type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent,
-  type ReactElement, type ReactNode, type Ref,
-} from 'react';
+  type ReactElement, type ReactNode, type Ref, useInsertionEffect } from 'react';
 import { focusables, openedInside, type Placement, isFocused } from '@satin-glass/core';
 import { chain, cx, mergeRefs, refOf, useClient, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
@@ -83,8 +82,8 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
   const [own, setOwn] = useState(defaultOpen);
   const controlled = openProp !== undefined;
   const open = client && !disabled && (controlled ? !!openProp : own);
-  const openRef = useRef(open); openRef.current = open;
-  const off = useRef(disabled); off.current = disabled;
+  const openRef = useLatest(open);
+  const off = useLatest(disabled);
   const trigger = useRef<HTMLElement | null>(null), card = useRef<HTMLDivElement | null>(null);
   const mode = useRef<Mode | null>(null);
   /* how the opening asked for was made, taken as the mode once it has opened (a parent may keep it closed) */
@@ -132,20 +131,29 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
     const c = card.current;
     return !!c && n instanceof Node && (c.contains(n) || (n instanceof HTMLElement && openedInside(n, c)));
   }
-  me.current.busy = () => openRef.current && holding();
-  /* closes for another card: true when it is closed by that (uncontrolled); a controlled one asks, and the other card
-     waits for it to close */
-  me.current.closeNow = () => { request(false); return !controlled; };
-  /* the pointer is on another trigger: it is no longer on this card */
-  me.current.passed = () => { hovered.current = false; };
-  /* held off by another card, which has closed: open now if the pointer or a keyboard focus is still on the trigger */
-  me.current.retry = () => {
-    const how = me.current.how; me.current.how = null;
-    if (how === 'pin') show('pin', true);
-    else if (onTrigger.current) show('hover', true);
-    else if (isFocused(trigger.current) && focused.current) show('focus', true);
-  };
+  /* what another card calls, published at commit (#521): a render React throws away does not change how this card
+     answers (whether it is controlled, what it closes) */
+  const alive = useRef(false);
+  useInsertionEffect(() => {
+    me.current.busy = () => alive.current && openRef.current && holding();
+    /* closes for another card: true when it is closed by that (uncontrolled); a controlled one asks, and the other card
+       waits for it to close */
+    me.current.closeNow = () => { if (!alive.current) return true; request(false); return !controlled; };
+    /* the pointer is on another trigger: it is no longer on this card */
+    me.current.passed = () => { hovered.current = false; };
+    /* held off by another card, which has closed: open now if the pointer or a keyboard focus is still on the trigger */
+    me.current.retry = () => {
+      const how = me.current.how; me.current.how = null;
+      if (!alive.current) return;
+      if (how === 'pin') show('pin', true);
+      else if (onTrigger.current) show('hover', true);
+      else if (isFocused(trigger.current) && focused.current) show('focus', true);
+    };
+  });
 
+  /* mounted, as committed: once removed, another card's layout effect in the same commit (before the passive cleanup
+     below) finds it closed and asks nothing of it. First among the layout effects, so this card's own see it (#521) */
+  useIsoLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useIsoLayoutEffect(() => { aria.current.apply(trigger.current); });
   /* opened and closed, as committed: before the anchored panel's own effects (it makes a closed card inert) */
   const wasOpen = useRef(false);
@@ -293,8 +301,10 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
   const given = (name: string) => p[name] !== undefined;
   /* a component that renders a <button> (the library's Button): it says it opens a dialog, and whether that is open,
      on the element it rendered, as each one is attached (it may render a new one itself) and after each commit */
-  aria.current.expanded = !known && !given('aria-expanded');
-  aria.current.popup = !known && !given('aria-haspopup');
+  /* published at commit, before the trigger's ref is attached (#521): a render React throws away does not change what
+     a button the committed trigger renders again is given */
+  const wantExpanded = !known && !given('aria-expanded'), wantPopup = !known && !given('aria-haspopup');
+  useInsertionEffect(() => { aria.current.expanded = wantExpanded; aria.current.popup = wantPopup; });
 
   return (
     <>

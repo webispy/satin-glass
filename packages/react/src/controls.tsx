@@ -440,7 +440,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     if (to !== v || !showValue) return;
     setKeyed(true); clearTimeout(keyedTimer.current); keyedTimer.current = setTimeout(() => setKeyed(false), KEYED_BUBBLE_MS);
   }, [v, showValue]);
-  const vRef = useRef(v); vRef.current = v;
+  const vRef = useLatest(v);
   /* the latest callback and range for the long-lived observer and drag handlers */
   const endRef = useLatest(onChangeEnd);
   /* the thumb is driven by a JS spring so it can carry character: on a press it travels with the personality's
@@ -451,7 +451,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     return Math.min(max, Math.max(min, Number(s.toFixed(6))));
   };
   const ratio = (x: number) => (x - min) / (max - min || 1);
-  const ratioRef = useRef(ratio); ratioRef.current = ratio;
+  const ratioRef = useLatest(ratio);
 
   const render = () => {
     const m = motor.current, s = el.current;

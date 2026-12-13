@@ -11,7 +11,7 @@
 import { forwardRef, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref, type ButtonHTMLAttributes } from 'react';
 import { createContext } from './context';
 import { Spring, drag, loop, motionFor, motionOf, prefersReducedMotion, type Placement } from '@satin-glass/core';
-import { chain, cx, LangCtx, mergeRefs, pickerName, startsWithTyped, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { chain, cx, LangCtx, mergeRefs, pickerName, startsWithTyped, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId, useLatest } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -151,11 +151,11 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   const scRef = useMemo(() => mergeRefs(ref, sc), [ref]);
   const group = useContext(GroupContext), grouped = group !== null;
   const disabled = Boolean(ownDisabled || group?.disabled);
-  const isOff = useRef(disabled); isOff.current = disabled;
+  const isOff = useLatest(disabled);
   const [live, setLive] = useState(idx);
   const s = useRef({ timer: 0, raf: 0, dragging: false, user: false, mounted: false, typed: '', typedAt: 0, target: -1, dragged: 0, waits: 0, anim: null as (() => void) | null, hand: false, touching: false, lastAt: -1, prevTop: 0, wrote: NaN, yields: false, looseAt: -1, looseDir: 0, wheelAt: -1, wheelDir: 0, wroteAt: -1, scrollH: 0,
     h: 0, fade: 0.3, fadeAt: -1e9, lens: null as HTMLElement | null }).current;
-  const opts = useRef(options); opts.current = options;
+  const opts = useLatest(options);
   /* what the spinbutton reads as its value: the whole number each row shows (10 o'clock is 10, 1월 is 1, 2026년 is
      2026, −5 is −5), when every row starts with one and they only rise or only fall down the column; else (오전 /
      오후, 1.5, 1,000, a 12-hour clock's 12, 1 … 11) the row's place, with the row's text as the value text */
@@ -166,8 +166,8 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   }, [options]);
   /* which way down the column the value grows: 1 (00 to 59, a row's place), or -1 for numbers that fall (2026, 2025 …) */
   const order = nums && nums.length > 1 && nums[1] < nums[0] ? -1 : 1;
-  const cur = useRef(v); cur.current = v;
-  const set = useRef(setV); set.current = setV;
+  const cur = useLatest(v);
+  const set = useLatest(setV);
 
   /* the row height, measured on mount and whenever the column resizes (not per frame) */
   const measure = () => sc.current?.firstElementChild instanceof HTMLElement ? (sc.current.firstElementChild as HTMLElement).offsetHeight || 36 : 36;
@@ -348,7 +348,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     s.mounted = true;
   }, [idx, options.length]);
   /* fonts arriving or the column being shown (display: none → block) change the row height: place it again */
-  const at = useRef(idx); at.current = idx;
+  const at = useLatest(idx);
   useEffect(() => {
     const el = sc.current; if (!el || typeof ResizeObserver === 'undefined') return;
     /* only a real change of row height (an observer's first report, or a resize mid-scroll, must not jump it) */
