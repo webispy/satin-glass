@@ -117,8 +117,7 @@
 }
 /* while held, the drop is a little denser */
 .sg-tabbar__track[data-sg-pressing] .sg-tabbar__indicator { background: color-mix(in oklab, var(--sg-glass-selection), var(--sg-accent) 10%); }
-[data-sg-theme$="-hc"] .sg-tabbar__track[data-sg-pressing] .sg-tabbar__indicator { background: transparent; }
-@media (prefers-contrast: more) { .sg-tabbar__track[data-sg-pressing]:not([data-sg-theme] *) .sg-tabbar__indicator { background: transparent; } }   /* the same from the system, outside any theme an app sets */   /* high contrast: the outline alone, held or not (8.2) */
+[data-sg-theme$="-hc"] .sg-tabbar__track[data-sg-pressing] .sg-tabbar__indicator { background: transparent; }   /* high contrast: the outline alone, held or not (8.2) */
 .sg-tabbar__item {
   position: relative; z-index: 1; flex: 1 0 0; min-width: var(--_tab-min); appearance: none; border: 0; margin: 0; padding: 0; background: none; font: inherit;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -129,9 +128,7 @@
 .sg-tabbar__item svg { width: 24px; height: 24px; }
 /* the icon carries its badge, so both press together and the badge is placed against the glyph, not the cell */
 .sg-tabbar__icon { position: relative; display: inline-flex; transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }
-/* on the selection tint over glass, the accent-text step falls short of 4.5:1 in light (4.09 over the page); the step
-   for text on the soft accent reaches it (5.6), as for links (#59) */
-.sg-tabbar__item[aria-selected="true"], .sg-tabbar__item[data-hover] { color: var(--sg-accent-on-soft); }
+.sg-tabbar__item[aria-selected="true"], .sg-tabbar__item[data-hover] { color: var(--sg-accent-text); }
 .sg-tabbar__item:active .sg-tabbar__icon { transform: var(--_rm-none, scale(0.9)); }
 /* (#355) the ring lies on the bar's glass: it is drawn with the theme's raised ground on both sides (a frame inside the
    item's edge, 1 px, the 2 px ring, 1 px), which the token build checks the ring against in every theme. The middle
@@ -268,13 +265,11 @@
 @media (hover: hover) { .sg-sidebar__item:hover { background: var(--sg-fill); } }
 /* the press is a light fill, and none on the current item: a tap went grey, then blue, then the old item went out */
 .sg-sidebar__item:active:not([aria-current="page"]) { background: var(--sg-fill); }
-.sg-sidebar__item[aria-current="page"] { background: var(--sg-glass-selection); color: var(--sg-accent-on-soft); font-weight: 620; box-shadow: var(--sg-selection-outline); }
+.sg-sidebar__item[aria-current="page"] { background: var(--sg-glass-selection); color: var(--sg-accent-text); font-weight: 620; box-shadow: var(--sg-selection-outline); }
 /* on the opaque attached surface the glass tint is too faint for the accent text (4.2 : 1): the surface's own tint pair,
    checked for contrast; high contrast keeps its outline on no tint, as on glass */
 :where(.sg-sidebar--attached) .sg-sidebar__item[aria-current="page"] { background: var(--sg-accent-soft); color: var(--sg-accent-on-soft); }
 :where([data-sg-theme$="-hc"] .sg-sidebar--attached) .sg-sidebar__item[aria-current="page"] { background: var(--sg-glass-selection); }
-/* the same when the system asks for high contrast, outside any theme an app sets */
-@media (prefers-contrast: more) { :where(.sg-sidebar--attached:not([data-sg-theme] *)) .sg-sidebar__item[aria-current="page"] { background: var(--sg-glass-selection); } }
 /* (both by :where, at the base rule's weight, so the forced-colours rule below still wins) */
 /* (#355) on a floating (glass) sidebar the ring is backed as a tab bar item's: the raised ground on both sides of it, the
    item's own fill showing in the middle (high contrast: no band, the selection outline at the edge). Set on the glass
@@ -284,9 +279,6 @@
 .sg-sidebar__item[aria-current="page"]:focus-visible { box-shadow: var(--sg-selection-outline), inset 0 0 0 4px var(--_sb-ring-back, transparent); }
 .sg-sidebar__item svg { width: 18px; height: 18px; flex: none; }
 .sg-sidebar__count { flex: none; margin-inline-start: auto; font-size: 13px; color: var(--sg-label-tertiary); font-variant-numeric: tabular-nums; }
-/* on the current item's tint the tertiary label falls short of 4.5:1 (4.36 over a light grouped page, 4.00 over a dark
-   card): the secondary one (#59) */
-.sg-sidebar__item[aria-current="page"] .sg-sidebar__count { color: var(--sg-label-secondary); }
 /* forced colours drop the tint and the box-shadow outline: the current item takes the system's selection colours,
    and its focus outline is drawn in their text colour so it shows on the fill */
 @media (forced-colors: active) {

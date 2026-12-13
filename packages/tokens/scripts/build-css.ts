@@ -68,10 +68,6 @@ depth.push(decl('depth-raised-edge', '0 0 0 0.5px rgba(var(--sg-shadow-color), c
 /* a page pushed over another (navigation stack): a hairline and a soft shadow on its leading edge */
 depth.push(decl('shadow-edge', '-1px 0 0 var(--sg-separator), -16px 0 32px rgba(var(--sg-shadow-color), calc(0.08 * var(--sg-shadow-strength)))'));
 depth.push(decl('shadow-edge-end', '1px 0 0 var(--sg-separator), 16px 0 32px rgba(var(--sg-shadow-color), calc(0.08 * var(--sg-shadow-strength)))'));   /* the same, right to left */
-/* the edge of a track that shows a value (slider, progress, the switch's rail, meter): the fill's extent is read against
-   where the track ends, so its edge holds 3:1 on the page and a card (#59, WCAG 1.4.11); the groove's own shading is too
-   faint for it. High contrast outlines every groove already (--sg-depth-inset), so there it is none */
-depth.push(decl('track-edge', 'inset 0 0 0 1px var(--sg-label-tertiary)'));
 /* a flat selection on glass (tab bar, sidebar): no outline normally; in high contrast its tint gives way to one */
 depth.push(decl('selection-outline', '0 0 0 0 transparent'));
 /* a surface (level 1: card, stat, list group) has its own edge in high contrast */
@@ -79,21 +75,14 @@ depth.push(decl('surface-outline', '0 0 0 0 transparent'));
 out.push(':root, [data-sg-theme] {', ...depth, '}');
 /* dark: what stands up is lit on its top edge, and a groove is shaded deep inside its top, with a lit lip at the bottom
    and a faint rim (the light inset shadow alone vanished, and the groove's lighter tint read as raised) */
-/* a track's edge on a dark page: the tertiary label (7:1 and more) drew a bright wire round every rail; a slate step
-   that still holds 3:1 on the page, a card and strong glass over a card (a slider in a popover; slate-600 was 2.90
-   there), checked below as track-edge */
-const darkTrackEdge = palette.slate[500];
 const darkDepth = [
   decl('depth-raised-bg', 'var(--sg-fill-strong)'),
-  decl('track-edge', `inset 0 0 0 1px ${darkTrackEdge}`),
   decl('lit-edge', 'inset 0 1px 0 rgba(255, 255, 255, 0.07)'),
   /* the rim keeps a groove's edge where it cannot be darker than what it is cut into (straight into the page) */
   decl('depth-inset', 'inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.08), inset 0 1px 2px rgba(0, 0, 0, 0.55), inset 0 2px 6px rgba(0, 0, 0, 0.28)'),
 ];
 out.push('[data-sg-theme="dark"] {', ...darkDepth, '}');
-/* dark high contrast's accent is light (#59): a white handle would be 1.7:1 on the filled rail, so the handle is
-   black there, its white outline (--sg-depth-raised) showing it on the empty rail */
-out.push('[data-sg-theme="dark-hc"] {', decl('depth-raised-bg', 'var(--sg-fill-strong)'), decl('depth-handle-bg', '#000000'), '}');
+out.push('[data-sg-theme="dark-hc"] {', decl('depth-raised-bg', 'var(--sg-fill-strong)'), '}');
 out.push('@media (prefers-color-scheme: dark) {', '  :root:not([data-sg-theme]) {', ...darkDepth.map((d) => '  ' + d), '  }', '}');
 /* high contrast: depth turns into outlines, so every groove, knob and chosen thing keeps a visible edge (3:1 for
    non-text) through the same tokens — no component needs its own high-contrast rule */
@@ -104,7 +93,6 @@ const hcDepth = [
   decl('selection-outline', 'inset 0 0 0 1.5px var(--sg-label)'),
   decl('surface-outline', 'inset 0 0 0 1px var(--sg-separator-strong)'),
   decl('depth-raised-edge', '0 0 0 0 transparent'),
-  decl('track-edge', '0 0 0 0 transparent'),
 ];
 out.push('[data-sg-theme$="-hc"] {', ...hcDepth, '}');
 out.push('@media (prefers-contrast: more) {', '  :root:not([data-sg-theme]) {', ...hcDepth.map((l) => '  ' + l), '  }', '}');
@@ -114,9 +102,6 @@ out.push('@media (prefers-contrast: more) {', '  :root:not([data-sg-theme]) {', 
 const flat = [decl('groove', 'var(--sg-fill-strong)'), decl('groove-soft', 'var(--sg-fill)'), decl('groove-hover', 'var(--sg-fill-hover)'), decl('depth-inset', '0 0 0 0 transparent')];
 out.push('[data-sg-theme][data-sg-grooves="flat"] {', ...flat, '}');
 out.push('[data-sg-theme$="-hc"][data-sg-grooves="flat"] {', decl('depth-inset', 'inset 0 0 0 1px var(--sg-separator-strong)'), '}');
-/* dark: the light fill as a flat track left the accent fill 2.06:1 against it on a card (#59), so a value's track keeps
-   dark's own darker groove tint, still flat */
-out.push('[data-sg-theme="dark"][data-sg-grooves="flat"] {', decl('groove', themes.dark.groove), '}');
 for (const [name, m] of Object.entries(motions)) out.push(`[data-sg-motion="${name}"] {`, ...priv(motionDecls(m)), '}');
 /* Reduced motion: the nearest boundary decides, as it does for the JS springs (prefersReducedMotion) — an element
    with data-sg-reduce-motion ("true", "false" or "system", written by ThemeProvider and Portal), else the page, which
@@ -145,8 +130,6 @@ const sys = (q: string, t: ThemeName, scheme: 'light' | 'dark') =>
 out.push(sys('(prefers-color-scheme: dark)', 'dark', 'dark'));
 out.push(sys('(prefers-contrast: more) and (prefers-color-scheme: light)', 'light-hc', 'light'));
 out.push(sys('(prefers-contrast: more) and (prefers-color-scheme: dark)', 'dark-hc', 'dark'));
-/* the same as the dark-hc theme's own depth above, when the system asks for it */
-out.push(`@media (prefers-contrast: more) and (prefers-color-scheme: dark) {\n  :root:not([data-sg-theme]) { ${decl('depth-raised-bg', 'var(--sg-fill-strong)').trim()} ${decl('depth-handle-bg', '#000000').trim()} }\n}`);
 
 mkdirSync(new URL('../dist/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../dist/tokens.css', import.meta.url), out.join('\n') + '\n');
@@ -191,18 +174,6 @@ pairs.push(['on-accent', 'accent-hover', 4.5], ['on-accent', 'accent-pressed', 4
 pairs.push(['label', 'danger-soft@surface', 7], ['label', 'success-soft@surface', 7],
   ['label-secondary', 'danger-soft@surface', 4.5], ['label-secondary', 'success-soft@surface', 4.5],
   ['focus-ring', 'danger-soft@surface', 3], ['focus-ring', 'success-soft@surface', 3]);
-/* the selected tab bar label and sidebar item, and the item's count (#59): on the selection tint, over the glass, over each page ground
-   (in high contrast the tint is transparent and the glass opaque); the fill's own extent against the page and a card
-   (a progress bar, a checked box, the on rail: non-text) */
-pairs.push(['accent-on-soft', 'sel@bg', 4.5], ['accent-on-soft', 'sel@bg-grouped', 4.5], ['accent-on-soft', 'sel@surface', 4.5],
-  ['label-secondary', 'accent-soft@surface', 4.5],   /* the count on an attached sidebar's current item */
-  ['label-secondary', 'sel@bg', 4.5], ['label-secondary', 'sel@bg-grouped', 4.5], ['label-secondary', 'sel@surface', 4.5],
-  ['accent', 'bg', 3], ['accent', 'surface', 3],
-  /* the fill against the empty track beside it, with the default grooves and the flat ones */
-  ['accent', 'groove@bg', 3], ['accent', 'groove@surface', 3], ['accent', 'flat@bg', 3], ['accent', 'flat@surface', 3],
-  /* a value track's edge (--sg-track-edge) on the page, a grouped page, a card and a raised panel */
-  ['track-edge', 'bg', 3], ['track-edge', 'bg-grouped', 3], ['track-edge', 'surface', 3], ['track-edge', 'bg-elevated', 3],
-  ['track-edge', 'glass-fill-strong@surface', 3], ['track-edge', 'glass-fill@bg', 3]);
 /* high contrast only: the outline a groove or field gets is non-text and must reach 3:1 against the page */
 const hcOnly = new Set(['separator-strong/bg']);
 pairs.push(['separator-strong', 'bg', 3]);
@@ -210,14 +181,7 @@ const mix = (a: string, b: string, t: number) => '#' + [1, 3, 5].map((i) => Math
 let failed = 0;
 for (const t of Object.keys(themes) as ThemeName[]) {
   const th = { ...(themes[t] as Record<string, string>), '#ffffff': '#ffffff' } as Record<string, string>;
-  /* the selection tint over regular glass over a ground ('transparent' is no layer) */
-  const layer = (f: string | undefined, u: string | undefined) => (f === 'transparent' ? u : composite(f, u));
-  for (const [, bg] of pairs) if (bg.startsWith('sel@')) { const u = bg.slice(4); th[bg] = layer(th['glass-selection'], layer(th['glass-fill'], th[u])) as string; }
-  /* as the edge is drawn: --sg-track-edge, or in high contrast the groove's own outline (--sg-depth-inset) */
-  th['track-edge'] = t.endsWith('hc') ? th['separator-strong'] : t === 'dark' ? darkTrackEdge : th['label-tertiary'];
-  /* the flat grooves' track: the fill-strong tint, except dark's, which keeps its groove (above) */
-  for (const [, bg] of pairs) if (bg.startsWith('flat@')) th[bg] = composite(t === 'dark' ? th['groove'] : th['fill-strong'], th[bg.slice(5)]) as string;
-  for (const [, bg] of pairs) if (bg.includes('@') && !bg.startsWith('sel@') && !bg.startsWith('flat@')) { const [f, u] = bg.split('@'); th[bg] = composite(th[f], th[u]); }
+  for (const [, bg] of pairs) if (bg.includes('@')) { const [f, u] = bg.split('@'); th[bg] = composite(th[f], th[u]); }
   /* DataTable's selected row: color-mix(in srgb, surface, accent 9%) */
   th['selected-row'] = mix(th['surface'], th['accent'], 0.09);
   /* a badge with no rim: its fill is its shape */

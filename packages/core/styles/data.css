@@ -576,7 +576,7 @@
   margin-block: clamp(0px, (100% - var(--_stack) + 0.5px) * 999, max(4px, calc((var(--_row) - var(--sg-size-control-sm)) / 2))) clamp(0px, (var(--_stack) - 0.5px - 100%) * 999, 6px);
 }
 .sg-button.sg-attachment__button { color: var(--sg-label-secondary); }
-.sg-attachment__track { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 4px; background: var(--sg-groove); box-shadow: var(--sg-track-edge); overflow: hidden; pointer-events: none; }   /* a value's track: its edge (#59) */
+.sg-attachment__track { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 4px; background: var(--sg-groove); overflow: hidden; pointer-events: none; }
 /* --_p, the amount drawn, is driven by a JS spring (Progress's: it keeps its speed when the amount ticks, §7) */
 .sg-attachment__fill {
   position: absolute; inset: 0; background: var(--sg-accent); transform: scaleX(var(--_p, 0)); transform-origin: var(--_sg-start, left) center;
@@ -597,13 +597,6 @@
 [data-sg-theme$="-hc"] .sg-attachment__tile { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 [data-sg-theme$="-hc"] .sg-attachment__track { background: var(--sg-surface); box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 [data-sg-theme$="-hc"] .sg-attachment__fill { background: var(--sg-accent-text); }   /* the accent itself is too dark on dark high contrast's surface */
-/* the same when the system asks for high contrast, outside any theme an app sets (the track's edge is none there, #59) */
-@media (prefers-contrast: more) {
-  .sg-attachment:not([data-status="error"]):not([data-sg-theme] *) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong), var(--sg-lit-edge); }
-  .sg-attachment__tile:not([data-sg-theme] *) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
-  .sg-attachment__track:not([data-sg-theme] *) { background: var(--sg-surface); box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
-  .sg-attachment__fill:not([data-sg-theme] *) { background: var(--sg-accent-text); }
-}
 @media (forced-colors: active) {
   .sg-attachment { outline: 1px solid CanvasText; outline-offset: -1px; }
   .sg-attachment__tile { outline: 1px solid CanvasText; outline-offset: -1px; }
@@ -701,7 +694,7 @@
 .sg-composer__limit-text bdi, .sg-composer__limit-text[data-unit="files"] { white-space: nowrap; }   /* a size and its unit together; a file count is short, whole */
 .sg-composer__limit-words { white-space: normal; }
 .sg-composer__limit-words::after { content: "·"; margin-inline-start: 6px; }
-.sg-composer__limit-track { position: relative; display: block; flex: none; block-size: 4px; inline-size: 40px; margin-inline-start: 2px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-track-edge), var(--sg-depth-inset); overflow: hidden; }
+.sg-composer__limit-track { position: relative; display: block; flex: none; block-size: 4px; inline-size: 40px; margin-inline-start: 2px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
 .sg-composer__limit-fill { display: block; block-size: 100%; border-radius: inherit; background: var(--_composer-limit, var(--sg-accent)); }
 .sg-composer__limit[data-state="over"] { color: var(--sg-danger-text); }
 .sg-composer__limit[data-state="over"] .sg-composer__limit-fill { background: var(--sg-danger); }
@@ -751,14 +744,6 @@
 .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled) {
   --_dim: color-mix(in srgb, var(--sg-accent) 42%, var(--sg-surface));
   opacity: 1; background: var(--_dim); color: color-mix(in srgb, var(--sg-on-accent) 42%, var(--_dim));
-}
-/* dark high contrast's accent is light with black ink, and the blend of the two goes muddy (1.9:1): unavailable reads
-   as the page's disabled colours there (from the system too, outside any theme an app sets; forced colours keep theirs) */
-@media not (forced-colors: active) {
-  [data-sg-theme="dark-hc"] .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled) { --_dim: var(--sg-surface); color: var(--sg-label-disabled); }
-}
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) and (not (forced-colors: active)) {
-  .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled):not([data-sg-theme] *) { --_dim: var(--sg-surface); color: var(--sg-label-disabled); }
 }
 /* the notice area: a ledge above the card, outside its box (the card keeps the room as its top margin, as tall as
    the ledge shows, measured: data-sg-fit). Its text 8 px above and below, 18 px in (the field's text start);
@@ -1498,7 +1483,7 @@
 .sg-meter__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
 .sg-meter__label { min-width: 0; color: var(--sg-label); font-size: var(--sg-text-label-size); line-height: var(--sg-text-label-line); font-weight: var(--sg-text-label-weight); letter-spacing: var(--sg-text-label-tracking); }
 .sg-meter__value { flex: none; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); font-weight: 560; font-variant-numeric: tabular-nums; }
-.sg-meter__track { position: relative; height: 8px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-track-edge), var(--sg-depth-inset); overflow: hidden; }
+.sg-meter__track { position: relative; height: 8px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
 .sg-meter--sm .sg-meter__track { height: 4px; }
 .sg-meter__fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--_c); }   /* as wide as its share: a scale would squash the round end */
 .sg-meter__status { color: var(--sg-label-secondary); font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); font-weight: var(--sg-text-caption-weight); }

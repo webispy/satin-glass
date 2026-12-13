@@ -7740,8 +7740,7 @@
    ],
    "stylesheets": [
     "controls.css",
-    "data.css",
-    "layout.css"
+    "data.css"
    ],
    "pages": [
     "a2ui",
@@ -8383,8 +8382,7 @@
    ],
    "stylesheets": [
     "controls.css",
-    "data.css",
-    "layout.css"
+    "data.css"
    ],
    "pages": [
     "a2ui",
