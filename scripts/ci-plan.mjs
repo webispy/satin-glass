@@ -34,9 +34,14 @@ if (process.argv.includes('--inert')) {
 const of = { chromium: 6, webkit: 5, firefox: 5 };
 /* WebKit and Firefox draw slower on a shared runner: one suite at a time there, in more jobs */
 const jobs = { webkit: '1', firefox: '1' };
-/* WebKit there stops drawing for 60-200 ms as each wheel turn starts (Chromium and Firefox on the same runner draw
-   every 16.7 ms), so the frame-by-frame checks of the wheel lens read its squeeze between frames; they run in WebKit
-   on macOS in the nightly run (nightly.yml, #113) */
+/* Left out permanently, not while waiting for a fix: WebKit on the Linux runner stops drawing for 60-200 ms as each
+   wheel turn starts and draws frames far apart after it (Chromium and Firefox on the same runner draw every 16.7 ms).
+   The wheel lens's squeeze is a spring that advances at most 1/30 s a frame (wheel.tsx), while its hold ends on the
+   first frame at or after an elapsed-time deadline. With gaps longer than 1/30 s, the lens is less squeezed when it
+   lets go, comes to rest later, and shows fewer frames than the fixed-time checks in wheel-motion.mjs expect (in the
+   CI image on 2026-12-14: 13 checks failed with four CPUs, 19 with one). At 1/30 s a frame or faster, the cap does
+   not apply and the motion is unaffected. The suite runs in WebKit on macOS in the nightly run (nightly.yml) instead
+   (#299) */
 const skip = { webkit: 'wheel-motion.mjs' };
 
 let include;

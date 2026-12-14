@@ -96,7 +96,7 @@ defects these checks would have found.
   --check`, `node scripts/glossary.mjs --check`, `LC_ALL=en_US.UTF-8 pnpm test` (CI runs under an English locale) and `pnpm e2e:affected` (the same
   suites a pull request's CI picks; the suites of every page wait for `main`). When the change reaches the wheels (`wheel-motion.mjs` in `pnpm
   e2e:affected --dry`, or a fallback to the full run), also run `E2E_ENGINES=webkit E2E_FILES=wheel-motion.mjs node
-  tests/e2e/run.mjs` after a build: no CI runner checks the wheel's lens in WebKit until the nightly run (#113).
+  tests/e2e/run.mjs` after a build: no CI runner checks the wheel's lens in WebKit until the nightly run (#299).
   WebKit and Firefox are otherwise left to CI: all three engines on every push to `main`, and WebKit on macOS each
   night `main` has changed (`.github/workflows/nightly.yml`), which opens an issue when it fails. The axe scan of
   every reference page, in both languages, runs each night `main` has changed too
