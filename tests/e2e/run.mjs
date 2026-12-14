@@ -219,7 +219,7 @@ perEngine(checks, 'toasts clear of overlay handles', 'toast-clear.mjs');
 perEngine(motion, '0.6 parts', 'spec/v06.spec.mjs');
 variants(motion, '0.5 components', 'spec/v05.spec.mjs', ['?motion=playful', '?mode=dark&hc=1&rt=1', '?rm=1']);
 variants(motion, 'wheels, time & weekdays, navigation stack', 'spec/pickers.spec.mjs', ['?motion=playful', '?mode=dark&hc=1&rt=1', '?rm=1']);
-perEngine(motion, 'reduced motion', 'reduce-motion.mjs');
+perEngine(motion, 'reduced motion', 'spec/reduce-motion.spec.mjs');
 /* finger drags with real touch input (CDP: Chromium only), in the motion phase — they follow the finger frame by frame */
 if (ENGINES.includes('chromium')) motion.push(['finger drags (touch) · chromium', 'touch.mjs', {}]);
 /* what follows a drag takes the hand's speed: Sheet, Drawer and navigation stack, frame by frame against the curve
@@ -248,7 +248,7 @@ const only = (l) => l.filter(([label, file, env]) => {
    longest first, to the share with the least so far, by the time each took on a CI runner (Chromium; other
    engines a third longer); every runner computes the same split */
 const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'axe.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
-  'corners.mjs': 51, 'target-size.mjs': 75, 'forced-colours.mjs': 60, 'reduce-motion.mjs': 49, 'spec/pickers.spec.mjs': 37, 'wheel-motion.mjs': 33, 'spec/display.spec.mjs': 32, 'spec/selection.spec.mjs': 28,
+  'corners.mjs': 51, 'target-size.mjs': 75, 'forced-colours.mjs': 60, 'spec/reduce-motion.spec.mjs': 49, 'spec/pickers.spec.mjs': 37, 'wheel-motion.mjs': 33, 'spec/display.spec.mjs': 32, 'spec/selection.spec.mjs': 28,
   'blur-budget.mjs': 23, 'touch.mjs': 23, 'release-velocity.mjs': 30, 'spec/range.spec.mjs': 15, 'spec/v05.spec.mjs': 45, 'toast-clear.mjs': 12, 'sweep.mjs': 48, 'settings.mjs': 4, 'a2ui.mjs': 20, 'a2ui-satin.mjs': 20, 'a2ui-agent.mjs': 25, 'spec/v06.spec.mjs': 20, 'link.mjs': 8, 'textarea.mjs': 12, 'number.mjs': 10, 'keyvalue.mjs': 8, 'splitview.mjs': 20, 'statusbar.mjs': 14, 'shadow-root.mjs': 24, 'spanchart.mjs': 12, 'parts.mjs': 8, 'code.mjs': 8, 'logview.mjs': 21, 'prose.mjs': 6, 'message.mjs': 6, 'versions.mjs': 8, 'sources.mjs': 12, 'attachment.mjs': 8, 'stream.mjs': 16, 'toolcall.mjs': 14, 'tasklist.mjs': 16, 'requests.mjs': 14, 'composer.mjs': 13, 'composer-motion.mjs': 5, 'composer-dock.mjs': 20, 'messagelist.mjs': 40, 'conversation-example.mjs': 20, 'workspace.mjs': 45, 'diffview.mjs': 12, 'treeview.mjs': 13, 'spec/visual.spec.mjs': 100 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
