@@ -115,11 +115,30 @@ const cards = (p) => p.locator('.sg-hovercard:not([inert])').count();
   for (let i = 1; i <= 12; i++) { await p.mouse.move(cb.x + 12 + (tx - cb.x - 12) * i / 12, cb.y + 12 + (ty - cb.y - 12) * i / 12); await p.waitForTimeout(60); }
   await p.waitForTimeout(500);
   ok('hover: a slow slanting way onto the card keeps it', await cards(p) === 1);
-  await p.mouse.move(kb.x + kb.width + 80, kb.y - 60);
-  await p.waitForTimeout(250);
-  ok('hover: leaving keeps it for the close delay', await cards(p) === 1);
-  await p.waitForTimeout(400);
-  ok('hover: then it closes', await cards(p) === 0);
+  /* leaving: the card stays for the close delay (300 ms), then closes. Timed in the page, from the pointer's move off
+     the card to the change that closed it: read from the test after a fixed wait, the 50 ms left for the move, the
+     wait and the read ran out on a loaded WebKit runner */
+  const away = { x: kb.x + kb.width + 80, y: kb.y - 60 };
+  await p.evaluate((away) => {
+    const t = (window.__leaving = { left: 0, closed: 0 });
+    const open = () => !!document.querySelector('.sg-hovercard:not([inert])');
+    /* the move off the card, by where it goes (a late move of the way onto the card is not it), the card still open */
+    const moved = (e) => {
+      if (Math.abs(e.clientX - away.x) > 1 || Math.abs(e.clientY - away.y) > 1) return;
+      removeEventListener('pointermove', moved, true);
+      if (open()) t.left = performance.now();
+    };
+    addEventListener('pointermove', moved, true);
+    const mo = new MutationObserver(() => { if (t.left && !open()) { t.closed = performance.now(); mo.disconnect(); } });
+    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['inert'] });
+  }, away);
+  await p.mouse.move(away.x, away.y);
+  await p.waitForFunction(() => window.__leaving.closed > 0, null, { timeout: 3000 }).catch(() => {});
+  const leaving = await p.evaluate(() => window.__leaving);
+  const kept = leaving.left && leaving.closed ? Math.round(leaving.closed - leaving.left) : null;
+  ok('hover: leaving keeps it for the close delay', kept !== null && kept >= 290, `${kept} ms`);
+  /* by 650 ms, as the read from the test asked before (250 + 400 ms after the move) */
+  ok('hover: then it closes', kept !== null && kept <= 650 && await cards(p) === 0, `${kept} ms`);
   /* handover: from one chip's open preview to the next chip, its card at once and the first one gone at once */
   const c2 = await demo.locator('.sg-citation').nth(1).boundingBox();
   await p.mouse.move(cb.x + 12, cb.y + 12);

@@ -284,8 +284,14 @@ for (const [lang, width] of [['ko', 390], ['en', 390], ['ko', 320]]) {
   await p.locator('[data-a2ui-agent="done"]').waitFor({ timeout: 10000 });
   const pageScroll = () => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   ok(`${lang} ${width}: the page does not scroll sideways`, (await pageScroll()) === 0, `${await pageScroll()} px`);
-  /* the Tab walk through the demo, from the button before it */
-  await demo.getByRole('button', { name: w.replay, exact: true }).focus();
+  /* the Tab walk through the demo, from the button before it. The walk starts with that button in the middle of the
+     view: open() scrolls to the demo before its turn has landed, and focus() brings a button above the view to the
+     view's top edge, under the docs header, and leaves one under the header where it is; where open() leaves the
+     button is not what this measures (on a WebKit runner it was under the header in about 1 run in 4) */
+  const replay = demo.getByRole('button', { name: w.replay, exact: true });
+  await replay.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await frames(p, 2);
+  await replay.focus();
   const header = await p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('header, .site-head')].filter((h) => /sticky|fixed/.test(getComputedStyle(h).position)).map((h) => h.getBoundingClientRect().bottom)));
   const stops = [];
   for (let i = 0; i < 40; i++) {
