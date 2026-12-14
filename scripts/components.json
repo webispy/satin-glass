@@ -169,12 +169,12 @@
     "axe.mjs",
     "blur-budget.mjs",
     "corners.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs"
@@ -253,11 +253,11 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "spec/display.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/visual.spec.mjs",
     "touch.mjs"
@@ -439,9 +439,9 @@
     "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
-    "interact.mjs",
     "matrix.mjs",
-    "requests.mjs"
+    "requests.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "Avatar": {
@@ -515,8 +515,8 @@
     "lists"
    ],
    "suites": [
-    "interact.mjs",
     "matrix.mjs",
+    "spec/interact.spec.mjs",
     "spec/v05.spec.mjs"
    ]
   },
@@ -570,12 +570,12 @@
     "workspace"
    ],
    "suites": [
-    "interact.mjs",
     "parts.mjs",
     "reduce-motion.mjs",
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
-    "spec/edge.spec.mjs"
+    "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "BadgeAnchor": {
@@ -615,8 +615,8 @@
     "lists"
    ],
    "suites": [
-    "interact.mjs",
-    "parts.mjs"
+    "parts.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "Banner": {
@@ -962,7 +962,6 @@
     "blur-budget.mjs",
     "composer.mjs",
     "forced-colours.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "messagelist.mjs",
     "reduce-motion.mjs",
@@ -973,6 +972,7 @@
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
@@ -1018,9 +1018,9 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "interact.mjs",
     "matrix.mjs",
-    "reduce-motion.mjs"
+    "reduce-motion.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "Calendar": {
@@ -1575,11 +1575,11 @@
     "composer.mjs",
     "conversation-example.mjs",
     "forced-colours.mjs",
-    "interact.mjs",
     "parts.mjs",
     "reduce-motion.mjs",
     "spec/data.spec.mjs",
-    "spec/edge.spec.mjs"
+    "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "ChipGroup": {
@@ -1656,9 +1656,9 @@
     "a2ui-agent.mjs",
     "a2ui-satin.mjs",
     "a2ui.mjs",
-    "interact.mjs",
     "matrix.mjs",
-    "parts.mjs"
+    "parts.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "ChoiceList": {
@@ -1723,13 +1723,13 @@
     "selection"
    ],
    "suites": [
-    "interact.mjs",
     "parts.mjs",
     "rtl.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/visual.spec.mjs"
@@ -1988,11 +1988,11 @@
     "a2ui.mjs",
     "code.mjs",
     "corners.mjs",
-    "interact.mjs",
     "keyvalue.mjs",
     "matrix.mjs",
     "prose.mjs",
-    "requests.mjs"
+    "requests.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "ColumnChooser": {
@@ -2521,11 +2521,11 @@
    ],
    "suites": [
     "axe.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs"
    ]
@@ -3225,13 +3225,13 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -3561,7 +3561,6 @@
     "axe.mjs",
     "blur-budget.mjs",
     "corners.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "release-velocity.mjs",
@@ -3569,6 +3568,7 @@
     "rtl.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
@@ -3720,13 +3720,13 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "messagelist.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
     "site.mjs",
+    "spec/interact.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "stream.mjs",
@@ -3935,8 +3935,8 @@
     "*"
    ],
    "suites": [
-    "interact.mjs",
     "spec/data.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/visual.spec.mjs",
     "touch.mjs"
    ]
@@ -4074,10 +4074,10 @@
     "a2ui.mjs",
     "code.mjs",
     "conversation-example.mjs",
-    "interact.mjs",
     "keyvalue.mjs",
     "matrix.mjs",
-    "requests.mjs"
+    "requests.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "LineChart": {
@@ -4331,11 +4331,11 @@
     "*"
    ],
    "suites": [
-    "interact.mjs",
     "parts.mjs",
     "rtl.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/visual.spec.mjs"
@@ -4607,11 +4607,11 @@
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "corners.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "spec/display.spec.mjs",
-    "spec/edge.spec.mjs"
+    "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "Menu": {
@@ -4787,7 +4787,6 @@
     "blur-budget.mjs",
     "composer.mjs",
     "corners.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "messagelist.mjs",
     "reduce-motion.mjs",
@@ -4796,6 +4795,7 @@
     "shadow-root.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
@@ -4865,12 +4865,12 @@
     "composer.mjs",
     "conversation-example.mjs",
     "corners.mjs",
-    "interact.mjs",
     "parts.mjs",
     "ring-contrast.mjs",
     "shadow-root.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -5372,9 +5372,9 @@
     "lists"
    ],
    "suites": [
-    "interact.mjs",
     "matrix.mjs",
     "rtl.mjs",
+    "spec/interact.spec.mjs",
     "spec/pickers.spec.mjs"
    ]
   },
@@ -5528,13 +5528,13 @@
    "suites": [
     "a2ui.mjs",
     "forced-colours.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "number.mjs",
     "reduce-motion.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/selection.spec.mjs",
     "textarea.mjs"
    ]
@@ -5601,11 +5601,11 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "spec/edge.spec.mjs"
+    "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "Pagination": {
@@ -5658,10 +5658,10 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "rtl.mjs",
-    "spec/data.spec.mjs"
+    "spec/data.spec.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "PlusIcon": {
@@ -5824,7 +5824,6 @@
     "blur-budget.mjs",
     "composer.mjs",
     "conversation-example.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "messagelist.mjs",
     "reduce-motion.mjs",
@@ -5832,6 +5831,7 @@
     "settings.mjs",
     "site.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
@@ -5908,7 +5908,6 @@
     "blur-budget.mjs",
     "composer.mjs",
     "corners.mjs",
-    "interact.mjs",
     "parts.mjs",
     "prose.mjs",
     "ring-contrast.mjs",
@@ -5916,6 +5915,7 @@
     "shadow-root.mjs",
     "site.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/range.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
@@ -6456,13 +6456,13 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
     "site.mjs",
     "spec/data.spec.mjs",
+    "spec/interact.spec.mjs",
     "treeview.mjs"
    ]
   },
@@ -6544,13 +6544,13 @@
     "a2ui-satin.mjs",
     "a2ui.mjs",
     "forced-colours.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "overflow.mjs",
     "requests.mjs",
     "site.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/visual.spec.mjs",
     "touch.mjs"
    ]
@@ -6753,13 +6753,13 @@
     "blur-budget.mjs",
     "corners.mjs",
     "forced-colours.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
@@ -6876,7 +6876,6 @@
     "a2ui.mjs",
     "axe.mjs",
     "blur-budget.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "release-velocity.mjs",
@@ -6884,6 +6883,7 @@
     "settings.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
@@ -6940,7 +6940,6 @@
     "composer.mjs",
     "diffview.mjs",
     "forced-colours.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "messagelist.mjs",
     "overflow.mjs",
@@ -6951,6 +6950,7 @@
     "sidebar.mjs",
     "site.mjs",
     "spec/data.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/visual.spec.mjs",
     "statusbar.mjs",
     "treeview.mjs",
@@ -7143,13 +7143,13 @@
     "blur-budget.mjs",
     "conversation-example.mjs",
     "forced-colours.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
     "rtl.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/v05.spec.mjs",
     "touch.mjs"
    ]
@@ -7881,10 +7881,10 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "interact.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "spec/edge.spec.mjs"
+    "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "StreamStatus": {
@@ -8017,12 +8017,12 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "interact.mjs",
     "reduce-motion.mjs",
     "rtl.mjs",
     "settings.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs"
@@ -8049,7 +8049,6 @@
    "suites": [
     "blur-budget.mjs",
     "forced-colours.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "overflow.mjs",
     "parts.mjs",
@@ -8058,6 +8057,7 @@
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "touch.mjs"
    ]
   },
@@ -8146,7 +8146,6 @@
    "suites": [
     "blur-budget.mjs",
     "forced-colours.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "overflow.mjs",
     "parts.mjs",
@@ -8155,6 +8154,7 @@
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "touch.mjs"
    ]
   },
@@ -8185,10 +8185,10 @@
     "navigation"
    ],
    "suites": [
-    "interact.mjs",
     "reduce-motion.mjs",
     "ring-contrast.mjs",
-    "spec/data.spec.mjs"
+    "spec/data.spec.mjs",
+    "spec/interact.spec.mjs"
    ]
   },
   "Tabs": {
@@ -8261,11 +8261,11 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "interact.mjs",
     "overflow.mjs",
     "reduce-motion.mjs",
     "shadow-root.mjs",
     "spec/data.spec.mjs",
+    "spec/interact.spec.mjs",
     "v06.mjs",
     "workspace.mjs"
    ]
@@ -8489,10 +8489,10 @@
     "workspace"
    ],
    "suites": [
-    "interact.mjs",
     "keyvalue.mjs",
     "parts.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/visual.spec.mjs",
     "stream.mjs"
    ]
@@ -8581,11 +8581,11 @@
    "suites": [
     "composer.mjs",
     "forced-colours.mjs",
-    "interact.mjs",
     "number.mjs",
     "reduce-motion.mjs",
     "settings.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/visual.spec.mjs",
     "textarea.mjs"
@@ -8712,12 +8712,12 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "interact.mjs",
     "prose.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "site.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -9176,8 +9176,8 @@
     "overlays"
    ],
    "suites": [
-    "interact.mjs",
     "matrix.mjs",
+    "spec/interact.spec.mjs",
     "spec/v05.spec.mjs"
    ]
   },
@@ -9287,7 +9287,6 @@
     "axe.mjs",
     "blur-budget.mjs",
     "conversation-example.mjs",
-    "interact.mjs",
     "matrix.mjs",
     "messagelist.mjs",
     "reduce-motion.mjs",
@@ -9297,6 +9296,7 @@
     "settings.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "toast-clear.mjs",

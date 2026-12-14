@@ -1,6 +1,6 @@
 /* Badge's entrance: still when it comes with the page, a pop when it arrives in a slot that was empty a moment
    before (or when `appear` says so), never while hydrating and never twice; a bump when the shown value changes.
-   The frames themselves are measured in the browser (tests/e2e/interact.mjs, reduce-motion.mjs). */
+   The frames themselves are measured in the browser (tests/e2e/spec/interact.spec.mjs, reduce-motion.mjs). */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, act, cleanup, fireEvent } from '@testing-library/react';
 import { Activity, StrictMode, Suspense, createElement, lazy, startTransition, useEffect, useState, type ReactNode } from 'react';
