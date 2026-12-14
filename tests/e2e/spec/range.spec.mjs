@@ -388,15 +388,20 @@ test('range field, two months: resized while open', async ({ newPage }) => {
   const chip2 = await p.evaluate(() => document.activeElement?.classList.contains('sg-calendar__chip'));
   check('range field, two months: resized while open, a header chip keeps the focus', chip && chip2, `${chip} / ${chip2}`);
   await p.keyboard.press('Escape'); await closed(p, dlg);
-  /* narrowed from two months to one while open, near the window's edge: the 608 px panel was pushed in from the edge
-     first, and as one month it goes back under its field's start (DateRangePicker-2) */
+  /* narrowed from two months to one while open, near the window's edge: the 608 px panel is pushed in from the edge
+     first, and as one month it goes back under its field's start (DateRangePicker-2, #523). The field is held 250 px
+     from the window's start, wherever the page's layout puts it at either width: two months from there run past an
+     800 px window's end, one month fits a 600 px one */
   await p.setViewportSize({ width: 800, height: 900 }); await settle(p, 500);
-  await field.scrollIntoViewIfNeeded(); await field.click(); await grids(p, '.sg-portal .sg-datepicker-panel', 2);
+  await field.evaluate((el) => Object.assign(el.style, { position: 'fixed', left: '250px', top: '200px', zIndex: '1' }));
+  await field.click(); await grids(p, '.sg-portal .sg-datepicker-panel', 2);
   const at = async () => p.evaluate(() => { const pn = document.querySelector('.sg-portal .sg-datepicker-panel').getBoundingClientRect(), a = document.querySelector('[aria-expanded="true"]').getBoundingClientRect(); return { panel: Math.round(pn.left), field: Math.round(a.left), w: Math.round(pn.width) }; });
   const wideAt = await at();
   await p.setViewportSize({ width: 600, height: 900 }); await grids(p, '.sg-portal .sg-datepicker-panel', 1);
   const narrowAt = await at();
-  check('range field, two months: narrowed to one month while open, the panel goes back under its field\'s start', wideAt.w > 600 && Math.abs(wideAt.panel - wideAt.field) <= 1 && narrowAt.w < 400 && Math.abs(narrowAt.panel - narrowAt.field) <= 1, JSON.stringify({ wideAt, narrowAt }));
+  check('range field, two months: pushed in from the window\'s end, narrowed to one month while open, the panel goes back under its field\'s start', wideAt.w > 600 && wideAt.panel < wideAt.field - 4 && wideAt.panel + wideAt.w <= 800 && narrowAt.w < 400 && Math.abs(narrowAt.panel - narrowAt.field) <= 1, JSON.stringify({ wideAt, narrowAt }));
+  /* what follows is checked on this panel, resized from two months to one; the field stays held where it is, which
+     the Tab order (the document's) does not see */
   /* its month grid has the status line under it: no cell meets the panel's corners, and they keep their 12. The
      month chip by its name (the locale puts the year first or second) */
   const monthChip = dlg.locator(`.sg-calendar__chip[aria-label$="${W().pickMonth}"]`);
