@@ -2,7 +2,7 @@
    under the same .sg-table rules holding each datetime column's header and each shape of its values written with
    each digit.
    jsdom lays nothing out, so here: what the sizer holds, in which elements and classes, and that the columns keep
-   DATETIME_WIDTH where nothing is measured. The widths themselves are measured in browsers (tests/e2e/a2ui-satin.mjs). */
+   DATETIME_WIDTH where nothing is measured. The widths themselves are measured in browsers (tests/e2e/spec/a2ui-satin.spec.mjs). */
 import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import { satinCatalogV1, SATIN_CATALOG_V1_ID } from '../src/satin';

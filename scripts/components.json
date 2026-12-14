@@ -1151,10 +1151,10 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
     "ring-contrast.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/pickers.spec.mjs",
@@ -1214,10 +1214,10 @@
     "lists"
    ],
    "suites": [
-    "a2ui-satin.mjs",
     "forced-colours.mjs",
     "keyvalue.mjs",
     "parts.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/reduce-motion.spec.mjs"
    ]
@@ -1404,10 +1404,10 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
     "rtl.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -1655,9 +1655,9 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "matrix.mjs",
     "parts.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/interact.spec.mjs"
    ]
@@ -1985,13 +1985,13 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "code.mjs",
     "corners.mjs",
     "keyvalue.mjs",
     "matrix.mjs",
     "prose.mjs",
     "requests.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/interact.spec.mjs"
    ]
@@ -2678,12 +2678,12 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
     "overflow.mjs",
     "ring-contrast.mjs",
     "rtl.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -2896,13 +2896,13 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "axe.mjs",
     "blur-budget.mjs",
     "corners.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
     "ring-contrast.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
@@ -4074,12 +4074,12 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "code.mjs",
     "conversation-example.mjs",
     "keyvalue.mjs",
     "matrix.mjs",
     "requests.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/interact.spec.mjs"
    ]
@@ -4497,10 +4497,10 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "code.mjs",
     "logview.mjs",
     "matrix.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs"
    ]
   },
@@ -4608,9 +4608,9 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "corners.mjs",
     "matrix.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
@@ -5918,6 +5918,7 @@
     "settings.mjs",
     "shadow-root.mjs",
     "site.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/range.spec.mjs",
@@ -6195,8 +6196,8 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "matrix.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/selection.spec.mjs"
    ]
@@ -6548,12 +6549,12 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
     "overflow.mjs",
     "requests.mjs",
     "site.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
@@ -7672,8 +7673,8 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "matrix.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs"
    ]
@@ -8384,9 +8385,9 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "matrix.mjs",
     "requests.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "tasklist.mjs",
     "workspace.mjs"
@@ -8727,6 +8728,7 @@
     "settings.mjs",
     "shadow-root.mjs",
     "site.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -9005,13 +9007,13 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "axe.mjs",
     "blur-budget.mjs",
     "corners.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
     "ring-contrast.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
@@ -9294,7 +9296,6 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "axe.mjs",
     "blur-budget.mjs",
     "conversation-example.mjs",
@@ -9304,6 +9305,7 @@
     "ring-contrast.mjs",
     "rtl.mjs",
     "settings.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
@@ -9670,8 +9672,8 @@
    ],
    "suites": [
     "a2ui-agent.mjs",
-    "a2ui-satin.mjs",
     "matrix.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs"
    ]
   },
