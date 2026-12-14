@@ -24,8 +24,8 @@ the reviewer of your pull request.
   app would make with nothing set, and once it is built, run it. A default that suits only one language or one app
   is a bug.
 - **Decisions get independent reviews.** For API and design trade-offs, get two reviews made without seeing each
-  other (this project uses Codex `gpt-6.2-sol` and `gpt-6.2-astra`; [CLAUDE.md](CLAUDE.md) has the commands; a
-  human reviewer will do), weigh them against the code and the design language, decide, and record why in the
+  other (this project uses the newest Codex `sol` and `astra` models; [CLAUDE.md](CLAUDE.md) has the commands;
+  a human reviewer will do), weigh them against the code and the design language, decide, and record why in the
   commit message. Do not hand the owner a multiple-choice question when the design language and the reviews can
   settle it.
 - **References are for needs, not shapes.** When another product or site motivates a component, take from it what

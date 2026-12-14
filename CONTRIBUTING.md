@@ -39,8 +39,9 @@ Signed-off-by: Your Name <you@example.com>
   of edited files. Mention what was verified and how when it is not obvious (engines, e2e suites, measurements).
 - **Trailers**: `Signed-off-by:` (`git commit -s`) on every commit, certifying the
   [Developer Certificate of Origin](https://developercertificate.org/); `Co-Authored-By:` for co-authors;
-  `Reviewed-by:` for each reviewer whose findings the change acts on, people or AI agents (name the model:
-  `Reviewed-by: Codex gpt-6.2-sol <noreply@openai.com>`, `Reviewed-by: Gemini gemini-4-neon-high <noreply@google.com>`);
+  `Reviewed-by:` for each reviewer whose findings the change acts on, people or AI agents (name the model and its
+  version, for example: `Reviewed-by: Codex gpt-6.2-sol <noreply@openai.com>`,
+  `Reviewed-by: Gemini gemini-4-neon-high <noreply@google.com>`);
   `Fixes: <12-char SHA> ("subject")` when fixing an earlier commit; `Link:` for an issue or discussion.
 - **One logical change per commit**, and every commit builds and passes its tests, so `git bisect` works. No
   "WIP" or "fix typo in previous commit" commits on the main branch: fold them in before merging.
