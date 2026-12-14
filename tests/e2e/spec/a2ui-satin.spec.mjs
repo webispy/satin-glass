@@ -290,7 +290,8 @@ for (const [name, query, drop] of SETTINGS) test(`the demo in ${name}`, async ({
   /* the demo drawn in what was asked for: the theme (its scheme, '-hc' with more contrast), reduced motion and
      transparency, as the root that holds it says */
   const root = await demo.evaluate((d) => { const r = d.closest('.sg-root'); return { theme: r?.dataset.sgTheme, rm: r?.dataset.sgReduceMotion, rt: r?.dataset.sgReduceTransparency }; });
-  const as = root.theme === `${asked.get('mode') ?? root.theme?.replace(/-hc$/, '')}${asked.get('hc') === '1' ? '-hc' : ''}`
+  const mode = /^(light|dark)$/.test(asked.get('mode') ?? '') ? asked.get('mode') : root.theme?.replace(/-hc$/, '');   /* 'system', or none: either scheme */
+  const as = root.theme === `${mode}${asked.get('hc') === '1' ? '-hc' : ''}`
     && (asked.get('rm') !== '1' || root.rm === 'true') && (asked.get('rt') !== '1' || root.rt === 'true');
   check(`${name}: all three drawn; every text in the demo (${c.length}) at least ${want}:1 over what is behind it`, as && drawn.join() === '6,2,6' && c.length > 60 && least.ratio >= want,
     `drawn as ${JSON.stringify(root)} · least ${least.ratio} (“${least.text}”) · below: ${JSON.stringify(c.filter((x) => x.ratio < want).slice(0, 6))}`);
