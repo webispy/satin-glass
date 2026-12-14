@@ -186,7 +186,9 @@ what to do instead, then `Added`, `Changed` and `Fixed` — one line per entry, 
 in what an app sees, not how it was built; the docs site's changes briefly; tests, CI and tooling in a line or two.
 Before the release commit is pushed, `pnpm typecheck`, `pnpm test`, `node scripts/docs-props.mjs --check` and the
 full `pnpm e2e` pass: every suite in all three engines, plus the Chromium runs (each theme, motion personality and
-reduced setting; the render matrix and the axe scan with the docs in English) and performance with the CPU slowed 4×.
+reduced setting; the render matrix and the axe scan with the docs in English). `pnpm perf` (frame pacing with the CPU
+slowed 4×) is run then too, on the reference machine (an M1 MacBook Air), and its summary goes in the release pull
+request. It does not hold back the release: a case that fails there is filed as an issue with its numbers (#253).
 The release workflow itself runs only at a release, so CI checks its scripts beforehand: on every pull request and
 push to `main`, `node scripts/workflow-scripts.mjs` runs `bash -n` on each `run:` step of every workflow (#428).
 

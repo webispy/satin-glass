@@ -17,7 +17,7 @@
 // 3. Every suite says what it covers on a `// covers:` line. A suite runs in all three engines when it covers a
 //    selected category or is itself changed. Suites that cover `*` (render matrix, edge cases, axe, reduced motion) run
 //    once, in Chromium, when anything in the library changed; `css` (the split-stylesheet check) when a stylesheet
-//    did. The timing phase (performance) is left to the full run.
+//    did. The timing phase is left to the full run, and performance to `pnpm perf`.
 // Before a release the full `pnpm e2e` still runs: this is for checking work in progress quickly.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';

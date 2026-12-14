@@ -101,11 +101,12 @@ pnpm install
 pnpm build          # tokens → core → react
 pnpm dev            # docs app (http://localhost:5173)
 pnpm test           # unit tests (Vitest)
-pnpm e2e            # build, then the full check: render matrix, interactions, reduced motion, edge cases, axe (3 engines; matrix and axe in English too) + performance
+pnpm e2e            # build, then the full check: render matrix, interactions, reduced motion, edge cases, axe (3 engines; matrix and axe in English too)
 pnpm test:changed   # only the unit tests for what changed
 pnpm e2e:changed    # only the e2e suites for what changed (--dry: list them, --base <ref>: compare with a ref)
 pnpm e2e:changed:quick   # the same in Chromium only, without the setting variants
 pnpm e2e:affected  # while working and before a push: only the suites of what changed, in Chromium, as a pull request's CI picks them (--dry: list them and why)
+pnpm perf          # build, then frame pacing with the CPU slowed 4× (Chromium; before a release, on an M1 MacBook Air)
 ```
 
 `e2e:changed` maps changed files to categories (components by their category entry point and imports, CSS by file name, docs pages by the category they show or the components they import, the docs stylesheet by the pages that use the classes on its changed lines) and runs the suites that cover those categories (the `// covers:` line in each file) in all three engines. The render matrix, edge cases, axe and reduced motion run once in Chromium. A change to something every category relies on (tokens, core behaviour, foundation) or to a file it cannot map runs everything. The base is the merge base with main on a branch, and uncommitted changes on main. Run the full `pnpm e2e` before a release. Every run writes each suite's full output to `tests/e2e/last-run.log` and names the failed suites last. A run serves the docs build on port 4173, or on the next free one up to 4189 when another run or a preview holds it (`E2E_PORT` sets it; a suite run by hand reads the same variable), and says when another e2e run shares the machine.

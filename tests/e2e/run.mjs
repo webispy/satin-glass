@@ -21,7 +21,8 @@
 //   the A2UI gallery: every example of both versions, search, the media switch, an example stepped through
 //   the 0.6 parts: column chooser, multiple combobox, filter bar, pill tabs, scatter chart
 //   settings at the nearest boundary: nested themes, high contrast, reduced motion, reduce transparency in portals
-//   performance (CPU ×4), momentum across updates, arrival timing (informational)
+//   message list frames (CPU ×4), momentum across updates, arrival timing (informational); performance (CPU ×4)
+//   only when asked for: `pnpm perf`
 // Everything runs in all three engines (Chromium, WebKit, Firefox); the variants (motion personalities, dark / high
 // contrast / reduced transparency, reduced motion) in Chromium. The suites read the docs in Korean; the full run
 // (every engine) also runs the render matrix and the axe scan in English, in Chromium, where labels run longest.
@@ -32,9 +33,10 @@
 //               (E2E_JOBS, default CPU cores − 2, at most 16), all engines side by side.
 //   2. motion   suites that also measure animation as it happens (frames drawn, how soon a menu opens, how a
 //               selection slides): fewer at once (E2E_MOTION_JOBS, default 8), still all engines side by side.
-//   3. timing   performance and timing suites: one at a time, after a pause for the machine to go quiet. A timing
-//               suite that fails runs once more — a real regression fails twice, a one-off stall does not; the
-//               summary says when a pass needed the second run.
+//   3. timing   timing suites: one at a time, after a pause for the machine to go quiet. A timing suite that fails
+//               runs once more — a real regression fails twice, a one-off stall does not; the summary says when a
+//               pass needed the second run. `pnpm perf` runs the performance suite here, alone, without a second
+//               run: the suite measures a case over its limit again itself.
 //   A suite of the first two phases that fails runs once more too, alone, after they end. It
 //   fails the run only when it fails again: a check thrown by a loaded machine (a click that found its target still
 //   moving, a frame held too long) passes alone, while a regression fails both times. A pass on the second run is
@@ -49,8 +51,9 @@
 //   E2E_ONLY=overflow                 only suites whose label contains this text (the timing phase is skipped then)
 //   E2E_FILES=a.mjs,b.mjs             only these suites, every engine and variant; E2E_BROAD=c.mjs: these only once,
 //                                     in Chromium. Set by `pnpm e2e:changed` (tests/e2e/changed.mjs); timing skipped
+//                                     (E2E_FILES=perf.mjs, as `pnpm perf` sets it, runs only the performance suite)
 //   E2E_VERBOSE=1                     print every suite's full output
-//   E2E_TIMING=0                      skip the timing phase (performance, momentum, arrival timing): CI
+//   E2E_TIMING=0                      skip the timing phase (message list frames, momentum, arrival timing, performance): CI
 //   E2E_SHARD=2/4                     run only the 2nd of 4 shares of the suites (CI: one share per runner)
 //   E2E_FULL=1                        E2E_ENGINES names one engine's part of the full run, not a quick run (CI on main)
 //   E2E_LIST=1                        print the suites that would run, with their estimated time, and stop
@@ -226,11 +229,14 @@ if (ENGINES.includes('chromium')) motion.push(['release velocity (touch) · chro
 /* E2E_TIMING=0: skip the timing phase (CI runners are shared machines; their timings say little). The timing suites
    run in Chromium: a run without it (one engine's part, E2E_ENGINES=webkit) has none */
 const timing = ONLY || PICKED || process.env.E2E_TIMING === '0' || !ENGINES.includes('chromium') ? [] : [
-  ['performance (Chromium, CPU ×4)', 'perf.mjs', {}],
   ['message list frames (Chromium, CPU ×4)', 'messagelist.mjs', { ML_PERF: '1' }],
   ['progress keeps momentum across updates', 'progress-tick.mjs', {}],
   ['arrival timing per personality (informational)', 'timing.mjs', {}],
 ];
+/* the performance suite is in no run of its own accord (#253): `pnpm perf` asks for it by name, in Chromium, and it
+   measures a case over its limit again itself, so it is not run a second time here */
+const PERF = 'perf.mjs';
+if (FILES?.includes(PERF) && ENGINES.includes('chromium') && process.env.E2E_TIMING !== '0') timing.push(['performance (Chromium, CPU ×4)', PERF, {}]);
 const only = (l) => l.filter(([label, file, env]) => {
   if (ONLY && !label.includes(ONLY)) return false;
   if (SKIP?.includes(file)) return false;
@@ -463,7 +469,7 @@ try {
     for (const s of timing) {
       phaseJobs = 1; phaseName = 'timing';
       if (await run(s, false)) { results.push([s[0], true]); continue; }
-      if (process.env.E2E_RETRY === '0') { results.push([s[0], false]); continue; }
+      if (process.env.E2E_RETRY === '0' || s[1] === PERF) { results.push([s[0], false]); continue; }
       console.log(`    … running "${s[0]}" once more (a timing suite can be thrown by a one-off stall)`);
       const again = await run(s, false);
       results.push([`${s[0]}${again ? ' (passed on the second run)' : ''}`, again]);
