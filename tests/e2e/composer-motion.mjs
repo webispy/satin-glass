@@ -117,14 +117,14 @@ for (const reduced of [false, true]) {
 
 /* ---------------------------------------------------------------- floating (ComposerDock): the shadow's layer
    follows the ledge. The floating shadow is a layer of the card's (::before) grown up over the room the ledge shows
-   (a registered length animated with the card's margin): every frame while a file's limit brings the ledge out and
-   the file's removal takes it back (the conversation example, floating), the layer's top is the ledge's visible
-   top, so the shadow moves with it, one shape. Within half a pixel (the first frame, before the press, at rest), or,
-   where it is more, within a third of the ledge's movement per frame since the last sample: in WebKit the ledge's
-   transform, which it runs on the compositor, reads ahead of the card's margin and the layer's room (paused at one
-   time, the three agree exactly; running, the ledge reads about a millisecond ahead on a Mac, 6 to 7 % of a frame's
-   movement, and up to 0.66 px ahead on the nightly's macOS runner), while a layer a frame behind is off by about a
-   whole frame's movement (a third is some 5.6 ms at a steady speed) */
+   (a registered length animated with the card's margin): while a file's limit brings the ledge out and the file's
+   removal takes it back (the conversation example, floating), the layer's top is the ledge's visible top, so the
+   shadow moves with it, one shape. Judged on their animations (the card's, its layer's and the ledge's), held at
+   chosen times by pw.SCRUB, all at the same moment, where the three agree within half a pixel: read frame by frame
+   instead, the ledge's transform, which WebKit runs on the compositor, reads ahead of the card's margin and the
+   layer's room (about a millisecond on a Mac, and on a CI runner drawing few frames, #299, up to 0.94 px at the first
+   frame the ledge is there). Held at one time, movements that run apart (begun later, or at another rate) would read
+   together: they must run alike as well. The frames read live are reported */
 {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
   const p = await ctx.newPage();
@@ -134,33 +134,64 @@ for (const reduced of [false, true]) {
   const ex = p.locator('[data-demo="conversation-example"]');
   await ex.locator('.sg-composer-dock .sg-composer').waitFor();
   await p.evaluate(() => document.fonts.ready);
-  const sample = () => p.evaluate(() => new Promise((done) => {
+  /* every frame for 1.2 s from the press, and the movement held: the card's and the ledge's animations (the layer's
+     among the card's), held and read once, the first time the ledge has one of its transform (after the page's own
+     click handling and the commit it queues, or on a later frame: the ledge comes once the file's upload has begun) */
+  const sample = () => p.evaluate((src) => new Promise((done) => {
+    const scrub = new Function(`return ${src}`)();
     const card = document.querySelector('[data-demo="conversation-example"] .sg-composer-dock__main > .sg-composer'), frames = [];
-    const t0 = performance.now();
-    const tick = (now) => {
+    const now = () => { const l = card.querySelector('.sg-composer__ledge'); return l ? { main: card.getBoundingClientRect().top + parseFloat(getComputedStyle(card, '::before').top), ledge: l.getBoundingClientRect().top } : null; };
+    let t0 = null, held = null, trio = null, error = null, ended = false;
+    /* at the end, the motion over: where the layer's top and the ledge's stand at rest (the ledge there or gone) */
+    const end = () => { if (!ended) { ended = true; done({ frames, held, error, rest: now() }); } };
+    /* the three movements, once all are there: the card's margin, its layer's room (the card's ::before) and the
+       ledge's slide; each as it runs at that moment (its delay, length, rate and how far in it is, before anything is
+       held), so that movements that read together when held at one time are seen to run together too */
+    const hold = () => {
+      if (held) return;
       const l = card.querySelector('.sg-composer__ledge');
-      if (l) frames.push({ t: now, main: card.getBoundingClientRect().top + parseFloat(getComputedStyle(card, '::before').top), ledge: l.getBoundingClientRect().top });
-      if (performance.now() - t0 < 1200) requestAnimationFrame(tick); else done(frames);
+      if (!l) return;
+      const key = (a) => Object.keys(a.effect.getKeyframes()[0] ?? {});
+      const of = (target, pseudo, prop) => document.getAnimations().find((a) => a.effect?.target === target && (a.effect.pseudoElement ?? null) === pseudo && key(a).includes(prop));
+      const found = [of(card, null, 'marginTop'), of(card, '::before', '--_sg-composer-room'), of(l, null, 'transform')];
+      if (found.some((a) => !a)) return;
+      trio = found;
+      const timing = trio.map((a) => { const t = a.effect.getTiming(); return { delay: t.delay || 0, length: a.effect.getComputedTiming().activeDuration, rate: a.playbackRate, now: a.currentTime ?? 0, state: a.playState }; });
+      held = { later: null, anims: trio.map((a, i) => ({ on: ['card', '::before', 'ledge'][i], ...scrub.describe(a) })), timing, ms: Math.round(scrub.end(trio)), at: scrub(trio, now) };
+    };
+    addEventListener('click', () => { t0 = performance.now(); setTimeout(end, 1200); queueMicrotask(() => { try { hold(); } catch (e) { error = String(e); } }); }, { once: true });
+    setTimeout(() => { if (t0 === null) end(); }, 10000);
+    const tick = (t) => {
+      if (ended) return;
+      try {
+        if (t0 !== null) {
+          /* a frame after the capture, once any pending play has begun: their rates as they play, and none paused */
+          if (held && !held.later) held.later = trio.map((a) => ({ rate: a.playbackRate, state: a.playState }));
+          hold(); const n = now(); if (n) frames.push({ t, ...n });
+        }
+      } catch (e) { error = String(e); }
+      if (error) end(); else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  }));
+  }), pw.SCRUB);
   const inP = sample(); await ex.getByRole('button', { name: '파일 첨부' }).click(); const comeIn = await inP;
   /* the upload over (the card's remove button named by the file) */
   await ex.locator('.sg-attachment').first().waitFor();
   await p.waitForTimeout(3500);
   const outP = sample(); await ex.locator('.sg-composer__tray .sg-attachment button').last().click(); const goOut = await outP;
-  const off = (f) => Math.max(0, ...f.map((x) => Math.abs(x.main - x.ledge)));
-  /* the largest share of a frame's movement the layer is off by, where it is off by more than half a pixel (per 60 Hz
-     frame of time passed, as above) */
-  const share = (f) => Math.max(0, ...f.slice(1).map((x, i) => {
-    const d = Math.abs(x.main - x.ledge), step = Math.abs(x.ledge - f[i].ledge) / Math.max(1, (x.t - f[i].t) / (1000 / 60));
-    return d <= 0.5 ? 0 : step > 0 ? d / step : Infinity;
-  }));
-  const at = (f) => ({ frames: f.length, first: Math.abs(f[0].main - f[0].ledge), off: off(f), share: share(f) === Infinity ? 'off while still' : share(f) });
-  const moved = (f) => f.length > 1 && Math.abs(f.at(-1).ledge - f[0].ledge) > 10;
+  /* held: the three movements caught, running (not paused, also a frame later at the same rate) and alike (the same delay, length and rate, and as far in
+     as each other, within 2 ms), and at every held time the ledge there, the layer's top within half a pixel of the ledge's, the
+     ledge moving more than 10 px along them; and at rest after, the layer's top on the ledge's (or the ledge gone). The
+     frames read live are reported, not judged */
+  const at = (m) => m.held?.at ?? [];
+  const alike = (m) => { const t = m.held?.timing; if (!t || t.length !== 3) return false; const span = (k) => Math.max(...t.map((x) => x[k])) - Math.min(...t.map((x) => x[k])); return Number.isFinite(t[0].length) && t[0].length > 0 && span('delay') <= 2 && span('length') <= 2 && span('rate') === 0 && span('now') <= 2 && t.every((x) => x.state === 'running')
+    && (m.held.later ?? []).length === 3 && m.held.later.every((x) => x.rate === t[0].rate && x.state !== 'paused' && x.state !== 'idle'); };
+  const keeps = (m) => { const a = at(m); return !m.error && alike(m) && a.length === 41 && a.every((r) => r && Math.abs(r.main - r.ledge) <= 0.5) && Math.abs(a.at(-1).ledge - a[0].ledge) > 10; };
+  /* at rest after the motion: out, the layer's top on the ledge's; back, the ledge gone */
+  const rests = (m, there) => (there ? !!m.rest && Math.abs(m.rest.main - m.rest.ledge) <= 0.5 : m.rest === null);
+  const report = (m) => { const a = at(m).filter(Boolean); return { error: m.error ?? undefined, held: a.length, off: +Math.max(0, ...a.map((r) => Math.abs(r.main - r.ledge))).toFixed(2), travel: a.length ? +Math.abs(a.at(-1).ledge - a[0].ledge).toFixed(1) : null, timing: m.held?.timing.map((x) => [x.delay, Math.round(x.length), x.rate, Math.round(x.now), x.state].join('/')), anims: m.held?.anims.map((x) => `${x.on} ${Object.keys(x.props).join('+')}`), frames: m.frames.length, framesOff: +Math.max(0, ...m.frames.map((x) => Math.abs(x.main - x.ledge))).toFixed(2) }; };
   ok(`floating: the shadow's layer keeps its top on the ledge's every frame, coming out and going back`,
-    moved(comeIn) && moved(goOut) && [comeIn, goOut].every((f) => Math.abs(f[0].main - f[0].ledge) <= 0.5 && share(f) <= 1 / 3),
-    JSON.stringify({ in: at(comeIn), out: at(goOut) }));
+    keeps(comeIn) && keeps(goOut) && rests(comeIn, true) && rests(goOut, false), JSON.stringify({ in: report(comeIn), out: report(goOut), rest: [comeIn.rest, goOut.rest] }));
   ok('floating: no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 }
