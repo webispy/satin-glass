@@ -817,7 +817,7 @@
     "reduce-motion.mjs",
     "spanchart.mjs",
     "spec/data.spec.mjs",
-    "v06.mjs"
+    "spec/v06.spec.mjs"
    ]
   },
   "BarMeter": {
@@ -1579,7 +1579,8 @@
     "reduce-motion.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
-    "spec/interact.spec.mjs"
+    "spec/interact.spec.mjs",
+    "spec/v06.spec.mjs"
    ]
   },
   "ChipGroup": {
@@ -2050,7 +2051,7 @@
    ],
    "suites": [
     "spec/data.spec.mjs",
-    "v06.mjs"
+    "spec/v06.spec.mjs"
    ]
   },
   "Combobox": {
@@ -2266,8 +2267,8 @@
     "spec/edge.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
-    "target-size.mjs",
-    "v06.mjs"
+    "spec/v06.spec.mjs",
+    "target-size.mjs"
    ]
   },
   "Composer": {
@@ -2686,7 +2687,8 @@
     "ring-contrast.mjs",
     "rtl.mjs",
     "spec/data.spec.mjs",
-    "spec/selection.spec.mjs"
+    "spec/selection.spec.mjs",
+    "spec/v06.spec.mjs"
    ]
   },
   "DatePicker": {
@@ -2909,9 +2911,9 @@
     "spec/range.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
+    "spec/v06.spec.mjs",
     "target-size.mjs",
     "touch.mjs",
-    "v06.mjs",
     "wheel-motion.mjs"
    ]
   },
@@ -3138,9 +3140,9 @@
     "spec/range.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
+    "spec/v06.spec.mjs",
     "target-size.mjs",
     "touch.mjs",
-    "v06.mjs",
     "wheel-motion.mjs"
    ]
   },
@@ -3682,7 +3684,7 @@
    ],
    "suites": [
     "spec/data.spec.mjs",
-    "v06.mjs"
+    "spec/v06.spec.mjs"
    ]
   },
   "Glass": {
@@ -4187,7 +4189,7 @@
     "reduce-motion.mjs",
     "spanchart.mjs",
     "spec/data.spec.mjs",
-    "v06.mjs"
+    "spec/v06.spec.mjs"
    ]
   },
   "Link": {
@@ -4798,10 +4800,10 @@
     "spec/interact.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
+    "spec/v06.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
-    "treeview.mjs",
-    "v06.mjs"
+    "treeview.mjs"
    ]
   },
   "MenuItem": {
@@ -5834,10 +5836,10 @@
     "spec/interact.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
+    "spec/v06.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
-    "treeview.mjs",
-    "v06.mjs"
+    "treeview.mjs"
    ]
   },
   "Portal": {
@@ -6364,7 +6366,7 @@
     "matrix.mjs",
     "spanchart.mjs",
     "spec/data.spec.mjs",
-    "v06.mjs"
+    "spec/v06.spec.mjs"
    ]
   },
   "ScrollFade": {
@@ -6463,6 +6465,7 @@
     "site.mjs",
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/v06.spec.mjs",
     "treeview.mjs"
    ]
   },
@@ -6551,6 +6554,7 @@
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/v06.spec.mjs",
     "spec/visual.spec.mjs",
     "touch.mjs"
    ]
@@ -6762,10 +6766,10 @@
     "spec/interact.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
+    "spec/v06.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
-    "textarea.mjs",
-    "v06.mjs"
+    "textarea.mjs"
    ]
   },
   "Sheet": {
@@ -7388,7 +7392,7 @@
     "shadow-root.mjs",
     "spanchart.mjs",
     "spec/data.spec.mjs",
-    "v06.mjs"
+    "spec/v06.spec.mjs"
    ]
   },
   "Sparkline": {
@@ -8266,7 +8270,7 @@
     "shadow-root.mjs",
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
-    "v06.mjs",
+    "spec/v06.spec.mjs",
     "workspace.mjs"
    ]
   },
@@ -9007,9 +9011,9 @@
     "spec/pickers.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v05.spec.mjs",
+    "spec/v06.spec.mjs",
     "target-size.mjs",
-    "touch.mjs",
-    "v06.mjs"
+    "touch.mjs"
    ]
   },
   "TimeWheel": {
