@@ -18,10 +18,10 @@ test('prose only: no suite', () => {
   const p = pick('README.md', 'docs/design-language.md', 'CHANGELOG.md');
   assert.equal(p.all, false); assert.deepEqual([...p.files, ...p.broad], []);
 });
-test('an A2UI fixture: the gallery draws it', () => assert.ok(pick('packages/a2ui/test/fixtures/v1/chat-message.json').files.includes('a2ui.mjs')));
+test('an A2UI fixture: the gallery draws it', () => assert.ok(pick('packages/a2ui/test/fixtures/v1/chat-message.json').files.includes('spec/a2ui.spec.mjs')));
 test('a shared test helper: every suite that imports it, every-page ones too', () => {
   const p = pick('tests/e2e/corners-scan.mjs');
-  for (const s of ['a2ui.mjs', 'corners.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
+  for (const s of ['spec/a2ui.spec.mjs', 'corners.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
 });
 test('a suite gone (deleted, or renamed away): everything', () => assert.equal(pick('tests/e2e/no-such-suite.mjs').all, true));
 test('the selection, the runner or CI: everything', () => {
@@ -104,7 +104,7 @@ test('E2E_PAGES=reference: the walk holds the reference\'s pages and no gallery 
 test('@satin-glass/a2ui: the pages that draw it, its suite and both languages', () => {
   const p = pick('packages/a2ui/src/components/layout.tsx');
   assert.equal(p.all, false);
-  for (const s of ['a2ui.mjs', 'i18n.mjs', 'matrix.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
+  for (const s of ['spec/a2ui.spec.mjs', 'i18n.mjs', 'matrix.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
   assert.deepEqual(p.pages, ['a2ui', 'lab']);
 });
 test('a workflow that runs no suite: nothing; one that does: everything', () => {
@@ -140,7 +140,7 @@ test('run.mjs: a change that only registers new suites picks them; any other cha
 /* the suites moved to Playwright Test (tests/e2e/spec, #60): named spec/<name>.spec.mjs by the selection and the runner */
 const SPEC = 'spec/edge.spec.mjs';
 /* every spec there is: what a change to their harness picks */
-const SPECS = ['spec/data.spec.mjs', 'spec/display.spec.mjs', SPEC, 'spec/interact.spec.mjs', 'spec/pickers.spec.mjs', 'spec/range.spec.mjs', 'spec/reduce-motion.spec.mjs', 'spec/selection.spec.mjs', 'spec/v05.spec.mjs', 'spec/v06.spec.mjs', 'spec/visual.spec.mjs'];
+const SPECS = ['spec/a2ui.spec.mjs', 'spec/data.spec.mjs', 'spec/display.spec.mjs', SPEC, 'spec/interact.spec.mjs', 'spec/pickers.spec.mjs', 'spec/range.spec.mjs', 'spec/reduce-motion.spec.mjs', 'spec/selection.spec.mjs', 'spec/v05.spec.mjs', 'spec/v06.spec.mjs', 'spec/visual.spec.mjs'];
 const listed = (env) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_BROAD: '', E2E_PAGES: '', ...env } });
 test('a spec changed: that spec alone, walking every page', () => {
   const p = pick(`tests/e2e/${SPEC}`);

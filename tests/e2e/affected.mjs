@@ -15,7 +15,7 @@
 //    that import it.
 // 5. Not components, but traced: the reference's option tables (apps/docs/src/generated/props.json) run the suites
 //    that open the reference; @satin-glass/a2ui's sources, as a docs page would, the suites that open the pages that
-//    import it, a2ui.mjs and both languages; run.mjs changed only to register new suites
+//    import it, spec/a2ui.spec.mjs and both languages; run.mjs changed only to register new suites
 //    (scripts/suite-registration.mjs), those suites. The workflows that run no suite (all but ci.yml and nightly.yml)
 //    are ignored.
 // Anything else falls back to `pnpm e2e:changed`'s selection, in Chromium, after the build: a stylesheet or token (a
@@ -151,7 +151,7 @@ for (const f of files) {
   }
   /* the A2UI fixtures are test data the docs gallery also draws (apps/docs/src/a2ui/gallery.tsx) */
   if (/^packages\/a2ui\/test\/fixtures\//.test(f)) {
-    pickWhole('a2ui.mjs', 'changed');
+    pickWhole('spec/a2ui.spec.mjs', 'changed');
     /* the pages that draw them: the gallery (a glob of them all) and Lab (two by name) */
     const routes = routesShowing(importersOf(/test\/fixtures\//));
     if (routes.length) routes.forEach((r) => reached.add(r)); else everyPage ??= `${f}: no docs page found drawing it`;
@@ -221,7 +221,7 @@ for (const f of files) {
     const routes = routesShowing(importersOf(/^@satin-glass\/a2ui(\/|$)/));
     if (!routes.length) { fallback.push([f, 'no docs page found importing @satin-glass/a2ui']); continue; }
     const open = Object.entries(SUITE_ROUTES).filter(([, rs]) => rs.includes('*') || rs.some((r) => routes.includes(r))).map(([s]) => s);
-    for (const s of [...open, 'a2ui.mjs', 'i18n.mjs']) if (!suites.has(s)) suites.set(s, `@satin-glass/a2ui, drawn on ${routes.join(', ')}`);
+    for (const s of [...open, 'spec/a2ui.spec.mjs', 'i18n.mjs']) if (!suites.has(s)) suites.set(s, `@satin-glass/a2ui, drawn on ${routes.join(', ')}`);
     routes.forEach((r) => reached.add(r));
     log(`  ${f}: @satin-glass/a2ui, the pages ${routes.join(', ')}`);
   } else if ((m = f.match(/^tests\/e2e\/((?:spec\/)?[\w.-]+\.mjs)$/))) {

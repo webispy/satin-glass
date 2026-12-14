@@ -143,7 +143,7 @@ for (const f of files) {
     c.forEach((x) => cats.add(x)); why.push(`${f}: the classes changed are used on ${pg.join(', ') || 'no page'} -> ${c.join(', ') || '(nothing)'}`);
   } else if (/^packages\/a2ui\/test\/fixtures\//.test(f)) {
     /* the A2UI fixtures are test data the docs gallery also draws */
-    suites.add('a2ui.mjs'); why.push(`${f}: the A2UI gallery`);
+    suites.add('spec/a2ui.spec.mjs'); why.push(`${f}: the A2UI gallery`);
   } else if (/^tests\/e2e\/spec\/__screenshots__\//.test(f)) {
     /* a baseline picture: the specs that compare screenshots (none found: everything) */
     const specs = E2E.filter((s) => s.startsWith('spec/') && /^\/\/ covers: /m.test(read(`tests/e2e/${s}`)) && /\btoHaveScreenshot\b/.test(read(`tests/e2e/${s}`)));
