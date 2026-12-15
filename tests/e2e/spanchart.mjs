@@ -1,6 +1,6 @@
 // SpanChart (#416) on the docs' charts page: the running bars end square on the now line with "Running" (실행 중)
-// 4 px above them and 4 px before the line, "Now" (현재) kept inside the plot; the hit areas are 24 px or more and never
-// overlap; the keyboard ring is drawn round the mark, even on every side, and never reaches into a caption line, for
+// 4 px above them and 4 px before the line, "Now" (현재) kept inside the plot; the hit areas are 24 px or more, but
+// where they meet a neighbour's on the same level halfway between the two marks (#531), and never overlap; the keyboard ring is drawn round the mark, even on every side, and never reaches into a caption line, for
 // every bar in turn at 1280 px and at 390 px; the keys move within a lane and between lanes, Enter chooses and the
 // demo's readout follows; hiding a kind takes its bars out; a change of the domain moves the bars, the now line and the
 // hit areas together, frame by frame; replaying the run grows the running bar with now and keeps the caption with it;
@@ -78,6 +78,70 @@ const ringOf = (p) => p.evaluate((DEMO) => {
   return { id, name: a.getAttribute('aria-label'), form: g?.dataset.form, outer: { top: r.top - 1, bottom: r.bottom + 1, left: r.left - 1, right: r.right + 1 }, sides: [body.top - r.top, r.bottom - body.bottom, body.left - r.left, r.right - right] };
 }, DEMO);
 const near = (a, b, d = 1) => Math.abs(a - b) <= d;
+/* the hit areas the marks want, in page px (run in the page, from its source): each mark's extent (with a failed bar's
+   glyph) widened to 24 px about its centre and kept inside the plot, 24 px tall about the bar's centre; then in each
+   row (marks whose 24 px bands overlap at all, in any lane: one level once settled), taken by the
+   marks' middles, where one area and the next would overlap the two meet in the gap between the marks as drawn
+   (halfway, moved as little as keeps both 24 px, else as even as the gap allows; halfway where the marks overlap),
+   kept strictly between the two middles; a target left under 24 px grows towards 24 px on a side it does not share,
+   up to its neighbour or the plot's edge; and none is under 1 px (#531). `marks`: { id, l, r, c, cy, ty } for every
+   mark drawn that has a button (c: its body's middle; ty: its button's top as the chart wrote it, on the bars' 0.01 px
+   grid, which decides the rows); `pr`: the plot's box; `rtl`: the chart drawn right to left (worked in time order,
+   mirrored back) */
+const WANTS = String(function wants(marksIn, pr, rtl = false) {
+  const f = (x) => (rtl ? pr.left + pr.right - x : x);
+  const marks = marksIn.map((m) => ({ ...m, l: Math.min(f(m.l), f(m.r)), r: Math.max(f(m.l), f(m.r)), c: f(m.c) }));
+  const out = new Map();
+  for (const m of marks) {
+    let l = m.l, rr = m.r;
+    if (rr - l < 24) { const c = (l + rr) / 2; l = c - 12; rr = c + 12; }
+    if (l < pr.left) { rr += pr.left - l; l = pr.left; }
+    if (rr > pr.right) { l = Math.max(pr.left, l - (rr - pr.right)); rr = pr.right; }
+    out.set(m.id, { left: l, right: rr, top: m.cy - 12, bottom: m.cy + 12, m, c: Math.min(rr, Math.max(l, m.c)) });
+  }
+  const all = [...out.values()].sort((a, b) => a.m.ty - b.m.ty);
+  for (let j0 = 0; j0 < all.length;) {
+    let j1 = j0 + 1;
+    while (j1 < all.length && all[j1].m.ty - all[j1 - 1].m.ty < 23.995) j1++;
+    const row = all.slice(j0, j1).sort((a, b) => a.c - b.c);
+    j0 = j1;
+    const cut = row.map(() => [false, false]);
+    for (let j = 1; j < row.length; j++) {
+      const A = row[j - 1], B = row[j];
+      if (A.right <= B.left) continue;
+      const clamp = (x, l, h) => Math.min(h, Math.max(l, x));
+      const g = Math.min(0.5, (B.c - A.c) / 4), lo = A.c + g, hi = B.c - g, ea = A.m.r, eb = B.m.l, want = (ea + eb) / 2;
+      let mid;
+      if (!(lo <= hi)) mid = (A.c + B.c) / 2;
+      else if (ea <= eb && Math.max(lo, ea) <= Math.min(hi, eb)) {
+        const aL = cut[j - 1][0] ? A.left : Math.min(A.left, j > 1 ? row[j - 2].right : pr.left), bR = Math.max(B.right, j + 1 < row.length ? row[j + 1].left : pr.right);
+        const l1 = Math.max(lo, ea), h1 = Math.min(hi, eb), l2 = Math.max(l1, aL + 24), h2 = Math.min(h1, bR - 24);
+        mid = l2 <= h2 ? clamp(want, l2, h2) : clamp((aL + bR) / 2, l1, h1);
+      } else mid = clamp(want, lo, hi);
+      A.right = mid; B.left = mid; cut[j - 1][1] = true; cut[j][0] = true;
+    }
+    for (let j = 0; j < row.length; j++) {
+      const h = row[j];
+      if (h.right - h.left >= 24) continue;
+      if (!cut[j][0]) h.left = Math.min(h.left, Math.max(j > 0 ? row[j - 1].right : pr.left, h.right - 24));
+      if (!cut[j][1]) h.right = Math.max(h.right, Math.min(j < row.length - 1 ? row[j + 1].left : pr.right, h.left + 24));
+    }
+    for (let j = 0; j < row.length; j++) {
+      const h = row[j];
+      if (j > 0) h.left = Math.max(h.left, row[j - 1].right);
+      if (h.right < h.left + 1) h.right = h.left + 1;
+    }
+    let limit = pr.right;
+    for (let j = row.length - 1; j >= 0; j--) {
+      const h = row[j];
+      if (h.right > limit) h.right = limit;
+      if (h.left > h.right - 1) h.left = h.right - 1;
+      limit = h.left;
+    }
+  }
+  if (rtl) for (const w of out.values()) [w.left, w.right] = [f(w.right), f(w.left)];
+  return out;
+});
 const overlaps = (hits) => {
   const out = [];
   for (let i = 0; i < hits.length; i++) for (let j = i + 1; j < hits.length; j++) {
@@ -94,7 +158,10 @@ const checkLayout = (label, g, word) => {
   ok(`${label}: each caption ends 4 px before the now line`, g.caps.every((c) => g.now - c.right >= 4 && g.now - c.right <= 5.5), g.caps.map((c) => (g.now - c.right).toFixed(1)).join(' '));
   ok(`${label}: each caption line ends 4 px above its bar`, g.caps.every((c) => near(c.bar.top - c.line[1], 4, 0.5)), g.caps.map((c) => (c.bar.top - c.line[1]).toFixed(1)).join(' '));
   ok(`${label}: "Now" stays inside the plot, 4 px in`, g.nowText && g.nowText.left >= g.plot.left + 3.5 && g.nowText.right <= g.plot.right - 3.5, JSON.stringify(g.nowText));
-  ok(`${label}: hit areas 24 px or more`, g.hits.every((h) => h.w >= 23.9 && h.h >= 23.9), g.hits.filter((h) => h.w < 23.9).map((h) => h.name).join(', '));
+  /* narrower only where it meets a neighbour's on its level (#531) */
+  const meets = (h) => g.hits.some((o) => o !== h && near(o.top, h.top, 0.5) && (near(o.right, h.left, 0.5) || near(o.left, h.right, 0.5)));
+  const narrow = g.hits.filter((h) => h.h < 23.9 || h.w < 1 || (h.w < 23.9 && !meets(h)));
+  ok(`${label}: hit areas 24 px or more, or (1 px or more) meeting a neighbour's`, narrow.length === 0, narrow.map((h) => h.name).join(', '));
   const ov = overlaps(g.hits);
   ok(`${label}: no hit areas overlap`, ov.length === 0, ov.join('; '));
 };
@@ -102,30 +169,34 @@ const checkLayout = (label, g, word) => {
    its centre and kept inside the plot; 24 px tall about the bar's centre. No scale left over from a move, and no two
    overlapping */
 const hitsMatch = async (p, label) => {
-  const r = await p.evaluate((DEMO) => {
+  const r = await p.evaluate(([DEMO, WANTS]) => {
     const plot = document.querySelector(`${DEMO} .sg-spanchart__plot`), pr = plot.getBoundingClientRect();
     const box = (el) => {
       const bb = el.getBBox(), m = el.getScreenCTM();
       const pts = [[bb.x, bb.y], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
       return { left: Math.min(pts[0].x, pts[1].x), right: Math.max(pts[0].x, pts[1].x), top: Math.min(pts[0].y, pts[1].y), bottom: Math.max(pts[0].y, pts[1].y) };
     };
-    const bad = [], rects = [];
-    for (const h of plot.querySelectorAll('button[data-id]')) {
-      const g = plot.querySelector(`g[data-sid="${h.dataset.id}"]`);
+    const marks = [...plot.querySelectorAll('g[data-sid]')].filter((g) => g.getAttribute('display') !== 'none' && plot.querySelector(`button[data-id="${g.dataset.sid}"]`)).map((g) => {
       const b = box(g.querySelector('[data-part="body"]')), gl = g.querySelector('[data-part="glyph"] circle');
       let l = b.left, rr = b.right;
       if (gl) { const c = box(gl); l = Math.min(l, c.left); rr = Math.max(rr, c.right); }
-      if (rr - l < 24) { const c = (l + rr) / 2; l = c - 12; rr = c + 12; }
-      if (l < pr.left) { rr += pr.left - l; l = pr.left; }
-      if (rr > pr.right) { l = Math.max(pr.left, l - (rr - pr.right)); rr = pr.right; }
-      const cy = (b.top + b.bottom) / 2, want = { left: l, right: rr, top: cy - 12, bottom: cy + 12 };
+      const ty = +(plot.querySelector(`button[data-id="${g.dataset.sid}"]`).style.transform.match(/translate\([^,]+,\s*([-\d.e]+)px\)/)?.[1] ?? NaN);
+      return { id: g.dataset.sid, l, r: rr, c: (b.left + b.right) / 2, cy: (b.top + b.bottom) / 2, ty };
+    });
+    const wants = new Function(`return ${WANTS}`)()(marks, pr, getComputedStyle(plot).direction === 'rtl');
+    const bad = [], rects = [];
+    for (const h of plot.querySelectorAll('button[data-id]')) {
+      const want = wants.get(h.dataset.id);
       const got = h.getBoundingClientRect();
+      /* independent of the model: each button holds its own mark's middle (kept inside the plot), and is 1 px wide */
+      const mk = marks.find((m) => m.id === h.dataset.id), mc = mk && Math.min(pr.right, Math.max(pr.left, mk.c));
+      if (!mk || mc < got.left - 0.5 || mc > got.right + 0.5 || got.width < 0.99) bad.push(`${h.getAttribute('aria-label')} does not hold its mark's middle, or is under 1 px (${got.left.toFixed(1)}–${got.right.toFixed(1)})`);
       rects.push({ id: h.dataset.id, left: got.left, right: got.right, top: got.top, bottom: got.bottom });
       const off = ['left', 'right', 'top', 'bottom'].filter((k) => Math.abs(got[k] - want[k]) > 1.01);
       if (off.length || /scale/.test(h.style.transform)) bad.push(`${h.getAttribute('aria-label')} ${off.map((k) => `${k} ${got[k].toFixed(1)}≠${want[k].toFixed(1)}`).join(' ')} ${h.style.transform}`);
     }
     return { bad, rects };
-  }, DEMO);
+  }, [DEMO, WANTS]);
   ok(`${label}: every button matches its mark on all four sides, unscaled`, r.bad.length === 0, r.bad.slice(0, 4).join('; '));
   const ov = overlaps(r.rects.map((x) => ({ ...x, name: x.id })));
   ok(`${label}: no buttons overlap`, ov.length === 0, ov.join('; '));
@@ -135,10 +206,11 @@ const hitsMatch = async (p, label) => {
    whose caption or button is hidden. With `track` (a mark's id) and `reverse` (a radio's name): on the first frame
    where that mark is not drawn while a button still shows the move's scale, the radio is clicked from that frame;
    from then on, each frame where the mark is drawn records whether its button and caption are there as they must be */
-const startSampler = (p, ms, opt = {}) => p.evaluate(([DEMO, ms, opt]) => {
+const startSampler = (p, ms, opt = {}) => p.evaluate(([DEMO, ms, opt, WANTS]) => {
   const plot = document.querySelector(`${DEMO} .sg-spanchart__plot`);
   const out = (window.__frames = []);
   const t0 = performance.now();
+  const wantsOf = new Function(`return ${WANTS}`)();
   const box = (el) => {
     const bb = el.getBBox(), m = el.getScreenCTM();
     const pts = [[bb.x, bb.y], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
@@ -152,16 +224,18 @@ const startSampler = (p, ms, opt = {}) => p.evaluate(([DEMO, ms, opt]) => {
     const running = [...plot.querySelectorAll('text[data-cap]')].filter((t) => drawn(t.dataset.cap)).map((t) => plot.querySelector(`g[data-sid="${t.dataset.cap}"] [data-part="body"]`).getBoundingClientRect().right);
     const off = [], missing = [];
     /* a shown button's sides that differ from its mark's as painted (the hit area round the body and glyph, 24 px at
-       least, kept inside the plot) */
-    const sidesOff = (h) => {
-      const g = plot.querySelector(`g[data-sid="${h.dataset.id}"]`);
+       least, kept inside the plot, meeting a neighbour's on its level halfway between the marks) */
+    const marks = [...plot.querySelectorAll('g[data-sid]')].filter((g) => drawn(g.dataset.sid) && plot.querySelector(`button[data-id="${g.dataset.sid}"]`)).map((g) => {
       const b = box(g.querySelector('[data-part="body"]')), gl = g.querySelector('[data-part="glyph"] circle');
       let l = b.left, rr = b.right;
       if (gl) { const c = box(gl); l = Math.min(l, c.left); rr = Math.max(rr, c.right); }
-      if (rr - l < 24) { const c = (l + rr) / 2; l = c - 12; rr = c + 12; }
-      if (l < pr.left) { rr += pr.left - l; l = pr.left; }
-      if (rr > pr.right) { l = Math.max(pr.left, l - (rr - pr.right)); rr = pr.right; }
-      const cy = (b.top + b.bottom) / 2, want = { left: l, right: rr, top: cy - 12, bottom: cy + 12 }, got = h.getBoundingClientRect();
+      const ty = +(plot.querySelector(`button[data-id="${g.dataset.sid}"]`).style.transform.match(/translate\([^,]+,\s*([-\d.e]+)px\)/)?.[1] ?? NaN);
+      return { id: g.dataset.sid, l, r: rr, c: (b.left + b.right) / 2, cy: (b.top + b.bottom) / 2, ty };
+    });
+    const wants = wantsOf(marks, pr, getComputedStyle(plot).direction === 'rtl');
+    const sidesOff = (h) => {
+      const want = wants.get(h.dataset.id), got = h.getBoundingClientRect();
+      if (!want) return ['no mark'];
       return ['left', 'right', 'top', 'bottom'].filter((k) => Math.abs(got[k] - want[k]) > 1.01).map((k) => `${k} ${got[k].toFixed(1)}≠${want[k].toFixed(1)}`);
     };
     for (const h of plot.querySelectorAll('button[data-id]')) {
@@ -202,7 +276,14 @@ const startSampler = (p, ms, opt = {}) => p.evaluate(([DEMO, ms, opt]) => {
       if (h && h.style.visibility === 'hidden') missing.push(`button ${g.dataset.sid}`);
       if (t && t.getAttribute('display') === 'none') missing.push(`caption ${g.dataset.sid}`);
     }
-    out.push({ t: performance.now() - t0, nx, running, off, orphans, missing, ret, scaled });
+    /* shown buttons that overlap one another in this frame (#531: marks passing each other share their hit areas) */
+    const shown = [...plot.querySelectorAll('button[data-id]')].filter((h) => h.style.visibility !== 'hidden' && drawn(h.dataset.id)).map((h) => ({ id: h.dataset.id, r: h.getBoundingClientRect() }));
+    const clash = shown.filter((x) => x.r.width < 0.99).map((x) => `${x.id} ${x.r.width.toFixed(2)} px wide`);
+    for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) {
+      const a = shown[i].r, c = shown[j].r;
+      if (a.left < c.right - 0.5 && c.left < a.right - 0.5 && a.top < c.bottom - 0.5 && c.top < a.bottom - 0.5) clash.push(`${shown[i].id} × ${shown[j].id}`);
+    }
+    out.push({ t: performance.now() - t0, nx, running, off, orphans, missing, ret, scaled, clash });
     /* at least ms, and on until the move has begun and settled (three still frames after a moving one), however late
        the press came: up to 6 s */
     const t = performance.now() - t0, began = out.some((f) => f.scaled), still = out.length >= 3 && out.slice(-3).every((f) => !f.scaled);
@@ -210,7 +291,7 @@ const startSampler = (p, ms, opt = {}) => p.evaluate(([DEMO, ms, opt]) => {
   };
   delete window.__reversedAt; window.__sampled = false;
   requestAnimationFrame(tick);
-}, [DEMO, ms, opt]);
+}, [DEMO, ms, opt, WANTS]);
 const name = (p) => p.evaluate(() => document.activeElement?.getAttribute('aria-label'));
 /* keyboard focus on every bar in turn: each lane from its first bar to its last, lane after lane; the ring of each is
    measured. Returns the rings seen and the names visited */
@@ -299,6 +380,8 @@ const checkRings = (label, rings, caps, count) => {
     ok(`${label}: running bars end on the now line in every frame`, offLine.length === 0, offLine.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.nx} vs ${f.running}`).join('; '));
     const off = frames.filter((f) => f.off.length);
     ok(`${label}: every button shown matches its mark on all four sides in every frame`, off.length === 0, off.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.off.slice(0, 2)}`).join('; '));
+    const clash = frames.filter((f) => f.clash.length);
+    ok(`${label}: no two buttons shown overlap, and none is under 1 px, in any frame`, clash.length === 0, clash.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.clash.slice(0, 2)}`).join('; '));
     const orphaned = frames.filter((f) => f.orphans.length);
     ok(`${label}: a mark not drawn shows neither caption nor button`, orphaned.length === 0, orphaned.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.orphans}`).join('; '));
     const missing = frames.filter((f) => f.missing.length);
@@ -336,7 +419,7 @@ const checkRings = (label, rings, caps, count) => {
     const plot = document.querySelector(`${DEMO} .sg-spanchart__plot`);
     return [...plot.querySelectorAll('text[data-cap]')].map((t) => {
       const h = plot.querySelector(`button[data-id="${t.dataset.cap}"]`);
-      return { id: t.dataset.cap, caption: t.getAttribute('display') !== 'none' && (t.getAttribute('opacity') ?? '1') === '1', button: !!h && h.style.visibility !== 'hidden' && h.getBoundingClientRect().width >= 24 };
+      return { id: t.dataset.cap, caption: t.getAttribute('display') !== 'none' && (t.getAttribute('opacity') ?? '1') === '1', button: !!h && h.style.visibility !== 'hidden' && h.getBoundingClientRect().width >= 1 };
     });
   }, DEMO);
   ok('interrupted move: both running bars show their captions and buttons again', back.length === 2 && back.every((b) => b.caption && b.button), JSON.stringify(back));

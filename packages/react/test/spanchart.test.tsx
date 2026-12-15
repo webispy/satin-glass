@@ -172,19 +172,190 @@ describe('SpanChart: levels, hit areas and caption lines', () => {
     { id: 'r2', laneId: 'sub', startedAt: s(2), label: 'run 1' },
     { id: 'r3', laneId: 'sub', startedAt: s(3), label: 'run 2' },
   ];
-  it('items overlapping in time, or whose 24 px hit areas would, stack; hit areas never overlap', async () => {
-    const c = await mount({ items: crowd, selectable: true });
-    const hits = [...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].map(hitOf);
-    for (const h of hits) expect(h.width).toBeGreaterThanOrEqual(24);
+  const apart = (hits: { left: number; top: number; width: number }[]) => {
+    /* every target reachable */
+    for (const h of hits) expect(h.width).toBeGreaterThanOrEqual(1);
     for (let i = 0; i < hits.length; i++) for (let j = i + 1; j < hits.length; j++) {
       const a = hits[i], b = hits[j];
-      const apart = a.left + a.width <= b.left + 0.01 || b.left + b.width <= a.left + 0.01 || a.top + 24 <= b.top || b.top + 24 <= a.top;
-      expect(apart).toBe(true);
+      expect(a.left + a.width <= b.left + 0.01 || b.left + b.width <= a.left + 0.01 || a.top + 24 <= b.top || b.top + 24 <= a.top).toBe(true);
     }
-    /* l2 inside l1: the next level; l3 (5 px, its hit area reaching back over l1's end) a level down, l4 too */
+  };
+  it('items stack only when their times overlap; close ones share a level, their hit areas meeting between the marks (#531)', async () => {
+    const c = await mount({ items: crowd, selectable: true });
+    const hits = [...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].map(hitOf);
+    apart(hits);
+    /* l2 inside l1: the next level; l3 and l4 (5 px and 2 px, after l1's end) on l1's level, however close */
     expect(topOf(c, 'l2') - topOf(c, 'l1')).toBe(24);
-    expect(topOf(c, 'l3')).toBe(topOf(c, 'l2'));
-    expect(topOf(c, 'l4') - topOf(c, 'l3')).toBe(24);
+    expect(topOf(c, 'l3')).toBe(topOf(c, 'l1'));
+    expect(topOf(c, 'l4')).toBe(topOf(c, 'l1'));
+    /* the capsules stop 1 px short of the moments halfway between neighbours: l1|l3 at 3.025 s (302.5 px), l3|l4 at
+       3.09 s (309 px) */
+    expect(extent(c, 'l3')).toEqual([303.5, 308]);
+    expect(extent(c, 'l4')).toEqual([310, 315]);
+    /* the hit areas meet in the gap between the marks as drawn, as evenly as it allows (neither can keep 24 px): l1
+       (to 300) and l3 (from 303.5) at 300, the gap all l3's; l3 (to 308) and l4 (from 310) at 310; l4's, cut there,
+       grows back to 24 px on its free side */
+    const h = (n: string) => hitOf(btn(c, `${n}, Main`));
+    expect([h('long').left, h('long').left + h('long').width]).toEqual([0, 300]);
+    expect([h('tiny').left, h('tiny').left + h('tiny').width]).toEqual([300, 310]);
+    expect([h('tiny 2').left, h('tiny 2').left + h('tiny 2').width]).toEqual([310, 334]);
+    /* a lone mark's hit area is still 24 px at least */
+    expect(h('inside').width).toBe(100);
+  });
+  it('right to left: the split hit areas are mirrored with the drawing', async () => {
+    const c = await mount({ items: crowd, selectable: true }, 'rtl');
+    const h = (n: string) => hitOf(btn(c, `${n}, Main`));
+    expect([h('tiny').left, h('tiny').width]).toEqual([700 - 310, 10]);
+    expect(h('tiny 2').left + h('tiny 2').width).toBe(700 - 310);
+  });
+  it('the issue\'s calls: one level, but for the call that ran while another did; the keys visit every bar (#531)', async () => {
+    W = 600;
+    const xs: SpanItem[] = Array.from({ length: 10 }, (_, i) => ({ id: `c${i}`, laneId: 'main', label: `call ${i + 1}`, startedAt: s(i * 10), endedAt: s(i * 10 + 1) }));
+    xs.push({ id: 'd1', laneId: 'main', label: 'call 11', startedAt: s(50.5), endedAt: s(51.2) }, { id: 'd2', laneId: 'main', label: 'call 12', startedAt: s(51.4), endedAt: s(52) }, { id: 'd3', laneId: 'main', label: 'call 13', startedAt: s(52.2), endedAt: s(53) });
+    const c = await mount({ lanes: [lanes[0]], items: xs, now: undefined, domain: undefined, kinds: undefined, onItemActivate: () => {} });
+    const tops = new Set(xs.map((x) => topOf(c, x.id)));
+    /* call 11 (50.5–51.2 s) overlaps call 6 (50–51 s): two levels, the second holding call 11 alone; calls 12 and 13
+       sit beside call 6 */
+    expect(tops.size).toBe(2);
+    for (const x of xs) if (x.id !== 'd1') expect(topOf(c, x.id)).toBe(topOf(c, 'c0'));
+    expect(topOf(c, 'd1') - topOf(c, 'c0')).toBe(24);
+    const hits = [...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].map(hitOf);
+    expect(hits).toHaveLength(13);
+    apart(hits);
+    /* no two marks on a level overlap */
+    const row = ['c5', 'd2', 'd3', 'c6'].map((id) => extent(c, id));
+    for (let i = 1; i < row.length; i++) expect(row[i][0]).toBeGreaterThanOrEqual(row[i - 1][1] + 2 - 1e-9);
+    /* → from the first visits every bar of the lane, by start */
+    act(() => btn(c, 'call 1, Main').focus());
+    const seen = [document.activeElement!.getAttribute('aria-label')];
+    for (let i = 0; i < 13; i++) { fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' }); seen.push(document.activeElement!.getAttribute('aria-label')); }
+    expect(seen.slice(0, 13)).toEqual(['call 1', 'call 2', 'call 3', 'call 4', 'call 5', 'call 6', 'call 11', 'call 12', 'call 13', 'call 7', 'call 8', 'call 9', 'call 10'].map((n) => `${n}, Main`));
+    expect(seen[13]).toBe('call 10, Main');
+  });
+  it('touching spans share a level; an instant touching another item, equal starts and a running item stack', async () => {
+    const xs: SpanItem[] = [
+      /* a then b: b starts as a ends */
+      { id: 'a', laneId: 'main', startedAt: s(0), endedAt: s(1), label: 'a' },
+      { id: 'b', laneId: 'main', startedAt: s(1), endedAt: s(2), label: 'b' },
+      /* skipped at b's end: an instant touching b, a level up */
+      { id: 'k', laneId: 'main', startedAt: s(2), label: 'k', status: 'skipped' },
+      /* c and e start together: e a level up (k's level is free again after 2 s) */
+      { id: 'c', laneId: 'main', startedAt: s(3), endedAt: s(4), label: 'c' },
+      { id: 'e', laneId: 'main', startedAt: s(3), endedAt: s(3.5), label: 'e' },
+      /* running from 4.5 s: whatever starts after it, while it runs, stacks */
+      { id: 'r', laneId: 'sub', startedAt: s(4.5), label: 'r' },
+      { id: 'f', laneId: 'sub', startedAt: s(5), endedAt: s(5.5), label: 'f' },
+    ];
+    const c = await mount({ items: xs, now: s(6), selectable: true });
+    expect(topOf(c, 'b')).toBe(topOf(c, 'a'));
+    expect(topOf(c, 'k')).not.toBe(topOf(c, 'b'));
+    expect(topOf(c, 'c')).toBe(topOf(c, 'a'));
+    expect(topOf(c, 'e') - topOf(c, 'c')).toBe(24);
+    expect(topOf(c, 'f')).not.toBe(topOf(c, 'r'));
+    apart([...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].map(hitOf));
+  });
+  it('a failed capsule keeps its glyph in its own hit area: the split is in the gap between the glyph and the next bar', async () => {
+    const xs: SpanItem[] = [
+      { id: 'f', laneId: 'main', startedAt: s(1.2), endedAt: s(1.22), label: 'f', status: 'failed' },
+      { id: 'b', laneId: 'main', startedAt: s(1.35), endedAt: s(2), label: 'b' },
+    ];
+    const c = await mount({ items: xs, selectable: true });
+    expect(topOf(c, 'b')).toBe(topOf(c, 'f'));
+    /* f: an 8 px capsule (117–125), its glyph's disc to 133; b from 135: they meet halfway in the gap, at 134 (both
+       keep 24 px), and f's grows back to 24 px on its free side */
+    expect(extent(c, 'f')).toEqual([117, 125]);
+    const f = hitOf(btn(c, 'f, Main')), b = hitOf(btn(c, 'b, Main'));
+    expect([f.left, f.left + f.width]).toEqual([110, 134]);
+    expect([b.left, b.left + b.width]).toEqual([134, 200]);
+  });
+  it('no target is lost: a glyph reaching past the next mark leaves it a target of its own (review, #531)', async () => {
+    /* at 100 px/s: a failed span ending at 100 px, then a 1 px span and a long one right after it */
+    const xs: SpanItem[] = [
+      { id: 'f', laneId: 'main', startedAt: s(0), endedAt: s(1), label: 'f', status: 'failed' },
+      { id: 'm', laneId: 'main', startedAt: s(1), endedAt: s(1.01), label: 'm' },
+      { id: 'b', laneId: 'main', startedAt: s(1.01), endedAt: s(1.5), label: 'b' },
+      { id: 'k1', laneId: 'sub', startedAt: s(2), label: 'k1', status: 'skipped' },
+      { id: 'k2', laneId: 'sub', startedAt: s(2.03), label: 'k2', status: 'skipped' },
+      { id: 'k3', laneId: 'sub', startedAt: s(2.06), label: 'k3', status: 'skipped' },
+    ];
+    const c = await mount({ items: xs, selectable: true });
+    expect(new Set(['f', 'm', 'b'].map((id) => topOf(c, id))).size).toBe(1);
+    const hs = [...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].map(hitOf);
+    apart(hs);
+    /* each target holds its own mark's middle */
+    for (const id of ['f', 'm', 'b']) {
+      const [x0, x1] = extent(c, id), mid = (x0 + x1) / 2, h = hitOf(btn(c, `${id}, Main`));
+      expect(h.left < mid && mid < h.left + h.width, id).toBe(true);
+    }
+  });
+  it('where both can keep 24 px within the gap between the marks, both do (round 3)', async () => {
+    /* at 100 px/s: a capsule at 0.04 s (0–8 px, its area 0–24 at the plot's edge) and a bar from 0.23 s (23 px): the
+       gap 8–23 cannot give 24 px to both; the first gets all of it it can (to 23), the second keeps its bar */
+    const xs: SpanItem[] = [
+      { id: 'a', laneId: 'main', startedAt: s(0.02), endedAt: s(0.06), label: 'a' },
+      { id: 'b', laneId: 'main', startedAt: s(0.23), endedAt: s(1), label: 'b' },
+      /* a capsule at 3 s (296–304) and a bar from 3.4 s: the gap 304–340 leaves both 24 px */
+      { id: 'p', laneId: 'sub', startedAt: s(2.98), endedAt: s(3.02), label: 'p' },
+      { id: 'q', laneId: 'sub', startedAt: s(3.2), endedAt: s(3.4), label: 'q' },
+    ];
+    const c = await mount({ items: xs, selectable: true });
+    const h = (n: string) => hitOf(btn(c, n));
+    expect([h('a, Main').left, h('a, Main').left + h('a, Main').width]).toEqual([0, 23]);
+    expect(h('b, Main').left).toBe(23);
+    expect(h('p, Sub-agent').width).toBeGreaterThanOrEqual(24);
+    expect(h('q, Sub-agent').width).toBeGreaterThanOrEqual(24);
+    apart([...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].map(hitOf));
+  });
+  it('the split counts the room a target grows into: both keep 24 px when a free side allows it (round 4)', async () => {
+    /* at 100 px/s: a 2 px span at the plot's start (area 0–24) and an 8 px bar at 25–33 (area 17–41): split at 24,
+       the bar's area grows right to 48 */
+    const xs: SpanItem[] = [
+      { id: 'a', laneId: 'main', startedAt: s(0), endedAt: s(0.02), label: 'a' },
+      { id: 'b', laneId: 'main', startedAt: s(0.25), endedAt: s(0.33), label: 'b' },
+    ];
+    const c = await mount({ items: xs, selectable: true });
+    const a = hitOf(btn(c, 'a, Main')), b = hitOf(btn(c, 'b, Main'));
+    expect([a.left, a.left + a.width]).toEqual([0, 24]);
+    expect([b.left, b.left + b.width]).toEqual([24, 48]);
+  });
+  it('marks closer than a pixel: every target at least 1 px, none overlapping (round 3)', async () => {
+    const xs: SpanItem[] = [0, 1, 2, 3, 4].map((k) => ({ id: `k${k}`, laneId: 'main', startedAt: s(2 + k * 0.001), endedAt: s(2 + k * 0.001 + 0.0005), label: `k${k}` }));
+    xs.push({ id: 'z', laneId: 'sub', startedAt: s(0), label: 'z', status: 'skipped' }, { id: 'y', laneId: 'sub', startedAt: s(0.001), label: 'y' });
+    const c = await mount({ items: xs, selectable: true, now: s(0.002) });
+    apart([...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].map(hitOf));
+  });
+  it('the arrows between lanes read a skipped item as an instant, whatever end it carries', async () => {
+    const xs: SpanItem[] = [
+      { id: 'x', laneId: 'main', startedAt: s(2), endedAt: s(2.5), label: 'x' },
+      { id: 'k', laneId: 'sub', startedAt: s(1), endedAt: s(3), label: 'k', status: 'skipped' },
+      { id: 'r', laneId: 'sub', startedAt: s(1.9), endedAt: s(2.4), label: 'r' },
+    ];
+    const c = await mount({ items: xs, selectable: true });
+    act(() => btn(c, 'x, Main').focus());
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(document.activeElement!.getAttribute('aria-label')).toBe('r, Sub-agent');
+  });
+  it('the arrows between lanes read an end as outside its span, as the levels do', async () => {
+    const xs: SpanItem[] = [
+      { id: 'x', laneId: 'main', startedAt: s(1), endedAt: s(2), label: 'x' },
+      { id: 'p', laneId: 'sub', startedAt: s(0), endedAt: s(1), label: 'p' },
+      { id: 'q', laneId: 'sub', startedAt: s(1), endedAt: s(3), label: 'q' },
+    ];
+    const c = await mount({ items: xs, selectable: true });
+    act(() => btn(c, 'x, Main').focus());
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(document.activeElement!.getAttribute('aria-label')).toBe('q, Sub-agent');
+  });
+  it('a running capsule close after a done span stops short of the boundary between them', async () => {
+    const xs: SpanItem[] = [
+      { id: 'a', laneId: 'main', startedAt: s(0), endedAt: s(1), label: 'a' },
+      { id: 'r', laneId: 'main', startedAt: s(1.02), label: 'r' },
+    ];
+    const c = await mount({ items: xs, now: s(1.05), selectable: true });
+    /* one level; the boundary at 1.01 s (101 px): r's capsule from 102 px to now (105 px), not 8 px back over a */
+    expect(topOf(c, 'r')).toBe(topOf(c, 'a'));
+    expect(extent(c, 'r')).toEqual([102, 105]);
+    apart([...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].map(hitOf));
   });
   it('two running at once in a lane: each on its own level with its own caption line, clear of every focus ring', async () => {
     const c = await mount({ items: crowd, selectable: true, now: s(5) });

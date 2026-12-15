@@ -7,8 +7,20 @@
      hollow marker at its start, one whose end is not known a diamond there. The chosen bar has the accent outline and a
      lifted fill; keyboard focus is a ring 2 px clear of the mark, concentric with it, while the 24 × 24 px hit area
      stays unseen.
-   - Levels: items that overlap in time, or whose hit areas would, stack within their lane, each in the first free
-     level by start; a level holding a running bar has a caption line above it, which no focus ring reaches.
+   - Levels (#531): a level means "ran at the same time", so items stack within their lane only when their times
+     overlap, each in the first level whose last item ended by its start (spans that touch, one ending as the next
+     starts, share a level; an instant, a span of no length, a skipped item or one whose end is not known, touching
+     another item counts as at the same time, as its marker would be drawn over the other's end; a running item holds
+     its level open). Items however close that did not overlap stay on one level: never a staircase that reads as work
+     done at once. A level holding a running bar has a caption line above it, which no focus ring reaches.
+   - Neighbours on a level: the moment halfway between one's end and the next one's start is the boundary between them.
+     An 8 px capsule stops 1 px short of it (1 px wide at least), so close marks stay apart. Where two hit areas would
+     overlap they meet in the gap between the two marks as drawn, never on either mark: halfway, or moved as little as
+     keeps both 24 px wide, or as even as the gap allows (marks drawn over each other: halfway, never past either
+     one's middle). One left narrower than 24 px grows back towards 24 px on a side it does not
+     share, and none is narrower than 1 px (marks closer than that are pushed apart). Such a target can stay narrower
+     than 24 px: the bars' places are the times they show (the design language, §4), and the keys reach every bar.
+     Hit areas are shared out the same way among marks passing each other in a move, in any lane.
    - Not actionable: the plot is one tab stop (role img) with the sibling charts' keys. Actionable (`selectable` or
      `onItemActivate`): a group of native buttons with one roving tab stop, arrows within and across lanes.
    - Motion: the first draw grows each bar from its start, lane by lane, then fades in "Running" and the now line; a
@@ -124,6 +136,12 @@ const PAD = 4;         /* above and below a lane's levels */
 const AXIS_H = 22;     /* the ticks over the plot */
 const FOOT_H = 20;     /* "Now" under it */
 const INSET = 4;       /* "Now" is kept this far inside the plot's edges */
+const SEP = 2;         /* between neighbouring capsules on a level, about the moment halfway between them */
+const THIN = 1;        /* the least width of a capsule pressed between neighbours (closer than that, marks a pixel
+                          apart cannot be drawn apart) */
+/* a hit area's top on the bars' 0.01 px grid, a half rounded up whatever its binary error, so tops a level apart stay a
+   level apart */
+const onGrid = (y: number) => Math.round(y * 100 + 1e-6) / 100;
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /** a live run's headroom step: the largest of 1, 2 or 5 × 10ⁿ seconds within a tenth of the time it has run; in use from
@@ -232,9 +250,11 @@ const sigOf = (it: SpanItem) => `${it.id}\u0000${it.laneId}\u0000${it.startedAt}
 /* ---- the geometry of a mark, along the time axis from its start edge (mirrored right to left when drawn) */
 type Shape = { x0: number; x1: number; r0: number; r1: number; glyph: number | null; e0: number; e1: number; cut: boolean };
 /** a mark's extent at the scale U on a plot W px wide, null when none of it shows. t1 is its end as drawn (a running
-    one's: now) */
-function shapeOf(e: Entry, t0: number, t1: number, U: (t: number) => number, W: number): Shape | null {
+    one's: now). `lo` and `hi`: the boundaries with its neighbours on its level, as times (the moments halfway between),
+    which a capsule stops short of */
+function shapeOf(e: Entry, t0: number, t1: number, U: (t: number) => number, W: number, lo?: number, hi?: number): Shape | null {
   const a = U(t0);
+  const L = lo === undefined ? -Infinity : U(lo) + SEP / 2, R = hi === undefined ? Infinity : U(hi) - SEP / 2;
   if (e.form === 'skip' || e.form === 'unknown') {
     /* shown when its time is in the domain (not when only its marker's edge reaches in) */
     const h = e.form === 'skip' ? 6 : 7;
@@ -247,15 +267,19 @@ function shapeOf(e: Entry, t0: number, t1: number, U: (t: number) => number, W: 
     /* the running end on the now line's pixel (the line is drawn on the next one) */
     const cut = b > W;
     b = cut ? W : Math.round(b);
-    if (b - a < MIN) return { x0: b - MIN, x1: b, r0: MIN / 2, r1: 0, glyph: null, e0: b - MIN, e1: b, cut };
+    if (b - a < MIN) { const x0 = Math.min(b - THIN, Math.max(b - MIN, L)); return { x0, x1: b, r0: MIN / 2, r1: 0, glyph: null, e0: x0, e1: b, cut }; }
     return { x0: Math.max(0, a), x1: b, r0: 0, r1: 0, glyph: null, e0: Math.max(0, a), e1: b, cut };
   }
   const failed = e.status === 'failed', round = e.status === 'done' || e.status === 'unknown';
   if (b - a < MIN) {
     const c = (a + b) / 2;
     if (c < -MIN / 2 || c > W + MIN / 2) return null;
-    const x1 = c + MIN / 2;
-    return { x0: c - MIN / 2, x1, r0: MIN / 2, r1: round ? MIN / 2 : 0, glyph: failed ? x1 : null, e0: c - MIN / 2, e1: failed ? x1 + GLYPH / 2 : x1, cut: false };
+    /* 8 px about its time, short of the boundaries with its neighbours; pressed narrower than 1 px, 1 px about the
+       middle of the room it has */
+    let x0 = Math.max(c - MIN / 2, L), x1 = Math.min(c + MIN / 2, R);
+    if (x1 - x0 < THIN) { const m = (x0 + x1) / 2; x0 = m - THIN / 2; x1 = m + THIN / 2; }
+    /* a failed one's glyph, centred on its end, reaches past a narrowed capsule's start */
+    return { x0, x1, r0: MIN / 2, r1: round ? MIN / 2 : 0, glyph: failed ? x1 : null, e0: failed ? Math.min(x0, x1 - GLYPH / 2) : x0, e1: failed ? x1 + GLYPH / 2 : x1, cut: false };
   }
   const cut = b > W, x0 = Math.max(0, a), x1 = Math.min(W, b);
   const glyph = failed && !cut ? x1 : null;
@@ -290,14 +314,17 @@ function ringPath(e: Entry, s: Shape, y: number, k: number): string {
   if (e.form === 'skip' || e.form === 'unknown') { const r = (e.form === 'skip' ? 6 : 6.5) + k; return `M${s.x0 - r},${cy}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0Z`; }
   /* a failed bar's ring goes round its glyph's disc too */
   const x1 = s.glyph !== null ? s.glyph + GLYPH / 2 : s.x1, r1 = s.glyph !== null ? GLYPH / 2 + k : s.r1 ? s.r1 + k : 0;
-  return barPath(s.x0 - k, x1 + k, y - k, BAR + 2 * k, s.r0 ? s.r0 + k : 0, r1);
+  /* a capsule narrower than the glyph: round the disc on both sides */
+  const x0 = s.glyph !== null ? Math.min(s.x0, s.glyph - GLYPH / 2) : s.x0, r0 = s.glyph !== null && x0 < s.x0 ? GLYPH / 2 + k : s.r0 ? s.r0 + k : 0;
+  return barPath(x0 - k, x1 + k, y - k, BAR + 2 * k, r0, r1);
 }
 const chosenPath = (e: Entry, s: Shape, y: number) => ringPath(e, s, y, 2.5);
 /** the keyboard ring: 2 px wide, 2 px clear of the mark, concentric with it */
 const focusPath = (e: Entry, s: Shape, y: number) => ringPath(e, s, y, RING_K);
 
 /* ---- the layout a target is drawn at, and what a move draws between two of them */
-type Pos = { e: Entry; t0: number; t1: number; top: number; bar: number; op: number };
+/* `gone`: leaving in a move (no button: it takes no share of the hit areas) */
+type Pos = { e: Entry; t0: number; t1: number; top: number; bar: number; op: number; gone?: boolean };
 type LanePos = { top: number; h: number; bar: number };
 type Tick = { t: number; label: string; o: number };
 type Snap = { d0: number; d1: number; h: number; marks: Map<string, Pos>; lanes: LanePos[]; ticks: Tick[]; byLane?: Pos[][] };
@@ -311,7 +338,7 @@ function mix(a: Snap, b: Snap, p: number): Snap {
     const f = a.marks.get(id) ?? { ...q, op: 0 };
     marks.set(id, { e: q.e, t0: mixN(f.t0, q.t0, p), t1: mixN(f.t1, q.t1, p), top: mixN(f.top, q.top, p), bar: mixN(f.bar, q.bar, p), op: mixN(f.op, q.op, p) });
   }
-  for (const [id, f] of a.marks) if (!b.marks.has(id)) marks.set(id, { ...f, op: f.op * (1 - p) });
+  for (const [id, f] of a.marks) if (!b.marks.has(id)) marks.set(id, { ...f, op: f.op * (1 - p), gone: true });
   const lanes = b.lanes.map((l, i) => { const f = a.lanes[i] ?? l; return { top: mixN(f.top, l.top, p), h: mixN(f.h, l.h, p), bar: mixN(f.bar, l.bar, p) }; });
   const had = new Map(a.ticks.map((t) => [t.t, t]));
   const ticks: Tick[] = b.ticks.map((t) => ({ ...t, o: had.has(t.t) ? 1 : p }));
@@ -632,8 +659,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   }, [drawable, lanes, hidden]);
   const orderAll = useMemo(() => laneLists.flat().sort((a, b) => a.item.startedAt - b.item.startedAt || a.lane - b.lane || a.i - b.i).map((e) => e.item.id), [laneLists]);
 
-  /* ---- the target: levels packed by hit areas at this width, lanes stacked, ticks picked. A lane whose items are all
-     closed keeps its packing while the scale holds; a tick of now repacks only the lanes with a running item */
+  /* ---- the target: levels packed by time, lanes stacked, ticks picked. A lane whose items are all closed keeps its
+     packing while the scale holds; a tick of now repacks only the lanes with a running item */
   const packCache = useRef(new Map<number, Packed>());
   const posCache = useRef(new Map<number, { pk: Packed; top: number; pos: Pos[] }>());
   const tickCache = useRef<{ key: string; ticks: Tick[] } | null>(null);
@@ -647,15 +674,16 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
       const open = list.some((e) => e.form === 'open'), key = open ? `${scaleKey}|${now}` : scaleKey;
       let pk = packCache.current.get(li);
       if (!pk || pk.list !== list || pk.key !== key) {
-        const ends: number[] = [], runs: boolean[] = [], placed: Packed['placed'] = [];
+        /* each level's last end (a running item's never comes) and whether its last item is an instant */
+        const ends: number[] = [], instant: boolean[] = [], runs: boolean[] = [], placed: Packed['placed'] = [];
         for (const e of list) {
-          const t1 = e.form === 'open' ? Math.max(e.item.startedAt, now) : e.end ?? e.item.startedAt;
-          const s = shapeOf(e, e.item.startedAt, t1, U, W);
-          if (!s) continue;
-          const [hx0, hx1] = hitOf(s, W);
-          let level = ends.findIndex((x) => x <= hx0 + 0.01);
-          if (level < 0) { level = ends.length; ends.push(hx1); runs.push(false); } else ends[level] = hx1;
-          if (e.form === 'open') runs[level] = true;
+          const t0 = e.item.startedAt, open = e.form === 'open';
+          const t1 = open ? Math.max(t0, now) : e.end ?? t0;
+          if (!shapeOf(e, t0, t1, U, W)) continue;
+          const end = open ? Infinity : e.form === 'span' ? t1 : t0, inst = end === t0;
+          let level = ends.findIndex((x, l) => x < t0 || (x === t0 && !inst && !instant[l]));
+          if (level < 0) { level = ends.length; ends.push(end); instant.push(inst); runs.push(false); } else { ends[level] = end; instant[level] = inst; }
+          if (open) runs[level] = true;
           placed.push({ e, level, t1 });
         }
         /* each level's hit-area top and bar; a level holding a running bar has its caption line above, ending 4 px over
@@ -694,18 +722,19 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
 
   /* ---- a snapshot drawn: marks with their shapes, hit areas and captions; ticks; the now line. Marks that did not
      change keep their drawing (`cache`, for the target; a move's frames are drawn afresh) */
-  type Drawn = Map<string, { k: string; fm: FMark }>;
+  type Drawn = Map<string, { k: string; fm: FMark; out: FMark }>;
   const laneFm = useRef(new Map<number, { pos: Pos[]; scale: string; fms: FMark[]; drawn: Drawn }>());
   const frameOf = (s: Snap, cache: boolean): Frame => {
     const span = s.d1 - s.d0 || 1, U = (t: number) => ((t - s.d0) / span) * W, scale = `${s.d0}|${s.d1}|${W}`;
     const marks: FMark[] = [], byIdF = new Map<string, FMark>();
-    /* a mark's drawing, kept (in its lane's `prev`, into `next`) while what it is drawn from holds */
-    const markOf = (id: string, p: Pos, prev?: Drawn, next?: Drawn): FMark | null => {
+    /* a mark's drawing, kept (in its lane's `prev`, into `next`) while what it is drawn from holds; its hit area before
+       it is split with a neighbour's (drawSet) */
+    const markOf = (id: string, p: Pos, lo: number | undefined, hi: number | undefined, prev?: Drawn, next?: Drawn): FMark | null => {
       const open = p.e.form === 'open', t1 = open ? Math.max(p.t0, now) : p.t1;
-      const k = `${p.e.sig}|${p.e.i}|${p.e.lane}|${p.e.color}|${p.t0}|${t1}|${p.top}|${p.bar}|${p.op}|${scale}|${open ? capW : ''}`;
+      const k = `${p.e.sig}|${p.e.i}|${p.e.lane}|${p.e.color}|${p.t0}|${t1}|${p.top}|${p.bar}|${p.op}|${scale}|${open ? capW : ''}|${lo}|${hi}`;
       const c = prev?.get(id);
       if (c && c.k === k) { next?.set(id, c); return c.fm; }
-      const sh = shapeOf(p.e, p.t0, t1, U, W);
+      const sh = shapeOf(p.e, p.t0, t1, U, W, lo, hi);
       if (!sh) return null;
       const [hx0, hx1] = hitOf(sh, W);
       let cap: FMark['cap'] = null;
@@ -717,9 +746,95 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
         else if (sh.x1 - GAP - capW >= 0) cap = { x: sh.x1 - GAP, anchor: 'end', y };
         else cap = { x: Math.min(sh.x1 + 1 + GAP, Math.max(0, W - capW)), anchor: 'start', y };
       }
-      const fm: FMark = { id, e: p.e, op: p.op, s: sh, y: p.bar, d: bodyPath(p.e, sh, p.bar), hit: [hx0, hx1 - hx0, p.top], cap };
-      next?.set(id, { k, fm });
+      const fm: FMark = { id, e: p.e, op: p.op, s: sh, y: p.bar, d: bodyPath(p.e, sh, p.bar), hit: [hx0, hx1 - hx0, onGrid(p.top)], cap };
+      next?.set(id, { k, fm, out: fm });
       return fm;
+    };
+    /* marks drawn with their neighbours on a level (the same lane and top, in order of start): the boundary between two
+       is the moment halfway between the first's end and the next one's start, which their capsules stop short of; where
+       their hit areas would overlap, they meet halfway between the two marks as drawn (the glyph and markers included).
+       In the order given; null where a mark does not show */
+    const drawSet = (list: [string, Pos][], prev?: Drawn, next?: Drawn): (FMark | null)[] => {
+      const rows = new Map<string, number[]>();
+      /* (a mark leaving in a move bounds no one's capsule) */
+      list.forEach(([, p], i) => { if (p.gone) return; const rk = `${p.e.lane}|${p.top}`, r = rows.get(rk); if (r) r.push(i); else rows.set(rk, [i]); });
+      const lo: (number | undefined)[] = [], hi: (number | undefined)[] = [];
+      const endOf = (p: Pos) => (p.e.form === 'open' ? Math.max(p.t0, now) : p.e.form === 'span' ? p.t1 : p.t0);
+      for (const r of rows.values()) {
+        r.sort((a, b) => list[a][1].t0 - list[b][1].t0 || list[a][1].e.i - list[b][1].e.i);
+        for (let j = 1; j < r.length; j++) { const tb = (endOf(list[r[j - 1]][1]) + list[r[j]][1].t0) / 2; hi[r[j - 1]] = tb; lo[r[j]] = tb; }
+      }
+      const base = list.map(([id, p], i) => markOf(id, p, lo[i], hi[i], prev, next));
+      /* the hit areas shared out in rows: marks whose 24 px bands overlap, in any lane (one level when settled; marks
+         passing each other in a move), each row by the middles of its marks (by time, on a level) */
+      const H = base.map((fm) => (fm ? [fm.hit[0], fm.hit[0] + fm.hit[1]] : null));
+      const ix = base.flatMap((fm, i) => (fm && !list[i][1].gone ? [i] : []));
+      ix.sort((a, b) => base[a]!.hit[2] - base[b]!.hit[2]);
+      for (let j0 = 0; j0 < ix.length;) {
+        let j1 = j0 + 1;
+        /* any overlap of the bands, however slight (the last frames of a move: targets never overlap); the tops are on
+           the bars' 0.01 px grid (onGrid), so two levels a level apart are not one row by a rounding error */
+        while (j1 < ix.length && base[ix[j1]]!.hit[2] - base[ix[j1 - 1]]!.hit[2] < LEVEL - 0.005) j1++;
+        const row = ix.slice(j0, j1);
+        j0 = j1;
+        if (row.length < 2) continue;
+        /* a mark's middle, kept inside its own hit area (a capsule at the plot's edge reaches past it) */
+        const mid = (i: number) => { const sh = base[i]!.s; return Math.min(H[i]![1], Math.max(H[i]![0], (sh.x0 + sh.x1) / 2)); };
+        const c = new Map(row.map((i) => [i, mid(i)]));
+        row.sort((a, b) => c.get(a)! - c.get(b)! || list[a][1].t0 - list[b][1].t0);
+        const cut = row.map(() => [false, false]);
+        for (let j = 1; j < row.length; j++) {
+          const a = row[j - 1], b = row[j], A = H[a]!, B = H[b]!;
+          if (A[1] <= B[0]) continue;
+          /* in the gap between the two marks as drawn (neither covers the other's mark): halfway, moved as little as
+             keeps both 24 px wide, or where neither can be, as even as the gap allows. Marks drawn over each other
+             (a glyph or marker reaching past the next mark): halfway between them. Always strictly between the two
+             middles, so neither loses its target */
+          const clamp = (x: number, l: number, h: number) => Math.min(h, Math.max(l, x));
+          const ca = c.get(a)!, cb = c.get(b)!, g = Math.min(0.5, (cb - ca) / 4), lo = ca + g, hi = cb - g;
+          const ea = base[a]!.s.e1, eb = base[b]!.s.e0, want = (ea + eb) / 2;
+          let m: number;
+          if (!(lo <= hi)) m = (ca + cb) / 2;
+          else if (ea <= eb && Math.max(lo, ea) <= Math.min(hi, eb)) {
+            /* how far each could reach once it grows back on its free side: up to the next target's edge, or the plot's */
+            const aL = cut[j - 1][0] ? A[0] : Math.min(A[0], j > 1 ? H[row[j - 2]]![1] : 0), bR = Math.max(B[1], j + 1 < row.length ? H[row[j + 1]]![0] : W);
+            const l1 = Math.max(lo, ea), h1 = Math.min(hi, eb), l2 = Math.max(l1, aL + LEVEL), h2 = Math.min(h1, bR - LEVEL);
+            m = l2 <= h2 ? clamp(want, l2, h2) : clamp((aL + bR) / 2, l1, h1);
+          } else m = clamp(want, lo, hi);
+          A[1] = m; B[0] = m; cut[j - 1][1] = true; cut[j][0] = true;
+        }
+        /* a target left under 24 px grows towards 24 px on a side it does not share, up to its neighbour's edge */
+        for (let j = 0; j < row.length; j++) {
+          const h = H[row[j]]!;
+          if (h[1] - h[0] >= LEVEL) continue;
+          if (!cut[j][0]) h[0] = Math.min(h[0], Math.max(j > 0 ? H[row[j - 1]]![1] : 0, h[1] - LEVEL));
+          if (!cut[j][1]) h[1] = Math.max(h[1], Math.min(j < row.length - 1 ? H[row[j + 1]]![0] : W, h[0] + LEVEL));
+        }
+        /* 1 px at least each, marks closer than that pushed apart (forwards, then back inside the plot) */
+        for (let j = 0; j < row.length; j++) {
+          const h = H[row[j]]!;
+          if (j > 0) h[0] = Math.max(h[0], H[row[j - 1]]![1]);
+          if (h[1] < h[0] + THIN) h[1] = h[0] + THIN;
+        }
+        let limit = W;
+        for (let j = row.length - 1; j >= 0; j--) {
+          const h = H[row[j]]!;
+          if (h[1] > limit) h[1] = limit;
+          if (h[0] > h[1] - THIN) h[0] = h[1] - THIN;
+          limit = h[0];
+        }
+      }
+      return base.map((fm, i) => {
+        if (!fm) return null;
+        const h = H[i]!, x = h[0], w = h[1] - h[0];
+        if (x === fm.hit[0] && w === fm.hit[1]) return fm;
+        /* split: the drawing kept, the hit area its own (kept as long as both hold) */
+        const id = list[i][0], c = next?.get(id);
+        if (c && c.fm === fm && c.out !== fm && c.out.hit[0] === x && c.out.hit[1] === w) return c.out;
+        const out: FMark = { ...fm, hit: [x, w, fm.hit[2]] };
+        if (c && c.fm === fm) c.out = out;
+        return out;
+      });
     };
     let byLane: FMark[][] | undefined;
     if (cache && s.byLane) {
@@ -728,15 +843,15 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
       byLane = s.byLane.map((pos, li) => {
         const lc = laneFm.current.get(li);
         if (lc && lc.pos === pos && lc.scale === scale && !pos.some((q) => q.e.form === 'open')) return lc.fms;
-        const fms: FMark[] = [], drawn: Drawn = new Map();
-        for (const q of pos) { const fm = markOf(q.e.item.id, q, lc?.drawn, drawn); if (fm) fms.push(fm); }
+        const drawn: Drawn = new Map();
+        const fms = drawSet(pos.map((q) => [q.e.item.id, q]), lc?.drawn, drawn).filter((fm): fm is FMark => fm !== null);
         laneFm.current.set(li, { pos, scale, fms, drawn });
         return fms;
       });
       for (const k of laneFm.current.keys()) if (k >= s.byLane.length) laneFm.current.delete(k);
       for (const fms of byLane) for (const fm of fms) { marks.push(fm); byIdF.set(fm.id, fm); }
     } else {
-      for (const [id, p] of s.marks) { const fm = markOf(id, p); if (fm) { marks.push(fm); byIdF.set(id, fm); } }
+      for (const fm of drawSet([...s.marks])) if (fm) { marks.push(fm); byIdF.set(fm.id, fm); }
     }
     const ticks = s.ticks.map((t) => { const x = U(t.t), w = textW(t.label, 'tick'); return { ...t, x, tx: Math.max(w / 2, Math.min(W - w / 2, x)) }; });
     const un = U(now), showNow = running && un >= -0.5 && un <= W + 0.5;
@@ -953,8 +1068,9 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
       while (L >= 0 && L < laneLists.length && shownIn(L).length === 0) L += dir;
       if (L >= 0 && L < laneLists.length) {
         const cands = shownIn(L);
-        const endOf = (e: Entry) => (e.form === 'open' ? Math.max(e.item.startedAt, now) : e.end ?? e.item.startedAt);
-        let best = cands.find((e) => e.item.startedAt <= s && s <= endOf(e));
+        const endOf = (e: Entry) => (e.form === 'open' ? Math.max(e.item.startedAt, now) : e.form === 'span' ? e.end! : e.item.startedAt);
+        /* overlapping it as the levels count (an end is not part of its span; an instant only at its own time) */
+        let best = cands.find((e) => e.item.startedAt <= s && (s < endOf(e) || (endOf(e) === e.item.startedAt && s === e.item.startedAt)));
         if (!best) for (const e of cands) { const d = Math.abs(e.item.startedAt - s), bd = best ? Math.abs(best.item.startedAt - s) : Infinity; if (d < bd || (d === bd && best && e.item.startedAt < best.item.startedAt)) best = e; }
         next = best?.item.id;
       }
@@ -1082,7 +1198,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
       if (hit) {
         const b = hitBox(fm);
         if (final) { hit.el.style.width = `${b.width}px`; hit.el.style.transform = `translate(${b.left}px, ${b.top}px)`; }
-        else hit.el.style.transform = `translate(${b.left}px, ${b.top}px) scaleX(${(b.width / hit.w0).toFixed(4)})`;
+        else hit.el.style.transform = `translate(${b.left}px, ${b.top}px) scaleX(${(b.width / hit.w0).toFixed(6)})`;
         hit.el.style.visibility = '';
       }
     }

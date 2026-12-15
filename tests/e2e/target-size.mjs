@@ -1,7 +1,12 @@
 // Target size (design-language.md 4. 접근성, 누르는 영역; WCAG 2.5.8). Every pointer target the docs pages and open
 // panels show has a hit area that holds a 24 × 24 px square, or passes the spacing exception: a 24 px circle centred
 // on the bounding box of its hit area overlaps no other target and no other small target's circle (touching is
-// allowed). A target in a line of text (a link in a sentence) is exempt.
+// allowed). A target in a line of text (a link in a sentence) is exempt. So is a target placed by data where keeping
+// the scale leaves no room (WCAG 2.5.8's essential exception, design-language.md 4), and only SpanChart's: a bar's hit
+// area (button.sg-spanchart__hit) under 24 px that shares an edge with a neighbouring bar's on its level (#531). It is
+// still checked: the pointer reaches pixels of its own, it overlaps no other bar's hit area, it is 1 px wide and 24 px
+// tall at least, it has no free side it could grow on (each meets another bar's or the plot's edge), and it is a named
+// button the keys can reach (tabindex 0 or -1, with one tab stop in its chart).
 // A target whose element box is under 24 px either way is measured by hit-testing, not read from boxes: every pixel
 // around it is asked which element the pointer would reach there (elementFromPoint), so a ::before that widens it, a
 // neighbour that covers part of it, a transform, a clip and a rounded corner all count as the browser draws them. A
@@ -88,6 +93,28 @@ function measure({ roots, MIN, still = false }) {
   const owner = (node) => { for (let n = node; n; n = n.parentElement) if (index.has(n)) return index.get(n); return -1; };
   const related = (a, c) => a.contains(c) || c.contains(a);
 
+  /* a SpanChart bar whose hit area was split with a neighbour's on its level (#531): its box shares an edge with
+     another bar's at the same height. The problems that still count against it, or null when it is not one */
+  const placedByData = (el) => {
+    if (!el.matches('button.sg-spanchart__hit')) return null;
+    const plot = el.closest('.sg-spanchart__plot');
+    if (!plot) return null;
+    const r = el.getBoundingClientRect(), pr = plot.getBoundingClientRect(), near = (a, c) => Math.abs(a - c) <= 0.5;
+    const others = [...plot.querySelectorAll('button.sg-spanchart__hit')].filter((o) => o !== el && o.style.visibility !== 'hidden').map((o) => ({ o, q: o.getBoundingClientRect() }));
+    const level = others.filter(({ q }) => near(q.top, r.top) && near(q.bottom, r.bottom));
+    const shares = (x, side) => level.some(({ q }) => near(side === 'left' ? q.right : q.left, x));
+    if (!shares(r.left, 'left') && !shares(r.right, 'right')) return null;
+    const why = [];
+    for (const { o, q } of others) if (r.left < q.right - 0.05 && q.left < r.right - 0.05 && r.top < q.bottom - 0.05 && q.top < r.bottom - 0.05) why.push(`overlaps ${name(o)}`);
+    if (r.width < 0.99) why.push(`${r.width.toFixed(2)} px wide`);
+    if (r.height < MIN - 0.1) why.push(`${r.height.toFixed(1)} px tall`);
+    /* narrowed only as far as it had to be: no side free to grow (each meets another bar's or the plot's edge) */
+    if (r.width < MIN - 0.1 && !((shares(r.left, 'left') || near(r.left, pr.left)) && (shares(r.right, 'right') || near(r.right, pr.right)))) why.push('could grow to 24 px on a free side');
+    if (!(el.getAttribute('aria-label') ?? '').trim()) why.push('has no name');
+    if (el.tabIndex !== 0 && el.tabIndex !== -1) why.push('is not in the keys\' reach (tabindex 0 or -1)');
+    if (!plot.querySelector('button.sg-spanchart__hit[tabindex="0"]:not(:disabled)')) why.push('its chart has no tab stop');
+    return why;
+  };
   /* the small ones: an element box under 24 px either way (one widened by a ::before is measured, not trusted) */
   const small = targets.filter((t) => { const r = t.el.getBoundingClientRect(); return !t.exempt && (r.width < MIN || r.height < MIN); });
   const bad = [], fails = [];
@@ -125,8 +152,11 @@ function measure({ roots, MIN, still = false }) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) grid[y * W + x] = owner(document.elementFromPoint(x0 + x + 0.5, y0 + y + 0.5));
     let l = Infinity, t = Infinity, rr = -Infinity, bb = -Infinity;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y * W + x] === me) { l = Math.min(l, x); t = Math.min(t, y); rr = Math.max(rr, x + 1); bb = Math.max(bb, y + 1); }
-    if (l === Infinity) { unreached++; continue; }
+    const data = placedByData(s.el);
+    if (l === Infinity) { if (data) bad.push(`${name(s.el)}: placed by data, but the pointer reaches none of it`); else unreached++; continue; }
     s.reached = true;
+    /* placed by data: reached, and checked for overlap, width and keys instead of 24 px or the spacing */
+    if (data) { for (const w of data) bad.push(`${name(s.el)} (placed by data): ${w}`); continue; }
     /* a 24 × 24 square of its own pixels: a summed-area table over the window */
     const S = new Int32Array((W + 1) * (H + 1));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) S[(y + 1) * (W + 1) + x + 1] = (grid[y * W + x] === me ? 1 : 0) + S[y * (W + 1) + x + 1] + S[(y + 1) * (W + 1) + x] - S[y * (W + 1) + x];
@@ -199,6 +229,22 @@ if (WIDTHS.some(([w]) => w === 1280)) {
   ok('fixture: a link in a marked-up sentence is exempt', r.small === 0 && r.targets === 1, JSON.stringify(r));
   r = await fixture('<p>Choose one:<br><a href="#x">a</a> <a href="#y">b</a></p>');
   ok('fixture: links on a line of their own are not exempt', r.small === 2, JSON.stringify(r));
+  /* SpanChart's split hit areas (#531): exempt only when they share an edge and have no free side, and still checked */
+  const bars = (specs, w = 400) => `<div class="sg-spanchart__plot" style="position:relative;width:${w}px;height:24px">${specs.map(([x, bw, tab = -1, lab = 'bar', h = 24]) => `<button class="sg-spanchart__hit" tabindex="${tab}" ${lab !== null ? `aria-label="${lab}"` : ''} style="position:absolute;left:${x}px;top:0;width:${bw}px;height:${h}px;padding:0;border:0;background:#ddd"></button>`).join('')}</div>`;
+  r = await fixture(bars([[0, 10, 0], [10, 6], [16, 24]]));
+  ok('fixture: SpanChart hit areas split at a shared edge, no side free (10 px, 6 px), pass, placed by data', r.bad.length === 0 && r.small === 2, JSON.stringify(r));
+  r = await fixture(bars([[0, 10, 0], [10, 10], [4, 4]]));
+  ok('fixture: SpanChart hit areas that overlap fail', r.bad.length > 0, JSON.stringify(r));
+  r = await fixture(bars([[40, 10, 0], [50, 10]]));
+  ok('fixture: SpanChart hit areas that share an edge but could grow on a free side fail', r.bad.length > 0, JSON.stringify(r));
+  r = await fixture(bars([[0, 10, 0], [14, 10]]));
+  ok('fixture: SpanChart hit areas under 24 px that do not meet are held to the spacing rule, and fail', r.bad.length > 0, JSON.stringify(r));
+  r = await fixture(bars([[0, 10, 0, ' '], [10, 24]]));
+  ok('fixture: a SpanChart hit area with a blank name fails', r.bad.length > 0, JSON.stringify(r));
+  r = await fixture(bars([[0, 10], [10, 24]]));
+  ok('fixture: SpanChart hit areas with no tab stop in their chart fail', r.bad.length > 0, JSON.stringify(r));
+  r = await fixture(bars([[0, 10, 0, 'bar', 10], [10, 24, -1, 'bar', 10]]));
+  ok('fixture: SpanChart hit areas under 24 px tall fail', r.bad.length > 0, JSON.stringify(r));
   await p.close();
 }
 

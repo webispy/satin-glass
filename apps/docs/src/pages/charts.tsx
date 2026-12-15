@@ -263,8 +263,8 @@ function Spans() {
   const picked = items.find((i) => i.id === chosen);
   return (
     <Section id="span-chart" refs={['SpanChart']} title={t({ en: 'Span chart (SpanChart)', ko: '구간 차트 (SpanChart)' })} intro={<L
-      en="Spans of time on lanes, such as an agent's model calls and tool runs beside those of the sub-agents it started, so what ran at the same time can be seen. A running span ends at the “Now” line with “Running” above it; one narrower than 8 px is drawn as a short capsule at that point. With the selectable option, the bars are buttons: the arrow keys move within and between lanes, and Enter or Space chooses the bar."
-      ko="에이전트와 하위 에이전트의 모델 호출·도구 실행을 나란히 놓듯, 시간 구간을 레인별로 그려 동시에 실행된 작업을 한눈에 봅니다. 실행 중인 구간은 ‘현재’ 선에서 끝나고 위에 ‘실행 중’이 붙으며, 폭이 8px보다 좁은 구간은 그 시점에 짧은 캡슐로 그립니다. selectable 옵션을 주면 막대가 버튼이 되어 방향키로 레인 안과 레인 사이를 옮겨 다니고 Enter나 Space로 고릅니다." />}>
+      en="Spans of time on lanes, such as an agent's model calls and tool runs beside those of the sub-agents it started, so what ran at the same time can be seen. A running span ends at the “Now” line with “Running” above it; a span narrower than 8 px is drawn as a short capsule at its time, narrower still where a neighbour is close. Spans stack within a lane only when they ran at the same time; spans that ran one after another stay on one line, however close. With the selectable option, the bars are buttons: the arrow keys move within and between lanes, and Enter or Space chooses the bar."
+      ko="에이전트와 하위 에이전트의 모델 호출·도구 실행을 나란히 놓듯, 시간 구간을 레인별로 그려 동시에 실행된 작업을 한눈에 봅니다. 실행 중인 구간은 ‘현재’ 선에서 끝나고 위에 ‘실행 중’이 붙으며, 폭이 8px보다 좁은 구간은 해당 시점에 짧은 캡슐로 그리되, 이웃 구간이 가까우면 폭을 더 줄입니다. 한 레인 안에서는 동시에 실행된 구간만 위아래로 쌓고, 차례로 실행된 구간은 아무리 가까워도 한 줄에 둡니다. selectable 옵션을 주면 막대가 버튼이 되어 방향키로 레인 안과 레인 사이를 옮겨 다니고 Enter나 Space로 고릅니다." />}>
       <Demo col data-demo="span-chart">
         <Stack direction="row" gap={2} wrap align="center">
           <Button size="sm" variant="neutral" startIcon={<RotateCcw />} onClick={() => { setAt(0); setPlaying(true); }} disabled={playing}>{t({ en: 'Replay the run', ko: '실행 다시 보기' })}</Button>
