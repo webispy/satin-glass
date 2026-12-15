@@ -6968,9 +6968,9 @@
     "spec/reduce-motion.spec.mjs",
     "spec/sidebar.spec.mjs",
     "spec/site.spec.mjs",
+    "spec/statusbar.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/visual.spec.mjs",
-    "statusbar.mjs",
     "workspace.mjs"
    ]
   },
@@ -7740,7 +7740,7 @@
     "workspace"
    ],
    "suites": [
-    "statusbar.mjs",
+    "spec/statusbar.spec.mjs",
     "workspace.mjs"
    ]
   },
@@ -7769,7 +7769,7 @@
     "workspace"
    ],
    "suites": [
-    "statusbar.mjs",
+    "spec/statusbar.spec.mjs",
     "workspace.mjs"
    ]
   },
@@ -7845,7 +7845,7 @@
     "workspace"
    ],
    "suites": [
-    "statusbar.mjs",
+    "spec/statusbar.spec.mjs",
     "workspace.mjs"
    ]
   },

@@ -328,7 +328,7 @@ export function manifest() {
     for (const n of hit) out[n].suites.push(f);
   }
   /* every suite must be one the runner runs: one it does not runs nowhere, in CI or in \`pnpm e2e:affected\`
-     (statusbar.mjs went unrun so). The runner says so itself, asked for them all in its list mode, which starts
+     (spec/statusbar.spec.mjs went unrun so). The runner says so itself, asked for them all in its list mode, which starts
      nothing; reading its source for the names passed a registration commented out, or a name in its table of times */
   const asked = spawnSync(process.execPath, [fileURLToPath(new URL(`${E2E}run.mjs`, ROOT))], { cwd: fileURLToPath(ROOT), encoding: 'utf8',
     env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: covered.join(','), E2E_BROAD: '', E2E_PAGES: '' } });

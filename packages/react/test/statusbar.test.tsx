@@ -1,7 +1,7 @@
 /* StatusBar (#27): the call with nothing set, its name in each language and by the app's own label, bare text made an
    item, the two groups and the spacer between them, dividers, StatusItem's decorative mark, StatusButton's native
    button (type, name, disabled, ref) and server rendering. Widths (the shared room, the ellipsis, the sideways scroll)
-   are measured in the browser in tests/e2e/statusbar.mjs. */
+   are measured in the browser in tests/e2e/spec/statusbar.spec.mjs. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { createRef } from 'react';
