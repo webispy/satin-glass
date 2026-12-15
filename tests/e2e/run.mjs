@@ -104,7 +104,7 @@ for (const b of ENGINES) checks.push([`many items (overflowing segmented / tab b
 for (const b of ENGINES) motion.push([`strip browsing (wheel, pan, fling) · ${b}`, 'overflow.mjs', { BROWSER: b, OVF_PART: 'browse' }]);
 perEngine(checks, 'edge cases', 'spec/edge.spec.mjs');
 perEngine(checks, 'right to left by the nearest dir', 'rtl.mjs');
-perEngine(checks, 'sidebar: sections, attached, header and footer', 'sidebar.mjs');
+perEngine(checks, 'sidebar: sections, attached, header and footer', 'spec/sidebar.spec.mjs');
 perEngine(checks, 'status bar: groups, dividers, narrow widths, keys, menu', 'statusbar.mjs');
 perEngine(checks, 'split view: looks, placements, handle, breakpoint, nesting', 'splitview.mjs');
 perEngine(checks, 'shadow root: keys, overlays and focus return, forms, themes', 'shadow-root.mjs');

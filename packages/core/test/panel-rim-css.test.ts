@@ -7,7 +7,7 @@
    end padding by the measured gutter (--_bar), never closer than a focus ring's reach to the content. CSS cannot take
    the square root of a length, so the values are constants per panel: this keeps them true to the radius tokens.
    The browser checks the rest by geometry (tests/e2e/spec/v05.spec.mjs, rtl.mjs): the scrollers' corners against the
-   panels' curves, the text not rewrapping, the focus rings; sidebar.mjs and spec/v06.spec.mjs for the Sidebar and
+   panels' curves, the text not rewrapping, the focus rings; spec/sidebar.spec.mjs and spec/v06.spec.mjs for the Sidebar and
    the column chooser, below). */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';

@@ -6960,13 +6960,13 @@
     "ring-contrast.mjs",
     "rtl.mjs",
     "settings.mjs",
-    "sidebar.mjs",
     "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
     "spec/diffview.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/sidebar.spec.mjs",
     "spec/site.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/visual.spec.mjs",
@@ -7020,7 +7020,7 @@
    ],
    "suites": [
     "ring-contrast.mjs",
-    "sidebar.mjs",
+    "spec/sidebar.spec.mjs",
     "spec/site.spec.mjs",
     "workspace.mjs"
    ]
@@ -7050,7 +7050,7 @@
     "*"
    ],
    "suites": [
-    "sidebar.mjs"
+    "spec/sidebar.spec.mjs"
    ]
   },
   "Skeleton": {
