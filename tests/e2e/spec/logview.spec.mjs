@@ -27,7 +27,8 @@
 // (a hand's pace); the wheel's gesture (400 ms) let run out before a drop that must come after it; two frames to draw the rows of a new place before a drop timed to land inside the wheel's gesture
 // (the 400 ms is what is checked); and three frames after Jump to end, which must be at the end "at once". The page
 // errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, OWN, skip, pw } from '../fixtures.mjs';
+import { test, check, OWN, skip, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 /* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1'. Every test reduces motion and names its
    language, as the suite did, and draws the demo's own lines (not Q's log=even); one that names its theme (`drop`)
@@ -35,6 +36,8 @@ import { test, check, OWN, skip, pw } from '../fixtures.mjs';
 const Q = process.env.Q || '';
 const withQ = (own, drop = []) => { const q = new URLSearchParams(Q); for (const k of [...drop, ...OWN, 'log']) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };
 const THEME = ['mode', 'hc'];
+/* the LogView's own words, in Korean: the tests that find by them pin lang=ko */
+const LV = words('ko-KR').logView;
 /* until the page has answered (pw.quiet), 3 s at most: only where nothing streams */
 const settle = (p) => pw.quiet(p, { max: 3000 });
 /* a step the rest of a test stands on: when it did not happen, the test ends here */
@@ -81,13 +84,15 @@ const wheelOver = async (p, sc, dy, steps = 1) => {
 const moveTo = (sc, share, plus = 0) => sc.evaluate((el, [share, plus]) => { el.dispatchEvent(new WheelEvent('wheel', { deltaY: -1 })); el.scrollTop = Math.round((el.scrollHeight - el.clientHeight) * share) + plus; return performance.now(); }, [share, plus]);
 /* the wrap toggle pressed: until it says so and no line runs past the width (or, unwrapped, until one does again) */
 const toggleWrap = async (p, sc, on) => {
-  await press(p, '줄바꿈');
-  const pressed = () => p.locator('[data-demo="log"]').getByRole('button', { name: '줄바꿈', exact: true }).getAttribute('aria-pressed');
+  await press(p, LV.wrap);
+  const pressed = () => p.locator('[data-demo="log"]').getByRole('button', { name: LV.wrap, exact: true }).getAttribute('aria-pressed');
   need((await until(pressed, (v) => v === String(on))) === String(on), `the wrap toggle did not turn ${on ? 'on' : 'off'}`);
   await until(() => state(sc), (v) => (on ? v.sw <= v.cw + 1 : v.sw > v.cw + 1));
   await settle(p);
 };
 const press = async (p, name) => { await p.locator('[data-demo="log"]').getByRole('button', { name, exact: true }).click(); };
+/* the demo's own buttons, by their hooks (start, stop, follow, drop-half, fill): their words are the demo's */
+const tap = async (p, id) => { await hook(p.locator('[data-demo="log"]'), 'button', id).click(); };
 /* the count of new lines Jump to end says (0 without the button), and the last line drawn as a number */
 const fresh = (s) => Number((s.jump ?? '').match(/([\d,]+)\D*$/)?.[1].replace(/,/g, '') ?? 0);
 const lastOf = (s) => Number(s.last ?? 0);
@@ -95,7 +100,7 @@ const AT_END = (s) => s.dist <= 1 && s.jump === null;
 /* 100,000 lines pressed in: until the log holds them, at its end */
 const fill = async (p, sc) => {
   const before = lastOf(await state(sc));
-  await press(p, '10만 줄');
+  await tap(p, 'fill');
   const s = await until(() => state(sc), (v) => lastOf(v) >= before + 100000 && v.dist <= 1);
   need(lastOf(s) >= before + 100000 && s.dist <= 1, `100,000 lines were not taken, at the end: ${JSON.stringify(s)}`);
   await settle(p);
@@ -107,7 +112,7 @@ test('opening, following, pausing, jumping', async ({ newPage }) => {
   check('named by its title', await sc.getAttribute('role') === 'region' && (await p.locator('#' + await sc.getAttribute('aria-labelledby')).textContent()) === '빌드 로그');
   let s = await state(sc);
   check('opens at the last line, few lines drawn', s.dist <= 1 && s.last === '2000' && s.rows < 120, JSON.stringify(s));
-  await press(p, '시작');
+  await tap(p, 'start');
   /* until some lines have arrived (50 a frame) */
   s = await until(() => state(sc), (v) => lastOf(v) > 2500);
   check('streaming, following: the view stays at the end', s.dist <= 1 && Number(s.last) > 2000 && s.rows < 120 && s.jump === null, JSON.stringify(s));
@@ -138,7 +143,7 @@ test('opening, following, pausing, jumping', async ({ newPage }) => {
   /* and stays there as more lines arrive (a jump to the end that did not follow again would be left behind) */
   const atEnd = lastOf(s), s2 = await until(() => state(sc), (v) => lastOf(v) >= atEnd + 500);
   check('End follows again', s.dist <= 1 && s.jump === null && lastOf(s2) >= atEnd + 500 && AT_END(s2), JSON.stringify({ s, s2 }));
-  await press(p, '중지');
+  await tap(p, 'stop');
 });
 
 /* ---- 100,000 lines: Home, the anchor through dropped lines, search ---- */
@@ -159,9 +164,9 @@ test('100,000 lines: Home, the anchor through dropped lines, search, wrapping', 
   await settle(p);
   const a = await state(sc);
   /* streaming at the cap: until 1,000 lines have arrived, as many dropped from the start */
-  await press(p, '시작');
+  await tap(p, 'start');
   need(fresh(await until(() => state(sc), (v) => fresh(v) >= 1000)) >= 1000, 'no lines arrived under the paused view');
-  await press(p, '중지');
+  await tap(p, 'stop');
   await settle(p);
   const c = await state(sc);
   check('paused while the oldest lines are dropped: the line in view stays put', a.line === c.line && Math.abs(a.off - c.off) <= 1, `${JSON.stringify(a)} → ${JSON.stringify(c)}`);
@@ -184,7 +189,7 @@ test('100,000 lines: Home, the anchor through dropped lines, search, wrapping', 
   /* search */
   await sc.focus();
   await p.keyboard.press('ControlOrMeta+f');
-  const field = demo.getByRole('searchbox', { name: '로그 검색' });
+  const field = demo.getByRole('searchbox', { name: LV.search });
   check('Ctrl/Cmd+F in the log opens its search', await field.evaluate((f) => f === document.activeElement));
   await p.keyboard.type('budget');
   const status = () => demo.locator('.sg-logview > [role="status"]').first().textContent();
@@ -221,7 +226,7 @@ test('100,000 lines: Home, the anchor through dropped lines, search, wrapping', 
   const again = await until(seen, (v) => v?.inY);
   await settle(p);
   check('a sole match, the view moved away: Enter shows it again', again?.inY && (await demo.locator('.sg-logview__count').textContent()) === '1 / 1', JSON.stringify(again));
-  await demo.getByRole('button', { name: '다음 결과' }).focus();
+  await demo.getByRole('button', { name: LV.next }).focus();
   await p.keyboard.press('Escape');
   check('Escape (from the Next button) closes it and gives the focus back to the Search button', (await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === '로그 검색' && await demo.locator('mark').count() === 0);
   /* wrapping keeps the line in view */
@@ -248,11 +253,11 @@ test('dropping lines in bulk while paused near the end', async ({ newPage }) => 
   await p.waitForTimeout(450);
   const a = await state(sc);
   /* until the drop has moved the position up, then at rest */
-  await press(p, '앞쪽 절반 지우기');
+  await tap(p, 'drop-half');
   await until(() => state(sc), (v) => v.top < a.top);
   await settle(p);
   const c = await state(sc);
-  const follow = await p.locator('[data-demo="log"]').getByRole('button', { name: '따라가기', exact: true }).getAttribute('aria-pressed');
+  const follow = await hook(p.locator('[data-demo="log"]'), 'button', 'follow').getAttribute('aria-pressed');
   check('the oldest half dropped under a paused view (its position clamped): the line in view stays put, still paused', a.line === c.line && Math.abs(a.off - c.off) <= 1 && c.top < a.top && follow === 'false' && c.jump !== null, `${JSON.stringify(a)} → ${JSON.stringify(c)} follow=${follow}`);
   /* again within the wheel's gesture (dropped at once after a wheel up): still a clamp, not the reader's move */
   const moved = await moveTo(sc, 0.8, 13);
@@ -266,7 +271,7 @@ test('dropping lines in bulk while paused near the end', async ({ newPage }) => 
      frame after) */
   const dropped = await p.evaluate(() => new Promise((r) => {
     const el = document.querySelector('[data-demo="log"] .sg-logview__scroll'), top = el.scrollTop;
-    [...document.querySelectorAll('[data-demo="log"] button')].find((b) => b.textContent.trim() === '앞쪽 절반 지우기').click();
+    document.querySelector('[data-demo="log"] button[data-case="drop-half"]').click();
     const look = (t0) => (el.scrollTop < top ? r(performance.now()) : performance.now() - t0 > 2000 ? r(Infinity) : requestAnimationFrame(() => look(t0)));
     if (el.scrollTop < top) r(performance.now()); else look(performance.now());
   }));
@@ -281,8 +286,8 @@ test('dropping lines in bulk while paused near the end', async ({ newPage }) => 
    the end, asks to follow, and the page turns it back on ---- */
 test('the follow option from the page', async ({ newPage }) => {
   const { p, demo, sc } = await open(newPage);
-  const toggle = demo.getByRole('button', { name: '따라가기', exact: true });
-  await press(p, '시작');
+  const toggle = hook(demo, 'button', 'follow');
+  await tap(p, 'start');
   need(lastOf(await until(() => state(sc), (v) => lastOf(v) > 2500)) > 2500, 'no lines arrived');
   /* turned off: until paused (Jump to end shown), then until more lines have arrived under the view */
   await toggle.click();
@@ -297,7 +302,7 @@ test('the follow option from the page', async ({ newPage }) => {
   check('Jump to end: at the end at once, and the page follows again', d.dist <= 1 && d.jump === null && (await toggle.getAttribute('aria-pressed')) === 'true', JSON.stringify(d));
   const was = lastOf(d), e = await until(() => state(sc), (v) => lastOf(v) >= was + 500);
   check('and it follows', e.dist <= 1 && lastOf(e) >= was + 500, JSON.stringify(e));
-  await press(p, '중지');
+  await tap(p, 'stop');
 });
 
 /* ---- forced colours (where the engine emulates them): the active match in Highlight with an outline, the others in
