@@ -424,7 +424,7 @@ function TreeSection() {
         <div style={{ width: '100%', maxWidth: 520 }}>
           <TreeView label={t({ en: 'Files to attach', ko: '첨부할 파일' })} items={attach} selectable="multiple" selected={chosen} onSelectedChange={setChosen} defaultExpanded={['a/reports', 'a/shots']} />
         </div>
-        <Text variant="footnote" tone="secondary">{t({ en: `${nf.format(chosen.length)} chosen`, ko: `${nf.format(chosen.length)}개 선택됨` })}</Text>
+        <Text variant="footnote" tone="secondary" data-case="count">{t({ en: `${nf.format(chosen.length)} chosen`, ko: `${nf.format(chosen.length)}개 선택됨` })}</Text>
       </Demo>
       <Usage example={TypeTree} code={typeTreeSrc} />
     </Section>

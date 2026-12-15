@@ -112,7 +112,7 @@ test('markup, rows and levels, the keyboard', async ({ newPage }) => {
   check('and Enter again opens it', await notes.getAttribute('aria-expanded') === 'true' && (await shown()) === '회고.md');
 
   /* the set: Space chooses; a folder and a disabled row are not chosen */
-  const count = () => attach.getByText(/개 선택됨$/).textContent();
+  const count = () => attach.locator('[data-case="count"]').textContent();
   await item(attach, '4분기 지역별 예측과 가정 정리.xlsx').evaluate((el) => el.focus());
   await p.keyboard.press('Space');
   check('the set: Space chooses a row', await item(attach, '4분기 지역별 예측과 가정 정리.xlsx').getAttribute('aria-selected') === 'true' && (await count()) === '2개 선택됨', await count());
@@ -126,7 +126,7 @@ test('markup, rows and levels, the keyboard', async ({ newPage }) => {
 /* ---- the set: the first Shift + press ranges from the row the keyboard had focused ---- */
 test('the set: the first Shift + press ranges from the row the keyboard had focused', async ({ newPage }) => {
   const { p, attach } = await open(newPage);
-  const count = () => attach.getByText(/개 선택됨$/).textContent();
+  const count = () => attach.locator('[data-case="count"]').textContent();
   await item(attach, '4분기 지역별 예측과 가정 정리.xlsx').evaluate((el) => el.focus());
   await p.keyboard.press('ArrowUp');
   await item(attach, 'onboarding-01.png').locator(':scope > .sg-tree__row > .sg-tree__label').click({ modifiers: ['Shift'] });
