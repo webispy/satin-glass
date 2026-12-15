@@ -109,7 +109,7 @@ perEngine(checks, 'status bar: groups, dividers, narrow widths, keys, menu', 'st
 perEngine(checks, 'split view: looks, placements, handle, breakpoint, nesting', 'splitview.mjs');
 perEngine(checks, 'shadow root: keys, overlays and focus return, forms, themes', 'shadow-root.mjs');
 perEngine(checks, 'span chart: running bars, captions, focus rings, keys', 'spec/spanchart.spec.mjs');
-perEngine(checks, 'the docs site: three documents, header, page frame', 'site.mjs');
+perEngine(checks, 'the docs site: three documents, header, page frame', 'spec/site.spec.mjs');
 perEngine(checks, 'axe', 'axe.mjs');
 sharded(checks, 'render matrix', 'matrix.mjs', (b) => (b === 'chromium' ? 3 : 2));
 /* English, the default language, whose labels run longer: in the full run (every engine, no suites picked, not

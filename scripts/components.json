@@ -3727,10 +3727,10 @@
     "matrix.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
-    "site.mjs",
     "spec/interact.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/site.spec.mjs",
     "spec/stream.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
@@ -3886,11 +3886,11 @@
     "axe.mjs",
     "blur-budget.mjs",
     "matrix.mjs",
-    "site.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/site.spec.mjs",
     "spec/sources.spec.mjs",
     "target-size.mjs"
    ]
@@ -4256,8 +4256,8 @@
     "type"
    ],
    "suites": [
-    "site.mjs",
-    "spec/link.spec.mjs"
+    "spec/link.spec.mjs",
+    "spec/site.spec.mjs"
    ]
   },
   "List": {
@@ -5833,7 +5833,6 @@
     "matrix.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
-    "site.mjs",
     "spec/composer.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/edge.spec.mjs",
@@ -5841,6 +5840,7 @@
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/site.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
@@ -5920,7 +5920,6 @@
     "ring-contrast.mjs",
     "settings.mjs",
     "shadow-root.mjs",
-    "site.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/composer.spec.mjs",
@@ -5931,6 +5930,7 @@
     "spec/range.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/site.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
@@ -6472,11 +6472,11 @@
     "matrix.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
-    "site.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/site.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v06.spec.mjs"
    ]
@@ -6559,7 +6559,6 @@
     "matrix.mjs",
     "overflow.mjs",
     "parts.mjs",
-    "site.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
@@ -6567,6 +6566,7 @@
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/requests.spec.mjs",
+    "spec/site.spec.mjs",
     "spec/v06.spec.mjs",
     "spec/visual.spec.mjs",
     "touch.mjs"
@@ -6961,13 +6961,13 @@
     "rtl.mjs",
     "settings.mjs",
     "sidebar.mjs",
-    "site.mjs",
     "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
     "spec/diffview.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/site.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/visual.spec.mjs",
     "statusbar.mjs",
@@ -7021,7 +7021,7 @@
    "suites": [
     "ring-contrast.mjs",
     "sidebar.mjs",
-    "site.mjs",
+    "spec/site.spec.mjs",
     "workspace.mjs"
    ]
   },
@@ -8777,7 +8777,6 @@
     "blur-budget.mjs",
     "settings.mjs",
     "shadow-root.mjs",
-    "site.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/edge.spec.mjs",
@@ -8785,6 +8784,7 @@
     "spec/keyvalue.spec.mjs",
     "spec/prose.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/site.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
