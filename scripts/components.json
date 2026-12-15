@@ -2915,8 +2915,8 @@
     "spec/target-size.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
-    "touch.mjs",
-    "wheel-motion.mjs"
+    "spec/wheel-motion.spec.mjs",
+    "touch.mjs"
    ]
   },
   "DateRangePicker": {
@@ -3144,8 +3144,8 @@
     "spec/target-size.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
-    "touch.mjs",
-    "wheel-motion.mjs"
+    "spec/wheel-motion.spec.mjs",
+    "touch.mjs"
    ]
   },
   "Dialog": {
@@ -9137,7 +9137,7 @@
    ],
    "suites": [
     "spec/pickers.spec.mjs",
-    "wheel-motion.mjs"
+    "spec/wheel-motion.spec.mjs"
    ]
   },
   "Timeline": {
@@ -9760,7 +9760,7 @@
    "suites": [
     "spec/forced-colours.spec.mjs",
     "spec/pickers.spec.mjs",
-    "wheel-motion.mjs"
+    "spec/wheel-motion.spec.mjs"
    ]
   },
   "Wheel": {
@@ -9831,8 +9831,8 @@
     "spec/forced-colours.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/target-size.spec.mjs",
-    "touch.mjs",
-    "wheel-motion.mjs"
+    "spec/wheel-motion.spec.mjs",
+    "touch.mjs"
    ]
   },
   "WheelGroup": {
@@ -9871,7 +9871,7 @@
    ],
    "suites": [
     "spec/forced-colours.spec.mjs",
-    "wheel-motion.mjs"
+    "spec/wheel-motion.spec.mjs"
    ]
   },
   "createTheme": {

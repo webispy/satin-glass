@@ -38,11 +38,11 @@ const jobs = { webkit: '1', firefox: '1' };
    wheel turn starts and draws frames far apart after it (Chromium and Firefox on the same runner draw every 16.7 ms).
    The wheel lens's squeeze is a spring that advances at most 1/30 s a frame (wheel.tsx), while its hold ends on the
    first frame at or after an elapsed-time deadline. With gaps longer than 1/30 s, the lens is less squeezed when it
-   lets go, comes to rest later, and shows fewer frames than the fixed-time checks in wheel-motion.mjs expect (in the
+   lets go, comes to rest later, and shows fewer frames than the fixed-time checks in spec/wheel-motion.spec.mjs expect (in the
    CI image on 2026-12-14: 13 checks failed with four CPUs, 19 with one). At 1/30 s a frame or faster, the cap does
    not apply and the motion is unaffected. The suite runs in WebKit on macOS in the nightly run (nightly.yml) instead
    (#299) */
-const skip = { webkit: 'wheel-motion.mjs' };
+const skip = { webkit: 'spec/wheel-motion.spec.mjs' };
 
 let include;
 if (pr) {

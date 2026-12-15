@@ -210,7 +210,7 @@ variants(motion, 'display & media', 'spec/display.spec.mjs', ['?motion=playful',
 perEngine(motion, 'selection components', 'spec/selection.spec.mjs');
 variants(motion, 'selection components', 'spec/selection.spec.mjs', ['?motion=playful', '?mode=dark&hc=1&rt=1', '?rm=1']);
 perEngine(motion, 'wheels, time & weekdays, navigation stack', 'spec/pickers.spec.mjs');
-perEngine(motion, 'wheel lens motion (squeeze, knocks, pop)', 'wheel-motion.mjs');
+perEngine(motion, 'wheel lens motion (squeeze, knocks, pop)', 'spec/wheel-motion.spec.mjs');
 perEngine(motion, 'date ranges', 'spec/range.spec.mjs');
 variants(motion, 'date ranges', 'spec/range.spec.mjs', ['?motion=playful', '?mode=dark&hc=1&rt=1', '?rm=1']);
 perEngine(motion, '0.5 components', 'spec/v05.spec.mjs');
@@ -248,7 +248,7 @@ const only = (l) => l.filter(([label, file, env]) => {
    longest first, to the share with the least so far, by the time each took on a CI runner (Chromium; other
    engines a third longer); every runner computes the same split */
 const EST = { 'spec/css-split.spec.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'spec/axe.spec.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'spec/matrix.spec.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
-  'spec/corners.spec.mjs': 51, 'spec/target-size.spec.mjs': 75, 'spec/forced-colours.spec.mjs': 60, 'spec/reduce-motion.spec.mjs': 49, 'spec/pickers.spec.mjs': 37, 'wheel-motion.mjs': 33, 'spec/display.spec.mjs': 32, 'spec/selection.spec.mjs': 28,
+  'spec/corners.spec.mjs': 51, 'spec/target-size.spec.mjs': 75, 'spec/forced-colours.spec.mjs': 60, 'spec/reduce-motion.spec.mjs': 49, 'spec/pickers.spec.mjs': 37, 'spec/wheel-motion.spec.mjs': 33, 'spec/display.spec.mjs': 32, 'spec/selection.spec.mjs': 28,
   'blur-budget.mjs': 23, 'touch.mjs': 23, 'spec/release-velocity.spec.mjs': 30, 'spec/range.spec.mjs': 15, 'spec/v05.spec.mjs': 45, 'spec/toast-clear.spec.mjs': 12, 'spec/sweep.spec.mjs': 48, 'spec/settings.spec.mjs': 4, 'spec/a2ui.spec.mjs': 20, 'spec/a2ui-satin.spec.mjs': 20, 'spec/a2ui-agent.spec.mjs': 25, 'spec/v06.spec.mjs': 20, 'spec/link.spec.mjs': 8, 'spec/textarea.spec.mjs': 12, 'spec/number.spec.mjs': 10, 'spec/keyvalue.spec.mjs': 8, 'spec/splitview.spec.mjs': 20, 'spec/statusbar.spec.mjs': 14, 'spec/shadow-root.spec.mjs': 24, 'spec/spanchart.spec.mjs': 12, 'spec/parts.spec.mjs': 8, 'spec/code.spec.mjs': 8, 'spec/logview.spec.mjs': 21, 'spec/prose.spec.mjs': 6, 'spec/message.spec.mjs': 6, 'spec/versions.spec.mjs': 8, 'spec/sources.spec.mjs': 12, 'spec/attachment.spec.mjs': 8, 'spec/stream.spec.mjs': 16, 'spec/toolcall.spec.mjs': 14, 'spec/tasklist.spec.mjs': 16, 'spec/requests.spec.mjs': 14, 'spec/composer.spec.mjs': 13, 'spec/composer-motion.spec.mjs': 5, 'spec/composer-dock.spec.mjs': 20, 'spec/messagelist.spec.mjs': 40, 'spec/conversation-example.spec.mjs': 20, 'spec/workspace.spec.mjs': 45, 'spec/diffview.spec.mjs': 12, 'spec/treeview.spec.mjs': 13, 'spec/visual.spec.mjs': 100 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
