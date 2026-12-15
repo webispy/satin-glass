@@ -40,7 +40,8 @@
 // between turns), part of the gesture. The scrollbar tests (Chromium) take their pages from a browser launched with
 // scrollbars drawn, one per worker, as the suite launched a second one. The page errors of every test are checked
 // together at the end of the run (line-reporter.mjs).
-import { test, check, withQ, engine, launch, watch, pw } from '../fixtures.mjs';
+import { test, check, withQ, engine, launch, watch, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 /* a test that reads painted colours (they are judged against light mode's) or the glow's shadow (a band under reduced
    transparency): Q's theme and transparency left out */
 const PAINT = ['mode', 'hc', 'rt'];
@@ -622,7 +623,7 @@ for (const mode of ['light', 'dark']) test(`the floating shadow, one shape with 
   const { p } = await open(newPage, 1280, `lang=ko&layout=float&mode=${mode}`, 'conversation-example', PAINT);
   const ex = '[data-demo="conversation-example"]';
   await p.locator(`${ex} .sg-composer-dock`).waitFor();
-  await p.locator(ex).getByRole('button', { name: '파일 첨부' }).click();
+  await p.locator(ex).getByRole('button', { name: words('ko-KR').composer.attach }).click();
   await p.locator(`${ex} .sg-composer__ledge[data-sg-fit]`).waitFor();
   await p.waitForFunction((s) => !document.querySelector(`${s} .sg-composer__ledge`).getAnimations().length, ex);
   const g = await p.evaluate((s) => {
@@ -729,8 +730,8 @@ for (const [hash, sel, q, width, dir, widest] of [['conversation-example', EXF, 
       else { await p.locator(`${sel} .sg-composer textarea:not([aria-hidden])`).fill('물은 얼마나 자주 줘야 하나요?'); await p.keyboard.press('Enter'); }
       await p.waitForFunction((s) => document.querySelector(`${s} .sg-composer__send`)?.dataset.kind === 'send', sel, { timeout: 20000 });
     }
-    if (widest) { await p.getByRole('separator', { name: '대화 폭' }).focus(); await p.keyboard.press('End'); await settle(p, 300); }
-    await p.locator(sel).getByRole('button', { name: '파일 첨부' }).click();
+    if (widest) { await p.locator(sel).getByRole('separator').and(p.locator('.cx__grip--w')).focus(); await p.keyboard.press('End'); await settle(p, 300); }
+    await p.locator(sel).getByRole('button', { name: words('ko-KR').composer.attach }).click();
     await p.locator(`${sel} .sg-composer__ledge[data-sg-fit]`).waitFor();
   }
   /* scrolled up from the end, a little: messages pass behind the glow */
@@ -906,7 +907,8 @@ test('390 px: the chips and Jump to latest in turn', async ({ newPage }) => {
    and the focus stay where they are, Jump to latest goes 12 px above the whole column, clear of the notice; a press on
    Jump to latest through which the notice clears, or comes, still lands on the button (one press, one jump); cleared,
    the suggestion yields again; at 390 px and right to left; the Banner on an opaque surface in every theme */
-const FAIL = { ko: '보내기 실패 재현', en: 'Simulate a failed send' }, RETRY = { ko: '다시 시도', en: 'Retry' };
+/* the demo's two buttons are found by their hooks, data-case="fail" and "retry"; FAIL is what the focus check reads */
+const FAIL = { ko: '보내기 실패 재현', en: 'Simulate a failed send' };
 const scrollUp = async (p) => {
   const listSel = `${DEMO} .sg-messagelist`;
   await p.locator(DEMO).scrollIntoViewIfNeeded();
@@ -932,10 +934,10 @@ const KEPT = (DEMO) => {
   };
 };
 const kept = (p) => p.evaluate(`(${KEPT})(${JSON.stringify(DEMO)})`);
-/* presses a button of the demo by its name as the hand would (the focus on it, then its click) and reads the dock as
+/* presses a button of the demo by its hook as the hand would (the focus on it, then its click) and reads the dock as
    the first frame after it was drawn (read at the start of the one after: the column's measure lands before paint) */
-const pressNow = (p, name) => p.evaluate(`new Promise((r) => {
-  const b = [...document.querySelectorAll(${JSON.stringify(DEMO + ' button')})].find((x) => x.textContent.trim() === ${JSON.stringify(name)});
+const pressNow = (p, id) => p.evaluate(`new Promise((r) => {
+  const b = document.querySelector(${JSON.stringify(`${DEMO} button[data-case="${id}"]`)});
   b.focus(); b.click();
   requestAnimationFrame(() => requestAnimationFrame(() => r((${KEPT})(${JSON.stringify(DEMO)}))));
 })`);
@@ -948,7 +950,7 @@ for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko'
   const up = await kept(p);
   check(`${name}: scrolled up, the suggestion yields to Jump to latest`, up.jumpShown && up.vis === 'hidden' && !up.kept, JSON.stringify(up));
   /* the send fails: the focus is on the button pressed (outside the dock) and stays there */
-  const at = await pressNow(p, FAIL[lang]);
+  const at = await pressNow(p, 'fail');
   const focusOn = await p.evaluate(() => document.activeElement?.textContent?.trim());
   check(`${name}: on the first frame drawn the notice is shown (an alert in it), Jump to latest already 12 px above the column, clear of it, Retry live`, at.kept && at.vis === 'visible' && at.alert && Math.abs(at.jumpGap - 12) <= 1 && at.clear && at.retryHit && at.retryPe !== 'none', JSON.stringify(at));
   check(`${name}: the notice is in the accessibility tree`, (await p.locator(DEMO).getByRole('alert').count()) === 1 && /\S/.test(await p.locator(DEMO).getByRole('alert').ariaSnapshot()));
@@ -962,7 +964,7 @@ for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko'
     /* a press on Jump to latest through which the notice clears: the button holds its place, the click lands */
     let hit = await atJump(p, DEMO);
     await p.mouse.move(hit.x, hit.y); await p.mouse.down();
-    await p.evaluate(([DEMO, t]) => [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click(), [DEMO, RETRY[lang]]);
+    await p.evaluate(([DEMO, t]) => document.querySelector(`${DEMO} button[data-case="${t}"]`).click(), [DEMO, 'retry']);
     await p.waitForTimeout(150);   // fixed: read while the press is still held
     const mid = await atJump(p, DEMO);
     await p.mouse.up(); await settle(p, 500);
@@ -972,7 +974,7 @@ for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko'
     await scrollUp(p);
     hit = await atJump(p, DEMO);
     await p.mouse.move(hit.x, hit.y); await p.mouse.down();
-    await p.evaluate(([DEMO, t]) => [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click(), [DEMO, FAIL[lang]]);
+    await p.evaluate(([DEMO, t]) => document.querySelector(`${DEMO} button[data-case="${t}"]`).click(), [DEMO, 'fail']);
     await p.waitForTimeout(150);   // fixed: read while the press is still held
     const mid2 = await atJump(p, DEMO);
     await p.mouse.up();
@@ -986,7 +988,7 @@ for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko'
   /* the keyboard on Jump to latest (from the list) while the notice is kept, and the notice cleared then: the button
      keeps its place and the focus, drawn; the focus moved on, the suggestion yields as before */
   if (width === 1280) {
-    if (!(await kept(p)).kept) { await scrollUp(p); await pressNow(p, FAIL[lang]); await settle(p, 300); }
+    if (!(await kept(p)).kept) { await scrollUp(p); await pressNow(p, 'fail'); await settle(p, 300); }
     if (!(await kept(p)).jumpShown) await scrollUp(p);
     const before = await kept(p);
     await p.evaluate((DEMO) => { document.querySelector(`${DEMO} .sg-messagelist`).focus(); document.querySelector(`${DEMO} .sg-messagelist__jump-button`).focus(); }, DEMO);
@@ -995,9 +997,9 @@ for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko'
     await p.evaluate(([DEMO, t]) => {
       const ta = document.querySelector(`${DEMO} .sg-composer textarea`);
       ta.focus = () => {};
-      [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click();
+      document.querySelector(`${DEMO} button[data-case="${t}"]`).click();
       delete ta.focus;
-    }, [DEMO, RETRY[lang]]);
+    }, [DEMO, 'retry']);
     await settleLate(p);   /* a late focus scroll or hide of the focused button is watched for */
     const kb = await p.evaluate((DEMO) => { const j = document.querySelector(`${DEMO} .sg-messagelist__jump-button`); return { focused: document.activeElement === j, vis: j && getComputedStyle(j).visibility, top: j && Math.round(j.getBoundingClientRect().top) }; }, DEMO);
     const now = await kept(p);
@@ -1008,8 +1010,8 @@ for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko'
     check(`${name}: the focus moved on: the suggestion yields to Jump to latest`, off.vis === 'hidden' && off.jumpShown && off.jumpGap < 0, JSON.stringify(off));
   }
   /* cleared by Retry (shown again first if an earlier step cleared it): the focus goes on to the composer's field */
-  if (!(await kept(p)).kept) { await pressNow(p, FAIL[lang]); await settle(p, 300); }
-  await p.locator(DEMO).getByRole('button', { name: RETRY[lang] }).click();
+  if (!(await kept(p)).kept) { await pressNow(p, 'fail'); await settle(p, 300); }
+  await hook(p.locator(DEMO), 'button', 'retry').click();
   await settle(p, 100);
   const cleared = await p.evaluate((DEMO) => document.activeElement === document.querySelector(`${DEMO} .sg-composer textarea`), DEMO);
   check(`${name}: Retry clears the notice, the focus going on to the composer's field`, !(await kept(p)).kept && cleared, JSON.stringify({ cleared }));
@@ -1021,7 +1023,7 @@ for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko'
 for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1', 'mode=dark&rt=1']) test(`kept notice, ${q}`, async ({ newPage }) => {
   const { p } = await open(newPage, 1280, `lang=en&${q}`, 'conversation', PAINT);
   await scrollUp(p);
-  await p.locator(DEMO).getByRole('button', { name: FAIL.en }).click();
+  await hook(p.locator(DEMO), 'button', 'fail').click();
   await settle(p, 300);
   const at = await kept(p);
   check(`kept notice, ${q}: the Banner over the messages is on an opaque surface`, at.vis === 'visible' && (/^rgb\(/.test(at.bannerBg) || /^rgba\(.*, 1\)$/.test(at.bannerBg)), at.bannerBg);
@@ -1032,9 +1034,9 @@ test('kept notice, motion on', async ({ newPage }) => {
   await p.evaluate(() => document.fonts.ready);
   await scrollUp(p);
   const first = await p.evaluate(([DEMO, t]) => new Promise((r) => {
-    [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click();
+    document.querySelector(`${DEMO} button[data-case="${t}"]`).click();
     requestAnimationFrame(() => { const a = document.querySelector(`${DEMO} .sg-composer-dock__above`), cs = getComputedStyle(a); r([cs.visibility, cs.transitionProperty, cs.transitionDelay, cs.transitionDuration]); });
-  }), [DEMO, FAIL.en]);
+  }), [DEMO, 'fail']);
   /* the frames a runner draws vary, so the fade is read from what is declared: opacity only, at once, over a time */
   check('kept notice, motion on: visible from the next frame (no delayed visibility), fading in', first[0] === 'visible' && first[1] === 'opacity' && /^0s$/.test(first[2]) && parseFloat(first[3]) > 0, JSON.stringify(first));
 });
@@ -1082,11 +1084,11 @@ for (const h of [340, 260]) test(`kept notice, 390 px, a ${h} px dock`, async ({
   /* the room is judged by an IntersectionObserver, whose answer commits a render later: polled for, up to 2 s */
   const stWhen = async (want) => { const t0 = Date.now(); let v; do { v = await st(); if (want(v)) break; await p.waitForTimeout(50); /* poll */ } while (Date.now() - t0 < 2000); await settle(p); return st(); };
   const before = await st();
-  await p.evaluate(([DEMO, t]) => [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click(), [DEMO, FAIL.ko]);
+  await p.evaluate(([DEMO, t]) => document.querySelector(`${DEMO} button[data-case="${t}"]`).click(), [DEMO, 'fail']);
   const failedSt = await stWhen((v) => (h === 340 ? v.jump && v.vis === 'visible' && v.focus === 'jump' && v.inView : !v.jump && v.vis === 'hidden' && v.focus === 'list'));
   if (h === 340) check(`kept notice, 390 px, a ${h} px dock: Jump to latest fits above the alert, keeps the focus, in view`, before.focus === 'jump' && failedSt.jump && failedSt.vis === 'visible' && failedSt.focus === 'jump' && failedSt.inView, JSON.stringify({ before, failedSt }));
   else check(`kept notice, 390 px, a ${h} px dock: Jump to latest no longer fits above the alert: hidden, its focus on the list`, before.focus === 'jump' && before.jump && !failedSt.jump && failedSt.vis === 'hidden' && failedSt.focus === 'list', JSON.stringify({ before, failedSt }));
-  await p.evaluate(([DEMO, t]) => [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click(), [DEMO, RETRY.ko]);
+  await p.evaluate(([DEMO, t]) => document.querySelector(`${DEMO} button[data-case="${t}"]`).click(), [DEMO, 'retry']);
   const back = await stWhen((v) => v.jump && v.vis === 'visible' && v.inView);
   check(`kept notice, 390 px, a ${h} px dock: the alert cleared, Jump to latest fits and shows again`, back.jump && back.vis === 'visible' && back.inView, JSON.stringify(back));
 });

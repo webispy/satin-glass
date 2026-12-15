@@ -834,7 +834,7 @@ function ComposerDocks() {
           <ComposerDock bottomInset={16} maxWidth={560} keepAbove={failed}
             above={failed
               ? <Banner tone="danger" live title={t({ en: 'The message was not sent', ko: '메시지를 보내지 못했습니다' })}
-                  actions={<Button size="sm" variant="neutral" onClick={() => { setFailed(false); field.current?.focus(); }}>{t({ en: 'Retry', ko: '다시 시도' })}</Button>}>
+                  actions={<Button size="sm" variant="neutral" data-case="retry" onClick={() => { setFailed(false); field.current?.focus(); }}>{t({ en: 'Retry', ko: '다시 시도' })}</Button>}>
                   {t({ en: 'The connection dropped.', ko: '연결이 끊어졌습니다.' })}
                 </Banner>
               : <div role="group" aria-label={t({ en: 'Follow-up suggestions', ko: '이어서 물어볼 질문' })}><Chip onClick={() => send(follow)}>{follow}</Chip></div>}
@@ -844,7 +844,7 @@ function ComposerDocks() {
               aria-label={t({ en: 'Herb conversation', ko: '허브 대화' })} />
           </ComposerDock>
         </div>
-        <Button size="sm" variant="neutral" onClick={() => setFailed(true)}>{t({ en: 'Simulate a failed send', ko: '보내기 실패 재현' })}</Button>
+        <Button size="sm" variant="neutral" data-case="fail" onClick={() => setFailed(true)}>{t({ en: 'Simulate a failed send', ko: '보내기 실패 재현' })}</Button>
       </Demo>
       <Usage example={ConversationComposerDock} code={conversationComposerDockSrc} />
     </Section>
