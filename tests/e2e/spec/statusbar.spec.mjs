@@ -21,7 +21,8 @@
 // keys' glide, which keeps fractional positions, once the track has come as far as the check asks (3 s at most) and
 // then quiet. The browser is launched as the suite launched it (in Firefox, the docs' port let through), one per
 // worker. The page errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test as base, check, withQ, engine, launch, pw } from '../fixtures.mjs';
+import { test as base, check, withQ, engine, launch, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 /* the browser as the suite launched it: in Firefox the docs' port let through, whatever port it is served on */
 const test = base.extend({
@@ -57,11 +58,11 @@ const geo = (p) => p.evaluate((sel) => {
     }),
   };
 }, DEMO);
-/* Tab as a keyboard user presses it (WebKit on macOS reaches buttons by Option+Tab), until the named button has the
-   focus; an overflowing track is a stop of its own on the way */
+/* Tab as a keyboard user presses it (WebKit on macOS reaches buttons by Option+Tab), until the button with that
+   data-case has the focus; an overflowing track is a stop of its own on the way */
 const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
-const tabTo = async (p, name, most = 5) => {
-  for (let i = 0; i < most; i++) { await p.keyboard.press(TAB); if (await p.evaluate((n) => (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent) === n, name)) return true; }
+const tabTo = async (p, id, most = 5) => {
+  for (let i = 0; i < most; i++) { await p.keyboard.press(TAB); if (await p.evaluate((n) => document.activeElement?.getAttribute('data-case') === n, id)) return true; }
   return false;
 };
 const between = (k, i) => (k[i - 1].r + k[i].l) / 2;
@@ -72,7 +73,7 @@ test('the bar, its name, its groups and its buttons', async ({ newPage }) => {
   const g = await geo(p);
   check('a 32 px bar, opaque, with a hairline on its top edge', g.h === 32 && /^rgb\(/.test(g.bg) && /inset/.test(g.line) && / 1px/.test(g.line), `${g.h} ${g.bg} ${g.line}`);
   check('wide: nothing scrolls, no end fades, the track is no tab stop', g.sw === 0 && !g.fade[0] && !g.fade[1] && g.tab === null, JSON.stringify([g.sw, g.fade, g.tab]));
-  check('a region named “상태 표시줄”, not live', g.role === 'region' && g.name === '상태 표시줄' && g.live === null, `${g.role} ${g.name} ${g.live}`);
+  check('a region named “상태 표시줄”, not live', g.role === 'region' && g.name === words('ko-KR').statusBar && g.live === null, `${g.role} ${g.name} ${g.live}`);
   const btns = g.kids.filter((k) => k.cls.includes('button'));
   check('the trailing group sits at the end of the bar, 8 px in', Math.abs(g.right - 8 - g.kids.at(-1).r) < 1, `${g.right} ${g.kids.at(-1).r}`);
   check('each button is at least 24 × 24', btns.length === 2 && btns.every((k) => k.w >= 24 && k.h >= 24), btns.map((k) => `${k.w}x${k.h}`).join(' '));
@@ -92,7 +93,7 @@ test('the bar, its name, its groups and its buttons', async ({ newPage }) => {
   const off = await geo(p);
   check('dividers off: no lines', off.kids.every((k) => !k.div));
   /* Tab order: the two buttons, start to end; the menu opens above its button; Escape gives the focus back */
-  const model = p.locator(DEMO).getByRole('button', { name: '큰 모델' });
+  const model = hook(p.locator(DEMO), 'button', 'model');
   await model.focus(); await p.keyboard.press('Enter'); await pw.quiet(p);
   const m = await p.evaluate(() => { const menu = document.querySelector('[role="menu"]'); return menu && menu.getBoundingClientRect().bottom; });
   const mb = await model.boundingBox();
@@ -100,7 +101,7 @@ test('the bar, its name, its groups and its buttons', async ({ newPage }) => {
   await p.keyboard.press('Escape'); await pw.quiet(p);
   check('Escape gives the focus back to the button', await model.evaluate((e) => e === document.activeElement));
   await p.keyboard.press(TAB);
-  check('Tab goes on to the next button', await p.evaluate(() => document.activeElement?.getAttribute('aria-label')) === '알림');
+  check('Tab goes on to the next button', await p.evaluate(() => document.activeElement?.getAttribute('data-case')) === 'notifications');
 });
 
 /* ---- right to left: the groups mirror */
@@ -146,19 +147,19 @@ test('squeezed further: the bar scrolls sideways', async ({ newPage }) => {
      runner (it read the button where Tab left it): wait for the named button to be inside the track and clear of a
      faded end, 3 s at most (how soon is not what is checked here), then for the page to be still, and read it again */
   const clear = ([sel, name, asking]) => { const t = document.querySelector(`${sel} .sg-statusbar__track`), tr = t.getBoundingClientRect(), f = document.activeElement, a = f.getBoundingClientRect();
-    const m = { name: f.getAttribute('aria-label') ?? f.textContent, a: [a.left, a.right], t: [tr.left, tr.right], s: t.hasAttribute('data-sg-more-start'), e: t.hasAttribute('data-sg-more-end'), sl: t.scrollLeft };
+    const m = { name: f.getAttribute('data-case'), a: [a.left, a.right], t: [tr.left, tr.right], s: t.hasAttribute('data-sg-more-start'), e: t.hasAttribute('data-sg-more-end'), sl: t.scrollLeft };
     const ok = m.name === name && m.a[0] >= m.t[0] - 1 && m.a[1] <= m.t[1] + 1 && (!m.s || m.a[0] >= m.t[0] + 24 - 1) && (!m.e || m.a[1] <= m.t[1] - 24 + 1);
     return asking ? ok : { ...m, ok }; };
-  await tabTo(p, '큰 모델');
-  const came = await pw.until(p, clear, [DEMO, '큰 모델', true]); await pw.quiet(p);
-  const m = await p.evaluate(clear, [DEMO, '큰 모델', false]);
+  await tabTo(p, 'model');
+  const came = await pw.until(p, clear, [DEMO, 'model', true]); await pw.quiet(p);
+  const m = await p.evaluate(clear, [DEMO, 'model', false]);
   check('a button reached by Tab sits clear of a faded end', came && m.ok, JSON.stringify(m));
   /* the last button: the same wait, for it to be inside the bar */
-  const inBar = ([sel, name]) => { const bar = document.querySelector(`${sel} .sg-statusbar`).getBoundingClientRect(), f = document.activeElement, a = f.getBoundingClientRect(); return { a: [a.left, a.right], bar: [bar.left, bar.right], name: f.getAttribute('aria-label') ?? f.textContent }; };
-  await tabTo(p, '알림');
-  const came2 = await pw.until(p, (x) => { const bar = document.querySelector(`${x[0]} .sg-statusbar`).getBoundingClientRect(), f = document.activeElement, a = f.getBoundingClientRect(); return (f.getAttribute('aria-label') ?? f.textContent) === x[1] && a.left >= bar.left && a.right <= bar.right; }, [DEMO, '알림']); await pw.quiet(p);
-  const r = await p.evaluate(inBar, [DEMO, '알림']);
-  check('the last button, reached by Tab, is fully in view', came2 && r.name === '알림' && r.a[0] >= r.bar[0] && r.a[1] <= r.bar[1], JSON.stringify(r));
+  const inBar = ([sel, name]) => { const bar = document.querySelector(`${sel} .sg-statusbar`).getBoundingClientRect(), f = document.activeElement, a = f.getBoundingClientRect(); return { a: [a.left, a.right], bar: [bar.left, bar.right], name: f.getAttribute('data-case') }; };
+  await tabTo(p, 'notifications');
+  const came2 = await pw.until(p, (x) => { const bar = document.querySelector(`${x[0]} .sg-statusbar`).getBoundingClientRect(), f = document.activeElement, a = f.getBoundingClientRect(); return f.getAttribute('data-case') === x[1] && a.left >= bar.left && a.right <= bar.right; }, [DEMO, 'notifications']); await pw.quiet(p);
+  const r = await p.evaluate(inBar, [DEMO, 'notifications']);
+  check('the last button, reached by Tab, is fully in view', came2 && r.name === 'notifications' && r.a[0] >= r.bar[0] && r.a[1] <= r.bar[1], JSON.stringify(r));
 });
 
 /* ---- high contrast: the strong line, top and dividers */

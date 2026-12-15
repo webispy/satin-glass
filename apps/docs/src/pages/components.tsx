@@ -1037,8 +1037,8 @@ function StatusBarDemo() {
             { value: 'none', label: t({ en: 'No dividers', ko: '구분선 없음' }) }, { value: 'short', label: t({ en: 'Short', ko: '짧게' }) }, { value: 'full', label: t({ en: 'Full height', ko: '높이 전체' }) }]} />
         </div>
         <StatusBar dividers={dividers === 'full' ? 'full' : dividers === 'short'} trailing={<>
-          <StatusButton ref={btn} icon={<Cpu />} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>{models[model]}</StatusButton>
-          <StatusButton icon={<Bell />} label={t({ en: 'Notifications', ko: '알림' })} onClick={() => toast({ title: t({ en: 'No new notifications', ko: '새 알림이 없습니다' }) })} />
+          <StatusButton ref={btn} data-case="model" icon={<Cpu />} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>{models[model]}</StatusButton>
+          <StatusButton data-case="notifications" icon={<Bell />} label={t({ en: 'Notifications', ko: '알림' })} onClick={() => toast({ title: t({ en: 'No new notifications', ko: '새 알림이 없습니다' }) })} />
         </>}>
           <StatusItem icon={<StatusDot status="done" />}>{t({ en: 'Connected', ko: '연결됨' })}</StatusItem>
           <StatusItem icon={<Bot />}>{t({ en: '3 running', ko: '에이전트 3개 실행 중' })}</StatusItem>
