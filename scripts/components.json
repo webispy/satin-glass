@@ -814,9 +814,9 @@
    "suites": [
     "css-split.mjs",
     "matrix.mjs",
-    "spanchart.mjs",
     "spec/data.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/spanchart.spec.mjs",
     "spec/v06.spec.mjs"
    ]
   },
@@ -3435,9 +3435,9 @@
    ],
    "suites": [
     "matrix.mjs",
-    "spanchart.mjs",
     "spec/data.spec.mjs",
-    "spec/reduce-motion.spec.mjs"
+    "spec/reduce-motion.spec.mjs",
+    "spec/spanchart.spec.mjs"
    ]
   },
   "Drawer": {
@@ -4190,9 +4190,9 @@
    "suites": [
     "css-split.mjs",
     "matrix.mjs",
-    "spanchart.mjs",
     "spec/data.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/spanchart.spec.mjs",
     "spec/v06.spec.mjs"
    ]
   },
@@ -6375,8 +6375,8 @@
    "suites": [
     "css-split.mjs",
     "matrix.mjs",
-    "spanchart.mjs",
     "spec/data.spec.mjs",
+    "spec/spanchart.spec.mjs",
     "spec/v06.spec.mjs"
    ]
   },
@@ -7406,9 +7406,9 @@
     "forced-colours.mjs",
     "matrix.mjs",
     "shadow-root.mjs",
-    "spanchart.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
+    "spec/spanchart.spec.mjs",
     "spec/v06.spec.mjs",
     "target-size.mjs"
    ]

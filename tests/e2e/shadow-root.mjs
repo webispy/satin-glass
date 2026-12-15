@@ -119,7 +119,7 @@ for (const lang of ['ko', 'en']) {
   await spans.getByRole('button', { name: w.reverse }).click(); await settle(p);
   const after = await inner(p), st = await spanState();
   ok(`${lang}: SpanChart: the lanes reversed keep the focus, the tab stop and the ring on the focused bar`, before === search && after === search && st.stops.join() === search && st.ring, `focus ${before} → ${after}, ${JSON.stringify(st)}`);
-  /* the ring round Search's mark where it is drawn now: its centre line 3 px out on every side (as spanchart.mjs) */
+  /* the ring round Search's mark where it is drawn now: its centre line 3 px out on every side (as spec/spanchart.spec.mjs) */
   const sides = await p.evaluate(() => {
     const c = document.querySelector('[data-lab="shadow-root"]').shadowRoot.querySelector('[data-lab="shadow-spans"]');
     const box = (el) => { const bb = el.getBBox(), m = el.getScreenCTM(), pts = [[bb.x, bb.y], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m)); return { left: Math.min(pts[0].x, pts[1].x), right: Math.max(pts[0].x, pts[1].x), top: Math.min(pts[0].y, pts[1].y), bottom: Math.max(pts[0].y, pts[1].y) }; };

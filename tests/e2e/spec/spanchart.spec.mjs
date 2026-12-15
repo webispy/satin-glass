@@ -1,41 +1,52 @@
 // SpanChart (#416) on the docs' charts page: the running bars end square on the now line with "Running" (실행 중)
 // 4 px above them and 4 px before the line, "Now" (현재) kept inside the plot; the hit areas are 24 px or more, but
-// where they meet a neighbour's on the same level halfway between the two marks (#531), and never overlap; the keyboard ring is drawn round the mark, even on every side, and never reaches into a caption line, for
-// every bar in turn at 1280 px and at 390 px; the keys move within a lane and between lanes, Enter chooses and the
-// demo's readout follows; hiding a kind takes its bars out; a change of the domain moves the bars, the now line and the
-// hit areas together, frame by frame; replaying the run grows the running bar with now and keeps the caption with it;
-// right to left mirrors the drawing and the arrow keys; forced colours draw every mark form in the system colours.
-// usage: node tests/e2e/spanchart.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
+// where they meet a neighbour's on the same level halfway between the two marks (#531), and never overlap; the
+// keyboard ring is drawn round the mark, even on every side, and never reaches into a caption line, for every bar in
+// turn at 1280 px and at 390 px; the keys move within a lane and between lanes, Enter chooses and the demo's readout
+// follows; hiding a kind takes its bars out; a change of the domain moves the bars, the now line and the hit areas
+// together, frame by frame; replaying the run grows the running bar with now and keeps the caption with it; right to
+// left mirrors the drawing and the arrow keys; forced colours draw every mark form in the system colours.
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/spanchart.spec.mjs; or by hand on a served docs build, one case:
+//   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/spanchart -g 'en dark' --trace on
+//   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, the
+//   dark test leaves Q's theme out, and forced colours Q's theme and transparency)
 // covers: data   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 // components: SpanChart   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
-import * as pw from './pw.mjs';
-const engine = process.env.BROWSER || 'chromium';
-const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const errors = [];
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
+// a page of its own; the Korean 1280 px block stays one test, each step (a kind hidden, the domain moved and turned
+// back, the run replayed) starting from what the one before left. The checks are the suite's own lines, with the same
+// names. Each test names its language, as the suite did, whatever E2E_LANG says. Forced colours, emulated in Chromium
+// only, skips in the other engines. In Firefox the browser is launched, as the suite's was, with the docs' port let
+// through Firefox's list of banned ports (E2E_PORT may name one), one per worker. The suite's one fixed wait, 100 ms
+// between reads of whether the chart has settled, is now the interval of an expect.poll on that same read (15 s at
+// most: its 100 tries took 10 s and the reads' own two frames each). The page errors of every test are checked
+// together at the end of the run (line-reporter.mjs), in place of the suite's own "no page errors" line.
+import { test as base, check, skip, withQ, engine, launch, expect, pw } from '../fixtures.mjs';
+
+/* Firefox refuses a few ports (E2E_PORT may be one): the suite's browser let the docs' port through, so this one does */
+const test = base.extend({
+  browser: [async ({}, use) => {
+    const b = await launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
+    await use(b);
+    await b.close();
+  }, { scope: 'worker', timeout: 0 }],
+});
+const THEME = ['mode', 'hc'], PAINT = ['mode', 'hc', 'rt'];
 const DEMO = '[data-demo="span-chart"]';
 
-/* the chart settled: drawn, its entrance over (no animation running on a mark), and still for two frames */
-const settled = async (p) => {
-  for (let i = 0; i < 100; i++) {
-    const still = await p.evaluate((DEMO) => new Promise((done) => {
-      const root = document.querySelector(`${DEMO} .sg-spanchart`);
-      if (!root?.querySelector('g[data-sid]') || root.getAnimations({ subtree: true }).some((a) => a.playState === 'running')) return done(false);
-      const snap = () => [...root.querySelectorAll('[data-part="body"]')].map((e) => e.getAttribute('d')).join() + [...root.querySelectorAll('g[data-sid], text[data-cap], .sg-spanchart__now')].map((e) => { const s = getComputedStyle(e); return s.transform + s.opacity; }).join() + [...root.querySelectorAll('button[data-id]')].map((e) => e.style.transform).join();
-      const a = snap();
-      requestAnimationFrame(() => requestAnimationFrame(() => done(snap() === a)));
-    }), DEMO);
-    if (still) return;
-    await p.waitForTimeout(100);
-  }
-  throw new Error('the chart did not settle');
-};
-const open = async (q = 'lang=ko', width = 1280, opts = {}) => {
-  const ctx = await b.newContext({ viewport: { width, height: 1000 }, ...opts });
-  const p = await ctx.newPage();
-  p.on('pageerror', (e) => errors.push(e.message));
-  await p.goto(`${pw.GALLERY}/?${q}#/charts`);
+/* the chart settled: drawn, its entrance over (no animation running on a mark), and still for two frames; read every
+   100 ms until it is, 15 s at most (the suite's 100 tries, 100 ms apart, each read waiting two frames) */
+const settled = (p) => expect.poll(() => p.evaluate((DEMO) => new Promise((done) => {
+  const root = document.querySelector(`${DEMO} .sg-spanchart`);
+  if (!root?.querySelector('g[data-sid]') || root.getAnimations({ subtree: true }).some((a) => a.playState === 'running')) return done(false);
+  const snap = () => [...root.querySelectorAll('[data-part="body"]')].map((e) => e.getAttribute('d')).join() + [...root.querySelectorAll('g[data-sid], text[data-cap], .sg-spanchart__now')].map((e) => { const s = getComputedStyle(e); return s.transform + s.opacity; }).join() + [...root.querySelectorAll('button[data-id]')].map((e) => e.style.transform).join();
+  const a = snap();
+  requestAnimationFrame(() => requestAnimationFrame(() => done(snap() === a)));
+}), DEMO), { message: 'the chart did not settle', intervals: [100], timeout: 15000 }).toBe(true);
+const open = async (newPage, q = 'lang=ko', width = 1280, opts = {}, drop = []) => {
+  const p = await newPage({ viewport: { width, height: 1000 }, ...opts });
+  await p.goto(`${pw.GALLERY}/${withQ(q, drop)}#/charts`);
   await p.locator(DEMO).waitFor();
   await p.locator(DEMO).scrollIntoViewIfNeeded();
   await settled(p);
@@ -152,18 +163,18 @@ const overlaps = (hits) => {
 };
 const intoCaption = (ring, caps) => caps.filter((c) => ring.outer.top < c.line[1] - 0.5 && ring.outer.bottom > c.line[0] + 0.5 && ring.outer.left < c.right && ring.outer.right > c.left).map((c) => c.id);
 const checkLayout = (label, g, word) => {
-  ok(`${label}: two running bars, each with its caption`, g.caps.length === 2 && g.caps.every((c) => c.text === word), JSON.stringify(g.caps.map((c) => c.text)));
-  ok(`${label}: running bars end on the now line`, g.now !== null && g.caps.every((c) => near(c.bar.right, g.now, 1)), `${g.now} ${g.caps.map((c) => c.bar.right).join(' ')}`);
+  check(`${label}: two running bars, each with its caption`, g.caps.length === 2 && g.caps.every((c) => c.text === word), JSON.stringify(g.caps.map((c) => c.text)));
+  check(`${label}: running bars end on the now line`, g.now !== null && g.caps.every((c) => near(c.bar.right, g.now, 1)), `${g.now} ${g.caps.map((c) => c.bar.right).join(' ')}`);
   /* 4 px from the line's 1 px stroke: 4.5 from its centre, with half a pixel either way */
-  ok(`${label}: each caption ends 4 px before the now line`, g.caps.every((c) => g.now - c.right >= 4 && g.now - c.right <= 5.5), g.caps.map((c) => (g.now - c.right).toFixed(1)).join(' '));
-  ok(`${label}: each caption line ends 4 px above its bar`, g.caps.every((c) => near(c.bar.top - c.line[1], 4, 0.5)), g.caps.map((c) => (c.bar.top - c.line[1]).toFixed(1)).join(' '));
-  ok(`${label}: "Now" stays inside the plot, 4 px in`, g.nowText && g.nowText.left >= g.plot.left + 3.5 && g.nowText.right <= g.plot.right - 3.5, JSON.stringify(g.nowText));
+  check(`${label}: each caption ends 4 px before the now line`, g.caps.every((c) => g.now - c.right >= 4 && g.now - c.right <= 5.5), g.caps.map((c) => (g.now - c.right).toFixed(1)).join(' '));
+  check(`${label}: each caption line ends 4 px above its bar`, g.caps.every((c) => near(c.bar.top - c.line[1], 4, 0.5)), g.caps.map((c) => (c.bar.top - c.line[1]).toFixed(1)).join(' '));
+  check(`${label}: "Now" stays inside the plot, 4 px in`, g.nowText && g.nowText.left >= g.plot.left + 3.5 && g.nowText.right <= g.plot.right - 3.5, JSON.stringify(g.nowText));
   /* narrower only where it meets a neighbour's on its level (#531) */
   const meets = (h) => g.hits.some((o) => o !== h && near(o.top, h.top, 0.5) && (near(o.right, h.left, 0.5) || near(o.left, h.right, 0.5)));
   const narrow = g.hits.filter((h) => h.h < 23.9 || h.w < 1 || (h.w < 23.9 && !meets(h)));
-  ok(`${label}: hit areas 24 px or more, or (1 px or more) meeting a neighbour's`, narrow.length === 0, narrow.map((h) => h.name).join(', '));
+  check(`${label}: hit areas 24 px or more, or (1 px or more) meeting a neighbour's`, narrow.length === 0, narrow.map((h) => h.name).join(', '));
   const ov = overlaps(g.hits);
-  ok(`${label}: no hit areas overlap`, ov.length === 0, ov.join('; '));
+  check(`${label}: no hit areas overlap`, ov.length === 0, ov.join('; '));
 };
 /* each button against its mark, on all four sides: the mark's extent (with a failed bar's glyph), widened to 24 px about
    its centre and kept inside the plot; 24 px tall about the bar's centre. No scale left over from a move, and no two
@@ -197,9 +208,9 @@ const hitsMatch = async (p, label) => {
     }
     return { bad, rects };
   }, [DEMO, WANTS]);
-  ok(`${label}: every button matches its mark on all four sides, unscaled`, r.bad.length === 0, r.bad.slice(0, 4).join('; '));
+  check(`${label}: every button matches its mark on all four sides, unscaled`, r.bad.length === 0, r.bad.slice(0, 4).join('; '));
   const ov = overlaps(r.rects.map((x) => ({ ...x, name: x.id })));
-  ok(`${label}: no buttons overlap`, ov.length === 0, ov.join('; '));
+  check(`${label}: no buttons overlap`, ov.length === 0, ov.join('; '));
 };
 /* records every frame for `ms` into window.__frames: the now line, the running bars' ends, buttons that do not match
    their marks as painted (four sides, as hitsMatch), captions or buttons shown for marks not drawn, and drawn marks
@@ -316,48 +327,48 @@ const walk = async (p) => {
   return { rings, seen };
 };
 const checkRings = (label, rings, caps, count) => {
-  ok(`${label}: every bar reached by the keys (${count})`, rings.length >= count, `${rings.length} rings`);
+  check(`${label}: every bar reached by the keys (${count})`, rings.length >= count, `${rings.length} rings`);
   const into = rings.flatMap((r) => intoCaption(r, caps).map((c) => `${r.name} × ${c}`));
-  ok(`${label}: no focus ring reaches into a caption line`, into.length === 0, into.join('; '));
+  check(`${label}: no focus ring reaches into a caption line`, into.length === 0, into.join('; '));
   /* round a bar the ring's centre line is 3 px out on every side (2 px clear, 2 px wide) */
   /* (a dotted outline is drawn 0.75 px inside its bar's edge: its ring is 3.75 px from the outline) */
   const uneven = rings.filter((r) => r.form === 'span' || r.form === 'open').filter((r) => r.sides.some((d) => d < 2.5 || d > 4));
-  ok(`${label}: each bar's ring is even, 2 px clear on every side`, uneven.length === 0, uneven.map((r) => `${r.name} ${r.sides.map((d) => d.toFixed(1)).join('/')}`).join('; '));
+  check(`${label}: each bar's ring is even, 2 px clear on every side`, uneven.length === 0, uneven.map((r) => `${r.name} ${r.sides.map((d) => d.toFixed(1)).join('/')}`).join('; '));
 };
 
 /* ---- the layout, keys and rings in Korean at 1280 px */
-{
-  const p = await open('lang=ko');
+test('ko 1280: the layout, the keys and rings, a kind hidden, the domain moved, the run replayed', async ({ newPage }) => {
+  const p = await open(newPage, 'lang=ko');
   const g = await geo(p);
   checkLayout('ko 1280', g, '실행 중');
-  ok('ko: "현재" under the plot', g.nowText?.text === '현재', g.nowText?.text);
-  ok('ko: lanes named', (await p.locator(`${DEMO} .sg-spanchart__lane`).allTextContents()).join('|') === '메인|sub-1|sub-2|sub-3');
+  check('ko: "현재" under the plot', g.nowText?.text === '현재', g.nowText?.text);
+  check('ko: lanes named', (await p.locator(`${DEMO} .sg-spanchart__lane`).allTextContents()).join('|') === '메인|sub-1|sub-2|sub-3');
   /* keyboard: the chosen bar is the tab stop; arrows within the lane, down to the next lane, Enter chooses */
   const chosen = p.locator(`${DEMO} button.sg-spanchart__hit[tabindex="0"]`);
-  ok('one tab stop, the chosen bar', (await chosen.count()) === 1 && (await chosen.getAttribute('aria-label')) === 'build, sub-2', await chosen.getAttribute('aria-label'));
-  ok('the chosen bar is aria-current', (await chosen.getAttribute('aria-current')) === 'true');
+  check('one tab stop, the chosen bar', (await chosen.count()) === 1 && (await chosen.getAttribute('aria-label')) === 'build, sub-2', await chosen.getAttribute('aria-label'));
+  check('the chosen bar is aria-current', (await chosen.getAttribute('aria-current')) === 'true');
   await chosen.focus();
   await p.keyboard.press('ArrowRight');
-  ok('→ moves within the lane by start', (await name(p)) === 'typecheck, sub-2', await name(p));
-  ok('the focused bar holds the tab stop', (await p.locator(`${DEMO} button.sg-spanchart__hit[tabindex="0"]`).getAttribute('aria-label')) === 'typecheck, sub-2');
+  check('→ moves within the lane by start', (await name(p)) === 'typecheck, sub-2', await name(p));
+  check('the focused bar holds the tab stop', (await p.locator(`${DEMO} button.sg-spanchart__hit[tabindex="0"]`).getAttribute('aria-label')) === 'typecheck, sub-2');
   await p.keyboard.press('ArrowDown');
-  ok('↓ moves to the next lane', ((await name(p)) ?? '').endsWith(', sub-3'), await name(p));
+  check('↓ moves to the next lane', ((await name(p)) ?? '').endsWith(', sub-3'), await name(p));
   const ring = await ringOf(p);
-  ok('the focused bar shows its ring round the mark; the button draws none', ring !== null && (await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)) === 'none');
+  check('the focused bar shows its ring round the mark; the button draws none', ring !== null && (await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)) === 'none');
   await p.keyboard.press('Enter');
   await p.locator(DEMO).getByText(/^고른 막대: .*, sub-3$/).waitFor();
   const readout = await p.locator(`${DEMO} >> text=/^고른 막대:/`).textContent();
-  ok('Enter chooses; the readout follows', readout.endsWith(', sub-3') && readout.includes((await name(p)).split(', ')[0]), readout);
-  ok('the description says the state', /실행 중|완료|중지|실패|알 수 없음|실행 안 함/.test(await p.evaluate(() => document.getElementById(document.activeElement.getAttribute('aria-describedby'))?.textContent ?? '')));
+  check('Enter chooses; the readout follows', readout.endsWith(', sub-3') && readout.includes((await name(p)).split(', ')[0]), readout);
+  check('the description says the state', /실행 중|완료|중지|실패|알 수 없음|실행 안 함/.test(await p.evaluate(() => document.getElementById(document.activeElement.getAttribute('aria-describedby'))?.textContent ?? '')));
   const w = await walk(p);
   checkRings('ko 1280', w.rings, g.caps, g.hits.length);
-  ok('ko 1280: the walk visits every bar', w.seen.size === g.hits.length, `${w.seen.size} of ${g.hits.length}`);
+  check('ko 1280: the walk visits every bar', w.seen.size === g.hits.length, `${w.seen.size} of ${g.hits.length}`);
   /* hiding a kind (도구 실행) takes its bars out; one kind stays */
   await p.locator(`${DEMO} .sg-chart__key`, { hasText: '도구 실행' }).click();
   await p.waitForFunction((DEMO) => [...document.querySelectorAll(`${DEMO} g[data-sid]`)].every((g) => g.style.getPropertyValue('--_c').trim() === 'var(--sg-chart-1)'), DEMO);
   await settled(p);
   const g2 = await geo(p);
-  ok('hiding a kind takes its bars out; hit areas still apart', g2.hits.length > 0 && overlaps(g2.hits).length === 0, `${g2.hits.length} bars`);
+  check('hiding a kind takes its bars out; hit areas still apart', g2.hits.length > 0 && overlaps(g2.hits).length === 0, `${g2.hits.length} bars`);
   /* bars that stay where they were keep their buttons exactly, with nothing left of the move on them */
   await hitsMatch(p, 'a kind hidden, settled after the move');
   await p.locator(`${DEMO} .sg-chart__key`, { hasText: '도구 실행' }).click();
@@ -375,31 +386,31 @@ const checkRings = (label, rings, caps, count) => {
     /* frames taken while the move was under way, for the checks below to look at (counted by time, from the sampler's
        start, a WebKit CI runner whose move began late gave 4) */
     const moving = frames.filter((f) => f.scaled);
-    ok(`${label}: frames sampled while it runs`, moving.length >= 3, `${moving.length} of ${frames.length}, from ${moving[0]?.t.toFixed(0)} ms`);
+    check(`${label}: frames sampled while it runs`, moving.length >= 3, `${moving.length} of ${frames.length}, from ${moving[0]?.t.toFixed(0)} ms`);
     const offLine = frames.filter((f) => f.nx !== null && f.running.some((r) => Math.abs(r - f.nx) > 1.5));
-    ok(`${label}: running bars end on the now line in every frame`, offLine.length === 0, offLine.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.nx} vs ${f.running}`).join('; '));
+    check(`${label}: running bars end on the now line in every frame`, offLine.length === 0, offLine.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.nx} vs ${f.running}`).join('; '));
     const off = frames.filter((f) => f.off.length);
-    ok(`${label}: every button shown matches its mark on all four sides in every frame`, off.length === 0, off.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.off.slice(0, 2)}`).join('; '));
+    check(`${label}: every button shown matches its mark on all four sides in every frame`, off.length === 0, off.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.off.slice(0, 2)}`).join('; '));
     const clash = frames.filter((f) => f.clash.length);
-    ok(`${label}: no two buttons shown overlap, and none is under 1 px, in any frame`, clash.length === 0, clash.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.clash.slice(0, 2)}`).join('; '));
+    check(`${label}: no two buttons shown overlap, and none is under 1 px, in any frame`, clash.length === 0, clash.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.clash.slice(0, 2)}`).join('; '));
     const orphaned = frames.filter((f) => f.orphans.length);
-    ok(`${label}: a mark not drawn shows neither caption nor button`, orphaned.length === 0, orphaned.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.orphans}`).join('; '));
+    check(`${label}: a mark not drawn shows neither caption nor button`, orphaned.length === 0, orphaned.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.orphans}`).join('; '));
     const missing = frames.filter((f) => f.missing.length);
-    ok(`${label}: a mark drawn shows its caption and its button`, missing.length === 0, missing.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.missing}`).join('; '));
+    check(`${label}: a mark drawn shows its caption and its button`, missing.length === 0, missing.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.missing}`).join('; '));
     return frames;
   };
   /* the running bars' ids, the whole run shown */
   const capIds = () => p.evaluate((DEMO) => [...document.querySelectorAll(`${DEMO} .sg-spanchart__plot text[data-cap]`)].filter((t) => t.getAttribute('display') !== 'none').map((t) => t.dataset.cap), DEMO);
   const runningAll = await capIds();
   const f1 = await zoom('처음 8초', 'domain move');
-  ok('domain move: a running bar leaves the frame on the way (the checks above saw it)', f1.some((f) => f.running.length < 2));
+  check('domain move: a running bar leaves the frame on the way (the checks above saw it)', f1.some((f) => f.running.length < 2));
   await settled(p);
   await hitsMatch(p, 'first 8 seconds, settled after the move');
   const g3 = await geo(p);
-  ok('first 8 seconds: the now line is past the domain, so not drawn; the caption ends at the cut edge', g3.now === null && g3.caps.length === 1 && g3.caps.every((c) => near(c.right, g3.plot.right, 1)), `${g3.now} ${g3.caps.map((c) => c.right.toFixed(1))} vs ${g3.plot.right}`);
+  check('first 8 seconds: the now line is past the domain, so not drawn; the caption ends at the cut edge', g3.now === null && g3.caps.length === 1 && g3.caps.every((c) => near(c.right, g3.plot.right, 1)), `${g3.now} ${g3.caps.map((c) => c.right.toFixed(1))} vs ${g3.plot.right}`);
   const kept = new Set(await capIds());
   const gone = runningAll.filter((id) => !kept.has(id));
-  ok('first 8 seconds: one running bar is out of the domain', runningAll.length === 2 && gone.length === 1, `${runningAll} → ${[...kept]}`);
+  check('first 8 seconds: one running bar is out of the domain', runningAll.length === 2 && gone.length === 1, `${runningAll} → ${[...kept]}`);
   await p.locator(DEMO).getByRole('radio', { name: '실행 전체' }).click();
   await settled(p);
   await hitsMatch(p, 'whole run, settled after the move back');
@@ -407,12 +418,12 @@ const checkRings = (label, rings, caps, count) => {
      that bar comes back with its caption and its button in every frame it shows */
   const f2 = await zoom('처음 8초', 'interrupted move', { track: gone[0], reverse: '실행 전체' });
   const turnedAt = await p.evaluate(() => window.__reversedAt);
-  ok('interrupted move: turned back on a frame where the bar had left and buttons were still scaled', typeof turnedAt === 'number', String(turnedAt));
+  check('interrupted move: turned back on a frame where the bar had left and buttons were still scaled', typeof turnedAt === 'number', String(turnedAt));
   const shownAgain = f2.filter((f) => f.ret);
-  ok('interrupted move: the bar is drawn again in several frames of the move back', shownAgain.length >= 3 && shownAgain.some((f) => f.ret.op < 1), `${shownAgain.length} frames, opacities ${shownAgain.map((f) => f.ret.op).join(' ')}`);
+  check('interrupted move: the bar is drawn again in several frames of the move back', shownAgain.length >= 3 && shownAgain.some((f) => f.ret.op < 1), `${shownAgain.length} frames, opacities ${shownAgain.map((f) => f.ret.op).join(' ')}`);
   const badReturn = shownAgain.filter((f) => f.ret.bad.length);
-  ok('interrupted move: in every frame it is drawn again, its button is on it and its caption at its opacity', badReturn.length === 0, badReturn.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.ret.bad}`).join('; '));
-  ok('interrupted move: both running bars at the end', f2.at(-1).running.length === 2, f2.map((f) => f.running.length).join(''));
+  check('interrupted move: in every frame it is drawn again, its button is on it and its caption at its opacity', badReturn.length === 0, badReturn.slice(0, 3).map((f) => `${f.t.toFixed(0)}ms ${f.ret.bad}`).join('; '));
+  check('interrupted move: both running bars at the end', f2.at(-1).running.length === 2, f2.map((f) => f.running.length).join(''));
   await settled(p);
   await hitsMatch(p, 'whole run, settled after the interrupted move');
   const back = await p.evaluate((DEMO) => {
@@ -422,7 +433,7 @@ const checkRings = (label, rings, caps, count) => {
       return { id: t.dataset.cap, caption: t.getAttribute('display') !== 'none' && (t.getAttribute('opacity') ?? '1') === '1', button: !!h && h.style.visibility !== 'hidden' && h.getBoundingClientRect().width >= 1 };
     });
   }, DEMO);
-  ok('interrupted move: both running bars show their captions and buttons again', back.length === 2 && back.every((b) => b.caption && b.button), JSON.stringify(back));
+  check('interrupted move: both running bars show their captions and buttons again', back.length === 2 && back.every((b) => b.caption && b.button), JSON.stringify(back));
 
   /* replaying the run: now moves on, the running bar and its caption follow, nothing restarts or throws */
   await p.locator(DEMO).getByRole('button', { name: '실행 다시 보기' }).click();
@@ -436,33 +447,30 @@ const checkRings = (label, rings, caps, count) => {
     return [...plot.querySelectorAll('text[data-cap]')].every((t) => Math.abs(plot.querySelector(`g[data-sid="${t.dataset.cap}"] [data-part="body"]`).getBoundingClientRect().right - x) <= 1);
   }, DEMO, { timeout: 3000 }).catch(() => {});
   const r2 = await geo(p);
-  ok('replay: now moves on', r1.now !== null && r2.now > r1.now + 10, `${r1.now} → ${r2.now}`);
-  ok('replay: running bars end on the now line as it moves', r2.caps.length > 0 && r2.caps.every((c) => near(c.bar.right, r2.now, 1)), r2.caps.map((c) => c.bar.right).join(' '));
-  await p.context().close();
-}
+  check('replay: now moves on', r1.now !== null && r2.now > r1.now + 10, `${r1.now} → ${r2.now}`);
+  check('replay: running bars end on the now line as it moves', r2.caps.length > 0 && r2.caps.every((c) => near(c.bar.right, r2.now, 1)), r2.caps.map((c) => c.bar.right).join(' '));
+});
 
 /* ---- a phone: the layout, and keyboard focus on every bar in turn */
-{
-  const p = await open('lang=ko', 390);
+test('ko 390: the layout, and keyboard focus on every bar in turn', async ({ newPage }) => {
+  const p = await open(newPage, 'lang=ko', 390);
   const g = await geo(p);
   checkLayout('ko 390', g, '실행 중');
-  ok('390: the plot fits the page', g.plot.right <= 390, String(g.plot.right));
+  check('390: the plot fits the page', g.plot.right <= 390, String(g.plot.right));
   const w = await walk(p);
   checkRings('ko 390', w.rings, g.caps, g.hits.length);
-  ok('390: the walk visits every bar', w.seen.size === g.hits.length, `${w.seen.size} of ${g.hits.length}`);
-  await p.context().close();
-}
-{
-  const p = await open('lang=en&mode=dark');
+  check('390: the walk visits every bar', w.seen.size === g.hits.length, `${w.seen.size} of ${g.hits.length}`);
+});
+test('en dark 1280: the layout', async ({ newPage }) => {
+  const p = await open(newPage, 'lang=en&mode=dark', 1280, {}, THEME);
   const g = await geo(p);
   checkLayout('en dark 1280', g, 'Running');
-  ok('en: "Now" under the plot', g.nowText?.text === 'Now', g.nowText?.text);
-  await p.context().close();
-}
+  check('en: "Now" under the plot', g.nowText?.text === 'Now', g.nowText?.text);
+});
 
 /* ---- right to left: the drawing mirrors and ←/→ follow it */
-{
-  const p = await open('lang=en');
+test('right to left: the drawing mirrors and the arrows follow it', async ({ newPage }) => {
+  const p = await open(newPage, 'lang=en');
   await p.evaluate((DEMO) => document.querySelector(DEMO).setAttribute('dir', 'rtl'), DEMO);
   /* a new width redraws, and the direction is read again (an app sets dir before the chart mounts) */
   await p.setViewportSize({ width: 1000, height: 1000 });
@@ -470,20 +478,20 @@ const checkRings = (label, rings, caps, count) => {
   await settled(p);
   const g = await geo(p);
   const first = g.hits.find((h) => h.name === 'Plan the task, Main');
-  ok('rtl: the run starts at the right', first && near(first.right, g.plot.right, 13), first && `${first.right} vs ${g.plot.right}`);
-  ok('rtl: running bars end on the now line, to their left', g.caps.length === 2 && g.caps.every((c) => near(c.bar.left, g.now, 1)), `${g.now} ${g.caps.map((c) => c.bar.left).join(' ')}`);
-  ok('rtl: each caption sits after the now line, 4 px in', g.caps.every((c) => c.left - g.now >= 4 && c.left - g.now <= 5.5), g.caps.map((c) => (c.left - g.now).toFixed(1)).join(' '));
+  check('rtl: the run starts at the right', first && near(first.right, g.plot.right, 13), first && `${first.right} vs ${g.plot.right}`);
+  check('rtl: running bars end on the now line, to their left', g.caps.length === 2 && g.caps.every((c) => near(c.bar.left, g.now, 1)), `${g.now} ${g.caps.map((c) => c.bar.left).join(' ')}`);
+  check('rtl: each caption sits after the now line, 4 px in', g.caps.every((c) => c.left - g.now >= 4 && c.left - g.now <= 5.5), g.caps.map((c) => (c.left - g.now).toFixed(1)).join(' '));
   await p.locator(`${DEMO} button.sg-spanchart__hit[aria-label="Plan the task, Main"]`).focus();
   await p.keyboard.press('ArrowLeft');
-  ok('rtl: ← moves later in the lane', (await name(p)) === 'read_file, Main', await name(p));
+  check('rtl: ← moves later in the lane', (await name(p)) === 'read_file, Main', await name(p));
   const ring = await ringOf(p);
-  ok('rtl: the ring is round the mirrored mark', ring !== null && ring.sides.every((d) => d >= 2.5 && d <= 3.5), ring && ring.sides.map((d) => d.toFixed(1)).join('/'));
-  await p.context().close();
-}
+  check('rtl: the ring is round the mirrored mark', ring !== null && ring.sides.every((d) => d >= 2.5 && d <= 3.5), ring && ring.sides.map((d) => d.toFixed(1)).join('/'));
+});
 
 /* ---- forced colours: every mark form in the system's colours */
-if (engine === 'chromium') {
-  const p = await open('lang=en', 1280, { forcedColors: 'active' });
+test('forced colours: every mark form in the system colours', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('forced colours', `${engine} does not emulate forced colours here`);
+  const p = await open(newPage, 'lang=en', 1280, { forcedColors: 'active' }, PAINT);
   const c = await p.evaluate((DEMO) => {
     const sys = (v, prop = 'color') => { const d = document.createElement('div'); d.style[prop] = v; document.body.append(d); const c = getComputedStyle(d)[prop]; d.remove(); return c; };
     const ct = sys('CanvasText'), cv = sys('Canvas'), hl = sys('Highlight');
@@ -501,14 +509,8 @@ if (engine === 'chromium') {
       now: all(style('.sg-spanchart__plot line.sg-spanchart__now'), (s) => s.stroke === ct),
     };
   }, DEMO);
-  for (const [k, v] of Object.entries(c)) ok(`forced colours: ${k}`, v);
+  for (const [k, v] of Object.entries(c)) check(`forced colours: ${k}`, v);
   await p.locator(`${DEMO} button.sg-spanchart__hit[tabindex="0"]`).focus();
   await p.keyboard.press('ArrowRight');
-  ok('forced colours: the focus ring in CanvasText', await p.evaluate((DEMO) => { const f = document.querySelector(`${DEMO} .sg-spanchart__focus`); const d = document.createElement('div'); d.style.color = 'CanvasText'; document.body.append(d); const ct = getComputedStyle(d).color; d.remove(); return !!f && getComputedStyle(f).stroke === ct; }, DEMO));
-  await p.context().close();
-}
-
-ok('no page errors', errors.length === 0, errors.join('; '));
-await b.close();
-console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
-process.exit(failed ? 1 : 0);
+  check('forced colours: the focus ring in CanvasText', await p.evaluate((DEMO) => { const f = document.querySelector(`${DEMO} .sg-spanchart__focus`); const d = document.createElement('div'); d.style.color = 'CanvasText'; document.body.append(d); const ct = getComputedStyle(d).color; d.remove(); return !!f && getComputedStyle(f).stroke === ct; }, DEMO));
+});
