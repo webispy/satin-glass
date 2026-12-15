@@ -66,7 +66,38 @@
    above and below the 12 px type, so its overflow: hidden does not clip accents or descenders */
 .sg-tag { max-width: 100%; min-width: 0; }
 .sg-tag__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
-[data-sg-theme$="-hc"] .sg-tag:not(.sg-tag--outline) { box-shadow: inset 0 0 0 1px currentColor; }
+[data-sg-theme$="-hc"] .sg-tag:not(.sg-tag--outline, .sg-tag--link) { box-shadow: inset 0 0 0 1px currentColor; }
+/* a linked tag (#547): an <a> to the tag's subject. Its box is the target, at least 24 × 24 px in layout (design
+   language §4: a tag in a header or a stacked list is not text bound to a line), and the visible tag is drawn in it by
+   ::before, 1 px in from the top and the bottom, so it stays 22 px high and centred, like the static tags beside it
+   (the centre of the box is the drawn tag's, so it lines up with text as before). The anchor itself paints nothing; the
+   pseudo-element sits under the content (isolation keeps it inside the tag) and lets the pointer through to the link.
+   A short label (one letter) widens the drawn tag to 24 px. The focus ring is the shared one, drawn round the drawn
+   tag rather than the box */
+.sg-tag.sg-tag--link { position: relative; isolation: isolate; height: 24px; min-height: 24px; min-width: 24px; justify-content: center; background: none; box-shadow: none; text-decoration: none; }
+.sg-tag--link::before { content: ''; position: absolute; inset: 1px 0; z-index: -1; border-radius: inherit; background: var(--_bg); pointer-events: none; }
+.sg-tag--link.sg-tag--outline::before { background: none; box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+[data-sg-theme$="-hc"] .sg-tag--link:not(.sg-tag--outline)::before { box-shadow: inset 0 0 0 1px currentColor; }
+.sg-tag.sg-tag--link:focus-visible { outline: none; }
+/* the fallbacks are for a tag outside a .sg-root, which declares the ring's tokens (a table keeps its ring for links off
+   a linked tag's box: data.css) */
+.sg-tag--link:focus-visible::before { outline: var(--sg-focus-outline, 2px solid var(--sg-focus-ring, Highlight)); outline-offset: var(--sg-focus-offset, 2px); }
+/* the icon of a linked tag sits in a span the tag hides from screen readers: an SVG in it, or the one SVG in a span in
+   it, is sized as in a static tag (each weighs (0,1,1), as those rules do) */
+.sg-tag__icon { display: inline-flex; flex: none; }
+.sg-tag__icon > :where(span) > svg:where(:only-of-type) { width: var(--_tag-icon); height: var(--_tag-icon); flex: none; }
+/* the cue after the label, there at rest so that a touch screen, which has no hover, shows the tag is a link too
+   (design language §8.6), fixed in size whatever the icon's size: a chevron (12 px), or the up-right arrow (11 px) for
+   a new tab or window (as a Link's). Each glyph's own margin inside its box is taken back, so it sits as close to the
+   label and the edge as the text does */
+.sg-tag > .sg-tag__chevron, .sg-tag > .sg-tag__arrow { width: 12px; height: 12px; flex: none; }
+.sg-tag > .sg-tag__arrow { width: 11px; height: 11px; margin-inline: -2px -1px; }
+.sg-tag > .sg-tag__chevron { margin-inline: -3px -3px; transform: scaleX(var(--_sg-flip, 1)); }
+/* hover, keyboard focus and press underline the label, 2 px in the text's colour (the weight a Link's underline takes
+   then). The label's 16 px line height keeps the underline inside its clip (overflow: hidden, for the ellipsis) */
+.sg-tag--link > .sg-tag__label { text-decoration-color: currentColor; text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
+@media (hover: hover) { .sg-tag--link:hover > .sg-tag__label { text-decoration-line: underline; } }
+.sg-tag--link:is(:focus-visible, :active) > .sg-tag__label { text-decoration-line: underline; }
 
 /* ---------------------------------------------------------------- Streaming and thinking (#15)
    The caret at the end of an answer still arriving takes no room: it is out of flow (absolutely positioned with no
@@ -169,4 +200,7 @@
    outline, so nothing moves */
 @media (forced-colors: active) {
   .sg-tag, .sg-banner { outline: 1px solid CanvasText; outline-offset: -1px; }
+  /* a linked tag's edge goes round the drawn tag, not its 24 px box; the focus ring takes its place while it shows */
+  .sg-tag.sg-tag--link { outline: none; }
+  .sg-tag--link:not(:focus-visible)::before { outline: 1px solid CanvasText; outline-offset: -1px; }
 }

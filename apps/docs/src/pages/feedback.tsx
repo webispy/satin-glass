@@ -120,13 +120,27 @@ export function FeedbackPage() {
       en="Elements that report status within the page: tags, banners, empty states, tooltips, and streaming components for an answer still being written. Toasts are on the Overlays page."
       ko="페이지 안에서 상태를 알려 주는 태그, 배너, 빈 상태, 툴팁, 아직 작성 중인 답변을 위한 스트리밍 컴포넌트입니다. 토스트는 오버레이 페이지에 있습니다." />}>
       <Section id="tag" refs={['Tag']} title={t({ en: 'Tag', ko: '태그' })} intro={<L
-        en="A short status on a table cell or a card; it cannot be pressed (use a chip for that). Colour only reinforces the meaning, so the words alone must convey the status. The icon is 12 px; the CSS variable --sg-tag-icon-size, set on the tag or any element around it, changes that. Up to 16 px is advised, which leaves 3 px above and below the icon in the 22 px tag."
-        ko="표의 셀이나 카드에 붙는 짧은 상태로, 누를 수 없습니다(누르는 요소에는 칩을 씁니다). 색은 의미를 거들 뿐이므로 글자만으로도 상태를 알 수 있어야 합니다. 아이콘은 12px이고, 태그나 그 바깥 요소에 CSS 변수 --sg-tag-icon-size를 주면 크기가 바뀝니다. 22px 높이의 태그에서 아이콘 위아래에 3px씩 여백이 남도록 16px 이하를 권장합니다." />}>
+        en="A short status on a table cell or a card. A tag says something, and may link to its subject; a chip does something (an action or a choice). Colour only reinforces the meaning, so the words alone must convey the status. The icon is 12 px; the CSS variable --sg-tag-icon-size, set on the tag or any element around it, changes that. Up to 16 px is advised, which leaves 3 px above and below the icon in the 22 px tag."
+        ko="표의 셀이나 카드에 붙는 짧은 상태입니다. 태그는 무언가를 알려 주고, 가리키는 대상으로 가는 링크가 될 수 있습니다. 동작을 하거나 무언가를 고르는 요소에는 칩을 씁니다. 색은 의미를 거들 뿐이므로 글자만으로도 상태를 알 수 있어야 합니다. 아이콘은 12px이고, 태그나 그 바깥 요소에 CSS 변수 --sg-tag-icon-size를 주면 크기가 바뀝니다. 22px 높이의 태그에서 아이콘 위아래에 3px씩 여백이 남도록 16px 이하를 권장합니다." />}>
         <Demo col data-demo="tags">
           <Stack direction="row" gap={2} wrap>{TONES.map(([tone, l]) => <Tag key={tone} tone={tone}>{l}</Tag>)}</Stack>
           <Stack direction="row" gap={2} wrap>{TONES.map(([tone, l]) => <Tag key={tone} tone={tone} variant="outline">{l}</Tag>)}</Stack>
           <Stack direction="row" gap={2} wrap>
             <Tag tone="info" icon={<Truck />}>{t({ en: 'Arrives tomorrow', ko: '내일 도착' })}</Tag><Tag tone="success" icon={<Check />}>{t({ en: 'Inspected', ko: '검수 완료' })}</Tag><Tag icon={<Clock />}>{t({ en: 'Pre-order', ko: '예약 판매' })}</Tag>
+          </Stack>
+        </Demo>
+        <Demo col data-demo="tags-link">
+          <Text variant="subhead" tone="secondary">{t({ en: 'With href (or a router’s link in the component option), a tag links to its subject, such as the project a conversation belongs to in a chat header. Its accessible name is the whole label. The target is at least 24 × 24 px, while the tag is still drawn 22 px high. target="_blank" adds an arrow and tells screen readers that it opens in a new tab or window, as a link does.', ko: 'href를 주면(라우터의 링크는 component 옵션으로) 태그가 가리키는 대상으로 가는 링크가 됩니다. 채팅 헤더에서 대화가 속한 프로젝트로 가는 태그가 그 예입니다. 접근성 이름은 라벨 전체입니다. 누르는 영역은 24 × 24px 이상이고, 태그는 그대로 22px 높이로 그립니다. target="_blank"를 주면 링크처럼 화살표가 붙고, 새 탭이나 창에서 열린다는 것을 스크린 리더에 알립니다.' })}</Text>
+          <Stack direction="row" gap={2} align="center" wrap data-demo-part="header">
+            <Text variant="headline" as="h3">{t({ en: 'Retry the failed export', ko: '실패한 내보내기 다시 하기' })}</Text>
+            <Tag href="#tag" tone="accent">{t({ en: 'Billing', ko: '결제' })}</Tag>
+          </Stack>
+          <Stack direction="row" gap={2} wrap>
+            <Tag href="#tag">{t({ en: 'Order 1042', ko: '주문 1042' })}</Tag>
+            <Tag href="#tag" tone="info" icon={<Truck />}>{t({ en: 'Arrives tomorrow', ko: '내일 도착' })}</Tag>
+            <Tag href="#tag" tone="success">{t({ en: 'Inspected', ko: '검수 완료' })}</Tag>
+            <Tag href="#tag" tone="warning" variant="outline">{t({ en: 'Low stock', ko: '재고 부족' })}</Tag>
+            <Tag href="https://example.com" target="_blank" tone="neutral" variant="outline">{t({ en: 'Carrier site', ko: '택배사 사이트' })}</Tag>
           </Stack>
         </Demo>
         <Demo col data-demo="tags-icon-size">

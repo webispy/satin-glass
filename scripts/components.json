@@ -1747,7 +1747,8 @@
    "usedBy": [],
    "consumers": [
     "Link",
-    "SourceList"
+    "SourceList",
+    "Tag"
    ],
    "internals": [
     "citation:GlobeGlyph",
@@ -4195,7 +4196,7 @@
    ]
   },
   "Link": {
-   "src": "link.tsx:64-119",
+   "src": "link.tsx:57-94",
    "category": "foundation",
    "uses": [
     "useLocale"
@@ -4211,12 +4212,14 @@
     "context:counted",
     "context:createContext",
     "elapsed:wordsLocale",
-    "link:Arrow",
     "link:INERT",
     "messages:NoticeCtx",
     "messages:fallbackLang",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "new-tab:NewTabArrow",
+    "new-tab:mapState",
+    "new-tab:useNewTab",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -5901,6 +5904,7 @@
    ],
    "stylesheets": [
     "data.css",
+    "feedback.css",
     "foundation.css",
     "overlays.css"
    ],
@@ -7175,7 +7179,8 @@
    "usedBy": [],
    "consumers": [
     "Citation",
-    "Link"
+    "Link",
+    "Tag"
    ],
    "internals": [
     "citation:GlobeGlyph",
@@ -8284,21 +8289,56 @@
    ]
   },
   "Tag": {
-   "src": "tag.tsx:20-22",
+   "src": "tag.tsx:116-137",
    "category": "feedback",
-   "uses": [],
+   "uses": [
+    "useLocale"
+   ],
    "usedBy": [],
    "consumers": [],
    "internals": [
-    "utils:cx"
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
+    "elapsed:wordsLocale",
+    "messages:NoticeCtx",
+    "messages:fallbackLang",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "new-tab:NewTabArrow",
+    "new-tab:mapState",
+    "new-tab:useNewTab",
+    "tag:Chevron",
+    "tag:TagLink",
+    "utils:MessagesCtx",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:relFor",
+    "utils:useStableId",
+    "words:cached",
+    "words:en",
+    "words:isSupplied",
+    "words:ko",
+    "words:languageOf",
+    "words:messagesFor",
+    "words:objectParticle",
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
    "core": [],
    "classes": [
     "sg-tag",
+    "sg-tag--link",
     "sg-tag--outline",
+    "sg-tag__arrow",
+    "sg-tag__chevron",
+    "sg-tag__icon",
     "sg-tag__label"
    ],
    "stylesheets": [
+    "data.css",
     "feedback.css"
    ],
    "pages": [
@@ -8666,6 +8706,7 @@
     "Stepper",
     "StreamStatus",
     "TabBar",
+    "Tag",
     "TaskItem",
     "TextField",
     "Thinking",
@@ -8718,6 +8759,7 @@
    ],
    "stylesheets": [
     "data.css",
+    "feedback.css",
     "foundation.css",
     "overlays.css"
    ],
@@ -10197,6 +10239,7 @@
     "Stepper",
     "StreamStatus",
     "TabBar",
+    "Tag",
     "TaskItem",
     "TextField",
     "Thinking",
@@ -11412,6 +11455,7 @@
      "TabBar",
      "TabBarAction",
      "Tabs",
+     "Tag",
      "TaskItem",
      "TaskList",
      "TextField",
@@ -11510,6 +11554,7 @@
      "TabBar",
      "TabBarAction",
      "Tabs",
+     "Tag",
      "TaskItem",
      "TaskList",
      "TextField",
@@ -11608,6 +11653,7 @@
      "TabBar",
      "TabBarAction",
      "Tabs",
+     "Tag",
      "TaskItem",
      "TaskList",
      "TextField",
@@ -11706,6 +11752,7 @@
      "TabBar",
      "TabBarAction",
      "Tabs",
+     "Tag",
      "TaskItem",
      "TaskList",
      "TextField",
@@ -12525,6 +12572,7 @@
      "QuestionRequest",
      "SourceList",
      "StreamStatus",
+     "Tag",
      "TaskItem",
      "Thinking",
      "TimePicker",
@@ -13474,22 +13522,15 @@
   ],
   "link.tsx": [
    {
-    "name": "Arrow",
-    "lines": "48-52",
-    "owners": [
-     "Link"
-    ]
-   },
-   {
     "name": "INERT",
-    "lines": "61-62",
+    "lines": "54-55",
     "owners": [
      "Link"
     ]
    },
    {
     "name": "Link",
-    "lines": "64-119",
+    "lines": "57-94",
     "owners": [
      "Link"
     ]
@@ -14084,6 +14125,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "Tag",
      "TaskItem",
      "TextField",
      "Thinking",
@@ -14152,6 +14194,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "Tag",
      "TaskItem",
      "TextField",
      "Thinking",
@@ -14172,6 +14215,7 @@
      "DatePicker",
      "DateRangePicker",
      "Link",
+     "Tag",
      "TimePicker",
      "TimeWheel"
     ]
@@ -14182,7 +14226,8 @@
     "owners": [
      "Citation",
      "Link",
-     "SourceList"
+     "SourceList",
+     "Tag"
     ]
    }
   ],
@@ -14261,6 +14306,32 @@
     "lines": "285-304",
     "owners": [
      "NavigationPage"
+    ]
+   }
+  ],
+  "new-tab.tsx": [
+   {
+    "name": "NewTabArrow",
+    "lines": "9-14",
+    "owners": [
+     "Link",
+     "Tag"
+    ]
+   },
+   {
+    "name": "useNewTab",
+    "lines": "16-41",
+    "owners": [
+     "Link",
+     "Tag"
+    ]
+   },
+   {
+    "name": "mapState",
+    "lines": "45-48",
+    "owners": [
+     "Link",
+     "Tag"
     ]
    }
   ],
@@ -16408,8 +16479,22 @@
   ],
   "tag.tsx": [
    {
+    "name": "Chevron",
+    "lines": "82-87",
+    "owners": [
+     "Tag"
+    ]
+   },
+   {
+    "name": "TagLink",
+    "lines": "91-114",
+    "owners": [
+     "Tag"
+    ]
+   },
+   {
     "name": "Tag",
-    "lines": "20-22",
+    "lines": "116-137",
     "owners": [
      "Tag"
     ]
@@ -16787,6 +16872,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "Tag",
      "TaskItem",
      "TextField",
      "ThemeProvider",
@@ -17291,7 +17377,8 @@
     "owners": [
      "Card",
      "Link",
-     "ListItem"
+     "ListItem",
+     "Tag"
     ]
    },
    {
@@ -17337,6 +17424,7 @@
      "Sparkline",
      "SplitView",
      "Tabs",
+     "Tag",
      "TaskItem",
      "TextField",
      "Thinking",
@@ -17391,6 +17479,7 @@
      "Sparkline",
      "SplitView",
      "Tabs",
+     "Tag",
      "TaskItem",
      "TextField",
      "Thinking",
@@ -17797,6 +17886,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "Tag",
      "TaskItem",
      "TextField",
      "ThemeProvider",
@@ -17866,6 +17956,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "Tag",
      "TaskItem",
      "TextField",
      "ThemeProvider",
@@ -17935,6 +18026,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "Tag",
      "TaskItem",
      "TextField",
      "ThemeProvider",
@@ -18004,6 +18096,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "Tag",
      "TaskItem",
      "TextField",
      "ThemeProvider",
@@ -18073,6 +18166,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "Tag",
      "TaskItem",
      "TextField",
      "ThemeProvider",
@@ -18142,6 +18236,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "Tag",
      "TaskItem",
      "TextField",
      "ThemeProvider",
@@ -18216,6 +18311,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "Tag",
      "TaskItem",
      "TextField",
      "ThemeProvider",
@@ -18285,6 +18381,7 @@
      "Stepper",
      "StreamStatus",
      "TabBar",
+     "Tag",
      "TaskItem",
      "TextField",
      "ThemeProvider",
@@ -18335,6 +18432,7 @@
      "QuestionRequest",
      "SourceList",
      "StreamStatus",
+     "Tag",
      "TaskItem",
      "ThemeProvider",
      "Thinking",
@@ -18360,6 +18458,7 @@
      "QuestionRequest",
      "SourceList",
      "StreamStatus",
+     "Tag",
      "TaskItem",
      "Thinking",
      "TimePicker",

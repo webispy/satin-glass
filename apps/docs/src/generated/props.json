@@ -6697,14 +6697,6 @@
   "description": "",
   "props": [
    {
-    "name": "children",
-    "type": "ReactNode",
-    "required": true,
-    "default": null,
-    "description": "The content.",
-    "common": true
-   },
-   {
     "name": "tone",
     "type": "Tone",
     "required": false,
@@ -6723,7 +6715,29 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "A small icon before the text, 12 px unless the CSS variable `--sg-tag-icon-size` is set on the tag or around it (it inherits; a length above zero in px or rem; at most 16 px is advised, which leaves 3 px above and below it in the 22 px tag). An SVG is sized when it is the icon itself or the one SVG in a span; a composed icon (a span holding several SVGs) keeps its layers' own sizes."
+    "description": "A small icon before the text, 12 px unless the CSS variable `--sg-tag-icon-size` is set on the tag or around it (it inherits; a length above zero in px or rem; at most 16 px is advised, which leaves 3 px above and below it in the 22 px tag). An SVG is sized when it is the icon itself or the one SVG in a span; a composed icon (a span holding several SVGs) keeps its layers' own sizes. In a linked tag it is hidden from screen readers (the words name the link)."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The content.",
+    "common": true
+   },
+   {
+    "name": "href",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "A link to the tag's subject; with it the tag is an `<a>` (TagLinkProps). When neither `href` nor `component` is given, the tag is a `<span>`."
+   },
+   {
+    "name": "component",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "A router's link component to render the tag through (TagComponentProps). When neither `href` nor `component` is given, the tag is a `<span>`."
    }
   ],
   "inherits": [
@@ -12200,6 +12214,126 @@
   "kind": "props",
   "category": "feedback",
   "of": "Tag"
+ },
+ "TagLinkProps": {
+  "kind": "type",
+  "category": "feedback",
+  "description": "A tag that links to its subject: an `<a>` with an `href`. It goes there and does nothing else (a Chip is for actions). `target=\"_blank\"` adds `rel=\"noopener\"`, the arrow, and a description telling screen readers that it opens in a new tab or window, as a Link does.",
+  "props": [
+   {
+    "name": "tone",
+    "type": "Tone",
+    "required": false,
+    "default": null,
+    "description": "The colour; it backs up the words and never carries the meaning alone."
+   },
+   {
+    "name": "variant",
+    "type": "\"soft\" | \"outline\"",
+    "required": false,
+    "default": null,
+    "description": "Soft fill (default) or a hairline outline (quieter, for many tags side by side)."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A small icon before the text, 12 px unless the CSS variable `--sg-tag-icon-size` is set on the tag or around it (it inherits; a length above zero in px or rem; at most 16 px is advised, which leaves 3 px above and below it in the 22 px tag). An SVG is sized when it is the icon itself or the one SVG in a span; a composed icon (a span holding several SVGs) keeps its layers' own sizes. In a linked tag it is hidden from screen readers (the words name the link)."
+   },
+   {
+    "name": "labels",
+    "type": "{ opensInNewTab?: string; }",
+    "required": false,
+    "default": null,
+    "description": "Words in place of the built-in ones for the theme's locale: `opensInNewTab`, which screen readers announce after the name of a linked tag with `target=\"_blank\"`."
+   },
+   {
+    "name": "dangerouslySetInnerHTML",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "Not taken: the tag draws its own children (the label, the arrow, the new-tab notice), so the text goes in `children`."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The words of the tag; they name the link, the whole label even when it ends in an ellipsis."
+   },
+   {
+    "name": "href",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Where the tag links to (its subject's page); an empty string is a destination too."
+   },
+   {
+    "name": "component",
+    "type": "\"a\"",
+    "required": false,
+    "default": null,
+    "description": "The native `<a>` (default: 'a'); a router's link component goes in the same option, with that component's own options in place of `href` (TagComponentProps)."
+   }
+  ],
+  "inherits": [
+   "AnchorHTMLAttributes",
+   "AriaAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
+ },
+ "TagComponentProps": {
+  "kind": "type",
+  "category": "feedback",
+  "description": "A linked tag rendered through another component, e.g. a router link: the tag takes that component's options (`to`, …), and the component must render an `<a href>` and pass on to it the ref, `className`, children, events and ARIA attributes. If `className` or `children` is a function of the component's state (as in a NavLink), it stays one.",
+  "generics": "<C extends ComponentType<any>>",
+  "props": [
+   {
+    "name": "tone",
+    "type": "Tone",
+    "required": false,
+    "default": null,
+    "description": "The colour; it backs up the words and never carries the meaning alone."
+   },
+   {
+    "name": "variant",
+    "type": "\"soft\" | \"outline\"",
+    "required": false,
+    "default": null,
+    "description": "Soft fill (default) or a hairline outline (quieter, for many tags side by side)."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A small icon before the text, 12 px unless the CSS variable `--sg-tag-icon-size` is set on the tag or around it (it inherits; a length above zero in px or rem; at most 16 px is advised, which leaves 3 px above and below it in the 22 px tag). An SVG is sized when it is the icon itself or the one SVG in a span; a composed icon (a span holding several SVGs) keeps its layers' own sizes. In a linked tag it is hidden from screen readers (the words name the link)."
+   },
+   {
+    "name": "labels",
+    "type": "{ opensInNewTab?: string; }",
+    "required": false,
+    "default": null,
+    "description": "Words in place of the built-in ones for the theme's locale: `opensInNewTab`, which screen readers announce after the name of a linked tag with `target=\"_blank\"`."
+   },
+   {
+    "name": "dangerouslySetInnerHTML",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "Not taken: the tag draws its own children (the label, the arrow, the new-tab notice), so the text goes in `children`."
+   },
+   {
+    "name": "component",
+    "type": "C",
+    "required": true,
+    "default": null,
+    "description": "The component to render in place of the `<a>`, such as a router's link; the tag also takes that component's own options (`to`, …)."
+   }
+  ],
+  "inherits": []
  },
  "StreamingCaretProps": {
   "kind": "props",

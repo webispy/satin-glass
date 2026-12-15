@@ -1655,6 +1655,8 @@
 .sg-table__row--action { cursor: pointer; }
 .sg-table [data-r]:focus-visible, .sg-table [data-r]:focus { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
 .sg-table [data-r] a:focus-visible, .sg-table [data-r] button:focus-visible, .sg-table [data-r] input:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); border-radius: var(--sg-radius-xs); }
+/* a linked Tag (#547) draws its ring round the tag it paints, not round its 24 px box (feedback.css) */
+.sg-table [data-r] a.sg-tag--link:focus-visible { outline: none; }
 .sg-table__pinned th, .sg-table__pinned td { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-label) 2.5%); color: var(--sg-label-secondary); }
 .sg-table__pinned tr:last-child > * { --_hline: var(--sg-separator-strong); }
 .sg-table__pinned th, .sg-table__pinned td { position: sticky; top: calc(var(--_head-h, 0px) + var(--_pi, 0) * var(--_rh)); z-index: 2; }
@@ -1697,6 +1699,8 @@
 .sg-table .sg-table__fling > td[data-bar="center"] { background-position: center top, 0 0, var(--_tbl-end) top, 0 0; }
 /* virtualised rows are one fixed height (the spacers assume it): taller cell content is cut, not allowed to grow the row */
 .sg-table--virtual tbody td > *, .sg-table--virtual tbody th > * { max-height: var(--_rh); overflow: hidden; }
+/* except a linked Tag (#547): 24 px, its label clipped on its own, and its focus ring drawn outside its box */
+.sg-table--virtual tbody :is(td, th) > a.sg-tag--link { overflow: visible; }
 /* cell helpers (named after the shared tones): a number with its meter, a value that stands out, values that need
    attention, a value that matters less. Weight changes with colour, so the meaning survives without colour. */
 .sg-cell-meter > :last-child { min-width: 2.9em; text-align: end; }   /* ~4 digits, in em: `ch` would grow with a bold value */

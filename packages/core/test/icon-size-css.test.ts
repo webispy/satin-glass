@@ -33,6 +33,8 @@ describe('Tag: the icon size', () => {
     expect(svgRules(feedback, '.sg-tag')).toEqual([
       '.sg-tag > svg, .sg-tag > :where(span:not(.sg-tag__label)) > svg:where(:only-of-type)',
       '.sg-tag > :where(.sg-tag__label) svg',
+      /* a linked tag's icon, in the span that hides it from screen readers (#547) */
+      '.sg-tag__icon > :where(span) > svg:where(:only-of-type)',
     ]);
     const icon = rule(feedback, '.sg-tag > svg, .sg-tag > :where(span:not(.sg-tag__label)) > svg:where(:only-of-type)');
     expect([decl(icon, 'width'), decl(icon, 'height'), decl(icon, 'flex')]).toEqual(['var(--_tag-icon)', 'var(--_tag-icon)', 'none']);

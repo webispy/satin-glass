@@ -1,8 +1,7 @@
 /* Link: a text link in prose and table cells (#6). */
-import { forwardRef, useContext, type AnchorHTMLAttributes, type ComponentPropsWithRef, type ComponentType, type ElementType, type ReactElement, type ReactNode, type Ref } from 'react';
-import { cx, relFor, useStableId } from './utils';
-import { useLocale } from './foundation';
-import { fallbackLang, isSupplied, NoticeCtx, useMessages } from './messages';
+import { forwardRef, type AnchorHTMLAttributes, type ComponentPropsWithRef, type ComponentType, type ElementType, type ReactElement, type ReactNode, type Ref } from 'react';
+import { cx } from './utils';
+import { mapState, NewTabArrow, useNewTab } from './new-tab';
 
 type LinkOwnProps = {
   /** the text colour: 'accent' (default) uses the link colour; 'inherit' takes the surrounding text's (for a link in
@@ -45,12 +44,6 @@ export type LinkComponentProps<C extends ComponentType<any>> = LinkOwnProps & No
   component: C;
 } & OmitEach<ComponentPropsWithRef<C>, NotOwn>;
 
-const Arrow = () => (
-  <svg className="sg-link__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-    <path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15" />
-  </svg>
-);
-
 /* what the function itself sees: the two public signatures below are its contract */
 type AnyLinkProps = LinkOwnProps & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'> & {
   component?: ElementType;
@@ -68,10 +61,10 @@ export const Link = /* @__PURE__ */ forwardRef<HTMLAnchorElement, AnyLinkProps>(
   { component, tone = 'accent', external, labels, className, children, ...rest },
   ref,
 ) {
-  const m = useMessages(), locale = useLocale(), given = useContext(NoticeCtx);
-  const id = useStableId('sg-link');
-  const Comp = (component ?? 'a') as 'a';
   const { href, target, rel, download, 'aria-describedby': describedBy } = rest;
+  /* called before the placeholder below returns, so the hooks run in the same order on every render */
+  const { blank, notice, attrs } = useNewTab('sg-link', { target, rel, download, describedBy, labels });
+  const Comp = (component ?? 'a') as 'a';
   const cls = (extra: string | undefined) => cx('sg-link', tone === 'inherit' && 'sg-link--inherit', extra);
   /* an <a> with no href is a placeholder, not a link: no role, no tab stop. It shows as plain text and keeps no
      handlers (an empty href="" is still a URL) */
@@ -79,36 +72,18 @@ export const Link = /* @__PURE__ */ forwardRef<HTMLAnchorElement, AnyLinkProps>(
     const shown = Object.fromEntries(Object.entries(rest).filter(([k]) => !/^on[A-Z]/.test(k) && !INERT.has(k)));
     return <a ref={ref} {...shown} className={cx('sg-link', typeof className === 'string' ? className : undefined)}>{typeof children === 'function' ? null : children}</a>;
   }
-  const blank = typeof target === 'string' && target.toLowerCase() === '_blank';
-  /* a download does not open the file in a new tab, whatever the target (React leaves out a null download) */
-  const notice = blank && (download == null || download === false);
-  const own = notice ? `${id}-new` : undefined;
-  /* inside the link, so the parent keeps one child; hidden, so it is not part of the name (the visible text stays the
-     name, WCAG 2.5.3), yet aria-describedby can still point at it, also when aria-label names the link */
   const extra = external || blank;
-  /* the notice is marked with the language it is written in: the app's word (labels, or the theme's messages) is in
-     the page's; a component's around the link says its own; the built-in word falls back to English under a locale it
-     has no words for ('ja-JP') */
-  const noticeLang = labels?.opensInNewTab !== undefined ? undefined : given ? given.lang : fallbackLang(locale, isSupplied(m, 'opensInNewTab'));
-  const after = extra && (
-    <>
-      <Arrow />
-      {own && <span id={own} hidden lang={noticeLang}>{labels?.opensInNewTab ?? given?.text ?? m.opensInNewTab}</span>}
-    </>
-  );
-  /* every argument the component passes goes on (a NavLink passes its state; another may pass more) */
-  type Fn<R> = (...state: never[]) => R;
+  const after = extra && <><NewTabArrow className="sg-link__arrow" />{notice}</>;
   return (
     <Comp
       ref={ref}
       {...rest}
-      rel={blank ? relFor(rel) : rel}
-      aria-describedby={cx(describedBy, own) || undefined}
+      {...attrs}
       /* a router's NavLink may take both as functions of its state: they stay functions */
-      className={(typeof className === 'function' ? (...s: never[]) => cls((className as Fn<string | undefined>)(...s)) : cls(className)) as string}
+      className={mapState(className, cls) as string}
     >
       {/* with nothing to add, the children go on as given (a function stays the component's own) */}
-      {(!extra ? children : typeof children === 'function' ? (...s: never[]) => <>{(children as Fn<ReactNode>)(...s)}{after}</> : <>{children}{after}</>) as ReactNode}
+      {(!extra ? children : mapState(children, (c) => <>{c}{after}</>)) as ReactNode}
     </Comp>
   );
 }) as {
