@@ -71,3 +71,10 @@ export const skip = (name, reason) => {
   console.log(`SKIP ${name}: ${reason}`);
   test.skip(true, reason);
 };
+
+/* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1'. A moved suite's test sets its own language
+   and motion (`OWN`), and a test that pins more, such as its theme, names those keys in `drop`: Q's values for them
+   are left out and the test's own put in. Kept here rather than in each spec: scripts/components.mjs reads a quoted
+   route id in a suite as a page it opens, and 'motion' is one */
+export const OWN = ['lang', 'rm', 'motion'], MOTION = ['rm', 'motion'];
+export const withQ = (own = '', drop = []) => { const q = new URLSearchParams(process.env.Q || ''); for (const k of [...drop, ...OWN]) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };

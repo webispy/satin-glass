@@ -36,11 +36,8 @@
 // after a send for a second one that must not come, and after a release on a blocked Send for a send that must not
 // come; and 400 ms watched after a stopped answer settles, for words that must not come. The page errors of every
 // test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, skip, engine, pw } from '../fixtures.mjs';
+import { test, check, withQ, skip, engine, pw } from '../fixtures.mjs';
 
-/* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1', less its motion and language (each test sets
-   its own) and, for a test that names its theme, its theme (`drop`) */
-const withQ = (own, drop = []) => { const q = new URLSearchParams(process.env.Q || ''); for (const k of [...drop, 'lang', 'rm', 'motion']) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };
 const THEME = ['mode', 'hc'];
 /* until the page has answered (pw.quiet), 3 s at most */
 const settle = (p) => pw.quiet(p, { max: 3000 });

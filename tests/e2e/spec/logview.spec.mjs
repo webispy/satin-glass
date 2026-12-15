@@ -27,13 +27,13 @@
 // (a hand's pace); the wheel's gesture (400 ms) let run out before a drop that must come after it; two frames to draw the rows of a new place before a drop timed to land inside the wheel's gesture
 // (the 400 ms is what is checked); and three frames after Jump to end, which must be at the end "at once". The page
 // errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, skip, pw } from '../fixtures.mjs';
+import { test, check, OWN, skip, pw } from '../fixtures.mjs';
 
 /* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1'. Every test reduces motion and names its
    language, as the suite did, and draws the demo's own lines (not Q's log=even); one that names its theme (`drop`)
    leaves Q's theme out */
 const Q = process.env.Q || '';
-const withQ = (own, drop = []) => { const q = new URLSearchParams(Q); for (const k of [...drop, 'lang', 'rm', 'motion', 'log']) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };
+const withQ = (own, drop = []) => { const q = new URLSearchParams(Q); for (const k of [...drop, ...OWN, 'log']) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };
 const THEME = ['mode', 'hc'];
 /* until the page has answered (pw.quiet), 3 s at most: only where nothing streams */
 const settle = (p) => pw.quiet(p, { max: 3000 });

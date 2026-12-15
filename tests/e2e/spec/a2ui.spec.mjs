@@ -31,14 +31,14 @@
 // A2UI package writes for them, are English in either language (the gallery's session is in English), so the suite
 // reads the docs in either language (#39). The page errors of every test are checked together at the end of the run
 // (line-reporter.mjs).
-import { test, check, engine, pw } from '../fixtures.mjs';
+import { test, check, MOTION, engine, pw } from '../fixtures.mjs';
 import { scan, TOL, MIN } from '../corners-scan.mjs';
 
 /* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1'. A test that names its theme or its motion
    (`drop`: the settings it decides) leaves Q's of those out, so its own name holds: the light case is light */
 const Q = process.env.Q || '';
 const withQ = (own = '', drop = []) => { const q = new URLSearchParams(Q); for (const k of drop) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); const s = q.toString(); return s ? `?${s}` : ''; };
-const THEME = ['mode', 'hc', 'rt'], MOTION = ['rm', 'motion'];
+const THEME = ['mode', 'hc', 'rt'];
 /* until the page has answered (pw.quiet); the time given is now only how long a stalled runner may take, three times it, 3 s at least */
 const settle = (p, ms = 600) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 /* a step the rest of a test stands on: when it did not happen, the test ends here */

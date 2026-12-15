@@ -32,14 +32,14 @@
 // switched). Left fixed, with its reason: 600 ms watched for a second report of a row that must be reported once.
 // The suite reads the docs in both languages whatever E2E_LANG says: each test names its own (?lang=), as the suite
 // did. The page errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, engine, pw } from '../fixtures.mjs';
+import { test, check, MOTION, engine, pw } from '../fixtures.mjs';
 
 /* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1'. A test that names its theme, its motion or
    its transparency (`drop`: the settings it decides) leaves Q's of those out, so its own name holds; each test names
    its language */
 const Q = process.env.Q || '';
 const withQ = (own = '', drop = []) => { const q = new URLSearchParams(Q); for (const k of [...drop, 'lang']) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };
-const THEME = ['mode', 'hc'], MOTION = ['rm', 'motion'], TRANSPARENCY = ['rt'];
+const THEME = ['mode', 'hc'], TRANSPARENCY = ['rt'];
 /* a step the rest of a test stands on: when it did not happen, the test ends here */
 const need = (ok, what) => { if (!ok) throw new Error(what); };
 /* WebKit on macOS moves Tab between fields only; Alt+Tab reaches every control, as Option+Tab does in Safari */

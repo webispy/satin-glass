@@ -18,11 +18,8 @@
 // read as the suite read them: frame by frame from a press, and held at chosen times by pw.SCRUB. Its one fixed wait,
 // 3.5 s for the floating example's upload, is now until the upload is over (no progress bar left in the tray) and the
 // page still. The page errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, pw } from '../fixtures.mjs';
+import { test, check, withQ, pw } from '../fixtures.mjs';
 
-/* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1', less its motion (each test sets its own) and
-   its language (each names its own) */
-const withQ = (own) => { const q = new URLSearchParams(process.env.Q || ''); for (const k of ['lang', 'rm', 'motion']) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };
 /* ---------------------------------------------------------------- the ledge's motion: it comes out from behind the
    card as the room opens (one movement: no frame where the card jumps, the ledge clipped at the card's top edge) and
    goes back the same way; one there when the page loads does not move; reduced motion fades it in place */

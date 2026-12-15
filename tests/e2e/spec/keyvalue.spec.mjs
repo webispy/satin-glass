@@ -18,11 +18,8 @@
 // own lines, with the same names. Each test names its language, as the suite did, whatever E2E_LANG says. The suite
 // had no fixed waits: it reads after two frames or waits for what it reads. The page errors of every test are checked
 // together at the end of the run (line-reporter.mjs).
-import { test, check, engine, pw } from '../fixtures.mjs';
+import { test, check, withQ, engine, pw } from '../fixtures.mjs';
 
-/* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1', less its motion and language (each test sets
-   its own) and, for a test that names its theme, its theme (`drop`) */
-const withQ = (own, drop = []) => { const q = new URLSearchParams(process.env.Q || ''); for (const k of [...drop, 'lang', 'rm', 'motion']) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };
 const THEME = ['mode', 'hc'];
 
 const open = async (newPage, q = '', width = 1280, drop = []) => {
