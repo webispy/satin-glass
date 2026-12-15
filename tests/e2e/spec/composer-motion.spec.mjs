@@ -18,7 +18,8 @@
 // read as the suite read them: frame by frame from a press, and held at chosen times by pw.SCRUB. Its one fixed wait,
 // 3.5 s for the floating example's upload, is now until the upload is over (no progress bar left in the tray) and the
 // page still. The page errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, withQ, pw } from '../fixtures.mjs';
+import { test, check, withQ, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 /* ---------------------------------------------------------------- the ledge's motion: it comes out from behind the
    card as the room opens (one movement: no frame where the card jumps, the ledge clipped at the card's top edge) and
@@ -31,8 +32,8 @@ for (const reduced of [false, true]) test(`the ledge's motion, ${reduced ? 'redu
   await p.evaluate(() => document.fonts.ready);
   /* the offline demo is blocked from the start: nothing of it moves */
   const still = await p.evaluate(() => document.querySelector('[data-demo="composer-blocked"] .sg-composer__ledge').getAnimations().length + document.querySelector('[data-demo="composer-blocked"] .sg-composer').getAnimations().length);
-  await demo.getByRole('button', { name: '빠름' }).click();
-  await p.getByRole('menuitemradio', { name: '빠름' }).click();
+  await hook(demo, 'button', 'model').click();
+  await hook(p, 'menuitemradio', 'fast').click();
   await p.evaluate(() => { document.documentElement.style.overflowAnchor = 'none'; document.querySelector('[data-demo="composer"] .sg-composer').scrollIntoView({ block: 'center' }); });
   /* every frame from the press on Plan first (turning the block on, then off) to 1.2 s after it, and the last one
      before it: timed from the press, not from the call, as the press itself can take most of a second on a slow
@@ -75,7 +76,7 @@ for (const reduced of [false, true]) test(`the ledge's motion, ${reduced ? 'redu
     };
     requestAnimationFrame(tick);
   }), pw.SCRUB);
-  const plan = demo.getByRole('button', { name: '먼저 계획' });
+  const plan = hook(demo, 'button', 'plan');
   const inP = sample(); await plan.click(); const appear = await inP;
   const outP = sample(); await plan.click(); const disappear = await outP;
   /* the properties the animations run, and the readings held along them */
@@ -172,7 +173,7 @@ test('floating: the shadow\'s layer follows the ledge', async ({ newPage }) => {
     };
     requestAnimationFrame(tick);
   }), pw.SCRUB);
-  const inP = sample(); await ex.getByRole('button', { name: '파일 첨부' }).click(); const comeIn = await inP;
+  const inP = sample(); await ex.getByRole('button', { name: words('ko-KR').composer.attach }).click(); const comeIn = await inP;
   /* the upload over: until the file is in the tray with no progress bar left (its last button then removes it, named
      by the file), then still */
   await ex.locator('.sg-attachment').first().waitFor();
