@@ -22,8 +22,11 @@
 // look, which the browser draws and nothing on the page shows. The page errors of every test are checked together at
 // the end of the run (line-reporter.mjs), in place of the suite's own "no page errors" lines.
 import { test, check, skip, withQ, engine, launch, watch, pw } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 const PAINT = ['mode', 'hc', 'rt'];
+/* the CodeBlock's own button names, in Korean: the tests that press them pin lang=ko */
+const CB = words('ko-KR').codeBlock;
 
 const open = async (newPage, q = '', width = 1280, drop = []) => {
   const p = await newPage({ viewport: { width, height: 900 }, ...(engine === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) });
@@ -114,7 +117,7 @@ test('inline code, the head, the code area, wrap, copy, sizes, focus rings, the 
   check('code area: the last line clears the scrollbar', end[0] <= end[1] + 0.5, JSON.stringify(end.map((n) => Math.round(n * 10) / 10)));
 
   /* wrap: no sideways scroll, more height of text; and back */
-  const toggle = block.getByRole('button', { name: '줄바꿈' });
+  const toggle = block.getByRole('button', { name: CB.wrap });
   const lines = () => pre.evaluate((x) => [x.scrollWidth > x.clientWidth + 0.5, x.scrollHeight]);
   const before = await lines();
   await toggle.click();
@@ -125,7 +128,7 @@ test('inline code, the head, the code area, wrap, copy, sizes, focus rings, the 
 
   /* copy: the exact code (Chromium reads it back), a check, said; by keyboard (WebKit does not focus a clicked button) */
   const code = await pre.evaluate((x) => x.textContent);
-  const btn = block.getByRole('button', { name: '코드 복사' });
+  const btn = block.getByRole('button', { name: CB.copy });
   await btn.focus(); await p.keyboard.press('Enter');
   await p.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some((s) => s.textContent));
   const said = await p.evaluate(() => [...document.querySelectorAll('[role=status]')].map((s) => s.textContent).filter(Boolean).join('|'));
@@ -141,7 +144,7 @@ test('inline code, the head, the code area, wrap, copy, sizes, focus rings, the 
   /* refused, in every engine: the code area takes the focus and the code is selected, all of it */
   await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('denied')) } }); });
   const term = p.locator('[data-demo="code"] figure');
-  await term.getByRole('button', { name: '코드 복사' }).focus(); await p.keyboard.press('Enter');
+  await term.getByRole('button', { name: CB.copy }).focus(); await p.keyboard.press('Enter');
   await p.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some((s) => s.textContent.startsWith('복사하지 못했습니다')));
   const refused = await term.evaluate((f) => [document.activeElement === f.querySelector('pre'), getSelection().toString()]);
   check('refused: the code area focused, the code selected', refused[0] && refused[1] === 'npm i @satin-glass/react', JSON.stringify(refused));
@@ -165,13 +168,13 @@ test('inline code, the head, the code area, wrap, copy, sizes, focus rings, the 
   check('small controls of 48 px: the buttons grow, none over the code', big.length === 2 && big.every(Boolean), JSON.stringify(big));
   /* the head's focus rings are inside the buttons (the figure clips) */
   /* by keyboard (WebKit's Tab skips buttons: there the focus is moved by script, which it shows as keyboard focus) */
-  await block.getByRole('button', { name: '코드 복사' }).focus(); await p.keyboard.press('Shift+Tab');
-  const toggleRing = await block.getByRole('button', { name: '줄바꿈' }).evaluate((x) => { if (document.activeElement !== x) x.focus(); const s = getComputedStyle(x); return [x.matches(':focus-visible'), s.outlineStyle, parseFloat(s.outlineOffset), parseFloat(s.outlineWidth)]; });
+  await block.getByRole('button', { name: CB.copy }).focus(); await p.keyboard.press('Shift+Tab');
+  const toggleRing = await block.getByRole('button', { name: CB.wrap }).evaluate((x) => { if (document.activeElement !== x) x.focus(); const s = getComputedStyle(x); return [x.matches(':focus-visible'), s.outlineStyle, parseFloat(s.outlineOffset), parseFloat(s.outlineWidth)]; });
   check('head buttons: the focus ring inside the button', toggleRing[0] && toggleRing[1] === 'solid' && toggleRing[2] === -toggleRing[3], JSON.stringify(toggleRing));
   /* pressed and not differ under the pointer too: each fill read once the button's transitions end (the hover fill
      eases in from the idle one, and the pressed fill from the hover one: read straight after the click, a busy
      machine still showed the hover fill) */
-  const tg = block.getByRole('button', { name: '줄바꿈' });
+  const tg = block.getByRole('button', { name: CB.wrap });
   /* (2 s at most: one still running then is reported, not waited on) */
   const fill = (x) => Promise.race([Promise.all(x.getAnimations().map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))])
     .then(() => [getComputedStyle(x).backgroundColor, x.getAttribute('aria-pressed'), x.getAnimations().length === 0]);
@@ -248,7 +251,7 @@ test('forced colours', async ({ newPage }) => {
   const fc = await f.evaluate((x) => [getComputedStyle(x).outlineWidth, getComputedStyle(x.querySelector('figcaption')).borderBottomColor, getComputedStyle(x).color]);
   check('forced colours: the block outlined, the head’s line in the text colour', fc[0] === '1px' && fc[1] === fc[2], JSON.stringify(fc));
   /* the pressed toggle in the system's selection colours, and its focus ring still a ring over them */
-  const tg = f.getByRole('button', { name: '줄바꿈' });
+  const tg = f.getByRole('button', { name: CB.wrap });
   /* read once the button's colour transition is over */
   const settle = () => p.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
   await tg.click(); await p.mouse.move(0, 0); await settle();
@@ -284,7 +287,7 @@ test('no label, both buttons, at 320 px', async ({ newPage }) => {
   });
   await block.evaluate((f) => { f.querySelector('figcaption').remove(); f.classList.remove('sg-codeblock--head'); f.style.width = '320px'; });
   const before = await measure();
-  await block.getByRole('button', { name: '줄바꿈' }).click();
+  await block.getByRole('button', { name: CB.wrap }).click();
   const after = await measure();
   check('no label, two buttons, 320 px: inside the figure, beside the code at its first line, before and after wrapping',
     [before, after].every((m) => m.inside && m.beside && m.level && m.preTop === 6 && m.scrolls && m.width === 320) && !before.wrap && after.wrap, JSON.stringify({ before, after }));
