@@ -18,14 +18,41 @@
 // to left mirrors the row and keeps the arrow upright; the card's edge in the four themes and by the nearest theme
 // boundary; forced colours; where the browser cannot size the field itself, an answer streaming beside it reads no
 // layout.
-// usage: node tests/e2e/composer.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/composer.spec.mjs; or by hand against a served docs build, one case:
+//   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/composer -g 'the row of controls' --trace on
+//   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, and the
+//   themes' tests leave Q's theme out)
 // covers: data, controls, css
 // components: MenuItem, MenuRadioGroup, Popover   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
-import * as pw from './pw.mjs';
-const engine = process.env.BROWSER || 'chromium';
-const b = await pw[engine].launch();
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
+// a page of its own (a block that went through several widths, pointers, directions or themes is a test for each);
+// the checks are the suite's own lines, with the same names. Each test names its language, as the suite did, whatever
+// E2E_LANG says. The suite's fixed waits are now waits for what they waited for: the fake answer grown; a pasted file's
+// card and text, a dropped file's card; the cards added, the last in view; a scroll's fades reported; a control
+// brought into view, a wheel's scroll begun and at rest; a popover closed with the focus in the field; a menu moved
+// with its chip; the limit passed; a turn answered and the offline ledge out; the layout changed at a width; the field
+// shrunk and the answer streaming; or the page still (pw.quiet). Left fixed, each with its reason: 100 ms watched
+// after a send for a second one that must not come, and after a release on a blocked Send for a send that must not
+// come; and 400 ms watched after a stopped answer settles, for words that must not come. The page errors of every
+// test are checked together at the end of the run (line-reporter.mjs).
+import { test, check, skip, engine, pw } from '../fixtures.mjs';
+
+/* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1', less its motion and language (each test sets
+   its own) and, for a test that names its theme, its theme (`drop`) */
+const withQ = (own, drop = []) => { const q = new URLSearchParams(process.env.Q || ''); for (const k of [...drop, 'lang', 'rm', 'motion']) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };
+const THEME = ['mode', 'hc'];
+/* until the page has answered (pw.quiet), 3 s at most */
+const settle = (p) => pw.quiet(p, { max: 3000 });
+/* a step the rest of a test stands on: when it did not happen, the test ends here */
+const need = (ok, what) => { if (!ok) throw new Error(what); };
+/* until a condition read from the page holds (or the time is up): its last value, for the report */
+async function until(read, test, ms = 3000) {
+  const end = Date.now() + ms;
+  let v = await read();
+  while (!test(v) && Date.now() < end) { await new Promise((r) => setTimeout(r, 30)); v = await read(); }
+  return v;
+}
 const near = (a, c, tol = 0.75) => Math.abs(a - c) <= tol;
 /* Command on macOS (WebKit, and Chromium there), Control elsewhere; the composer takes either */
 const MOD = engine === 'webkit' || process.platform === 'darwin' ? 'Meta' : 'Control';
@@ -33,50 +60,46 @@ const OTHER = MOD === 'Meta' ? 'Control' : 'Meta';
 /* WebKit moves to buttons with Alt+Tab (its Tab skips them by default) */
 const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
 
-const open = async (q = '', width = 1280, opts = {}, init) => {
-  const ctx = await b.newContext({ viewport: { width, height: 900 }, ...opts });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost')) errs.push(m.text()); });
+const open = async (newPage, q = '', width = 1280, opts = {}, init, drop = []) => {
+  const p = await newPage({ viewport: { width, height: 900 }, ...opts });
   if (init) await p.addInitScript(init);
-  await p.goto(`${pw.GALLERY}/?rm=1&${q}#/conversation`);
+  await p.goto(`${pw.GALLERY}/${withQ(`rm=1&${q}`, drop)}#/conversation`);
   const demo = p.locator('[data-demo="composer"]'), mini = p.locator('[data-demo="composer-minimal"]');
   await demo.locator('.sg-composer').waitFor();
   await p.evaluate(() => document.fonts.ready);
-  return { p, ctx, demo, mini, errs, field: demo.locator('textarea:not([aria-hidden])'), send: demo.locator('.sg-composer__send') };
+  return { p, ctx: p.context(), demo, mini, field: demo.locator('textarea:not([aria-hidden])'), send: demo.locator('.sg-composer__send') };
 };
 /* the least-set demo's line: what was sent last, and how many sends there were */
 const sent = async (mini) => { const l = mini.locator('[data-last]'); return [Number(await l.getAttribute('data-sent')), await l.textContent()]; };
 const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-demo="composer"] .sg-composer__send').dataset.kind === k, k, { timeout: 4000 });
 
 /* ---------------------------------------------------------------- the least set: growth, keys, IME, undo */
-{
-  const { p, ctx, mini, errs } = await open('lang=ko');
+test('the least set: growth, keys, IME, undo', async ({ newPage }) => {
+  const { p, ctx, mini } = await open(newPage, 'lang=ko');
   const f = mini.locator('textarea:not([aria-hidden])');
   const lh = await f.evaluate((t) => parseFloat(getComputedStyle(t).lineHeight));
   const h = () => f.evaluate((t) => t.getBoundingClientRect().height);
-  ok('least set: named "메시지", one line when empty', (await p.locator('[data-demo="composer"], [data-demo="composer-minimal"]').getByRole('textbox', { name: '메시지', exact: true }).count()) === 2 && near(await h(), lh + 20), `${await h()} vs ${lh + 20}`);
+  check('least set: named "메시지", one line when empty', (await p.locator('[data-demo="composer"], [data-demo="composer-minimal"]').getByRole('textbox', { name: '메시지', exact: true }).count()) === 2 && near(await h(), lh + 20), `${await h()} vs ${lh + 20}`);
   await f.click();
   await p.keyboard.type('1줄');
   const seen = [];
   for (let k = 2; k <= 10; k++) { await p.keyboard.press('Shift+Enter'); await p.keyboard.type(`${k}줄`); seen.push([k, await h()]); }
   const bad = seen.filter(([k, v]) => !near(v, Math.min(8, k) * lh + 20));
-  ok('Shift+Enter adds a line; it grows a line at a time to eight, then holds', bad.length === 0 && (await sent(mini))[0] === 0, seen.map(([k, v]) => `${k}:${Math.round(v)}`).join(' '));
+  check('Shift+Enter adds a line; it grows a line at a time to eight, then holds', bad.length === 0 && (await sent(mini))[0] === 0, seen.map(([k, v]) => `${k}:${Math.round(v)}`).join(' '));
   await f.evaluate((t) => new Promise((r) => {
     const stop = setTimeout(r, 2000);
     const look = () => { if (t.scrollTop + t.clientHeight >= t.scrollHeight - 5) { clearTimeout(stop); r(); } else requestAnimationFrame(look); };
     look();
   }));
   const sc = await f.evaluate((t) => [t.scrollHeight > t.clientHeight + 5, t.scrollTop + t.clientHeight >= t.scrollHeight - 5]);
-  ok('past eight lines the text scrolls, the caret in view', sc.every(Boolean), JSON.stringify(sc));
+  check('past eight lines the text scrolls, the caret in view', sc.every(Boolean), JSON.stringify(sc));
   await p.keyboard.press('Enter');
   const all = ['1줄', ...Array.from({ length: 9 }, (_, i) => `${i + 2}줄`)].join('\n');
   const s1 = await sent(mini);
-  ok('Enter sends the whole draft once, lines included, and empties the field, which shrinks back', s1[0] === 1 && s1[1] === `보낸 메시지: ${all}` && (await f.inputValue()) === '' && near(await h(), lh + 20), JSON.stringify([s1, await h()]));
-  ok('the caret stays in the field after a send by key', await f.evaluate((t) => document.activeElement === t));
+  check('Enter sends the whole draft once, lines included, and empties the field, which shrinks back', s1[0] === 1 && s1[1] === `보낸 메시지: ${all}` && (await f.inputValue()) === '' && near(await h(), lh + 20), JSON.stringify([s1, await h()]));
+  check('the caret stays in the field after a send by key', await f.evaluate((t) => document.activeElement === t));
   await p.keyboard.press('Enter');
-  ok('Enter in a blank draft adds no line and sends nothing', (await f.inputValue()) === '' && (await sent(mini))[0] === 1);
+  check('Enter in a blank draft adds no line and sends nothing', (await f.inputValue()) === '' && (await sent(mini))[0] === 1);
 
   /* a held Enter: one send, no line in the emptied draft, then a fresh press sends again */
   await p.keyboard.type('하나');
@@ -85,12 +108,12 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   await p.keyboard.down('Enter'); await p.keyboard.down('Enter');
   const s3 = await sent(mini), v3 = await f.inputValue();
   await p.keyboard.up('Enter');
-  ok('a held Enter sends once; its repeats send nothing and add no line', s2[0] === 2 && s2[1] === '보낸 메시지: 하나' && s3[0] === 2 && v3 === '', JSON.stringify({ s2, s3, v3 }));
+  check('a held Enter sends once; its repeats send nothing and add no line', s2[0] === 2 && s2[1] === '보낸 메시지: 하나' && s3[0] === 2 && v3 === '', JSON.stringify({ s2, s3, v3 }));
   /* a send is an undo boundary */
   await p.keyboard.type('되돌리기');
   await p.keyboard.press('Enter');
   await p.keyboard.press(`${MOD}+z`);
-  ok('Undo after a send does not bring the sent draft back (a send is an undo boundary)', (await f.inputValue()) === '' && (await sent(mini))[0] === 3, JSON.stringify(await f.inputValue()));
+  check('Undo after a send does not bring the sent draft back (a send is an undo boundary)', (await f.inputValue()) === '' && (await sent(mini))[0] === 3, JSON.stringify(await f.inputValue()));
 
   /* Korean through an IME: the Enter that commits the syllable does not send, nor do its repeats; the next Enter
      sends the whole text once */
@@ -111,7 +134,7 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
     for (let i = 0; i < 2; i++) await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, autoRepeat: true });
     const repeated = [(await sent(mini))[0], await f.inputValue()];
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
-    ok('Chromium IME: the commit Enter and its repeats neither send nor add a line', mid === '안녕하세요' && during === count && repeated[0] === count && repeated[1] === '안녕하세요', JSON.stringify({ mid, during, repeated }));
+    check('Chromium IME: the commit Enter and its repeats neither send nor add a line', mid === '안녕하세요' && during === count && repeated[0] === count && repeated[1] === '안녕하세요', JSON.stringify({ mid, during, repeated }));
   } else {
     await p.keyboard.type('안녕하세');
     const res = await f.evaluate((t) => {
@@ -129,11 +152,11 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
       return [k.defaultPrevented, k2.defaultPrevented, k3.defaultPrevented];
     });
     await p.keyboard.type('요');
-    ok('composition events: the commit Enter is left to the IME, and neither it nor its repeat sends', !res[0] && !res[1] && res[2] && (await sent(mini))[0] === count && (await f.inputValue()) === '안녕하세요', JSON.stringify(res));
+    check('composition events: the commit Enter is left to the IME, and neither it nor its repeat sends', !res[0] && !res[1] && res[2] && (await sent(mini))[0] === count && (await f.inputValue()) === '안녕하세요', JSON.stringify(res));
   }
   await p.keyboard.press('Enter');
   const k1 = await sent(mini);
-  ok('…then one Enter sends the whole text, once', k1[0] === count + 1 && k1[1] === '보낸 메시지: 안녕하세요' && (await f.inputValue()) === '', JSON.stringify(k1));
+  check('…then one Enter sends the whole text, once', k1[0] === count + 1 && k1[1] === '보낸 메시지: 안녕하세요' && (await f.inputValue()) === '', JSON.stringify(k1));
   count = k1[0];
 
   /* Send pressed while a syllable is open: the commit comes first, and the committed text (not the provisional one)
@@ -148,9 +171,10 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
     const before = await sent(mini);
     await cdp.send('Input.insertText', { text: '워' });
     await p.waitForFunction((n) => Number(document.querySelector('[data-demo="composer-minimal"] [data-last]').dataset.sent) > n, count, { timeout: 2000 }).catch(() => {});
+    /* 100 ms watched (fixed: a second send must not come) */
     await p.waitForTimeout(100);
     const after = await sent(mini);
-    ok('Chromium IME: Send pressed mid-syllable sends the committed text once', before[0] === count && after[0] === count + 1 && after[1] === '보낸 메시지: 고마워', JSON.stringify({ before, after }));
+    check('Chromium IME: Send pressed mid-syllable sends the committed text once', before[0] === count && after[0] === count + 1 && after[1] === '보낸 메시지: 고마워', JSON.stringify({ before, after }));
   } else {
     await p.keyboard.type('고마');
     /* the provisional ㅇ, written as an IME does (typing it here would make the engine compose and commit it at once) */
@@ -168,16 +192,15 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
       t.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '워' }));
     });
     await p.waitForFunction((n) => Number(document.querySelector('[data-demo="composer-minimal"] [data-last]').dataset.sent) > n, count, { timeout: 2000 }).catch(() => {});
+    /* 100 ms watched (fixed: a second send must not come) */
     await p.waitForTimeout(100);
     const after = await sent(mini);
-    ok('composition events: Send pressed mid-syllable waits for the commit and sends the committed text once', before[0] === count && after[0] === count + 1 && after[1] === '보낸 메시지: 고마워', JSON.stringify({ before, after }));
+    check('composition events: Send pressed mid-syllable waits for the commit and sends the committed text once', before[0] === count && after[0] === count + 1 && after[1] === '보낸 메시지: 고마워', JSON.stringify({ before, after }));
   }
-  ok('no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+});
 
 /* ---------------------------------------------------------------- mod+enter, Send → Stop, the fake answer, blocked */
-{
+test('mod+enter, Send → Stop, the fake answer, blocked, files and the tray', async ({ newPage }) => {
   /* the demo's made-up cancellation settles 500 ms after Stop: while a check reads "Stopping" that timer is held (so a
      slow run cannot reach Send first) and counted (one per onStop call), then let go */
   const holdStop = () => {
@@ -196,24 +219,24 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
       return held.length;
     };
   };
-  const { p, ctx, demo, errs, field, send } = await open('lang=ko', 1280, engine === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}, holdStop);
+  const { p, demo, field, send } = await open(newPage, 'lang=ko', 1280, engine === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}, holdStop);
   const turns = () => demo.locator('[data-turns] article').count();
   const lh = await field.evaluate((t) => parseFloat(getComputedStyle(t).lineHeight));
-  ok('the owner\'s layout: two lines when empty', near(await field.evaluate((t) => t.getBoundingClientRect().height), 2 * lh + 20));
+  check('the owner\'s layout: two lines when empty', near(await field.evaluate((t) => t.getBoundingClientRect().height), 2 * lh + 20));
   await field.click();
   await p.keyboard.type('요약해 줘');
   await p.keyboard.press('Enter');
   await p.keyboard.type('짧게');
-  ok('mod+enter: Enter adds a line, nothing is sent', (await field.inputValue()) === '요약해 줘\n짧게' && (await turns()) === 0);
+  check('mod+enter: Enter adds a line, nothing is sent', (await field.inputValue()) === '요약해 줘\n짧게' && (await turns()) === 0);
   await p.keyboard.press(`${OTHER}+Shift+Enter`);
-  ok('mod+enter: with another modifier it does not send', (await field.inputValue()) === '요약해 줘\n짧게' && (await turns()) === 0);
+  check('mod+enter: with another modifier it does not send', (await field.inputValue()) === '요약해 줘\n짧게' && (await turns()) === 0);
   /* the chord, then the modifier let go first with Enter still held: the repeats add nothing */
   await p.keyboard.down(MOD); await p.keyboard.down('Enter');
   await p.keyboard.up(MOD); await p.keyboard.down('Enter'); await p.keyboard.down('Enter');
   await p.keyboard.up('Enter');
   await demo.locator('[data-turns] article').first().waitFor();
   const userText = await demo.locator('[data-turns] article').first().locator('.sg-message__text').textContent();
-  ok(`mod+enter: ${MOD}+Enter sends once, as typed; Enter held on after ${MOD} is let go adds no line`, userText === '요약해 줘\n짧게' && (await turns()) === 1 && (await field.inputValue()) === '', JSON.stringify([userText, await field.inputValue()]));
+  check(`mod+enter: ${MOD}+Enter sends once, as typed; Enter held on after ${MOD} is let go adds no line`, userText === '요약해 줘\n짧게' && (await turns()) === 1 && (await field.inputValue()) === '', JSON.stringify([userText, await field.inputValue()]));
   await kindIs(p, 'stop');
   await send.click();
   await kindIs(p, 'send');
@@ -221,7 +244,7 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   await p.keyboard.type('하나 더');
   await p.keyboard.press(`${OTHER}+Enter`);
   await p.waitForFunction(() => document.querySelectorAll('[data-demo="composer"] [data-turns] article').length >= 3, null, { timeout: 3000 }).catch(() => {});
-  ok('mod+enter: the other modifier sends as well', (await turns()) === 3 && (await field.inputValue()) === '');
+  check('mod+enter: the other modifier sends as well', (await turns()) === 3 && (await field.inputValue()) === '');
   await kindIs(p, 'stop');
   await send.click();
   await kindIs(p, 'send');
@@ -240,9 +263,9 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   await kindIs(p, 'stop');
   const s2 = await state(), b2 = await box();
   const growing = await demo.locator('[data-turns] article').last().evaluate((a) => a.textContent.length);
-  ok('Send by keyboard → "보내는 중" (unavailable) → "답변 중지": one element, its box and the focus kept', s1.name === '보내는 중' && s1.off === 'true' && s1.focused && s1.mark === 'same' && s2.name === '답변 중지' && s2.off === null && s2.focused && s2.glyph === 'square' && s2.mark === 'same' && b0 === b1 && b1 === b2, JSON.stringify({ s1, s2, b0, b1, b2 }));
-  await p.waitForTimeout(400);
-  ok('the fake answer streams in as a message', (await demo.locator('[data-turns] article').last().evaluate((a) => a.textContent.length)) > growing);
+  check('Send by keyboard → "보내는 중" (unavailable) → "답변 중지": one element, its box and the focus kept', s1.name === '보내는 중' && s1.off === 'true' && s1.focused && s1.mark === 'same' && s2.name === '답변 중지' && s2.off === null && s2.focused && s2.glyph === 'square' && s2.mark === 'same' && b0 === b1 && b1 === b2, JSON.stringify({ s1, s2, b0, b1, b2 }));
+  const grown = await until(() => demo.locator('[data-turns] article').last().evaluate((a) => a.textContent.length), (n) => n > growing);
+  check('the fake answer streams in as a message', grown > growing, `${growing} → ${grown}`);
   await p.evaluate(() => { window.__hold = true; window.__holdWords = true; });
   await p.keyboard.press('Enter');
   const s3 = await state(), b3 = await box(), n3 = await turns();
@@ -258,22 +281,23 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   await p.keyboard.press('Enter'); await p.keyboard.press(' ');
   const s3b = await state();
   const stops = await p.evaluate(() => window.__settle());
-  ok('Stop by keyboard → "중지 중": busy and unavailable (the square hidden under the spinner), the same element, box and focus; Enter and Space on it do nothing (one onStop)', look[0] && look[1] && s3.name === '중지 중' && s3.off === 'true' && s3.busy === 'true' && s3.glyph === 'square' && s3.focused && s3.mark === 'same' && b3 === b0 && s3b.name === '중지 중' && s3b.focused && (await turns()) === n3 && stops === 1, JSON.stringify({ look, s3, s3b, b3, stops }));
+  check('Stop by keyboard → "중지 중": busy and unavailable (the square hidden under the spinner), the same element, box and focus; Enter and Space on it do nothing (one onStop)', look[0] && look[1] && s3.name === '중지 중' && s3.off === 'true' && s3.busy === 'true' && s3.glyph === 'square' && s3.focused && s3.mark === 'same' && b3 === b0 && s3b.name === '중지 중' && s3b.focused && (await turns()) === n3 && stops === 1, JSON.stringify({ look, s3, s3b, b3, stops }));
   await kindIs(p, 'send');
   const s4 = await state(), b4 = await box();
   const answer = await demo.locator('[data-turns] article').last().evaluate((a) => a.textContent);
+  /* 400 ms watched (fixed: the stopped answer must not grow) */
   await p.waitForTimeout(400);
-  ok('the request settles: the answer ends where it is ("중지됨"); the button is Send again (unavailable: the draft was sent), same box, focus kept', s4.name === '보내기' && s4.off === 'true' && s4.busy === null && s4.glyph === 'arrow' && s4.focused && s4.mark === 'same' && b4 === b0 && (await turns()) === n3 && answer.includes('중지됨') && answer === await demo.locator('[data-turns] article').last().evaluate((a) => a.textContent), JSON.stringify({ s4, b4 }));
+  check('the request settles: the answer ends where it is ("중지됨"); the button is Send again (unavailable: the draft was sent), same box, focus kept', s4.name === '보내기' && s4.off === 'true' && s4.busy === null && s4.glyph === 'arrow' && s4.focused && s4.mark === 'same' && b4 === b0 && (await turns()) === n3 && answer.includes('중지됨') && answer === await demo.locator('[data-turns] article').last().evaluate((a) => a.textContent), JSON.stringify({ s4, b4 }));
   /* by pointer: the clicked button keeps the focus as it turns into Stop (WebKit included) */
   await field.click(); await p.keyboard.type('클릭');
   await send.click();
   await kindIs(p, 'stop');
   await p.evaluate(() => { window.__holdWords = true; });
   const ps = await state();
-  ok('Send by pointer → Stop: the focus stays on the button', ps.focused && ps.name === '답변 중지', JSON.stringify(ps));
+  check('Send by pointer → Stop: the focus stays on the button', ps.focused && ps.name === '답변 중지', JSON.stringify(ps));
   /* Enter in the field while an answer streams adds a line, and never stops it */
   await field.click(); await p.keyboard.type('질문'); await p.keyboard.press('Enter');
-  ok('while streaming: the draft stays editable and Enter adds a line, never stopping', (await field.inputValue()) === '질문\n' && (await send.getAttribute('data-kind')) === 'stop');
+  check('while streaming: the draft stays editable and Enter adds a line, never stopping', (await field.inputValue()) === '질문\n' && (await send.getAttribute('data-kind')) === 'stop');
   /* Stop by pointer: Stopping, the focus on the button; a press on it then does nothing; the draft stays editable */
   const nStop = await turns();
   await p.evaluate(() => { window.__hold = true; });
@@ -289,7 +313,7 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   const typed = await field.inputValue(), kind = await send.getAttribute('data-kind');
   const pstops = await p.evaluate(() => window.__settle());
   await kindIs(p, 'send');
-  ok('Stop by pointer → "중지 중": the focus stays; a press on it does nothing (one onStop); the draft stays editable', st.name === '중지 중' && st.focused && st2.name === '중지 중' && st2.focused && typed === '질문\n!' && kind === 'stopping' && pstops === 1 && (await turns()) === nStop, JSON.stringify({ st, st2, typed, kind, pstops, at0, at1 }));
+  check('Stop by pointer → "중지 중": the focus stays; a press on it does nothing (one onStop); the draft stays editable', st.name === '중지 중' && st.focused && st2.name === '중지 중' && st2.focused && typed === '질문\n!' && kind === 'stopping' && pstops === 1 && (await turns()) === nStop, JSON.stringify({ st, st2, typed, kind, pstops, at0, at1 }));
   await field.fill('질문\n');
 
   /* blocked: Plan first on the Fast model. The reason is visible and read as the button's description; the keyboard
@@ -313,15 +337,16 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   });
   await p.keyboard.press('Enter');
   await field.focus(); await p.keyboard.press(`${MOD}+Enter`);
-  ok('blocked: the reason is visible on the ledge above the card (its first child, the room kept, the text 18 px in) and is the button\'s description; Tab reaches the button, its ring at full strength; Enter on it and the shortcut send nothing',
+  check('blocked: the reason is visible on the ledge above the card (its first child, the room kept, the text 18 px in) and is the button\'s description; Tab reaches the button, its ring at full strength; Enter on it and the shortcut send nothing',
     bl.focused && bl.visible && bl.ring >= 2 && bl.style !== 'none' && bl.opacity === 1 && bl.off === 'true' && bl.desc === await reason.textContent() && bl.desc.includes('먼저 계획할 수 없습니다') && rr[0] && rr[1] === 'visible' && rr[2] && rr[3] && rr[4] && rr[5] === 18 && (await turns()) === n && (await field.inputValue()) === '질문\n', JSON.stringify({ bl, rr }));
   /* a pointer pressed on the blocked Send, the block cleared before release: the release sends nothing */
   await send.hover(); await p.mouse.down();
   await demo.getByRole('button', { name: '먼저 계획' }).evaluate((x) => x.click());
   const unblocked = await send.getAttribute('aria-disabled');
   await p.mouse.up();
+  /* 100 ms watched (fixed: a send must not come) */
   await p.waitForTimeout(100);
-  ok('a pointer press on a blocked Send released after the block cleared sends nothing', unblocked === null && (await turns()) === n && (await field.inputValue()) === '질문\n', JSON.stringify({ unblocked, turns: await turns() }));
+  check('a pointer press on a blocked Send released after the block cleared sends nothing', unblocked === null && (await turns()) === n && (await field.inputValue()) === '질문\n', JSON.stringify({ unblocked, turns: await turns() }));
   await demo.getByRole('button', { name: '먼저 계획' }).click();
   await demo.getByRole('button', { name: '빠름' }).click();
   await p.getByRole('menuitemradio', { name: '표준' }).click();
@@ -329,7 +354,7 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
      the card and leaves the page */
   const cleared = [await send.getAttribute('aria-disabled'), (await field.getAttribute('aria-describedby')).split(' ').some((id) => id.includes('reason'))];
   const gone = await reason.waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false);
-  ok('blocked: choosing another model clears the reason at once (the button can send, the field undescribed), and the ledge leaves the page', cleared[0] === null && !cleared[1] && gone, JSON.stringify({ cleared, gone }));
+  check('blocked: choosing another model clears the reason at once (the button can send, the field undescribed), and the ledge leaves the page', cleared[0] === null && !cleared[1] && gone, JSON.stringify({ cleared, gone }));
   await demo.getByRole('button', { name: '먼저 계획' }).click();
 
   /* files and text pasted together (Chromium can put both on the clipboard): a card, and the text in the field */
@@ -343,8 +368,8 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
     const cards = await demo.locator('.sg-composer__tray .sg-attachment').count();
     await field.focus();
     await p.keyboard.press(`${MOD}+v`);
-    await p.waitForTimeout(200);
-    ok('paste of a file and text together: the file becomes a card, the text goes in the field', wrote === true && (await demo.locator('.sg-composer__tray .sg-attachment').count()) === cards + 1 && (await field.inputValue()) === '붙여 넣은 글', JSON.stringify([wrote, await field.inputValue()]));
+    await until(async () => (await demo.locator('.sg-composer__tray .sg-attachment').count()) === cards + 1 && (await field.inputValue()) === '붙여 넣은 글', (v) => v);
+    check('paste of a file and text together: the file becomes a card, the text goes in the field', wrote === true && (await demo.locator('.sg-composer__tray .sg-attachment').count()) === cards + 1 && (await field.inputValue()) === '붙여 넣은 글', JSON.stringify([wrote, await field.inputValue()]));
   }
 
   /* a file drag: the outline while over, gone on leave and on drop; the dropped file becomes a card */
@@ -360,27 +385,30 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   const out = await drag('dragleave', 'root');
   await drag('dragenter', 'root');
   const dropped = await drag('drop');
-  await p.waitForTimeout(100);
+  await until(() => demo.locator('.sg-composer__tray .sg-attachment__main').evaluateAll((xs) => xs.some((x) => x.getAttribute('title') === 'dropped-notes.txt')), (v) => v);
   const titles = await demo.locator('.sg-composer__tray .sg-attachment__main').evaluateAll((xs) => xs.map((x) => x.getAttribute('title')));
-  ok('file drag: an outline while over (through children), gone when it leaves and on drop; the file becomes a card', over[0] && over[1] === 'dashed' && over2[0] && left[0] && !out[0] && !dropped[0] && dropped[2] && titles.includes('dropped-notes.txt'), JSON.stringify({ over, over2, left, out, dropped, titles }));
+  check('file drag: an outline while over (through children), gone when it leaves and on drop; the file becomes a card', over[0] && over[1] === 'dashed' && over2[0] && left[0] && !out[0] && !dropped[0] && dropped[2] && titles.includes('dropped-notes.txt'), JSON.stringify({ over, over2, left, out, dropped, titles }));
   const radius = await demo.locator('.sg-composer__tray .sg-attachment').first().evaluate((x) => getComputedStyle(x).borderTopLeftRadius);
-  ok('a card in the tray takes 26 − 6 = 20 px corners', radius === '20px', radius);
+  check('a card in the tray takes 26 − 6 = 20 px corners', radius === '20px', radius);
 
   /* more cards than fit: one row of 240 px cards that scrolls sideways; the card added last is brought into view */
   const tray = demo.locator('.sg-composer__tray');
+  const had = await tray.locator('.sg-attachment').count();
   for (let i = 0; i < 6; i++) await demo.getByRole('button', { name: '파일 첨부' }).click();
-  await p.waitForTimeout(600);
+  /* until the six cards are there and the last added is in view, then still */
+  need(await until(() => tray.evaluate((t, n) => { const r = t.getBoundingClientRect(), cards = t.querySelectorAll('.sg-attachment'), last = cards[cards.length - 1]?.getBoundingClientRect(); return cards.length === n && !!last && last.left >= r.left - 1 && last.right <= r.right + 1; }, had + 6), (v) => v), 'the six cards were not added, the last in view');
+  need(await settle(p), 'the tray did not come to rest');
   const t1 = await tray.evaluate((t) => {
     const r = t.getBoundingClientRect(), cards = [...t.querySelectorAll('.sg-attachment')].map((c) => c.getBoundingClientRect()), last = cards[cards.length - 1];
     return { scrolls: t.scrollWidth > t.clientWidth + 1, oneRow: cards.every((c) => Math.abs(c.top - cards[0].top) < 0.5), widths: [...new Set(cards.map((c) => Math.round(c.width)))], heights: [...new Set(cards.map((c) => Math.round(c.height)))],
       height: r.height, lastInView: last.left >= r.left - 1 && last.right <= r.right + 1, start: t.hasAttribute('data-sg-more-start'), end: t.hasAttribute('data-sg-more-end'),
       role: t.getAttribute('role'), tab: t.getAttribute('tabindex'), name: document.getElementById(t.getAttribute('aria-labelledby'))?.textContent };
   });
-  ok('many cards: one row of 240 px cards, 52 px tall; the tray scrolls sideways, the added card in view, the start faded', t1.scrolls && t1.oneRow && JSON.stringify(t1.widths) === '[240]' && JSON.stringify(t1.heights) === '[52]' && near(t1.height, 52, 1) && t1.lastInView && t1.start && !t1.end, JSON.stringify(t1));
-  ok('a tray that scrolls is a Tab stop named "첨부 파일"', t1.role === 'group' && t1.tab === '0' && t1.name === '첨부 파일', JSON.stringify(t1));
+  check('many cards: one row of 240 px cards, 52 px tall; the tray scrolls sideways, the added card in view, the start faded', t1.scrolls && t1.oneRow && JSON.stringify(t1.widths) === '[240]' && JSON.stringify(t1.heights) === '[52]' && near(t1.height, 52, 1) && t1.lastInView && t1.start && !t1.end, JSON.stringify(t1));
+  check('a tray that scrolls is a Tab stop named "첨부 파일"', t1.role === 'group' && t1.tab === '0' && t1.name === '첨부 파일', JSON.stringify(t1));
   /* the fade is drawn, not only marked: 24 px at the start, none at the end */
   const fade = await tray.evaluate((t) => [getComputedStyle(t).getPropertyValue('--_fade-s').trim(), getComputedStyle(t).getPropertyValue('--_fade-e').trim(), getComputedStyle(t).maskImage || getComputedStyle(t).webkitMaskImage]);
-  ok('the start fades by 24 px (the mask drawn), the end not', fade[0] === '24px' && fade[1] === '0px' && /gradient/.test(fade[2]), JSON.stringify(fade));
+  check('the start fades by 24 px (the mask drawn), the end not', fade[0] === '24px' && fade[1] === '0px' && /gradient/.test(fade[2]), JSON.stringify(fade));
   /* a short-named card sized to its content (a message's files) keeps its one-row layout: 52 px, the buttons beside */
   const alone = await tray.evaluate((t) => {
     const c = [...t.querySelectorAll('.sg-attachment')].sort((a, b) => a.querySelector('.sg-attachment__name').textContent.length - b.querySelector('.sg-attachment__name').textContent.length)[0];
@@ -388,18 +416,18 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
     const copy = c.cloneNode(true); copy.style.inlineSize = 'auto'; wrap.append(copy); document.body.append(wrap);
     const r = copy.getBoundingClientRect(), out = [Math.round(r.width), Math.round(r.height), copy.querySelector('.sg-attachment__name').textContent]; wrap.remove(); return out;
   });
-  ok('a short-named card sized to its content stays one row (52 px)', alone[1] === 52, JSON.stringify(alone));
+  check('a short-named card sized to its content stays one row (52 px)', alone[1] === 52, JSON.stringify(alone));
   /* the wheel: back to the start, a turn down over the tray scrolls it toward the end, not the page */
   await tray.evaluate((t) => { t.scrollLeft = 0; });
-  await p.waitForTimeout(150);
+  /* until the fades are reported for the start (an IntersectionObserver) */
+  await until(() => tray.evaluate((t) => !t.hasAttribute('data-sg-more-start') && t.hasAttribute('data-sg-more-end')), (v) => v);
   const atStart = await tray.evaluate((t) => [t.hasAttribute('data-sg-more-start'), t.hasAttribute('data-sg-more-end')]);
   const tb = await tray.boundingBox(), y0 = await p.evaluate(() => scrollY);
   await p.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2);
-  await p.waitForTimeout(400);   /* a gesture of its own, not the tail of an earlier one */
   await p.mouse.wheel(0, 120);
   await p.waitForFunction((t) => t.scrollLeft !== 0, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
   const wheeled = await tray.evaluate((t) => Math.abs(t.scrollLeft)), y1 = await p.evaluate(() => scrollY);
-  ok('at the start only the end fades; a wheel turn over the tray scrolls it sideways, not the page', !atStart[0] && atStart[1] && wheeled > 0 && y1 === y0, JSON.stringify({ atStart, wheeled, y0, y1 }));
+  check('at the start only the end fades; a wheel turn over the tray scrolls it sideways, not the page', !atStart[0] && atStart[1] && wheeled > 0 && y1 === y0, JSON.stringify({ atStart, wheeled, y0, y1 }));
   /* reached from the keyboard: back from the field, past the cards' buttons; the arrow keys scroll it */
   await tray.evaluate((t) => { t.scrollLeft = 0; });
   await field.focus();
@@ -415,7 +443,7 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
   await p.waitForFunction(([t, pitch]) => Math.abs(t.scrollLeft) >= 3 * pitch - 1 || Math.abs(t.scrollLeft) >= t.scrollWidth - t.clientWidth - 1, [await tray.elementHandle(), pitch], { timeout: 2000 }).catch(() => {});
   const two = await tray.evaluate((t) => [Math.abs(t.scrollLeft), t.scrollWidth - t.clientWidth]);
-  ok('two quick presses of → move the tray two cards', near(two[0], Math.min(3 * pitch, two[1]), 1) && near(pitch, 246, 0.5), JSON.stringify({ two, pitch }));
+  check('two quick presses of → move the tray two cards', near(two[0], Math.min(3 * pitch, two[1]), 1) && near(pitch, 246, 0.5), JSON.stringify({ two, pitch }));
   await p.keyboard.press('End');
   await p.waitForFunction((t) => Math.abs(t.scrollLeft) >= t.scrollWidth - t.clientWidth - 1, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
   /* the fades follow an IntersectionObserver, which reports after the scroll has settled */
@@ -424,7 +452,7 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
   await p.keyboard.press('Home');
   await p.waitForFunction((t) => t.scrollLeft === 0, await tray.elementHandle(), { timeout: 2000 }).catch(() => {});
   const home = await tray.evaluate((t) => t.scrollLeft);
-  ok('the tray reached by Shift+Tab, with a ring; → moves it a card, End to the end, Home back', near(t2.left, pitch, 1) && t2.focused && t2.ring !== 'none' && near(atEnd[0], atEnd[1], 1) && !atEnd[2] && home === 0, JSON.stringify({ t2, atEnd, home }));
+  check('the tray reached by Shift+Tab, with a ring; → moves it a card, End to the end, Home back', near(t2.left, pitch, 1) && t2.focused && t2.ring !== 'none' && near(atEnd[0], atEnd[1], 1) && !atEnd[2] && home === 0, JSON.stringify({ t2, atEnd, home }));
   /* across its width by one pixel, both ways: the list held at the tray's width, then one pixel more, then back;
      focused, the stop stays until the focus leaves */
   const across = await tray.evaluate((t) => new Promise((done) => {
@@ -451,15 +479,13 @@ const kindIs = (p, k) => p.waitForFunction((k) => document.querySelector('[data-
       });
     });
   }));
-  ok('the tray across its width by one pixel, both ways: a stop exactly while it scrolls (kept while focused)', JSON.stringify(across.map(([, o, tab, f]) => [o, tab, f])) === JSON.stringify([[0, null, false], [1, '0', false], [0, '0', true], [0, null, false]]), JSON.stringify(across));
-  ok('no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('the tray across its width by one pixel, both ways: a stop exactly while it scrolls (kept while focused)', JSON.stringify(across.map(([, o, tab, f]) => [o, tab, f])) === JSON.stringify([[0, null, false], [1, '0', false], [0, '0', true], [0, null, false]]), JSON.stringify(across));
+});
 
 /* ---------------------------------------------------------------- narrow: the row scrolls in one line (the default),
    Attach and Send fixed at its ends, every control on Send's centre; 'wrap' would wrap */
-for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320]]) {
-  const { p, ctx, demo, errs } = await open(`lang=${lang}`, w);
+for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320]]) test(`narrow: ${w} px (${lang})`, async ({ newPage }) => {
+  const { p, demo } = await open(newPage, `lang=${lang}`, w);
   /* the fades come from an IntersectionObserver: wait for its first report */
   await p.waitForFunction(() => document.querySelector('[data-demo="composer"] .sg-composer__controls')?.hasAttribute('data-sg-more-end'), null, { timeout: 3000 }).catch(() => {});
   const m = await demo.evaluate((d) => {
@@ -471,7 +497,7 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320]]) {
       centres: items.map((x) => +(mid(x) - mid(r(s))).toFixed(2)), beforeSend: r(row).right <= r(s).left + 0.5, afterAttach: r(row).left >= r(a).right - 0.5 };
   });
   const page = await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth);
-  ok(`${w} px (${lang}): one row that scrolls (its end faded), Attach 6 px from the start and the button whole (40 × 40) 6 px from the end; every control on the button's centre (≤ 0.5 px); no page scroll`,
+  check(`${w} px (${lang}): one row that scrolls (its end faded), Attach 6 px from the start and the button whole (40 × 40) 6 px from the end; every control on the button's centre (≤ 0.5 px); no page scroll`,
     m.overflow === 'scroll' && m.scrolls && m.end && !m.start && m.sw === 40 && m.sh === 40 && near(m.endGap, 6, 0.5) && near(m.attachStart, 6, 0.5) && m.centres.every((x) => Math.abs(x) <= 0.5) && m.beforeSend && m.afterAttach && page, JSON.stringify({ ...m, page }));
   /* the offline reason: balanced lines, no word left alone on the last (#302) */
   const lines = await p.locator('[data-demo="composer-blocked"] .sg-composer__reason').evaluate((r) => {
@@ -479,47 +505,54 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320]]) {
     for (let n; (n = w.nextNode());) for (let i = 0; i < n.length; i++) { const g = document.createRange(); g.setStart(n, i); g.setEnd(n, i + 1); const t = Math.round(g.getBoundingClientRect().top); at[t] = (at[t] ?? '') + n.data[i]; }
     return Object.values(at).map((x) => x.trim());
   });
-  ok(`${w} px (${lang}): the offline reason's last line at least a third as long as its longest`, lines.length === 1 || lines.at(-1).length * 3 >= Math.max(...lines.map((x) => x.length)), JSON.stringify(lines));
-  ok(`${w} px (${lang}): no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check(`${w} px (${lang}): the offline reason's last line at least a third as long as its longest`, lines.length === 1 || lines.at(-1).length * 3 >= Math.max(...lines.map((x) => x.length)), JSON.stringify(lines));
+});
 
 /* ---------------------------------------------------------------- the row of controls: Tab order, reveal, the wheel,
    focus rings not clipped, the fades off for the keyboard, a popover whose chip scrolls wholly out closes (the focus
    to the field, the row left where it was) */
-{
-  const { p, ctx, demo, errs, field } = await open('lang=ko', 320);
+test('the row of controls', async ({ newPage }) => {
+  const { p, demo, field } = await open(newPage, 'lang=ko', 320);
   const row = demo.locator('.sg-composer__controls');
   await field.focus();
   const order = [];
   for (let i = 0; i < 5; i++) { await p.keyboard.press(TAB); order.push(await p.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.textContent.trim())); }
-  ok('Tab order: the field, Attach, the app\'s controls, Send', JSON.stringify(order) === JSON.stringify(['파일 첨부', '먼저 계획', '빠름', '도구', '보내기']), JSON.stringify(order));
+  check('Tab order: the field, Attach, the app\'s controls, Send', JSON.stringify(order) === JSON.stringify(['파일 첨부', '먼저 계획', '빠름', '도구', '보내기']), JSON.stringify(order));
   /* back to 도구 (at the row's end): brought into view, its ring whole inside the row (4 px of room), no fade */
   await p.keyboard.press(`Shift+${TAB}`);
-  await p.waitForTimeout(400);
+  /* until the focus is on 도구, then until its reveal has run out */
+  await until(() => p.evaluate(() => document.activeElement?.textContent.trim()), (v) => v === '도구');
+  need(await settle(p), 'the row did not come to rest after Shift+Tab');
   const tools = await row.evaluate((r) => {
     const a = document.activeElement, ar = a.getBoundingClientRect(), rr = r.getBoundingClientRect(), cs = getComputedStyle(a);
     const ring = parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth);
     return { name: a.textContent.trim(), inView: ar.left - ring >= rr.left - 0.5 && ar.right + ring <= rr.right + 0.5, mask: getComputedStyle(r).maskImage, scrolled: r.scrollLeft, ring };
   });
-  ok('a control reached by Shift+Tab at the row\'s end is brought into view with its whole ring, the fades off', tools.name === '도구' && tools.ring > 0 && tools.inView && tools.mask === 'none' && tools.scrolled > 0, JSON.stringify(tools));
+  check('a control reached by Shift+Tab at the row\'s end is brought into view with its whole ring, the fades off', tools.name === '도구' && tools.ring > 0 && tools.inView && tools.mask === 'none' && tools.scrolled > 0, JSON.stringify(tools));
   /* the wheel over the row scrolls it, not the page */
   await row.evaluate((r) => { r.scrollLeft = 0; });
   await field.focus();
   const y0 = await p.evaluate(() => scrollY);
-  await row.hover(); await p.mouse.wheel(0, 120); await p.waitForTimeout(500);
+  await row.hover(); await p.mouse.wheel(0, 120);
+  /* until the row has moved, then at rest */
+  await until(() => row.evaluate((r) => r.scrollLeft > 0), (v) => v);
+  await settle(p);
   const wheeled = await row.evaluate((r) => r.scrollLeft), y1 = await p.evaluate(() => scrollY);
-  ok('a wheel turn over the row scrolls it sideways, not the page', wheeled > 0 && y1 === y0, JSON.stringify({ wheeled, y0, y1 }));
+  check('a wheel turn over the row scrolls it sideways, not the page', wheeled > 0 && y1 === y0, JSON.stringify({ wheeled, y0, y1 }));
   /* 도구's popover opened at the row's end; the row scrolled back to its start takes 도구 wholly out: it closes, the
      focus goes to the field (not to the chip out of sight), and the row stays where it was scrolled */
   await row.evaluate((r) => { r.scrollLeft = r.scrollWidth; });
-  await p.waitForTimeout(200);
+  await settle(p);
   await demo.getByRole('button', { name: '도구' }).click();
   await p.getByRole('dialog', { name: '도구' }).waitFor();
   await p.waitForFunction(() => !!document.activeElement?.closest('.sg-portal'));   /* the focus in the popover */
-  const gone = await row.evaluate((r) => { r.scrollLeft = 0; return new Promise((done) => setTimeout(() => done({ left: r.scrollLeft, chip: (() => { const c = [...r.querySelectorAll('.sg-chip')].find((x) => x.textContent.includes('도구')).getBoundingClientRect(), b = r.getBoundingClientRect(); return c.left >= b.right - 0.5; })() }), 500)); });
+  await row.evaluate((r) => { r.scrollLeft = 0; });
+  /* until the popover has closed with the focus in the field, then still */
+  await until(() => p.evaluate(() => !document.querySelector('.sg-portal [role="dialog"]:not([inert])') && document.activeElement?.tagName === 'TEXTAREA'), (v) => v);
+  await settle(p);
+  const gone = await row.evaluate((r) => ({ left: r.scrollLeft, chip: (() => { const c = [...r.querySelectorAll('.sg-chip')].find((x) => x.textContent.includes('도구')).getBoundingClientRect(), b = r.getBoundingClientRect(); return c.left >= b.right - 0.5; })() }));
   const after = await p.evaluate(() => ({ open: !!document.querySelector('.sg-portal [role="dialog"]:not([inert])'), focus: document.activeElement?.tagName, expanded: [...document.querySelectorAll('[data-demo="composer"] .sg-chip')].find((x) => x.textContent.includes('도구')).getAttribute('aria-expanded') }));
-  ok('a popover whose chip the row scrolls wholly out closes; the focus goes to the field; the row stays scrolled', gone.chip && gone.left === 0 && !after.open && after.expanded === 'false' && after.focus === 'TEXTAREA', JSON.stringify({ gone, after }));
+  check('a popover whose chip the row scrolls wholly out closes; the focus goes to the field; the row stays scrolled', gone.chip && gone.left === 0 && !after.open && after.expanded === 'false' && after.focus === 'TEXTAREA', JSON.stringify({ gone, after }));
   /* a menu open while its chip stays partly in view follows it: the chip scrolled until part of it is past the row's
      start */
   await demo.getByRole('button', { name: '빠름' }).click();
@@ -531,14 +564,12 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320]]) {
     r.scrollLeft += c.getBoundingClientRect().left - (b.left + r.clientLeft) + c.getBoundingClientRect().width / 2;
     return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => { const q = c.getBoundingClientRect(); done({ partly: q.left < b.left + r.clientLeft && q.right > b.left + r.clientLeft, moved: q.left }); })));
   });
-  await p.waitForTimeout(100);
-  const after2 = await p.evaluate(() => document.querySelector('.sg-portal .sg-menu')?.getBoundingClientRect().left ?? null);
-  ok('a menu whose chip stays partly in the row stays open and follows it', part.partly && (await p.getByRole('menu').count()) === 1 && after2 !== null && after2 < before - 10, JSON.stringify({ part, before, after2 }));
+  /* until the menu has moved with its chip */
+  const after2 = await until(() => p.evaluate(() => document.querySelector('.sg-portal .sg-menu')?.getBoundingClientRect().left ?? null), (v) => v !== null && v < before - 10);
+  check('a menu whose chip stays partly in the row stays open and follows it', part.partly && (await p.getByRole('menu').count()) === 1 && after2 !== null && after2 < before - 10, JSON.stringify({ part, before, after2 }));
   void chip;
   await p.keyboard.press('Escape');
-  ok('the row: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+});
 
 /* ---------------------------------------------------------------- the attachments limit on the ledge (the
    composer's notice area): a meter (not focusable, named, its amount in words) after the app's summary, never in the
@@ -546,9 +577,9 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320]]) {
    (≤ 0.5 px), stacked fine and coarse; past the limit (a file added until over 20 MB) the danger colour and, beside
    the app's reason, "한도 초과"; nothing attached, no ledge (the example's one-line floating composer at 1280); in the
    dock, the list's end room includes the ledge */
-for (const coarse of [false, true]) {
-  const { p, ctx, errs } = await open('lang=ko', 390, coarse ? { hasTouch: true, ...(engine === 'chromium' ? { isMobile: true } : {}) } : {});
-  if (coarse && !(await p.evaluate(() => matchMedia('(pointer: coarse)').matches))) { console.log('SKIP limit, coarse: no (pointer: coarse) here'); await ctx.close(); continue; }
+for (const coarse of [false, true]) test(`the attachments limit, ${coarse ? 'coarse' : 'fine'}`, async ({ newPage }) => {
+  const { p } = await open(newPage, 'lang=ko', 390, coarse ? { hasTouch: true, ...(engine === 'chromium' ? { isMobile: true } : {}) } : {});
+  if (coarse && !(await p.evaluate(() => matchMedia('(pointer: coarse)').matches))) return skip('limit, coarse', 'no (pointer: coarse) here');
   const q = p.locator('[data-demo="composer-queued"]');
   await q.scrollIntoViewIfNeeded();
   const read = () => q.evaluate((d) => {
@@ -565,34 +596,33 @@ for (const coarse of [false, true]) {
   });
   const tag = coarse ? 'coarse' : 'fine';
   const m = await read();
-  ok(`limit (${tag}): on the ledge after the summary, never in the row; a meter named "첨부 파일 한도", "1.73MB / 20MB", said "20MB 중 1.73MB", not focusable; the track centred on the amount, the text on the ledge's line, 18 px in (≤ 0.5 px)`,
+  check(`limit (${tag}): on the ledge after the summary, never in the row; a meter named "첨부 파일 한도", "1.73MB / 20MB", said "20MB 중 1.73MB", not focusable; the track centred on the amount, the text on the ledge's line, 18 px in (≤ 0.5 px)`,
     m.role === 'meter' && m.name === '첨부 파일 한도' && m.text === '1.73MB / 20MB' && m.said === '20MB 중 1.73MB' && m.tab < 0 && m.afterSummary && !m.inBody && m.words === null && Math.abs(m.track) <= 0.5 && Math.abs(m.centre) <= 0.5 && near(m.inset, 18, 0.5), JSON.stringify(m));
   /* over: files added until past 20 MB; the app blocks Send with its reason, first on the ledge, and the limit says
      "한도 초과" in the danger colour; the ledge grows to more lines, the facts from the text start */
   for (let i = 0; i < 40 && (await read()).state !== 'over'; i++) await q.getByRole('button', { name: '파일 첨부' }).click();
-  await p.waitForTimeout(700);
+  /* until the app's reason is on the ledge, then still */
+  await until(() => q.locator('.sg-composer__reason').count(), (n) => n > 0);
+  await settle(p);
   const o = await read();
   const reasonText = await q.locator('.sg-composer__reason').textContent();
-  ok(`limit (${tag}): past the limit, the app's reason first on the ledge, then "한도 초과" before the amount in the danger colour, said ", 한도 초과"; the track centred (≤ 0.5 px)`,
+  check(`limit (${tag}): past the limit, the app's reason first on the ledge, then "한도 초과" before the amount in the danger colour, said ", 한도 초과"; the track centred (≤ 0.5 px)`,
     o.state === 'over' && o.words === '한도 초과' && o.said.endsWith(', 한도 초과') && o.colour !== m.colour && reasonText.includes('20MB를 넘었습니다') && o.lines >= 2 && Math.abs(o.track) <= 0.5 && near(o.inset, 18, 0.5), JSON.stringify(o));
-  ok(`limit (${tag}): no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
-{
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?rm=1&lang=ko&layout=float-line#/conversation-example`);
+});
+test('the limit in the dock', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ('rm=1&lang=ko&layout=float-line')}#/conversation-example`);
   const card = p.locator('.sg-composer-dock__main > .sg-composer');
   await card.waitFor();
   const none = await card.evaluate((c) => [c.dataset.sgLayout, c.querySelector('.sg-composer__ledge'), c.querySelector('.sg-composer__limit'), getComputedStyle(c).marginTop]);
-  ok('limit (one line, in the dock): nothing attached, no limit and no ledge (no room above the card)', JSON.stringify(none) === JSON.stringify(['inline', null, null, '0px']), JSON.stringify(none));
+  check('limit (one line, in the dock): nothing attached, no limit and no ledge (no room above the card)', JSON.stringify(none) === JSON.stringify(['inline', null, null, '0px']), JSON.stringify(none));
   /* offline: the ledge comes out; the list's end room grows by the ledge, the card's top (in the dock) does not move.
      A turn first, so the dock holds a message list (not the empty state) */
   await p.locator('[data-suggestions] .sg-chip').first().click();
   await p.locator('.sg-composer-dock .sg-messagelist').waitFor();
-  await p.waitForTimeout(600);
+  /* until the message is delivered and answered (an assistant's turn there), so going offline cuts an answer off
+     rather than failing the send */
+  await p.locator('.sg-composer-dock .sg-messagelist .sg-message--assistant').first().waitFor({ timeout: 5000 });
   const read = () => card.evaluate((c) => {
     const dock = c.closest('.sg-composer-dock'), list = dock.querySelector('.sg-messagelist'), r = c.querySelector('.sg-composer__ledge');
     /* from the dock's bottom (a banner the example shows offline moves the dock's top) */
@@ -600,20 +630,20 @@ for (const coarse of [false, true]) {
   });
   const before = await read();
   await p.locator('[data-sim] [role="radio"], [data-sim] button').nth(2).click();
-  await p.waitForTimeout(900);
+  /* until the ledge is out and the list's end room has followed it, then still */
+  await until(read, (v) => v.ledge > 20 && Math.abs(v.end - before.end - v.ledge) <= 1);
+  await settle(p);
   const after = await read();
-  ok('dock: the ledge comes out above the card (its top unmoved) and the list\'s end room grows by the ledge', Math.abs(after.top - before.top) <= 0.5 && after.ledge > 20 && Math.abs(after.end - before.end - after.ledge) <= 1, JSON.stringify({ before, after }));
-  ok('limit in the dock: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('dock: the ledge comes out above the card (its top unmoved) and the list\'s end room grows by the ledge', Math.abs(after.top - before.top) <= 0.5 && after.ledge > 20 && Math.abs(after.end - before.end - after.ledge) <= 1, JSON.stringify({ before, after }));
+});
 
 /* ---------------------------------------------------------------- one line (layout="inline"): every button centred on
    the field's text line, one line and grown (|Δ| ≤ 0.5 px), fine and coarse pointers; the text 12 px (fine) or 15 px
    (coarse) after Attach's 18 px glyph; too narrow, stacked, the draft and the focus kept */
-for (const coarse of [false, true]) {
-  const { p, ctx, errs } = await open('lang=ko', 390, coarse ? { hasTouch: true, ...(engine === 'chromium' ? { isMobile: true } : {}) } : {});
+for (const coarse of [false, true]) test(`one line, ${coarse ? 'coarse' : 'fine'}`, async ({ newPage }) => {
+  const { p } = await open(newPage, 'lang=ko', 390, coarse ? { hasTouch: true, ...(engine === 'chromium' ? { isMobile: true } : {}) } : {});
   const isCoarse = await p.evaluate(() => matchMedia('(pointer: coarse)').matches);
-  if (coarse && !isCoarse) { console.log('SKIP one line, coarse: this engine does not emulate (pointer: coarse)'); await ctx.close(); continue; }
+  if (coarse && !isCoarse) return skip('one line, coarse', 'this engine does not emulate (pointer: coarse)');
   const il = p.locator('[data-demo="composer-inline"]'), f = il.locator('textarea:not([aria-hidden])');
   await il.scrollIntoViewIfNeeded();
   const centres = () => il.evaluate((d) => {
@@ -631,33 +661,33 @@ for (const coarse of [false, true]) {
   await f.fill('세 가지 주제를 설문 결과와 비교하고, 데이터로 답할 수 없는 것을 알려 줘. 인용은 원문 그대로 두고 출처를 함께 적어 줘.');
   const grown = await centres();
   const pad = coarse ? 12 : 8, gap = coarse ? 15 : 12;
-  ok(`one line (${tag}): inline, the field's padding ${pad} px; Attach and Send centred on the text line, empty and typed (≤ 0.5 px); the text ${gap} px after the glyph`,
+  check(`one line (${tag}): inline, the field's padding ${pad} px; Attach and Send centred on the text line, empty and typed (≤ 0.5 px); the text ${gap} px after the glyph`,
     [empty, one].every((m) => m.layout === 'inline' && m.lines === 1 && m.pad === pad && m.offs.every((x) => Math.abs(x) <= 0.5) && near(m.gap, gap, 0.5)), JSON.stringify({ empty, one }));
-  ok(`one line (${tag}): grown, the buttons centred on the last line (≤ 0.5 px)`, grown.layout === 'inline' && grown.lines >= 3 && grown.offs.every((x) => Math.abs(x) <= 0.5), JSON.stringify(grown));
+  check(`one line (${tag}): grown, the buttons centred on the last line (≤ 0.5 px)`, grown.layout === 'inline' && grown.lines >= 3 && grown.offs.every((x) => Math.abs(x) <= 0.5), JSON.stringify(grown));
   /* too narrow: stacked, the same field with its draft and its focus; wide again: one line */
   await f.focus();
   const switched = await il.evaluate((d) => new Promise((done) => {
     const c = d.querySelector('.sg-composer'), ta = c.querySelector('textarea:not([aria-hidden])');
+    /* until the layout is `want` (2 s at most), read a frame later */
+    const at = (want, then) => { const t0 = performance.now(); const look = () => (c.dataset.sgLayout === want || performance.now() - t0 > 2000 ? requestAnimationFrame(then) : requestAnimationFrame(look)); look(); };
     c.style.width = '200px';
-    setTimeout(() => {
+    at('stacked', () => {
       const narrow = [c.dataset.sgLayout, c.querySelector('textarea:not([aria-hidden])') === ta, ta.value.length > 0, document.activeElement === ta];
       c.style.width = '';
-      setTimeout(() => done({ narrow, wide: c.dataset.sgLayout }), 300);
-    }, 300);
+      at('inline', () => done({ narrow, wide: c.dataset.sgLayout }));
+    });
   }));
-  ok(`one line (${tag}): narrower than ten characters for the field it is stacked, the field the same element with its draft and focus; wide again, one line`,
+  check(`one line (${tag}): narrower than ten characters for the field it is stacked, the field the same element with its draft and focus; wide again, one line`,
     JSON.stringify(switched) === JSON.stringify({ narrow: ['stacked', true, true, true], wide: 'inline' }), JSON.stringify(switched));
-  ok(`one line (${tag}): no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+});
 
 /* ---------------------------------------------------------------- the ledge (offline demo): two lines (a 280 px composer), the
    text centred in its visible part (≤ 0.5 px), 18 px in; nothing above overlapped; right to left mirrored */
-for (const dir of ['ltr', 'rtl']) {
+for (const dir of ['ltr', 'rtl']) test(`the ledge, ${dir}`, async ({ newPage }) => {
   /* wide, so the reason starts on one line and the narrower composer below wraps it again */
-  const { p, ctx, errs } = await open('lang=ko', 1280);
+  const { p } = await open(newPage, 'lang=ko', 1280);
   /* with motion (open() reduces it): a rewrap must not move it either way */
-  await p.goto(`${pw.GALLERY}/?lang=ko#/conversation`);
+  await p.goto(`${pw.GALLERY}/${withQ('lang=ko')}#/conversation`);
   const d = p.locator('[data-demo="composer-blocked"]');
   await d.locator('.sg-composer__ledge[data-sg-fit]').waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -677,49 +707,43 @@ for (const dir of ['ltr', 'rtl']) {
       /* rewrapped by the width, not by new words: taken at once, nothing animating */
       anims: c.getAnimations().length + r.getAnimations().length, grew: r.offsetHeight > before + 10 };
   }, [dir, before]);
-  ok(`ledge (${dir}): two lines (a 280 px composer, rewrapped at once, not animated), the text centred in its visible part (≤ 0.5 px), 18 px in, flush with the card, nothing overlapped`,
+  check(`ledge (${dir}): two lines (a 280 px composer, rewrapped at once, not animated), the text centred in its visible part (≤ 0.5 px), 18 px in, flush with the card, nothing overlapped`,
     m.lines === 2 && m.grew && m.anims === 0 && Math.abs(m.centre) <= 0.5 && near(m.inset, 18, 1) && m.flush && m.top >= 0 && m.prev, JSON.stringify(m));
-  ok(`ledge (${dir}): no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+});
 /* the row: every control one height, the card's corner half of it plus the 6 px inset; the field without a groove,
    the card taking its focus ring (and not a button's) */
-{
-  const { ctx, demo, errs, field, send } = await open('lang=ko');
+test('the row: one height, the card\'s corner, the focus ring', async ({ newPage }) => {
+  const { demo, field, send } = await open(newPage, 'lang=ko');
   const row = await demo.evaluate((d) => {
     const c = d.querySelector('.sg-composer'), bar = [c.querySelector('.sg-composer__attach'), ...[...c.querySelector('.sg-composer__controls-list').children].filter((e) => !e.hidden), c.querySelector('.sg-composer__send')];
     const ctl = c.querySelector('.sg-field__control'), cs = getComputedStyle(ctl);
     return { heights: bar.map((e) => e.getBoundingClientRect().height), corner: getComputedStyle(c).borderTopLeftRadius, send: getComputedStyle(c.querySelector('.sg-composer__send')).borderTopLeftRadius,
       groove: [cs.backgroundColor, cs.boxShadow] };
   });
-  ok('the row: every control 40 px (the app\'s chip too), a 26 px card corner, a round button', row.heights.length >= 3 && row.heights.every((h) => near(h, 40, 0.5)) && row.corner === '26px' && row.send === '20px', JSON.stringify(row));
-  ok('the field has no groove of its own', row.groove[0] === 'rgba(0, 0, 0, 0)' && row.groove[1] === 'none', JSON.stringify(row.groove));
+  check('the row: every control 40 px (the app\'s chip too), a 26 px card corner, a round button', row.heights.length >= 3 && row.heights.every((h) => near(h, 40, 0.5)) && row.corner === '26px' && row.send === '20px', JSON.stringify(row));
+  check('the field has no groove of its own', row.groove[0] === 'rgba(0, 0, 0, 0)' && row.groove[1] === 'none', JSON.stringify(row.groove));
   const ringOf = () => demo.evaluate((d) => getComputedStyle(d.querySelector('.sg-composer')).boxShadow);
   const rest = await ringOf();
   await field.focus();
   const focused = await ringOf();
   await send.focus();
   const onSend = await ringOf();
-  ok('the field focused: the card takes the focus ring; a button focused: it does not', focused !== rest && focused.includes('1.5px') && onSend === rest, JSON.stringify({ rest, focused, onSend }));
-  ok('the row: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('the field focused: the card takes the focus ring; a button focused: it does not', focused !== rest && focused.includes('1.5px') && onSend === rest, JSON.stringify({ rest, focused, onSend }));
+});
 
 /* a coarse pointer (a touch screen): every control in the row is 48 px, and the card's corner 30 px */
-{
-  const { p, ctx, demo, errs } = await open('lang=ko', 390, { hasTouch: true, ...(engine === 'chromium' ? { isMobile: true } : {}) });
+test('a coarse pointer', async ({ newPage }) => {
+  const { p, demo } = await open(newPage, 'lang=ko', 390, { hasTouch: true, ...(engine === 'chromium' ? { isMobile: true } : {}) });
   const coarse = await p.evaluate(() => matchMedia('(pointer: coarse)').matches);
   const sizes = await demo.evaluate((d) => ['.sg-composer__send', '.sg-composer__attach'].map((s) => { const r = d.querySelector(s).getBoundingClientRect(); return [r.width, r.height]; }));
   const others = await demo.evaluate((d) => [[...d.querySelector('.sg-composer__controls-list').children].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect().height), getComputedStyle(d.querySelector('.sg-composer')).borderTopLeftRadius]);
-  if (coarse) ok('coarse pointer: the button and Attach are 48 × 48, the chip 48 tall, the card\'s corner 30 px', sizes.every(([w, h]) => w === 48 && h === 48) && others[0].every((h) => near(h, 48, 0.5)) && others[1] === '30px', JSON.stringify({ sizes, others }));
-  else console.log('SKIP coarse pointer: this engine does not emulate (pointer: coarse)');
-  ok('coarse pointer: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  if (coarse) check('coarse pointer: the button and Attach are 48 × 48, the chip 48 tall, the card\'s corner 30 px', sizes.every(([w, h]) => w === 48 && h === 48) && others[0].every((h) => near(h, 48, 0.5)) && others[1] === '30px', JSON.stringify({ sizes, others }));
+  else skip('coarse pointer', 'this engine does not emulate (pointer: coarse)');
+});
 
 /* ---------------------------------------------------------------- right to left */
-{
-  const { ctx, demo, errs } = await open('lang=ko');
+test('right to left', async ({ newPage }) => {
+  const { demo } = await open(newPage, 'lang=ko');
   const rtl = await demo.evaluate((d) => new Promise((done) => {
     d.setAttribute('dir', 'rtl');
     requestAnimationFrame(() => {
@@ -728,10 +752,8 @@ for (const dir of ['ltr', 'rtl']) {
       d.removeAttribute('dir'); done(res);
     });
   }));
-  ok('right to left: the button at the left end, the row from the right, the arrow upright', rtl[0] && rtl[1] && rtl[2] === 'none', JSON.stringify(rtl));
-  ok('right to left: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('right to left: the button at the left end, the row from the right, the arrow upright', rtl[0] && rtl[1] && rtl[2] === 'none', JSON.stringify(rtl));
+});
 
 /* ---------------------------------------------------------------- themes: the card's edge, by the nearest boundary */
 const look = (d, [hc, inner]) => {
@@ -743,19 +765,19 @@ const look = (d, [hc, inner]) => {
   if (inner) d.removeAttribute('data-sg-theme');
   return res;
 };
-for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']) {
-  const { ctx, demo, errs, field, send } = await open(`lang=en&${q}`);
+for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']) test(`the theme ${q}`, async ({ newPage }) => {
+  const { demo, field, send } = await open(newPage, `lang=en&${q}`, 1280, {}, undefined, THEME);
   /* an available button, its colour transition ended */
   await field.fill('x');
   /* the hairline at rest: while the field has the focus the card wears the focus ring instead */
   await field.blur();
   await send.evaluate((x) => Promise.all(x.getAnimations().map((a) => a.finished)));
   const c = await demo.evaluate(look, [q.includes('hc'), null]);
-  ok(`${q}: the card a surface with its hairline (strong in high contrast), the available button the accent, 26 px corners`, c[0] && c[1] && c[2] && c[3] === '26px', JSON.stringify(c));
+  check(`${q}: the card a surface with its hairline (strong in high contrast), the available button the accent, 26 px corners`, c[0] && c[1] && c[2] && c[3] === '26px', JSON.stringify(c));
   /* a theme inside the page's: the nearest one decides */
   const inner = q.includes('hc') ? (q.includes('dark') ? 'dark' : 'light') : (q.includes('dark') ? 'dark-hc' : 'light-hc');
   const ci = await demo.evaluate(look, [!q.includes('hc'), inner]);
-  ok(`${q}: inside a ${inner} theme the edge follows that theme`, ci[1], JSON.stringify(ci));
+  check(`${q}: inside a ${inner} theme the edge follows that theme`, ci[1], JSON.stringify(ci));
   /* the attachment limit's fill against its track, composited on the card: at least 3:1 (#302: 2:1 in dark high
      contrast with the accent) */
   const lim = await demo.page().locator('[data-demo="composer-queued"] .sg-composer__limit-fill').evaluate((f) => {
@@ -766,22 +788,20 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
     const [a, b] = [lum(fill), lum(track)].sort((x, y) => y - x);
     return +((a + 0.05) / (b + 0.05)).toFixed(2);
   });
-  ok(`${q}: the attachment limit's fill at least 3:1 against its track`, lim >= 3, String(lim));
-  ok(`${q}: no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check(`${q}: the attachment limit's fill at least 3:1 against its track`, lim >= 3, String(lim));
+});
 
-if (engine === 'chromium') {
-  const { p, ctx, demo, errs, field, send } = await open('lang=ko', 1280, { forcedColors: 'active' });
+if (engine === 'chromium') test('forced colours', async ({ newPage }) => {
+  const { p, demo, field, send } = await open(newPage, 'lang=ko', 1280, { forcedColors: 'active' });
   const fc = await demo.evaluate((d) => { const c = d.querySelector('.sg-composer'); return [getComputedStyle(c).outlineStyle, getComputedStyle(c.querySelector('.sg-composer__send')).outlineStyle]; });
-  ok('forced colours: the card and the button outlined', fc.every((s) => s === 'solid'), JSON.stringify(fc));
+  check('forced colours: the card and the button outlined', fc.every((s) => s === 'solid'), JSON.stringify(fc));
   /* the row unfaded with the system's scrollbar (a fade would erase controls); the ledge's edge drawn */
   const fr = await p.evaluate(() => {
     const row = document.querySelector('[data-demo="composer"] .sg-composer__controls'), led = document.querySelector('[data-demo="composer-blocked"] .sg-composer__ledge');
     const after = getComputedStyle(led, '::after');
     return [getComputedStyle(row).maskImage, getComputedStyle(row).scrollbarWidth, after.borderTopStyle, after.borderLeftStyle, after.borderBottomStyle];
   });
-  ok('forced colours: the row of controls not faded, its scrollbar shown; the ledge outlined on its top and sides', fr[0] === 'none' && fr[1] === 'auto' && fr[2] === 'solid' && fr[3] === 'solid' && fr[4] === 'none', JSON.stringify(fr));
+  check('forced colours: the row of controls not faded, its scrollbar shown; the ledge outlined on its top and sides', fr[0] === 'none' && fr[1] === 'auto' && fr[2] === 'solid' && fr[3] === 'solid' && fr[4] === 'none', JSON.stringify(fr));
   /* an overflowing row (the card narrowed): Attach, the controls and Send keep one centre whether or not the
      scrollbar takes room under them */
   const fcRow = await demo.evaluate((d) => new Promise((done) => {
@@ -794,22 +814,20 @@ if (engine === 'chromium') {
       c.style.width = ''; done(res);
     }));
   }));
-  ok('forced colours: an overflowing row keeps Attach, the controls and Send on one centre (≤ 0.5 px)', fcRow.scrolls && fcRow.offs.every((x) => Math.abs(x) <= 0.5), JSON.stringify(fcRow));
+  check('forced colours: an overflowing row keeps Attach, the controls and Send on one centre (≤ 0.5 px)', fcRow.scrolls && fcRow.offs.every((x) => Math.abs(x) <= 0.5), JSON.stringify(fcRow));
   await field.focus();
   const fring = await demo.evaluate((d) => { const cs = getComputedStyle(d.querySelector('.sg-composer')); return [cs.outlineStyle, parseFloat(cs.outlineWidth)]; });
-  ok('forced colours: the field focused, the card outlined at 2 px', fring[0] === 'solid' && fring[1] === 2, JSON.stringify(fring));
+  check('forced colours: the field focused, the card outlined at 2 px', fring[0] === 'solid' && fring[1] === 2, JSON.stringify(fring));
   await field.blur();
   /* the unavailable button focused from the keyboard: its ring is not GrayText */
   await field.focus();
   for (let i = 0; i < 8 && !(await send.evaluate((x) => document.activeElement === x)); i++) await p.keyboard.press('Tab');
   const ring = await send.evaluate((x) => { const g = document.createElement('span'); g.style.color = 'GrayText'; document.body.append(g); const gray = getComputedStyle(g).color; g.remove(); const cs = getComputedStyle(x); return { off: x.getAttribute('aria-disabled'), focused: document.activeElement === x, width: parseFloat(cs.outlineWidth), color: cs.outlineColor, gray }; });
-  ok('forced colours: an unavailable button focused by keyboard keeps a ring that is not GrayText', ring.off === 'true' && ring.focused && ring.width >= 2 && ring.color !== ring.gray, JSON.stringify(ring));
-  ok('forced colours: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('forced colours: an unavailable button focused by keyboard keeps a ring that is not GrayText', ring.off === 'true' && ring.focused && ring.width >= 2 && ring.color !== ring.gray, JSON.stringify(ring));
+});
 
 /* ---------------------------------------------------------------- where the browser cannot size the field itself */
-{
+test('where the browser cannot size the field itself', async ({ newPage }) => {
   const noFieldSizing = () => {
     const own = CSS.supports.bind(CSS);
     CSS.supports = (...a) => (String(a[0]).includes('field-sizing') ? false : own(...a));
@@ -819,26 +837,22 @@ if (engine === 'chromium') {
     const d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight');
     Object.defineProperty(Element.prototype, 'scrollHeight', { configurable: true, get() { if (this.getAttribute('aria-hidden') === 'true' && this.tagName === 'TEXTAREA') window.__twinReads++; return d.get.call(this); } });
   };
-  const { p, ctx, demo, errs, field, send } = await open('lang=ko', 1280, {}, noFieldSizing);
+  const { p, demo, field, send } = await open(newPage, 'lang=ko', 1280, {}, noFieldSizing);
   const lh = await field.evaluate((t) => parseFloat(getComputedStyle(t).lineHeight));
   const h = () => field.evaluate((t) => t.getBoundingClientRect().height);
   await field.click(); await p.keyboard.type('하나'); await p.keyboard.press('Enter'); await p.keyboard.type('둘'); await p.keyboard.press('Enter'); await p.keyboard.type('셋');
   const grown = await h();
   await p.keyboard.press(`${MOD}+Enter`);
   await kindIs(p, 'stop');
-  await p.waitForTimeout(100);
-  const shrunk = await h();
-  const r0 = await p.evaluate(() => window.__twinReads);
-  await p.waitForTimeout(900);
+  /* until the field has shrunk back; then until the answer has streamed six more words beside the unchanged draft (a
+     word every 110 ms: about the suite's 900 ms) */
+  const shrunk = await until(h, (v) => near(v, 2 * lh + 20));
+  const wordsOf = () => demo.locator('[data-turns] article').last().evaluate((a) => a.textContent.split(' ').length);
+  const r0 = await p.evaluate(() => window.__twinReads), w0 = await wordsOf();
+  await until(wordsOf, (n) => n >= w0 + 6);
   const words = await demo.locator('[data-turns] article').last().evaluate((a) => a.textContent.split(' ').length);
   const r1 = await p.evaluate(() => window.__twinReads);
-  ok('fallback: the field grows with its lines and shrinks back once sent', near(grown, 3 * lh + 20) && near(shrunk, 2 * lh + 20), JSON.stringify({ grown, shrunk, lh }));
-  ok('fallback: an answer streaming beside an unchanged draft reads no layout', words > 3 && r1 === r0, JSON.stringify({ words, reads: r1 - r0 }));
+  check('fallback: the field grows with its lines and shrinks back once sent', near(grown, 3 * lh + 20) && near(shrunk, 2 * lh + 20), JSON.stringify({ grown, shrunk, lh }));
+  check('fallback: an answer streaming beside an unchanged draft reads no layout', words > 3 && words >= w0 + 6 && r1 === r0, JSON.stringify({ words, more: words - w0, reads: r1 - r0 }));
   await send.click();
-  ok('fallback: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
-
-await b.close();
-console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
-process.exit(failed ? 1 : 0);
+});

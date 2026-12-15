@@ -436,11 +436,11 @@
    "suites": [
     "attachment.mjs",
     "composer-dock.mjs",
-    "composer.mjs",
     "conversation-example.mjs",
     "matrix.mjs",
     "requests.mjs",
     "spec/composer-motion.spec.mjs",
+    "spec/composer.spec.mjs",
     "spec/interact.spec.mjs"
    ]
   },
@@ -959,7 +959,6 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "composer.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
     "messagelist.mjs",
@@ -968,6 +967,7 @@
     "settings.mjs",
     "shadow-root.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
@@ -1570,12 +1570,12 @@
    ],
    "suites": [
     "composer-dock.mjs",
-    "composer.mjs",
     "conversation-example.mjs",
     "forced-colours.mjs",
     "parts.mjs",
     "spec/a2ui.spec.mjs",
     "spec/composer-motion.spec.mjs",
+    "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
@@ -1843,9 +1843,9 @@
     "workspace"
    ],
    "suites": [
-    "composer.mjs",
     "message.mjs",
-    "prose.mjs"
+    "prose.mjs",
+    "spec/composer.spec.mjs"
    ]
   },
   "CloseIcon": {
@@ -2401,13 +2401,13 @@
     "attachment.mjs",
     "axe.mjs",
     "composer-dock.mjs",
-    "composer.mjs",
     "conversation-example.mjs",
     "corners.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
     "requests.mjs",
     "spec/composer-motion.spec.mjs",
+    "spec/composer.spec.mjs",
     "spec/edge.spec.mjs",
     "target-size.mjs",
     "workspace.mjs"
@@ -2460,9 +2460,9 @@
    "suites": [
     "attachment.mjs",
     "composer-dock.mjs",
-    "composer.mjs",
     "messagelist.mjs",
     "spec/composer-motion.spec.mjs",
+    "spec/composer.spec.mjs",
     "workspace.mjs"
    ]
   },
@@ -4789,13 +4789,13 @@
    "suites": [
     "axe.mjs",
     "blur-budget.mjs",
-    "composer.mjs",
     "corners.mjs",
     "matrix.mjs",
     "messagelist.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
     "shadow-root.mjs",
+    "spec/composer.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
@@ -4865,13 +4865,13 @@
     "workspace"
    ],
    "suites": [
-    "composer.mjs",
     "conversation-example.mjs",
     "corners.mjs",
     "parts.mjs",
     "ring-contrast.mjs",
     "shadow-root.mjs",
     "spec/composer-motion.spec.mjs",
+    "spec/composer.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
@@ -4941,10 +4941,10 @@
     "workspace"
    ],
    "suites": [
-    "composer.mjs",
     "conversation-example.mjs",
     "parts.mjs",
     "spec/composer-motion.spec.mjs",
+    "spec/composer.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -5051,13 +5051,13 @@
    ],
    "suites": [
     "composer-dock.mjs",
-    "composer.mjs",
     "conversation-example.mjs",
     "matrix.mjs",
     "message.mjs",
     "messagelist.mjs",
     "requests.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/composer.spec.mjs",
     "versions.mjs",
     "workspace.mjs"
    ]
@@ -5232,9 +5232,9 @@
    ],
    "suites": [
     "composer-dock.mjs",
-    "composer.mjs",
     "conversation-example.mjs",
     "messagelist.mjs",
+    "spec/composer.spec.mjs",
     "workspace.mjs"
    ]
   },
@@ -5826,13 +5826,13 @@
    "suites": [
     "axe.mjs",
     "blur-budget.mjs",
-    "composer.mjs",
     "conversation-example.mjs",
     "matrix.mjs",
     "messagelist.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
     "site.mjs",
+    "spec/composer.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -5910,7 +5910,6 @@
    "suites": [
     "axe.mjs",
     "blur-budget.mjs",
-    "composer.mjs",
     "corners.mjs",
     "parts.mjs",
     "prose.mjs",
@@ -5920,6 +5919,7 @@
     "site.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
+    "spec/composer.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/range.spec.mjs",
@@ -6947,7 +6947,6 @@
    "suites": [
     "axe.mjs",
     "blur-budget.mjs",
-    "composer.mjs",
     "diffview.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
@@ -6958,6 +6957,7 @@
     "settings.mjs",
     "sidebar.mjs",
     "site.mjs",
+    "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -7500,8 +7500,8 @@
     "*"
    ],
    "suites": [
-    "composer.mjs",
     "settings.mjs",
+    "spec/composer.spec.mjs",
     "spec/reduce-motion.spec.mjs"
    ]
   },
@@ -8591,11 +8591,11 @@
     "workspace"
    ],
    "suites": [
-    "composer.mjs",
     "forced-colours.mjs",
     "number.mjs",
     "settings.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/composer.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",

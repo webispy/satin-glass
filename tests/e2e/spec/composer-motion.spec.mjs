@@ -3,9 +3,9 @@
 // the ledge's resting edge on the card's top every frame, and takes it back the same way when Plan first is turned
 // off, with no frame after it with room again; a ledge shown with the page (the offline demo) does not move; with
 // reduced motion the room opens at once and the ledge only fades. Floating in a ComposerDock (the conversation example),
-// the card's layer that casts the floating shadow keeps its top on the ledge's every frame, so the shadow moves with it. Apart from composer.mjs so that the runner puts it
-// in its motion phase: it measures animation frame by frame (on a shared CI runner, WebKit's frames are reported, not
-// judged: #113).
+// the card's layer that casts the floating shadow keeps its top on the ledge's every frame, so the shadow moves with it.
+// Apart from composer.spec.mjs so that the runner puts it in its motion phase: it measures animation frame by frame (on
+// a shared CI runner, WebKit's frames are reported, not judged: #113).
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/composer-motion.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/composer-motion -g 'floating' --trace on
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; its motion is left out, as each test sets its own)

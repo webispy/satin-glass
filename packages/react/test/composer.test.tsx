@@ -1,7 +1,7 @@
 /* Composer (#16): the call with nothing set; when there is something to send and what is sent; clearing; the send keys
    (and IME composition, held keys); the one button through every status; blockedReason; readOnly and disabled; files
    pasted and dropped; the row's order; names and descriptions; the words in each language; server rendering.
-   Layout, growth and the real keyboard and IME are checked in the browser (tests/e2e/composer.mjs). */
+   Layout, growth and the real keyboard and IME are checked in the browser (tests/e2e/spec/composer.spec.mjs). */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
