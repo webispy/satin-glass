@@ -166,8 +166,8 @@
     "overlays"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
@@ -252,7 +252,7 @@
     "workspace"
    ],
    "suites": [
-    "blur-budget.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/display.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
@@ -958,8 +958,8 @@
     "*"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
@@ -1017,7 +1017,7 @@
     "lab"
    ],
    "suites": [
-    "blur-budget.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs"
@@ -2258,9 +2258,9 @@
     "selection"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui.spec.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
@@ -2897,11 +2897,11 @@
     "selection"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
@@ -3128,9 +3128,9 @@
     "selection"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui.spec.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
@@ -3228,7 +3228,7 @@
     "overlays"
    ],
    "suites": [
-    "blur-budget.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
@@ -3562,8 +3562,8 @@
     "workspace"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
@@ -3723,7 +3723,7 @@
     "*"
    ],
    "suites": [
-    "blur-budget.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
@@ -3883,9 +3883,9 @@
     "lab"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
@@ -4791,8 +4791,8 @@
     "workspace"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/display.spec.mjs",
@@ -5608,7 +5608,7 @@
     "showcase"
    ],
    "suites": [
-    "blur-budget.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
@@ -5828,8 +5828,8 @@
     "*"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/edge.spec.mjs",
@@ -5913,10 +5913,10 @@
     "*"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/edge.spec.mjs",
@@ -6468,8 +6468,8 @@
     "workspace"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
@@ -6765,9 +6765,9 @@
     "table"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui.spec.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
@@ -6890,9 +6890,9 @@
     "workspace"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui.spec.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
@@ -6952,8 +6952,8 @@
     "*"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
     "spec/diffview.spec.mjs",
@@ -7156,8 +7156,8 @@
     "showcase"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
@@ -8070,7 +8070,7 @@
     "showcase"
    ],
    "suites": [
-    "blur-budget.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
@@ -8167,7 +8167,7 @@
     "showcase"
    ],
    "suites": [
-    "blur-budget.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
@@ -8774,9 +8774,9 @@
     "*"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
@@ -9059,11 +9059,11 @@
     "selection"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
@@ -9348,11 +9348,11 @@
     "*"
    ],
    "suites": [
-    "blur-budget.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
