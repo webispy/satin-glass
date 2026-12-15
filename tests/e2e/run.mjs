@@ -122,7 +122,7 @@ if (!QUICK && !PICKED && !ONLY && !process.env.E2E_CHANGED && ENGINES.includes('
   checks.push(['axe · chromium en', 'spec/axe.spec.mjs', { BROWSER: 'chromium', E2E_LANG: 'en' }]);
 }
 perEngine(checks, 'data components & dashboard', 'spec/data.spec.mjs');
-perEngine(checks, 'focus ring contrast: stepper, loading table', 'ring-contrast.mjs');
+perEngine(checks, 'focus ring contrast: stepper, loading table', 'spec/ring-contrast.spec.mjs');
 perEngine(checks, 'settings decide at the nearest boundary', 'spec/settings.spec.mjs');
 perEngine(checks, 'A2UI gallery', 'spec/a2ui.spec.mjs');
 perEngine(checks, 'A2UI Satin catalog', 'spec/a2ui-satin.spec.mjs');
