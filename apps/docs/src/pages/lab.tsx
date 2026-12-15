@@ -90,7 +90,7 @@ function SelectableMessage({ speaker }: { speaker: 'user' | 'assistant' }) {
   return (
     <div data-lab={`message-check-${speaker}`} style={{ display: 'flex', flexDirection: 'column', maxWidth: '100%' }}>
       <Message speaker={speaker} selected={selected} actions={<>
-        <IconButton size="sm" label={t({ en: 'Select message', ko: '메시지 선택' })} icon={<SquareCheck />} aria-pressed={selected} onClick={() => setSelected(!selected)} />
+        <IconButton size="sm" data-case="select" label={t({ en: 'Select message', ko: '메시지 선택' })} icon={<SquareCheck />} aria-pressed={selected} onClick={() => setSelected(!selected)} />
         <IconButton size="sm" label={t({ en: 'Like', ko: '좋아요' })} icon={<Heart />} />
         <IconButton size="sm" label={t({ en: 'Share', ko: '공유' })} icon={<Share />} />
       </>}>{speaker === 'user' ? t({ en: 'Summarise the files.', ko: '파일을 요약해 줘.' }) : t({ en: 'Reading the files…', ko: '파일을 읽는 중입니다…' })}</Message>

@@ -52,9 +52,9 @@ function Messages() {
             selected={shown} onClick={turnClick} meta={t({ en: '3 model calls · 12 s', ko: '모델 호출 3회 · 12초' })}
             actions={<>
               <MessageCopyButton copyText={markdown} />
-              <IconButton size="sm" label={t({ en: 'Good answer', ko: '좋은 답변' })} icon={<ThumbsUp />} aria-pressed={vote === 'up'} onClick={() => setVote(vote === 'up' ? null : 'up')} />
+              <IconButton size="sm" data-case="good" label={t({ en: 'Good answer', ko: '좋은 답변' })} icon={<ThumbsUp />} aria-pressed={vote === 'up'} onClick={() => setVote(vote === 'up' ? null : 'up')} />
               <IconButton size="sm" label={t({ en: 'Bad answer', ko: '아쉬운 답변' })} icon={<ThumbsDown />} aria-pressed={vote === 'down'} onClick={() => setVote(vote === 'down' ? null : 'down')} />
-              <Button size="sm" variant="plain" startIcon={<ListTree />} aria-pressed={shown} onClick={() => setShown(!shown)}>{t({ en: 'Show calls', ko: '호출 보기' })}</Button>
+              <Button size="sm" variant="plain" data-case="show-calls" startIcon={<ListTree />} aria-pressed={shown} onClick={() => setShown(!shown)}>{t({ en: 'Show calls', ko: '호출 보기' })}</Button>
             </>}>
             <Prose size="sm">
               <p>{t({ en: 'Use ', ko: '리치 텍스트에는 ' })}<strong><code>Prose</code></strong>{t({ en: ' for rich text. A wide table scrolls inside its own wrapper, so the page does not.', ko: '를 쓰세요. 넓은 표는 래퍼 안에서 스크롤되어 페이지가 넓어지지 않습니다.' })}</p>

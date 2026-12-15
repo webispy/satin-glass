@@ -17,7 +17,11 @@
 // Each test names its language, as the suite did, whatever E2E_LANG says. The suite had no fixed waits: it waits for
 // what it reads, or for the button's transitions to finish. The page errors of every test are checked together at the
 // end of the run (line-reporter.mjs), in place of the suite's own "no page errors" lines.
-import { test, check, withQ, engine, skip, pw } from '../fixtures.mjs';
+import { test, check, withQ, engine, skip, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
+
+/* the tests that find a built-in word pin lang=ko */
+const W = words('ko-KR').message;
 
 const PAINT = ['mode', 'hc', 'rt'];
 
@@ -69,7 +73,7 @@ test('Korean page: layout, names, actions, selection, feedback, copy, Retry', as
   const tabbed = await p.evaluate(() => document.activeElement?.getAttribute('aria-label'));
   check('Tab reaches the actions', tabbed === '메시지 복사', String(tabbed));
   /* the turn shown in detail: aria-current and a visible check, from the Show calls button, which shows it pressed */
-  const calls = demo.getByRole('button', { name: '호출 보기' });
+  const calls = hook(demo, 'button', 'show-calls');
   await calls.click();
   const cur = await demo.locator('article').nth(2).evaluate((a) => { const c = a.querySelector('.sg-message__check'); return [a.getAttribute('aria-current'), c && c.getBoundingClientRect().width > 0, a.querySelector('.sg-message__extra')?.textContent]; });
   check('selected: aria-current, a check; meta under the answer', cur[0] === 'true' && cur[1] && cur[2] === '모델 호출 3회 · 12초', JSON.stringify(cur));
@@ -91,14 +95,14 @@ test('Korean page: layout, names, actions, selection, feedback, copy, Retry', as
       btn: [+(b.left - ar.left).toFixed(1), +(b.top - ar.top).toFixed(1)], h: +ar.height.toFixed(1) };
   });
   const on = await selLay();
-  await sel.getByRole('button', { name: '답변 선택', exact: true }).click();
+  await sel.getByRole('button').click();
   const off = await selLay();
   check('selected without author or meta: the check at the end of the actions, the button and height unmoved when it goes',
     on.current === 'true' && !on.meta && on.inRow && on.gap >= 0 && on.gap <= 4 && Math.abs(on.mid) <= 0.5
       && off.current === null && !off.meta && off.inRow === null && JSON.stringify(off.btn) === JSON.stringify(on.btn) && off.h === on.h, JSON.stringify({ on, off }));
 
   /* feedback: pressed is filled, also under the pointer */
-  const up = demo.getByRole('button', { name: '좋은 답변' });
+  const up = hook(demo, 'button', 'good');
   /* read once the button's colour transitions have ended */
   const settle = () => up.evaluate((x) => Promise.all(x.getAnimations().map((a) => a.finished)));
   await up.click(); await p.mouse.move(0, 0); await settle();
@@ -109,14 +113,14 @@ test('Korean page: layout, names, actions, selection, feedback, copy, Retry', as
 
   /* copy (Chromium has the permission) */
   if (engine === 'chromium') {
-    await demo.getByRole('button', { name: '메시지 복사' }).click();
+    await demo.getByRole('button', { name: W.copy, exact: true }).click();
     await p.waitForFunction(() => [...document.querySelectorAll('[data-demo="messages"] [role=status]')].some((s) => s.textContent === '복사했습니다'));
     const clip = await p.evaluate(() => navigator.clipboard.readText());
     check('copy: the given Markdown copied exactly, and said', clip === '리치 텍스트에는 **`Prose`**를 쓰세요. 넓은 표는 래퍼 안에서 스크롤되어 페이지가 넓어지지 않습니다.', clip);
   }
 
   /* Retry: sending, then sent (the line goes) */
-  await demo.getByRole('button', { name: '다시 시도' }).click();
+  await demo.getByRole('button', { name: W.retry, exact: true }).click();
   const sending = await demo.locator('article').nth(3).evaluate((a) => [a.dataset.status, a.querySelector('.sg-message__status')?.textContent]);
   await p.waitForFunction(() => !document.querySelectorAll('[data-demo="messages"] article')[3].hasAttribute('data-status'), null, { timeout: 4000 });
   check('Retry: "보내는 중", then sent', sending[0] === 'sending' && sending[1] === '보내는 중', JSON.stringify(sending));
@@ -147,9 +151,9 @@ test('the check beside the actions, at the wrapping threshold', async ({ newPage
     for (const [width, lines] of [[need, 1], [need - 1, 2]]) {
       await box.evaluate((w, px) => { w.style.width = `${px}px`; }, width);
       const off = await read();
-      await box.getByRole('button', { name: '메시지 선택' }).click();
+      await hook(box, 'button', 'select').click();
       const on = await read();
-      await box.getByRole('button', { name: '메시지 선택' }).click();
+      await hook(box, 'button', 'select').click();
       check(`${speaker} at ${width === need ? 'the row width' : '1 px under it'}: selecting moves no button nor the height, the check inside the message`,
         off.current === null && !off.check && on.current === 'true' && on.check?.inRow && on.check.inside && on.check.level && off.lines === lines && on.lines === lines
           && JSON.stringify(on.btns) === JSON.stringify(off.btns) && on.h === off.h, JSON.stringify({ width, off, on }));
@@ -192,7 +196,7 @@ test('forced colours', async ({ newPage }) => {
   const { p, demo } = await open(newPage, 'lang=ko', 1280, { forcedColors: 'active' }, PAINT);
   const fc = await demo.evaluate((d) => getComputedStyle(d.querySelector('.sg-message__bubble')).borderTopStyle);
   check('forced colours: the bubble has a border', fc === 'solid', fc);
-  const up = demo.getByRole('button', { name: '좋은 답변' });
+  const up = hook(demo, 'button', 'good');
   await up.click(); await p.mouse.move(0, 0); await up.evaluate((x) => Promise.all(x.getAnimations().map((a) => a.finished)));
   const sys = await up.evaluate((x) => { const s = document.createElement('span'); s.style.background = 'Highlight'; s.style.color = 'HighlightText'; s.style.forcedColorAdjust = 'none'; document.body.append(s); const want = [getComputedStyle(s).backgroundColor, getComputedStyle(s).color]; s.remove(); return [x.getAttribute('aria-pressed'), getComputedStyle(x).backgroundColor === want[0], getComputedStyle(x).color === want[1]]; });
   check('forced colours: a pressed feedback button in Highlight and HighlightText', sys[0] === 'true' && sys[1] && sys[2], JSON.stringify(sys));
