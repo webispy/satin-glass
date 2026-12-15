@@ -1803,8 +1803,8 @@
     "lab"
    ],
    "suites": [
-    "sources.mjs",
-    "spec/a2ui-agent.spec.mjs"
+    "spec/a2ui-agent.spec.mjs",
+    "spec/sources.spec.mjs"
    ]
   },
   "ClearIcon": {
@@ -3887,11 +3887,11 @@
     "blur-budget.mjs",
     "matrix.mjs",
     "site.mjs",
-    "sources.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/sources.spec.mjs",
     "target-size.mjs"
    ]
   },
@@ -7237,8 +7237,8 @@
     "lab"
    ],
    "suites": [
-    "sources.mjs",
-    "spec/a2ui-agent.spec.mjs"
+    "spec/a2ui-agent.spec.mjs",
+    "spec/sources.spec.mjs"
    ]
   },
   "SpanChart": {
