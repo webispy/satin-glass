@@ -6,23 +6,29 @@
 // the card's layer that casts the floating shadow keeps its top on the ledge's every frame, so the shadow moves with it. Apart from composer.mjs so that the runner puts it
 // in its motion phase: it measures animation frame by frame (on a shared CI runner, WebKit's frames are reported, not
 // judged: #113).
-// usage: node tests/e2e/composer-motion.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/composer-motion.spec.mjs; or by hand against a served docs build, one case:
+//   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/composer-motion -g 'floating' --trace on
+//   (Q for settings: Q='?mode=dark&hc=1&rt=1'; its motion is left out, as each test sets its own)
 // covers: data, controls, css
 // components: Chip, MenuItem, MenuRadioGroup   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
-import * as pw from './pw.mjs';
-const engine = process.env.BROWSER || 'chromium';
-const b = await pw[engine].launch();
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
+// a page of its own (the ledge at full and at reduced motion a test each); the checks are the suite's own lines, with
+// the same names. Each test names its language (Korean), as the suite did, whatever E2E_LANG says. The movements are
+// read as the suite read them: frame by frame from a press, and held at chosen times by pw.SCRUB. Its one fixed wait,
+// 3.5 s for the floating example's upload, is now until the upload is over (no progress bar left in the tray) and the
+// page still. The page errors of every test are checked together at the end of the run (line-reporter.mjs).
+import { test, check, pw } from '../fixtures.mjs';
+
+/* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1', less its motion (each test sets its own) and
+   its language (each names its own) */
+const withQ = (own) => { const q = new URLSearchParams(process.env.Q || ''); for (const k of ['lang', 'rm', 'motion']) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };
 /* ---------------------------------------------------------------- the ledge's motion: it comes out from behind the
    card as the room opens (one movement: no frame where the card jumps, the ledge clipped at the card's top edge) and
    goes back the same way; one there when the page loads does not move; reduced motion fades it in place */
-for (const reduced of [false, true]) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 900 }, ...(reduced ? { reducedMotion: 'reduce' } : {}) });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?lang=ko#/conversation`);
+for (const reduced of [false, true]) test(`the ledge's motion, ${reduced ? 'reduced' : 'full'}`, async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 390, height: 900 }, ...(reduced ? { reducedMotion: 'reduce' } : {}) });
+  await p.goto(`${pw.GALLERY}/${withQ('lang=ko')}#/conversation`);
   const demo = p.locator('[data-demo="composer"]');
   await demo.locator('.sg-composer').waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -93,27 +99,25 @@ for (const reduced of [false, true]) {
        35 % of the way, and the ledge's resting edge stays on the card's top with the ledge as far down as the room
        is short of it: the two move as one */
     const a = at(appear), m = a.map((r) => r.margin);
-    ok(`ledge (${tag}): it comes out as the room opens, one movement (no jump at its start, through values in between, the ledge as far down as the room is short and its resting edge on the card's top all the way), and ends at its height`,
+    check(`ledge (${tag}): it comes out as the room opens, one movement (no jump at its start, through values in between, the ledge as far down as the room is short and its resting edge on the card's top all the way), and ends at its height`,
       propsOf(appear) === 'clipPath,marginTop,opacity,transform' && a.length && Math.abs(a[0].top - appear.before.top) <= 0.5 && m[0] === 0 && m.at(-1) > 30 && between(m, m[0], m.at(-1)) >= 4 && leap(m) <= 0.35 && pw.t90(m, appear.held.ms) >= 80 && inStep(a, m.at(-1))
       && a.every((r) => r.seam === null || Math.abs(r.seam) <= 0.5) && appear.frames.every((f) => f.seam === null || Math.abs(f.seam) <= 0.5) && appear.frames.at(-1).margin > 30 && appear.frames.at(-1).op === 1,
       detail(appear));
     /* going back: the same, reversed, then off the page with no frame after with room again (no flash) */
     const d = at(disappear), n = d.map((r) => r.margin), zero = disappear.frames.findIndex((f) => f.margin === 0);
-    ok(`ledge (${tag}): it goes back as the room closes, one movement (through values in between, in step with the room as it comes out), then leaves the page; no frame after with room again (no flash)`,
+    check(`ledge (${tag}): it goes back as the room closes, one movement (through values in between, in step with the room as it comes out), then leaves the page; no frame after with room again (no flash)`,
       propsOf(disappear) === 'clipPath,marginTop,opacity,transform' && d.length && Math.abs(d[0].top - disappear.before.top) <= 0.5 && n[0] > 30 && n.at(-1) === 0 && between(n, n[0], 0) >= 4 && leap(n) <= 0.35 && pw.t90(n, disappear.held.ms) >= 80 && inStep(d, n[0])
       && d.every((r) => r.seam === null || Math.abs(r.seam) <= 0.5) && zero >= 0 && disappear.frames.slice(zero).every((f) => f.margin === 0) && disappear.frames.at(-1).op === null,
       detail(disappear));
   } else {
     /* no room animation and the ledge never moved: an opacity animation alone fades it in place, in and out */
     const fades = (m, from, to) => { const a = at(m), o = a.map((r) => r.op); return propsOf(m) === 'opacity' && a.length && Math.abs(o[0] - from) < 0.01 && Math.abs(o.at(-1) - to) < 0.01 && o.filter((x) => x > 0.02 && x < 0.98).length >= 3 && pw.t90(o, m.held.ms) >= 50 && a.every((r) => r.ty === 0 && !r.other && r.margin === a[0].margin); };
-    ok(`ledge (${tag}): no movement (the room at once, the ledge never translated) but a short fade, in and out`,
+    check(`ledge (${tag}): no movement (the room at once, the ledge never translated) but a short fade, in and out`,
       fades(appear, 0, 1) && fades(disappear, 1, 0) && appear.frames.every((f) => f.seam === null || Math.abs(f.seam) <= 0.5) && appear.frames.at(-1).op === 1 && disappear.frames.at(-1).op === null,
       JSON.stringify({ in: detail(appear), out: detail(disappear) }));
   }
-  ok(`ledge (${tag}): one shown with the page does not move`, still === 0, String(still));
-  ok(`ledge (${tag}): no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check(`ledge (${tag}): one shown with the page does not move`, still === 0, String(still));
+});
 
 /* ---------------------------------------------------------------- floating (ComposerDock): the shadow's layer
    follows the ledge. The floating shadow is a layer of the card's (::before) grown up over the room the ledge shows
@@ -125,12 +129,9 @@ for (const reduced of [false, true]) {
    layer's room (about a millisecond on a Mac, and on a CI runner drawing few frames, #299, up to 0.94 px at the first
    frame the ledge is there). Held at one time, movements that run apart (begun later, or at another rate) would read
    together: they must run alike as well. The frames read live are reported */
-{
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?lang=ko&layout=float#/conversation-example`);
+test('floating: the shadow\'s layer follows the ledge', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ('lang=ko&layout=float')}#/conversation-example`);
   const ex = p.locator('[data-demo="conversation-example"]');
   await ex.locator('.sg-composer-dock .sg-composer').waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -175,9 +176,11 @@ for (const reduced of [false, true]) {
     requestAnimationFrame(tick);
   }), pw.SCRUB);
   const inP = sample(); await ex.getByRole('button', { name: '파일 첨부' }).click(); const comeIn = await inP;
-  /* the upload over (the card's remove button named by the file) */
+  /* the upload over: until the file is in the tray with no progress bar left (its last button then removes it, named
+     by the file), then still */
   await ex.locator('.sg-attachment').first().waitFor();
-  await p.waitForTimeout(3500);
+  await ex.locator('.sg-composer__tray [role="progressbar"]').first().waitFor({ state: 'detached', timeout: 10000 });
+  await pw.quiet(p);
   const outP = sample(); await ex.locator('.sg-composer__tray .sg-attachment button').last().click(); const goOut = await outP;
   /* held: the three movements caught, running (not paused, also a frame later at the same rate) and alike (the same delay, length and rate, and as far in
      as each other, within 2 ms), and at every held time the ledge there, the layer's top within half a pixel of the ledge's, the
@@ -190,12 +193,6 @@ for (const reduced of [false, true]) {
   /* at rest after the motion: out, the layer's top on the ledge's; back, the ledge gone */
   const rests = (m, there) => (there ? !!m.rest && Math.abs(m.rest.main - m.rest.ledge) <= 0.5 : m.rest === null);
   const report = (m) => { const a = at(m).filter(Boolean); return { error: m.error ?? undefined, held: a.length, off: +Math.max(0, ...a.map((r) => Math.abs(r.main - r.ledge))).toFixed(2), travel: a.length ? +Math.abs(a.at(-1).ledge - a[0].ledge).toFixed(1) : null, timing: m.held?.timing.map((x) => [x.delay, Math.round(x.length), x.rate, Math.round(x.now), x.state].join('/')), anims: m.held?.anims.map((x) => `${x.on} ${Object.keys(x.props).join('+')}`), frames: m.frames.length, framesOff: +Math.max(0, ...m.frames.map((x) => Math.abs(x.main - x.ledge))).toFixed(2) }; };
-  ok(`floating: the shadow's layer keeps its top on the ledge's every frame, coming out and going back`,
+  check(`floating: the shadow's layer keeps its top on the ledge's every frame, coming out and going back`,
     keeps(comeIn) && keeps(goOut) && rests(comeIn, true) && rests(goOut, false), JSON.stringify({ in: report(comeIn), out: report(goOut), rest: [comeIn.rest, goOut.rest] }));
-  ok('floating: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
-
-await b.close();
-console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
-process.exit(failed ? 1 : 0);
+});

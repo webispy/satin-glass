@@ -189,7 +189,7 @@ describe('MessageList in an app\'s rounded frame: the rim from --sg-messagelist-
    and the card's start fainter there (it falls 8 px down): a step beside the card's top corners. With a ledge, the
    floating shadow is a layer of the card's own, grown up over the room the ledge shows, one shape; without one, the
    card's own, as before. Painted results: tests/e2e/composer-dock.mjs (the pixels beside the side),
-   composer-motion.mjs (frame by frame) */
+   spec/composer-motion.spec.mjs (frame by frame) */
 describe('ComposerDock: one floating shadow around the ledge and the card', () => {
   const LEDGED = '.sg-composer-dock__main > .sg-composer:has(> .sg-composer__ledge[data-sg-fit])';
   it('without a ledge, the card casts it itself (an app\'s overflow on the card cannot clip it); with one, a layer of the card\'s does', () => {

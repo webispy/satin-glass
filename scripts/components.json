@@ -436,11 +436,11 @@
    "suites": [
     "attachment.mjs",
     "composer-dock.mjs",
-    "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "matrix.mjs",
     "requests.mjs",
+    "spec/composer-motion.spec.mjs",
     "spec/interact.spec.mjs"
    ]
   },
@@ -1570,12 +1570,12 @@
    ],
    "suites": [
     "composer-dock.mjs",
-    "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "forced-colours.mjs",
     "parts.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/composer-motion.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
@@ -2401,13 +2401,13 @@
     "attachment.mjs",
     "axe.mjs",
     "composer-dock.mjs",
-    "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "corners.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
     "requests.mjs",
+    "spec/composer-motion.spec.mjs",
     "spec/edge.spec.mjs",
     "target-size.mjs",
     "workspace.mjs"
@@ -2460,9 +2460,9 @@
    "suites": [
     "attachment.mjs",
     "composer-dock.mjs",
-    "composer-motion.mjs",
     "composer.mjs",
     "messagelist.mjs",
+    "spec/composer-motion.spec.mjs",
     "workspace.mjs"
    ]
   },
@@ -4865,13 +4865,13 @@
     "workspace"
    ],
    "suites": [
-    "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "corners.mjs",
     "parts.mjs",
     "ring-contrast.mjs",
     "shadow-root.mjs",
+    "spec/composer-motion.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
@@ -4941,10 +4941,10 @@
     "workspace"
    ],
    "suites": [
-    "composer-motion.mjs",
     "composer.mjs",
     "conversation-example.mjs",
     "parts.mjs",
+    "spec/composer-motion.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
