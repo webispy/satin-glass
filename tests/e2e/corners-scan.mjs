@@ -1,6 +1,6 @@
-// The nested-corners scan (design-language.md, 9. 모서리), shared by corners.mjs and the suites that measure a part of a
+// The nested-corners scan (design-language.md, 9. 모서리), shared by spec/corners.spec.mjs and the suites that measure a part of a
 // page at full size (spec/a2ui.spec.mjs: an example in the gallery's sheet). Runs in the page: pass it to
-// page.evaluate with { TOL, MIN, root }. The rules are in corners.mjs.
+// page.evaluate with { TOL, MIN, root }. The rules are in spec/corners.spec.mjs.
 export const TOL = 2, MIN = 4;   /* ±2 px cannot be told apart */
 
 /* { only }: check just the elements matching that selector (a control hovered). { mark: true }: check nothing, but mark

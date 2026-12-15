@@ -138,7 +138,7 @@ if (ENGINES.includes('chromium')) for (let i = 1, n = sharesOf(4); i <= n; i++) 
 /* the longest suite, in three parts by page so they can run side by side */
 if (ENGINES.includes('chromium')) for (let i = 1, n = sharesOf(3); i <= n; i++) checks.push([`stylesheets split by category · chromium ${i}/${n}`, 'css-split.mjs', { E2E_PART: `${i}/${n}` }]);
 /* nested corners stay concentric (design-language.md 9): a static layout check, once, in Chromium */
-if (ENGINES.includes('chromium')) checks.push(['concentric corners · chromium', 'corners.mjs', {}]);
+if (ENGINES.includes('chromium')) checks.push(['concentric corners · chromium', 'spec/corners.spec.mjs', {}]);
 /* pointer targets are 24 px or spaced (design-language.md 4, WCAG 2.5.8): a static layout check, once, in Chromium */
 if (ENGINES.includes('chromium')) for (const w of ['1280', '390']) checks.push([`target size · chromium ${w} px`, 'target-size.mjs', { WIDTH: w }]);
 /* the visual baselines (#38): the header, the display settings and the overlays, against PNGs made in CI's image;
@@ -248,13 +248,13 @@ const only = (l) => l.filter(([label, file, env]) => {
    longest first, to the share with the least so far, by the time each took on a CI runner (Chromium; other
    engines a third longer); every runner computes the same split */
 const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'spec/axe.spec.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'spec/matrix.spec.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
-  'corners.mjs': 51, 'target-size.mjs': 75, 'forced-colours.mjs': 60, 'spec/reduce-motion.spec.mjs': 49, 'spec/pickers.spec.mjs': 37, 'wheel-motion.mjs': 33, 'spec/display.spec.mjs': 32, 'spec/selection.spec.mjs': 28,
+  'spec/corners.spec.mjs': 51, 'target-size.mjs': 75, 'forced-colours.mjs': 60, 'spec/reduce-motion.spec.mjs': 49, 'spec/pickers.spec.mjs': 37, 'wheel-motion.mjs': 33, 'spec/display.spec.mjs': 32, 'spec/selection.spec.mjs': 28,
   'blur-budget.mjs': 23, 'touch.mjs': 23, 'release-velocity.mjs': 30, 'spec/range.spec.mjs': 15, 'spec/v05.spec.mjs': 45, 'spec/toast-clear.spec.mjs': 12, 'sweep.mjs': 48, 'spec/settings.spec.mjs': 4, 'spec/a2ui.spec.mjs': 20, 'spec/a2ui-satin.spec.mjs': 20, 'spec/a2ui-agent.spec.mjs': 25, 'spec/v06.spec.mjs': 20, 'spec/link.spec.mjs': 8, 'spec/textarea.spec.mjs': 12, 'spec/number.spec.mjs': 10, 'spec/keyvalue.spec.mjs': 8, 'spec/splitview.spec.mjs': 20, 'spec/statusbar.spec.mjs': 14, 'shadow-root.mjs': 24, 'spec/spanchart.spec.mjs': 12, 'spec/parts.spec.mjs': 8, 'spec/code.spec.mjs': 8, 'spec/logview.spec.mjs': 21, 'spec/prose.spec.mjs': 6, 'spec/message.spec.mjs': 6, 'spec/versions.spec.mjs': 8, 'spec/sources.spec.mjs': 12, 'spec/attachment.spec.mjs': 8, 'spec/stream.spec.mjs': 16, 'spec/toolcall.spec.mjs': 14, 'spec/tasklist.spec.mjs': 16, 'spec/requests.spec.mjs': 14, 'spec/composer.spec.mjs': 13, 'spec/composer-motion.spec.mjs': 5, 'spec/composer-dock.spec.mjs': 20, 'spec/messagelist.spec.mjs': 40, 'spec/conversation-example.spec.mjs': 20, 'spec/workspace.spec.mjs': 45, 'spec/diffview.spec.mjs': 12, 'spec/treeview.spec.mjs': 13, 'spec/visual.spec.mjs': 100 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
    in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which
    then holds more of the walk. Never under 5 s: a browser still starts */
-const WALK = { 'spec/matrix.spec.mjs': 1, 'spec/axe.spec.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'spec/i18n.spec.mjs': 0.9, 'corners.mjs': 0.7, 'target-size.mjs': 0.8, 'forced-colours.mjs': 0.8, 'spec/edge.spec.mjs': 0.1 };
+const WALK = { 'spec/matrix.spec.mjs': 1, 'spec/axe.spec.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'spec/i18n.spec.mjs': 0.9, 'spec/corners.spec.mjs': 0.7, 'target-size.mjs': 0.8, 'forced-colours.mjs': 0.8, 'spec/edge.spec.mjs': 0.1 };
 const FOCUS = JSON.parse((/within\((\[[^\]]*\])\)/.exec(readFileSync(new URL('./focus.mjs', import.meta.url), 'utf8'))?.[1] ?? '[]').replaceAll("'", '"'));
 const FULL_SHARES = { 'sweep.mjs': (env) => (env.WIDTH ? 4 : 6), 'css-split.mjs': () => 3 };
 const scale = (file, env) => {
