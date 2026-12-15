@@ -27,7 +27,7 @@
 //   Q's other settings in the query they expect, and a test that names its theme, or reads painted colours, leaves
 //   Q's theme (and transparency) out)
 // covers: navigation, controls   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-// components: Sidebar, SearchField, SegmentedControl, Glass, Link   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: Sidebar, SearchField, SegmentedControl, Select, Glass, Link   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
 // a page of its own; the old links' block is two: the redirects, and the gallery's hashes (a section's, the former
@@ -47,7 +47,7 @@
 // link pressed (100 ms) waits for the focus to leave it; the focus on the brand as the introduction narrows (300 ms)
 // waits for it there (3 s at most). No fixed wait is left. The page errors of every test are checked together at
 // the end of the run (line-reporter.mjs), in place of the suite's own "no page errors" line.
-import { test, check, withQ, engine, pw } from '../fixtures.mjs';
+import { test, check, withQ, engine, pw, hook } from '../fixtures.mjs';
 
 const THEME = ['mode', 'hc'], PAINT = ['mode', 'hc', 'rt'];
 /* WebKit moves to buttons and links with Alt+Tab, as Safari does with Option+Tab (its Tab skips them by default) */
@@ -147,7 +147,7 @@ test('header: the documents, the settings carried, the brand', async ({ newPage 
   check('header: home, gallery, reference and GitHub, the gallery marked', nav.map((n) => n.text).join() === '홈,갤러리,레퍼런스,GitHub' && nav.filter((n) => n.current === 'page').map((n) => n.text).join() === '갤러리', JSON.stringify(nav));
   const ref = nav.find((n) => n.text === '레퍼런스')?.href ?? '';
   check('header: a link to another document carries the language and display settings', /[?&]lang=ko/.test(ref) && /[?&]mode=dark/.test(ref) && /[?&]hc=1/.test(ref), ref);
-  await p.locator('.site-head__nav a', { hasText: '레퍼런스' }).click();
+  await hook(p.locator('.site-head__nav'), 'link', 'reference').click();
   await p.waitForURL((u) => u.pathname === '/reference/', { timeout: 5000 }).catch(() => {});
   await p.waitForSelector('.docs__page header', { timeout: 10000 });
   const th = await p.evaluate(() => ({ theme: document.querySelector('#root > .sg-root')?.dataset.sgTheme, lang: document.documentElement.lang, cur: document.querySelector('.site-head__nav a[aria-current="page"]')?.textContent }));
@@ -259,7 +259,7 @@ for (const [lang, w] of [['ko', 390], ['en', 390], ['ko', 320], ['en', 320]]) {
       await p.setViewportSize({ width: 390, height: 844 });
       await pw.until(p, () => !!document.activeElement?.classList.contains('site-head__brand'));
       check('introduction: the open document\'s link focused as the window narrows past 900 px: the focus on the brand', await p.evaluate(() => !!document.activeElement?.classList.contains('site-head__brand')));
-      await p.locator('.site-head__nav a', { hasText: '갤러리' }).focus();
+      await hook(p.locator('.site-head__nav'), 'link', 'gallery').focus();
       const kept = [];
       for (const w of [1000, 390]) { await p.setViewportSize({ width: w, height: 844 }); await pw.quiet(p); kept.push(await p.evaluate(() => document.activeElement?.textContent)); }
       check('introduction: a focused link keeps the focus as the window widens past 900 px and narrows again', kept.join() === '갤러리,갤러리', kept.join());
@@ -279,7 +279,9 @@ test('page colours: the theme\'s background and colour scheme, followed', async 
   const dark = await read();
   check('page colours: dark — the document takes the theme\'s background and a dark colour scheme', dark.html === dark.want && dark.scheme === 'dark', JSON.stringify(dark));
   await p.locator('.site-head .docs__settings-btn').click();
-  const light = p.locator('.sg-popover').getByRole('radio', { name: /라이트/ }).first();
+  /* the appearance choice (data-case="mode"), its light option by its name (a SegmentedControl's options take no hook;
+     the test is in Korean) */
+  const light = hook(p.locator('.sg-popover'), 'radiogroup', 'mode').getByRole('radio', { name: '라이트', exact: true });
   await light.waitFor(); await pw.quiet(p);
   await light.click();
   /* the document's scheme changed (3 s at most), then whatever it starts at rest */

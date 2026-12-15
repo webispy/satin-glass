@@ -43,7 +43,7 @@ export function DisplaySettingsList({ header, level }: { header?: string; level?
       <ListSection header={header ?? n.screen} level={level}>
         <Stack gap={3} style={{ padding: '0 4px' }}>
           <SegmentedControl aria-label={n.lang} value={lang} onChange={setLang} options={LANGS} />
-          <SegmentedControl aria-label={n.mode} value={s.mode} onChange={s.setMode} options={MODES} />
+          <SegmentedControl data-case="mode" aria-label={n.mode} value={s.mode} onChange={s.setMode} options={MODES} />
           <SegmentedControl aria-label={n.motion} value={s.motion} onChange={s.setMotion} options={MOTIONS} />
           <SegmentedControl aria-label={n.grooves} value={s.grooves} onChange={s.setGrooves} options={GROOVES} />
         </Stack>

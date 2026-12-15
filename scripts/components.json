@@ -6790,6 +6790,7 @@
     "spec/ring-contrast.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/site.spec.mjs",
     "spec/target-size.spec.mjs",
     "spec/textarea.spec.mjs",
     "spec/v05.spec.mjs",

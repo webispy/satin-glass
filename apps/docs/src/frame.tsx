@@ -182,7 +182,7 @@ export function SiteHeader({ doc, inert, menu }: { doc: Doc; inert?: boolean; me
         ? <IconButton ref={menu.ref} className="site-head__menu" variant="plain" icon={<MenuIcon />} label={menu.label} aria-expanded={menu.open} aria-controls="docs-nav" onClick={menu.toggle} />
         : null}
       <nav className="site-head__nav" aria-label={t({ en: 'Site', ko: '사이트' })}>
-        {docs.map((d) => <a key={d.id} href={site(d.id)} aria-current={d.id === doc ? 'page' : undefined}>{d.label}</a>)}
+        {docs.map((d) => <a key={d.id} href={site(d.id)} data-case={d.id} aria-current={d.id === doc ? 'page' : undefined}>{d.label}</a>)}
         <a href="https://github.com/webispy/satin-glass">GitHub</a>
       </nav>
       {doc !== 'home' && <div id="docs-contents-head" className="site-head__contents" />}
