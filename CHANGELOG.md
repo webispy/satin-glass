@@ -1,5 +1,73 @@
 # Changelog
 
+## 0.10.0 — 2026-12-16
+
+A split view whose side pane folds into a sheet and collapses, a status bar, a tree view, a diff view and a span chart for an agent's run, tags that link, built-in words in any language through the theme, plain functions a server component can call, a ref and an app's attributes on nearly every component, open shadow roots, the Satin catalog for `@satin-glass/a2ui`, and fixes from an audit of the packages (#395, #460).
+
+### Breaking changes
+- **`MenuItem`, `ActionSheet` actions, `ListItem`, `Text`**: the type of `tone` no longer takes `'default'`, deprecated in 0.9. Use `'neutral'`, or leave the option out; at run time `'default'` still draws the plain tone. (#460)
+- **`DataTable`**: a row's checkbox is named after its row, the built-in words and the row's header cell (the first column shown) in the language's order ("Select row Alice", "Alice 행 선택"), not the plain "Select row" ("행 선택"). Find a row's checkbox by its new name, or name it yourself with `labels.selectRow`, which may now return `undefined` or a blank string for the built-in name. (#395)
+- **`DataTable`**: an app's `aria-describedby` goes on the `grid` table, beside its `aria-label`, not on the box that scrolls around it. Read it from `role="grid"`; to describe a region around the table, wrap the table in an element of your own and describe that. (#407)
+- **`SearchField`**'s `search` landmark is named after its field (an app's `aria-labelledby`, else `aria-label`, `label` or the built-in word), so `getByLabelText('Search')` finds two elements. Use `getByRole('searchbox', { name: 'Search' })`; `landmark={false}` leaves the landmark out. (#395)
+- **`TabBar`** leaves the up and down arrows to the page, as a horizontal tab list should, so they scroll the page instead of selecting a tab. Use Left and Right; update tests that step a tab bar by Up or Down. (#389)
+- **`@satin-glass/a2ui`**: the default URL policy loads an agent's media (image, video, audio, poster) only from the page's own origin and from `data:` media URLs, no longer from any https origin, and requests images with no referrer. Allow another origin, such as your CDN, with `allowUrl` on top of `defaultAllowUrl`, as `@satin-glass/a2ui`'s README shows. (#460)
+- **`@satin-glass/a2ui`**: `A2uiWords` has five new required keys (`loading`, `rowsShown`, `up`, `down`, `noChange`): add them to a full dictionary, or type one that overrides only some words as `Partial<A2uiWords>`. `Diagnostic.code` has four new cases (`invalid-data`, `rows-cut`, `refused-catalog`, `unknown-ref`) for an exhaustive switch to handle. (#407, #408)
+- **`@satin-glass/a2ui`**: a surface region is named by a hidden span inside it, and its content sits in an inner wrapper (which carries the agent's `lang` when given), so surfaces are no longer the region's direct children and an empty region's `textContent` holds its name. Update selectors and tests that rely on either. (#454)
+
+### Added
+- `SplitView` and `useSplitView`: a main pane and a side pane, split from `breakpoint` (900 px of its own width) and below it in a sheet or a drawer the app opens; `sidePlacement`, `variant` (`attached` or `panels`), `resizable` (a separator dragged, moved by the arrow keys or stepped by a press), `collapsed` to fold the side pane away while wide and bring it back at its size, and panes that nest. (#418, #26)
+- `StatusBar`, `StatusItem` and `StatusButton`: a 32 px opaque bar along the bottom of an app's shell for state, counts and quick settings, whose items give way with an ellipsis, then scroll. (#27)
+- `TreeView`: nested items that open, close and select (one or many), with children loaded as a branch opens (`onLoadChildren`), type-ahead, Shift ranges and `indentGuides` (lines or connectors). (#28)
+- `DiffView` and `diffLines()`: rows marked added, removed, changed or unchanged, side by side or in one column by the view's own width, unchanged runs folded with `context`, and glyphs and words as well as colour. `diffLines` compares two texts line by line, in a server component too. (#29)
+- `SpanChart`: spans of time on lanes, such as an agent's model calls and tool runs, a lane for it and one for each sub-agent, with running, failed, stopped and skipped marks, elapsed or clock time, kinds in a legend, a "Now" line and bars that can be chosen; only items that ran at the same time stack. (#416, #531)
+- `Tag` with `href` or `component` links to its subject: a 24 px target with a chevron at rest, and `target="_blank"` handled as `Link` handles it; the types `TagLinkProps` and `TagComponentProps`. (#547)
+- A theme's `messages`: the built-in words in any language, word by word, under a component's own labels; an inner `ThemeProvider` of the same language and script adds its words to the outer one's. `useTheme().messages` gives the theme's words in effect (`undefined` when none are set), and the type `MessagesOverride` lists the keys. Built-in English left on a page in another language is marked with `lang`. (#460)
+- `ToolCall`: `wrap`, `trailing` (a few words or a `Tag` after the title), a group's `failedCount`, and `summarizeToolCallStatuses()` for a group's status. (#414, #415, #417)
+- `TaskItem` `change` (`added`, `removed`, `edited`) and `previousStatus`, for how a step changed between saved versions of a plan; `TaskList` `labels.change` and `labels.was`. (#412, #413)
+- `Tabs` `keepMounted`: each tab's content stays mounted, hidden, once shown, so its state survives switching tabs. (#395)
+- `DatePicker`, `DateRangePicker` and `TimePicker` `labelLang`; `MediaItem` `lang` and `referrerPolicy`; `Stat` `deltaMeaning`, and its labels may be elements; a `Source`'s `id` and `lang`. (#407, #408, #425, #460)
+- Every component that renders an element (all but `MotionScope` and `Tab`) gives a ref and an app's other attributes to one element of its own (a field's control, an overlay's panel, a chart's figure, `DataTable`'s scrolling box …); an app's `onClick` and `onKeyDown` run first and `preventDefault()` stops the component's own. The roles, names and states a component owns stay its own. New types: `BadgeProps`, `BadgeAnchorProps`, `DividerProps`, `PortalProps`, `ProgressProps`, `SpinnerProps`. (#395)
+- Open shadow roots in the same document: inside one, the arrow keys, overlays and their focus return, a press outside an anchored panel, and a form's submit and reset work (`Select`, `Combobox`, `Tooltip` and `HoverCard` not yet). `@satin-glass/core` gains `activeIn`, `isFocused`, `holdsFocus` and `deepActive`. (#460)
+- `@satin-glass/core` `pastClosed`: where the focus goes back to past overlays that have closed. (#372)
+- CSS variables for a rounded frame: `--sg-splitview-panel-radius`, passed down as `--sg-frame-radius` so that an attached `AppBar`'s end buttons in a panel stay concentric with it, and `--sg-sidebar-radius`, which a floating `Sidebar`'s rows and footer button follow. (#484)
+- A console warning when a second copy of `@satin-glass/react` loads in a page, naming what breaks. (#460)
+- `@satin-glass/a2ui`: the Satin catalog, `satinCatalogV1` from `@satin-glass/a2ui/satin`, an A2UI v1.0 catalog of `Table`, `Facts` and `Stat`, and of an agent's `Plan`, `Sources`, `CitedText` and `Log`, opted into with `useA2ui`'s `additionalCatalogs`; `timeZone` and `clockOffset` on `useA2ui` and `A2uiProvider`. (#407, #408)
+
+### Changed
+- Every package has a top-level `main` and `types` (and `@satin-glass/react` and `@satin-glass/a2ui` a `typesVersions` map for their other entries), so TypeScript's `moduleResolution: "node"` finds the types; every conditional entry in `exports` also gives a `default` condition. (#395, #460)
+- The `layout` CSS category now needs `controls.css` and `overlays.css`, for `SplitView`'s narrow sheet. (#418)
+- A tap only presses glass in: the light no longer gathers under a finger. Under a mouse or pen it does, as before.
+- In forced colours, every control and choice keeps an inset outline in `CanvasText`, what is on or chosen is filled with `Highlight` (a 2 px ring for a segmented control's and a tab bar's drop), and disabled controls are `GrayText`. (#59)
+- `CardHeader` wraps its actions onto a row of their own, under the title, when the title's column would be narrower than 112 px. (#548)
+- Toasts move inward, at once, where they would cover the top drawer's or sheet's handles or header. (#469)
+- A press on a resizable `Drawer`'s grip, without dragging, steps its height through the smallest, the default and the largest; a drag now starts after 4 px. (#467)
+- A `Menu`'s type-ahead takes letters typed within 600 ms as one search, and a Hangul consonant finds the syllables it begins, as `Select` and the wheels do. (#395)
+- `Stepper` keeps its value within `min` and `max` when it shows and steps from it: with `value={0}` and `min={10}`, the first + gives 11. `Slider` and `Stepper` take a `step` that is not a positive number as 1. (#395)
+- `DataTable`'s selection checkboxes belong to no form, so resetting a form around the table leaves the selection as it is. (#395)
+- The table rules no longer use `!important`, so an app can restyle the check, group, empty and busy cells under `styles.layer.css`; the README names the few `!important` declarations left and where they are listed. (#460)
+- `@satin-glass/a2ui` takes any A2UI 0.17 patch release as a peer (`~0.17.0`). (#395)
+
+### Fixed
+- A server component can call the plain functions (`createTheme`, `tableToCSV`, `niceTicks`, `pageWindow`, `toISODate`, `toTimeString`, `describeWeekdays`, `meterTone`, `summarizeToolCallStatuses`, `diffLines`): they are built without `'use client'`. `createTheme({ locale })` in a Next.js root layout failed `next build`. (#460)
+- The focus goes back to the right place when a menu open in a `Dialog` outlives it (the `Dialog` closed, unmounted, or closed while an `<Activity>` hides it), and when an outer `Dialog` reopened from another button while hidden closes; a press in Safari still counts when a hidden overlay is shown again. (#358, #372, #435, #439)
+- `Checkbox` and `RadioGroup` go back to their defaults on a form's reset. (#395)
+- A controlled `TextField` no longer throws "Maximum update depth exceeded" under fast typing; an edit the app refuses no longer leaves the clear button on an empty field, and a value of 0 counts as text. (#562)
+- A callback or value an app passes takes effect when its render commits, so a render React throws away (a suspended transition) no longer changes what a shown component calls or acts on. (#488, #498, #521)
+- A `TaskList` or `Timeline` row opens to its content's height when that changes on the way, and an app's inline style on the row stands. (#387)
+- A held `Stepper` press is announced once, where it stops, not at every number it passes. (#395)
+- `ContextMenu` lifts a copy of the item's nodes, without its ids, names or focusable controls and with its fields' current values, instead of its markup. (#395)
+- A chart's table for screen readers has no empty header cell; a grouped `ScatterChart`'s group column reads "Series". (#395)
+- `DatePicker`, `DateRangePicker` and `TimePicker` join an app's `aria-describedby` with their own instead of overwriting the app's; an app's `className` is added to `VisuallyHidden`'s and `CardMedia`'s own; `Popover` given a ref keeps its own in React 19. (#395, #452)
+- A titled `ToolCall` hydrates without a warning where the server and the browser cut its name differently. (#429)
+- A `Drawer` grip press held through a close and a reopening no longer steps its height on release, and closing a `Drawer` mid-resize cancels the resize. (#469, #493)
+- `Wheel`: in Firefox, a notch whose event and scroll reach the page out of step still squeezes and pops the lens.
+- `LogView` draws a frame whose last line is `Number.MAX_SAFE_INTEGER`. (#408)
+- `@satin-glass/a2ui`: the agent's words and the session's words are each marked with their own language in portalled pickers, viewers and dialogs, in check messages, on a cropped image's opener and in a surface's name; a single picker reads the agent's description. (#425, #451, #452, #453, #454)
+
+The docs site's gallery has a form example and an agent workspace example (with full screen and a floating composer), demos for each new component, and an "Inside a shadow root" demo in the edge-case lab; the reference has a Forms guide; the A2UI page shows the Satin catalog with live demos; on a phone, the introduction keeps its header links instead of a menu; the sidebar sits a layer above the header, out of its shadow; heading order and landmark names are fixed. (#30, #395, #407, #408)
+
+Tests and tooling: the e2e suites, all but the timing and performance scripts, run under Playwright Test (#60) and find controls by role and hook rather than by the docs' Korean words (#39); visual baselines cover the header, the display settings and the overlays (#38); a suite checks the 24 px target-size floor (#508); axe fails on every impact, scans overlays while open, and scans every reference page each night; the performance suite left `pnpm e2e` for `pnpm perf` (#253); CI checks that every workflow's run steps parse as bash (#428) and builds a Next.js app with the packed packages (#460).
+
 ## 0.9.0 — 2026-12-10
 
 Components for an agent's work (tool calls, a task list, approval and question requests, cited sources, versions of an answer, a streaming log), a single-choice chip group and a status dot, tables that copy, export and fit their columns, horizontal bar charts, required choice fields, overlays that always stack in the order they were opened, a minified stylesheet, and `@satin-glass/a2ui` published with the other packages.
