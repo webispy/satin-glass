@@ -259,8 +259,8 @@
     "spec/pickers.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/ring-contrast.spec.mjs",
-    "spec/visual.spec.mjs",
-    "touch.mjs"
+    "spec/touch.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "ApprovalRequest": {
@@ -975,10 +975,10 @@
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/shadow-root.spec.mjs",
+    "spec/touch.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
-    "spec/visual.spec.mjs",
-    "touch.mjs"
+    "spec/visual.spec.mjs"
    ]
   },
   "ButtonGroup": {
@@ -2913,10 +2913,10 @@
     "spec/ring-contrast.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/target-size.spec.mjs",
+    "spec/touch.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
-    "spec/wheel-motion.spec.mjs",
-    "touch.mjs"
+    "spec/wheel-motion.spec.mjs"
    ]
   },
   "DateRangePicker": {
@@ -3142,10 +3142,10 @@
     "spec/ring-contrast.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/target-size.spec.mjs",
+    "spec/touch.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
-    "spec/wheel-motion.spec.mjs",
-    "touch.mjs"
+    "spec/wheel-motion.spec.mjs"
    ]
   },
   "Dialog": {
@@ -3943,8 +3943,8 @@
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
-    "spec/visual.spec.mjs",
-    "touch.mjs"
+    "spec/touch.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "InfoIcon": {
@@ -5455,7 +5455,7 @@
     "spec/pickers.spec.mjs",
     "spec/release-velocity.spec.mjs",
     "spec/rtl.spec.mjs",
-    "touch.mjs"
+    "spec/touch.spec.mjs"
    ]
   },
   "NumberField": {
@@ -6567,9 +6567,9 @@
     "spec/parts.spec.mjs",
     "spec/requests.spec.mjs",
     "spec/site.spec.mjs",
+    "spec/touch.spec.mjs",
     "spec/v06.spec.mjs",
-    "spec/visual.spec.mjs",
-    "touch.mjs"
+    "spec/visual.spec.mjs"
    ]
   },
   "Select": {
@@ -6903,9 +6903,9 @@
     "spec/settings.spec.mjs",
     "spec/target-size.spec.mjs",
     "spec/toast-clear.spec.mjs",
+    "spec/touch.spec.mjs",
     "spec/v05.spec.mjs",
-    "spec/visual.spec.mjs",
-    "touch.mjs"
+    "spec/visual.spec.mjs"
    ]
   },
   "Sidebar": {
@@ -7167,8 +7167,8 @@
     "spec/ring-contrast.spec.mjs",
     "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
-    "spec/v05.spec.mjs",
-    "touch.mjs"
+    "spec/touch.spec.mjs",
+    "spec/v05.spec.mjs"
    ]
   },
   "SourceList": {
@@ -8081,7 +8081,7 @@
     "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/ring-contrast.spec.mjs",
-    "touch.mjs"
+    "spec/touch.spec.mjs"
    ]
   },
   "TabBar": {
@@ -8178,7 +8178,7 @@
     "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/ring-contrast.spec.mjs",
-    "touch.mjs"
+    "spec/touch.spec.mjs"
    ]
   },
   "TabBarAction": {
@@ -9074,9 +9074,9 @@
     "spec/ring-contrast.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/target-size.spec.mjs",
+    "spec/touch.spec.mjs",
     "spec/v05.spec.mjs",
-    "spec/v06.spec.mjs",
-    "touch.mjs"
+    "spec/v06.spec.mjs"
    ]
   },
   "TimeWheel": {
@@ -9831,8 +9831,8 @@
     "spec/pickers.spec.mjs",
     "spec/ring-contrast.spec.mjs",
     "spec/target-size.spec.mjs",
-    "spec/wheel-motion.spec.mjs",
-    "touch.mjs"
+    "spec/touch.spec.mjs",
+    "spec/wheel-motion.spec.mjs"
    ]
   },
   "WheelGroup": {
