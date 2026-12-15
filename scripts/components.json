@@ -3328,9 +3328,9 @@
     "type"
    ],
    "suites": [
-    "diffview.mjs",
     "forced-colours.mjs",
-    "matrix.mjs"
+    "matrix.mjs",
+    "spec/diffview.spec.mjs"
    ]
   },
   "Divider": {
@@ -6954,7 +6954,6 @@
    "suites": [
     "axe.mjs",
     "blur-budget.mjs",
-    "diffview.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
     "overflow.mjs",
@@ -6965,6 +6964,7 @@
     "site.mjs",
     "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
+    "spec/diffview.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
