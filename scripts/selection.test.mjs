@@ -122,7 +122,7 @@ test('run.mjs: a change that only registers new suites picks them; any other cha
   assert.deepEqual(addedSuites(base, reg), ['new-thing.mjs']);
   assert.deepEqual(addedSuites(base, base.replace(anchor, `${anchor}\nperEngine(motion, 'two', 'two.mjs');`)), ['two.mjs'], 'without an estimate');
   assert.equal(addedSuites(base, base), null, 'nothing added');
-  assert.equal(addedSuites(base, reg.replace("'settings.mjs': 4", "'settings.mjs': 5")), null, 'an estimate changed too');
+  assert.equal(addedSuites(base, reg.replace("'spec/settings.spec.mjs': 4", "'spec/settings.spec.mjs': 5")), null, 'an estimate changed too');
   assert.equal(addedSuites(base, reg.replace("process.env.E2E_RETRY !== '0'", "process.env.E2E_RETRY !== '1'")), null, 'the runner changed too');
   assert.equal(addedSuites(base, base.replace(anchor, `perEngine(checks, 'prose', 'prose2.mjs');`)), null, 'a suite replaced');
   assert.equal(addedSuites(base, `${reg}\nif (x) checks.push(['n', 'new-thing.mjs', {}]);`), null, 'the new suite named elsewhere too');
@@ -131,7 +131,7 @@ test('run.mjs: a change that only registers new suites picks them; any other cha
   /* a Playwright Test spec (tests/e2e/spec, #60), registered the same way by its path */
   const spec = base.replace(anchor, `${anchor}\nperEngine(checks, 'new spec', 'spec/new-thing.spec.mjs');`).replace("'spec/prose.spec.mjs': 6,", "'spec/prose.spec.mjs': 6, 'spec/new-thing.spec.mjs': 9,");
   assert.deepEqual(addedSuites(base, spec), ['spec/new-thing.spec.mjs'], 'a spec');
-  assert.equal(addedSuites(base, spec.replace("'settings.mjs': 4", "'settings.mjs': 5")), null, 'a spec, and an estimate changed too');
+  assert.equal(addedSuites(base, spec.replace("'spec/settings.spec.mjs': 4", "'spec/settings.spec.mjs': 5")), null, 'a spec, and an estimate changed too');
   assert.equal(addedSuites(base, base.replace("'spec/edge.spec.mjs');", "'spec/edge2.spec.mjs');")), null, 'a spec replaced');
   /* and through affected.mjs, against a commit (the working tree is the head) */
   assert.equal(pick('tests/e2e/run.mjs').all, true, 'run.mjs as it is: everything');
@@ -140,7 +140,7 @@ test('run.mjs: a change that only registers new suites picks them; any other cha
 /* the suites moved to Playwright Test (tests/e2e/spec, #60): named spec/<name>.spec.mjs by the selection and the runner */
 const SPEC = 'spec/edge.spec.mjs';
 /* every spec there is: what a change to their harness picks */
-const SPECS = ['spec/a2ui-agent.spec.mjs', 'spec/a2ui-satin.spec.mjs', 'spec/a2ui.spec.mjs', 'spec/attachment.spec.mjs', 'spec/code.spec.mjs', 'spec/composer-dock.spec.mjs', 'spec/composer-motion.spec.mjs', 'spec/composer.spec.mjs', 'spec/conversation-example.spec.mjs', 'spec/data.spec.mjs', 'spec/diffview.spec.mjs', 'spec/display.spec.mjs', SPEC, 'spec/interact.spec.mjs', 'spec/keyvalue.spec.mjs', 'spec/link.spec.mjs', 'spec/logview.spec.mjs', 'spec/message.spec.mjs', 'spec/messagelist.spec.mjs', 'spec/number.spec.mjs', 'spec/pickers.spec.mjs', 'spec/prose.spec.mjs', 'spec/range.spec.mjs', 'spec/reduce-motion.spec.mjs', 'spec/requests.spec.mjs', 'spec/selection.spec.mjs', 'spec/sidebar.spec.mjs', 'spec/site.spec.mjs', 'spec/sources.spec.mjs', 'spec/spanchart.spec.mjs', 'spec/splitview.spec.mjs', 'spec/statusbar.spec.mjs', 'spec/stream.spec.mjs', 'spec/tasklist.spec.mjs', 'spec/textarea.spec.mjs', 'spec/toolcall.spec.mjs', 'spec/treeview.spec.mjs', 'spec/v05.spec.mjs', 'spec/v06.spec.mjs', 'spec/visual.spec.mjs', 'spec/workspace.spec.mjs'];
+const SPECS = ['spec/a2ui-agent.spec.mjs', 'spec/a2ui-satin.spec.mjs', 'spec/a2ui.spec.mjs', 'spec/attachment.spec.mjs', 'spec/code.spec.mjs', 'spec/composer-dock.spec.mjs', 'spec/composer-motion.spec.mjs', 'spec/composer.spec.mjs', 'spec/conversation-example.spec.mjs', 'spec/data.spec.mjs', 'spec/diffview.spec.mjs', 'spec/display.spec.mjs', SPEC, 'spec/interact.spec.mjs', 'spec/keyvalue.spec.mjs', 'spec/link.spec.mjs', 'spec/logview.spec.mjs', 'spec/message.spec.mjs', 'spec/messagelist.spec.mjs', 'spec/number.spec.mjs', 'spec/pickers.spec.mjs', 'spec/prose.spec.mjs', 'spec/range.spec.mjs', 'spec/reduce-motion.spec.mjs', 'spec/requests.spec.mjs', 'spec/selection.spec.mjs', 'spec/settings.spec.mjs', 'spec/sidebar.spec.mjs', 'spec/site.spec.mjs', 'spec/sources.spec.mjs', 'spec/spanchart.spec.mjs', 'spec/splitview.spec.mjs', 'spec/statusbar.spec.mjs', 'spec/stream.spec.mjs', 'spec/tasklist.spec.mjs', 'spec/textarea.spec.mjs', 'spec/toolcall.spec.mjs', 'spec/treeview.spec.mjs', 'spec/v05.spec.mjs', 'spec/v06.spec.mjs', 'spec/visual.spec.mjs', 'spec/workspace.spec.mjs'];
 const listed = (env) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_BROAD: '', E2E_PAGES: '', ...env } });
 test('a spec changed: that spec alone, walking every page', () => {
   const p = pick(`tests/e2e/${SPEC}`);
