@@ -128,7 +128,7 @@ export function SettingsControls() {
       <IconButton ref={setBtn} className="docs__settings-btn" variant="plain" icon={<SlidersHorizontal />} label={t({ en: 'Display settings', ko: '표시 설정' })} aria-expanded={open} onClick={() => setOpen((v) => !v)} />
       {/* solid, as reduce transparency draws it: open over a page of glass samples it would be a seventh large blurred
           surface with the header and the sidebar (design-language §3) */}
-      <Popover open={open} onClose={() => setOpen(false)} anchor={btn} placement="bottom-end" className="sg-reduce-transparency" aria-label={t({ en: 'Display settings', ko: '표시 설정' })}>
+      <Popover open={open} onClose={() => setOpen(false)} anchor={btn} placement="bottom-end" className="sg-reduce-transparency" data-case="display-settings" aria-label={t({ en: 'Display settings', ko: '표시 설정' })}>
         <div style={{ width: 300 }}>
           <DisplaySettingsList header={t({ en: 'Display settings', ko: '표시 설정' })} />
         </div>

@@ -22,7 +22,7 @@
 // 0.3–0.6 s after opening or closing a menu, a dialog, the contents menu or the display settings (until still). The
 // last Escape, after which nothing was read, is left out. The suite had no wait that is its measurement. The page
 // errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, withQ, pw } from '../fixtures.mjs';
+import { test, check, withQ, pw, hook } from '../fixtures.mjs';
 import { PAGES } from '../pages.mjs';
 
 /* the glass counted is drawn glass: Q's theme and transparency are left out, light mode and Korean put in */
@@ -94,10 +94,10 @@ test('the showcase scrolled', async ({ newPage }) => {
 test('overlays: a menu, then a dialog open', async ({ newPage }) => {
   const p = await newPage({ viewport: { width: 1280, height: 900 } });
   await go(p, 'overlays');
-  await p.getByRole('button', { name: /길찾기/ }).first().click(); await still(p);
+  await hook(p.locator('[data-demo="menu-popover"]'), 'button', 'directions').click(); await still(p);
   judge('overlays with a menu open', await measure(p));
   await p.keyboard.press('Escape'); await still(p);
-  const opener = p.locator('.sg-button').filter({ hasText: /삭제|대화상자|알림/ }).first();
+  const opener = hook(p.locator('[data-demo="dialogs-sheets"]'), 'button', 'delete-place');
   if (await opener.count()) { await opener.click(); await still(p); judge('overlays with a dialog open', await measure(p)); }
 });
 
@@ -114,7 +114,7 @@ test('material: the contents menu and the display settings open', async ({ newPa
   judge('material with the contents menu open', await measure(p));
   await p.keyboard.press('Escape'); await still(p);
   await p.locator('.docs__settings-btn').click(); await still(p);
-  check('material: the display settings are open', await p.getByRole('dialog', { name: '표시 설정' }).isVisible());
+  check('material: the display settings are open', await hook(p, 'dialog', 'display-settings').isVisible());
   judge('material with the display settings open', await measure(p));
   /* not measured scrolled: from where the cards pass under the header, the depth figure's two small screens (a glass
      bar each, 164 px wide) come into view with them, seven or eight large surfaces, as on the page before the header
