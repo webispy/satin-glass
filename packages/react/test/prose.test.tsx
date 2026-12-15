@@ -1,5 +1,5 @@
 /* Prose (#14): the class it sets, its size, the element it renders, and that it adds nothing else (no role, name or
-   words). How the text looks is measured in the browser in tests/e2e/prose.mjs. */
+   words). How the text looks is measured in the browser in tests/e2e/spec/prose.spec.mjs. */
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';

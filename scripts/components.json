@@ -1845,9 +1845,9 @@
     "workspace"
    ],
    "suites": [
-    "prose.mjs",
     "spec/composer.spec.mjs",
-    "spec/message.spec.mjs"
+    "spec/message.spec.mjs",
+    "spec/prose.spec.mjs"
    ]
   },
   "CloseIcon": {
@@ -1988,13 +1988,13 @@
    "suites": [
     "corners.mjs",
     "matrix.mjs",
-    "prose.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/code.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
+    "spec/prose.spec.mjs",
     "spec/requests.spec.mjs"
    ]
   },
@@ -5917,7 +5917,6 @@
     "blur-budget.mjs",
     "corners.mjs",
     "parts.mjs",
-    "prose.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
     "shadow-root.mjs",
@@ -5928,6 +5927,7 @@
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
+    "spec/prose.spec.mjs",
     "spec/range.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
@@ -6016,7 +6016,7 @@
     "workspace"
    ],
    "suites": [
-    "prose.mjs"
+    "spec/prose.spec.mjs"
    ]
   },
   "QuestionRequest": {
@@ -7465,9 +7465,9 @@
    ],
    "suites": [
     "css-split.mjs",
-    "prose.mjs",
     "spec/data.spec.mjs",
-    "spec/message.spec.mjs"
+    "spec/message.spec.mjs",
+    "spec/prose.spec.mjs"
    ]
   },
   "Spinner": {
@@ -8775,7 +8775,6 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "prose.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "site.mjs",
@@ -8784,6 +8783,7 @@
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
+    "spec/prose.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/visual.spec.mjs"
    ]
