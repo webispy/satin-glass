@@ -397,7 +397,7 @@ test.describe('table', () => {
       await sb.click(); await settle(p, 150);
       const asc = await firstCells(grid);
       check('table: clicking a header sorts ascending (aria-sort) and announces it', asc.every((n, i, a) => i === 0 || a[i - 1].localeCompare(n, undefined, { numeric: true, sensitivity: 'base' }) <= 0)
-        && (await sb.evaluate((e) => e.closest('th').getAttribute('aria-sort'))) === 'ascending' && (await demo(p, 'table-basic').locator('[aria-live]').first().textContent()).includes('오름차순'));
+        && (await sb.evaluate((e) => e.closest('th').getAttribute('aria-sort'))) === 'ascending' && (await demo(p, 'table-basic').locator('[aria-live]').first().textContent()).includes(L('Sorted ascending', '오름차순 정렬')));
       await sb.click(); await sb.click(); await settle(p, 150);
       check('table: the third click turns sorting off (original order)', JSON.stringify(await firstCells(grid)) === JSON.stringify(before));
       const cleared = await demo(p, 'table-basic').locator('[aria-live]').first().textContent();
@@ -776,7 +776,7 @@ test.describe('charts', () => {
     await idle(p, BUSY);
     check('stat: skeletons while loading, then the numbers', busy === 4 && (await s.locator('.sg-stat[aria-busy=true]').count()) === 0 && /\d/.test(await s.locator('.sg-stat__value').first().textContent()));
     const deltas = await s.locator('.sg-stat__delta').evaluateAll((ds) => ds.map((d) => ({ good: d.dataset.good, text: d.textContent })));
-    const consistent = deltas.every((d, i) => { const up = /증가/.test(d.text), down = /감소/.test(d.text), invert = i === 3; return (up && d.text.includes('+') && d.good === (invert ? 'bad' : 'good')) || (down && /[-−]/.test(d.text) && d.good === (invert ? 'good' : 'bad')); });
+    const consistent = deltas.every((d, i) => { const up = d.text.includes(L('Up', '증가')), down = d.text.includes(L('Down', '감소')), invert = i === 3; return (up && d.text.includes('+') && d.good === (invert ? 'bad' : 'good')) || (down && /[-−]/.test(d.text) && d.good === (invert ? 'good' : 'bad')); });
     check('stat: the change is said in words; colour follows whether it is good (returns up = bad)', consistent && deltas[3].good === 'bad', deltas.map((d) => `${d.good}:${d.text}`).join(' | '));
   });
 
@@ -798,7 +798,7 @@ test.describe('charts', () => {
     await test.step('keyboard', async () => {
       await plot.focus(); await p.keyboard.press('End'); await settle(p, 100);
       const said = await l.locator('[aria-live]').first().textContent();
-      check('line chart: focusable; End moves to the last point and announces it', said.startsWith('11/18') && said.includes('방문'), said);
+      check('line chart: focusable; End moves to the last point and announces it', said.startsWith('11/18') && said.includes(L('Visits', '방문')), said);
     });
     await test.step('legend', async () => {
       /* the legend's keys, in the series' order: visits, return visits */
@@ -1067,7 +1067,7 @@ test.describe('charts', () => {
       const read = await hb.locator('[aria-live]').textContent();
       const tip = await hb.evaluate((el) => { const a = el.querySelector('.sg-chart__area').getBoundingClientRect(), t = el.querySelector('.sg-chart__tip').getBoundingClientRect(); return { inside: t.left >= a.left - 0.5 && t.right <= a.right + 0.5, title: el.querySelector('.sg-chart__tip-title').textContent }; });
       check('bar chart, horizontal: ↓ reads the row with its whole name and each value; the tooltip names it in full inside the plot',
-        read === 'spring_sale_2026_retargeting_cart_abandoners: 앱 310, 웹 470' && tip.inside && tip.title === 'spring_sale_2026_retargeting_cart_abandoners', `${read} ${JSON.stringify(tip)}`);
+        read === `spring_sale_2026_retargeting_cart_abandoners: ${L('App 310, Web 470', '앱 310, 웹 470')}` && tip.inside && tip.title === 'spring_sale_2026_retargeting_cart_abandoners', `${read} ${JSON.stringify(tip)}`);
       await p.keyboard.press('Escape'); await hplot.blur();
     });
   });
@@ -1131,7 +1131,7 @@ test('dashboard', async ({ newPage }) => {
   });
   await test.step('the metric', async () => {
     await hook(d, 'radiogroup', 'metric').getByRole('radio').nth(1).click(); await settle(p, 600);   /* orders */
-    check('dashboard: the card\'s segmented control swaps the chart (one series)', (await d.locator('.sg-chart').first().locator('.sg-chart__line').count()) === 1 && (await d.getByRole('heading', { name: '일별 주문' }).count()) === 1);
+    check('dashboard: the card\'s segmented control swaps the chart (one series)', (await d.locator('.sg-chart').first().locator('.sg-chart__line').count()) === 1 && (await d.getByRole('heading', { name: L('Daily orders', '일별 주문') }).count()) === 1);
   });
 
   /* the tabs: overview, orders, products */
