@@ -15,13 +15,20 @@
 .sg-card__media { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--sg-fill); }
 .sg-card__body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; }
 /* a card's title row: title (+ description) on the leading side, actions on the trailing side — for cards that frame
-   a chart, a table or a list (dashboards, settings). The body below keeps its own padding. */
-.sg-card__header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 16px 0; }
+   a chart, a table or a list (dashboards, settings). The body below keeps its own padding. When the title's column
+   would be narrower than its least width (the heading's basis below), the actions wrap onto a row of their own under
+   it, at the start (#548); the row gap is the column gap, 12 (--sg-space-3), less the actions' 4 px overhang: 8 to
+   the text above, as to the body below. While the column is at least that wide, the header lays out as before. */
+.sg-card__header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 16px 16px 0; }
 .sg-card__header + .sg-card__body { padding-top: 12px; }
-.sg-card__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+/* the title's least width beside the actions: 112 px holds two short words a line at the title's 17 px (about six
+   Hangul syllables or 13 Latin letters); narrower, a title breaks word by word or letter by letter. Alone on its row
+   it takes the whole width (min with 100%: a card narrower than 112 px does not overflow) */
+.sg-card__heading { flex: 1 1 min(100%, 112px); min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .sg-card__title { margin: 0; font-size: 17px; line-height: 22px; font-weight: 650; letter-spacing: -0.01em; color: var(--sg-label); }
 .sg-card__desc { margin: 0; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); }
 .sg-card__actions { flex: none; display: flex; align-items: center; gap: 6px; margin: -4px 0; }   /* 16 from the corner = the card's radius: controls keep their own (g ≥ R) */
+.sg-card__actions { max-width: 100%; }   /* on a row of their own, never wider than the card's content: a segmented control there scrolls sideways (#548) */
 
 /* ============================================================================================
    Grouped list

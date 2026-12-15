@@ -26,7 +26,11 @@
 //     last chip, Tab leaves the group; a click on another chip chooses it.
 //   CardHeader (Dashboard, the daily chart's card): at 1280 and 390 px, the title is a heading (h3) at the start, the
 //     description under it, and the actions (its metric control, shown) at the end, without covering the title or
-//     overflowing the header or the card.
+//     overflowing the header or the card. With longer words (#548), ko and en: in a 300 px card the title is one line
+//     across the row and the actions wrap under it at the content's start, 8 px from the description and from the
+//     body; the segmented control stays inside the content with every label whole, scrolling inside its row exactly
+//     when its segments at their labels' widths do not fit (en at 240 px; ko fits there); in a wide window
+//     the same words stay on one row, the actions at the end and centred on the title's line; nothing overflows.
 //   IntervalPlot (Charts): on the 150 px, 0–5 track the reference tick is at 2 and each point at the mean its row
 //     shows, inside its interval, which lies on the track; the demo's plots, unnamed, are hidden from assistive
 //     technology.
@@ -467,6 +471,53 @@ for (const width of [1280, 390]) {
   ok(`card header @${width}: the actions end it`, r.end !== null && Math.abs(r.end) < 1, `${r.end?.toFixed(1)} px`);
   ok(`card header @${width}: the actions do not cover the title`, !r.overlap);
   ok(`card header @${width}: nothing overflows`, r.over <= 0 && r.card <= 0, `header ${r.over}, card ${r.card}`);
+  await p.close();
+}
+/* a narrow card (#548): the daily chart's card set to 300 px in a 390 px window, its title and segments given the
+   issue's longer words. The title column would be under 112 px, so the actions take a row of their own under the
+   title, at the content's start, 8 px from the description and 8 px from the body; the segmented control never runs
+   past the content and no label is clipped or cut short: when its segments, each at its label's width, do not fit
+   it scrolls inside its row (en at 240 px), else it sits whole (ko at 240 px gives up its equal segments to fit); in
+   a wide window the same words stay on one row */
+const CARD_WORDS = { ko: { title: '실행 기록', segs: ['고른 실행', '모든 웹 실행 (12)'] }, en: { title: 'Run history', segs: ['Selected runs', 'All web runs (12)'] } };
+for (const lang of ['ko', 'en']) for (const [win, card] of [[390, 300], [390, 240], [1280, null]]) {
+  const p = await b.newPage({ viewport: { width: win, height: 900 } });
+  p.on('pageerror', (e) => errs.push(`dashboard: ${e.message}`));
+  await p.goto(`${pw.GALLERY}/?lang=${lang}&rm=1#/dashboard`);
+  await p.waitForSelector('main .docs__page .sg-card__header .sg-segmented');
+  await p.evaluate(() => document.fonts.ready);
+  const r = await p.locator('.docs__page .sg-card', { has: p.locator('.sg-card__header .sg-segmented') }).first().evaluate(async (el, [words, width]) => {
+    if (width) el.style.width = el.style.maxWidth = `${width}px`;
+    el.querySelector('.sg-card__title').textContent = words.title;
+    el.querySelectorAll('.sg-card__actions .sg-segmented__label').forEach((l, i) => { l.textContent = words.segs[i]; l.dataset.label = words.segs[i]; });
+    await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const h = el.querySelector('.sg-card__header'), title = el.querySelector('.sg-card__title'), desc = el.querySelector('.sg-card__desc');
+    const acts = el.querySelector('.sg-card__actions'), seg = acts.querySelector('.sg-segmented'), body = el.querySelector('.sg-card__body');
+    const [hr, tr, dr, ar, br] = [h, title, desc, acts, body].map((e) => e.getBoundingClientRect());
+    const cs = getComputedStyle(h), start = hr.left + parseFloat(cs.paddingLeft), end = hr.right - parseFloat(cs.paddingRight);
+    return { lines: Math.round(tr.height / parseFloat(getComputedStyle(title).lineHeight)), titleW: tr.width, content: end - start,
+      wrapped: ar.top >= dr.bottom, start: ar.left - start, end: end - ar.right, above: ar.top - dr.bottom, below: br.top + parseFloat(getComputedStyle(body).paddingTop) - ar.bottom,
+      centre: (ar.top + ar.height / 2) - (tr.top + tr.height / 2), actsW: ar.width, scrolls: seg.scrollWidth - seg.clientWidth, segW: seg.clientWidth,
+      /* what the segments need at their labels' widths: each item's max-content width (a clone measured out of the
+         flow), with the control's own padding */
+      need: [...seg.querySelectorAll('.sg-segmented__item')].reduce((sum, it) => { const c = it.cloneNode(true); c.style.cssText = 'position:absolute;visibility:hidden;width:max-content'; seg.append(c); const w = c.getBoundingClientRect().width; c.remove(); return sum + w; }, 0)
+        + parseFloat(getComputedStyle(seg).paddingLeft) + parseFloat(getComputedStyle(seg).paddingRight),
+      cut: [...seg.querySelectorAll('.sg-segmented__label')].filter((l) => l.scrollWidth > l.clientWidth).map((l) => l.textContent),
+      over: h.scrollWidth - h.clientWidth, cardOver: el.scrollWidth - el.clientWidth };
+  }, [CARD_WORDS[lang], card]);
+  const at = `card header ${lang} @${card ?? 'wide'}`;
+  ok(`${at}: the title is one line`, r.lines === 1, `${r.lines} lines, ${r.titleW.toFixed(1)} px`);
+  if (card) {
+    ok(`${at}: the title takes the whole row`, Math.abs(r.titleW - r.content) < 1, `${r.titleW.toFixed(1)} of ${r.content.toFixed(1)} px`);
+    ok(`${at}: the actions wrap under the description, at the content's start`, r.wrapped && Math.abs(r.start) < 1, `start ${r.start.toFixed(1)} px`);
+    ok(`${at}: 8 px from the description above and from the body below`, Math.abs(r.above - 8) < 0.5 && Math.abs(r.below - 8) < 0.5, `${r.above.toFixed(1)}, ${r.below.toFixed(1)} px`);
+    ok(`${at}: the actions stay inside the content`, r.actsW <= r.content + 0.5 && r.end > -0.5, `${r.actsW.toFixed(1)} of ${r.content.toFixed(1)} px`);
+    ok(`${at}: every segment's label is whole`, r.cut.length === 0, r.cut.join(', '));
+    ok(`${at}: the segmented control scrolls inside its row exactly when its segments do not fit`, (r.need > r.segW + 0.5) === (r.scrolls > 0), `needs ${r.need.toFixed(1)} px in ${r.segW} px, scrolls ${r.scrolls} px`);
+  } else {
+    ok(`${at}: the actions stay on the title's row, at the end`, !r.wrapped && Math.abs(r.end) < 1 && Math.abs(r.centre) <= 1.5, `end ${r.end.toFixed(1)}, centre ${r.centre.toFixed(1)} px`);
+  }
+  ok(`${at}: nothing overflows`, r.over <= 0 && r.cardOver <= 0, `header ${r.over}, card ${r.cardOver}`);
   await p.close();
 }
 

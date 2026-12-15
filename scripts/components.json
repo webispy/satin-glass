@@ -1252,6 +1252,7 @@
     "lists"
    ],
    "suites": [
+    "parts.mjs",
     "spec/a2ui.spec.mjs"
    ]
   },
@@ -6552,6 +6553,7 @@
     "forced-colours.mjs",
     "matrix.mjs",
     "overflow.mjs",
+    "parts.mjs",
     "requests.mjs",
     "site.mjs",
     "spec/a2ui-agent.spec.mjs",
