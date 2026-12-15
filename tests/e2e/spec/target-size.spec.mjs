@@ -39,7 +39,7 @@
 // 500 ms after the fixtures' page loaded, and the 600 ms after a page or a panel's page mounted, are a wait for the
 // page to be mounted and still (pw.quiet, 3 s at most, as edge.spec.mjs's settle). The page errors of every test are
 // checked together at the end of the run (line-reporter.mjs).
-import { test, check, withQ, pw } from '../fixtures.mjs';
+import { test, check, withQ, pw, hook } from '../fixtures.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PAGES, NARROWED } from '../pages.mjs';
@@ -303,6 +303,8 @@ if (WIDTHS.length) test('the counts over the walks', () => {
 });
 
 /* ---------------------------------------------------------------- with panels open, at both widths */
+/* a demo on the page, to find its openers in by role and hook (#39) */
+const demo = (p, id) => p.locator(`[data-demo="${id}"]`);
 const open = async (newPage, w, h, page, name, click, panel) => {
   const p = await newPage({ viewport: { width: w, height: h } });
   await p.goto(URL_(page)); await p.waitForSelector('main .docs__page > *'); await rest(p);
@@ -315,12 +317,12 @@ const open = async (newPage, w, h, page, name, click, panel) => {
   check(`target size · ${name} open · ${w} (${own} reached in the panel, ${r.small} under 24 px in all)`, up && r.bad.length === 0 && own > 0, !up ? `${panel} did not settle` : own === 0 ? 'the pointer reached nothing in the panel' : r.bad.slice(0, 5).join(' ;; '));
 };
 for (const [w, h] of WIDTHS) {
-  test(`menu open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'menu', (p) => p.getByRole('button', { name: /길찾기/ }).first().click(), '.sg-portal .sg-menu'));
+  test(`menu open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'menu', (p) => hook(demo(p, 'menu-popover'), 'button', 'directions').click(), '.sg-portal .sg-menu'));
   test(`popover open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'popover', (p) => p.locator('main [data-case="info"]').click(), '.sg-portal .sg-popover'));
   test(`sheet open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'sheet', (p) => p.locator('main [data-case="edit-place"]').click(), '.sg-portal .sg-sheet'));
-  test(`action sheet open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'action sheet', (p) => p.getByRole('button', { name: /공유 옵션/ }).first().click(), '.sg-portal .sg-actionsheet'));
-  test(`drawer open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'drawer', (p) => p.locator('[data-demo="drawer"] button', { hasText: '필터 열기' }).click(), '.sg-portal .sg-drawer'));
+  test(`action sheet open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'action sheet', (p) => hook(demo(p, 'dialogs-sheets'), 'button', 'share-options').click(), '.sg-portal .sg-actionsheet'));
+  test(`drawer open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'drawer', (p) => hook(demo(p, 'drawer'), 'button', 'open-filters').click(), '.sg-portal .sg-drawer'));
   test(`select list open @${w}`, ({ newPage }) => open(newPage, w, h, 'selection', 'select list', (p) => p.locator('.sg-select').first().click(), '.sg-portal [role=listbox]'));
   test(`combobox list with chips open @${w}`, ({ newPage }) => open(newPage, w, h, 'selection', 'combobox list with chips', (p) => p.locator('.sg-combobox:has(.sg-combobox__chip) input').first().click(), '.sg-portal [role=listbox]'));
-  test(`time panel open @${w}`, ({ newPage }) => open(newPage, w, h, 'selection', 'time panel', (p) => p.getByRole('button', { name: /회의 시작/ }).click(), '.sg-portal .sg-wheel'));
+  test(`time panel open @${w}`, ({ newPage }) => open(newPage, w, h, 'selection', 'time panel', (p) => hook(demo(p, 'time'), 'button', 'meet').click(), '.sg-portal .sg-wheel'));
 }
