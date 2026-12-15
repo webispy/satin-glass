@@ -35,7 +35,7 @@ test('a file traced by component and one by category: both picks, joined', () =>
 });
 test('a docs page: the suites that open it, and both languages', () => {
   const p = pick('apps/docs/src/pages/charts.tsx');
-  for (const s of ['spec/data.spec.mjs', 'i18n.mjs', 'spec/matrix.spec.mjs', 'spec/axe.spec.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
+  for (const s of ['spec/data.spec.mjs', 'spec/i18n.spec.mjs', 'spec/matrix.spec.mjs', 'spec/axe.spec.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
 });
 test('core, tokens, the docs frame: everything', () => {
   for (const f of ['packages/core/src/index.ts', 'packages/tokens/src/index.ts', 'apps/docs/src/shared.tsx', 'apps/docs/src/routes.ts']) assert.equal(pick(f).all, true, f);
@@ -85,7 +85,7 @@ test('the runner refuses a page it does not know, and deals the sharded suites b
 test('the reference\'s option tables: the suites that open the reference, walking its pages, not everything', () => {
   const p = pick('apps/docs/src/generated/props.json');
   assert.equal(p.all, false);
-  for (const s of ['i18n.mjs', 'spec/site.spec.mjs', 'spec/sidebar.spec.mjs', 'spec/link.spec.mjs', 'spec/matrix.spec.mjs', 'spec/axe.spec.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
+  for (const s of ['spec/i18n.spec.mjs', 'spec/site.spec.mjs', 'spec/sidebar.spec.mjs', 'spec/link.spec.mjs', 'spec/matrix.spec.mjs', 'spec/axe.spec.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
   assert.ok(!p.files.includes('css-split.mjs'), 'css-split walks the gallery only');
   assert.deepEqual(p.pages, ['reference']);
   assert.deepEqual(pick('apps/docs/src/generated/props.json', 'apps/docs/src/pages/charts.tsx').pages, ['charts', 'reference']);
@@ -104,7 +104,7 @@ test('E2E_PAGES=reference: the walk holds the reference\'s pages and no gallery 
 test('@satin-glass/a2ui: the pages that draw it, its suite and both languages', () => {
   const p = pick('packages/a2ui/src/components/layout.tsx');
   assert.equal(p.all, false);
-  for (const s of ['spec/a2ui.spec.mjs', 'i18n.mjs', 'spec/matrix.spec.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
+  for (const s of ['spec/a2ui.spec.mjs', 'spec/i18n.spec.mjs', 'spec/matrix.spec.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
   assert.deepEqual(p.pages, ['a2ui', 'lab']);
 });
 test('a workflow that runs no suite: nothing; one that does: everything', () => {
@@ -140,7 +140,7 @@ test('run.mjs: a change that only registers new suites picks them; any other cha
 /* the suites moved to Playwright Test (tests/e2e/spec, #60): named spec/<name>.spec.mjs by the selection and the runner */
 const SPEC = 'spec/edge.spec.mjs';
 /* every spec there is: what a change to their harness picks */
-const SPECS = ['spec/a2ui-agent.spec.mjs', 'spec/a2ui-satin.spec.mjs', 'spec/a2ui.spec.mjs', 'spec/attachment.spec.mjs', 'spec/axe.spec.mjs', 'spec/code.spec.mjs', 'spec/composer-dock.spec.mjs', 'spec/composer-motion.spec.mjs', 'spec/composer.spec.mjs', 'spec/conversation-example.spec.mjs', 'spec/data.spec.mjs', 'spec/diffview.spec.mjs', 'spec/display.spec.mjs', SPEC, 'spec/interact.spec.mjs', 'spec/keyvalue.spec.mjs', 'spec/link.spec.mjs', 'spec/logview.spec.mjs', 'spec/matrix.spec.mjs', 'spec/message.spec.mjs', 'spec/messagelist.spec.mjs', 'spec/number.spec.mjs', 'spec/parts.spec.mjs', 'spec/pickers.spec.mjs', 'spec/prose.spec.mjs', 'spec/range.spec.mjs', 'spec/reduce-motion.spec.mjs', 'spec/requests.spec.mjs', 'spec/selection.spec.mjs', 'spec/settings.spec.mjs', 'spec/sidebar.spec.mjs', 'spec/site.spec.mjs', 'spec/sources.spec.mjs', 'spec/spanchart.spec.mjs', 'spec/splitview.spec.mjs', 'spec/statusbar.spec.mjs', 'spec/stream.spec.mjs', 'spec/tasklist.spec.mjs', 'spec/textarea.spec.mjs', 'spec/toast-clear.spec.mjs', 'spec/toolcall.spec.mjs', 'spec/treeview.spec.mjs', 'spec/v05.spec.mjs', 'spec/v06.spec.mjs', 'spec/versions.spec.mjs', 'spec/visual.spec.mjs', 'spec/workspace.spec.mjs'];
+const SPECS = ['spec/a2ui-agent.spec.mjs', 'spec/a2ui-satin.spec.mjs', 'spec/a2ui.spec.mjs', 'spec/attachment.spec.mjs', 'spec/axe.spec.mjs', 'spec/code.spec.mjs', 'spec/composer-dock.spec.mjs', 'spec/composer-motion.spec.mjs', 'spec/composer.spec.mjs', 'spec/conversation-example.spec.mjs', 'spec/data.spec.mjs', 'spec/diffview.spec.mjs', 'spec/display.spec.mjs', SPEC, 'spec/i18n.spec.mjs', 'spec/interact.spec.mjs', 'spec/keyvalue.spec.mjs', 'spec/link.spec.mjs', 'spec/logview.spec.mjs', 'spec/matrix.spec.mjs', 'spec/message.spec.mjs', 'spec/messagelist.spec.mjs', 'spec/number.spec.mjs', 'spec/parts.spec.mjs', 'spec/pickers.spec.mjs', 'spec/prose.spec.mjs', 'spec/range.spec.mjs', 'spec/reduce-motion.spec.mjs', 'spec/requests.spec.mjs', 'spec/selection.spec.mjs', 'spec/settings.spec.mjs', 'spec/sidebar.spec.mjs', 'spec/site.spec.mjs', 'spec/sources.spec.mjs', 'spec/spanchart.spec.mjs', 'spec/splitview.spec.mjs', 'spec/statusbar.spec.mjs', 'spec/stream.spec.mjs', 'spec/tasklist.spec.mjs', 'spec/textarea.spec.mjs', 'spec/toast-clear.spec.mjs', 'spec/toolcall.spec.mjs', 'spec/treeview.spec.mjs', 'spec/v05.spec.mjs', 'spec/v06.spec.mjs', 'spec/versions.spec.mjs', 'spec/visual.spec.mjs', 'spec/workspace.spec.mjs'];
 const listed = (env) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_BROAD: '', E2E_PAGES: '', ...env } });
 test('a spec changed: that spec alone, walking every page', () => {
   const p = pick(`tests/e2e/${SPEC}`);

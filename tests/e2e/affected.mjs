@@ -210,7 +210,7 @@ for (const f of files) {
     if (!routes.length || !existsSync(new URL(f, ROOT))) { fallback.push([f, 'a docs page no route shows']); continue; }
     /* the suites of every page ('*') open it too */
     const open = Object.entries(SUITE_ROUTES).filter(([, rs]) => rs.includes('*') || rs.some((r) => routes.includes(r))).map(([s]) => s);
-    for (const s of [...open, 'i18n.mjs']) if (!suites.has(s)) suites.set(s, `opens ${routes.join(', ')}`);
+    for (const s of [...open, 'spec/i18n.spec.mjs']) if (!suites.has(s)) suites.set(s, `opens ${routes.join(', ')}`);
     routes.forEach((r) => reached.add(r));
     log(`  ${f}: the pages ${routes.join(', ')}`);
   } else if (/^packages\/a2ui\/src\//.test(f)) {
@@ -221,7 +221,7 @@ for (const f of files) {
     const routes = routesShowing(importersOf(/^@satin-glass\/a2ui(\/|$)/));
     if (!routes.length) { fallback.push([f, 'no docs page found importing @satin-glass/a2ui']); continue; }
     const open = Object.entries(SUITE_ROUTES).filter(([, rs]) => rs.includes('*') || rs.some((r) => routes.includes(r))).map(([s]) => s);
-    for (const s of [...open, 'spec/a2ui.spec.mjs', 'i18n.mjs']) if (!suites.has(s)) suites.set(s, `@satin-glass/a2ui, drawn on ${routes.join(', ')}`);
+    for (const s of [...open, 'spec/a2ui.spec.mjs', 'spec/i18n.spec.mjs']) if (!suites.has(s)) suites.set(s, `@satin-glass/a2ui, drawn on ${routes.join(', ')}`);
     routes.forEach((r) => reached.add(r));
     log(`  ${f}: @satin-glass/a2ui, the pages ${routes.join(', ')}`);
   } else if ((m = f.match(/^tests\/e2e\/((?:spec\/)?[\w.-]+\.mjs)$/))) {

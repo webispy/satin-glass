@@ -145,7 +145,7 @@ if (ENGINES.includes('chromium')) for (const w of ['1280', '390']) checks.push([
    once, in Chromium, and compared only where E2E_VISUAL=1 says it is that image (elsewhere one SKIP) */
 if (ENGINES.includes('chromium')) checks.push(['visual baselines · chromium', 'spec/visual.spec.mjs', {}]);
 /* the docs in both languages (no Korean left in English pages, every option described): content, not rendering — once, in Chromium */
-if (ENGINES.includes('chromium')) checks.push(['docs in both languages · chromium', 'i18n.mjs', {}]);
+if (ENGINES.includes('chromium')) checks.push(['docs in both languages · chromium', 'spec/i18n.spec.mjs', {}]);
 /* forced colours (#59): every control keeps an edge, every chosen thing looks chosen, on every page — Chromium emulates them */
 if (ENGINES.includes('chromium')) checks.push(['forced colours: edges and chosen states · chromium', 'forced-colours.mjs', {}]);
 perEngine(checks, 'blur budget', 'blur-budget.mjs');
@@ -254,7 +254,7 @@ const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
    in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which
    then holds more of the walk. Never under 5 s: a browser still starts */
-const WALK = { 'spec/matrix.spec.mjs': 1, 'spec/axe.spec.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'i18n.mjs': 0.9, 'corners.mjs': 0.7, 'target-size.mjs': 0.8, 'forced-colours.mjs': 0.8, 'spec/edge.spec.mjs': 0.1 };
+const WALK = { 'spec/matrix.spec.mjs': 1, 'spec/axe.spec.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'spec/i18n.spec.mjs': 0.9, 'corners.mjs': 0.7, 'target-size.mjs': 0.8, 'forced-colours.mjs': 0.8, 'spec/edge.spec.mjs': 0.1 };
 const FOCUS = JSON.parse((/within\((\[[^\]]*\])\)/.exec(readFileSync(new URL('./focus.mjs', import.meta.url), 'utf8'))?.[1] ?? '[]').replaceAll("'", '"'));
 const FULL_SHARES = { 'sweep.mjs': (env) => (env.WIDTH ? 4 : 6), 'css-split.mjs': () => 3 };
 const scale = (file, env) => {
