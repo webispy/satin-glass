@@ -23,7 +23,7 @@
 // stack's) and the indicator's 500 ms of frames, which are the measurement; the wheel's rest, five reads 80 ms apart
 // alike (the settle window); the glass button's 300 ms hold and its 900 ms of frames after the lift. The page errors of
 // every test are checked together at the end of the run (line-reporter.mjs), in place of the suite's own line.
-import { test, check, skip, engine, withQ, MOTION, pw } from '../fixtures.mjs';
+import { test, check, skip, engine, withQ, MOTION, pw, hook } from '../fixtures.mjs';
 
 const THEME = ['mode', 'hc'];
 const SKIP = 'the suite ran in Chromium only: CDP touch';
@@ -59,7 +59,7 @@ test('sheet: a slow drag springs back, a long one or one by the header closes it
   await go(p, 'overlays');
   /* open: until its entrance has ended and the page is still (was: 900 ms) */
   const openSheet = async () => {
-    const btn = p.getByRole('button', { name: '장소 편집' }); await btn.scrollIntoViewIfNeeded(); await btn.tap();
+    const btn = hook(p.locator('[data-demo="dialogs-sheets"]'), 'button', 'edit-place'); await btn.scrollIntoViewIfNeeded(); await btn.tap();
     await p.locator('.sg-sheet__grabber').waitFor({ timeout: 5000 }).catch(() => {});
     await pw.until(p, () => { const e = document.querySelector('.sg-sheet'); return !!e && !e.getAnimations().some((a) => a.playState === 'running'); }, null, { max: 4000 });
     await still(p);
@@ -160,21 +160,22 @@ test('navigation stack: edge swipes', async ({ newPage }) => {
   if (engine !== 'chromium') return skip('touch · navigation stack', SKIP);
   const { p, cdp } = await phone(newPage);
   await go(p, 'lists');
-  const n = p.locator('[data-demo=nav-stack]'), title = () => n.locator('.sg-nav__page:not([inert]) .sg-appbar__title').textContent();
+  /* the page on top, by its data-case */
+  const n = p.locator('[data-demo=nav-stack]'), title = () => n.locator('.sg-nav__page:not([inert]) .sg-navpage').getAttribute('data-case');
   /* until the stack is no longer marked as moving (4 s at most), then still */
   const moved = async () => { await pw.until(p, () => { const s = document.querySelector('[data-demo="nav-stack"] .sg-nav'); return !!s && !s.hasAttribute('data-moving'); }, null, { max: 4000 }); await still(p); };
   await n.scrollIntoViewIfNeeded();
-  await n.getByRole('button', { name: /프로필/ }).tap();
+  await hook(n, 'button', 'profile-row').tap();
   await pw.until(p, () => document.querySelectorAll('[data-demo="nav-stack"] .sg-nav__page').length >= 2, null, { max: 4000 });
   await moved();
   const box = await n.boundingBox(), y = box.y + box.height / 2;
   await swipe(p, cdp, box.x + 8, y, box.x + 70, y, 10, 40); await moved();
-  check('navigation stack: a short, slow edge swipe springs back (still on the page)', (await title()) === '프로필' && (await n.locator('.sg-nav__page').count()) === 2);
+  check('navigation stack: a short, slow edge swipe springs back (still on the page)', (await title()) === 'profile-page' && (await n.locator('.sg-nav__page').count()) === 2);
   /* read 150 ms into the swipe, fixed: the read is part way on purpose */
   const follow = (async () => { await p.waitForTimeout(150); return n.locator('.sg-nav__page').nth(1).evaluate((e) => e.getBoundingClientRect().left - e.parentElement.getBoundingClientRect().left); })();
   await swipe(p, cdp, box.x + 8, y, box.x + box.width * 0.7, y, 14, 25);
   const mid = await follow; await moved();
-  check('navigation stack: the page follows the finger and a long edge swipe goes back', mid > 20 && (await title()) === '설정' && (await n.locator('.sg-nav__page').count()) === 1, `mid ${Math.round(mid)} px, now ${await title()}`);
+  check('navigation stack: the page follows the finger and a long edge swipe goes back', mid > 20 && (await title()) === 'settings-page' && (await n.locator('.sg-nav__page').count()) === 1, `mid ${Math.round(mid)} px, now ${await title()}`);
 });
 
 /* glass under a finger: a held tap presses it in, but no light gathers or follows (design-language.md §1, 눌림): the

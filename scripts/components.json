@@ -259,7 +259,6 @@
     "spec/pickers.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/ring-contrast.spec.mjs",
-    "spec/touch.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -5383,7 +5382,8 @@
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/pickers.spec.mjs",
-    "spec/rtl.spec.mjs"
+    "spec/rtl.spec.mjs",
+    "spec/touch.spec.mjs"
    ]
   },
   "NavigationStack": {
