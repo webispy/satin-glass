@@ -42,7 +42,7 @@
 // (900 ms of frames after the release, 60 ms for the re-open, its 8 s deadline), which are the measurement. The page
 // errors of every test are checked together at the end of the run (line-reporter.mjs); the drawer's diagnostics still
 // list the page's own.
-import { test, check, skip, engine, withQ, pw } from '../fixtures.mjs';
+import { test, check, skip, engine, withQ, pw, hook } from '../fixtures.mjs';
 import { motions } from '../../../packages/tokens/dist/index.js';
 import { timing } from '../../../packages/core/dist/index.js';
 
@@ -246,7 +246,7 @@ const SKIP = 'the suite ran in Chromium only: CDP touch';
 
 /* the sheet, by its grabber; open: until its entrance has ended and the page is still (was: 1 s) */
 const openSheet = async (p) => {
-  const btn = p.getByRole('button', { name: '장소 편집' }); await btn.scrollIntoViewIfNeeded(); await btn.tap();
+  const btn = hook(p.locator('[data-demo="dialogs-sheets"]'), 'button', 'edit-place'); await btn.scrollIntoViewIfNeeded(); await btn.tap();
   await p.locator('.sg-sheet__grabber').waitFor({ timeout: 5000 }).catch(() => {});
   await rest(p, '.sg-sheet');
   const g = await p.locator('.sg-sheet__grabber').boundingBox();
@@ -294,7 +294,7 @@ test('sheet: let go at three paces, on both sides of the threshold', async ({ ne
 
 /* ================================================================ drawer (sideways, by its header, toward its edge) */
 const openDrawer = async (p, errs) => {
-  const btn = p.getByRole('button', { name: '필터 열기' }).first(), title = p.locator('.sg-drawer .sg-drawer__title');
+  const btn = hook(p.locator('[data-demo="drawer"]'), 'button', 'open-filters'), title = p.locator('.sg-drawer .sg-drawer__title');
   /* a tap that opened nothing (in CI only, four times by 7c36e56, never reproduced; FLAKES.md): reported with the
      events that reached the page as they came (where, on what, and when the page handled them, in ms from the first),
      what is under the button's middle at the timeout and any page errors, then tried once more; after two misses the
@@ -378,7 +378,7 @@ test('navigation stack: swiped back at three paces, held at its start, right to 
   const pages = () => n.locator('.sg-nav__page').count();
   /* until the pushed page is there and the stack no longer marked as moving (4 s at most), then still (was: 900 ms) */
   const push = async () => {
-    await n.getByRole('button', { name: /프로필/ }).tap();
+    await hook(n, 'button', 'profile-row').tap();
     await pw.until(p, () => { const s = document.querySelector('[data-demo="nav-stack"] .sg-nav'); return !!s && s.querySelectorAll('.sg-nav__page').length >= 2 && !s.hasAttribute('data-moving'); }, null, { max: 4000 });
     await pw.quiet(p);
   };
@@ -424,8 +424,15 @@ test('navigation stack: swiped back at three paces, held at its start, right to 
   }
 
   /* right to left: the swipe starts at the right edge and the page leaves to the left (until still: was 300 ms) */
+  /* the first release after the page turns round mid-test is slow on its own (in the CI image the first case, whichever
+     it is, started 45-60 ms after the release against about 28 ms for the next, and laying the page out again before
+     the press did not take it away): one short swipe, checked as delivered but not judged, takes it before the cases.
+     A stack mounted in a right-to-left page reads its direction then, so this is the turn, not right to left */
   await p.evaluate(() => { document.documentElement.dir = 'rtl'; });
   await pw.quiet(p);
+  const warm = await measure(p, cdp, sel, 'x', { x: box.x + box.width - 8, y: at.y }, [[-W * 0.25, 0, 420]]);
+  await rest(p, sel);
+  check('navigation stack, right to left: a first swipe after the turn is delivered', !!warm?.up && !warm.cancelled && !warm.timedOut, JSON.stringify(warm?.up ?? { cancelled: warm?.cancelled, timedOut: warm?.timedOut }));
   await swipeCase('(right to left) medium, past 40 %: pops', [[W * 0.5, 0, 700]], true, -1);
   await swipeCase('(right to left) medium, short: springs back', [[W * 0.25, 0, 420]], false, -1);
   await p.evaluate(() => { document.documentElement.dir = ''; });
@@ -455,7 +462,7 @@ test('sheet re-opened during a seeded exit', async ({ newPage }) => {
         if (!el.isConnected) { finish({ missed: 'the sheet had already gone' }); return; }
         const at = y();
         if (moving() && Math.abs(at - released) > 0.5) {
-          const btn = [...document.querySelectorAll('.docs__page button')].find((x) => x.textContent.trim() === '장소 편집');
+          const btn = document.querySelector('.docs__page [data-demo="dialogs-sheets"] button[data-case="edit-place"]');
           if (!btn) { finish({ missed: 'no opener' }); return; }
           btn.click();
           /* React's render and effects (microtasks), no frame yet: what is read now is where the entrance starts */
