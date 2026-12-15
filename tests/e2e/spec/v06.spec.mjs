@@ -14,7 +14,7 @@
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/v06.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/v06 -g 'scatter' --trace on
 //   (Q for settings: Q='?rm=1')
-// components: Chip, DataTable, SearchField, SegmentedControl   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: Button, Checkbox, Chip, DataTable, SearchField, SegmentedControl, Select   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 // covers: data, selection, navigation, controls, overlays
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
@@ -25,7 +25,7 @@
 // more. No pause is left fixed. The demos' words are the docs pages' own (L, from their t({ en, ko })) and the
 // components' built-in words (words.mjs), so the suite reads the docs in either language (#39). The page errors of
 // every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, skip, engine, launch, watch, pw, L } from '../fixtures.mjs';
+import { test, check, skip, engine, launch, watch, pw, L, hook } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
@@ -98,7 +98,7 @@ test('column chooser', async ({ newPage }) => {
     await until(p, async () => (await next.count()) < n);
   }
   check('column chooser: hiding all the rest leaves the sticky column', await until(p, async () => { const l = await heads(); return l.length === 1 && l[0].startsWith(PRODUCT); }), (await heads()).join(' | '));
-  await panel.getByRole('button', { name: L('Show all', '모두 보기') }).click();
+  await panel.getByRole('button').click();   /* the panel's one button, Show all */
   check('column chooser: show all brings every column back', await until(p, async () => (await heads()).length === 10), (await heads()).length);
 
   check('column chooser: Escape closes it and the focus goes back to its button', await close() && await until(p, () => isFocused(button)));
@@ -255,15 +255,15 @@ test('filter bar', async ({ newPage }) => {
   /* the bar's own Clear, beside its count: in English the search field's clear button has the same name. `anyClear`,
      for where no Clear may show at all */
   const anyClear = bar.getByRole('button', { name: L('Clear', '초기화'), exact: true }), count = bar.locator('.sg-filterbar__count');
-  const clear = bar.locator('.sg-filterbar__applied').getByRole('button', { name: L('Clear', '초기화'), exact: true });
-  const category = bar.getByRole('combobox', { name: new RegExp(L('Category', '분류')) }), search = bar.getByRole('searchbox');
+  const clear = bar.locator('.sg-filterbar__applied').getByRole('button');   /* the one button beside the count */
+  const category = hook(bar, 'combobox', 'category'), search = bar.getByRole('searchbox');
   /* the count's words, or null while it is not there (a read that does not wait for it) */
   const said = async () => ((await count.count()) ? count.textContent() : null);
   const applied = (n) => L(n === 1 ? '1 filter' : `${n} filters`, `필터 ${n}개`);
   check('filter bar: a named group, with no count or clear while nothing applies', await bar.count() === 1 && await anyClear.count() === 0 && await count.count() === 0);
-  await bar.getByRole('button', { name: L('In stock', '재고 있음') }).click();
+  await hook(bar, 'button', 'in-stock').click();
   check('filter bar: the first criterion shows the count and clear', await until(p, async () => (await said()) === applied(1) && await clear.isVisible()), await said());
-  await bar.getByRole('button', { name: L('Under ₩30,000', '3만 원 미만') }).click();
+  await hook(bar, 'button', 'cheap').click();
   await search.fill('a');
   await category.click();
   await p.getByRole('option', { name: L('Kitchen', '주방') }).click();
@@ -281,7 +281,7 @@ test('combobox multiple', async ({ newPage }) => {
   await go(p, 'selection');
   const demo = p.locator('[data-demo="combobox-multiple"]');
   await demo.scrollIntoViewIfNeeded();
-  const cb = demo.getByRole('combobox', { name: L('Cities to visit', '방문할 도시') });
+  const cb = hook(demo, 'combobox', 'cities');
   const field = demo.locator('.sg-combobox').first();
   const chips = () => field.locator('.sg-combobox__chip-text').allTextContents().then((l) => l.join());
   const list = p.getByRole('listbox'), option = (name) => list.getByRole('option', { name });
@@ -332,8 +332,10 @@ test('pill tabs', async ({ newPage }) => {
   await go(p, 'navigation');
   const demo = p.locator('[data-demo="tabs-pill"]');
   await demo.scrollIntoViewIfNeeded();
-  const tabs = demo.getByRole('tab'), tab = (name) => demo.getByRole('tab', { name, exact: true });
-  const ALL = L('All benchmarks', '모든 벤치마크'), KNOW = L('Knowledge', '지식'), REASON = L('Reasoning', '추론'), CODE = L('Coding', '코딩'), KOREAN = L('Korean', '한국어');
+  /* the tabs by their place, the order the keys are checked against: the first (all), the second, the one selected at
+     first (the third), the one after it, and the one before the last (the last is disabled, so End stops there) */
+  const tabs = demo.getByRole('tab'), tab = (i) => tabs.nth(i);
+  const ALL = 0, KNOW = 1, REASON = 2, CODE = 3, KOREAN = (await tabs.count()) - 2;
   const lines = await tabs.evaluateAll((l) => new Set(l.map((e) => Math.round(e.getBoundingClientRect().top))).size);
   const listOver = await demo.getByRole('tablist').evaluate((e) => e.scrollWidth - e.clientWidth);
   check('pill tabs: they wrap onto more lines rather than scroll', lines > 1 && listOver <= 0, `${lines} lines, ${listOver} px over`);
@@ -409,14 +411,16 @@ test('scatter chart', async ({ newPage }) => {
   await drawn(p);
   const log = await settled(), logTicks = await ticks();
   check('scatter: the points come to rest', !!log && log.length > 5, `${log?.length} points`);
-  await demo.getByRole('radio', { name: L('Linear scale', '선형 스케일') }).click();
+  /* the price scale (data-case="scale"), its options by their names (a SegmentedControl's options take no hook) */
+  const scale = (name) => hook(demo, 'radiogroup', 'scale').getByRole('radio', { name, exact: true });
+  await scale(L('Linear scale', '선형 스케일')).click();
   /* away from where they were before resting there, so a reading taken before the move started does not count */
   await pw.until(p, ({ S, log }) => [...document.querySelectorAll(`${S} circle.sg-scatter__point`)].some((c, i) => Math.abs(+c.getAttribute('cx') - log[i]) > 2), { S: SCATTER, log });
   const lin = await settled(), linTicks = await ticks();
   const moved = lin?.length === log.length ? lin.filter((x, i) => Math.abs(x - log[i]) > 2).length : 0;
   /* every point still there, and an axis on either scale */
   check('scatter: the linear scale moves the points and the axis', moved > log.length / 2 && logTicks.length > 0 && linTicks.length > 0 && linTicks.join() !== logTicks.join(), `${moved}/${log.length} moved; ticks ${logTicks.length} → ${linTicks.length}`);
-  await demo.getByRole('radio', { name: L('Log scale', '로그 스케일') }).click();
+  await scale(L('Log scale', '로그 스케일')).click();
   /* back: every point reaches where it was (not merely stops) */
   const back = await pw.until(p, ({ S, log }) => { const now = [...document.querySelectorAll(`${S} circle.sg-scatter__point`)].map((c) => +c.getAttribute('cx')); return now.length === log.length && now.every((x, i) => Math.abs(x - log[i]) < 0.5); }, { S: SCATTER, log }, { max: 5000 });
   /* the labels follow their points: read once the chart is still. And the points are still where they were then (not

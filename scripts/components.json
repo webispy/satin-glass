@@ -979,6 +979,7 @@
     "spec/touch.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
+    "spec/v06.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -1413,7 +1414,8 @@
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/rtl.spec.mjs",
-    "spec/selection.spec.mjs"
+    "spec/selection.spec.mjs",
+    "spec/v06.spec.mjs"
    ]
   },
   "ChevronDownIcon": {

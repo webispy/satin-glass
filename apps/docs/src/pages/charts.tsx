@@ -202,7 +202,7 @@ function Scatter() {
       <Demo col data-demo="scatter">
         <Stack direction="row" gap={2} wrap>
           <SegmentedControl size="sm" aria-label={t({ en: 'Vertical axis', ko: '세로축' })} value={y} onChange={setY} options={[{ value: 'sold', label: t({ en: 'Units sold', ko: '판매량' }) }, { value: 'rating', label: t({ en: 'Rating', ko: '평점' }) }]} />
-          <SegmentedControl size="sm" aria-label={t({ en: 'Price scale', ko: '가격 스케일' })} value={scale} onChange={setScale} options={[{ value: 'log', label: t({ en: 'Log scale', ko: '로그 스케일' }) }, { value: 'linear', label: t({ en: 'Linear scale', ko: '선형 스케일' }) }]} />
+          <SegmentedControl size="sm" data-case="scale" aria-label={t({ en: 'Price scale', ko: '가격 스케일' })} value={scale} onChange={setScale} options={[{ value: 'log', label: t({ en: 'Log scale', ko: '로그 스케일' }) }, { value: 'linear', label: t({ en: 'Linear scale', ko: '선형 스케일' }) }]} />
         </Stack>
         <ScatterChart aria-label={t({ en: `${y === 'sold' ? 'Units sold' : 'Rating'} by price`, ko: `가격 대비 ${y === 'sold' ? '판매량' : '평점'}` })} data={d.PRODUCTS.filter((p) => !p.paused) as unknown as Record<string, string | number>[]} x="price" y={y} pointLabel="name"
           group="category" groups={d.CATEGORIES.map((c) => ({ key: c.key, label: c.label }))} highlight={top} xScale={scale} height={280} locale={locale}

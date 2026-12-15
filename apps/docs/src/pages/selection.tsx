@@ -335,7 +335,7 @@ function Combos() {
           <Text variant="footnote" tone="secondary">{product ? t({ en: `Chosen: ${chosen}`, ko: `선택한 상품: ${chosen}` }) : t({ en: 'No product chosen', ko: '선택한 상품 없음' })}{t({ en: ' · Results arrive 0.45 s later, as if from a server.', ko: ' · 서버 검색을 흉내 내 0.45초 뒤에 결과가 옵니다.' })}</Text>
         </Demo>
         <Demo col data-demo="combobox-multiple">
-          <Combobox multiple label={t({ en: 'Cities to visit', ko: '방문할 도시' })} placeholder={t({ en: 'City name', ko: '도시 이름' })} options={CITIES} value={cities} onChange={setCities} labels={{ ...COMBO_LABELS, remove: (text) => t({ en: `Remove ${text}`, ko: `${text} 제거` }) }} name="cities" />
+          <Combobox multiple data-case="cities" label={t({ en: 'Cities to visit', ko: '방문할 도시' })} placeholder={t({ en: 'City name', ko: '도시 이름' })} options={CITIES} value={cities} onChange={setCities} labels={{ ...COMBO_LABELS, remove: (text) => t({ en: `Remove ${text}`, ko: `${text} 제거` }) }} name="cities" />
           <Combobox multiple aria-label={t({ en: 'Filter: city', ko: '필터: 도시' })} placeholder={t({ en: 'City', ko: '도시' })} maxChips={1} options={CITIES} value={teams} onChange={setTeams} labels={{ ...COMBO_LABELS, count: (n) => t({ en: `${n} cities`, ko: `도시 ${n}곳` }) }} style={{ width: 220 }} />
           <Text variant="footnote" tone="secondary"><L
             en="With multiple, chosen values become chips; where the field must stay one line high, as in a filter bar, set maxChips to show a count once more than that number are chosen."
