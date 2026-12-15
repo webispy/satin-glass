@@ -100,8 +100,8 @@ const variants = (to, label, file, qs) => { if (!QUICK && ENGINES.includes('chro
 const sharded = (to, label, file, shardsFor) => { for (const b of ENGINES) { const n = shardsFor(b); for (let i = 1; i <= n; i++) to.push([`${label} · ${b}${n > 1 ? ` ${i}/${n}` : ''}`, file, { BROWSER: b, SHARD: `${i}/${n}` }]); } };
 
 /* the strips' browsing (wheel latching, pan, fling) depends on real time between events: its own run, in the motion phase */
-for (const b of ENGINES) checks.push([`many items (overflowing segmented / tab bar) · ${b}`, 'overflow.mjs', { BROWSER: b, OVF_PART: 'checks' }]);
-for (const b of ENGINES) motion.push([`strip browsing (wheel, pan, fling) · ${b}`, 'overflow.mjs', { BROWSER: b, OVF_PART: 'browse' }]);
+for (const b of ENGINES) checks.push([`many items (overflowing segmented / tab bar) · ${b}`, 'spec/overflow.spec.mjs', { BROWSER: b, OVF_PART: 'checks' }]);
+for (const b of ENGINES) motion.push([`strip browsing (wheel, pan, fling) · ${b}`, 'spec/overflow.spec.mjs', { BROWSER: b, OVF_PART: 'browse' }]);
 perEngine(checks, 'edge cases', 'spec/edge.spec.mjs');
 perEngine(checks, 'right to left by the nearest dir', 'spec/rtl.spec.mjs');
 perEngine(checks, 'sidebar: sections, attached, header and footer', 'spec/sidebar.spec.mjs');
@@ -247,7 +247,7 @@ const only = (l) => l.filter(([label, file, env]) => {
 /* E2E_SHARD=k/n: this machine runs the k-th of n shares (CI runs the shares on separate runners). Suites go,
    longest first, to the share with the least so far, by the time each took on a CI runner (Chromium; other
    engines a third longer); every runner computes the same split */
-const EST = { 'spec/css-split.spec.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'spec/axe.spec.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'spec/matrix.spec.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
+const EST = { 'spec/css-split.spec.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'spec/axe.spec.mjs': 45, 'spec/overflow.spec.mjs': 95, 'spec/overflow.spec.mjs#browse': 15, 'spec/matrix.spec.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
   'spec/corners.spec.mjs': 51, 'spec/target-size.spec.mjs': 75, 'spec/forced-colours.spec.mjs': 60, 'spec/reduce-motion.spec.mjs': 49, 'spec/pickers.spec.mjs': 37, 'spec/wheel-motion.spec.mjs': 33, 'spec/display.spec.mjs': 32, 'spec/selection.spec.mjs': 28,
   'blur-budget.mjs': 23, 'touch.mjs': 23, 'spec/release-velocity.spec.mjs': 30, 'spec/range.spec.mjs': 15, 'spec/v05.spec.mjs': 45, 'spec/toast-clear.spec.mjs': 12, 'spec/sweep.spec.mjs': 48, 'spec/settings.spec.mjs': 4, 'spec/a2ui.spec.mjs': 20, 'spec/a2ui-satin.spec.mjs': 20, 'spec/a2ui-agent.spec.mjs': 25, 'spec/v06.spec.mjs': 20, 'spec/link.spec.mjs': 8, 'spec/textarea.spec.mjs': 12, 'spec/number.spec.mjs': 10, 'spec/keyvalue.spec.mjs': 8, 'spec/splitview.spec.mjs': 20, 'spec/statusbar.spec.mjs': 14, 'spec/shadow-root.spec.mjs': 24, 'spec/spanchart.spec.mjs': 12, 'spec/parts.spec.mjs': 8, 'spec/code.spec.mjs': 8, 'spec/logview.spec.mjs': 21, 'spec/prose.spec.mjs': 6, 'spec/message.spec.mjs': 6, 'spec/versions.spec.mjs': 8, 'spec/sources.spec.mjs': 12, 'spec/attachment.spec.mjs': 8, 'spec/stream.spec.mjs': 16, 'spec/toolcall.spec.mjs': 14, 'spec/tasklist.spec.mjs': 16, 'spec/requests.spec.mjs': 14, 'spec/composer.spec.mjs': 13, 'spec/composer-motion.spec.mjs': 5, 'spec/composer-dock.spec.mjs': 20, 'spec/messagelist.spec.mjs': 40, 'spec/conversation-example.spec.mjs': 20, 'spec/workspace.spec.mjs': 45, 'spec/diffview.spec.mjs': 12, 'spec/treeview.spec.mjs': 13, 'spec/visual.spec.mjs': 100 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
@@ -269,7 +269,7 @@ const scale = (file, env) => {
   const part = file === 'spec/matrix.spec.mjs' ? walkShare() : file === 'spec/axe.spec.mjs' ? walkShare(SPECIMENS) : PAGES.length / ALL_PAGES.length;
   return 1 - WALK[file] + WALK[file] * part * shares;
 };
-const est = ([, file, env]) => Math.max(5, (EST[env.OVF_PART === 'browse' ? 'overflow.mjs#browse' : file] ?? 60) * scale(file, env)) * ((env.BROWSER ?? 'chromium') === 'chromium' ? 1 : 1.3);
+const est = ([, file, env]) => Math.max(5, (EST[env.OVF_PART === 'browse' ? 'spec/overflow.spec.mjs#browse' : file] ?? 60) * scale(file, env)) * ((env.BROWSER ?? 'chromium') === 'chromium' ? 1 : 1.3);
 let mine = null;
 if (SHARD) {
   const k = +SHARD[1], n = +SHARD[2], load = Array(n).fill(0);
