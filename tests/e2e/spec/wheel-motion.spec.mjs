@@ -14,8 +14,9 @@
 //   against a served docs build:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/wheel-motion -g 'lens' --trace on
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; the test names its language (Korean: the columns' order, period · hour
-//   · minute, and the switch's name), sets its own motion on the wheel, and leaves Q's theme out for light mode)
+//   · minute), sets its own motion on the wheel, and leaves Q's theme out for light mode)
 // covers: selection   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
+// components: Switch   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): the suite is one scenario on one
 // control, the alarm's time wheel, each step starting from where the one before left it (the columns' places, the
@@ -219,7 +220,7 @@ test('the alarm\'s wheels: the lens squeezes, knocks and pops with the rows', as
   }
 
   /* ---------------------------------------------------------------- an alarm that is off */
-  const sw = p.locator('[data-demo="alarm"]').getByRole('switch', { name: '알람 켜기' });
+  const sw = p.locator('[data-demo="alarm"]').getByRole('switch');   /* the demo's one switch */
   if (await sw.isChecked()) await sw.click();
   /* until the wheel is marked disabled (was: 300 ms) */
   await pw.until(p, () => document.querySelector('[data-demo="alarm"] .sg-wheel__scroller')?.getAttribute('aria-disabled') === 'true');

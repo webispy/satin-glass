@@ -8051,7 +8051,8 @@
     "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/v05.spec.mjs",
-    "spec/visual.spec.mjs"
+    "spec/visual.spec.mjs",
+    "spec/wheel-motion.spec.mjs"
    ]
   },
   "Tab": {
