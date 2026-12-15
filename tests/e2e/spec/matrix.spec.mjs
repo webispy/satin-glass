@@ -2,14 +2,33 @@
 // docs page, desktop and phone widths. Checks: page errors, horizontal overflow, clipped text, text contrast
 // (against the real composited background; skipped over glass/photos where it cannot be known), and that reduce
 // transparency really removes blur.
-// usage: node tests/e2e/matrix.mjs [shotDir]   (BROWSER=webkit|firefox, FULL=1 for all 16 combos,
-//        SHARD=2/4 to run only every 4th combo starting at the 2nd — the runner splits the matrix this way)
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/matrix.spec.mjs (the runner splits the matrix in shards: SHARD);
+//   or by hand against a served docs build, one case:
+//   SHARD=2/4 npx playwright test --config tests/e2e/playwright.config.mjs spec/matrix -g 'dark\+hc @390'
+//   (FULL=1 for all 16 combos; SHARD=2/4 to run only every 4th combo starting at the 2nd; E2E_SHOTS=dir for the
+//   screenshots and the findings as JSON that the suite wrote to its first argument. Q is not applied but for keys
+//   the matrix does not set: every combo names its theme, contrast, transparency and motion, and the language is
+//   E2E_LANG's, as the suite's was)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-import * as pw from './pw.mjs';
-const out = process.argv[2];
-const engine = process.env.BROWSER || 'chromium';
-const b = await pw[engine].launch();
-import { WALK } from './pages.mjs';
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): the suite opened a page for each
+// combo and width and walked every page in it, then printed its five checks over all of them; each combo and width is
+// now a test that walks every page and prints the five checks, under the same names, for its own walk. A test's time
+// limit is set from the pages it walks (20 s each, 5 minutes at least). The suite's own "errors" check stays: it also
+// counts a page not mounted, and reads each page's errors as it is walked. One fixed wait went: the 450 ms after a
+// page had mounted, for it to settle before it is read, is now a wait for the page to be still (pw.quiet, 3 s at
+// most, as edge.spec.mjs's settle). The page errors are also checked together at the end of the run
+// (line-reporter.mjs).
+import { test, check, withQ, engine, pw } from '../fixtures.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { WALK } from '../pages.mjs';
+/* A2UI's replay adds its form 250 ms after the page mounts (apps/docs/src/a2ui/fixtures.ts), which the suite's fixed
+   wait covered: its controls are waited for, 5 s at most (a page without the replay passes at once) */
+const replayed = (p) => p.waitForFunction(() => { const r = document.querySelector('.a2ui-replay'); return !r || !!r.querySelector('.a2ui-replay__surface :is(input, button, textarea)'); }, null, { timeout: 5000 }).then(() => {}, () => {});
+
+const PAINT = ['mode', 'hc', 'rt'];
+/* the suite's first argument: a folder for screenshots of three pages at 1280 px, and the findings as JSON */
+const out = process.env.E2E_SHOTS;
 const WIDTHS = [1280, 390];
 const all = [];
 for (const mode of ['light', 'dark']) for (const hc of [0, 1]) for (const rt of [0, 1]) for (const rm of [0, 1]) all.push({ mode, hc, rt, rm });
@@ -20,15 +39,14 @@ const every = process.env.FULL ? all : all.filter((c) => c.rm === 0 || (engine =
 const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
 const combos = every.filter((_, i) => i % shards === shard - 1);
 
-let failed = 0;
-const problems = {};
-const note = (key, msg) => { (problems[key] ??= []).push(msg); };
-
-for (const c of combos) {
-  const q = `?mode=${c.mode}&hc=${c.hc}&rt=${c.rt}&rm=${c.rm}`;
+for (const c of combos) for (const width of WIDTHS) {
   const tag = `${c.mode}${c.hc ? '+hc' : ''}${c.rt ? '+rt' : ''}${c.rm ? '+rm' : ''}`;
-  for (const width of WIDTHS) {
-    const p = await b.newPage({ viewport: { width, height: 900 } });
+  test(`${tag} @${width}`, async ({ newPage }) => {
+    test.setTimeout(Math.max(5 * 60_000, WALK.length * 20_000));
+    const q = withQ(`mode=${c.mode}&hc=${c.hc}&rt=${c.rt}&rm=${c.rm}`, PAINT);
+    const problems = {};
+    const note = (key, msg) => { (problems[key] ??= []).push(msg); };
+    const p = await newPage({ viewport: { width, height: 900 } });
     const errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
     /* our own errors only (a third-party CDN failing — the docs' web font — is not a defect of the library) */
@@ -41,7 +59,8 @@ for (const c of combos) {
          alone, or of the other language, would pass without reading the page */
       const mounted = await p.waitForFunction(([lang, ready]) => ready.every((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length)) && document.documentElement.lang === lang, [pw.LANG, ready], { timeout: 10000 }).then(() => true, () => false);
       if (!mounted) { note('errors', `${tag} @${width} ${id}: not mounted in ${pw.LANG} within 10 s`); continue; }
-      await p.waitForTimeout(450);
+      /* settled before it is read (the suite waited 450 ms): the page still for two frames, 3 s at most */
+      await replayed(p); await pw.quiet(p, { max: 3000 });
       const r = await p.evaluate(({ hc, rt }) => {
         /* rgb()/rgba() (0–255), and color(srgb r g b / a) (0–1) — what color-mix() computes to */
         const parse = (s) => {
@@ -108,23 +127,16 @@ for (const c of combos) {
       for (const x of r.clipped) note('clipped', `${key} ${id}: ${x}`);
       for (const x of r.contrast) note('contrast', `${key} ${id}: ${x}`);
       if (r.blur) note('reduce-transparency', `${key} ${id}: ${r.blur} glass surfaces still blur`);
-      if (out && width === 1280 && ['showcase', 'overlays', 'inputs'].includes(id)) await p.screenshot({ path: `${out}/m-${tag}-${id}.png` });
+      if (out && width === 1280 && ['showcase', 'overlays', 'inputs'].includes(id)) { mkdirSync(out, { recursive: true }); await p.screenshot({ path: `${out}/m-${tag}-${id}.png` }); }
     }
-    await p.close();
-  }
-  process.stdout.write(`${tag} `);
+    for (const k of ['errors', 'overflow', 'clipped', 'contrast', 'reduce-transparency']) {
+      const list = problems[k] ?? [];
+      /* group identical messages across pages */
+      const uniq = [...new Set(list.map((m) => m.replace(/^\S+ @\d+ /, '')))];
+      check(`${k}: ${list.length} (${uniq.length} distinct)`, !list.length);
+      for (const m of uniq.slice(0, 12)) console.log('   ', m);
+    }
+    if (out) { mkdirSync(out, { recursive: true }); writeFileSync(`${out}/matrix-${engine}-${tag}-${width}.json`, JSON.stringify(problems, null, 1)); }
+    console.log(`${engine} ${tag} @${width}: ${WALK.length} pages`);
+  });
 }
-console.log('\n');
-for (const k of ['errors', 'overflow', 'clipped', 'contrast', 'reduce-transparency']) {
-  const list = problems[k] ?? [];
-  if (list.length) failed++;
-  /* group identical messages across combos */
-  const uniq = [...new Set(list.map((m) => m.replace(/^\S+ @\d+ /, '')))];
-  console.log(`${list.length ? 'FAIL' : 'PASS'} ${k}: ${list.length} (${uniq.length} distinct)`);
-  for (const m of uniq.slice(0, 12)) console.log('   ', m);
-}
-if (out) (await import('node:fs')).writeFileSync(`${out}/matrix-${engine}${shards > 1 ? `-${shard}of${shards}` : ''}.json`, JSON.stringify(problems, null, 1));
-console.log(`${engine}${shards > 1 ? ` shard ${shard}/${shards}` : ''}: ${combos.length} combos × ${WALK.length} pages × ${WIDTHS.length} widths`);
-console.log(failed ? `${failed} CHECKS FAILED` : 'ALL PASSED');
-await b.close();
-process.exitCode = failed ? 1 : 0;

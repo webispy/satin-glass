@@ -35,7 +35,7 @@ test('a file traced by component and one by category: both picks, joined', () =>
 });
 test('a docs page: the suites that open it, and both languages', () => {
   const p = pick('apps/docs/src/pages/charts.tsx');
-  for (const s of ['spec/data.spec.mjs', 'i18n.mjs', 'matrix.mjs', 'spec/axe.spec.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
+  for (const s of ['spec/data.spec.mjs', 'i18n.mjs', 'spec/matrix.spec.mjs', 'spec/axe.spec.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
 });
 test('core, tokens, the docs frame: everything', () => {
   for (const f of ['packages/core/src/index.ts', 'packages/tokens/src/index.ts', 'apps/docs/src/shared.tsx', 'apps/docs/src/routes.ts']) assert.equal(pick(f).all, true, f);
@@ -61,7 +61,7 @@ test('a docs page: the suites that walk every page walk only its routes', () => 
   assert.deepEqual(pick('apps/docs/src/pages/charts.tsx', 'packages/a2ui/test/fixtures/v1/chat-message.json').pages, ['a2ui', 'charts', 'lab']);
 });
 test('every page: the docs frame, a stylesheet, a fallback, a suite that walks pages or its helper, --broad', () => {
-  for (const f of ['apps/docs/src/shared.tsx', 'packages/core/styles/controls.css', 'packages/react/src/no-such-file.tsx', 'tests/e2e/matrix.mjs', 'tests/e2e/focus.mjs', 'tests/e2e/corners-scan.mjs']) {
+  for (const f of ['apps/docs/src/shared.tsx', 'packages/core/styles/controls.css', 'packages/react/src/no-such-file.tsx', 'tests/e2e/spec/matrix.spec.mjs', 'tests/e2e/focus.mjs', 'tests/e2e/corners-scan.mjs']) {
     const p = pick(f, 'apps/docs/src/pages/charts.tsx');
     assert.equal(p.pages, null, `${f}: ${p.pages}`);
   }
@@ -69,7 +69,7 @@ test('every page: the docs frame, a stylesheet, a fallback, a suite that walks p
   assert.equal(JSON.parse(r.stdout).pages, null, '--broad');
 });
 test('the runner refuses a page it does not know, and deals the sharded suites by the pages', () => {
-  const list = (pages) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: 'sweep.mjs,matrix.mjs', E2E_PAGES: pages } });
+  const list = (pages) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: 'sweep.mjs,spec/matrix.spec.mjs', E2E_PAGES: pages } });
   const bad = list('charts,no-such-page');
   assert.notEqual(bad.status, 0); assert.match(bad.stderr, /E2E_PAGES names pages .* does not have: no-such-page/);
   const one = list('charts'), all = list('');
@@ -85,7 +85,7 @@ test('the runner refuses a page it does not know, and deals the sharded suites b
 test('the reference\'s option tables: the suites that open the reference, walking its pages, not everything', () => {
   const p = pick('apps/docs/src/generated/props.json');
   assert.equal(p.all, false);
-  for (const s of ['i18n.mjs', 'spec/site.spec.mjs', 'spec/sidebar.spec.mjs', 'spec/link.spec.mjs', 'matrix.mjs', 'spec/axe.spec.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
+  for (const s of ['i18n.mjs', 'spec/site.spec.mjs', 'spec/sidebar.spec.mjs', 'spec/link.spec.mjs', 'spec/matrix.spec.mjs', 'spec/axe.spec.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
   assert.ok(!p.files.includes('css-split.mjs'), 'css-split walks the gallery only');
   assert.deepEqual(p.pages, ['reference']);
   assert.deepEqual(pick('apps/docs/src/generated/props.json', 'apps/docs/src/pages/charts.tsx').pages, ['charts', 'reference']);
@@ -95,7 +95,7 @@ test('E2E_PAGES=reference: the walk holds the reference\'s pages and no gallery 
   const ref = JSON.parse(walk('reference').stdout);
   assert.ok(ref.length > 1 && ref.every((id) => id.startsWith('reference')), `${ref}`);
   assert.deepEqual(JSON.parse(walk('charts').stdout), ['charts'], 'no reference unless named');
-  const list = spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: 'sweep.mjs,matrix.mjs', E2E_PAGES: 'reference' } });
+  const list = spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: 'sweep.mjs,spec/matrix.spec.mjs', E2E_PAGES: 'reference' } });
   assert.equal(list.status, 0, list.stderr);
   assert.match(list.stdout, /every control, there and back · chromium 1\/1/);
   /* the estimate that sizes the jobs counts the reference's pages: more than the 5 s of a suite that walks nothing */
@@ -104,7 +104,7 @@ test('E2E_PAGES=reference: the walk holds the reference\'s pages and no gallery 
 test('@satin-glass/a2ui: the pages that draw it, its suite and both languages', () => {
   const p = pick('packages/a2ui/src/components/layout.tsx');
   assert.equal(p.all, false);
-  for (const s of ['spec/a2ui.spec.mjs', 'i18n.mjs', 'matrix.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
+  for (const s of ['spec/a2ui.spec.mjs', 'i18n.mjs', 'spec/matrix.spec.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
   assert.deepEqual(p.pages, ['a2ui', 'lab']);
 });
 test('a workflow that runs no suite: nothing; one that does: everything', () => {
@@ -140,7 +140,7 @@ test('run.mjs: a change that only registers new suites picks them; any other cha
 /* the suites moved to Playwright Test (tests/e2e/spec, #60): named spec/<name>.spec.mjs by the selection and the runner */
 const SPEC = 'spec/edge.spec.mjs';
 /* every spec there is: what a change to their harness picks */
-const SPECS = ['spec/a2ui-agent.spec.mjs', 'spec/a2ui-satin.spec.mjs', 'spec/a2ui.spec.mjs', 'spec/attachment.spec.mjs', 'spec/axe.spec.mjs', 'spec/code.spec.mjs', 'spec/composer-dock.spec.mjs', 'spec/composer-motion.spec.mjs', 'spec/composer.spec.mjs', 'spec/conversation-example.spec.mjs', 'spec/data.spec.mjs', 'spec/diffview.spec.mjs', 'spec/display.spec.mjs', SPEC, 'spec/interact.spec.mjs', 'spec/keyvalue.spec.mjs', 'spec/link.spec.mjs', 'spec/logview.spec.mjs', 'spec/message.spec.mjs', 'spec/messagelist.spec.mjs', 'spec/number.spec.mjs', 'spec/parts.spec.mjs', 'spec/pickers.spec.mjs', 'spec/prose.spec.mjs', 'spec/range.spec.mjs', 'spec/reduce-motion.spec.mjs', 'spec/requests.spec.mjs', 'spec/selection.spec.mjs', 'spec/settings.spec.mjs', 'spec/sidebar.spec.mjs', 'spec/site.spec.mjs', 'spec/sources.spec.mjs', 'spec/spanchart.spec.mjs', 'spec/splitview.spec.mjs', 'spec/statusbar.spec.mjs', 'spec/stream.spec.mjs', 'spec/tasklist.spec.mjs', 'spec/textarea.spec.mjs', 'spec/toast-clear.spec.mjs', 'spec/toolcall.spec.mjs', 'spec/treeview.spec.mjs', 'spec/v05.spec.mjs', 'spec/v06.spec.mjs', 'spec/versions.spec.mjs', 'spec/visual.spec.mjs', 'spec/workspace.spec.mjs'];
+const SPECS = ['spec/a2ui-agent.spec.mjs', 'spec/a2ui-satin.spec.mjs', 'spec/a2ui.spec.mjs', 'spec/attachment.spec.mjs', 'spec/axe.spec.mjs', 'spec/code.spec.mjs', 'spec/composer-dock.spec.mjs', 'spec/composer-motion.spec.mjs', 'spec/composer.spec.mjs', 'spec/conversation-example.spec.mjs', 'spec/data.spec.mjs', 'spec/diffview.spec.mjs', 'spec/display.spec.mjs', SPEC, 'spec/interact.spec.mjs', 'spec/keyvalue.spec.mjs', 'spec/link.spec.mjs', 'spec/logview.spec.mjs', 'spec/matrix.spec.mjs', 'spec/message.spec.mjs', 'spec/messagelist.spec.mjs', 'spec/number.spec.mjs', 'spec/parts.spec.mjs', 'spec/pickers.spec.mjs', 'spec/prose.spec.mjs', 'spec/range.spec.mjs', 'spec/reduce-motion.spec.mjs', 'spec/requests.spec.mjs', 'spec/selection.spec.mjs', 'spec/settings.spec.mjs', 'spec/sidebar.spec.mjs', 'spec/site.spec.mjs', 'spec/sources.spec.mjs', 'spec/spanchart.spec.mjs', 'spec/splitview.spec.mjs', 'spec/statusbar.spec.mjs', 'spec/stream.spec.mjs', 'spec/tasklist.spec.mjs', 'spec/textarea.spec.mjs', 'spec/toast-clear.spec.mjs', 'spec/toolcall.spec.mjs', 'spec/treeview.spec.mjs', 'spec/v05.spec.mjs', 'spec/v06.spec.mjs', 'spec/versions.spec.mjs', 'spec/visual.spec.mjs', 'spec/workspace.spec.mjs'];
 const listed = (env) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_BROAD: '', E2E_PAGES: '', ...env } });
 test('a spec changed: that spec alone, walking every page', () => {
   const p = pick(`tests/e2e/${SPEC}`);
@@ -177,7 +177,9 @@ test('what the selection picks, the runner runs: a spec and its harness', () => 
     const p = pick(f), l = listed({ E2E_FILES: p.files.join(','), E2E_BROAD: p.broad.join(','), E2E_CHANGED: '1' });
     assert.equal(l.status, 0, l.stderr);
     assert.match(l.stdout, /^\s*\d+s\s+edge cases · chromium$/m, f);
-    assert.match(l.stdout, new RegExp(`^${p.files.length} suites, `, 'm'), f);
+    /* a spec the runner splits (into shares, or a second language) is listed more than once: never fewer than picked */
+    const n = +/^(\d+) suites, /m.exec(l.stdout)?.[1];
+    assert.ok(n >= p.files.length, `${n} suites listed for ${p.files.length} picked (${f})`);
   }
   /* the manifest names it as the runner does */
   const m = spawnSync('node', ['scripts/components.mjs', '--show', 'Tag'], { encoding: 'utf8' });
