@@ -12,7 +12,7 @@
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did: the
 //   docs' default motion, Korean or English)
 // covers: data, controls, overlays, feedback, navigation
-// components: Sidebar, SidebarItem, SplitView, StatusBar, StatusItem, Drawer, MessageList, TaskList, TaskItem, Tabs, Composer, ComposerDock   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: Sidebar, SidebarItem, SplitView, StatusBar, StatusItem, Drawer, MessageList, TaskList, TaskItem, Tabs, Composer, ComposerDock, SegmentedControl   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
 // a page of its own (one for each language at phone width); the checks are the suite's own lines, with the same
@@ -25,7 +25,8 @@
 // until a timer has put the focus in the composer (3 s at most each). Kept: 4.5 s
 // after the answer, three of the run's ticks, in which nothing may move: the wait is what is checked. The page errors
 // of every test are checked together at the end of the run (line-reporter.mjs).
-import { test as base, check, withQ, engine, launch, pw } from '../fixtures.mjs';
+import { test as base, check, withQ, engine, launch, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 /* the browser as the suite launched it: in Firefox the docs' port let through, whatever port run.mjs serves on */
 const test = base.extend({
@@ -37,6 +38,14 @@ const test = base.extend({
 });
 
 const WS = '[data-demo="workspace"]';
+/* a conversation's row, by the id the workspace gives it (data-conversation), in the sidebar or the drawer */
+const row = (scope, id) => scope.getByRole('button').and(scope.locator(`[data-conversation="${id}"]`));
+/* the sidebar's drawer (portalled), by its panel's class; the inspector's sheet (portalled), by what it holds */
+const drawerOf = (p) => p.getByRole('dialog').and(p.locator('.ws__drawer-panel'));
+const sheetOf = (p) => p.getByRole('dialog').filter({ has: p.locator('.ws__inspector') });
+/* the inspector's tabs: a Tabs' items take no hook of their own, so each is found by its name within the hooked Tabs
+   (the tests that use it pin lang=ko) */
+const tabOf = (p, which) => p.locator(`${WS} [data-case="inspector"]`).getByRole('tab', { name: which === 'log' ? '로그' : '계획', exact: true });
 /* until the page is still (pw.quiet, 3 s at most) */
 const settle = (p) => pw.quiet(p);
 const open = async (newPage, q = 'lang=ko', viewport = { width: 1600, height: 1000 }) => {
@@ -50,7 +59,7 @@ const open = async (newPage, q = 'lang=ko', viewport = { width: 1600, height: 10
 const state = (p) => p.locator(WS).evaluate((el) => {
   const s = el.querySelector('.sg-splitview');
   return { sidebar: !!el.querySelector('.ws__sidebar'), split: Math.round(s.getBoundingClientRect().width), narrow: s.hasAttribute('data-narrow'),
-    opener: !!el.querySelector('.ws__bar [aria-haspopup="dialog"][aria-label="대화 목록"]'), focus: document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim().slice(0, 20) };
+    opener: !!el.querySelector('.ws__bar [aria-haspopup="dialog"][data-case="conversations"]'), focus: document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim().slice(0, 20) };
 });
 const width = async (p, w) => { await p.locator(WS).evaluate((el, w) => { el.style.width = `${w}px`; }, w); await settle(p); };
 
@@ -68,37 +77,37 @@ test('the breakpoints, both ways, the focus carried across', async ({ newPage })
   /* the sidebar leaving takes nothing from the inspector: a focused tab keeps the focus as the split view never goes
      narrow on the way (it did for a frame before the sidebar left: the focus moved to the conversation) */
   await width(p, 889);
-  await p.locator(WS).getByRole('tab', { name: '로그' }).focus();
+  await tabOf(p, 'log').focus();
   await width(p, 887);
   const kept = await p.evaluate(() => ({ role: document.activeElement?.getAttribute('role'), name: document.activeElement?.textContent }));
   check('crossing the sidebar’s breakpoint leaves the focus on the inspector’s tab', kept.role === 'tab' && kept.name === '로그', JSON.stringify(kept));
-  await p.locator(WS).getByRole('tab', { name: '계획' }).click();
+  await tabOf(p, 'plan').click();
 
   /* the focus carried across: from a row in the sidebar to the drawer's button, and from the drawer to the same row */
   await width(p, 1000);
-  await p.locator(`${WS} .ws__sidebar`).getByRole('button', { name: '재료로 검색' }).focus();
+  await row(p.locator(`${WS} .ws__sidebar`), 'search').focus();
   await width(p, 800);
   const toOpener = await state(p);
   check('narrowing with a sidebar row focused moves the focus to the drawer’s button', toOpener.focus === '대화 목록', JSON.stringify(toOpener));
   await p.keyboard.press('Enter');
-  const drawer = p.getByRole('dialog', { name: '대화 목록' });
+  const drawer = drawerOf(p);
   await drawer.waitFor();
-  await drawer.getByRole('button', { name: '사진 용량 줄이기' }).focus();
+  await row(drawer, 'images').focus();
   await width(p, 1000);
   /* the drawer closed and the focus moved on: until it is in the sidebar (3 s at most) */
   await pw.until(p, () => !!document.activeElement?.closest('.ws__sidebar'));
   const back = await p.evaluate(() => ({ focus: document.activeElement?.textContent?.trim(), current: document.activeElement?.getAttribute('aria-current'), inSidebar: !!document.activeElement?.closest('.ws__sidebar') }));
-  check('widening with the drawer open closes it and moves the focus to the same row in the sidebar', back.inSidebar && /사진 용량 줄이기/.test(back.focus ?? '') && await p.getByRole('dialog', { name: '대화 목록' }).count() === 0, JSON.stringify(back));
+  check('widening with the drawer open closes it and moves the focus to the same row in the sidebar', back.inSidebar && /사진 용량 줄이기/.test(back.focus ?? '') && await drawerOf(p).count() === 0, JSON.stringify(back));
   /* from the drawer's button: to the chosen row */
   await width(p, 800);
-  await p.locator(WS).getByRole('button', { name: '대화 목록' }).focus();
+  await hook(p.locator(WS), 'button', 'conversations').focus();
   await width(p, 1000);
   const fromOpener = await p.evaluate(() => ({ current: document.activeElement?.getAttribute('aria-current'), inSidebar: !!document.activeElement?.closest('.ws__sidebar') }));
   check('widening with the drawer’s button focused moves the focus to the chosen row', fromOpener.inSidebar && fromOpener.current === 'page', JSON.stringify(fromOpener));
   /* from the drawer's Close button (in its header, outside its list): to the chosen row */
   await width(p, 800);
-  await p.locator(WS).getByRole('button', { name: '대화 목록' }).click();
-  await p.getByRole('dialog', { name: '대화 목록' }).getByRole('button', { name: '닫기' }).focus();
+  await hook(p.locator(WS), 'button', 'conversations').click();
+  await drawerOf(p).getByRole('button', { name: words('ko-KR').close, exact: true }).focus();
   await width(p, 1000);
   const fromClose = await p.evaluate(() => ({ current: document.activeElement?.getAttribute('aria-current'), inSidebar: !!document.activeElement?.closest('.ws__sidebar') }));
   check('widening with the drawer’s Close button focused moves the focus to the chosen row', fromClose.inSidebar && fromClose.current === 'page', JSON.stringify(fromClose));
@@ -109,18 +118,18 @@ test('conversations: their own messages, drafts, a new one', async ({ newPage })
   const p = await open(newPage);
   const messages = () => p.locator(`${WS} .sg-message`).allTextContents();
   const units = await messages();
-  await p.locator(`${WS} .ws__sidebar`).getByRole('button', { name: '사진 용량 줄이기' }).click();
+  await row(p.locator(`${WS} .ws__sidebar`), 'images').click();
   await settle(p);
   const photos = await messages();
   check('another conversation shows its own messages and title', photos.length === 2 && /사진/.test(photos.join('')) && !/미터법/.test(photos.join('')) && (await p.locator(`${WS} .ws__bar h2`).textContent()) === '사진 용량 줄이기', `${units.length} → ${photos.join(' | ').slice(0, 80)}`);
   check('its inspector says there is no run', await p.locator(`${WS} .sg-splitview__side`).getByText('이 대화에는 실행 기록이 없습니다').isVisible());
   /* a draft stays with its conversation */
   await p.locator(`${WS} textarea`).fill('사진 형식은?');
-  await p.locator(`${WS} .ws__sidebar`).getByRole('button', { name: '재료로 검색' }).click(); await settle(p);
+  await row(p.locator(`${WS} .ws__sidebar`), 'search').click(); await settle(p);
   const elsewhere = await p.locator(`${WS} textarea`).inputValue();
-  await p.locator(`${WS} .ws__sidebar`).getByRole('button', { name: '사진 용량 줄이기' }).click(); await settle(p);
+  await row(p.locator(`${WS} .ws__sidebar`), 'images').click(); await settle(p);
   check('an unsent draft stays with its conversation', elsewhere === '' && await p.locator(`${WS} textarea`).inputValue() === '사진 형식은?', `“${elsewhere}”`);
-  await p.locator(`${WS} .ws__sidebar`).getByRole('button', { name: '새 대화' }).click();
+  await hook(p.locator(`${WS} .ws__sidebar`), 'button', 'new-conversation').click();
   /* the composer focused by the handler's timer (3 s at most), then the page still */
   await pw.until(p, () => document.activeElement?.tagName === 'TEXTAREA'); await settle(p);
   const fresh = await p.evaluate(() => ({ focus: document.activeElement?.tagName, selected: document.querySelector('.ws__sidebar [aria-current="page"]')?.textContent }));
@@ -130,10 +139,10 @@ test('conversations: their own messages, drafts, a new one', async ({ newPage })
 /* ---- the inspector's tab survives its move into the sheet */
 test('the inspector: its tab into the sheet, the wide toggle', async ({ newPage }) => {
   const p = await open(newPage);
-  await p.locator(WS).getByRole('tab', { name: '로그' }).click();
+  await tabOf(p, 'log').click();
   await width(p, 600);
-  await p.locator(WS).getByRole('button', { name: '인스펙터 보기' }).click();
-  const sheet = p.getByRole('dialog', { name: '인스펙터' });
+  await hook(p.locator(WS), 'button', 'show-inspector').click();
+  const sheet = sheetOf(p);
   await sheet.waitFor(); await settle(p);
   check('the log tab chosen beside the conversation is still chosen in the sheet', (await sheet.getByRole('tab', { selected: true }).textContent()) === '로그');
   /* the agent's notes in the log read in Korean (the commands as they are) */
@@ -162,7 +171,7 @@ test('the run: the plan, the question, the answer', async ({ newPage }) => {
   /* the question arriving under the drawer: said in a toast, which the drawer does not hide */
   await p.locator(`${WS} .sg-statusbar__item[aria-live]`).getByText('Step 4 of 5').waitFor({ timeout: 40000 });
   await width(p, 800);
-  await p.locator(WS).getByRole('button', { name: 'Conversations' }).click();
+  await hook(p.locator(WS), 'button', 'conversations').click();
   const toast = p.getByText('The agent is waiting for your answer');
   await toast.first().waitFor({ timeout: 20000 });
   /* (the toast's text, and its copy in the announcer) */
@@ -176,7 +185,7 @@ test('the run: the plan, the question, the answer', async ({ newPage }) => {
   /* each its own: 4, 3, 2 and 4 log lines, one tick each and one to move on, 1.4 s a tick */
   const secs = durations.map((d) => parseFloat(d)), want = [7, 5.6, 4.2, 7];
   check('each step done shows its own time', secs.length === 4 && secs.every((s, i) => Math.abs(s - want[i]) <= 0.8), durations.join(' '));
-  await ask.getByRole('button', { name: 'Open it' }).click();
+  await hook(ask, 'button', 'open').click();
   await settle(p);
   const after = await p.evaluate((WS) => ({ buttons: document.querySelectorAll(`${WS} .ws__ask button`).length, focus: document.activeElement?.tagName, last: [...document.querySelectorAll(`${WS} .sg-message`)].at(-1)?.textContent }), WS);
   check('the answer becomes the reader’s message; the buttons go and the focus is in the composer', after.buttons === 0 && after.focus === 'TEXTAREA' && /Open it/.test(after.last ?? ''), JSON.stringify(after));
@@ -194,9 +203,9 @@ test('the composer floating, and under the list', async ({ newPage }) => {
     const c = el.querySelector('.sg-composer').getBoundingClientRect(), l = el.querySelector('.ws__list').getBoundingClientRect();
     return { dock: !!el.querySelector('.ws__dock'), under: Math.round(l.bottom - c.top), inside: c.top > l.top && c.bottom <= l.bottom + 1 };
   });
-  await p.locator('.ws-layout').getByRole('radio', { name: '떠 있음' }).click(); await settle(p);
+  await hook(p.locator('.ws-layout'), 'radiogroup', 'composer-layout').getByRole('radio', { name: '떠 있음', exact: true }).click(); await settle(p);
   const float = await place();
-  await p.locator('.ws-layout').getByRole('radio', { name: '목록 아래' }).click(); await settle(p);
+  await hook(p.locator('.ws-layout'), 'radiogroup', 'composer-layout').getByRole('radio', { name: '목록 아래', exact: true }).click(); await settle(p);
   const flow = await place();
   check('floating: the composer over the list\'s bottom (the list runs on under it); under the list: below it', float.dock && float.under > 0 && float.inside && !flow.dock && flow.under <= 0, JSON.stringify({ float, flow }));
 });
@@ -206,7 +215,7 @@ test('full screen on a phone', async ({ newPage }) => {
   const p = await open(newPage, 'lang=ko', { width: 390, height: 844 });
   await p.locator(WS).scrollIntoViewIfNeeded(); await settle(p);
   const y0 = await p.evaluate(() => scrollY);
-  const btn = p.locator(WS).getByRole('button', { name: '전체 화면' });
+  const btn = p.locator(WS).getByRole('button').and(p.locator('[data-full-button]'));
   await btn.click(); await settle(p);
   const on = await p.evaluate(() => {
     const el = document.querySelector('[data-demo="workspace"]'), r = el.getBoundingClientRect();

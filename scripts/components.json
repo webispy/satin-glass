@@ -6570,7 +6570,8 @@
     "spec/site.spec.mjs",
     "spec/touch.spec.mjs",
     "spec/v06.spec.mjs",
-    "spec/visual.spec.mjs"
+    "spec/visual.spec.mjs",
+    "spec/workspace.spec.mjs"
    ]
   },
   "Select": {

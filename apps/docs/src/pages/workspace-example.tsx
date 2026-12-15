@@ -76,7 +76,7 @@ export function WorkspaceExample() {
       ko="라이브러리의 컴포넌트만 조합해 만든 가상 에이전트 앱 화면입니다. 사이드바의 대화 목록, 열린 대화, 크기를 조절하거나 접을 수 있는 인스펙터, 상태 표시줄로 이루어져 있습니다. 휴대폰처럼 작업 화면이 좁아지면 사이드바가 먼저 드로어로, 이어서 인스펙터가 시트로 바뀝니다. 앱 바의 전체 화면 버튼을 누르면 앱 화면처럼 볼 수 있습니다. 에이전트 실행은 미리 짜 둔 것이고, 이름과 숫자는 모두 지어낸 것입니다." />}>
       <div className="ws-layout">
         <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Composer', ko: '입력란' })}</Text>
-        <SegmentedControl aria-label={t({ en: 'Composer', ko: '입력란' })} value={layout} onChange={setLayout} size="sm" options={[
+        <SegmentedControl data-case="composer-layout" aria-label={t({ en: 'Composer', ko: '입력란' })} value={layout} onChange={setLayout} size="sm" options={[
           { value: 'flow', label: t({ en: 'Under the list', ko: '목록 아래' }) },
           { value: 'float', label: t({ en: 'Floating', ko: '떠 있음' }) },
         ]} />
@@ -212,7 +212,7 @@ function Workspace({ floating }: { floating: boolean }) {
       ))}
     </SidebarSection>
   );
-  const newButton = <Button variant="tinted" size="sm" block startIcon={<Plus />} onClick={create}>{names.create}</Button>;
+  const newButton = <Button variant="tinted" size="sm" block data-case="new-conversation" startIcon={<Plus />} onClick={create}>{names.create}</Button>;
 
   /* the conversation and its composer, placed by the composer control above the example */
   const messages = (
@@ -225,7 +225,7 @@ function Workspace({ floating }: { floating: boolean }) {
             output={{ content: <CodeBlock label="TypeScript" code={'type Amount = {\n  amount: number;\n  unit: "g" | "ml" | "cup" | "tbsp";\n};'} /> }} />
         </div>}
         {x.ask && !answered && <div className="ws__ask">
-          <Button size="sm" variant="filled" onClick={() => answer(true)}>{t({ en: 'Open it', ko: '열기' })}</Button>
+          <Button size="sm" variant="filled" data-case="open" onClick={() => answer(true)}>{t({ en: 'Open it', ko: '열기' })}</Button>
           <Button size="sm" variant="tinted" onClick={() => answer(false)}>{t({ en: 'Not yet', ko: '나중에' })}</Button>
         </div>}
       </Message>
@@ -284,12 +284,12 @@ function Head({ title, roomy, opener, onMenu, onCreate, collapsed, setCollapsed,
   const show = t({ en: 'Show inspector', ko: '인스펙터 보기' });
   return (
     <AppBar attached level={2} className="ws__bar" title={title}
-      leading={roomy ? undefined : <IconButton ref={opener} icon={<MenuIcon />} label={t({ en: 'Conversations', ko: '대화 목록' })} aria-haspopup="dialog" onClick={onMenu} />}
+      leading={roomy ? undefined : <IconButton ref={opener} icon={<MenuIcon />} label={t({ en: 'Conversations', ko: '대화 목록' })} aria-haspopup="dialog" onClick={onMenu} data-case="conversations" />}
       trailing={<>
         <IconButton icon={<SquarePen />} label={t({ en: 'New conversation', ko: '새 대화' })} onClick={onCreate} />
         <IconButton icon={full ? <Minimize2 /> : <Maximize2 />} label={t({ en: 'Full screen', ko: '전체 화면' })} aria-pressed={full} onClick={toggleFull} data-full-button="" />
         {narrow
-          ? <IconButton icon={<PanelRightOpen />} label={show} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} />
+          ? <IconButton icon={<PanelRightOpen />} label={show} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} data-case="show-inspector" />
           : <IconButton icon={collapsed ? <PanelRightOpen /> : <PanelRightClose />} label={collapsed ? show : t({ en: 'Hide inspector', ko: '인스펙터 숨기기' })}
               aria-expanded={!collapsed} aria-controls={sideId} onClick={() => setCollapsed(!collapsed)} />}
       </>} />
@@ -305,7 +305,7 @@ function Inspector({ lang, running, statusOf, times, lines, tab, setTab }: {
   const none = <EmptyState icon={<ListChecks />} title={t({ en: 'No run in this conversation', ko: '이 대화에는 실행 기록이 없습니다' })} />;
   return (
     <div className="ws__inspector">
-      <Tabs aria-label={t({ en: 'Inspector', ko: '인스펙터' })} value={tab} onChange={setTab} panelClassName="ws__panel" items={[
+      <Tabs data-case="inspector" aria-label={t({ en: 'Inspector', ko: '인스펙터' })} value={tab} onChange={setTab} panelClassName="ws__panel" items={[
         { value: 'plan', label: t({ en: 'Plan', ko: '계획' }), content: running ? (
           <TaskList aria-label={t({ en: 'Plan', ko: '계획' })}>
             {STEPS.map((s, i) => {
