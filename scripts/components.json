@@ -7814,8 +7814,8 @@
    "suites": [
     "parts.mjs",
     "requests.mjs",
-    "tasklist.mjs",
-    "toolcall.mjs"
+    "spec/toolcall.spec.mjs",
+    "tasklist.mjs"
    ]
   },
   "StatusItem": {
@@ -8359,7 +8359,7 @@
     "forced-colours.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
-    "toolcall.mjs"
+    "spec/toolcall.spec.mjs"
    ]
   },
   "TaskItem": {
@@ -8495,8 +8495,8 @@
    "suites": [
     "requests.mjs",
     "spec/a2ui-agent.spec.mjs",
+    "spec/toolcall.spec.mjs",
     "tasklist.mjs",
-    "toolcall.mjs",
     "workspace.mjs"
    ]
   },
@@ -9463,8 +9463,8 @@
    "suites": [
     "matrix.mjs",
     "requests.mjs",
-    "tasklist.mjs",
-    "toolcall.mjs"
+    "spec/toolcall.spec.mjs",
+    "tasklist.mjs"
    ]
   },
   "Tooltip": {

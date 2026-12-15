@@ -8,24 +8,33 @@
 // and time) and forced colours. Calls from a record (#376, #377): a title before the name, an icon, stopped and
 // unknown, and the order in which the parts give way as the row narrows. A narrow panel (#414, #415, #417): wrap,
 // a badge after the counts and a failure count, read in the description.
-// usage: node tests/e2e/toolcall.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/toolcall.spec.mjs; or by hand against a served docs build,
+// one case:
+//   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/toolcall -g 'narrow panel, rtl'
+//   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, and the
+//   tests that read painted colours (the themes, forced colours) leave Q's theme and transparency out)
 // covers: data, controls, css
-import * as pw from './pw.mjs';
-const engine = process.env.BROWSER || 'chromium';
-const b = await pw[engine].launch();
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
+// a page of its own (one for each direction, layout fallback and theme it went through, and the forced colours block,
+// Chromium only, a test that skips in the other engines); the checks are the suite's own lines, with the same names.
+// Each test names its language, as the suite did, whatever E2E_LANG says. The page errors of every test are checked
+// together at the end of the run (line-reporter.mjs), in place of the suite's own "no page errors" lines. Fixed waits
+// replaced by the condition they covered: 400 ms after a record's row is opened (with motion) and 100 ms after the
+// narrow panel's switch, until the demo is still (pw.quiet). Kept, with its reason: the five reads of the running
+// clock 450 ms apart, the times it is read at.
+import { test, check, skip, withQ, engine, pw } from '../fixtures.mjs';
 
-const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}) => {
-  const ctx = await b.newContext({ viewport: { width, height: 900 }, ...ctxOpts });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?${q}#/conversation`);
+/* a test that reads painted colours: Q's theme and transparency left out */
+const PAINT = ['mode', 'hc', 'rt'];
+
+const open = async (newPage, q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, drop = []) => {
+  const p = await newPage({ viewport: { width, height: 900 }, ...ctxOpts });
+  await p.goto(`${pw.GALLERY}/${withQ(q, drop)}#/conversation`);
   await p.locator('[data-demo="tool-call"] .sg-toolcall').first().waitFor();
   await p.evaluate(() => document.fonts.ready);
   await p.locator('[data-demo="tool-call"]').scrollIntoViewIfNeeded();
-  return { p, ctx, errs, demo: p.locator('[data-demo="tool-call"]') };
+  return { p, demo: p.locator('[data-demo="tool-call"]') };
 };
 
 /* the top-level rows: height, where the time ends from the row's end edge, and whether a button holds the row */
@@ -35,15 +44,15 @@ const rowsOf = (demo, dir = 'ltr') => demo.evaluate((d, dir) => [...d.querySelec
 }), dir);
 
 /* ---- rows, names and descriptions ---- */
-{
-  const { p, ctx, errs, demo } = await open();
+test('rows, names and descriptions', async ({ newPage }) => {
+  const { p, demo } = await open(newPage);
   /* the demo's run ends 3 s after it starts, which a slow page load can use up: start it again, then read at once */
   await demo.getByRole('button', { name: '다시 실행' }).click();
   const rows = await rowsOf(demo);
-  ok('rows: 36 px, the time 32 px from the end on every row that has one', rows.length === 5 && rows.filter((r) => r.end !== null).length === 4 && rows.every((r) => r.h === 36) && rows.filter((r) => r.end !== null).every((r) => r.end === 32), JSON.stringify(rows));
-  ok('rows: a button only where there are details', JSON.stringify(rows.map((r) => r.button)) === JSON.stringify([true, true, true, false, false]), JSON.stringify(rows));
+  check('rows: 36 px, the time 32 px from the end on every row that has one', rows.length === 5 && rows.filter((r) => r.end !== null).length === 4 && rows.every((r) => r.h === 36) && rows.filter((r) => r.end !== null).every((r) => r.end === 32), JSON.stringify(rows));
+  check('rows: a button only where there are details', JSON.stringify(rows.map((r) => r.button)) === JSON.stringify([true, true, true, false, false]), JSON.stringify(rows));
   const sep = await demo.evaluate((d) => { const t = d.querySelectorAll(':scope > div > .sg-toolcall'); const s = getComputedStyle(t[1]); return [s.borderTopWidth, s.borderBottomWidth, Math.round(t[1].getBoundingClientRect().top - t[0].getBoundingClientRect().bottom)]; });
-  ok('rows: no separators, no gap', sep[0] === '0px' && sep[1] === '0px' && sep[2] === 0, JSON.stringify(sep));
+  check('rows: no separators, no gap', sep[0] === '0px' && sep[1] === '0px' && sep[2] === 0, JSON.stringify(sep));
   const names = await demo.evaluate((d) => [...d.querySelectorAll(':scope > div > .sg-toolcall')].map((t) => {
     /* the text a screen reader is given: without the parts hidden from it, spaces collapsed */
     const said = (e) => { const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
@@ -52,31 +61,29 @@ const rowsOf = (demo, dir = 'ltr') => demo.evaluate((d, dir) => [...d.querySelec
     const tm = t.querySelector(':scope > .sg-toolcall__head .sg-toolcall__time');
     return b ? [said(b), desc, tm?.getAttribute('role') === 'timer' ? !b.contains(tm) : tm?.getAttribute('aria-hidden') === 'true'] : [said(t.querySelector('.sg-toolcall__line'))];
   }));
-  ok('names: what the row shows; descriptions: the state, the calls, the time in words; the clock outside the button, the time taken hidden',
+  check('names: what the row shows; descriptions: the state, the calls, the time in words; the clock outside the button, the time taken hidden',
     JSON.stringify(names.slice(0, 2)) === JSON.stringify([['read_file src/app.ts', '완료, 380밀리초', true], ['search ×2 도구 호출', '완료, 2회 호출, 1.2초', true]])
       && names[2][0] === 'run_tests pnpm test' && names[2][1].startsWith('실행 중') && names[2][2] === true, JSON.stringify(names));
-  ok('a row without details: its state after its name, the error under it', names[3][0] === 'git_push origin main, 실패, 2.4초' && names[4][0] === 'deploy 실행 전에 중지됨, 실행 안 함'
+  check('a row without details: its state after its name, the error under it', names[3][0] === 'git_push origin main, 실패, 2.4초' && names[4][0] === 'deploy 실행 전에 중지됨, 실행 안 함'
     && await demo.locator('.sg-toolcall__error').first().textContent() === '거부됨: 브랜치가 앞서 있습니다. 먼저 pull 하세요.', JSON.stringify(names.slice(3)));
   const dots = await demo.evaluate((d) => [...d.querySelectorAll(':scope > div > .sg-toolcall > .sg-toolcall__head .sg-statusdot')].map((x) => [x.dataset.status, x.getAttribute('aria-hidden')]));
-  ok('the status dots: hidden from screen readers, one per row in its state', JSON.stringify(dots) === JSON.stringify([['done', 'true'], ['done', 'true'], ['running', 'true'], ['failed', 'true'], ['skipped', 'true']]), JSON.stringify(dots));
+  check('the status dots: hidden from screen readers, one per row in its state', JSON.stringify(dots) === JSON.stringify([['done', 'true'], ['done', 'true'], ['running', 'true'], ['failed', 'true'], ['skipped', 'true']]), JSON.stringify(dots));
   /* the group's calls: their times end where the group's does */
   await demo.locator(':scope > div > .sg-toolcall').nth(1).locator('> .sg-toolcall__head > button').click();
   const nest = await demo.evaluate((d) => { const g = d.querySelectorAll(':scope > div > .sg-toolcall')[1], r = (e) => e.querySelector(':scope > .sg-toolcall__head .sg-toolcall__time').getBoundingClientRect().right; return [r(g), ...[...g.querySelectorAll('.sg-toolcall__content > .sg-toolcall')].map(r)].map(Math.round); });
-  ok('a group\'s calls: their times end at the group\'s', nest.length === 3 && nest.every((x) => x === nest[0]), JSON.stringify(nest));
+  check('a group\'s calls: their times end at the group\'s', nest.length === 3 && nest.every((x) => x === nest[0]), JSON.stringify(nest));
   /* a long tool name with a count: cut with an ellipsis, clear of the time */
   const long = await demo.evaluate((d) => { const g = d.querySelectorAll(':scope > div > .sg-toolcall')[1]; const n = g.querySelector('.sg-toolcall__name'); const was = n.textContent; n.textContent = 'mcp__workspace_tools__search_everything_in_the_repository_and_its_history_and_more'; const c = g.querySelector('.sg-toolcall__count').getBoundingClientRect(), tm = g.querySelector('.sg-toolcall__time').getBoundingClientRect(); const out = [n.scrollWidth > n.clientWidth, c.right <= tm.left + 0.5, Math.round(g.querySelector('.sg-toolcall__head').getBoundingClientRect().height)]; n.textContent = was; return out; });
-  ok('a long name: an ellipsis, the count still clear of the time, one line', long[0] && long[1] && long[2] === 36, JSON.stringify(long));
-  ok('rows: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('a long name: an ellipsis, the count still clear of the time, one line', long[0] && long[1] && long[2] === 36, JSON.stringify(long));
+});
 
 /* ---- keyboard, the panel, the running call ---- */
-{
-  const { p, ctx, errs, demo } = await open();
+test('keyboard, the panel, the running call', async ({ newPage }) => {
+  const { p, demo } = await open(newPage);
   const first = demo.locator('.sg-toolcall').first(), btn = first.locator('> .sg-toolcall__head > button');
   const state = () => first.evaluate((t) => { const pn = t.querySelector(':scope > .sg-toolcall__panel'); return { expanded: t.querySelector('button').getAttribute('aria-expanded'), inert: pn.inert, h: Math.round(pn.getBoundingClientRect().height), content: Math.round(pn.firstElementChild.getBoundingClientRect().height) }; });
   const closed = await state();
-  ok('closed: the panel inert, no height', closed.expanded === 'false' && closed.inert && closed.h === 0 && closed.content > 0, JSON.stringify(closed));
+  check('closed: the panel inert, no height', closed.expanded === 'false' && closed.inert && closed.h === 0 && closed.content > 0, JSON.stringify(closed));
   await btn.focus(); await p.keyboard.press('Tab');
   const skipped = await p.evaluate(() => !!document.activeElement?.closest('.sg-toolcall__panel'));
   await btn.focus(); await p.keyboard.press('Enter');
@@ -85,29 +92,27 @@ const rowsOf = (demo, dir = 'ltr') => demo.evaluate((d, dir) => [...d.querySelec
   const reached = await p.evaluate(() => !!document.activeElement?.closest('.sg-toolcall__panel'));
   await btn.focus(); await p.keyboard.press('Space');
   const shut = await state();
-  ok('keyboard: Enter opens (reduced motion: at once), Space closes', opened.expanded === 'true' && !opened.inert && opened.h === opened.content && shut.expanded === 'false' && shut.inert, JSON.stringify({ opened, shut }));
-  ok('closed: Tab skips the details\' copy buttons; open: Tab reaches them', !skipped && reached, JSON.stringify({ skipped, reached }));
+  check('keyboard: Enter opens (reduced motion: at once), Space closes', opened.expanded === 'true' && !opened.inert && opened.h === opened.content && shut.expanded === 'false' && shut.inert, JSON.stringify({ opened, shut }));
+  check('closed: Tab skips the details\' copy buttons; open: Tab reaches them', !skipped && reached, JSON.stringify({ skipped, reached }));
   const ring = await btn.evaluate((x) => { const s = getComputedStyle(x); return [x.matches(':focus-visible'), s.outlineStyle, parseFloat(s.outlineOffset) <= 0]; });
-  ok('the focus ring inside the row (rows stack with no gap)', ring[0] && ring[1] === 'solid' && ring[2], JSON.stringify(ring));
+  check('the focus ring inside the row (rows stack with no gap)', ring[0] && ring[1] === 'solid' && ring[2], JSON.stringify(ring));
 
   /* the running call: open it, watch the clock, then the time taken; the details stay open */
   const run = demo.locator('.sg-toolcall[data-status="running"]');
   await demo.getByRole('button', { name: '다시 실행' }).click();
   await run.locator('> .sg-toolcall__head > button').click();
   const ticks = [];
-  for (let i = 0; i < 5; i++) { ticks.push(await run.locator('.sg-toolcall__time').textContent()); await p.waitForTimeout(450); }
-  ok('running: a m:ss clock that counts up', ticks.every((t) => /^\d+:\d\d$/.test(t)) && ticks.at(-1) > ticks[0], JSON.stringify(ticks));
+  for (let i = 0; i < 5; i++) { ticks.push(await run.locator('.sg-toolcall__time').textContent()); await p.waitForTimeout(450); }   // fixed: the times the clock is read at
+  check('running: a m:ss clock that counts up', ticks.every((t) => /^\d+:\d\d$/.test(t)) && ticks.at(-1) > ticks[0], JSON.stringify(ticks));
   const done = demo.locator(':scope > div > .sg-toolcall').nth(2);
   await p.waitForFunction(() => document.querySelectorAll('[data-demo="tool-call"] > div > .sg-toolcall')[2].dataset.status === 'done', null, { timeout: 6000 });
   const after = await done.evaluate((t) => [t.querySelector('.sg-toolcall__time')?.tagName, t.querySelector('.sg-toolcall__time')?.textContent, t.querySelector('button').getAttribute('aria-expanded')]);
-  ok('done: the time taken replaces the clock, the details stay open', after[0] === 'SPAN' && after[1] === '3초' && after[2] === 'true', JSON.stringify(after));
-  ok('keyboard: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('done: the time taken replaces the clock, the details stay open', after[0] === 'SPAN' && after[1] === '3초' && after[2] === 'true', JSON.stringify(after));
+});
 
 /* ---- the opening motion: the panel grows on the spring to its content's height, over a few frames ---- */
-{
-  const { p, ctx, errs, demo } = await open('lang=ko');
+test('the opening motion', async ({ newPage }) => {
+  const { demo } = await open(newPage, 'lang=ko');
   const hs = await demo.evaluate((d) => new Promise((res) => {
     const t = d.querySelector('.sg-toolcall'), pn = t.querySelector('.sg-toolcall__panel'), out = [];
     t.querySelector('button').click();
@@ -117,14 +122,12 @@ const rowsOf = (demo, dir = 'ltr') => demo.evaluate((d, dir) => [...d.querySelec
     requestAnimationFrame(f);
   }));
   const rising = hs.out.slice(0, 4).every((v, i, a) => i === 0 || v > a[i - 1]);
-  ok('motion: the panel grows over several frames and rests at its content\'s height', rising && hs.out.filter((v) => v > 0 && v < hs.full - 1).length >= 3 && hs.rested && Math.abs(hs.out.at(-1) - hs.full) < 0.5, JSON.stringify({ first: hs.out.slice(0, 6).map(Math.round), last: Math.round(hs.out.at(-1)), full: Math.round(hs.full), rested: hs.rested, frames: hs.out.length }));
-  ok('motion: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('motion: the panel grows over several frames and rests at its content\'s height', rising && hs.out.filter((v) => v > 0 && v < hs.full - 1).length >= 3 && hs.rested && Math.abs(hs.out.at(-1) - hs.full) < 0.5, JSON.stringify({ first: hs.out.slice(0, 6).map(Math.round), last: Math.round(hs.out.at(-1)), full: Math.round(hs.full), rested: hs.rested, frames: hs.out.length }));
+});
 
 /* ---- right to left, and no subgrid (Chrome and Edge before 117, forced by applying the fallback's rules) ---- */
-for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) {
-  const { p, ctx, errs, demo } = await open();
+for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) test(`${dir}${fallback ? ', no subgrid' : ''}: the rows`, async ({ newPage }) => {
+  const { demo } = await open(newPage);
   await demo.evaluate((d, [dir, fallback]) => {
     d.dir = dir;
     if (!fallback) return;
@@ -139,29 +142,25 @@ for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) {
     return dir === 'ltr' ? t.right <= a.left + 0.5 && (!c || a.right <= c.left + 0.5) : t.left >= a.right - 0.5 && (!c || a.left >= c.right - 0.5);
   }), dir);
   const name = `${dir}${fallback ? ', no subgrid' : ''}`;
-  ok(`${name}: rows 36 px, the time 32 px from the end edge on every row, clear of the words and the chevron`, rows.every((r) => r.h === 36) && rows.filter((r) => r.end !== null).length === 4 && rows.filter((r) => r.end !== null).every((r) => r.end === 32) && clear, JSON.stringify({ rows, clear }));
-  ok(`${name}: no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check(`${name}: rows 36 px, the time 32 px from the end edge on every row, clear of the words and the chevron`, rows.every((r) => r.h === 36) && rows.filter((r) => r.end !== null).length === 4 && rows.filter((r) => r.end !== null).every((r) => r.end === 32) && clear, JSON.stringify({ rows, clear }));
+});
 
 /* ---- 390 px ---- */
-{
-  const { p, ctx, errs, demo } = await open('rm=1&lang=ko', 390);
+test('390 px', async ({ newPage }) => {
+  const { p, demo } = await open(newPage, 'rm=1&lang=ko', 390);
   const fit = await demo.evaluate((d) => { const card = d.getBoundingClientRect(); return [...d.querySelectorAll('.sg-toolcall__head, .sg-toolcall__time, .sg-toolcall__chevron, .sg-toolcall__error')].every((x) => { const r = x.getBoundingClientRect(); return r.width === 0 || (r.left >= card.left - 0.5 && r.right <= card.right + 0.5); }); });
   const cut = await demo.evaluate((d) => {
     const s = d.querySelector('.sg-toolcall__summary'); s.textContent = 'src/components/conversation/very/long/path/to/a/file/that/does/not/fit.tsx';
     const st = getComputedStyle(s); return [s.scrollWidth > s.clientWidth, st.textOverflow, Math.round(s.closest('.sg-toolcall__head').getBoundingClientRect().height)];
   });
-  ok('390 px: everything inside its card', fit);
-  ok('390 px: a long summary ends in an ellipsis on one line', cut[0] && cut[1] === 'ellipsis' && cut[2] === 36, JSON.stringify(cut));
-  ok('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
-  ok('390 px: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('390 px: everything inside its card', fit);
+  check('390 px: a long summary ends in an ellipsis on one line', cut[0] && cut[1] === 'ellipsis' && cut[2] === 36, JSON.stringify(cut));
+  check('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
+});
 
 /* ---- calls from a record (#376, #377): a title first, the name after it, an icon; stopped and unknown ---- */
-{
-  const { p, ctx, errs } = await open('rm=0&lang=ko');
+test('calls from a record', async ({ newPage }) => {
+  const { p } = await open(newPage, 'rm=0&lang=ko');
   const rec = p.locator('[data-demo="tool-call-record"]');
   await rec.scrollIntoViewIfNeeded();
   const rows = await rec.evaluate((d) => [...d.querySelectorAll(':scope > div > .sg-toolcall')].map((t) => {
@@ -173,23 +172,23 @@ for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) {
       order: l.right <= n.left, icon: [i.getAttribute('aria-hidden'), Math.round(i.getBoundingClientRect().width), [i, ...i.querySelectorAll('*')].every((e) => e.tabIndex < 0 || (e.tagName.toLowerCase() === 'svg' && !e.hasAttribute('tabindex')))],
       h: Math.round(t.querySelector('.sg-toolcall__head').getBoundingClientRect().height), dot: [dot.dataset.status, dot.getAnimations({ subtree: true }).length], timer: !!t.querySelector('[role="timer"]') };
   }));
-  ok('record: names are what the rows show, the title first; descriptions the state and the time', JSON.stringify(rows.map((r) => [r.said, r.desc])) === JSON.stringify([
+  check('record: names are what the rows show, the title first; descriptions the state and the time', JSON.stringify(rows.map((r) => [r.said, r.desc])) === JSON.stringify([
     ['폴더 목록 보기 list_files src/components, 완료, 420밀리초', null], ['파일 읽기 read_file logs/build.log', '중지됨, 3.2초'], ['파일 내용 찾기 rg ×12 useOverlayLifecycle, 완료, 12회 호출, 1.9초', null],
     ['테스트 실행 run_tests pnpm test, 상태를 알 수 없음', null]]), JSON.stringify(rows.map((r) => [r.said, r.desc])));
-  ok('record: the title before the name; the icon 16 px, hidden, nothing in it focusable; rows 36 px', rows.every((r) => r.order && r.icon[0] === 'true' && r.icon[1] === 16 && r.icon[2] && r.h === 36), JSON.stringify(rows.map((r) => [r.order, r.icon, r.h])));
-  ok('record: stopped and unknown hold still, with no clock', JSON.stringify(rows.map((r) => r.dot)) === JSON.stringify([['done', 0], ['stopped', 0], ['done', 0], ['unknown', 0]]) && rows.every((r) => !r.timer), JSON.stringify(rows.map((r) => [r.dot, r.timer])));
+  check('record: the title before the name; the icon 16 px, hidden, nothing in it focusable; rows 36 px', rows.every((r) => r.order && r.icon[0] === 'true' && r.icon[1] === 16 && r.icon[2] && r.h === 36), JSON.stringify(rows.map((r) => [r.order, r.icon, r.h])));
+  check('record: stopped and unknown hold still, with no clock', JSON.stringify(rows.map((r) => r.dot)) === JSON.stringify([['done', 0], ['stopped', 0], ['done', 0], ['unknown', 0]]) && rows.every((r) => !r.timer), JSON.stringify(rows.map((r) => [r.dot, r.timer])));
   /* the unknown mark's eight dashes: 2.4 on, 1.6 off of a 32-unit ring */
   const dash = await rec.evaluate((d) => getComputedStyle(d.querySelector('[data-status="unknown"] .sg-statusdot__ring')).strokeDasharray.replace(/px/g, '').replace(/\s+/g, ''));
-  ok('record: the unknown ring dashed 2.4 on, 1.6 off', dash === '2.4,1.6', dash);
+  check('record: the unknown ring dashed 2.4 on, 1.6 off', dash === '2.4,1.6', dash);
   /* opened, the stopped call's details start under its title (after the mark and the icon), in both directions */
   await rec.getByRole('button', { name: '파일 읽기 read_file logs/build.log' }).click();
-  await p.waitForTimeout(400);
+  await pw.quiet(p, { root: '[data-demo="tool-call-record"]' });
   const inset = await rec.evaluate((d) => ['ltr', 'rtl'].map((dir) => {
     const box = d.querySelector(':scope > div'); box.dir = dir;
     const t = box.querySelectorAll(':scope > .sg-toolcall')[1], l = t.querySelector('.sg-toolcall__label').getBoundingClientRect(), c = t.querySelector('.sg-toolcall__content > *').getBoundingClientRect();
     const r = dir === 'ltr' ? Math.round(c.left - l.left) : Math.round(l.right - c.right); box.dir = ''; return r;
   }));
-  ok('record: with an icon, the details start under the title, in both directions', inset.every((x) => Math.abs(x) <= 1), JSON.stringify(inset));
+  check('record: with an icon, the details start under the title, in both directions', inset.every((x) => Math.abs(x) <= 1), JSON.stringify(inset));
   /* narrowing the rows: the summary gives way first, then the name (keeping a few characters), the title last */
   const narrow = await rec.evaluate(async (d) => {
     const box = d.querySelector(':scope > div'), out = {};
@@ -204,7 +203,7 @@ for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) {
   });
   const n = narrow;
   const all = Object.values(n).flat();
-  ok('narrowing: the summary goes before the name, the name before the title; a short name and a wide count stay whole; the name keeps 30 px; one line',
+  check('narrowing: the summary goes before the name, the name before the title; a short name and a wide count stay whole; the name keeps 30 px; one line',
     all.every((r) => (r.nameFull || r.summary <= 2) && (r.label || (!r.nameFull || r.short) && r.summary <= 2) && r.name >= (r.short ? 10 : 30) && r.h === 36)
       && Object.values(n).every((rs) => rs[2].nameFull && rs[2].count) && [560, 358].every((w) => n[w].every((r) => r.label))
       && n[560].every((r) => r.nameFull && r.summary > 0) && n[220].some((r) => !r.label), JSON.stringify(n));
@@ -221,14 +220,12 @@ for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) {
     }
     cnt.textContent = was; box.dir = ''; box.style.width = ''; return out;
   });
-  ok('crowded: what does not fit is cut at the title column, clear of the time, in both directions', crowd.every((x) => x.apart && x.clip === 'clip'), JSON.stringify(crowd));
-  ok('record: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('crowded: what does not fit is cut at the title column, clear of the time, in both directions', crowd.every((x) => x.apart && x.clip === 'clip'), JSON.stringify(crowd));
+});
 
 /* ---- the four themes: contrast of the name, the summary and the time ---- */
-for (const [mode, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light hc', 'mode=light&hc=1'], ['dark hc', 'mode=dark&hc=1']]) {
-  const { p, ctx, errs, demo } = await open(`rm=1&lang=ko&${q}`);
+for (const [mode, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light hc', 'mode=light&hc=1'], ['dark hc', 'mode=dark&hc=1']]) test(`theme ${mode}: contrast`, async ({ newPage }) => {
+  const { demo } = await open(newPage, `rm=1&lang=ko&${q}`, 1280, {}, PAINT);
   const res = await demo.evaluate((d) => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d', { willReadFrequently: true });
     const rgb = (c) => { g.clearRect(0, 0, 1, 1); g.fillStyle = '#000'; g.fillStyle = c; g.fillRect(0, 0, 1, 1); const x = g.getImageData(0, 0, 1, 1).data; return [x[0], x[1], x[2], x[3] / 255]; };
@@ -240,17 +237,15 @@ for (const [mode, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light
       ratio(r.querySelector('.sg-toolcall__label')), ratio(r.querySelector('.sg-toolcall__name')), ratio(r.querySelector('.sg-toolcall__icon'))];
   });
   const hc = mode.includes('hc');
-  ok(`${mode}: the name, a title and the error 7:1; the summary, the time, a titled row's name and its icon ${hc ? '7' : '4.5'}:1`, res[0] >= 7 && res[3] >= 7 && res[4] >= 7 && [1, 2, 5, 6].every((i) => res[i] >= (hc ? 7 : 4.5)), JSON.stringify(res));
-  ok(`${mode}: no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check(`${mode}: the name, a title and the error 7:1; the summary, the time, a titled row's name and its icon ${hc ? '7' : '4.5'}:1`, res[0] >= 7 && res[3] >= 7 && res[4] >= 7 && [1, 2, 5, 6].every((i) => res[i] >= (hc ? 7 : 4.5)), JSON.stringify(res));
+});
 
 /* ---- a narrow panel (#414, #415, #417): with wrap, the text runs onto more lines and the mark, the time and the
    chevron stay centred on its first line, in both directions and without subgrid; without it, each row is one 36 px
    line and the badge keeps its own width; the badge and the failure count are read in the description, not the
    name; a long failure count breaks rather than run under the time ---- */
-for (const [dir, fallback] of [['ltr', false], ['rtl', false], ['ltr', true]]) {
-  const { p, ctx, errs } = await open('rm=1&lang=en', 390);
+for (const [dir, fallback] of [['ltr', false], ['rtl', false], ['ltr', true]]) test(`narrow panel, ${dir}${fallback ? ', no subgrid' : ''}`, async ({ newPage }) => {
+  const { p } = await open(newPage, 'rm=1&lang=en', 390);
   const narrow = p.locator('[data-demo="tool-call-narrow"]');
   await narrow.scrollIntoViewIfNeeded();
   await p.evaluate(([dir, fallback]) => {
@@ -275,12 +270,12 @@ for (const [dir, fallback] of [['ltr', false], ['rtl', false], ['ltr', true]]) {
   }), dir);
   const wrapped = await measure();
   const on = (r, k) => r[k] === undefined || r[k] === null || Math.abs(r[k] - r.line) <= 1;
-  ok(`${name}: wrap — rows run onto more lines; the mark, the time and the chevron on the first line's centre; the text clear of them`,
+  check(`${name}: wrap — rows run onto more lines; the mark, the time and the chevron on the first line's centre; the text clear of them`,
     wrapped[0].h > 36 && wrapped.every((r) => on(r, 'dot') && on(r, 'time') && on(r, 'chev') && r.clear), JSON.stringify(wrapped));
   await narrow.getByRole('switch').click();
-  await p.waitForTimeout(100);
+  await pw.quiet(p, { root: '[data-demo="tool-call-narrow"]' });
   const one = await measure();
-  ok(`${name}: one line — every row 36 px, the badge its own width (not cut), the text clear of the time`,
+  check(`${name}: one line — every row 36 px, the badge its own width (not cut), the text clear of the time`,
     one.every((r) => r.h === 36 && r.clear) && one.filter((r) => r.trailing !== null).every((r) => r.trailing >= r.tagFull - 0.5), JSON.stringify(one));
   if (dir === 'ltr' && !fallback) {
     /* the badge and the failure count: in the description, not the name */
@@ -289,25 +284,19 @@ for (const [dir, fallback] of [['ltr', false], ['rtl', false], ['ltr', true]]) {
     const said = (bt) => bt.evaluate((e) => ({ desc: e.getAttribute('aria-describedby').split(' ').map((i) => document.getElementById(i).textContent).join(' | '), shown: e.textContent }));
     const [h, s] = [await said(handoff), await said(search)];
     const named = await handoff.evaluate((e) => e.querySelector('.sg-toolcall__trailing').getAttribute('aria-hidden'));
-    ok(`${name}: "Set by code" hidden in the button and read in its description; "1 failed" after ×3 and after the number of calls`,
+    check(`${name}: "Set by code" hidden in the button and read in its description; "1 failed" after ×3 and after the number of calls`,
       named === 'true' && h.desc.endsWith('| Set by code') && /×3\s*1 failed/.test(s.shown) && s.desc.startsWith('Running, 3 calls, 1 failed'), JSON.stringify({ h, s }));
   }
-  ok(`${name}: no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+});
 
 /* ---- forced colours (emulated in Chromium) ---- */
-if (engine === 'chromium') {
-  const { p, ctx, demo } = await open('rm=1&lang=ko', 1280, { forcedColors: 'active' });
+test('forced colours', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('forced colours', 'the suite read it in Chromium only');
+  const { demo } = await open(newPage, 'rm=1&lang=ko', 1280, { forcedColors: 'active' }, PAINT);
   const fc = await demo.evaluate((d) => {
     const sys = document.createElement('span'); sys.style.cssText = 'color: CanvasText; forced-color-adjust: none'; document.body.append(sys); const text = getComputedStyle(sys).color; sys.remove();
     const sk = d.querySelector('.sg-toolcall[data-status="skipped"]');
     return { text, chev: getComputedStyle(d.querySelector('.sg-toolcall__chevron')).color, ring: getComputedStyle(sk.querySelector('.sg-statusdot__ring')).stroke, mark: getComputedStyle(sk.querySelector('.sg-statusdot__mark')).stroke };
   });
-  ok('forced colours: the chevron and the skipped mark in CanvasText', fc.chev === fc.text && fc.ring === fc.text && fc.mark === fc.text, JSON.stringify(fc));
-  await ctx.close();
-}
-
-await b.close();
-console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
-process.exit(failed ? 1 : 0);
+  check('forced colours: the chevron and the skipped mark in CanvasText', fc.chev === fc.text && fc.ring === fc.text && fc.mark === fc.text, JSON.stringify(fc));
+});
