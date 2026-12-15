@@ -37,7 +37,7 @@
 // opened before an item in it is hovered, are a wait for the page to be still; in the date panel, 600 ms for it to
 // open is a wait for the focus to be in it, then for it to be still, and 400 ms after the year is typed a wait for the
 // focus to be on 1985. The page errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, withQ, pw } from '../fixtures.mjs';
+import { test, check, withQ, pw, hook } from '../fixtures.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PAGES, NARROWED } from '../pages.mjs';
@@ -146,6 +146,8 @@ for (const [mode, w, h] of WALKS) test(`every page, ${mode} @${w}`, async ({ new
 });
 
 /* ---------------------------------------------------------------- with panels open */
+/* a demo on the page, to find its openers in by role and hook (#39) */
+const demo = (p, id) => p.locator(`[data-demo="${id}"]`);
 const open = async (newPage, page, name, click, root) => {
   const p = await newPage({ viewport: { width: 1280, height: 900 } });
   await p.goto(`${pw.GALLERY}/${withQ('mode=light&rm=1', PAINT)}#/${page}`);
@@ -154,12 +156,12 @@ const open = async (newPage, page, name, click, root) => {
   const { bad, pairs } = await p.evaluate(scan, { TOL, MIN, root });
   check(`concentric corners · ${name} open`, bad.length === 0 && pairs > 0, pairs === 0 ? 'nothing compared' : bad.slice(0, 5).join(' ;; '));
 };
-test('menu open', ({ newPage }) => open(newPage, 'overlays', 'menu (an item under the pointer)', async (p) => { await p.getByRole('button', { name: /길찾기/ }).first().click(); await settle(p); await p.locator('.sg-portal .sg-menu__item').last().hover(); }, '.sg-portal'));
+test('menu open', ({ newPage }) => open(newPage, 'overlays', 'menu (an item under the pointer)', async (p) => { await hook(demo(p, 'menu-popover'), 'button', 'directions').click(); await settle(p); await p.locator('.sg-portal .sg-menu__item').last().hover(); }, '.sg-portal'));
 test('select list open', ({ newPage }) => open(newPage, 'selection', 'select list', (p) => p.locator('.sg-select').first().click(), '.sg-portal'));
-test('time panel open', ({ newPage }) => open(newPage, 'selection', 'time panel', (p) => p.getByRole('button', { name: /회의 시작/ }).click(), '.sg-portal'));
+test('time panel open', ({ newPage }) => open(newPage, 'selection', 'time panel', (p) => hook(demo(p, 'time'), 'button', 'meet').click(), '.sg-portal'));
 /* the date panel's month grid: its bottom corner cells sit in the panel's corners (Calendar-1) */
 test('date panel open', ({ newPage }) => open(newPage, 'selection', 'date panel (the month grid)', async (p) => {
-  await p.getByRole('button', { name: /^생년월일(?! \()/ }).click();
+  await hook(demo(p, 'date'), 'button', 'birth').click();
   /* open, with the focus in it (the year typed goes there), and still */
   await pw.until(p, () => !!document.activeElement?.closest('.sg-portal'), null, { max: 3000 }); await settle(p);
   await p.keyboard.type('1985');
@@ -168,8 +170,8 @@ test('date panel open', ({ newPage }) => open(newPage, 'selection', 'date panel 
   await p.keyboard.press('Enter');
 }, '.sg-portal'));
 /* the close button in the drawer's corner, painted only under the pointer: 28 − 10 = 18 */
-test('drawer open', ({ newPage }) => open(newPage, 'overlays', 'drawer (its close button under the pointer)', async (p) => { await p.locator('[data-demo="drawer"] button', { hasText: '필터 열기' }).click(); await settle(p); await p.locator('.sg-portal .sg-drawer [data-sg-close]').hover(); }, '.sg-portal'));
-test('action sheet open', ({ newPage }) => open(newPage, 'overlays', 'action sheet (an action under the pointer)', async (p) => { await p.getByRole('button', { name: /공유 옵션/ }).first().click(); await settle(p); await p.locator('.sg-portal .sg-actionsheet__action').last().hover(); }, '.sg-portal'));
+test('drawer open', ({ newPage }) => open(newPage, 'overlays', 'drawer (its close button under the pointer)', async (p) => { await hook(demo(p, 'drawer'), 'button', 'open-filters').click(); await settle(p); await p.locator('.sg-portal .sg-drawer [data-sg-close]').hover(); }, '.sg-portal'));
+test('action sheet open', ({ newPage }) => open(newPage, 'overlays', 'action sheet (an action under the pointer)', async (p) => { await hook(demo(p, 'dialogs-sheets'), 'button', 'share-options').click(); await settle(p); await p.locator('.sg-portal .sg-actionsheet__action').last().hover(); }, '.sg-portal'));
 
 /* the counts over the whole walk hold only when every page is walked (E2E_PAGES: see the walks) */
 if (!NARROWED) test('the counts over the run', () => {

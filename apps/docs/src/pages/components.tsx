@@ -885,7 +885,7 @@ export function Overlays() {
       <Section id="menu-popover" refs={['Menu', 'MenuItem', 'MenuRadioGroup', 'MenuLabel', 'Popover']} title={t({ en: 'Menu · popover', ko: '메뉴 · 팝오버' })} intro={<L
         en="Items where only one is chosen, such as a travel mode or a model, go in a MenuRadioGroup: screen readers then announce them as radio buttons in one group, not as separate checkboxes. Outside a group, an item with the checked option stays a checkbox, for settings that are on or off independently. A popover fits its content, up to 340 px wide; the width option sets its width instead (here 360 px). Either way it stays at least 12 px clear of the screen's edges."
         ko="이동 수단이나 모델처럼 하나만 고르는 항목은 MenuRadioGroup으로 묶습니다. 그러면 스크린 리더가 각각의 체크박스가 아니라 한 그룹의 라디오 버튼으로 읽습니다. 그룹 밖에서 checked 옵션을 준 항목은 체크박스로 남으니, 따로따로 켜고 끄는 설정에 씁니다. 팝오버는 내용에 맞춰 최대 340px까지 넓어집니다. width 옵션을 주면 그 너비가 됩니다(여기서는 360px). 어느 쪽이든 화면 가장자리와 최소 12px 간격을 둡니다." />}>
-        <Demo>
+        <Demo data-demo="menu-popover">
           <Button ref={menuBtn} variant="glass" data-case="directions" startIcon={<Footprints />} onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>{t({ en: 'Directions', ko: '길찾기' })}</Button>
           <Menu open={menu} onClose={() => setMenu(false)} anchor={menuBtn.current} aria-label={t({ en: 'Directions', ko: '길찾기' })}>
             <MenuRadioGroup label={t({ en: 'Travel mode', ko: '이동 수단' })} value={mode} onChange={setMode}>
