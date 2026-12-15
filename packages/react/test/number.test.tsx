@@ -1,6 +1,6 @@
 /* NumberField (#8): when it commits, what a form receives, what assistive technology is told, the keys, and server
    rendering. The grammar itself is in number-format.test.ts; typing and the wheel in the browser in
-   tests/e2e/number.mjs. */
+   tests/e2e/spec/number.spec.mjs. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { createElement, useState } from 'react';

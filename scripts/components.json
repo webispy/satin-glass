@@ -5533,12 +5533,12 @@
    "suites": [
     "forced-colours.mjs",
     "matrix.mjs",
-    "number.mjs",
     "settings.mjs",
     "shadow-root.mjs",
     "spec/a2ui.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/number.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
     "textarea.mjs"
@@ -8599,12 +8599,12 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "number.mjs",
     "settings.mjs",
     "spec/a2ui.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/number.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/visual.spec.mjs",
