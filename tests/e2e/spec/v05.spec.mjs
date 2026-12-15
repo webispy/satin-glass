@@ -18,7 +18,7 @@
 // Playwright Test (#60), as edge.spec.mjs: each test is one scenario on a page of its own; steps that start from what
 // the one before left are one test, in the suite's order. The checks are the suite's own lines (fixtures.mjs's
 // `check`); the page errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, expect, check, engine, launch, watch, pw } from '../fixtures.mjs';
+import { test, expect, check, engine, launch, watch, pw, hook, L } from '../fixtures.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
 
@@ -29,12 +29,6 @@ const U = (route) => `${pw.GALLERY}/${Q}#/${route}`;
 const settle = (p, ms = 900) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 const go = async (p, route) => { await p.goto(U(route)); await settle(p, 900); };
 const focused = (p) => p.evaluate(() => { const a = document.activeElement; return a ? (a.getAttribute('aria-label') || a.textContent || '').trim().slice(0, 40) : ''; });
-/* a demo's own words, as its page writes them in English and Korean (t({ en, ko })): where they are what tells one
-   element from another, or what a check reads */
-const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
-/* an element by a hook of the demo's (data-case) and its role, so that losing either fails (`o`: getByRole's options,
-   such as includeHidden for a control the page hides from the role tree while a modal is open) */
-const hook = (scope, role, id, o = {}) => scope.getByRole(role, o).and(scope.locator(`[data-case="${id}"]`));
 /* whether the element has the focus */
 const has = (loc) => loc.evaluate((e) => e === document.activeElement);
 

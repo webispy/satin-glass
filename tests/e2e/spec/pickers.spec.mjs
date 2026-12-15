@@ -13,7 +13,7 @@
 // of a drag's steps and its pause before the release (no fling). The times, the days and the words are the page's
 // locale's (Intl, in the page) or the demos' own (L), so the suite reads the docs in either language (#39). The page
 // errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, engine, pw } from '../fixtures.mjs';
+import { test, check, engine, pw, hook, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
@@ -38,11 +38,8 @@ const gone = async (p, loc) => {
    140 ms a wheel waits after its scrolling before it chooses */
 const still = async (p, read, ms = 2500) => { let last = await read(), same = 0; const t0 = Date.now(); while (Date.now() - t0 < ms) { await p.waitForTimeout(60); const v = await read(); same = v === last ? same + 1 : 0; last = v; if (same >= 4) break; } return last; };
 const demo = (p, id) => p.locator(`[data-demo="${id}"]`);
-/* a demo's own words, as its page writes them in English and Korean (t({ en, ko })) */
-const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
+/* the run's locale, for the formats a check reads */
 const LOC = L('en-US', 'ko-KR');
-/* an element by a hook of the demo's (data-case) and its role, so that losing either fails */
-const hook = (scope, role, id) => scope.getByRole(role).and(scope.locator(`[data-case="${id}"]`));
 /* the built-in words, in the language the run reads the docs in */
 const W = words();
 /* a day's full name as the weekday picker takes it from the platform (Intl in the page, 0 = Sunday), in the run's language */

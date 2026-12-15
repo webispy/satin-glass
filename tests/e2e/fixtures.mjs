@@ -78,3 +78,15 @@ export const skip = (name, reason) => {
    route id in a suite as a page it opens, and 'motion' is one */
 export const OWN = ['lang', 'rm', 'motion'], MOTION = ['rm', 'motion'];
 export const withQ = (own = '', drop = []) => { const q = new URLSearchParams(process.env.Q || ''); for (const k of [...drop, ...OWN]) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };
+
+/* Finding things (#39). A demo's own words are free to change, so a spec does not find a control by them: it scopes to
+   the demo (`[data-demo]`), then finds the control by its role; where several of a role are there, by a hook the demo
+   gives it (`data-case`) as well, with `hook`, so that losing either fails. Position only where order is what is
+   checked. A component's built-in word comes from words() (../words.mjs), in the page's locale. Exact text stays where
+   the words are what is checked (an accessible name, a translation, a message, a format), and for an item its
+   component gives no hook of its own (a segmented control's option, a tab, a chip in a group, a choice list's row),
+   found by its role and name within the hooked part of the demo, or an option in the list its hooked trigger opens;
+   `L` gives a spec's two languages for those. (`o`: getByRole's options, such as includeHidden for a control a modal
+   hides from the tree) */
+export const hook = (scope, role, id, o = {}) => scope.getByRole(role, o).and(scope.locator(`[data-case="${id}"]`));
+export const L = (en, ko) => (pw.LANG === 'en' ? en : ko);

@@ -11,7 +11,7 @@
 // reduced motion a picker closes after a timer, which quiet cannot see). Left fixed, each with its reason: the
 // frames read on purpose while a motion runs, and the pauses between wheel events, which pace the gesture. The page
 // errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, skip, engine, pw } from '../fixtures.mjs';
+import { test, check, skip, engine, pw, hook, L } from '../fixtures.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
 
@@ -42,11 +42,6 @@ const frames = (p, act, read, ms = 450) => p.evaluate(({ act, read, ms }) => new
   requestAnimationFrame(f);
 }), { act, read, ms });
 const between = (xs, a, z) => xs.filter((x) => Math.abs(x - a) > 0.01 && Math.abs(x - z) > 0.01).length;
-/* a demo's own words, as its page writes them in English and Korean (t({ en, ko })): where they are what tells one
-   element from another (a choice list's rows, a select's options), or what a check reads */
-const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
-/* an element by a hook of the demo's (data-case) and its role, so that losing either fails */
-const hook = (scope, role, id) => scope.getByRole(role).and(scope.locator(`[data-case="${id}"]`));
 /* the listbox a select trigger opens (portalled: found through its aria-controls) */
 const listOf = async (p, trigger) => p.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
 const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';   /* Option+Tab in Safari: its Tab skips buttons */

@@ -19,7 +19,7 @@
 // were. The demos' words are the docs pages' own (L, from their t({ en, ko })) and the components' built-in words
 // (words.mjs), so the suite reads the docs in either language (#39). The page errors of every test are checked
 // together at the end of the run (line-reporter.mjs).
-import { test, check, skip, engine, pw } from '../fixtures.mjs';
+import { test, check, skip, engine, pw, hook, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 } });
@@ -51,11 +51,6 @@ const shown = async (p, loc, max = 3000) => { const got = await loc.first().wait
 /* until `loc` has left the page (3 s at most), then still; it says whether it left */
 const gone = async (p, loc, max = 3000) => { const left = await loc.first().waitFor({ state: 'detached', timeout: max }).then(() => true, () => false); await settle(p, 300); return left; };
 const center = async (loc) => { const r = await loc.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
-/* a demo's own words, as its page (or the site's settings) writes them in English and Korean (t({ en, ko })): where
-   they are what tells one element from another, or what a check reads */
-const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
-/* an element by a hook of the demo's (data-case) and its role, so that losing either fails */
-const hook = (scope, role, id) => scope.getByRole(role).and(scope.locator(`[data-case="${id}"]`));
 /* whether the element has the focus */
 const has = (loc) => loc.evaluate((e) => e === document.activeElement);
 const selectedIn = (tabs) => tabs.evaluateAll((t) => t.findIndex((x) => x.getAttribute('aria-selected') === 'true'));

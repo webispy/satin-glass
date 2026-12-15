@@ -27,7 +27,7 @@
 // demos' words are the docs pages' own (L, from their t({ en, ko })) and the components' built-in words (words.mjs), so
 // the suite reads the docs in either language (#39). The page errors of every test are checked together at the end
 // of the run (line-reporter.mjs).
-import { test, check, pw } from '../fixtures.mjs';
+import { test, check, pw, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
@@ -48,8 +48,6 @@ const shown = async (p, loc, max = 3000) => { const got = await loc.first().wait
 const gone = async (p, loc, max = 3000) => { const left = await loc.first().waitFor({ state: 'detached', timeout: max }).then(() => true, () => false); await settle(p, 300); return left; };
 /* the next two frames drawn (300 ms at most, for a page that draws none) */
 const frames2 = (p) => p.evaluate(() => new Promise((r) => { let n = 0; const tick = () => { if (++n >= 2) r(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); setTimeout(r, 300); }));
-/* a demo's own words, as its page (or the site's settings) writes them in English and Korean (t({ en, ko })) */
-const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
 /* a Stepper's plus button's name, as a template for the page: its label in place of {} */
 const INC = words().increase('{}');
 

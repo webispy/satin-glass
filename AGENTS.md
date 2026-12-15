@@ -83,8 +83,17 @@ defects these checks would have found.
 - Prose is reviewed separately from code (this project uses Gemini through the `agy` CLI; see
   [CLAUDE.md](CLAUDE.md), or ask a human reviewer). Verify each finding against the code and these rules before
   taking it; reject it with a reason otherwise.
-- The e2e suites read the Korean docs (the full run also checks the render matrix and axe in English). Changing a
-  Korean string means updating the suites that match it.
+- The e2e suites read the Korean docs (the full run also checks the render matrix and axe in English), but a demo's
+  words stay free to change. A suite finds a control by its role within the demo (`[data-demo]`), and where the demo has
+  several of that role, by a `data-case` on the control as well (`hook` in `tests/e2e/fixtures.mjs`). It finds by
+  position only where the order is what it checks, and reads a component's built-in words from `words()`
+  (`tests/e2e/words.mjs`). Otherwise it matches exact text only where the words are what it checks (an accessible name,
+  a translation, a message, a format), or for an item its component gives no hook of its own (a segmented control's
+  option, a tab, a chip in a group, a choice list's row), found by its role and name within the hooked part of the demo
+  (an option by its name in the list its hooked trigger opens). It gives both languages with `L`
+  (`tests/e2e/fixtures.mjs`) wherever it may run in English; changing such words means updating the suites that match
+  them. The hooks go on the page's demos, never in the copyable examples (`apps/docs/src/examples/`), whose source the
+  gallery shows.
 
 ## Tests
 

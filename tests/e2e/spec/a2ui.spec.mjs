@@ -31,7 +31,7 @@
 // A2UI package writes for them, are English in either language (the gallery's session is in English), so the suite
 // reads the docs in either language (#39). The page errors of every test are checked together at the end of the run
 // (line-reporter.mjs).
-import { test, check, MOTION, engine, pw } from '../fixtures.mjs';
+import { test, check, MOTION, engine, pw, L } from '../fixtures.mjs';
 import { scan, TOL, MIN } from '../corners-scan.mjs';
 
 /* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1'. A test that names its theme or its motion
@@ -55,8 +55,6 @@ const until = async (p, f, ms = 3000) => {
     await frame(p);
   }
 };
-/* a demo's own words, as its page writes them in English and Korean (t({ en, ko })) */
-const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const isFocused = (l) => l.evaluate((e) => e === document.activeElement);
 

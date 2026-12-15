@@ -14,7 +14,7 @@
 // (pw.quiet), or until a demo's pretend load (a timer, which quiet cannot see) has come and gone; the few fixed ones
 // left are times the checks are about, each with its reason. The page errors of every test are checked together at
 // the end of the run (line-reporter.mjs).
-import { test, check, engine, pw } from '../fixtures.mjs';
+import { test, check, engine, pw, hook, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 import { readFileSync } from 'node:fs';
 import { motions, springAt } from '../../../packages/core/dist/index.js';
@@ -37,13 +37,8 @@ const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
 const active = (p) => p.evaluate(() => { const a = document.activeElement; const c = a?.closest('[data-r]'); return { tag: a?.tagName, r: c ? +c.dataset.r : null, c: c ? +c.dataset.c : null, grid: a?.closest('[role=grid]')?.getAttribute('aria-label') ?? null, text: (a?.textContent ?? '').trim().slice(0, 30) }; });
 const bodyRows = (grid) => grid.locator('tbody:last-of-type tr:not([aria-hidden])');
 const firstCells = (grid) => bodyRows(grid).evaluateAll((trs) => trs.map((tr) => tr.querySelector('th')?.textContent?.trim()));
-/* a demo's own words, as its page writes them in English and Korean (t({ en, ko })): where they are what tells one
-   element from another, or what a check reads */
-const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
 /* the pagers' names, as the demos give them (their labels), looked up exactly */
 const PAGER = { name: (n) => L(`Page ${n}`, `${n} 페이지`), previous: L('Previous page', '이전 페이지'), next: L('Next page', '다음 페이지') };
-/* an element by a hook of the demo's (data-case) and its role, so that losing either fails */
-const hook = (scope, role, id) => scope.getByRole(role).and(scope.locator(`[data-case="${id}"]`));
 /* the listbox a select trigger opens (portalled: found through its aria-controls) */
 const options = async (p, trigger) => p.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`).getByRole('option');
 /* a header's sort button, by the column's place in the grid (data-c: the cells' own coordinates) */

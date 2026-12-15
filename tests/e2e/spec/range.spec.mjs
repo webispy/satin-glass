@@ -17,7 +17,7 @@
 // page. Words are the demos' own (L: English and Korean, as the page writes them) or the components' built-in ones
 // (words.mjs), so the suite reads the docs in either language (#39). The page errors of every test are checked
 // together at the end of the run (line-reporter.mjs).
-import { test, check, engine, pw } from '../fixtures.mjs';
+import { test, check, engine, pw, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 import { timing } from '../../../packages/core/dist/index.js';
 
@@ -46,8 +46,6 @@ const grids = async (p, root, n) => {
   if (!await pw.until(p, ([r, n]) => document.querySelectorAll(`${r} table[role="grid"]`).length === n, [root, n])) throw new Error(`not ${n} month grid(s) in ${root} within 3 s`);
   await settle(p, 300);
 };
-/* a demo's own words, as its page writes them in English and Korean (t({ en, ko })) */
-const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
 /* the calendars' built-in words: the status line, the month buttons, the lengths */
 const W = () => words().date;
 /* a month grid's name: the month and the year, as the locale writes them */

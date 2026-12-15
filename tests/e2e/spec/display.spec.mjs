@@ -18,7 +18,7 @@
 // either language (#39). The page errors of every test are checked together at the end of the run
 // (line-reporter.mjs).
 import { readFileSync } from 'node:fs';
-import { test, check, engine, pw } from '../fixtures.mjs';
+import { test, check, engine, pw, L } from '../fixtures.mjs';
 import { motions, springDuration } from '../../../packages/core/dist/index.js';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
@@ -36,8 +36,6 @@ const go = async (p, id) => {
   await pw.until(p, () => !!document.querySelector('.docs__page [data-demo]'), null, { max: 10000 });
   await settle(p, 900);
 };
-/* a demo's own words, as its page writes them in English and Korean (t({ en, ko })) */
-const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
 /* the photos' captions (display.tsx, usePhotos), by the words their thumbnails' names hold */
 const FOREST = L('Morning on a forest path', '숲길의 아침'), VIOLET = L('Violet evening', '보랏빛 저녁'), HAN = L('Sunset over the Han River', '한강 위로');
 const CLOSE = L('Close', '닫기'), NEXT = L('Next photo', '다음 사진');

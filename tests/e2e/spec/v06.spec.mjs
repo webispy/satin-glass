@@ -25,7 +25,7 @@
 // more. No pause is left fixed. The demos' words are the docs pages' own (L, from their t({ en, ko })) and the
 // components' built-in words (words.mjs), so the suite reads the docs in either language (#39). The page errors of
 // every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, skip, engine, launch, watch, pw } from '../fixtures.mjs';
+import { test, check, skip, engine, launch, watch, pw, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
@@ -55,8 +55,6 @@ const until = async (p, f, ms = 3000) => {
     await frame(p);
   }
 };
-/* a demo's own words, as its page writes them in English and Korean (t({ en, ko })) */
-const L = (en, ko) => (pw.LANG === 'en' ? en : ko);
 const isFocused = (l) => l.evaluate((e) => e === document.activeElement);
 /* whether a computed scrollbar-color's thumb (its first colour) draws nothing: the browsers give `transparent` as
    rgba(0, 0, 0, 0) */
