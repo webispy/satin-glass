@@ -124,7 +124,7 @@ test('column chooser', async ({ newPage }) => {
    the list's scroll padding and the 4 px the rim leaves at its ends). Then, with scrollbars in their own gutter
    (Chromium), the thumb scrolled to each end: its rows there as full as at its other end (the curve cut it by 4 px of
    its height before), read from two pictures of the gutter (the thumb shown and made transparent), judged on macOS
-   only as composer-dock.mjs and code.mjs do. */
+   only as composer-dock.spec.mjs and code.mjs do. */
 /* the table page in `dir`, the column chooser opened from the keyboard and still */
 const chooserAt = async (pg, dir) => {
   await go(pg, 'table');

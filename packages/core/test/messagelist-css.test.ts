@@ -4,7 +4,7 @@
    scroller's padding: Chromium and WebKit scroll a focused button into view by it, which moved the list to its end),
    and what can take the focus in the list keeps clear of the button by a scroll margin of specificity 0. The browser
    side (Tab to the button leaves the list where it is, a focused action clear of it) is measured in
-   tests/e2e/composer-dock.mjs and tests/e2e/messagelist.mjs. */
+   tests/e2e/spec/composer-dock.spec.mjs and tests/e2e/messagelist.mjs. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -68,8 +68,8 @@ describe('ComposerDock: what the room written on the dock may not feed back into
 /* the owner saw the fade cover the frame around the dock (its hairline, an inset shadow, and its rounded corners) and,
    scrolling to the end, the list's scrollbar fade under it: the fade is the list's, drawn in its scroller. Then the
    scrollbar end 16 px short of the frame's bottom (at the column's), 4 px from its top: the list runs down to the
-   area's bottom, its bottom rim its top one. Painted results: tests/e2e/composer-dock.mjs (classic scrollbars in
-   Chromium) */
+   area's bottom, its bottom rim its top one. Painted results: tests/e2e/spec/composer-dock.spec.mjs (classic
+   scrollbars in Chromium) */
 describe('ComposerDock: the glow stays inside the frame and off the scrollbar', () => {
   it('the content takes the whole area (no end padding), so the room is the column and the bottom inset under it', () => {
     const content = rule('.sg-composer-dock__content');
@@ -121,7 +121,7 @@ describe('ComposerDock: the glow stays inside the frame and off the scrollbar', 
 
 /* the owner saw the list's thumb cut square at the top of the docs' floating composer (#250): an app's rounded frame
    around the list. --sg-messagelist-frame-radius, set by the app, keeps the list off the corners it meets (the rim,
-   design-language.md §9) and the paddings give it back. Painted results: tests/e2e/composer-dock.mjs and
+   design-language.md §9) and the paddings give it back. Painted results: tests/e2e/spec/composer-dock.spec.mjs and
    tests/e2e/messagelist.mjs (classic scrollbars in Chromium) */
 describe('MessageList in an app\'s rounded frame: the rim from --sg-messagelist-frame-radius', () => {
   const list = rule('.sg-messagelist');
@@ -188,7 +188,7 @@ describe('MessageList in an app\'s rounded frame: the rim from --sg-messagelist-
 /* the owner saw, with a file attached in the floating composer, the ledge's shadow end at the card's top edge beside it
    and the card's start fainter there (it falls 8 px down): a step beside the card's top corners. With a ledge, the
    floating shadow is a layer of the card's own, grown up over the room the ledge shows, one shape; without one, the
-   card's own, as before. Painted results: tests/e2e/composer-dock.mjs (the pixels beside the side),
+   card's own, as before. Painted results: tests/e2e/spec/composer-dock.spec.mjs (the pixels beside the side),
    spec/composer-motion.spec.mjs (frame by frame) */
 describe('ComposerDock: one floating shadow around the ledge and the card', () => {
   const LEDGED = '.sg-composer-dock__main > .sg-composer:has(> .sg-composer__ledge[data-sg-fit])';

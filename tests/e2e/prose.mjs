@@ -224,7 +224,7 @@ if (engine === 'chromium') {
    sides) is the rim: the padding box, where the bars are drawn, lies inside the curve, and the code is where it was
    (its box 16 px in and 12 px down), left to right and right to left, at 390 px where it scrolls sideways. Then,
    with scrollbars in their own gutter (Chromium), the thumb read at the start and the end: its first columns as tall
-   as its last, mirrored, and none of it outside the curve; judged on macOS only, as composer-dock.mjs does. */
+   as its last, mirrored, and none of it outside the curve; judged on macOS only, as composer-dock.spec.mjs does. */
 for (const dir of ['ltr', 'rtl']) {
   const { p, ctx, md, errs } = await open('lang=ko', 390);
   await p.evaluate((d) => { document.documentElement.dir = d; }, dir);

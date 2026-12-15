@@ -277,7 +277,7 @@ if (engine === 'chromium') {
    to left; the code where it was (its box 16 px in and, with a head, 49 px down: 36, the line, 12; with none, 12 px
    down and 20 px from the buttons right to left, their own 4 px and the area's 16). Then, with scrollbars in their own
    gutter (Chromium), the sideways thumb read at the start and at the end: its first columns as tall as its last,
-   mirrored (the curve cut the start's cap by 5 px of its middle before), judged on macOS only as composer-dock.mjs
+   mirrored (the curve cut the start's cap by 5 px of its middle before), judged on macOS only as composer-dock.spec.mjs
    does. */
 const figRoom = (f, s) => {
   const fr = f.getBoundingClientRect(), r = s.getBoundingClientRect(), cs = getComputedStyle(f);

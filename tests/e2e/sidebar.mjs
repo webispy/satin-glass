@@ -294,7 +294,7 @@ for (const dir of ['ltr', 'rtl']) for (const h of [900, 220]) {
    full as at its other end (the curve cut the end of the thumb by 5 px of its height before): the docs' list at its
    bottom, and the frame of a short window at its top and its bottom. Read from two pictures of the gutter, the thumb
    shown and made transparent, so the glass's grain and gradient do not count. Judged on macOS only, as
-   composer-dock.mjs and code.mjs do. */
+   composer-dock.spec.mjs and code.mjs do. */
 if (engine === 'chromium') {
   const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
   for (const [h, which, ends] of [[600, 'nav', ['end']], [220, '.sg-sidebar__frame', ['start', 'end']]]) {

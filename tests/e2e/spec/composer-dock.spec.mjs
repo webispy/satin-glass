@@ -22,14 +22,36 @@
 // its Retry live, the list and focus unmoved, Jump to latest above the whole column; a press on the button through which
 // the notice clears or comes still jumps; at 390 px, right to left, in every theme on an opaque surface; in a short
 // dock, both sides of where the button no longer fits above the alert.
-// usage: node tests/e2e/composer-dock.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/composer-dock.spec.mjs; or by hand against a served docs build, one case:
+//   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/composer-dock -g 'kept notice, ko, 1280' --trace on
+//   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, and a
+//   test that reads painted colours or names a theme leaves Q's theme and transparency out)
 // covers: data, controls, css
 // components: ComposerDock, MessageList, Composer, Banner   (for `pnpm e2e:affected`: exports this suite finds by role or text)
-import * as pw from './pw.mjs';
-const engine = process.env.BROWSER || 'chromium';
-const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
+// a page of its own (a block that went through several widths, directions, layouts or themes is a test for each); the
+// checks are the suite's own lines, with the same names. Each test names its language, as the suite did, whatever
+// E2E_LANG says. The suite already waited for the page (pw.quiet) rather than for set times; a wait for Jump to latest
+// that runs out now ends the test where the next steps read the button itself (Page Down, a kept notice's scroll up),
+// and elsewhere goes on to the check that reports what was there, as before. Left
+// fixed, each with its reason (as before): 250 ms watched for a late move (settleLate) and 300 ms after a focus or a
+// key, for a scroll that must not come; 150 ms with a press held, read while it is; and the wheel's rhythm (40 ms
+// between turns), part of the gesture. The scrollbar tests (Chromium) take their pages from a browser launched with
+// scrollbars drawn, one per worker, as the suite launched a second one. The page errors of every test are checked
+// together at the end of the run (line-reporter.mjs).
+import { test, check, engine, launch, watch, pw } from '../fixtures.mjs';
+/* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1', less its motion and language (each test sets
+   its own) and what a test pins (`drop`) */
+const withQ = (own, drop = []) => { const q = new URLSearchParams(process.env.Q || ''); for (const k of [...drop, 'lang', 'rm', 'motion']) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };
+/* a test that reads painted colours (they are judged against light mode's) or the glow's shadow (a band under reduced
+   transparency): Q's theme and transparency left out */
+const PAINT = ['mode', 'hc', 'rt'];
+/* a step the rest of a test stands on: when it did not happen, the test ends here */
+const need = (ok, what) => { if (!ok) throw new Error(what); };
+/* until Jump to latest shows in the list `s` (3 s at most): whether it did. Where the next check reports what it reads,
+   the test goes on and the check says what was there; where the next steps read the button itself, need() ends it */
+const jumpShown = (p, s) => p.waitForFunction((s) => document.querySelector(s)?.hasAttribute('data-jump'), s, { timeout: 3000 }).then(() => true, () => false);
 const near = (a, c, tol = 1) => Math.abs(a - c) <= tol;
 /* waits that end when the page does (pw.quiet: no motion, DOM write or scroll for two frames, at most 3 s; `ms`, what
    was slept here before, is kept as a note of what the step takes). A read that depends on one update (a timer, an
@@ -37,17 +59,34 @@ const near = (a, c, tol = 1) => Math.abs(a - c) <= tol;
    focus's smooth scroll, which WebKit starts up to 200 ms later; a follow after the list was put somewhere) */
 const settle = (p, ms = 300) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 const settleLate = async (p) => { await p.waitForTimeout(250); await settle(p); };   // fixed: the window a late move starts in
-const errs = [];
 
-const open = async (width = 1280, q = '', hash = 'conversation') => {
-  const ctx = await b.newContext({ viewport: { width, height: 900 } });
-  const p = await ctx.newPage();
-  p.on('pageerror', (e) => errs.push(e.message));
-  p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('localhost')) errs.push(m.text()); });
-  await p.goto(`${pw.GALLERY}/?rm=1&${q}#/${hash}`);
+const open = async (newPage, width = 1280, q = '', hash = 'conversation', drop = []) => {
+  const p = await newPage({ viewport: { width, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ(`rm=1&${q}`, drop)}#/${hash}`);
   await p.evaluate(() => document.fonts.ready);
-  return { p, ctx };
+  return { p };
 };
+/* the tests that read the scrollbars (Chromium) take their pages from a browser launched with them drawn, one per
+   worker, as the suite launched a second one: `scrollbarPage(options)` is a page of its own in it, its errors
+   collected as newPage's are, its context closed after the test */
+const withScrollbars = test.extend({
+  scrollbars: [async ({}, use) => {
+    const sb = await launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    await use(sb);
+    await sb.close();
+  }, { scope: 'worker', timeout: 0 }],
+  scrollbarPage: async ({ scrollbars, pageErrors }, use) => {
+    const made = [];
+    await use(async (options = {}) => {
+      const ctx = await scrollbars.newContext(options);
+      made.push(ctx);
+      return watch(await ctx.newPage(), pageErrors);
+    });
+    /* every one tried, then the first failure reported, as newPage's (fixtures.mjs) */
+    const failed = (await Promise.allSettled(made.map((ctx) => ctx.close()))).filter((r) => r.status === 'rejected').map((r) => r.reason);
+    if (failed.length) throw failed[0];
+  },
+});
 /* the dock in `sel`, measured: its box, the column's, the card's, the room kept and the list's end */
 const measure = (p, sel) => p.evaluate((sel) => {
   const root = document.querySelector(`${sel} .sg-composer-dock`), r = (el) => el && el.getBoundingClientRect();
@@ -76,24 +115,24 @@ const atJump = (p, sel) => p.evaluate((sel) => {
 }, sel);
 
 /* ---------------------------------------------------------------- 1280 px: place, width, room, the end */
-{
-  const { p, ctx } = await open(1280, 'lang=ko');
+test('1280 px: place, width, room, the end; Jump to latest; the keyboard', async ({ newPage }) => {
+  const { p } = await open(newPage, 1280, 'lang=ko');
   await p.locator(`${DEMO} .sg-composer`).waitFor();
   await p.locator(DEMO).scrollIntoViewIfNeeded();
   await settle(p, 200);
   const m = await measure(p, DEMO);
-  ok('1280: the column 16 px over the area\'s bottom (bottomInset)', near(m.root.bottom - m.col.bottom, 16, 0.5), JSON.stringify([m.root.bottom, m.col.bottom]));
-  ok('1280: the column min(560, area − 24) wide (maxWidth), centred', near(m.col.width, Math.min(560, m.root.width - 24), 0.5) && near(m.col.left - m.root.left, m.root.right - m.col.right, 0.5), JSON.stringify([m.col, m.root.width]));
+  check('1280: the column 16 px over the area\'s bottom (bottomInset)', near(m.root.bottom - m.col.bottom, 16, 0.5), JSON.stringify([m.root.bottom, m.col.bottom]));
+  check('1280: the column min(560, area − 24) wide (maxWidth), centred', near(m.col.width, Math.min(560, m.root.width - 24), 0.5) && near(m.col.left - m.root.left, m.root.right - m.col.right, 0.5), JSON.stringify([m.col, m.root.width]));
   /* the room: the column and the bottom inset under it; the list's end padding, less its 4 px bottom rim */
-  ok('1280: the room at the list\'s end is the column and the inset under it; the list pads its end by it and 8 px, less its bottom rim', near(m.inset, m.root.bottom - m.col.top, 1) && near(m.pad, m.inset + 8 - 4, 0.5), JSON.stringify([m.inset, m.root.bottom - m.col.top, m.pad]));
+  check('1280: the room at the list\'s end is the column and the inset under it; the list pads its end by it and 8 px, less its bottom rim', near(m.inset, m.root.bottom - m.col.top, 1) && near(m.pad, m.inset + 8 - 4, 0.5), JSON.stringify([m.inset, m.root.bottom - m.col.top, m.pad]));
   /* 4 px from the top and the bottom: the rim the demo's frame (a 16 px corner, --sg-messagelist-frame-radius) asks
      for, at both ends, so the scrollbar ends as far from the frame's bottom as it starts from its top (the owner saw
      it end 16 px short, at the column's bottom) */
-  ok('1280: the list fills the area behind the column, 4 px from its top and its bottom alike', near(m.list.bottom, m.root.bottom - 4, 0.5) && near(m.list.top, m.root.top + 4, 0.5), JSON.stringify([m.list, m.root]));
-  ok('1280: at the end, the last message clears the column', m.atEnd <= 1 && m.last.bottom <= m.col.top + 0.5, JSON.stringify({ atEnd: m.atEnd, last: m.last.bottom, col: m.col.top }));
-  ok('1280: focus scrolled into view keeps clear of the column and 28 px above it (scroll padding: the room and 28 px, less the bottom rim)', near(m.scrollPad, m.inset + 28 - 4, 0.5), JSON.stringify([m.scrollPad, m.inset]));
+  check('1280: the list fills the area behind the column, 4 px from its top and its bottom alike', near(m.list.bottom, m.root.bottom - 4, 0.5) && near(m.list.top, m.root.top + 4, 0.5), JSON.stringify([m.list, m.root]));
+  check('1280: at the end, the last message clears the column', m.atEnd <= 1 && m.last.bottom <= m.col.top + 0.5, JSON.stringify({ atEnd: m.atEnd, last: m.last.bottom, col: m.col.top }));
+  check('1280: focus scrolled into view keeps clear of the column and 28 px above it (scroll padding: the room and 28 px, less the bottom rim)', near(m.scrollPad, m.inset + 28 - 4, 0.5), JSON.stringify([m.scrollPad, m.inset]));
   /* at the end the glow is off: the latest message rests just above the column, where it would be dense */
-  ok('1280: at the end, no glow behind the card (the latest message rests above it unfaded)', m.glowOp === '0' && !m.jump, JSON.stringify([m.glowOp, m.jump]));
+  check('1280: at the end, no glow behind the card (the latest message rests above it unfaded)', m.glowOp === '0' && !m.jump, JSON.stringify([m.glowOp, m.jump]));
 
   /* the card grows a line at a time: the room follows and the list stays at its end */
   const field = p.locator(`${DEMO} textarea:not([aria-hidden])`);
@@ -110,7 +149,7 @@ const atJump = (p, sel) => p.evaluate((sel) => {
     const k = await measure(p, DEMO);
     grew.push({ h: Math.round(k.col.height), room: Math.round(k.root.bottom - k.col.top), inset: Math.round(k.inset), atEnd: Math.round(k.atEnd), clear: Math.round(k.col.top - k.last.bottom) });
   }
-  ok('the card grows six lines: the room is the column and the inset each time, the list at its end, the last message clear',
+  check('the card grows six lines: the room is the column and the inset each time, the list at its end, the last message clear',
     grew.at(-1).h > grew[0].h + 60 && grew.every((g) => near(g.inset, g.room, 1) && g.atEnd <= 1 && g.clear >= 0), JSON.stringify(grew));
   await field.fill('');
   await settle(p, 100);
@@ -119,38 +158,38 @@ const atJump = (p, sel) => p.evaluate((sel) => {
   const listSel = `${DEMO} .sg-messagelist`;
   await p.locator(listSel).hover({ position: { x: 40, y: 40 } });
   await p.mouse.wheel(0, -300);
-  await p.waitForFunction((s) => document.querySelector(s)?.hasAttribute('data-jump'), listSel, { timeout: 3000 }).catch(() => {});
+  await jumpShown(p, listSel);
   await settle(p, 400);
   const up = await measure(p, DEMO);
-  ok('scrolled up: Jump to latest shows, 12 px above the card (the suggestion\'s place)', !!up.jump && near(up.card.top - up.jump.bottom, 12, 1), JSON.stringify({ jump: up.jump, card: up.card?.top }));
-  ok('scrolled up: the suggestion is hidden, takes no pointer and leaves the Tab order', up.above.vis === 'hidden' && up.above.op === 0 && up.above.pe === 'none', JSON.stringify(up.above));
-  ok('scrolled up: the room at the end stays (the suggestion\'s room kept)', near(up.inset, m.inset, 1), JSON.stringify([up.inset, m.inset]));
+  check('scrolled up: Jump to latest shows, 12 px above the card (the suggestion\'s place)', !!up.jump && near(up.card.top - up.jump.bottom, 12, 1), JSON.stringify({ jump: up.jump, card: up.card?.top }));
+  check('scrolled up: the suggestion is hidden, takes no pointer and leaves the Tab order', up.above.vis === 'hidden' && up.above.op === 0 && up.above.pe === 'none', JSON.stringify(up.above));
+  check('scrolled up: the room at the end stays (the suggestion\'s room kept)', near(up.inset, m.inset, 1), JSON.stringify([up.inset, m.inset]));
   /* the keyboard on it: the list stays where it is (WebKit scrolls a focused button into view, here by the end padding) */
   const before = await p.evaluate((s) => document.querySelector(`${s} .sg-messagelist`).scrollTop, `${DEMO}`);
   await p.evaluate((s) => document.querySelector(`${s} .sg-messagelist__jump-button`).focus(), DEMO);
   await p.waitForTimeout(300);   // fixed: watched for a move (WebKit starts a focus or key scroll up to 200 ms after it), so not ended early
   const focused = await p.evaluate((s) => ({ top: document.querySelector(`${s} .sg-messagelist`).scrollTop, on: document.activeElement?.classList.contains('sg-messagelist__jump-button') }), DEMO);
-  ok('Jump to latest focused by the keyboard: the list does not move, the button keeps the focus', near(focused.top, before, 1) && focused.on, JSON.stringify({ before, ...focused }));
+  check('Jump to latest focused by the keyboard: the list does not move, the button keeps the focus', near(focused.top, before, 1) && focused.on, JSON.stringify({ before, ...focused }));
   const hit = await atJump(p, DEMO);
-  ok('scrolled up: the pointer meets Jump to latest at its centre', hit.top, JSON.stringify(hit));
+  check('scrolled up: the pointer meets Jump to latest at its centre', hit.top, JSON.stringify(hit));
   await p.mouse.click(hit.x, hit.y);
   /* the suggestion fades back in once the list is at its end: read when it has, up to 2 s (a stalled runner, WebKit on
      CI at one CPU, takes longer than the 400 ms it was given) */
   await p.waitForFunction((s) => { const a = document.querySelector(`${s} .sg-composer-dock__above`); return !document.querySelector(`${s} .sg-messagelist__jump-button`) && a && +getComputedStyle(a).opacity === 1; }, DEMO, { timeout: 2000 }).catch(() => {});
   const back = await measure(p, DEMO);
-  ok('Jump to latest: back at the end, the suggestion shown again', back.atEnd <= 1 && !back.jump && back.above.vis === 'visible' && back.above.op === 1, JSON.stringify({ atEnd: back.atEnd, above: back.above }));
+  check('Jump to latest: back at the end, the suggestion shown again', back.atEnd <= 1 && !back.jump && back.above.vis === 'visible' && back.above.op === 1, JSON.stringify({ atEnd: back.atEnd, above: back.above }));
 
   /* the focus in the suggestion keeps it; Jump to latest goes above the whole column */
   await p.locator(`${DEMO} .sg-composer-dock__above .sg-chip`).focus();
   await p.locator(listSel).hover({ position: { x: 40, y: 40 } });
   await p.mouse.wheel(0, -300);
-  await p.waitForFunction((s) => document.querySelector(s)?.hasAttribute('data-jump'), listSel, { timeout: 3000 }).catch(() => {});
+  await jumpShown(p, listSel);
   await settle(p, 400);
   const kept = await measure(p, DEMO);
-  ok('the focus in the suggestion: it stays, and Jump to latest sits 12 px above the whole column', kept.above.vis === 'visible' && !!kept.jump && near(kept.col.top - kept.jump.bottom, 12, 1), JSON.stringify({ above: kept.above, jump: kept.jump, col: kept.col.top }));
+  check('the focus in the suggestion: it stays, and Jump to latest sits 12 px above the whole column', kept.above.vis === 'visible' && !!kept.jump && near(kept.col.top - kept.jump.bottom, 12, 1), JSON.stringify({ above: kept.above, jump: kept.jump, col: kept.col.top }));
   /* pressing Jump to latest takes the focus from the suggestion: the button stays under the pointer until its click */
   const at = await atJump(p, DEMO);
-  ok('held: the pointer meets Jump to latest at its centre', at.top, JSON.stringify(at));
+  check('held: the pointer meets Jump to latest at its centre', at.top, JSON.stringify(at));
   await p.mouse.move(at.x, at.y);
   await p.mouse.down();
   await p.waitForTimeout(150);   // fixed: read while the press is still held
@@ -159,7 +198,7 @@ const atJump = (p, sel) => p.evaluate((sel) => {
   await p.mouse.up();
   await settle(p, 400);
   const done = await measure(p, DEMO);
-  ok('pressing Jump to latest from there: it does not move under the pointer, and the click takes the list to its end',
+  check('pressing Jump to latest from there: it does not move under the pointer, and the click takes the list to its end',
     focusLeft && !!pressed.jump && near(pressed.jump.top, kept.jump.top, 1) && done.atEnd <= 1 && !done.jump && done.above.vis === 'visible',
     JSON.stringify({ focusLeft, pressed: pressed.jump, kept: kept.jump, atEnd: done.atEnd, above: done.above }));
 
@@ -169,14 +208,14 @@ const atJump = (p, sel) => p.evaluate((sel) => {
   const BACK = engine === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
   await p.locator(listSel).hover({ position: { x: 40, y: 40 } });
   await p.mouse.wheel(0, -300);
-  await p.waitForFunction((s) => document.querySelector(s)?.hasAttribute('data-jump'), listSel, { timeout: 3000 }).catch(() => {});
+  await jumpShown(p, listSel);
   await settle(p, 400);
   await p.locator(`${DEMO} textarea:not([aria-hidden])`).click();
   const t0 = await p.evaluate((s) => document.querySelector(s).scrollTop, listSel);
   await p.keyboard.press(BACK);
   await p.waitForTimeout(300);   // fixed: watched for a move (WebKit starts a focus or key scroll up to 200 ms after it), so not ended early
   const onJump = await p.evaluate((s) => ({ top: document.querySelector(s).scrollTop, on: document.activeElement?.classList.contains('sg-messagelist__jump-button') }), listSel);
-  ok('keyboard: Shift+Tab from the field reaches Jump to latest, the list where it was', onJump.on && near(onJump.top, t0, 1), JSON.stringify({ t0, ...onJump }));
+  check('keyboard: Shift+Tab from the field reaches Jump to latest, the list where it was', onJump.on && near(onJump.top, t0, 1), JSON.stringify({ t0, ...onJump }));
   await p.keyboard.press(BACK);
   await settleLate(p);
   const act = await p.evaluate((s) => {
@@ -185,28 +224,28 @@ const atJump = (p, sel) => p.evaluate((sel) => {
     const v = document.querySelector(`${s} .sg-messagelist`).getBoundingClientRect();
     return { copy: !!a.closest('.sg-message__actions'), bottom: r.bottom, top: r.top, col: col.top, jump: j ? j.top : null, view: v.top };
   }, DEMO);
-  ok('keyboard: on to the last answer\'s copy button, in view and clear of the column and of Jump to latest',
+  check('keyboard: on to the last answer\'s copy button, in view and clear of the column and of Jump to latest',
     act.copy && act.top >= act.view && act.bottom + 2 <= act.col && (act.jump === null || act.bottom + 2 <= act.jump), JSON.stringify(act));
   /* 60 px from the end of the messages (past the 24 px that follows again; the room kept for the button aside) */
   /* from the end of the messages, not of the list: the room kept at the end for Jump to latest (.sg-messagelist__clear)
      may still be there as the focus moves, and 60 px from the list's end is then inside the end zone, which follows */
   await p.evaluate((s) => { const l = document.querySelector(s), c = l.querySelector('.sg-messagelist__clear')?.offsetHeight ?? 0; l.scrollTop = l.scrollHeight - c - l.clientHeight - 60; }, listSel);
-  await p.waitForFunction((s) => document.querySelector(s)?.hasAttribute('data-jump'), listSel, { timeout: 3000 }).catch(() => {});
+  await jumpShown(p, listSel);
   await settleLate(p);   /* Jump may still show from the step before: watched for a late follow back to the end */
   const t1 = await p.evaluate((s) => { const l = document.querySelector(s), c = l.querySelector('.sg-messagelist__clear')?.offsetHeight ?? 0; return { top: l.scrollTop, dist: l.scrollHeight - c - l.clientHeight - l.scrollTop, jump: l.hasAttribute('data-jump') }; }, listSel);
-  ok('near the end: Jump to latest shows, the list 24-60 px from the end of the messages', t1.jump && t1.dist > 24 && t1.dist <= 61, JSON.stringify(t1));
+  check('near the end: Jump to latest shows, the list 24-60 px from the end of the messages', t1.jump && t1.dist > 24 && t1.dist <= 61, JSON.stringify(t1));
   let clicked = true;
   /* up to 10 s: Playwright's click waits for the button to be stable over two frames, and a stalled runner (WebKit on a
      CI runner, #113) draws none for 3 s and more */
   await p.locator(`${DEMO} .sg-messagelist__jump-button`).click({ timeout: 10000 }).catch(() => { clicked = false; });
   await settle(p, 400);
   const end = await measure(p, DEMO);
-  ok('near the end, a locator click on Jump to latest lands (its scroll into view leaves the list): at the end', clicked && end.atEnd <= 1 && !end.jump, JSON.stringify({ t1, clicked, atEnd: end.atEnd }));
+  check('near the end, a locator click on Jump to latest lands (its scroll into view leaves the list): at the end', clicked && end.atEnd <= 1 && !end.jump, JSON.stringify({ t1, clicked, atEnd: end.atEnd }));
 
   /* Page Down from the scroller with Jump to latest shown: what was at the bottom of the readable part (just above Jump
      to latest's room) is still in view after the step, above the button: nothing skipped under it */
   await p.evaluate((s) => { const l = document.querySelector(s); l.scrollTop = 0; }, listSel);
-  await p.waitForFunction((s) => document.querySelector(s)?.hasAttribute('data-jump'), listSel, { timeout: 3000 }).catch(() => {});
+  need(await jumpShown(p, listSel), 'Jump to latest did not show');
   await settle(p, 400);
   const pg0 = await p.evaluate((s) => {
     const l = document.querySelector(s), v = l.getBoundingClientRect(), j = l.querySelector('.sg-messagelist__jump-button').getBoundingClientRect();
@@ -222,7 +261,7 @@ const atJump = (p, sel) => p.evaluate((sel) => {
     return { top: l.scrollTop, view: v.top, jump: j ? j.top : null };
   }, listSel);
   const y = pg0.at - pg1.top + pg1.view;
-  ok('Page Down with Jump to latest shown: it pages, and the readable part\'s last line is still in view above the button',
+  check('Page Down with Jump to latest shown: it pages, and the readable part\'s last line is still in view above the button',
     pg1.top > pg0.top + 40 && y >= pg1.view && y < (pg1.jump ?? Infinity), JSON.stringify({ pg0, pg1, y }));
 
   /* a list outside a dock keeps today's end: 8 px, no scroll padding */
@@ -230,33 +269,31 @@ const atJump = (p, sel) => p.evaluate((sel) => {
     const l = [...document.querySelectorAll('.sg-messagelist')].find((x) => !x.closest('.sg-composer-dock'));
     return l && { pad: getComputedStyle(l.querySelector('ol')).paddingBlockEnd, sp: getComputedStyle(l).scrollPaddingBlockEnd, inset: getComputedStyle(l).getPropertyValue('--sg-messagelist-end-inset').trim() };
   });
-  ok('a list outside a dock: its end as before (8 px, scroll padding 0, the inset 0)', plain && plain.pad === '8px' && (plain.sp === '0px' || plain.sp === 'auto') && plain.inset === '0px', JSON.stringify(plain));
-  await ctx.close();
-}
+  check('a list outside a dock: its end as before (8 px, scroll padding 0, the inset 0)', plain && plain.pad === '8px' && (plain.sp === '0px' || plain.sp === 'auto') && plain.inset === '0px', JSON.stringify(plain));
+});
 
 /* ---------------------------------------------------------------- 390 px, and right to left */
-{
-  const { p, ctx } = await open(390, 'lang=ko');
+test('390 px, and right to left', async ({ newPage }) => {
+  const { p } = await open(newPage, 390, 'lang=ko');
   await p.locator(`${DEMO} .sg-composer`).waitFor();
   await p.locator(DEMO).scrollIntoViewIfNeeded();
   await settle(p, 200);
   const m = await measure(p, DEMO);
   /* 12 px inside the list's view: the list keeps 6 px off the demo's rounded frame (its rim); scrollbars hidden here */
-  ok('390: the column 12 px inside the list\'s view on each side (18 from the frame: the list\'s 6 px rim), 16 px over the bottom; no page scroll', near(m.col.left - m.root.left, 18, 0.5) && near(m.root.right - m.col.right, 18, 0.5) && near(m.root.bottom - m.col.bottom, 16, 0.5) && m.pageW <= m.vw, JSON.stringify({ col: m.col, root: m.root, pageW: m.pageW, vw: m.vw }));
-  ok('390: at the end the last message clears the column', m.atEnd <= 1 && m.last.bottom <= m.col.top + 0.5, JSON.stringify({ atEnd: m.atEnd, last: m.last.bottom, col: m.col.top }));
+  check('390: the column 12 px inside the list\'s view on each side (18 from the frame: the list\'s 6 px rim), 16 px over the bottom; no page scroll', near(m.col.left - m.root.left, 18, 0.5) && near(m.root.right - m.col.right, 18, 0.5) && near(m.root.bottom - m.col.bottom, 16, 0.5) && m.pageW <= m.vw, JSON.stringify({ col: m.col, root: m.root, pageW: m.pageW, vw: m.vw }));
+  check('390: at the end the last message clears the column', m.atEnd <= 1 && m.last.bottom <= m.col.top + 0.5, JSON.stringify({ atEnd: m.atEnd, last: m.last.bottom, col: m.col.top }));
   await p.evaluate((s) => document.querySelector(s).setAttribute('dir', 'rtl'), DEMO);
   await settle(p, 150);
   const r = await measure(p, DEMO);
   const send = await p.evaluate((s) => { const c = document.querySelector(`${s} .sg-composer`).getBoundingClientRect(), b = document.querySelector(`${s} .sg-composer__send`).getBoundingClientRect(); return { left: b.left - c.left, right: c.right - b.right }; }, DEMO);
-  ok('right to left: the column stays centred, the send button at the inline end (the left)', near(r.col.left - r.root.left, r.root.right - r.col.right, 0.5) && send.left < send.right, JSON.stringify({ col: r.col, send }));
-  await ctx.close();
-}
+  check('right to left: the column stays centred, the send button at the inline end (the left)', near(r.col.left - r.root.left, r.root.right - r.col.right, 0.5) && send.left < send.right, JSON.stringify({ col: r.col, send }));
+});
 
 /* ---------------------------------------------------------------- the conversation example, floating
    Two turns: the follow-up chips go as the second is sent (the column shrinks while a message is added) and come
    back as its answer ends, and the list stays at its end through both (a 390 px column wraps the chips) */
-for (const width of [1280, 390]) {
-  const { p, ctx } = await open(width, 'lang=ko&layout=float', 'conversation-example');
+for (const width of [1280, 390]) test(`the conversation example, floating, ${width} px`, async ({ newPage }) => {
+  const { p } = await open(newPage, width, 'lang=ko&layout=float', 'conversation-example');
   const ex = '[data-demo="conversation-example"]';
   await p.locator(`${ex} .sg-composer-dock`).waitFor();
   await p.locator(`${ex} [data-suggestions] .sg-chip`).first().click();
@@ -265,8 +302,8 @@ for (const width of [1280, 390]) {
   const m = await measure(p, ex);
   const where = await p.evaluate((s) => !!document.querySelector(`${s} .sg-composer-dock__above [data-suggestions="next"]`)
     && !!document.querySelector(`${s} .sg-composer-dock__below`), ex);
-  ok(`${width}: the example, floating: the follow-up chips above the card, the notice under it`, where);
-  ok(`${width}: the example, floating: at the end the answer clears the column; the room is the column and the inset`,
+  check(`${width}: the example, floating: the follow-up chips above the card, the notice under it`, where);
+  check(`${width}: the example, floating: at the end the answer clears the column; the room is the column and the inset`,
     m.atEnd <= 1 && m.last.bottom <= m.col.top + 0.5 && near(m.inset, m.root.bottom - m.col.top, 1),
     JSON.stringify({ atEnd: m.atEnd, last: m.last?.bottom, col: m.col, inset: m.inset }));
   const rows = () => p.locator(`${ex} .sg-messagelist__row`).count();
@@ -277,18 +314,17 @@ for (const width of [1280, 390]) {
   /* as soon as the person's message is in (the answer comes 500 ms later) */
   await p.waitForFunction(([s, n]) => document.querySelectorAll(`${s} .sg-messagelist__row`).length >= n + 1, [ex, before], { timeout: 10000 });
   const mid = await measure(p, ex);
-  ok(`${width}: the example, the second message sent: the chips gone, the list at its end (no Jump to latest)`,
+  check(`${width}: the example, the second message sent: the chips gone, the list at its end (no Jump to latest)`,
     !mid.jump && mid.atEnd <= 1 && !mid.above, JSON.stringify({ jump: mid.jump, atEnd: mid.atEnd, above: mid.above }));
   /* answered: the chips back, the list still at its end, now scrolling (its content taller than its view) */
   await p.locator(`${ex} [data-suggestions="next"]`).waitFor({ state: 'visible', timeout: 30000 });
   await settle(p, 300);
   const m2 = await measure(p, ex);
   const over = await p.evaluate((s) => { const l = document.querySelector(`${s} .sg-messagelist`); return l.scrollHeight > l.clientHeight + 20; }, ex);
-  ok(`${width}: the example, a second turn: still at its end (no Jump to latest), the chips back, the answer clear`,
+  check(`${width}: the example, a second turn: still at its end (no Jump to latest), the chips back, the answer clear`,
     over && !m2.jump && m2.atEnd <= 1 && m2.above?.vis === 'visible' && m2.last.bottom <= m2.col.top + 0.5,
     JSON.stringify({ over, jump: m2.jump, atEnd: m2.atEnd, above: m2.above, last: m2.last?.bottom, col: m2.col?.top }));
-  await ctx.close();
-}
+});
 
 /* ---------------------------------------------------------------- the glow: inside the frame, off the scrollbar
    The owner saw the fade cover the frame around the list (the docs draw it as an inset-shadow hairline, with rounded
@@ -317,8 +353,8 @@ for (const c of [
   { name: 'a long list scrolled up', hash: 'conversation', sel: DEMO, frame: '.docs-dock', up: 300 },
   { name: 'a short list', hash: 'conversation-example', q: '&layout=float', sel: '[data-demo="conversation-example"]', frame: '.cx__chat', turn: true, max: '320px' },
   { name: 'a bottom inset of 0', hash: 'conversation', sel: DEMO, frame: '.docs-dock', inset: '0px', up: 300 },
-]) {
-  const { p, ctx } = await open(1280, `lang=ko${c.q ?? ''}`, c.hash);
+]) test(`the glow in red: ${c.name}`, async ({ newPage }) => {
+  const { p } = await open(newPage, 1280, `lang=ko${c.q ?? ''}`, c.hash, PAINT);
   await p.locator(`${c.sel} .sg-composer-dock`).waitFor();
   if (c.turn) {
     await p.locator(`${c.sel} [data-suggestions] .sg-chip`).first().click();
@@ -362,15 +398,14 @@ for (const c of [
   /* dense near the card (W2: 87 % at 5 px, 73 % at 20, 51 % at 40, 27 % at 60, 10 % at 80), falling all the way, never
      a flat band (the owner rejected a solid band before a fade), gone by 120 px */
   /* a short list is at its end: no glow (nothing passes behind the card) */
-  if (c.name === 'a short list') ok(`${c.name}: at its end, no glow (no red beside the card, nor above it: the card's own small shadow is grey)`, g.over <= 1 && [px.beside, ...px.above].every((v) => v[0] - v[1] <= 10), JSON.stringify({ over: g.over, beside: px.beside, above: px.above }));
-  else ok(`${c.name}: the glow is drawn (red beside the card) and fades out above the card, dense near it, with no flat band`,
+  if (c.name === 'a short list') check(`${c.name}: at its end, no glow (no red beside the card, nor above it: the card's own small shadow is grey)`, g.over <= 1 && [px.beside, ...px.above].every((v) => v[0] - v[1] <= 10), JSON.stringify({ over: g.over, beside: px.beside, above: px.above }));
+  else check(`${c.name}: the glow is drawn (red beside the card) and fades out above the card, dense near it, with no flat band`,
     isRed(px.beside) && st[0] >= 0.7 && st[0] <= 0.97 && st[1] >= 0.55
       && st.every((v, i) => i === 0 || v < st[i - 1] - 0.02 || v <= 0.03) && st[0] - st[1] >= 0.04 && st.at(-1) <= 0.03,
     JSON.stringify({ over: g.over, beside: px.beside, strength: Object.fromEntries(up.map((d, i) => [d, st[i]])), ref: px.ref }));
-  ok(`${c.name}: the frame's hairline stays at its bottom beside the card and on its side level with the card`,
+  check(`${c.name}: the frame's hairline stays at its bottom beside the card and on its side level with the card`,
     kept(px.bottom) && kept(px.side) && !px.side.some(isRed), JSON.stringify({ H, bottom: px.bottom, side: px.side, frame: g.frame, list: g.list.b, col: g.col.b }));
-  await ctx.close();
-}
+});
 
 /* Scrollbars in their own gutter (Chromium drawing them, as with a mouse on Windows or macOS set to always show them;
    Playwright hides them by default): the fade's box, from the ::after's computed size and margins against the list's
@@ -380,18 +415,16 @@ for (const c of [
    only colours, save the thumb's anti-aliased round ends; the thumb is seen in every step, moves down and reaches
    the track's end. A thumb under the fade (as before) showed up to 115 px of the colours between, and shrank. */
 if (engine === 'chromium') {
-  const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
-  for (const [width, where] of [[1280, 'demo'], [390, 'demo'], [1280, 'example'], [390, 'example']]) {
-    const ctx = await sb.newContext({ viewport: { width, height: 900 } }), p = await ctx.newPage();
-    p.on('pageerror', (e) => errs.push(e.message));
+  for (const [width, where] of [[1280, 'demo'], [390, 'demo'], [1280, 'example'], [390, 'example']]) withScrollbars(`scrollbars drawn: the fade off the gutter, ${width} px, ${where}`, async ({ scrollbarPage }) => {
+    const p = await scrollbarPage({ viewport: { width, height: 900 } });
     let sel, frame;
     if (where === 'demo') {
-      await p.goto(`${pw.GALLERY}/?rm=1&lang=ko#/conversation`);
+      await p.goto(`${pw.GALLERY}/${withQ('rm=1&lang=ko', PAINT)}#/conversation`);
       sel = DEMO; frame = '.docs-dock';
       await p.locator(`${sel} .sg-composer`).waitFor();
       await p.locator(sel).scrollIntoViewIfNeeded();
     } else {
-      await p.goto(`${pw.GALLERY}/?rm=1&lang=ko&layout=float#/conversation-example`);
+      await p.goto(`${pw.GALLERY}/${withQ('rm=1&lang=ko&layout=float', PAINT)}#/conversation-example`);
       sel = '[data-demo="conversation-example"]'; frame = '.cx__chat';
       await p.locator(`${sel} .sg-composer-dock`).waitFor();
       /* three turns: a list well taller than its view */
@@ -418,7 +451,7 @@ if (engine === 'chromium') {
         dist: Math.round(list.scrollHeight - list.clientHeight - list.scrollTop) };
     }, [sel, frame]);
     const g = await box();
-    ok(`${width}, ${where}: the fade is the list's sticky last box, inside the frame (its edge and corners clear) and off the scrollbar's gutter`,
+    check(`${width}, ${where}: the fade is the list's sticky last box, inside the frame (its edge and corners clear) and off the scrollbar's gutter`,
       g.content !== 'none' && g.pos === 'sticky' && g.gutter > 0 && g.fade.l >= g.frame.l + 1 && g.fade.r <= g.frame.r - 1
         && g.fade.b <= g.frame.b - 1 && g.fade.r <= g.client.r - 1 && g.fade.t > g.frame.t, JSON.stringify(g));
     const probe = async () => {
@@ -456,7 +489,7 @@ if (engine === 'chromium') {
        On Linux CI's headless Chromium the gutter's pixels did not follow the scroll at all (a fixed dark block at the
        gutter's foot), for reasons not reproducible here; there it is reported, and the geometry above still holds */
     if (process.platform !== 'darwin') console.log(`INFO ${width}, ${where}: the scrollbar's pixels are judged on macOS only (here: ${process.platform}) — ${JSON.stringify(seen.slice(0, 3))}`);
-    else ok(`${width}, ${where}: wheeling to the end, the scrollbar is never faded (its thumb whole in every step, moving down to the track's end)`,
+    else check(`${width}, ${where}: wheeling to the end, the scrollbar is never faded (its thumb whole in every step, moving down to the track's end)`,
       seen[0].dist >= 200 && seen.at(-1).dist <= 1 && seen.every((x) => x.thumb >= 20 && x.between <= 12) && seen.at(-1).end - seen[0].end > 8
         && seen.every((x, i) => i === 0 || x.end >= seen[i - 1].end - 1) && seen.at(-1).end >= seen.at(-1).len - 8, JSON.stringify(seen));
     /* the direction flipped with nothing resized: the gutter moves to the other side, and the column with it; the
@@ -471,12 +504,10 @@ if (engine === 'chromium') {
       await p.evaluate(() => { document.documentElement.dir = 'rtl'; });
       await settle(p, 300);
       const after = await place();
-      ok(`${width}, ${where}: the direction flipped (the gutter moving sides), the glow's box is still the column's`,
+      check(`${width}, ${where}: the direction flipped (the gutter moving sides), the glow's box is still the column's`,
         near(after.box[0], after.col[0], 1) && near(after.box[1], after.col[1], 1) && near(before.box[0], before.col[0], 1), JSON.stringify({ before, after }));
     }
-    await ctx.close();
-  }
-  await sb.close();
+  });
 }
 /* In an app's rounded frame (#250): the owner saw the list's thumb cut square at the TOP of the floating composer's
    demo, whose frame (.docs-dock, a 16 px corner) the list meets there; the end was kept clear before. The frame sets
@@ -496,8 +527,8 @@ const RIMMED = [
   { name: 'the floating composer\'s demo', sel: DEMO, frame: '.docs-dock' },
   { name: 'the long history', sel: '[data-demo="messagelist-long"]', frame: '.docs-chat', long: true },
 ];
-for (const dir of ['ltr', 'rtl']) {
-  const { p, ctx } = await open(1280, 'lang=ko');
+for (const dir of ['ltr', 'rtl']) test(`the rim in a rounded frame, ${dir}`, async ({ newPage }) => {
+  const { p } = await open(newPage, 1280, 'lang=ko');
   await p.locator(`${DEMO} .sg-composer`).waitFor();
   await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
   await p.locator('[data-demo-open]').click();
@@ -513,17 +544,16 @@ for (const dir of ['ltr', 'rtl']) {
       f.style.removeProperty('--sg-messagelist-frame-radius');
       return { room: Math.round(room0 * 100) / 100, flatRoom: Math.round(flatRoom * 100) / 100, margin: cs.margin, rim, flat };
     }, [c.sel, c.frame, String(frameRoom)]);
-    ok(`${c.name} (${dir}): the list stops short of the frame's rounded corners (6 px from the sides, 4 from the ends it meets), its first message (the history's controls) where it is without the rim`,
+    check(`${c.name} (${dir}): the list stops short of the frame's rounded corners (6 px from the sides, 4 from the ends it meets), its first message (the history's controls) where it is without the rim`,
       g.room > 0 && g.flatRoom < 0 && g.rim.every((v, i) => Math.abs(v - g.flat[i]) <= 0.5), JSON.stringify(g));
   }
-  await ctx.close();
-}
+});
 /* the conversation example: floating, the list meets its box's rounded bottom corners (the owner saw the scrollbar's
    end cut there once the list reached the frame's bottom, #258): the dock sets the box's radius, and the list keeps
    off the corners, at 1280 and 390 px, LTR and RTL, both floating layouts, its first message where it is without the
    rim; in flow it meets no corner (the header above, the composer below) and keeps no margin */
-for (const [width, layout, dir] of [[1280, 'float', 'ltr'], [1280, 'float', 'rtl'], [390, 'float', 'ltr'], [1280, 'float-line', 'ltr'], [1280, 'flow', 'ltr']]) {
-  const { p, ctx } = await open(width, `lang=ko&layout=${layout}`, 'conversation-example');
+for (const [width, layout, dir] of [[1280, 'float', 'ltr'], [1280, 'float', 'rtl'], [390, 'float', 'ltr'], [1280, 'float-line', 'ltr'], [1280, 'flow', 'ltr']]) test(`the conversation example's rim, ${layout}, ${width} px, ${dir}`, async ({ newPage }) => {
+  const { p } = await open(newPage, width, `lang=ko&layout=${layout}`, 'conversation-example');
   const ex = '[data-demo="conversation-example"]';
   await p.locator(`${ex} .sg-composer`).waitFor();
   await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
@@ -539,17 +569,14 @@ for (const [width, layout, dir] of [[1280, 'float', 'ltr'], [1280, 'float', 'rtl
     if (dock) dock.style.removeProperty('--sg-messagelist-frame-radius');
     return { room: Math.round(room0 * 100) / 100, flatRoom: Math.round(flatRoom * 100) / 100, margin, rim, flat };
   }, [String(frameRoom)]);
-  if (layout === 'flow') ok(`the conversation example, in flow (${width}, ${dir}): the list meets no corner and keeps no margin`, g.margin === '0px', JSON.stringify(g));
-  else ok(`the conversation example, ${layout} (${width}, ${dir}): the list stops short of the box's rounded bottom corners (it ran into them without the radius), its first message where it is without the rim`,
+  if (layout === 'flow') check(`the conversation example, in flow (${width}, ${dir}): the list meets no corner and keeps no margin`, g.margin === '0px', JSON.stringify(g));
+  else check(`the conversation example, ${layout} (${width}, ${dir}): the list stops short of the box's rounded bottom corners (it ran into them without the radius), its first message where it is without the rim`,
     g.room > 0 && g.flatRoom < 0 && g.rim.every((v, i) => Math.abs(v - g.flat[i]) <= 0.5), JSON.stringify(g));
-  await ctx.close();
-}
+});
 if (engine === 'chromium') {
-  const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
-  for (const dir of ['ltr', 'rtl']) {
-    const ctx = await sb.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage();
-    p.on('pageerror', (e) => errs.push(e.message));
-    await p.goto(`${pw.GALLERY}/?rm=1&lang=ko#/conversation`);
+  for (const dir of ['ltr', 'rtl']) withScrollbars(`scrollbars drawn: the thumb's ends in a rounded frame, ${dir}`, async ({ scrollbarPage }) => {
+    const p = await scrollbarPage({ viewport: { width: 1280, height: 900 } });
+    await p.goto(`${pw.GALLERY}/${withQ('rm=1&lang=ko', PAINT)}#/conversation`);
     await p.locator(`${DEMO} .sg-composer`).waitFor();
     await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
     await p.locator('[data-demo-open]').click();
@@ -583,11 +610,9 @@ if (engine === 'chromium') {
       const head = thumb.slice(first, first + 5), tail = thumb.slice(Math.max(first, last - 4), last + 1).reverse();
       const whole = first >= 0 && last - first >= 12 && head.every((n, i) => Math.abs(n - tail[i]) <= 1);
       if (process.platform !== 'darwin') console.log(`INFO ${c.name} (${dir}), ${end}: the thumb's ends are judged on macOS only (here: ${process.platform}) — ${JSON.stringify({ first, last, head, tail })}`);
-      else ok(`${c.name} (${dir}), scrolled to the ${end}: the thumb's two ends alike (the frame's curve cuts neither)`, whole, JSON.stringify({ first, last, head, tail, gutter: k.w }));
+      else check(`${c.name} (${dir}), scrolled to the ${end}: the thumb's two ends alike (the frame's curve cuts neither)`, whole, JSON.stringify({ first, last, head, tail, gutter: k.w }));
     }
-    await ctx.close();
-  }
-  await sb.close();
+  });
 }
 /* ---------------------------------------------------------------- the floating shadow: one shape with the ledge
    The owner saw, in the conversation example with a file attached, the ledge's shadow end at the card's top edge
@@ -596,8 +621,8 @@ if (engine === 'chromium') {
    card's own (::before), its box grown up over the ledge's room, its corners the ledge's at the top and the card's
    at the bottom; the card casts none itself. Read in every engine: the layer, then the pixels 6 px outside the side,
    from the ledge's top to the card's bottom, in a screenshot: no step between two rows 2 px apart (it was 5-6) */
-for (const mode of ['light', 'dark']) {
-  const { p, ctx } = await open(1280, `lang=ko&layout=float&mode=${mode}`, 'conversation-example');
+for (const mode of ['light', 'dark']) test(`the floating shadow, one shape with the ledge, ${mode}`, async ({ newPage }) => {
+  const { p } = await open(newPage, 1280, `lang=ko&layout=float&mode=${mode}`, 'conversation-example', PAINT);
   const ex = '[data-demo="conversation-example"]';
   await p.locator(`${ex} .sg-composer-dock`).waitFor();
   await p.locator(ex).getByRole('button', { name: '파일 첨부' }).click();
@@ -612,7 +637,7 @@ for (const mode of ['light', 'dark']) {
       sides: [parseFloat(cl.left), parseFloat(cl.right)], corners: [cl.borderTopLeftRadius, cl.borderBottomLeftRadius], ledgeCorner: getComputedStyle(ledge, '::after').borderTopLeftRadius, cardCorner: cc.borderBottomLeftRadius,
       side: [r(card).left, r(card).right] };
   }, ex);
-  ok(`${mode}: the floating shadow is a layer of the card's, its box and corners, grown up over the ledge: one shape, the card casting none itself`,
+  check(`${mode}: the floating shadow is a layer of the card's, its box and corners, grown up over the ledge: one shape, the card casting none itself`,
     g.layerShadow && !g.cardShadow && near(g.main[0], g.ledgeTop, 0.5) && near(g.main[1], g.cardBottom, 0.5) && g.sides.every((x) => x === 0)
     && g.corners[0] === g.ledgeCorner && g.corners[1] === g.cardCorner, JSON.stringify(g));
   const shot = await p.screenshot();
@@ -626,7 +651,7 @@ for (const mode of ['light', 'dark']) {
     }
     return { worst: Math.round(worst * 10) / 10, at };
   }, { data: shot.toString('base64'), g });
-  ok(`${mode}: beside the card and its ledge, the shadow runs down unbroken (no step over 2 levels between rows 2 px apart)`, step.worst <= 2, JSON.stringify(step));
+  check(`${mode}: beside the card and its ledge, the shadow runs down unbroken (no step over 2 levels between rows 2 px apart)`, step.worst <= 2, JSON.stringify(step));
   /* and painted: beside the ledge and beside the card, darker than with the layer's shadow off, by 3 levels at least
      (a flat background would pass the check above too) */
   const lumAt = async (buf, pts) => p.evaluate(async ({ data, pts }) => {
@@ -641,7 +666,7 @@ for (const mode of ['light', 'dark']) {
     .then(() => settle(p, 100)).then(() => p.screenshot()).then((b) => lumAt(b, pts));
   const diffs = on.map((v, i) => Math.round(Math.abs(off[i] - v) * 10) / 10);
   /* judged in light: over the dark background the shadow is a level or two at most */
-  if (mode === 'light') ok(`${mode}: the shadow is painted beside the ledge and both sides of the card (3 levels at least against none)`, diffs.every((d) => d >= 3), JSON.stringify({ on, off, diffs }));
+  if (mode === 'light') check(`${mode}: the shadow is painted beside the ledge and both sides of the card (3 levels at least against none)`, diffs.every((d) => d >= 3), JSON.stringify({ on, off, diffs }));
   await p.evaluate(() => document.querySelectorAll('style').forEach((x) => { if (x.textContent.includes('box-shadow: none !important')) x.remove(); }));
   /* without a ledge, the card casts its own shadow again (an app's corners and overflow on it kept), and no layer */
   if (mode === 'light') {
@@ -651,10 +676,9 @@ for (const mode of ['light', 'dark']) {
       const card = document.querySelector(`${s} .sg-composer-dock__main > .sg-composer`);
       return { own: /0px 8px 24px/.test(getComputedStyle(card).boxShadow) || /8px 24px/.test(getComputedStyle(card).boxShadow), layer: getComputedStyle(card, '::before').content };
     }, ex);
-    ok('without a ledge, the card casts the floating shadow itself, and has no layer', c.own && (c.layer === 'none' || c.layer === 'normal'), JSON.stringify(c));
+    check('without a ledge, the card casts the floating shadow itself, and has no layer', c.own && (c.layer === 'none' || c.layer === 'normal'), JSON.stringify(c));
   }
-  await ctx.close();
-}
+});
 
 /* the card off the list's scrollbar: the column sits 12 px in from the list's view (its rim in a rounded frame, its
    scrollbar's gutter), not from the dock's edge, so a classic scrollbar is never under the card. At 390 px (where the
@@ -662,11 +686,9 @@ for (const mode of ['light', 'dark']) {
    browser's bar and with a 17 px one (Windows' width), LTR and RTL: 12 px on the scrollbar's side, the column centred.
    Chromium (it draws classic bars) */
 if (engine === 'chromium') {
-  const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
-  for (const [hash, sel, q] of [['conversation', DEMO, ''], ['conversation-example', '[data-demo="conversation-example"]', '&layout=float']]) for (const wide of [false, true]) for (const dir of ['ltr', 'rtl']) {
-    const ctx = await sb.newContext({ viewport: { width: 390, height: 900 } });
-    const p = await ctx.newPage();
-    await p.goto(`${pw.GALLERY}/?rm=1&lang=ko${q}#/${hash}`);
+  for (const [hash, sel, q] of [['conversation', DEMO, ''], ['conversation-example', '[data-demo="conversation-example"]', '&layout=float']]) for (const wide of [false, true]) for (const dir of ['ltr', 'rtl']) withScrollbars(`scrollbars drawn: the card off the bar, ${hash}, ${wide ? '17 px bar' : 'the browser\'s bar'}, ${dir}`, async ({ scrollbarPage }) => {
+    const p = await scrollbarPage({ viewport: { width: 390, height: 900 } });
+    await p.goto(`${pw.GALLERY}/${withQ(`rm=1&lang=ko${q}`)}#/${hash}`);
     await p.locator(`${sel} .sg-composer`).waitFor();
     /* the example: enough turns to scroll (each answer over, the button back to Send, before the next) */
     if (hash === 'conversation-example') {
@@ -688,11 +710,9 @@ if (engine === 'chromium') {
     }, sel);
     /* 12 px on the scrollbar's side (the nearer one), more on the other, centred */
     const clear = Math.min(g.card[0] - g.view[0], g.view[1] - g.card[1]);
-    ok(`${hash}, 390, ${wide ? '17 px bar' : 'the browser\'s bar'}, ${dir}: the card 12 px inside the list's view on the scrollbar's side (off it), centred`,
+    check(`${hash}, 390, ${wide ? '17 px bar' : 'the browser\'s bar'}, ${dir}: the card 12 px inside the list's view on the scrollbar's side (off it), centred`,
       g.scrolls && g.gutter >= (wide ? 17 : 1) && Math.abs(clear - 12) <= 0.5 && Math.abs(g.centred) <= 0.5, JSON.stringify({ ...g, clear }));
-    await ctx.close();
-  }
-  await sb.close();
+  });
 }
 /* the glow behind the card: its box is the column's place (the card and its ledge, measured by ComposerDock), and its
    shadow reaches every message at both sides (clipped 12 px in from the list's sides, inside the messages' column:
@@ -701,8 +721,8 @@ if (engine === 'chromium') {
    scrolled up from the end so messages pass behind it, at 1280 (and widest) and 390, LTR and RTL; the floating
    composer demo at 1280 */
 const EXF = '[data-demo="conversation-example"]';
-for (const [hash, sel, q, width, dir, widest] of [['conversation-example', EXF, '&layout=float', 1280, 'ltr'], ['conversation-example', EXF, '&layout=float', 1280, 'rtl'], ['conversation-example', EXF, '&layout=float', 1600, 'rtl', true], ['conversation-example', EXF, '&layout=float', 390, 'ltr'], ['conversation-example', EXF, '&layout=float&rt=1', 1280, 'ltr'], ['conversation', DEMO, '', 1280, 'ltr']]) {
-  const { p, ctx } = await open(width, `lang=ko${q}`, hash);
+for (const [hash, sel, q, width, dir, widest] of [['conversation-example', EXF, '&layout=float', 1280, 'ltr'], ['conversation-example', EXF, '&layout=float', 1280, 'rtl'], ['conversation-example', EXF, '&layout=float', 1600, 'rtl', true], ['conversation-example', EXF, '&layout=float', 390, 'ltr'], ['conversation-example', EXF, '&layout=float&rt=1', 1280, 'ltr'], ['conversation', DEMO, '', 1280, 'ltr']]) test(`the glow's box: ${hash} ${width}${widest ? ' (widest)' : ''} ${dir}${q.includes('rt=1') ? ', reduced transparency' : ''}`, async ({ newPage }) => {
+  const { p } = await open(newPage, width, `lang=ko${q}`, hash, PAINT);
   await p.locator(`${sel} .sg-composer`).waitFor();
   await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
   if (hash === 'conversation-example') {
@@ -734,16 +754,14 @@ for (const [hash, sel, q, width, dir, widest] of [['conversation-example', EXF, 
   }, sel);
   const name = `${hash} ${width}${widest ? ' (widest)' : ''} ${dir}`;
   if (q.includes('rt=1')) {
-    ok(`${name} (reduced transparency): a solid band, no shadow, over the messages' column at both sides and every message behind it`,
+    check(`${name} (reduced transparency): a solid band, no shadow, over the messages' column at both sides and every message behind it`,
       g.shadow === 'none' && g.box[0] <= g.messages[0] + 0.5 && g.box[2] >= g.messages[1] - 0.5 && near(g.box[1], g.col[1], 1) && g.behind > 0 && g.outside === 0 && g.fromEnd >= 100, JSON.stringify(g));
   } else {
-    ok(`${name}: the glow's box is the column (its sides, and its top: the card's ledge's)`, near(g.box[0], g.col[0], 1) && near(g.box[2], g.col[2], 1) && near(g.box[1], g.col[1], 1), JSON.stringify(g));
-    ok(`${name}: the glow reaches the messages' column at both sides, and every message behind it`,
+    check(`${name}: the glow's box is the column (its sides, and its top: the card's ledge's)`, near(g.box[0], g.col[0], 1) && near(g.box[2], g.col[2], 1) && near(g.box[1], g.col[1], 1), JSON.stringify(g));
+    check(`${name}: the glow reaches the messages' column at both sides, and every message behind it`,
       g.shadow !== 'none' && g.reach[0] <= g.messages[0] + 0.5 && g.reach[1] >= g.messages[1] - 0.5 && g.behind > 0 && g.outside === 0 && g.fromEnd >= 100, JSON.stringify(g));
   }
-  await ctx.close();
-}
-ok('no page errors', errs.length === 0, errs.join(' | '));
+});
 /* at 390 px, Jump to latest takes the place of the chips above the card: the two fades in turn, never both drawn
    (#302: they overlapped for 30–200 ms), when the reader leaves the end and when they come back. Held at chosen times
    (pw.SCRUB), not by frames */
@@ -778,11 +796,10 @@ const CATCH = String(function catchTurn(root, scrub, go) {
     setTimeout(() => look(true), 3000);   /* no frames at all: the cap still holds */
   });
 });
-{
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
-  const p = await ctx.newPage();
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?lang=ko#/conversation`);
+test('390 px: the chips and Jump to latest in turn', async ({ newPage }) => {
+  /* with motion (the fades are what is read) */
+  const p = await newPage({ viewport: { width: 390, height: 844 } });
+  await p.goto(`${pw.GALLERY}/${withQ('lang=ko')}#/conversation`);
   await p.evaluate(() => document.fonts.ready);
   const d = p.locator('[data-demo="composer-dock"]');
   await d.locator('.sg-composer-dock__above').waitFor();
@@ -798,7 +815,7 @@ const CATCH = String(function catchTurn(root, scrub, go) {
     const { xs = [], late, missed } = await turn(away);
     const both = xs.filter(([a, j]) => a > 0.05 && j > 0.05);
     const [from, to] = away ? [[1, 0], [0, 1]] : [[0, 1], [1, 0]];
-    ok(`390 px, ${away ? 'leaving the end' : 'back at the end'}: the chips and Jump to latest fade in turn, never both drawn`,
+    check(`390 px, ${away ? 'leaving the end' : 'back at the end'}: the chips and Jump to latest fade in turn, never both drawn`,
       !missed && !late && both.length === 0 && Math.abs(xs[0][0] - from[0]) < 0.1 && Math.abs(xs.at(-1)[0] - to[0]) < 0.1 && Math.abs(xs.at(-1)[1] - to[1]) < 0.1, missed ?? `${late ? 'caught late: ' : ''}${JSON.stringify(xs.filter((_, i) => i % 5 === 0))}`);
     await settle(p, 500);
   }
@@ -815,7 +832,7 @@ const CATCH = String(function catchTurn(root, scrub, go) {
       return catchTurn(root, scrub, () => root.ownerDocument.activeElement.blur());
     }, [pw.SCRUB, CATCH]);
     const both = xs.filter(([a, j]) => a > 0.05 && j > 0.05);
-    ok('390 px, Jump to latest above the column, the focus leaves the chips: they fade out first, then Jump fades in in their place, never both drawn',
+    check('390 px, Jump to latest above the column, the focus leaves the chips: they fade out first, then Jump fades in in their place, never both drawn',
       !missed && !late && before[0] > 0.95 && before[1] > 0.95 && both.length === 0 && xs[0][0] > 0.95 && xs.at(-1)[0] < 0.05 && xs.at(-1)[1] > 0.95, JSON.stringify({ before, missed, late, xs: xs.filter((_, i) => i % 5 === 0) }));
     await d.evaluate((root) => { const l = root.querySelector('.sg-messagelist'); l.scrollTop = l.scrollHeight; });
     await settle(p, 600);
@@ -839,7 +856,7 @@ const CATCH = String(function catchTurn(root, scrub, go) {
       requestAnimationFrame(tick);
       setTimeout(() => done(seen), 5200);   /* no frames at all: the cap still holds (a second done is ignored) */
     }));
-    ok('390 px, the focus from a chip to Jump to latest above the column: it keeps its place, drawn, with the focus',
+    check('390 px, the focus from a chip to Jump to latest above the column: it keeps its place, drawn, with the focus',
       r.length > 5 && r.every(([dy, vis, op, f]) => Math.abs(dy) <= 0.5 && vis === 'visible' && op > 0.95 && f), JSON.stringify(r.filter((_, i) => i % 4 === 0)));
     await d.evaluate((root) => { root.ownerDocument.activeElement.blur(); const l = root.querySelector('.sg-messagelist'); l.scrollTop = l.scrollHeight; });
     await settle(p, 600);
@@ -883,9 +900,8 @@ const CATCH = String(function catchTurn(root, scrub, go) {
     await d.evaluate((root) => { const l = root.querySelector('.sg-messagelist'); l.scrollTop = l.scrollHeight; });
     await pw.until(p, (s) => !document.querySelector(`${s} .sg-messagelist__jump-button`), DEMO, { max: 2000 });
   }
-  ok('390 px, back at the end while Jump to latest waits: it is never drawn, hidden (not pressed, not a Tab stop) while it waits, and gone after', !flash.missed && flash.back && flash.most <= 0.05 && flash.waited === 'hidden' && flash.gone, JSON.stringify(flash));
-  await ctx.close();
-}
+  check('390 px, back at the end while Jump to latest waits: it is never drawn, hidden (not pressed, not a Tab stop) while it waits, and gone after', !flash.missed && flash.back && flash.most <= 0.05 && flash.waited === 'hidden' && flash.gone, JSON.stringify(flash));
+});
 
 /* ---------------------------------------------------------------- a notice kept (keepAbove, #375)
    scrolled up with Jump to latest showing, a send fails: the demo's danger Banner (live, role alert) takes the place
@@ -899,7 +915,7 @@ const scrollUp = async (p) => {
   await p.locator(DEMO).scrollIntoViewIfNeeded();
   await p.locator(listSel).hover({ position: { x: 40, y: 40 } });
   await p.mouse.wheel(0, -300);
-  await p.waitForFunction((s) => document.querySelector(s)?.hasAttribute('data-jump'), listSel, { timeout: 3000 }).catch(() => {});
+  need(await jumpShown(p, listSel), 'Jump to latest did not show');
   await settle(p, 400);
 };
 /* the kept notice and the button: the slot, the Banner, Jump to latest, the column, the list's position */
@@ -926,25 +942,25 @@ const pressNow = (p, name) => p.evaluate(`new Promise((r) => {
   b.focus(); b.click();
   requestAnimationFrame(() => requestAnimationFrame(() => r((${KEPT})(${JSON.stringify(DEMO)}))));
 })`);
-for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko', 390, 'rtl']]) {
-  const { p, ctx } = await open(width, `lang=${lang}`);
+for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko', 390, 'rtl']]) test(`kept notice, ${lang}, ${width} px${dir === 'rtl' ? ', right to left' : ''}`, async ({ newPage }) => {
+  const { p } = await open(newPage, width, `lang=${lang}`);
   const name = `kept notice, ${lang}, ${width} px${dir === 'rtl' ? ', right to left' : ''}`;
   await p.locator(`${DEMO} .sg-messagelist`).waitFor();
   if (dir === 'rtl') await p.evaluate((DEMO) => { document.querySelector(DEMO).dir = 'rtl'; }, DEMO);
   await scrollUp(p);
   const up = await kept(p);
-  ok(`${name}: scrolled up, the suggestion yields to Jump to latest`, up.jumpShown && up.vis === 'hidden' && !up.kept, JSON.stringify(up));
+  check(`${name}: scrolled up, the suggestion yields to Jump to latest`, up.jumpShown && up.vis === 'hidden' && !up.kept, JSON.stringify(up));
   /* the send fails: the focus is on the button pressed (outside the dock) and stays there */
   const at = await pressNow(p, FAIL[lang]);
   const focusOn = await p.evaluate(() => document.activeElement?.textContent?.trim());
-  ok(`${name}: on the first frame drawn the notice is shown (an alert in it), Jump to latest already 12 px above the column, clear of it, Retry live`, at.kept && at.vis === 'visible' && at.alert && Math.abs(at.jumpGap - 12) <= 1 && at.clear && at.retryHit && at.retryPe !== 'none', JSON.stringify(at));
-  ok(`${name}: the notice is in the accessibility tree`, (await p.locator(DEMO).getByRole('alert').count()) === 1 && /\S/.test(await p.locator(DEMO).getByRole('alert').ariaSnapshot()));
-  ok(`${name}: the list stays where it was, the focus where it was`, Math.abs(at.top - up.top) <= 1 && focusOn === FAIL[lang], JSON.stringify({ before: up.top, after: at.top, focusOn }));
+  check(`${name}: on the first frame drawn the notice is shown (an alert in it), Jump to latest already 12 px above the column, clear of it, Retry live`, at.kept && at.vis === 'visible' && at.alert && Math.abs(at.jumpGap - 12) <= 1 && at.clear && at.retryHit && at.retryPe !== 'none', JSON.stringify(at));
+  check(`${name}: the notice is in the accessibility tree`, (await p.locator(DEMO).getByRole('alert').count()) === 1 && /\S/.test(await p.locator(DEMO).getByRole('alert').ariaSnapshot()));
+  check(`${name}: the list stays where it was, the focus where it was`, Math.abs(at.top - up.top) <= 1 && focusOn === FAIL[lang], JSON.stringify({ before: up.top, after: at.top, focusOn }));
   await settle(p, 300);
   const rest = await kept(p);
-  ok(`${name}: Jump to latest 12 px above the whole column, centred, clear of the notice`, rest.jumpShown && Math.abs(rest.jumpGap - 12) <= 1 && rest.centred && rest.clear, JSON.stringify(rest));
-  ok(`${name}: Retry takes the pointer at its centre`, rest.op === 1 && rest.retryHit && rest.retryPe !== 'none', JSON.stringify(rest));
-  ok(`${name}: the Banner over the messages is on an opaque surface`, /^rgb\(/.test(rest.bannerBg) || /^rgba\(.*, 1\)$/.test(rest.bannerBg), rest.bannerBg);
+  check(`${name}: Jump to latest 12 px above the whole column, centred, clear of the notice`, rest.jumpShown && Math.abs(rest.jumpGap - 12) <= 1 && rest.centred && rest.clear, JSON.stringify(rest));
+  check(`${name}: Retry takes the pointer at its centre`, rest.op === 1 && rest.retryHit && rest.retryPe !== 'none', JSON.stringify(rest));
+  check(`${name}: the Banner over the messages is on an opaque surface`, /^rgb\(/.test(rest.bannerBg) || /^rgba\(.*, 1\)$/.test(rest.bannerBg), rest.bannerBg);
   if (width === 1280) {
     /* a press on Jump to latest through which the notice clears: the button holds its place, the click lands */
     let hit = await atJump(p, DEMO);
@@ -954,7 +970,7 @@ for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko'
     const mid = await atJump(p, DEMO);
     await p.mouse.up(); await settle(p, 500);
     let end = await measure(p, DEMO);
-    ok(`${name}: the notice clears during a press on Jump to latest: the button holds its place and the press jumps`, mid.top && Math.abs(mid.y - hit.y) <= 1 && end.atEnd <= 1 && !end.jump, JSON.stringify({ hit, mid, atEnd: end.atEnd }));
+    check(`${name}: the notice clears during a press on Jump to latest: the button holds its place and the press jumps`, mid.top && Math.abs(mid.y - hit.y) <= 1 && end.atEnd <= 1 && !end.jump, JSON.stringify({ hit, mid, atEnd: end.atEnd }));
     /* the other way: a press on the button in the suggestion's place, through which a send fails */
     await scrollUp(p);
     hit = await atJump(p, DEMO);
@@ -968,7 +984,7 @@ for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko'
     await settle(p, 500);
     end = await measure(p, DEMO);
     const shown = await kept(p);
-    ok(`${name}: a send fails during a press on Jump to latest: the button holds its place, the press jumps, the notice shows`, mid2.top && Math.abs(mid2.y - hit.y) <= 1 && end.atEnd <= 1 && shown.vis === 'visible' && shown.op === 1, JSON.stringify({ hit, mid2, atEnd: end.atEnd, shown: [shown.vis, shown.op] }));
+    check(`${name}: a send fails during a press on Jump to latest: the button holds its place, the press jumps, the notice shows`, mid2.top && Math.abs(mid2.y - hit.y) <= 1 && end.atEnd <= 1 && shown.vis === 'visible' && shown.op === 1, JSON.stringify({ hit, mid2, atEnd: end.atEnd, shown: [shown.vis, shown.op] }));
   }
   /* the keyboard on Jump to latest (from the list) while the notice is kept, and the notice cleared then: the button
      keeps its place and the focus, drawn; the focus moved on, the suggestion yields as before */
@@ -988,38 +1004,34 @@ for (const [lang, width, dir] of [['ko', 1280, 'ltr'], ['en', 390, 'ltr'], ['ko'
     await settleLate(p);   /* a late focus scroll or hide of the focused button is watched for */
     const kb = await p.evaluate((DEMO) => { const j = document.querySelector(`${DEMO} .sg-messagelist__jump-button`); return { focused: document.activeElement === j, vis: j && getComputedStyle(j).visibility, top: j && Math.round(j.getBoundingClientRect().top) }; }, DEMO);
     const now = await kept(p);
-    ok(`${name}: Jump to latest focused, the notice cleared: it keeps the focus, drawn, where it was`, before.kept && !now.kept && kb.focused && kb.vis === 'visible' && Math.abs(now.jumpGap - before.jumpGap) <= 1, JSON.stringify({ before: before.jumpGap, now: now.jumpGap, kb }));
+    check(`${name}: Jump to latest focused, the notice cleared: it keeps the focus, drawn, where it was`, before.kept && !now.kept && kb.focused && kb.vis === 'visible' && Math.abs(now.jumpGap - before.jumpGap) <= 1, JSON.stringify({ before: before.jumpGap, now: now.jumpGap, kb }));
     await p.evaluate((DEMO) => document.querySelector(`${DEMO} .sg-messagelist`).focus(), DEMO);
     await settle(p, 500);
     const off = await kept(p);
-    ok(`${name}: the focus moved on: the suggestion yields to Jump to latest`, off.vis === 'hidden' && off.jumpShown && off.jumpGap < 0, JSON.stringify(off));
+    check(`${name}: the focus moved on: the suggestion yields to Jump to latest`, off.vis === 'hidden' && off.jumpShown && off.jumpGap < 0, JSON.stringify(off));
   }
   /* cleared by Retry (shown again first if an earlier step cleared it): the focus goes on to the composer's field */
   if (!(await kept(p)).kept) { await pressNow(p, FAIL[lang]); await settle(p, 300); }
   await p.locator(DEMO).getByRole('button', { name: RETRY[lang] }).click();
   await settle(p, 100);
   const cleared = await p.evaluate((DEMO) => document.activeElement === document.querySelector(`${DEMO} .sg-composer textarea`), DEMO);
-  ok(`${name}: Retry clears the notice, the focus going on to the composer's field`, !(await kept(p)).kept && cleared, JSON.stringify({ cleared }));
+  check(`${name}: Retry clears the notice, the focus going on to the composer's field`, !(await kept(p)).kept && cleared, JSON.stringify({ cleared }));
   await scrollUp(p);
   const after = await kept(p);
-  ok(`${name}: cleared, the suggestion yields to Jump to latest again`, !after.kept && after.vis === 'hidden' && after.jumpShown && after.jumpGap < 0, JSON.stringify(after));   /* back in the suggestion's place, inside the column */
-  await ctx.close();
-}
+  check(`${name}: cleared, the suggestion yields to Jump to latest again`, !after.kept && after.vis === 'hidden' && after.jumpShown && after.jumpGap < 0, JSON.stringify(after));   /* back in the suggestion's place, inside the column */
+});
 /* every theme and reduced transparency: the Banner's surface is opaque; and with motion on, shown on the next frame */
-for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1', 'mode=dark&rt=1']) {
-  const { p, ctx } = await open(1280, `lang=en&${q}`);
+for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1', 'mode=dark&rt=1']) test(`kept notice, ${q}`, async ({ newPage }) => {
+  const { p } = await open(newPage, 1280, `lang=en&${q}`, 'conversation', PAINT);
   await scrollUp(p);
   await p.locator(DEMO).getByRole('button', { name: FAIL.en }).click();
   await settle(p, 300);
   const at = await kept(p);
-  ok(`kept notice, ${q}: the Banner over the messages is on an opaque surface`, at.vis === 'visible' && (/^rgb\(/.test(at.bannerBg) || /^rgba\(.*, 1\)$/.test(at.bannerBg)), at.bannerBg);
-  await ctx.close();
-}
-{
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
-  const p = await ctx.newPage();
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?rm=0&lang=en#/conversation`);
+  check(`kept notice, ${q}: the Banner over the messages is on an opaque surface`, at.vis === 'visible' && (/^rgb\(/.test(at.bannerBg) || /^rgba\(.*, 1\)$/.test(at.bannerBg)), at.bannerBg);
+});
+test('kept notice, motion on', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ('rm=0&lang=en')}#/conversation`);
   await p.evaluate(() => document.fonts.ready);
   await scrollUp(p);
   const first = await p.evaluate(([DEMO, t]) => new Promise((r) => {
@@ -1027,19 +1039,16 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1',
     requestAnimationFrame(() => { const a = document.querySelector(`${DEMO} .sg-composer-dock__above`), cs = getComputedStyle(a); r([cs.visibility, cs.transitionProperty, cs.transitionDelay, cs.transitionDuration]); });
   }), [DEMO, FAIL.en]);
   /* the frames a runner draws vary, so the fade is read from what is declared: opacity only, at once, over a time */
-  ok('kept notice, motion on: visible from the next frame (no delayed visibility), fading in', first[0] === 'visible' && first[1] === 'opacity' && /^0s$/.test(first[2]) && parseFloat(first[3]) > 0, JSON.stringify(first));
-  await ctx.close();
-}
+  check('kept notice, motion on: visible from the next frame (no delayed visibility), fading in', first[0] === 'visible' && first[1] === 'opacity' && /^0s$/.test(first[2]) && parseFloat(first[3]) > 0, JSON.stringify(first));
+});
 /* content above put in during a press on Jump to latest (an app whose `above` is empty until an alert comes): the
    button stays drawn and in its place through the press (its entrance's wait does not start again), the press jumps.
    The demo always has content above, so its slot is taken out of the page while the list is scrolled up and put back
    during the press, as React would put it in */
-{
+test('kept notice: content above put in during a press on Jump to latest', async ({ newPage }) => {
   /* motion on (open() asks for reduced motion): the entrance's wait is what would hide it */
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
-  const p = await ctx.newPage();
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?rm=0&lang=en#/conversation`);
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ('rm=0&lang=en')}#/conversation`);
   await p.evaluate(() => document.fonts.ready);
   await scrollUp(p);
   await p.evaluate((DEMO) => { const a = document.querySelector(`${DEMO} .sg-composer-dock__above`); window.__slot = [a, a.parentElement, a.nextElementSibling]; a.remove(); }, DEMO);
@@ -1054,19 +1063,18 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1',
   }), DEMO);
   await p.mouse.up(); await settle(p, 500);
   const end = await measure(p, DEMO);
-  ok('kept notice: content above put in during a press on Jump to latest: the button stays drawn and in place, the press jumps', through.every(([v, y]) => v === 'visible' && Math.abs(y - hit.y) <= 1) && end.atEnd <= 1, JSON.stringify({ hit: hit.y, through, atEnd: end.atEnd }));   /* each frame's centre where the press began */
-  await ctx.close();
-}
+  check('kept notice: content above put in during a press on Jump to latest: the button stays drawn and in place, the press jumps', through.every(([v, y]) => v === 'visible' && Math.abs(y - hit.y) <= 1) && end.atEnd <= 1, JSON.stringify({ hit: hit.y, through, atEnd: end.atEnd }));   /* each frame's centre where the press began */
+});
 /* a short dock at 390 px, both sides of the place where Jump to latest no longer fits above the kept alert (the
    column grows by the wrapped Banner): with room, focused, it moves up and keeps the focus; without, it hides and its
    focus goes to the list (MessageList's own fallback), and once the alert is cleared it fits and shows again */
-for (const h of [340, 260]) {
-  const { p, ctx } = await open(390, 'lang=ko');
+for (const h of [340, 260]) test(`kept notice, 390 px, a ${h} px dock`, async ({ newPage }) => {
+  const { p } = await open(newPage, 390, 'lang=ko');
   await p.locator(`${DEMO} .sg-messagelist`).waitFor();
   await p.evaluate(([DEMO, h]) => { document.querySelector(`${DEMO} .docs-dock`).style.height = `${h}px`; }, [DEMO, h]);
   await p.locator(DEMO).scrollIntoViewIfNeeded();
   await p.evaluate((DEMO) => { document.querySelector(`${DEMO} .sg-messagelist`).scrollTop = 0; }, DEMO);
-  await p.waitForFunction((DEMO) => document.querySelector(`${DEMO} .sg-messagelist`)?.hasAttribute('data-jump'), DEMO, { timeout: 3000 }).catch(() => {});
+  await jumpShown(p, `${DEMO} .sg-messagelist`);
   await settle(p, 300);
   await p.evaluate((DEMO) => document.querySelector(`${DEMO} .sg-messagelist__jump-button`).focus(), DEMO);
   const st = () => p.evaluate((DEMO) => {
@@ -1079,14 +1087,9 @@ for (const h of [340, 260]) {
   const before = await st();
   await p.evaluate(([DEMO, t]) => [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click(), [DEMO, FAIL.ko]);
   const failedSt = await stWhen((v) => (h === 340 ? v.jump && v.vis === 'visible' && v.focus === 'jump' && v.inView : !v.jump && v.vis === 'hidden' && v.focus === 'list'));
-  if (h === 340) ok(`kept notice, 390 px, a ${h} px dock: Jump to latest fits above the alert, keeps the focus, in view`, before.focus === 'jump' && failedSt.jump && failedSt.vis === 'visible' && failedSt.focus === 'jump' && failedSt.inView, JSON.stringify({ before, failedSt }));
-  else ok(`kept notice, 390 px, a ${h} px dock: Jump to latest no longer fits above the alert: hidden, its focus on the list`, before.focus === 'jump' && before.jump && !failedSt.jump && failedSt.vis === 'hidden' && failedSt.focus === 'list', JSON.stringify({ before, failedSt }));
+  if (h === 340) check(`kept notice, 390 px, a ${h} px dock: Jump to latest fits above the alert, keeps the focus, in view`, before.focus === 'jump' && failedSt.jump && failedSt.vis === 'visible' && failedSt.focus === 'jump' && failedSt.inView, JSON.stringify({ before, failedSt }));
+  else check(`kept notice, 390 px, a ${h} px dock: Jump to latest no longer fits above the alert: hidden, its focus on the list`, before.focus === 'jump' && before.jump && !failedSt.jump && failedSt.vis === 'hidden' && failedSt.focus === 'list', JSON.stringify({ before, failedSt }));
   await p.evaluate(([DEMO, t]) => [...document.querySelectorAll(`${DEMO} button`)].find((b) => b.textContent.trim() === t).click(), [DEMO, RETRY.ko]);
   const back = await stWhen((v) => v.jump && v.vis === 'visible' && v.inView);
-  ok(`kept notice, 390 px, a ${h} px dock: the alert cleared, Jump to latest fits and shows again`, back.jump && back.vis === 'visible' && back.inView, JSON.stringify(back));
-  await ctx.close();
-}
-ok('kept notice: no page errors', errs.length === 0, errs.join(' | '));
-
-await b.close();
-process.exit(failed ? 1 : 0);
+  check(`kept notice, 390 px, a ${h} px dock: the alert cleared, Jump to latest fits and shows again`, back.jump && back.vis === 'visible' && back.inView, JSON.stringify(back));
+});

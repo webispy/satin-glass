@@ -4,9 +4,9 @@
    the slots in the order Tab takes them (the content, then above, the card, below), the column measured into the
    dock's variables and measured again as a slot changes size, and MessageList following its end when the room kept
    there changes (its list observed by its border box). Layout, the room at the list's end, Jump to latest above the
-   card, the chips hiding and the widths are measured in tests/e2e/composer-dock.mjs. keepAbove (#375): its mark in
-   the server's HTML and after hydration, a press held through while kept, a press on Jump to latest yielding the
-   content above while not, and the column's measure kept through a press. */
+   card, the chips hiding and the widths are measured in tests/e2e/spec/composer-dock.spec.mjs. keepAbove (#375): its
+   mark in the server's HTML and after hydration, a press held through while kept, a press on Jump to latest yielding
+   the content above while not, and the column's measure kept through a press. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
