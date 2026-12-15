@@ -790,7 +790,7 @@ function Attachments() {
         </Stack>
         {gone.length > 0 && <div><Button size="sm" variant="neutral" onClick={() => { setGone([]); setRetry({ status: 'error' }); }}>{t({ en: 'Put them back', ko: '되돌리기' })}</Button></div>}
       </Demo>
-      <MediaViewer open={viewer} onClose={() => setViewer(false)} getOrigin={() => tile.current} aria-label={t({ en: 'Photo viewer', ko: '사진 뷰어' })}
+      <MediaViewer data-case="photo-viewer" open={viewer} onClose={() => setViewer(false)} getOrigin={() => tile.current} aria-label={t({ en: 'Photo viewer', ko: '사진 뷰어' })}
         items={[{ src: SUNRISE, alt: t({ en: 'The sun rising behind the hills', ko: '언덕 뒤로 떠오르는 해' }), caption: photoName, width: 1200, height: 900 }]} />
       <Usage example={ListsAttachment} code={listsAttachmentSrc} />
     </Section>

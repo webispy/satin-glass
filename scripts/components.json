@@ -4613,6 +4613,7 @@
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/attachment.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",

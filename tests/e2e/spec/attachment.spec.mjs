@@ -18,6 +18,7 @@
 //   tests that read painted colours (the cards' look and hover, the themes, forced colours) leave Q's theme and
 //   transparency out)
 // covers: data, foundation, css
+// components: MediaViewer   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
 // a page of its own (one for each theme, language and motion setting it went through, and the forced colours block,
@@ -30,11 +31,16 @@
 // 400 ms after each, until the page is still (pw.quiet on the demo: no slide, fade or DOM write left); 100 ms after
 // content is put above the composer, until two frames have been drawn with it there. Kept, with its reason: 60 ms
 // between the two quick removals, the second meant to come while the first's slide still runs (part of the gesture).
-import { test, check, skip, withQ, engine, pw } from '../fixtures.mjs';
+import { test, check, skip, withQ, engine, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 /* a test that reads painted colours: Q's theme and transparency left out */
 const PAINT = ['mode', 'hc', 'rt'];
 const QUEUED = '[data-demo="composer-queued"]';
+/* the cards' and the composer's built-in words, for the tests that open their page in Korean: a card's Remove button
+   by the end of its name ("<file> 제거") */
+const W = words('ko-KR');
+const REMOVE = `button[aria-label$="${W.attachment.remove('')}"]`;
 /* until the page is still in `root` (no slide, fade, DOM write or scroll for two frames; 3 s at most) */
 const still = (p, root) => pw.quiet(p, { root });
 const frames = (p, n = 2) => p.evaluate((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
@@ -187,7 +193,7 @@ test('the cards: geometry, names, the fill, focus, hover, the viewer, Retry and 
 
   /* the picture opens the app's viewer */
   await card('photo').locator('.sg-attachment__main').click();
-  const viewer = p.getByRole('dialog', { name: '사진 뷰어' });
+  const viewer = hook(p, 'dialog', 'photo-viewer');
   await viewer.waitFor();
   check('the picture opens the app’s viewer', await viewer.isVisible());
   await p.keyboard.press('Escape');
@@ -195,7 +201,7 @@ test('the cards: geometry, names, the fill, focus, hover, the viewer, Retry and 
 
   /* Retry by keyboard: the focus moves on to Cancel, the upload runs to the end, is said once, then the focus is on
      Remove */
-  const retry = card('error').getByRole('button', { name: '2027 예산안.xlsx 업로드 다시 시도' });
+  const retry = card('error').getByRole('button', { name: W.attachment.retry('2027 예산안.xlsx') });
   /* every change to the card's status region, from before the press to the end, with the progress at that moment */
   await card('error').evaluate((c) => {
     const region = c.querySelector('[role=status]');
@@ -504,7 +510,7 @@ for (const rm of [false, true]) test(`tray removal${rm ? ', reduced motion' : ''
     new MutationObserver((rs) => { for (const r of rs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.matches('.sg-attachment')) window.__ghosts.push(box(n)); }).observe(d.querySelector('.sg-composer'), { childList: true });
   });
   const same = (a, b) => !!a && !!b && a.every((x, i) => Math.abs(x - b[i]) <= 0.5);
-  await demo.locator('button[aria-label$="제거"]').first().focus();
+  await demo.locator(REMOVE).first().focus();
   await p.keyboard.press('Enter');
   const run = await demo.evaluate((d, src) => {
     const scrub = new Function(`return ${src}`)();
@@ -543,7 +549,7 @@ test('two quick removals at a scrolled tray\'s end', async ({ newPage }) => {
   const demo = p.locator('[data-demo="composer-queued"]');
   await demo.locator('.sg-attachment').nth(1).waitFor();
   await demo.scrollIntoViewIfNeeded();
-  for (let i = 0; i < 3; i++) await demo.getByRole('button', { name: '파일 첨부' }).click();
+  for (let i = 0; i < 3; i++) await demo.getByRole('button', { name: W.composer.attach }).click();
   await still(p, QUEUED);
   await demo.evaluate((d) => {
     const t = d.querySelector('.sg-composer__tray'); t.scrollLeft = t.scrollWidth;
@@ -559,7 +565,7 @@ test('two quick removals at a scrolled tray\'s end', async ({ newPage }) => {
   });
   await still(p, QUEUED);
   const scrolls = await demo.evaluate((d) => { const t = d.querySelector('.sg-composer__tray'), [a, b] = d.querySelectorAll('.sg-composer__tray-list > *'); return [t.scrollWidth > t.clientWidth, d.querySelectorAll('.sg-composer__tray-list > *').length, +(b.getBoundingClientRect().left - a.getBoundingClientRect().right).toFixed(1)]; });
-  await demo.locator('button[aria-label$="제거"]').last().focus();
+  await demo.locator(REMOVE).last().focus();
   await p.keyboard.press('Enter');
   await p.waitForTimeout(60);   // fixed: the second removal comes while the first slide runs
   /* the first removal's slide still running when the second comes (else the case is not the one checked) */
@@ -599,7 +605,7 @@ test('the page moved under the tray before a removal', async ({ newPage }) => {
     window.__moved = +(d.querySelector('.sg-composer').getBoundingClientRect().top - top).toFixed(1);
   });
   await frames(p);   /* two frames drawn with the content above */
-  await demo.locator('button[aria-label$="제거"]').first().click();
+  await demo.locator(REMOVE).first().click();
   await still(p, QUEUED);
   const r = await p.evaluate(() => ({ moved: window.__moved, drawn: window.__drawn, ghosts: window.__ghosts }));
   const same = (a, c) => !!a && !!c && a.every((x, i) => Math.abs(x - c[i]) <= 0.5);
@@ -607,7 +613,7 @@ test('the page moved under the tray before a removal', async ({ newPage }) => {
   /* again for the last card, the tray going with it */
   await demo.evaluate((d) => { const pad = document.createElement('div'); pad.style.height = '80px'; d.querySelector('.sg-composer').before(pad); });
   await frames(p);   /* two frames drawn with the content above */
-  await demo.locator('button[aria-label$="제거"]').first().click();
+  await demo.locator(REMOVE).first().click();
   await still(p, QUEUED);
   const r2 = await p.evaluate(() => ({ drawn: window.__drawn, ghosts: window.__ghosts, tray: !!document.querySelector('[data-demo="composer-queued"] .sg-composer__tray') }));
   check('the page moved again before the last card is removed: its copy still where it was drawn (≤ 0.5 px), the tray gone', !r2.tray && r2.ghosts.length === 2 && same(r2.ghosts[1], r2.drawn[1]), JSON.stringify(r2));
@@ -619,8 +625,8 @@ test('the last card removed in a floating composer', async ({ newPage }) => {
   const p = await newPage({ viewport: { width: 1280, height: 900 } });
   await p.goto(`${pw.GALLERY}/${withQ('lang=ko&layout=float')}#/conversation-example`);
   const root = p.locator('.sg-composer-dock').first();
-  await root.getByRole('button', { name: '파일 첨부' }).click();
-  await root.locator('button[aria-label$="제거"]').first().waitFor({ timeout: 8000 });
+  await root.getByRole('button', { name: W.composer.attach }).click();
+  await root.locator(REMOVE).first().waitFor({ timeout: 8000 });
   await still(p, '.sg-composer-dock');
   await p.evaluate(() => {
     const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((x) => +x.toFixed(1)); };
@@ -628,7 +634,7 @@ test('the last card removed in a floating composer', async ({ newPage }) => {
     document.addEventListener('click', (e) => { const c = e.target.closest?.('.sg-composer__tray-list > *'); if (c) window.__drawn.push(box(c)); }, true);
     new MutationObserver((rs) => { for (const r of rs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.matches('.sg-attachment')) window.__ghosts.push(box(n)); }).observe(document.querySelector('.sg-composer-dock .sg-composer'), { childList: true });
   });
-  await root.locator('button[aria-label$="제거"]').first().focus();
+  await root.locator(REMOVE).first().focus();
   await p.keyboard.press('Enter');
   await still(p, '.sg-composer-dock');
   const r = await p.evaluate(() => ({ drawn: window.__drawn, ghosts: window.__ghosts, field: document.activeElement.matches('.sg-composer-dock textarea'), left: document.querySelectorAll('.sg-composer-dock .sg-composer > .sg-attachment').length }));
