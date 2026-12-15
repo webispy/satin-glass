@@ -23,7 +23,7 @@
 // replaced by the condition they covered: 400 ms after a record's row is opened (with motion) and 100 ms after the
 // narrow panel's switch, until the demo is still (pw.quiet). Kept, with its reason: the five reads of the running
 // clock 450 ms apart, the times it is read at.
-import { test, check, skip, withQ, engine, pw } from '../fixtures.mjs';
+import { test, check, skip, withQ, engine, pw, hook } from '../fixtures.mjs';
 
 /* a test that reads painted colours: Q's theme and transparency left out */
 const PAINT = ['mode', 'hc', 'rt'];
@@ -47,7 +47,7 @@ const rowsOf = (demo, dir = 'ltr') => demo.evaluate((d, dir) => [...d.querySelec
 test('rows, names and descriptions', async ({ newPage }) => {
   const { p, demo } = await open(newPage);
   /* the demo's run ends 3 s after it starts, which a slow page load can use up: start it again, then read at once */
-  await demo.getByRole('button', { name: '다시 실행' }).click();
+  await hook(demo, 'button', 'run-again').click();
   const rows = await rowsOf(demo);
   check('rows: 36 px, the time 32 px from the end on every row that has one', rows.length === 5 && rows.filter((r) => r.end !== null).length === 4 && rows.every((r) => r.h === 36) && rows.filter((r) => r.end !== null).every((r) => r.end === 32), JSON.stringify(rows));
   check('rows: a button only where there are details', JSON.stringify(rows.map((r) => r.button)) === JSON.stringify([true, true, true, false, false]), JSON.stringify(rows));
@@ -99,7 +99,7 @@ test('keyboard, the panel, the running call', async ({ newPage }) => {
 
   /* the running call: open it, watch the clock, then the time taken; the details stay open */
   const run = demo.locator('.sg-toolcall[data-status="running"]');
-  await demo.getByRole('button', { name: '다시 실행' }).click();
+  await hook(demo, 'button', 'run-again').click();
   await run.locator('> .sg-toolcall__head > button').click();
   const ticks = [];
   for (let i = 0; i < 5; i++) { ticks.push(await run.locator('.sg-toolcall__time').textContent()); await p.waitForTimeout(450); }   // fixed: the times the clock is read at
@@ -181,7 +181,7 @@ test('calls from a record', async ({ newPage }) => {
   const dash = await rec.evaluate((d) => getComputedStyle(d.querySelector('[data-status="unknown"] .sg-statusdot__ring')).strokeDasharray.replace(/px/g, '').replace(/\s+/g, ''));
   check('record: the unknown ring dashed 2.4 on, 1.6 off', dash === '2.4,1.6', dash);
   /* opened, the stopped call's details start under its title (after the mark and the icon), in both directions */
-  await rec.getByRole('button', { name: '파일 읽기 read_file logs/build.log' }).click();
+  await rec.getByRole('button').click();
   await pw.quiet(p, { root: '[data-demo="tool-call-record"]' });
   const inset = await rec.evaluate((d) => ['ltr', 'rtl'].map((dir) => {
     const box = d.querySelector(':scope > div'); box.dir = dir;

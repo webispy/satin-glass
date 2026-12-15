@@ -162,7 +162,7 @@ function ToolCalls() {
           <ToolCall name="git_push" status="failed" summary="origin main" startedAt={0} endedAt={2_400} error={t({ en: 'Rejected: the branch has moved on. Pull first.', ko: '거부됨: 브랜치가 앞서 있습니다. 먼저 pull 하세요.' })} />
           <ToolCall name="deploy" status="skipped" summary={t({ en: 'Stopped before it ran', ko: '실행 전에 중지됨' })} />
         </div>
-        <Button size="sm" variant="neutral" style={{ alignSelf: 'flex-start' }} onClick={() => setRun((r) => ({ at: Date.now(), n: r.n + 1 }))}>{t({ en: 'Run again', ko: '다시 실행' })}</Button>
+        <Button size="sm" variant="neutral" data-case="run-again" style={{ alignSelf: 'flex-start' }} onClick={() => setRun((r) => ({ at: Date.now(), n: r.n + 1 }))}>{t({ en: 'Run again', ko: '다시 실행' })}</Button>
       </Demo>
       <Demo col data-demo="tool-call-record" caption={<L en="Calls loaded from a record, each with a title and the tool's icon. One was stopped while it was running; the record does not say how the last one ended." ko="기록에서 불러온 호출입니다. 행마다 제목과 도구 아이콘이 있습니다. 하나는 실행 중에 중지됐고, 마지막 호출은 어떻게 끝났는지 기록에 없습니다." />}>
         <div style={{ width: '100%', maxWidth: 560 }}>
