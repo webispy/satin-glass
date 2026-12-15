@@ -14,7 +14,7 @@
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, and a
 //   test that reads the panels' surface or colours leaves Q's theme and transparency out)
 // covers: layout   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-// components: SplitView, useSplitView   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: SplitView, useSplitView, Button, IconButton, SegmentedControl, Sheet   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
 // a page of its own (one for each placement dragged, theme and motion setting it went through); the checks are the
@@ -28,7 +28,8 @@
 // breakpoint. The browser is launched as the suite launched it (in Firefox, the docs' port let through), one per
 // worker. The page errors of every test are checked together at the end of the run
 // (line-reporter.mjs).
-import { test as base, check, withQ, engine, launch, pw } from '../fixtures.mjs';
+import { test as base, check, withQ, engine, launch, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 /* the browser as the suite launched it: in Firefox the docs' port let through, whatever port it is served on */
 const test = base.extend({
@@ -50,7 +51,16 @@ const open = async (newPage, q = 'lang=ko', opts = {}, drop = []) => {
   await pw.quiet(p);
   return p;
 };
-const pick = async (p, name) => { await p.locator(DEMO).getByRole('radio', { name, exact: true }).click(); await pw.quiet(p); };
+/* the demo's choices (data-case="look", "placement"), each option by its name (a SegmentedControl's options take no
+   hook); every test is in Korean */
+const pick = async (p, group, name) => { await hook(p.locator(DEMO), 'radiogroup', group).getByRole('radio', { name, exact: true }).click(); await pw.quiet(p); };
+const LOOKS = ['붙은 패널', '둥근 패널'];
+const PLACES = { start: '시작', end: '끝', top: '위', bottom: '아래' };
+/* every test is in Korean: the split view's own words, and the panes' labels, which name the handles, the sheets and
+   the side pane (what the checks of names are about) */
+const KO = words('ko-KR'), PROCESS = '진행 과정', LOG = '로그', PLAN = '계획';
+/* the app's button for the side pane (data-case="side-pane"): opens its sheet while narrow, collapses it while split */
+const paneButton = (p, sel = DEMO) => hook(p.locator(sel), 'button', 'side-pane');
 /* the demo's geometry: the panes, the gap, the handle and its capsule */
 const geo = (p, sel = DEMO) => p.evaluate((sel) => {
   const s = document.querySelector(`${sel} .sg-splitview`), r = (e) => e && e.getBoundingClientRect();
@@ -72,10 +82,10 @@ const near = (a, b, t = 1.01) => Math.abs(a - b) <= t;
 /* ---- every look at every placement */
 test('every look at every placement', async ({ newPage }) => {
   const p = await open(newPage, 'lang=ko', {}, PAINT);
-  for (const look of ['붙은 패널', '둥근 패널']) {
-    await pick(p, look);
-    for (const [place, side] of [['시작', 'start'], ['끝', 'end'], ['위', 'top'], ['아래', 'bottom']]) {
-      await pick(p, place);
+  for (const look of LOOKS) {
+    await pick(p, 'look', look);
+    for (const side of ['start', 'end', 'top', 'bottom']) {
+      await pick(p, 'placement', PLACES[side]);
       const g = await geo(p), panels = g.variant === 'panels', stacked = side === 'top' || side === 'bottom';
       const where = `${g.variant} ${side}`;
       const gap = panels ? 12 : 0;
@@ -95,7 +105,7 @@ test('every look at every placement', async ({ newPage }) => {
       const seam = side === 'start' ? (g.sideBox.right + g.main.left) / 2 : side === 'end' ? (g.main.right + g.sideBox.left) / 2
         : side === 'top' ? (g.sideBox.bottom + g.main.top) / 2 : (g.main.bottom + g.sideBox.top) / 2;
       check(`${where}: the handle sits in the middle of the seam`, near(mid, seam), `${mid} vs ${seam}`);
-      check(`${where}: a separator named after its pane, across the split`, g.name === '진행 과정 크기 조절' && g.orient === (stacked ? 'horizontal' : 'vertical'), `${g.name} ${g.orient}`);
+      check(`${where}: a separator named after its pane, across the split`, g.name === KO.resizePane(PROCESS) && g.orient === (stacked ? 'horizontal' : 'vertical'), `${g.name} ${g.orient}`);
       const target = stacked ? g.handle.height - g.hit.t - g.hit.b : g.handle.width - g.hit.l - g.hit.r;
       check(`${where}: a 24 px target across the split`, target >= 24, String(target));
       check(`${where}: its value is the pane's size, within its range`, near(g.aria[0], stacked ? g.sideBox.height : g.sideBox.width) && g.aria[0] >= g.aria[1] && g.aria[0] <= g.aria[2], JSON.stringify(g.aria));
@@ -113,10 +123,10 @@ test('every look at every placement', async ({ newPage }) => {
 });
 
 /* ---- dragging and the keys, beside and stacked */
-for (const [place, side] of [['끝', 'end'], ['시작', 'start'], ['아래', 'bottom'], ['위', 'top']]) {
+for (const side of ['end', 'start', 'bottom', 'top']) {
   test(`drag and keys, ${side}`, async ({ newPage }) => {
     const p = await open(newPage);
-    await pick(p, place);
+    await pick(p, 'placement', PLACES[side]);
     const stacked = side === 'top' || side === 'bottom';
     const before = await geo(p), size = (g) => stacked ? g.sideBox.height : g.sideBox.width;
     const h = p.locator(`${DEMO} [role="separator"]`), hb = await h.boundingBox();
@@ -149,8 +159,8 @@ for (const [place, side] of [['끝', 'end'], ['시작', 'start'], ['아래', 'bo
 for (const mode of ['light', 'dark', 'light&hc=1', 'dark&hc=1']) {
   test(`the capsule, ${mode}`, async ({ newPage }) => {
     const p = await open(newPage, `lang=ko&mode=${mode}`, {}, PAINT);
-    for (const look of ['붙은 패널', '둥근 패널']) {
-      await pick(p, look);
+    for (const look of LOOKS) {
+      await pick(p, 'look', look);
       const c = await p.evaluate((sel) => {
         const s = document.querySelector(`${sel} .sg-splitview`), h = s.querySelector('[role="separator"]');
         const parse = (v) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#000'; c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; };
@@ -177,16 +187,16 @@ test('the breakpoint and the sheet', async ({ newPage }) => {
   check('at exactly the breakpoint the panes are split', !(await geo(p)).narrow);
   await setBox(640 + 26 - 0.5); await pw.quiet(p);
   const g = await geo(p);
-  check('half a pixel below it, the side pane leaves and the app’s button shows', g.narrow && !g.sideBox && await p.locator(DEMO).getByRole('button', { name: '진행 과정 보기' }).isVisible());
-  await p.locator(DEMO).getByRole('button', { name: '진행 과정 보기' }).click();
-  const sheet = p.getByRole('dialog', { name: '진행 과정' });
+  check('half a pixel below it, the side pane leaves and the app’s button shows', g.narrow && !g.sideBox && await paneButton(p).isVisible());
+  await paneButton(p).click();
+  const sheet = p.getByRole('dialog', { name: PROCESS });
   await sheet.waitFor(); await pw.quiet(p);
-  check('the button opens the side pane in a sheet titled by its label, with a Close button', await sheet.getByRole('button', { name: '닫기' }).isVisible() && /텃밭 배치도 읽기/.test(await sheet.textContent()));
-  await sheet.getByRole('button', { name: '닫기' }).focus();
+  check('the button opens the side pane in a sheet titled by its label, with a Close button', await sheet.getByRole('button', { name: KO.close }).isVisible() && /텃밭 배치도 읽기/.test(await sheet.textContent()));
+  await sheet.getByRole('button', { name: KO.close }).focus();
   await setBox(860); await pw.quiet(p);
   const back = await geo(p);
   const focus = await p.evaluate(() => document.activeElement?.tagName + ' ' + document.activeElement?.getAttribute('aria-label'));
-  check('growing past it closes the sheet and moves the focus to the side pane', !back.narrow && (await p.getByRole('dialog').count()) === 0 && focus === 'ASIDE 진행 과정', focus);
+  check('growing past it closes the sheet and moves the focus to the side pane', !back.narrow && (await p.getByRole('dialog').count()) === 0 && focus === `ASIDE ${PROCESS}`, focus);
   await setBox(500); await pw.quiet(p);
   check('and narrowing again does not open it by itself', (await p.getByRole('dialog').count()) === 0);
 });
@@ -195,8 +205,8 @@ test('the breakpoint and the sheet', async ({ newPage }) => {
 test('a phone: the sheet over the page', async ({ newPage }) => {
   const p = await open(newPage, 'lang=ko', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   check('390 px: the panes are not split', (await geo(p)).narrow);
-  await p.locator(DEMO).getByRole('button', { name: '진행 과정 보기' }).tap();
-  const sheet = p.getByRole('dialog', { name: '진행 과정' });
+  await paneButton(p).tap();
+  const sheet = p.getByRole('dialog', { name: PROCESS });
   await sheet.waitFor(); await pw.quiet(p);
   const r = await sheet.boundingBox();
   check('390 px: the sheet spans the screen from the bottom', r && near(r.x, 8, 9) && r.width > 360 && near(r.y + r.height, 844, 12), JSON.stringify(r));
@@ -283,11 +293,11 @@ test('nested', async ({ newPage }) => {
   const before = await read();
   check('nested: the pane holding the inner split draws no panel', before.holder.bg === 'rgba(0, 0, 0, 0)' && before.holder.shadow === 'none' && before.holder.radius === '0px', JSON.stringify(before.holder));
   const handles = p.locator(`${NESTED} [role="separator"]`);
-  check('nested: two handles, each named after its pane', await handles.count() === 2 && await p.locator(NESTED).getByRole('separator', { name: '로그 크기 조절' }).count() === 1 && await p.locator(NESTED).getByRole('separator', { name: '계획 크기 조절' }).count() === 1);
-  await p.locator(NESTED).getByRole('separator', { name: '로그 크기 조절' }).focus(); await p.keyboard.press('ArrowUp');
+  check('nested: two handles, each named after its pane', await handles.count() === 2 && await p.locator(NESTED).getByRole('separator', { name: KO.resizePane(LOG) }).count() === 1 && await p.locator(NESTED).getByRole('separator', { name: KO.resizePane(PLAN) }).count() === 1);
+  await p.locator(NESTED).getByRole('separator', { name: KO.resizePane(LOG) }).focus(); await p.keyboard.press('ArrowUp');
   const a = await read();
   check('nested: the inner handle sizes only the inner split', near(a.innerSide - before.innerSide, 16, 1.5) && near(a.outerSide, before.outerSide), JSON.stringify([before, a]));
-  await p.locator(NESTED).getByRole('separator', { name: '계획 크기 조절' }).focus(); await p.keyboard.press('ArrowLeft');
+  await p.locator(NESTED).getByRole('separator', { name: KO.resizePane(PLAN) }).focus(); await p.keyboard.press('ArrowLeft');
   const c = await read();
   check('nested: the outer handle sizes only the outer split', near(c.outerSide - a.outerSide, 16, 1.5) && near(c.innerSide, a.innerSide), JSON.stringify([a, c]));
   await p.evaluate((sel) => { document.querySelector(`${sel} .sg-splitview`).parentElement.style.width = '560px'; }, NESTED);
@@ -295,8 +305,8 @@ test('nested', async ({ newPage }) => {
   await p.waitForFunction((sel) => document.querySelector(`${sel} .sg-splitview`).hasAttribute('data-narrow'), NESTED, { timeout: 3000 }).catch(() => {});
   const narrowed = await read();
   check('nested: a narrow outer split keeps the inner one split', narrowed.outerNarrow && narrowed.innerSide > 0, JSON.stringify({ outerNarrow: narrowed.outerNarrow, innerSide: narrowed.innerSide }));
-  await p.locator(NESTED).getByRole('button', { name: '계획 보기' }).click();
-  check('nested: the button inside the inner split opens the outer split’s sheet', await p.getByRole('dialog', { name: '계획' }).isVisible());
+  await paneButton(p, NESTED).click();
+  check('nested: the button inside the inner split opens the outer split’s sheet', await p.getByRole('dialog', { name: PLAN }).isVisible());
 });
 
 /* ---- collapse and restore (#26): the app's button folds the side pane away and brings it back at its size, the
@@ -309,10 +319,10 @@ for (const q of ['lang=ko', 'lang=ko&rm=1']) {
       const cs = getComputedStyle(r), room = r.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const rr = r.getBoundingClientRect(), ar = a.getBoundingClientRect();
       return { room: Math.round(room), main: Math.round(m.getBoundingClientRect().width), side: a.hidden ? null : Math.round(ar.width), past: a.hidden ? 0 : Math.round(ar.right - rr.right),
-        handle: !!r.querySelector('[role="separator"]:not([inert])'), focus: document.activeElement?.textContent?.trim().slice(0, 30) };
+        handle: !!r.querySelector('[role="separator"]:not([inert])'), focus: document.activeElement?.dataset.case ?? document.activeElement?.tagName };
     }, DEMO);
     const before = await read(), aria = await p.locator(`${DEMO} [role="separator"]`).getAttribute('aria-valuenow');
-    const btn = p.locator(DEMO).getByRole('button', { name: '진행 과정 숨기기' });
+    const btn = paneButton(p);
     await btn.focus(); await p.keyboard.press('Enter');
     /* mid-way: once it has started moving (an engine's first frame can be late) */
     const started = (on) => p.waitForFunction(([sel, on]) => { const r = document.querySelector(`${sel} .sg-splitview`), a = r.querySelector('.sg-splitview__side');
@@ -325,8 +335,8 @@ for (const q of ['lang=ko', 'lang=ko&rm=1']) {
     const after = await read();
     const reduced = q.includes('rm=1');
     check(`collapse${reduced ? ' (reduced motion)' : ''}: ${reduced ? 'at once' : 'the side pane slides out at its size as the main pane widens'}`, reduced ? mid.side === null && mid.main === mid.room : mid.side === before.side && mid.past > 0 && mid.main > before.main && mid.main < mid.room, JSON.stringify([before, mid]));
-    check(`collapse${reduced ? ' (reduced motion)' : ''}: the main pane takes the whole split, no handle, the focus stays on the button`, after.side === null && after.main === after.room && !after.handle && after.focus === '진행 과정 보기'
-      && await p.locator(DEMO).getByRole('button', { name: '진행 과정 보기' }).getAttribute('aria-expanded') === 'false', JSON.stringify(after));
+    check(`collapse${reduced ? ' (reduced motion)' : ''}: the main pane takes the whole split, no handle, the focus stays on the button`, after.side === null && after.main === after.room && !after.handle && after.focus === 'side-pane'
+      && await paneButton(p).getAttribute('aria-expanded') === 'false', JSON.stringify(after));
     await p.keyboard.press('Enter'); await stopped();
     const back = await read(), aria2 = await p.locator(`${DEMO} [role="separator"]`).getAttribute('aria-valuenow');
     check(`restore${reduced ? ' (reduced motion)' : ''}: back at the size it had, the handle with it`, back.side === before.side && back.main === before.main && back.handle && aria2 === aria, JSON.stringify([back, aria, aria2]));

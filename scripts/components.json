@@ -975,6 +975,7 @@
     "spec/settings.spec.mjs",
     "spec/shadow-root.spec.mjs",
     "spec/spanchart.spec.mjs",
+    "spec/splitview.spec.mjs",
     "spec/touch.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
@@ -3943,6 +3944,7 @@
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/splitview.spec.mjs",
     "spec/touch.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -6573,6 +6575,7 @@
     "spec/settings.spec.mjs",
     "spec/site.spec.mjs",
     "spec/spanchart.spec.mjs",
+    "spec/splitview.spec.mjs",
     "spec/touch.spec.mjs",
     "spec/v06.spec.mjs",
     "spec/visual.spec.mjs",
@@ -6908,6 +6911,7 @@
     "spec/release-velocity.spec.mjs",
     "spec/ring-contrast.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/splitview.spec.mjs",
     "spec/target-size.spec.mjs",
     "spec/toast-clear.spec.mjs",
     "spec/touch.spec.mjs",

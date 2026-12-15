@@ -286,8 +286,8 @@ function ChatHeader({ split, show }: { split?: { narrow: boolean; setOpen: (o: b
   return (
     <AppBar attached level={3} title={t({ en: 'Garden assistant', ko: '텃밭 어시스턴트' })} style={{ position: 'relative' }}
       trailing={narrow
-        ? <Button size="sm" variant="tinted" startIcon={<Activity />} aria-haspopup="dialog" onClick={() => setOpen(true)}>{show ?? t({ en: 'Show process', ko: '진행 과정 보기' })}</Button>
-        : toggle ? <Button size="sm" variant="tinted" startIcon={<Activity />} aria-expanded={!near.collapsed} aria-controls={near.sideId} onClick={() => near.setCollapsed(!near.collapsed)}>
+        ? <Button size="sm" variant="tinted" data-case="side-pane" startIcon={<Activity />} aria-haspopup="dialog" onClick={() => setOpen(true)}>{show ?? t({ en: 'Show process', ko: '진행 과정 보기' })}</Button>
+        : toggle ? <Button size="sm" variant="tinted" data-case="side-pane" startIcon={<Activity />} aria-expanded={!near.collapsed} aria-controls={near.sideId} onClick={() => near.setCollapsed(!near.collapsed)}>
             {near.collapsed ? t({ en: 'Show process', ko: '진행 과정 보기' }) : t({ en: 'Hide process', ko: '진행 과정 숨기기' })}</Button> : undefined} />
   );
 }
@@ -306,9 +306,9 @@ function SplitViewDemo() {
   return (
     <Demo col style={{ padding: 16, gap: 12, alignItems: 'stretch' }} data-demo="split-view">
       <Stack direction="row" gap={12} align="center" style={{ flexWrap: 'wrap' }}>
-        <SegmentedControl size="sm" aria-label={t({ en: 'Look', ko: '모양' })} value={variant} onChange={setVariant} options={[
+        <SegmentedControl size="sm" data-case="look" aria-label={t({ en: 'Look', ko: '모양' })} value={variant} onChange={setVariant} options={[
           { value: 'attached', label: t({ en: 'Attached', ko: '붙은 패널' }) }, { value: 'panels', label: t({ en: 'Panels', ko: '둥근 패널' }) }]} />
-        <SegmentedControl size="sm" aria-label={t({ en: 'Side pane', ko: '사이드 패널' })} value={placement} onChange={setPlacement} options={[
+        <SegmentedControl size="sm" data-case="placement" aria-label={t({ en: 'Side pane', ko: '사이드 패널' })} value={placement} onChange={setPlacement} options={[
           { value: 'start', label: t({ en: 'Start', ko: '시작' }) }, { value: 'end', label: t({ en: 'End', ko: '끝' }) },
           { value: 'top', label: t({ en: 'Top', ko: '위' }) }, { value: 'bottom', label: t({ en: 'Bottom', ko: '아래' }) }]} />
         <label className="label-row" style={{ gap: 8 }}><Text variant="subhead">{t({ en: 'Resizable', ko: '크기 조절' })}</Text><Switch checked={resizable} onChange={setResizable} /></label>
