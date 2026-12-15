@@ -30,7 +30,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { createRequire } from 'node:module';
 import { cpus } from 'node:os';
 import { dirname, join } from 'node:path';
-import { test, expect, check, skip, engine, pw } from '../fixtures.mjs';
+import { test, expect, check, skip, engine, pw, hook } from '../fixtures.mjs';
 import { ALL_PAGES } from '../pages.mjs';
 
 const ENABLED = process.env.E2E_VISUAL === '1';
@@ -111,6 +111,8 @@ const shoot = async (target, c, options = {}) => {
 };
 
 /* ---- each surface: open it, check where it is, capture it ---- */
+/* a demo on the page, to find its openers in by role and hook (#39) */
+const demo = (p, id) => p.locator(`[data-demo="${id}"]`);
 const SURFACE = {
   async header(p, c) {
     const bar = p.locator('.site-head__bar');
@@ -143,8 +145,8 @@ const SURFACE = {
     await shoot(p, c, { clip: await union(p, btn, panel) });
   },
   async 'showcase-settings-sheet'(p, c) {
-    await press(p, p.locator('.docs__page .sg-appbar').getByRole('button', { name: '설정', exact: true }));
-    const sheet = p.getByRole('dialog', { name: '설정' });
+    await press(p, hook(p.locator('.docs__page .sg-appbar'), 'button', 'settings'));
+    const sheet = hook(p, 'dialog', 'settings-sheet');
     await expect(sheet).toBeVisible();
     await settle(p, c);
     await shoot(sheet, c);
@@ -166,7 +168,7 @@ const SURFACE = {
     await shoot(p, c, { clip: await union(p, btn, panel) });
   },
   async 'overlay-dialog'(p, c, whole = false) {
-    await press(p, p.getByRole('button', { name: '장소 삭제…', exact: true }));
+    await press(p, hook(demo(p, 'dialogs-sheets'), 'button', 'delete-place'));
     const panel = p.getByRole('alertdialog');
     await expect(panel).toBeVisible();
     await settle(p, c);
@@ -174,22 +176,22 @@ const SURFACE = {
   },
   'overlay-dialog-viewport': (p, c) => SURFACE['overlay-dialog'](p, c, true),
   async 'overlay-sheet'(p, c) {
-    await press(p, p.getByRole('button', { name: '장소 편집', exact: true }));
-    const panel = p.getByRole('dialog', { name: '장소 편집' });
+    await press(p, hook(demo(p, 'dialogs-sheets'), 'button', 'edit-place'));
+    const panel = hook(p, 'dialog', 'edit-place-sheet');
     await expect(panel).toBeVisible();
     await settle(p, c);
     await shoot(panel, c);
   },
   async 'overlay-action-sheet'(p, c) {
-    await press(p, p.getByRole('button', { name: '공유 옵션…', exact: true }));
+    await press(p, hook(demo(p, 'dialogs-sheets'), 'button', 'share-options'));
     const panel = p.locator('.sg-actionsheet');
     await expect(panel).toBeVisible();
     await settle(p, c);
     await shoot(panel, c);
   },
   async 'overlay-drawer-end'(p, c) {
-    await press(p, p.getByRole('button', { name: '필터 열기', exact: true }));
-    const panel = p.getByRole('dialog', { name: '필터' });
+    await press(p, hook(demo(p, 'drawer'), 'button', 'open-filters'));
+    const panel = hook(p, 'dialog', 'filters');
     await expect(panel).toBeVisible();
     await settle(p, c);
     /* the end drawer stands on the window's end edge, 8 px in, as its wrap pads it (overlays.css) */
@@ -198,7 +200,7 @@ const SURFACE = {
     await shoot(panel, c);
   },
   async 'overlay-toast'(p, c) {
-    await press(p, p.getByRole('button', { name: '토스트', exact: true }));
+    await press(p, hook(demo(p, 'context-menu-toast'), 'button', 'toast'));
     const toast = p.locator('.sg-toast');
     await expect(toast).toBeVisible();
     /* focus in the toast holds its timer: it stays for as long as the capture takes */

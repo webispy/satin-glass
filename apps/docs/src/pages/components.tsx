@@ -918,7 +918,7 @@ export function Overlays() {
           <ActionSheet open={as} onClose={() => setAs(false)} cancelLabel={t({ en: 'Close', ko: '닫기' })} title={t({ en: 'Heron Point', ko: '헤론 포인트' })} message={t({ en: 'How would you like to send this place?', ko: '이 장소를 어떻게 보낼까요?' })}
             actions={[{ label: t({ en: 'Copy link', ko: '링크 복사' }), icon: <Copy size={18} /> }, { label: t({ en: 'Save map image', ko: '지도 이미지 저장' }), icon: <Download size={18} /> }, { label: t({ en: 'Remove from list', ko: '목록에서 삭제' }), tone: 'danger', icon: <Trash2 size={18} /> }]} />
           <Button variant="filled" data-case="edit-place" onClick={() => setSheet(true)} startIcon={<Pencil />}>{t({ en: 'Edit place', ko: '장소 편집' })}</Button>
-          <Sheet open={sheet} onClose={() => setSheet(false)} title={t({ en: 'Edit place', ko: '장소 편집' })}
+          <Sheet data-case="edit-place-sheet" open={sheet} onClose={() => setSheet(false)} title={t({ en: 'Edit place', ko: '장소 편집' })}
             leading={<Button variant="plain" data-case="sheet-cancel" onClick={() => setSheet(false)}>{t({ en: 'Cancel', ko: '취소' })}</Button>}
             trailing={<Button variant="plain" data-case="sheet-done" style={{ fontWeight: 700 }} onClick={() => { setSheet(false); toast({ title: t({ en: 'Saved', ko: '저장했어요' }), tone: 'success' }); }}>{t({ en: 'Done', ko: '완료' })}</Button>}>
             <Stack gap={4}>

@@ -130,7 +130,7 @@ export function Showcase() {
           <Button size="sm" variant="filled" onClick={() => setInfo(null)} style={{ marginTop: 6 }}>{t({ en: 'Directions', ko: '길찾기' })}</Button>
         </Stack>
       </Popover>
-      <Sheet open={settings} onClose={() => setSettings(false)} title={t({ en: 'Settings', ko: '설정' })} trailing={<Button variant="plain" onClick={() => setSettings(false)}>{t({ en: 'Done', ko: '완료' })}</Button>}>
+      <Sheet open={settings} onClose={() => setSettings(false)} data-case="settings-sheet" title={t({ en: 'Settings', ko: '설정' })} trailing={<Button variant="plain" onClick={() => setSettings(false)}>{t({ en: 'Done', ko: '완료' })}</Button>}>
         <Stack gap={5}>
           {/* under the sheet's h2 title */}
           <DisplaySettingsList level={3} />
