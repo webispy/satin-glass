@@ -1,6 +1,6 @@
 name: Nightly axe
 
-# The axe scan of every reference page (tests/e2e/axe.mjs with E2E_REFERENCE=all; #460), in Chromium, in Korean and
+# The axe scan of every reference page (tests/e2e/spec/axe.spec.mjs with E2E_REFERENCE=all; #460), in Chromium, in Korean and
 # in English, each night main has changed since the last night that passed. A push to main scans the reference's
 # index and a few of its entries and guides; the spec tables are generated, so a change to the generator can break
 # pages no sample opens. Through run.mjs, as CI runs the suites: a suite that fails runs once more, alone.
@@ -58,7 +58,7 @@ jobs:
       options: --ipc=host
     env:
       E2E_ENGINES: chromium
-      E2E_FILES: axe.mjs
+      E2E_FILES: spec/axe.spec.mjs
       E2E_REFERENCE: all
       E2E_PAGES: reference
       E2E_TIMING: '0'
@@ -72,7 +72,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
       - run: pnpm build && pnpm --filter docs build
-      # Korean and English side by side (run.mjs adds the English scan when E2E_FILES=axe.mjs runs with E2E_REFERENCE=all)
+      # Korean and English side by side (run.mjs adds the English scan when E2E_FILES=spec/axe.spec.mjs runs with E2E_REFERENCE=all)
       - run: node tests/e2e/run.mjs
       - name: Warn about suites that passed only on their second run
         if: always()
@@ -100,7 +100,7 @@ jobs:
         run: |
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           range="${SINCE:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/${SINCE}...${GITHUB_SHA}}"
-          body="The axe scan of every reference page failed on main at $GITHUB_SHA: $run"$'\n\n'"Commits since the last night that passed: ${range:-(no night has passed yet)}"$'\n\n'"Run it again after a build (pnpm build && pnpm --filter docs build, then E2E_ENGINES=chromium E2E_FILES=axe.mjs E2E_REFERENCE=all E2E_PAGES=reference node tests/e2e/run.mjs) before fixing; a scan that then passes goes into tests/e2e/FLAKES.md."
+          body="The axe scan of every reference page failed on main at $GITHUB_SHA: $run"$'\n\n'"Commits since the last night that passed: ${range:-(no night has passed yet)}"$'\n\n'"Run it again after a build (pnpm build && pnpm --filter docs build, then E2E_ENGINES=chromium E2E_FILES=spec/axe.spec.mjs E2E_REFERENCE=all E2E_PAGES=reference node tests/e2e/run.mjs) before fixing; a scan that then passes goes into tests/e2e/FLAKES.md."
           title="Nightly axe: reference pages failed"
           open="$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number,title -q "map(select(.title == \"$title\"))[0].number // \"\"")"
           if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body "$body"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi

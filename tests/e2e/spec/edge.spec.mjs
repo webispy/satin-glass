@@ -1,6 +1,6 @@
 // Edge cases a user can produce: rapid repeats, changes mid-animation, navigation mid-gesture, bounds, disabled
 // and refused (controlled) states, long text, touch, keyboard-only use, 320 px reflow, leftovers after many
-// open/close cycles. Uses the docs "lab" page plus the regular pages. The axe scan is axe.mjs.
+// open/close cycles. Uses the docs "lab" page plus the regular pages. The axe scan is spec/axe.spec.mjs.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/edge.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs -g 'dialog' --trace on
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
@@ -996,7 +996,7 @@ test('many open/close cycles', async ({ newPage }) => {
   });
 });
 
-/* the axe scan is a suite of its own (axe.mjs), so it can run in English too */
+/* the axe scan is a suite of its own (spec/axe.spec.mjs), so it can run in English too */
 
 /* ---------------------------------------------------------------- a panel in a scroll area is clipped like its anchor */
 test('popover in a scrolling phone screen', async ({ browser }) => {

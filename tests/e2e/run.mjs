@@ -58,7 +58,7 @@
 //   E2E_FULL=1                        E2E_ENGINES names one engine's part of the full run, not a quick run (CI on main)
 //   E2E_LIST=1                        print the suites that would run, with their estimated time, and stop
 //   E2E_SKIP=a.mjs,b.mjs              leave these suites out (CI: what an engine cannot measure on a shared runner)
-//   E2E_REFERENCE=all                 axe.mjs scans every reference page, not a few samples; with E2E_FILES=axe.mjs in
+//   E2E_REFERENCE=all                 spec/axe.spec.mjs scans every reference page, not a few samples; with E2E_FILES=spec/axe.spec.mjs in
 //                                     Chromium, it runs in English too (the nightly axe run: nightly-axe.yml)
 //   E2E_PORT=4180                     serve the docs on this port (unset: 4173, or the next free one up to 4189)
 //   E2E_RETRY=0                       no suite runs a second time (any phase): a first failure stands
@@ -110,16 +110,16 @@ perEngine(checks, 'split view: looks, placements, handle, breakpoint, nesting', 
 perEngine(checks, 'shadow root: keys, overlays and focus return, forms, themes', 'shadow-root.mjs');
 perEngine(checks, 'span chart: running bars, captions, focus rings, keys', 'spec/spanchart.spec.mjs');
 perEngine(checks, 'the docs site: three documents, header, page frame', 'spec/site.spec.mjs');
-perEngine(checks, 'axe', 'axe.mjs');
+perEngine(checks, 'axe', 'spec/axe.spec.mjs');
 sharded(checks, 'render matrix', 'matrix.mjs', (b) => (b === 'chromium' ? 3 : 2));
 /* English, the default language, whose labels run longer: in the full run (every engine, no suites picked, not
    E2E_ONLY, not `e2e:changed` falling back to every suite), once, in Chromium (#3) */
 if (!QUICK && !PICKED && !ONLY && !process.env.E2E_CHANGED && ENGINES.includes('chromium')) {
   for (let i = 1; i <= 3; i++) checks.push([`render matrix · chromium en ${i}/3`, 'matrix.mjs', { BROWSER: 'chromium', SHARD: `${i}/3`, E2E_LANG: 'en' }]);
-  checks.push(['axe · chromium en', 'axe.mjs', { BROWSER: 'chromium', E2E_LANG: 'en' }]);
-} else if (process.env.E2E_REFERENCE === 'all' && FILES?.includes('axe.mjs') && ENGINES.includes('chromium')) {
+  checks.push(['axe · chromium en', 'spec/axe.spec.mjs', { BROWSER: 'chromium', E2E_LANG: 'en' }]);
+} else if (process.env.E2E_REFERENCE === 'all' && FILES?.includes('spec/axe.spec.mjs') && ENGINES.includes('chromium')) {
   /* the scan of every reference page asked for by name (nightly-axe.yml): in English as well */
-  checks.push(['axe · chromium en', 'axe.mjs', { BROWSER: 'chromium', E2E_LANG: 'en' }]);
+  checks.push(['axe · chromium en', 'spec/axe.spec.mjs', { BROWSER: 'chromium', E2E_LANG: 'en' }]);
 }
 perEngine(checks, 'data components & dashboard', 'spec/data.spec.mjs');
 perEngine(checks, 'focus ring contrast: stepper, loading table', 'ring-contrast.mjs');
@@ -247,14 +247,14 @@ const only = (l) => l.filter(([label, file, env]) => {
 /* E2E_SHARD=k/n: this machine runs the k-th of n shares (CI runs the shares on separate runners). Suites go,
    longest first, to the share with the least so far, by the time each took on a CI runner (Chromium; other
    engines a third longer); every runner computes the same split */
-const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'axe.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
+const EST = { 'css-split.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'spec/axe.spec.mjs': 45, 'overflow.mjs': 95, 'overflow.mjs#browse': 15, 'matrix.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
   'corners.mjs': 51, 'target-size.mjs': 75, 'forced-colours.mjs': 60, 'spec/reduce-motion.spec.mjs': 49, 'spec/pickers.spec.mjs': 37, 'wheel-motion.mjs': 33, 'spec/display.spec.mjs': 32, 'spec/selection.spec.mjs': 28,
   'blur-budget.mjs': 23, 'touch.mjs': 23, 'release-velocity.mjs': 30, 'spec/range.spec.mjs': 15, 'spec/v05.spec.mjs': 45, 'spec/toast-clear.spec.mjs': 12, 'sweep.mjs': 48, 'spec/settings.spec.mjs': 4, 'spec/a2ui.spec.mjs': 20, 'spec/a2ui-satin.spec.mjs': 20, 'spec/a2ui-agent.spec.mjs': 25, 'spec/v06.spec.mjs': 20, 'spec/link.spec.mjs': 8, 'spec/textarea.spec.mjs': 12, 'spec/number.spec.mjs': 10, 'spec/keyvalue.spec.mjs': 8, 'spec/splitview.spec.mjs': 20, 'spec/statusbar.spec.mjs': 14, 'shadow-root.mjs': 24, 'spec/spanchart.spec.mjs': 12, 'spec/parts.spec.mjs': 8, 'spec/code.spec.mjs': 8, 'spec/logview.spec.mjs': 21, 'spec/prose.spec.mjs': 6, 'spec/message.spec.mjs': 6, 'spec/versions.spec.mjs': 8, 'spec/sources.spec.mjs': 12, 'spec/attachment.spec.mjs': 8, 'spec/stream.spec.mjs': 16, 'spec/toolcall.spec.mjs': 14, 'spec/tasklist.spec.mjs': 16, 'spec/requests.spec.mjs': 14, 'spec/composer.spec.mjs': 13, 'spec/composer-motion.spec.mjs': 5, 'spec/composer-dock.spec.mjs': 20, 'spec/messagelist.spec.mjs': 40, 'spec/conversation-example.spec.mjs': 20, 'spec/workspace.spec.mjs': 45, 'spec/diffview.spec.mjs': 12, 'spec/treeview.spec.mjs': 13, 'spec/visual.spec.mjs': 100 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
    in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which
    then holds more of the walk. Never under 5 s: a browser still starts */
-const WALK = { 'matrix.mjs': 1, 'axe.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'i18n.mjs': 0.9, 'corners.mjs': 0.7, 'target-size.mjs': 0.8, 'forced-colours.mjs': 0.8, 'spec/edge.spec.mjs': 0.1 };
+const WALK = { 'matrix.mjs': 1, 'spec/axe.spec.mjs': 1, 'sweep.mjs': 1, 'css-split.mjs': 1, 'blur-budget.mjs': 0.8, 'i18n.mjs': 0.9, 'corners.mjs': 0.7, 'target-size.mjs': 0.8, 'forced-colours.mjs': 0.8, 'spec/edge.spec.mjs': 0.1 };
 const FOCUS = JSON.parse((/within\((\[[^\]]*\])\)/.exec(readFileSync(new URL('./focus.mjs', import.meta.url), 'utf8'))?.[1] ?? '[]').replaceAll("'", '"'));
 const FULL_SHARES = { 'sweep.mjs': (env) => (env.WIDTH ? 4 : 6), 'css-split.mjs': () => 3 };
 const scale = (file, env) => {
@@ -266,7 +266,7 @@ const scale = (file, env) => {
   /* the render matrix and axe walk the reference's pages too (pages.mjs, WALK): with E2E_PAGES=reference they hold
      7 of the matrix's 30 pages and of axe's 26 (it skips the specimens), and took about a quarter of the whole walk's
      time when measured */
-  const part = file === 'matrix.mjs' ? walkShare() : file === 'axe.mjs' ? walkShare(SPECIMENS) : PAGES.length / ALL_PAGES.length;
+  const part = file === 'matrix.mjs' ? walkShare() : file === 'spec/axe.spec.mjs' ? walkShare(SPECIMENS) : PAGES.length / ALL_PAGES.length;
   return 1 - WALK[file] + WALK[file] * part * shares;
 };
 const est = ([, file, env]) => Math.max(5, (EST[env.OVF_PART === 'browse' ? 'overflow.mjs#browse' : file] ?? 60) * scale(file, env)) * ((env.BROWSER ?? 'chromium') === 'chromium' ? 1 : 1.3);
