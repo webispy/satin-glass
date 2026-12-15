@@ -1,5 +1,6 @@
 /* TextField multiline grows with its text (#7): the rows it is given, the fallback twin where the browser has no
-   field-sizing, the clear button's room and read-only fields. Geometry is checked in the browser (tests/e2e/textarea.mjs). */
+   field-sizing, the clear button's room and read-only fields. Geometry is checked in the browser
+   (tests/e2e/spec/textarea.spec.mjs). */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { createElement, StrictMode, useState, createRef } from 'react';

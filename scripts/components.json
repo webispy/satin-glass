@@ -5544,7 +5544,7 @@
     "spec/number.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
-    "textarea.mjs"
+    "spec/textarea.spec.mjs"
    ]
   },
   "PageControl": {
@@ -6778,11 +6778,11 @@
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/textarea.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
     "spec/visual.spec.mjs",
-    "target-size.mjs",
-    "textarea.mjs"
+    "target-size.mjs"
    ]
   },
   "Sheet": {
@@ -8648,8 +8648,8 @@
     "spec/number.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
-    "spec/visual.spec.mjs",
-    "textarea.mjs"
+    "spec/textarea.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "ThemeProvider": {
