@@ -118,7 +118,7 @@ function Versions() {
             actions={<>
               <VariantPager version={shown} versionCount={count} onChange={setShown} disabled={writing} />
               <MessageCopyButton copyText={writing && shown === count ? '' : answer} />
-              <IconButton size="sm" label={t({ en: 'Retry', ko: '다시 시도' })} icon={<RotateCcw />} aria-disabled={writing || undefined} onClick={retry} />
+              <IconButton size="sm" data-case="retry" label={t({ en: 'Retry', ko: '다시 시도' })} icon={<RotateCcw />} aria-disabled={writing || undefined} onClick={retry} />
             </>}>
             {answer}
           </Message>

@@ -20,7 +20,8 @@
 // is set, 100 ms until the page is still (pw.quiet). Kept: 80 ms after each of the two presses that must ask for
 // nothing (at the end; while a version is written), the window a move would show in: nothing to wait for. The page
 // errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, withQ, pw } from '../fixtures.mjs';
+import { test, check, withQ, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 /* the themes' tests read painted colours: Q's theme and transparency left out */
 const PAINT = ['mode', 'hc', 'rt'];
@@ -67,7 +68,7 @@ test('names, layout, keyboard and what is said', async ({ newPage }) => {
   check('the outer chevron on the edge of the text (user: end, answer: start)', edges.every(([g, t]) => Math.abs(g - t) <= 1), JSON.stringify(edges));
   const status = pagers.nth(1).locator('[role="status"]');
   check('nothing said on load', (await status.textContent()) === '');
-  const next = pagers.nth(1).getByRole('button', { name: '다음 버전' }), prev = pagers.nth(1).getByRole('button', { name: '이전 버전' });
+  const V = words('ko-KR').variant, next = pagers.nth(1).getByRole('button', { name: V.next }), prev = pagers.nth(1).getByRole('button', { name: V.previous });
   const w0 = s[1].w;
   await next.focus();
   await p.keyboard.press('Enter');
@@ -84,7 +85,7 @@ test('names, layout, keyboard and what is said', async ({ newPage }) => {
   await moved(p, '2 / 3', said);
   check('a click on previous moves back and says it', (await status.textContent()) === '3개 중 2번째 버전');
   /* Retry: a version the app adds, shown and not said; both unavailable while written */
-  await demo.getByRole('button', { name: '다시 시도' }).click();
+  await hook(demo, 'button', 'retry').click();
   await moved(p, '4 / 4', null);
   const writing = { shown: await pagers.nth(1).locator('.sg-variant-pager__shown').textContent(), said: await status.textContent(), dis: await pagers.nth(1).locator('button').evaluateAll((bs) => bs.map((x) => x.getAttribute('aria-disabled'))) };
   check('Retry shows 4 / 4 without saying it, both buttons unavailable', writing.shown === '4 / 4' && writing.said === '' && writing.dis.every((d) => d === 'true'), JSON.stringify(writing));
