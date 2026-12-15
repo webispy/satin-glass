@@ -1,7 +1,7 @@
 /* KeyValueList's inset (#195): the rows' text sits --sg-kv-inset inside the list's sides. The stylesheet only reads
    it (never declares it on a list), so a value set on the list or on a panel around it wins, and it is registered as
    an inherited length, so a bare 0 works in the hairline's calc(). The measured layout (a plain list lined up with a
-   card's heading, the 288 px content-box threshold) is checked in the browser in tests/e2e/keyvalue.mjs. */
+   card's heading, the 288 px content-box threshold) is checked in the browser in tests/e2e/spec/keyvalue.spec.mjs. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

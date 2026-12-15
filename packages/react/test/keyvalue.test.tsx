@@ -1,6 +1,7 @@
 /* KeyValueList (#9): the description list it writes, which rows get a copy button and what they copy, what is said
    after a copy or a refused one, values that open in place, the words in each language, and server rendering. Layout
-   (aligned columns, stacking under 320 px, row heights) is measured in the browser in tests/e2e/keyvalue.mjs. */
+   (aligned columns, stacking under 320 px, row heights) is measured in the browser in
+   tests/e2e/spec/keyvalue.spec.mjs. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { createElement, createRef } from 'react';

@@ -1215,10 +1215,10 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "keyvalue.mjs",
     "parts.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/keyvalue.spec.mjs",
     "spec/reduce-motion.spec.mjs"
    ]
   },
@@ -1986,14 +1986,14 @@
    "suites": [
     "code.mjs",
     "corners.mjs",
-    "keyvalue.mjs",
     "matrix.mjs",
     "prose.mjs",
     "requests.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
-    "spec/interact.spec.mjs"
+    "spec/interact.spec.mjs",
+    "spec/keyvalue.spec.mjs"
    ]
   },
   "ColumnChooser": {
@@ -4075,13 +4075,13 @@
    "suites": [
     "code.mjs",
     "conversation-example.mjs",
-    "keyvalue.mjs",
     "matrix.mjs",
     "requests.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
-    "spec/interact.spec.mjs"
+    "spec/interact.spec.mjs",
+    "spec/keyvalue.spec.mjs"
    ]
   },
   "LineChart": {
@@ -5922,6 +5922,7 @@
     "spec/composer.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/keyvalue.spec.mjs",
     "spec/range.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
@@ -8501,10 +8502,10 @@
     "workspace"
    ],
    "suites": [
-    "keyvalue.mjs",
     "parts.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/keyvalue.spec.mjs",
     "spec/visual.spec.mjs",
     "stream.mjs"
    ]
@@ -8733,6 +8734,7 @@
     "spec/a2ui-satin.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/keyvalue.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/visual.spec.mjs"
    ]
