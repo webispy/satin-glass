@@ -301,7 +301,7 @@ export function Lab() {
         <Demo data-lab="disabled">
           <Button variant="filled" disabled>{t({ en: 'Disabled button', ko: '비활성 버튼' })}</Button>
           <IconButton icon={<Share />} label={t({ en: 'Disabled icon button', ko: '비활성 아이콘 버튼' })} disabled />
-          <Switch aria-label={t({ en: 'Disabled switch', ko: '비활성 스위치' })} disabled />
+          <Switch data-case="disabled-switch" aria-label={t({ en: 'Disabled switch', ko: '비활성 스위치' })} disabled />
           <Switch aria-label={t({ en: 'Disabled switch, on', ko: '켜진 채 비활성인 스위치' })} disabled defaultChecked />
           <div style={{ width: 200 }}><Slider aria-label={t({ en: 'Disabled slider', ko: '비활성 슬라이더' })} disabled defaultValue={40} /></div>
           <SegmentedControl aria-label={t({ en: 'Some disabled', ko: '일부 비활성' })} defaultValue="a" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B', disabled: true }, { value: 'c', label: 'C' }]} />
@@ -320,7 +320,7 @@ export function Lab() {
 
       <Section title={t({ en: 'Limits and empty states', ko: '경계값과 빈 상태' })}>
         <Demo col data-lab="bounds">
-          <Stepper label={t({ en: 'Bounded stepper', ko: '경계 스테퍼' })} value={n} onChange={setN} min={0} max={3} />
+          <Stepper data-case="bounded" label={t({ en: 'Bounded stepper', ko: '경계 스테퍼' })} value={n} onChange={setN} min={0} max={3} />
           <Progress value={150} label={t({ en: 'Progress over the maximum', ko: '최댓값을 넘는 진행률' })} />
           <Progress value={-20} label={t({ en: 'Negative progress', ko: '음수 진행률' })} />
           <PageControl count={1} label={t({ en: 'Photo', ko: '사진' })} />
@@ -332,10 +332,10 @@ export function Lab() {
 
       <Section title={t({ en: 'Pickers', ko: '선택 컴포넌트' })}>
         <Demo col data-lab="select">
-          <div style={{ maxWidth: 320 }}><Select label={t({ en: '40 long items', ko: '긴 항목 40개' })} placeholder={t({ en: 'Choose one', ko: '선택하세요' })} options={Array.from({ length: 40 }, (_, i) => ({ value: `o${i}`, label: i % 7 === 3 ? `${i + 1}. ${LONG}` : t({ en: `Item ${i + 1}`, ko: `${i + 1}번 항목` }), disabled: i % 9 === 5 }))} /></div>
-          <div style={{ maxWidth: 320 }}><Select label={t({ en: 'Refused select', ko: '변경 거부 셀렉트' })} value="a" onChange={() => setTries((x) => x + 1)} options={[{ value: 'a', label: t({ en: 'A', ko: '가' }) }, { value: 'b', label: t({ en: 'B', ko: '나' }) }]} /></div>
-          <div style={{ maxWidth: 320 }}><Select label={t({ en: 'Disabled select', ko: '비활성 셀렉트' })} disabled options={[{ value: 'a', label: t({ en: 'A', ko: '가' }) }]} /></div>
-          <div style={{ maxWidth: 320 }}><DatePicker label={t({ en: 'This month only', ko: '이번 달만' })} locale={locale} min={new Date(new Date().getFullYear(), new Date().getMonth(), 1)} max={new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)} /></div>
+          <div style={{ maxWidth: 320 }}><Select data-case="long" label={t({ en: '40 long items', ko: '긴 항목 40개' })} placeholder={t({ en: 'Choose one', ko: '선택하세요' })} options={Array.from({ length: 40 }, (_, i) => ({ value: `o${i}`, label: i % 7 === 3 ? `${i + 1}. ${LONG}` : t({ en: `Item ${i + 1}`, ko: `${i + 1}번 항목` }), disabled: i % 9 === 5 }))} /></div>
+          <div style={{ maxWidth: 320 }}><Select data-case="refused" label={t({ en: 'Refused select', ko: '변경 거부 셀렉트' })} value="a" onChange={() => setTries((x) => x + 1)} options={[{ value: 'a', label: t({ en: 'A', ko: '가' }) }, { value: 'b', label: t({ en: 'B', ko: '나' }) }]} /></div>
+          <div style={{ maxWidth: 320 }}><Select data-case="disabled" label={t({ en: 'Disabled select', ko: '비활성 셀렉트' })} disabled options={[{ value: 'a', label: t({ en: 'A', ko: '가' }) }]} /></div>
+          <div style={{ maxWidth: 320 }}><DatePicker data-case="this-month" label={t({ en: 'This month only', ko: '이번 달만' })} locale={locale} min={new Date(new Date().getFullYear(), new Date().getMonth(), 1)} max={new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)} /></div>
           <Checkbox label={LONG} description={LONG} />
           <div data-lab="inner-scroll" style={{ height: 180, overflow: 'auto', border: '1px dashed var(--sg-separator)', borderRadius: 12, padding: 12 }}>
             <div style={{ height: 120 }}>{t({ en: 'Inner scroll area ↓', ko: '안쪽 스크롤 영역 ↓' })}</div>
@@ -403,11 +403,11 @@ export function Lab() {
       </Section>
       <Section title={t({ en: 'Rapid presses', ko: '빠르게 여러 번 누르기' })}>
         <Demo data-lab="spam">
-          <Button ref={menuBtn} variant="tinted" onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>{t({ en: 'Toggle menu', ko: '메뉴 토글' })}</Button>
+          <Button ref={menuBtn} variant="tinted" data-case="toggle-menu" onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>{t({ en: 'Toggle menu', ko: '메뉴 토글' })}</Button>
           <Menu open={menu} onClose={() => setMenu(false)} anchor={menuBtn.current} aria-label={t({ en: 'Rapid-press menu', ko: '연타 메뉴' })}>
             <MenuItem>{t({ en: 'One', ko: '하나' })}</MenuItem><MenuItem>{t({ en: 'Two', ko: '둘' })}</MenuItem>
           </Menu>
-          <Button variant="neutral" onClick={() => setDlg(true)}>{t({ en: 'Dialog', ko: '대화상자' })}</Button>
+          <Button variant="neutral" data-case="open-dialog" onClick={() => setDlg(true)}>{t({ en: 'Dialog', ko: '대화상자' })}</Button>
           <Dialog open={dlg} onClose={() => setDlg(false)} title={t({ en: 'Rapid-press dialog', ko: '연타 대화상자' })} dismissible actions={<Button variant="filled" onClick={() => setDlg(false)}>{t({ en: 'Close', ko: '닫기' })}</Button>}>{t({ en: 'Content', ko: '내용' })}</Dialog>
         </Demo>
       </Section>

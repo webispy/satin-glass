@@ -1410,6 +1410,7 @@
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
+    "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -3944,6 +3945,7 @@
    "suites": [
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
+    "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/splitview.spec.mjs",

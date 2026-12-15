@@ -4,6 +4,7 @@
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/edge.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs -g 'dialog' --trace on
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
+// components: Button, Checkbox, DatePicker, IconButton, Select, Stepper, Switch   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60): each test is one scenario on a page of its own, so one that throws ends only itself and the
 // rest still run. A test changes the page (presses, keys, navigation, the window's size) as one scenario does. Where
@@ -13,7 +14,8 @@
 // the suite's own lines (fixtures.mjs's `check`, which goes on after a failure as `ok()` did); a check's name can
 // hold a value measured as it runs, a test's title never does. The page errors of every test are checked together at
 // the end of the run (line-reporter.mjs).
-import { test, check, skip, engine, launch, pw } from '../fixtures.mjs';
+import { test, check, skip, engine, launch, pw, hook, L } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 import { PAGES } from '../pages.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
@@ -22,6 +24,9 @@ const U = (id, q = '') => `${pw.GALLERY}/${q}#/${id}`;
 /* until the page has answered (pw.quiet); the time given is now only how long a stalled runner may take, three times it, 3 s at least */
 const settle = (p, ms = 900) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 const lab = (p, sel) => p.locator(`[data-lab="${sel}"]`);
+/* the overlays page's openers, by the hooks it gives them (data-case): edit-place (a sheet), delete-place (a dialog),
+   directions (a menu), share-options (an action sheet), open-filters (a drawer), photo (a context menu) */
+const opener = (p, id) => hook(p, 'button', id);
 const portals = (p) => p.evaluate(() => [...document.querySelectorAll('.sg-portal')].filter((x) => !x.querySelector('.sg-toaster')).length);
 const bodyLocked = (p) => p.evaluate(() => document.body.style.overflow === 'hidden');
 /* where a switch thumb rests: 'on' = 2 px from the right end, 'off' = 2 px from the left */
@@ -88,7 +93,7 @@ test.describe('rapid repeats', () => {
     await p.goto(U('lab')); await settle(p, 600);
     const base = await portals(p);
     await test.step('menu', async () => {
-      const tog = lab(p, 'spam').getByRole('button', { name: '메뉴 토글' });
+      const tog = hook(lab(p, 'spam'), 'button', 'toggle-menu');
       for (let i = 0; i < 9; i++) await tog.click({ delay: 0 });
       await settle(p, 700);
       const menus9 = await p.locator('.sg-menu').count();
@@ -98,7 +103,7 @@ test.describe('rapid repeats', () => {
       const menus10 = await p.locator('.sg-menu').count(), left = await portals(p);
       check('menu: 9 rapid toggles → exactly one menu; 10 → none; nothing left behind', menus9 === 1 && menus10 === 0 && left === base, `after 9: ${menus9}, after 10: ${menus10}, portals ${left} (base ${base})`);
     });
-    const openD = lab(p, 'spam').getByRole('button', { name: '대화상자' });
+    const openD = hook(lab(p, 'spam'), 'button', 'open-dialog');
     await test.step('dialog: open, Esc, open', async () => {
       await openD.click(); await p.waitForTimeout(40); await p.keyboard.press('Escape'); await p.waitForTimeout(40); await openD.click(); await settle(p, 700);
       const dialogs = await p.locator('.sg-dialog[role=dialog]').count(), inside = await p.evaluate(() => !!document.activeElement?.closest('.sg-dialog[role=dialog]'));
@@ -189,7 +194,7 @@ test.describe('changes mid-animation', () => {
   test('sheet left while it opens', async ({ newPage }) => {
     const p = await newPage();
     await p.goto(U('overlays')); await settle(p, 600);
-    await p.getByRole('button', { name: '장소 편집' }).click(); await p.waitForTimeout(60);
+    await opener(p, 'edit-place').click(); await p.waitForTimeout(60);
     await p.evaluate(() => { location.hash = '#/buttons'; }); await settle(p, 800);
     check('sheet: navigating away while it opens → no sheet left, page unlocked', (await p.locator('.sg-sheet').count()) === 0 && !(await bodyLocked(p)));
   });
@@ -279,7 +284,7 @@ test.describe('bounds, disabled, refused, long text', () => {
     const p = await newPage();
     await p.goto(U('lab')); await settle(p, 700);
     const dis = lab(p, 'disabled');
-    const dsw = dis.getByRole('switch', { name: '비활성 스위치' }); await dsw.click({ force: true });
+    const dsw = hook(dis, 'switch', 'disabled-switch'); await dsw.click({ force: true });
     const dsl = dis.getByRole('slider'); await dsl.scrollIntoViewIfNeeded(); const db = await dsl.boundingBox();
     await p.mouse.move(db.x + 4, db.y + db.height / 2); await p.mouse.down(); await p.mouse.move(db.x + db.width, db.y + db.height / 2, { steps: 5 }); await p.mouse.up();
     await dsl.focus(); await p.keyboard.press('End');
@@ -350,7 +355,9 @@ test.describe('bounds, disabled, refused, long text', () => {
     const p = await newPage();
     await p.goto(U('lab')); await settle(p, 700);
     const bnd = lab(p, 'bounds');
-    const plus = bnd.getByRole('button', { name: '경계 스테퍼 늘리기' }), minus = bnd.getByRole('button', { name: '경계 스테퍼 줄이기' });
+    /* the stepper (data-case="bounded"), its buttons by the built-in words they are named with, from its own label */
+    const stepper = hook(bnd, 'group', 'bounded'), named = await stepper.getAttribute('aria-label');
+    const plus = stepper.getByRole('button', { name: words().increase(named), exact: true }), minus = stepper.getByRole('button', { name: words().decrease(named), exact: true });
     await test.step('held', async () => {
       await plus.scrollIntoViewIfNeeded(); const pb = await plus.boundingBox();
       await p.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await p.mouse.down(); await p.waitForTimeout(1400); await p.mouse.up(); await settle(p, 300);
@@ -505,7 +512,7 @@ test('selection components', async ({ newPage }) => {
   await p.goto(U('lab')); await settle(p, 700);
   const box = lab(p, 'select');
   await test.step('select: rapid clicks, its list, the arrows', async () => {
-    const long = box.getByRole('combobox', { name: /긴 항목 40개/ });
+    const long = hook(box, 'combobox', 'long');
     await long.scrollIntoViewIfNeeded();
     for (let i = 0; i < 7; i++) await long.click({ delay: 0 });
     await settle(p, 700);
@@ -515,18 +522,18 @@ test('selection components', async ({ newPage }) => {
     check('select: a 40-option list stays inside the window; long labels truncate', fit && ell);
     await p.keyboard.press('Home'); for (let i = 0; i < 6; i++) await p.keyboard.press('ArrowDown');
     const active = await p.evaluate(() => document.querySelector('.sg-option[data-active]')?.textContent);
-    check('select: arrows skip the disabled option (6번 is disabled)', !!active && !active.startsWith('6번'), active);
+    check('select: arrows skip the disabled option (6번 is disabled)', !!active && !active.startsWith(L('Item 6', '6번')), active);
     await p.keyboard.press('Escape'); await settle(p, 400);
   });
   await test.step('select refused, then the disabled one', async () => {
-    const ref = box.getByRole('combobox', { name: /거부 셀렉트/ });
-    await ref.click(); await p.getByRole('option', { name: '나' }).click(); await settle(p, 400);
-    check('select (refused, controlled): stays on its value', (await ref.textContent()).includes('가'));
-    const dis = box.getByRole('combobox', { name: /비활성 셀렉트/ });
+    const ref = hook(box, 'combobox', 'refused');
+    await ref.click(); await p.getByRole('option', { name: L('B', '나') }).click(); await settle(p, 400);
+    check('select (refused, controlled): stays on its value', (await ref.textContent()).includes(L('A', '가')));
+    const dis = hook(box, 'combobox', 'disabled');
     await dis.click({ force: true }); await settle(p, 300);
     check('select (disabled): does not open', (await p.getByRole('listbox').count()) === 0 && await dis.isDisabled());
   });
-  const dp = box.getByRole('button', { name: /이번 달만/ });
+  const dp = hook(box, 'button', 'this-month');
   await test.step('date picker within this month', async () => {
     await dp.click(); await settle(p, 500);
     const navOff = await p.locator('.sg-datepicker-panel .sg-calendar__nav button').evaluateAll((bs) => bs.map((x) => x.disabled));
@@ -571,24 +578,24 @@ test('selection by touch', async ({ newPage }) => {
   const p = await newPage(phone());
   await p.goto(U('selection')); await settle(p, 700);
   await test.step('select', async () => {
-    const cb = p.getByRole('combobox', { name: /이동 수단/ }); await cb.scrollIntoViewIfNeeded(); await cb.tap();
+    const cb = hook(p, 'combobox', 'travel-mode-select'); await cb.scrollIntoViewIfNeeded(); await cb.tap();
     /* the list open and done moving in, then the tap; then until it has closed (each can outlast a fixed wait on a
        busy CI runner, #113) */
     await p.getByRole('listbox').waitFor();
     await p.waitForFunction(() => { const l = document.querySelector('[role="listbox"]'); return !!l && [l, ...l.querySelectorAll('*')].every((e) => e.getAnimations().every((a) => a.playState !== 'running')); }, null, { timeout: 5000 }).catch(() => {});
-    await p.getByRole('option', { name: '자전거' }).tap();
+    await p.getByRole('option', { name: L('Bike', '자전거') }).tap();
     await p.waitForFunction(() => !document.querySelector('[role="listbox"]'), null, { timeout: 5000 }).catch(() => {});
-    check('touch: tap a select, tap an option', (await cb.textContent()).includes('자전거') && (await p.getByRole('listbox').count()) === 0);
+    check('touch: tap a select, tap an option', (await cb.textContent()).includes(L('Bike', '자전거')) && (await p.getByRole('listbox').count()) === 0);
     const fit = await (async () => { await cb.tap(); await settle(p, 600); return p.evaluate(() => { const r = document.querySelector('.sg-listbox').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }); })();
     check('touch (390 px): the list fits the phone screen', fit);
     await p.keyboard.press('Escape'); await settle(p, 300);
   });
   await test.step('checkbox', async () => {
-    const box = p.getByRole('checkbox', { name: '화장실' }); await box.scrollIntoViewIfNeeded(); await box.tap();
+    const box = hook(p, 'checkbox', 'toilet'); await box.scrollIntoViewIfNeeded(); await box.tap();
     check('touch: tap a checkbox', await box.isChecked());
   });
   await test.step('date picker', async () => {
-    const dp = p.getByRole('button', { name: /방문 날짜/ }); await dp.scrollIntoViewIfNeeded(); await dp.tap();
+    const dp = hook(p, 'button', 'visit'); await dp.scrollIntoViewIfNeeded(); await dp.tap();
     /* as for the list above: the panel open and done moving in, then the tap; then until it has closed (#113) */
     await p.locator('.sg-datepicker-panel').waitFor({ timeout: 5000 });
     const still = await p.waitForFunction(() => { const l = document.querySelector('.sg-datepicker-panel'); return !!l && [l, ...l.querySelectorAll('*')].every((e) => e.getAnimations().every((a) => a.playState !== 'running')); }, null, { timeout: 5000 }).then(() => true, () => false);
@@ -622,7 +629,7 @@ test.describe('touch', () => {
   test('menu', async ({ newPage }) => {
     const p = await newPage(phone());
     await p.goto(U('overlays')); await settle(p, 700);
-    const dir = p.getByRole('button', { name: '길찾기' }); await dir.scrollIntoViewIfNeeded(); await dir.tap(); await settle(p, 600);
+    const dir = opener(p, 'directions'); await dir.scrollIntoViewIfNeeded(); await dir.tap(); await settle(p, 600);
     const menuOpen = await p.locator('.sg-menu').count();
     await p.locator('.sg-menu__item').nth(1).tap(); await settle(p, 500);
     check('touch: a menu opens on tap and closes when an item is tapped', menuOpen === 1 && (await p.locator('.sg-menu').count()) === 0);
@@ -638,7 +645,7 @@ if (engine === 'chromium') test.describe('touch through CDP', () => {
     const cdp = await p.context().newCDPSession(p);
     await test.step('long-press', async () => {
       /* a real touch long-press (CDP): the context menu opens, and the click that follows the lift does not fire */
-      const ph = p.getByRole('button', { name: '노을 사진' }); await ph.scrollIntoViewIfNeeded(); const r = await ph.boundingBox();
+      const ph = opener(p, 'photo'); await ph.scrollIntoViewIfNeeded(); const r = await ph.boundingBox();
       const pt = [{ x: r.x + r.width / 2, y: r.y + r.height / 2 }];
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt }); await p.waitForTimeout(600);
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await settle(p, 500);
@@ -647,7 +654,7 @@ if (engine === 'chromium') test.describe('touch through CDP', () => {
     });
     await test.step('sheet swiped down', async () => {
       /* swipe a sheet down with a finger */
-      await p.getByRole('button', { name: '장소 편집' }).tap(); await settle(p, 800);
+      await opener(p, 'edit-place').tap(); await settle(p, 800);
       const g = await p.locator('.sg-sheet__grabber').boundingBox();
       const x = g.x + g.width / 2;
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: g.y + 8 }] });
@@ -676,12 +683,12 @@ test.describe('edge panels turned round mid-motion', () => {
     test(`sheet, action sheet, drawer${tag}`, async ({ newPage }) => {
       const p = await newPage({ viewport: { width: 390, height: 844 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
       await p.goto(U('overlays')); await settle(p, 700);
-      for (const [name, opener, panelSel] of [['sheet', '장소 편집', '.sg-sheet'], ['action sheet', '공유 옵션…', '.sg-actionsheet'], ['drawer', '필터 열기', '.sg-drawer']]) await test.step(name, async () => {
-        await p.locator('.docs__page button', { hasText: opener }).first().scrollIntoViewIfNeeded();
+      for (const [name, opens, panelSel] of [['sheet', 'edit-place', '.sg-sheet'], ['action sheet', 'share-options', '.sg-actionsheet'], ['drawer', 'open-filters', '.sg-drawer']]) await test.step(name, async () => {
+        await opener(p, opens).scrollIntoViewIfNeeded();
         /* this case's values, handed to the page as data (the code below takes none in its text) */
-        await p.evaluate((v) => { window.__edgeCase = v; }, { opener, panelSel, prop: reduced ? 'opacity' : 'transform' });
+        await p.evaluate((v) => { window.__edgeCase = v; }, { opener: opens, panelSel, prop: reduced ? 'opacity' : 'transform' });
         /* in the page: the opener (clicked from the page, as the scrim covers it while open), a frame, the panel's box */
-        const page = `const btn = () => [...document.querySelectorAll('.docs__page button')].find((x) => x.textContent.trim() === window.__edgeCase.opener);
+        const page = `const btn = () => document.querySelector('.docs__page button[data-case="' + window.__edgeCase.opener + '"]');
           const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
           const panel = () => document.querySelector(window.__edgeCase.panelSel);
           const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, opacity: +getComputedStyle(el).opacity, transform: getComputedStyle(el).transform, inline: el.style.transform }; };
@@ -863,12 +870,12 @@ test.describe('edge panels turned round mid-motion', () => {
   test('sheet re-opened on a phone mid-fold', async ({ newPage }) => {
     const p = await newPage({ viewport: { width: 1280, height: 900 } });
     await p.goto(U('overlays')); await settle(p, 700);
-    const opener = p.locator('.docs__page button', { hasText: '장소 편집' }).first();
-    await opener.scrollIntoViewIfNeeded(); await opener.click(); await settle(p, 900);
+    const edit = opener(p, 'edit-place');
+    await edit.scrollIntoViewIfNeeded(); await edit.click(); await settle(p, 900);
     await p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     await p.waitForTimeout(40);
     await p.setViewportSize({ width: 390, height: 844 });
-    await p.evaluate(() => [...document.querySelectorAll('.docs__page button')].find((x) => x.textContent.trim() === '장소 편집').click());
+    await p.evaluate(() => document.querySelector('.docs__page button[data-case="edit-place"]').click());
     await settle(p, 1200);
     const s = await p.evaluate(() => { const el = document.querySelector('.sg-sheet'); if (!el) return null; const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return { top: Math.round(r.top), bottom: Math.round(r.bottom), opacity: +cs.opacity, transform: cs.transform }; });
     check('sheet: closed wide and re-opened on a phone mid-fold, it ends open and opaque', s && s.opacity === 1 && s.transform === 'none' && s.bottom <= 844 && s.top > 0, JSON.stringify(s));
@@ -934,8 +941,8 @@ test('classic scrollbars', async () => {
     }), sel);
     const pageX = () => p.evaluate(() => document.querySelector('.docs__page h1, .docs__page header').getBoundingClientRect().left);
     for (const [name, open, sel] of [
-      ['sheet (dialog on wide screens)', () => p.getByRole('button', { name: '장소 편집' }).click(), '.sg-sheet'],
-      ['dialog', () => p.getByRole('button', { name: '장소 삭제…' }).click(), '[role=alertdialog]'],
+      ['sheet (dialog on wide screens)', () => opener(p, 'edit-place').click(), '.sg-sheet'],
+      ['dialog', () => opener(p, 'delete-place').click(), '[role=alertdialog]'],
     ]) {
       await test.step(name, async () => {
         const x0 = await pageX();
@@ -982,15 +989,15 @@ test('many open/close cycles', async ({ newPage }) => {
   await p.goto(U('overlays')); await settle(p, 600);
   const base = await portals(p);
   await test.step('48 cycles', async () => {
-    for (let i = 0; i < 12; i++) { await p.getByRole('button', { name: '길찾기' }).click(); await p.waitForTimeout(60); await p.keyboard.press('Escape'); await p.waitForTimeout(60); }
-    for (let i = 0; i < 6; i++) { await p.getByRole('button', { name: '장소 편집' }).click(); await p.waitForTimeout(120); await p.keyboard.press('Escape'); await p.waitForTimeout(120); }
-    for (let i = 0; i < 6; i++) { await p.getByRole('button', { name: '장소 삭제…' }).click(); await p.waitForTimeout(80); await p.keyboard.press('Escape'); await p.waitForTimeout(80); }
+    for (let i = 0; i < 12; i++) { await opener(p, 'directions').click(); await p.waitForTimeout(60); await p.keyboard.press('Escape'); await p.waitForTimeout(60); }
+    for (let i = 0; i < 6; i++) { await opener(p, 'edit-place').click(); await p.waitForTimeout(120); await p.keyboard.press('Escape'); await p.waitForTimeout(120); }
+    for (let i = 0; i < 6; i++) { await opener(p, 'delete-place').click(); await p.waitForTimeout(80); await p.keyboard.press('Escape'); await p.waitForTimeout(80); }
     await settle(p, 900);
     const after = { portals: await portals(p), locked: await bodyLocked(p), menus: await p.locator('.sg-menu, .sg-sheet, [role=alertdialog]').count() };
     check('48 open/close cycles (menu, sheet, dialog) leave no overlay, portal or scroll lock behind', after.portals === base && !after.locked && after.menus === 0, JSON.stringify({ ...after, base }));
   });
   await test.step('afterwards', async () => {
-    const btn = p.getByRole('button', { name: '길찾기' }); await btn.click(); await settle(p, 500);
+    const btn = opener(p, 'directions'); await btn.click(); await settle(p, 500);
     check('…and everything still works afterwards', (await p.locator('.sg-menu').count()) === 1);
     await p.keyboard.press('Escape');
   });
@@ -1011,7 +1018,7 @@ test('popover in a scrolling phone screen', async ({ browser }) => {
     await q.evaluate(() => document.querySelector('.phone').scrollIntoView({ block: 'center' }));
     const scr = q.locator('.phone__screen');
     await scr.evaluate((e) => { e.scrollTop = e.scrollHeight; }); await pw.quiet(q);
-    await q.getByRole('button', { name: '하늘 호수 정보' }).click();
+    await hook(q, 'button', 'about-4').click();   /* Sky Lake's info button, by its hook (data-case="about-<scene>") */
     if (!(await pw.until(q, () => !!document.querySelector('.sg-portal .sg-popover'), null, { max: 5000 }))) { check('a popover in a scrolling phone screen: it opens', false, 'no popover in 5 s'); return; }
     await pw.quiet(q);
     const look = () => q.evaluate(() => {
