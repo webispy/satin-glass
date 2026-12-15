@@ -103,7 +103,7 @@ export function Themed({ children }: { children: ReactNode }) {
     <DisplaySettingsProvider value={display}>
       <ThemeProvider theme={theme} style={{ minHeight: '100vh' }}>
         <PageColours />
-        {/* `?toasts=bottom`: the toasts at the bottom edge, for the e2e suites (toast-clear.mjs) */}
+        {/* `?toasts=bottom`: the toasts at the bottom edge, for the e2e suites (spec/toast-clear.spec.mjs) */}
         <Toaster position={TOASTS_AT}>{children}</Toaster>
       </ThemeProvider>
     </DisplaySettingsProvider>

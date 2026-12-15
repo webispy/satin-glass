@@ -3573,11 +3573,11 @@
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/toast-clear.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "spec/workspace.spec.mjs",
-    "target-size.mjs",
-    "toast-clear.mjs"
+    "target-size.mjs"
    ]
   },
   "EmptyState": {
@@ -6901,10 +6901,10 @@
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/toast-clear.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
     "target-size.mjs",
-    "toast-clear.mjs",
     "touch.mjs"
    ]
   },
@@ -9364,10 +9364,10 @@
     "spec/reduce-motion.spec.mjs",
     "spec/requests.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/toast-clear.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
-    "spec/visual.spec.mjs",
-    "toast-clear.mjs"
+    "spec/visual.spec.mjs"
    ]
   },
   "ToolCall": {

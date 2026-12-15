@@ -464,7 +464,7 @@ test.describe('drawer', () => {
     await test.step('the grip by presses', async () => {
       const steps = [];
       /* at its largest the grip is at the top centre, where the toast left above sits: toasts move clear of it (#469;
-         toast-clear.mjs), so the presses reach it with the toast still there */
+         spec/toast-clear.spec.mjs), so the presses reach it with the toast still there */
       await expect(left0, 'the toast is still there as the grip is pressed').toBeVisible();
       for (let k = 0; k < 4; k++) { await grip.click(); await settle(p, 100); steps.push(Math.round((await lg.boundingBox()).height)); }
       check('drawer (bottom, resizable): a press on the grip steps through the default, the largest and the smallest, round again, and says so',
