@@ -1845,9 +1845,9 @@
     "workspace"
    ],
    "suites": [
-    "message.mjs",
     "prose.mjs",
-    "spec/composer.spec.mjs"
+    "spec/composer.spec.mjs",
+    "spec/message.spec.mjs"
    ]
   },
   "CloseIcon": {
@@ -5056,12 +5056,12 @@
    "suites": [
     "conversation-example.mjs",
     "matrix.mjs",
-    "message.mjs",
     "messagelist.mjs",
     "requests.mjs",
     "spec/a2ui.spec.mjs",
     "spec/composer-dock.spec.mjs",
     "spec/composer.spec.mjs",
+    "spec/message.spec.mjs",
     "versions.mjs",
     "workspace.mjs"
    ]
@@ -7465,9 +7465,9 @@
    ],
    "suites": [
     "css-split.mjs",
-    "message.mjs",
     "prose.mjs",
-    "spec/data.spec.mjs"
+    "spec/data.spec.mjs",
+    "spec/message.spec.mjs"
    ]
   },
   "Spinner": {

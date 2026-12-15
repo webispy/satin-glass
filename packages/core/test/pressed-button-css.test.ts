@@ -1,5 +1,6 @@
 /* A pressed plain or neutral Button (#382, design-language.md 8.2): what the browser shows of it, in each theme and
-   under the pointer, is measured in tests/e2e/spec/interact.spec.mjs and message.mjs; here, that the rules say so. */
+   under the pointer, is measured in tests/e2e/spec/interact.spec.mjs and spec/message.spec.mjs; here, that the rules
+   say so. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

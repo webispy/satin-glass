@@ -1,6 +1,6 @@
 /* Message (#13): the markup per speaker, the name (who and when), the author line, plain text kept as it is, the
    delivery line and Retry, the actions group, the words in each language, server rendering; MessageCopyButton: copy,
-   the refused copy's field, no button for empty text. Layout is measured in tests/e2e/message.mjs. */
+   the refused copy's field, no button for empty text. Layout is measured in tests/e2e/spec/message.spec.mjs. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
