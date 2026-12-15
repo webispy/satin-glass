@@ -3731,9 +3731,9 @@
     "spec/interact.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/stream.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
-    "stream.mjs",
     "treeview.mjs"
    ]
   },
@@ -7975,7 +7975,7 @@
    ],
    "suites": [
     "spec/conversation-example.spec.mjs",
-    "stream.mjs"
+    "spec/stream.spec.mjs"
    ]
   },
   "SuccessIcon": {
@@ -8552,8 +8552,8 @@
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
-    "spec/visual.spec.mjs",
-    "stream.mjs"
+    "spec/stream.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "TextField": {
@@ -8862,7 +8862,7 @@
    ],
    "suites": [
     "spec/conversation-example.spec.mjs",
-    "stream.mjs"
+    "spec/stream.spec.mjs"
    ]
   },
   "TimePicker": {

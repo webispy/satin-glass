@@ -3,7 +3,7 @@
    change of words, nothing on the server); Thinking's header words in both languages, its clock (outside the
    button's name, empty on the server, ticking on the second from the timestamps and stopping), opening controlled
    and not, a status line without details (a row, or plain), and focus when the app closes it. The caret's zero advance, the motion and
-   the layout are measured in the browser in tests/e2e/stream.mjs. */
+   the layout are measured in the browser in tests/e2e/spec/stream.spec.mjs. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Activity, createElement, createRef, StrictMode, type ReactElement } from 'react';

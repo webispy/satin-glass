@@ -7,29 +7,40 @@
 // region says the start and the end once each; Thinking plain (#193) is one line of body text with the clock 8 px
 // after the words, no separators, also without subgrid and right to left, and a row after it keeps its separator;
 // at 390 px nothing runs out of the card; the four themes and forced colours.
-// usage: node tests/e2e/stream.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/stream.spec.mjs; or by hand against a served docs build, one case:
+//   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/stream -g 'the live demo'
+//   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, and the
+//   tests that read painted colours (Thinking's fills, Thinking plain's colour, the themes, forced colours) leave
+//   Q's theme and transparency out)
 // covers: feedback, foundation, css
-import * as pw from './pw.mjs';
-const engine = process.env.BROWSER || 'chromium';
-const b = await pw[engine].launch();
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
+// a page of its own (one for each direction and theme it went through, and the forced colours block, Chromium only, a
+// test that skips in the other engines); the checks are the suite's own lines, with the same names, WebKit's known
+// limitation at an exact fit still reported as it was. Each test names its language, as the suite did, whatever
+// E2E_LANG says. The page errors of every test are checked together at the end of the run (line-reporter.mjs), in
+// place of the suite's own "no page errors" lines. Fixed waits replaced by the condition they covered: 250 ms after
+// the pointer is on Thinking's button, until its transitions have ended; 500 ms for the answer to be a few words in,
+// until it has three words. Kept, each with its reason: 4.5 s after Stop, past the time the rest of the answer would
+// have taken (the span in which nothing more may come); 500 ms after the whole run is said done, the span a second
+// announcement would come in.
+import { test, check, skip, withQ, engine, pw } from '../fixtures.mjs';
 
-const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
-  const ctx = await b.newContext({ viewport: { width, height: 900 }, ...ctxOpts });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
+/* a test that reads painted colours: Q's theme and transparency left out */
+const PAINT = ['mode', 'hc', 'rt'];
+
+const open = async (newPage, q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before, drop = []) => {
+  const p = await newPage({ viewport: { width, height: 900 }, ...ctxOpts });
   if (before) await before(p);
-  await p.goto(`${pw.GALLERY}/?${q}#/feedback`);
+  await p.goto(`${pw.GALLERY}/${withQ(q, drop)}#/feedback`);
   await p.locator('[data-demo="thinking"] .sg-thinking').first().waitFor();
   await p.evaluate(() => document.fonts.ready);
-  return { p, ctx, errs };
+  return { p };
 };
 
 /* ---- the caret: no room taken, in either direction, at an exact wrap ---- */
-{
-  const { p, ctx, errs } = await open();
+test('the caret: no room taken, in either direction, at an exact wrap', async ({ newPage }) => {
+  const { p } = await open(newPage);
   const res = await p.evaluate(() => {
     const host = document.querySelector('[data-demo="stream-caret"]');
     const proto = host.querySelector('.sg-streaming-caret');
@@ -81,7 +92,7 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
     return out;
   });
   for (const [name, r] of Object.entries(res)) {
-    ok(`caret, ${name}: no character moves and the height stays`, r.moved < 0.01 && r.dh === 0 && r.w === 0 && r.h === 0, JSON.stringify(r));
+    check(`caret, ${name}: no character moves and the height stays`, r.moved < 0.01 && r.dh === 0 && r.w === 0 && r.h === 0, JSON.stringify(r));
     /* known limitation: WebKit gives the caret's static position to the next line when the text fills its line to the
        layout unit (nothing moves; the caret is drawn at that line's start). Reported, not hidden; if WebKit ever
        places it on the line, the check below runs as in the other engines */
@@ -89,7 +100,7 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
     /* 1 px for right-to-left text in WebKit: on Linux it gives a right-to-left character's range rect whole-pixel
        edges (the caret box at 344.81, the last letter's rect from 344), so the measure is off by up to a pixel */
     const near = engine === 'webkit' && name.startsWith('rtl') ? 1 : 0.5;
-    ok(`caret, ${name}: at the last character's end, its stroke just after it, 2 px by 1em`, r.atEdge <= near && r.sameLine && r.offset > 0 && r.offset < 0.3 && r.stroke[0] === '2px' && Math.abs(r.stroke[1] - 1) < 0.01, JSON.stringify(r));
+    check(`caret, ${name}: at the last character's end, its stroke just after it, 2 px by 1em`, r.atEdge <= near && r.sameLine && r.offset > 0 && r.offset < 0.3 && r.stroke[0] === '2px' && Math.abs(r.stroke[1] - 1) < 0.01, JSON.stringify(r));
   }
   /* hidden from assistive technology, not selectable, nothing to copy; the demo's lines have their normal height */
   const marks = await p.evaluate(() => {
@@ -104,15 +115,13 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
     const onIt = Math.abs(ec.top - er.top) < 0.5 && Math.abs(ec.bottom - er.bottom) < 0.5 && Math.abs(ec.left - er.left) < 0.5;
     return { onIt, n: c.length, hidden: c.every((x) => x.getAttribute('aria-hidden') === 'true' && x.textContent === '' && x.tabIndex < 0), select: c.every((x) => getComputedStyle(x).userSelect === 'none' || getComputedStyle(x).webkitUserSelect === 'none'), copied, text: para.textContent, emptyH: empty.getBoundingClientRect().height, lh, blink };
   });
-  ok('caret: hidden, unselectable, nothing copied, not blinking', marks.n === 4 && marks.hidden && marks.select && marks.copied === marks.text && marks.blink.every((a) => a === 'none'), JSON.stringify(marks));
-  ok('caret alone on the pending line the app keeps (min-height 1lh): one line high, the caret on it', Math.abs(marks.emptyH - marks.lh) < 0.5 && marks.onIt, JSON.stringify(marks));
-  ok('caret: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('caret: hidden, unselectable, nothing copied, not blinking', marks.n === 4 && marks.hidden && marks.select && marks.copied === marks.text && marks.blink.every((a) => a === 'none'), JSON.stringify(marks));
+  check('caret alone on the pending line the app keeps (min-height 1lh): one line high, the caret on it', Math.abs(marks.emptyH - marks.lh) < 0.5 && marks.onIt, JSON.stringify(marks));
+});
 
 /* ---- Thinking: the row, the keyboard, the closed panel ---- */
-{
-  const { p, ctx, errs } = await open();
+test('Thinking: the row, the keyboard, the closed panel', async ({ newPage }) => {
+  const { p } = await open(newPage, 'rm=1&lang=ko', 1280, {}, undefined, PAINT);
   const demo = p.locator('[data-demo="thinking"]');
   await demo.scrollIntoViewIfNeeded();
   const rows = await demo.evaluate((d) => [...d.querySelectorAll('.sg-thinking')].map((t) => {
@@ -127,27 +136,28 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
       chevEnd: chev ? Math.round(r(head).right - r(chev).right) : null,
     };
   }));
-  ok('Thinking rows: 48 px, the button a 40 px row across it, 4 px in from the separators, its name only the title', rows.length === 4 && rows.every((x) => x.h === 48) && rows.slice(0, 3).every((x) => x.full && x.name === x.title) && rows[3].name === null, JSON.stringify(rows));
+  check('Thinking rows: 48 px, the button a 40 px row across it, 4 px in from the separators, its name only the title', rows.length === 4 && rows.every((x) => x.h === 48) && rows.slice(0, 3).every((x) => x.full && x.name === x.title) && rows[3].name === null, JSON.stringify(rows));
   /* under the pointer, the button's fill is a rounded row (the control radius), not a square band */
   {
     const btn = p.locator('[data-demo="thinking"] .sg-thinking__trigger').first();
-    await btn.hover(); await p.waitForTimeout(250);
+    /* read once the fill's transition has ended */
+    await btn.hover(); await btn.evaluate((b) => Promise.all(b.getAnimations().map((a) => a.finished.catch(() => {}))));
     const look = await btn.evaluate((b) => { const cs = getComputedStyle(b), probe = document.createElement('div'); probe.style.borderRadius = 'var(--sg-radius-md)'; b.parentElement.append(probe); const want = getComputedStyle(probe).borderTopLeftRadius; probe.remove(); return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, want }; });
-    ok('Thinking: under the pointer the button is a filled row with the control radius', !/rgba\(.*,\s*0\)$|transparent/.test(look.bg) && look.radius === look.want && look.want !== '0px', JSON.stringify(look));
+    check('Thinking: under the pointer the button is a filled row with the control radius', !/rgba\(.*,\s*0\)$|transparent/.test(look.bg) && look.radius === look.want && look.want !== '0px', JSON.stringify(look));
     await p.mouse.move(0, 0);
   }
-  ok('Thinking: the clock between the title and the chevron (12 px), outside the button, letting presses through', rows[0].order?.[0] && rows[0].order[1] === 12 && rows[0].clockOut && rows[0].chevEnd === 12, JSON.stringify(rows[0]));
-  ok('Thinking: the headers in Korean', JSON.stringify(rows.map((x) => x.title)) === JSON.stringify(['생각 중…', '1분 5초 동안 생각함', '팀 요금제와 개인 요금제를 비교함', '4초 동안 생각함']), JSON.stringify(rows.map((x) => x.title)));
+  check('Thinking: the clock between the title and the chevron (12 px), outside the button, letting presses through', rows[0].order?.[0] && rows[0].order[1] === 12 && rows[0].clockOut && rows[0].chevEnd === 12, JSON.stringify(rows[0]));
+  check('Thinking: the headers in Korean', JSON.stringify(rows.map((x) => x.title)) === JSON.stringify(['생각 중…', '1분 5초 동안 생각함', '팀 요금제와 개인 요금제를 비교함', '4초 동안 생각함']), JSON.stringify(rows.map((x) => x.title)));
 
   const item = demo.locator('.sg-thinking').nth(1), btn = item.locator('button');
   const state = () => item.evaluate((t) => { const b = t.querySelector('button'), panel = document.getElementById(b.getAttribute('aria-controls')); return { expanded: b.getAttribute('aria-expanded'), inert: panel.inert, h: Math.round(panel.getBoundingClientRect().height), content: Math.round(panel.firstElementChild.getBoundingClientRect().height) }; });
   const closed = await state();
-  ok('closed: the panel inert, no height', closed.expanded === 'false' && closed.inert && closed.h === 0 && closed.content > 0, JSON.stringify(closed));
+  check('closed: the panel inert, no height', closed.expanded === 'false' && closed.inert && closed.h === 0 && closed.content > 0, JSON.stringify(closed));
   await btn.focus(); await p.keyboard.press('Enter');
   const opened = await state();
   await p.keyboard.press(' ');
   const shut = await state();
-  ok('keyboard: Enter opens it (reduced motion: at once), Space closes it', opened.expanded === 'true' && !opened.inert && opened.h === opened.content && shut.expanded === 'false' && shut.inert && shut.h === 0, JSON.stringify({ opened, shut }));
+  check('keyboard: Enter opens it (reduced motion: at once), Space closes it', opened.expanded === 'true' && !opened.inert && opened.h === opened.content && shut.expanded === 'false' && shut.inert && shut.h === 0, JSON.stringify({ opened, shut }));
   /* the closed panel is out of the Tab order: a link in it is skipped, and reached once it is open */
   await item.evaluate((t) => { const a = document.createElement('a'); a.href = '#x'; a.id = 'inert-probe'; a.textContent = 'Source'; t.querySelector('.sg-thinking__content').append(a); });
   const tabFrom = async () => { await btn.focus(); await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab'); return p.evaluate(() => document.activeElement?.id === 'inert-probe'); };
@@ -156,7 +166,7 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
   const openTab = await tabFrom();
   await btn.press('Enter');
   await item.evaluate((t) => t.querySelector('#inert-probe').remove());
-  ok('closed: Tab skips a link in the details; open: Tab reaches it', !closedTab && openTab, JSON.stringify({ closedTab, openTab }));
+  check('closed: Tab skips a link in the details; open: Tab reaches it', !closedTab && openTab, JSON.stringify({ closedTab, openTab }));
   /* a press on the clock is a press on the row */
   const active = demo.locator('.sg-thinking').first();
   /* at the clock's middle (a locator's click would refuse: the button is what takes it, which is the point) */
@@ -164,12 +174,12 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
   await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const viaClock = await active.locator('button').getAttribute('aria-expanded');
   await active.locator('button').click();
-  ok('a press on the clock opens the row', viaClock === 'true', viaClock);
+  check('a press on the clock opens the row', viaClock === 'true', viaClock);
   /* at rest, not hovered: no tint; keyboard focus: the ring on the button */
   await p.mouse.move(0, 0);
   await btn.focus(); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab');
   const ring = await btn.evaluate((x) => { if (document.activeElement !== x) x.focus(); const s = getComputedStyle(x); return [x.matches(':focus-visible'), s.outlineStyle, s.backgroundColor]; });
-  ok('the focus ring on the whole row; no tint at rest', ring[0] && ring[1] === 'solid' && /rgba\(0, 0, 0, 0\)|transparent/.test(ring[2]), JSON.stringify(ring));
+  check('the focus ring on the whole row; no tint at rest', ring[0] && ring[1] === 'solid' && /rgba\(0, 0, 0, 0\)|transparent/.test(ring[2]), JSON.stringify(ring));
 
   /* the clock: once a second (real time) */
   const ticks = await active.evaluate((t) => new Promise((done) => {
@@ -184,61 +194,57 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
   }));
   const gaps = ticks.slice(1).map((x, i) => x[0] - ticks[i][0]);
   const secs = ticks.map(([, s]) => { const [m, ss] = s.split(':').map(Number); return m * 60 + ss; });
-  ok('the clock ticks once a second, a second at a time', ticks.length >= 3 && gaps.every((g) => g > 600 && g < 1400) && secs.slice(1).every((s, i) => s === secs[i] + 1) && ticks.every(([, s, d]) => d === `PT${(() => { const [m, x] = s.split(':').map(Number); return m * 60 + x; })()}S`), JSON.stringify(ticks));
-  ok('Thinking: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('the clock ticks once a second, a second at a time', ticks.length >= 3 && gaps.every((g) => g > 600 && g < 1400) && secs.slice(1).every((s, i) => s === secs[i] + 1) && ticks.every(([, s, d]) => d === `PT${(() => { const [m, x] = s.split(':').map(Number); return m * 60 + x; })()}S`), JSON.stringify(ticks));
+});
 
 /* ---- the live demo: thinking, then the answer with the caret, the clock stopping, the status said once each ---- */
-{
-  const { p, ctx, errs } = await open();
+test('the live demo: thinking, the answer, the clock stopping, the status said once each', async ({ newPage }) => {
+  const { p } = await open(newPage);
   const demo = p.locator('[data-demo="stream"]');
   await demo.scrollIntoViewIfNeeded();
   const status = demo.locator('[role=status]');
   const said = [];
   await p.exposeFunction('__said', (s) => said.push(s));
   await status.evaluate((s) => new MutationObserver(() => s.textContent && window.__said(s.textContent)).observe(s, { childList: true, subtree: true, characterData: true }));
-  ok('one status region in the demo, atomic and visually hidden', (await demo.locator('[role=status]').count()) === 1 && (await status.getAttribute('aria-atomic')) === 'true' && (await status.evaluate((s) => s.getBoundingClientRect().width <= 1)));
+  check('one status region in the demo, atomic and visually hidden', (await demo.locator('[role=status]').count()) === 1 && (await status.getAttribute('aria-atomic')) === 'true' && (await status.evaluate((s) => s.getBoundingClientRect().width <= 1)));
   await demo.getByRole('button', { name: '질문하기' }).click();
   await demo.locator('time').waitFor();
   const during = await demo.evaluate((d) => [d.querySelector('.sg-thinking__title').textContent, d.querySelector('button[aria-expanded]').getAttribute('aria-expanded')]);
-  ok('asked: "생각 중…", closed while thinking', during[0] === '생각 중…' && during[1] === 'false', JSON.stringify(during));
+  check('asked: "생각 중…", closed while thinking', during[0] === '생각 중…' && during[1] === 'false', JSON.stringify(during));
   /* open while it thinks: it stays open when thinking ends */
   await demo.locator('button[aria-expanded]').click();
   await demo.locator('.sg-streaming-caret').waitFor({ state: 'attached', timeout: 6000 });
   const after = await demo.evaluate((d) => [d.querySelector('time'), d.querySelector('.sg-thinking__title').textContent, d.querySelector('button[aria-expanded]').getAttribute('aria-expanded')]);
-  ok('thinking over: the clock gone, the header says how long, the panel the reader opened still open', after[0] === null && /^\d+초 동안 생각함$/.test(after[1]) && after[2] === 'true', JSON.stringify(after));
-  /* the caret at the end of the arriving text, a few words in */
-  await p.waitForTimeout(500);
+  check('thinking over: the clock gone, the header says how long, the panel the reader opened still open', after[0] === null && /^\d+초 동안 생각함$/.test(after[1]) && after[2] === 'true', JSON.stringify(after));
+  /* the caret at the end of the arriving text, a few words in (until there are three) */
+  await pw.until(p, () => (document.querySelector('[data-demo="stream"] [data-answer]')?.firstChild?.textContent ?? '').trim().split(/\s+/).length >= 3);
   const end = await demo.evaluate((d) => {
     const a = d.querySelector('[data-answer]'), c = a.querySelector('.sg-streaming-caret'), text = a.firstChild;
     const r = document.createRange(); r.setStart(text, text.textContent.trimEnd().length - 1); r.setEnd(text, text.textContent.trimEnd().length);
     return [c === a.lastChild, Math.round(c.getBoundingClientRect().left - r.getBoundingClientRect().right), text.textContent.length > 0];
   });
-  ok('writing: the caret after the last word', end[0] && end[1] >= 0 && end[1] <= 8 && end[2], JSON.stringify(end));
+  check('writing: the caret after the last word', end[0] && end[1] >= 0 && end[1] <= 8 && end[2], JSON.stringify(end));
   const answerText = () => demo.evaluate((d) => d.querySelector('[data-answer]').textContent);
   await demo.getByRole('button', { name: '중지' }).click();
   const atStop = await answerText();
   /* past the time the rest of the answer would have taken */
-  await p.waitForTimeout(4500);
+  await p.waitForTimeout(4500);   // fixed: the span in which nothing more may come
   const stopped = await demo.evaluate((d) => [d.querySelector('.sg-streaming-caret'), d.querySelector('[role=status]').textContent]);
   const later = await answerText();
-  ok('stopped: the caret gone, said, and the answer stays where it stopped', stopped[0] === null && stopped[1] === '답변 작성을 중지했습니다' && later === atStop && atStop.length > 0 && !atStop.trimEnd().endsWith('있습니다.'), JSON.stringify({ stopped, atStop, later }));
-  ok('the status said the start and the end, once each, and nothing after the stop', JSON.stringify(said) === JSON.stringify(['답변을 작성하고 있습니다', '답변 작성을 중지했습니다']), JSON.stringify(said));
+  check('stopped: the caret gone, said, and the answer stays where it stopped', stopped[0] === null && stopped[1] === '답변 작성을 중지했습니다' && later === atStop && atStop.length > 0 && !atStop.trimEnd().endsWith('있습니다.'), JSON.stringify({ stopped, atStop, later }));
+  check('the status said the start and the end, once each, and nothing after the stop', JSON.stringify(said) === JSON.stringify(['답변을 작성하고 있습니다', '답변 작성을 중지했습니다']), JSON.stringify(said));
   /* a whole run: asked again, thought, written to the end; done said once */
   await demo.getByRole('button', { name: '다시 질문하기' }).click();
   await p.waitForFunction(() => document.querySelector('[data-demo="stream"] [role=status]').textContent === '답변을 완료했습니다', null, { timeout: 15000 });
-  await p.waitForTimeout(500);
+  await p.waitForTimeout(500);   // fixed: the span a second announcement would come in
   const whole = await demo.evaluate((d) => [d.querySelector('.sg-streaming-caret'), d.querySelector('[data-answer]').textContent, d.querySelector('time')]);
-  ok('a whole run: the answer written to its end, the caret gone, no clock', whole[0] === null && whole[1].startsWith('다섯 명이 쓴다면') && whole[1].trimEnd().endsWith('있습니다.') && whole[2] === null, JSON.stringify(whole));
-  ok('a whole run: started and done said once each', JSON.stringify(said.slice(2)) === JSON.stringify(['답변을 작성하고 있습니다', '답변을 완료했습니다']), JSON.stringify(said));
-  ok('live demo: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('a whole run: the answer written to its end, the caret gone, no clock', whole[0] === null && whole[1].startsWith('다섯 명이 쓴다면') && whole[1].trimEnd().endsWith('있습니다.') && whole[2] === null, JSON.stringify(whole));
+  check('a whole run: started and done said once each', JSON.stringify(said.slice(2)) === JSON.stringify(['답변을 작성하고 있습니다', '답변을 완료했습니다']), JSON.stringify(said));
+});
 
 /* ---- 9:59 → 10:00 on a fake clock: nothing in the row moves ---- */
-{
-  const { p, ctx, errs } = await open('rm=1&lang=ko', 1280, {}, (pg) => pg.clock.install());
+test('9:59 → 10:00 on a fake clock', async ({ newPage }) => {
+  const { p } = await open(newPage, 'rm=1&lang=ko', 1280, {}, (pg) => pg.clock.install());
   const row = p.locator('[data-demo="thinking"] .sg-thinking').first();
   await row.scrollIntoViewIfNeeded();
   const read = () => row.evaluate((t) => {
@@ -254,15 +260,13 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
   await p.clock.setSystemTime(now + 1000 + (597 - (m0 * 60 + s0)) * 1000);
   await p.clock.runFor(1000);
   const a = await until('9:59'), z = await until('10:00');
-  ok('9:59 → 10:00: the clock’s box, the title and the chevron stay put', a.text === '9:59' && z.text === '10:00' && a.clock[0] === z.clock[0] && a.clock[1] === z.clock[1] && a.title === z.title && a.chev === z.chev, JSON.stringify({ a, z }));
-  ok('fake clock: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('9:59 → 10:00: the clock’s box, the title and the chevron stay put', a.text === '9:59' && z.text === '10:00' && a.clock[0] === z.clock[0] && a.clock[1] === z.clock[1] && a.title === z.title && a.chev === z.chev, JSON.stringify({ a, z }));
+});
 
 /* ---- motion: the accordion's (the chevron turning with the height, the details popping out and folding back);
    details that grow while it opens, or that have margins of their own, do not make it jump when it rests ---- */
-{
-  const { p, ctx, errs } = await open('lang=ko');
+test('motion: the accordion', async ({ newPage }) => {
+  const { p } = await open(newPage, 'lang=ko');
   const item = p.locator('[data-demo="thinking"] .sg-thinking').nth(2);
   await item.scrollIntoViewIfNeeded();
   /* press, then each frame: the panel's height, the chevron's turn, the details' transform, until it rests */
@@ -286,31 +290,29 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
 
   const grow = await run('grow');
   const hs = grow.list.map((f) => f.h), lastAnimated = hs[hs.length - 2], rest = hs[hs.length - 1];
-  ok('opening while the details grow: it settles at their full height, with no jump at the end', grow.full > grow.first + 40 && Math.abs(rest - grow.full) <= 1 && Math.abs(rest - lastAnimated) <= 2 && hs.length > 6, JSON.stringify({ last: hs.slice(-4), first: grow.first, full: grow.full, frames: hs.length }));
+  check('opening while the details grow: it settles at their full height, with no jump at the end', grow.full > grow.first + 40 && Math.abs(rest - grow.full) <= 1 && Math.abs(rest - lastAnimated) <= 2 && hs.length > 6, JSON.stringify({ last: hs.slice(-4), first: grow.first, full: grow.full, frames: hs.length }));
   /* mid-way: the chevron part-turned (it may pass 180° and come back, with the height), the details popping out */
   const opening = grow.list.slice(0, -1);
   const midTurn = opening.some((f) => f.deg !== null && f.deg > 20 && f.deg < 160), popping = opening.filter((f) => /translateY\(-?[0-9.]+px\) scale/.test(f.con) && !/translateY\(0\.00px\) scale\(1\.0000, 1\.0000\)/.test(f.con)).length;
-  ok('opening: the chevron turns with the height, the details pop out from behind the header', midTurn && popping >= 2, JSON.stringify(opening.slice(0, 6)));
+  check('opening: the chevron turns with the height, the details pop out from behind the header', midTurn && popping >= 2, JSON.stringify(opening.slice(0, 6)));
   const chevRest = await item.evaluate((t) => getComputedStyle(t.querySelector('.sg-thinking__chevron')).transform);
-  ok('open at rest: the chevron turned, its inline turn given back', chevRest === 'matrix(-1, 0, 0, -1, 0, 0)' || /^matrix\(-1, [-0-9.e]+, [-0-9.e]+, -1, 0, 0\)$/.test(chevRest), chevRest);
+  check('open at rest: the chevron turned, its inline turn given back', chevRest === 'matrix(-1, 0, 0, -1, 0, 0)' || /^matrix\(-1, [-0-9.e]+, [-0-9.e]+, -1, 0, 0\)$/.test(chevRest), chevRest);
   const closing = await run('close');
   const folding = closing.list.slice(0, -1);
-  ok('closing: the chevron turns back, the details fold behind the header, and it lands shut', folding.some((f) => f.deg !== null && f.deg > 20 && f.deg < 160) && folding.some((f) => /translateY\(-[1-9][0-9.]*px\)/.test(f.con)) && closing.list.at(-1).h === 0, JSON.stringify(folding.slice(0, 6)));
+  check('closing: the chevron turns back, the details fold behind the header, and it lands shut', folding.some((f) => f.deg !== null && f.deg > 20 && f.deg < 160) && folding.some((f) => /translateY\(-[1-9][0-9.]*px\)/.test(f.con)) && closing.list.at(-1).h === 0, JSON.stringify(folding.slice(0, 6)));
   await clean();
 
   /* details whose first and last children have margins: the height the motion ends on is the height it rests at */
   const margins = await run('margins');
   const mh = margins.list.map((f) => f.h);
-  ok('details with margins of their own: no jump when it rests', Math.abs(mh.at(-1) - mh.at(-2)) <= 1 && Math.abs(mh.at(-1) - margins.full) <= 1, JSON.stringify({ last: mh.slice(-4), full: margins.full }));
+  check('details with margins of their own: no jump when it rests', Math.abs(mh.at(-1) - mh.at(-2)) <= 1 && Math.abs(mh.at(-1) - margins.full) <= 1, JSON.stringify({ last: mh.slice(-4), full: margins.full }));
   await item.locator('button').click();
   await clean();
-  ok('motion: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+});
 
 /* ---- Thinking plain (#193): a turn's status line in the run of the text, in both directions ---- */
-{
-  const { p, ctx, errs } = await open();
+test('Thinking plain', async ({ newPage }) => {
+  const { p } = await open(newPage, 'rm=1&lang=ko', 1280, {}, undefined, PAINT);
   const demo = p.locator('[data-demo="thinking-plain"]');
   await demo.scrollIntoViewIfNeeded();
   await p.waitForSelector('[data-demo="thinking-plain"] [data-case="running"] time[datetime]');   /* the plain clock shows once it has a time */
@@ -333,8 +335,8 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
   }, dir);
   for (const dir of ['ltr', 'rtl']) {
     const x = await look(dir);
-    ok(`plain, ${dir}: no separators, no button or chevron, one line of body text in the secondary colour`, x.cls.includes('sg-thinking--plain') && !x.button && !x.chevron && x.sep.every((w) => w === '0px') && x.h === Math.round(x.line) && x.size.every((v) => v === x.size[2]) && x.colour.every((c) => c === x.colour[2]) && x.weight !== '600', JSON.stringify(x));
-    ok(`plain, ${dir}: the clock right after the words, 8 px apart, on their line, tabular`, x.gap === 8 && x.sameLine && x.tabular && /^\d+:\d\d$/.test(x.clock), JSON.stringify(x));
+    check(`plain, ${dir}: no separators, no button or chevron, one line of body text in the secondary colour`, x.cls.includes('sg-thinking--plain') && !x.button && !x.chevron && x.sep.every((w) => w === '0px') && x.h === Math.round(x.line) && x.size.every((v) => v === x.size[2]) && x.colour.every((c) => c === x.colour[2]) && x.weight !== '600', JSON.stringify(x));
+    check(`plain, ${dir}: the clock right after the words, 8 px apart, on their line, tabular`, x.gap === 8 && x.sameLine && x.tabular && /^\d+:\d\d$/.test(x.clock), JSON.stringify(x));
   }
   /* the step changes in place (every 4 s in the demo): the same clock, still 8 px after the new words */
   const before = await look('ltr');
@@ -342,7 +344,7 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
   await p.waitForFunction((t0) => document.querySelector('[data-demo="thinking-plain"] [data-case="running"] .sg-thinking__title').textContent !== t0, before.title, { timeout: 6000 });
   const after = await look('ltr');
   const same = await clockEl.evaluate((c) => c.isConnected);
-  ok('plain: a new step changes the words in place, the clock stays and follows them', after.title !== before.title && same && after.gap === 8 && after.sameLine, JSON.stringify({ before: before.title, after: after.title, gap: after.gap, same }));
+  check('plain: a new step changes the words in place, the clock stays and follows them', after.title !== before.title && same && after.gap === 8 && after.sameLine, JSON.stringify({ before: before.title, after: after.title, gap: after.gap, same }));
   /* no room left after the words: the clock goes to the next line whole, at its start */
   const wrap = await demo.evaluate((d) => {
     const t = d.querySelector('[data-case="running"] .sg-thinking'), title = t.querySelector('.sg-thinking__title'), digits = t.querySelector('time bdi');
@@ -351,13 +353,13 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
     const out = { lines, below: dr.top >= tr.bottom - 0.5, start: Math.round(dr.left - head.left), h: Math.round(head.height) };
     t.style.width = ''; return out;
   });
-  ok('plain: with no room after the words, the clock wraps whole to the next line\'s start', wrap.lines === 1 && wrap.below && wrap.start === 0 && wrap.h === 48, JSON.stringify(wrap));
+  check('plain: with no room after the words, the clock wraps whole to the next line\'s start', wrap.lines === 1 && wrap.below && wrap.start === 0 && wrap.h === 48, JSON.stringify(wrap));
   /* a clock without a time yet (the server, hydration, no startedAt: no datetime) takes no room */
   const empty = await demo.evaluate((d) => { const c = d.querySelector('[data-case="running"] time'), v = c.getAttribute('datetime'); c.removeAttribute('datetime'); const n = c.getClientRects().length; c.setAttribute('datetime', v); return [n, c.getClientRects().length]; });
-  ok('plain: a clock with no time yet takes no room', empty[0] === 0 && empty[1] > 0, JSON.stringify(empty));
+  check('plain: a clock with no time yet takes no room', empty[0] === 0 && empty[1] > 0, JSON.stringify(empty));
   /* done: no clock, how long the turn took in the app's words */
   const done = await demo.evaluate((d) => { const t = d.querySelector('[data-case="done"] .sg-thinking'); return [t.querySelector('time'), t.textContent, t.className]; });
-  ok('plain, done: no clock, "42초 동안 작업함"', done[0] === null && done[1] === '42초 동안 작업함' && done[2].includes('sg-thinking--plain'), JSON.stringify(done));
+  check('plain, done: no clock, "42초 동안 작업함"', done[0] === null && done[1] === '42초 동안 작업함' && done[2].includes('sg-thinking--plain'), JSON.stringify(done));
   /* a row right after a plain line keeps its top separator (two rows in a row still share one) */
   const pair = await demo.evaluate((d) => {
     const plain = d.querySelector('[data-case="running"] .sg-thinking'), row = document.querySelector('[data-demo="thinking"] .sg-thinking:last-child').cloneNode(true);
@@ -365,15 +367,13 @@ const open = async (q = 'rm=1&lang=ko', width = 1280, ctxOpts = {}, before) => {
     const rows = document.querySelectorAll('[data-demo="thinking"] .sg-thinking');
     return [w, getComputedStyle(rows[1]).borderTopWidth];
   });
-  ok('a row after a plain line keeps its top separator; a row after a row shares one', pair[0] === '1px' && pair[1] === '0px', JSON.stringify(pair));
-  ok('plain: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('a row after a plain line keeps its top separator; a row after a row shares one', pair[0] === '1px' && pair[1] === '0px', JSON.stringify(pair));
+});
 
 /* ---- no subgrid (Chrome and Edge before 117), forced by applying the fallback's rules: title, clock, chevron in
    that order, the clock over the room kept for it, in both directions ---- */
-for (const dir of ['ltr', 'rtl']) {
-  const { p, ctx, errs } = await open('rm=1&lang=ko');
+for (const dir of ['ltr', 'rtl']) test(`no subgrid, ${dir}`, async ({ newPage }) => {
+  const { p } = await open(newPage, 'rm=1&lang=ko');
   await p.waitForSelector('[data-demo="thinking-plain"] [data-case="running"] time[datetime]');   /* the plain clock shows once it has a time */
   const res = await p.evaluate((dir) => {
     /* the fallback's rules put where the block stands, so the rules after it (the plain line's) still come later */
@@ -394,67 +394,55 @@ for (const dir of ['ltr', 'rtl']) {
       gaps: dir === 'ltr' ? [Math.round(chev.left - clock.right), Math.round(head.right - chev.right)] : [Math.round(clock.left - chev.right), Math.round(chev.left - head.left)],
       middle: Math.abs((clock.top + clock.bottom) / 2 - (head.top + head.bottom) / 2) < 1 };
   }, dir);
-  ok(`no subgrid, ${dir}: the plain line stays a line, its clock 8 px after the words`, res.plain.display === 'block' && res.plain.before === 'none' && res.plain.pos === 'static' && res.plain.gap === 8 && res.plain.sameLine && res.plain.h === res.plain.lineHeight, JSON.stringify(res.plain));
-  ok(`no subgrid, ${dir}: title, clock, chevron in order, 12 px apart, the chevron at the row's end, the clock centred`, res.rules >= 5 && res.line === 'flex' && res.h === 48 && res.order.every(Boolean) && res.gaps[0] === 12 && res.gaps[1] === 12 && res.middle, JSON.stringify(res));
-  ok(`no subgrid, ${dir}: no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check(`no subgrid, ${dir}: the plain line stays a line, its clock 8 px after the words`, res.plain.display === 'block' && res.plain.before === 'none' && res.plain.pos === 'static' && res.plain.gap === 8 && res.plain.sameLine && res.plain.h === res.plain.lineHeight, JSON.stringify(res.plain));
+  check(`no subgrid, ${dir}: title, clock, chevron in order, 12 px apart, the chevron at the row's end, the clock centred`, res.rules >= 5 && res.line === 'flex' && res.h === 48 && res.order.every(Boolean) && res.gaps[0] === 12 && res.gaps[1] === 12 && res.middle, JSON.stringify(res));
+});
 
 /* ---- 390 px ---- */
-{
-  const { p, ctx, errs } = await open('rm=1&lang=ko', 390);
+test('390 px', async ({ newPage }) => {
+  const { p } = await open(newPage, 'rm=1&lang=ko', 390);
   await p.waitForSelector('[data-demo="thinking-plain"] [data-case="running"] time[datetime]');   /* the plain clock shows once it has a time */
   const fit = await p.evaluate(() => ['stream', 'thinking', 'thinking-plain', 'stream-caret'].map((k) => {
     const d = document.querySelector(`[data-demo="${k}"]`), card = d.getBoundingClientRect();
     return [...d.querySelectorAll('.sg-thinking, .sg-thinking__clock, .sg-thinking__chevron, p, li')].every((x) => { const r = x.getBoundingClientRect(); return r.left >= card.left - 0.5 && r.right <= card.right + 0.5; });
   }));
   const row = await p.evaluate(() => { const t = document.querySelector('[data-demo="thinking"] .sg-thinking'), r = (e) => e.getBoundingClientRect(); return [r(t.querySelector('.sg-thinking__title')).right <= r(t.querySelector('time')).left, r(t.querySelector('time')).right <= r(t.querySelector('.sg-thinking__chevron')).left]; });
-  ok('390 px: everything inside its card, the clock clear of the title and the chevron', fit.every(Boolean) && row.every(Boolean), JSON.stringify({ fit, row }));
-  ok('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
-  ok('390 px: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('390 px: everything inside its card, the clock clear of the title and the chevron', fit.every(Boolean) && row.every(Boolean), JSON.stringify({ fit, row }));
+  check('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
+});
 
 /* ---- the four themes: contrast of the header's words, the separators drawn ---- */
-{
-  for (const [mode, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light hc', 'mode=light&hc=1'], ['dark hc', 'mode=dark&hc=1']]) {
-    const { p, ctx, errs } = await open(`rm=1&lang=ko&${q}`);
-    const res = await p.evaluate(() => {
-      const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d', { willReadFrequently: true });
-      const rgb = (c) => { g.clearRect(0, 0, 1, 1); g.fillStyle = '#000'; g.fillStyle = c; g.fillRect(0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
-      const lum = ([r, gg, bb]) => [r, gg, bb].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
-      const bgOf = (e) => { for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c[3] > 0.99) return c; } return [255, 255, 255, 1]; };
-      const ratio = (e) => { const f = rgb(getComputedStyle(e).color), bg = bgOf(e); const mix = f.map((v, i) => (i < 3 ? v * f[3] + bg[i] * (1 - f[3]) : 1)); const [a, z] = [lum(mix), lum(bg)].sort((x, y) => y - x); return +((a + 0.05) / (z + 0.05)).toFixed(2); };
-      const t = document.querySelector('[data-demo="thinking"] .sg-thinking');
-      const s = getComputedStyle(t);
-      const pl = document.querySelector('[data-demo="thinking-plain"] [data-case="running"] .sg-thinking');
-      return { title: ratio(t.querySelector('.sg-thinking__title')), clock: ratio(t.querySelector('time')), sep: [s.borderTopWidth, s.borderBottomWidth, rgb(s.borderTopColor)[3] > 0],
-        plain: [ratio(pl.querySelector('.sg-thinking__title')), ratio(pl.querySelector('time'))] };
-    });
-    const hc = mode.includes('hc');
-    ok(`${mode}: the title ${hc ? '7' : '7'}:1, the clock ${hc ? '7' : '4.5'}:1, the separators drawn`, res.title >= 7 && res.clock >= (hc ? 7 : 4.5) && res.sep[0] === '1px' && res.sep[1] === '1px' && res.sep[2], JSON.stringify(res));
-    ok(`${mode}: the plain line's words and clock ${hc ? '7' : '4.5'}:1`, res.plain.every((v) => v >= (hc ? 7 : 4.5)), JSON.stringify(res.plain));
-    ok(`${mode}: no page errors`, errs.length === 0, errs.join(' | '));
-    await ctx.close();
-  }
-}
+for (const [mode, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light hc', 'mode=light&hc=1'], ['dark hc', 'mode=dark&hc=1']]) test(`theme ${mode}: contrast, the separators`, async ({ newPage }) => {
+  const { p } = await open(newPage, `rm=1&lang=ko&${q}`, 1280, {}, undefined, PAINT);
+  const res = await p.evaluate(() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d', { willReadFrequently: true });
+    const rgb = (c) => { g.clearRect(0, 0, 1, 1); g.fillStyle = '#000'; g.fillStyle = c; g.fillRect(0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+    const lum = ([r, gg, bb]) => [r, gg, bb].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const bgOf = (e) => { for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c[3] > 0.99) return c; } return [255, 255, 255, 1]; };
+    const ratio = (e) => { const f = rgb(getComputedStyle(e).color), bg = bgOf(e); const mix = f.map((v, i) => (i < 3 ? v * f[3] + bg[i] * (1 - f[3]) : 1)); const [a, z] = [lum(mix), lum(bg)].sort((x, y) => y - x); return +((a + 0.05) / (z + 0.05)).toFixed(2); };
+    const t = document.querySelector('[data-demo="thinking"] .sg-thinking');
+    const s = getComputedStyle(t);
+    const pl = document.querySelector('[data-demo="thinking-plain"] [data-case="running"] .sg-thinking');
+    return { title: ratio(t.querySelector('.sg-thinking__title')), clock: ratio(t.querySelector('time')), sep: [s.borderTopWidth, s.borderBottomWidth, rgb(s.borderTopColor)[3] > 0],
+      plain: [ratio(pl.querySelector('.sg-thinking__title')), ratio(pl.querySelector('time'))] };
+  });
+  const hc = mode.includes('hc');
+  check(`${mode}: the title ${hc ? '7' : '7'}:1, the clock ${hc ? '7' : '4.5'}:1, the separators drawn`, res.title >= 7 && res.clock >= (hc ? 7 : 4.5) && res.sep[0] === '1px' && res.sep[1] === '1px' && res.sep[2], JSON.stringify(res));
+  check(`${mode}: the plain line's words and clock ${hc ? '7' : '4.5'}:1`, res.plain.every((v) => v >= (hc ? 7 : 4.5)), JSON.stringify(res.plain));
+});
 
 /* ---- forced colours (emulated in Chromium) ---- */
-if (engine === 'chromium') {
-  const { p, ctx } = await open('rm=1&lang=ko', 1280, { forcedColors: 'active' });
+test('forced colours', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('forced colours', 'the suite read it in Chromium only');
+  const { p } = await open(newPage, 'rm=1&lang=ko', 1280, { forcedColors: 'active' }, undefined, PAINT);
   const fc = await p.evaluate(() => {
     const sys = document.createElement('span'); sys.style.cssText = 'color: CanvasText; forced-color-adjust: none'; document.body.append(sys); const text = getComputedStyle(sys).color; sys.remove();
     const t = document.querySelector('[data-demo="thinking"] .sg-thinking'), c = document.querySelector('[data-demo="stream-caret"] .sg-streaming-caret');
     return { text, sep: getComputedStyle(t).borderTopColor, chev: getComputedStyle(t.querySelector('.sg-thinking__chevron')).color, caret: getComputedStyle(c, '::before').borderInlineStartColor, caretW: getComputedStyle(c, '::before').borderInlineStartWidth };
   });
-  ok('forced colours: separators, chevron and caret in CanvasText', fc.sep === fc.text && fc.chev === fc.text && fc.caret === fc.text && fc.caretW === '2px', JSON.stringify(fc));
+  check('forced colours: separators, chevron and caret in CanvasText', fc.sep === fc.text && fc.chev === fc.text && fc.caret === fc.text && fc.caretW === '2px', JSON.stringify(fc));
   const btn = p.locator('[data-demo="thinking"] .sg-thinking').nth(1).locator('button');
   await btn.focus(); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab');
   const ring = await btn.evaluate((x) => { if (document.activeElement !== x) x.focus(); const s = getComputedStyle(x); return [x.matches(':focus-visible'), s.outlineStyle, s.outlineWidth]; });
-  ok('forced colours: the focus ring kept', ring[0] && ring[1] === 'solid' && parseFloat(ring[2]) >= 2, JSON.stringify(ring));
-  await ctx.close();
-}
-
-await b.close();
-console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
-process.exit(failed ? 1 : 0);
+  check('forced colours: the focus ring kept', ring[0] && ring[1] === 'solid' && parseFloat(ring[2]) >= 2, JSON.stringify(ring));
+});
