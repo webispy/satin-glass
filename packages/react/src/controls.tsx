@@ -915,6 +915,8 @@ export type TextAreaFieldProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement
 
 /* a row count: a finite number of at least one, floored; anything else counts as left out */
 const rowCount = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 1 ? Math.floor(v) : undefined);
+/* a value the field shows as text: 0 does, an empty string or array does not */
+const shows = (v: unknown) => v != null && String(v) !== '';
 const sizesItself = () => typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('field-sizing', 'content');
 
 /* Where the browser has no `field-sizing`, size the textarea from a hidden twin: measuring the field itself would
@@ -980,7 +982,14 @@ export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextA
   const remeasure = useGrowFallback(inputRef as RefObject<HTMLTextAreaElement | null>, Boolean(multiline));
   /* the rows: `minRows`, else `rows`, else 3; a smaller `maxRows` is raised to it */
   const min = rowCount(minRows) ?? rowCount(rows) ?? 3, cap = rowCount(maxRows), max = cap === undefined ? undefined : Math.max(min, cap);
-  const [filled, setFilled] = useState(Boolean(rest.value ?? rest.defaultValue));
+  /* whether the field shows text (the clear button shows): an uncontrolled field's from its own events; a controlled
+     one's read from `value` as it renders, and kept in the state during that render (no commit between), so that a
+     field whose owner lets `value` go starts from the text it shows. Copying `value` into the state in an effect
+     instead queued one more render after each keystroke's: typed faster than React reached it, these chained into
+     "Maximum update depth exceeded" (#562) */
+  const [own, setFilled] = useState(shows(rest.value ?? rest.defaultValue));
+  const filled = rest.value !== undefined ? shows(rest.value) : own;
+  if (filled !== own) setFilled(filled);
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
   const helpId = help ? `${fid}-help` : undefined;
@@ -996,7 +1005,6 @@ export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextA
        value back once its handlers have run (a microtask queued by a listener on the field itself would run first) */
     if (multiline) queueMicrotask(remeasure);
   };
-  useEffect(() => { if (rest.value !== undefined) setFilled(Boolean(rest.value)); }, [rest.value]);
   /* a form reset puts the default value back without an input event: the clear button and the height follow it once
      the browser has (reset fires before it does) */
   useEffect(() => {
