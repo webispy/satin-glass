@@ -975,10 +975,10 @@
     "spec/pickers.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
-    "touch.mjs",
-    "treeview.mjs"
+    "touch.mjs"
    ]
   },
   "ButtonGroup": {
@@ -3732,9 +3732,9 @@
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/stream.spec.mjs",
+    "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
-    "spec/visual.spec.mjs",
-    "treeview.mjs"
+    "spec/visual.spec.mjs"
    ]
   },
   "HoverCard": {
@@ -4805,11 +4805,11 @@
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
     "spec/visual.spec.mjs",
-    "target-size.mjs",
-    "treeview.mjs"
+    "target-size.mjs"
    ]
   },
   "MenuItem": {
@@ -5841,11 +5841,11 @@
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
     "spec/visual.spec.mjs",
-    "target-size.mjs",
-    "treeview.mjs"
+    "target-size.mjs"
    ]
   },
   "Portal": {
@@ -6477,8 +6477,8 @@
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
-    "spec/v06.spec.mjs",
-    "treeview.mjs"
+    "spec/treeview.spec.mjs",
+    "spec/v06.spec.mjs"
    ]
   },
   "SearchIcon": {
@@ -6968,9 +6968,9 @@
     "spec/interact.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/treeview.spec.mjs",
     "spec/visual.spec.mjs",
     "statusbar.mjs",
-    "treeview.mjs",
     "workspace.mjs"
    ]
   },
@@ -9364,10 +9364,10 @@
     "spec/interact.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
-    "toast-clear.mjs",
-    "treeview.mjs"
+    "toast-clear.mjs"
    ]
   },
   "ToolCall": {
@@ -9645,7 +9645,7 @@
     "forced-colours.mjs",
     "matrix.mjs",
     "spec/reduce-motion.spec.mjs",
-    "treeview.mjs"
+    "spec/treeview.spec.mjs"
    ]
   },
   "VariantPager": {
