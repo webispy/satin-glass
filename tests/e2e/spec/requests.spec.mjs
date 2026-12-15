@@ -25,9 +25,12 @@
 // resize, the bound for "the record at once"; and the 400 ms in the page over which the announcer's changes are
 // recorded, so that a second announcement would show. The page errors of every test are checked together at the end
 // of the run (line-reporter.mjs), in place of the suite's own "no page errors" lines.
-import { test, check, skip, withQ, engine, pw } from '../fixtures.mjs';
+import { test, check, skip, withQ, engine, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 const PAINT = ['mode', 'hc', 'rt'];
+/* the cards' own buttons, in Korean: every test pins lang=ko */
+const A = words('ko-KR').agent;
 /* WebKit on macOS moves Tab through text fields only; Alt+Tab goes through every control, as Safari's option does */
 const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
 
@@ -58,13 +61,13 @@ test('the cards: shape, head, buttons, names; no focus taken; the announcer', as
   const q = await question.evaluate((c) => ({ sugg: [...c.querySelectorAll('.sg-request__suggestions button')].map((x) => x.textContent), field: c.querySelector('textarea').labels[0]?.textContent, send: c.querySelector('.sg-request__actions button').disabled }));
   check('question: suggestions, a labelled field, Send off while blank', JSON.stringify(q) === JSON.stringify({ sugg: ['main', 'release/1.2'], field: '답변', send: true }), JSON.stringify(q));
   /* new requests: no focus taken, the page's announcer says them once */
-  await demo.getByRole('button', { name: '다시 묻기' }).click();
+  await hook(demo, 'button', 'ask-again').click();
   await pw.until(p, () => document.querySelector('[data-demo="requests"] [data-announcer]').textContent !== '');
   /* (a click focuses the button in Chromium and Firefox; not in WebKit, where the focus stays on the page) */
   const after = await p.evaluate(() => ({ inCard: !!document.activeElement?.closest('.sg-request'), said: document.querySelector('[data-demo="requests"] [data-announcer]').textContent }));
   check('asked again: no card takes the focus, the announcer says both requests', !after.inCard && after.said === '승인 필요: main에 push. 응답 필요: 어느 브랜치에 push할까요?', JSON.stringify(after));
   /* asked again with the same words: the announcer is emptied first, so they are said again */
-  const texts = await demo.evaluate((d) => new Promise((res) => { const live = d.querySelector('[data-announcer]'), seen = []; const mo = new MutationObserver(() => seen.push(live.textContent)); mo.observe(live, { childList: true, characterData: true, subtree: true }); [...d.querySelectorAll('button')].find((x) => x.textContent === '다시 묻기').click(); setTimeout(() => { mo.disconnect(); res(seen); }, 400); }));
+  const texts = await demo.evaluate((d) => new Promise((res) => { const live = d.querySelector('[data-announcer]'), seen = []; const mo = new MutationObserver(() => seen.push(live.textContent)); mo.observe(live, { childList: true, characterData: true, subtree: true }); d.querySelector('button[data-case="ask-again"]').click(); setTimeout(() => { mo.disconnect(); res(seen); }, 400); }));
   check('asked again with the same words: said again', texts.length >= 2 && texts[0] === '' && texts.at(-1).startsWith('승인 필요'), JSON.stringify(texts));
 });
 
@@ -115,7 +118,7 @@ for (const rm of [false, true]) test(`the fold${rm ? ', reduced motion' : ''}`, 
    folds: the record at once ---- */
 test('resized while it sends; reduced motion turned on while it folds', async ({ newPage }) => {
   const { p, demo, approval } = await open(newPage, 'lang=ko');
-  await approval.getByRole('button', { name: '거부' }).click();
+  await approval.getByRole('button', { name: A.approval.deny }).click();
   await p.setViewportSize({ width: 390, height: 900 });
   const start = await approval.evaluate((c) => new Promise((res) => {
     const h = c.getBoundingClientRect().height;
@@ -125,8 +128,8 @@ test('resized while it sends; reduced motion turned on while it folds', async ({
   check('resized while sending: the fold starts at the height the card has now', Math.abs(start.first - start.card) <= 1, JSON.stringify(start));
   /* the decision sent and its fold over before the requests are asked again */
   await pw.until(p, () => { const c = document.querySelector('[data-demo="requests"] .sg-request'); return !!c.querySelector('.sg-request__verdict') && !c.getAttribute('style'); }, undefined, { max: 5000 });
-  await demo.getByRole('button', { name: '다시 묻기' }).click();
-  await approval.getByRole('button', { name: '거부' }).click();
+  await hook(demo, 'button', 'ask-again').click();
+  await approval.getByRole('button', { name: A.approval.deny }).click();
   await approval.locator('.sg-request__verdict').waitFor();
   await p.waitForTimeout(40);   // fixed: a moment into the fold, read while it runs
   const mid = await approval.evaluate((c) => !!c.style.height);
@@ -152,11 +155,11 @@ test('the window resized while it folds', async ({ newPage }) => {
 test('a failed send: the reason under the buttons, a retry', async ({ newPage }) => {
   const { demo, approval } = await open(newPage);
   await demo.getByRole('switch').click();
-  await approval.getByRole('button', { name: '거부' }).click();
+  await approval.getByRole('button', { name: A.approval.deny }).click();
   await approval.locator('.sg-request__error').waitFor();
   const err = await approval.evaluate((c) => { const e = c.querySelector('.sg-request__error'); return { text: e.textContent, read: [...c.querySelectorAll('.sg-request__actions button')].every((x) => x.getAttribute('aria-describedby') === e.id), held: [...c.querySelectorAll('.sg-request__actions button')].some((x) => x.getAttribute('aria-disabled') === 'true') }; });
   check('failed: the reason under the buttons, read with each, the buttons working', err.text === '에이전트에 연결하지 못했습니다. 다시 시도하세요.' && err.read && !err.held, JSON.stringify(err));
-  await approval.getByRole('button', { name: '한 번 허용' }).click();
+  await approval.getByRole('button', { name: A.approval.once }).click();
   await approval.locator('.sg-request__verdict').waitFor();
   check('failed: a retry decides', (await approval.textContent()) === '한 번 허용함, ·main에 push');
 });
@@ -179,11 +182,11 @@ test('a question: Shift+Enter, Enter, Skip, a suggestion', async ({ newPage }) =
   const rtl = await demo.evaluate((d) => { d.dir = 'rtl'; return getComputedStyle(d.querySelectorAll('.sg-request')[1].querySelector('.sg-request__sep')).transform; });
   check('question: in RTL the arrow points the reading way (turned)', /^matrix\(-1, 0, 0, 1/.test(rtl), rtl);
   await demo.evaluate((d) => { d.dir = ''; });
-  await demo.getByRole('button', { name: '다시 묻기' }).click();
-  await question.getByRole('button', { name: '건너뛰기' }).click();
+  await hook(demo, 'button', 'ask-again').click();
+  await question.getByRole('button', { name: A.question.skip }).click();
   await question.locator('.sg-request__answer').waitFor();
   check('question: Skip leaves "→ 건너뜀" with the not-run mark', (await question.textContent()) === '어느 브랜치에 push할까요?, →건너뜀' && (await question.locator('.sg-statusdot').getAttribute('data-status')) === 'skipped');
-  await demo.getByRole('button', { name: '다시 묻기' }).click();
+  await hook(demo, 'button', 'ask-again').click();
   await question.getByRole('button', { name: 'release/1.2' }).click();
   await question.locator('.sg-request__answer').waitFor();
   check('question: a suggestion answers at once', (await question.textContent()) === '어느 브랜치에 push할까요?, →release/1.2');
@@ -215,7 +218,7 @@ for (const [mode, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light
     return [pick('.sg-request__title'), pick('.sg-request__time'), pick('.sg-request__desc'), pick('.sg-request__subject')].map((e) => (e ? ratio(e) : null));
   });
   const card = await ratios();
-  await approval.getByRole('button', { name: '거부' }).click();
+  await approval.getByRole('button', { name: A.approval.deny }).click();
   await approval.locator('.sg-request__subject').waitFor();
   const rec = (await ratios())[3];
   const hc = mode.includes('hc'), min = hc ? 7 : 4.5;

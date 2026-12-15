@@ -366,7 +366,7 @@ function Requests() {
             response={response} pending={busy.question} error={errors.question} onRespond={send('question', setResponse)} />
         </div>
         <Stack direction="row" gap={3} align="center" wrap>
-          <Button size="sm" variant="neutral" onClick={again}>{t({ en: 'Ask again', ko: '다시 묻기' })}</Button>
+          <Button size="sm" variant="neutral" data-case="ask-again" onClick={again}>{t({ en: 'Ask again', ko: '다시 묻기' })}</Button>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Text>{t({ en: 'Fail the next send', ko: '다음 전송 실패' })}</Text><Switch checked={fail} onChange={setFail} /></label>
         </Stack>
         <div role="status" className="sg-visually-hidden" data-announcer>{said}</div>
