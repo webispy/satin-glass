@@ -24,8 +24,11 @@
 // demo, is now a wait for the page to be still (pw.quiet). The page errors of every test are checked together at the
 // end of the run (line-reporter.mjs), in place of the suite's own "no page errors" line.
 import { test, check, withQ, engine, pw } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 const PAINT = ['mode', 'hc', 'rt'];
+/* the DiffView's own wrap toggle, in Korean: every test pins lang=ko */
+const WRAP = words('ko-KR').diffView.wrap;
 
 const open = async (newPage, q = 'rm=1&lang=ko', width = 1280, demoId = 'diffview', drop = []) => {
   const p = await newPage({ viewport: { width, height: 900 } });
@@ -63,7 +66,7 @@ test('side by side, the toggles, the fade', async ({ newPage }) => {
   const { p, demo, view, sc } = await open(newPage);
   check('named by its title', await sc.getAttribute('role') === 'region' && (await p.locator('#' + await sc.getAttribute('aria-labelledby')).textContent()) === 'vite.config.ts');
   check('side by side at the docs\' width', await layoutOf(view) === 'split');
-  const wrapBtn = demo.getByRole('button', { name: '줄바꿈', exact: true });
+  const wrapBtn = demo.getByRole('button', { name: WRAP, exact: true });
   check('the wrap toggle is pressed at first (wrapping is the default)', await wrapBtn.getAttribute('aria-pressed') === 'true' && await view.getAttribute('data-wrap') !== null);
   let h = await heights(view);
   check('wrapped: every line a multiple of 20 px, an empty one 20 px', h.lines.every((x) => x >= 19.5 && Math.abs(x / 20 - Math.round(x / 20)) < 0.03) && h.empty.length > 0 && h.empty.every((x) => x === 20), JSON.stringify(h));
@@ -132,7 +135,7 @@ test('the fold button, and the 639/640 switch with a run unfolded', async ({ new
   check('639/640: one column below 640 px of the view\'s width, side by side from it, both ways; the run stays open and its button keeps the focus', seen.join() === want.join(), seen.join(' '));
   await view.evaluate((el) => { el.style.width = '600px'; });
   await frames(p, 2);
-  await demo.getByRole('button', { name: '줄바꿈', exact: true }).click();
+  await demo.getByRole('button', { name: WRAP, exact: true }).click();
   await frames(p, 3);
   const h = await heights(view);
   const bad = h.rows.filter((r) => r.h !== (r.kind === 'changed' ? 40 : 20));
