@@ -19,8 +19,12 @@
 // had no fixed waits: it reads after two frames or waits for what it reads. The page errors of every test are checked
 // together at the end of the run (line-reporter.mjs).
 import { test, check, withQ, engine, pw } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 const THEME = ['mode', 'hc'];
+/* the copy button's and field's names and what they say are KeyValueList's own words, around the demo's labels; the
+   tests that read them open the page in Korean */
+const W = words('ko-KR').copy;
 
 const open = async (newPage, q = '', width = 1280, drop = []) => {
   const p = await newPage({ viewport: { width, height: 900 }, ...(engine === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) });
@@ -56,7 +60,7 @@ test('regular and compact: one column, row heights, copy, a cut value, the stack
   /* exact heights of named one-line rows, with and without a copy button */
   const heightOf = (dl, label) => dl.evaluate((d, label) => [...d.querySelectorAll('dt')].find((t) => t.textContent === label).parentElement.getBoundingClientRect().height, label);
   const hs = { 주소: await heightOf(place, '주소'), 전화: await heightOf(place, '전화'), '요청 ID': await heightOf(req, '요청 ID'), 리전: await heightOf(req, '리전'), 오류: await heightOf(req, '오류') };
-  check('one-line rows: 44 px regular, 36 px compact, with or without a copy button', hs.주소 === 44 && hs.전화 === 44 && (await place.getByRole('button', { name: '주소 복사' }).count()) === 1 && (await place.getByRole('button', { name: '영업 시간 복사' }).count()) === 0 && hs['요청 ID'] === 36 && hs.리전 === 36 && hs.오류 === 36, JSON.stringify(hs));
+  check('one-line rows: 44 px regular, 36 px compact, with or without a copy button', hs.주소 === 44 && hs.전화 === 44 && (await place.getByRole('button', { name: W.action('주소') }).count()) === 1 && (await place.getByRole('button', { name: W.action('영업 시간') }).count()) === 0 && hs['요청 ID'] === 36 && hs.리전 === 36 && hs.오류 === 36, JSON.stringify(hs));
   /* 'auto': the label column is as wide as the longest label's text */
   const auto = await place.evaluate((d) => {
     const range = document.createRange(), widths = [...d.querySelectorAll('dt')].map((t) => { range.selectNodeContents(t); return range.getBoundingClientRect().width; });
@@ -66,36 +70,36 @@ test('regular and compact: one column, row heights, copy, a cut value, the stack
 
   /* copying: the request ID's exact text; Chromium reads the clipboard back, the others are judged by what is shown */
   /* by keyboard: WebKit does not focus a button that is clicked */
-  const btn = p.getByRole('button', { name: '요청 ID 복사' });
+  const btn = req.getByRole('button', { name: W.action('요청 ID') });
   /* what the page's live regions said before the press: the wait is for a new announcement, not one already there */
   const saidBefore = await p.evaluate(() => [...document.querySelectorAll('[role=status]')].map((s) => s.textContent).filter(Boolean).join('|'));
   await btn.focus(); await p.keyboard.press('Enter');
   await p.waitForFunction((was) => { const now = [...document.querySelectorAll('[role=status]')].map((s) => s.textContent).filter(Boolean).join('|'); return now !== '' && now !== was; }, saidBefore);
   const said = await p.evaluate(() => [...document.querySelectorAll('[role=status]')].map((s) => s.textContent).filter(Boolean).join('|'));
   const done = await btn.evaluate((x) => x.querySelector('.sg-copy-glyph').hasAttribute('data-done'));
-  const field = p.getByRole('textbox', { name: '복사할 요청 ID' });
+  const field = p.getByRole('textbox', { name: W.field('요청 ID') });
   if (engine === 'chromium') {
     const got = await p.evaluate(() => navigator.clipboard.readText());
-    check('copy: the exact text, a check, and said', got === 'req_4f9c2a7e1b83d605' && done && said === '복사했습니다', `${got} · ${done} · ${said}`);
-  } else if (said === '복사했습니다') {
+    check('copy: the exact text, a check, and said', got === 'req_4f9c2a7e1b83d605' && done && said === W.done, `${got} · ${done} · ${said}`);
+  } else if (said === W.done) {
     check('copy: a check, and said', done);
   } else {
     const f = await field.evaluate((x) => [x.value, document.activeElement === x, x.selectionEnd - x.selectionStart]);
     check('copy refused: said, the text selected in a field', said.startsWith('복사하지 못했습니다') && f[0] === 'req_4f9c2a7e1b83d605' && f[1] && f[2] === f[0].length, JSON.stringify([said, ...f]));
     await p.keyboard.press('Escape');
   }
-  check('copy: the button keeps its name and focus', (await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === '요청 ID 복사');
+  check('copy: the button keeps its name and focus', (await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === W.action('요청 ID'));
   /* refused: make the clipboard refuse, in every engine */
   await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('denied')) } }); });
-  await p.getByRole('button', { name: '리전 복사' }).click();
-  const refused = p.getByRole('textbox', { name: '복사할 리전' });
+  await req.getByRole('button', { name: W.action('리전') }).click();
+  const refused = p.getByRole('textbox', { name: W.field('리전') });
   await refused.waitFor();
   /* the field takes the focus and selects its text in an effect after it is drawn: read once it has (or 3 s) */
   await p.waitForFunction(() => { const a = document.activeElement; return a?.tagName === 'INPUT' && a.selectionEnd > a.selectionStart; }, null, { timeout: 3000 }).catch(() => {});
   const rf = await refused.evaluate((x) => [x.value, document.activeElement === x, x.selectionEnd - x.selectionStart, x.getBoundingClientRect().right <= x.closest('dl').getBoundingClientRect().right]);
   check('refused: the exact text, focused and selected, inside the list', rf[0] === 'ap-northeast-2' && rf[1] && rf[2] === 14 && rf[3], JSON.stringify(rf));
   await p.keyboard.press('Escape');
-  check('refused: Escape closes the field, focus back on the button', (await refused.count()) === 0 && (await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === '리전 복사');
+  check('refused: Escape closes the field, focus back on the button', (await refused.count()) === 0 && (await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === W.action('리전'));
 
   /* a cut value opens in place and closes again */
   const more = req.locator('.sg-kv__more');
@@ -173,7 +177,7 @@ for (const dir of ['ltr', 'rtl']) test(`the inset, ${dir}`, async ({ newPage }) 
 if (engine === 'chromium') for (const rm of ['0', '1']) test(`the copy glyph, rm=${rm}`, async ({ newPage }) => {
   const p = await newPage({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
   await p.goto(`${pw.GALLERY}/${withQ(`rm=${rm}&lang=ko`)}#/lists`);
-  const btn = p.getByRole('button', { name: '요청 ID 복사' });
+  const btn = p.locator('[data-demo="key-value-inspector"]').getByRole('button', { name: W.action('요청 ID') });
   await btn.waitFor();
   await btn.scrollIntoViewIfNeeded();
   /* opacity of the copy mark and the check, read before the press and then each frame until the check has been fully
