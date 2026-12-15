@@ -5062,8 +5062,8 @@
     "spec/message.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/requests.spec.mjs",
-    "spec/workspace.spec.mjs",
-    "versions.mjs"
+    "spec/versions.spec.mjs",
+    "spec/workspace.spec.mjs"
    ]
   },
   "MessageCopyButton": {
@@ -9700,7 +9700,7 @@
     "matrix.mjs",
     "spec/requests.spec.mjs",
     "spec/tasklist.spec.mjs",
-    "versions.mjs"
+    "spec/versions.spec.mjs"
    ]
   },
   "VisuallyHidden": {
