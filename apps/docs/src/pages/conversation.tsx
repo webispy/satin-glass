@@ -270,10 +270,10 @@ function Tasks() {
             {extra && <TaskItem key="notes" {...step('notes')} title={titles.notes} />}
           </TaskList>
         </div>
-        <Text variant="subhead" style={{ color: 'var(--sg-label-secondary)' }}>{t({ en: 'Selected: ', ko: '선택한 단계: ' })}{titles[selected] ?? ''}</Text>
+        <Text variant="subhead" data-case="selected" style={{ color: 'var(--sg-label-secondary)' }}>{t({ en: 'Selected: ', ko: '선택한 단계: ' })}{titles[selected] ?? ''}</Text>
         <Stack direction="row" gap={2} wrap>
-          <Button size="sm" variant="neutral" onClick={() => setRun((r) => ({ at: Date.now(), n: r.n + 1 }))}>{t({ en: 'Run again', ko: '다시 실행' })}</Button>
-          <Button size="sm" variant="neutral" onClick={() => setExtra((x) => !x)}>{extra ? t({ en: 'Remove the step', ko: '단계 빼기' }) : t({ en: 'Add a step', ko: '단계 추가' })}</Button>
+          <Button size="sm" variant="neutral" data-case="run-again" onClick={() => setRun((r) => ({ at: Date.now(), n: r.n + 1 }))}>{t({ en: 'Run again', ko: '다시 실행' })}</Button>
+          <Button size="sm" variant="neutral" data-case={extra ? 'remove-step' : 'add-step'} onClick={() => setExtra((x) => !x)}>{extra ? t({ en: 'Remove the step', ko: '단계 빼기' }) : t({ en: 'Add a step', ko: '단계 추가' })}</Button>
         </Stack>
       </Demo>
       <Demo col data-demo="task-list-record" caption={<L en="A plan loaded from a record: you stopped the second step, and the third was still marked in progress when the turn ended, so the record does not say how that step ended." ko="기록에서 불러온 계획입니다. 두 번째 단계는 사용자가 중지했고, 세 번째 단계는 진행 중으로 표시된 채 턴이 끝나서 어떻게 끝났는지 기록에 없습니다." />}>

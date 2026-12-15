@@ -27,7 +27,7 @@
 // kept: the running step's clock is read five times 450 ms apart, the time between reads being what is watched (the
 // clock counts up), within the demo's 3 s run, which a wait for each tick would outlast. The page errors of every test
 // are checked together at the end of the run (line-reporter.mjs), in place of the suite's own "no page errors" lines.
-import { test, check, skip, withQ, engine, pw } from '../fixtures.mjs';
+import { test, check, skip, withQ, engine, pw, hook } from '../fixtures.mjs';
 
 const THEME = ['mode', 'hc'], PAINT = ['mode', 'hc', 'rt'];
 /* WebKit on macOS moves Tab through text fields only; Alt+Tab goes through every control, as Safari's option does */
@@ -54,7 +54,7 @@ const rowsOf = (demo, dir = 'ltr') => demo.evaluate((d, dir) => [...d.querySelec
 test('rows, the line, names and descriptions, selection', async ({ newPage }) => {
   const { p, demo } = await open(newPage);
   /* the demo's run ends 3 s after it starts, which a slow page load can use up: start it again, then read at once */
-  await demo.getByRole('button', { name: '다시 실행' }).click();
+  await hook(demo, 'button', 'run-again').click();
   const rows = await rowsOf(demo);
   check('rows: 36 px, the mark 14 px from the start, the time 32 px from the end on every row that has one',
     rows.length === 5 && rows.every((r) => r.h === 36 && r.dot === 14) && rows.filter((r) => r.end !== null).length === 2 && rows.filter((r) => r.end !== null).every((r) => r.end === 32), JSON.stringify(rows));
@@ -85,7 +85,7 @@ test('rows, the line, names and descriptions, selection', async ({ newPage }) =>
   const times = await demo.evaluate((d) => { const items = d.querySelectorAll('.sg-tasklist > .sg-tasklist__item'); const tk = items[0].querySelector('.sg-tasklist__time'), ck = items[1].querySelector(':scope > .sg-tasklist__head > .sg-tasklist__time'); return [tk.getAttribute('aria-hidden'), tk.closest('button') !== null, ck.getAttribute('role'), ck.closest('button') === null]; });
   check('times: the time taken hidden inside the button, the clock a timer outside it', JSON.stringify(times) === JSON.stringify(['true', true, 'timer', true]), JSON.stringify(times));
   /* keyboard: a stop on every step; focus selects nothing; Enter and Space select */
-  const shown = () => demo.getByText(/^선택한 단계:/).textContent();
+  const shown = () => demo.locator('[data-case="selected"]').textContent();
   const btns = demo.locator('.sg-tasklist > .sg-tasklist__item > .sg-tasklist__head > button');
   await btns.nth(0).focus();
   const stops = [];
@@ -110,7 +110,7 @@ test('rows, the line, names and descriptions, selection', async ({ newPage }) =>
 /* ---- the running step, then the waiting one ---- */
 test('the running step, then the waiting one', async ({ newPage }) => {
   const { p, demo } = await open(newPage);
-  await demo.getByRole('button', { name: '다시 실행' }).click();
+  await hook(demo, 'button', 'run-again').click();
   const run = demo.locator('.sg-tasklist > .sg-tasklist__item').nth(1);
   const ticks = [];
   for (let i = 0; i < 5; i++) { ticks.push(await run.locator(':scope > .sg-tasklist__head > .sg-tasklist__time').textContent()); await p.waitForTimeout(450); }   // fixed: the clock watched over time
@@ -125,7 +125,7 @@ test('a step added opens, one removed folds away (motion on)', async ({ newPage 
   const { demo } = await open(newPage, 'lang=ko');
   const watch = (label) => demo.evaluate((d, label) => new Promise((res) => {
     const ol = d.querySelector('.sg-tasklist'), out = [], t0 = performance.now();
-    [...d.querySelectorAll('button')].find((x) => x.textContent === label).click();
+    d.querySelector(`button[data-case="${label}"]`).click();
     const f = () => {
       const li = ol.querySelector(':scope > [data-key$="notes"]');   /* the key as Children.toArray gives it (".$notes") */
       out.push(li ? Math.round(li.getBoundingClientRect().height * 10) / 10 : null);
@@ -134,19 +134,19 @@ test('a step added opens, one removed folds away (motion on)', async ({ newPage 
     };
     requestAnimationFrame(f);
   }), label);
-  const add = await watch('단계 추가');
+  const add = await watch('add-step');
   const mid = add.out.filter((v) => v !== null && v > 0 && v < 39.5);
   check('added: the row opens over several frames and rests whole', mid.length >= 3 && add.out.slice(0, 4).every((v, i, a) => i === 0 || v >= a[i - 1]) && add.rest === 40 && add.kept === '', JSON.stringify(add));
   /* the smooth spring's own overshoot (about 3 %) and no more, settling with no jump: a target taken from a line drawn
      past the row (#387) made it open to 50 px and snap back to 40 */
   const steps = add.out.filter((v) => v !== null);
   check('added: the row opens no more than 5 % past its resting height and settles without a jump', Math.max(...steps) <= add.rest * 1.05 && Math.abs(steps.at(-1) - steps.at(-2)) <= 1.5, JSON.stringify({ max: Math.max(...steps), out: add.out }));
-  const drop = await watch('단계 빼기');
+  const drop = await watch('remove-step');
   const folding = drop.out.filter((v) => v !== null && v > 0 && v < 39.5);
   check('removed: the row folds over several frames, then goes', folding.length >= 3 && drop.out.at(-1) === null, JSON.stringify(drop));
   /* given back while it folds: it opens again from where it is and rests whole */
   const back = await demo.evaluate((d) => new Promise((res, rej) => {
-    const btn = (t) => { const x = [...d.querySelectorAll('button')].find((b) => b.textContent === t); if (!x) throw new Error(`no button ${t}`); return x; };
+    const btn = (t) => { const x = d.querySelector(`button[data-case="${t}"]`); if (!x) throw new Error(`no button ${t}`); return x; };
     const row = () => d.querySelector('.sg-tasklist > [data-key$="notes"]');
     /* frame by frame, not by timers (a slow runner missed the fold): added, at rest; taken away; given back once it is
        partly folded (8 to 32 px), in the same frame it is read; the same node all along (opened again, not remounted).
@@ -160,8 +160,8 @@ test('a step added opens, one removed folds away (motion on)', async ({ newPage 
       try {
         const x = row(), h = x ? x.getBoundingClientRect().height : null;
         if (performance.now() - t0 > 4000) { end({ mid, first: out[0] ?? null, out, rest: null, phase: x?.dataset.phase ?? null, inert: x?.inert, kept: x ? (x.hasAttribute('data-sg-moving') ? 'moving' : '') : undefined, step }); return; }
-        if (step === 'add' && x && !x.hasAttribute('data-sg-moving') && !x.dataset.phase) { step = 'drop'; t0 = performance.now(); btn('단계 빼기').click(); }
-        else if (step === 'drop' && x?.dataset.phase === 'leave' && h > 8 && h < 32) { step = 'back'; t0 = performance.now(); mid = Math.round(h); node = x; btn('단계 추가').click(); }
+        if (step === 'add' && x && !x.hasAttribute('data-sg-moving') && !x.dataset.phase) { step = 'drop'; t0 = performance.now(); btn('remove-step').click(); }
+        else if (step === 'drop' && x?.dataset.phase === 'leave' && h > 8 && h < 32) { step = 'back'; t0 = performance.now(); mid = Math.round(h); node = x; btn('add-step').click(); }
         else if (step === 'back') {
           out.push(x ? Math.round(h) : null);
           if (x !== node) same = false;
@@ -170,7 +170,7 @@ test('a step added opens, one removed folds away (motion on)', async ({ newPage 
         requestAnimationFrame(f);
       } catch (e) { done = true; clearTimeout(dog); rej(e); }
     };
-    try { btn('단계 추가').click(); } catch (e) { clearTimeout(dog); rej(e); return; }
+    try { btn('add-step').click(); } catch (e) { clearTimeout(dog); rej(e); return; }
     requestAnimationFrame(f);
   }));
   /* opened again from where it was (within 6 px either way), growing through frames in between, to rest whole */
@@ -184,7 +184,7 @@ const flexLines = (loc) => loc.evaluate((d) => { const ls = [...d.querySelectorA
 /* ---- right to left, and no subgrid (Chrome and Edge before 117, forced by applying the fallback's rules) ---- */
 for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) test(`${dir}${fallback ? ', no subgrid' : ''}`, async ({ newPage }) => {
   const { demo } = await open(newPage);
-  await demo.getByRole('button', { name: '다시 실행' }).click();
+  await hook(demo, 'button', 'run-again').click();
   await demo.evaluate((d, [dir, fallback]) => {
     d.dir = dir;
     if (!fallback) return;
@@ -207,7 +207,7 @@ for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) te
 /* ---- steps that cannot be selected (no check): the clock and the time taken end 8 px from the end ---- */
 for (const fallback of [false, true]) test(`no check${fallback ? ', no subgrid' : ''}`, async ({ newPage }) => {
   const { demo } = await open(newPage);
-  await demo.getByRole('button', { name: '다시 실행' }).click();
+  await hook(demo, 'button', 'run-again').click();
   const ends = await demo.evaluate((d, fallback) => {
     if (fallback) { const walk = (owner) => { const list = owner.cssRules; for (let i = 0; i < list.length; i++) { const r = list[i]; if (r.conditionText && /not\s*\(grid-template-columns:\s*subgrid\)/.test(r.conditionText)) { const inner = [...r.cssRules].map((x) => x.cssText); inner.forEach((x, k) => owner.insertRule(x, i + 1 + k)); i += inner.length; } else if (r.cssRules) walk(r); } }; for (const sh of document.styleSheets) { try { walk(sh); } catch {} } }
     /* as a list rendered without `selected`: no check, no room for it */
@@ -331,7 +331,7 @@ test('wrapping: resized both ways, the focus ring, the clock\'s room without sub
     return [Math.round(box.height / 20), frags.every((f) => f.left >= box.left - 0.5 && f.right <= box.right + 0.5), box.right <= t.left + 0.5];
   });
   check('wrap: a long path breaks anywhere, inside its box and clear of the time', path[0] >= 3 && path[1] && path[2], JSON.stringify(path));
-  await demo.getByRole('button', { name: 'Run again' }).click();
+  await hook(demo, 'button', 'run-again').click();
   await forceFallback(p);
   check('no subgrid: the fallback\'s flex line is in use', await flexLines(demo));
   const room = await demo.evaluate((d) => {
@@ -358,15 +358,15 @@ test('a wrapped step added and given back (motion on)', async ({ newPage }) => {
     let ended = false;
     const go = (r) => { if (!ended) { ended = true; clearTimeout(dog); resolve(r); } };
     const dog = setTimeout(() => go({ out, at, done: false, timeout: true }), 10000);
-    const btn = (t) => [...d.querySelectorAll('button')].find((b) => b.textContent === t);
+    const btn = (t) => d.querySelector(`button[data-case="${t}"]`);
     const out = [], t0 = performance.now();
     let node = null, flipped = mode !== 'back', at = null;
-    if (mode === 'back') { node = d.querySelector(KEY); btn('단계 빼기').click(); } else btn('단계 추가').click();
+    if (mode === 'back') { node = d.querySelector(KEY); btn('remove-step').click(); } else btn('add-step').click();
     const f = () => { if (ended) return; try { frame(); } catch (e) { ended = true; clearTimeout(dog); rej(e); } };
     const frame = () => {
       const li = d.querySelector(KEY), h = li ? Math.round(li.getBoundingClientRect().height * 10) / 10 : null, moving = !!li && li.hasAttribute('data-sg-moving');
       out.push([h, moving]);
-      if (!flipped && li?.dataset.phase === 'leave' && h > 8 && h < 32) { flipped = true; at = h; btn('단계 추가').click(); }
+      if (!flipped && li?.dataset.phase === 'leave' && h > 8 && h < 32) { flipped = true; at = h; btn('add-step').click(); }
       const done = flipped && li && !moving && !li.dataset.phase && out.length > 3;
       if (done || performance.now() - t0 > 4000) {
         go({ out, at, done: !!done, same: mode === 'back' ? li === node : null, rest: li ? Math.round(li.getBoundingClientRect().height) : null,
@@ -404,13 +404,13 @@ test('a step whose content changes height while it opens', async ({ newPage }) =
      is there, and waits for it to go */
   const run = (w, then, after, scale = 1) => demo.evaluate((d, [KEY, w, then, after, scale]) => new Promise((resolve, rej) => {
     const box = d.querySelector('.sg-tasklist').parentElement;
-    const btn = (t) => [...d.querySelectorAll('button')].find((b) => b.textContent === t);
+    const btn = (t) => d.querySelector(`button[data-case="${t}"]`);
     const laid = (li) => Math.round(parseFloat(getComputedStyle(li).height) * 10) / 10;
     const out = [];
     let ended = false, n = 0, t0 = performance.now();
     const go = (r) => { if (!ended) { ended = true; clearTimeout(dog); resolve(r); } };
     const dog = setTimeout(() => go({ out, done: false, timeout: true }), 12000);
-    const start = () => { box.style.maxWidth = `${w}px`; box.style.transform = scale === 1 ? '' : `scale(${scale})`; box.style.transformOrigin = '0 0'; t0 = performance.now(); btn('단계 추가').click(); requestAnimationFrame(f); };
+    const start = () => { box.style.maxWidth = `${w}px`; box.style.transform = scale === 1 ? '' : `scale(${scale})`; box.style.transformOrigin = '0 0'; t0 = performance.now(); btn('add-step').click(); requestAnimationFrame(f); };
     const f = () => {
       if (ended) return;
       try {
@@ -431,7 +431,7 @@ test('a step whose content changes height while it opens', async ({ newPage }) =
     };
     /* take the step away first if it is there, then start once it has gone */
     if (d.querySelector(KEY)) {
-      btn('단계 빼기').click();
+      btn('remove-step').click();
       const gone = () => { if (!d.querySelector(KEY)) start(); else if (performance.now() - t0 < 5000) requestAnimationFrame(gone); else go({ out, done: false, stuck: true }); };
       requestAnimationFrame(gone);
     } else start();
