@@ -24,7 +24,8 @@
 // until it has three words. Kept, each with its reason: 4.5 s after Stop, past the time the rest of the answer would
 // have taken (the span in which nothing more may come); 500 ms after the whole run is said done, the span a second
 // announcement would come in.
-import { test, check, skip, withQ, engine, pw } from '../fixtures.mjs';
+import { test, check, skip, withQ, engine, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 /* a test that reads painted colours: Q's theme and transparency left out */
 const PAINT = ['mode', 'hc', 'rt'];
@@ -207,7 +208,7 @@ test('the live demo: thinking, the answer, the clock stopping, the status said o
   await p.exposeFunction('__said', (s) => said.push(s));
   await status.evaluate((s) => new MutationObserver(() => s.textContent && window.__said(s.textContent)).observe(s, { childList: true, subtree: true, characterData: true }));
   check('one status region in the demo, atomic and visually hidden', (await demo.locator('[role=status]').count()) === 1 && (await status.getAttribute('aria-atomic')) === 'true' && (await status.evaluate((s) => s.getBoundingClientRect().width <= 1)));
-  await demo.getByRole('button', { name: '질문하기' }).click();
+  await hook(demo, 'button', 'ask').click();
   await demo.locator('time').waitFor();
   const during = await demo.evaluate((d) => [d.querySelector('.sg-thinking__title').textContent, d.querySelector('button[aria-expanded]').getAttribute('aria-expanded')]);
   check('asked: "생각 중…", closed while thinking', during[0] === '생각 중…' && during[1] === 'false', JSON.stringify(during));
@@ -225,7 +226,7 @@ test('the live demo: thinking, the answer, the clock stopping, the status said o
   });
   check('writing: the caret after the last word', end[0] && end[1] >= 0 && end[1] <= 8 && end[2], JSON.stringify(end));
   const answerText = () => demo.evaluate((d) => d.querySelector('[data-answer]').textContent);
-  await demo.getByRole('button', { name: '중지' }).click();
+  await hook(demo, 'button', 'stop').click();
   const atStop = await answerText();
   /* past the time the rest of the answer would have taken */
   await p.waitForTimeout(4500);   // fixed: the span in which nothing more may come
@@ -234,8 +235,9 @@ test('the live demo: thinking, the answer, the clock stopping, the status said o
   check('stopped: the caret gone, said, and the answer stays where it stopped', stopped[0] === null && stopped[1] === '답변 작성을 중지했습니다' && later === atStop && atStop.length > 0 && !atStop.trimEnd().endsWith('있습니다.'), JSON.stringify({ stopped, atStop, later }));
   check('the status said the start and the end, once each, and nothing after the stop', JSON.stringify(said) === JSON.stringify(['답변을 작성하고 있습니다', '답변 작성을 중지했습니다']), JSON.stringify(said));
   /* a whole run: asked again, thought, written to the end; done said once */
-  await demo.getByRole('button', { name: '다시 질문하기' }).click();
-  await p.waitForFunction(() => document.querySelector('[data-demo="stream"] [role=status]').textContent === '답변을 완료했습니다', null, { timeout: 15000 });
+  await hook(demo, 'button', 'ask').click();
+  /* StreamStatus's own word for a finished answer, the page being in Korean */
+  await p.waitForFunction((done) => document.querySelector('[data-demo="stream"] [role=status]').textContent === done, words('ko-KR').stream.done, { timeout: 15000 });
   await p.waitForTimeout(500);   // fixed: the span a second announcement would come in
   const whole = await demo.evaluate((d) => [d.querySelector('.sg-streaming-caret'), d.querySelector('[data-answer]').textContent, d.querySelector('time')]);
   check('a whole run: the answer written to its end, the caret gone, no clock', whole[0] === null && whole[1].startsWith('다섯 명이 쓴다면') && whole[1].trimEnd().endsWith('있습니다.') && whole[2] === null, JSON.stringify(whole));

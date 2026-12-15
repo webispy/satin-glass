@@ -63,8 +63,8 @@ function StreamDemo() {
     <Demo col data-demo="stream">
       <StreamStatus state={state} answerId={answerId} />
       <Stack direction="row" gap={2} wrap>
-        <Button size="sm" onClick={ask}>{answerId ? t({ en: 'Ask again', ko: '다시 질문하기' }) : t({ en: 'Ask', ko: '질문하기' })}</Button>
-        <Button size="sm" variant="neutral" onClick={stop} disabled={state !== 'streaming'}>{t({ en: 'Stop', ko: '중지' })}</Button>
+        <Button size="sm" data-case="ask" onClick={ask}>{answerId ? t({ en: 'Ask again', ko: '다시 질문하기' }) : t({ en: 'Ask', ko: '질문하기' })}</Button>
+        <Button size="sm" variant="neutral" data-case="stop" onClick={stop} disabled={state !== 'streaming'}>{t({ en: 'Stop', ko: '중지' })}</Button>
       </Stack>
       <Text variant="subhead" tone="secondary">{t({ en: 'Which plan suits a team of five?', ko: '다섯 명이 쓰기에 맞는 요금제는 무엇인가요?' })}</Text>
       {thinking && (
