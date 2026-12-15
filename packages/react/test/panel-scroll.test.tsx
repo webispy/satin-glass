@@ -2,7 +2,7 @@
    (offsetWidth − clientWidth − the side borders; 0 for an overlay scrollbar) and writes it as --_bar, which the
    stylesheet gives back from the end padding; it marks a bar drawn at the inline start (data-sg-bar-start). jsdom
    lays nothing out: the widths are stubbed per element. The stylesheet is tested in
-   packages/core/test/panel-rim-css.test.ts, the browser in tests/e2e/spec/v05.spec.mjs and rtl.mjs. */
+   packages/core/test/panel-rim-css.test.ts, the browser in tests/e2e/spec/v05.spec.mjs and spec/rtl.spec.mjs. */
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, act, cleanup, waitFor } from '@testing-library/react';
 import { StrictMode, Suspense, useLayoutEffect, type ReactNode } from 'react';

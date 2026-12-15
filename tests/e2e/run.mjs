@@ -103,7 +103,7 @@ const sharded = (to, label, file, shardsFor) => { for (const b of ENGINES) { con
 for (const b of ENGINES) checks.push([`many items (overflowing segmented / tab bar) · ${b}`, 'overflow.mjs', { BROWSER: b, OVF_PART: 'checks' }]);
 for (const b of ENGINES) motion.push([`strip browsing (wheel, pan, fling) · ${b}`, 'overflow.mjs', { BROWSER: b, OVF_PART: 'browse' }]);
 perEngine(checks, 'edge cases', 'spec/edge.spec.mjs');
-perEngine(checks, 'right to left by the nearest dir', 'rtl.mjs');
+perEngine(checks, 'right to left by the nearest dir', 'spec/rtl.spec.mjs');
 perEngine(checks, 'sidebar: sections, attached, header and footer', 'spec/sidebar.spec.mjs');
 perEngine(checks, 'status bar: groups, dividers, narrow widths, keys, menu', 'spec/statusbar.spec.mjs');
 perEngine(checks, 'split view: looks, placements, handle, breakpoint, nesting', 'spec/splitview.spec.mjs');

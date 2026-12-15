@@ -5,24 +5,63 @@
 // mirror (alignment, separators, arrows that point along the line); the drawer's header pads its start, and its body's
 // classic scrollbar stays at the inline end, with its room given back on that side (#242); a checkbox's real input stays
 // over its drawn box; a switch, a slider (fill, thumb, arrow keys, a press, a drag) and a progress bar mirror.
-// usage: node tests/e2e/rtl.mjs   (BROWSER=webkit|firefox optional; vite preview on :4173 or E2E_PORT)
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/rtl.spec.mjs; or by hand against a served docs build, one case:
+//   BROWSER=firefox npx playwright test --config tests/e2e/playwright.config.mjs spec/rtl -g 'drawer scrollbar, rtl'
+//   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test reads the docs in English, as the suite did, and the
+//   navigation stack's, which reads its edge shadow, leaves Q's theme, contrast and reduced transparency out)
 // covers: data, navigation, overlays, layout, foundation, selection, controls   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-import * as pw from './pw.mjs';
-const engine = process.env.BROWSER || 'chromium';
-const b = await pw[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const U = (id) => `${pw.GALLERY}/?lang=en#/${id}`;
-const errors = [];
-const page = async (id) => {
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
-  const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message));
-  await p.goto(U(id)); await p.waitForSelector('.docs__page'); await p.waitForTimeout(800);
-  return p;
-};
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
+// a page of its own (one for each direction, and the grouped list, the breadcrumbs and the pagination each in a test
+// of their own, as the suite opened a page for each). The checks are the suite's own lines, with the same names; the
+// drawer's scrollbar, where the engine draws overlay scrollbars, prints the suite's SKIP line and skips. The browsers
+// are launched as the suite launched them: Firefox allows the docs' port (network.security.ports.banned.override),
+// and the scrollbar tests take their pages from a second browser, one per worker, with Chromium's scrollbars drawn.
+// Every fixed wait went, each for the state it gave time to: the 800 ms after a page loaded is a wait for the page
+// to be mounted and still (pw.quiet, 3 s at most, as edge.spec.mjs's settle); the 900 ms after a push on the
+// navigation stack, the 700–800 ms after the drawer opened, the 200 ms after its body was made to overflow, and the
+// 500 ms after a switch's drag and after its last press are a wait for the page to be still (3 s at most). The page
+// errors of every test are checked together at the end of the run (line-reporter.mjs), in place of the suite's own
+// "no page errors during the whole run" line.
+import { test as base, check, skip, withQ, engine, launch, watch, pw } from '../fixtures.mjs';
 
-{
-  const p = await page('table');
+const PAINT = ['mode', 'hc', 'rt'];
+/* Firefox allows the docs' port, whatever it is, as the suite's browsers did */
+const FIREFOX = engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {};
+const test = base.extend({
+  browser: [async ({}, use) => {
+    const b = await launch(FIREFOX);
+    await use(b);
+    await b.close();
+  }, { scope: 'worker', timeout: 0 }],
+  /* the drawer's scrollbar tests take their pages from a browser launched with Chromium's scrollbars drawn, one per
+     worker, as the suite launched a second one: `scrollbarPage(options)` is a page of its own in it, its errors
+     collected as newPage's are, its context closed after the test */
+  scrollbars: [async ({}, use) => {
+    const sb = await launch(engine === 'chromium' ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : FIREFOX);
+    await use(sb);
+    await sb.close();
+  }, { scope: 'worker', timeout: 0 }],
+  scrollbarPage: async ({ scrollbars, pageErrors }, use) => {
+    const made = [];
+    await use(async (options = {}) => {
+      const ctx = await scrollbars.newContext(options);
+      made.push(ctx);
+      return watch(await ctx.newPage(), pageErrors);
+    });
+    /* every one tried, then the first failure reported, as newPage's (fixtures.mjs) */
+    const failed = (await Promise.allSettled(made.map((ctx) => ctx.close()))).filter((r) => r.status === 'rejected').map((r) => r.reason);
+    if (failed.length) throw failed[0];
+  },
+});
+const U = (id, drop = []) => `${pw.GALLERY}/${withQ('lang=en', drop)}#/${id}`;
+/* until the page has answered (pw.quiet), where the suite waited a fixed time: 3 s at most */
+const settle = (p) => pw.quiet(p, { max: 3000 });
+const load = async (p, id, drop) => { await p.goto(U(id, drop)); await p.waitForSelector('main .docs__page > *'); await settle(p); return p; };
+const page = async (newPage, id, drop) => load(await newPage({ viewport: { width: 1280, height: 900 } }), id, drop);
+
+test('table', async ({ newPage }) => {
+  const p = await page(newPage, 'table', PAINT);
   const t = await p.evaluate(() => {
     /* a cell with a column line drawn (the demo's columnLines="groups"): its line's layer, the second background */
     const td = document.querySelector('.sg-table td.sg-table__vline'), table = td.closest('.sg-table'), host = table.parentElement;
@@ -41,140 +80,132 @@ const page = async (id) => {
     document.documentElement.dir = ''; tr.remove();
     return { drawn, ltr, rtl, ownDir, nested };
   });
-  ok('table: the column line is drawn at the inline end (right, then left right to left)', t.drawn && t.ltr.line.startsWith('100%') && t.rtl.line.startsWith('0%'), JSON.stringify({ drawn: t.drawn, ltr: t.ltr.line, rtl: t.rtl.line }));
-  ok('table: a cell with its own dir keeps the line on the table\'s side', t.ownDir === t.rtl.line, JSON.stringify(t.ownDir));
-  ok('table: an LTR section inside an RTL page stays left to right', t.nested === t.ltr.line, JSON.stringify(t.nested));
+  check('table: the column line is drawn at the inline end (right, then left right to left)', t.drawn && t.ltr.line.startsWith('100%') && t.rtl.line.startsWith('0%'), JSON.stringify({ drawn: t.drawn, ltr: t.ltr.line, rtl: t.rtl.line }));
+  check('table: a cell with its own dir keeps the line on the table\'s side', t.ownDir === t.rtl.line, JSON.stringify(t.ownDir));
+  check('table: an LTR section inside an RTL page stays left to right', t.nested === t.ltr.line, JSON.stringify(t.nested));
   /* fling cells: [plain, bar at start, bar at end, centred bar]; the bar layer leads where there is one */
   const startOf = (pos) => pos.split(',')[0].trim();
   /* 12 px in from the start (left 12px) is `12px` left to right and `calc(100% - 12px)` right to left, and the reverse
      for a bar at the end; the line (the layer after the bar) is at 100 % or 0 % */
   const IN = '12px', FAR = 'calc(100% - 12px)', lineOf = (pos) => pos.split(',').at(-2).trim();
-  ok('table: fling placeholders mirror (the bar at the start or end, the line at the end)',
+  check('table: fling placeholders mirror (the bar at the start or end, the line at the end)',
     startOf(t.ltr.fling[1]).startsWith(IN) && startOf(t.rtl.fling[1]).startsWith(FAR) && startOf(t.ltr.fling[2]).startsWith(FAR) && startOf(t.rtl.fling[2]).startsWith(IN)
     && t.ltr.fling.every((f) => lineOf(f).startsWith('100%')) && t.rtl.fling.every((f) => lineOf(f).startsWith('0%')), JSON.stringify({ ltr: t.ltr.fling, rtl: t.rtl.fling }));
-  await p.context().close();
-}
-{
-  const p = await page('charts');
+});
+test('meter and bar meter', async ({ newPage }) => {
+  const p = await page(newPage, 'charts');
   /* a part-full fill: its start edge on the track's inline start, its end short of the other */
   const m = await p.evaluate(() => ['.sg-meter__fill', '.sg-barmeter__fill'].map((sel) => [...document.querySelectorAll(sel)].find((f) => f.offsetWidth > 0 && f.offsetWidth < f.parentElement.clientWidth - 1)).filter(Boolean).map((f) => {
     const gaps = () => { const a = f.getBoundingClientRect(), b = f.parentElement.getBoundingClientRect(); return [Math.round(a.left - b.left), Math.round(b.right - a.right)]; };
     const ltr = gaps(); document.documentElement.dir = 'rtl'; const rtl = gaps(); document.documentElement.dir = '';
     return { kind: f.className, ltr, rtl };
   }));
-  ok('meter and bar meter: the fill grows from the inline start', m.some((x) => /barmeter/.test(x.kind)) && m.some((x) => !/barmeter/.test(x.kind)) && m.every((x) => x.ltr[0] === 0 && x.ltr[1] > 0 && x.rtl[1] === 0 && x.rtl[0] > 0), JSON.stringify(m));
-  await p.context().close();
-}
-for (const dir of ['ltr', 'rtl']) {
-  const p = await page('lists');
+  check('meter and bar meter: the fill grows from the inline start', m.some((x) => /barmeter/.test(x.kind)) && m.some((x) => !/barmeter/.test(x.kind)) && m.every((x) => x.ltr[0] === 0 && x.ltr[1] > 0 && x.rtl[1] === 0 && x.rtl[0] > 0), JSON.stringify(m));
+});
+for (const dir of ['ltr', 'rtl']) test(`navigation stack, ${dir}`, async ({ newPage }) => {
+  const p = await page(newPage, 'lists', PAINT);
   await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
-  await p.locator('[data-demo="nav-stack"] .sg-list-item', { hasText: 'Profile' }).first().click(); await p.waitForTimeout(900);
+  await p.locator('[data-demo="nav-stack"] .sg-list-item', { hasText: 'Profile' }).first().click(); await settle(p);
   const n = await p.evaluate(() => { const s = document.querySelector('[data-demo="nav-stack"] .sg-nav'), pg = s.querySelector('.sg-nav__page:not([data-depth="0"])');
     const x = parseFloat(getComputedStyle(pg).boxShadow.replace(/rgba?\([^)]*\)/, '').trim()); return { mark: s.hasAttribute('data-sg-rtl'), x }; });
-  ok(`navigation stack (${dir}): the pushed page's edge shadow is on its start side`, dir === 'rtl' ? n.mark && n.x > 0 : !n.mark && n.x < 0, JSON.stringify(n));
+  check(`navigation stack (${dir}): the pushed page's edge shadow is on its start side`, dir === 'rtl' ? n.mark && n.x > 0 : !n.mark && n.x < 0, JSON.stringify(n));
   /* the back arrow points to the page below (right, right to left); the page's background reaches on past its end
      edge (where an overshooting push would show the page below) */
   const back = await p.evaluate(() => { const s = document.querySelector('[data-demo="nav-stack"] .sg-nav'), pg = s.querySelector('.sg-nav__page:not([data-depth="0"])'), a = getComputedStyle(pg, '::after');
     return { arrow: new DOMMatrix(getComputedStyle(pg.querySelector('.sg-nav__back > svg')).transform).a, after: [a.left, a.right].map((v) => Math.round(parseFloat(v) / pg.offsetWidth * 100)) }; });
-  ok(`navigation stack (${dir}): the back arrow points to the page below; the page reaches on past its end edge`,
+  check(`navigation stack (${dir}): the back arrow points to the page below; the page reaches on past its end edge`,
     back.arrow === (dir === 'rtl' ? -1 : 1) && (dir === 'rtl' ? back.after[1] === 100 : back.after[0] === 100), JSON.stringify(back));
-  await p.context().close();
-}
+});
 /* grouped list rows (the stack's first page), breadcrumbs and pagination mirror: rows' text and separators start at the
    inline start, chevrons that point along the line turn round; icons that do not point (a row's leading tile, a
    breadcrumb's home) stay as they are */
 for (const dir of ['ltr', 'rtl']) {
-  const p = await page('lists');
-  await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
-  const l = await p.evaluate(() => {
-    const s = document.querySelector('[data-demo="nav-stack"] .sg-nav'), row = s.querySelector('.sg-list-row + .sg-list-row:has(> button.sg-list-item)');
-    const btn = row.querySelector(':scope > button'), r = row.getBoundingClientRect(), sep = getComputedStyle(row, '::before');
-    const sx = (el) => new DOMMatrix(getComputedStyle(el).transform).a;
-    return { align: getComputedStyle(btn).textAlign, sepStart: Math.round(parseFloat(sep.left)), sepEnd: Math.round(parseFloat(sep.right)), w: Math.round(r.width),
-      chevron: sx(s.querySelector('.sg-list-item__chevron')), tile: sx(s.querySelector('.sg-list-item__leading svg')) };
+  test(`grouped list, ${dir}`, async ({ newPage }) => {
+    const p = await page(newPage, 'lists');
+    await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+    const l = await p.evaluate(() => {
+      const s = document.querySelector('[data-demo="nav-stack"] .sg-nav'), row = s.querySelector('.sg-list-row + .sg-list-row:has(> button.sg-list-item)');
+      const btn = row.querySelector(':scope > button'), r = row.getBoundingClientRect(), sep = getComputedStyle(row, '::before');
+      const sx = (el) => new DOMMatrix(getComputedStyle(el).transform).a;
+      return { align: getComputedStyle(btn).textAlign, sepStart: Math.round(parseFloat(sep.left)), sepEnd: Math.round(parseFloat(sep.right)), w: Math.round(r.width),
+        chevron: sx(s.querySelector('.sg-list-item__chevron')), tile: sx(s.querySelector('.sg-list-item__leading svg')) };
+    });
+    const sepOk = dir === 'rtl' ? l.sepStart === 0 && l.sepEnd > 16 : l.sepEnd === 0 && l.sepStart > 16;
+    check(`grouped list (${dir}): button rows align to the start, separators start under the text, the chevron points inward; the tile stays`,
+      l.align === 'start' && sepOk && l.chevron === (dir === 'rtl' ? -1 : 1) && l.tile === 1, JSON.stringify(l));
   });
-  const sepOk = dir === 'rtl' ? l.sepStart === 0 && l.sepEnd > 16 : l.sepEnd === 0 && l.sepStart > 16;
-  ok(`grouped list (${dir}): button rows align to the start, separators start under the text, the chevron points inward; the tile stays`,
-    l.align === 'start' && sepOk && l.chevron === (dir === 'rtl' ? -1 : 1) && l.tile === 1, JSON.stringify(l));
-  await p.context().close();
-  const q = await page('display');
-  await q.evaluate((d) => { document.documentElement.dir = d; }, dir);
-  const c = await q.evaluate(() => { const n = document.querySelector('[data-demo="breadcrumbs"] .sg-breadcrumbs'), sx = (el) => new DOMMatrix(getComputedStyle(el).transform).a;
-    return { sep: [...n.querySelectorAll('.sg-crumb__sep')].map(sx), home: sx(n.querySelector('.sg-crumb__item > svg')) }; });
-  ok(`breadcrumbs (${dir}): the separators point down the trail; the home icon stays`, c.sep.length > 0 && c.sep.every((x) => x === (dir === 'rtl' ? -1 : 1)) && c.home === 1, JSON.stringify(c));
-  await q.context().close();
-  const g = await page('navigation');
-  await g.evaluate((d) => { document.documentElement.dir = d; }, dir);
-  const pg = await g.evaluate(() => { const n = document.querySelector('.docs__page .sg-pagination'), steps = [...n.querySelectorAll('.sg-pagination__step')];
-    return steps.map((b) => ({ x: Math.round(b.getBoundingClientRect().left), flip: new DOMMatrix(getComputedStyle(b.querySelector('svg')).transform).a })); });
-  /* previous is at the start (right, right to left) and points there */
-  ok(`pagination (${dir}): previous sits at the start and points to it, next at the end`, pg.every((s) => s.flip === (dir === 'rtl' ? -1 : 1)) && (dir === 'rtl' ? pg[0].x > pg[1].x : pg[0].x < pg[1].x), JSON.stringify(pg));
-  await g.context().close();
+  test(`breadcrumbs, ${dir}`, async ({ newPage }) => {
+    const q = await page(newPage, 'display');
+    await q.evaluate((d) => { document.documentElement.dir = d; }, dir);
+    const c = await q.evaluate(() => { const n = document.querySelector('[data-demo="breadcrumbs"] .sg-breadcrumbs'), sx = (el) => new DOMMatrix(getComputedStyle(el).transform).a;
+      return { sep: [...n.querySelectorAll('.sg-crumb__sep')].map(sx), home: sx(n.querySelector('.sg-crumb__item > svg')) }; });
+    check(`breadcrumbs (${dir}): the separators point down the trail; the home icon stays`, c.sep.length > 0 && c.sep.every((x) => x === (dir === 'rtl' ? -1 : 1)) && c.home === 1, JSON.stringify(c));
+  });
+  test(`pagination, ${dir}`, async ({ newPage }) => {
+    const g = await page(newPage, 'navigation');
+    await g.evaluate((d) => { document.documentElement.dir = d; }, dir);
+    const pg = await g.evaluate(() => { const n = document.querySelector('.docs__page .sg-pagination'), steps = [...n.querySelectorAll('.sg-pagination__step')];
+      return steps.map((b) => ({ x: Math.round(b.getBoundingClientRect().left), flip: new DOMMatrix(getComputedStyle(b.querySelector('svg')).transform).a })); });
+    /* previous is at the start (right, right to left) and points there */
+    check(`pagination (${dir}): previous sits at the start and points to it, next at the end`, pg.every((s) => s.flip === (dir === 'rtl' ? -1 : 1)) && (dir === 'rtl' ? pg[0].x > pg[1].x : pg[0].x < pg[1].x), JSON.stringify(pg));
+  });
 }
-for (const dir of ['ltr', 'rtl']) {
-  const p = await page('overlays');
+for (const dir of ['ltr', 'rtl']) test(`drawer, ${dir}`, async ({ newPage }) => {
+  const p = await page(newPage, 'overlays');
   await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
-  await p.getByRole('button', { name: 'Open filters' }).click(); await p.waitForTimeout(700);
+  await p.getByRole('button', { name: 'Open filters' }).click(); await settle(p);
   const d = await p.evaluate(() => { const cs = getComputedStyle(document.querySelector('.sg-drawer__header')); return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)]; });
-  ok(`drawer (${dir}): the header pads its start 20 px and its end 10 px`, dir === 'rtl' ? d[0] === 10 && d[1] === 20 : d[0] === 20 && d[1] === 10, JSON.stringify(d));
-  await p.context().close();
-}
+  check(`drawer (${dir}): the header pads its start 20 px and its end 10 px`, dir === 'rtl' ? d[0] === 10 && d[1] === 20 : d[0] === 20 && d[1] === 10, JSON.stringify(d));
+});
 
 /* the drawer's body with a classic scrollbar (#242): right to left, both before and after the body overflows, the bar
    is on the left (the inline end), the padding gives its room back on that side (20 px from the start and
    max(20, 8 + gutter) from the end, from the panel's inner edges), and the scroller stays inside the rounded corners.
    Geometry only (an element screenshot would switch Chromium to overlay scrollbars); a probe of its own tells whether
    the engine draws classic scrollbars here */
-{
-  const cb = await pw[engine].launch(engine === 'chromium' ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : engine === 'firefox' ? { firefoxUserPrefs: { 'network.security.ports.banned.override': pw.PORT } } : {});
-  for (const dir of ['ltr', 'rtl']) {
-    const ctx = await cb.newContext({ viewport: { width: 1280, height: 900 } });
-    const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message));
-    await p.goto(U('overlays')); await p.waitForSelector('.docs__page'); await p.waitForTimeout(800);
-    await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
-    /* the panels' bar: thin, the system's own in forced colours */
-    const classic = await p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = `position:absolute;width:100px;height:100px;overflow:scroll;scrollbar-width:${matchMedia('(forced-colors: active)').matches ? 'auto' : 'thin'}`; document.body.append(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; });
-    if (!classic) { console.log(`SKIP drawer scrollbar (${dir}): ${engine} headless draws overlay scrollbars here`); await ctx.close(); continue; }
-    await p.getByRole('button', { name: 'Open filters' }).click(); await p.waitForTimeout(800);
-    const read = () => p.evaluate(() => {
-      const b = document.querySelector('.sg-drawer__body'), pa = b.parentElement, pc = getComputedStyle(pa), pr = pa.getBoundingClientRect(), r = b.getBoundingClientRect(), t = b.firstElementChild.getBoundingClientRect();
-      const R = parseFloat(pc.borderBottomLeftRadius), room = (dx, dy) => R - Math.hypot(R - dx, R - dy), rtl = getComputedStyle(b).direction === 'rtl';
-      const left = t.left - pr.left - parseFloat(pc.borderLeftWidth), right = pr.right - t.right - parseFloat(pc.borderRightWidth);
-      return { gutter: b.offsetWidth - b.clientWidth, barLeft: b.clientLeft > 0, width: t.width, start: rtl ? right : left, end: rtl ? left : right, overflow: b.scrollHeight > b.clientHeight,
-        room: Math.min(room(r.left - pr.left, pr.bottom - r.bottom), room(pr.right - r.right, pr.bottom - r.bottom)) };
-    });
-    const a = await read();
-    await p.evaluate(() => { const d = document.createElement('div'); d.style.height = '2000px'; document.querySelector('.sg-drawer__body').append(d); });
-    await p.waitForTimeout(200);
-    const z = await read();
-    const gaps = (x) => Math.abs(x.start - 20) < 0.5 && Math.abs(x.end - Math.max(20, 8 + classic)) < 0.5;
-    ok(`drawer scrollbar (${dir}): the ${classic} px bar is on the ${dir === 'rtl' ? 'left' : 'right'} before and after the body overflows, the text keeps its width and its gaps, and the scroller stays inside the corners`,
-      !a.overflow && z.overflow && a.gutter === classic && z.gutter === classic && a.barLeft === (dir === 'rtl') && z.barLeft === (dir === 'rtl') && gaps(a) && gaps(z) && Math.abs(z.width - a.width) < 0.5 && z.room > 0,
-      JSON.stringify({ before: a, after: z }));
-    await ctx.close();
-  }
-  await cb.close();
-}
+for (const dir of ['ltr', 'rtl']) test(`drawer scrollbar, ${dir}`, async ({ scrollbarPage }) => {
+  const p = await load(await scrollbarPage({ viewport: { width: 1280, height: 900 } }), 'overlays');
+  await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  /* the panels' bar: thin, the system's own in forced colours */
+  const classic = await p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = `position:absolute;width:100px;height:100px;overflow:scroll;scrollbar-width:${matchMedia('(forced-colors: active)').matches ? 'auto' : 'thin'}`; document.body.append(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; });
+  if (!classic) return skip(`drawer scrollbar (${dir})`, `${engine} headless draws overlay scrollbars here`);
+  await p.getByRole('button', { name: 'Open filters' }).click(); await settle(p);
+  const read = () => p.evaluate(() => {
+    const b = document.querySelector('.sg-drawer__body'), pa = b.parentElement, pc = getComputedStyle(pa), pr = pa.getBoundingClientRect(), r = b.getBoundingClientRect(), t = b.firstElementChild.getBoundingClientRect();
+    const R = parseFloat(pc.borderBottomLeftRadius), room = (dx, dy) => R - Math.hypot(R - dx, R - dy), rtl = getComputedStyle(b).direction === 'rtl';
+    const left = t.left - pr.left - parseFloat(pc.borderLeftWidth), right = pr.right - t.right - parseFloat(pc.borderRightWidth);
+    return { gutter: b.offsetWidth - b.clientWidth, barLeft: b.clientLeft > 0, width: t.width, start: rtl ? right : left, end: rtl ? left : right, overflow: b.scrollHeight > b.clientHeight,
+      room: Math.min(room(r.left - pr.left, pr.bottom - r.bottom), room(pr.right - r.right, pr.bottom - r.bottom)) };
+  });
+  const a = await read();
+  await p.evaluate(() => { const d = document.createElement('div'); d.style.height = '2000px'; document.querySelector('.sg-drawer__body').append(d); });
+  /* the room given back once it overflows (3 s at most), where the suite waited 200 ms */
+  await settle(p);
+  const z = await read();
+  const gaps = (x) => Math.abs(x.start - 20) < 0.5 && Math.abs(x.end - Math.max(20, 8 + classic)) < 0.5;
+  check(`drawer scrollbar (${dir}): the ${classic} px bar is on the ${dir === 'rtl' ? 'left' : 'right'} before and after the body overflows, the text keeps its width and its gaps, and the scroller stays inside the corners`,
+    !a.overflow && z.overflow && a.gutter === classic && z.gutter === classic && a.barLeft === (dir === 'rtl') && z.barLeft === (dir === 'rtl') && gaps(a) && gaps(z) && Math.abs(z.width - a.width) < 0.5 && z.room > 0,
+    JSON.stringify({ before: a, after: z }));
+});
 
-{
+test('checkbox and radio', async ({ newPage }) => {
+  const p = await page(newPage, 'selection');
   /* a checkbox and a radio: the real input lies over the drawn box, at the start of the line either way (Checkbox-3);
      right to left the box is on the right, and the input with it, not left over the end of the text */
-  const p = await page('selection');
   const c = await p.evaluate(() => ['.sg-check:not(.sg-check--radio)', '.sg-check--radio'].map((sel) => {
     const el = document.querySelector(`[data-demo] ${sel}, .demo ${sel}`), box = el.querySelector('.sg-check__box'), input = el.querySelector('.sg-check__input');
     const off = () => Math.round(input.getBoundingClientRect().left - box.getBoundingClientRect().left);
     const ltr = off(); el.dir = 'rtl'; const rtl = off(); el.removeAttribute('dir');
     return { sel, ltr, rtl };
   }));
-  ok('checkbox and radio: the real input lies over the drawn box, left to right and right to left', c.every((x) => x.ltr === 0 && x.rtl === 0), JSON.stringify(c));
-  await p.context().close();
-}
+  check('checkbox and radio: the real input lies over the drawn box, left to right and right to left', c.every((x) => x.ltr === 0 && x.rtl === 0), JSON.stringify(c));
+});
 
-{
+test('switch, slider', async ({ newPage }) => {
   /* a switch, a slider and a progress bar mirror (Slider-n1, Progress-n1): on is at the inline end, the slider and the
      bar fill from the inline start, ← and → move the thumb the way they point, a press counts from the start, a drag
      towards the end turns a switch on; an LTR section inside an RTL page stays left to right */
-  const p = await page('inputs');
+  const p = await page(newPage, 'inputs');
   const sec = p.locator('#demo-switch-slider-stepper');
   const sws = sec.locator('.sg-switch'), sl = sec.locator('.sg-slider').first();
   await sl.scrollIntoViewIfNeeded();
@@ -197,9 +228,9 @@ for (const dir of ['ltr', 'rtl']) {
   const nested = await look();
   await p.evaluate(() => document.getElementById('demo-switch-slider-stepper').removeAttribute('dir')); await frames();
   const side = (x, onRight) => (x.on === onRight ? x.left > x.right : x.left < x.right);
-  ok('switch: on is at the inline end (right, then left right to left; an LTR section stays)', ltr.sw.some((x) => x.on) && ltr.sw.some((x) => !x.on)
+  check('switch: on is at the inline end (right, then left right to left; an LTR section stays)', ltr.sw.some((x) => x.on) && ltr.sw.some((x) => !x.on)
     && ltr.sw.every((x) => side(x, true)) && rtl.sw.every((x) => side(x, false)) && nested.sw.every((x) => side(x, true)), JSON.stringify({ ltr: ltr.sw, rtl: rtl.sw, nested: nested.sw }));
-  ok('slider: the fill and the thumb run from the inline start, the bubble over the thumb', ltr.fill[0] === 0 && ltr.fill[1] > 0 && rtl.fill[1] === 0 && rtl.fill[0] > 0
+  check('slider: the fill and the thumb run from the inline start, the bubble over the thumb', ltr.fill[0] === 0 && ltr.fill[1] > 0 && rtl.fill[1] === 0 && rtl.fill[0] > 0
     && Math.abs(ltr.thumbFromStart - ltr.share) < 0.02 && Math.abs(rtl.thumbFromStart - (1 - rtl.share)) < 0.02 && ltr.bubbleOnThumb && rtl.bubbleOnThumb
     && nested.fill[0] === 0, JSON.stringify({ ltr, rtl, nested: nested.fill }));
   /* keys, right to left: → moves the thumb right, so the value falls; ← raises it; ↑ raises it either way */
@@ -208,40 +239,39 @@ for (const dir of ['ltr', 'rtl']) {
   await p.keyboard.press('ArrowRight'); const vr = +(await sl.getAttribute('aria-valuenow'));
   await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); const vl = +(await sl.getAttribute('aria-valuenow'));
   await p.keyboard.press('ArrowUp'); const vu = +(await sl.getAttribute('aria-valuenow'));
-  ok('slider (rtl): → lowers the value, ← raises it, ↑ raises it', vr < v0 && vl > vr && vu > vl, JSON.stringify({ v0, vr, vl, vu }));
+  check('slider (rtl): → lowers the value, ← raises it, ↑ raises it', vr < v0 && vl > vr && vu > vl, JSON.stringify({ v0, vr, vl, vu }));
   /* a press 80 % of the way from the left is 20 % from the start right to left */
   const tb = await sl.locator('.sg-slider__track').boundingBox();
   const mn = +(await sl.getAttribute('aria-valuemin')), mx = +(await sl.getAttribute('aria-valuemax'));
   await p.mouse.click(tb.x + tb.width * 0.8, tb.y + tb.height / 2); await frames(3);
   const vp = +(await sl.getAttribute('aria-valuenow')), want = mn + 0.2 * (mx - mn);
-  ok('slider (rtl): a press counts from the right edge', Math.abs(vp - want) <= (mx - mn) * 0.02, JSON.stringify({ vp, want }));
+  check('slider (rtl): a press counts from the right edge', Math.abs(vp - want) <= (mx - mn) * 0.02, JSON.stringify({ vp, want }));
   /* a drag to the left raises it, and the thumb stays under the finger */
   await p.mouse.move(tb.x + tb.width * 0.7, tb.y + tb.height / 2); await p.mouse.down();
   for (let i = 1; i <= 10; i++) { await p.mouse.move(tb.x + tb.width * (0.7 - 0.04 * i), tb.y + tb.height / 2); await frames(1); }
   const held = await sl.evaluate((s) => { const t = s.querySelector('.sg-slider__thumb').getBoundingClientRect(), r = s.querySelector('.sg-slider__track').getBoundingClientRect(); return +((t.left + t.width / 2 - r.left) / r.width).toFixed(2); });
   await p.mouse.up(); await frames(3);
   const vd = +(await sl.getAttribute('aria-valuenow')), wantD = mn + 0.7 * (mx - mn);
-  ok('slider (rtl): a drag to the left raises the value, the thumb with the finger', Math.abs(vd - wantD) <= (mx - mn) * 0.02 && Math.abs(held - 0.3) < 0.06, JSON.stringify({ vd, wantD, held }));
+  check('slider (rtl): a drag to the left raises the value, the thumb with the finger', Math.abs(vd - wantD) <= (mx - mn) * 0.02 && Math.abs(held - 0.3) < 0.06, JSON.stringify({ vd, wantD, held }));
   /* a drag towards the inline end (to the left) turns an off switch on */
   const offSw = sws.nth((await sws.evaluateAll((a) => a.findIndex((s) => s.getAttribute('aria-checked') !== 'true'))));
   const sb = await offSw.boundingBox();
   await p.mouse.move(sb.x + sb.width - 8, sb.y + sb.height / 2); await p.mouse.down();
   for (let i = 1; i <= 8; i++) { await p.mouse.move(sb.x + sb.width - 8 - (sb.width - 16) * i / 8, sb.y + sb.height / 2); await frames(1); }
-  await p.mouse.up(); await p.waitForTimeout(500);
+  await p.mouse.up(); await settle(p);
   /* a tap that turns it off: the knob meets the right end (off, right to left) and is pressed against it there */
   /* after the knock of the drag above has ended (on a slow machine it outlasts a fixed wait), so only this one is seen */
   const knock = await offSw.evaluate(async (s) => { const k = s.querySelector('.sg-switch__knob'), seen = new Set();
     for (let i = 0; i < 240 && k.style.transform; i++) await new Promise(requestAnimationFrame);
     s.click();
     for (let i = 0; i < 30; i++) { await new Promise(requestAnimationFrame); if (k.style.transform) seen.add(k.style.transformOrigin); } return [...seen]; });
-  await offSw.evaluate((s) => s.click()); await p.waitForTimeout(500);
-  ok('switch (rtl): turned off, the knob squashes against the right end', knock.length > 0 && knock.every((o) => /^right/.test(o)), JSON.stringify(knock));
-  ok('switch (rtl): a drag to the left turns it on, and the thumb rests on the left', await offSw.getAttribute('aria-checked') === 'true'
+  await offSw.evaluate((s) => s.click()); await settle(p);
+  check('switch (rtl): turned off, the knob squashes against the right end', knock.length > 0 && knock.every((o) => /^right/.test(o)), JSON.stringify(knock));
+  check('switch (rtl): a drag to the left turns it on, and the thumb rests on the left', await offSw.getAttribute('aria-checked') === 'true'
     && (await p.evaluate((s) => { const r = s.getBoundingClientRect(), t = s.querySelector('.sg-switch__thumb').getBoundingClientRect(); return t.left - r.left < r.right - t.right; }, await offSw.elementHandle())));
-  await p.context().close();
-}
-{
-  const p = await page('lists');
+});
+test('progress', async ({ newPage }) => {
+  const p = await page(newPage, 'lists');
   const pr = await p.evaluate(async () => {
     const bars = [...document.querySelectorAll('.sg-progress')];
     const det = bars.find((b) => b.hasAttribute('aria-valuenow') && +b.getAttribute('aria-valuenow') > 0 && +b.getAttribute('aria-valuenow') < +b.getAttribute('aria-valuemax'));
@@ -264,13 +294,7 @@ for (const dir of ['ltr', 'rtl']) {
   /* the sweep, as shares of the track from its left edge: left to right it starts wholly left of the track (its right
      end at 0) and ends wholly right of it (its left end at 1); right to left the other way round */
   const swept = (s, rtl) => (rtl ? s.start[0] >= 0.99 && s.end[1] <= 0.03 : s.start[1] <= 0.01 && s.end[0] >= 0.97);
-  ok('progress: the bar fills its share from the inline start, its round end whole; the unknown bar sweeps from just off the start to just off the end',
+  check('progress: the bar fills its share from the inline start, its round end whole; the unknown bar sweeps from just off the start to just off the end',
     pr.ltr.det.whole && pr.rtl.det.whole && Math.abs(pr.ltr.det.fromLeft - pr.ltr.want) < 0.02 && Math.abs(pr.rtl.det.fromRight - pr.ltr.want) < 0.02
     && swept(pr.ltr.sweep, false) && swept(pr.rtl.sweep, true), JSON.stringify(pr));
-  await p.context().close();
-}
-
-ok('no page errors during the whole run', errors.length === 0, [...new Set(errors)].slice(0, 3).join(' | '));
-console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
-await b.close();
-process.exitCode = failed ? 1 : 0;
+});

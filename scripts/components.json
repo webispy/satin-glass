@@ -844,8 +844,8 @@
     "table"
    ],
    "suites": [
-    "rtl.mjs",
     "spec/data.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/v05.spec.mjs"
    ]
   },
@@ -896,8 +896,8 @@
     "display"
    ],
    "suites": [
-    "rtl.mjs",
-    "spec/display.spec.mjs"
+    "spec/display.spec.mjs",
+    "spec/rtl.spec.mjs"
    ]
   },
   "Button": {
@@ -1405,13 +1405,13 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "rtl.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs"
    ]
   },
@@ -1725,12 +1725,12 @@
     "selection"
    ],
    "suites": [
-    "rtl.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/pickers.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/shadow-root.spec.mjs",
@@ -2682,13 +2682,13 @@
     "forced-colours.mjs",
     "overflow.mjs",
     "ring-contrast.mjs",
-    "rtl.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/v06.spec.mjs"
    ]
@@ -3565,13 +3565,13 @@
     "blur-budget.mjs",
     "release-velocity.mjs",
     "ring-contrast.mjs",
-    "rtl.mjs",
     "spec/axe.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/toast-clear.spec.mjs",
     "spec/v05.spec.mjs",
@@ -4339,12 +4339,12 @@
     "*"
    ],
    "suites": [
-    "rtl.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/pickers.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -5291,8 +5291,8 @@
     "conversation-example"
    ],
    "suites": [
-    "rtl.mjs",
     "spec/conversation-example.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/v05.spec.mjs"
    ]
   },
@@ -5380,10 +5380,10 @@
     "lists"
    ],
    "suites": [
-    "rtl.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
-    "spec/pickers.spec.mjs"
+    "spec/pickers.spec.mjs",
+    "spec/rtl.spec.mjs"
    ]
   },
   "NavigationStack": {
@@ -5453,8 +5453,8 @@
    ],
    "suites": [
     "release-velocity.mjs",
-    "rtl.mjs",
     "spec/pickers.spec.mjs",
+    "spec/rtl.spec.mjs",
     "touch.mjs"
    ]
   },
@@ -5666,10 +5666,10 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "rtl.mjs",
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
-    "spec/matrix.spec.mjs"
+    "spec/matrix.spec.mjs",
+    "spec/rtl.spec.mjs"
    ]
   },
   "PlusIcon": {
@@ -5988,8 +5988,8 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "rtl.mjs",
-    "spec/edge.spec.mjs"
+    "spec/edge.spec.mjs",
+    "spec/rtl.spec.mjs"
    ]
   },
   "Prose": {
@@ -6138,9 +6138,9 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "rtl.mjs",
     "spec/data.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs"
    ]
   },
@@ -6956,7 +6956,6 @@
     "forced-colours.mjs",
     "overflow.mjs",
     "ring-contrast.mjs",
-    "rtl.mjs",
     "spec/axe.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
@@ -6965,6 +6964,7 @@
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/sidebar.spec.mjs",
     "spec/site.spec.mjs",
@@ -7159,13 +7159,13 @@
     "blur-budget.mjs",
     "forced-colours.mjs",
     "ring-contrast.mjs",
-    "rtl.mjs",
     "spec/a2ui.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/v05.spec.mjs",
     "touch.mjs"
@@ -8039,13 +8039,13 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "rtl.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs"
@@ -9350,7 +9350,6 @@
    "suites": [
     "blur-budget.mjs",
     "ring-contrast.mjs",
-    "rtl.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
@@ -9363,6 +9362,7 @@
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/requests.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/toast-clear.spec.mjs",
     "spec/treeview.spec.mjs",
