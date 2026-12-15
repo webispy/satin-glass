@@ -4,7 +4,7 @@
    set on the fade or on an element around it wins, and both are registered as inherited lengths. The fade takes no
    room: its negative margin is its own height, read once and clamped at zero, so a negative length cannot turn the
    margin into a gap. The measured box against a floating tab bar and the gradient's stops are checked in the
-   browser in tests/e2e/parts.mjs. */
+   browser in tests/e2e/spec/parts.spec.mjs. */
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

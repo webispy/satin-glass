@@ -570,11 +570,11 @@
     "workspace"
    ],
    "suites": [
-    "parts.mjs",
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs"
    ]
   },
@@ -615,8 +615,8 @@
     "lists"
    ],
    "suites": [
-    "parts.mjs",
-    "spec/interact.spec.mjs"
+    "spec/interact.spec.mjs",
+    "spec/parts.spec.mjs"
    ]
   },
   "Banner": {
@@ -1215,10 +1215,10 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "parts.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/keyvalue.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs"
    ]
   },
@@ -1252,8 +1252,8 @@
     "lists"
    ],
    "suites": [
-    "parts.mjs",
-    "spec/a2ui.spec.mjs"
+    "spec/a2ui.spec.mjs",
+    "spec/parts.spec.mjs"
    ]
   },
   "CardHeader": {
@@ -1283,7 +1283,7 @@
     "lists"
    ],
    "suites": [
-    "parts.mjs"
+    "spec/parts.spec.mjs"
    ]
   },
   "CardMedia": {
@@ -1306,7 +1306,7 @@
     "lists"
    ],
    "suites": [
-    "parts.mjs"
+    "spec/parts.spec.mjs"
    ]
   },
   "CheckIcon": {
@@ -1571,7 +1571,6 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "parts.mjs",
     "spec/a2ui.spec.mjs",
     "spec/composer-dock.spec.mjs",
     "spec/composer-motion.spec.mjs",
@@ -1580,6 +1579,7 @@
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/v06.spec.mjs"
    ]
@@ -1656,11 +1656,11 @@
    ],
    "suites": [
     "matrix.mjs",
-    "parts.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
-    "spec/interact.spec.mjs"
+    "spec/interact.spec.mjs",
+    "spec/parts.spec.mjs"
    ]
   },
   "ChoiceList": {
@@ -1725,12 +1725,12 @@
     "selection"
    ],
    "suites": [
-    "parts.mjs",
     "rtl.mjs",
     "shadow-root.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
@@ -3992,7 +3992,7 @@
     "evaluation"
    ],
    "suites": [
-    "parts.mjs"
+    "spec/parts.spec.mjs"
    ]
   },
   "KeyValueList": {
@@ -4339,11 +4339,11 @@
     "*"
    ],
    "suites": [
-    "parts.mjs",
     "rtl.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/visual.spec.mjs"
@@ -4870,7 +4870,6 @@
    ],
    "suites": [
     "corners.mjs",
-    "parts.mjs",
     "ring-contrast.mjs",
     "shadow-root.mjs",
     "spec/composer-motion.spec.mjs",
@@ -4879,6 +4878,7 @@
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -4909,7 +4909,7 @@
     "workspace"
    ],
    "suites": [
-    "parts.mjs"
+    "spec/parts.spec.mjs"
    ]
   },
   "MenuRadioGroup": {
@@ -4945,10 +4945,10 @@
     "workspace"
    ],
    "suites": [
-    "parts.mjs",
     "spec/composer-motion.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/conversation-example.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -4973,7 +4973,7 @@
     "showcase"
    ],
    "suites": [
-    "parts.mjs",
+    "spec/parts.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -5341,7 +5341,7 @@
     "motion"
    ],
    "suites": [
-    "parts.mjs"
+    "spec/parts.spec.mjs"
    ]
   },
   "NavigationPage": {
@@ -5916,7 +5916,6 @@
     "axe.mjs",
     "blur-budget.mjs",
     "corners.mjs",
-    "parts.mjs",
     "ring-contrast.mjs",
     "shadow-root.mjs",
     "spec/a2ui-agent.spec.mjs",
@@ -5925,6 +5924,7 @@
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/prose.spec.mjs",
     "spec/range.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -6402,7 +6402,7 @@
     "showcase"
    ],
    "suites": [
-    "parts.mjs"
+    "spec/parts.spec.mjs"
    ]
   },
   "SearchField": {
@@ -6558,13 +6558,13 @@
     "forced-colours.mjs",
     "matrix.mjs",
     "overflow.mjs",
-    "parts.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/requests.spec.mjs",
     "spec/site.spec.mjs",
     "spec/v06.spec.mjs",
@@ -7812,7 +7812,7 @@
     "workspace"
    ],
    "suites": [
-    "parts.mjs",
+    "spec/parts.spec.mjs",
     "spec/requests.spec.mjs",
     "spec/tasklist.spec.mjs",
     "spec/toolcall.spec.mjs"
@@ -8074,12 +8074,12 @@
     "forced-colours.mjs",
     "matrix.mjs",
     "overflow.mjs",
-    "parts.mjs",
     "ring-contrast.mjs",
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "touch.mjs"
    ]
@@ -8171,12 +8171,12 @@
     "forced-colours.mjs",
     "matrix.mjs",
     "overflow.mjs",
-    "parts.mjs",
     "ring-contrast.mjs",
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "touch.mjs"
    ]
@@ -8548,10 +8548,10 @@
     "workspace"
    ],
    "suites": [
-    "parts.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/stream.spec.mjs",
     "spec/visual.spec.mjs"
    ]

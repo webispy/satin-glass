@@ -1,7 +1,7 @@
 /* CardHeader's row (#548): the actions wrap onto a row of their own, under the title at the start, when the title's
    column would be narrower than its least width, instead of squeezing the title to a letter a line. These are the
    declarations only; the measured layout (wrapped in a narrow card, unchanged in a wide one) belongs in a browser
-   suite (tests/e2e/parts.mjs checks the dashboard's header unwrapped at 1280 and 390 px). */
+   suite (tests/e2e/spec/parts.spec.mjs checks the dashboard's header unwrapped at 1280 and 390 px). */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -45,27 +45,37 @@
 //   MotionScope (Motion): each column carries its personality in a wrapper without a box (display: contents), its
 //     snappy spring as long as that personality makes it (calm < lively < playful); a menu opened in the playful
 //     column is portalled with that personality.
-// usage: node tests/e2e/parts.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/parts.spec.mjs; or by hand against a served docs build, one case:
+//   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/parts -g 'scroll fade' --trace on
+//   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, and the
+//   tests that read colours, shadows or painted pixels leave Q's theme and reduced transparency out)
 // covers: foundation, controls, layout, navigation, overlays, data
 // components: BadgeAnchor, CardHeader, StatusDot, ChipGroup, CardMedia, IntervalPlot, MenuLabel, MenuRadioGroup, MenuSeparator, MotionScope, ScrollFade   (for `pnpm e2e:affected`)
-import * as pw from './pw.mjs';
-const engine = process.env.BROWSER || 'chromium';
-const b = await pw[engine].launch();
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const errs = [];
-const open = async (route, { width = 1280, q = 'rm=1' } = {}) => {
-  const p = await b.newPage({ viewport: { width, height: 900 } });
-  p.on('pageerror', (e) => errs.push(`${route}: ${e.message}`));
-  await p.goto(`${pw.GALLERY}/?lang=ko&${q}#/${route}`);
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
+// a page of its own (the status dot once with motion and once without, the card header at each width, the narrow
+// card header for each language and size); the status dot's contrast stays one test over the four themes, as its one
+// check spans them. The forced-colours block runs in Chromium only and skips elsewhere, as the suite left it out. The
+// checks are the suite's own lines, with the same names. Each test names its language, as the suite did, whatever
+// E2E_LANG says. One fixed wait went: the prefetch block polled every 250 ms (20 s at most) for the Tables page's
+// chunk among the page's resources; it now waits for that entry itself (waitForFunction, the same 250 ms and 20 s).
+// The page errors of every test are checked together at the end of the run (line-reporter.mjs), in place of the
+// suite's own "no page errors" line.
+import { test, check, skip, withQ, engine, pw } from '../fixtures.mjs';
+
+const PAINT = ['mode', 'hc', 'rt'];
+
+const open = async (newPage, route, { width = 1280, q = 'rm=1', drop = [] } = {}) => {
+  const p = await newPage({ viewport: { width, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ(`lang=ko&${q}`, drop)}#/${route}`);
   await p.waitForSelector('main .docs__page > *');
   await p.evaluate(() => document.fonts.ready);
   return p;
 };
 
 /* ---- StatusDot ---- */
-for (const q of ['rm=0', 'rm=1']) {
-  const p = await open('lists', { q });
+for (const q of ['rm=0', 'rm=1']) test(`status dot, ${q === 'rm=0' ? 'with motion' : 'reduced motion'}`, async ({ newPage }) => {
+  const p = await open(newPage, 'lists', { q, drop: PAINT });
   const demo = p.locator('[data-demo="statusdot"]');
   await demo.scrollIntoViewIfNeeded();
   const r = await demo.evaluate((d) => [...d.querySelectorAll('.sg-statusdot')].map((m) => {
@@ -81,8 +91,8 @@ for (const q of ['rm=0', 'rm=1']) {
   const rows = r.slice(0, -1), alone = r.at(-1);
   /* inline, within 0.75 px of the line's centre: on the baseline it sits 1 px high, at `middle` 1.3 px low */
   if (q === 'rm=0') {
-    ok('status dot: 12 px, centred on its line (in a row, and inline in a line of text)', alone.inline && r.every((x) => Math.abs(x.w - 12) < 0.1 && Math.abs(x.h - 12) < 0.1 && Math.abs(x.mid) <= (x.inline ? 0.75 : 1.5)), JSON.stringify(r.map((x) => [x.status, x.w, x.inline, x.mid])));
-    ok('status dot: six states, six shapes (the tick and the exclamation differ; stopped a square with no ring, unknown a dashed ring)', rows.map((x) => `${x.status}:${x.parts}`).join(' ') === 'running:ring+core done:disc+ink failed:disc+ink idle:ring stopped:stop unknown:ring' && rows[1].ink !== rows[2].ink && rows[3].dash === 'none' && rows[5].dash !== 'none', JSON.stringify(rows.map((x) => [x.status, x.parts, x.dash])));
+    check('status dot: 12 px, centred on its line (in a row, and inline in a line of text)', alone.inline && r.every((x) => Math.abs(x.w - 12) < 0.1 && Math.abs(x.h - 12) < 0.1 && Math.abs(x.mid) <= (x.inline ? 0.75 : 1.5)), JSON.stringify(r.map((x) => [x.status, x.w, x.inline, x.mid])));
+    check('status dot: six states, six shapes (the tick and the exclamation differ; stopped a square with no ring, unknown a dashed ring)', rows.map((x) => `${x.status}:${x.parts}`).join(' ') === 'running:ring+core done:disc+ink failed:disc+ink idle:ring stopped:stop unknown:ring' && rows[1].ink !== rows[2].ink && rows[3].dash === 'none' && rows[5].dash !== 'none', JSON.stringify(rows.map((x) => [x.status, x.parts, x.dash])));
     /* the painted shapes, drawn by the engine at ten times their size: stopped a square, unknown eight separate dashes
        with one centred at the top */
     const paint = await demo.evaluate(async (d) => {
@@ -101,8 +111,8 @@ for (const q of ['rm=0', 'rm=1']) {
       for (let y = 0; y < 120; y += 2) for (let x = 0; x < 120; x += 2) if (st(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       return { dashes: runs, top: on[0] && on[2] && on[718], square: [x1 - x0, y1 - y0], ringless: !st(60, 4) };
     });
-    ok('status dot: painted — unknown eight dashes with one at the top, stopped a square about 9.5 units wide with no ring', paint.dashes === 8 && paint.top && Math.abs(paint.square[0] - paint.square[1]) <= 2 && Math.abs(paint.square[0] - 95) <= 4 && paint.ringless, JSON.stringify(paint));
-    ok('status dot: hidden beside the row\'s words, an image named when it stands alone', rows.every((x) => x.hidden === 'true' && !x.role) && alone.role === 'img' && !!alone.name && alone.hidden === null, JSON.stringify(r.map((x) => [x.hidden, x.role, x.name])));
+    check('status dot: painted — unknown eight dashes with one at the top, stopped a square about 9.5 units wide with no ring', paint.dashes === 8 && paint.top && Math.abs(paint.square[0] - paint.square[1]) <= 2 && Math.abs(paint.square[0] - 95) <= 4 && paint.ringless, JSON.stringify(paint));
+    check('status dot: hidden beside the row\'s words, an image named when it stands alone', rows.every((x) => x.hidden === 'true' && !x.role) && alone.role === 'img' && !!alone.name && alone.hidden === null, JSON.stringify(r.map((x) => [x.hidden, x.role, x.name])));
     /* the breathing, sampled at set times of its cycle: the ring's opacity changes, its size and the dot's do not */
     const br = await demo.evaluate((d) => {
       const m = d.querySelector('.sg-statusdot[data-status="running"]'), ring = m.querySelector('.sg-statusdot__ring'), core = m.querySelector('.sg-statusdot__core');
@@ -112,26 +122,26 @@ for (const q of ['rm=0', 'rm=1']) {
         return { t, op: +(+getComputedStyle(ring).opacity).toFixed(2), ring: +rb.width.toFixed(2), core: +cb.width.toFixed(2), coreOp: +getComputedStyle(core).opacity }; });
     });
     const still = await demo.evaluate((d) => [...d.querySelectorAll('.sg-statusdot:not([data-status="running"])')].map((m) => m.getAnimations({ subtree: true }).length));
-    ok('status dot: a running ring breathes in opacity, 1 → 0.5 → 1 over 2 s, its size and the dot fixed (every other mark still)', !!br && br[0].op === 1 && br[1].op === 0.5 && br[2].op === 1 && new Set(br.map((x) => x.ring)).size === 1 && new Set(br.map((x) => x.core)).size === 1 && br.every((x) => x.coreOp === 1) && still.every((n) => n === 0), JSON.stringify([br, still]));
+    check('status dot: a running ring breathes in opacity, 1 → 0.5 → 1 over 2 s, its size and the dot fixed (every other mark still)', !!br && br[0].op === 1 && br[1].op === 0.5 && br[2].op === 1 && new Set(br.map((x) => x.ring)).size === 1 && new Set(br.map((x) => x.core)).size === 1 && br.every((x) => x.coreOp === 1) && still.every((n) => n === 0), JSON.stringify([br, still]));
     /* in a ListItem's leading slot, whose icon rule sizes an svg to 18 px, the mark stays 12 */
     const slot = await demo.evaluate((d) => {
       const host = document.createElement('div'); host.className = 'sg-list-item__leading'; host.append(d.querySelector('.sg-statusdot').cloneNode(true)); d.append(host);
       const s = host.querySelector('svg').getBoundingClientRect(); host.remove(); return [s.width, s.height];
     });
-    ok('status dot: 12 px in a ListItem\'s leading slot too', slot.every((v) => Math.abs(v - 12) < 0.1), JSON.stringify(slot));
+    check('status dot: 12 px in a ListItem\'s leading slot too', slot.every((v) => Math.abs(v - 12) < 0.1), JSON.stringify(slot));
   } else {
     const run = rows[0];
-    ok('status dot: reduced motion — the running ring holds still at full strength', run.anim === 'none' && run.op === 1, JSON.stringify([run.anim, run.op]));
+    check('status dot: reduced motion — the running ring holds still at full strength', run.anim === 'none' && run.op === 1, JSON.stringify([run.anim, run.op]));
   }
   await p.close();
-}
+});
 /* contrast, in each theme: the tick and the exclamation on their discs, and the rings (at rest) on the surface, 3:1 */
-{
+test('status dot: contrast in the four themes', async ({ newPage }) => {
   const lum = (c) => { const [r, g, bl] = c.match(/[\d.]+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return +((x + 0.05) / (y + 0.05)).toFixed(2); };
   const out = {};
   for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']) {
-    const p = await open('lists', { q: `rm=1&${q}` });
+    const p = await open(newPage, 'lists', { q: `rm=1&${q}`, drop: PAINT });
     const c = await p.locator('[data-demo="statusdot"]').evaluate((d) => {
       const cs = (s, prop) => getComputedStyle(d.querySelector(s))[prop];
       let e = d, bg = 'rgba(0, 0, 0, 0)';
@@ -143,12 +153,13 @@ for (const q of ['rm=0', 'rm=1']) {
     out[q] = { tick: ratio(c.ink, c.done), mark: ratio(c.ink, c.failed), running: ratio(c.run, c.bg), idle: ratio(c.idle, c.bg), stopped: ratio(c.stop, c.bg), unknown: ratio(c.unknown, c.bg) };
     await p.close();
   }
-  ok('status dot: 3:1 in every theme — tick and exclamation on their discs, the rings and the stop square on the surface', Object.values(out).every((r) => Object.values(r).every((v) => v >= 3)), JSON.stringify(out));
-}
-if (engine === 'chromium') {
+  check('status dot: 3:1 in every theme — tick and exclamation on their discs, the rings and the stop square on the surface', Object.values(out).every((r) => Object.values(r).every((v) => v >= 3)), JSON.stringify(out));
+});
+test('status dot: forced colours', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('status dot: forced colours', `${engine} does not emulate forced colours here`);
   /* forced colours: ink and paper only, the shapes still apart */
-  const p = await b.newPage({ viewport: { width: 1280, height: 900 }, forcedColors: 'active' });
-  await p.goto(`${pw.GALLERY}/?lang=ko&rm=1#/lists`); await p.waitForSelector('[data-demo="statusdot"]');
+  const p = await newPage({ viewport: { width: 1280, height: 900 }, forcedColors: 'active' });
+  await p.goto(`${pw.GALLERY}/${withQ('lang=ko&rm=1', PAINT)}#/lists`); await p.waitForSelector('[data-demo="statusdot"]');
   const fc = await p.locator('[data-demo="statusdot"]').evaluate((d) => {
     const cs = (s, prop) => getComputedStyle(d.querySelector(s))[prop];
     return { ring: cs('[data-status="running"] .sg-statusdot__ring', 'stroke'), core: cs('[data-status="running"] .sg-statusdot__core', 'fill'), idle: cs('[data-status="idle"] .sg-statusdot__ring', 'stroke'),
@@ -157,13 +168,13 @@ if (engine === 'chromium') {
       text: getComputedStyle(d).color, bg: getComputedStyle(document.body).backgroundColor };
   });
   const ink = new Set([fc.ring, fc.core, fc.idle, fc.done, fc.failed, fc.stop, fc.unknown]);
-  ok('status dot: forced colours — every mark in the text colour, the tick and exclamation in the background colour', ink.size === 1 && fc.ring === fc.text && fc.ink === fc.bg && fc.ink !== fc.done, JSON.stringify(fc));
+  check('status dot: forced colours — every mark in the text colour, the tick and exclamation in the background colour', ink.size === 1 && fc.ring === fc.text && fc.ink === fc.bg && fc.ink !== fc.done, JSON.stringify(fc));
   await p.close();
-}
+});
 
 /* ---- ChipGroup ---- */
-{
-  const p = await open('inputs', { width: 390 });
+test('chip group', async ({ newPage }) => {
+  const p = await open(newPage, 'inputs', { width: 390 });
   const g = p.locator('[data-demo="chip-group"] [role="radiogroup"]');
   await g.scrollIntoViewIfNeeded();
   const geo = await g.evaluate((el) => {
@@ -174,8 +185,8 @@ if (engine === 'chromium') {
     const first = cs.find((b) => Math.round(b.top) === tops[0]), next = cs.find((b) => Math.round(b.top) === tops[1]);
     return { lines: tops.length, gaps: [...new Set(sameLine)], rowGap: next ? +(next.top - first.bottom).toFixed(1) : null };
   });
-  ok('chip group: wraps at 390 px, chips 8 px apart in a line and between lines', geo.lines > 1 && geo.gaps.every((x) => Math.abs(x - 8) < 0.6) && geo.rowGap !== null && Math.abs(geo.rowGap - 8) < 0.6, JSON.stringify(geo));
-  ok('chip group: a radio group named by its title', (await p.getByRole('radiogroup', { name: '작업' }).count()) === 1);
+  check('chip group: wraps at 390 px, chips 8 px apart in a line and between lines', geo.lines > 1 && geo.gaps.every((x) => Math.abs(x - 8) < 0.6) && geo.rowGap !== null && Math.abs(geo.rowGap - 8) < 0.6, JSON.stringify(geo));
+  check('chip group: a radio group named by its title', (await p.getByRole('radiogroup', { name: '작업' }).count()) === 1);
   const state = () => g.evaluate((el) => ({ focus: document.activeElement?.textContent, checked: el.querySelector('[aria-checked="true"]')?.textContent, stops: [...el.querySelectorAll('[role="radio"]')].filter((c) => c.tabIndex === 0).length }));
   /* Tab in from the chip before the group's chips (the demo above ends with a remove button) */
   await p.locator('.sg-chip__remove').last().focus();
@@ -185,18 +196,18 @@ if (engine === 'chromium') {
   await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); const s2 = await state();
   await p.keyboard.press('End'); const s3 = await state();
   await p.keyboard.press('Tab'); const out = await g.evaluate((el) => el.contains(document.activeElement));
-  ok('chip group: Tab enters at the chosen chip, → and ↓ move and choose across the line break, End skips the disabled chip, Tab leaves',
+  check('chip group: Tab enters at the chosen chip, → and ↓ move and choose across the line break, End skips the disabled chip, Tab leaves',
     s0.focus === '요약' && s0.checked === '요약' && s1.focus === '번역' && s1.checked === '번역' && s2.focus === '메일 초안' && s2.checked === '메일 초안' && s3.checked === '차트 설명' && s3.stops === 1 && !out,
     JSON.stringify([s0, s1, s2, s3, out]));
   await g.getByRole('radio', { name: '코드 리뷰' }).click();
   const s4 = await state();
-  ok('chip group: a click chooses, the chosen chip the one tab stop', s4.checked === '코드 리뷰' && s4.stops === 1, JSON.stringify(s4));
+  check('chip group: a click chooses, the chosen chip the one tab stop', s4.checked === '코드 리뷰' && s4.stops === 1, JSON.stringify(s4));
   await p.close();
-}
+});
 
 /* ---- CardMedia ---- */
-{
-  const p = await open('lists');
+test('card media', async ({ newPage }) => {
+  const p = await open(newPage, 'lists');
   const img = p.locator('.docs__page .sg-card').filter({ hasText: '노을 언덕' }).locator('.sg-card__media');
   await img.waitFor();
   await img.evaluate((i) => i.decode?.().catch(() => {}));
@@ -204,13 +215,13 @@ if (engine === 'chromium') {
     const b = i.getBoundingClientRect(), card = i.closest('.sg-card').getBoundingClientRect();
     return { tag: i.tagName, w: b.width, h: b.height, card: card.width, alt: i.getAttribute('alt'), natural: i.naturalWidth, fit: getComputedStyle(i).objectFit, button: i.closest('.sg-card').matches('button, [role=button]') };
   });
-  ok('card media: an image', r.tag === 'IMG', r.tag);
-  ok('card media: the card\'s full width', Math.abs(r.w - r.card) < 1, `${r.w.toFixed(1)} of ${r.card.toFixed(1)}`);
-  ok('card media: 16:10, filled (object-fit: cover)', Math.abs(r.w / r.h - 1.6) < 0.02 && r.fit === 'cover', `${(r.w / r.h).toFixed(3)} ${r.fit}`);
-  ok('card media: the picture loaded', r.natural > 0, `${r.natural}`);
-  ok('card media: decorative in a card that is one button (alt "")', r.alt === '' && r.button, `alt "${r.alt}", button ${r.button}`);
+  check('card media: an image', r.tag === 'IMG', r.tag);
+  check('card media: the card\'s full width', Math.abs(r.w - r.card) < 1, `${r.w.toFixed(1)} of ${r.card.toFixed(1)}`);
+  check('card media: 16:10, filled (object-fit: cover)', Math.abs(r.w / r.h - 1.6) < 0.02 && r.fit === 'cover', `${(r.w / r.h).toFixed(3)} ${r.fit}`);
+  check('card media: the picture loaded', r.natural > 0, `${r.natural}`);
+  check('card media: decorative in a card that is one button (alt "")', r.alt === '' && r.button, `alt "${r.alt}", button ${r.button}`);
   await p.close();
-}
+});
 
 /* ---- ScrollFade ---- */
 /* a gradient that runs upwards (from the background at the bottom), as the computed value writes it */
@@ -235,8 +246,8 @@ const fadeAndBar = (fade, bar) => {
     barTop: bb.top, barBottom: bb.bottom, barLeft: bb.left, barRight: bb.right,
     barInFront: !!hit && bar.closest('.sg-tabbar').contains(hit) };
 };
-{
-  const p = await open('navigation');
+test('scroll fade', async ({ newPage }) => {
+  const p = await open(newPage, 'navigation', { drop: PAINT });
   const demo = p.locator('[data-demo="scroll-fade"]');
   await demo.scrollIntoViewIfNeeded();
   const screen = demo.locator('[data-scroll="scroll-fade"]');
@@ -264,18 +275,18 @@ const fadeAndBar = (fade, bar) => {
   /* each fade runs from its own edge inwards: the bottom one points up, the top one down (the default direction) */
   for (const edge of ['top', 'bottom']) {
     const f = on[edge];
-    ok(`scroll fade (${edge}): the background at its own edge`, f && (edge === 'bottom' ? UP : DOWN).test(f.image),
+    check(`scroll fade (${edge}): the background at its own edge`, f && (edge === 'bottom' ? UP : DOWN).test(f.image),
       f && f.image);
   }
   for (const edge of ['top', 'bottom']) {
     const f = on[edge];
-    ok(`scroll fade (${edge}): held at that edge of the scrolling area as it scrolls`, f && Math.abs(f.off) < 1, f && `${f.off.toFixed(1)} px`);
-    ok(`scroll fade (${edge}): across the area, over the rows`, f && Math.abs(f.w) < 1 && f.over,
+    check(`scroll fade (${edge}): held at that edge of the scrolling area as it scrolls`, f && Math.abs(f.off) < 1, f && `${f.off.toFixed(1)} px`);
+    check(`scroll fade (${edge}): across the area, over the rows`, f && Math.abs(f.w) < 1 && f.over,
       f && `w ${f.w.toFixed(1)} over ${f.over}`);
-    ok(`scroll fade (${edge}): from the page's background to clear, shown`, f && f.first === on.bg && clear(f.last) && f.opacity > 0.9, f && `${f.first} → ${f.last} (page ${on.bg}), opacity ${f.opacity}`);
-    ok(`scroll fade (${edge}): hidden from assistive technology, letting presses through`, f && f.hidden === 'true' && f.events === 'none', f && `${f.hidden} ${f.events}`);
+    check(`scroll fade (${edge}): from the page's background to clear, shown`, f && f.first === on.bg && clear(f.last) && f.opacity > 0.9, f && `${f.first} → ${f.last} (page ${on.bg}), opacity ${f.opacity}`);
+    check(`scroll fade (${edge}): hidden from assistive technology, letting presses through`, f && f.hidden === 'true' && f.events === 'none', f && `${f.hidden} ${f.events}`);
   }
-  ok('scroll fade (top): 28 px tall, the size when none is set', on.top && Math.abs(on.top.h - 28) < 1,
+  check('scroll fade (top): 28 px tall, the size when none is set', on.top && Math.abs(on.top.h - 28) < 1,
     on.top && `${on.top.h} px`);
   /* the bottom fade under the floating tab bar (#201): --sg-scroll-fade-size covers the bar's 12 px off the edge, the
      bar and 40 px past it; the bar is in front of it, inside its width */
@@ -283,40 +294,40 @@ const fadeAndBar = (fade, bar) => {
     document.querySelector('[data-scroll="scroll-fade"] .sg-scroll-fade--bottom'),
     document.querySelector('[data-demo="scroll-fade"] .sg-tabbar__bar'))`);
   const sbot = await screen.evaluate((e) => e.getBoundingClientRect().bottom);
-  ok('scroll fade (bottom): the floating bar 12 px off the edge', Math.abs(sbot - u.barBottom - 12) < 1,
+  check('scroll fade (bottom): the floating bar 12 px off the edge', Math.abs(sbot - u.barBottom - 12) < 1,
     `${(sbot - u.barBottom).toFixed(1)} px`);
-  ok('scroll fade (bottom): reaches 40 px past the floating bar',
+  check('scroll fade (bottom): reaches 40 px past the floating bar',
     Math.abs(u.barTop - u.top - 40) < 1 && Math.abs(u.bottom - sbot) < 1,
     `${(u.barTop - u.top).toFixed(1)} px past the bar, ${(sbot - u.bottom).toFixed(1)} px off the edge`);
-  ok('scroll fade (bottom): the bar inside its width, in front of it',
+  check('scroll fade (bottom): the bar inside its width, in front of it',
     u.left <= u.barLeft + 0.5 && u.right >= u.barRight - 0.5 && u.barInFront,
     `fade ${u.left.toFixed(1)}–${u.right.toFixed(1)}, bar ${u.barLeft.toFixed(1)}–${u.barRight.toFixed(1)}, `
       + `in front ${u.barInFront}`);
-  ok('scroll fade: the scrolling area takes the focus, named', await screen.evaluate((e) => e.tabIndex === 0 && e.getAttribute('role') === 'region' && !!e.getAttribute('aria-label')));
+  check('scroll fade: the scrolling area takes the focus, named', await screen.evaluate((e) => e.tabIndex === 0 && e.getAttribute('role') === 'region' && !!e.getAttribute('aria-label')));
   /* each switch takes its own edge's fade away and brings it back, the list where it was */
   for (const [edge, name] of [['top', '위쪽 페이드'], ['bottom', '아래쪽 페이드']]) {
     const sw = p.getByRole('switch', { name });
     await sw.click();
     await p.waitForFunction((edge) => !document.querySelector(`[data-scroll="scroll-fade"] .sg-scroll-fade--${edge}`), edge);
     const off = await read();
-    ok(`scroll fade (${edge}): its switch takes it away, and only it`, off[edge] === null && off[edge === 'top' ? 'bottom' : 'top'] !== null && (await sw.getAttribute('aria-checked')) === 'false');
-    ok(`scroll fade (${edge}): the list does not move without it`,
+    check(`scroll fade (${edge}): its switch takes it away, and only it`, off[edge] === null && off[edge === 'top' ? 'bottom' : 'top'] !== null && (await sw.getAttribute('aria-checked')) === 'false');
+    check(`scroll fade (${edge}): the list does not move without it`,
       off.scroll === on.scroll && off.height === on.height && Math.abs(off.row - on.row) < 0.5,
       `scroll ${on.scroll}→${off.scroll}, height ${on.height}→${off.height}, `
         + `row ${on.row.toFixed(1)}→${off.row.toFixed(1)}`);
     await sw.click();
     await p.waitForFunction((edge) => !!document.querySelector(`[data-scroll="scroll-fade"] .sg-scroll-fade--${edge}`), edge);
     const back = await read();
-    ok(`scroll fade (${edge}): and brings it back where it was`, back[edge] && Math.abs(back[edge].off) < 1 && Math.abs(back.row - on.row) < 0.5, back[edge] && `${back[edge].off.toFixed(1)} px`);
+    check(`scroll fade (${edge}): and brings it back where it was`, back[edge] && Math.abs(back[edge].off) < 1 && Math.abs(back.row - on.row) < 0.5, back[edge] && `${back[edge].off.toFixed(1)} px`);
   }
   /* the solid part (--sg-scroll-fade-solid): none unless the third switch is on; on, the bottom fade is the page's
      background up to the bar's top edge (its 12 px off the edge and its height) and fades over the 40 px above; the
      top fade and the list stay as they were */
-  ok('scroll fade: no solid part unless set', on.top.solid === 0 && on.bottom.solid === 0,
+  check('scroll fade: no solid part unless set', on.top.solid === 0 && on.bottom.solid === 0,
     `top ${on.top.solid} px, bottom ${on.bottom.solid} px`);
   {
     const sw = p.getByRole('switch', { name: '바 뒤 채우기' });
-    ok('scroll fade (solid): its switch starts off', (await sw.getAttribute('aria-checked')) === 'false');
+    check('scroll fade (solid): its switch starts off', (await sw.getAttribute('aria-checked')) === 'false');
     await sw.click();
     await p.waitForFunction(() => !!document.querySelector('[data-scroll="scroll-fade"] .fade-demo__fade--solid'));
     const s = await read();
@@ -324,17 +335,17 @@ const fadeAndBar = (fade, bar) => {
       document.querySelector('[data-scroll="scroll-fade"] .sg-scroll-fade--bottom'),
       document.querySelector('[data-demo="scroll-fade"] .sg-tabbar__bar'))`);
     const solid = s.bottom.solid;
-    ok('scroll fade (solid): the bottom fade solid up to the bar\'s top edge, then fading to clear',
+    check('scroll fade (solid): the bottom fade solid up to the bar\'s top edge, then fading to clear',
       Math.abs(g.bottom - solid - g.barTop) < 1 && s.bottom.first === s.bg && clear(s.bottom.last)
         && UP.test(s.bottom.image),
       `solid ${solid} px, ends ${(g.bottom - solid - g.barTop).toFixed(1)} px from the bar's top; ${s.bottom.image}`);
-    ok('scroll fade (solid): the top fade as it was, the list where it was',
+    check('scroll fade (solid): the top fade as it was, the list where it was',
       s.top.solid === 0 && s.scroll === on.scroll && s.height === on.height && Math.abs(s.row - on.row) < 0.5,
       `top solid ${s.top.solid}, scroll ${on.scroll}→${s.scroll}, height ${on.height}→${s.height}`);
     await sw.click();
     await p.waitForFunction(() => !document.querySelector('[data-scroll="scroll-fade"] .fade-demo__fade--solid'));
     const back = await read();
-    ok('scroll fade (solid): off again, no solid part', back.bottom.solid === 0, `${back.bottom.solid} px`);
+    check('scroll fade (solid): off again, no solid part', back.bottom.solid === 0, `${back.bottom.solid} px`);
     /* the variable inherits, the nearest value wins, and it is held between 0 and the fade's size: set on the
        scrolling area, then overridden on the fade with a negative length and with one longer than the fade */
     const limits = await screen.evaluate((e, SOLID) => {
@@ -347,7 +358,7 @@ const fadeAndBar = (fade, bar) => {
       out.after = probe(f);
       return out;
     }, SOLID);
-    ok('scroll fade (solid): inherited, the nearest wins, held between 0 and the size',
+    check('scroll fade (solid): inherited, the nearest wins, held between 0 and the size',
       Math.abs(limits.inherited - 30) < 0.5 && limits.negative === 0 && Math.abs(limits.long - limits.size) < 0.5
         && limits.after === 0, JSON.stringify(limits));
   }
@@ -363,15 +374,15 @@ const fadeAndBar = (fade, bar) => {
     return { row: rows[rows.length - 1].getBoundingClientRect().bottom, fade: f.top,
       off: e.getBoundingClientRect().bottom - f.bottom };
   });
-  ok('scroll fade (bottom): scrolled to the end, still at the edge, and the last row clears it',
+  check('scroll fade (bottom): scrolled to the end, still at the edge, and the last row clears it',
     Math.abs(end.off) < 1 && end.row <= end.fade + 1,
     `${end.off.toFixed(1)} px off the edge, row ends ${end.row.toFixed(1)}, fade starts ${end.fade.toFixed(1)}`);
   await p.close();
-}
+});
 /* the Showcase phone: its own fade gave way to ScrollFade, last in the screen, sized past the floating tab bar 18 px
    off the edge; it stays there as the screen scrolls, behind the bar */
-{
-  const p = await open('showcase');
+test('showcase fade', async ({ newPage }) => {
+  const p = await open(newPage, 'showcase', { drop: PAINT });
   const scr = p.locator('[data-demo="showcase-phone"] .phone__screen');
   /* the bar in view: it is hit-tested at its centre */
   await p.locator('[data-demo="showcase-phone"] .sg-tabbar__bar').scrollIntoViewIfNeeded();
@@ -397,26 +408,26 @@ const fadeAndBar = (fade, bar) => {
     /* parsed here, not in the page: a template string would eat the regex's escapes */
     const stops = r.image.match(/(rgba?|color)\([^)]*\)/g) ?? [];
     r.first = stops[0]; r.end = stops.at(-1); r.up = UP.test(r.image);
-    ok(`showcase fade (${at}): a bottom ScrollFade, last in the screen`, r.last);
-    ok(`showcase fade (${at}): from the page's background at the edge to clear, shown`,
+    check(`showcase fade (${at}): a bottom ScrollFade, last in the screen`, r.last);
+    check(`showcase fade (${at}): from the page's background at the edge to clear, shown`,
       r.first === r.bg && /rgba\([^)]*,\s*0\)|\/\s*0\)|transparent/.test(r.end ?? '') && r.up && r.opacity > 0.9,
       `${r.first} → ${r.end} (page ${r.bg}), upwards ${r.up}, opacity ${r.opacity}`);
-    ok(`showcase fade (${at}): at the screen's bottom edge, 40 px past the bar 18 px off it`,
+    check(`showcase fade (${at}): at the screen's bottom edge, 40 px past the bar 18 px off it`,
       Math.abs(r.bottom - r.sbot) < 1 && Math.abs(r.sbot - r.barBottom - 18) < 1 && Math.abs(r.barTop - r.top - 40) < 1,
       `${(r.sbot - r.bottom).toFixed(1)} px off the edge, bar ${(r.sbot - r.barBottom).toFixed(1)} px off, `
         + `${(r.barTop - r.top).toFixed(1)} px past the bar`);
-    ok(`showcase fade (${at}): solid behind the bar, up to its top edge`,
+    check(`showcase fade (${at}): solid behind the bar, up to its top edge`,
       Math.abs(r.bottom - r.solid - r.barTop) < 1,
       `solid ${r.solid} px, ends ${(r.bottom - r.solid - r.barTop).toFixed(1)} px from the bar's top`);
-    ok(`showcase fade (${at}): the bar inside its width, in front of it`,
+    check(`showcase fade (${at}): the bar inside its width, in front of it`,
       r.left <= r.barLeft + 0.5 && r.right >= r.barRight - 0.5 && r.barInFront, `bar in front ${r.barInFront}`);
   }
   await p.close();
-}
+});
 
 /* ---- BadgeAnchor ---- */
-{
-  const p = await open('lists');
+test('badge anchor', async ({ newPage }) => {
+  const p = await open(newPage, 'lists', { drop: PAINT });
   /* the anchors that hold a badge: the live-arrival demo's starts empty */
   const anchors = p.locator('.docs__page .sg-badge-anchor:has(> .sg-badge)');
   await anchors.first().waitFor();
@@ -425,11 +436,11 @@ const fadeAndBar = (fade, bar) => {
     return { dx: badge.left + badge.width / 2 - kid.right, dy: badge.top + badge.height / 2 - kid.top, bw: badge.width, bh: badge.height, grow: box.width - kid.width,
       out: badge.right > kid.right && badge.top < kid.top };
   }));
-  ok('badge anchor: the demo shows two', r.length === 2, `${r.length}`);
+  check('badge anchor: the demo shows two', r.length === 2, `${r.length}`);
   for (const [i, x] of r.entries()) {
-    ok(`badge anchor ${i + 1}: the badge is centred near the top-right corner`, Math.abs(x.dx) <= x.bw / 2 + 2 && Math.abs(x.dy) <= x.bh / 2 + 2, `dx ${x.dx.toFixed(1)} dy ${x.dy.toFixed(1)} (badge ${x.bw.toFixed(0)}×${x.bh.toFixed(0)})`);
-    ok(`badge anchor ${i + 1}: the badge reaches past the corner (top and right)`, x.out);
-    ok(`badge anchor ${i + 1}: the badge does not widen what it marks`, Math.abs(x.grow) < 1, `${x.grow.toFixed(1)} px`);
+    check(`badge anchor ${i + 1}: the badge is centred near the top-right corner`, Math.abs(x.dx) <= x.bw / 2 + 2 && Math.abs(x.dy) <= x.bh / 2 + 2, `dx ${x.dx.toFixed(1)} dy ${x.dy.toFixed(1)} (badge ${x.bw.toFixed(0)}×${x.bh.toFixed(0)})`);
+    check(`badge anchor ${i + 1}: the badge reaches past the corner (top and right)`, x.out);
+    check(`badge anchor ${i + 1}: the badge does not widen what it marks`, Math.abs(x.grow) < 1, `${x.grow.toFixed(1)} px`);
   }
   /* the ring parts the badge from what it marks in the colour under it: the demo's surface, not the page's background
      (on a dark card it read as a black border), and in a card a card's; each demo badge names what it means */
@@ -444,13 +455,13 @@ const fadeAndBar = (fade, bar) => {
     document.querySelector('.docs__page').append(card);
     const r = [getComputedStyle(card).backgroundColor, getComputedStyle(card.querySelector('.sg-badge')).boxShadow]; card.remove(); return r;
   });
-  ok('badge anchor: the ring takes the surface it sits on (the demo, a card) and the demo badges are named', ring.every((x) => x.ring && x.role === 'img' && x.name) && inCard[1].split(/,(?![^(]*\))/).map((x) => x.trim()).find((x) => !x.includes('inset'))?.startsWith(inCard[0]), JSON.stringify({ ring, inCard }));
+  check('badge anchor: the ring takes the surface it sits on (the demo, a card) and the demo badges are named', ring.every((x) => x.ring && x.role === 'img' && x.name) && inCard[1].split(/,(?![^(]*\))/).map((x) => x.trim()).find((x) => !x.includes('inset'))?.startsWith(inCard[0]), JSON.stringify({ ring, inCard }));
   await p.close();
-}
+});
 
 /* ---- CardHeader ---- */
-for (const width of [1280, 390]) {
-  const p = await open('dashboard', { width });
+for (const width of [1280, 390]) test(`card header @${width}`, async ({ newPage }) => {
+  const p = await open(newPage, 'dashboard', { width });
   /* the daily chart's card: the one whose actions hold the chart metric control */
   const head = p.locator('.docs__page .sg-card__header').filter({ has: p.getByRole('radiogroup', { name: '차트 지표' }) });
   await head.waitFor();
@@ -464,15 +475,15 @@ for (const width of [1280, 390]) {
     return { tag: title.tagName, text: title.textContent, below: dr ? dr.top >= tr.bottom - 1 : null, start: tr.left - left, end: ar ? right - ar.right : null,
       overlap, over: h.scrollWidth - h.clientWidth, control: !!acts?.querySelector('[role=radiogroup]') && acts.querySelector('[role=radiogroup]').getBoundingClientRect().width > 0, card: h.closest('.sg-card').scrollWidth - h.closest('.sg-card').clientWidth };
   });
-  ok(`card header @${width}: the title is an h3`, r.tag === 'H3', `${r.tag} "${r.text}"`);
-  ok(`card header @${width}: the description is under the title`, r.below === true);
-  ok(`card header @${width}: the title starts the row`, Math.abs(r.start) < 1, `${r.start.toFixed(1)} px`);
-  ok(`card header @${width}: the actions hold the metric control, shown`, r.control);
-  ok(`card header @${width}: the actions end it`, r.end !== null && Math.abs(r.end) < 1, `${r.end?.toFixed(1)} px`);
-  ok(`card header @${width}: the actions do not cover the title`, !r.overlap);
-  ok(`card header @${width}: nothing overflows`, r.over <= 0 && r.card <= 0, `header ${r.over}, card ${r.card}`);
+  check(`card header @${width}: the title is an h3`, r.tag === 'H3', `${r.tag} "${r.text}"`);
+  check(`card header @${width}: the description is under the title`, r.below === true);
+  check(`card header @${width}: the title starts the row`, Math.abs(r.start) < 1, `${r.start.toFixed(1)} px`);
+  check(`card header @${width}: the actions hold the metric control, shown`, r.control);
+  check(`card header @${width}: the actions end it`, r.end !== null && Math.abs(r.end) < 1, `${r.end?.toFixed(1)} px`);
+  check(`card header @${width}: the actions do not cover the title`, !r.overlap);
+  check(`card header @${width}: nothing overflows`, r.over <= 0 && r.card <= 0, `header ${r.over}, card ${r.card}`);
   await p.close();
-}
+});
 /* a narrow card (#548): the daily chart's card set to 300 px in a 390 px window, its title and segments given the
    issue's longer words. The title column would be under 112 px, so the actions take a row of their own under the
    title, at the content's start, 8 px from the description and 8 px from the body; the segmented control never runs
@@ -480,10 +491,9 @@ for (const width of [1280, 390]) {
    it scrolls inside its row (en at 240 px), else it sits whole (ko at 240 px gives up its equal segments to fit); in
    a wide window the same words stay on one row */
 const CARD_WORDS = { ko: { title: '실행 기록', segs: ['고른 실행', '모든 웹 실행 (12)'] }, en: { title: 'Run history', segs: ['Selected runs', 'All web runs (12)'] } };
-for (const lang of ['ko', 'en']) for (const [win, card] of [[390, 300], [390, 240], [1280, null]]) {
-  const p = await b.newPage({ viewport: { width: win, height: 900 } });
-  p.on('pageerror', (e) => errs.push(`dashboard: ${e.message}`));
-  await p.goto(`${pw.GALLERY}/?lang=${lang}&rm=1#/dashboard`);
+for (const lang of ['ko', 'en']) for (const [win, card] of [[390, 300], [390, 240], [1280, null]]) test(`card header ${lang} @${card ?? 'wide'}, longer words`, async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: win, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ(`lang=${lang}&rm=1`)}#/dashboard`);
   await p.waitForSelector('main .docs__page .sg-card__header .sg-segmented');
   await p.evaluate(() => document.fonts.ready);
   const r = await p.locator('.docs__page .sg-card', { has: p.locator('.sg-card__header .sg-segmented') }).first().evaluate(async (el, [words, width]) => {
@@ -506,24 +516,24 @@ for (const lang of ['ko', 'en']) for (const [win, card] of [[390, 300], [390, 24
       over: h.scrollWidth - h.clientWidth, cardOver: el.scrollWidth - el.clientWidth };
   }, [CARD_WORDS[lang], card]);
   const at = `card header ${lang} @${card ?? 'wide'}`;
-  ok(`${at}: the title is one line`, r.lines === 1, `${r.lines} lines, ${r.titleW.toFixed(1)} px`);
+  check(`${at}: the title is one line`, r.lines === 1, `${r.lines} lines, ${r.titleW.toFixed(1)} px`);
   if (card) {
-    ok(`${at}: the title takes the whole row`, Math.abs(r.titleW - r.content) < 1, `${r.titleW.toFixed(1)} of ${r.content.toFixed(1)} px`);
-    ok(`${at}: the actions wrap under the description, at the content's start`, r.wrapped && Math.abs(r.start) < 1, `start ${r.start.toFixed(1)} px`);
-    ok(`${at}: 8 px from the description above and from the body below`, Math.abs(r.above - 8) < 0.5 && Math.abs(r.below - 8) < 0.5, `${r.above.toFixed(1)}, ${r.below.toFixed(1)} px`);
-    ok(`${at}: the actions stay inside the content`, r.actsW <= r.content + 0.5 && r.end > -0.5, `${r.actsW.toFixed(1)} of ${r.content.toFixed(1)} px`);
-    ok(`${at}: every segment's label is whole`, r.cut.length === 0, r.cut.join(', '));
-    ok(`${at}: the segmented control scrolls inside its row exactly when its segments do not fit`, (r.need > r.segW + 0.5) === (r.scrolls > 0), `needs ${r.need.toFixed(1)} px in ${r.segW} px, scrolls ${r.scrolls} px`);
+    check(`${at}: the title takes the whole row`, Math.abs(r.titleW - r.content) < 1, `${r.titleW.toFixed(1)} of ${r.content.toFixed(1)} px`);
+    check(`${at}: the actions wrap under the description, at the content's start`, r.wrapped && Math.abs(r.start) < 1, `start ${r.start.toFixed(1)} px`);
+    check(`${at}: 8 px from the description above and from the body below`, Math.abs(r.above - 8) < 0.5 && Math.abs(r.below - 8) < 0.5, `${r.above.toFixed(1)}, ${r.below.toFixed(1)} px`);
+    check(`${at}: the actions stay inside the content`, r.actsW <= r.content + 0.5 && r.end > -0.5, `${r.actsW.toFixed(1)} of ${r.content.toFixed(1)} px`);
+    check(`${at}: every segment's label is whole`, r.cut.length === 0, r.cut.join(', '));
+    check(`${at}: the segmented control scrolls inside its row exactly when its segments do not fit`, (r.need > r.segW + 0.5) === (r.scrolls > 0), `needs ${r.need.toFixed(1)} px in ${r.segW} px, scrolls ${r.scrolls} px`);
   } else {
-    ok(`${at}: the actions stay on the title's row, at the end`, !r.wrapped && Math.abs(r.end) < 1 && Math.abs(r.centre) <= 1.5, `end ${r.end.toFixed(1)}, centre ${r.centre.toFixed(1)} px`);
+    check(`${at}: the actions stay on the title's row, at the end`, !r.wrapped && Math.abs(r.end) < 1 && Math.abs(r.centre) <= 1.5, `end ${r.end.toFixed(1)}, centre ${r.centre.toFixed(1)} px`);
   }
-  ok(`${at}: nothing overflows`, r.over <= 0 && r.cardOver <= 0, `header ${r.over}, card ${r.cardOver}`);
+  check(`${at}: nothing overflows`, r.over <= 0 && r.cardOver <= 0, `header ${r.over}, card ${r.cardOver}`);
   await p.close();
-}
+});
 
 /* ---- IntervalPlot ---- */
-{
-  const p = await open('charts');
+test('interval plot', async ({ newPage }) => {
+  const p = await open(newPage, 'charts');
   const plots = p.locator('.docs__page .sg-interval');
   await plots.first().waitFor();
   const r = await plots.evaluateAll((ps) => ps.map((e) => {
@@ -536,20 +546,20 @@ for (const lang of ['ko', 'en']) for (const [win, card] of [[390, 300], [390, 24
     return { shown, ref: mid('.sg-interval__ref'), dot: mid('.sg-interval__dot'), lo: range && (range.left - track.left) / track.width, hi: range && (range.right - track.left) / track.width, hidden: e.getAttribute('aria-hidden'), w: track.width,
       past: rf && Math.min(dt.top - 2 - rf.top, rf.bottom - dt.bottom - 2) };
   }));
-  ok('interval plot: the demo shows several', r.length >= 3, `${r.length}`);
-  ok('interval plot: the track is the width asked for (150)', r.every((x) => Math.abs(x.w - 150) < 1), r.map((x) => x.w.toFixed(0)).join(','));
-  ok('interval plot: the reference tick is at 2 of 0–5', r.every((x) => Math.abs(x.ref - 0.4) < 0.015), r.map((x) => x.ref?.toFixed(3)).join(','));
-  ok('interval plot: the interval lies on the track', r.every((x) => x.lo >= -0.005 && x.hi <= 1.005 && x.hi > x.lo), r.map((x) => `${x.lo?.toFixed(2)}–${x.hi?.toFixed(2)}`).join(' '));
-  ok('interval plot: each point is at the mean its row shows', r.every((x) => Math.abs(x.dot - x.shown / 5) < 0.01), r.map((x) => `${x.shown}→${(x.dot * 5).toFixed(2)}`).join(' '));
-  ok('interval plot: the point is inside its interval', r.every((x) => x.dot >= x.lo - 0.01 && x.dot <= x.hi + 0.01), r.map((x) => x.dot?.toFixed(2)).join(','));
-  ok('interval plot: without a name it is hidden from assistive technology', r.every((x) => x.hidden === 'true'));
-  ok('interval plot: the reference tick shows above and below a point on it (the 2-day row)', r.every((x) => x.past >= 1.5), r.map((x) => x.past?.toFixed(1)).join(','));
+  check('interval plot: the demo shows several', r.length >= 3, `${r.length}`);
+  check('interval plot: the track is the width asked for (150)', r.every((x) => Math.abs(x.w - 150) < 1), r.map((x) => x.w.toFixed(0)).join(','));
+  check('interval plot: the reference tick is at 2 of 0–5', r.every((x) => Math.abs(x.ref - 0.4) < 0.015), r.map((x) => x.ref?.toFixed(3)).join(','));
+  check('interval plot: the interval lies on the track', r.every((x) => x.lo >= -0.005 && x.hi <= 1.005 && x.hi > x.lo), r.map((x) => `${x.lo?.toFixed(2)}–${x.hi?.toFixed(2)}`).join(' '));
+  check('interval plot: each point is at the mean its row shows', r.every((x) => Math.abs(x.dot - x.shown / 5) < 0.01), r.map((x) => `${x.shown}→${(x.dot * 5).toFixed(2)}`).join(' '));
+  check('interval plot: the point is inside its interval', r.every((x) => x.dot >= x.lo - 0.01 && x.dot <= x.hi + 0.01), r.map((x) => x.dot?.toFixed(2)).join(','));
+  check('interval plot: without a name it is hidden from assistive technology', r.every((x) => x.hidden === 'true'));
+  check('interval plot: the reference tick shows above and below a point on it (the 2-day row)', r.every((x) => x.past >= 1.5), r.map((x) => x.past?.toFixed(1)).join(','));
   await p.close();
-}
+});
 
 /* ---- MenuLabel, MenuSeparator ---- */
-{
-  const p = await open('overlays');
+test('menu label, separator and radio group', async ({ newPage }) => {
+  const p = await open(newPage, 'overlays');
   const btn = p.getByRole('button', { name: '길찾기' }).first();
   await btn.click();
   const menu = p.getByRole('menu', { name: '길찾기' });
@@ -557,19 +567,19 @@ for (const lang of ['ko', 'en']) for (const [win, card] of [[390, 300], [390, 24
   const r = await menu.evaluate((m) => [...m.querySelectorAll('[role]')].filter((e) => ['menuitem', 'menuitemradio', 'menuitemcheckbox', 'separator', 'presentation'].includes(e.getAttribute('role')))
     .map((e) => ({ role: e.getAttribute('role'), text: e.textContent.trim(), h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width, mw: m.getBoundingClientRect().width, tab: e.tabIndex })));
   const roles = r.map((x) => (x.role.startsWith('menuitem') ? 'item' : x.role));
-  ok('menu: the label first, three items, the separator, one item', roles.join(',') === 'presentation,item,item,item,separator,item', roles.join(','));
+  check('menu: the label first, three items, the separator, one item', roles.join(',') === 'presentation,item,item,item,separator,item', roles.join(','));
   const label = r[0], sep = r.find((x) => x.role === 'separator');
-  ok('menu label: it reads "이동 수단" and takes no focus', label?.text === '이동 수단' && label.tab < 0, `"${label?.text}" tabIndex ${label?.tab}`);
-  ok('menu separator: it takes no focus', sep && sep.tab < 0, `tabIndex ${sep?.tab}`);
-  ok('menu separator: a thin line across the menu', sep && sep.h > 0 && sep.h <= 9 && sep.w >= sep.mw * 0.8, sep && `${sep.w.toFixed(0)}×${sep.h.toFixed(1)} of ${sep.mw.toFixed(0)}`);
+  check('menu label: it reads "이동 수단" and takes no focus', label?.text === '이동 수단' && label.tab < 0, `"${label?.text}" tabIndex ${label?.tab}`);
+  check('menu separator: it takes no focus', sep && sep.tab < 0, `tabIndex ${sep?.tab}`);
+  check('menu separator: a thin line across the menu', sep && sep.h > 0 && sep.h <= 9 && sep.w >= sep.mw * 0.8, sep && `${sep.w.toFixed(0)}×${sep.h.toFixed(1)} of ${sep.mw.toFixed(0)}`);
   /* the arrow keys: round the four items and back, never on the label or the separator */
   const seen = [];
   for (let i = 0; i < 5; i++) { await p.keyboard.press('ArrowDown'); seen.push(await p.evaluate(() => `${document.activeElement.getAttribute('role')}:${document.activeElement.textContent.trim()}`)); }
-  ok('menu: ↓ goes through the items only', seen.every((s) => s.startsWith('menuitem')), seen.join(' | '));
+  check('menu: ↓ goes through the items only', seen.every((s) => s.startsWith('menuitem')), seen.join(' | '));
   /* in the menu's order, wrapping from the last to the first */
   const items = r.filter((x) => x.role.startsWith('menuitem')).map((x) => x.text);
   const at = seen.map((s) => items.indexOf(s.slice(s.indexOf(':') + 1)));
-  ok('menu: ↓ steps to the next item each time, and wraps', at.every((i, k) => i >= 0 && (k === 0 || i === (at[k - 1] + 1) % items.length)), at.join(','));
+  check('menu: ↓ steps to the next item each time, and wraps', at.every((i, k) => i >= 0 && (k === 0 || i === (at[k - 1] + 1) % items.length)), at.join(','));
   /* MenuRadioGroup: the single choice is read as radios in one named group (#118) */
   const radios = async () => menu.evaluate((m) => {
     const g = m.querySelector('[role="group"]');
@@ -578,52 +588,54 @@ for (const lang of ['ko', 'en']) for (const [win, card] of [[390, 300], [390, 24
       outside: [...m.querySelectorAll('[role="menuitem"]')].map((e) => !!g?.contains(e)) };
   });
   const g0 = await radios();
-  ok('menu radio group: named by its label "이동 수단"', g0.name === '이동 수단', `${g0.name}`);
-  ok('menu radio group: the three modes are menuitemradio inside it, the action after the separator is not', g0.radios.length === 3 && g0.radios.every((x) => x.inside) && g0.outside.length === 1 && !g0.outside[0], JSON.stringify(g0));
-  ok('menu radio group: exactly one checked, and only it shows the check mark', g0.radios.filter((x) => x.on === 'true').length === 1 && g0.radios.every((x) => x.mark === (x.on === 'true')) && g0.radios.every((x) => x.on === 'true' || x.on === 'false'), g0.radios.map((x) => `${x.text}:${x.on}${x.mark ? '✓' : ''}`).join(' '));
+  check('menu radio group: named by its label "이동 수단"', g0.name === '이동 수단', `${g0.name}`);
+  check('menu radio group: the three modes are menuitemradio inside it, the action after the separator is not', g0.radios.length === 3 && g0.radios.every((x) => x.inside) && g0.outside.length === 1 && !g0.outside[0], JSON.stringify(g0));
+  check('menu radio group: exactly one checked, and only it shows the check mark', g0.radios.filter((x) => x.on === 'true').length === 1 && g0.radios.every((x) => x.mark === (x.on === 'true')) && g0.radios.every((x) => x.on === 'true' || x.on === 'false'), g0.radios.map((x) => `${x.text}:${x.on}${x.mark ? '✓' : ''}`).join(' '));
   const other = g0.radios.find((x) => x.on !== 'true').text;
   await menu.getByRole('menuitemradio', { name: other }).focus();
   await p.keyboard.press('Enter');
   const closed = await menu.waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false);
   await btn.click(); await menu.waitFor();
   const g1 = await radios();
-  ok('menu radio group: Enter on another mode closes the menu; opened again, that mode is the checked one', closed && g1.radios.filter((x) => x.on === 'true').map((x) => x.text).join() === other, `${other} → ${g1.radios.map((x) => `${x.text}:${x.on}`).join(' ')}`);
+  check('menu radio group: Enter on another mode closes the menu; opened again, that mode is the checked one', closed && g1.radios.filter((x) => x.on === 'true').map((x) => x.text).join() === other, `${other} → ${g1.radios.map((x) => `${x.text}:${x.on}`).join(' ')}`);
   await p.keyboard.press('Escape');
   await p.close();
-}
+});
 
 /* ---- MotionScope (motion as the docs set it: no reduce motion) ---- */
-{
-  const p = await open('motion', { q: '' });
+test('motion scope', async ({ newPage }) => {
+  const p = await open(newPage, 'motion', { q: '' });
   await p.locator('.docs__page [data-sg-motion]').first().waitFor();
   const r = await p.evaluate(() => [...document.querySelectorAll('.docs__page [data-sg-motion]')].map((e) => ({
     motion: e.getAttribute('data-sg-motion'), display: getComputedStyle(e).display,
     spring: getComputedStyle(e.firstElementChild).getPropertyValue('--sg-spring-snappy-duration').trim(),
   })));
   const cols = ['calm', 'lively', 'playful'].map((m) => r.find((x) => x.motion === m));
-  ok('motion scope: a column for each personality', cols.every(Boolean), r.map((x) => x.motion).join(','));
-  ok('motion scope: the wrapper takes no box (display: contents)', cols.every((c) => c?.display === 'contents'), cols.map((c) => c?.display).join(','));
+  check('motion scope: a column for each personality', cols.every(Boolean), r.map((x) => x.motion).join(','));
+  check('motion scope: the wrapper takes no box (display: contents)', cols.every((c) => c?.display === 'contents'), cols.map((c) => c?.display).join(','));
   /* calm settles soonest and playful last (packages/tokens: calm is the most damped, playful the least) */
   const secs = cols.map((c) => parseFloat(c?.spring));
-  ok('motion scope: each column has its personality\'s springs (calm < lively < playful)', secs[0] < secs[1] && secs[1] < secs[2], cols.map((c) => c?.spring).join(' / '));
+  check('motion scope: each column has its personality\'s springs (calm < lively < playful)', secs[0] < secs[1] && secs[1] < secs[2], cols.map((c) => c?.spring).join(' / '));
   await p.locator('.docs__page [data-sg-motion="playful"]').getByRole('button', { name: '메뉴', exact: true }).click();
   const menu = p.getByRole('menu', { name: 'playful 메뉴' });
   await menu.waitFor();
   const portal = await menu.evaluate((m) => m.closest('.sg-portal')?.getAttribute('data-sg-motion'));
-  ok('motion scope: a menu opened inside is portalled with its personality', portal === 'playful', `${portal}`);
+  check('motion scope: a menu opened inside is portalled with its personality', portal === 'playful', `${portal}`);
   await p.close();
-}
+});
 
 /* ---- the docs app: with ?prefetch=1 (a test browser skips prefetching otherwise), once every page's code is in,
    opening another page draws it at once, never the empty page shown while code loads ---- */
-{
-  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-  p.on('pageerror', (e) => errs.push(`prefetch: ${e.message}`));
-  await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&prefetch=1#/overview`);
+test('docs: prefetched pages', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ('lang=ko&rm=1&prefetch=1')}#/overview`);
   await p.waitForSelector('main .docs__page > *');
   /* the Tables page's own chunk, fetched before anyone opens it (the queue fetches one module at a time, on idle) */
   const tableIn = () => p.evaluate(() => performance.getEntriesByType('resource').some((e) => /\/assets\/table-[\w-]+\.js$/.test(e.name)));
-  const t0 = Date.now(); while (!(await tableIn()) && Date.now() - t0 < 20000) await p.waitForTimeout(250);
+  /* until it is in (every 250 ms, 20 s at most), as the suite polled: not there by then, the check below says so */
+  const t0 = Date.now();
+  await p.waitForFunction(() => performance.getEntriesByType('resource').some((e) => /\/assets\/table-[\w-]+\.js$/.test(e.name)),
+    null, { polling: 250, timeout: 20000 }).catch((e) => { if (e.name !== 'TimeoutError') throw e; });
   const prefetched = await tableIn();
   const r = await p.evaluate(() => new Promise((done) => {
     const before = document.querySelector('main h1')?.textContent, t0 = performance.now();
@@ -637,12 +649,7 @@ for (const lang of ['ko', 'en']) for (const [win, card] of [[390, 300], [390, 24
     mo.observe(document.querySelector('main'), { subtree: true, childList: true, characterData: true });
     location.hash = '#/table';
   }));
-  ok('docs: pages are prefetched once the first is up (the Tables page, before it is opened)', prefetched, `${Date.now() - t0} ms`);
-  ok('docs: a prefetched page opens without the empty page between', !r.empty, `${r.ms.toFixed(0)} ms`);
+  check('docs: pages are prefetched once the first is up (the Tables page, before it is opened)', prefetched, `${Date.now() - t0} ms`);
+  check('docs: a prefetched page opens without the empty page between', !r.empty, `${r.ms.toFixed(0)} ms`);
   await p.close();
-}
-
-ok('no page errors', errs.length === 0, errs.join(' | '));
-await b.close();
-console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
-process.exit(failed ? 1 : 0);
+});
