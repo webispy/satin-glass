@@ -812,7 +812,7 @@
     "dashboard"
    ],
    "suites": [
-    "css-split.mjs",
+    "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -4188,7 +4188,7 @@
     "dashboard"
    ],
    "suites": [
-    "css-split.mjs",
+    "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -6373,7 +6373,7 @@
     "evaluation"
    ],
    "suites": [
-    "css-split.mjs",
+    "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/spanchart.spec.mjs",
@@ -7464,7 +7464,7 @@
     "type"
    ],
    "suites": [
-    "css-split.mjs",
+    "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
     "spec/message.spec.mjs",
     "spec/prose.spec.mjs"
