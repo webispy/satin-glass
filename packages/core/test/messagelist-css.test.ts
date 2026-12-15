@@ -4,7 +4,7 @@
    scroller's padding: Chromium and WebKit scroll a focused button into view by it, which moved the list to its end),
    and what can take the focus in the list keeps clear of the button by a scroll margin of specificity 0. The browser
    side (Tab to the button leaves the list where it is, a focused action clear of it) is measured in
-   tests/e2e/spec/composer-dock.spec.mjs and tests/e2e/messagelist.mjs. */
+   tests/e2e/spec/composer-dock.spec.mjs and tests/e2e/spec/messagelist.spec.mjs. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -122,7 +122,7 @@ describe('ComposerDock: the glow stays inside the frame and off the scrollbar', 
 /* the owner saw the list's thumb cut square at the top of the docs' floating composer (#250): an app's rounded frame
    around the list. --sg-messagelist-frame-radius, set by the app, keeps the list off the corners it meets (the rim,
    design-language.md §9) and the paddings give it back. Painted results: tests/e2e/spec/composer-dock.spec.mjs and
-   tests/e2e/messagelist.mjs (classic scrollbars in Chromium) */
+   tests/e2e/spec/messagelist.spec.mjs (classic scrollbars in Chromium) */
 describe('MessageList in an app\'s rounded frame: the rim from --sg-messagelist-frame-radius', () => {
   const list = rule('.sg-messagelist');
   const vars = (R: number, extra: Record<string, string> = {}) => {

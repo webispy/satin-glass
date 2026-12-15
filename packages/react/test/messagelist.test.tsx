@@ -6,7 +6,7 @@
    controlled follow asks once and never echoes), the count, Jump to latest and its focus, older history (one request
    at a time, failure and retry, loadingOlder, loading on approach once, a stale settlement), a focused row kept as a
    range of its own, and so is a row an open popover points at. Scrolling, measuring and anchoring are measured in
-   tests/e2e/messagelist.mjs. */
+   tests/e2e/spec/messagelist.spec.mjs. */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { createPortal } from 'react-dom';
