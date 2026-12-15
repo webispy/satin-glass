@@ -9,6 +9,7 @@
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test names its language, as the suite did, and Q's motion is
 //   left out, as the suite set none)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
+// components: SegmentedControl   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): the suite read everything on one
 // page; each of its walks is now a test on a page of its own (the gallery's pages in English, then in Korean; the
@@ -170,7 +171,8 @@ test('reference entries with and without parts (ko)', async ({ newPage }) => {
 test('switching the language keeps the reference entry', async ({ newPage }) => {
   const p = await open(newPage);
   await p.goto(R('#/DataTable', 'en')); await p.waitForSelector('.api__table');
-  await p.locator('.site-head .docs__lang').getByRole('radio', { name: '한국어' }).click();
+  /* the choice written in Korean (lang="ko"), whatever the switch's words */
+  await p.locator('.site-head .docs__lang').getByRole('radio').filter({ has: p.locator('[lang="ko"]') }).click();
   /* the switch taken (3 s at most; not taken, the check below says so), then the entry drawn again in Korean */
   await pw.until(p, () => document.documentElement.lang === 'ko', null, { max: 3000 });
   await settle(p);
