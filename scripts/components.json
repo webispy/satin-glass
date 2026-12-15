@@ -4252,8 +4252,8 @@
     "type"
    ],
    "suites": [
-    "link.mjs",
-    "site.mjs"
+    "site.mjs",
+    "spec/link.spec.mjs"
    ]
   },
   "List": {

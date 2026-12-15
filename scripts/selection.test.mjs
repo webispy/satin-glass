@@ -28,9 +28,9 @@ test('the selection, the runner or CI: everything', () => {
   for (const f of ['tests/e2e/affected.mjs', 'tests/e2e/changed.mjs', 'tests/e2e/run.mjs', 'scripts/ci-plan.mjs', 'scripts/components.mjs', '.github/workflows/ci.yml']) assert.equal(pick(f).all, true, f);
 });
 test('a file traced by component and one by category: both picks, joined', () => {
-  const p = pick('tests/e2e/link.mjs', 'packages/core/styles/controls.css');
+  const p = pick('tests/e2e/spec/link.spec.mjs', 'packages/core/styles/controls.css');
   assert.equal(p.all, false);
-  assert.ok(p.files.includes('link.mjs'), 'the suite changed');
+  assert.ok(p.files.includes('spec/link.spec.mjs'), 'the suite changed');
   assert.ok(p.files.includes('number.mjs'), 'a controls suite');
 });
 test('a docs page: the suites that open it, and both languages', () => {
@@ -85,7 +85,7 @@ test('the runner refuses a page it does not know, and deals the sharded suites b
 test('the reference\'s option tables: the suites that open the reference, walking its pages, not everything', () => {
   const p = pick('apps/docs/src/generated/props.json');
   assert.equal(p.all, false);
-  for (const s of ['i18n.mjs', 'site.mjs', 'sidebar.mjs', 'link.mjs', 'matrix.mjs', 'axe.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
+  for (const s of ['i18n.mjs', 'site.mjs', 'sidebar.mjs', 'spec/link.spec.mjs', 'matrix.mjs', 'axe.mjs']) assert.ok(p.files.includes(s), `${s} in ${p.files}`);
   assert.ok(!p.files.includes('css-split.mjs'), 'css-split walks the gallery only');
   assert.deepEqual(p.pages, ['reference']);
   assert.deepEqual(pick('apps/docs/src/generated/props.json', 'apps/docs/src/pages/charts.tsx').pages, ['charts', 'reference']);
@@ -140,7 +140,7 @@ test('run.mjs: a change that only registers new suites picks them; any other cha
 /* the suites moved to Playwright Test (tests/e2e/spec, #60): named spec/<name>.spec.mjs by the selection and the runner */
 const SPEC = 'spec/edge.spec.mjs';
 /* every spec there is: what a change to their harness picks */
-const SPECS = ['spec/a2ui-agent.spec.mjs', 'spec/a2ui-satin.spec.mjs', 'spec/a2ui.spec.mjs', 'spec/composer-dock.spec.mjs', 'spec/composer-motion.spec.mjs', 'spec/composer.spec.mjs', 'spec/data.spec.mjs', 'spec/display.spec.mjs', SPEC, 'spec/interact.spec.mjs', 'spec/keyvalue.spec.mjs', 'spec/logview.spec.mjs', 'spec/pickers.spec.mjs', 'spec/range.spec.mjs', 'spec/reduce-motion.spec.mjs', 'spec/selection.spec.mjs', 'spec/v05.spec.mjs', 'spec/v06.spec.mjs', 'spec/visual.spec.mjs'];
+const SPECS = ['spec/a2ui-agent.spec.mjs', 'spec/a2ui-satin.spec.mjs', 'spec/a2ui.spec.mjs', 'spec/composer-dock.spec.mjs', 'spec/composer-motion.spec.mjs', 'spec/composer.spec.mjs', 'spec/data.spec.mjs', 'spec/display.spec.mjs', SPEC, 'spec/interact.spec.mjs', 'spec/keyvalue.spec.mjs', 'spec/link.spec.mjs', 'spec/logview.spec.mjs', 'spec/pickers.spec.mjs', 'spec/range.spec.mjs', 'spec/reduce-motion.spec.mjs', 'spec/selection.spec.mjs', 'spec/v05.spec.mjs', 'spec/v06.spec.mjs', 'spec/visual.spec.mjs'];
 const listed = (env) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_BROAD: '', E2E_PAGES: '', ...env } });
 test('a spec changed: that spec alone, walking every page', () => {
   const p = pick(`tests/e2e/${SPEC}`);
