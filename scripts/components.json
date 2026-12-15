@@ -691,10 +691,10 @@
     "form"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/composer-dock.spec.mjs",
     "spec/conversation-example.spec.mjs",
-    "spec/data.spec.mjs"
+    "spec/data.spec.mjs",
+    "spec/forced-colours.spec.mjs"
    ]
   },
   "BarChart": {
@@ -959,13 +959,13 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "forced-colours.mjs",
     "ring-contrast.mjs",
     "spec/a2ui.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
@@ -1150,12 +1150,12 @@
     "selection"
    ],
    "suites": [
-    "forced-colours.mjs",
     "ring-contrast.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/range.spec.mjs",
@@ -1214,9 +1214,9 @@
     "lists"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/keyvalue.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs"
@@ -1404,11 +1404,11 @@
     "table"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/rtl.spec.mjs",
@@ -1570,7 +1570,6 @@
     "table"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/a2ui.spec.mjs",
     "spec/composer-dock.spec.mjs",
     "spec/composer-motion.spec.mjs",
@@ -1578,6 +1577,7 @@
     "spec/conversation-example.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -2259,12 +2259,12 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "forced-colours.mjs",
     "ring-contrast.mjs",
     "spec/a2ui.spec.mjs",
     "spec/axe.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
@@ -2400,7 +2400,6 @@
     "workspace"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/attachment.spec.mjs",
     "spec/axe.spec.mjs",
     "spec/composer-dock.spec.mjs",
@@ -2409,6 +2408,7 @@
     "spec/conversation-example.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/requests.spec.mjs",
     "spec/workspace.spec.mjs",
@@ -2679,13 +2679,13 @@
     "table"
    ],
    "suites": [
-    "forced-colours.mjs",
     "overflow.mjs",
     "ring-contrast.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/rtl.spec.mjs",
@@ -2898,7 +2898,6 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "forced-colours.mjs",
     "ring-contrast.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
@@ -2907,6 +2906,7 @@
     "spec/corners.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/range.spec.mjs",
@@ -3129,13 +3129,13 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "forced-colours.mjs",
     "ring-contrast.mjs",
     "spec/a2ui.spec.mjs",
     "spec/axe.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/range.spec.mjs",
@@ -3328,8 +3328,8 @@
     "type"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/diffview.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs"
    ]
   },
@@ -5534,9 +5534,9 @@
     "lab"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/a2ui.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/number.spec.mjs",
@@ -5665,8 +5665,8 @@
     "table"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/data.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/rtl.spec.mjs"
@@ -5987,8 +5987,8 @@
     "motion"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/rtl.spec.mjs"
    ]
   },
@@ -6137,8 +6137,8 @@
     "selection"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/data.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs"
@@ -6555,13 +6555,13 @@
     "*"
    ],
    "suites": [
-    "forced-colours.mjs",
     "overflow.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/parts.spec.mjs",
@@ -6766,13 +6766,13 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "forced-colours.mjs",
     "ring-contrast.mjs",
     "spec/a2ui.spec.mjs",
     "spec/axe.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -6953,13 +6953,13 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "forced-colours.mjs",
     "overflow.mjs",
     "ring-contrast.mjs",
     "spec/axe.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
     "spec/diffview.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
@@ -7157,11 +7157,11 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "forced-colours.mjs",
     "ring-contrast.mjs",
     "spec/a2ui.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -7403,9 +7403,9 @@
     "lab"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/shadow-root.spec.mjs",
     "spec/spanchart.spec.mjs",
@@ -7902,9 +7902,9 @@
     "motion"
    ],
    "suites": [
-    "forced-colours.mjs",
     "ring-contrast.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs"
    ]
@@ -8038,10 +8038,10 @@
     "*"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -8071,12 +8071,12 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "forced-colours.mjs",
     "overflow.mjs",
     "ring-contrast.mjs",
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/parts.spec.mjs",
@@ -8168,12 +8168,12 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "forced-colours.mjs",
     "overflow.mjs",
     "ring-contrast.mjs",
     "spec/data.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/parts.spec.mjs",
@@ -8283,10 +8283,10 @@
     "workspace"
    ],
    "suites": [
-    "forced-colours.mjs",
     "overflow.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/shadow-root.spec.mjs",
@@ -8356,9 +8356,9 @@
     "table"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/toolcall.spec.mjs"
    ]
   },
@@ -8639,10 +8639,10 @@
     "workspace"
    ],
    "suites": [
-    "forced-colours.mjs",
     "spec/a2ui.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/number.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -9060,7 +9060,6 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "forced-colours.mjs",
     "ring-contrast.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
@@ -9069,6 +9068,7 @@
     "spec/corners.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -9642,7 +9642,7 @@
     "type"
    ],
    "suites": [
-    "forced-colours.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/treeview.spec.mjs"
@@ -9758,7 +9758,7 @@
     "selection"
    ],
    "suites": [
-    "forced-colours.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/pickers.spec.mjs",
     "wheel-motion.mjs"
    ]
@@ -9827,8 +9827,8 @@
     "selection"
    ],
    "suites": [
-    "forced-colours.mjs",
     "ring-contrast.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/pickers.spec.mjs",
     "target-size.mjs",
     "touch.mjs",
@@ -9870,7 +9870,7 @@
     "selection"
    ],
    "suites": [
-    "forced-colours.mjs",
+    "spec/forced-colours.spec.mjs",
     "wheel-motion.mjs"
    ]
   },

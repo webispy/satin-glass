@@ -18,14 +18,33 @@
 // Fixtures first: a control drawn only by its fill, and a chosen item that differs only by its fill, must be caught.
 // A page that does not mount, or shows the gallery's error page, fails. Chromium only: it is the engine that
 // emulates forced colours.
-// usage: node tests/e2e/forced-colours.mjs   (vite preview on :4173 or E2E_PORT)
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/forced-colours.spec.mjs (the run has it in Chromium only); or by
+//   hand against a served docs build, one case:
+//   npx playwright test --config tests/e2e/playwright.config.mjs spec/forced-colours -g 'every page, dark'
+//   (every test reads the docs in Korean and with reduced motion, as the suite did, and reads the system's colours, so
+//   Q's theme, contrast and reduced transparency are left out too)
 // covers: css
-import * as pw from './pw.mjs';
-import { PAGES, NARROWED } from './pages.mjs';
-const b = await pw.chromium.launch();
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const errs = [];
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): the fixtures, the states, the drag
+// and each theme's walk of every page, which the suite ran each on a page of its own, are tests; in another engine
+// each skips, as the suite launched Chromium whatever BROWSER said. The checks are the suite's own lines, with the
+// same names; each walk's count over its pages stays in its test. A walk's time limit is set from the pages (20 s
+// each, 5 minutes at least). One fixed wait went: the 400 ms after a page mounted and its fonts loaded is now a wait
+// for what it covered (A2UI's replayed form, a table's rows from its pretend server) and for the page to be still
+// (pw.quiet, 3 s at most, as edge.spec.mjs's settle). Kept: the 16 ms between the steps of
+// the segmented control's drag, the gesture's rhythm. The page errors of every test are checked together at the end of
+// the run (line-reporter.mjs), in place of the suite's own "no page errors" line.
+import { test, check, skip, withQ, engine, pw } from '../fixtures.mjs';
+import { PAGES, NARROWED } from '../pages.mjs';
+/* A2UI's replay adds its form 250 ms after the page mounts (apps/docs/src/a2ui/fixtures.ts), which the suite's fixed
+   wait covered: its controls are waited for, 5 s at most (a page without the replay passes at once) */
+const replayed = (p) => p.waitForFunction(() => { const r = document.querySelector('.a2ui-replay'); return !r || !!r.querySelector('.a2ui-replay__surface :is(input, button, textarea)'); }, null, { timeout: 5000 }).then(() => {}, () => {});
+/* a table that loads its first rows from a pretend server (the table page's, 450 ms after it mounts) shows them before
+   it is read, as the suite's fixed wait let it (20 controls with an edge on that page): no table still loading, 5 s at
+   most */
+const served = (p) => p.waitForFunction(() => !document.querySelector('main .sg-table--loading'), null, { timeout: 5000 }).then(() => {}, () => {});
+
+const PAINT = ['mode', 'hc', 'rt'];
 
 /* the controls drawn by nothing but their shape; the frame of the wheels is on the group, a composer's on the
    composer (its field is the box's inside), a spinner is its strokes */
@@ -154,16 +173,18 @@ const open = async (p, url) => {
   await p.goto('about:blank');
   await p.goto(url);
   const ready = await p.waitForFunction(() => (document.querySelector('main .docs__page:not([role="alert"])')?.childElementCount > 0 || document.querySelector('main .docs__page[role="alert"]')) && document.fonts.status === 'loaded', null, { timeout: 15000 })
-    .then(() => p.waitForTimeout(400)).then(() => true, () => false);
+    .then(() => true, () => false);
+  /* still before it is read (pw.quiet, 3 s at most), where the suite waited 400 ms */
+  if (ready) { await replayed(p); await served(p); await pw.quiet(p, { max: 3000 }); }
   return ready && !(await p.$('main .docs__page[role="alert"]'));
 };
 
 /* ---- fixtures: what the scan must catch, on a page of the docs */
-{
-  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-  p.on('pageerror', (e) => errs.push(e.message));
+test('fixtures', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('forced colours · fixtures', `${engine} does not emulate forced colours; the suite ran in Chromium only`);
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
   await p.emulateMedia({ forcedColors: 'active' });
-  ok('fixtures: the buttons page mounts', await open(p, `${pw.GALLERY}/?lang=ko&rm=1#/buttons`));
+  check('fixtures: the buttons page mounts', await open(p, `${pw.GALLERY}/${withQ('lang=ko&rm=1', PAINT)}#/buttons`));
   const before = await scan(p);
   await p.evaluate(() => {
     const m = document.querySelector('main');
@@ -171,18 +192,17 @@ const open = async (p, url) => {
       + '<div role="tablist"><span role="tab" data-fx="chosen" aria-selected="true" style="background:#335;font-weight:800;padding:4px">a</span><span role="tab" aria-selected="false" style="padding:4px">b</span></div>');
   });
   const fx = await scan(p);
-  ok('fixtures: a control drawn only by its fill is caught', fx.bare.includes('control'), JSON.stringify(fx.bare));
-  ok('fixtures: a chosen item that differs only by its fill and weight is caught', fx.alike.includes('chosen'), JSON.stringify(fx.alike));
-  ok('fixtures: the page itself, before them, has controls and none bare', before.controls > 5 && before.bare.length === 0, JSON.stringify(before));
-  await p.close();
-}
+  check('fixtures: a control drawn only by its fill is caught', fx.bare.includes('control'), JSON.stringify(fx.bare));
+  check('fixtures: a chosen item that differs only by its fill and weight is caught', fx.alike.includes('chosen'), JSON.stringify(fx.alike));
+  check('fixtures: the page itself, before them, has controls and none bare', before.controls > 5 && before.bare.length === 0, JSON.stringify(before));
+});
 
 /* ---- the states the pages do not hold still, built from the library's classes */
-{
-  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-  p.on('pageerror', (e) => errs.push(e.message));
+test('states', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('forced colours · states', `${engine} does not emulate forced colours; the suite ran in Chromium only`);
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
   await p.emulateMedia({ forcedColors: 'active' });
-  ok('states: the selection page mounts', await open(p, `${pw.GALLERY}/?lang=ko&rm=1#/selection`));
+  check('states: the selection page mounts', await open(p, `${pw.GALLERY}/${withQ('lang=ko&rm=1', PAINT)}#/selection`));
   await p.evaluate(() => document.querySelector('main').insertAdjacentHTML('afterbegin', `<div id="fx" style="display:flex;flex-wrap:wrap;gap:16px;padding:16px">
     <label class="sg-check"><input type="radio" name="fx-r" class="sg-check__input"><span class="sg-check__box" id="fx-r1"><span class="sg-check__dot"></span></span>a</label>
     <label class="sg-check"><input type="radio" name="fx-r" class="sg-check__input"><span class="sg-check__box" id="fx-r2"><span class="sg-check__dot"></span></span>b</label>
@@ -204,22 +224,22 @@ const open = async (p, url) => {
   const sys = await p.evaluate(`(${SYSTEM})()`);
   const st = (id, ps = null) => p.evaluate(([id, ps]) => { const c = getComputedStyle(document.getElementById(id), ps); return { bg: c.backgroundColor, color: c.color, outline: c.outlineColor, outlineStyle: c.outlineStyle, fca: c.forcedColorAdjust }; }, [id, ps]);
   const r1 = await st('fx-r1'), r2 = await st('fx-r2');
-  ok('states: an empty radio group fills no box', r1.bg !== sys.Highlight && r2.bg !== sys.Highlight, JSON.stringify([r1, r2]));
+  check('states: an empty radio group fills no box', r1.bg !== sys.Highlight && r2.bg !== sys.Highlight, JSON.stringify([r1, r2]));
   const chip = await st('fx-chip');
-  ok('states: a disabled chosen chip is GrayText on Canvas, not Highlight', chip.color === sys.GrayText && chip.bg !== sys.Highlight, JSON.stringify(chip));
+  check('states: a disabled chosen chip is GrayText on Canvas, not Highlight', chip.color === sys.GrayText && chip.bg !== sys.Highlight, JSON.stringify(chip));
   const cbDis = await st('fx-cb-dis'), wdDis = await st('fx-wd-dis'), wdDisFill = await st('fx-wd-dis', '::before');
-  ok('states: a checked box disabled by its fieldset, and a disabled chosen weekday, are GrayText, not Highlight', cbDis.bg === sys.GrayText && cbDis.outline === sys.GrayText && wdDisFill.bg === sys.GrayText && wdDis.outline === sys.GrayText, JSON.stringify({ cbDis, wdDis, wdDisFill }));
+  check('states: a checked box disabled by its fieldset, and a disabled chosen weekday, are GrayText, not Highlight', cbDis.bg === sys.GrayText && cbDis.outline === sys.GrayText && wdDisFill.bg === sys.GrayText && wdDis.outline === sys.GrayText, JSON.stringify({ cbDis, wdDis, wdDisFill }));
   const sw = await p.evaluate(() => ['fx-sw-off', 'fx-sw-on'].map((id) => { const e = document.getElementById(id), k = getComputedStyle(e.querySelector('.sg-switch__knob')); return { on: getComputedStyle(e, '::after').opacity, onFill: getComputedStyle(e, '::after').backgroundColor, off: getComputedStyle(e, '::before').opacity, knob: k.backgroundColor, ring: k.outlineColor, ringStyle: k.outlineStyle }; }));
-  ok('states: a switch dragged against its value shows the dragged side\'s rail (the on rail filled with Highlight); its knob is ringed in CanvasText on Canvas, the same on either rail', sw[0].on === '0' && sw[0].off === '1' && sw[1].on === '1' && sw[1].off === '0' && sw[1].onFill === sys.Highlight && sw.every((x) => x.knob === sys.Canvas && x.ring === sys.CanvasText && x.ringStyle === 'solid'), JSON.stringify(sw));
+  check('states: a switch dragged against its value shows the dragged side\'s rail (the on rail filled with Highlight); its knob is ringed in CanvasText on Canvas, the same on either rail', sw[0].on === '0' && sw[0].off === '1' && sw[1].on === '1' && sw[1].off === '0' && sw[1].onFill === sys.Highlight && sw.every((x) => x.knob === sys.Canvas && x.ring === sys.CanvasText && x.ringStyle === 'solid'), JSON.stringify(sw));
   const tbInd = await st('fx-tb-ind');
-  ok('states: a held tab bar in a high-contrast theme keeps its Highlight ring, unfilled', tbInd.outline === sys.Highlight && tbInd.outlineStyle === 'solid' && tbInd.bg !== sys.Highlight && !(tbInd.fca === 'none' && !/rgba\(\d+, \d+, \d+, 0\)/.test(tbInd.bg)), JSON.stringify(tbInd));
+  check('states: a held tab bar in a high-contrast theme keeps its Highlight ring, unfilled', tbInd.outline === sys.Highlight && tbInd.outlineStyle === 'solid' && tbInd.bg !== sys.Highlight && !(tbInd.fca === 'none' && !/rgba\(\d+, \d+, \d+, 0\)/.test(tbInd.bg)), JSON.stringify(tbInd));
   const gone = await st('fx-day-gone'), end = await st('fx-end'), face = await st('fx-face');
-  ok('states: a chosen day that became unavailable is GrayText, not Highlight', gone.bg === sys.GrayText && gone.color === sys.Canvas, JSON.stringify(gone));
-  ok('states: a range end is filled by its face, the day itself unfilled', face.bg === sys.Highlight && face.fca === 'none' && end.bg !== sys.Highlight && end.color === sys.HighlightText, JSON.stringify({ end, face }));
+  check('states: a chosen day that became unavailable is GrayText, not Highlight', gone.bg === sys.GrayText && gone.color === sys.Canvas, JSON.stringify(gone));
+  check('states: a range end is filled by its face, the day itself unfilled', face.bg === sys.Highlight && face.fca === 'none' && end.bg !== sys.Highlight && end.color === sys.HighlightText, JSON.stringify({ end, face }));
   const band = await st('fx-band'), faint = await st('fx-faint');
-  ok('states: a range\'s band is edged in Highlight, the faint one dashed', band.outline === sys.Highlight && band.outlineStyle === 'solid' && faint.outlineStyle === 'dashed', JSON.stringify({ band, faint }));
+  check('states: a range\'s band is edged in Highlight, the faint one dashed', band.outline === sys.Highlight && band.outlineStyle === 'solid' && faint.outlineStyle === 'dashed', JSON.stringify({ band, faint }));
   const day = await st('fx-day');
-  ok('states: a chosen day is filled with Highlight, its number in HighlightText', day.bg === sys.Highlight && day.color === sys.HighlightText, JSON.stringify(day));
+  check('states: a chosen day is filled with Highlight, its number in HighlightText', day.bg === sys.Highlight && day.color === sys.HighlightText, JSON.stringify(day));
   /* keyboard focus: a ring unlike the resting edge (wider or outside it), in a system colour that shows on Canvas */
   await p.keyboard.press('Shift');
   const ringOf = (id) => p.evaluate((id) => { const c = getComputedStyle(document.getElementById(id)); return { color: c.outlineColor, style: c.outlineStyle, width: parseFloat(c.outlineWidth), offset: parseFloat(c.outlineOffset), shadow: c.boxShadow }; }, id);
@@ -228,57 +248,50 @@ const open = async (p, url) => {
     const rest = await ringOf('fx-field');
     await p.evaluate(() => document.getElementById('fx-input').focus());
     const f = await ringOf('fx-field');
-    ok('states: a field whose input has focus draws a ring unlike its resting edge', f.style !== 'none' && (f.width > rest.width || f.offset > rest.offset) && f.color !== sys.Canvas, JSON.stringify({ rest, f }));
+    check('states: a field whose input has focus draws a ring unlike its resting edge', f.style !== 'none' && (f.width > rest.width || f.offset > rest.offset) && f.color !== sys.Canvas, JSON.stringify({ rest, f }));
     await p.evaluate(() => document.activeElement.blur());
   }
   for (const id of ['fx-btn', 'fx-chip-off', 'fx-chip-on', 'fx-day', 'fx-end']) {
     const rest = await ringOf(id);
     const fv = await p.evaluate((id) => { const e = document.getElementById(id); e.focus(); return document.activeElement === e && e.matches(':focus-visible'); }, id);
-    ok(`states: ${id} takes keyboard focus (:focus-visible)`, fv);
+    check(`states: ${id} takes keyboard focus (:focus-visible)`, fv);
     const f = await ringOf(id);
-    ok(`states: keyboard focus on ${id} shows a ring unlike its resting edge, in CanvasText or Highlight, with no theme-coloured shadow`, f.style !== 'none' && [sys.CanvasText, sys.Highlight].includes(f.color) && (f.width > rest.width || f.offset > rest.offset || rest.style === 'none') && f.shadow === 'none', JSON.stringify({ rest, f }));
+    check(`states: keyboard focus on ${id} shows a ring unlike its resting edge, in CanvasText or Highlight, with no theme-coloured shadow`, f.style !== 'none' && [sys.CanvasText, sys.Highlight].includes(f.color) && (f.width > rest.width || f.offset > rest.offset || rest.style === 'none') && f.shadow === 'none', JSON.stringify({ rest, f }));
   }
-  await p.close();
-}
+});
 
 /* ---- a real drag of a segmented control's drop: a ring while it moves, every label in the text colour */
-{
-  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-  p.on('pageerror', (e) => errs.push(e.message));
+test('drag', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('forced colours · drag', `${engine} does not emulate forced colours; the suite ran in Chromium only`);
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
   await p.emulateMedia({ forcedColors: 'active' });
-  ok('drag: the inputs page mounts', await open(p, `${pw.GALLERY}/?lang=ko&rm=1#/inputs`));
+  check('drag: the inputs page mounts', await open(p, `${pw.GALLERY}/${withQ('lang=ko&rm=1', PAINT)}#/inputs`));
   const seg = p.locator('main .sg-segmented:not([data-sg-more-start]):not([data-sg-more-end])').first();
   await seg.scrollIntoViewIfNeeded();
   const pts = await seg.evaluate((s) => { const items = [...s.querySelectorAll(':scope > .sg-segmented__item')]; const i = items.findIndex((x) => x.getAttribute('aria-checked') === 'true' || x.getAttribute('aria-selected') === 'true'); const j = i === items.length - 1 ? i - 1 : i + 1; const c = (x) => { const r = x.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }; return [c(items[i]), c(items[j])]; });
   const x0 = await seg.evaluate((s) => s.querySelector('.sg-segmented__indicator').getBoundingClientRect().x);
   await p.mouse.move(...pts[0]); await p.mouse.down();
-  for (let k = 1; k <= 12; k++) { await p.mouse.move(pts[0][0] + (pts[1][0] - pts[0][0]) * k / 12, pts[0][1]); await p.waitForTimeout(16); }
+  for (let k = 1; k <= 12; k++) { await p.mouse.move(pts[0][0] + (pts[1][0] - pts[0][0]) * k / 12, pts[0][1]); await p.waitForTimeout(16); }   // fixed: the drag's rhythm, part of the gesture
   const sys = await p.evaluate(`(${SYSTEM})()`);
   const mid = await seg.evaluate((s) => { const ind = s.querySelector('.sg-segmented__indicator'), c = getComputedStyle(ind), r = ind.getBoundingClientRect(); return { visible: c.display !== 'none' && c.visibility !== 'hidden' && parseFloat(c.opacity) > 0, dragging: s.hasAttribute('data-sg-dragging'), ring: c.outlineColor, style: c.outlineStyle, bg: c.backgroundColor, fca: c.forcedColorAdjust, w: r.width, x: r.x, labels: [...s.querySelectorAll(':scope > .sg-segmented__item')].map((x) => getComputedStyle(x).color) }; });
   await p.mouse.up();
-  ok('drag: while a segmented control\'s drop is dragged it moves as a visible, unfilled Highlight ring, and every label stays CanvasText', mid.visible && mid.dragging && Math.abs(mid.x - x0) > 4 && mid.ring === sys.Highlight && mid.style === 'solid' && mid.w > 10 && mid.bg !== sys.Highlight && !(mid.fca === 'none' && !/rgba\(\d+, \d+, \d+, 0\)/.test(mid.bg)) && mid.labels.every((c) => c === sys.CanvasText), JSON.stringify({ x0, ...mid }));
-  await p.close();
-}
+  check('drag: while a segmented control\'s drop is dragged it moves as a visible, unfilled Highlight ring, and every label stays CanvasText', mid.visible && mid.dragging && Math.abs(mid.x - x0) > 4 && mid.ring === sys.Highlight && mid.style === 'solid' && mid.w > 10 && mid.bg !== sys.Highlight && !(mid.fca === 'none' && !/rgba\(\d+, \d+, \d+, 0\)/.test(mid.bg)) && mid.labels.every((c) => c === sys.CanvasText), JSON.stringify({ x0, ...mid }));
+});
 
 /* ---- every page, light and dark */
 const pages = PAGES;
-for (const mode of ['light', 'dark']) {
-  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-  p.on('pageerror', (e) => errs.push(e.message));
+for (const mode of ['light', 'dark']) test(`every page, ${mode}`, async ({ newPage }) => {
+  if (engine !== 'chromium') return skip(`forced colours · ${mode}`, `${engine} does not emulate forced colours; the suite ran in Chromium only`);
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  test.setTimeout(Math.max(5 * 60_000, pages.length * 20_000));
   await p.emulateMedia({ forcedColors: 'active', colorScheme: mode });
   let controls = 0, filled = 0, compared = 0;
   for (const pg of pages) {
-    if (!(await open(p, `${pw.GALLERY}/?lang=ko&rm=1&mode=${mode}#/${pg}`))) { ok(`${mode} · ${pg}: mounts`, false); continue; }
+    if (!(await open(p, `${pw.GALLERY}/${withQ(`lang=ko&rm=1&mode=${mode}`, PAINT)}#/${pg}`))) { check(`${mode} · ${pg}: mounts`, false); continue; }
     const r = await scan(p);
     controls += r.controls; filled += r.filled; compared += r.compared;
-    if (r.bare.length || r.fills.length || r.alike.length) ok(`${mode} · ${pg}: every control keeps an edge, every chosen thing looks chosen`, false, JSON.stringify(r));
+    if (r.bare.length || r.fills.length || r.alike.length) check(`${mode} · ${pg}: every control keeps an edge, every chosen thing looks chosen`, false, JSON.stringify(r));
   }
   /* the totals prove the scan saw something: a narrowed run (E2E_PAGES) may hold no gallery page at all */
-  if (pages.length) ok(`${mode}: ${pages.length} pages, ${controls} controls with an edge, ${filled} parts filled with Highlight, ${compared} chosen things unlike their siblings`, NARROWED || (controls > 200 && filled > 30 && compared > 10), `${controls} / ${filled} / ${compared}`);
-  await p.close();
-}
-
-ok('no page errors', errs.length === 0, errs.join(' | '));
-await b.close();
-console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
-process.exit(failed ? 1 : 0);
+  if (pages.length) check(`${mode}: ${pages.length} pages, ${controls} controls with an edge, ${filled} parts filled with Highlight, ${compared} chosen things unlike their siblings`, NARROWED || (controls > 200 && filled > 30 && compared > 10), `${controls} / ${filled} / ${compared}`);
+});
