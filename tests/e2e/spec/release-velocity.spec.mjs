@@ -13,30 +13,76 @@
 // of them comes soon after the release (no stall), and an exit never goes slower than the release speed. Also: a
 // right-to-left stack, a stack page held at its start (no motion), and a sheet re-opened during a seeded exit.
 // The springs and the exit's time are read from the built packages (tokens, core); the curves are worked out here.
-// usage: node tests/e2e/release-velocity.mjs   (Chromium only: CDP touch; after a build; E2E_PORT (default 4173);
-//   Q for settings: ?motion= picks the personality; not for reduced motion)
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/release-velocity.spec.mjs (Chromium only: CDP touch; after a
+//   build); or by hand against a served docs build, one case:
+//   npx playwright test --config tests/e2e/playwright.config.mjs spec/release-velocity -g 'drawer' --trace on
+//   (Q for settings: ?motion= picks the personality and is kept; every test names its language (Korean, the labels
+//   it presses) and leaves Q's reduced motion out, as the suite was not for reduced motion)
 // covers: overlays, navigation   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 // components: Sheet, Drawer, NavigationStack   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
-import * as pw from './pw.mjs';
-import { motions } from '../../packages/tokens/dist/index.js';
-import { timing } from '../../packages/core/dist/index.js';
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on a
+// page of its own, an iPhone 13 context as the suite's: the sheet's six cases, the drawer's five (on a fresh docs page
+// now, not after the sheet's), the navigation stack's (its cases, the page held at its start and the two right to left,
+// in the suite's order: each starts from where the one before left the stack) and the sheet re-opened during a seeded
+// exit. The checks are the suite's own lines, with the same names. Every test skips outside Chromium (the suite ran in
+// Chromium only: CDP touch). The drawer's open step keeps its diagnostics exactly (FLAKES.md, the drawer tap): the
+// events that reached the page, their times, what was under the button at the timeout and the page's own errors, then a
+// second try. Before each tap it now waits until the page's scroll and the button's box have held for 5 frames (2 s at
+// most): a tap that lands on a page still scrolling is spent by Chromium on stopping the scroll, with no click (CI, PR
+// #560: every touch event on the button at scrollY 908, no click). What can scroll the page just before it: the scroll
+// into view the step itself makes, and a fling left by a touch drag before it (in the suite, the sheet's flicks on the
+// same page; on a re-open, the drawer's own flick that closed it). Waits replaced by what they waited for: the page's
+// 1.2 s after loading (until a demo is there and the page is still, pw.quiet); 1 s after opening the sheet or the
+// drawer and 0.9 s after a push (until its motion has ended and the page is still; the stack until it is no longer
+// marked as moving); 0.8 s after Escape (until the panel has left the page); 0.3 s after turning the page right to left
+// (until still); a 200 ms tail after a panel's motions end (until still); and 60 ms between setting up the recorder and
+// the first touch (until its listeners are in, marked by the recorder). Left fixed, each with its reason: the drag's
+// pace (a move every ~8 ms by the clock), which is the gesture whose speed is measured; and the recorder's own windows
+// (900 ms of frames after the release, 60 ms for the re-open, its 8 s deadline), which are the measurement. The page
+// errors of every test are checked together at the end of the run (line-reporter.mjs); the drawer's diagnostics still
+// list the page's own.
+import { test, check, skip, engine, withQ, pw } from '../fixtures.mjs';
+import { motions } from '../../../packages/tokens/dist/index.js';
+import { timing } from '../../../packages/core/dist/index.js';
+
 const Q = process.env.Q || '';
-const b = await pw.chromium.launch();
-const ctx = await b.newContext({ ...pw.devices['iPhone 13'] });
-const p = await ctx.newPage();
-const cdp = await ctx.newCDPSession(p);
-const errs = [];
-p.on('pageerror', (e) => errs.push(e.message));
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
-const go = async (id) => { await p.goto(`${pw.GALLERY}/${Q}#/${id}`); await p.waitForTimeout(1200); };
+/* the personality Q picks is kept (the suite ran under it); the language and reduced motion are the test's own */
+const PERSONALITY = /[?&]motion=(\w+)/.exec(Q)?.[1];
+const url = (id) => `${pw.GALLERY}/${withQ(`lang=ko${PERSONALITY ? `&motion=${PERSONALITY}` : ''}`)}#/${id}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-/* until the element's own motions have ended (a spring seeded with a fast release can run longer than at rest) */
-const rest = async (sel) => { for (let i = 0; i < 40; i++) { if (!(await p.evaluate((s) => { const e = document.querySelector(s); return !!e && e.getAnimations().some((a) => a.playState === 'running'); }, sel))) break; await p.waitForTimeout(100); } await p.waitForTimeout(200); };
+
+/* a page of its own, as the suite's: an iPhone 13, its CDP session for touch, its page errors for the drawer's notes */
+const phone = async (newPage) => {
+  const p = await newPage({ ...pw.devices['iPhone 13'] });
+  const cdp = await p.context().newCDPSession(p);
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  return { p, cdp, errs };
+};
+/* until the page's demos are there and it is still (was: 1.2 s after loading) */
+const go = async (p, id) => {
+  await p.goto(url(id));
+  await pw.until(p, () => !!document.querySelector('.docs__page [data-demo]'), null, { max: 10000 });
+  await pw.quiet(p, { max: 3600 });
+};
+/* until the element's own motions have ended (a spring seeded with a fast release can run longer than at rest; 4 s at
+   most, as the suite polled), then until the page is still (was: a 200 ms tail) */
+const rest = async (p, sel) => {
+  await pw.until(p, (s) => { const e = document.querySelector(s); return !e || !e.getAnimations().some((a) => a.playState === 'running'); }, sel, { max: 4000 });
+  await pw.quiet(p);
+};
+/* Escape, then until the panel has left the page and it is still (was: 800 ms) */
+const escape = async (p, sel) => {
+  await p.keyboard.press('Escape');
+  await p.locator(sel).first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+  await pw.quiet(p);
+};
 
 /* the spring's parameters and the exit's time from the built packages; the curves are written out here, apart from
    the library's own */
-const SMOOTH = motions[/[?&]motion=(\w+)/.exec(Q)?.[1] ?? 'lively'].smooth;
+/* read when a curve is worked out (in a test), not at collection: an unknown ?motion= fails the test, not the file */
+const smooth = () => { const m = motions[PERSONALITY ?? 'lively']; if (!m) throw new Error(`no personality ${PERSONALITY} in @satin-glass/tokens`); return m.smooth; };
 const springAt = ({ response, damping }, t, v0) => {
   const w = (2 * Math.PI) / response;
   if (damping >= 1) return 1 - Math.exp(-w * t) * (1 + (w - v0) * t);
@@ -55,9 +101,10 @@ const SHEET_OUT = timing.sheetOut;
 
 /* In the page, before each drag: the finger's speed worked out from its pointer events as the drag helper does (an
    average of 0.6 old + 0.4 new per move, none after an 80 ms pause), where the panel was let go, and every frame's
-   time and place along the axis, with the start time of the motion that follows */
+   time and place along the axis, with the start time of the motion that follows. `window.__recordArmed` is set once
+   its listeners are in (or it has found no panel), for the drag to start after */
 const RECORD = `(sel, axis, ms, deadline) => new Promise((resolve) => {
-  const el = document.querySelector(sel); if (!el) { resolve(null); return; }
+  const el = document.querySelector(sel); if (!el) { window.__recordArmed = true; resolve(null); return; }
   let ended = false;
   /* its own deadline, on a timer (not on frames, which a stalled page stops drawing): a release that never came ends
      the recording, reported */
@@ -79,6 +126,7 @@ const RECORD = `(sel, axis, ms, deadline) => new Promise((resolve) => {
   /* the browser took the gesture: reported as such, not waited on */
   const cancel = (e) => { if (e.pointerId !== id) return; done({ cancelled: true, frames }); };
   addEventListener('pointerdown', down, true); addEventListener('pointermove', move, true); addEventListener('pointerup', release, true); addEventListener('pointercancel', cancel, true);
+  window.__recordArmed = true;
   const tick = (t) => {
     const a = el.getAnimations().find((x) => x.effect?.getKeyframes?.().some((k) => 'transform' in k));
     if (up && a && a !== anim?.a) {
@@ -96,31 +144,31 @@ const RECORD = `(sel, axis, ms, deadline) => new Promise((resolve) => {
   requestAnimationFrame(tick);
 })`;
 
-/* a touch drag along a path of [dx, dy, px/s] legs, paced by the clock (a move every ~8 ms), let go at once after
-   the last move (no pause, which would carry no speed) */
-const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-async function drag(x0, y0, legs) {
+/* a touch drag along a path of [dx, dy, px/s] legs, paced by the clock (a move every ~8 ms: fixed, the gesture
+   itself), let go at once after the last move (no pause, which would carry no speed) */
+const touch = (cdp, type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+async function drag(cdp, x0, y0, legs) {
   let x = x0, y = y0;
-  await touch('touchStart', x, y);
+  await touch(cdp, 'touchStart', x, y);
   for (const [dx, dy, speed] of legs) {
     const sx = x, sy = y, dur = (Math.hypot(dx, dy) / speed) * 1000, t0 = performance.now();
     for (;;) {
       await sleep(8);
       const f = Math.min(1, (performance.now() - t0) / dur);
       x = sx + dx * f; y = sy + dy * f;
-      await touch('touchMove', x, y);
+      await touch(cdp, 'touchMove', x, y);
       if (f >= 1) break;
     }
   }
-  await touch('touchEnd', x, y);
+  await touch(cdp, 'touchEnd', x, y);
 }
 
 /* the recorded frames set against the predicted curve. `curve(t)`: the place at t s after the motion's start;
    `exit`: the dismissal's speed is checked too (never under the release speed, `v`) */
 function judge(name, rec, { curve, from, exit, exitMs, v, info }) {
-  if (!rec || !rec.up) { ok(`${name}: recorded`, false, 'no release seen'); return; }
+  if (!rec || !rec.up) { check(`${name}: recorded`, false, 'no release seen'); return; }
   const { up, frames, anim } = rec;
-  if (!anim || anim.start == null) { ok(`${name}: a motion follows the release`, false, JSON.stringify({ up, anim })); return; }
+  if (!anim || anim.start == null) { check(`${name}: a motion follows the release`, false, JSON.stringify({ up, anim })); return; }
   /* the handoff: the motion starts where the finger let go */
   const start = anim.fromAt ?? NaN, handoff = Math.abs(start - from);
   const after = frames.filter((f) => f.t > up.t && f.x !== null);
@@ -136,15 +184,15 @@ function judge(name, rec, { curve, from, exit, exitMs, v, info }) {
   /* fewer than three when the motion is over (the panel gone) before three frames were drawn */
   const need = Math.min(3, Math.max(1, after.filter((f) => f.t > anim.start).length));
   const firstAfter = moving[0]?.dt ?? Infinity;
-  ok(`${name}: the motion starts where the finger let go (≤ 1 px)`, handoff <= 1, `released at ${from.toFixed(2)}, starts at ${start} (${anim.from}), ${anim.duration} ms, ${anim.easing}…`);
-  ok(`${name}: the first ${need === 3 ? 'three' : need} moving frames follow the curve`, moving.length >= need && moving.every((m) => m.off <= m.tol), `${info} · ${JSON.stringify(moving)}`);
+  check(`${name}: the motion starts where the finger let go (≤ 1 px)`, handoff <= 1, `released at ${from.toFixed(2)}, starts at ${start} (${anim.from}), ${anim.duration} ms, ${anim.easing}…`);
+  check(`${name}: the first ${need === 3 ? 'three' : need} moving frames follow the curve`, moving.length >= need && moving.every((m) => m.off <= m.tol), `${info} · ${JSON.stringify(moving)}`);
   /* within a few of this machine's frames (a CI runner draws slower than a laptop, and React's commit and effects take
      their frames first): the motion has started within 5 frames of the release and drawn its first step within 6. A
      stall, the thing this guards, is far longer */
   const near = frames.filter((f) => Math.abs(f.t - up.t) <= 250), gaps = near.slice(1).map((f, i) => f.t - near[i].t).sort((a, b) => a - b);
   /* the frame time around the release, between 16.7 and 33.4 ms: a slower machine earns a little room, a stall none */
   const frame = Math.min(33.4, Math.max(16.7, gaps[gaps.length >> 1] || 16.7));
-  ok(`${name}: it moves soon after the release (no stall)`, firstAfter <= Math.max(70, 6 * frame) && anim.start - up.t <= Math.max(50, 5 * frame), `first moving frame ${firstAfter} ms, motion starts ${(anim.start - up.t).toFixed(1)} ms after the release (frame ${frame.toFixed(1)} ms)`);
+  check(`${name}: it moves soon after the release (no stall)`, firstAfter <= Math.max(70, 6 * frame) && anim.start - up.t <= Math.max(50, 5 * frame), `first moving frame ${firstAfter} ms, motion starts ${(anim.start - up.t).toFixed(1)} ms after the release (frame ${frame.toFixed(1)} ms)`);
   if (exit) {
     /* frame to frame, from the release point at the motion's start, until it is all but out: never slower than the
        release. A sample that reaches the end counts only as the first (an exit over within one frame), timed by the
@@ -160,41 +208,57 @@ function judge(name, rec, { curve, from, exit, exitMs, v, info }) {
       last = f;
       if (end) break;
     }
-    ok(`${name}: the exit never goes slower than the release (${Math.round(v)} px/s)`, out.length > 0 && out.every((o) => o.speed >= 0.9 * v), JSON.stringify(out));
+    check(`${name}: the exit never goes slower than the release (${Math.round(v)} px/s)`, out.length > 0 && out.every((o) => o.speed >= 0.9 * v), JSON.stringify(out));
   }
 }
 
-const record = (sel, axis, ms = 900, deadline = 8000) => p.evaluate(`(${RECORD})(${JSON.stringify(sel)}, ${JSON.stringify(axis)}, ${ms}, ${deadline})`);
+/* the recording runs in the page until it is done (not awaited here); `armed` resolves once its listeners are in */
+const record = (p, sel, axis, ms = 900, deadline = 8000) => p.evaluate(`(${RECORD})(${JSON.stringify(sel)}, ${JSON.stringify(axis)}, ${ms}, ${deadline})`);
+/* `{ rec }`: the recording, still running (wrapped, so that awaiting this waits for the arming, not the recording) */
+const startRecording = async (p, sel, axis, ms) => {
+  await p.evaluate(() => { window.__recordArmed = false; });
+  const rec = record(p, sel, axis, ms);
+  rec.catch(() => {});   /* awaited by the caller; a page closed under it is reported there */
+  await p.waitForFunction(() => window.__recordArmed === true, null, { timeout: 5000 });
+  return { rec };
+};
 /* the drag as input, before its motion is judged: not cancelled, let go in time, on the side of the threshold the
    case meant, at about the speed it asked for (a quarter to twice: the drag helper's average lags a short flick).
    False: the case is reported as an input failure and its motion not judged */
 function delivered(name, rec, { closes, wantClose, speed, v }) {
-  if (!rec) { ok(`${name}: input: the panel was there to drag`, false); return false; }
-  if (rec.cancelled) { ok(`${name}: input: the browser did not cancel the gesture`, false, 'pointercancel'); return false; }
-  if (!rec.up) { ok(`${name}: input: the release was seen`, false, rec.timedOut ? 'the recording reached its deadline' : ''); return false; }
+  if (!rec) { check(`${name}: input: the panel was there to drag`, false); return false; }
+  if (rec.cancelled) { check(`${name}: input: the browser did not cancel the gesture`, false, 'pointercancel'); return false; }
+  if (!rec.up) { check(`${name}: input: the release was seen`, false, rec.timedOut ? 'the recording reached its deadline' : ''); return false; }
   /* a drag of a few px gives the estimator too few moves to recover its speed: its side of the threshold counts, and
      that it still carried some speed (100 px/s), or a dropped seed would pass as a spring from rest */
   const ratio = speed ? Math.abs(v) / speed : 1, fine = closes === wantClose && ratio >= 0.25 && ratio <= 2 && (speed || Math.abs(v) >= 100);
-  ok(`${name}: input: let go ${wantClose ? 'past' : 'short of'} the threshold${speed ? `, at about ${speed} px/s` : ''}`, fine, `delivered ${Math.round(v)} px/s (${ratio.toFixed(2)}×), ${closes ? 'past' : 'short of'} the threshold${rec.up.paused ? ', after a pause' : ''}`);
+  check(`${name}: input: let go ${wantClose ? 'past' : 'short of'} the threshold${speed ? `, at about ${speed} px/s` : ''}`, fine, `delivered ${Math.round(v)} px/s (${ratio.toFixed(2)}×), ${closes ? 'past' : 'short of'} the threshold${rec.up.paused ? ', after a pause' : ''}`);
   return fine;
 }
 /* the drag and the recording together; the recording is set up first */
-async function measure(sel, axis, start, legs) {
-  const rec = record(sel, axis);
-  await p.waitForTimeout(60);
-  await drag(start.x, start.y, legs);
+async function measure(p, cdp, sel, axis, start, legs) {
+  const { rec } = await startRecording(p, sel, axis);
+  await drag(cdp, start.x, start.y, legs);
   return rec;
 }
 
-/* ================================================================ sheet (by its grabber) */
-await go('overlays');
-const openSheet = async () => {
-  const btn = p.getByRole('button', { name: '장소 편집' }); await btn.scrollIntoViewIfNeeded(); await btn.tap(); await p.waitForTimeout(1000);
+const SKIP = 'the suite ran in Chromium only: CDP touch';
+
+/* the sheet, by its grabber; open: until its entrance has ended and the page is still (was: 1 s) */
+const openSheet = async (p) => {
+  const btn = p.getByRole('button', { name: '장소 편집' }); await btn.scrollIntoViewIfNeeded(); await btn.tap();
+  await p.locator('.sg-sheet__grabber').waitFor({ timeout: 5000 }).catch(() => {});
+  await rest(p, '.sg-sheet');
   const g = await p.locator('.sg-sheet__grabber').boundingBox();
   return { x: g.x + g.width / 2, y: g.y + g.height / 2, h: await p.locator('.sg-sheet').evaluate((e) => e.offsetHeight) };
 };
-{
-  let s = await openSheet();
+
+/* ================================================================ sheet (by its grabber) */
+test('sheet: let go at three paces, on both sides of the threshold', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('release velocity · sheet', SKIP);
+  const { p, cdp } = await phone(newPage);
+  await go(p, 'overlays');
+  let s = await openSheet(p);
   const cases = [
     /* [name, legs (h: the sheet's height), dismissed] */
     ['slow, short: springs back', (h) => [[0, Math.min(70, h * 0.2), 150]], false],
@@ -206,12 +270,12 @@ const openSheet = async () => {
     ['fast flick: closes', () => [[0, -30, 400], [0, 140, 2400]], true],
   ];
   for (const [label, legs, dismissed] of cases) {
-    if (!(await p.locator('.sg-sheet').count())) s = await openSheet();
-    const rec = await measure('.sg-sheet', 'y', s, legs(s.h));
+    if (!(await p.locator('.sg-sheet').count())) s = await openSheet(p);
+    const rec = await measure(p, cdp, '.sg-sheet', 'y', s, legs(s.h));
     const up = rec?.up ?? { inline: 0, v: 0, size: 1 };
     const r = up.inline, v = up.v;   /* down the screen 1:1 while the sheet is below its rest */
     const leg = legs(s.h).at(-1);
-    if (!delivered(`sheet ${label}`, rec, { closes: r > 0.3 * up.size || v > 900, wantClose: dismissed, speed: Math.abs(leg[2]), v })) { await rest('.sg-sheet'); if (await p.locator('.sg-sheet').count()) { await p.keyboard.press('Escape'); await p.waitForTimeout(800); } continue; }
+    if (!delivered(`sheet ${label}`, rec, { closes: r > 0.3 * up.size || v > 900, wantClose: dismissed, speed: Math.abs(leg[2]), v })) { await rest(p, '.sg-sheet'); if (await p.locator('.sg-sheet').count()) await escape(p, '.sg-sheet'); continue; }
     if (dismissed) {
       const D = up.size + 24 - r, T = Math.min(SHEET_OUT / 1000, D / v), m = (v * T) / D;
       judge(`sheet ${label}`, rec, { from: r, curve: (t) => r + D * bezierAt(0.4, 0.4 * m, t / T), exit: r + D, exitMs: T * 1000, v, info: `v ${Math.round(v)} px/s, D ${D.toFixed(1)} px, T ${(T * 1000).toFixed(0)} ms, m ${m.toFixed(3)}` });
@@ -219,18 +283,17 @@ const openSheet = async () => {
       /* above its rest the sheet resists (drawn at 2√|dy|): it moves at v / √|dy| there */
       const drawnV = r > 0 ? v : v / Math.sqrt(Math.max(0.25, (r / 2) ** 2));
       const v0 = drawnV / (0 - r);
-      judge(`sheet ${label}`, rec, { from: r, curve: (t) => r + (0 - r) * springAt(SMOOTH, t, v0), info: `v ${Math.round(v)} px/s, from ${r.toFixed(1)} px, v0 ${v0.toFixed(2)}/s` });
+      judge(`sheet ${label}`, rec, { from: r, curve: (t) => r + (0 - r) * springAt(smooth(), t, v0), info: `v ${Math.round(v)} px/s, from ${r.toFixed(1)} px, v0 ${v0.toFixed(2)}/s` });
     }
-    await rest('.sg-sheet');
-    ok(`sheet ${label}: ends ${dismissed ? 'closed' : 'open, at rest'}`, dismissed
+    await rest(p, '.sg-sheet');
+    check(`sheet ${label}: ends ${dismissed ? 'closed' : 'open, at rest'}`, dismissed
       ? (await p.locator('.sg-sheet').count()) === 0
       : (await p.locator('.sg-sheet').evaluate((e) => getComputedStyle(e).transform === 'none' && !e.style.transform)));
   }
-  if (await p.locator('.sg-sheet').count()) { await p.keyboard.press('Escape'); await p.waitForTimeout(800); }
-}
+});
 
 /* ================================================================ drawer (sideways, by its header, toward its edge) */
-const openDrawer = async () => {
+const openDrawer = async (p, errs) => {
   const btn = p.getByRole('button', { name: '필터 열기' }).first(), title = p.locator('.sg-drawer .sg-drawer__title');
   /* a tap that opened nothing (in CI only, four times by 7c36e56, never reproduced; FLAKES.md): reported with the
      events that reached the page as they came (where, on what, and when the page handled them, in ms from the first),
@@ -244,20 +307,36 @@ const openDrawer = async () => {
      finger was down: a busy main thread widens it too) */
   const taps = () => p.evaluate(() => { const t0 = window.__taps[0]?.at ?? 0, at = (k) => window.__taps.find((x) => x.k === k)?.at; return { events: window.__taps.map((x) => `${x.s}+${Math.round(x.at - t0)}`), apart: at('touchend') !== undefined && at('touchstart') !== undefined ? Math.round(at('touchend') - at('touchstart')) : null }; });
   for (let i = 0; i < 2; i++) {
-    await btn.scrollIntoViewIfNeeded(); await p.evaluate(() => { window.__taps.length = 0; });
+    await btn.scrollIntoViewIfNeeded();
+    /* a tap that lands while the page still scrolls (a fling left by a touch drag before it, or the scroll into view
+       just made) is spent by Chromium on stopping the scroll, with no click (CI, scrollY 908: every touch event on the
+       button, no click): until the page's scroll and the button's box have not changed for 5 frames, 2 s at most */
+    const steady = await btn.evaluate((b) => new Promise((done) => {
+      const t0 = performance.now(), read = () => { const r = b.getBoundingClientRect(); return `${scrollX},${scrollY},${r.x},${r.y},${r.width},${r.height}`; };
+      let last = read(), same = 0;
+      const f = () => { const now = read(); same = now === last ? same + 1 : 0; last = now; if (same >= 5) done(true); else if (performance.now() - t0 > 2000) done(false); else requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+      setTimeout(() => done(false), 2100);   /* no frames at all: the cap still holds */
+    }));
+    if (!steady) console.log('  (drawer: the page or its button still moved 2 s after the scroll into view; tapping anyway)');
+    await p.evaluate(() => { window.__taps.length = 0; });
     await btn.tap();
     if (await title.waitFor({ timeout: 3000 }).then(() => true, () => false)) {
-      await p.waitForTimeout(1000);
+      /* until its entrance has ended and the page is still (was: 1 s) */
+      await rest(p, '.sg-drawer');
       const t = await title.boundingBox();
       if (t) return { x: t.x + Math.min(40, t.width / 2), y: t.y + t.height / 2, w: await p.locator('.sg-drawer').evaluate((e) => e.offsetWidth) };
     }
-    ok(`drawer: a tap on its button opens it (try ${i + 1})`, false, JSON.stringify(await btn.evaluate((b) => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    check(`drawer: a tap on its button opens it (try ${i + 1})`, false, JSON.stringify(await btn.evaluate((b) => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       return { scrollY, box: [r.x, r.y, r.width, r.height].map(Math.round), atTimeout: String(hit?.className || hit?.tagName), onIt: !!hit && b.contains(hit), dialogs: document.querySelectorAll('[role=dialog]').length }; })) + ` · ${JSON.stringify(await taps())} · page errors: ${JSON.stringify(errs.slice(0, 3))}`);
   }
   return null;
 };
-{
-  let d = await openDrawer();
+test('drawer: let go at three paces, on both sides of the threshold', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('release velocity · drawer', SKIP);
+  const { p, cdp, errs } = await phone(newPage);
+  await go(p, 'overlays');
+  let d = await openDrawer(p, errs);
   const cases = [
     ['slow, short: springs back', (w) => [[Math.min(60, w * 0.18), 0, 150], false]],
     ['medium, short: springs back', (w) => [[Math.min(90, w * 0.24), 0, 550], false]],
@@ -268,35 +347,41 @@ const openDrawer = async () => {
     ['fast flick: closes', () => [[[-50, 0, 500], [140, 0, 2000]], true]],
   ];
   for (const [label, make] of cases) {
-    if (d && !(await p.locator('.sg-drawer').count())) d = await openDrawer();
-    if (!d) { ok(`drawer ${label}: not run (the drawer did not open)`, false); continue; }
+    if (d && !(await p.locator('.sg-drawer').count())) d = await openDrawer(p, errs);
+    if (!d) { check(`drawer ${label}: not run (the drawer did not open)`, false); continue; }
     const [legs0, dismissed] = make(d.w), legs = Array.isArray(legs0[0]) ? legs0 : [legs0], leg = legs[legs.length - 1];
-    const rec = await measure('.sg-drawer', 'x', d, legs);
+    const rec = await measure(p, cdp, '.sg-drawer', 'x', d, legs);
     const up = rec?.up ?? { inline: 0, v: 0, size: 1 };
     const r = up.inline, v = up.v;
-    if (!delivered(`drawer ${label}`, rec, { closes: r > 0.3 * up.size || v > 900, wantClose: dismissed, speed: leg[2], v })) { await rest('.sg-drawer'); if (await p.locator('.sg-drawer').count()) { await p.keyboard.press('Escape'); await p.waitForTimeout(800); } continue; }
+    if (!delivered(`drawer ${label}`, rec, { closes: r > 0.3 * up.size || v > 900, wantClose: dismissed, speed: leg[2], v })) { await rest(p, '.sg-drawer'); if (await p.locator('.sg-drawer').count()) await escape(p, '.sg-drawer'); continue; }
     if (dismissed) {
       const D = up.size + 16 - r, T = Math.min(SHEET_OUT / 1000, D / v), m = (v * T) / D;
       judge(`drawer ${label}`, rec, { from: r, curve: (t) => r + D * bezierAt(0.4, 0.4 * m, t / T), exit: r + D, exitMs: T * 1000, v, info: `v ${Math.round(v)} px/s, D ${D.toFixed(1)} px, T ${(T * 1000).toFixed(0)} ms, m ${m.toFixed(3)}` });
     } else {
       const v0 = v / (0 - r);
-      judge(`drawer ${label}`, rec, { from: r, curve: (t) => r + (0 - r) * springAt(SMOOTH, t, v0), info: `v ${Math.round(v)} px/s, from ${r.toFixed(1)} px, v0 ${v0.toFixed(2)}/s` });
+      judge(`drawer ${label}`, rec, { from: r, curve: (t) => r + (0 - r) * springAt(smooth(), t, v0), info: `v ${Math.round(v)} px/s, from ${r.toFixed(1)} px, v0 ${v0.toFixed(2)}/s` });
     }
-    await rest('.sg-drawer');
-    ok(`drawer ${label}: ends ${dismissed ? 'closed' : 'open, at rest'}`, dismissed
+    await rest(p, '.sg-drawer');
+    check(`drawer ${label}: ends ${dismissed ? 'closed' : 'open, at rest'}`, dismissed
       ? (await p.locator('.sg-drawer').count()) === 0
       : (await p.locator('.sg-drawer').evaluate((e) => getComputedStyle(e).transform === 'none' && !e.style.transform)));
   }
-  if (await p.locator('.sg-drawer').count()) { await p.keyboard.press('Escape'); await p.waitForTimeout(800); }
-}
+});
 
 /* ================================================================ navigation stack (a swipe from the leading edge) */
-await go('lists');
-{
+test('navigation stack: swiped back at three paces, held at its start, right to left', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('release velocity · navigation stack', SKIP);
+  const { p, cdp } = await phone(newPage);
+  await go(p, 'lists');
   const n = p.locator('[data-demo=nav-stack]');
   await n.scrollIntoViewIfNeeded();
   const pages = () => n.locator('.sg-nav__page').count();
-  const push = async () => { await n.getByRole('button', { name: /프로필/ }).tap(); await p.waitForTimeout(900); };
+  /* until the pushed page is there and the stack no longer marked as moving (4 s at most), then still (was: 900 ms) */
+  const push = async () => {
+    await n.getByRole('button', { name: /프로필/ }).tap();
+    await pw.until(p, () => { const s = document.querySelector('[data-demo="nav-stack"] .sg-nav'); return !!s && s.querySelectorAll('.sg-nav__page').length >= 2 && !s.hasAttribute('data-moving'); }, null, { max: 4000 });
+    await pw.quiet(p);
+  };
   await push();
   const box = await n.boundingBox(), W = await n.locator('.sg-nav').evaluate((e) => e.clientWidth);
   const at = { x: box.x + 8, y: box.y + box.height / 2 };
@@ -313,16 +398,16 @@ await go('lists');
   const swipeCase = async (label, legs, popped, dir = 1) => {
     if ((await pages()) < 2) await push();
     const start = dir > 0 ? at : { x: box.x + box.width - 8, y: at.y };
-    const rec = await measure(sel, 'x', start, legs.map(([dx, dy, sp]) => [dx * dir, dy, sp]));
+    const rec = await measure(p, cdp, sel, 'x', start, legs.map(([dx, dy, sp]) => [dx * dir, dy, sp]));
     const up = rec?.up ?? { inline: 0, v: 0 };
     const r = up.inline, x0 = r * dir;   /* how far it was drawn, in the stack's own direction */
     const v = x0 > 0 && x0 < W ? up.v : 0, to = popped ? W * dir : 0;
     const leg = legs.at(-1);
-    if (!delivered(`navigation stack ${label}`, rec, { closes: x0 > 0.4 * W || (v * dir > 500 && x0 > 16), wantClose: popped, speed: Math.hypot(leg[0], leg[1]) < 20 ? null : leg[2], v })) { await rest(sel); return; }
+    if (!delivered(`navigation stack ${label}`, rec, { closes: x0 > 0.4 * W || (v * dir > 500 && x0 > 16), wantClose: popped, speed: Math.hypot(leg[0], leg[1]) < 20 ? null : leg[2], v })) { await rest(p, sel); return; }
     const v0 = v / (to - r);
-    judge(`navigation stack ${label}`, rec, { from: r, curve: (t) => r + (to - r) * springAt(SMOOTH, t, v0), info: `v ${Math.round(v)} px/s, from ${r.toFixed(1)} px to ${to}, v0 ${v0.toFixed(2)}/s` });
-    await rest(sel);
-    ok(`navigation stack ${label}: ends ${popped ? 'on the page below' : 'on the page, at rest'}`, (await pages()) === (popped ? 1 : 2));
+    judge(`navigation stack ${label}`, rec, { from: r, curve: (t) => r + (to - r) * springAt(smooth(), t, v0), info: `v ${Math.round(v)} px/s, from ${r.toFixed(1)} px to ${to}, v0 ${v0.toFixed(2)}/s` });
+    await rest(p, sel);
+    check(`navigation stack ${label}: ends ${popped ? 'on the page below' : 'on the page, at rest'}`, (await pages()) === (popped ? 1 : 2));
   };
   for (const [label, legs, popped] of cases) await swipeCase(label, legs, popped);
 
@@ -330,30 +415,32 @@ await go('lists');
      at 0 (the drag is clamped there), so it carries no speed and nothing moves */
   {
     if ((await pages()) < 2) await push();
-    const rec = await measure(sel, 'x', at, [[60, 0, 300], [-70, 0, 900]]);   /* ends 10 px before where it began */
+    const rec = await measure(p, cdp, sel, 'x', at, [[60, 0, 300], [-70, 0, 900]]);   /* ends 10 px before where it began */
     const moved = rec?.up ? rec.frames.filter((f) => f.t > rec.up.t && f.x !== null).map((f) => Math.abs(f.x)) : null;
-    ok('navigation stack held at its start (pinned), let go moving back: it stays where it is, no motion', !!moved && rec.up.inline === 0 && Math.max(0, ...moved) <= 1 && !rec.anim,
+    check('navigation stack held at its start (pinned), let go moving back: it stays where it is, no motion', !!moved && rec.up.inline === 0 && Math.max(0, ...moved) <= 1 && !rec.anim,
       JSON.stringify(rec?.up ? { at: rec.up.inline, v: Math.round(rec.up.v), most: Math.max(0, ...moved).toFixed(2), anim: rec.anim } : { rec: rec && { cancelled: rec.cancelled, timedOut: rec.timedOut } }));
-    await rest(sel);
-    ok('navigation stack held at its start: still on the page', (await pages()) === 2);
+    await rest(p, sel);
+    check('navigation stack held at its start: still on the page', (await pages()) === 2);
   }
 
-  /* right to left: the swipe starts at the right edge and the page leaves to the left */
+  /* right to left: the swipe starts at the right edge and the page leaves to the left (until still: was 300 ms) */
   await p.evaluate(() => { document.documentElement.dir = 'rtl'; });
-  await p.waitForTimeout(300);
+  await pw.quiet(p);
   await swipeCase('(right to left) medium, past 40 %: pops', [[W * 0.5, 0, 700]], true, -1);
   await swipeCase('(right to left) medium, short: springs back', [[W * 0.25, 0, 420]], false, -1);
   await p.evaluate(() => { document.documentElement.dir = ''; });
-}
+});
 
 /* ================================================================ a sheet re-opened during a seeded exit (#106) */
 /* flicked away, then re-opened while it leaves: a watcher set up in the page before the release clicks the opener on
    the exit's first frame that moves (no round trip to Playwright between), and reads, in that click's own task (no
    frame between), where the entrance starts: where the exit had taken it (≤ 1 px). It ends open at rest. The watcher
    has its own time limit, and reports a sheet that was already gone */
-await go('overlays');
-{
-  const s = await openSheet();
+test('sheet re-opened during a seeded exit', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('release velocity · sheet re-opened during a seeded exit', SKIP);
+  const { p, cdp } = await phone(newPage);
+  await go(p, 'overlays');
+  const s = await openSheet(p);
   await p.evaluate(() => {
     window.__reopen = new Promise((resolve) => {
       const el = document.querySelector('.sg-sheet');
@@ -386,20 +473,13 @@ await go('overlays');
       addEventListener('pointerup', up, true);
     });
   });
-  const rec = record('.sg-sheet', 'y', 60);
-  await p.waitForTimeout(60);
-  await drag(s.x, s.y, [[0, -30, 400], [0, 140, 3000]]);   /* with a run-up, as the fast flick above */
+  const { rec } = await startRecording(p, '.sg-sheet', 'y', 60);
+  await drag(cdp, s.x, s.y, [[0, -30, 400], [0, 140, 3000]]);   /* with a run-up, as the fast flick above */
   const r = await rec;
   const turn = await p.evaluate(() => window.__reopen);
-  ok('sheet re-opened during a seeded exit: input: the flick closed it', !!r?.up && r.up.v > 900, JSON.stringify(r?.up ? { v: Math.round(r.up.v) } : { cancelled: r?.cancelled, timedOut: r?.timedOut }));
-  ok('sheet re-opened during a seeded exit: the entrance starts where the exit had taken it (≤ 1 px)', !turn.missed && turn.same && turn.start !== null && Math.abs(turn.start - turn.a) <= 1, JSON.stringify(turn));
-  await rest('.sg-sheet');
+  check('sheet re-opened during a seeded exit: input: the flick closed it', !!r?.up && r.up.v > 900, JSON.stringify(r?.up ? { v: Math.round(r.up.v) } : { cancelled: r?.cancelled, timedOut: r?.timedOut }));
+  check('sheet re-opened during a seeded exit: the entrance starts where the exit had taken it (≤ 1 px)', !turn.missed && turn.same && turn.start !== null && Math.abs(turn.start - turn.a) <= 1, JSON.stringify(turn));
+  await rest(p, '.sg-sheet');
   const n = await p.locator('.sg-sheet').count();
-  ok('sheet re-opened during a seeded exit: it ends open, at rest', n === 1 && (await p.locator('.sg-sheet').evaluate((e) => getComputedStyle(e).transform === 'none' && !e.style.transform && getComputedStyle(e).opacity === '1')), `${n} sheet(s)`);
-  if (n) { await p.keyboard.press('Escape'); await p.waitForTimeout(800); }
-}
-
-ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
-console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
-await b.close();
-process.exitCode = failed ? 1 : 0;
+  check('sheet re-opened during a seeded exit: it ends open, at rest', n === 1 && (await p.locator('.sg-sheet').evaluate((e) => getComputedStyle(e).transform === 'none' && !e.style.transform && getComputedStyle(e).opacity === '1')), `${n} sheet(s)`);
+});

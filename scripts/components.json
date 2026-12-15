@@ -3563,7 +3563,6 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "release-velocity.mjs",
     "ring-contrast.mjs",
     "spec/axe.spec.mjs",
     "spec/corners.spec.mjs",
@@ -3571,6 +3570,7 @@
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/release-velocity.spec.mjs",
     "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/target-size.spec.mjs",
@@ -5452,8 +5452,8 @@
     "lists"
    ],
    "suites": [
-    "release-velocity.mjs",
     "spec/pickers.spec.mjs",
+    "spec/release-velocity.spec.mjs",
     "spec/rtl.spec.mjs",
     "touch.mjs"
    ]
@@ -6891,7 +6891,6 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "release-velocity.mjs",
     "ring-contrast.mjs",
     "spec/a2ui.spec.mjs",
     "spec/axe.spec.mjs",
@@ -6900,6 +6899,7 @@
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/release-velocity.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/target-size.spec.mjs",
     "spec/toast-clear.spec.mjs",
