@@ -23,7 +23,7 @@
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, and the
 //   themes' tests leave Q's theme out)
 // covers: data, controls, css
-// components: MenuItem, MenuRadioGroup, Popover   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: Chip, MenuItem, MenuRadioGroup, Popover   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
 // a page of its own (a block that went through several widths, pointers, directions or themes is a test for each);
@@ -36,9 +36,12 @@
 // after a send for a second one that must not come, and after a release on a blocked Send for a send that must not
 // come; and 400 ms watched after a stopped answer settles, for words that must not come. The page errors of every
 // test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, withQ, skip, engine, pw } from '../fixtures.mjs';
+import { test, check, withQ, skip, engine, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 const THEME = ['mode', 'hc'];
+/* the Composer's own words, in Korean: the tests that find by them pin lang=ko */
+const C = words('ko-KR').composer;
 /* until the page has answered (pw.quiet), 3 s at most */
 const settle = (p) => pw.quiet(p, { max: 3000 });
 /* a step the rest of a test stands on: when it did not happen, the test ends here */
@@ -316,7 +319,7 @@ test('mod+enter, Send → Stop, the fake answer, blocked, files and the tray', a
   /* blocked: Plan first on the Fast model. The reason is visible and read as the button's description; the keyboard
      reaches the button, whose focus ring is at full strength; nothing is sent; another model clears it */
   const n = await turns();
-  await demo.getByRole('button', { name: '먼저 계획' }).click();
+  await hook(demo, 'button', 'plan').click();
   const reason = demo.locator('.sg-composer__reason');
   await field.focus();
   for (let i = 0; i < 8 && !(await send.evaluate((x) => document.activeElement === x)); i++) await p.keyboard.press(TAB);
@@ -338,21 +341,21 @@ test('mod+enter, Send → Stop, the fake answer, blocked, files and the tray', a
     bl.focused && bl.visible && bl.ring >= 2 && bl.style !== 'none' && bl.opacity === 1 && bl.off === 'true' && bl.desc === await reason.textContent() && bl.desc.includes('먼저 계획할 수 없습니다') && rr[0] && rr[1] === 'visible' && rr[2] && rr[3] && rr[4] && rr[5] === 18 && (await turns()) === n && (await field.inputValue()) === '질문\n', JSON.stringify({ bl, rr }));
   /* a pointer pressed on the blocked Send, the block cleared before release: the release sends nothing */
   await send.hover(); await p.mouse.down();
-  await demo.getByRole('button', { name: '먼저 계획' }).evaluate((x) => x.click());
+  await hook(demo, 'button', 'plan').evaluate((x) => x.click());
   const unblocked = await send.getAttribute('aria-disabled');
   await p.mouse.up();
   /* 100 ms watched (fixed: a send must not come) */
   await p.waitForTimeout(100);
   check('a pointer press on a blocked Send released after the block cleared sends nothing', unblocked === null && (await turns()) === n && (await field.inputValue()) === '질문\n', JSON.stringify({ unblocked, turns: await turns() }));
-  await demo.getByRole('button', { name: '먼저 계획' }).click();
-  await demo.getByRole('button', { name: '빠름' }).click();
-  await p.getByRole('menuitemradio', { name: '표준' }).click();
+  await hook(demo, 'button', 'plan').click();
+  await hook(demo, 'button', 'model').click();
+  await hook(p, 'menuitemradio', 'standard').click();
   /* at once: the button can send and the field is no longer described by the reason; the ledge then goes back behind
      the card and leaves the page */
   const cleared = [await send.getAttribute('aria-disabled'), (await field.getAttribute('aria-describedby')).split(' ').some((id) => id.includes('reason'))];
   const gone = await reason.waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false);
   check('blocked: choosing another model clears the reason at once (the button can send, the field undescribed), and the ledge leaves the page', cleared[0] === null && !cleared[1] && gone, JSON.stringify({ cleared, gone }));
-  await demo.getByRole('button', { name: '먼저 계획' }).click();
+  await hook(demo, 'button', 'plan').click();
 
   /* files and text pasted together (Chromium can put both on the clipboard): a card, and the text in the field */
   if (engine === 'chromium') {
@@ -391,7 +394,7 @@ test('mod+enter, Send → Stop, the fake answer, blocked, files and the tray', a
   /* more cards than fit: one row of 240 px cards that scrolls sideways; the card added last is brought into view */
   const tray = demo.locator('.sg-composer__tray');
   const had = await tray.locator('.sg-attachment').count();
-  for (let i = 0; i < 6; i++) await demo.getByRole('button', { name: '파일 첨부' }).click();
+  for (let i = 0; i < 6; i++) await demo.getByRole('button', { name: C.attach }).click();
   /* until the six cards are there and the last added is in view, then still */
   need(await until(() => tray.evaluate((t, n) => { const r = t.getBoundingClientRect(), cards = t.querySelectorAll('.sg-attachment'), last = cards[cards.length - 1]?.getBoundingClientRect(); return cards.length === n && !!last && last.left >= r.left - 1 && last.right <= r.right + 1; }, had + 6), (v) => v), 'the six cards were not added, the last in view');
   need(await settle(p), 'the tray did not come to rest');
@@ -518,7 +521,7 @@ test('the row of controls', async ({ newPage }) => {
   /* back to 도구 (at the row's end): brought into view, its ring whole inside the row (4 px of room), no fade */
   await p.keyboard.press(`Shift+${TAB}`);
   /* until the focus is on 도구, then until its reveal has run out */
-  await until(() => p.evaluate(() => document.activeElement?.textContent.trim()), (v) => v === '도구');
+  await until(() => p.evaluate(() => document.activeElement?.dataset.case), (v) => v === 'tools');
   need(await settle(p), 'the row did not come to rest after Shift+Tab');
   const tools = await row.evaluate((r) => {
     const a = document.activeElement, ar = a.getBoundingClientRect(), rr = r.getBoundingClientRect(), cs = getComputedStyle(a);
@@ -540,24 +543,24 @@ test('the row of controls', async ({ newPage }) => {
      focus goes to the field (not to the chip out of sight), and the row stays where it was scrolled */
   await row.evaluate((r) => { r.scrollLeft = r.scrollWidth; });
   await settle(p);
-  await demo.getByRole('button', { name: '도구' }).click();
-  await p.getByRole('dialog', { name: '도구' }).waitFor();
+  await hook(demo, 'button', 'tools').click();
+  await hook(p, 'dialog', 'tools-popover').waitFor();
   await p.waitForFunction(() => !!document.activeElement?.closest('.sg-portal'));   /* the focus in the popover */
   await row.evaluate((r) => { r.scrollLeft = 0; });
   /* until the popover has closed with the focus in the field, then still */
   await until(() => p.evaluate(() => !document.querySelector('.sg-portal [role="dialog"]:not([inert])') && document.activeElement?.tagName === 'TEXTAREA'), (v) => v);
   await settle(p);
-  const gone = await row.evaluate((r) => ({ left: r.scrollLeft, chip: (() => { const c = [...r.querySelectorAll('.sg-chip')].find((x) => x.textContent.includes('도구')).getBoundingClientRect(), b = r.getBoundingClientRect(); return c.left >= b.right - 0.5; })() }));
-  const after = await p.evaluate(() => ({ open: !!document.querySelector('.sg-portal [role="dialog"]:not([inert])'), focus: document.activeElement?.tagName, expanded: [...document.querySelectorAll('[data-demo="composer"] .sg-chip')].find((x) => x.textContent.includes('도구')).getAttribute('aria-expanded') }));
+  const gone = await row.evaluate((r) => ({ left: r.scrollLeft, chip: (() => { const c = r.querySelector('.sg-chip[data-case="tools"]').getBoundingClientRect(), b = r.getBoundingClientRect(); return c.left >= b.right - 0.5; })() }));
+  const after = await p.evaluate(() => ({ open: !!document.querySelector('.sg-portal [role="dialog"]:not([inert])'), focus: document.activeElement?.tagName, expanded: document.querySelector('[data-demo="composer"] .sg-chip[data-case="tools"]').getAttribute('aria-expanded') }));
   check('a popover whose chip the row scrolls wholly out closes; the focus goes to the field; the row stays scrolled', gone.chip && gone.left === 0 && !after.open && after.expanded === 'false' && after.focus === 'TEXTAREA', JSON.stringify({ gone, after }));
   /* a menu open while its chip stays partly in view follows it: the chip scrolled until part of it is past the row's
      start */
-  await demo.getByRole('button', { name: '빠름' }).click();
+  await hook(demo, 'button', 'model').click();
   await p.getByRole('menu').waitFor();
-  const chip = demo.getByRole('button', { name: '빠름' });
+  const chip = hook(demo, 'button', 'model');
   const before = await p.evaluate(() => document.querySelector('.sg-portal .sg-menu').getBoundingClientRect().left);
   const part = await row.evaluate((r) => {
-    const c = [...r.querySelectorAll('.sg-chip')].find((x) => x.textContent.includes('빠름')), b = r.getBoundingClientRect();
+    const c = r.querySelector('.sg-chip[data-case="model"]'), b = r.getBoundingClientRect();
     r.scrollLeft += c.getBoundingClientRect().left - (b.left + r.clientLeft) + c.getBoundingClientRect().width / 2;
     return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => { const q = c.getBoundingClientRect(); done({ partly: q.left < b.left + r.clientLeft && q.right > b.left + r.clientLeft, moved: q.left }); })));
   });
@@ -597,7 +600,7 @@ for (const coarse of [false, true]) test(`the attachments limit, ${coarse ? 'coa
     m.role === 'meter' && m.name === '첨부 파일 한도' && m.text === '1.73MB / 20MB' && m.said === '20MB 중 1.73MB' && m.tab < 0 && m.afterSummary && !m.inBody && m.words === null && Math.abs(m.track) <= 0.5 && Math.abs(m.centre) <= 0.5 && near(m.inset, 18, 0.5), JSON.stringify(m));
   /* over: files added until past 20 MB; the app blocks Send with its reason, first on the ledge, and the limit says
      "한도 초과" in the danger colour; the ledge grows to more lines, the facts from the text start */
-  for (let i = 0; i < 40 && (await read()).state !== 'over'; i++) await q.getByRole('button', { name: '파일 첨부' }).click();
+  for (let i = 0; i < 40 && (await read()).state !== 'over'; i++) await q.getByRole('button', { name: C.attach }).click();
   /* until the app's reason is on the ledge, then still */
   await until(() => q.locator('.sg-composer__reason').count(), (n) => n > 0);
   await settle(p);

@@ -490,18 +490,18 @@ function Composers() {
                 onCancel={() => drop(u.id)} onRemove={() => drop(u.id)} />
             ))}
             leading={<>
-              <Chip icon={<ListChecks />} selected={plan} onSelectedChange={setPlan}>{t({ en: 'Plan first', ko: '먼저 계획' })}</Chip>
-              <Chip ref={setModelChip} icon={<Cpu />} aria-haspopup="menu" aria-expanded={modelOpen} onClick={() => setModelOpen((v) => !v)}>{models[model]}</Chip>
-              <Chip ref={setToolsChip} icon={<Wrench />} aria-haspopup="dialog" aria-expanded={toolsOpen} onClick={() => setToolsOpen((v) => !v)}>{t({ en: 'Tools', ko: '도구' })}</Chip>
+              <Chip data-case="plan" icon={<ListChecks />} selected={plan} onSelectedChange={setPlan}>{t({ en: 'Plan first', ko: '먼저 계획' })}</Chip>
+              <Chip ref={setModelChip} data-case="model" icon={<Cpu />} aria-haspopup="menu" aria-expanded={modelOpen} onClick={() => setModelOpen((v) => !v)}>{models[model]}</Chip>
+              <Chip ref={setToolsChip} data-case="tools" icon={<Wrench />} aria-haspopup="dialog" aria-expanded={toolsOpen} onClick={() => setToolsOpen((v) => !v)}>{t({ en: 'Tools', ko: '도구' })}</Chip>
             </>}
           />
         </Stack>
         <Menu open={modelOpen} onClose={() => setModelOpen(false)} anchor={modelChip} aria-label={t({ en: 'Model', ko: '모델' })}>
           <MenuRadioGroup value={model} onChange={(m) => setModel(m as Model)}>
-            {(Object.keys(models) as Model[]).map((m) => <MenuItem key={m} value={m}>{models[m]}</MenuItem>)}
+            {(Object.keys(models) as Model[]).map((m) => <MenuItem key={m} value={m} data-case={m}>{models[m]}</MenuItem>)}
           </MenuRadioGroup>
         </Menu>
-        <Popover open={toolsOpen} onClose={() => setToolsOpen(false)} anchor={toolsChip} aria-labelledby="composer-tools-title">
+        <Popover data-case="tools-popover" open={toolsOpen} onClose={() => setToolsOpen(false)} anchor={toolsChip} aria-labelledby="composer-tools-title">
           <Stack gap={2} style={{ minWidth: 220 }}>
             <Text id="composer-tools-title" variant="headline">{t({ en: 'Tools', ko: '도구' })}</Text>
             <div className="label-row"><Text>{t({ en: 'Web search', ko: '웹 검색' })}</Text><Switch checked={web} onChange={setWeb} aria-label={t({ en: 'Web search', ko: '웹 검색' })} /></div>
