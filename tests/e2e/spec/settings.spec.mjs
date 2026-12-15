@@ -17,6 +17,7 @@
 //   (no theme attribute) and the portals' (light, reduced transparency); the type and switch tests leave the theme
 //   out. The header, anchored panel and language tests read positions and words, and take Q's theme)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
+// components: Button, SegmentedControl   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): the suite ran its first part on one
 // page, putting elements into it and reading them; each part (nested themes; the nearest boundary at any depth; the
@@ -29,7 +30,7 @@
 // the element is hovered (or focused), the read then waiting out the background's transition as before; after a
 // scroll, a click, a resize or the language chosen (150 to 600 ms), until the page is still. None kept. The page errors
 // of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, skip, withQ, engine, pw } from '../fixtures.mjs';
+import { test, check, skip, withQ, engine, pw, hook } from '../fixtures.mjs';
 
 /* Q's theme and transparency left out where the page's own settings are read (or painted colours), its theme where
    the test names one */
@@ -362,7 +363,7 @@ test('spacing and control text follow their tokens', async ({ newPage }) => {
 test('reduce transparency reaches portals', async ({ newPage }) => {
   const p = await newPage({ viewport: { width: 1000, height: 800 }, ...AFTER_RM });
   await go(p, `${pw.GALLERY}/${withQ('mode=light&rt=1', PAINT)}#/overlays`, 700);
-  await p.getByRole('button', { name: /길찾기/ }).first().click();
+  await hook(p.locator('#demo-menu-popover'), 'button', 'directions').click();   /* the menu's button */
   await p.locator('.sg-menu').first().waitFor({ timeout: 5000 }).catch(() => {});
   await settle(p, 500);
   const menu = await p.evaluate(() => {
@@ -381,7 +382,7 @@ test('the docs\' language', async ({ newPage }) => {
   const sw = await q.locator('.docs__lang').evaluate((e) => ({ h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width }));
   check('docs language: the switch in the site header is a full control', sw.h >= 28 && sw.w >= 120, JSON.stringify(sw));
   check('docs language: an English browser opens in English', (await q.evaluate(() => document.documentElement.lang)) === 'en');
-  await q.locator('.docs__lang').getByRole('radio', { name: '한국어' }).click(); await settle(q, 400);
+  await q.locator('.docs__lang').getByRole('radio').filter({ has: q.locator('[lang="ko"]') }).click(); await settle(q, 400);   /* the choice written in Korean */
   check('docs language: choosing Korean sets ?lang=ko and <html lang="ko">', (await q.evaluate(() => [new URL(location.href).searchParams.get('lang'), document.documentElement.lang].join())) === 'ko,ko');
   await go(q, `${pw.GALLERY}/${withQ()}#/table`, 900);
   check('docs language: the choice is kept without ?lang=', (await q.evaluate(() => document.documentElement.lang)) === 'ko');

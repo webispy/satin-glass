@@ -6568,6 +6568,7 @@
     "spec/overflow.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/requests.spec.mjs",
+    "spec/settings.spec.mjs",
     "spec/site.spec.mjs",
     "spec/touch.spec.mjs",
     "spec/v06.spec.mjs",
