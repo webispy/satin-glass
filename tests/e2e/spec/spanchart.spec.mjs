@@ -11,7 +11,7 @@
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, the
 //   dark test leaves Q's theme out, and forced colours Q's theme and transparency)
 // covers: data   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-// components: SpanChart   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: SpanChart, Button, SegmentedControl   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
 // a page of its own; the Korean 1280 px block stays one test, each step (a kind hidden, the domain moved and turned
@@ -22,7 +22,8 @@
 // between reads of whether the chart has settled, is now the interval of an expect.poll on that same read (15 s at
 // most: its 100 tries took 10 s and the reads' own two frames each). The page errors of every test are checked
 // together at the end of the run (line-reporter.mjs), in place of the suite's own "no page errors" line.
-import { test as base, check, skip, withQ, engine, launch, expect, pw } from '../fixtures.mjs';
+import { test as base, check, skip, withQ, engine, launch, expect, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 /* Firefox refuses a few ports (E2E_PORT may be one): the suite's browser let the docs' port through, so this one does */
 const test = base.extend({
@@ -34,6 +35,12 @@ const test = base.extend({
 });
 const THEME = ['mode', 'hc'], PAINT = ['mode', 'hc', 'rt'];
 const DEMO = '[data-demo="span-chart"]';
+/* the chart's own words, in the language each test names */
+const KO = words('ko-KR'), EN = words('en-US');
+/* the demo's time range (data-case="range"), its options by their names (a SegmentedControl's options take no hook):
+   the whole run, the first 8 seconds; the tests that use them are in Korean */
+const ALL = '실행 전체', START = '처음 8초';
+const range = (p, name) => hook(p.locator(DEMO), 'radiogroup', 'range').getByRole('radio', { name, exact: true });
 
 /* the chart settled: drawn, its entrance over (no animation running on a mark), and still for two frames; read every
    100 ms until it is, 15 s at most (the suite's 100 tries, 100 ms apart, each read waiting two frames) */
@@ -214,9 +221,10 @@ const hitsMatch = async (p, label) => {
 };
 /* records every frame for `ms` into window.__frames: the now line, the running bars' ends, buttons that do not match
    their marks as painted (four sides, as hitsMatch), captions or buttons shown for marks not drawn, and drawn marks
-   whose caption or button is hidden. With `track` (a mark's id) and `reverse` (a radio's name): on the first frame
-   where that mark is not drawn while a button still shows the move's scale, the radio is clicked from that frame;
-   from then on, each frame where the mark is drawn records whether its button and caption are there as they must be */
+   whose caption or button is hidden. With `track` (a mark's id) and `reverse` (a radio's name in the time range): on
+   the first frame where that mark is not drawn while a button still shows the move's scale, the radio is clicked from
+   that frame; from then on, each frame where the mark is drawn records whether its button and caption are there as
+   they must be */
 const startSampler = (p, ms, opt = {}) => p.evaluate(([DEMO, ms, opt, WANTS]) => {
   const plot = document.querySelector(`${DEMO} .sg-spanchart__plot`);
   const out = (window.__frames = []);
@@ -261,8 +269,8 @@ const startSampler = (p, ms, opt = {}) => p.evaluate(([DEMO, ms, opt, WANTS]) =>
     const scaled = [...plot.querySelectorAll('button[data-id]')].some((h) => h.style.visibility !== 'hidden' && /scaleX/.test(h.style.transform));
     if (opt.track) {
       const id = opt.track;
-      if (opt.reverse && window.__reversedAt === undefined && !drawn(id) && scaled) {
-        const radio = [...document.querySelectorAll(`${DEMO} [role="radio"]`)].find((r) => r.textContent.trim() === opt.reverse);
+      if (opt.reverse !== undefined && window.__reversedAt === undefined && !drawn(id) && scaled) {
+        const radio = [...document.querySelectorAll(`${DEMO} [role="radiogroup"][data-case="range"] [role="radio"]`)].find((r) => r.textContent.trim() === opt.reverse);
         window.__reversedAt = performance.now() - t0;
         radio.click();
       } else if (window.__reversedAt !== undefined && drawn(id)) {
@@ -340,8 +348,8 @@ const checkRings = (label, rings, caps, count) => {
 test('ko 1280: the layout, the keys and rings, a kind hidden, the domain moved, the run replayed', async ({ newPage }) => {
   const p = await open(newPage, 'lang=ko');
   const g = await geo(p);
-  checkLayout('ko 1280', g, '실행 중');
-  check('ko: "현재" under the plot', g.nowText?.text === '현재', g.nowText?.text);
+  checkLayout('ko 1280', g, KO.agent.status.running);
+  check('ko: "현재" under the plot', g.nowText?.text === KO.spanChart.now, g.nowText?.text);
   check('ko: lanes named', (await p.locator(`${DEMO} .sg-spanchart__lane`).allTextContents()).join('|') === '메인|sub-1|sub-2|sub-3');
   /* keyboard: the chosen bar is the tab stop; arrows within the lane, down to the next lane, Enter chooses */
   const chosen = p.locator(`${DEMO} button.sg-spanchart__hit[tabindex="0"]`);
@@ -356,22 +364,27 @@ test('ko 1280: the layout, the keys and rings, a kind hidden, the domain moved, 
   const ring = await ringOf(p);
   check('the focused bar shows its ring round the mark; the button draws none', ring !== null && (await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)) === 'none');
   await p.keyboard.press('Enter');
-  await p.locator(DEMO).getByText(/^고른 막대: .*, sub-3$/).waitFor();
-  const readout = await p.locator(`${DEMO} >> text=/^고른 막대:/`).textContent();
+  const said = p.locator(`${DEMO} [data-case="readout"]`);   /* the demo's line naming the chosen bar */
+  await said.filter({ hasText: /, sub-3$/ }).waitFor();
+  const readout = await said.textContent();
   check('Enter chooses; the readout follows', readout.endsWith(', sub-3') && readout.includes((await name(p)).split(', ')[0]), readout);
-  check('the description says the state', /실행 중|완료|중지|실패|알 수 없음|실행 안 함/.test(await p.evaluate(() => document.getElementById(document.activeElement.getAttribute('aria-describedby'))?.textContent ?? '')));
+  const states = ['running', 'done', 'stopped', 'failed', 'unknown', 'skipped'].map((s) => KO.agent.status[s]);
+  const described = await p.evaluate(() => document.getElementById(document.activeElement.getAttribute('aria-describedby'))?.textContent ?? '');
+  check('the description says the state', states.some((s) => described.includes(s)));
   const w = await walk(p);
   checkRings('ko 1280', w.rings, g.caps, g.hits.length);
   check('ko 1280: the walk visits every bar', w.seen.size === g.hits.length, `${w.seen.size} of ${g.hits.length}`);
-  /* hiding a kind (도구 실행) takes its bars out; one kind stays */
-  await p.locator(`${DEMO} .sg-chart__key`, { hasText: '도구 실행' }).click();
+  /* hiding a kind (tool runs, the second colour) takes its bars out; the first stays, read below by its colour
+     (chart-1), so the key is found by its swatch's colour, chart-2 */
+  const toolKey = p.locator(`${DEMO} .sg-chart__key`).filter({ has: p.locator('.sg-chart__swatch[style*="--sg-chart-2)"]') });
+  await toolKey.click();
   await p.waitForFunction((DEMO) => [...document.querySelectorAll(`${DEMO} g[data-sid]`)].every((g) => g.style.getPropertyValue('--_c').trim() === 'var(--sg-chart-1)'), DEMO);
   await settled(p);
   const g2 = await geo(p);
   check('hiding a kind takes its bars out; hit areas still apart', g2.hits.length > 0 && overlaps(g2.hits).length === 0, `${g2.hits.length} bars`);
   /* bars that stay where they were keep their buttons exactly, with nothing left of the move on them */
   await hitsMatch(p, 'a kind hidden, settled after the move');
-  await p.locator(`${DEMO} .sg-chart__key`, { hasText: '도구 실행' }).click();
+  await toolKey.click();
   await settled(p);
   await hitsMatch(p, 'the kind shown again, settled after the move');
 
@@ -380,7 +393,7 @@ test('ko 1280: the layout, the keys and rings, a kind hidden, the domain moved, 
      mark drawn shows both */
   const zoom = async (to, label, opt = {}) => {
     await startSampler(p, 1000, opt);
-    await p.locator(DEMO).getByRole('radio', { name: to }).click();
+    await range(p, to).click();
     await p.waitForFunction(() => window.__sampled, null, { timeout: 8000 });
     const frames = await p.evaluate(() => window.__frames);
     /* frames taken while the move was under way, for the checks below to look at (counted by time, from the sampler's
@@ -402,7 +415,7 @@ test('ko 1280: the layout, the keys and rings, a kind hidden, the domain moved, 
   /* the running bars' ids, the whole run shown */
   const capIds = () => p.evaluate((DEMO) => [...document.querySelectorAll(`${DEMO} .sg-spanchart__plot text[data-cap]`)].filter((t) => t.getAttribute('display') !== 'none').map((t) => t.dataset.cap), DEMO);
   const runningAll = await capIds();
-  const f1 = await zoom('처음 8초', 'domain move');
+  const f1 = await zoom(START, 'domain move');
   check('domain move: a running bar leaves the frame on the way (the checks above saw it)', f1.some((f) => f.running.length < 2));
   await settled(p);
   await hitsMatch(p, 'first 8 seconds, settled after the move');
@@ -411,12 +424,12 @@ test('ko 1280: the layout, the keys and rings, a kind hidden, the domain moved, 
   const kept = new Set(await capIds());
   const gone = runningAll.filter((id) => !kept.has(id));
   check('first 8 seconds: one running bar is out of the domain', runningAll.length === 2 && gone.length === 1, `${runningAll} → ${[...kept]}`);
-  await p.locator(DEMO).getByRole('radio', { name: '실행 전체' }).click();
+  await range(p, ALL).click();
   await settled(p);
   await hitsMatch(p, 'whole run, settled after the move back');
   /* a zoom turned back half-way, on the frame where the running bar it takes out has left and the move still runs:
      that bar comes back with its caption and its button in every frame it shows */
-  const f2 = await zoom('처음 8초', 'interrupted move', { track: gone[0], reverse: '실행 전체' });
+  const f2 = await zoom(START, 'interrupted move', { track: gone[0], reverse: ALL });
   const turnedAt = await p.evaluate(() => window.__reversedAt);
   check('interrupted move: turned back on a frame where the bar had left and buttons were still scaled', typeof turnedAt === 'number', String(turnedAt));
   const shownAgain = f2.filter((f) => f.ret);
@@ -436,7 +449,7 @@ test('ko 1280: the layout, the keys and rings, a kind hidden, the domain moved, 
   check('interrupted move: both running bars show their captions and buttons again', back.length === 2 && back.every((b) => b.caption && b.button), JSON.stringify(back));
 
   /* replaying the run: now moves on, the running bar and its caption follow, nothing restarts or throws */
-  await p.locator(DEMO).getByRole('button', { name: '실행 다시 보기' }).click();
+  await hook(p.locator(DEMO), 'button', 'replay').click();
   await p.waitForFunction((DEMO) => document.querySelectorAll(`${DEMO} text[data-cap]`).length > 0, DEMO);
   const r1 = await geo(p);
   await p.waitForFunction(([DEMO, x]) => { const l = document.querySelector(`${DEMO} .sg-spanchart__plot line.sg-spanchart__now`); return l && l.getBoundingClientRect().left > x + 10; }, [DEMO, r1.now ?? 0]);
@@ -455,7 +468,7 @@ test('ko 1280: the layout, the keys and rings, a kind hidden, the domain moved, 
 test('ko 390: the layout, and keyboard focus on every bar in turn', async ({ newPage }) => {
   const p = await open(newPage, 'lang=ko', 390);
   const g = await geo(p);
-  checkLayout('ko 390', g, '실행 중');
+  checkLayout('ko 390', g, KO.agent.status.running);
   check('390: the plot fits the page', g.plot.right <= 390, String(g.plot.right));
   const w = await walk(p);
   checkRings('ko 390', w.rings, g.caps, g.hits.length);
@@ -464,8 +477,8 @@ test('ko 390: the layout, and keyboard focus on every bar in turn', async ({ new
 test('en dark 1280: the layout', async ({ newPage }) => {
   const p = await open(newPage, 'lang=en&mode=dark', 1280, {}, THEME);
   const g = await geo(p);
-  checkLayout('en dark 1280', g, 'Running');
-  check('en: "Now" under the plot', g.nowText?.text === 'Now', g.nowText?.text);
+  checkLayout('en dark 1280', g, EN.agent.status.running);
+  check('en: "Now" under the plot', g.nowText?.text === EN.spanChart.now, g.nowText?.text);
 });
 
 /* ---- right to left: the drawing mirrors and ←/→ follow it */

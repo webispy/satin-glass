@@ -267,9 +267,9 @@ function Spans() {
       ko="에이전트와 하위 에이전트의 모델 호출·도구 실행을 나란히 놓듯, 시간 구간을 레인별로 그려 동시에 실행된 작업을 한눈에 봅니다. 실행 중인 구간은 ‘현재’ 선에서 끝나고 위에 ‘실행 중’이 붙으며, 폭이 8px보다 좁은 구간은 해당 시점에 짧은 캡슐로 그리되, 이웃 구간이 가까우면 폭을 더 줄입니다. 한 레인 안에서는 동시에 실행된 구간만 위아래로 쌓고, 차례로 실행된 구간은 아무리 가까워도 한 줄에 둡니다. selectable 옵션을 주면 막대가 버튼이 되어 방향키로 레인 안과 레인 사이를 옮겨 다니고 Enter나 Space로 고릅니다." />}>
       <Demo col data-demo="span-chart">
         <Stack direction="row" gap={2} wrap align="center">
-          <Button size="sm" variant="neutral" startIcon={<RotateCcw />} onClick={() => { setAt(0); setPlaying(true); }} disabled={playing}>{t({ en: 'Replay the run', ko: '실행 다시 보기' })}</Button>
-          <SegmentedControl size="sm" aria-label={t({ en: 'Time range', ko: '시간 범위' })} value={zoom} onChange={setZoom} options={[{ value: 'all', label: t({ en: 'Whole run', ko: '실행 전체' }) }, { value: 'start', label: t({ en: 'First 8 seconds', ko: '처음 8초' }) }]} />
-          <Text variant="footnote" tone="secondary">{picked ? t({ en: `Chosen: ${picked.label}, ${lanes.find((l) => l.id === picked.laneId)?.label}`, ko: `고른 막대: ${picked.label}, ${lanes.find((l) => l.id === picked.laneId)?.label}` }) : t({ en: 'Nothing chosen', ko: '고른 막대 없음' })}</Text>
+          <Button size="sm" variant="neutral" data-case="replay" startIcon={<RotateCcw />} onClick={() => { setAt(0); setPlaying(true); }} disabled={playing}>{t({ en: 'Replay the run', ko: '실행 다시 보기' })}</Button>
+          <SegmentedControl size="sm" data-case="range" aria-label={t({ en: 'Time range', ko: '시간 범위' })} value={zoom} onChange={setZoom} options={[{ value: 'all', label: t({ en: 'Whole run', ko: '실행 전체' }) }, { value: 'start', label: t({ en: 'First 8 seconds', ko: '처음 8초' }) }]} />
+          <Text variant="footnote" tone="secondary" data-case="readout">{picked ? t({ en: `Chosen: ${picked.label}, ${lanes.find((l) => l.id === picked.laneId)?.label}`, ko: `고른 막대: ${picked.label}, ${lanes.find((l) => l.id === picked.laneId)?.label}` }) : t({ en: 'Nothing chosen', ko: '고른 막대 없음' })}</Text>
         </Stack>
         <SpanChart aria-label={t({ en: 'Agent run timeline', ko: '에이전트 실행 타임라인' })} lanes={lanes} items={items} kinds={kinds} now={RUN_T0 + at * 1000}
           domain={[RUN_T0, RUN_T0 + (zoom === 'all' ? RUN_END : 8) * 1000]} selectable selected={chosen} onSelectedChange={(id) => setChosen(id)} locale={locale}
