@@ -11,26 +11,43 @@
 // track, and forced colours. A queued file (#194) shows "보낼 때 업로드" and its size, Remove alone and no bar; on the
 // "Conversation" page, queued cards in a composer (the limit beside Attach, the app's fact at the tray's end) upload when sent, each said
 // once when done, and leave with the message.
-// usage: node tests/e2e/attachment.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/attachment.spec.mjs; or by hand against a served docs build,
+// one case:
+//   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/attachment -g 'two quick'
+//   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, and the
+//   tests that read painted colours (the cards' look and hover, the themes, forced colours) leave Q's theme and
+//   transparency out)
 // covers: data, foundation, css
-import * as pw from './pw.mjs';
-const engine = process.env.BROWSER || 'chromium';
-const b = await pw[engine].launch();
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
+// a page of its own (one for each theme, language and motion setting it went through, and the forced colours block,
+// Chromium only, a test that skips in the other engines); the checks are the suite's own lines, with the same names,
+// the Tab steps (not in WebKit) and the bar's speed (Chromium) still read only where the suite read them. Each test
+// names its language, as the suite did, whatever E2E_LANG says. The page errors of every test are checked together at
+// the end of the run (line-reporter.mjs), in place of the suite's own "no page errors" lines.
+// Fixed waits replaced by the condition they covered: 300 ms after the disclosure is pressed and 700 ms after the
+// composer is narrowed, 600 and 300 ms after cards are added and the tray scrolled, 300 ms before a removal and
+// 400 ms after each, until the page is still (pw.quiet on the demo: no slide, fade or DOM write left); 100 ms after
+// content is put above the composer, until two frames have been drawn with it there. Kept, with its reason: 60 ms
+// between the two quick removals, the second meant to come while the first's slide still runs (part of the gesture).
+import { test, check, skip, withQ, engine, pw } from '../fixtures.mjs';
 
-const open = async (q = '', width = 1280, opts = {}) => {
-  const ctx = await b.newContext({ viewport: { width, height: 900 }, ...opts });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?${q}#/lists`);
+/* a test that reads painted colours: Q's theme and transparency left out */
+const PAINT = ['mode', 'hc', 'rt'];
+const QUEUED = '[data-demo="composer-queued"]';
+/* until the page is still in `root` (no slide, fade, DOM write or scroll for two frames; 3 s at most) */
+const still = (p, root) => pw.quiet(p, { root });
+const frames = (p, n = 2) => p.evaluate((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+
+const open = async (newPage, q = '', width = 1280, { drop = [], ...opts } = {}) => {
+  const p = await newPage({ viewport: { width, height: 900 }, ...opts });
+  await p.goto(`${pw.GALLERY}/${withQ(q, drop)}#/lists`);
   const demo = p.locator('[data-demo="attachment"]');
   await demo.locator('.sg-attachment').first().waitFor();
   await p.evaluate(() => document.fonts.ready);
   await demo.scrollIntoViewIfNeeded();
   const card = (k) => demo.locator(`[data-card="${k}"]`);
-  return { p, ctx, demo, card, errs };
+  return { p, demo, card };
 };
 
 /* each card's geometry: its box, the tile's place and corners, whether the name's parts stay clear of the buttons and
@@ -62,25 +79,26 @@ const geometry = (c) => {
   };
 };
 
-{
-  const { p, ctx, demo, card, errs } = await open('rm=1&lang=ko');
+test('the cards: geometry, names, the fill, focus, hover, the viewer, Retry and the bar', async ({ newPage }) => {
+  /* the queued card's look against a done one's, and the hover fill, are read: Q's theme left out */
+  const { p, demo, card } = await open(newPage, 'rm=1&lang=ko', 1280, { drop: PAINT });
   const g = Object.fromEntries(await Promise.all(['pdf', 'photo', 'queued', 'uploading', 'error', 'bare'].map(async (k) => [k, await card(k).evaluate(geometry)])));
   const one = ['pdf', 'photo', 'queued', 'uploading', 'bare'];
-  ok('one-line cards: 52 px high, at most 280 px wide', one.every((k) => g[k].h === 52 && g[k].w <= 280) && g.error.h >= 52 && g.error.w <= 280, JSON.stringify(Object.fromEntries(Object.entries(g).map(([k, v]) => [k, [v.w, v.h]]))));
-  ok('tile: 36 px, 8 px in from the start and the top, corners 16 − 8', Object.values(g).every((v) => v.tile.join() === '36,36,8,8,8'), JSON.stringify(Object.values(g).map((v) => v.tile)));
-  ok('name and second line end before the buttons, all inside the card', Object.values(g).every((v) => v.clear && v.inside), JSON.stringify(Object.values(g).map((v) => [v.clear, v.inside])));
-  ok('buttons: level with a one-line card’s middle', one.every((k) => g[k].level) && g.error.level, JSON.stringify(Object.values(g).map((v) => v.level)));
-  ok('a long name: the stem cut, the extension whole', g.photo.stemCut && g.photo.extWhole && Object.values(g).every((v) => v.extWhole), JSON.stringify(g.photo));
+  check('one-line cards: 52 px high, at most 280 px wide', one.every((k) => g[k].h === 52 && g[k].w <= 280) && g.error.h >= 52 && g.error.w <= 280, JSON.stringify(Object.fromEntries(Object.entries(g).map(([k, v]) => [k, [v.w, v.h]]))));
+  check('tile: 36 px, 8 px in from the start and the top, corners 16 − 8', Object.values(g).every((v) => v.tile.join() === '36,36,8,8,8'), JSON.stringify(Object.values(g).map((v) => v.tile)));
+  check('name and second line end before the buttons, all inside the card', Object.values(g).every((v) => v.clear && v.inside), JSON.stringify(Object.values(g).map((v) => [v.clear, v.inside])));
+  check('buttons: level with a one-line card’s middle', one.every((k) => g[k].level) && g.error.level, JSON.stringify(Object.values(g).map((v) => v.level)));
+  check('a long name: the stem cut, the extension whole', g.photo.stemCut && g.photo.extWhole && Object.values(g).every((v) => v.extWhole), JSON.stringify(g.photo));
   const exts = Object.values(g).map((v) => v.ext).join('|');
-  ok('the extensions shown: .pdf, .jpg, .pdf, .mp4, .xlsx, .pdf', exts === '.pdf|.jpg|.pdf|.mp4|.xlsx|.pdf', exts);
-  ok('at 280 px the buttons stand beside the text', ['pdf', 'photo', 'queued', 'uploading', 'error'].every((k) => g[k].beside === true) && g.bare.beside === null, JSON.stringify(Object.values(g).map((v) => v.beside)));
+  check('the extensions shown: .pdf, .jpg, .pdf, .mp4, .xlsx, .pdf', exts === '.pdf|.jpg|.pdf|.mp4|.xlsx|.pdf', exts);
+  check('at 280 px the buttons stand beside the text', ['pdf', 'photo', 'queued', 'uploading', 'error'].every((k) => g[k].beside === true) && g.bare.beside === null, JSON.stringify(Object.values(g).map((v) => v.beside)));
   /* the call with nothing set: no tab stop, no buttons, "PDF" below */
   const bare = await card('bare').evaluate((c) => [c.querySelectorAll('a, button, [tabindex]').length, c.querySelector('.sg-attachment__meta').textContent]);
   const named = await demo.getByRole('group', { name: 'report.pdf', exact: true }).getAttribute('data-card');
-  ok('nothing set: static, "PDF", a group named by the file name', bare[0] === 0 && bare[1] === 'PDF' && named === 'bare', JSON.stringify([...bare, named]));
+  check('nothing set: static, "PDF", a group named by the file name', bare[0] === 0 && bare[1] === 'PDF' && named === 'bare', JSON.stringify([...bare, named]));
   /* sizes in the locale (ko-KR writes no space before the unit) */
   const metas = await Promise.all(['pdf', 'photo', 'queued', 'uploading'].map((k) => card(k).locator('.sg-attachment__meta').textContent()));
-  ok('second lines: type and size, queued with the size, uploading with the percent', metas.join('|') === 'PDF · 482kB|이미지 · 2.4MB|보낼 때 업로드 · 1.24MB|업로드 중 42%', metas.join('|'));
+  check('second lines: type and size, queued with the size, uploading with the percent', metas.join('|') === 'PDF · 482kB|이미지 · 2.4MB|보낼 때 업로드 · 1.24MB|업로드 중 42%', metas.join('|'));
   /* queued: no bar, Remove alone, nothing said, the done card's look (the separator edge, the secondary words, no icon) */
   const queued = await card('queued').evaluate((c) => {
     const done = document.querySelector('[data-card="pdf"]'), cs = (e) => getComputedStyle(e);
@@ -88,7 +106,7 @@ const geometry = (c) => {
       c.querySelector('[role=status]').textContent, cs(c).boxShadow === cs(done).boxShadow, cs(c.querySelector('.sg-attachment__meta')).color === cs(done.querySelector('.sg-attachment__meta')).color,
       c.querySelector('.sg-attachment__meta svg')];
   });
-  ok('queued: no bar, Remove alone, nothing said, the edge and the words as a done card’s, no icon',
+  check('queued: no bar, Remove alone, nothing said, the edge and the words as a done card’s, no icon',
     JSON.stringify(queued) === JSON.stringify(['queued', null, '평면도.pdf 제거', '', true, true, null]), JSON.stringify(queued));
   /* a long Korean name and a right-to-left one, set in place: the extension whole, clear of the buttons */
   const names = await card('error').evaluate((c, g) => {
@@ -100,7 +118,7 @@ const geometry = (c) => {
     stem.textContent = was;
     return out;
   }, geometry.toString());
-  ok('long Korean and right-to-left names: the stem cut, the extension whole, clear of the buttons', names.every((v) => v.stemCut && v.extWhole && v.clear && v.inside && v.ext === '.xlsx'), JSON.stringify(names));
+  check('long Korean and right-to-left names: the stem cut, the extension whole, clear of the buttons', names.every((v) => v.stemCut && v.extWhole && v.clear && v.inside && v.ext === '.xlsx'), JSON.stringify(names));
   /* the right-to-left name lays out right to left, its extension at its left */
   const arabic = await card('error').evaluate((c) => {
     const stem = c.querySelector('.sg-attachment__stem'), was = stem.textContent, ext = c.querySelector('.sg-attachment__ext');
@@ -114,7 +132,7 @@ const geometry = (c) => {
     stem.textContent = was;
     return res;
   });
-  ok('a right-to-left name: its own direction, the extension at its end (the left), reading ".xlsx"', arabic[0] === 'rtl' && arabic[1] && arabic[2] === 'ltr' && arabic[3] === '.xlsx' && arabic[4], JSON.stringify(arabic));
+  check('a right-to-left name: its own direction, the extension at its end (the left), reading ".xlsx"', arabic[0] === 'rtl' && arabic[1] && arabic[2] === 'ltr' && arabic[3] === '.xlsx' && arabic[4], JSON.stringify(arabic));
 
   /* the fill grows from the start: left to right, and from the right in a right-to-left card */
   const fill = await card('uploading').evaluate((c) => new Promise((done) => {
@@ -124,11 +142,11 @@ const geometry = (c) => {
     c.setAttribute('dir', 'rtl');
     requestAnimationFrame(() => { const rtl = m(); c.removeAttribute('dir'); done({ ltr, rtl }); });
   }));
-  ok('fill: 42% from the inline start (left; right to left, the right), on a 4 px track at the bottom edge',
+  check('fill: 42% from the inline start (left; right to left, the right), on a 4 px track at the bottom edge',
     fill.ltr[0] === 0 && fill.ltr[2] === 42 && fill.rtl[1] === 0 && fill.rtl[2] === 42 && fill.ltr[3] === 4 && fill.ltr[4] === 0, JSON.stringify(fill));
   /* a right-to-left card: the tile at the right, the buttons at the left, the text clear of them */
   const rtlCard = await card('photo').evaluate((c, g) => { c.setAttribute('dir', 'rtl'); const res = new Function(`return (${g})`)()(c); c.removeAttribute('dir'); return res; }, geometry.toString());
-  ok('a right-to-left card: tile 8 px in from the right, the text clear of the buttons at the left', rtlCard.tile.join() === '36,36,8,8,8' && rtlCard.clear && rtlCard.inside && rtlCard.extWhole, JSON.stringify(rtlCard));
+  check('a right-to-left card: tile 8 px in from the right, the text clear of the buttons at the left', rtlCard.tile.join() === '36,36,8,8,8' && rtlCard.clear && rtlCard.inside && rtlCard.extWhole, JSON.stringify(rtlCard));
 
   /* focus: the primary action's ring inside the card (inset); a button's ring inside the card too */
   /* WebKit's Tab skips buttons (a macOS setting): there the focus is moved by script, for the rings alone; Chromium and
@@ -138,23 +156,23 @@ const geometry = (c) => {
   await card('pdf').getByRole('button').focus();
   await p.keyboard.press('Tab');
   const toMain = await focused();
-  if (tabs) ok('Tab: from the card before to the picture’s primary action', toMain[0] === 'photo' && toMain[1] === 'main', JSON.stringify(toMain));
+  if (tabs) check('Tab: from the card before to the picture’s primary action', toMain[0] === 'photo' && toMain[1] === 'main', JSON.stringify(toMain));
   const ring = await card('photo').evaluate((c) => {
     const main = c.querySelector('.sg-attachment__main'), s = getComputedStyle(main);
     if (document.activeElement !== main) main.focus();
     return [document.activeElement === main, main.matches(':focus-visible'), s.outlineStyle, parseFloat(s.outlineOffset) === -parseFloat(s.outlineWidth), parseFloat(s.outlineWidth) >= 2];
   });
-  ok('primary action: a visible focus ring, inset', ring.every(Boolean), JSON.stringify(ring));
+  check('primary action: a visible focus ring, inset', ring.every(Boolean), JSON.stringify(ring));
   await p.keyboard.press('Tab');
   const toButton = await focused();
-  if (tabs) ok('Tab: then the card’s own button', toButton[0] === 'photo' && toButton[1]?.endsWith(' 제거'), JSON.stringify(toButton));
+  if (tabs) check('Tab: then the card’s own button', toButton[0] === 'photo' && toButton[1]?.endsWith(' 제거'), JSON.stringify(toButton));
   const btnRing = await card('photo').evaluate((c, tabs) => {
     const btn = c.querySelector('.sg-attachment__actions button');
     if (!tabs && document.activeElement !== btn) btn.focus();
     const s = getComputedStyle(btn), x = btn.getBoundingClientRect(), box = c.getBoundingClientRect(), out = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
     return [btn.matches(':focus-visible'), s.outlineStyle, x.left - out >= box.left, x.right + out <= box.right, x.top - out >= box.top, x.bottom + out <= box.bottom, btn.getAttribute('aria-label')];
   }, tabs);
-  ok('card button: after the primary action, its focus ring inside the card', btnRing.slice(0, 6).every((v) => v === true || v === 'solid') && btnRing[6].endsWith(' 제거'), JSON.stringify(btnRing));
+  check('card button: after the primary action, its focus ring inside the card', btnRing.slice(0, 6).every((v) => v === true || v === 'solid') && btnRing[6].endsWith(' 제거'), JSON.stringify(btnRing));
 
   /* hover fills an actionable card under the pointer; a static one stays as it is */
   /* read once the colour's transition is over */
@@ -164,14 +182,14 @@ const geometry = (c) => {
   const photoHover = await bg('photo');
   await card('bare').locator('.sg-attachment__name').hover();
   const bareHover = await bg('bare');
-  ok('hover: the actionable card filled, the static one not', photoHover !== before[0] && bareHover === before[1], JSON.stringify({ before, photoHover, bareHover }));
+  check('hover: the actionable card filled, the static one not', photoHover !== before[0] && bareHover === before[1], JSON.stringify({ before, photoHover, bareHover }));
   await p.mouse.move(0, 0);
 
   /* the picture opens the app's viewer */
   await card('photo').locator('.sg-attachment__main').click();
   const viewer = p.getByRole('dialog', { name: '사진 뷰어' });
   await viewer.waitFor();
-  ok('the picture opens the app’s viewer', await viewer.isVisible());
+  check('the picture opens the app’s viewer', await viewer.isVisible());
   await p.keyboard.press('Escape');
   await viewer.waitFor({ state: 'detached' });
 
@@ -207,12 +225,12 @@ const geometry = (c) => {
   await retry.focus(); await p.keyboard.press('Enter');
   await card('error').locator('[role=progressbar]').waitFor();
   const during = await p.evaluate(() => [document.activeElement?.getAttribute('aria-label'), document.querySelector('[data-card="error"]').getAttribute('data-status')]);
-  ok('Retry: uploading, the focus handed to Cancel', during[0] === '2027 예산안.xlsx 업로드 취소' && during[1] === 'uploading', JSON.stringify(during));
+  check('Retry: uploading, the focus handed to Cancel', during[0] === '2027 예산안.xlsx 업로드 취소' && during[1] === 'uploading', JSON.stringify(during));
   await p.waitForFunction(() => document.querySelector('[data-card="error"]').getAttribute('data-status') === 'done', null, { timeout: 5000 });
   const after = await card('error').evaluate((c) => [c.querySelector('[role=status]').textContent, document.activeElement?.getAttribute('aria-label'), c.querySelector('.sg-attachment__meta').textContent]);
-  ok('upload done: said, the focus on Remove, the type and size below the name', after[0] === '2027 예산안.xlsx 업로드를 완료했습니다' && after[1] === '2027 예산안.xlsx 제거' && after[2] === '스프레드시트 · 86.4kB', JSON.stringify(after));
+  check('upload done: said, the focus on Remove, the type and size below the name', after[0] === '2027 예산안.xlsx 업로드를 완료했습니다' && after[1] === '2027 예산안.xlsx 제거' && after[2] === '스프레드시트 · 86.4kB', JSON.stringify(after));
   const saidLog = await p.evaluate(() => window.__said);
-  ok('the status region changed once, at the end, and not while the progress moved', saidLog.ticks >= 3 && saidLog.changes.length === 1 && saidLog.changes[0][0] === '2027 예산안.xlsx 업로드를 완료했습니다' && saidLog.changes[0][1] === null, JSON.stringify(saidLog));
+  check('the status region changed once, at the end, and not while the progress moved', saidLog.ticks >= 3 && saidLog.changes.length === 1 && saidLog.changes[0][0] === '2027 예산안.xlsx 업로드를 완료했습니다' && saidLog.changes[0][1] === null, JSON.stringify(saidLog));
   /* the bar's frames: once it has gone, three frames more */
   await p.waitForFunction(() => !document.querySelector('[data-card="error"] .sg-attachment__track'), null, { timeout: 5000 });
   const F = await p.evaluate(() => new Promise((done) => { let n = 0; const f = () => (++n < 3 ? requestAnimationFrame(f) : (window.__bar.stop = true, done(window.__bar.frames))); requestAnimationFrame(f); }));
@@ -232,14 +250,14 @@ const geometry = (c) => {
   }).filter((k) => k !== null);
   /* speed between frames is measured in Chromium, as tests/e2e/progress-tick.mjs does: Firefox may run two frame
      callbacks for one drawn frame and its timers drift under load, which reads as stops that are not there */
-  if (engine === 'chromium') ok('upload: the bar keeps its speed when the next amount arrives (50 % or more of the speed just before)', ticks.length >= 10 && last >= 0 && keeps.length >= 5 && keeps.every((k) => k >= 50), JSON.stringify({ ticks: ticks.length, keeps }));
+  if (engine === 'chromium') check('upload: the bar keeps its speed when the next amount arrives (50 % or more of the speed just before)', ticks.length >= 10 && last >= 0 && keeps.length >= 5 && keeps.every((k) => k >= 50), JSON.stringify({ ticks: ticks.length, keeps }));
   /* and never comes near a stop while the amount moves on: no frame from the third amount to 100 under a fifth of the
      usual speed then */
   /* (the slowest tenth set aside: an engine may run two frame callbacks for one drawn frame, Firefox does, and a frame
      that shows no change then is not a stop) */
   const run = up.slice(ticks[2], ticks[last] + 1).map((x) => x.v).filter((v) => v !== null).sort((a, b) => a - b);
   const median = run[run.length >> 1], low = run[Math.floor(run.length / 10)];
-  if (engine === 'chromium') ok('upload: no frame comes near a stop between amounts', run.length > 10 && low >= median * 0.2, JSON.stringify({ slowest: run[0]?.toFixed(3), tenth: low?.toFixed(3), median: median?.toFixed(3) }));
+  if (engine === 'chromium') check('upload: no frame comes near a stop between amounts', run.length > 10 && low >= median * 0.2, JSON.stringify({ slowest: run[0]?.toFixed(3), tenth: low?.toFixed(3), median: median?.toFixed(3) }));
   /* done: no longer a progressbar, the fill runs on to the end, and only then the track fades and goes. In order: the
      fade starts (the first frame with its opacity animation running, or dimmed) only once the fill is full,
      and the bar is removed after that; how many frames show the fade is the engine's */
@@ -249,19 +267,17 @@ const geometry = (c) => {
   const fadeAt = dimAt;
   /* the drawn amount from the last undimmed frame on, while the bar is there (full: under a pixel short on 280 px) */
   const fromFade = F.slice(Math.max(leaveAt, fadeAt - 1), goneAt).filter((x) => x.on).map((x) => x.scale);
-  ok('done: the bar fills to the end, then fades out and goes', leaveAt > 0 && goneAt > leaveAt && fadeAt >= leaveAt && fadeAt < goneAt && fromFade.length >= 1 && fromFade.every((v) => v >= 0.995),
+  check('done: the bar fills to the end, then fades out and goes', leaveAt > 0 && goneAt > leaveAt && fadeAt >= leaveAt && fadeAt < goneAt && fromFade.length >= 1 && fromFade.every((v) => v >= 0.995),
     JSON.stringify({ atDone: F[leaveAt]?.scale, beforeFade: F[fadeAt - 1]?.scale, dimmedFrames: F.filter((x) => x.on && x.opacity < 0.99).length, msToFade: Math.round(F[fadeAt]?.t - F[leaveAt]?.t), msToGo: Math.round(F[goneAt]?.t - F[leaveAt]?.t) }));
   /* nothing moves as it goes: the card's place and height and the card below, from the end of the upload until after it has gone */
   const spread = [0, 1, 2].map((k) => { const xs = F.slice(leaveAt).map((x) => x.at[k]); return Math.max(...xs) - Math.min(...xs); });
-  ok('done: nothing moves as the bar goes (the card and the card below, within 0.5 px)', leaveAt > 0 && spread.every((d) => d <= 0.5), JSON.stringify(spread));
-  ok('no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('done: nothing moves as the bar goes (the card and the card below, within 0.5 px)', leaveAt > 0 && spread.every((d) => d <= 0.5), JSON.stringify(spread));
+});
 
 /* an upload of unknown size: a part of the bar travels from the inline start to the end (from the right, right to
    left), sampled at two points of its animation */
-{
-  const { p, ctx, card, errs } = await open('lang=ko');
+test('an upload of unknown size', async ({ newPage }) => {
+  const { card } = await open(newPage, 'lang=ko');
   const travel = await card('uploading').evaluate((c) => new Promise((done) => {
     const track = c.querySelector('.sg-attachment__track'), f = c.querySelector('.sg-attachment__fill');
     f.style.transform = '';
@@ -277,14 +293,12 @@ const geometry = (c) => {
     c.removeAttribute('dir');
     done({ ltr, rtl });
   }));
-  ok('no amount: travels left to right, and right to left in a right-to-left card', travel.ltr && travel.rtl && travel.ltr[1] > travel.ltr[0] && travel.rtl[1] < travel.rtl[0], JSON.stringify(travel));
-  ok('no amount: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('no amount: travels left to right, and right to left in a right-to-left card', travel.ltr && travel.rtl && travel.ltr[1] > travel.ltr[0] && travel.rtl[1] < travel.rtl[0], JSON.stringify(travel));
+});
 
 /* a disclosure (a preview the app shows in place): aria-expanded and aria-controls, a chevron that turns */
-{
-  const { ctx, demo, errs } = await open('rm=1&lang=ko');
+test('a disclosure', async ({ newPage }) => {
+  const { p, demo } = await open(newPage, 'rm=1&lang=ko');
   const b = demo.locator('[data-card="notes"] .sg-attachment__main--action');
   /* the chevron, the end glyph of a card with no actions, centred where the remove glyph of the next card is (#302) */
   const centres = await demo.evaluate((d) => [null, '48px', '56px'].map((size) => {
@@ -297,38 +311,36 @@ const geometry = (c) => {
     stack.style.removeProperty('--sg-size-control-sm');
     return out;
   }));
-  ok('disclosure: the chevron centred where a remove glyph is (from the card\'s end and top, ≤ 0.5 px), with small controls of 32, 48 and 56 px',
+  check('disclosure: the chevron centred where a remove glyph is (from the card\'s end and top, ≤ 0.5 px), with small controls of 32, 48 and 56 px',
     centres.every(([a, b]) => Math.abs(a[0] - b[0]) <= 0.5 && Math.abs(a[1] - b[1]) <= 0.5), JSON.stringify(centres));
   const before = await b.evaluate((x) => [x.getAttribute('aria-expanded'), x.getAttribute('aria-controls'), document.getElementById('attachment-preview').hidden]);
   await b.click();
-  const after = await b.evaluate((x) => new Promise((done) => setTimeout(() => done([x.getAttribute('aria-expanded'), document.getElementById('attachment-preview').hidden, getComputedStyle(x.querySelector('.sg-attachment__chevron')).transform !== 'none']), 300)));
-  ok('disclosure: expanded false → true, the preview shown, the chevron turned', JSON.stringify(before) === JSON.stringify(['false', 'attachment-preview', true]) && JSON.stringify(after) === JSON.stringify(['true', false, true]), JSON.stringify({ before, after }));
-  ok('disclosure: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  /* read once the chevron has turned and the preview is in (the page still) */
+  await still(p, '[data-demo="attachment"]');
+  const after = await b.evaluate((x) => [x.getAttribute('aria-expanded'), document.getElementById('attachment-preview').hidden, getComputedStyle(x.querySelector('.sg-attachment__chevron')).transform !== 'none']);
+  check('disclosure: expanded false → true, the preview shown, the chevron turned', JSON.stringify(before) === JSON.stringify(['false', 'attachment-preview', true]) && JSON.stringify(after) === JSON.stringify(['true', false, true]), JSON.stringify({ before, after }));
+});
 
 /* 390 px and a 280 px slot: the cards inside, no sideways page scroll, nothing under the buttons */
-{
-  const { p, ctx, demo, errs } = await open('rm=1&lang=ko', 390);
+test('390 px and a 280 px slot', async ({ newPage }) => {
+  const { p, demo } = await open(newPage, 'rm=1&lang=ko', 390);
   const at390 = await demo.evaluate((d, g) => { const fn = new Function(`return (${g})`)(), box = d.getBoundingClientRect(); return [...d.querySelectorAll('.sg-attachment')].map((c) => { const r = c.getBoundingClientRect(), v = fn(c); return r.left >= box.left && r.right <= box.right && v.clear && v.inside && v.extWhole; }); }, geometry.toString());
-  ok('390 px: every card inside the demo, its name clear of the buttons, the extension whole', at390.length === 7 && at390.every(Boolean), JSON.stringify(at390));
-  ok('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
+  check('390 px: every card inside the demo, its name clear of the buttons, the extension whole', at390.length === 7 && at390.every(Boolean), JSON.stringify(at390));
+  check('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
   const slot = await demo.evaluate((d, g) => {
     const fn = new Function(`return (${g})`)(), stack = d.querySelector('.sg-attachment').parentElement, res = {};
     for (const w of [280, 200]) { stack.style.width = `${w}px`; res[w] = [...d.querySelectorAll('.sg-attachment')].map((c) => { const v = fn(c); return [v.w, v.clear && v.inside && v.extWhole]; }); }
     stack.style.width = '';
     return res;
   }, geometry.toString());
-  ok('a 280 px slot (and 200): the cards as wide as the slot, the names clear of the buttons, the extensions whole',
+  check('a 280 px slot (and 200): the cards as wide as the slot, the names clear of the buttons, the extensions whole',
     slot[280].every(([w, fine]) => w === 280 && fine) && slot[200].every(([w, fine]) => w === 200 && fine), JSON.stringify(slot));
-  ok('390 px: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+});
 
 /* narrow slots and larger small controls: where the name would get less than its room beside the buttons, the buttons
    go to a row of their own under the text (at the end); the name and its extension stay in sight */
-{
-  const { ctx, demo, errs } = await open('rm=1&lang=ko');
+test('narrow slots and larger small controls', async ({ newPage }) => {
+  const { demo } = await open(newPage, 'rm=1&lang=ko');
   const combos = [[140, null], [150, null], [160, null], [160, '48px'], [180, '48px'], [160, '56px'], [180, '56px'], [280, '56px'], [230, null], [229, null]];
   const res = await demo.evaluate((d, { g, combos }) => {
     const fn = new Function(`return (${g})`)(), stack = d.querySelector('.sg-attachment').parentElement, out = [];
@@ -356,29 +368,27 @@ const geometry = (c) => {
     stack.style.width = '';
     return out;
   }, { g: geometry.toString() });
-  ok('a short stem ("a.md"): the extension whole beside it, at 140 and 280 px', short.length > 0 && short.every((x) => x.extWhole), JSON.stringify(short.filter((x) => !x.extWhole)));
+  check('a short stem ("a.md"): the extension whole beside it, at 140 and 280 px', short.length > 0 && short.every((x) => x.extWhole), JSON.stringify(short.filter((x) => !x.extWhole)));
   const err = (w, size) => res.find((x) => x.w === w && x.size === size && x.card === 'error');
-  ok('narrow slots and large controls: every card fine, its name at least 60 px with some of the stem and its extension',
+  check('narrow slots and large controls: every card fine, its name at least 60 px with some of the stem and its extension',
     /* a disclosure's chevron takes 26 px of the line: its name keeps 48 */
     res.every((x) => x.fine && x.nameW >= (x.card === 'notes' ? 48 : 60) && x.stem >= 16 && (x.ext === null || x.ext.startsWith('.'))), JSON.stringify(res.filter((x) => !(x.fine && x.nameW >= (x.card === 'notes' ? 48 : 60) && x.stem >= 16))));
-  ok('Retry and Remove: a row of their own at 140–160 px, and at 160–180 px with 48–56 px controls; beside the text at 280 px with 56 px ones',
+  check('Retry and Remove: a row of their own at 140–160 px, and at 160–180 px with 48–56 px controls; beside the text at 280 px with 56 px ones',
     [[140, null], [150, null], [160, null], [160, '48px'], [180, '48px'], [160, '56px'], [180, '56px']].every(([w, sz]) => err(w, sz).beside === false) && err(280, '56px').beside === true,
     JSON.stringify(res.filter((x) => x.card === 'error').map((x) => [x.w, x.size, x.beside, x.nameW])));
-  ok('the switch: beside at 230 px (96 px of name), a row of their own at 229', err(230, null).beside === true && err(229, null).beside === false && err(230, null).nameW >= 95, JSON.stringify([err(230, null), err(229, null)]));
-  ok('narrow: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('the switch: beside at 230 px (96 px of name), a row of their own at 229', err(230, null).beside === true && err(229, null).beside === false && err(230, null).nameW >= 95, JSON.stringify([err(230, null), err(229, null)]));
+});
 
 /* the edge: the separator (the strong one in high contrast), the danger colour for a failure; the tile 16 − 8 */
-for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']) {
-  const { ctx, card, errs } = await open(`rm=1&lang=en&${q}`);
+for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']) test(`theme ${q}: the edges, the fill against the track`, async ({ newPage }) => {
+  const { card } = await open(newPage, `rm=1&lang=en&${q}`, 1280, { drop: PAINT });
   const c = await card('pdf').evaluate((el, hc) => {
     const probe = (v) => { const s = document.createElement('span'); s.style.color = `var(${v})`; el.append(s); const c = getComputedStyle(s).color; s.remove(); return c; };
     const err = document.querySelector('[data-card="error"]');
     return [getComputedStyle(el).boxShadow.includes(probe(hc ? '--sg-separator-strong' : '--sg-separator')), getComputedStyle(err).boxShadow.includes(probe('--sg-danger')),
       getComputedStyle(err.querySelector('.sg-attachment__meta')).color === probe('--sg-danger-text'), parseFloat(getComputedStyle(el.querySelector('.sg-attachment__tile')).borderTopLeftRadius) === 8];
   }, q.includes('hc'));
-  ok(`${q}: the edge in the separator colour, a failure’s in the danger colour, its words too; the tile’s corners 8`, c.every(Boolean), JSON.stringify(c));
+  check(`${q}: the edge in the separator colour, a failure’s in the danger colour, its words too; the tile’s corners 8`, c.every(Boolean), JSON.stringify(c));
   /* the fill against what is left of the track, as drawn (through a canvas, whatever colour space the tokens use) */
   const bar = await card('uploading').evaluate((c) => {
     const ctx2 = document.createElement('canvas').getContext('2d');
@@ -391,21 +401,16 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
     const [a, b] = [lum(f), lum(t)].sort((x, y) => y - x);
     return { ratio: Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100, outlined: getComputedStyle(track).boxShadow !== 'none', f, t };
   });
-  if (q.includes('hc')) ok(`${q}: the fill stands apart from the track (3:1 or more), the track outlined`, bar.ratio >= 3 && bar.outlined, JSON.stringify(bar));
-  ok(`${q}: no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  if (q.includes('hc')) check(`${q}: the fill stands apart from the track (3:1 or more), the track outlined`, bar.ratio >= 3 && bar.outlined, JSON.stringify(bar));
+});
 
 /* files that upload on send, on the "Conversation" page: the queued cards, and on the ledge above the card the app's
    summary then the limit (" · " between them, the summary at the field's text start, one line, not live; a narrow
    composer wraps them, whole, inside the ledge); Send uploads them (queued → uploading, each said once when done,
    nothing said as they start), then the message goes and the tray, the summary and the ledge with it */
-for (const lang of ['ko', 'en']) {
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?rm=1&lang=${lang}#/conversation`);
+for (const lang of ['ko', 'en']) test(`${lang}: files that upload on send`, async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ(`rm=1&lang=${lang}`)}#/conversation`);
   const demo = p.locator('[data-demo="composer-queued"]');
   await demo.locator('.sg-attachment').first().waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -425,20 +430,21 @@ for (const lang of ['ko', 'en']) {
     ? { summary: '컨텍스트의 2% 사용', limit: '1.73MB / 20MB', cards: [['queued', '보낼 때 업로드 · 482kB'], ['queued', '보낼 때 업로드 · 1.25MB']] }
     : { summary: 'Uses 2% of the context', limit: '1.73 MB / 20 MB', cards: [['queued', 'Uploads when sent · 482 kB'], ['queued', 'Uploads when sent · 1.25 MB']] };
   const lim = await demo.evaluate((d) => d.querySelector('.sg-composer__ledge .sg-composer__limit-text')?.textContent);
-  ok(`${lang}: queued cards in the tray; on the ledge, the app's fact then the limit ("${want.limit}"), one line, at the field's text start, centred in its visible part (≤ 0.5 px), not live`,
+  check(`${lang}: queued cards in the tray; on the ledge, the app's fact then the limit ("${want.limit}"), one line, at the field's text start, centred in its visible part (≤ 0.5 px), not live`,
     before.summary === want.summary && lim === want.limit && JSON.stringify(before.cards) === JSON.stringify(want.cards) && before.next === 'sg-composer__limit' && before.lines === 1 && Math.abs(before.inset - 18) <= 0.5 && Math.abs(before.centre) <= 0.5 && !before.live, JSON.stringify({ before, lim }));
   /* a narrow composer: the facts wrap, whole, inside the ledge (no ellipsis, nothing cut), the ledge's room following */
-  const narrow = await demo.evaluate(async (d) => {
+  /* read once the ledge and its room have followed (the page still) */
+  await demo.evaluate((d) => { d.querySelector('.sg-composer').style.width = '160px'; });
+  await still(p, QUEUED);
+  const narrow = await demo.evaluate((d) => {
     const c = d.querySelector('.sg-composer'), l = d.querySelector('.sg-composer__ledge');
-    c.style.width = '160px';
-    await new Promise((done) => setTimeout(done, 700));
     const lb = l.getBoundingClientRect(), cb = c.getBoundingClientRect(), cs = getComputedStyle(l);
     const inside = [...l.querySelectorAll('.sg-composer__summary, .sg-composer__limit')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= cb.left - 0.5 && r.right <= cb.right + 0.5; });
     const res = [Math.round((lb.height - 16) / parseFloat(cs.lineHeight)), inside, Math.abs(parseFloat(getComputedStyle(c).marginTop) - lb.height) <= 0.5];
     c.style.width = '';
     return res;
   });
-  ok(`${lang}: a narrow composer: the summary and the limit wrap to two lines or more, whole and inside the card, the room as tall as the ledge`, narrow[0] >= 2 && narrow[1] && narrow[2], JSON.stringify(narrow));
+  check(`${lang}: a narrow composer: the summary and the limit wrap to two lines or more, whole and inside the card, the room as tall as the ledge`, narrow[0] >= 2 && narrow[1] && narrow[2], JSON.stringify(narrow));
   /* every change to the cards' status regions, and the statuses seen, from Send until the message has gone */
   await demo.evaluate((d) => {
     const log = window.__q = { said: [], seen: new Set(), summaries: new Set() };
@@ -454,15 +460,14 @@ for (const lang of ['ko', 'en']) {
   await p.waitForFunction(() => !document.querySelector('[data-demo="composer-queued"] .sg-composer__tray') && !document.querySelector('[data-demo="composer-queued"] .sg-composer__ledge'), null, { timeout: 8000 });
   const after = await demo.evaluate((d) => ({ said: window.__q.said, seen: [...window.__q.seen].sort(), summaries: [...window.__q.summaries], summary: d.querySelector('.sg-composer__summary'), last: d.querySelector('[data-last]').textContent }));
   const done = lang === 'ko' ? ['interview-notes.pdf 업로드를 완료했습니다', 'whiteboard.png 업로드를 완료했습니다'] : ['Uploaded interview-notes.pdf', 'Uploaded whiteboard.png'];
-  ok(`${lang}: Send uploads the queued files (each done said once, nothing as they start), then the message goes with the tray and the summary (the ledge with them)`,
+  check(`${lang}: Send uploads the queued files (each done said once, nothing as they start), then the message goes with the tray and the summary (the ledge with them)`,
     JSON.stringify([...after.said].sort()) === JSON.stringify(done) && after.seen.includes('uploading') && after.summaries.length >= 1 && after.summary === null
       && after.last === (lang === 'ko' ? '파일 2개와 함께 보냄: 요약해 주세요' : 'Sent with 2 files: Summarise these'), JSON.stringify(after));
-  ok(`${lang}: files that upload on send, no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+});
 
-if (engine === 'chromium') {
-  const { ctx, card, errs } = await open('rm=1&lang=ko', 1280, { forcedColors: 'active' });
+test('forced colours', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('forced colours', 'the suite read it in Chromium only');
+  const { card } = await open(newPage, 'rm=1&lang=ko', 1280, { forcedColors: 'active', drop: PAINT });
   const fc = await card('uploading').evaluate((c) => {
     const sys = document.createElement('span'); sys.style.cssText = 'background: Highlight; forced-color-adjust: none'; document.body.append(sys);
     const hl = getComputedStyle(sys).backgroundColor; sys.remove();
@@ -476,21 +481,16 @@ if (engine === 'chromium') {
       Boolean(icon && icon.getBoundingClientRect().width === 14 && shapes.length >= 2 && strokes.every(seen) && getComputedStyle(icon).visibility === 'visible' && +getComputedStyle(icon).opacity === 1),
       text.getBoundingClientRect().width > 0 && seen(getComputedStyle(text).color), { stroke, color: getComputedStyle(text).color, ground }];
   });
-  ok('forced colours: the card outlined, the fill in Highlight, the failure’s icon and words painted', fc[0] === 'solid' && fc[1] === '1px' && fc[2] && fc[3] && fc[4], JSON.stringify(fc));
-  ok('forced colours: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('forced colours: the card outlined, the fill in Highlight, the failure’s icon and words painted', fc[0] === 'solid' && fc[1] === '1px' && fc[2] && fc[3] && fc[4], JSON.stringify(fc));
+});
 
 /* a card removed from the composer's tray (#302, #312): the focus on its remove button goes to the next card's, then
    the one before, then the field; the card after it slides from where it was drawn to its new place (no jump, no
    overshoot), the removed one fades where it was and is gone after; under reduced motion the card is at its place at
    once */
-for (const rm of [false, true]) {
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?lang=ko${rm ? '&rm=1' : ''}#/conversation`);
+for (const rm of [false, true]) test(`tray removal${rm ? ', reduced motion' : ''}`, async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ(`lang=ko${rm ? '&rm=1' : ''}`)}#/conversation`);
   const demo = p.locator('[data-demo="composer-queued"]');
   await demo.locator('.sg-attachment').nth(1).waitFor();
   await demo.scrollIntoViewIfNeeded();
@@ -514,42 +514,37 @@ for (const rm of [false, true]) {
     const xs = anims.length ? scrub(anims, () => [c.getBoundingClientRect().left, ghost ? +getComputedStyle(ghost).opacity : null]) : [];
     return { ...now, xs };
   }, pw.SCRUB);
-  await p.waitForTimeout(400);
+  await still(p, QUEUED);
   const after = await demo.evaluate((d) => ({ left: d.querySelector('.sg-composer__tray-list > *').getBoundingClientRect().left, ghosts: d.querySelectorAll('.sg-composer > .sg-attachment').length, focus: document.activeElement.getAttribute('aria-label') }));
   const target = was[0];
   if (!rm) {
     const lefts = run.xs.map((x) => x[0]), op = run.xs.map((x) => x[1]).filter((x) => x !== null);
-    ok('tray removal: the next card starts where it was drawn and ends at the removed card\'s place, moving one way only (no overshoot)',
+    check('tray removal: the next card starts where it was drawn and ends at the removed card\'s place, moving one way only (no overshoot)',
       Math.abs(lefts[0] - was[1]) <= 1 && Math.abs(lefts.at(-1) - target) <= 0.5 && lefts.every((x, i) => i === 0 || x <= lefts[i - 1] + 0.5) && lefts.every((x) => x >= target - 0.5), JSON.stringify(lefts.filter((_, i) => i % 8 === 0).map(Math.round)));
-    ok('tray removal: the removed card fades where it was (inert, hidden from the tree) and is gone after', run.ghost && run.ghostInert && op[0] > 0.9 && op.at(-1) < 0.05 && after.ghosts === 0, JSON.stringify([run.ghost, run.ghostInert, op[0], op.at(-1), after.ghosts]));
-  } else ok('tray removal, reduced motion: the next card at its place at once, no slide', run.slides === 0 && Math.abs(run.left - target) <= 0.5 && after.ghosts === 0, JSON.stringify(run));
-  ok(`tray removal${rm ? ', reduced motion' : ''}: the focus on the next card's remove button`, after.focus === 'whiteboard.png 제거', after.focus);
+    check('tray removal: the removed card fades where it was (inert, hidden from the tree) and is gone after', run.ghost && run.ghostInert && op[0] > 0.9 && op.at(-1) < 0.05 && after.ghosts === 0, JSON.stringify([run.ghost, run.ghostInert, op[0], op.at(-1), after.ghosts]));
+  } else check('tray removal, reduced motion: the next card at its place at once, no slide', run.slides === 0 && Math.abs(run.left - target) <= 0.5 && after.ghosts === 0, JSON.stringify(run));
+  check(`tray removal${rm ? ', reduced motion' : ''}: the focus on the next card's remove button`, after.focus === 'whiteboard.png 제거', after.focus);
   await p.keyboard.press('Enter');
-  await p.waitForTimeout(400);
-  ok(`tray removal${rm ? ', reduced motion' : ''}: the last card removed, the focus on the field`, await p.evaluate(() => document.activeElement.matches('[data-demo="composer-queued"] textarea')), await p.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
+  await still(p, QUEUED);
+  check(`tray removal${rm ? ', reduced motion' : ''}: the last card removed, the focus on the field`, await p.evaluate(() => document.activeElement.matches('[data-demo="composer-queued"] textarea')), await p.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
   const boxes = await p.evaluate(() => ({ drawn: window.__drawn, ghosts: window.__ghosts, left: document.querySelectorAll('[data-demo="composer-queued"] .sg-composer > .sg-attachment').length }));
-  ok(`tray removal${rm ? ', reduced motion' : ''}: each removed card's copy drawn where the card was (the last one too, once the tray has gone; ≤ 0.5 px), and gone after`,
+  check(`tray removal${rm ? ', reduced motion' : ''}: each removed card's copy drawn where the card was (the last one too, once the tray has gone; ≤ 0.5 px), and gone after`,
     boxes.ghosts.length === 2 && boxes.drawn.length === 2 && boxes.ghosts.every((g, i) => same(g, boxes.drawn[i])) && boxes.left === 0, JSON.stringify(boxes));
-  ok(`tray removal${rm ? ', reduced motion' : ''}: no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+});
 
 /* two quick removals at the scrolled end of a tray that scrolls (#302): the second while the first's slide still runs.
    The first copy is drawn where its card was. The second card was moving: what the page drew last is a frame behind
    the moment the copy is placed (WebKit reads styles at the time asked), so its copy is checked against the card
    beside it, read in the same moment: the cards' gap between them kept, no jump between the two. The cards end at
    their places at rest, nothing left behind */
-{
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?lang=ko#/conversation`);
+test('two quick removals at a scrolled tray\'s end', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ('lang=ko')}#/conversation`);
   const demo = p.locator('[data-demo="composer-queued"]');
   await demo.locator('.sg-attachment').nth(1).waitFor();
   await demo.scrollIntoViewIfNeeded();
   for (let i = 0; i < 3; i++) await demo.getByRole('button', { name: '파일 첨부' }).click();
-  await p.waitForTimeout(600);
+  await still(p, QUEUED);
   await demo.evaluate((d) => {
     const t = d.querySelector('.sg-composer__tray'); t.scrollLeft = t.scrollWidth;
     const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((x) => +x.toFixed(1)); };
@@ -562,11 +557,11 @@ for (const rm of [false, true]) {
       window.__gaps.push(+(n.getBoundingClientRect().left - prev.getBoundingClientRect().right).toFixed(1));
     } }).observe(d.querySelector('.sg-composer'), { childList: true });
   });
-  await p.waitForTimeout(300);
+  await still(p, QUEUED);
   const scrolls = await demo.evaluate((d) => { const t = d.querySelector('.sg-composer__tray'), [a, b] = d.querySelectorAll('.sg-composer__tray-list > *'); return [t.scrollWidth > t.clientWidth, d.querySelectorAll('.sg-composer__tray-list > *').length, +(b.getBoundingClientRect().left - a.getBoundingClientRect().right).toFixed(1)]; });
   await demo.locator('button[aria-label$="제거"]').last().focus();
   await p.keyboard.press('Enter');
-  await p.waitForTimeout(60);
+  await p.waitForTimeout(60);   // fixed: the second removal comes while the first slide runs
   /* the first removal's slide still running when the second comes (else the case is not the one checked) */
   const midSlide = await demo.evaluate((d) => [...d.querySelectorAll('.sg-composer__tray-list > *')].some((c) => c.getAnimations().some((a) => a.playState === 'running')));
   await p.keyboard.press('Enter');
@@ -580,25 +575,20 @@ for (const rm of [false, true]) {
   const res = await demo.evaluate((d) => ({ drawn: window.__drawn, ghosts: window.__ghosts, gaps: window.__gaps, left: d.querySelectorAll('.sg-composer > .sg-attachment').length, cards: d.querySelectorAll('.sg-composer__tray-list > *').length,
     moving: [...d.querySelectorAll('.sg-composer__tray-list > *')].some((c) => c.getAnimations().length || getComputedStyle(c).transform !== 'none') }));
   const same = (a, b) => !!a && !!b && a.every((x, i) => Math.abs(x - b[i]) <= 0.5);
-  ok('two quick removals at a scrolled tray\'s end: the first copy where its card was drawn, the second a gap from the card beside it as at rest (≤ 0.5 px), the rest at rest, nothing left',
+  check('two quick removals at a scrolled tray\'s end: the first copy where its card was drawn, the second a gap from the card beside it as at rest (≤ 0.5 px), the rest at rest, nothing left',
     scrolls[0] && scrolls[1] === 5 && res.cards === 3 && res.ghosts.length === 2 && same(res.ghosts[0], res.drawn[0]) && res.gaps.every((g) => Math.abs(g - scrolls[2]) <= 0.5)
     && Math.abs(res.ghosts[1][1] - res.drawn[1][1]) <= 0.5 && res.left === 0 && !res.moving && midSlide && rested, JSON.stringify({ scrolls, midSlide, rested, ...res }));
-  ok('two quick removals: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+});
 
 /* the page moved under the tray before a card is removed (content put above it, nothing scrolled or resized): the
    copy is still drawn where the card was, its place read just before the removal (#302) */
-{
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?lang=ko#/conversation`);
+test('the page moved under the tray before a removal', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ('lang=ko')}#/conversation`);
   const demo = p.locator('[data-demo="composer-queued"]');
   await demo.locator('.sg-attachment').nth(1).waitFor();
   await demo.scrollIntoViewIfNeeded();
-  await p.waitForTimeout(300);
+  await still(p, QUEUED);
   await demo.evaluate((d) => {
     const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((x) => +x.toFixed(1)); };
     window.__drawn = []; window.__ghosts = [];
@@ -608,35 +598,30 @@ for (const rm of [false, true]) {
     const pad = document.createElement('div'); pad.style.height = '80px'; d.querySelector('.sg-composer').before(pad);
     window.__moved = +(d.querySelector('.sg-composer').getBoundingClientRect().top - top).toFixed(1);
   });
-  await p.waitForTimeout(100);
+  await frames(p);   /* two frames drawn with the content above */
   await demo.locator('button[aria-label$="제거"]').first().click();
-  await p.waitForTimeout(400);
+  await still(p, QUEUED);
   const r = await p.evaluate(() => ({ moved: window.__moved, drawn: window.__drawn, ghosts: window.__ghosts }));
   const same = (a, c) => !!a && !!c && a.every((x, i) => Math.abs(x - c[i]) <= 0.5);
-  ok('the page moved 80 px or more before a removal: the copy still where its card was drawn (≤ 0.5 px)', r.moved >= 80 && r.ghosts.length === 1 && same(r.ghosts[0], r.drawn[0]), JSON.stringify(r));
+  check('the page moved 80 px or more before a removal: the copy still where its card was drawn (≤ 0.5 px)', r.moved >= 80 && r.ghosts.length === 1 && same(r.ghosts[0], r.drawn[0]), JSON.stringify(r));
   /* again for the last card, the tray going with it */
   await demo.evaluate((d) => { const pad = document.createElement('div'); pad.style.height = '80px'; d.querySelector('.sg-composer').before(pad); });
-  await p.waitForTimeout(100);
+  await frames(p);   /* two frames drawn with the content above */
   await demo.locator('button[aria-label$="제거"]').first().click();
-  await p.waitForTimeout(400);
+  await still(p, QUEUED);
   const r2 = await p.evaluate(() => ({ drawn: window.__drawn, ghosts: window.__ghosts, tray: !!document.querySelector('[data-demo="composer-queued"] .sg-composer__tray') }));
-  ok('the page moved again before the last card is removed: its copy still where it was drawn (≤ 0.5 px), the tray gone', !r2.tray && r2.ghosts.length === 2 && same(r2.ghosts[1], r2.drawn[1]), JSON.stringify(r2));
-  ok('the page moved before a removal: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('the page moved again before the last card is removed: its copy still where it was drawn (≤ 0.5 px), the tray gone', !r2.tray && r2.ghosts.length === 2 && same(r2.ghosts[1], r2.drawn[1]), JSON.stringify(r2));
+});
 
 /* the last card removed in a floating composer (the conversation example, ?layout=float): the tray goes and the
    composer, which keeps its bottom, comes down; the card's copy is still drawn where the card was (#302) */
-{
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?lang=ko&layout=float#/conversation-example`);
+test('the last card removed in a floating composer', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ('lang=ko&layout=float')}#/conversation-example`);
   const root = p.locator('.sg-composer-dock').first();
   await root.getByRole('button', { name: '파일 첨부' }).click();
   await root.locator('button[aria-label$="제거"]').first().waitFor({ timeout: 8000 });
-  await p.waitForTimeout(300);
+  await still(p, '.sg-composer-dock');
   await p.evaluate(() => {
     const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((x) => +x.toFixed(1)); };
     window.__drawn = []; window.__ghosts = [];
@@ -645,14 +630,8 @@ for (const rm of [false, true]) {
   });
   await root.locator('button[aria-label$="제거"]').first().focus();
   await p.keyboard.press('Enter');
-  await p.waitForTimeout(400);
+  await still(p, '.sg-composer-dock');
   const r = await p.evaluate(() => ({ drawn: window.__drawn, ghosts: window.__ghosts, field: document.activeElement.matches('.sg-composer-dock textarea'), left: document.querySelectorAll('.sg-composer-dock .sg-composer > .sg-attachment').length }));
   const same = (a, b) => !!a && !!b && a.every((x, i) => Math.abs(x - b[i]) <= 0.5);
-  ok('floating composer, the last card removed: its copy drawn where it was (≤ 0.5 px) as the composer comes down, gone after; the focus on the field', r.ghosts.length === 1 && same(r.ghosts[0], r.drawn[0]) && r.left === 0 && r.field, JSON.stringify(r));
-  ok('floating composer, the last card removed: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
-
-await b.close();
-console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
-process.exit(failed ? 1 : 0);
+  check('floating composer, the last card removed: its copy drawn where it was (≤ 0.5 px) as the composer comes down, gone after; the focus on the field', r.ghosts.length === 1 && same(r.ghosts[0], r.drawn[0]) && r.left === 0 && r.field, JSON.stringify(r));
+});

@@ -3,7 +3,7 @@
    each status shows (queued included), their names in each language and the card's own words, what is said when an upload ends (once,
    and nothing on mounting), the progress bar's amount (clamped, or none), a link or a button as the primary action,
    the thumbnail and its fallback, and server rendering. Layout, right-to-left fills and the themes are measured in the
-   browser in tests/e2e/attachment.mjs. */
+   browser in tests/e2e/spec/attachment.spec.mjs. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { createRef, StrictMode, Suspense, startTransition, useState, type ComponentProps } from 'react';

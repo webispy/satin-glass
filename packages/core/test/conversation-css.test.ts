@@ -1,5 +1,5 @@
 /* The conversation components' small rules from the second audit (#302): what the browser shows of them (the chevron's
-   centre, the two fades in turn, the bubble's type) is measured in tests/e2e/attachment.mjs,
+   centre, the two fades in turn, the bubble's type) is measured in tests/e2e/spec/attachment.spec.mjs,
    spec/composer-dock.spec.mjs and spec/message.spec.mjs; here, that the rules say so. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';

@@ -434,9 +434,9 @@
     "lists"
    ],
    "suites": [
-    "attachment.mjs",
     "matrix.mjs",
     "requests.mjs",
+    "spec/attachment.spec.mjs",
     "spec/composer-dock.spec.mjs",
     "spec/composer-motion.spec.mjs",
     "spec/composer.spec.mjs",
@@ -2400,12 +2400,12 @@
     "workspace"
    ],
    "suites": [
-    "attachment.mjs",
     "axe.mjs",
     "corners.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
     "requests.mjs",
+    "spec/attachment.spec.mjs",
     "spec/composer-dock.spec.mjs",
     "spec/composer-motion.spec.mjs",
     "spec/composer.spec.mjs",
@@ -2460,7 +2460,7 @@
     "workspace"
    ],
    "suites": [
-    "attachment.mjs",
+    "spec/attachment.spec.mjs",
     "spec/composer-dock.spec.mjs",
     "spec/composer-motion.spec.mjs",
     "spec/composer.spec.mjs",
