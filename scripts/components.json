@@ -6559,6 +6559,7 @@
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/conversation-example.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",

@@ -21,7 +21,7 @@
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion, language and layout, as the suite
 //   did; none reads a theme's paint, so Q's theme and transparency apply)
 // covers: data, controls, overlays, feedback
-// components: MenuItem, MenuRadioGroup, Popover, Slider   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: MenuItem, MenuRadioGroup, Popover, SegmentedControl, Slider   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
 // a page of its own (one for each language and width, direction or language it went through); the checks are the
@@ -36,10 +36,16 @@
 // second announcement would come in ("said once"); 700, 300 and 600 ms after an Enter or a Send that must send
 // nothing, and 200 ms after a wheel that must not scroll the page, the span a wrong effect would come in; 500 ms
 // after a phone page loads, the span the first measurement could move the focus in.
-import { test, check, withQ, engine, pw } from '../fixtures.mjs';
+import { test, check, withQ, engine, pw, hook } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 /* the example's layout (flow or floating) is each test's own: Q's left out */
 const LAYOUT = ['layout'];
+/* the Composer's and the Message's own words, in Korean: the tests that find by them pin lang=ko */
+const W = words('ko-KR');
+/* the simulation's options, by value: a SegmentedControl's options take no hook of their own, so each is found by its
+   name within the group (the tests that use them pin lang=ko) */
+const SIM = { normal: '정상', limited: '한도 도달', offline: '오프라인', error: '전송 실패' };
 /* the answer's last words, to tell a whole answer from a cut one */
 const END = { shade: '2주 안에 알 수 있습니다.' };
 
@@ -58,7 +64,7 @@ const open = async (newPage, q = '', width = 1280) => {
     }
   });
   const field = ex.locator('.sg-composer textarea:not([aria-hidden])'), send = ex.locator('.sg-composer__send');
-  const sim = (name) => p.locator('[data-sim]').getByRole('radio', { name, exact: true }).or(p.locator('[data-sim]').getByRole('button', { name, exact: true })).first().click();
+  const sim = (value) => p.locator('[data-sim]').getByRole('radio', { name: SIM[value], exact: true }).click();
   const kindIs = (k) => p.waitForFunction((k) => document.querySelector('[data-demo="conversation-example"] .sg-composer__send')?.dataset.kind === k, k, { timeout: 8000 }).then(() => true, () => false);
   /* a phase that must be reached before the next step: a missed one fails here, not later */
   const reach = (sel, state = 'attached') => ex.locator(sel).first().waitFor({ state, timeout: 8000 }).then(() => true, () => false);
@@ -95,7 +101,7 @@ test('ko, wide: a full answer, then Stop', async ({ newPage }) => {
 
   /* a suggestion is a message of its own: the draft and a finished file stay */
   await field.fill('초안');
-  await ex.getByRole('button', { name: '파일 첨부' }).click();
+  await ex.getByRole('button', { name: W.composer.attach }).click();
   const uploaded = await p.waitForFunction(() => { const c = document.querySelectorAll('.sg-composer__tray .sg-attachment'); return c.length === 1 && c[0].dataset.status === 'done'; }, null, { timeout: 5000 }).then(() => true, () => false);
   check('Attach adds a file that finishes uploading', uploaded);
   await ex.locator('[data-suggestions="next"] .sg-chip').first().click();
@@ -104,7 +110,7 @@ test('ko, wide: a full answer, then Stop', async ({ newPage }) => {
 
   /* the Thorough model, from the chip menu: a system line says so; then Stop while it thinks */
   await ex.locator('.sg-composer .sg-chip').click();
-  await p.getByRole('menuitemradio', { name: '꼼꼼함' }).click();
+  await hook(p, 'menuitemradio', 'thorough').click();
   check('choosing a model mid-conversation adds a system line', await ex.locator('.sg-message--system').filter({ hasText: '꼼꼼함 모델로 바꿨습니다' }).isVisible());
   await field.fill('물은 얼마나 자주 줘야 하나요?');
   await p.keyboard.press('Enter');
@@ -164,12 +170,12 @@ for (const [lang, width] of [['ko', 390], ['en', 390], ['ko', 320]]) test(`phone
   check(`${tag}: still none with an answer and its file open`, fits, detail);
   check(`${tag}: the usage panel is not inline`, (await ex.locator('[data-usage]').count()) === 0);
   await ex.locator('[data-usage-button]').click();
-  const sheet = p.getByRole('dialog', { name: lang === 'ko' ? '사용량' : 'Usage' });
+  const sheet = p.getByRole('dialog').filter({ has: p.locator('.cx__sheet') });
   await sheet.waitFor();
   await still(p);
   const sb = await sheet.boundingBox();
   check(`${tag}: the usage button opens the panel in a sheet, inside the screen`, (await sheet.locator('[data-usage] .sg-meter').count()) === 2 && (await sheet.locator('.sg-kv').count()) === 1 && sb.x >= -0.5 && sb.x + sb.width <= width + 0.5, JSON.stringify(sb));
-  await sheet.getByRole('button', { name: lang === 'ko' ? '완료' : 'Done' }).click();
+  await hook(sheet, 'button', 'done').click();
   await sheet.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
   check(`${tag}: Done closes it`, (await p.getByRole('dialog').count()) === 0);
 });
@@ -178,9 +184,9 @@ for (const [lang, width] of [['ko', 390], ['en', 390], ['ko', 320]]) test(`phone
 test('a short phone: a full tray and a tall draft', async ({ newPage }) => {
   const { p, ex, field, sim } = await open(newPage, 'lang=ko', 390);
   await p.setViewportSize({ width: 390, height: 667 });
-  for (let i = 0; i < 3; i++) await ex.getByRole('button', { name: '파일 첨부' }).click();
+  for (let i = 0; i < 3; i++) await ex.getByRole('button', { name: W.composer.attach }).click();
   await p.waitForFunction(() => [...document.querySelectorAll('.sg-composer__tray .sg-attachment')].every((c) => c.dataset.status === 'done'), null, { timeout: 6000 }).catch(() => {});
-  await sim('오프라인');
+  await sim('offline');
   await field.fill(Array.from({ length: 10 }, (_, i) => `${i + 1}줄`).join('\n'));
   await still(p);
   const m = await ex.evaluate((root) => {
@@ -198,7 +204,7 @@ test('a short phone: a full tray and a tall draft', async ({ newPage }) => {
 test('full screen at 390 px', async ({ newPage }) => {
   const { p, ex, field, send, kindIs } = await open(newPage, 'lang=ko&rm=1', 390);
   await p.setViewportSize({ width: 390, height: 844 });
-  const button = ex.getByRole('button', { name: '전체 화면' });
+  const button = ex.getByRole('button').and(ex.locator('[data-full-button]'));
   /* the page scrolled to the conversation's header first: full screen keeps that place for afterwards; outside the
      conversation, what was inert before it (the closed navigation drawer) is all that is inert after */
   await p.evaluate(() => scrollTo(0, document.querySelector('.cx__head').getBoundingClientRect().top + scrollY - 8));
@@ -289,7 +295,7 @@ test('the threshold, crossed both ways with the sheet open', async ({ newPage })
 /* ---------------------------------------------------------------- offline, the limit, a failed send */
 test('offline, the limit, a failed send', async ({ newPage }) => {
   const { p, ex, field, send, sim, kindIs, said } = await open(newPage, 'lang=ko');
-  await sim('오프라인');
+  await sim('offline');
   const banner = ex.locator('.sg-banner').filter({ hasText: '오프라인 상태입니다' });
   check('offline: a banner says so', await banner.isVisible());
   const reason = ex.locator('.sg-composer__reason');
@@ -305,14 +311,14 @@ test('offline, the limit, a failed send', async ({ newPage }) => {
   await p.waitForTimeout(300);   // fixed: the span a wrong send would come in
   check('offline: Send sends nothing either', (await ex.locator('.sg-message').count()) === 0);
   check('offline: no suggestion is offered while nothing can be sent', (await ex.locator('[data-suggestions] .sg-chip').count()) === 0);
-  await sim('정상');
+  await sim('normal');
   const toast = p.locator('.sg-toast').filter({ hasText: '다시 연결되었습니다' });
   await toast.waitFor({ timeout: 3000 }).catch(() => {});
   /* the reason's ledge goes back behind the card before it leaves the page (a short exit) */
   const reasonGone = await reason.waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false);
   check('back online: a toast says so, the banner and reason go, the suggestions come back', (await toast.count()) === 1 && (await banner.count()) === 0 && reasonGone && (await ex.locator('[data-suggestions] .sg-chip').count()) === 3);
 
-  await sim('한도 도달');
+  await sim('limited');
   const limit = ex.locator('.sg-banner').filter({ hasText: '시간당 메시지 한도에 도달했습니다' });
   check('limit: a banner with the time until it resets', await limit.isVisible() && /12분 후/.test(await limit.textContent()), await limit.textContent());
   check('limit: the reason on the ledge above the composer says when sending comes back', /12분 후.*다시 보낼 수 있습니다/.test(await reason.textContent() ?? ''), await reason.textContent());
@@ -320,13 +326,13 @@ test('offline, the limit, a failed send', async ({ newPage }) => {
   check('limit: Enter sends nothing', (await ex.locator('.sg-message').count()) === 0);
   check('limit: the hourly meter is full', (await ex.locator('[data-usage] .sg-meter').nth(1).textContent())?.includes('40 / 40'));
 
-  await sim('전송 실패');
+  await sim('error');
   check('send fails: nothing blocks sending', await reason.waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false));
   await field.fill('보내 볼게요');
   await p.keyboard.press('Enter');
   const msg = ex.locator('.sg-message--user').first();
-  await msg.filter({ hasText: '보내지 못했습니다' }).waitFor({ timeout: 4000 }).catch(() => {});
-  const retry = msg.getByRole('button', { name: '다시 시도' });
+  await msg.filter({ hasText: W.message.notSent }).waitFor({ timeout: 4000 }).catch(() => {});
+  const retry = msg.getByRole('button', { name: W.message.retry, exact: true });
   check('send fails: the message is marked not sent, with Retry', (await msg.getAttribute('data-status')) === 'failed' && await retry.isVisible());
   check('send fails: it is said once', count(await said(), '메시지를 보내지 못했습니다') === 1, JSON.stringify(await said()));
   check('send fails: no answer, the button back to Send', (await ex.locator('.sg-message--assistant').count()) === 0 && await kindIs('send'));
@@ -339,22 +345,22 @@ test('the connection lost mid-answer', async ({ newPage }) => {
   const { p, ex, field, sim, kindIs, reach, said } = await open(newPage, 'lang=ko');
   await ex.locator('[data-suggestions=""] .sg-chip').first().click();
   check('mid-answer: streaming has begun', (await kindIs('stop')) && (await reach('.sg-streaming-caret')));
-  await sim('오프라인');
+  await sim('offline');
   const cut = ex.locator('.sg-message--assistant').first();
   check('offline mid-answer: the answer ends "연결이 끊겨 중단됨", cut short, the button back to Send, no caret', (await kindIs('send')) && (await cut.textContent())?.includes('연결이 끊겨 중단됨') && !(await cut.textContent())?.includes(END.shade) && (await ex.locator('.sg-streaming-caret').count()) === 0);
   await p.waitForTimeout(300);   // fixed: the span a second announcement would come in
   check('…and it is said once that the answer could not be finished', count(await said(), '답변을 완료하지 못했습니다') === 1, JSON.stringify(await said()));
-  check('…Try again is not offered while offline', (await cut.getByRole('button', { name: '다시 시도' }).count()) === 0);
-  await sim('정상');
+  check('…Try again is not offered while offline', (await hook(cut, 'button', 'try-again').count()) === 0);
+  await sim('normal');
   /* a newer exchange after the cut answer; then Try again on the cut one */
   await field.fill('하나 더');
   await p.keyboard.press('Enter');
-  check('…nor while another answer is coming', (await kindIs('stop')) && (await cut.getByRole('button', { name: '다시 시도' }).count()) === 0);
+  check('…nor while another answer is coming', (await kindIs('stop')) && (await hook(cut, 'button', 'try-again').count()) === 0);
   await kindIs('send');
   /* the newer answer's "ready" is said a moment after the button turns back; count from after it */
   await p.waitForFunction(() => window.__said.at(-1) === '답변을 완료했습니다', null, { timeout: 4000 }).catch(() => {});
   const before = (await said()).length;
-  await cut.getByRole('button', { name: '다시 시도' }).click();
+  await hook(cut, 'button', 'try-again').click();
   const answers = ex.locator('.sg-message--assistant');
   check('Try again asks for the answer again, in its place, and it comes whole', (await kindIs('stop')) && (await kindIs('send')) && (await answers.count()) === 2
     && (await answers.first().textContent())?.includes(END.shade) && !(await answers.first().textContent())?.includes('중단됨')
@@ -436,7 +442,7 @@ test('the size grips', async ({ newPage }) => {
   /* by keyboard, from the page's width (the panel folded): the focus stays on the button (not moved to the panel that
      comes back) */
   await gw.focus(); await p.keyboard.press('End'); await settle();
-  await p.getByRole('button', { name: '크기 초기화' }).focus(); await p.keyboard.press('Enter'); await settle(); await still(p);
+  await p.getByRole('button').and(p.locator('[data-size-reset]')).focus(); await p.keyboard.press('Enter'); await settle(); await still(p);
   check('Reset size: the column\'s width and the box\'s own height, the panel beside again, the focus kept on the button',
     await chatW() === w0 && await chatH() === h0 && (await at()).beside && await p.evaluate(() => document.activeElement?.hasAttribute('data-size-reset')),
     JSON.stringify([await chatW(), w0, await chatH(), h0, await p.evaluate(() => document.activeElement?.className)]));
@@ -471,7 +477,7 @@ for (const dir of ['ltr', 'rtl']) test(`1600 px, ${dir}: the conversation past t
   await ex.locator('.sg-composer').waitFor();
   await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
   await still(p);
-  const gw = p.getByRole('separator', { name: '대화 폭' });
+  const gw = ex.getByRole('separator').and(ex.locator('.cx__grip--w'));
   const settle = () => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const out = dir === 'rtl' ? -1 : 1;
   /* twice: the second End reads the room again with the example already wide (it once fell back to the column) */
@@ -504,18 +510,18 @@ for (const dir of ['ltr', 'rtl']) test(`1600 px, ${dir}: the conversation past t
    screen only) opens a popover with a slider for each (320 px to the window, 768 by default) and a reset. Measured:
    the messages' text column and the floating card at the values set by the keyboard, and back at 768 after the reset;
    none at 390 px, where there is no room to choose */
-for (const [lang, label, names, reset] of [['ko', '컬럼 폭', ['메시지', '입력란'], '폭 초기화'], ['en', 'Column widths', ['Messages', 'Composer'], 'Reset widths']]) test(`full screen, ${lang}: the column widths`, async ({ newPage }) => {
+for (const lang of ['ko', 'en']) test(`full screen, ${lang}: the column widths`, async ({ newPage }) => {
   const { p, ex, kindIs } = await open(newPage, `lang=${lang}&rm=1&layout=float`, 1600);
   /* a turn, so the messages' column is there: until it has begun, then ended */
   await ex.locator('[data-suggestions] .sg-chip').first().click();
   await kindIs('stop');
   await kindIs('send');
-  check(`${lang}: the Column widths button only in full screen`, await ex.getByRole('button', { name: label }).count() === 0);
+  check(`${lang}: the Column widths button only in full screen`, await ex.getByRole('button').and(ex.locator('[data-widths-button]')).count() === 0);
   await ex.locator('[data-full-button]').click();
   await still(p);
-  const widths = ex.getByRole('button', { name: label });
+  const widths = ex.getByRole('button').and(ex.locator('[data-widths-button]'));
   await widths.click();
-  const dialog = p.getByRole('dialog', { name: label });
+  const dialog = p.getByRole('dialog').filter({ has: p.locator('[data-widths]') });
   await dialog.waitFor();
   const measure = () => ex.evaluate((root) => {
     const ol = root.querySelector('.sg-messagelist__list'), os = getComputedStyle(ol);
@@ -524,8 +530,8 @@ for (const [lang, label, names, reset] of [['ko', '컬럼 폭', ['메시지', '�
   const d0 = await measure();
   check(`${lang}: by default both 768 px wide`, d0.text === 768 && d0.card === 768, JSON.stringify(d0));
   /* by the keyboard: from 320 (Home), 90 steps of 8 (messages, 1040) and 30 (composer, 560) */
-  for (const [name, steps] of [[names[0], 90], [names[1], 30]]) {
-    const s = dialog.getByRole('slider', { name });
+  for (const [key, steps] of [['msg', 90], ['input', 30]]) {
+    const s = dialog.getByRole('slider').and(dialog.locator(`[data-width="${key}"]`));
     await s.focus(); await p.keyboard.press('Home');
     for (let i = 0; i < steps; i++) await p.keyboard.press('ArrowRight');
   }
@@ -535,7 +541,7 @@ for (const [lang, label, names, reset] of [['ko', '컬럼 폭', ['메시지', '�
      every run; read directly, nothing crashes and every check passes) */
   const values = await p.evaluate(() => [...document.querySelectorAll('[data-widths] [role="slider"]')].map((x) => x.getAttribute('aria-valuenow')));
   check(`${lang}: messages 1040 px and the composer 560 px, set by the keyboard`, d1.text === 1040 && d1.card === 560 && values.join() === '1040,560', JSON.stringify([d1, values]));
-  await dialog.getByRole('button', { name: reset }).click();
+  await dialog.getByRole('button').and(dialog.locator('[data-widths-reset]')).click();
   await still(p);
   const d2 = await measure();
   check(`${lang}: the reset puts both back at 768 px`, d2.text === 768 && d2.card === 768, JSON.stringify(d2));
@@ -553,12 +559,12 @@ test('full screen: narrowed with the focus in the Column widths popover', async 
   await kindIs('send');
   await ex.locator('[data-full-button]').click();
   await still(p);
-  await ex.getByRole('button', { name: '컬럼 폭' }).click();
+  await ex.getByRole('button').and(ex.locator('[data-widths-button]')).click();
   await p.locator('[data-widths] [role="slider"]').first().focus();
   await p.setViewportSize({ width: 480, height: 900 });
   await still(p);
   check('the window narrowed with the focus in the Column widths popover: the tool gone, the focus on the Full screen button',
-    await ex.getByRole('button', { name: '컬럼 폭' }).count() === 0 && await p.evaluate(() => document.activeElement?.hasAttribute('data-full-button')),
+    await ex.getByRole('button').and(ex.locator('[data-widths-button]')).count() === 0 && await p.evaluate(() => document.activeElement?.hasAttribute('data-full-button')),
     await p.evaluate(() => `${document.activeElement?.tagName}.${document.activeElement?.className}`));
 });
 
@@ -566,7 +572,7 @@ test('390 px, full screen: no Column widths button', async ({ newPage }) => {
   const { p, ex } = await open(newPage, 'lang=ko&rm=1', 390);
   await ex.locator('[data-full-button]').click();
   await still(p);
-  check('390 px, full screen: no Column widths button (no room to choose)', await ex.getByRole('button', { name: '컬럼 폭' }).count() === 0);
+  check('390 px, full screen: no Column widths button (no room to choose)', await ex.getByRole('button').and(ex.locator('[data-widths-button]')).count() === 0);
 });
 
 test('390 px: opening the page moves no focus', async ({ newPage }) => {

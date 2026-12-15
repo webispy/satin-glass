@@ -711,7 +711,7 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
             if (turns.length > 0) setTurns((xs) => [...xs, { id: `s${n.current++}`, speaker: 'system', text: { en: `Switched to the ${MODELS[m].name.en} model`, ko: `${MODELS[m].name.ko} 모델로 바꿨습니다` } }]);
             setModel(m);
           }}>
-            {(Object.keys(MODELS) as Model[]).map((m) => <MenuItem key={m} value={m}>{MODELS[m].name[lang]}</MenuItem>)}
+            {(Object.keys(MODELS) as Model[]).map((m) => <MenuItem key={m} value={m} data-case={m}>{MODELS[m].name[lang]}</MenuItem>)}
           </MenuRadioGroup>
         </Menu>
       </div>
@@ -729,7 +729,7 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
         </aside>
       ) : (
         <Sheet open={usageOpen} onClose={() => setUsageOpen(false)} title={t({ en: 'Usage', ko: '사용량' })}
-          trailing={<Button size="sm" variant="plain" onClick={() => setUsageOpen(false)}>{t({ en: 'Done', ko: '완료' })}</Button>}>
+          trailing={<Button size="sm" variant="plain" onClick={() => setUsageOpen(false)} data-case="done">{t({ en: 'Done', ko: '완료' })}</Button>}>
           <div className="cx__sheet" data-usage="">{usagePanel}</div>
         </Sheet>
       )}
@@ -766,7 +766,7 @@ function Answer({ turn, lang, onRegenerate }: { turn: AnswerTurn; lang: Lang; on
     <Message speaker="assistant" author={t({ en: 'Garden assistant', ko: '텃밭 어시스턴트' })} meta={meta}
       actions={ended ? <>
         {text && <MessageCopyButton copyText={text} />}
-        {turn.state === 'error' && onRegenerate && <IconButton size="sm" variant="plain" icon={<RotateCcw />} label={t({ en: 'Try again', ko: '다시 시도' })} onClick={onRegenerate} />}
+        {turn.state === 'error' && onRegenerate && <IconButton size="sm" variant="plain" icon={<RotateCcw />} label={t({ en: 'Try again', ko: '다시 시도' })} onClick={onRegenerate} data-case="try-again" />}
       </> : undefined}>
       <div className="cx-answer">
         {turn.startedAt !== undefined && (
