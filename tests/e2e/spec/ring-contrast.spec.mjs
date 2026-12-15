@@ -29,7 +29,7 @@
 // gone). Left fixed, each with its reason: the holds read while they last (250 ms with a Stepper button held, under the
 // 400 ms after which it repeats; 250 ms with an action held; 150 ms with an option held). The page errors of every test
 // are checked together at the end of the run (line-reporter.mjs), in place of the suite's own lines.
-import { test, check, withQ, pw } from '../fixtures.mjs';
+import { test, check, withQ, pw, hook } from '../fixtures.mjs';
 
 /* every test reads painted pixels: Q's theme and transparency are left out, the test's own theme put in */
 const PAINT = ['mode', 'hc', 'rt'];
@@ -40,6 +40,8 @@ const go = async (p, q, id) => {
 };
 /* until the page is still (pw.quiet; `max` caps it, 3 s by default) */
 const still = (p, max = 3000) => pw.quiet(p, { max });
+/* a demo on the page, to find a control in by role and hook (#39) */
+const demo = (p, id) => p.locator(`[data-demo="${id}"]`);
 const open1280 = (newPage) => newPage({ viewport: { width: 1280, height: 900 } });
 
 const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -153,7 +155,7 @@ for (const [name, q] of THEMES) {
     await st.scrollIntoViewIfNeeded();
     await still(p);
     const rows = st.locator('tbody tr:not([aria-hidden])');
-    await st.getByRole('button', { name: '다시 불러오기' }).click();
+    await hook(st, 'button', 'reload').click();
     await pw.until(p, () => { const d = document.querySelector('[data-demo="table-states"]'); return !!d?.querySelector('.sg-table--loading') && [...d.querySelectorAll('tbody tr:not([aria-hidden])')].every((r) => +getComputedStyle(r).opacity < 0.6); });
     /* the keyboard moves into a dimmed row: it is whole in that frame */
     await p.keyboard.press('Shift');
@@ -186,7 +188,7 @@ for (const [name, q] of THEMES) {
       k.style.cssText = `position:fixed;inset:0;background:#000;pointer-events:none;z-index:${z - 1}`;
       document.body.append(k);
     });
-    const photo = p.getByRole('button', { name: '노을 사진' });
+    const photo = hook(demo(p, 'context-menu-toast'), 'button', 'photo');
     await photo.scrollIntoViewIfNeeded(); await photo.focus();
     await p.keyboard.press('Shift+F10'); await still(p); await black();
     /* the pointer rests on the second row; the keys bring the focus there */
@@ -197,7 +199,7 @@ for (const [name, q] of THEMES) {
     const m = { ...(await ringRatio(p, item)), ring: await item.evaluate(ringShown), hover: await item.evaluate((e) => e.matches(':hover')) };
     await p.mouse.move(5, 5);
     await p.keyboard.press('Escape'); await still(p);
-    const share = p.getByRole('button', { name: '공유 옵션…' });
+    const share = hook(demo(p, 'dialogs-sheets'), 'button', 'share-options');
     await share.focus(); await p.keyboard.press('Enter'); await still(p); await black();
     await p.keyboard.press('Tab'); await still(p);
     const action = p.locator('.sg-actionsheet__action:focus-visible');
@@ -219,30 +221,30 @@ for (const [name, q] of THEMES) {
     const p = await open1280(newPage);
     const glass = {};
     await go(p, q, 'selection');
-    const open = async (name) => { const f = p.getByRole('button', { name }).first(); await f.scrollIntoViewIfNeeded(); await f.focus(); await p.keyboard.press('Enter'); await still(p); };
+    const open = async (id) => { const f = hook(demo(p, 'date'), 'button', id); await f.scrollIntoViewIfNeeded(); await f.focus(); await p.keyboard.press('Enter'); await still(p); };
     const focused = (sel) => p.locator(`${sel}:focus-visible`);
     /* a day; then the chosen one, from below too (its depth's shadows fall there) */
-    await open(/방문 날짜/); await p.keyboard.press('ArrowRight'); await still(p);
+    await open('visit'); await p.keyboard.press('ArrowRight'); await still(p);
     await sheet(focused('.sg-day'), colour); glass.day = await sides(p, focused('.sg-day'));
-    await p.keyboard.press('Enter'); await still(p); await open(/방문 날짜/); await still(p);
+    await p.keyboard.press('Enter'); await still(p); await open('visit'); await still(p);
     const chosen = p.locator('.sg-day[aria-pressed="true"]:focus-visible');
     await sheet(chosen, colour); glass['chosen day'] = await sides(p, chosen); glass['chosen day, below'] = await sides(p, chosen, { edge: 'bottom' });
     await p.keyboard.press('Escape'); await still(p);
     /* a year cell, and the chosen one from below */
-    await open(/^생년월일/);
+    await open('birth');
     const cell = focused('.sg-calendar__cell');
     await sheet(cell, colour); glass['chosen cell, below'] = await sides(p, cell, { edge: 'bottom' });
     await p.keyboard.press('ArrowRight'); await still(p);
     glass.cell = await sides(p, cell);
     await p.keyboard.press('Escape'); await still(p);
     /* the last wheel column: across its end side, where the lens stops short and the glass shows */
-    await open(/휠로 선택/); await p.keyboard.press('Shift'); await p.locator('.sg-wheel__scroller').last().focus(); await still(p);
+    await open('birth-wheels'); await p.keyboard.press('Shift'); await p.locator('.sg-wheel__scroller').last().focus(); await still(p);
     const wheel = p.locator('.sg-wheel:has(> .sg-wheel__scroller:focus-visible)');
     await sheet(wheel, colour); glass.wheel = await sides(p, wheel, { pseudo: '::after', edge: 'end' });
     await p.keyboard.press('Escape'); await still(p);
     /* Select and Combobox: the focus stays on the trigger or the input; the option the keys moved to carries the ring,
        on a plate, and one the pointer moved to has the fill alone */
-    const select = p.getByRole('combobox', { name: '이동 수단', exact: true });
+    const select = hook(p, 'combobox', 'travel-mode-select');
     await select.scrollIntoViewIfNeeded(); await select.focus(); await p.keyboard.press('ArrowDown'); await still(p);
     await p.keyboard.press('ArrowDown'); await still(p);
     const keyed = p.locator('.sg-option[data-active="keys"]');
@@ -261,7 +263,7 @@ for (const [name, q] of THEMES) {
     glass['option held down'] = { ...(await sides(p, keyed)), ...held };
     if (!held.keys || !held.pressed) glass['option held down'].r = 0;
     await p.keyboard.press('Escape'); await p.locator('.sg-option').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => {}); await p.mouse.up(); await p.mouse.move(5, 5); await still(p);
-    const combo = p.getByRole('combobox', { name: '도시', exact: true });
+    const combo = hook(demo(p, 'combobox'), 'combobox', 'city');
     await combo.scrollIntoViewIfNeeded(); await combo.focus(); await p.keyboard.press('ArrowDown'); await still(p);
     await p.keyboard.press('ArrowDown'); await still(p);
     await sheet(keyed, colour); glass['combobox option'] = await sides(p, keyed);
