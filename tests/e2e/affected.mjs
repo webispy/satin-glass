@@ -25,7 +25,7 @@
 // Suites that cover every page (render matrix, axe, edge cases, the sweep) are left out unless `--broad` is given or
 // the suite itself changed: they run before a push. Chromium only, without the setting variants.
 //
-// The pages. The suites that walk every docs page (those importing PAGES from pages.mjs; focus.mjs narrows its own
+// The pages. The suites that walk every docs page (those importing PAGES from pages.mjs; spec/focus.spec.mjs narrows its own
 // list the same way) walk only the pages the
 // change can reach (E2E_PAGES; `pages` in --json, null for every page) when everything picked was traced to pages:
 // a docs page or example changed (the routes that show it, and every route of a page file importing it), an A2UI
@@ -60,7 +60,7 @@ const suites = new Map();    /* suite -> why */
    be walked instead, if it must */
 const reached = new Set();
 let everyPage = null;
-/* the suites E2E_PAGES narrows: those that walk every page, and focus.mjs, which narrows a list of its own. A suite
+/* the suites E2E_PAGES narrows: those that walk every page, and spec/focus.spec.mjs, which narrows a list of its own. A suite
    that takes only ALL_PAGES from pages.mjs (the router's ids, to check its own list of routes against: the visual
    baselines) walks nothing, and E2E_PAGES leaves it as it is */
 const walks = (s) => importsOf(s).includes('pages.mjs') && !onlyRouteIds(s);

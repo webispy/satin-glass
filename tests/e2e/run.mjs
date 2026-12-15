@@ -200,7 +200,7 @@ perEngine(checks, 'conversation example', 'spec/conversation-example.spec.mjs');
 perEngine(checks, 'agent workspace example: breakpoints, focus, conversations, the run', 'spec/workspace.spec.mjs');
 /* keyboard focus visible in every theme and with forced colours (emulated in Chromium) */
 /* one share per theme (five): as one suite it was the longest of the run */
-if (ENGINES.includes('chromium')) for (let i = 1; i <= 5; i++) checks.push([`focus visible · chromium ${i}/5`, 'focus.mjs', { SHARD: `${i}/5` }]);
+if (ENGINES.includes('chromium')) for (let i = 1; i <= 5; i++) checks.push([`focus visible · chromium ${i}/5`, 'spec/focus.spec.mjs', { SHARD: `${i}/5` }]);
 variants(checks, 'data components & dashboard', 'spec/data.spec.mjs', ['?motion=playful', '?mode=dark&hc=1&rt=1', '?rm=1']);
 
 perEngine(motion, 'interactions', 'spec/interact.spec.mjs');
@@ -247,7 +247,7 @@ const only = (l) => l.filter(([label, file, env]) => {
 /* E2E_SHARD=k/n: this machine runs the k-th of n shares (CI runs the shares on separate runners). Suites go,
    longest first, to the share with the least so far, by the time each took on a CI runner (Chromium; other
    engines a third longer); every runner computes the same split */
-const EST = { 'spec/css-split.spec.mjs': 126, 'focus.mjs': 40, 'spec/edge.spec.mjs': 75, 'spec/axe.spec.mjs': 45, 'spec/overflow.spec.mjs': 95, 'spec/overflow.spec.mjs#browse': 15, 'spec/matrix.spec.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
+const EST = { 'spec/css-split.spec.mjs': 126, 'spec/focus.spec.mjs': 40, 'spec/edge.spec.mjs': 75, 'spec/axe.spec.mjs': 45, 'spec/overflow.spec.mjs': 95, 'spec/overflow.spec.mjs#browse': 15, 'spec/matrix.spec.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
   'spec/corners.spec.mjs': 51, 'spec/target-size.spec.mjs': 75, 'spec/forced-colours.spec.mjs': 60, 'spec/reduce-motion.spec.mjs': 49, 'spec/pickers.spec.mjs': 37, 'spec/wheel-motion.spec.mjs': 33, 'spec/display.spec.mjs': 32, 'spec/selection.spec.mjs': 28,
   'spec/blur-budget.spec.mjs': 23, 'spec/touch.spec.mjs': 23, 'spec/release-velocity.spec.mjs': 30, 'spec/range.spec.mjs': 15, 'spec/v05.spec.mjs': 45, 'spec/toast-clear.spec.mjs': 12, 'spec/sweep.spec.mjs': 48, 'spec/settings.spec.mjs': 4, 'spec/a2ui.spec.mjs': 20, 'spec/a2ui-satin.spec.mjs': 20, 'spec/a2ui-agent.spec.mjs': 25, 'spec/v06.spec.mjs': 20, 'spec/link.spec.mjs': 8, 'spec/textarea.spec.mjs': 12, 'spec/number.spec.mjs': 10, 'spec/keyvalue.spec.mjs': 8, 'spec/splitview.spec.mjs': 20, 'spec/statusbar.spec.mjs': 14, 'spec/shadow-root.spec.mjs': 24, 'spec/spanchart.spec.mjs': 12, 'spec/parts.spec.mjs': 8, 'spec/code.spec.mjs': 8, 'spec/logview.spec.mjs': 21, 'spec/prose.spec.mjs': 6, 'spec/message.spec.mjs': 6, 'spec/versions.spec.mjs': 8, 'spec/sources.spec.mjs': 12, 'spec/attachment.spec.mjs': 8, 'spec/stream.spec.mjs': 16, 'spec/toolcall.spec.mjs': 14, 'spec/tasklist.spec.mjs': 16, 'spec/requests.spec.mjs': 14, 'spec/composer.spec.mjs': 13, 'spec/composer-motion.spec.mjs': 5, 'spec/composer-dock.spec.mjs': 20, 'spec/messagelist.spec.mjs': 40, 'spec/conversation-example.spec.mjs': 20, 'spec/workspace.spec.mjs': 45, 'spec/diffview.spec.mjs': 12, 'spec/treeview.spec.mjs': 13, 'spec/visual.spec.mjs': 100 };
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
@@ -255,12 +255,12 @@ const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
    in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which
    then holds more of the walk. Never under 5 s: a browser still starts */
 const WALK = { 'spec/matrix.spec.mjs': 1, 'spec/axe.spec.mjs': 1, 'spec/sweep.spec.mjs': 1, 'spec/css-split.spec.mjs': 1, 'spec/blur-budget.spec.mjs': 0.8, 'spec/i18n.spec.mjs': 0.9, 'spec/corners.spec.mjs': 0.7, 'spec/target-size.spec.mjs': 0.8, 'spec/forced-colours.spec.mjs': 0.8, 'spec/edge.spec.mjs': 0.1 };
-const FOCUS = JSON.parse((/within\((\[[^\]]*\])\)/.exec(readFileSync(new URL('./focus.mjs', import.meta.url), 'utf8'))?.[1] ?? '[]').replaceAll("'", '"'));
+const FOCUS = JSON.parse((/within\((\[[^\]]*\])\)/.exec(readFileSync(new URL('./spec/focus.spec.mjs', import.meta.url), 'utf8'))?.[1] ?? '[]').replaceAll("'", '"'));
 const FULL_SHARES = { 'spec/sweep.spec.mjs': (env) => (env.WIDTH ? 4 : 6), 'spec/css-split.spec.mjs': () => 3 };
 const scale = (file, env) => {
   if (!NARROWED) return 1;
-  /* focus.mjs walks the component pages of its own list that are asked for, or all of them when none is (read from it) */
-  if (file === 'focus.mjs') return FOCUS.filter((id) => PAGES.includes(id)).length / FOCUS.length || 1;
+  /* spec/focus.spec.mjs walks the component pages of its own list that are asked for, or all of them when none is (read from it) */
+  if (file === 'spec/focus.spec.mjs') return FOCUS.filter((id) => PAGES.includes(id)).length / FOCUS.length || 1;
   if (!WALK[file]) return 1;
   const shares = FULL_SHARES[file] ? FULL_SHARES[file](env) / Number((env.SHARD ?? env.E2E_PART).split('/')[1]) : 1;
   /* the render matrix and axe walk the reference's pages too (pages.mjs, WALK): with E2E_PAGES=reference they hold

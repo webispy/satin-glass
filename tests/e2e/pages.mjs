@@ -52,7 +52,7 @@ export const SPECIMENS = ['material', 'colors', 'type', 'motion'];
    axe, which skips SPECIMENS). 0 when every page the suite walks is skipped */
 export const walkShare = (skip = []) => WALK.filter((x) => !skip.includes(x.id)).length / [...ALL_PAGES, ...SITE.map((pg) => pg.id)].filter((id) => !skip.includes(id)).length;
 
-/* a suite with a list of its own (focus.mjs): the pages of it the run asks for; none of them asked, the whole list,
+/* a suite with a list of its own (spec/focus.spec.mjs): the pages of it the run asks for; none of them asked, the whole list,
    so a suite the runner was told to run never passes having opened nothing */
 export const within = (list) => {
   const mine = list.filter((id) => PAGES.includes(id));
