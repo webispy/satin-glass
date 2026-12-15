@@ -232,10 +232,17 @@ const openSheet = async () => {
 /* ================================================================ drawer (sideways, by its header, toward its edge) */
 const openDrawer = async () => {
   const btn = p.getByRole('button', { name: '필터 열기' }).first(), title = p.locator('.sg-drawer .sg-drawer__title');
-  /* a tap that opened nothing (twice on one CI runner at 81b5710, not reproduced; FLAKES.md): reported with the events
-     that reached the page as they came (where, and on what), what is under the button's middle at the timeout and any
-     page errors, then tried once more; after two misses the drawer's cases are skipped, failed, and the rest run */
-  await p.evaluate(() => { window.__taps = []; for (const k of ['touchstart', 'touchend', 'touchcancel', 'pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(k, (e) => { const pt = e.changedTouches?.[0] ?? e; window.__taps.push(`${k}@${Math.round(pt.clientX)},${Math.round(pt.clientY)}:${e.target?.className || e.target?.tagName}`); }, true); });
+  /* a tap that opened nothing (in CI only, four times by 7c36e56, never reproduced; FLAKES.md): reported with the
+     events that reached the page as they came (where, on what, and when the page handled them, in ms from the first),
+     what is under the button's middle at the timeout and any page errors, then tried once more; after two misses the
+     drawer's cases are skipped, failed, and the rest run. The times are there to tell a tap held long by a stalled
+     runner from one that Chromium dropped: a touch held 50–700 ms still clicks here (macOS, headless), so a long hold
+     alone does not explain a miss. Added once a page: a second call (the drawer re-opened) would log each event
+     twice */
+  await p.evaluate(() => { if (window.__taps) return; window.__taps = []; for (const k of ['touchstart', 'touchend', 'touchcancel', 'pointerdown', 'pointerup', 'pointercancel', 'contextmenu', 'click']) addEventListener(k, (e) => { const pt = e.changedTouches?.[0] ?? e; window.__taps.push({ at: performance.now(), k, s: `${k}@${Math.round(pt.clientX)},${Math.round(pt.clientY)}:${e.target?.className || e.target?.tagName}` }); }, true); });
+  /* the events, timed from the first; and how far apart the page handled touchstart and touchend (not how long the
+     finger was down: a busy main thread widens it too) */
+  const taps = () => p.evaluate(() => { const t0 = window.__taps[0]?.at ?? 0, at = (k) => window.__taps.find((x) => x.k === k)?.at; return { events: window.__taps.map((x) => `${x.s}+${Math.round(x.at - t0)}`), apart: at('touchend') !== undefined && at('touchstart') !== undefined ? Math.round(at('touchend') - at('touchstart')) : null }; });
   for (let i = 0; i < 2; i++) {
     await btn.scrollIntoViewIfNeeded(); await p.evaluate(() => { window.__taps.length = 0; });
     await btn.tap();
@@ -245,7 +252,7 @@ const openDrawer = async () => {
       if (t) return { x: t.x + Math.min(40, t.width / 2), y: t.y + t.height / 2, w: await p.locator('.sg-drawer').evaluate((e) => e.offsetWidth) };
     }
     ok(`drawer: a tap on its button opens it (try ${i + 1})`, false, JSON.stringify(await btn.evaluate((b) => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      return { scrollY, box: [r.x, r.y, r.width, r.height].map(Math.round), atTimeout: String(hit?.className || hit?.tagName), onIt: !!hit && b.contains(hit), dialogs: document.querySelectorAll('[role=dialog]').length, events: window.__taps }; })) + ` · page errors: ${JSON.stringify(errs.slice(0, 3))}`);
+      return { scrollY, box: [r.x, r.y, r.width, r.height].map(Math.round), atTimeout: String(hit?.className || hit?.tagName), onIt: !!hit && b.contains(hit), dialogs: document.querySelectorAll('[role=dialog]').length }; })) + ` · ${JSON.stringify(await taps())} · page errors: ${JSON.stringify(errs.slice(0, 3))}`);
   }
   return null;
 };
