@@ -44,12 +44,15 @@
 // measured, 600 ms after the first wheel (the frame the renderer waits in), and the wheel's 50 ms rhythm.
 import os from 'node:os';
 import { test, check, skip, withQ, engine, launch, pw } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 const PERF = process.env.ML_PERF === '1';
 /* a test that reads the button's paint: Q's theme and transparency left out */
 const PAINT = ['mode', 'hc', 'rt'];
 const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab', BACKTAB = engine === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
 const DEMO = '[data-demo="messagelist"]';
+/* the Composer's and the MessageList's own words, in Korean: the tests that find by them pin lang=ko */
+const C = words('ko-KR').composer, ML = words('ko-KR').messageList;
 
 const open = async (newPage, q = '', width = 1280, { init, drop = [], ...opts } = {}) => {
   const p = await newPage({ viewport: { width, height: 900 }, ...opts });
@@ -63,9 +66,9 @@ const open = async (newPage, q = '', width = 1280, { init, drop = [], ...opts } 
 const LIVE = '[data-demo="messagelist"] .sg-messagelist', LONG = '[data-demo="messagelist-long"] .sg-messagelist';
 /* the chat demo's Composer sends only a draft: one is typed first when the field is empty */
 const sendIn = async (p, text = '어떻게 따라가는지 보여 주세요.') => {
-  const d = p.locator(DEMO), f = d.getByRole('textbox', { name: '메시지' });
+  const d = p.locator(DEMO), f = d.getByRole('textbox', { name: C.field });
   if (!(await f.inputValue())) await f.fill(text);
-  await d.getByRole('button', { name: '보내기' }).click();
+  await d.getByRole('button', { name: C.send }).click();
 };
 /* the demo's answer: its first words, and its last (the answer whole) */
 const ANSWER_START = '직접 해 볼 수 있도록', ANSWER_END = "'오늘'과 '어제'로 표시합니다.";
@@ -149,7 +152,7 @@ if (!PERF) test('the live conversation', async ({ newPage }) => {
   const jb = await s.evaluate((el) => { const b = el.querySelector('.sg-messagelist__jump-button'), r = b.getBoundingClientRect(), v = el.getBoundingClientRect(); return { bottom: +(v.bottom - r.bottom).toFixed(1), centre: +((r.left + r.right) / 2 - (v.left + el.clientWidth / 2)).toFixed(1), glass: b.classList.contains('sg-glass'), text: b.textContent, clear: el.querySelector('.sg-messagelist__clear')?.offsetHeight, h: r.height, arrow: b.querySelector('svg')?.getAttribute('aria-hidden') }; });
   check('Jump to latest: bottom centre, 12 px in, glass, arrow hidden; room as tall as it and its 12 px kept at the end', Math.abs(jb.bottom - 12) <= 1 && Math.abs(jb.centre) <= 1 && jb.glass && jb.text === '최신 메시지로 이동' && jb.arrow === 'true' && jb.clear >= jb.h + 12, JSON.stringify(jb));
   /* a new message while away: counted on the button, in its name */
-  await p.locator(DEMO).getByRole('textbox', { name: '메시지' }).fill('하나 더');
+  await p.locator(DEMO).getByRole('textbox', { name: C.field }).fill('하나 더');
   await sendIn(p);
   const countedBtn = p.getByRole('button', { name: '최신 메시지로 이동 새 메시지 2개', exact: true });
   await countedBtn.waitFor({ timeout: 3000 }).catch(() => {});
@@ -213,7 +216,7 @@ if (!PERF) test('the live conversation', async ({ newPage }) => {
   await p.locator(`${DEMO} .docs-chat__follow`).click();
   await wheelOver(p, LIVE, -200);
   await settle(p);
-  await p.locator(DEMO).getByRole('textbox', { name: '메시지' }).fill('하나 더');
+  await p.locator(DEMO).getByRole('textbox', { name: C.field }).fill('하나 더');
   const followAt = await rowsNow(p);
   await sendIn(p);
   /* the answer finished */
@@ -363,7 +366,7 @@ if (!PERF) test('10 000 messages', async ({ newPage }) => {
   /* Show all: every loaded message rendered, no positions needed; any page still on its way first (no load running) */
   await pw.until(p, (sel) => !document.querySelector(`${sel} .sg-messagelist__load[aria-disabled="true"]`), LONG);
   const loaded = +(await s.locator('.sg-messagelist__row').first().getAttribute('aria-setsize'));
-  const all = p.getByRole('button', { name: '불러온 메시지 모두 보기' });
+  const all = p.getByRole('button', { name: ML.showAll });
   await all.focus();
   await p.keyboard.press('Enter');
   await p.waitForFunction((sel) => { const r = document.querySelectorAll(sel + ' .sg-messagelist__row'); return r.length >= 10000 && !r[0].hasAttribute('aria-setsize'); }, LONG, { timeout: 60000 });
