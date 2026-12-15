@@ -3,52 +3,70 @@
 // taken — each followed by Escape. Fails on a page error, a console error from the app, or a page that stops answering.
 // It does not judge results or looks (the other suites do); it catches the part that breaks the page on the way there
 // and back (a scatter switched to linear and back to log once hung the page this way).
-// usage: node tests/e2e/sweep.mjs   (BROWSER=webkit|firefox, WIDTH=390 for phone width, SHARD=2/3 for every 3rd page
-//        starting at the 2nd; vite preview on :4173 or E2E_PORT)
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/sweep.spec.mjs (the run deals the pages into shares: SHARD, and
+//   WIDTH=390 for the phone width); or by hand against a served docs build, one case:
+//   SHARD=2/6 npx playwright test --config tests/e2e/playwright.config.mjs spec/sweep -g 'table'
+//   (WIDTH=390 for phone width, SHARD=2/3 for the 2nd of 3 shares, dealt by each page's control count. Q for
+//   settings: Q='?mode=dark&hc=1&rt=1'; its motion and language are left out, as the suite set none)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-import * as pw from './pw.mjs';
-import { PAGES, NARROWED } from './pages.mjs';   /* every page (or those E2E_PAGES names); a page missing from WEIGHT counts as 40 */
-const engine = process.env.BROWSER || 'chromium';
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each page of the share, which the
+// suite swept on a page of its own, is a test, with a time limit set from its control count (5 s each, 5 minutes at
+// least); a share with no page is a test that says so, and fails when the run is not narrowed. The check is the
+// suite's own line, with the same name; it keeps its own count of page errors and console errors, which the run's
+// page-error check (line-reporter.mjs) also sees. One fixed wait went: on the page loaded afresh, the poll for a
+// control to be there again (relinked from node every 150 ms, 2.5 s at most) is now a wait in the page that relinks at
+// each poll, as often and as long. Kept: 900 ms after a page mounts, and 700 ms after it is opened again, for the
+// demos' late controls (a replay adds its own after a timer), which give no sign to wait for; and 500 ms after the
+// last control, the window in which a late error (an exit animation's end) is still the page's.
+import { test, check, withQ, pw } from '../fixtures.mjs';
+import { PAGES, NARROWED } from '../pages.mjs';   /* every page (or those E2E_PAGES names); a page missing from WEIGHT counts as 40 */
+
 const width = Number(process.env.WIDTH) || 1280;
+/* Q's settings but motion and language; none, the URL the suite opened */
+const query = () => { const s = withQ(); return s === '?' ? '' : s; };
 /* pages with how many controls each had (2026-11-23): the time goes with the count, so the shares are dealt by it —
    each page to the lightest share so far, heaviest first (a page not listed counts as 40) */
 const WEIGHT = { selection: 165, lab: 144, table: 90, navigation: 80, evaluation: 73, motion: 72, display: 56, showcase: 42, dashboard: 34,
   charts: 33, inputs: 32, buttons: 31, material: 27, overlays: 26, feedback: 23, lists: 21, start: 20, theming: 18, a11y: 8, colors: 13, overview: 13, type: 13 };
 const [k, n] = (process.env.SHARD || '1/1').split('/').map(Number);
-const shares = Array.from({ length: n }, () => ({ w: 0, pages: [] }));
-for (const id of [...PAGES].sort((a, c) => (WEIGHT[c] ?? 40) - (WEIGHT[a] ?? 40))) { const s = shares.reduce((m, x) => (x.w < m.w ? x : m)); s.pages.push(id); s.w += WEIGHT[id] ?? 40; }
-const mine = shares[k - 1].pages;
-/* fewer pages asked for (E2E_PAGES) than there are shares: this share has none, and passes saying so; every page
-   and still none is a share count gone wrong, which fails */
-if (!mine.length) console.log(`share ${k}/${n}: no pages of the ${PAGES.length} asked for`);
+/* a SHARD that is not k/n (k and n whole, from 1) deals nothing: its empty share fails below, not the collection */
+const shares = Array.from({ length: Number.isInteger(n) && n > 0 && Number.isInteger(k) && k > 0 ? n : 0 }, () => ({ w: 0, pages: [] }));
+if (shares.length) for (const id of [...PAGES].sort((a, c) => (WEIGHT[c] ?? 40) - (WEIGHT[a] ?? 40))) { const s = shares.reduce((m, x) => (x.w < m.w ? x : m)); s.pages.push(id); s.w += WEIGHT[id] ?? 40; }
+/* a share past the count (SHARD=7/6) has none either, and fails below as one would */
+const mine = shares[k - 1]?.pages ?? [];
 /* the page's controls, and the two of the header's that serve the page (the menu of its document's pages and its
    contents), which sat in the page's own top bar until the header took them */
 const SEL = [...['button:not([disabled])', '[role=tab]', '[role=radio]', '[role=checkbox]', '[role=switch]', '[role=combobox]', '[role=slider]', 'summary'].map((s) => `main ${s}`), '.site-head__menu', '.site-head .docs__contents-btn'].join(', ');
 const TOGGLES = new Set(['tab', 'radio', 'checkbox', 'switch']);
 class Hang extends Error {}
 
-const b = await pw[engine].launch();
-let failed = 0;
-const ok = (name, pass, detail = '') => { if (!pass) failed++; console.log(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`); };
-for (const id of mine) {
-  const p = await b.newPage({ viewport: { width, height: 900 } });
+/* fewer pages asked for (E2E_PAGES) than there are shares: this share has none, and passes saying so; every page
+   and still none is a share count gone wrong, which fails */
+if (!mine.length) test(`share ${k}/${n}`, () => {
+  console.log(`share ${k}/${n}: no pages of the ${PAGES.length} asked for`);
+  if (!NARROWED) check(`share ${k}/${n} of every page: holds no page`, false);
+});
+for (const id of mine) test(`${id} (${width} px)`, async ({ newPage }) => {
+  test.setTimeout(Math.max(5 * 60_000, (WEIGHT[id] ?? 40) * 5_000));
+  const p = await newPage({ viewport: { width, height: 900 } });
   const errors = [];
   let where = 'loading';
   p.on('pageerror', (e) => errors.push(`${where}: ${e.message.slice(0, 160)}`));
   /* console errors from the app; a resource the network failed to bring (a CDN font piece) is not the app's */
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`${where}: console ${m.text().slice(0, 160)}`); });
   p.on('dialog', (d) => d.dismiss());
-  const url = `${pw.GALLERY}/#/${id}`;
+  const url = `${pw.GALLERY}/${query()}#/${id}`;
   /* a page that never loads, or stops answering before its controls are read, fails alone: the pages after it are
      still swept */
   const loaded = await p.goto(url).then(() => true, () => false);
-  if (!loaded) { ok(`${id} (${width} px): the page did not load`, false); await p.close().catch(() => {}); continue; }
+  if (!loaded) { check(`${id} (${width} px): the page did not load`, false); return; }
   /* until the page itself is in `main` (its chunk loads lazily, and until then an empty placeholder stands there),
      then 900 ms for its demos to come in (a replay adds its controls after mounting): a page that mounts late is
      otherwise scanned as its frame alone, and passes with none of its own controls swept */
   const mount = () => p.waitForFunction(() => document.querySelector('main .docs__page')?.childElementCount > 0, null, { timeout: 10000 }).then(() => true, () => false);
-  if (!(await mount())) { ok(`${id} (${width} px): the page did not mount in main within 10 s`, false); await p.close().catch(() => {}); continue; }
-  await p.waitForTimeout(900);
+  if (!(await mount())) { check(`${id} (${width} px): the page did not mount in main within 10 s`, false); return; }
+  await p.waitForTimeout(900);   // fixed: the demos' late controls come on timers of their own (A2UI's form at 250 ms, its late child at 1600 ms, others elsewhere) with no one sign that all are in
   const answers = () => Promise.race([p.evaluate(() => true), new Promise((r) => setTimeout(() => r(false), 4000))]).catch(() => false);
   /* two frames after each step: React has committed and its effects have run, which is all this suite judges (errors
      and hangs; results and looks are the other suites'). Waiting for animations to end as well (fixed 250 ms pauses,
@@ -77,11 +95,11 @@ for (const id of mine) {
     return [f, shown && !e.matches(':disabled') && !e.closest('[aria-disabled="true"]')];
   }), [SEL, FP.toString()])).catch((e) => { if (e instanceof Hang) return null; throw e; });
   const prints = first?.map(([f]) => f);
-  if (!prints) { ok(`${id} (${width} px): the page stopped answering before its controls were read`, false); await p.close().catch(() => {}); continue; }
+  if (!prints) { check(`${id} (${width} px): the page stopped answering before its controls were read`, false); return; }
   /* the ordinal is counted on the live page, so a kind of control is relinked only while the page shows as many of
      it as the first scan did: with one of two "Remove" buttons gone, or one still behind a placeholder, the other
      would take its index. Those wait for the page loaded afresh, and for all of them to be there */
-  const relink = () => bounded(p.evaluate(([sel, fp, prints]) => {
+  const RELINK = ([sel, fp, prints]) => {
     const kind = (f) => f.slice(0, f.lastIndexOf('#'));
     const live = new Function(`return (${fp})`)()(sel);
     const many = (list, k) => list.filter((f) => kind(f) === k).length;
@@ -91,7 +109,8 @@ for (const id of mine) {
       const j = prints.indexOf(f);
       if (j >= 0 && !document.querySelector(`[data-sweep="${j}"]`)) e.setAttribute('data-sweep', String(j));
     }
-  }, [SEL, FP.toString(), prints]));
+  };
+  const relink = () => bounded(p.evaluate(RELINK, [SEL, FP.toString(), prints]));
   const count = prints.length;
   /* the controls in sight and enabled at the first scan are what the page is judged against: one an earlier step
      disabled or hid (the pagination's Next once page 40 is chosen) is looked at again on the page loaded afresh, and
@@ -100,7 +119,7 @@ for (const id of mine) {
   const shown = sight.filter(Boolean).length;
   let operated = 0, hung = false, lost = false, fresh = false;
   const threw = [], gone = [], again = [];
-  const afresh = async (el) => {
+  const afresh = async (el, i) => {
     fresh = true;
     /* afresh: an earlier step may have changed what the docs keep (the language), and the page's names with it */
     await bounded(p.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch { /* none */ } }));
@@ -112,8 +131,12 @@ for (const id of mine) {
        swept: its controls would be looked for in the frame alone), then 900 ms for its demos; then until the control
        is there again (a page may show placeholders first: the dashboard's skeleton), at most 2.5 s */
     if (!(await mount())) { lost = true; return; }
-    await p.waitForTimeout(900);
-    for (const t1 = Date.now(); Date.now() - t1 < 2500 && !(await el.count()); await p.waitForTimeout(150)) await relink();
+    await p.waitForTimeout(900);   // fixed: the demos' late controls come on timers of their own (A2UI's form at 250 ms, its late child at 1600 ms, others elsewhere) with no one sign that all are in
+    /* relinked every 150 ms until the control is there again, 2.5 s at most, as the suite polled from node; not there
+       by then, relinked once more as the suite's last poll was, which is bounded: a page that stopped answering is a
+       hang */
+    await p.waitForFunction(([relink, args, i]) => { new Function(`return (${relink})`)()(args); return !!document.querySelector(`[data-sweep="${i}"]`); },
+      [RELINK.toString(), [SEL, FP.toString(), prints], i], { polling: 150, timeout: 2500 }).catch(async (e) => { if (e.name !== 'TimeoutError') throw e; await relink(); });
   };
   const reach = async (el) => (await el.isVisible()) && (await el.isEnabled());
   /* in reach a moment ago but not clickable now: an earlier step is still taking it away (a page being pushed on a
@@ -129,11 +152,11 @@ for (const id of mine) {
     try {
       if (!(await el.count())) await relink();
       /* still gone: an earlier step took it away (a tab switched, a month paged): the page as it first was has it */
-      if (!(await el.count())) await afresh(el);
+      if (!(await el.count())) await afresh(el, i);
       if (lost) break;
       if (!(await el.count())) { gone.push(prints[i]); continue; }
       /* in reach at first, out of it now: an earlier step disabled or hid it */
-      if (!(await reach(el))) await afresh(el);
+      if (!(await reach(el))) await afresh(el, i);
       if (lost) break;
       if (!(await el.count())) { gone.push(prints[i]); continue; }
       if (!(await reach(el))) { threw.push(`${prints[i]}: ${(await el.isVisible()) ? 'disabled' : 'hidden'} even on the page loaded afresh`); continue; }
@@ -143,7 +166,7 @@ for (const id of mine) {
       let returned = true;
       /* the trial scrolls to the control itself, as a click does */
       if (role !== 'slider' && await blocked(el)) {
-        await afresh(el);
+        await afresh(el, i);
         if (lost) break;
         if (!(await el.count()) || !(await reach(el))) { threw.push(`${prints[i]}: not clickable, and out of reach on the page loaded afresh`); continue; }
         const why = await blocked(el);
@@ -184,6 +207,7 @@ for (const id of mine) {
       }
       await p.keyboard.press('Escape'); await settle();
       if (!(await answers())) { hung = true; errors.push(`${where}: the page stopped answering`); break; }
+      /* fixed: as after a load, the demos' late controls give no sign to wait for */
       if (!p.url().endsWith(`#/${id}`)) { await p.goto(url); await p.waitForTimeout(700); await relink(); }
       /* listed when it took a fresh page to reach it, for whatever reason */
       if (returned) { operated++; if (fresh) again.push(prints[i]); } else threw.push(`${where}: no way back after the first click`);
@@ -196,20 +220,15 @@ for (const id of mine) {
   }
   if (lost) errors.push('loaded again, the page did not mount in main within 10 s; the rest was not swept');
   /* errors thrown late (an exit animation's end) still belong to this page, and it must still answer after them */
-  await p.waitForTimeout(500);
+  await p.waitForTimeout(500);   // fixed: the window in which a late error is still this page's
   if (!hung && !(await answers())) errors.push('after the last control: the page stopped answering');
   /* a control that went away, or is covered by what the last one opened, is not a failure by itself; but a page
      where most of the controls in sight could not be operated was not swept (it used to pass with one of many).
      Controls that were gone and not found again count as not operated, against the controls in reach at the first
      scan. A page with no control in sight (none now: the header's menu or contents button is there on every page that has
      sections, but a page could have neither) has nothing to operate and is judged on its errors and answering */
-  ok(`${id} (${width} px): ${operated} of ${shown} controls in sight operated, no page errors and no hang`, errors.length === 0 && (shown === 0 || (operated > 0 && operated * 2 >= shown)), [...new Set(errors)].slice(0, 3).join(' | '));
+  check(`${id} (${width} px): ${operated} of ${shown} controls in sight operated, no page errors and no hang`, errors.length === 0 && (shown === 0 || (operated > 0 && operated * 2 >= shown)), [...new Set(errors)].slice(0, 3).join(' | '));
   if (threw.length) console.log(`  not operated: ${threw.slice(0, 5).join(' | ')}${threw.length > 5 ? ` (+${threw.length - 5})` : ''}`);
   if (again.length) console.log(`  operated only on the page loaded afresh: ${again.slice(0, 5).join(' | ')}${again.length > 5 ? ` (+${again.length - 5})` : ''}`);
   if (gone.length) console.log(`  gone before their turn: ${gone.slice(0, 5).join(' | ')}${gone.length > 5 ? ` (+${gone.length - 5})` : ''}`);
-  await p.close();
-}
-await b.close();
-if (!mine.length && !NARROWED) ok(`share ${k}/${n} of every page: holds no page`, false);
-console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
-process.exitCode = failed ? 1 : 0;
+});
