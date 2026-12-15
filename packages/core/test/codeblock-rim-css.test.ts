@@ -5,7 +5,7 @@
    figure clips its code area, which took 5 px of a classic thumb's middle at each end) nor lets it be drawn square
    past it (a Prose `pre`: its own radius does not clip its own scrollbars). The rims are constants beside the radius
    token, as the panels' are; what they take, the paddings give back, so the code stays where it was. The browser side
-   (the corners against the curve, the code's place, the figure's height) is measured in tests/e2e/code.mjs. */
+   (the corners against the curve, the code's place, the figure's height) is measured in tests/e2e/spec/code.spec.mjs. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -1,7 +1,7 @@
 /* Code and CodeBlock (#10): the markup and names, the code kept exactly as given and copied as it is, what is said
    after a copy or a refused one (the code then selected where it is), the wrap toggle controlled and not, the words in
    each language, and server rendering. Scrolling, wrapping and the head's layout are measured in the browser in
-   tests/e2e/code.mjs. */
+   tests/e2e/spec/code.spec.mjs. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { createElement, createRef } from 'react';

@@ -1,40 +1,69 @@
-// Code and CodeBlock (#10) on the docs "Typography" page ("코드"): inline code is 0.9 of the text around it and in its
-// colour; a labelled block's head is 36 px with its buttons in it, never over the code, and a long label wraps clear of
-// them; with no label there is no head and the button stands beside the code, level with its first line;
+// Code and CodeBlock (#10) on the docs "Typography" page ("코드"): inline code is 0.9 of the text around it and in
+// its colour; a labelled block's head is 36 px with its buttons in it, never over the code, and a long label wraps
+// clear of them; with no label there is no head and the button stands beside the code, level with its first line;
 // the code area keeps to maxHeight, scrolls by keyboard, and its last line clears the scrollbar; it stops short of
-// the figure's rounded corners, so the curve cuts no scrollbar's thumb (#250); the wrap toggle wraps
-// long lines (no sideways scroll) and back; the copy button copies the code exactly and says so (or, refused, selects
-// the code where it is); at 390 px nothing runs out of the card; the edge and the head's line in the four themes and
-// with forced colours.
-// usage: node tests/e2e/code.mjs   (BROWSER=webkit|firefox; E2E_PORT (default 4173))
+// the figure's rounded corners, so the curve cuts no scrollbar's thumb (#250); the wrap toggle wraps long lines (no
+// sideways scroll) and back; the copy button copies the code exactly and says so (or, refused, selects the code where
+// it is); at 390 px nothing runs out of the card; the edge and the head's line in the four themes and with forced
+// colours.
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/code.spec.mjs; or by hand on a served docs build, one case:
+//   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/code -g 'no label' --trace on
+//   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, and the
+//   tests that read painted colours or pixels (the first, with the toggle's fills; the themes, forced colours, the
+//   scrollbar's thumb) leave Q's theme and transparency out)
 // covers: data, foundation, css
-import * as pw from './pw.mjs';
-const engine = process.env.BROWSER || 'chromium';
-const b = await pw[engine].launch();
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
+// a page of its own (one for each theme and direction it went through); the checks are the suite's own lines, with
+// the same names. Each test names its language, as the suite did, whatever E2E_LANG says. Forced colours, emulated in
+// Chromium only, skips in the other engines, and so does the sideways thumb, read with scrollbars in their own gutter
+// from a browser launched with them drawn (one per worker, in Chromium only), as the suite launched a second one.
+// One fixed wait, kept: 300 ms with the pointer by the scrollbar before its picture is taken, for the bar's hover
+// look, which the browser draws and nothing on the page shows. The page errors of every test are checked together at
+// the end of the run (line-reporter.mjs), in place of the suite's own "no page errors" lines.
+import { test, check, skip, withQ, engine, launch, watch, pw } from '../fixtures.mjs';
 
-const open = async (q = '', width = 1280) => {
-  const ctx = await b.newContext({ viewport: { width, height: 900 }, ...(engine === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) });
-  const p = await ctx.newPage();
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${pw.GALLERY}/?rm=1&${q}#/type`);
+const PAINT = ['mode', 'hc', 'rt'];
+
+const open = async (newPage, q = '', width = 1280, drop = []) => {
+  const p = await newPage({ viewport: { width, height: 900 }, ...(engine === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) });
+  await p.goto(`${pw.GALLERY}/${withQ(`rm=1&${q}`, drop)}#/type`);
   const inline = p.locator('[data-demo="code"]'), block = p.locator('[data-demo="code-block"] figure');
   await block.waitFor();
   await p.evaluate(() => document.fonts.ready);
   await block.scrollIntoViewIfNeeded();
-  return { p, ctx, inline, block, errs };
+  return { p, inline, block };
 };
+/* the thumb's test (Chromium) takes its page from a browser launched with scrollbars drawn, one per worker, as the
+   suite launched a second one (none in the other engines, where the test skips): `scrollbarPage(options)` is a page
+   of its own in it, its errors collected as newPage's are, its context closed after the test */
+const withScrollbars = test.extend({
+  scrollbars: [async ({}, use) => {
+    const sb = engine === 'chromium' ? await launch({ ignoreDefaultArgs: ['--hide-scrollbars'] }) : null;
+    await use(sb);
+    await sb?.close();
+  }, { scope: 'worker', timeout: 0 }],
+  scrollbarPage: async ({ scrollbars, pageErrors }, use) => {
+    const made = [];
+    await use(async (options = {}) => {
+      const ctx = await scrollbars.newContext(options);
+      made.push(ctx);
+      return watch(await ctx.newPage(), pageErrors);
+    });
+    /* every one tried, then the first failure reported, as newPage's (fixtures.mjs) */
+    const failed = (await Promise.allSettled(made.map((ctx) => ctx.close()))).filter((r) => r.status === 'rejected').map((r) => r.reason);
+    if (failed.length) throw failed[0];
+  },
+});
 
-{
-  const { p, ctx, inline, block, errs } = await open('lang=ko');
+test('inline code, the head, the code area, wrap, copy, sizes, focus rings, the toggle under the pointer', async ({ newPage }) => {
+  const { p, inline, block } = await open(newPage, 'lang=ko', 1280, PAINT);
   /* inline: 0.9 of the surrounding font size, the surrounding colour */
   const ic = await inline.evaluate((d) => [...d.querySelectorAll('.sg-code')].map((c) => {
     const s = getComputedStyle(c), o = getComputedStyle(c.parentElement);
     return [parseFloat(s.fontSize) / parseFloat(o.fontSize), s.color === o.color];
   }));
-  ok('inline code: 0.9 of the text around it, in its colour', ic.length >= 3 && ic.every(([r, c]) => Math.abs(r - 0.9) < 0.01 && c), JSON.stringify(ic));
+  check('inline code: 0.9 of the text around it, in its colour', ic.length >= 3 && ic.every(([r, c]) => Math.abs(r - 0.9) < 0.01 && c), JSON.stringify(ic));
 
   /* the head: 36 px and its 1 px line (the label's, #250), the label and both buttons in it, nothing over the code */
   const head = await block.evaluate((f) => {
@@ -48,7 +77,7 @@ const open = async (q = '', width = 1280) => {
       names: buttons.map((x) => x.getAttribute('aria-label')),
     };
   });
-  ok('head: 36 px (and its line), label and buttons in it, none over the code', head.head === 37 && head.inRow && head.beside && head.names.join('|') === '줄바꿈|코드 복사', JSON.stringify(head));
+  check('head: 36 px (and its line), label and buttons in it, none over the code', head.head === 37 && head.inRow && head.beside && head.names.join('|') === '줄바꿈|코드 복사', JSON.stringify(head));
   /* a long label wraps in the room the buttons leave, and the head grows with it */
   const long = await block.evaluate((f) => new Promise((done) => {
     const cap = f.querySelector('figcaption'), text = cap.lastChild, was = text.textContent;
@@ -60,20 +89,20 @@ const open = async (q = '', width = 1280) => {
       text.textContent = was; done(res);
     });
   }));
-  ok('a long label wraps clear of the buttons, the head growing', long[0] && long[1] > 36, JSON.stringify(long));
+  check('a long label wraps clear of the buttons, the head growing', long[0] && long[1] > 36, JSON.stringify(long));
 
   /* the code area: within maxHeight (260), scrolls both ways, by keyboard too */
   const pre = block.locator('pre');
   /* the code area, with its rims and the head's line (#250): the figure less the head, 260 px when capped */
   const box = await pre.evaluate((x) => { const f = x.closest('figure'); return [f.getBoundingClientRect().height - f.querySelector('figcaption').clientHeight, x.scrollHeight > x.clientHeight, x.scrollWidth > x.clientWidth, x.getAttribute('aria-labelledby') && document.getElementById(x.getAttribute('aria-labelledby')).textContent]; });
-  ok('code area: 260 px when capped (the rims and the head\'s line included), scrolls down and sideways, named by the label', Math.abs(box[0] - 260) <= 0.5 && box[1] && box[2] && box[3] === '요청 본문', JSON.stringify(box));
+  check('code area: 260 px when capped (the rims and the head\'s line included), scrolls down and sideways, named by the label', Math.abs(box[0] - 260) <= 0.5 && box[1] && box[2] && box[3] === '요청 본문', JSON.stringify(box));
   await pre.focus();
   for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowDown');
   await p.keyboard.press('End');
   /* until it moves (or 3 s): WebKit scrolls by the keys smoothly, so two frames under load can still read 0 */
   await pre.evaluate((x) => new Promise((done) => { const t0 = performance.now(); const tick = () => (x.scrollTop > 0 || performance.now() - t0 > 3000 ? done() : requestAnimationFrame(tick)); tick(); }));
   const keyed = await pre.evaluate((x) => [document.activeElement === x, x.scrollTop]);
-  ok('code area: focused by keyboard, it scrolls with the keys', keyed[0] && keyed[1] > 0, JSON.stringify(keyed));
+  check('code area: focused by keyboard, it scrolls with the keys', keyed[0] && keyed[1] > 0, JSON.stringify(keyed));
   /* at the end, the last line clears the sideways scrollbar */
   const end = await pre.evaluate((x) => {
     x.scrollTop = x.scrollHeight;
@@ -82,7 +111,7 @@ const open = async (q = '', width = 1280) => {
     const bar = x.offsetHeight - x.clientHeight - parseFloat(getComputedStyle(x).borderTopWidth);
     return [range.getBoundingClientRect().bottom, x.getBoundingClientRect().bottom - bar, bar];
   });
-  ok('code area: the last line clears the scrollbar', end[0] <= end[1] + 0.5, JSON.stringify(end.map((n) => Math.round(n * 10) / 10)));
+  check('code area: the last line clears the scrollbar', end[0] <= end[1] + 0.5, JSON.stringify(end.map((n) => Math.round(n * 10) / 10)));
 
   /* wrap: no sideways scroll, more height of text; and back */
   const toggle = block.getByRole('button', { name: '줄바꿈' });
@@ -92,7 +121,7 @@ const open = async (q = '', width = 1280) => {
   const wrapped = await lines(), pressed = await toggle.getAttribute('aria-pressed');
   await toggle.click();
   const back = await lines();
-  ok('wrap: no sideways scroll, longer text; pressed again, back as it was', before[0] && !wrapped[0] && wrapped[1] > before[1] && pressed === 'true' && back[0] === before[0] && back[1] === before[1], JSON.stringify({ before, wrapped, back, pressed }));
+  check('wrap: no sideways scroll, longer text; pressed again, back as it was', before[0] && !wrapped[0] && wrapped[1] > before[1] && pressed === 'true' && back[0] === before[0] && back[1] === before[1], JSON.stringify({ before, wrapped, back, pressed }));
 
   /* copy: the exact code (Chromium reads it back), a check, said; by keyboard (WebKit does not focus a clicked button) */
   const code = await pre.evaluate((x) => x.textContent);
@@ -103,11 +132,11 @@ const open = async (q = '', width = 1280) => {
   const done = await btn.evaluate((x) => x.querySelector('.sg-copy-glyph').hasAttribute('data-done'));
   if (engine === 'chromium') {
     const got = await p.evaluate(() => navigator.clipboard.readText());
-    ok('copy: the exact code, a check, and said', got === code && done && said === '복사했습니다', `${got.length}/${code.length} chars · ${done} · ${said}`);
+    check('copy: the exact code, a check, and said', got === code && done && said === '복사했습니다', `${got.length}/${code.length} chars · ${done} · ${said}`);
   } else if (said === '복사했습니다') {
-    ok('copy: a check, and said', done);
+    check('copy: a check, and said', done);
   } else {
-    ok('copy refused: said, the code selected', said.startsWith('복사하지 못했습니다') && (await p.evaluate(() => getSelection().toString())) === code, said);
+    check('copy refused: said, the code selected', said.startsWith('복사하지 못했습니다') && (await p.evaluate(() => getSelection().toString())) === code, said);
   }
   /* refused, in every engine: the code area takes the focus and the code is selected, all of it */
   await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('denied')) } }); });
@@ -115,7 +144,7 @@ const open = async (q = '', width = 1280) => {
   await term.getByRole('button', { name: '코드 복사' }).focus(); await p.keyboard.press('Enter');
   await p.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some((s) => s.textContent.startsWith('복사하지 못했습니다')));
   const refused = await term.evaluate((f) => [document.activeElement === f.querySelector('pre'), getSelection().toString()]);
-  ok('refused: the code area focused, the code selected', refused[0] && refused[1] === 'npm i @satin-glass/react', JSON.stringify(refused));
+  check('refused: the code area focused, the code selected', refused[0] && refused[1] === 'npm i @satin-glass/react', JSON.stringify(refused));
   /* the call with nothing set: no label and no head; the copy button at the end beside the code area (which narrows
      for it), its middle level with the first line's, inside the figure */
   const bare = await term.evaluate((f) => {
@@ -123,7 +152,7 @@ const open = async (q = '', width = 1280) => {
     const range = document.createRange(); range.selectNodeContents(pre.firstChild); const line = range.getClientRects()[0];
     return [f.querySelector('figcaption'), Math.round(r(pre).top - r(f).top), r(btn).left >= r(pre).right - 0.5, r(btn).right <= r(f).right, Math.abs((r(btn).top + r(btn).bottom) / 2 - (line.top + line.bottom) / 2) <= 1, Math.round(r(f).height)];
   });
-  ok('nothing set: no head, the copy button beside the code at its first line', bare[0] === null && bare[1] === 6 && bare[2] && bare[3] && bare[4] && bare[5] === 46, JSON.stringify(bare));
+  check('nothing set: no head, the copy button beside the code at its first line', bare[0] === null && bare[1] === 6 && bare[2] && bare[3] && bare[4] && bare[5] === 46, JSON.stringify(bare));
   /* a larger small-control size (a theme token): the head grows with the buttons; with no head, the block grows to
      hold them; no button over the code either way */
   const big = await p.evaluate(() => [...document.querySelectorAll('[data-demo^="code"] figure')].map((f) => {
@@ -133,12 +162,12 @@ const open = async (q = '', width = 1280) => {
     f.style.removeProperty('--sg-size-control-sm');
     return res;
   }));
-  ok('small controls of 48 px: the buttons grow, none over the code', big.length === 2 && big.every(Boolean), JSON.stringify(big));
+  check('small controls of 48 px: the buttons grow, none over the code', big.length === 2 && big.every(Boolean), JSON.stringify(big));
   /* the head's focus rings are inside the buttons (the figure clips) */
   /* by keyboard (WebKit's Tab skips buttons: there the focus is moved by script, which it shows as keyboard focus) */
   await block.getByRole('button', { name: '코드 복사' }).focus(); await p.keyboard.press('Shift+Tab');
   const toggleRing = await block.getByRole('button', { name: '줄바꿈' }).evaluate((x) => { if (document.activeElement !== x) x.focus(); const s = getComputedStyle(x); return [x.matches(':focus-visible'), s.outlineStyle, parseFloat(s.outlineOffset), parseFloat(s.outlineWidth)]; });
-  ok('head buttons: the focus ring inside the button', toggleRing[0] && toggleRing[1] === 'solid' && toggleRing[2] === -toggleRing[3], JSON.stringify(toggleRing));
+  check('head buttons: the focus ring inside the button', toggleRing[0] && toggleRing[1] === 'solid' && toggleRing[2] === -toggleRing[3], JSON.stringify(toggleRing));
   /* pressed and not differ under the pointer too: each fill read once the button's transitions end (the hover fill
      eases in from the idle one, and the pressed fill from the hover one: read straight after the click, a busy
      machine still showed the hover fill) */
@@ -151,26 +180,22 @@ const open = async (q = '', width = 1280) => {
   await tg.click(); await tg.hover();
   const hoverOn = await tg.evaluate(fill);
   await tg.click();
-  ok('wrap toggle: pressed and not differ under the pointer', hoverOff[1] === 'false' && hoverOn[1] === 'true' && hoverOff[2] && hoverOn[2] && hoverOn[0] !== hoverOff[0], JSON.stringify([hoverOff, hoverOn]));
-  ok('no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('wrap toggle: pressed and not differ under the pointer', hoverOff[1] === 'false' && hoverOn[1] === 'true' && hoverOff[2] && hoverOn[2] && hoverOn[0] !== hoverOff[0], JSON.stringify([hoverOff, hoverOn]));
+});
 
-{
-  const { p, ctx, inline, block, errs } = await open('lang=ko', 390);
+test('390 px', async ({ newPage }) => {
+  const { p, inline, block } = await open(newPage, 'lang=ko', 390);
   const fit = await Promise.all([inline, block].map((d) => d.evaluate((e) => {
     const card = e.closest('.demo').getBoundingClientRect();
     return [...e.querySelectorAll('figure, .sg-code')].concat(e.matches('figure') ? [e] : []).every((x) => { const r = x.getBoundingClientRect(); return r.left >= card.left - 0.5 && r.right <= card.right + 0.5; });
   })));
-  ok('390 px: blocks and inline code inside the card', fit.every(Boolean), JSON.stringify(fit));
-  ok('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
-  ok('390 px: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('390 px: blocks and inline code inside the card', fit.every(Boolean), JSON.stringify(fit));
+  check('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
+});
 
 /* the edge and the head's line: the separator, the strong one in high contrast; the pressed toggle filled */
-for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']) {
-  const { ctx, block, errs } = await open(`lang=en&${q}`);
+for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']) test(`the theme ${q}`, async ({ newPage }) => {
+  const { block } = await open(newPage, `lang=en&${q}`, 1280, PAINT);
   const c = await block.evaluate((f, hc) => {
     const probe = document.createElement('span');
     probe.style.color = `var(${hc ? '--sg-separator-strong' : '--sg-separator'})`; f.append(probe);
@@ -190,14 +215,12 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
       requestAnimationFrame(check);
     });
   }, q.includes('hc'));
-  ok(`${q}: the edge and the head's line in the separator colour; the pressed toggle filled`, c.every(Boolean), JSON.stringify(c));
-  ok(`${q}: no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check(`${q}: the edge and the head's line in the separator colour; the pressed toggle filled`, c.every(Boolean), JSON.stringify(c));
+});
 
 /* right to left: the head mirrors (buttons at the inline end, the left), the code still runs left to right */
-{
-  const { p, ctx, block, errs } = await open('lang=ko');
+test('right to left: the head mirrors', async ({ newPage }) => {
+  const { p, block } = await open(newPage, 'lang=ko');
   const rtl = await block.evaluate((f) => new Promise((done) => {
     f.setAttribute('dir', 'rtl');
     requestAnimationFrame(() => {
@@ -207,25 +230,23 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
       f.removeAttribute('dir'); done(res);
     });
   }));
-  ok('right to left: the head mirrored, clear of the label; the code left to right', rtl[0] === 'ltr' && rtl[1] === 'rtl' && rtl[2] && rtl[3], JSON.stringify(rtl));
+  check('right to left: the head mirrored, clear of the label; the code left to right', rtl[0] === 'ltr' && rtl[1] === 'rtl' && rtl[2] && rtl[3], JSON.stringify(rtl));
   /* with no head, the button moves to the left of the code */
   const bareRtl = await p.locator('[data-demo="code"] figure').evaluate((f) => new Promise((done) => {
     f.setAttribute('dir', 'rtl');
     requestAnimationFrame(() => { const r = (e) => e.getBoundingClientRect(), b = r(f.querySelector('button')), pre = r(f.querySelector('pre')); const res = [b.left >= r(f).left, b.right <= pre.left + 0.5]; f.removeAttribute('dir'); done(res); });
   }));
-  ok('right to left, no head: the button left of the code', bareRtl.every(Boolean), JSON.stringify(bareRtl));
-  ok('right to left: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+  check('right to left, no head: the button left of the code', bareRtl.every(Boolean), JSON.stringify(bareRtl));
+});
 
-if (engine === 'chromium') {
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, forcedColors: 'active' });
-  const p = await ctx.newPage();
-  await p.goto(`${pw.GALLERY}/?rm=1&lang=ko#/type`);
+test('forced colours', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('forced colours', `${engine} does not emulate forced colours here`);
+  const p = await newPage({ viewport: { width: 1280, height: 900 }, forcedColors: 'active' });
+  await p.goto(`${pw.GALLERY}/${withQ('rm=1&lang=ko', PAINT)}#/type`);
   const f = p.locator('[data-demo="code-block"] figure');
   await f.waitFor();
   const fc = await f.evaluate((x) => [getComputedStyle(x).outlineWidth, getComputedStyle(x.querySelector('figcaption')).borderBottomColor, getComputedStyle(x).color]);
-  ok('forced colours: the block outlined, the head’s line in the text colour', fc[0] === '1px' && fc[1] === fc[2], JSON.stringify(fc));
+  check('forced colours: the block outlined, the head’s line in the text colour', fc[0] === '1px' && fc[1] === fc[2], JSON.stringify(fc));
   /* the pressed toggle in the system's selection colours, and its focus ring still a ring over them */
   const tg = f.getByRole('button', { name: '줄바꿈' });
   /* read once the button's colour transition is over */
@@ -238,22 +259,21 @@ if (engine === 'chromium') {
   const sys = await p.evaluate(() => { const s = document.createElement('span'); s.style.cssText = 'background: Highlight; color: HighlightText; forced-color-adjust: none'; document.body.append(s); const c = getComputedStyle(s); const r = [c.backgroundColor, c.color]; s.remove(); return r; });
   await tg.hover(); await settle();
   const hovered = await tg.evaluate((x) => [getComputedStyle(x).backgroundColor, getComputedStyle(x).color]);
-  ok('forced colours: pressed in Highlight and HighlightText, hovered too', unfocused[0] === sys[0] && unfocused[1] === sys[1] && hovered[0] === sys[0] && hovered[1] === sys[1], JSON.stringify({ sys, unfocused, hovered }));
+  check('forced colours: pressed in Highlight and HighlightText, hovered too', unfocused[0] === sys[0] && unfocused[1] === sys[1] && hovered[0] === sys[0] && hovered[1] === sys[1], JSON.stringify({ sys, unfocused, hovered }));
   /* held down by the keyboard (Space), still the system's colours */
   await p.mouse.move(0, 0); await tg.focus(); await p.keyboard.down(' '); await settle();
   const held = await tg.evaluate((x) => [getComputedStyle(x).backgroundColor, getComputedStyle(x).color, x.matches(':active'), x.matches(':hover')]);
   await p.keyboard.up(' '); await settle();
-  ok('forced colours: pressed and held by the keyboard (pointer away), still Highlight and HighlightText', held[0] === sys[0] && held[1] === sys[1] && held[2] && !held[3], JSON.stringify({ sys, held }));
-  ok('forced colours: the pressed toggle’s focus ring distinct from its fill', unfocused[2] === 'none' && focused[0] && focused[1] === 'solid' && focused[2] !== focused[3], JSON.stringify({ unfocused, focused }));
-  await ctx.close();
-}
+  check('forced colours: pressed and held by the keyboard (pointer away), still Highlight and HighlightText', held[0] === sys[0] && held[1] === sys[1] && held[2] && !held[3], JSON.stringify({ sys, held }));
+  check('forced colours: the pressed toggle’s focus ring distinct from its fill', unfocused[2] === 'none' && focused[0] && focused[1] === 'solid' && focused[2] !== focused[3], JSON.stringify({ unfocused, focused }));
+});
 
 /* no label, both buttons, at 320 px: the labelled block made label-less in place (its caption and head class taken
    away; React writes neither again on a wrap change), with long lines and maxHeight. The buttons stay inside the
    figure, beside the code (never over it) and level with its first line, before and after wrapping; the code still
    scrolls down inside maxHeight */
-{
-  const { p, ctx, block, errs } = await open('lang=ko');
+test('no label, both buttons, at 320 px', async ({ newPage }) => {
+  const { block } = await open(newPage, 'lang=ko');
   const measure = () => block.evaluate((f) => {
     const r = (e) => e.getBoundingClientRect(), fr = r(f), pre = f.querySelector('pre'), pr = r(pre);
     const range = document.createRange(); range.selectNodeContents(pre.querySelector('code')); const line = range.getClientRects()[0];
@@ -266,11 +286,9 @@ if (engine === 'chromium') {
   const before = await measure();
   await block.getByRole('button', { name: '줄바꿈' }).click();
   const after = await measure();
-  ok('no label, two buttons, 320 px: inside the figure, beside the code at its first line, before and after wrapping',
+  check('no label, two buttons, 320 px: inside the figure, beside the code at its first line, before and after wrapping',
     [before, after].every((m) => m.inside && m.beside && m.level && m.preTop === 6 && m.scrolls && m.width === 320) && !before.wrap && after.wrap, JSON.stringify({ before, after }));
-  ok('no label at 320 px: no page errors', errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
+});
 
 /* The code area inside the figure's rounded corners (#250): it stops short of them (the rim, 4 px from the sides, 6 px
    from the rounded ends), so its square corners lie inside the curve, with and without a head, left to right and right
@@ -285,8 +303,8 @@ const figRoom = (f, s) => {
   return Math.min(one(cs.borderTopLeftRadius, r.left - fr.left, r.top - fr.top), one(cs.borderTopRightRadius, fr.right - r.right, r.top - fr.top),
     one(cs.borderBottomLeftRadius, r.left - fr.left, fr.bottom - r.bottom), one(cs.borderBottomRightRadius, fr.right - r.right, fr.bottom - r.bottom));
 };
-for (const dir of ['ltr', 'rtl']) {
-  const { p, ctx, errs } = await open('lang=ko');
+for (const dir of ['ltr', 'rtl']) test(`the code area inside the rounded corners, ${dir}`, async ({ newPage }) => {
+  const { p } = await open(newPage, 'lang=ko');
   await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
   const g = await p.evaluate((room) => {
     const roomF = eval(room);
@@ -298,15 +316,13 @@ for (const dir of ['ltr', 'rtl']) {
         fromButtons: btn && !f.querySelector('figcaption') && getComputedStyle(f).direction === 'rtl' ? Math.round(line.left - btn.right) : null };
     });
   }, String(figRoom));
-  ok(`code area (${dir}): inside the figure's rounded corners, the code where it was`, g.length >= 2 && g.some((x) => x.head) && g.some((x) => !x.head)
+  check(`code area (${dir}): inside the figure's rounded corners, the code where it was`, g.length >= 2 && g.some((x) => x.head) && g.some((x) => !x.head)
     && g.every((x) => x.room > 0 && (x.head ? x.top === 49 && x.left === 16 : x.top === 12 && (dir === 'rtl' ? x.fromButtons === 20 : x.left === 16))), JSON.stringify(g));
-  ok(`code area (${dir}): no page errors`, errs.length === 0, errs.join(' | '));
-  await ctx.close();
-}
-if (engine === 'chromium') {
-  const sb = await pw.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
-  const ctx = await sb.newContext({ viewport: { width: 390, height: 900 } }), p = await ctx.newPage();
-  await p.goto(`${pw.GALLERY}/?rm=1&lang=ko#/type`);
+});
+withScrollbars('the code area\'s sideways thumb at the start and the end, scrollbars drawn', async ({ scrollbarPage }) => {
+  if (engine !== 'chromium') return skip('code area: the sideways thumb\'s two ends', 'scrollbars drawn in a gutter are read in Chromium only, as the suite did');
+  const p = await scrollbarPage({ viewport: { width: 390, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ('rm=1&lang=ko', PAINT)}#/type`);
   const pre = p.locator('[data-demo="code-block"] figure pre');
   await pre.waitFor(); await p.evaluate(() => document.fonts.ready);
   await pre.scrollIntoViewIfNeeded();
@@ -318,7 +334,7 @@ if (engine === 'chromium') {
       return { x: r.left, y: r.bottom - h, w: r.width, h };
     }, end);
     if (!k.h) { console.log(`SKIP code area, scrolled to the ${end}: no gutter (overlay scrollbars here)`); continue; }
-    await p.mouse.move(k.x + k.w / 2, k.y - 20); await p.waitForTimeout(300);
+    await p.mouse.move(k.x + k.w / 2, k.y - 20); await p.waitForTimeout(300);   // fixed: the bar's hover look, drawn by the browser, shows nowhere on the page
     const png = await p.screenshot({ clip: { x: k.x, y: k.y - 2, width: k.w, height: k.h + 2 } });
     /* per column of the gutter, how many pixels differ from the code area's background (2 px above the bar, in its
        bottom padding) by 20 or more */
@@ -338,11 +354,7 @@ if (engine === 'chromium') {
     const head = thumb.slice(first, first + 5), tail = thumb.slice(Math.max(first, last - 4), last + 1).reverse();
     const whole = k.h > 0 && first >= 0 && last - first >= 12 && head.every((n, i) => Math.abs(n - tail[i]) <= 1);
     if (process.platform !== 'darwin') console.log(`INFO code area, scrolled to the ${end}: the thumb's ends are judged on macOS only (here: ${process.platform}) — ${JSON.stringify({ first, last, head, tail })}`);
-    else ok(`code area, scrolled to the ${end}: the sideways thumb's two ends alike (the figure's curve cuts neither)`, whole, JSON.stringify({ first, last, head, tail, bar: k.h }));
+    else check(`code area, scrolled to the ${end}: the sideways thumb's two ends alike (the figure's curve cuts neither)`, whole, JSON.stringify({ first, last, head, tail, bar: k.h }));
   }
-  await ctx.close(); await sb.close();
-}
+});
 
-await b.close();
-console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
-process.exit(failed ? 1 : 0);

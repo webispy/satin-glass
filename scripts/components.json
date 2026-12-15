@@ -1905,7 +1905,7 @@
     "type"
    ],
    "suites": [
-    "code.mjs"
+    "spec/code.spec.mjs"
    ]
   },
   "CodeBlock": {
@@ -1986,13 +1986,13 @@
     "workspace"
    ],
    "suites": [
-    "code.mjs",
     "corners.mjs",
     "matrix.mjs",
     "prose.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/code.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
     "spec/requests.spec.mjs"
@@ -4075,11 +4075,11 @@
     "type"
    ],
    "suites": [
-    "code.mjs",
     "matrix.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/code.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
@@ -4500,11 +4500,11 @@
     "workspace"
    ],
    "suites": [
-    "code.mjs",
     "matrix.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/code.spec.mjs",
     "spec/logview.spec.mjs"
    ]
   },
