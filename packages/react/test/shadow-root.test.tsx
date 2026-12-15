@@ -1,7 +1,7 @@
 /* Rendered inside an open shadow root (#460 M1): document.activeElement is then the shadow host, and an event heard on
    the document names the host as its target. Keys move within the component, overlays (in <body>) give the focus back
    to the control itself, and the press that toggles an overlay is told from one outside it. Checked in the browser
-   too, with the stylesheet in the document and in the shadow root, in tests/e2e/shadow-root.mjs. */
+   too, with the stylesheet in the document and in the shadow root, in tests/e2e/spec/shadow-root.spec.mjs. */
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, fireEvent, act, cleanup } from '@testing-library/react';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';

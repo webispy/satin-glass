@@ -961,7 +961,6 @@
     "blur-budget.mjs",
     "forced-colours.mjs",
     "ring-contrast.mjs",
-    "shadow-root.mjs",
     "spec/a2ui.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
@@ -975,6 +974,7 @@
     "spec/requests.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/shadow-root.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
@@ -1726,7 +1726,6 @@
    ],
    "suites": [
     "rtl.mjs",
-    "shadow-root.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
@@ -1734,6 +1733,7 @@
     "spec/pickers.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/shadow-root.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -3230,12 +3230,12 @@
    "suites": [
     "blur-budget.mjs",
     "ring-contrast.mjs",
-    "shadow-root.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/shadow-root.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -4793,7 +4793,6 @@
    "suites": [
     "blur-budget.mjs",
     "ring-contrast.mjs",
-    "shadow-root.mjs",
     "spec/axe.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/corners.spec.mjs",
@@ -4805,6 +4804,7 @@
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/shadow-root.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
@@ -4870,7 +4870,6 @@
    ],
    "suites": [
     "ring-contrast.mjs",
-    "shadow-root.mjs",
     "spec/composer-motion.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/conversation-example.spec.mjs",
@@ -4879,6 +4878,7 @@
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/parts.spec.mjs",
+    "spec/shadow-root.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -5535,7 +5535,6 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "shadow-root.mjs",
     "spec/a2ui.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
@@ -5544,6 +5543,7 @@
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/shadow-root.spec.mjs",
     "spec/textarea.spec.mjs"
    ]
   },
@@ -5915,7 +5915,6 @@
    "suites": [
     "blur-budget.mjs",
     "ring-contrast.mjs",
-    "shadow-root.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/axe.spec.mjs",
@@ -5930,6 +5929,7 @@
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/shadow-root.spec.mjs",
     "spec/site.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
@@ -7404,10 +7404,10 @@
    ],
    "suites": [
     "forced-colours.mjs",
-    "shadow-root.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/matrix.spec.mjs",
+    "spec/shadow-root.spec.mjs",
     "spec/spanchart.spec.mjs",
     "spec/v06.spec.mjs",
     "target-size.mjs"
@@ -7618,9 +7618,9 @@
     "*"
    ],
    "suites": [
-    "shadow-root.mjs",
     "spec/a2ui.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/shadow-root.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -8285,11 +8285,11 @@
    "suites": [
     "forced-colours.mjs",
     "overflow.mjs",
-    "shadow-root.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/shadow-root.spec.mjs",
     "spec/v06.spec.mjs",
     "spec/workspace.spec.mjs"
    ]
@@ -8775,7 +8775,6 @@
    ],
    "suites": [
     "blur-budget.mjs",
-    "shadow-root.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/edge.spec.mjs",
@@ -8784,6 +8783,7 @@
     "spec/prose.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/shadow-root.spec.mjs",
     "spec/site.spec.mjs",
     "spec/visual.spec.mjs"
    ]

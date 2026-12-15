@@ -412,8 +412,8 @@ export function Lab() {
         </Demo>
       </Section>
       <Section title={t({ en: 'Inside a shadow root', ko: 'shadow root 안에서' })} intro={<L
-        en="Rendered in an open shadow root, with the stylesheet loaded there and in the document. Arrow keys move focus within the tabs and the choice list, the menu and the dialog open in the document and return focus to the button that opened each, and submitting the form commits the number being typed. The span chart keeps focus on the bar when its lanes are reversed, and taking a bar out with the button outside leaves focus on that button. The automated checks (shadow-root.mjs) use it."
-        ko="열린 shadow root 안에 렌더링하고, 스타일시트는 그 안과 문서 양쪽에 넣었습니다. 방향키로 탭과 선택 목록 안에서 이동하고, 메뉴와 대화상자는 문서에 열렸다가 닫히면 이를 연 버튼으로 포커스를 돌려주며, 폼을 제출하면 입력 중인 숫자가 반영됩니다. 구간 차트는 레인 순서를 뒤집어도 막대의 포커스를 유지하고, 바깥 버튼으로 막대를 빼면 포커스는 그 버튼에 남습니다. 자동 검사(shadow-root.mjs)에서 이 데모를 사용합니다." />}>
+        en="Rendered in an open shadow root, with the stylesheet loaded there and in the document. Arrow keys move focus within the tabs and the choice list, the menu and the dialog open in the document and return focus to the button that opened each, and submitting the form commits the number being typed. The span chart keeps focus on the bar when its lanes are reversed, and taking a bar out with the button outside leaves focus on that button. The automated checks (spec/shadow-root.spec.mjs) use it."
+        ko="열린 shadow root 안에 렌더링하고, 스타일시트는 그 안과 문서 양쪽에 넣었습니다. 방향키로 탭과 선택 목록 안에서 이동하고, 메뉴와 대화상자는 문서에 열렸다가 닫히면 이를 연 버튼으로 포커스를 돌려주며, 폼을 제출하면 입력 중인 숫자가 반영됩니다. 구간 차트는 레인 순서를 뒤집어도 막대의 포커스를 유지하고, 바깥 버튼으로 막대를 빼면 포커스는 그 버튼에 남습니다. 자동 검사(spec/shadow-root.spec.mjs)에서 이 데모를 사용합니다." />}>
         <Demo><ShadowLab /></Demo>
       </Section>
       <ListSection level={3} header={t({ en: 'End', ko: '끝' })}><Stack><Text tone="tertiary">—</Text></Stack></ListSection>

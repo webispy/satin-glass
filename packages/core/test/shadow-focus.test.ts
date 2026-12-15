@@ -1,5 +1,5 @@
 /* Tab order, ways back and remembered focus through open shadow roots (#460 M1); the React side is in
-   packages/react/test/shadow-root.test.tsx, the browser's in tests/e2e/shadow-root.mjs. */
+   packages/react/test/shadow-root.test.tsx, the browser's in tests/e2e/spec/shadow-root.spec.mjs. */
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { focusables, trapFocus, pushLayer, pastClosed, hearFocusIn } from '../src';
 
