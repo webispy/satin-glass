@@ -22,20 +22,42 @@
 // an isolated small target, two that only touch, dots widened by their ::before, links in a sentence (marked up or
 // not) must pass, and links on a line of their own are not exempt. Every page but the colour specimens must show
 // targets, and the pointer must reach some in each open panel: a check that measures nothing proves nothing.
-// usage: node tests/e2e/target-size.mjs   (BROWSER=webkit|firefox, WIDTH=1280|390 optional; vite preview on :4173 or
-// E2E_PORT)
+// usage: node tests/e2e/run.mjs with E2E_FILES=spec/target-size.spec.mjs (the run has it in Chromium, once at each
+//   width: WIDTH=1280 and WIDTH=390); or by hand against a served docs build, one case:
+//   WIDTH=390 npx playwright test --config tests/e2e/playwright.config.mjs spec/target-size -g 'drawer open'
+//   (WIDTH=1280|390 runs that width alone, both when unset. The panels are found by their Korean names, as the suite
+//   found them: E2E_LANG=ko, which the run sets. Q for settings: Q='?rt=1'; every test names its theme, so Q's theme
+//   and contrast are left out, as are its motion and language)
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-import * as pw from './pw.mjs';
-import { PAGES, NARROWED } from './pages.mjs';
+//
+// Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): the fixtures are a test; each width
+// the suite walked every page at, on a page of its own, is a test, with a time limit set from the pages (20 s each, 5
+// minutes at least); each panel at each width is a test on a page of its own. The checks are the suite's own lines,
+// with the same names. The two counts over the walks (targets measured, small targets checked) are a last test: each
+// walk leaves its counts in the run's output folder, which Playwright empties as it starts, and a walk that left none
+// is named there. A WIDTH that is neither width fails, as a test, as the suite's file did. Every fixed wait went: the
+// 500 ms after the fixtures' page loaded, and the 600 ms after a page or a panel's page mounted, are a wait for the
+// page to be mounted and still (pw.quiet, 3 s at most, as edge.spec.mjs's settle). The page errors of every test are
+// checked together at the end of the run (line-reporter.mjs).
+import { test, check, withQ, pw } from '../fixtures.mjs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { PAGES, NARROWED } from '../pages.mjs';
+/* A2UI's replay adds its form 250 ms after the page mounts (apps/docs/src/a2ui/fixtures.ts), which the suite's fixed
+   wait covered: its controls are waited for, 5 s at most (a page without the replay passes at once) */
+const replayed = (p) => p.waitForFunction(() => { const r = document.querySelector('.a2ui-replay'); return !r || !!r.querySelector('.a2ui-replay__surface :is(input, button, textarea)'); }, null, { timeout: 5000 }).then(() => {}, () => {});
+
+const THEME = ['mode', 'hc'];
 /* pages that show no pointer target: the colour specimens */
 const NO_TARGETS = ['colors'];
-const engine = process.env.BROWSER || 'chromium';
 /* WIDTH=1280 or 390 runs that width alone (the runner runs the two side by side); the fixtures run with 1280 */
 const WIDTHS = [[1280, 900], [390, 844]].filter(([w]) => !process.env.WIDTH || String(w) === process.env.WIDTH);
-if (!WIDTHS.length) throw new Error(`WIDTH=${process.env.WIDTH}: 1280 or 390`);
-const b = await pw[engine].launch();
-let failed = 0;
-const ok = (name, cond, detail = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+if (!WIDTHS.length) test('WIDTH', () => { throw new Error(`WIDTH=${process.env.WIDTH}: 1280 or 390`); });
+/* until the page has answered (pw.quiet), where the suite waited a fixed time: 3 s at most */
+const rest = async (p) => { await replayed(p); return pw.quiet(p, { max: 3000 }); };
+const URL_ = (page) => `${pw.GALLERY}/${withQ('mode=light&rm=1', THEME)}#/${page}`;
+/* the counts each walk leaves for the last test: in the run's output folder (one per run, emptied as it starts) */
+const tally = () => join(test.info().project.outputDir, 'target-size-tally');
 
 /* runs in the page: { bad: [described failures], targets, reached, small, unreached } for the targets under `roots`.
    `still`: no scrolling (a panel is open, and scrolling the page would move it a frame later); a target not wholly in
@@ -203,97 +225,102 @@ const MIN = 24;
 const settle = (p, sel) => p.waitForFunction((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length) && document.getAnimations().every((a) => a.playState !== 'running'), sel, { timeout: 5000 }).then(() => true, () => false);
 
 /* ---------------------------------------------------------------- fixtures: the check catches what it is for */
-if (WIDTHS.some(([w]) => w === 1280)) {
-  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-  await p.goto(`${pw.GALLERY}/?mode=light&rm=1#/overview`); await p.waitForTimeout(500);
+if (WIDTHS.some(([w]) => w === 1280)) test('fixtures', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(URL_('overview')); await p.waitForSelector('main .docs__page > *'); await rest(p);
   const fixture = async (html) => {
     await p.evaluate((h) => { document.getElementById('ts-fixture')?.remove(); const d = document.createElement('div'); d.id = 'ts-fixture'; d.style.cssText = 'position:fixed;left:40px;top:40px;width:400px;padding:40px;background:#fff;z-index:99999'; d.innerHTML = h; document.body.append(d); }, html);
     return p.evaluate(measure, { roots: '#ts-fixture', MIN });
   };
   const btn = (gap = 0) => `<button style="width:20px;height:20px;padding:0;border:0;box-sizing:border-box;vertical-align:top;margin-left:${gap}px">x</button>`;
   let r = await fixture(btn() + btn(2));
-  ok('fixture: two 20 px targets 22 px apart, centre to centre (their circles overlap), fail', r.bad.length > 0, JSON.stringify(r));
+  check('fixture: two 20 px targets 22 px apart, centre to centre (their circles overlap), fail', r.bad.length > 0, JSON.stringify(r));
   r = await fixture(btn() + btn(4));
-  ok('fixture: two 20 px targets 24 px apart (their circles touch) pass', r.bad.length === 0 && r.small === 2, JSON.stringify(r));
+  check('fixture: two 20 px targets 24 px apart (their circles touch) pass', r.bad.length === 0 && r.small === 2, JSON.stringify(r));
   r = await fixture(btn());
-  ok('fixture: one 20 px target with room around it passes', r.bad.length === 0 && r.small === 1, JSON.stringify(r));
+  check('fixture: one 20 px target with room around it passes', r.bad.length === 0 && r.small === 1, JSON.stringify(r));
   /* page dots: drawn 7 px, a ::before 24 × 28 around each */
   const dots = (gap) => `<style>#ts-fixture .row{display:flex;gap:${gap}px}#ts-fixture .d{position:relative;width:7px;height:7px;padding:0;border:0}#ts-fixture .d::before{content:"";position:absolute;inset-block:-10.5px;inset-inline:-8.5px}</style><div class="row"><button class="d"></button><button class="d"></button><button class="d"></button></div>`;
   r = await fixture(dots(17));
-  ok('fixture: 7 px dots 24 px apart, widened to 24 × 28 by their ::before, pass', r.bad.length === 0 && r.small === 3, JSON.stringify(r));
+  check('fixture: 7 px dots 24 px apart, widened to 24 × 28 by their ::before, pass', r.bad.length === 0 && r.small === 3, JSON.stringify(r));
   r = await fixture(dots(6));
-  ok('fixture: 7 px dots 13 px apart whose ::before overlap fail', r.bad.length > 0, JSON.stringify(r));
+  check('fixture: 7 px dots 13 px apart whose ::before overlap fail', r.bad.length > 0, JSON.stringify(r));
   r = await fixture('<p>Read the <a href="#x">guide</a> and the <a href="#y">notes</a> first.</p>');
-  ok('fixture: links in a sentence are exempt', r.bad.length === 0 && r.small === 0 && r.targets === 2, JSON.stringify(r));
+  check('fixture: links in a sentence are exempt', r.bad.length === 0 && r.small === 0 && r.targets === 2, JSON.stringify(r));
   r = await fixture('<p><strong>Read</strong> <a href="#x">the guide</a><em> first</em></p>');
-  ok('fixture: a link in a marked-up sentence is exempt', r.small === 0 && r.targets === 1, JSON.stringify(r));
+  check('fixture: a link in a marked-up sentence is exempt', r.small === 0 && r.targets === 1, JSON.stringify(r));
   r = await fixture('<p>Choose one:<br><a href="#x">a</a> <a href="#y">b</a></p>');
-  ok('fixture: links on a line of their own are not exempt', r.small === 2, JSON.stringify(r));
+  check('fixture: links on a line of their own are not exempt', r.small === 2, JSON.stringify(r));
   /* SpanChart's split hit areas (#531): exempt only when they share an edge and have no free side, and still checked */
   const bars = (specs, w = 400) => `<div class="sg-spanchart__plot" style="position:relative;width:${w}px;height:24px">${specs.map(([x, bw, tab = -1, lab = 'bar', h = 24]) => `<button class="sg-spanchart__hit" tabindex="${tab}" ${lab !== null ? `aria-label="${lab}"` : ''} style="position:absolute;left:${x}px;top:0;width:${bw}px;height:${h}px;padding:0;border:0;background:#ddd"></button>`).join('')}</div>`;
   r = await fixture(bars([[0, 10, 0], [10, 6], [16, 24]]));
-  ok('fixture: SpanChart hit areas split at a shared edge, no side free (10 px, 6 px), pass, placed by data', r.bad.length === 0 && r.small === 2, JSON.stringify(r));
+  check('fixture: SpanChart hit areas split at a shared edge, no side free (10 px, 6 px), pass, placed by data', r.bad.length === 0 && r.small === 2, JSON.stringify(r));
   r = await fixture(bars([[0, 10, 0], [10, 10], [4, 4]]));
-  ok('fixture: SpanChart hit areas that overlap fail', r.bad.length > 0, JSON.stringify(r));
+  check('fixture: SpanChart hit areas that overlap fail', r.bad.length > 0, JSON.stringify(r));
   r = await fixture(bars([[40, 10, 0], [50, 10]]));
-  ok('fixture: SpanChart hit areas that share an edge but could grow on a free side fail', r.bad.length > 0, JSON.stringify(r));
+  check('fixture: SpanChart hit areas that share an edge but could grow on a free side fail', r.bad.length > 0, JSON.stringify(r));
   r = await fixture(bars([[0, 10, 0], [14, 10]]));
-  ok('fixture: SpanChart hit areas under 24 px that do not meet are held to the spacing rule, and fail', r.bad.length > 0, JSON.stringify(r));
+  check('fixture: SpanChart hit areas under 24 px that do not meet are held to the spacing rule, and fail', r.bad.length > 0, JSON.stringify(r));
   r = await fixture(bars([[0, 10, 0, ' '], [10, 24]]));
-  ok('fixture: a SpanChart hit area with a blank name fails', r.bad.length > 0, JSON.stringify(r));
+  check('fixture: a SpanChart hit area with a blank name fails', r.bad.length > 0, JSON.stringify(r));
   r = await fixture(bars([[0, 10], [10, 24]]));
-  ok('fixture: SpanChart hit areas with no tab stop in their chart fail', r.bad.length > 0, JSON.stringify(r));
+  check('fixture: SpanChart hit areas with no tab stop in their chart fail', r.bad.length > 0, JSON.stringify(r));
   r = await fixture(bars([[0, 10, 0, 'bar', 10], [10, 24, -1, 'bar', 10]]));
-  ok('fixture: SpanChart hit areas under 24 px tall fail', r.bad.length > 0, JSON.stringify(r));
-  await p.close();
-}
+  check('fixture: SpanChart hit areas under 24 px tall fail', r.bad.length > 0, JSON.stringify(r));
+});
 
 /* ---------------------------------------------------------------- every page, at desktop and phone width */
-let total = 0, smallTotal = 0;
-for (const [w, h] of WIDTHS) {
-  const p = await b.newPage({ viewport: { width: w, height: h } });
+for (const [w, h] of WIDTHS) test(`every page @${w}`, async ({ newPage }) => {
+  test.setTimeout(Math.max(5 * 60_000, PAGES.length * 20_000));
+  let total = 0, smallTotal = 0;
+  const p = await newPage({ viewport: { width: w, height: h } });
   for (const page of PAGES) {
-    await p.goto('about:blank'); await p.goto(`${pw.GALLERY}/?mode=light&rm=1#/${page}`);
+    await p.goto('about:blank'); await p.goto(`${pw.GALLERY}/${withQ('mode=light&rm=1', THEME)}#/${page}`);
     /* this page in main, not the last one kept while it loads, nor the boundary that says it failed */
     const mounted = await p.waitForFunction((id) => document.querySelector(`.docs__nav a[aria-current="page"][href="#/${id}"]`) && document.querySelector('main .docs__page:not([role=alert])')?.childElementCount > 0, page, { timeout: 10000 }).then(() => true, () => false);
-    if (!mounted) { ok(`target size · ${page} · ${w}: the page mounted in main within 10 s`, false); continue; }
-    await p.waitForTimeout(600); await p.mouse.move(w - 1, h - 1);
+    if (!mounted) { check(`target size · ${page} · ${w}: the page mounted in main within 10 s`, false); continue; }
+    await rest(p); await p.mouse.move(w - 1, h - 1);
     const r = await p.evaluate(measure, { roots: 'main .docs__page', MIN });
     total += r.targets; smallTotal += r.small;
-    ok(`target size · ${page} · ${w} (${r.targets} targets, ${r.small} under 24 px${r.unreached ? `, ${r.unreached} the pointer cannot reach` : ''})`, r.bad.length === 0 && (r.targets > 0 || NO_TARGETS.includes(page)), r.targets === 0 && !NO_TARGETS.includes(page) ? 'nothing measured' : r.bad.slice(0, 5).join(' ;; ') + (r.bad.length > 5 ? ` … (+${r.bad.length - 5})` : ''));
+    check(`target size · ${page} · ${w} (${r.targets} targets, ${r.small} under 24 px${r.unreached ? `, ${r.unreached} the pointer cannot reach` : ''})`, r.bad.length === 0 && (r.targets > 0 || NO_TARGETS.includes(page)), r.targets === 0 && !NO_TARGETS.includes(page) ? 'nothing measured' : r.bad.slice(0, 5).join(' ;; ') + (r.bad.length > 5 ? ` … (+${r.bad.length - 5})` : ''));
   }
-  await p.close();
-}
-if (!NARROWED) {
-  ok('targets were measured across the pages', total > 500 * WIDTHS.length, `${total}`);
-  ok('small targets were checked', smallTotal > 10 * WIDTHS.length, `${smallTotal}`);
-} else console.log(`(E2E_PAGES: ${PAGES.join(', ')}) ${total} targets, ${smallTotal} under 24 px`);
+  mkdirSync(tally(), { recursive: true });
+  writeFileSync(join(tally(), `${w}.json`), JSON.stringify({ total, smallTotal }));
+});
+/* the counts over the walks hold only when every page is walked */
+if (WIDTHS.length) test('the counts over the walks', () => {
+  let total = 0, smallTotal = 0;
+  const missing = [];
+  for (const [w] of WIDTHS) {
+    try { const t = JSON.parse(readFileSync(join(tally(), `${w}.json`), 'utf8')); total += t.total; smallTotal += t.smallTotal; } catch { missing.push(`@${w}`); }
+  }
+  /* a walk that left no counts fails both: partial totals prove nothing about the run */
+  const gap = missing.length ? ` (no counts from the walks ${missing.join(', ')}: they did not end)` : '';
+  if (!NARROWED) {
+    check('targets were measured across the pages', total > 500 * WIDTHS.length && !missing.length, `${total}${gap}`);
+    check('small targets were checked', smallTotal > 10 * WIDTHS.length && !missing.length, `${smallTotal}${gap}`);
+  } else console.log(`(E2E_PAGES: ${PAGES.join(', ')}) ${total} targets, ${smallTotal} under 24 px`);
+});
 
 /* ---------------------------------------------------------------- with panels open, at both widths */
+const open = async (newPage, w, h, page, name, click, panel) => {
+  const p = await newPage({ viewport: { width: w, height: h } });
+  await p.goto(URL_(page)); await p.waitForSelector('main .docs__page > *'); await rest(p);
+  await click(p);
+  const up = await settle(p, panel);
+  /* the panel's own targets must be measured; its neighbours on the page count too (a combobox's chips beside its
+     list), where the pointer can still reach them */
+  const own = (await p.evaluate(measure, { roots: '.sg-portal', MIN, still: true })).reached;
+  const r = await p.evaluate(measure, { roots: '.sg-portal, main .docs__page', MIN, still: true });
+  check(`target size · ${name} open · ${w} (${own} reached in the panel, ${r.small} under 24 px in all)`, up && r.bad.length === 0 && own > 0, !up ? `${panel} did not settle` : own === 0 ? 'the pointer reached nothing in the panel' : r.bad.slice(0, 5).join(' ;; '));
+};
 for (const [w, h] of WIDTHS) {
-  const p = await b.newPage({ viewport: { width: w, height: h } });
-  const open = async (page, name, click, panel) => {
-    /* a blank page first: the same URL again would only keep the last panel open */
-    await p.goto('about:blank'); await p.goto(`${pw.GALLERY}/?mode=light&rm=1#/${page}`); await p.waitForTimeout(600);
-    await click();
-    const up = await settle(p, panel);
-    /* the panel's own targets must be measured; its neighbours on the page count too (a combobox's chips beside its
-       list), where the pointer can still reach them */
-    const own = (await p.evaluate(measure, { roots: '.sg-portal', MIN, still: true })).reached;
-    const r = await p.evaluate(measure, { roots: '.sg-portal, main .docs__page', MIN, still: true });
-    ok(`target size · ${name} open · ${w} (${own} reached in the panel, ${r.small} under 24 px in all)`, up && r.bad.length === 0 && own > 0, !up ? `${panel} did not settle` : own === 0 ? 'the pointer reached nothing in the panel' : r.bad.slice(0, 5).join(' ;; '));
-  };
-  await open('overlays', 'menu', () => p.getByRole('button', { name: /길찾기/ }).first().click(), '.sg-portal .sg-menu');
-  await open('overlays', 'popover', () => p.locator('main [data-case="info"]').click(), '.sg-portal .sg-popover');
-  await open('overlays', 'sheet', () => p.locator('main [data-case="edit-place"]').click(), '.sg-portal .sg-sheet');
-  await open('overlays', 'action sheet', () => p.getByRole('button', { name: /공유 옵션/ }).first().click(), '.sg-portal .sg-actionsheet');
-  await open('overlays', 'drawer', () => p.locator('[data-demo="drawer"] button', { hasText: '필터 열기' }).click(), '.sg-portal .sg-drawer');
-  await open('selection', 'select list', () => p.locator('.sg-select').first().click(), '.sg-portal [role=listbox]');
-  await open('selection', 'combobox list with chips', () => p.locator('.sg-combobox:has(.sg-combobox__chip) input').first().click(), '.sg-portal [role=listbox]');
-  await open('selection', 'time panel', () => p.getByRole('button', { name: /회의 시작/ }).click(), '.sg-portal .sg-wheel');
-  await p.close();
+  test(`menu open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'menu', (p) => p.getByRole('button', { name: /길찾기/ }).first().click(), '.sg-portal .sg-menu'));
+  test(`popover open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'popover', (p) => p.locator('main [data-case="info"]').click(), '.sg-portal .sg-popover'));
+  test(`sheet open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'sheet', (p) => p.locator('main [data-case="edit-place"]').click(), '.sg-portal .sg-sheet'));
+  test(`action sheet open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'action sheet', (p) => p.getByRole('button', { name: /공유 옵션/ }).first().click(), '.sg-portal .sg-actionsheet'));
+  test(`drawer open @${w}`, ({ newPage }) => open(newPage, w, h, 'overlays', 'drawer', (p) => p.locator('[data-demo="drawer"] button', { hasText: '필터 열기' }).click(), '.sg-portal .sg-drawer'));
+  test(`select list open @${w}`, ({ newPage }) => open(newPage, w, h, 'selection', 'select list', (p) => p.locator('.sg-select').first().click(), '.sg-portal [role=listbox]'));
+  test(`combobox list with chips open @${w}`, ({ newPage }) => open(newPage, w, h, 'selection', 'combobox list with chips', (p) => p.locator('.sg-combobox:has(.sg-combobox__chip) input').first().click(), '.sg-portal [role=listbox]'));
+  test(`time panel open @${w}`, ({ newPage }) => open(newPage, w, h, 'selection', 'time panel', (p) => p.getByRole('button', { name: /회의 시작/ }).click(), '.sg-portal .sg-wheel'));
 }
-
-await b.close();
-console.log(failed ? `\n${failed} FAILED` : '\nALL PASSED');
-process.exit(failed ? 1 : 0);

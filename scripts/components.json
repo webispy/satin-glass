@@ -175,9 +175,9 @@
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/target-size.spec.mjs",
     "spec/v05.spec.mjs",
-    "spec/visual.spec.mjs",
-    "target-size.mjs"
+    "spec/visual.spec.mjs"
    ]
   },
   "AlertIcon": {
@@ -2268,9 +2268,9 @@
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/target-size.spec.mjs",
     "spec/v05.spec.mjs",
-    "spec/v06.spec.mjs",
-    "target-size.mjs"
+    "spec/v06.spec.mjs"
    ]
   },
   "Composer": {
@@ -2411,8 +2411,8 @@
     "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/requests.spec.mjs",
-    "spec/workspace.spec.mjs",
-    "target-size.mjs"
+    "spec/target-size.spec.mjs",
+    "spec/workspace.spec.mjs"
    ]
   },
   "ComposerDock": {
@@ -2912,9 +2912,9 @@
     "spec/range.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/target-size.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
-    "target-size.mjs",
     "touch.mjs",
     "wheel-motion.mjs"
    ]
@@ -3141,9 +3141,9 @@
     "spec/range.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/target-size.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
-    "target-size.mjs",
     "touch.mjs",
     "wheel-motion.mjs"
    ]
@@ -3573,11 +3573,11 @@
     "spec/reduce-motion.spec.mjs",
     "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/target-size.spec.mjs",
     "spec/toast-clear.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
-    "spec/workspace.spec.mjs",
-    "target-size.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "EmptyState": {
@@ -3892,7 +3892,7 @@
     "spec/selection.spec.mjs",
     "spec/site.spec.mjs",
     "spec/sources.spec.mjs",
-    "target-size.mjs"
+    "spec/target-size.spec.mjs"
    ]
   },
   "IconButton": {
@@ -4805,11 +4805,11 @@
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/shadow-root.spec.mjs",
+    "spec/target-size.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
-    "spec/visual.spec.mjs",
-    "target-size.mjs"
+    "spec/visual.spec.mjs"
    ]
   },
   "MenuItem": {
@@ -5841,11 +5841,11 @@
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/site.spec.mjs",
+    "spec/target-size.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
-    "spec/visual.spec.mjs",
-    "target-size.mjs"
+    "spec/visual.spec.mjs"
    ]
   },
   "Portal": {
@@ -5931,10 +5931,10 @@
     "spec/settings.spec.mjs",
     "spec/shadow-root.spec.mjs",
     "spec/site.spec.mjs",
+    "spec/target-size.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
-    "spec/workspace.spec.mjs",
-    "target-size.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "Progress": {
@@ -6778,11 +6778,11 @@
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/target-size.spec.mjs",
     "spec/textarea.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
-    "spec/visual.spec.mjs",
-    "target-size.mjs"
+    "spec/visual.spec.mjs"
    ]
   },
   "Sheet": {
@@ -6901,10 +6901,10 @@
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/target-size.spec.mjs",
     "spec/toast-clear.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
-    "target-size.mjs",
     "touch.mjs"
    ]
   },
@@ -7409,8 +7409,8 @@
     "spec/matrix.spec.mjs",
     "spec/shadow-root.spec.mjs",
     "spec/spanchart.spec.mjs",
-    "spec/v06.spec.mjs",
-    "target-size.mjs"
+    "spec/target-size.spec.mjs",
+    "spec/v06.spec.mjs"
    ]
   },
   "Sparkline": {
@@ -9073,9 +9073,9 @@
     "spec/pickers.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/target-size.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
-    "target-size.mjs",
     "touch.mjs"
    ]
   },
@@ -9830,7 +9830,7 @@
     "ring-contrast.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/pickers.spec.mjs",
-    "target-size.mjs",
+    "spec/target-size.spec.mjs",
     "touch.mjs",
     "wheel-motion.mjs"
    ]
