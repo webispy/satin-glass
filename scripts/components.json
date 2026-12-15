@@ -2411,8 +2411,8 @@
     "spec/conversation-example.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/requests.spec.mjs",
-    "target-size.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs",
+    "target-size.mjs"
    ]
   },
   "ComposerDock": {
@@ -2465,7 +2465,7 @@
     "spec/composer-motion.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/messagelist.spec.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "ContextMenu": {
@@ -3575,9 +3575,9 @@
     "spec/reduce-motion.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
+    "spec/workspace.spec.mjs",
     "target-size.mjs",
-    "toast-clear.mjs",
-    "workspace.mjs"
+    "toast-clear.mjs"
    ]
   },
   "EmptyState": {
@@ -5062,8 +5062,8 @@
     "spec/message.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/requests.spec.mjs",
-    "versions.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs",
+    "versions.mjs"
    ]
   },
   "MessageCopyButton": {
@@ -5239,7 +5239,7 @@
     "spec/composer.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/messagelist.spec.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "Meter": {
@@ -5933,8 +5933,8 @@
     "spec/site.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
-    "target-size.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs",
+    "target-size.mjs"
    ]
   },
   "Progress": {
@@ -6971,7 +6971,7 @@
     "spec/statusbar.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/visual.spec.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "SidebarItem": {
@@ -7022,7 +7022,7 @@
     "ring-contrast.mjs",
     "spec/sidebar.spec.mjs",
     "spec/site.spec.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "SidebarSection": {
@@ -7591,7 +7591,7 @@
    ],
    "suites": [
     "spec/splitview.spec.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "Stack": {
@@ -7741,7 +7741,7 @@
    ],
    "suites": [
     "spec/statusbar.spec.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "StatusButton": {
@@ -7770,7 +7770,7 @@
    ],
    "suites": [
     "spec/statusbar.spec.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "StatusDot": {
@@ -7846,7 +7846,7 @@
    ],
    "suites": [
     "spec/statusbar.spec.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "Stepper": {
@@ -8291,7 +8291,7 @@
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/v06.spec.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "Tag": {
@@ -8438,7 +8438,7 @@
     "spec/a2ui.spec.mjs",
     "spec/requests.spec.mjs",
     "spec/tasklist.spec.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "TaskList": {
@@ -8497,7 +8497,7 @@
     "spec/requests.spec.mjs",
     "spec/tasklist.spec.mjs",
     "spec/toolcall.spec.mjs",
-    "workspace.mjs"
+    "spec/workspace.spec.mjs"
    ]
   },
   "Text": {
