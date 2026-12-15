@@ -27,9 +27,27 @@ const open = async (newPage, q = '', width = 1280, drop = []) => {
   return { p, f };
 };
 const text = (l) => l.inputValue();
-const scrollTop = (p) => p.evaluate(() => { const out = [document.scrollingElement.scrollTop]; for (const n of document.querySelectorAll('*')) if (n.scrollTop > 0) out.push(n.scrollTop); return out.join(','); });
 /* a frame for the page to answer a key or wheel */
 const frame = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+/* The page's scroll after a wheel. It may land a few frames after the wheel (Firefox on a loaded CI runner read it
+   unmoved after two), so `pageAfterWheel` waits up to a second for the page to move from `from` the way `dir` says (1
+   down, -1 up), then for it to rest; it returns where the page rests, `from` if it never moved, which a field that took
+   the wheel gives. `pageAtRest` waits for the page to stay still for six frames. `pageHeldAt` watches the page for a
+   whole second and returns the first place it moved to, `from` if it never moved. Only the page's own scroll counts. */
+const pageTop = (p) => p.evaluate(() => document.scrollingElement.scrollTop);
+const pageAtRest = async (p) => {
+  let at = await pageTop(p), still = 0;
+  for (const end = Date.now() + 1000; still < 6 && Date.now() < end; ) { await frame(p); const n = await pageTop(p); still = n === at ? still + 1 : 0; at = n; }
+  return at;
+};
+const pageHeldAt = async (p, from) => {
+  for (const end = Date.now() + 1000; Date.now() < end; ) { await frame(p); const n = await pageTop(p); if (n !== from) return n; }
+  return from;
+};
+const pageAfterWheel = async (p, from, dir) => {
+  for (const end = Date.now() + 1000; Date.now() < end; ) { await frame(p); if ((await pageTop(p) - from) * dir > 0) return pageAtRest(p); }
+  return from;
+};
 
 test('Korean page: writing, keys, typed numbers, range, the wheel', async ({ newPage }) => {
   const { p, f } = await open(newPage, 'lang=ko');
@@ -70,20 +88,20 @@ test('Korean page: writing, keys, typed numbers, range, the wheel', async ({ new
   /* the wheel: Tip asks for it. At max a wheel up changes nothing and the page scrolls on; down steps it */
   await tip.scrollIntoViewIfNeeded();
   await tip.click(); await tip.hover();
-  const s0 = await scrollTop(p);
-  await p.mouse.wheel(0, -100); await frame(p);
+  const s0 = await pageAtRest(p);
+  await p.mouse.wheel(0, -100); const sUp = await pageAfterWheel(p, s0, -1);
   const atMax = await text(tip);
   /* the page moved under the pointer: point at the field again */
-  await tip.hover(); const s1 = await scrollTop(p);
-  await p.mouse.wheel(0, 100); await frame(p);
-  const stepped = await text(tip), s2 = await scrollTop(p);
-  check('wheel at max: no change, the page scrolls on', atMax === '100' && s1 !== s0, `${atMax}, scroll ${s0} → ${s1}`);
+  await tip.hover(); const s1 = await pageAtRest(p);
+  await p.mouse.wheel(0, 100); const s2 = await pageHeldAt(p, s1);
+  const stepped = await text(tip);
+  check('wheel at max: no change, the page scrolls on', atMax === '100' && sUp < s0, `${atMax}, scroll ${s0} → ${sUp}`);
   check('wheel down over the focused field: one step, the page stays', stepped === '99' && s2 === s1, `${stepped}, scroll ${s1} → ${s2}`);
   /* a field without `wheel`, focused, under the pointer: the page scrolls, the number stays */
   await weight.scrollIntoViewIfNeeded(); await weight.click(); await weight.hover();
-  const w0 = await text(weight), t0 = await scrollTop(p);
-  await p.mouse.wheel(0, 100); await frame(p);
-  check('wheel without `wheel`: the number stays, the page scrolls', (await text(weight)) === w0 && (await scrollTop(p)) !== t0, `${w0} → ${await text(weight)}`);
+  const w0 = await text(weight), t0 = await pageAtRest(p);
+  await p.mouse.wheel(0, 100); const t1 = await pageAfterWheel(p, t0, 1);
+  check('wheel without `wheel`: the number stays, the page scrolls', (await text(weight)) === w0 && t1 > t0, `${w0} → ${await text(weight)}, scroll ${t0} → ${t1}`);
 });
 
 test('English page: dollars', async ({ newPage }) => {
