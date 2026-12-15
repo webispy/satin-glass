@@ -18,7 +18,7 @@
 // for what it reads (the caret's scroll, up to 2 s). The page errors of every test are checked together at the end of
 // the run (line-reporter.mjs), in place of the suite's own "no page errors" lines.
 import { createRequire } from 'node:module';
-import { test, check, withQ, pw } from '../fixtures.mjs';
+import { test, check, withQ, pw, hook } from '../fixtures.mjs';
 
 const near = (a, c, tol = 0.75) => Math.abs(a - c) <= tol;
 
@@ -162,7 +162,7 @@ for (const mode of ['native', 'fallback']) test(`${mode}: an empty field, the cl
 
   /* the sheet's field has no limit */
   await p.goto(`${pw.GALLERY}/${withQ('lang=ko&rm=1')}#/overlays`);
-  await p.getByRole('button', { name: '장소 편집' }).click();
+  await hook(p.locator('[data-demo="dialogs-sheets"]'), 'button', 'edit-place').click();
   const sf = p.getByRole('dialog').locator('textarea.sg-field__input:not([aria-hidden])');
   await sf.waitFor();
   await sf.click(); await p.keyboard.press('ControlOrMeta+End');
