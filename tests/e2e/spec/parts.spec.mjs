@@ -61,7 +61,7 @@
 // chunk among the page's resources; it now waits for that entry itself (waitForFunction, the same 250 ms and 20 s).
 // The page errors of every test are checked together at the end of the run (line-reporter.mjs), in place of the
 // suite's own "no page errors" line.
-import { test, check, skip, withQ, engine, pw } from '../fixtures.mjs';
+import { test, check, skip, withQ, engine, pw, hook } from '../fixtures.mjs';
 
 const PAINT = ['mode', 'hc', 'rt'];
 
@@ -208,7 +208,7 @@ test('chip group', async ({ newPage }) => {
 /* ---- CardMedia ---- */
 test('card media', async ({ newPage }) => {
   const p = await open(newPage, 'lists');
-  const img = p.locator('.docs__page .sg-card').filter({ hasText: '노을 언덕' }).locator('.sg-card__media');
+  const img = hook(p.locator('.docs__page'), 'button', 'sunset-hill').locator('.sg-card__media');
   await img.waitFor();
   await img.evaluate((i) => i.decode?.().catch(() => {}));
   const r = await img.evaluate((i) => {
@@ -305,8 +305,9 @@ test('scroll fade', async ({ newPage }) => {
       + `in front ${u.barInFront}`);
   check('scroll fade: the scrolling area takes the focus, named', await screen.evaluate((e) => e.tabIndex === 0 && e.getAttribute('role') === 'region' && !!e.getAttribute('aria-label')));
   /* each switch takes its own edge's fade away and brings it back, the list where it was */
-  for (const [edge, name] of [['top', '위쪽 페이드'], ['bottom', '아래쪽 페이드']]) {
-    const sw = p.getByRole('switch', { name });
+  const controls = p.locator('[data-demo="scroll-fade-controls"]');
+  for (const edge of ['top', 'bottom']) {
+    const sw = hook(controls, 'switch', `fade-${edge}`);
     await sw.click();
     await p.waitForFunction((edge) => !document.querySelector(`[data-scroll="scroll-fade"] .sg-scroll-fade--${edge}`), edge);
     const off = await read();
@@ -326,7 +327,7 @@ test('scroll fade', async ({ newPage }) => {
   check('scroll fade: no solid part unless set', on.top.solid === 0 && on.bottom.solid === 0,
     `top ${on.top.solid} px, bottom ${on.bottom.solid} px`);
   {
-    const sw = p.getByRole('switch', { name: '바 뒤 채우기' });
+    const sw = hook(controls, 'switch', 'fade-solid');
     check('scroll fade (solid): its switch starts off', (await sw.getAttribute('aria-checked')) === 'false');
     await sw.click();
     await p.waitForFunction(() => !!document.querySelector('[data-scroll="scroll-fade"] .fade-demo__fade--solid'));
@@ -463,7 +464,7 @@ test('badge anchor', async ({ newPage }) => {
 for (const width of [1280, 390]) test(`card header @${width}`, async ({ newPage }) => {
   const p = await open(newPage, 'dashboard', { width });
   /* the daily chart's card: the one whose actions hold the chart metric control */
-  const head = p.locator('.docs__page .sg-card__header').filter({ has: p.getByRole('radiogroup', { name: '차트 지표' }) });
+  const head = p.locator('.docs__page .sg-card__header').filter({ has: hook(p, 'radiogroup', 'metric') });
   await head.waitFor();
   const r = await head.evaluate((h) => {
     const rect = (e) => e?.getBoundingClientRect();
@@ -560,9 +561,10 @@ test('interval plot', async ({ newPage }) => {
 /* ---- MenuLabel, MenuSeparator ---- */
 test('menu label, separator and radio group', async ({ newPage }) => {
   const p = await open(newPage, 'overlays');
-  const btn = p.getByRole('button', { name: '길찾기' }).first();
+  const btn = hook(p.locator('[data-demo="menu-popover"]'), 'button', 'directions');
   await btn.click();
-  const menu = p.getByRole('menu', { name: '길찾기' });
+  /* portalled: at page scope, by its data-case */
+  const menu = hook(p, 'menu', 'directions-menu');
   await menu.waitFor();
   const r = await menu.evaluate((m) => [...m.querySelectorAll('[role]')].filter((e) => ['menuitem', 'menuitemradio', 'menuitemcheckbox', 'separator', 'presentation'].includes(e.getAttribute('role')))
     .map((e) => ({ role: e.getAttribute('role'), text: e.textContent.trim(), h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width, mw: m.getBoundingClientRect().width, tab: e.tabIndex })));
@@ -616,8 +618,9 @@ test('motion scope', async ({ newPage }) => {
   /* calm settles soonest and playful last (packages/tokens: calm is the most damped, playful the least) */
   const secs = cols.map((c) => parseFloat(c?.spring));
   check('motion scope: each column has its personality\'s springs (calm < lively < playful)', secs[0] < secs[1] && secs[1] < secs[2], cols.map((c) => c?.spring).join(' / '));
-  await p.locator('.docs__page [data-sg-motion="playful"]').getByRole('button', { name: '메뉴', exact: true }).click();
-  const menu = p.getByRole('menu', { name: 'playful 메뉴' });
+  await hook(p.locator('.docs__page [data-sg-motion="playful"]'), 'button', 'menu').click();
+  /* portalled, and the only menu open */
+  const menu = p.getByRole('menu');
   await menu.waitFor();
   const portal = await menu.evaluate((m) => m.closest('.sg-portal')?.getAttribute('data-sg-motion'));
   check('motion scope: a menu opened inside is portalled with its personality', portal === 'playful', `${portal}`);

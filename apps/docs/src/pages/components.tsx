@@ -235,10 +235,10 @@ function ScrollFadeDemo() {
           </TabBar>
         </div>
       </div>
-      <List className="fade-demo-controls">
-        <ListItem title={topLabel} trailing={<Switch checked={top} onChange={setTop} aria-label={topLabel} />} />
-        <ListItem title={bottomLabel} trailing={<Switch checked={bottom} onChange={setBottom} aria-label={bottomLabel} />} />
-        <ListItem title={solidLabel} trailing={<Switch checked={solid} onChange={setSolid} disabled={!bottom} aria-label={solidLabel} />} />
+      <List className="fade-demo-controls" data-demo="scroll-fade-controls">
+        <ListItem title={topLabel} trailing={<Switch data-case="fade-top" checked={top} onChange={setTop} aria-label={topLabel} />} />
+        <ListItem title={bottomLabel} trailing={<Switch data-case="fade-bottom" checked={bottom} onChange={setBottom} aria-label={bottomLabel} />} />
+        <ListItem title={solidLabel} trailing={<Switch data-case="fade-solid" checked={solid} onChange={setSolid} disabled={!bottom} aria-label={solidLabel} />} />
       </List>
     </div>
   );
@@ -491,7 +491,7 @@ export function Lists() {
             ko="행을 누르면 이전 페이지의 스크롤 위치와 상태를 유지한 채 다음 페이지가 들어오고, 뒤로 버튼을 누르거나 터치에서 왼쪽 가장자리를 밀어서 돌아갑니다." /></Text>
         </Stack>
         <Stack gap={4}>
-          <Card interactive>
+          <Card interactive data-case="sunset-hill">
             <CardMedia src={photoSrc(1)} />
             {/* a button: its text is its name, read as one, so no heading inside (it would not be announced as one) */}
             <CardBody><Text variant="headline" as="span">{t({ en: 'Sunset Hill', ko: '노을 언덕' })}</Text><Text variant="subhead" tone="secondary" as="span">{t({ en: '2.4 km · sunset 6:42 pm today', ko: '2.4 km · 오늘 18:42 일몰' })}</Text></CardBody>
@@ -887,7 +887,7 @@ export function Overlays() {
         ko="이동 수단이나 모델처럼 하나만 고르는 항목은 MenuRadioGroup으로 묶습니다. 그러면 스크린 리더가 각각의 체크박스가 아니라 한 그룹의 라디오 버튼으로 읽습니다. 그룹 밖에서 checked 옵션을 준 항목은 체크박스로 남으니, 따로따로 켜고 끄는 설정에 씁니다. 팝오버는 내용에 맞춰 최대 340px까지 넓어집니다. width 옵션을 주면 그 너비가 됩니다(여기서는 360px). 어느 쪽이든 화면 가장자리와 최소 12px 간격을 둡니다." />}>
         <Demo data-demo="menu-popover">
           <Button ref={menuBtn} variant="glass" data-case="directions" startIcon={<Footprints />} onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>{t({ en: 'Directions', ko: '길찾기' })}</Button>
-          <Menu open={menu} onClose={() => setMenu(false)} anchor={menuBtn.current} aria-label={t({ en: 'Directions', ko: '길찾기' })}>
+          <Menu data-case="directions-menu" open={menu} onClose={() => setMenu(false)} anchor={menuBtn.current} aria-label={t({ en: 'Directions', ko: '길찾기' })}>
             <MenuRadioGroup label={t({ en: 'Travel mode', ko: '이동 수단' })} value={mode} onChange={setMode}>
               <MenuItem icon={<Footprints />} value="walk">{t({ en: 'Walk', ko: '도보' })}</MenuItem>
               <MenuItem icon={<Bike />} value="bike">{t({ en: 'Cycle', ko: '자전거' })}</MenuItem>
