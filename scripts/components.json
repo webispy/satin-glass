@@ -340,7 +340,7 @@
    ],
    "suites": [
     "matrix.mjs",
-    "requests.mjs"
+    "spec/requests.spec.mjs"
    ]
   },
   "AttachmentCard": {
@@ -435,13 +435,13 @@
    ],
    "suites": [
     "matrix.mjs",
-    "requests.mjs",
     "spec/attachment.spec.mjs",
     "spec/composer-dock.spec.mjs",
     "spec/composer-motion.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/conversation-example.spec.mjs",
-    "spec/interact.spec.mjs"
+    "spec/interact.spec.mjs",
+    "spec/requests.spec.mjs"
    ]
   },
   "Avatar": {
@@ -961,7 +961,6 @@
     "blur-budget.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
-    "requests.mjs",
     "ring-contrast.mjs",
     "settings.mjs",
     "shadow-root.mjs",
@@ -974,6 +973,7 @@
     "spec/messagelist.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/requests.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
@@ -1990,12 +1990,12 @@
     "corners.mjs",
     "matrix.mjs",
     "prose.mjs",
-    "requests.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/interact.spec.mjs",
-    "spec/keyvalue.spec.mjs"
+    "spec/keyvalue.spec.mjs",
+    "spec/requests.spec.mjs"
    ]
   },
   "ColumnChooser": {
@@ -2404,13 +2404,13 @@
     "corners.mjs",
     "forced-colours.mjs",
     "matrix.mjs",
-    "requests.mjs",
     "spec/attachment.spec.mjs",
     "spec/composer-dock.spec.mjs",
     "spec/composer-motion.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/requests.spec.mjs",
     "target-size.mjs",
     "workspace.mjs"
    ]
@@ -4077,13 +4077,13 @@
    "suites": [
     "code.mjs",
     "matrix.mjs",
-    "requests.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/interact.spec.mjs",
-    "spec/keyvalue.spec.mjs"
+    "spec/keyvalue.spec.mjs",
+    "spec/requests.spec.mjs"
    ]
   },
   "LineChart": {
@@ -5055,13 +5055,13 @@
    ],
    "suites": [
     "matrix.mjs",
-    "requests.mjs",
     "spec/a2ui.spec.mjs",
     "spec/composer-dock.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/message.spec.mjs",
     "spec/messagelist.spec.mjs",
+    "spec/requests.spec.mjs",
     "versions.mjs",
     "workspace.mjs"
    ]
@@ -5121,9 +5121,9 @@
    ],
    "suites": [
     "matrix.mjs",
-    "requests.mjs",
     "spec/a2ui.spec.mjs",
-    "spec/conversation-example.spec.mjs"
+    "spec/conversation-example.spec.mjs",
+    "spec/requests.spec.mjs"
    ]
   },
   "MessageList": {
@@ -6097,7 +6097,7 @@
    ],
    "suites": [
     "matrix.mjs",
-    "requests.mjs"
+    "spec/requests.spec.mjs"
    ]
   },
   "Radio": {
@@ -6559,7 +6559,6 @@
     "matrix.mjs",
     "overflow.mjs",
     "parts.mjs",
-    "requests.mjs",
     "site.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
@@ -6567,6 +6566,7 @@
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/requests.spec.mjs",
     "spec/v06.spec.mjs",
     "spec/visual.spec.mjs",
     "touch.mjs"
@@ -7813,7 +7813,7 @@
    ],
    "suites": [
     "parts.mjs",
-    "requests.mjs",
+    "spec/requests.spec.mjs",
     "spec/tasklist.spec.mjs",
     "spec/toolcall.spec.mjs"
    ]
@@ -8433,10 +8433,10 @@
    ],
    "suites": [
     "matrix.mjs",
-    "requests.mjs",
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/requests.spec.mjs",
     "spec/tasklist.spec.mjs",
     "workspace.mjs"
    ]
@@ -8493,8 +8493,8 @@
     "workspace"
    ],
    "suites": [
-    "requests.mjs",
     "spec/a2ui-agent.spec.mjs",
+    "spec/requests.spec.mjs",
     "spec/tasklist.spec.mjs",
     "spec/toolcall.spec.mjs",
     "workspace.mjs"
@@ -9351,7 +9351,6 @@
     "axe.mjs",
     "blur-budget.mjs",
     "matrix.mjs",
-    "requests.mjs",
     "ring-contrast.mjs",
     "rtl.mjs",
     "settings.mjs",
@@ -9364,6 +9363,7 @@
     "spec/interact.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/requests.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
@@ -9462,7 +9462,7 @@
    ],
    "suites": [
     "matrix.mjs",
-    "requests.mjs",
+    "spec/requests.spec.mjs",
     "spec/tasklist.spec.mjs",
     "spec/toolcall.spec.mjs"
    ]
@@ -9698,7 +9698,7 @@
    ],
    "suites": [
     "matrix.mjs",
-    "requests.mjs",
+    "spec/requests.spec.mjs",
     "spec/tasklist.spec.mjs",
     "versions.mjs"
    ]
