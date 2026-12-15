@@ -579,7 +579,7 @@ function Drawers() {
         <Button variant="filled" data-case="open-filters" onClick={() => setFilters(true)}>{t({ en: 'Open filters', ko: '필터 열기' })}</Button>
         <Button variant="tinted" data-case="open-menu" onClick={() => setNav(true)}>{t({ en: 'Menu (start)', ko: '메뉴 (start)' })}</Button>
         <Button variant="neutral" onClick={() => setDetail(true)}>{t({ en: 'Order details (wide)', ko: '주문 상세 (넓게)' })}</Button>
-        <Button variant="neutral" onClick={() => setConsoleOpen(true)}>{t({ en: 'Console (top, ` key)', ko: '콘솔 (top, ` 키)' })}</Button>
+        <Button variant="neutral" data-case="open-console" onClick={() => setConsoleOpen(true)}>{t({ en: 'Console (top, ` key)', ko: '콘솔 (top, ` 키)' })}</Button>
         <Button variant="neutral" data-case="open-logs" onClick={() => setLogs(true)}>{t({ en: 'Logs (bottom, resizable)', ko: '로그 보기 (bottom, 크기 조절)' })}</Button>
       </Demo>
       <Usage example={OverlaysDrawer} code={overlaysDrawerSrc} />
@@ -908,7 +908,7 @@ export function Overlays() {
         <Usage example={OverlaysMenu} code={overlaysMenuSrc} />
       </Section>
       <Section id="dialogs-and-sheets" refs={['Dialog', 'ActionSheet', 'Sheet']} title={t({ en: 'Dialog · action sheet · sheet', ko: '대화상자 · 액션 시트 · 시트' })}>
-        <Demo>
+        <Demo data-demo="dialogs-sheets">
           <Button variant="tinted" tone="danger" data-case="delete-place" onClick={() => setDialog(true)}>{t({ en: 'Delete place…', ko: '장소 삭제…' })}</Button>
           <Dialog role="alertdialog" data-case="delete-place-dialog" open={dialog} onClose={() => setDialog(false)} icon={<Trash2 />} tone="danger" title={t({ en: 'Delete this place?', ko: '이 장소를 삭제할까요?' })}
             actions={<><Button variant="neutral" data-case="keep-place" onClick={() => setDialog(false)}>{t({ en: 'Cancel', ko: '취소' })}</Button><Button variant="filled" tone="danger" data-case="confirm-delete" onClick={() => { setDialog(false); toast({ title: t({ en: 'Deleted', ko: '삭제했어요' }), action: { label: t({ en: 'Undo', ko: '실행 취소' }), onClick: () => {} } }); }}>{t({ en: 'Delete', ko: '삭제' })}</Button></>}>
@@ -938,7 +938,7 @@ export function Overlays() {
       <Section id="context-menu-toast" refs={['ContextMenu', 'Toaster', 'useToast']} title={t({ en: 'Context menu · toast', ko: '컨텍스트 메뉴 · 토스트' })} intro={<L
         en="A long press or a right-click (keyboard: Shift+F10) lifts the item and opens a menu beside it."
         ko="길게 누르거나 마우스 오른쪽 버튼을 클릭하면(키보드: Shift+F10) 항목이 떠오르고 메뉴가 옆에 나타납니다." />}>
-        <Demo>
+        <Demo data-demo="context-menu-toast">
           <ContextMenu aria-label={t({ en: 'Photo', ko: '사진' })} menu={<>
             <MenuItem icon={<Share />}>{t({ en: 'Share', ko: '공유' })}</MenuItem><MenuItem icon={<Heart />}>{t({ en: 'Favourite', ko: '즐겨찾기' })}</MenuItem><MenuItem icon={<Copy />}>{t({ en: 'Copy', ko: '복사' })}</MenuItem>
             <MenuSeparator /><MenuItem icon={<Trash2 />} tone="danger">{t({ en: 'Delete', ko: '삭제' })}</MenuItem></>}>

@@ -20,14 +20,21 @@
 // 60 ms after Escape mid-resize, so that the focus is read and Enter pressed while the drawer is still leaving (what
 // the test is about), not after. The page errors of every test are checked together at the end of the run
 // (line-reporter.mjs).
-import { test, check, withQ, pw } from '../fixtures.mjs';
+import { test, check, withQ, pw, hook } from '../fixtures.mjs';
+
+/* the overlays page's controls, each by its demo, its role and its hook (#39) */
+const demo = (p, id) => p.locator(`[data-demo="${id}"]`);
+const errorToast = (p) => hook(demo(p, 'context-menu-toast'), 'button', 'error-toast');
+const openLogs = (p) => hook(demo(p, 'drawer'), 'button', 'open-logs');
+const openConsole = (p) => hook(demo(p, 'drawer'), 'button', 'open-console');
+const logs = (p) => hook(p, 'dialog', 'logs');
 
 /* until the page is still (pw.quiet, 3 s at most) */
 const settle = (p) => pw.quiet(p);
 const open = async (newPage, q = '') => {
   const p = await newPage({ viewport: { width: 390, height: 844 } });
   await p.goto(`${pw.GALLERY}/${withQ(`lang=ko${q}`, ['toasts'])}#/overlays`);
-  await p.getByRole('button', { name: '오류 토스트' }).waitFor();
+  await errorToast(p).waitFor();
   await settle(p);
   return p;
 };
@@ -45,10 +52,10 @@ const pressed = (p, s) => p.evaluate((s) => { const r = document.querySelector(s
 /* ---- a bottom drawer at its largest: the toast (one with an action, which stays) moves below its header */
 test('a bottom drawer: the toast clears its header and grip, a stack moves as one', async ({ newPage }) => {
   const p = await open(newPage);
-  await p.getByRole('button', { name: '오류 토스트' }).click(); await settle(p);
+  await errorToast(p).click(); await settle(p);
   const at = (await boxes(p, '.sg-toast'))[0];
-  await p.getByRole('button', { name: '로그 보기 (bottom, 크기 조절)' }).click(); await settle(p);
-  const grip = p.getByRole('separator', { name: '로그 창 크기' });
+  await openLogs(p).click(); await settle(p);
+  const grip = logs(p).getByRole('separator');
   const low = await clear(p);
   check('bottom drawer at its default height: the toast stays at its edge (nothing of the drawer\'s under it)', low.ok && low.toasts[0].t === at.t, JSON.stringify({ at, ...low }));
   await grip.focus(); await p.keyboard.press('End'); await settle(p);
@@ -56,16 +63,16 @@ test('a bottom drawer: the toast clears its header and grip, a stack moves as on
   check('bottom drawer at its largest: the toast moves below its header and grip, 8 px clear', high.ok && high.toasts[0].t > at.t, JSON.stringify(high));
   check('…and a press at the grip\'s centre lands on the grip, at the Close button\'s on Close', await pressed(p, '.sg-drawer__grip') === 'itself' && await pressed(p, '.sg-drawer [data-sg-close]') === 'itself');
   /* the press itself, with the toast still there: the grip's press steps the size (largest → smallest) */
-  const h0 = Math.round((await p.getByRole('dialog', { name: '배포 로그' }).boundingBox()).height);
+  const h0 = Math.round((await logs(p).boundingBox()).height);
   await grip.click(); await settle(p);
-  const h1 = Math.round((await p.getByRole('dialog', { name: '배포 로그' }).boundingBox()).height);
+  const h1 = Math.round((await logs(p).boundingBox()).height);
   const back = (await boxes(p, '.sg-toast'))[0];
   check('a press on the grip steps the drawer down, and the toast goes back to its edge', h1 < h0 && back?.t === at.t, `${h0} → ${h1}, toast at ${back?.t} (edge ${at.t})`);
   /* three toasts: the stack moves as one */
   await p.keyboard.press('End'); await settle(p);
   await p.keyboard.press('Escape'); await settle(p);
-  await p.getByRole('button', { name: '토스트', exact: true }).click(); await p.getByRole('button', { name: '토스트', exact: true }).click(); await settle(p);
-  await p.getByRole('button', { name: '로그 보기 (bottom, 크기 조절)' }).click(); await settle(p);
+  await hook(demo(p, 'context-menu-toast'), 'button', 'toast').click(); await hook(demo(p, 'context-menu-toast'), 'button', 'toast').click(); await settle(p);
+  await openLogs(p).click(); await settle(p);
   await grip.focus(); await p.keyboard.press('End'); await settle(p);
   const many = await clear(p);
   check('three toasts over a drawer at its largest: all of them clear, in their order', many.ok && many.toasts.length === 3 && many.toasts.every((t, i, a) => i === 0 || t.t > a[i - 1].t), JSON.stringify(many));
@@ -78,8 +85,8 @@ test('a bottom drawer: the toast clears its header and grip, a stack moves as on
 /* ---- resized by its grip: the stack holds where it was until the drawer is let go */
 test('resized by its grip: the stack holds until it is let go', async ({ newPage }) => {
   const p = await open(newPage);
-  await p.getByRole('button', { name: '오류 토스트' }).click(); await settle(p);
-  await p.getByRole('button', { name: '로그 보기 (bottom, 크기 조절)' }).click(); await settle(p);
+  await errorToast(p).click(); await settle(p);
+  await openLogs(p).click(); await settle(p);
   const g = await p.locator('.sg-drawer__grip').boundingBox();
   const shift = () => p.evaluate(() => document.querySelector('.sg-toaster').style.getPropertyValue('--_clear') || '0');
   await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await p.mouse.down();
@@ -94,8 +101,8 @@ test('resized by its grip: the stack holds until it is let go', async ({ newPage
 /* ---- closed while being resized, and opened again as it leaves: the toasts are not left holding still */
 test('closed mid-resize and opened again as it leaves', async ({ newPage }) => {
   const p = await open(newPage);
-  await p.getByRole('button', { name: '오류 토스트' }).click(); await settle(p);
-  const opener = p.getByRole('button', { name: '로그 보기 (bottom, 크기 조절)' });
+  await errorToast(p).click(); await settle(p);
+  const opener = openLogs(p);
   await opener.click(); await settle(p);
   const g = await p.locator('.sg-drawer__grip').boundingBox(), g0 = (await p.locator('.sg-drawer').boundingBox()).height;
   await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await p.mouse.down(); await p.mouse.move(g.x + g.width / 2, g.y - 40, { steps: 4 });
@@ -103,22 +110,22 @@ test('closed mid-resize and opened again as it leaves', async ({ newPage }) => {
   await p.keyboard.press('Escape'); await p.waitForTimeout(60);   // fixed: read and pressed while the drawer leaves
   /* the focus is back on the opener as the drawer leaves: Enter opens it again (a click there lands on the leaving
      scrim) */
-  const back = await p.evaluate(() => document.activeElement?.textContent ?? '');
+  const back = await p.evaluate(() => document.activeElement?.getAttribute('data-case') ?? '');
   /* (let go first: a press held across the reopening is the grip's own matter, not this suite's) */
   await p.mouse.up(); await p.keyboard.press('Enter'); await settle(p);
   const left = await p.evaluate(() => document.querySelector('.sg-drawer')?.hasAttribute('data-resizing'));
   /* and at the height it had before the resize nobody let go of */
   const h = Math.round((await p.locator('.sg-drawer').boundingBox()).height);
-  await p.getByRole('separator', { name: '로그 창 크기' }).focus(); await p.keyboard.press('End'); await settle(p);
+  await logs(p).getByRole('separator').focus(); await p.keyboard.press('End'); await settle(p);
   const c = await clear(p);
-  check('closed mid-resize and opened again as it leaves: no resize left marked, the height it had before, and the toast moves clear at its largest', marked && back.includes('로그 보기') && !left && h === Math.round(g0) && c.ok, JSON.stringify({ marked, back, left, h, was: Math.round(g0), ...c }));
+  check('closed mid-resize and opened again as it leaves: no resize left marked, the height it had before, and the toast moves clear at its largest', marked && back === 'open-logs' && !left && h === Math.round(g0) && c.ok, JSON.stringify({ marked, back, left, h, was: Math.round(g0), ...c }));
 });
 
 /* ---- a press held through the close and the reopening (#493): its release is not a press on the reopened grip,
    which would step the height (WebKit sends a click there) */
 test('a press held through the close and the reopening', async ({ newPage }) => {
   const p = await open(newPage);
-  const opener = p.getByRole('button', { name: '로그 보기 (bottom, 크기 조절)' });
+  const opener = openLogs(p);
   await opener.click(); await settle(p);
   const g = await p.locator('.sg-drawer__grip').boundingBox(), g0 = Math.round((await p.locator('.sg-drawer').boundingBox()).height);
   await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await p.mouse.down(); await p.mouse.move(g.x + g.width / 2, g.y - 40, { steps: 4 });
@@ -134,8 +141,8 @@ test('a press held through the close and the reopening', async ({ newPage }) => 
 test('a sheet on a short screen', async ({ newPage }) => {
   const p = await open(newPage);
   await p.setViewportSize({ width: 390, height: 420 }); await settle(p);
-  await p.getByRole('button', { name: '오류 토스트' }).click(); await settle(p);
-  await p.getByRole('button', { name: '장소 편집' }).click(); await settle(p);
+  await errorToast(p).click(); await settle(p);
+  await hook(demo(p, 'dialogs-sheets'), 'button', 'edit-place').click(); await settle(p);
   const c = await clear(p, 1, '[role="dialog"] [data-sg-drag]');
   check('sheet: the toast below its grabber and header, 8 px clear, and its Cancel button can be pressed', c.ok && c.toasts[0].t > 12 && await pressed(p, '[role="dialog"] [data-sg-drag] button') === 'itself', JSON.stringify(c));
 });
@@ -143,8 +150,8 @@ test('a sheet on a short screen', async ({ newPage }) => {
 /* ---- a top drawer: its header is at the top edge from the start */
 test('a top drawer', async ({ newPage }) => {
   const p = await open(newPage);
-  await p.getByRole('button', { name: '오류 토스트' }).click(); await settle(p);
-  await p.getByRole('button', { name: '콘솔 (top, ` 키)' }).click(); await settle(p);
+  await errorToast(p).click(); await settle(p);
+  await openConsole(p).click(); await settle(p);
   const c = await clear(p);
   check('top drawer: the toast below its header, 8 px clear', c.ok, JSON.stringify(c));
 });
@@ -152,12 +159,12 @@ test('a top drawer', async ({ newPage }) => {
 /* ---- toasts at the bottom edge: a top drawer at its largest has its grip there; they move up past it */
 test('toasts at the bottom edge, a top drawer at its largest', async ({ newPage }) => {
   const p = await open(newPage, '&toasts=bottom');
-  await p.getByRole('button', { name: '오류 토스트' }).click(); await settle(p);
+  await errorToast(p).click(); await settle(p);
   const at = (await boxes(p, '.sg-toast'))[0];
-  await p.getByRole('button', { name: '콘솔 (top, ` 키)' }).click(); await settle(p);
+  await openConsole(p).click(); await settle(p);
   const low = await clear(p);
   check('bottom toasts, top drawer at its default height: the toast stays at its edge', low.ok && low.toasts[0].b === at.b, JSON.stringify({ at, ...low }));
-  await p.getByRole('separator', { name: '콘솔 크기' }).focus(); await p.keyboard.press('End'); await settle(p);
+  await hook(p, 'dialog', 'console').getByRole('separator').focus(); await p.keyboard.press('End'); await settle(p);
   const high = await clear(p);
   check('bottom toasts, top drawer at its largest: the toast moves up past its grip, 8 px clear, and the grip can be pressed', high.ok && high.toasts[0].b < at.b && await pressed(p, '.sg-drawer__grip') === 'itself', JSON.stringify(high));
 });
