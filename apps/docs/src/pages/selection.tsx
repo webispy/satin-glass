@@ -39,6 +39,8 @@ export function Selection() {
   const [notif, setNotif] = useState<string[]>(['sunset']);
   const [appearance, setAppearance] = useState('system');
   const [route, setRoute] = useState('bike');
+  const [places, setPlaces] = useState<string[]>(['cafe', 'park']);
+  const placeOptions = [['bakery', 'Bakeries', '빵집'], ['cafe', 'Cafés', '카페'], ['museum', 'Museums', '박물관'], ['park', 'Parks', '공원'], ['market', 'Markets', '시장'], ['gallery', 'Galleries', '갤러리'], ['view', 'Viewpoints', '전망대']].map(([value, en, ko]) => ({ value, label: t({ en, ko }) }));
   const [birth, setBirth] = useState<Date | null>(null);
   const [meet, setMeet] = useState<string | null>(null);
   const [al, setAl] = useState({ time: '07:30', days: [1, 2, 3, 4, 5], on: true });
@@ -124,6 +126,12 @@ export function Selection() {
               { value: 'bus', label: t({ en: 'Train and bus', ko: '기차와 버스' }), icon: <Train />, plainIcon: true, trailing: t({ en: '26 min', ko: '26분' }) },
               { value: 'ferry', label: t({ en: 'Ferry', ko: '배' }), icon: <Ship />, plainIcon: true, trailing: t({ en: 'Coming soon', ko: '준비 중' }), disabled: true },
             ]} />
+          </ListSection>
+          <ListSection level={3} header={t({ en: 'Places to show', ko: '보여 줄 장소' })} style={{ gridColumn: '1 / -1' }} footer={t({ en: 'columns={3} and density="compact": up to three columns, fewer where the list is narrow.', ko: 'columns={3}과 density="compact": 최대 세 열로 배치되며, 목록이 좁으면 열이 줄어듭니다.' })}>
+            <ChoiceList multiple columns={3} density="compact" data-case="places" aria-label={t({ en: 'Places to show', ko: '보여 줄 장소' })} value={places} onChange={setPlaces} options={placeOptions} />
+          </ListSection>
+          <ListSection level={3} header={t({ en: 'Places, as cells', ko: '셀 형태의 장소' })} style={{ gridColumn: '1 / -1' }} footer={t({ en: 'variant="cells": each option its own cell.', ko: 'variant="cells": 선택지마다 셀이 따로 있습니다.' })}>
+            <ChoiceList multiple columns={3} density="compact" variant="cells" data-case="places-cells" aria-label={t({ en: 'Places, as cells', ko: '셀 형태의 장소' })} value={places} onChange={setPlaces} options={placeOptions} />
           </ListSection>
         </div>
       </Section>

@@ -143,6 +143,27 @@ test('choice list', async ({ newPage }) => {
   const weather = hook(page, 'group', 'notify').getByRole('checkbox', { name: L('Weather alerts', '날씨 경보'), exact: true });
   await weather.click(); await weather.press('Space');
   check('choice list (multiple): click and Space toggle independently', (await weather.getAttribute('aria-checked')) === 'false');
+  /* columns (#564): the list's own width decides how many columns there are, at most three, each at least 160 px;
+     the cells' 8 px gaps count in the fit. Widened and narrowed again across each threshold, both ways */
+  const cols = (id, w) => hook(page, 'group', id).evaluate((l, w) => {
+    l.style.width = `${w}px`;
+    const rows = [...l.querySelectorAll(':scope > .sg-list-row')].map((r) => r.getBoundingClientRect());
+    return new Set(rows.map((r) => Math.round(r.left))).size;
+  }, w);
+  const widths = [319, 320, 327, 328, 479, 480, 495, 496, 700, 496, 495, 480, 479, 328, 327, 320, 319];
+  const grouped = [], cells = [];
+  for (const w of widths) { grouped.push(await cols('places', w)); cells.push(await cols('places-cells', w)); }
+  check('choice list (columns): grouped, 1 → 2 → 3 columns at 320 and 480 px of list, and back', grouped.join('') === '12222333333322221', grouped.join(''));
+  check('choice list (columns, cells): the gaps count, 1 → 2 → 3 at 328 and 496 px, and back', cells.join('') === '11122223332222111', cells.join(''));
+  /* reading order across the columns: ↓ from the first option goes to the second, beside it (at three columns' width) */
+  await cols('places', 700);
+  const places = hook(page, 'group', 'places'), first = places.getByRole('checkbox').first();
+  await first.focus(); await p.keyboard.press('ArrowDown');
+  const beside = await places.evaluate((l) => { const b = [...l.querySelectorAll('[data-sg-choice]')]; const a = b.indexOf(document.activeElement); const r0 = b[0].getBoundingClientRect(), r = b[a].getBoundingClientRect(); return { a, sameRow: Math.abs(r.top - r0.top) < 1 }; });
+  check('choice list (columns): ↓ moves in reading order, to the option beside', beside.a === 1 && beside.sameRow, JSON.stringify(beside));
+  /* the grouped card: no hairline drawn past its edges (the last row's and column's are clipped); cells: no hairlines */
+  const lines = await hook(page, 'group', 'places-cells').evaluate((l) => [...l.querySelectorAll(':scope > .sg-list-row')].every((r) => getComputedStyle(r, '::before').content === 'none'));
+  check('choice list (cells): no hairlines between cells', lines);
 });
 
 /* ---------------- select */

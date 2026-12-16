@@ -35,6 +35,50 @@ describe('RadioGroup', () => {
 });
 
 describe('ChoiceList', () => {
+  describe('columns, density and variant (#564)', () => {
+    const opts = ['a', 'b', 'c', 'd'].map((v) => ({ value: v, label: v.toUpperCase() }));
+    it('left out: the list as before; columns, density and cells add their classes, and the column count', () => {
+      const { rerender } = render(<ChoiceList aria-label="p" options={opts} />);
+      const list = screen.getByRole('radiogroup');
+      expect(list.className).toBe('sg-list sg-choice-list');
+      expect(list.style.getPropertyValue('--_cols')).toBe('');
+      rerender(<ChoiceList aria-label="p" options={opts} columns={3} density="compact" variant="cells" style={{ color: 'red' }} />);
+      expect(list.className).toBe('sg-list sg-choice-list sg-list--compact sg-choice-list--columns sg-choice-list--cells');
+      expect(list.style.getPropertyValue('--_cols')).toBe('3');
+      expect(list.style.color).toBe('red');
+      rerender(<ChoiceList aria-label="p" options={opts} variant="cells" />);
+      expect(list.className).toBe('sg-list sg-choice-list sg-choice-list--cells');
+    });
+    it('columns that is not a whole number of at least 1 is one column', () => {
+      for (const c of [0, -2, 2.5, Number.NaN, Infinity]) {
+        const { unmount } = render(<ChoiceList aria-label="p" options={opts} columns={c} />);
+        expect(screen.getByRole('radiogroup').classList.contains('sg-choice-list--columns')).toBe(false);
+        unmount();
+      }
+    });
+    it('in columns every arrow moves in reading order: Down from the first goes to the second', () => {
+      render(<ChoiceList aria-label="p" defaultValue="a" options={opts} columns={2} />);
+      const radios = screen.getAllByRole('radio');
+      radios[0].focus();
+      fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowDown' });
+      expect(document.activeElement).toBe(radios[1]);
+      fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowRight' });
+      expect(document.activeElement).toBe(radios[2]);
+      fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowUp' });
+      expect(document.activeElement).toBe(radios[1]);
+    });
+    it('right to left, the left and right arrows swap; up and down do not', () => {
+      render(<div dir="rtl" style={{ direction: 'rtl' }}><ChoiceList aria-label="p" defaultValue="b" options={opts} style={{ direction: 'rtl' }} /></div>);
+      const radios = screen.getAllByRole('radio');
+      radios[1].focus();
+      fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowLeft' });
+      expect(document.activeElement).toBe(radios[2]);
+      fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowRight' });
+      expect(document.activeElement).toBe(radios[1]);
+      fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowDown' });
+      expect(document.activeElement).toBe(radios[2]);
+    });
+  });
   it('single: a radiogroup with roving tab stop; arrows move and select, skipping disabled', () => {
     render(<ChoiceList aria-label="모드" defaultValue="a" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B', disabled: true }, { value: 'c', label: 'C' }]} />);
     const radios = screen.getAllByRole('radio');

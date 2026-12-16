@@ -152,8 +152,20 @@ export type ChoiceOption<T extends string = string> = {
   disabled?: boolean;
 };
 type ChoiceBase<T extends string> = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'onChange' | 'defaultValue'> & {
-  /** the rows, top to bottom */
+  /** the options, in reading order */
   options: ChoiceOption<T>[];
+  /** the largest number of columns the options flow into, row by row (the first row holds the first options); fewer
+      where the list is narrow, each column at least as wide as the CSS variable `--sg-choice-min-width` (default
+      160 px), down to one (which may be narrower). `columns={options.length}` fits as many as there is room for. A value
+      that is not a positive whole number counts as 1 (default 1, a single column) */
+  columns?: number;
+  /** 'compact' rows are at least 36 px tall with a 15 px title, as in a compact List (default 'regular': at least
+      52 px tall with a 16 px title); an icon or a description makes a row taller */
+  density?: 'regular' | 'compact';
+  /** 'grouped' (default): one rounded card, the options divided by hairlines; 'cells': each option its own rounded
+      cell, 8 px apart, in one column or several. The gap counts in the fit: with the default minimum width, two cells
+      a row need 328 px and three 496 px. Either way a check mark alone shows what is chosen */
+  variant?: 'grouped' | 'cells';
 };
 export type ChoiceListProps<T extends string = string> =
   | (ChoiceBase<T> & {
@@ -170,8 +182,9 @@ const shown = (n: ReactNode) => !emptySlot(n) && n !== '';
     radiogroup (arrow keys move and select), multiple choice a group of checkboxes (arrow keys move, Space toggles). */
 export const ChoiceList = /* @__PURE__ */ forwardRef(function ChoiceList<T extends string = string>(props: ChoiceListProps<T>, ref: Ref<HTMLDivElement>) {
   /* the value options are read from `props` (by `multiple`); the rest goes to the root */
-  const { options, className, multiple: _multiple, value: _value, defaultValue: _defaultValue, onChange: _onChange, onKeyDown, ...rest } = props as ChoiceBase<T> & { multiple?: boolean; value?: unknown; defaultValue?: unknown; onChange?: unknown; role?: string };
+  const { options, columns: columnsProp, density = 'regular', variant = 'grouped', className, style, multiple: _multiple, value: _value, defaultValue: _defaultValue, onChange: _onChange, onKeyDown, ...rest } = props as ChoiceBase<T> & { multiple?: boolean; value?: unknown; defaultValue?: unknown; onChange?: unknown; role?: string };
   const multiple = props.multiple === true;
+  const columns = Number.isInteger(columnsProp) && columnsProp! >= 1 ? columnsProp! : 1;
   const [single, setSingle] = useControllable<T | undefined>(!multiple ? props.value : undefined, !multiple ? props.defaultValue : undefined, !multiple ? (props.onChange as (v: T | undefined) => void) : undefined);
   const [many, setMany] = useControllable<T[]>(multiple ? props.value : undefined, multiple ? props.defaultValue ?? [] : [], multiple ? (props.onChange as (v: T[]) => void) : undefined);
   const isOn = (v: T) => (multiple ? many.includes(v) : single === v);
@@ -186,7 +199,11 @@ export const ChoiceList = /* @__PURE__ */ forwardRef(function ChoiceList<T exten
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const rows = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[data-sg-choice]'));
     const at = rows.indexOf(activeIn(e.currentTarget) as HTMLElement);   /* its own root: in a shadow root, document.activeElement is the host */
-    const dir = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+    /* every arrow moves in reading order, in one column or several (Down from the first option goes to the second,
+       beside it); right to left, the left and right arrows swap (the next option is to the left), as in
+       SegmentedControl, ChipGroup and Tabs */
+    const side = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    const dir = side ? (getComputedStyle(e.currentTarget).direction === 'rtl' ? -side : side) : e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     let next = -1;
     if (dir) {
       const pos = enabled.indexOf(at);
@@ -203,7 +220,9 @@ export const ChoiceList = /* @__PURE__ */ forwardRef(function ChoiceList<T exten
      same on the server and in the hydrating browser) and the row's place */
   const ids = useStableId('sg-choice');
   return (
-    <div ref={ref} {...rest} role={multiple ? 'group' : 'radiogroup'} className={cx('sg-list', className)} onKeyDown={chain(onKeyDown, onKey)}>
+    <div ref={ref} {...rest} role={multiple ? 'group' : 'radiogroup'}
+      className={cx('sg-list', 'sg-choice-list', density === 'compact' && 'sg-list--compact', columns > 1 && 'sg-choice-list--columns', variant === 'cells' && 'sg-choice-list--cells', className)}
+      style={columns > 1 ? ({ '--_cols': columns, ...style } as CSSProperties) : style} onKeyDown={chain(onKeyDown, onKey)}>
       {options.map((o, i) => {
         const id = `${ids}-${i}`;
         const hasDescription = shown(o.description), hasTrailing = shown(o.trailing);

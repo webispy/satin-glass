@@ -1668,7 +1668,7 @@
    ]
   },
   "ChoiceList": {
-   "src": "selection.tsx:169-233",
+   "src": "selection.tsx:181-252",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -1705,8 +1705,12 @@
    ],
    "classes": [
     "sg-choice",
+    "sg-choice-list",
+    "sg-choice-list--cells",
+    "sg-choice-list--columns",
     "sg-choice__check",
     "sg-list",
+    "sg-list--compact",
     "sg-list-item",
     "sg-list-item--action",
     "sg-list-item__leading",
@@ -4283,7 +4287,8 @@
     "sg-list--plain"
    ],
    "stylesheets": [
-    "layout.css"
+    "layout.css",
+    "selection.css"
    ],
    "pages": [
     "*"
@@ -4339,7 +4344,8 @@
     "sg-list-row"
    ],
    "stylesheets": [
-    "layout.css"
+    "layout.css",
+    "selection.css"
    ],
    "pages": [
     "*"
@@ -15823,14 +15829,14 @@
    },
    {
     "name": "shown",
-    "lines": "166-167",
+    "lines": "178-179",
     "owners": [
      "ChoiceList"
     ]
    },
    {
     "name": "ChoiceList",
-    "lines": "169-233",
+    "lines": "181-252",
     "owners": [
      "ChoiceList"
     ]

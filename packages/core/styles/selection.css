@@ -55,6 +55,39 @@
 
 /* ---- Choice list: rows of a grouped list that are the options; a checkmark marks the chosen ---- */
 .sg-choice { justify-content: space-between; }
+/* columns and cells (#564): the options flow row by row into at most --_cols equal columns (set from `columns`; one
+   unless it is set), each at least --sg-choice-min-width wide, so there are fewer where the list is narrow; min() with
+   100% lets a lone column be narrower than that rather than overflow, and auto-fit leaves no empty column when there
+   are fewer options than columns. --_gap is the space between cells, counted in the fit (none in the grouped card) */
+.sg-choice-list:is(.sg-choice-list--columns, .sg-choice-list--cells) { --_gap: 0px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--sg-choice-min-width, 160px), (100% - (var(--_cols, 1) - 1) * var(--_gap)) / var(--_cols, 1))), 1fr)); gap: var(--_gap); }
+.sg-choice-list:is(.sg-choice-list--columns, .sg-choice-list--cells) > .sg-list-row:not([hidden]) { display: flex; min-width: 0; }
+.sg-choice-list:is(.sg-choice-list--columns, .sg-choice-list--cells) > .sg-list-row > .sg-choice { min-width: 0; }
+/* grouped, in columns: one card, the hairlines hanging off each option's bottom and end edge, outside it, so those of
+   the last row and the last column fall outside the card and are clipped by it, and a short last row is closed off by
+   the lines under the row above and at the end of its last option. The end line is halved against its option's
+   edge (--_sg-start: right to left, the right) */
+.sg-choice-list--columns:not(.sg-choice-list--cells) > .sg-list-row::before, .sg-choice-list--columns:not(.sg-choice-list--cells) > .sg-list-row:nth-child(1 of .sg-list-row:not([hidden]))::before { content: ""; position: absolute; z-index: 1; top: auto; bottom: -1px; inset-inline: 0; height: 1px; transform: scaleY(0.5); transform-origin: top; background: var(--sg-separator-strong); pointer-events: none; }
+.sg-choice-list--columns:not(.sg-choice-list--cells) > .sg-list-row::after { content: ""; position: absolute; z-index: 1; inset-inline-end: -1px; top: 0; bottom: 0; width: 1px; transform: scaleX(0.5); transform-origin: var(--_sg-start, left); background: var(--sg-separator-strong); pointer-events: none; }
+/* cells (variant="cells"): each option its own rounded cell, with the grouped card's surface, outline and lit edge, the
+   control radius (a grid's cells take it, design language §9) and 8 px between cells, in one column too; no
+   hairlines. The option fills its cell and takes its corners, so its inset focus ring follows them */
+/* (doubled classes: above the grid rule's gap and the list's own card, in layout.css) */
+.sg-list.sg-choice-list.sg-choice-list--cells { --_gap: 8px; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+.sg-choice-list--cells > .sg-list-row { background: var(--sg-surface); box-shadow: var(--sg-surface-outline), var(--sg-lit-edge); border-radius: var(--sg-radius-md); overflow: hidden; }
+.sg-choice-list--cells > .sg-list-row > .sg-choice { border-radius: inherit; }
+/* (with .sg-choice-list: above layout.css's separators whichever file loads last, when the categories are split) */
+.sg-choice-list.sg-choice-list--cells > .sg-list-row::before, .sg-choice-list.sg-choice-list--cells > .sg-list-row:nth-child(1 of .sg-list-row:not([hidden]))::before { content: none; }
+/* forced colours: the system drops fills and shadows, so each cell keeps an edge in the text colour (the card's own edge
+   goes, there is no card) and a disabled one in GrayText; the grouped card's hairlines are drawn in the text colour.
+   A focused option's ring replaces its cell's edge */
+@media (forced-colors: active) {
+  .sg-list.sg-choice-list.sg-choice-list--cells { outline: none; }
+  .sg-choice-list--cells > .sg-list-row { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-choice-list--cells > .sg-list-row:has(> .sg-choice[aria-disabled="true"]) { outline-color: GrayText; }
+  .sg-choice-list--cells > .sg-list-row:has(> .sg-choice:focus-visible) { outline: none; }
+  .sg-choice-list--columns:not(.sg-choice-list--cells) > .sg-list-row::before, .sg-choice-list--columns:not(.sg-choice-list--cells) > .sg-list-row:nth-child(1 of .sg-list-row:not([hidden]))::before,
+  .sg-choice-list--columns:not(.sg-choice-list--cells) > .sg-list-row::after { background: CanvasText; }
+}
 .sg-choice__check { flex: none; width: 20px; height: 20px; color: var(--sg-accent-text); opacity: 0; transform: var(--_rm-none, scale(0.5)); transition: var(--_rm-fade-t, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
 .sg-choice[aria-checked="true"] .sg-choice__check { opacity: 1; transform: none; }
 .sg-choice[aria-disabled="true"] { opacity: 0.42; cursor: default; }

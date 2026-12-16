@@ -3932,7 +3932,28 @@
     "type": "ChoiceOption<T>[]",
     "required": true,
     "default": null,
-    "description": "The rows, top to bottom."
+    "description": "The options, in reading order."
+   },
+   {
+    "name": "columns",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The largest number of columns the options flow into, row by row (the first row holds the first options); fewer where the list is narrow, each column at least as wide as the CSS variable `--sg-choice-min-width` (default 160 px), down to one (which may be narrower). `columns={options.length}` fits as many as there is room for. A value that is not a positive whole number counts as 1 (default 1, a single column)."
+   },
+   {
+    "name": "density",
+    "type": "\"regular\" | \"compact\"",
+    "required": false,
+    "default": null,
+    "description": "'compact' rows are at least 36 px tall with a 15 px title, as in a compact List (default 'regular': at least 52 px tall with a 16 px title); an icon or a description makes a row taller."
+   },
+   {
+    "name": "variant",
+    "type": "\"grouped\" | \"cells\"",
+    "required": false,
+    "default": null,
+    "description": "'grouped' (default): one rounded card, the options divided by hairlines; 'cells': each option its own rounded cell, 8 px apart, in one column or several. The gap counts in the fit: with the default minimum width, two cells a row need 328 px and three 496 px. Either way a check mark alone shows what is chosen."
    },
    {
     "name": "multiple",
