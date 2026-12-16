@@ -6,7 +6,7 @@
    set-ups. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { Activity, useState } from 'react';
+import { Activity, Suspense, useState } from 'react';
 import * as core from '@satin-glass/core';
 import {
   Select, DatePicker, DateRangePicker, TimePicker, Combobox, Slider, Stepper, Calendar, Wheel, Checkbox, Banner, FilterBar,
@@ -171,6 +171,27 @@ describe('Stepper', () => {
     fireEvent.pointerDown(minus); fireEvent.pointerUp(minus); fireEvent.click(minus, { detail: 1 });
     expect(shown()).toBe('1');
   });
+  it('hidden by a Suspense fallback mid-hold and shown again: not held, and no step while hidden', async () => {
+    vi.useFakeTimers();
+    let wake: () => void = () => {};
+    const gate = { p: null as Promise<void> | null };
+    const Gate = () => { if (gate.p) throw gate.p; return null; };
+    const change = vi.fn();
+    const ui = () => <Suspense fallback={<i>…</i>}><Stepper label="n" defaultValue={0} onChange={change} /><Gate /></Suspense>;
+    const { rerender } = render(ui());
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Increase n' }));
+    act(() => { vi.advanceTimersByTime(400 + 80 * 2); });
+    expect(document.querySelector('.sg-stepper__value')!.getAttribute('aria-live')).toBe('off');
+    gate.p = new Promise<void>((r) => { wake = r; });
+    rerender(ui());
+    const calls = change.mock.calls.length;
+    act(() => { vi.advanceTimersByTime(80 * 5); });
+    expect(change.mock.calls.length).toBe(calls);
+    gate.p = null; wake();
+    await act(async () => { await Promise.resolve(); vi.advanceTimersByTime(1); });
+    rerender(ui());
+    expect(document.querySelector('.sg-stepper__value')!.getAttribute('aria-live')).toBe('polite');
+  });
   it('hidden mid-hold and shown again, it is not held (#395, L6)', () => {
     vi.useFakeTimers();
     const ui = (mode: 'visible' | 'hidden') => <Activity mode={mode}><Stepper label="n" defaultValue={0} /></Activity>;
@@ -179,6 +200,9 @@ describe('Stepper', () => {
     act(() => { vi.advanceTimersByTime(400 + 80 * 2); });
     expect(document.querySelector('.sg-stepper__value')!.getAttribute('aria-live')).toBe('off');
     rerender(ui('hidden'));
+    const at = shown();
+    act(() => { vi.advanceTimersByTime(80 * 5); });
+    expect(shown()).toBe(at);
     rerender(ui('visible'));
     expect(document.querySelector('.sg-stepper__value')!.getAttribute('aria-live')).toBe('polite');
   });
@@ -196,6 +220,137 @@ describe('Stepper', () => {
     expect(value()).toBe('4');
     fireEvent.click(plus, { detail: 0 });
     expect(value()).toBe('5');
+  });
+  describe('disabled (#565)', () => {
+    const btns = () => [screen.getByRole('button', { name: 'Decrease n' }), screen.getByRole('button', { name: 'Increase n' })] as HTMLButtonElement[];
+    it('disables both buttons, says so on the group, and calls no onChange; left out, nothing changes', () => {
+      const change = vi.fn();
+      const { rerender } = render(<Stepper label="n" value={3} onChange={change} disabled />);
+      const group = screen.getByRole('group', { name: 'n' });
+      expect(btns().map((b) => b.disabled)).toEqual([true, true]);
+      expect(group.getAttribute('aria-disabled')).toBe('true');
+      expect(group.hasAttribute('data-disabled')).toBe(true);
+      expect(shown()).toBe('3');
+      for (const b of btns()) { fireEvent.pointerDown(b); fireEvent.click(b, { detail: 0 }); }
+      expect(change).not.toHaveBeenCalled();
+      rerender(<Stepper label="n" value={3} onChange={change} />);
+      expect(btns().map((b) => b.disabled)).toEqual([false, false]);
+      expect(group.hasAttribute('aria-disabled')).toBe(false);
+      expect(group.hasAttribute('data-disabled')).toBe(false);
+    });
+    it('an app\'s own aria-disabled is passed on as before, and neither dims nor disables it', () => {
+      render(<Stepper label="n" aria-disabled="true" />);
+      const group = screen.getByRole('group', { name: 'n' });
+      expect(group.getAttribute('aria-disabled')).toBe('true');
+      expect(group.hasAttribute('data-disabled')).toBe(false);
+      expect(btns().map((b) => b.disabled)).toEqual([false, false]);
+    });
+    it('disabled mid-hold: the repeat stops, the number is said once, and re-enabled before the release, the release is no step', async () => {
+      vi.useFakeTimers();
+      const change = vi.fn();
+      const ui = (disabled: boolean) => <Stepper label="n" defaultValue={0} onChange={change} disabled={disabled} />;
+      const { rerender } = render(ui(false));
+      const [, plus] = btns();
+      const region = document.querySelector('.sg-stepper__value')!;
+      fireEvent.pointerDown(plus);
+      act(() => { vi.advanceTimersByTime(400 + 80 * 3); });
+      expect(shown()).toBe('3');
+      expect(region.getAttribute('aria-live')).toBe('off');
+      /* each number put into the live region from here: the replay, once */
+      const added: string[] = [];
+      const mo = new MutationObserver((rs) => { for (const r of rs) for (const n of r.addedNodes) if (!(n as Element).hasAttribute?.('data-leave')) added.push(n.textContent ?? ''); });
+      mo.observe(region, { childList: true });
+      rerender(ui(true));
+      expect(region.getAttribute('aria-live')).toBe('polite');
+      act(() => { vi.advanceTimersByTime(80 * 5); });
+      expect(shown()).toBe('3');
+      rerender(ui(false));
+      /* the release after the stepper was disabled and enabled again: not one more step, and the replay stands */
+      fireEvent.pointerLeave(plus); fireEvent.pointerUp(plus); fireEvent.click(plus, { detail: 1 });
+      await act(async () => { await Promise.resolve(); vi.advanceTimersByTime(1); });
+      expect(shown()).toBe('3');
+      const current = region.querySelector(':scope > span:not([data-leave])')!;
+      expect(current.textContent).toBe('3');
+      expect(current.hasAttribute('data-roll')).toBe(false);
+      await act(async () => { await Promise.resolve(); vi.advanceTimersByTime(100); });
+      mo.disconnect();
+      expect(added).toEqual(['3']);
+      expect(change).toHaveBeenLastCalledWith(3);
+      /* a fresh tap counts */
+      fireEvent.pointerDown(plus); fireEvent.pointerUp(plus); fireEvent.click(plus, { detail: 1 });
+      expect(shown()).toBe('4');
+    });
+    it('disabled before the hold repeats: no step at all, and the next tap counts', () => {
+      vi.useFakeTimers();
+      const ui = (disabled: boolean) => <Stepper label="n" defaultValue={0} disabled={disabled} />;
+      const { rerender } = render(ui(false));
+      const [, plus] = btns();
+      fireEvent.pointerDown(plus);
+      act(() => { vi.advanceTimersByTime(200); });
+      rerender(ui(true));
+      act(() => { vi.advanceTimersByTime(1000); });
+      rerender(ui(false));
+      fireEvent.pointerUp(plus); fireEvent.click(plus, { detail: 1 });
+      expect(shown()).toBe('0');
+      fireEvent.pointerDown(plus); fireEvent.pointerUp(plus); fireEvent.click(plus, { detail: 1 });
+      expect(shown()).toBe('1');
+    });
+    it('a keyboard step before the replay: the replay is dropped, the new number is said by its own roll', async () => {
+      vi.useFakeTimers();
+      render(<Stepper label="n" defaultValue={0} />);
+      const [, plus] = btns();
+      const region = document.querySelector('.sg-stepper__value')!;
+      fireEvent.pointerDown(plus);
+      act(() => { vi.advanceTimersByTime(400 + 80 * 2); });
+      fireEvent.pointerUp(plus); fireEvent.click(plus, { detail: 1 });
+      const added: string[] = [];
+      const mo = new MutationObserver((rs) => { for (const r of rs) for (const n of r.addedNodes) if (!(n as Element).hasAttribute?.('data-leave')) added.push(n.textContent ?? ''); });
+      mo.observe(region, { childList: true });
+      fireEvent.click(plus, { detail: 0 });
+      await act(async () => { await Promise.resolve(); vi.advanceTimersByTime(100); });
+      mo.disconnect();
+      expect(added).toEqual(['3']);
+      expect(region.querySelector(':scope > span:not([data-leave])')!.getAttribute('data-roll')).toBe('up');
+    });
+    it('a fieldset disabled before the repeat and enabled again before the release: no step', () => {
+      vi.useFakeTimers();
+      render(<fieldset data-testid="fs"><Stepper label="n" defaultValue={0} /></fieldset>);
+      const [, plus] = btns();
+      const fs = screen.getByTestId('fs') as HTMLFieldSetElement;
+      fireEvent.pointerDown(plus);
+      fs.disabled = true;
+      act(() => { vi.advanceTimersByTime(400 + 80 * 3); });
+      fs.disabled = false;
+      fireEvent.pointerUp(plus); fireEvent.click(plus, { detail: 1 });
+      expect(shown()).toBe('0');
+      fireEvent.pointerDown(plus); fireEvent.pointerUp(plus); fireEvent.click(plus, { detail: 1 });
+      expect(shown()).toBe('1');
+    });
+    it('a pointerdown on a disabled button keeps the cancelled press cancelled', () => {
+      vi.useFakeTimers();
+      const ui = (disabled: boolean) => <Stepper label="n" defaultValue={0} disabled={disabled} />;
+      const { rerender } = render(ui(false));
+      const [minus, plus] = btns();
+      fireEvent.pointerDown(plus);
+      act(() => { vi.advanceTimersByTime(400 + 80 * 2); });
+      rerender(ui(true));
+      fireEvent.pointerDown(minus);
+      rerender(ui(false));
+      fireEvent.pointerUp(plus); fireEvent.click(plus, { detail: 1 });
+      expect(shown()).toBe('2');
+    });
+    it('a fieldset disabled mid-hold stops the repeat', () => {
+      vi.useFakeTimers();
+      render(<fieldset data-testid="fs"><Stepper label="n" defaultValue={0} /></fieldset>);
+      const [, plus] = btns();
+      fireEvent.pointerDown(plus);
+      act(() => { vi.advanceTimersByTime(400 + 80 * 2); });
+      expect(shown()).toBe('2');
+      (screen.getByTestId('fs') as HTMLFieldSetElement).disabled = true;
+      act(() => { vi.advanceTimersByTime(80 * 4); });
+      expect(shown()).toBe('2');
+      expect(document.querySelector('.sg-stepper__value')!.getAttribute('aria-live')).toBe('polite');
+    });
   });
 });
 

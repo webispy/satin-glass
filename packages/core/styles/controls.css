@@ -271,6 +271,11 @@
 /* and the ring never shows over a hover fill still fading out: keyboard focus under a resting pointer drops it at once */
 .sg-stepper__btn:focus-visible { transition-property: transform; }
 .sg-stepper__btn:disabled { color: var(--sg-label-disabled); cursor: default; }
+/* the whole stepper disabled (#565): dimmed once, as a disabled button, switch, slider, chip or field is; its buttons
+   keep the label colour under the dim (the disabled label colour is for one button at a limit, and both at once would
+   take the glyphs far fainter than any other disabled control) */
+.sg-stepper[data-disabled] { opacity: 0.42; cursor: default; }
+.sg-stepper[data-disabled] .sg-stepper__btn:disabled { color: var(--sg-label); }
 .sg-stepper__btn:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
 .sg-stepper__btn svg { width: 16px; height: 16px; }
 /* odometer: the new number rolls in on the snappy spring while the old one rolls out the other way */
@@ -537,4 +542,7 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
   .sg-switch:disabled::before, .sg-switch:disabled::after, .sg-switch:disabled .sg-switch__knob { outline-color: GrayText; }
   .sg-switch:disabled::after, .sg-slider[aria-disabled="true"] .sg-slider__fill { background: GrayText; }
   .sg-slider[aria-disabled="true"] .sg-slider__thumb { outline-color: GrayText; }
+  /* a stepper's button at its limit, and the whole stepper disabled: GrayText, its edge included */
+  .sg-stepper__btn:disabled, .sg-stepper[data-disabled], .sg-stepper[data-disabled] .sg-stepper__btn:disabled { color: GrayText; }
+  .sg-stepper[data-disabled]:where(:not(:focus-visible)) { outline-color: GrayText; }
 }

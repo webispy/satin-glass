@@ -1150,6 +1150,13 @@
     "required": false,
     "default": null,
     "description": "Names the group and the buttons for assistive technology (\"Decrease {label}\", \"Increase {label}\"; default \"Value\")."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": "false",
+    "description": "The stepper cannot be used (default false): both buttons are disabled and out of the tab order, the group has `aria-disabled=\"true\"`, the whole control is dimmed, and any press or hold in progress stops. The number shown still follows `value`."
    }
   ],
   "inherits": [

@@ -1,7 +1,7 @@
 import {
   Children, cloneElement, forwardRef, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ComponentPropsWithRef, type ComponentType, type CSSProperties, type ElementType, type FocusEvent, type HTMLAttributes, type InputHTMLAttributes,
-  type KeyboardEvent, type MouseEvent, type MouseEventHandler, type ReactElement, type ReactNode, type Ref, type RefObject, type SVGProps, type TextareaHTMLAttributes,
+  type KeyboardEvent, type MouseEvent, type MouseEventHandler, type PointerEvent, type ReactElement, type ReactNode, type Ref, type RefObject, type SVGProps, type TextareaHTMLAttributes,
 } from 'react';
 import { createContext } from './context';
 import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing, shadowRootsOf } from '@satin-glass/core';
@@ -626,8 +626,12 @@ export type StepperProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'de
   format?: (v: number) => ReactNode;
   /** names the group and the buttons for assistive technology ("Decrease {label}", "Increase {label}"; default "Value") */
   label?: string;
+  /** the stepper cannot be used (default false): both buttons are disabled and out of the tab order, the group has
+      `aria-disabled="true"`, the whole control is dimmed, and any press or hold in progress stops. The number shown
+      still follows `value`. */
+  disabled?: boolean;
 };
-export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(function Stepper({ value, defaultValue = 0, onChange, min = -Infinity, max = Infinity, step: stepProp, format = (v) => v, label: labelProp, className, ...rest }, ref) {
+export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(function Stepper({ value, defaultValue = 0, onChange, min = -Infinity, max = Infinity, step: stepProp, format = (v) => v, label: labelProp, disabled = false, 'aria-disabled': ariaDisabled, className, ...rest }, ref) {
   const m = useMessages(), label = labelProp ?? m.value, step = validStep(stepProp);
   const [given, setV] = useControllable(value, defaultValue, onChange);
   /* kept within min..max when it is shown, announced and stepped from, whatever was given (as in Slider): a default
@@ -652,6 +656,7 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
     setDir(d);
     setLeaving((l) => [...l.slice(-2), { v: old, dir: d, id: ++seq.current }]);
   }, [v]);
+  /* the hold's timers: the delay before it repeats (t) and the repeat (i) */
   const timer = useRef<{ t?: number; i?: number }>({});
   const bump = (d: number) => {
     const nv = Math.min(max, Math.max(min, Number((vr.current + d).toFixed(6))));
@@ -660,31 +665,47 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   /* hold to repeat: after 400 ms, every 80 ms */
   const repeated = useRef(false);
   /* while a hold repeats, the number is not announced at each step (a screen reader would read a queue of numbers it
-     has already passed): its live region is turned off, and once the hold ends (the button let go, or a limit
-     reached) the number it stopped at is put in again, without its roll, once the last roll has ended, so it is said
-     once. Only the number shown is rendered: an app's `format` is mounted once */
+     has already passed): its live region is turned off, and once the hold ends (the button let go, a limit reached, or
+     the stepper disabled) the number it stopped at is put in again, without its roll, once the last roll has ended,
+     so it is said once. Only the number shown is rendered: an app's `format` is mounted once. The replay has its own
+     timer and generation, so a release or leave after the hold has ended does not cancel it; a new press or step
+     does, and it puts in only the number it stopped at (a number changed since is said by its own roll) */
   const [held, setHeld] = useState(false);
   const heldRef = useRef(false);
   const [replay, setReplay] = useState<{ v: number; n: number } | null>(null);
-  const now = useRef<HTMLSpanElement>(null), gen = useRef(0);
-  const clear = () => { clearTimeout(timer.current.t); clearInterval(timer.current.i); gen.current++; };
+  const now = useRef<HTMLSpanElement>(null), gen = useRef(0), replayTimer = useRef<number | undefined>(undefined);
+  const clearHold = () => { clearTimeout(timer.current.t); clearInterval(timer.current.i); timer.current = {}; };
+  const cancelReplay = () => { gen.current++; clearTimeout(replayTimer.current); };
   const sayAgain = () => {
-    const g = gen.current, el = now.current;
+    cancelReplay();
+    const g = gen.current, el = now.current, at = vr.current;
     const rolls = el?.getAnimations?.() ?? [];
     void Promise.all(rolls.map((a) => a.finished.catch(() => {}))).then(() => {
       /* in a later commit than the one that turns the region back on, so the region is live when the number arrives */
-      if (g === gen.current) timer.current.t = window.setTimeout(() => { if (g === gen.current) setReplay({ v: vr.current, n: ++seq.current }); }, 0);
+      if (g === gen.current) replayTimer.current = window.setTimeout(() => { if (g === gen.current) setReplay({ v: at, n: ++seq.current }); }, 0);
     });
   };
+  /* ends a hold, as often as it is called: only the first call after a repeat puts the number in again */
   const stop = () => {
-    clear();
+    clearHold();
     if (!heldRef.current) return;
     heldRef.current = false; setHeld(false); sayAgain();
   };
-  const hold = (d: number) => () => {
-    stop(); repeated.current = false;
+  /* a press the stepper cancelled (disabled while it was down): the click that ends it is not a step, even when the
+     stepper is enabled again before the release */
+  const cancelled = useRef(false);
+  const hold = (d: number) => (e: PointerEvent<HTMLButtonElement>) => {
+    const b = e.currentTarget;
+    /* a disabled button's press changes nothing, the end of a press cancelled before it included */
+    if (b.matches(':disabled')) return;
+    stop(); cancelReplay(); repeated.current = false; cancelled.current = false;
+    /* a fieldset around the stepper disabled during the press is seen when the hold would start and at each repeat; one
+       disabled and enabled again in between is not (nothing tells the stepper), and its release steps as a tap would */
     timer.current.t = window.setTimeout(() => {
+      if (b.matches(':disabled')) { cancelled.current = true; clearHold(); return; }
       timer.current.i = window.setInterval(() => {
+        /* disabled since (by the stepper or a fieldset around it): no further step */
+        if (b.matches(':disabled')) { cancelled.current = true; stop(); return; }
         repeated.current = true;
         if (!heldRef.current) { heldRef.current = true; setHeld(true); }
         bump(d);
@@ -693,22 +714,32 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
       }, 80);
     }, 400);
   };
-  /* the click that ends a repeat is not one more step; a keyboard click (detail 0) always is */
-  const press = (d: number) => (e: MouseEvent<HTMLButtonElement>) => { if (repeated.current && e.detail > 0) { repeated.current = false; return; } bump(d); };
-  /* hidden mid-hold (Activity, Suspense), the timers stop and no release comes: shown again, it is not held */
-  useEffect(() => { heldRef.current = false; setHeld(false); return clear; }, []);
+  /* the click that ends a repeat or a cancelled press is not one more step; a keyboard click (detail 0) always is */
+  const press = (d: number) => (e: MouseEvent<HTMLButtonElement>) => {
+    if (e.detail > 0 && (repeated.current || cancelled.current)) { repeated.current = false; cancelled.current = false; return; }
+    cancelReplay(); bump(d);
+  };
+  /* disabled: whatever press is under way ends before the next paint (its timers stop, a repeat says its number once) */
+  useIsoLayoutEffect(() => {
+    if (!disabled) return;
+    if (timer.current.t !== undefined || timer.current.i !== undefined || heldRef.current) cancelled.current = true;
+    stop();
+  }, [disabled]);
+  /* hidden mid-hold (Activity, Suspense), the timers stop and no release comes: shown again, it is not held. The timers
+     stop in a layout cleanup, which runs when a Suspense fallback hides the stepper too (a passive one does not) */
+  useIsoLayoutEffect(() => { heldRef.current = false; setHeld(false); return () => { clearHold(); cancelReplay(); }; }, []);
   const again = replay !== null && replay.v === v;
   const forwarded = useMergedRefs(ref, root);
   return (
-    <div ref={forwarded} role="group" aria-label={label} className={cx('sg-stepper', className)} {...rest}>
-      <button type="button" className="sg-stepper__btn" aria-label={m.decrease(label)} disabled={v <= min} onClick={press(-step)} onPointerDown={hold(-step)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}><MinusIcon /></button>
+    <div ref={forwarded} role="group" aria-label={label} className={cx('sg-stepper', className)} {...rest} aria-disabled={disabled || ariaDisabled} data-disabled={disabled || undefined}>
+      <button type="button" className="sg-stepper__btn" aria-label={m.decrease(label)} disabled={disabled || v <= min} onClick={press(-step)} onPointerDown={hold(-step)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}><MinusIcon /></button>
       <span className="sg-stepper__value" aria-live={held ? 'off' : 'polite'}>
         {leaving.map((l) => (
           <span key={`out-${l.id}`} data-leave={l.dir} aria-hidden="true" onAnimationEnd={() => setLeaving((xs) => xs.filter((x) => x.id !== l.id))}>{format(l.v)}</span>
         ))}
         <span ref={now} key={again ? `${v}:${replay.n}` : v} data-roll={again ? undefined : dir}>{format(v)}</span>
       </span>
-      <button type="button" className="sg-stepper__btn" aria-label={m.increase(label)} disabled={v >= max} onClick={press(step)} onPointerDown={hold(step)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}><PlusIcon /></button>
+      <button type="button" className="sg-stepper__btn" aria-label={m.increase(label)} disabled={disabled || v >= max} onClick={press(step)} onPointerDown={hold(step)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}><PlusIcon /></button>
     </div>
   );
 });
