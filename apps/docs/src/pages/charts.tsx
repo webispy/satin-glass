@@ -1,7 +1,7 @@
 /* Charts and figures: KPI stats, line / area, bars, donut, sparklines and the small marks that live in table cells. */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BarChart, BarMeter, Button, Checkbox, DonutChart, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, type SpanItem,
+  BarChart, BarMeter, Button, Checkbox, DonutChart, Heatmap, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, type SpanItem,
 } from '@satin-glass/react';
 import { CircleDollarSign, MousePointerClick, RotateCcw, ShoppingBag } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
@@ -15,6 +15,8 @@ import ChartsLine from '../examples/charts-line';
 import chartsLineSrc from '../examples/charts-line?raw';
 import ChartsSpan from '../examples/charts-span';
 import chartsSpanSrc from '../examples/charts-span?raw';
+import ChartsHeatmap from '../examples/charts-heatmap';
+import chartsHeatmapSrc from '../examples/charts-heatmap?raw';
 
 type Day = ShopData['DAYS'][number];
 type Key = 'visits' | 'orders' | 'revenue';
@@ -27,14 +29,15 @@ export function ChartsPage() {
   return (
     <Page title={t({ en: 'Charts and measures', ko: '차트와 지표' })}
       intro={<L
-      en="Charts drawn in SVG, with series colours from theme tokens (--sg-chart-1…6). Moving between points with the keyboard reads each value aloud, and line, bar, scatter and span charts also give the full data as a table hidden from view."
-      ko="SVG로 그린 차트로, 계열 색은 테마 토큰(--sg-chart-1…6)을 씁니다. 키보드로 점 사이를 옮겨 다니면 값을 읽어 주고, 선·막대·산점도·구간 차트는 전체 데이터를 화면에 보이지 않는 표로도 제공합니다." />}>
+      en="Charts drawn in SVG (the heatmap in HTML), with series colours from theme tokens (--sg-chart-1…6). Moving between points with the keyboard reads each value aloud, and line, bar, scatter and span charts, as well as the heatmap, also give the full data as a table hidden from view."
+      ko="SVG로 그린 차트(히트맵은 HTML)로, 계열 색은 테마 토큰(--sg-chart-1…6)을 씁니다. 키보드로 점 사이를 옮겨 다니면 값을 읽어 주고, 선·막대·산점도·구간 차트와 히트맵은 전체 데이터를 화면에 보이지 않는 표로도 제공합니다." />}>
       <Stats />
       <Meters />
       <Lines />
       <Bars />
       <Scatter />
       <Spans />
+      <Heatmaps />
       <Donut />
       <Small />
     </Page>
@@ -282,6 +285,58 @@ function Spans() {
           caption={<bdi>{t({ en: 'A mock run of one agent and three sub-agents, 14 seconds long.', ko: '에이전트 하나와 하위 에이전트 셋의 14초 실행 예시입니다.' })}</bdi>} />
       </Demo>
       <Usage example={ChartsSpan} code={chartsSpanSrc} />
+    </Section>
+  );
+}
+
+/* orders by category and weekday, each week's change against the week before, and products by four measures: fixed
+   numbers, so the demo reads the same in every build */
+const BY_DAY = [[42, 38, 40, 45, 61, 88, 79], [30, 28, 33, 31, 37, 52, 49], [25, 27, 24, 29, 34, 47, 41], [18, 21, 19, 22, 20, 12, 10], [35, 33, 36, 40, 48, 57, 50]];
+/* orders by weekday and hour: a midday and an evening peak, busier at the weekend (made from a formula, the same in
+   every build) */
+const BY_HOUR = [0, 1, 2, 3, 4, 5, 6].map((d) => Array.from({ length: 24 }, (_, h) => Math.round((d >= 5 ? 1.4 : 1) * (2 + 14 * Math.exp(-(((h - 12.5) / 2.2) ** 2)) + 22 * Math.exp(-(((h - 20) / 2.4) ** 2)) + (h * 7 + d * 3) % 5))));
+const CHANGE = [[4.2, 1.1, -0.8, -3.5, 2.0, 6.1], [-1.2, -4.8, -2.0, 0.4, 1.8, 3.0], [8.0, 5.5, 2.2, -0.5, null, 0.3], [-6.2, -3.0, -1.0, 0.0, 2.5, 4.4], [0.8, 0.2, -0.4, 1.6, -2.2, -5.0]];
+
+function Heatmaps() {
+  const t = useT(), d = useData(), locale = useLocale();
+  const [view, setView] = useState<'days' | 'hours' | 'change' | 'products'>('days');
+  const days = useMemo(() => { const f = new Intl.DateTimeFormat(locale, { weekday: 'short' }); return [5, 6, 7, 8, 9, 10, 11].map((n) => f.format(new Date(2026, 0, n, 12))); }, [locale]);
+  const cats = d.CATEGORIES;
+  const pc = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`;
+  const top = [...d.PRODUCTS].filter((p) => !p.paused).sort((a, b) => b.sold - a.sold).slice(0, 6);
+  return (
+    <Section id="heatmap" refs={['Heatmap']} title={t({ en: 'Heatmap', ko: '히트맵 (Heatmap)' })} intro={<L
+      en="Values by two categories, such as product category by weekday, each cell coloured by its class on the scale, with its value written inside where it fits. A sequential scale goes from low to high in one hue; a diverging one goes below and above a centre (0 by default) in two hues, with a neutral middle. When the columns are measures in different units, scaleBy=&quot;column&quot; gives each column its own scale. The plot is one stop for the Tab key, and the arrow keys read it cell by cell. When a column would be narrower than 24 px, it scrolls sideways under the row names."
+      ko="두 범주에 걸친 값(분류 × 요일 등)을 칸마다 색 스케일의 단계로 칠하고, 자리가 되면 값을 적습니다. 순차 스케일은 한 색으로 낮은 값에서 높은 값까지, 발산 스케일은 기준값(기본 0)의 아래와 위를 두 색으로 나타내고 가운데는 무채색입니다. 열의 단위가 서로 다른 지표라면 scaleBy=&quot;column&quot; 옵션으로 열마다 스케일을 따로 둡니다. Tab 키로는 히트맵 전체에 한 번 들어가고, 방향키로 칸을 하나씩 읽습니다. 한 열이 24px보다 좁아지면 행 이름은 그대로 두고 가로로 스크롤합니다." />}>
+      <Demo col data-demo="heatmap">
+        <SegmentedControl size="sm" data-case="heatmap-view" aria-label={t({ en: 'Data', ko: '데이터' })} value={view} onChange={setView} options={[
+          { value: 'days', label: t({ en: 'By weekday', ko: '요일별' }) },
+          { value: 'hours', label: t({ en: 'By hour', ko: '시간대별' }) },
+          { value: 'change', label: t({ en: 'Weekly change', ko: '주간 변화' }) },
+          { value: 'products', label: t({ en: 'By product', ko: '상품별' }) },
+        ]} />
+        {view === 'days' && <Heatmap aria-label={t({ en: 'Orders by category and weekday', ko: '분류·요일별 주문' })} locale={locale} y="category"
+          data={cats.map((c, i) => ({ category: c.label, ...Object.fromEntries(BY_DAY[i].map((v, j) => [`d${j}`, v])) }))}
+          columns={days.map((label, j) => ({ key: `d${j}`, label }))}
+          caption={<bdi>{t({ en: 'Orders in the last four weeks, by weekday.', ko: '최근 4주 요일별 주문 수입니다.' })}</bdi>} />}
+        {view === 'hours' && <Heatmap aria-label={t({ en: 'Orders by weekday and hour', ko: '요일·시간대별 주문' })} locale={locale} y="day" cellHeight={28}
+          data={days.map((day, i) => ({ day, ...Object.fromEntries(BY_HOUR[i].map((v, h) => [`h${h}`, v])) }))}
+          columns={BY_HOUR[0].map((_, h) => ({ key: `h${h}`, label: String(h) }))}
+          caption={<bdi>{t({ en: 'Orders in the last four weeks, by the hour they were placed (0–23).', ko: '최근 4주 주문 시각(0–23시)별 주문 수입니다.' })}</bdi>} />}
+        {view === 'change' && <Heatmap aria-label={t({ en: 'Revenue change by week', ko: '주별 매출 변화' })} locale={locale} y="category" scale="diverging" format={pc}
+          data={cats.map((c, i) => ({ category: c.label, ...Object.fromEntries(CHANGE[i].map((v, j) => [`w${j}`, v])) }))}
+          columns={[1, 2, 3, 4, 5, 6].map((n, j) => ({ key: `w${j}`, label: t({ en: `Week ${n}`, ko: `${n}주차` }) }))}
+          caption={<bdi>{t({ en: 'Change against the week before; one week is missing for Kitchen.', ko: '전주 대비 변화율이며, 주방의 한 주는 값이 없습니다.' })}</bdi>} />}
+        {view === 'products' && <Heatmap aria-label={t({ en: 'Products by measure', ko: '상품별 지표' })} locale={locale} y="name" scaleBy="column"
+          data={top as unknown as Record<string, string | number>[]}
+          columns={[
+            { key: 'price', label: t({ en: 'Price', ko: '가격' }), format: (v) => d.wonShort(v) },
+            { key: 'sold', label: t({ en: 'Units sold', ko: '판매량' }), format: (v) => d.num(v) },
+            { key: 'rating', label: t({ en: 'Rating', ko: '평점' }), format: (v) => v.toFixed(1) },
+            { key: 'reviews', label: t({ en: 'Reviews', ko: '리뷰 수' }), format: (v) => d.num(v) },
+          ]} />}
+      </Demo>
+      <Usage example={ChartsHeatmap} code={chartsHeatmapSrc} />
     </Section>
   );
 }

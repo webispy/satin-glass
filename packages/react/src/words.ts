@@ -215,7 +215,7 @@ const en = {
   chartSeries: (chart: string) => `${chart} — series`,
   /** the header of the series column in a chart's table for screen readers (a ScatterChart with `group`) */
   chartSeriesColumn: 'Series',
-  /** a donut with nothing to share out (no data, or no positive value) */
+  /** a donut with nothing to share out (no data, or no positive value), or a heatmap with no value */
   chartEmpty: (chart: string) => `${chart}: no data`,
   /** SpanChart (#416): its table's headings; a span that ended without a known end (in a sentence, and as the value of
       a Duration row or cell); the line at the current time; a
@@ -226,6 +226,14 @@ const en = {
     durationUnknown: 'duration unknown', unknown: 'Unknown', now: 'Now', noData: 'No data', noSpans: 'No spans',
     startedAt: (time: string) => `started at ${time}`, endedAt: (time: string) => `ended at ${time}`,
     soFar: (duration: string) => `${duration} so far`,
+  },
+  /** Heatmap (#34): a cell without a value (tooltip, announcement, table); a heatmap with no rows or no columns; a
+      keyboard move's announcement; the hint read with the plot; the legend's ends and note when each column has its
+      own scale; a column's range */
+  heatmap: {
+    noValue: 'No value', noData: 'No data', cell: (row: string, column: string, value: string) => `${row}, ${column}: ${value}`,
+    hint: 'Arrow keys read the cells', low: 'Low', high: 'High', perColumn: 'Scaled within each column',
+    range: (lo: string, hi: string) => `${lo}–${hi}`,
   },
   /** WeekdayPicker and describeWeekdays: no day, every day, Monday to Friday, Saturday and Sunday */
   weekdays: { never: 'Never', every: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' },
@@ -356,6 +364,11 @@ const ko: Messages = {
     durationUnknown: '소요 시간 알 수 없음', unknown: '알 수 없음', now: '현재', noData: '데이터 없음', noSpans: '구간 없음',
     startedAt: (time) => `${time}에 시작`, endedAt: (time) => `${time}에 종료`,
     soFar: (duration) => `지금까지 ${duration}`,
+  },
+  heatmap: {
+    noValue: '값 없음', noData: '데이터 없음', cell: (row, column, value) => `${row}, ${column}: ${value}`,
+    hint: '방향키로 칸을 읽습니다', low: '낮음', high: '높음', perColumn: '열마다 따로 매긴 단계',
+    range: (lo, hi) => `${lo}–${hi}`,
   },
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },
   time: { hour: '시', minute: '분', period: '오전/오후', choose: '시간 선택', placeholder: '시간 선택', done: '완료', required: '시간을 선택하세요' },
