@@ -41,6 +41,7 @@ test('the alarm\'s wheels: the lens squeezes, knocks and pops with the rows', as
   await pw.quiet(p);
   const tw = p.locator('[data-demo="alarm"] .sg-timewheel');
   await tw.scrollIntoViewIfNeeded(); await pw.quiet(p);
+  const pageY = await p.evaluate(() => window.scrollY);
   const cols = tw.locator('.sg-wheel__scroller');
   const MIN = 2, HOUR = 1;   /* ko: period · hour · minute */
 
@@ -120,6 +121,13 @@ test('the alarm\'s wheels: the lens squeezes, knocks and pops with the rows', as
   r = record(MIN, 700); for (let i = 0; i < 6; i++) { await p.mouse.wheel(0, 60); await p.waitForTimeout(30); } fr = await r;
   check('pushing on at the end: the rows do not move, nor does the lens', fr.every((x) => !x[4]), `${fr.filter((x) => x[4]).length} frames moved`);
   await settle();
+  /* the page back where it was. Playwright's wheel in Firefox scrolls the page past a scroller at its end, though the
+     column has overscroll-behavior: none (a bare page does the same, headless and headed; Chromium and WebKit hold it),
+     so the page took what was sent after the column's end: the whole push above (360 px) and 15–35 px of the fling (how
+     much of it comes after the end varies with the frame rate). That left the wheel's top above the window
+     and the row the click below aims at (the column's top row) with its middle above it in some runs: the click went
+     nowhere and the value stayed (row 30.00) */
+  await p.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), pageY); await pw.quiet(p);
 
   /* ---------------------------------------------------------------- keys and clicks */
   await place(MIN, 30); await settle();
