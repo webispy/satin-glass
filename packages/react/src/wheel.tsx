@@ -17,8 +17,9 @@ import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
 import { onPanelTab, useAnchored } from './overlay-hooks';
-import { fallbackLang, isSupplied, useLocaleOf, useMessages, type Messages } from './messages';
+import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { toTimeString } from './time-string';
+import { pad, parseTime as parse, timeLocale, WheelFlush } from './wheel-shared';
 export { toTimeString };
 
 /** one row of a Wheel (its `options`) */
@@ -255,6 +256,23 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     s.user = false;
     if (i !== raw || Math.abs(el.scrollTop - i * rowH()) > 0.5) go(i, true, true); else land(i);
   };
+  /* a picker about to take what the wheels show (wheel-shared.ts): a row on its way to the lens (a click's, a key's,
+     a settling spring's) lands now, and a column a hand turned and let go settles on its nearest row at once. Nothing
+     while a finger or a mouse still holds it: what it shows is not chosen yet */
+  const flushes = useContext(WheelFlush);
+  useEffect(() => {
+    if (!flushes) return;
+    const flush = () => {
+      const el = sc.current; if (!el || s.dragging || s.touching) return;
+      clearTimeout(s.timer);
+      const i = s.anim && s.target >= 0 ? s.target : s.user || s.hand ? enabled(clamp(Math.round(el.scrollTop / rowH()))) : -1;
+      if (i < 0) return;
+      stop(); s.user = false;
+      el.scrollTop = i * rowH(); s.wrote = el.scrollTop; s.wroteAt = performance.now(); paint(); land(i);
+    };
+    flushes.add(flush);
+    return () => { flushes.delete(flush); };
+  }, [flushes]);
 
   useIsoLayoutEffect(() => {
     const el = sc.current; if (!el) return;
@@ -444,27 +462,6 @@ export const WheelGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAt
 });
 
 /* ================================================================================================ Time */
-const pad = (n: number) => String(n).padStart(2, '0');
-const parse = (t?: string | null) => {
-  const m = /^(\d{1,2}):(\d{2})/.exec(t ?? '');
-  return m ? { h: Math.min(23, +m[1]), m: Math.min(59, +m[2]) } : null;
-};
-/** what the locale writes for a time, and whether it uses a 12-hour clock with the period first (오전 7:30) or last (7:30 AM) */
-function timeLocale(locale: string, hour12: boolean | undefined, words: Messages) {
-  const probe = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', ...(hour12 === undefined ? {} : { hour12 }) });
-  const cycle = probe.resolvedOptions().hourCycle;
-  const h12 = hour12 ?? (cycle === 'h11' || cycle === 'h12');
-  const parts = (d: Date) => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: h12 }).formatToParts(d);
-  const am = parts(new Date(2000, 0, 1, 9)), pm = parts(new Date(2000, 0, 1, 21));
-  const period = (p: Intl.DateTimeFormatPart[]) => p.find((x) => x.type === 'dayPeriod')?.value ?? '';
-  const periodFirst = am.findIndex((x) => x.type === 'dayPeriod') < am.findIndex((x) => x.type === 'hour');
-  return {
-    h12, periodFirst, periods: [period(am) || 'AM', period(pm) || 'PM'],
-    format: (h: number, m: number) => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: h12 }).format(new Date(2000, 0, 1, h, m)),
-    labels: { ...words.time, cancel: words.cancel },
-  };
-}
-
 type TimeWheelOptions = {
   /** the time as "HH:mm", 24-hour (controlled). Use with `onChange` */
   value?: string | null; defaultValue?: string | null; onChange?: (value: string) => void;

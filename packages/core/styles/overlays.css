@@ -169,7 +169,7 @@
 
 /* anchored panels clip but never scroll themselves (their content does): while the bloom's content offset overhangs
    the panel, nothing (scrollIntoView, focus(), find-in-page) can scroll it and drag the glass rim along */
-.sg-menu, .sg-popover, .sg-listbox, .sg-datepicker-panel { overflow: hidden; overflow: clip; }
+.sg-menu, .sg-popover, .sg-listbox, .sg-datepicker-panel, .sg-datetimepicker-panel { overflow: hidden; overflow: clip; }
 
 /* ---------------------------------------------------------------- Tooltip */
 /* one tooltip surface for the library (this one and the chart's): a small raised card, the theme's own colours */

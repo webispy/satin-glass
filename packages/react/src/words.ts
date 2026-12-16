@@ -232,6 +232,10 @@ const en = {
   /** TimePicker and TimeWheel: the wheels' names, the panel's name, the field's text while empty, its done button and
       the form's message when a required one is left empty */
   time: { hour: 'Hour', minute: 'Minute', period: 'AM/PM', choose: 'Choose a time', placeholder: 'Select a time', done: 'Done', required: 'Choose a time' },
+  /** DateTimePicker: the name of the field, its panel and the panel's tabs when the app gives none, the field's text
+      while empty, the form's message when a required one is left empty, and the labels of the date and time tabs in a
+      narrow panel */
+  dateTime: { choose: 'Choose a date and time', placeholder: 'Select a date and time', required: 'Choose a date and time', date: 'Date', time: 'Time' },
   /** Calendar, RangeCalendar, DatePicker and DateRangePicker: the ends of a range, the length of a stay, moving by
       month and year, the field's text while empty and the form's messages when a required one is left empty */
   date: {
@@ -355,6 +359,7 @@ const ko: Messages = {
   },
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },
   time: { hour: '시', minute: '분', period: '오전/오후', choose: '시간 선택', placeholder: '시간 선택', done: '완료', required: '시간을 선택하세요' },
+  dateTime: { choose: '날짜와 시간 선택', placeholder: '날짜와 시간 선택', required: '날짜와 시간을 선택하세요', date: '날짜', time: '시간' },
   date: {
     rangeStart: '시작일', rangeEnd: '종료일', pickNext: (x) => `${x}${objectParticle(x)} 선택하세요`, partial: (label, date) => `${label} ${date}`,
     days: (n) => `${n}일`, nights: (n) => `${n}박 ${n + 1}일`,

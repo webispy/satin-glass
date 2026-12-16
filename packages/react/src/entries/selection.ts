@@ -4,4 +4,5 @@ export * from '../select';
 export * from '../combobox';
 export * from '../date';
 export * from '../wheel';
+export * from '../datetime';
 export * from '../weekday';

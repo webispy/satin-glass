@@ -46,6 +46,7 @@ export * from './attachment';
 export * from './composer';
 export * from './composerdock';
 export * from './wheel';
+export * from './datetime';
 export * from './weekday';
 export * from './navstack';
 export * from './splitview';

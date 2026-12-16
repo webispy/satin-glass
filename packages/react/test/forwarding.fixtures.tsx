@@ -60,6 +60,7 @@ export const fixtures: Record<string, (p: P) => ReactElement> = {
   ContextMenu: (p) => h('ContextMenu', { menu: h('MenuItem', {}, 'Copy'), ...p }, h('div', {}, 'Area')),
   DataTable: (p) => h('DataTable', { rows, columns: cols, rowKey: (r: Row) => r.id, 'aria-label': 'People', ...p }),
   DatePicker: (p) => h('DatePicker', { label: 'Day', ...p }),
+  DateTimePicker: (p) => h('DateTimePicker', { label: 'When', ...p }),
   DateRangePicker: (p) => h('DateRangePicker', { label: 'Stay', ...p }),
   Dialog: (p) => h('Dialog', { open: true, onClose: noop, title: 'Delete?', ...p }, 'Body'),
   DiffView: (p) => h('DiffView', { rows: [{ kind: 'same', text: 'one' }, { kind: 'changed', before: 'two', after: 'three' }], ...p }),

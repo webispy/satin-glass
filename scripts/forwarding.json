@@ -224,6 +224,20 @@
    "aria-invalid"
   ]
  },
+ "DateTimePicker": {
+  "target": "button.sg-select",
+  "routes": {
+   "className": "div.sg-field",
+   "style": "div.sg-field"
+  },
+  "owned": [
+   "type",
+   "aria-haspopup",
+   "aria-expanded",
+   "aria-labelledby",
+   "aria-invalid"
+  ]
+ },
  "Dialog": {
   "target": "div.sg-dialog",
   "owned": [

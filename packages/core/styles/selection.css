@@ -329,6 +329,16 @@
 .sg-timepicker-panel__actions { display: flex; justify-content: flex-end; gap: 6px; padding: var(--_nest); --_corner: calc(var(--_radius) - 2 * var(--_nest)); }
 .sg-timepicker-panel__actions > .sg-button { border-radius: var(--_corner); }
 .sg-time-value { font-variant-numeric: tabular-nums; }
+/* DateTimePicker (#36): the calendar and the wheels side by side where the window holds both, else as two tabs (one
+   above the other was 568 px tall at a phone's width, against 420 as tabs; the owner chose tabs). The panel pads as a
+   date picker's (12); the actions sit in its bottom corner, concentric with it (22 − 12) */
+.sg-datetimepicker-panel { position: absolute; left: 0; top: 0; --_pad: 12px; padding: var(--_pad); --_radius: var(--sg-radius-xl); --_nest: 6px; outline: none; }
+.sg-datetimepicker-panel__parts { display: flex; gap: 12px; align-items: center; }
+.sg-datetimepicker-panel .sg-timewheel { flex: none; }
+.sg-datetimepicker-panel__tabs { width: 280px; max-width: 100%; }
+.sg-datetimepicker-panel__tabs .sg-tabs__panel { padding-top: 12px; min-height: 0; }
+.sg-datetimepicker-panel .sg-timepicker-panel__actions { padding: 12px 0 0; --_corner: calc(var(--_radius) - var(--_pad)); }
+.sg-datetimepicker-panel .sg-timepicker-panel__actions > .sg-button { border-radius: var(--_corner); }
 
 /* calendar head: the month and the year as chips, in the locale's order. An open chip wears the selection glass
    (like a selected tab) and its chevron turns over; a press sinks it like any control */

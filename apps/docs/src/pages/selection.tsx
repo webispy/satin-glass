@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  Avatar, Button, Calendar, Checkbox, ChoiceList, Combobox, DatePicker, DateRangePicker, RangeCalendar, type DateRange, List, ListItem, ListSection, Radio, RadioGroup, Select, Stack, Switch, Text, TimePicker, TimeWheel,
+  Avatar, Button, Calendar, Checkbox, ChoiceList, Combobox, DatePicker, DateRangePicker, RangeCalendar, type DateRange, List, ListItem, ListSection, Radio, RadioGroup, Select, Stack, Switch, Text, TimePicker, TimeWheel, DateTimePicker, toDateTimeString,
   WeekdayPicker, Wheel, WheelGroup, describeWeekdays, useToast,
 } from '@satin-glass/react';
 import { Bike, Car, Footprints, Train, Ship, Moon, Sun, Monitor, Wifi, Bell, MapPin } from 'lucide-react';
@@ -17,6 +17,8 @@ import ComboboxExample from '../examples/selection-combobox';
 import comboboxSrc from '../examples/selection-combobox?raw';
 import DateRangeExample from '../examples/selection-date-range';
 import dateRangeSrc from '../examples/selection-date-range?raw';
+import DateTimeExample from '../examples/selection-datetime';
+import dateTimeSrc from '../examples/selection-datetime?raw';
 
 function useAmenities() {
   const t = useT();
@@ -36,6 +38,7 @@ export function Selection() {
   const [region, setRegion] = useState<string | null>(null);
   const [date, setDate] = useState<Date | null>(null);
   const [cal, setCal] = useState<Date | null>(new Date());
+  const [departure, setDeparture] = useState<string | null>(null);
   const [notif, setNotif] = useState<string[]>(['sunset']);
   const [appearance, setAppearance] = useState('system');
   const [route, setRoute] = useState('bike');
@@ -253,6 +256,25 @@ export function Selection() {
             <WeekdayPicker aria-label={t({ en: 'Repeat on', ko: '반복 요일' })} locale={locale} value={al.days} onChange={(days) => putAlarm({ days })} disabled={!al.on} style={{ marginInline: 'auto' }} />
           </Demo>
         </div>
+      </Section>
+
+      <Section id="date-and-time" refs={['DateTimePicker', 'toDateTimeString']} title={t({ en: 'Date and time', ko: '날짜와 시간' })} intro={<L
+        en="A day on the calendar and a time on the wheels, in one field. Nothing is applied until you press Done (or Enter on a wheel), or leave the panel after making a change; an empty field stays empty until a day is chosen. Where the window is narrow, the date and the time split into two tabs."
+        ko="한 필드에서 달력으로 날짜를, 휠로 시간을 선택합니다. 완료(휠에서는 Enter)를 누르거나 값을 바꾼 뒤 패널을 벗어나면 반영되고, 비어 있는 필드는 날짜를 선택하기 전에는 값이 반영되지 않습니다. 창이 좁으면 날짜와 시간이 두 탭으로 나뉩니다." />}>
+        <div className="grid grid--2">
+          <Demo col data-demo="datetime">
+            <DateTimePicker data-case="departure" label={t({ en: 'Departure', ko: '출발' })} locale={locale} value={departure} onChange={setDeparture} minuteStep={5} name="departure"
+              min={toDateTimeString(new Date())} helperText={t({ en: 'From now, in 5-minute steps', ko: '지금부터 · 5분 단위' })} />
+            <Text variant="footnote" tone="secondary">{departure ? t({ en: `Value: ${departure}`, ko: `값: ${departure}` }) : t({ en: 'No departure time', ko: '출발 시각 없음' })}</Text>
+          </Demo>
+          <Demo col data-demo="datetime-more">
+            <DateTimePicker data-case="datetime-bounds" label={t({ en: 'Check-in', ko: '체크인' })} locale={locale} min="2026-12-24T15:00" max="2026-12-26T21:30" minuteStep={15} defaultMonth={new Date(2026, 11, 1)} defaultTime="15:00"
+              helperText={t({ en: 'From 24 Dec 15:00 to 26 Dec 21:30', ko: '12월 24일 15:00부터 26일 21:30까지' })} />
+            <DateTimePicker data-case="datetime-24h" label={t({ en: '24-hour clock', ko: '24시간제' })} locale={locale} hour12={false} defaultValue="2026-12-24T18:30" />
+            <DateTimePicker data-case="datetime-other-locale" label={t({ en: 'Korean (ko-KR)', ko: '영어 표기 (en-US)' })} locale={otherLocale} defaultTime="09:00" />
+          </Demo>
+        </div>
+        <Usage example={DateTimeExample} code={dateTimeSrc} />
       </Section>
 
       <Wheels />
