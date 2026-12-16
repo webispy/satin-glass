@@ -316,6 +316,62 @@ describe("DataTable width 'auto'", () => {
     expect(g(table, 2)).toEqual(['100px', '0px']);
   });
 
+  /* (#563's demo) a column switched between 'auto' and px changes the layout in that commit: the same setup over the
+     same header cells (a new one painted a frame with every share at 0, the table without its room), the shares
+     written before the paint from the widths last measured, the column's content base kept from when it was last
+     'auto' */
+  it("switching a column between 'auto' and px keeps the room's shares: no frame without them", () => {
+    const cols = (w: number | 'auto'): Column<R>[] => [{ key: 'name', header: 'Name', width: 'auto', grow: 1, sticky: true }, { key: 'code', header: 'Code', width: w }, { key: 'n', header: 'N', width: 136 }];
+    const { container, rerender } = render(<DataTable aria-label="T" rows={few} rowKey={(r) => r.id} columns={cols('auto')} />);
+    const box = container.querySelector<HTMLElement>('.sg-table')!, table = box.querySelector('table')!;
+    const o = sizer(box), cell = container.querySelector('thead th[data-c="1"]')!;
+    /* 872 − (148 + 194 + 136) = 394 */
+    report(box, 872, { 0: 148, 1: 194, 2: 136 });
+    nextFrame();
+    expect(g(table, 3)).toEqual(['394px', '0px', '0px']);
+    report(box, null, { 0: 542 });
+    expect(frames).toHaveLength(0);
+    expect(contentObserver(box).targets.has(cell)).toBe(true);
+    /* to 150 px: 872 − (148 + 150 + 136) = 438, written at once, the offset kept; the same observer, no longer on the
+       column's content box */
+    rerender(<DataTable aria-label="T" rows={few} rowKey={(r) => r.id} columns={cols(150)} />);
+    expect(g(table, 3)).toEqual(['438px', '0px', '0px']);
+    expect(v(table, '--_tbl-l0')).toBe('0px');
+    expect(sizer(box)).toBe(o);
+    expect(contentObserver(box)?.targets.has(cell) ?? false).toBe(false);
+    report(box, null, { 0: 586, 1: 150 });
+    expect(frames).toHaveLength(0);
+    expect(g(table, 3)).toEqual(['438px', '0px', '0px']);
+    /* back to 'auto': the content's 194 px from before, not the 150 px measured since */
+    rerender(<DataTable aria-label="T" rows={few} rowKey={(r) => r.id} columns={cols('auto')} />);
+    expect(g(table, 3)).toEqual(['394px', '0px', '0px']);
+    expect(contentObserver(box).targets.has(cell)).toBe(true);
+    report(box, null, { 0: 542, 1: 194 });
+    reportContent(box, { 1: 194 });
+    expect(frames).toHaveLength(0);
+    expect(g(table, 3)).toEqual(['394px', '0px', '0px']);
+  });
+
+  /* review (sol): a px column with a share of its own, made 'auto' for the first time: its px width (the width measured
+     less that share) until the observer reports its content */
+  it("a column made 'auto' for the first time stands at its px width until its content is measured", () => {
+    const cols = (w: number | 'auto'): Column<R>[] => [{ key: 'name', header: 'Name', width: 'auto' }, { key: 'code', header: 'Code', width: w }];
+    const { container, rerender } = render(<DataTable aria-label="T" rows={few} rowKey={(r) => r.id} columns={cols(100)} />);
+    const box = container.querySelector<HTMLElement>('.sg-table')!, table = box.querySelector('table')!;
+    /* no grow: in proportion to the widths, 544 − 400 = 144 → 108 and 36 */
+    report(box, 544, { 0: 300, 1: 100 });
+    nextFrame();
+    expect(g(table, 2)).toEqual(['108px', '36px']);
+    report(box, null, { 0: 408, 1: 136 });
+    rerender(<DataTable aria-label="T" rows={few} rowKey={(r) => r.id} columns={cols('auto')} />);
+    expect(g(table, 2)).toEqual(['108px', '36px']);
+    expect(frames).toHaveLength(0);
+    /* its content is 120 px: 544 − 420 = 124 → 88.57 and 35.43 → 89 and 35 */
+    reportContent(box, { 1: 156 });
+    nextFrame();
+    expect(g(table, 2)).toEqual(['89px', '35px']);
+  });
+
   it('stops observing and takes its values off when no auto column is shown', () => {
     const cols: Column<R>[] = [{ key: 'name', header: 'Name', width: 'auto', grow: 1, sticky: true }, { key: 'code', header: 'Code', width: 100 }];
     const { container, rerender } = render(<DataTable aria-label="T" rows={few} rowKey={(r) => r.id} columns={cols} />);

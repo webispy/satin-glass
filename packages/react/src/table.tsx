@@ -239,12 +239,15 @@ const NO_SPEC: AutoSpec = { auto: [], base: [], weight: [], sticky: [] };
    px, as floats), and a share's whole pixel must not flip back and forth on such a difference. Shares are written in
    the next frame, not in the callback: a write there resizes the cells and can resize the box (a heading wrapping
    anew), which observers (this table's, or an app's on a box around it) could then only report a frame later, as an
-   error; options that change (grow, widths) are shared again in that frame too, the last ones counting. Sticky offsets
+   error. Options that change over the same cells are shared again from the widths last measured: other grow in the
+   next frame too, the last ones counting; px widths and columns made 'auto' or px, which change the layout in their
+   commit, in the layout effect, before that paint (no layout read, and nothing yet for an observer to report: a new
+   setup would start from no shares and paint the table without its room for a frame). Sticky offsets
    (--_tbl-l<n>) and the frozen columns' width (--_stick-w, the box's scroll padding) resize nothing: they are written
    from the widths measured, as they come, and all of them on the first report after each setup (whatever an earlier
    setup left on the box). React renders every one of these at its starting value (0px, `initial`: unset, so the
    cell's fallback holds), so an 'auto' table inside another's cell does not take the outer one's; the observed key
-   holds which columns are 'auto' and sticky, so React writing those values anew comes with a new setup */
+   holds which columns are sticky, so React writing those values anew comes with a new setup */
 function useAutoWidths(on: boolean, observed: string, spec: AutoSpec, box: RefObject<HTMLDivElement | null>, head: RefObject<HTMLTableSectionElement | null>) {
   const specRef = useLatest(spec);
   const run = useRef<(() => void) | null>(null);
@@ -254,9 +257,10 @@ function useAutoWidths(on: boolean, observed: string, spec: AutoSpec, box: RefOb
     const cells = new Map<Element, number>();
     h.querySelectorAll<HTMLElement>('th[data-c]').forEach((th) => cells.set(th, Number(th.dataset.c)));
     const n = cells.size;
-    /* per column: the width last measured, the share in effect then, the share written since, the base (hundredths) */
+    /* per column: the width last measured, the share in effect then, whether the column was 'auto' then, the share
+       written since, the content's base (hundredths) */
     const widths: number[] = Array(n).fill(NaN), measuredWith: number[] = Array(n).fill(0), applied: number[] = Array(n).fill(0);
-    const kept: number[] = Array(n).fill(NaN);
+    const asAuto: boolean[] = Array(n).fill(false), kept: number[] = Array(n).fill(NaN);
     /* the values on the table, starting from those React rendered */
     const start = new Map<string, string>();
     for (let i = 0; i < n; i++) { start.set(`--_tbl-g${i}`, '0px'); if (specRef.current.sticky[i]) start.set(`--_tbl-l${i}`, 'initial'); }
@@ -269,6 +273,9 @@ function useAutoWidths(on: boolean, observed: string, spec: AutoSpec, box: RefOb
       if (s.auto.length !== n || !(room >= 0) || widths.some((w) => Number.isNaN(w))) return null;
       const bases = widths.map((w, i) => {
         if (!s.auto[i]) return Math.round(s.base[i] * 100);
+        /* a column made 'auto' since it was measured: its content's base when it was last 'auto', else its px width,
+           until the observer reports it */
+        if (!asAuto[i]) return Number.isNaN(kept[i]) ? Math.round((w - measuredWith[i]) * 100) : kept[i];
         const x = Math.round((w - measuredWith[i]) * 100);
         if (!(Math.abs(x - kept[i]) <= 2)) kept[i] = x;
         return kept[i];
@@ -299,14 +306,33 @@ function useAutoWidths(on: boolean, observed: string, spec: AutoSpec, box: RefOb
       for (const e of entries) {
         if (e.target === b) { room = Math.floor(e.contentRect.width); continue; }
         const i = cells.get(e.target);
-        if (i !== undefined) { widths[i] = e.borderBoxSize?.[0]?.inlineSize ?? (e.target as HTMLElement).offsetWidth; measuredWith[i] = applied[i]; }
+        if (i !== undefined) { widths[i] = e.borderBoxSize?.[0]?.inlineSize ?? (e.target as HTMLElement).offsetWidth; measuredWith[i] = applied[i]; asAuto[i] = !!specRef.current.auto[i]; }
       }
       update();
     };
     const ro = new ResizeObserver(measure), content = new ResizeObserver(measure);
     ro.observe(b);
-    cells.forEach((i, th) => { ro.observe(th, { box: 'border-box' }); if (specRef.current.auto[i]) content.observe(th); });
-    run.current = update;
+    cells.forEach((_, th) => ro.observe(th, { box: 'border-box' }));
+    /* the content boxes of the cells of the columns 'auto' now */
+    const byContent = new Set<Element>();
+    const watch = () => cells.forEach((i, th) => {
+      const want = !!specRef.current.auto[i];
+      if (want === byContent.has(th)) return;
+      if (want) { byContent.add(th); content.observe(th); } else { byContent.delete(th); content.unobserve(th); }
+    });
+    watch();
+    /* other options over the same cells. Columns made 'auto' or px change the layout in this commit (an 'auto' column
+       loses its <col> width, a px one gains it): their shares are written before this paint, from the widths last
+       measured. Anything else (grow, other px widths) moves only the shares, in the next frame like the observer's: a
+       px width can change with the box in one commit, and shares from the old box's width would overflow the new */
+    const shape = (s: AutoSpec) => JSON.stringify(s.auto);
+    let laid = shape(specRef.current);
+    run.current = () => {
+      watch();
+      const now = shape(specRef.current);
+      if (now !== laid) { laid = now; write(); }
+      update();
+    };
     /* back to the starting values for the next columns; a table no longer 'auto' has had them taken off, and its own
        --_stick-w written, by React (an 'auto' table starts from a unitless 0, never the same text as a fixed table's
        px, so React always writes it over what was measured here) */
@@ -315,7 +341,7 @@ function useAutoWidths(on: boolean, observed: string, spec: AutoSpec, box: RefOb
       if (b.classList.contains('sg-table--auto')) vars.forEach((v, k) => { if (start.get(k) !== v) t.style.setProperty(k, start.get(k) ?? ''); });
     };
   }, [on, observed]);
-  /* other widths, shares or frozen columns over the same header cells: shared again in the next frame from the widths
+  /* other widths, shares, 'auto' columns or frozen columns over the same header cells: shared again from the widths
      last measured (no layout read; the observer follows if the cells' widths change) */
   const sig = JSON.stringify(spec);
   useIsoLayoutEffect(() => { run.current?.(); }, [sig]);
@@ -443,9 +469,10 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const lastSticky = stickyCount > (selectable ? 1 : 0) ? stickyCount - 1 : -1;
   const groups = cols.some((c) => c.group);
   /* the leaf header cells observed: each column's key and group (a column moving into or out of a group moves its
-     header to another row, a new cell), whether it is 'auto' (its content box is observed too) and sticky (React
-     renders its offset's starting value anew) */
-  useAutoWidths(auto, JSON.stringify([selectable, cols.map((c, ci) => [c.key, c.group ?? null, c.width === 'auto', stickyLeft[ci + (selectable ? 1 : 0)] !== undefined])]), auto ? {
+     header to another row, a new cell) and whether it is sticky (React renders its offset's starting value anew). Not
+     whether it is 'auto': the same cells, observed by their content boxes as well from then on, and shared again
+     before the paint (a new setup would paint a frame with no shares) */
+  useAutoWidths(auto, JSON.stringify([selectable, cols.map((c, ci) => [c.key, c.group ?? null, stickyLeft[ci + (selectable ? 1 : 0)] !== undefined])]), auto ? {
     auto: bases.map((_, i) => colAt(i)?.width === 'auto'), base: bases,
     weight: bases.map((_, i) => { const c = colAt(i); return c ? (G ? growOf(c) : null) : 0; }), sticky: stickyLeft.map((x) => x !== undefined),
   } : NO_SPEC, box, head);
