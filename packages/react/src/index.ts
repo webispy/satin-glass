@@ -1,4 +1,5 @@
 export * from './foundation';
+export * from './grid';
 export * from './controls';
 export * from './layout';
 export * from './overlays';

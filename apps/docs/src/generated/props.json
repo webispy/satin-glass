@@ -420,6 +420,121 @@
    "RefAttributes"
   ]
  },
+ "Container": {
+  "kind": "component",
+  "category": "foundation",
+  "description": "Centres a page's content at a readable width with padding at its sides, and is the box the Grids inside it measure, so their column counts follow the Container's width rather than the window's.",
+  "props": [
+   {
+    "name": "as",
+    "type": "E",
+    "required": false,
+    "default": null,
+    "description": "The element or component to render, whose attributes or options it then takes (default 'div'); it is laid out as a block."
+   },
+   {
+    "name": "maxWidth",
+    "type": "number | \"sm\" | \"md\" | \"lg\" | \"full\" | (string & {})",
+    "required": false,
+    "default": null,
+    "description": "The widest the Container gets, padding included: 'sm' 640 px, 'md' 960 px, 'lg' 1200 px (default), 'full' no limit, a number of px or any CSS length. It sits in the middle of the space it is given."
+   },
+   {
+    "name": "padding",
+    "type": "string | number",
+    "required": false,
+    "default": null,
+    "description": "The padding at its start and end, in 4 px units (a step of the spacing scale reads its token) or any CSS length. Left out, 16 px below a 600 px window and 24 px from 600 px; given, the same at every width."
+   },
+   {
+    "name": "safeArea",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Keeps each side's padding at least as wide as the screen's safe area on that side (a notch or rounded corner, once the page sets `viewport-fit=cover`). Off by default: set it on the one Container at the screen's edge."
+   },
+   {
+    "name": "queryContainer",
+    "type": "boolean",
+    "required": false,
+    "default": "true",
+    "description": "Makes it the box that a Grid's `columns` map and a GridItem's `span` map measure (default true). False leaves only the width and padding, and the Grids inside measure the next Container out, or the window. Set it on a Container that holds fixed-position content in browsers before Chrome 129, Firefox 133 and Safari 18.4, which treat a measured box as the containing block of fixed-position descendants."
+   }
+  ],
+  "inherits": []
+ },
+ "Grid": {
+  "kind": "component",
+  "category": "foundation",
+  "description": "Lays its children out in equal columns: as many as fit (`minColumnWidth`) or a set number per width (`columns`). Children are placed in their order, row by row.",
+  "props": [
+   {
+    "name": "minColumnWidth",
+    "type": "string | number",
+    "required": false,
+    "default": null,
+    "description": "As many equal columns as fit at no less than this width (px, or any CSS length; default 240); in a Grid narrower than that, one column as wide as the Grid. Cannot be combined with `columns`."
+   },
+   {
+    "name": "columns",
+    "type": "number | GridBreakpoints<number>",
+    "required": false,
+    "default": null,
+    "description": "Exactly this many equal columns (1 to 1000), or a number per width measured on the nearest Container (or the window): `{ base: 1, sm: 2, lg: 4 }`. Replaces the automatic fitting of `minColumnWidth`."
+   },
+   {
+    "name": "as",
+    "type": "E",
+    "required": false,
+    "default": null,
+    "description": "The element or component to render, whose attributes or options it then takes (default 'div'); a list is `as=\"ul\" role=\"list\"` with `li` children (`GridItem as=\"li\"` for one that spans)."
+   },
+   {
+    "name": "gap",
+    "type": "string | number",
+    "required": false,
+    "default": null,
+    "description": "The space between columns and rows, in 4 px units (a step of the spacing scale reads its token) or any CSS length (default 4: 16 px)."
+   },
+   {
+    "name": "rowGap",
+    "type": "string | number",
+    "required": false,
+    "default": null,
+    "description": "The space between rows when it differs from `gap`."
+   },
+   {
+    "name": "align",
+    "type": "Property.AlignItems",
+    "required": false,
+    "default": null,
+    "description": "Where items sit in their row (CSS `align-items`); by default they stretch to the row's height."
+   }
+  ],
+  "inherits": []
+ },
+ "GridItem": {
+  "kind": "component",
+  "category": "foundation",
+  "description": "A child of a Grid that takes more than one column. Any other child is placed in one column.",
+  "props": [
+   {
+    "name": "as",
+    "type": "E",
+    "required": false,
+    "default": null,
+    "description": "The element or component to render, whose attributes or options it then takes (default 'div'); `as={Card}` makes the card itself the item, so it stretches to the row's height. Not a Grid: a Grid that spans goes inside a GridItem, `<GridItem span={2}><Grid columns={3} /></GridItem>` (rendered as one, its span is 1)."
+   },
+   {
+    "name": "span",
+    "type": "number | \"full\" | GridBreakpoints<number | \"full\">",
+    "required": false,
+    "default": null,
+    "description": "How many columns it takes (default 1): a number, 'full' for the whole row, or a value per width. Never more than the Grid has at that width. In a Grid without `columns`, only `span=\"full\"` widens it: numbers and maps take one column."
+   }
+  ],
+  "inherits": []
+ },
  "CopyIcon": {
   "kind": "component",
   "category": "foundation",
@@ -11335,6 +11450,58 @@
   "kind": "props",
   "category": "foundation",
   "of": "Divider"
+ },
+ "GridBreakpoints": {
+  "kind": "type",
+  "category": "foundation",
+  "description": "A value per width: `base` from 0, then `sm` from 480 px, `md` from 720 px and `lg` from 960 px (inclusive). The width is the content width of the nearest Container, or the window's when there is none. A key left out keeps the value of the one before it; `base` left out is 1.",
+  "generics": "<T>",
+  "props": [
+   {
+    "name": "base",
+    "type": "T",
+    "required": false,
+    "default": null,
+    "description": "From 0 px (left out: 1)."
+   },
+   {
+    "name": "sm",
+    "type": "T",
+    "required": false,
+    "default": null,
+    "description": "From 480 px (left out: the base value)."
+   },
+   {
+    "name": "md",
+    "type": "T",
+    "required": false,
+    "default": null,
+    "description": "From 720 px (left out: the sm value)."
+   },
+   {
+    "name": "lg",
+    "type": "T",
+    "required": false,
+    "default": null,
+    "description": "From 960 px (left out: the md value)."
+   }
+  ],
+  "inherits": []
+ },
+ "ContainerProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "Container"
+ },
+ "GridProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "Grid"
+ },
+ "GridItemProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "GridItem"
  },
  "LinkProps": {
   "kind": "props",

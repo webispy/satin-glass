@@ -288,7 +288,7 @@ body { background: var(--sg-bg); }
 .dash__tools { display: flex; align-items: center; gap: 8px; }
 .dash__panel { padding-top: 20px; }
 .dash__stack { display: flex; flex-direction: column; gap: 16px; }
-.dash__charts { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.sg-grid.dash__charts { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .dash__table-card { padding: 16px; gap: 12px; }
 .dash__filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dash__filterbar { flex: 1; }   /* its applied count and "clear" sit at its end, before the row's own count / bulk actions */
@@ -308,12 +308,12 @@ body { background: var(--sg-bg); }
    containment does not touch fixed children (a full-screen chat stays on the window; checked in all three engines). */
 .docs__content { container: content / inline-size; }
 @container content (width < 760px) {
-  .grid--3, .grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dash__charts { grid-template-columns: minmax(0, 1fr); }
+  .grid--3, .grid--4, .sg-grid.dash__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sg-grid.dash__charts { grid-template-columns: minmax(0, 1fr); }
 }
-@container content (width < 640px) { .dash .grid--2 { grid-template-columns: minmax(0, 1fr); } }
+@container content (width < 640px) { .sg-grid.dash__pair { grid-template-columns: minmax(0, 1fr); } }
 @container content (width < 560px) { .grid--2 { grid-template-columns: minmax(0, 1fr); } }
-@container content (width < 480px) { .stat-grid, .dash__kpis { grid-template-columns: minmax(0, 1fr); } }
+@container content (width < 480px) { .stat-grid, .sg-grid.dash__kpis { grid-template-columns: minmax(0, 1fr); } }
 /* the alarm demo's big time */
 .alarm-time { font-size: 30px; line-height: 36px; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; transition: opacity var(--sg-duration-fast) ease; }
 /* the settings navigation stack demo */
@@ -822,3 +822,4 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: kee
 .ws[data-full] > .sg-statusbar { padding-bottom: env(safe-area-inset-bottom); }
 .ws[data-full][data-keyboard] > .sg-statusbar { padding-bottom: 0; }
 .ws[data-full] .ws__dock { --sg-composer-dock-bottom-inset: 12px; }
+.grid-frame { max-width: 100%; box-sizing: border-box; border: 1px dashed var(--sg-separator-strong); border-radius: var(--sg-radius-card); padding-block: 16px; }

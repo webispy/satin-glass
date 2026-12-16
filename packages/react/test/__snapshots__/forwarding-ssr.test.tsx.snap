@@ -152,6 +152,10 @@ exports[`markup without extra props > ComposerDock: client, React 19 1`] = `"<di
 
 exports[`markup without extra props > ComposerDock: server, React 19 1`] = `"<div class="sg-composer-dock"><div class="sg-composer-dock__content"></div><div class="sg-composer-dock__float"><div class="sg-composer-dock__main"><div class="sg-composer" data-sg-controls="scroll" data-sg-layout="stacked"><div aria-labelledby="«id»" class="sg-composer__body" role="group"><div class="sg-field sg-composer__field"><div class="sg-field__control"><textarea aria-describedby="«id»" aria-label="Message" aria-labelledby="«id»" class="sg-field__input sg-field__input--capped" dir="auto" enterkeyhint="send" id="«id»" rows="1" style="--_rows-min:1;--_rows-max:8"></textarea></div></div><div class="sg-composer__bar"><div class="sg-composer__controls" data-sg-closes-anchored=""><div class="sg-composer__controls-list"><span class="sg-composer__split" hidden=""></span></div></div></div><button aria-describedby="«id»" aria-disabled="true" aria-label="Send" class="sg-button sg-button--filled sg-button--icon sg-composer__send" data-kind="send" lang="en-US" tabindex="0" title="Send" type="button"><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" viewBox="0 0 24 24"><path d="M12 19V5.5M6 11l6-6 6 6"></path></svg></button></div><span aria-hidden="true" class="sg-visually-hidden" id="«id»" lang="en-US">Message</span><span aria-hidden="true" class="sg-visually-hidden" id="«id»" lang="en-US">Message options</span><span hidden="" id="«id»" lang="en-US">Enter to send. Shift+Enter for a new line.</span><span hidden="" id="«id»" lang="en-US">Enter a message to send.</span></div></div></div></div>"`;
 
+exports[`markup without extra props > Container: client, React 19 1`] = `"<div><div class="sg-container">A</div></div>"`;
+
+exports[`markup without extra props > Container: server, React 19 1`] = `"<div class="sg-container">A</div>"`;
+
 exports[`markup without extra props > ContextMenu: client, React 19 1`] = `"<div><span style="display: contents;"><div>Area</div></span></div>"`;
 
 exports[`markup without extra props > ContextMenu: server, React 19 1`] = `"<span style="display:contents"><div>Area</div></span>"`;
@@ -211,6 +215,14 @@ exports[`markup without extra props > FilterBar: server, React 19 1`] = `"<div a
 exports[`markup without extra props > Glass: client, React 19 1`] = `"<div><div class="sg-glass">Body</div></div>"`;
 
 exports[`markup without extra props > Glass: server, React 19 1`] = `"<div class="sg-glass">Body</div>"`;
+
+exports[`markup without extra props > Grid: client, React 19 1`] = `"<div><div class="sg-grid">A</div></div>"`;
+
+exports[`markup without extra props > Grid: server, React 19 1`] = `"<div class="sg-grid">A</div>"`;
+
+exports[`markup without extra props > GridItem: client, React 19 1`] = `"<div><div class="sg-grid-item">A</div></div>"`;
+
+exports[`markup without extra props > GridItem: server, React 19 1`] = `"<div class="sg-grid-item">A</div>"`;
 
 exports[`markup without extra props > HoverCard: client, React 19 1`] = `"<div><button aria-controls="«id»" aria-expanded="true" aria-haspopup="dialog" id="«id»">Ada</button></div><div class="sg-root sg-portal sg-portal--passthrough sg-portal--anchored"><div aria-labelledby="«id»" class="sg-popover sg-hovercard sg-glass sg-glass--strong" data-side="bottom" dir="ltr" id="«id»" role="dialog" style="left: 12px; top: 12px; transform-origin: 0px 0px;" tabindex="-1"><div data-sg-content="true">More</div></div></div>"`;
 

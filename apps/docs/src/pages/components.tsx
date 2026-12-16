@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, StatusDot, Button, ButtonGroup, Card, CardBody, CardMedia, Chip, ChipGroup, ContextMenu, Dialog, Glass,
   ChoiceList, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuRadioGroup, MenuSeparator, NavigationPage, NavigationStack, PageControl, Pagination, Popover, Progress, SearchField,
-  ScrollFade, SegmentedControl, Sheet, Sidebar, SidebarItem, SidebarSection, Slider, Spinner, Stack, Stepper, Switch, Tab, TabBar, TabBarAction,
+  ScrollFade, SegmentedControl, Container, Grid, GridItem, Sheet, Sidebar, SidebarItem, SidebarSection, Slider, Spinner, Stack, Stepper, Switch, Tab, TabBar, TabBarAction,
   StatusBar, StatusItem, StatusButton, Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField, KeyValueList, Tag, AttachmentCard, MediaViewer, Code,
 } from '@satin-glass/react';
 import {
@@ -44,6 +44,8 @@ import ListsAttachment from '../examples/lists-attachment';
 import listsAttachmentSrc from '../examples/lists-attachment?raw';
 import ListsAvatarGroup from '../examples/lists-avatar-group';
 import listsAvatarGroupSrc from '../examples/lists-avatar-group?raw';
+import ListsGrid from '../examples/lists-grid';
+import listsGridSrc from '../examples/lists-grid?raw';
 import OverlaysMenu from '../examples/overlays-menu';
 import overlaysMenuSrc from '../examples/overlays-menu?raw';
 import OverlaysDialog from '../examples/overlays-dialog';
@@ -524,6 +526,7 @@ export function Lists() {
       <KeyValues />
       <Attachments />
       <AvatarGroups />
+      <GridSection />
     </Page>
   );
 }
@@ -863,6 +866,54 @@ function AvatarGroups() {
         </Demo>
       </div>
       <Usage example={ListsAvatarGroup} code={listsAvatarGroupSrc} />
+    </Section>
+  );
+}
+
+/* the frame a reader narrows, the Container in it measuring the frame; the caption reads the columns the Grids have */
+const GRID_WIDTHS = ['360', '600', 'full'] as const;
+const GRID_PLACES = [{ en: 'Sunset Hill', ko: '노을 언덕' }, { en: 'Old Harbour', ko: '옛 항구' }, { en: 'Pine Trail', ko: '솔숲 길' }, { en: 'River Walk', ko: '강변 산책로' }, { en: 'Night Market', ko: '야시장' }];
+function GridSection() {
+  const t = useT();
+  const [width, setWidth] = useState<string>('full');
+  const frame = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState<{ box: number; auto: number; set: number } | null>(null);
+  useEffect(() => {
+    const box = frame.current?.querySelector<HTMLElement>('.sg-container');
+    if (!box) return;
+    const tracks = (el: Element | null | undefined) => (el ? getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length : 0);
+    const read = () => {
+      const grids = box.querySelectorAll('.sg-grid');
+      setSeen({ box: Math.round(box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) - parseFloat(getComputedStyle(box).paddingRight)), auto: tracks(grids[0]), set: tracks(grids[1]) });
+    };
+    const ro = new ResizeObserver(read);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+  const stat = (en: string, ko: string, n: string) => <Card key={en}><CardBody><Text variant="subhead" tone="secondary">{t({ en, ko })}</Text><Text variant="title-3" as="p" tabular>{n}</Text></CardBody></Card>;
+  return (
+    <Section id="grid-and-container" refs={['Grid', 'GridItem', 'Container', 'GridBreakpoints']} title={t({ en: 'Grid and container', ko: '그리드와 컨테이너' })} intro={<L
+      en="Container centres a page’s content at up to 1200 px with padding at its sides. Grid lays cards out in equal columns: as many as fit at 240 px or more each, or a set number per width. That width is the Container’s, not the window’s, so when a sidebar narrows the page, the grid has fewer columns."
+      ko="컨테이너는 페이지 내용을 최대 1200px 폭으로 가운데에 놓고 양옆에 여백을 둡니다. 그리드는 카드를 같은 폭의 열로 배치합니다. 한 열이 240px 이상이 되도록 들어가는 만큼 두거나, 폭에 따라 정한 수만큼 둡니다. 이 폭은 창이 아니라 컨테이너의 폭이라서, 사이드바 때문에 페이지가 좁아지면 그리드도 그 폭에 맞춰 열 수를 줄입니다." />}>
+      <Demo col data-demo="grid" caption={seen && t({
+        en: `Content ${seen.box} px: ${seen.auto} ${seen.auto === 1 ? 'column' : 'columns'} fitted automatically, ${seen.set} set for this width.`,
+        ko: `내용 폭 ${seen.box}px: 자동으로 ${seen.auto}열, 이 폭에 지정한 ${seen.set}열.` })}>
+        <SegmentedControl size="sm" data-case="grid-width" aria-label={t({ en: 'Frame width', ko: '프레임 폭' })} value={width} onChange={setWidth}
+          options={GRID_WIDTHS.map((w) => ({ value: w, label: w === 'full' ? t({ en: 'Full width', ko: '전체 폭' }) : `${w}px` }))} />
+        <div ref={frame} className="grid-frame" style={{ width: width === 'full' ? '100%' : Number(width) }}>
+          <Container maxWidth="full" padding={4}>
+            <Grid gap={3}>
+              {GRID_PLACES.map((p) => <Card key={p.en}><CardBody><Text variant="headline" as="p">{t(p)}</Text></CardBody></Card>)}
+            </Grid>
+            <Grid columns={{ base: 1, sm: 2, md: 4 }} gap={3} style={{ marginTop: 24 }}>
+              <GridItem as={Card} span={{ base: 'full', md: 2 }}><CardBody><Text variant="subhead" tone="secondary">{t({ en: 'Visits this week · 2 of 4 columns, or the whole row', ko: '이번 주 방문 · 4열 중 2열, 또는 한 줄 전체' })}</Text><Text variant="title-3" as="p" tabular>18,240</Text></CardBody></GridItem>
+              {stat('Orders', '주문', '1,284')}
+              {stat('Revenue', '매출', t({ en: '₩48.2M', ko: '4,820만 원' }))}
+            </Grid>
+          </Container>
+        </div>
+      </Demo>
+      <Usage example={ListsGrid} code={listsGridSrc} />
     </Section>
   );
 }

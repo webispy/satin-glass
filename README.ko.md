@@ -68,7 +68,7 @@ import { DataTable, LineChart } from '@satin-glass/react/data';
 
 | 카테고리 | 컴포넌트 | 함께 불러올 CSS (foundation 외) |
 |---|---|---|
-| `foundation` | `ThemeProvider` `createTheme` `useTheme` `useLocale` `useMotion` `MotionScope` `Glass` `Text` `Link` `Code` `Prose` `Stack` `Divider` `Portal` `VisuallyHidden`, 아이콘, `useControllable` `useImageTint` `useGlassLight` | — |
+| `foundation` | `ThemeProvider` `createTheme` `useTheme` `useLocale` `useMotion` `MotionScope` `Glass` `Text` `Link` `Code` `Prose` `Stack` `Grid` `GridItem` `Container` `Divider` `Portal` `VisuallyHidden`, 아이콘, `useControllable` `useImageTint` `useGlassLight` | — |
 | `controls` | `Button` `IconButton` `ButtonGroup` `Switch` `Slider` `Stepper` `SegmentedControl` `TextField` `NumberField` `SearchField` `FilterBar` `Chip` `Badge` `BadgeAnchor` `Avatar` `AvatarGroup` `Progress` `Spinner` `PageControl` | — |
 | `layout` | `Card` `CardMedia` `CardBody` `CardHeader` `List` `ListItem` `ListSection` `Accordion` `Skeleton` `MediaViewer` `SplitView` `useSplitView` `Timeline` `TimelineItem` | `controls` `overlays` |
 | `navigation` | `TabBar` `Tab` `TabBarAction` `Tabs` `AppBar` `ScrollFade` `Sidebar` `SidebarSection` `SidebarItem` `Breadcrumbs` `NavigationStack` `NavigationPage` `useNavigation` `Pagination` `pageWindow` | — |

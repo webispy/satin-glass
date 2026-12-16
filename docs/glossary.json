@@ -42,7 +42,9 @@
     { "en": "built-in words", "ko": "내장 문구", "avoid": ["기본 문구"], "note": "the words components write themselves (names, announcements, placeholders); a theme's messages replace them. 기본 stays right for a default value" },
     { "en": "source", "ko": "출처", "note": "where an answer's claim comes from (SourceList, Sources); 소스 stays right for source code" },
     { "en": "citation", "ko": "인용", "note": "a numbered mark after a claim that points to its source (Citation, CitedText); the same word stays right for a quotation" },
-    { "en": "minify", "ko": "minify", "avoid": ["축소", "압축"], "note": "shrinking a stylesheet or script by its spelling; 압축 is gzip or Brotli on the wire" }
+    { "en": "minify", "ko": "minify", "avoid": ["축소", "압축"], "note": "shrinking a stylesheet or script by its spelling; 압축 is gzip or Brotli on the wire" },
+    { "en": "grid", "ko": "그리드", "avoid": ["격자"], "note": "the Grid layout; 격자 stays right for a chart's gridlines or a pixel grid" },
+    { "en": "container", "ko": "컨테이너", "note": "the Container layout, and the box a container query measures" }
   ],
   "names": [
     { "rule": "A visible label stays inside the control's accessible name as a word (WCAG 2.5.3): put a space between the label and a word the Korean name adds.", "visible": "3", "ok": "3 페이지", "not": "3페이지" }

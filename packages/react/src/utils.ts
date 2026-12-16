@@ -23,6 +23,12 @@ export type Tone = 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'dang
     so a JavaScript app or a stored value that passes it is not given a data-tone or class that no rule styles. */
 export const plainTone = (tone: string | undefined) => tone === undefined || tone === 'neutral' || tone === 'default';
 
+/* a step of the spacing scale reads its token (so a theme that changes --sg-space-3 changes gap={3}); other numbers
+   are 4 px units. Stack, Grid and Container share it */
+const SPACE_STEPS = new Set([0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16]);
+export const space = (v: number | string | undefined) => (v === undefined ? undefined : typeof v === 'number'
+  ? (SPACE_STEPS.has(v) ? `var(--sg-space-${String(v).replace('.', '_')}, ${v * 4}px)` : `${v * 4}px`) : v);
+
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
 }

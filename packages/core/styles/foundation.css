@@ -63,6 +63,54 @@
 
 .sg-stack { display: flex; flex-direction: column; }
 .sg-stack--row { flex-direction: row; }
+
+/* Container: a page's column. Its max width is the border box (1200 px gives 1152 px of content); the padding is
+   16 px below a 600 px window and 24 px from it, unless the app gives one. Its inputs are reset here, so a nested
+   Container inherits none of them (an inline value still wins). It is the box Grid maps measure (sg-container,
+   reserved). Before Chrome 129, Firefox 133 and Safari 18.4 a size container is also the containing block of fixed
+   descendants and a stacking context: --plain (queryContainer={false}) drops the measuring for that */
+.sg-container {
+  --sg-container-max: initial; --sg-container-pad: initial;
+  --_sg-container-pad: var(--sg-container-pad, var(--sg-space-4, 16px));
+  display: block; box-sizing: border-box; inline-size: 100%; min-inline-size: 0; max-inline-size: var(--sg-container-max, 1200px);
+  margin-inline: auto; padding-inline: var(--_sg-container-pad);
+  container: sg-container / inline-size;
+}
+@media (min-width: 600px) { .sg-container { --_sg-container-pad: var(--sg-container-pad, var(--sg-space-6, 24px)); } }
+.sg-container--plain { container: none; }
+/* a safe-area inset is a physical edge: left and right, not start and end, so a right-to-left page is right too */
+.sg-container--safe { padding-left: max(var(--_sg-container-pad), env(safe-area-inset-left, 0px)); padding-right: max(var(--_sg-container-pad), env(safe-area-inset-right, 0px)); }
+
+/* Grid: equal columns, either as many as fit at --sg-grid-min (automatic) or exactly --_sg-grid-cols (--columns). The
+   inputs (--sg-grid-*) are reset on every Grid and item, so nested ones inherit nothing. The active count and span
+   (--_sg-grid-cols, --_sg-grid-span: named apart from other components' private --_cols, since they inherit into a
+   ChoiceList or KeyValueList inside) are chosen below by width: the window's first, then, where there is a Container,
+   its content width, which comes later and so wins (its 0px rule puts the base back). Thresholds: sm 480, md 720,
+   lg 960 */
+.sg-grid {
+  --sg-grid-columns: initial; --sg-grid-columns-sm: initial; --sg-grid-columns-md: initial; --sg-grid-columns-lg: initial;
+  --sg-grid-min: initial; --sg-grid-gap: initial; --sg-grid-row-gap: initial;
+  display: grid; min-inline-size: 0;
+  column-gap: var(--sg-grid-gap, var(--sg-space-4, 16px));
+  row-gap: var(--sg-grid-row-gap, var(--sg-grid-gap, var(--sg-space-4, 16px)));
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--sg-grid-min, 240px), 100%), 1fr));
+}
+.sg-grid--columns { grid-template-columns: repeat(var(--_sg-grid-cols), minmax(0, 1fr)); }
+.sg-grid-item { --sg-grid-span: initial; --sg-grid-span-sm: initial; --sg-grid-span-md: initial; --sg-grid-span-lg: initial; min-inline-size: 0; }
+.sg-grid--columns { --_sg-grid-cols: var(--sg-grid-columns, 1); } .sg-grid-item { --_sg-grid-span: var(--sg-grid-span, 1); }
+@media (min-width: 480px) { .sg-grid--columns { --_sg-grid-cols: var(--sg-grid-columns-sm, var(--sg-grid-columns, 1)); } .sg-grid-item { --_sg-grid-span: var(--sg-grid-span-sm, var(--sg-grid-span, 1)); } }
+@media (min-width: 720px) { .sg-grid--columns { --_sg-grid-cols: var(--sg-grid-columns-md, var(--sg-grid-columns-sm, var(--sg-grid-columns, 1))); } .sg-grid-item { --_sg-grid-span: var(--sg-grid-span-md, var(--sg-grid-span-sm, var(--sg-grid-span, 1))); } }
+@media (min-width: 960px) { .sg-grid--columns { --_sg-grid-cols: var(--sg-grid-columns-lg, var(--sg-grid-columns-md, var(--sg-grid-columns-sm, var(--sg-grid-columns, 1)))); } .sg-grid-item { --_sg-grid-span: var(--sg-grid-span-lg, var(--sg-grid-span-md, var(--sg-grid-span-sm, var(--sg-grid-span, 1)))); } }
+@container sg-container (inline-size >= 0px) { .sg-grid--columns { --_sg-grid-cols: var(--sg-grid-columns, 1); } .sg-grid-item { --_sg-grid-span: var(--sg-grid-span, 1); } }
+@container sg-container (inline-size >= 480px) { .sg-grid--columns { --_sg-grid-cols: var(--sg-grid-columns-sm, var(--sg-grid-columns, 1)); } .sg-grid-item { --_sg-grid-span: var(--sg-grid-span-sm, var(--sg-grid-span, 1)); } }
+@container sg-container (inline-size >= 720px) { .sg-grid--columns { --_sg-grid-cols: var(--sg-grid-columns-md, var(--sg-grid-columns-sm, var(--sg-grid-columns, 1))); } .sg-grid-item { --_sg-grid-span: var(--sg-grid-span-md, var(--sg-grid-span-sm, var(--sg-grid-span, 1))); } }
+@container sg-container (inline-size >= 960px) { .sg-grid--columns { --_sg-grid-cols: var(--sg-grid-columns-lg, var(--sg-grid-columns-md, var(--sg-grid-columns-sm, var(--sg-grid-columns, 1)))); } .sg-grid-item { --_sg-grid-span: var(--sg-grid-span-lg, var(--sg-grid-span-md, var(--sg-grid-span-sm, var(--sg-grid-span, 1)))); } }
+/* a span is never more than the columns, so it adds no column of its own; without --columns it is one column */
+.sg-grid--columns > .sg-grid-item { grid-column: span min(var(--_sg-grid-span), var(--_sg-grid-cols)); }
+.sg-grid > .sg-grid-item--full { grid-column: 1 / -1; }
+/* an item that is itself a Grid with columns would clamp its span by its own count, not its parent's, and could add
+   columns to the parent: one column (a whole row with --full); a Grid that spans goes inside a GridItem */
+.sg-grid--columns > .sg-grid-item.sg-grid--columns:not(.sg-grid-item--full) { grid-column: auto; }
 /* a horizontal divider spans its container whatever the container's align-items (it has no width of its own): the
    width left after its margins (stretch; 100% where that is not known), so an inset divider stays inside. An explicit
    width still wins and is placed by the container */

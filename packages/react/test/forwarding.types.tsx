@@ -1,9 +1,9 @@
 /* M3 (#395): the types of the ref and attributes, checked by `tsc` (pnpm typecheck), never run. Each line is a call an
    app would write; an @ts-expect-error line must stay an error. TypeScript does not check hyphenated JSX attributes
    (aria-*, data-*) against the props, so owned ones of those are covered at run time (forwarding.test.tsx), not here. */
-import { createRef } from 'react';
+import { createRef, forwardRef } from 'react';
 import {
-  BarChart, ChipGroup, ChoiceList, Combobox, DataTable, DatePicker, Dialog, Drawer, ErrorIcon, Menu, Popover, Select,
+  BarChart, ChipGroup, Container, Grid, GridItem, ChoiceList, Combobox, DataTable, DatePicker, Dialog, Drawer, ErrorIcon, Menu, Popover, Select,
   SegmentedControl, Spinner, Tabs, TimePicker, Tooltip, Wheel,
 } from '../src';
 
@@ -50,6 +50,21 @@ export function TypeFixtures() {
       <Tooltip content="Save" id="x"><button>Save</button></Tooltip>
       {/* @ts-expect-error the wheel's tab stop is its own */}
       <Wheel aria-label="Hour" options={[]} tabIndex={0} />
+      {/* Grid, GridItem and Container: the ref follows `as` */}
+      <Grid ref={div} />
+      <Grid as="ul" ref={createRef<HTMLUListElement>()}><GridItem as="li" value={3} ref={createRef<HTMLLIElement>()} /></Grid>
+      <Grid as="a" href="#" ref={(el) => { const a: HTMLAnchorElement | null = el; void a; }} />
+      <Container as="main" ref={figure} />
+      <GridItem as={Handle} ref={createRef<{ focus(): void }>()} />
+      {/* @ts-expect-error an input's ref on a list */}
+      <Grid as="ul" ref={input} />
+      {/* @ts-expect-error a div's ref on an anchor */}
+      <Container as="a" ref={div} />
+      {/* @ts-expect-error both column modes at once */}
+      <Grid columns={2} minColumnWidth={200} />
     </>
   );
 }
+
+/* a component whose ref is a handle, not an element */
+const Handle = forwardRef<{ focus(): void }, { children?: React.ReactNode }>(function Handle(p, _ref) { return <div {...p} />; });

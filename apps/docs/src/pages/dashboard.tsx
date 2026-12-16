@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Accordion, Banner, BarChart, BarMeter, Button, Card, CardBody, CardHeader, Chip, DataTable, DonutChart, EmptyState, FilterBar, IconButton,
-  LineChart, Pagination, SearchField, SegmentedControl, Select, Sheet, Sparkline, Stat, Tabs, Tag, Text, Tooltip, useToast,
+  Grid, LineChart, Pagination, SearchField, SegmentedControl, Select, Sheet, Sparkline, Stat, Tabs, Tag, Text, Tooltip, useToast,
   type Column, type SortState,
 } from '@satin-glass/react';
 import { CircleDollarSign, Download, MousePointerClick, PackageSearch, RotateCcw, ShoppingBag, X } from 'lucide-react';
@@ -90,13 +90,13 @@ function Overview({ period, onShowLow, onShowOrders }: { period: '7' | '30'; onS
           {LOW.slice(0, 3).map((p) => p.name).join(', ')}{LOW.length > 3 ? t({ en: ` and ${LOW.length - 3} more`, ko: ` 외 ${LOW.length - 3}개` }) : ''}
         </Banner>
       )}
-      <div className="grid grid--4 dash__kpis">
+      <Grid columns={4} className="dash__kpis">
         <Stat label={visits} icon={<MousePointerClick />} value={d.num(sum(days, 'visits'))} delta={delta('visits')} hint={hint} trend={days.map((x) => x.visits)} loading={loading} labels={labels.stat} />
         <Stat label={orders} icon={<ShoppingBag />} value={d.num(sum(days, 'orders'))} delta={delta('orders')} hint={hint} trend={days.map((x) => x.orders)} loading={loading} labels={labels.stat} />
         <Stat label={revenue} icon={<CircleDollarSign />} value={d.wonShort(sum(days, 'revenue'))} delta={delta('revenue')} hint={hint} trend={days.map((x) => x.revenue)} loading={loading} labels={labels.stat} />
         <Stat label={t({ en: 'Return rate', ko: '반품률' })} icon={<RotateCcw />} value="2.8%" delta={t({ en: '+0.4 pp', ko: '+0.4%p' })} hint={hint} invert trend={[2.1, 2.3, 2.2, 2.5, 2.4, 2.6, 2.8]} loading={loading} labels={labels.stat} />
-      </div>
-      <div className="grid dash__charts">
+      </Grid>
+      <Grid columns={2} className="dash__charts">
         <Card>
           <CardHeader title={metric === 'visits' ? t({ en: 'Daily visits', ko: '일별 방문' }) : t({ en: 'Daily orders', ko: '일별 주문' })} description={t({ en: `Conversion rate ${conv.toFixed(1)}%`, ko: `구매 전환율 ${conv.toFixed(1)}%` })}
             actions={<SegmentedControl size="sm" data-case="metric" aria-label={t({ en: 'Chart metric', ko: '차트 지표' })} value={metric} onChange={setMetric} options={[{ value: 'visits', label: visits }, { value: 'orders', label: orders }]} />} />
@@ -112,8 +112,8 @@ function Overview({ period, onShowLow, onShowOrders }: { period: '7' | '30'; onS
               series={[{ key: 'app', label: t({ en: 'App', ko: '앱' }) }, { key: 'web', label: t({ en: 'Web', ko: '웹' }) }, { key: 'store', label: t({ en: 'Store', ko: '매장' }) }]} />
           </CardBody>
         </Card>
-      </div>
-      <div className="grid grid--2">
+      </Grid>
+      <Grid columns={2} className="dash__pair">
         <Card>
           <CardHeader title={byCategory} description={last30} />
           <CardBody><DonutChart aria-label={byCategory} locale={locale} size={160} centerLabel={revenue} format={(v) => d.wonShort(v)} data={d.CATEGORY_SHARE} /></CardBody>
@@ -133,7 +133,7 @@ function Overview({ period, onShowLow, onShowOrders }: { period: '7' | '30'; onS
             </ul>
           </CardBody>
         </Card>
-      </div>
+      </Grid>
       <Card>
         <CardHeader title={recentTitle} actions={<Button size="sm" variant="plain" onClick={onShowOrders}>{t({ en: 'View all', ko: '모두 보기' })}</Button>} />
         <CardBody>

@@ -8,7 +8,7 @@ import { attachLight, createLayerOrder, setLayerOrder, type MotionName } from '@
 import { PortalOrder, SharedPortalOrder } from './portal-order';
 import type { TextStyle } from '@satin-glass/tokens';
 import { glassClass } from './glass-class';
-import { cx, LangCtx, MessagesCtx, mergeRefs, useMergedRefs, plainTone, useClient } from './utils';
+import { cx, LangCtx, MessagesCtx, mergeRefs, useMergedRefs, plainTone, useClient, space } from './utils';
 import { createTheme } from './theme';
 import { addMessages, mergeMessages, messagesFor, wordsScope, type MessagesOverride } from './words';
 export { createTheme, type MessagesOverride };
@@ -355,11 +355,6 @@ export const Text = /* @__PURE__ */ forwardRef(function Text<E extends ElementTy
   return <Comp ref={ref} className={cx('sg-text', `sg-text--${variant}`, !plainTone(tone) && `sg-text--${tone}`, truncate && 'sg-text--truncate', tabular && 'sg-text--tabular', className)} {...rest} />;
 }) as <E extends ElementType = 'p'>(p: TextProps<E> & { ref?: React.Ref<HTMLElement> }) => React.ReactElement | null;
 
-/* a step of the spacing scale reads its token (so a theme that changes --sg-space-3 changes gap={3}); other numbers
-   are 4 px units */
-const SPACE_STEPS = new Set([0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16]);
-const space = (v: number | string | undefined) => (v === undefined ? undefined : typeof v === 'number'
-  ? (SPACE_STEPS.has(v) ? `var(--sg-space-${String(v).replace('.', '_')}, ${v * 4}px)` : `${v * 4}px`) : v);
 
 export type StackProps = HTMLAttributes<HTMLDivElement> & {
   /** lays the children out in a column (default) or a row */
