@@ -7656,6 +7656,13 @@
     "required": false,
     "default": null,
     "description": "The plot's height in px; the width follows the container. Vertical, it defaults to 240. Horizontal and left out, it follows the categories: a row per category sized for the series declared (48 px for two), so hiding one leaves the rows in place; when given, it is exact and the rows share it."
+   },
+   {
+    "name": "valueLabels",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Writes each bar's value just past its end: above an upright bar, below one that hangs under zero; on a horizontal bar, towards the inline end for zero or a positive value and towards the inline start for a negative one. The scale leaves room for them. None while `stacked`. A value that is not a finite number, or a series hidden in the legend, has none. All or nothing: when any label would not fit (it would run into another label or a bar, cross the plot's edge, or be taller than its bar's place across the row), there are none, and the chart is drawn as with `valueLabels` false. Formatted with `yFormat`, as in the tooltip; the default format rounds and abbreviates (12.3K), so give `yFormat` for exact numbers. Default false."
    }
   ],
   "inherits": [

@@ -73,7 +73,7 @@ async function snapshot(newPage, css, page, qs, only, foreign) {
     /* why the page is not settled yet ('' once it is); kept on the page for the check made with the style read */
     window.__sgUnsettled = () => {
       if (!document.querySelector('main .docs__page')?.childElementCount) return 'page not mounted';
-      const bare = [...document.querySelectorAll('.sg-chart__plot, .sg-sparkline')].filter((e) => e.getClientRects().length && !e.querySelector('svg')).length;
+      const bare = [...document.querySelectorAll('.sg-chart__plot, .sg-sparkline')].filter((e) => e.getClientRects().length && !e.querySelector('svg:not([data-sg-probe])')).length;
       const busy = document.querySelectorAll('[aria-busy="true"]').length;
       return bare || busy ? `${bare} charts not drawn, ${busy} parts busy` : '';
     };

@@ -8,7 +8,7 @@
    velocity when the data changes again mid-way. With reduced motion a chart fades in (140 ms) and data changes
    land at once. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
-import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, timing, eventWithin } from '@satin-glass/core';
+import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, springTiming, timing, eventWithin } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId, type Tone } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { niceTicks, STEP } from './ticks';
@@ -992,6 +992,14 @@ export type BarChartProps = Omit<LineChartProps, 'area' | 'curve' | 'zero' | 'da
       out, it follows the categories: a row per category sized for the series declared (48 px for two), so hiding one
       leaves the rows in place; when given, it is exact and the rows share it */
   height?: number;
+  /** writes each bar's value just past its end: above an upright bar, below one that hangs under zero; on a horizontal
+      bar, towards the inline end for zero or a positive value and towards the inline start for a negative one. The
+      scale leaves room for them. None while `stacked`. A value that is not a finite number, or a series hidden in the
+      legend, has none. All or nothing: when any label would not fit (it would run into another label or a bar, cross
+      the plot's edge, or be taller than its bar's place across the row), there are none, and the chart is drawn as
+      with `valueLabels` false. Formatted with `yFormat`, as in the tooltip; the default format rounds and abbreviates
+      (12.3K), so give `yFormat` for exact numbers. Default false */
+  valueLabels?: boolean;
 };
 
 /* a bar on the zero line: square where it meets the line, its far corners rounded by r (as far as its size allows):
@@ -1058,6 +1066,230 @@ function stackPieces(now: number[], i: number, series: ChartSeries[], V: number)
     return { key: s.key, si, base, end, down };
   });
 }
+/* ---- value labels (#381): a bar's value written past its end, grouped bars only. 6 px from the bar; a 12 px label's
+   line is 14 px (the room left for it upright, and at most its bar's place across a row); upright, a label under a
+   bar hanging below zero has its baseline 9 px (its figures' height) under the top of its line. Both grow with the
+   font size the labels are drawn in (valueMetrics) */
+const VAL = { gap: 6, line: 14, cap: 9 };
+type ValueFont = TickFont & { size: number };
+/** the labels' gap, line and figures' height in the font they are drawn in: VAL at 12 px, the line and the figures
+    scaled with the size */
+const valueMetrics = (f: ValueFont | undefined) => { const k = (f?.size ?? 12) / 12; return { gap: VAL.gap, line: VAL.line * k, cap: VAL.cap * k }; };
+/** The least room to leave at the two ends of a scale `size` px long, so that `na` px are free past the bars' reach at
+    one end and `nb` at the other. `a` and `b` are the fractions of the scale its ticks already leave past that reach (at
+    each end), which count towards it; the rest is taken from the scale. [px at a's end, px at b's end] */
+function reserve(a: number, b: number, size: number, na: number, nb: number): [number, number] {
+  let pa = 0, pb = 0;
+  /* each end's room needs the other's (both come out of one length): solved in turns, which settles in a few for any
+     bars that span something (a + b < 1) */
+  for (let k = 0; k < 64; k++) {
+    const qa = na > 0 && a < 1 ? Math.max(0, (na - a * (size - pb)) / (1 - a)) : 0;
+    const qb = nb > 0 && b < 1 ? Math.max(0, (nb - b * (size - qa)) / (1 - b)) : 0;
+    const done = Math.abs(qa - pa) < 0.01 && Math.abs(qb - pb) < 0.01;
+    pa = qa; pb = qb;
+    if (done) break;
+  }
+  return [pa, pb];
+}
+/** the fractions of a scale from `t0` to `t1` (its ticks' ends) past the bars' reach `lo` to `hi`: [past hi, past lo]
+    (in halves: −1e308 to 1e308 is past the largest number) */
+const beyond = (t0: number, t1: number, lo: number, hi: number): [number, number] => {
+  const span = t1 / 2 - t0 / 2 || 1;
+  return [(t1 / 2 - hi / 2) / span, (lo / 2 - t0 / 2) / span];
+};
+/** a scale's ends widened past its ticks' ends by `plo` px at the low end and `phi` at the high one, the ticks then
+    spanning `size` px; null past the largest number (the room is kept in the scale's own units, so a scale that reaches
+    the largest number has none to give: no labels there) */
+function widen(t0: number, t1: number, size: number, plo: number, phi: number): [number, number] | null {
+  const k = (t1 / 2 - t0 / 2) / size, d0 = t0 - 2 * k * plo, d1 = t1 + 2 * k * phi;
+  return Number.isFinite(d0) && Number.isFinite(d1) && size > 0 ? [d0, d1] : null;
+}
+
+/* What the value labels show during a move is kept apart from the bars' moving numbers: a label's text is a value the
+   app gave (the one its bar is going to, or the one it was showing), never a sampled height, and its opacity carries
+   on from where it was painted when a move is interrupted. Each move starts from a plan: per bar, the label of the
+   value it is going to (`old` false, when it has one), and every label still showing that it leaves (`old`), each
+   fading out with its own text. */
+type ValueEntry = {
+  /** which element draws it (kept by a label that carries on) */
+  n: number;
+  i: number; si: number; key: string; old: boolean;
+  /** its side of the zero line (zero is on the positive side); its text, and whether that is a 0 */
+  pos: boolean; text: string; zero: boolean;
+  /** its opacity at the start of the move and at its end; the bar's value at both (data units) */
+  o0: number; o1: number; v0: number; v1: number;
+  /** the bar crosses zero away from this label's side (one leaving) or towards it (the one it is going to) */
+  cross: boolean;
+};
+type ValuePlan = { from: number[] | null; p: number; n: number; entries: ValueEntry[] };
+/** A label's opacity with its bar at `v`, `p` of the way through the move. One whose bar crosses zero follows the
+    bar on its own side: the leaving one closes with the bar and is gone when it reaches zero, the new one grows with
+    the bar on the other side, and neither shows while the bar is on the other side of zero, however unevenly the two
+    values sit around it. A leaving label of 0 stands where the bar's end on its side is, the zero line while the bar is
+    below it; when the bar crosses zero either way, it closes as the bar comes to the line and is gone when the bar
+    reaches it, so it never rides the bar's end beside the label it is going to. Any other fades with the move (a
+    series hidden, stacking, a change of fit, the option, a label still fading when a move was interrupted) */
+function valueOpacity(e: ValueEntry, v: number, p: number): number {
+  const c = (x: number) => (x > 0 ? (x < 1 ? x : 1) : 0);
+  if (e.old) {
+    if (!e.cross || e.v0 === 0) return c(e.o0 * (1 - p));
+    const near = e.zero ? v !== 0 && (v < 0) === (e.v0 < 0) : (v >= 0) === e.pos;
+    return near ? c((e.o0 * Math.abs(v)) / Math.abs(e.v0)) : 0;
+  }
+  if (!e.cross) return c(e.o0 + (e.o1 - e.o0) * p);
+  return e.zero ? c(e.o1 * p) : (v >= 0) === e.pos ? c((e.o1 * Math.abs(v)) / Math.abs(e.v1)) : 0;
+}
+/** The plan for a move from `from` to `to` (barModel's values at `2 + k`), given the plan before it, painted last at
+    `prevP`. `texts`: each bar's label as written, null without one at the end. Settled (no move: the end of one, or a
+    change drawn at once), only the labels there are, fully shown. Otherwise each label's opacity now is where the move
+    starts it: the bar's new label takes over the one showing on its side when the bar is already there (its text
+    becomes the new value at once, no counting), and a 0 takes over a 0 still showing wherever the bar is; every other
+    label still showing leaves with its own text. Each element (`n`) is drawn by one entry: one set of those taken,
+    for the whole plan */
+function planValues(P: ValuePlan, from: number[], to: number[], texts: (string | null)[] | null, data: ChartDatum[], series: ChartSeries[], settled: boolean): ValueEntry[] {
+  const S = series.length, was = new Map<string, ValueEntry[]>();
+  for (const e of P.entries) { const id = `${e.i}|${e.key}`; const l = was.get(id); if (l) l.push(e); else was.set(id, [e]); }
+  const out: ValueEntry[] = [], used = new Set<number>();
+  const add = (e: ValueEntry) => { out.push(e); used.add(e.n); };
+  data.forEach((d, i) => series.forEach((s, si) => {
+    const k = i * S + si, text = texts?.[k] ?? null, before = was.get(`${i}|${s.key}`) ?? [];
+    if (text === null && (settled || !before.length)) return;
+    const vb = from[2 + k], v1 = to[2 + k], pos = v1 >= 0, there = (vb >= 0) === pos;
+    const shows = settled ? [] : before.map((e) => ({ e, o: valueOpacity(e, vb, P.p) })).filter((x) => x.o > 0.001);
+    const zero = d[s.key] === 0;
+    let take: { e: ValueEntry; o: number } | null = null;
+    if (text !== null) for (const x of shows) if (x.e.pos === pos && (there || (zero && x.e.zero)) && x.o > (take?.o ?? 0)) take = x;
+    if (text !== null) {
+      const prev = before.find((e) => !e.old);
+      add({ n: take?.e.n ?? prev?.n ?? P.n++, i, si, key: s.key, old: false, pos, text, zero, o0: settled ? 1 : take?.o ?? 0, o1: 1, v0: vb, v1, cross: !there && !take });
+    }
+    for (const x of shows) {
+      if (x === take) continue;
+      const cross = x.e.zero ? vb !== 0 && v1 !== 0 && (vb < 0) !== (v1 < 0) : (vb >= 0) === x.e.pos && (v1 >= 0) !== x.e.pos;
+      add({ ...x.e, n: used.has(x.e.n) ? P.n++ : x.e.n, old: true, o0: x.o, o1: 0, v0: vb, v1, cross });
+    }
+  }));
+  return out;
+}
+const planIds = (es: ValueEntry[]) => es.map((e) => `${e.n}${e.old ? 'o' : ''}`).join(',');
+/** Keeps a bar chart's value plan: after each commit, a move that has started, ended or been drawn at once makes a new
+    plan from the one painted last; the texts of the labels follow the data. React renders again when the labels to
+    mount changed. Nothing is done for a chart without labels at either end */
+function useValuePlan(on: boolean, sample: () => [number[], number[], number], target: number[], texts: (string | null)[] | null, data: ChartDatum[], series: ChartSeries[]) {
+  const plan = useRef<ValuePlan>({ from: null, p: 1, n: 0, entries: [] });
+  const [, bump] = useState(0);
+  const rendered = planIds(plan.current.entries);
+  useIsoLayoutEffect(() => {
+    const P = plan.current;
+    if (!on && !P.entries.length) { P.from = null; return; }
+    const [, from, p] = sample();
+    if (from !== P.from) { P.entries = planValues(P, from, target, texts, data, series, p >= 1); P.from = from; }
+    const S = series.length;
+    for (const e of P.entries) { const t = e.old ? null : texts?.[e.i * S + e.si]; if (t != null) e.text = t; }
+    P.p = p;
+    if (planIds(P.entries) !== rendered) bump((n) => n + 1);
+  });
+  return plan;
+}
+/** each bar's label as written (`fmt`, the tooltip's), once per data and formatter: for the fit and for drawing; null
+    where a bar has none (not a finite number, or its series hidden); none at all with the option off */
+function useValueTexts(on: boolean, data: ChartDatum[], series: ChartSeries[], hidden: Set<string>, fmt: Fmt): (string | null)[] | null {
+  return useMemo(() => {
+    if (!on) return null;
+    const out: (string | null)[] = [];
+    for (const d of data) for (const s of series) { const v = d[s.key]; out.push(!hidden.has(s.key) && isNum(v) ? fmt(v) : null); }
+    return out;
+  }, [on, data, series, hidden, fmt]);
+}
+type ValueLabel = { e: ValueEntry; text: string; x: number; y: number; o: number };
+/** paints the value labels (`text[data-val]`, by data-n); false when one that shows is not mounted */
+function paintValues(svg: SVGSVGElement, labels: ValueLabel[]): boolean {
+  const els = new Map<string, Element>();
+  for (const el of svg.querySelectorAll<SVGTextElement>('text[data-val]')) els.set(el.dataset.n ?? '', el);
+  for (const { e, x, y, o } of labels) {
+    const el = els.get(String(e.n));
+    if (el) setAttrs(el, { x, y, opacity: o < 1 ? o.toFixed(3) : null }); else if (o > 0.001) return false;
+  }
+  return true;
+}
+/** The value labels' font, read from a probe that is there whenever the option is on (before the width is known too,
+    so the first layout is measured in it): its own, whatever the app's styles make of `.sg-chart__value`; read again
+    when its size changes or web fonts arrive (a style read, no layout, as useTickFont). Nothing when the option is
+    off */
+function useValueFont(box: RefObject<HTMLElement | null>, on: boolean): [ValueFont | undefined, number] {
+  const [font, setFont] = useState<ValueFont>();
+  const [loads, setLoads] = useState(0);
+  useIsoLayoutEffect(() => {
+    const t = on ? box.current?.querySelector<SVGTextElement>('text[data-probe]') : null;
+    if (!t) return;
+    const read = () => {
+      const cs = getComputedStyle(t), f = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, sp = cs.letterSpacing;
+      const size = parseFloat(cs.fontSize);
+      setFont((o) => (o?.font === f && o.spacing === sp ? o : { font: f, spacing: sp, size: size > 0 ? size : 12 }));
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(t);
+    return () => ro.disconnect();
+  }, [on]);
+  useEffect(() => {
+    const fonts = on ? box.current?.ownerDocument.fonts : undefined;
+    if (!fonts?.addEventListener) return;
+    const f = () => setLoads((n) => n + 1);
+    fonts.addEventListener('loadingdone', f);
+    return () => fonts.removeEventListener('loadingdone', f);
+  }, [on]);
+  return [font, loads];
+}
+/** the probe useValueFont reads: unseen, taking no room, and marked (data-sg-probe) so nothing takes it for the chart's
+    drawing (which the charts reach by a ref) */
+const valueProbe = <svg data-sg-probe="" aria-hidden="true" width={0} height={0} style={{ position: 'absolute', overflow: 'hidden' }}><text data-probe="" className="sg-chart__value" visibility="hidden">0</text></svg>;
+/** The value labels' entrance: each category's labels (`g[data-vi]`, a wrapper the painter never touches, so its fade
+    and a move's opacities multiply rather than fight) fade in once its bars have grown, with the bars' stagger and
+    spring's time from the moment the chart first drew (`start`), also when they first mount later (a fit decided
+    again once the font is known); never scaled with the bars. With reduced motion nothing of their own: they sit in
+    the group the chart's fade runs on, with the bars, so one mounted during it shows as the bars do. Labels first shown
+    after that come in with the move that shows them */
+function useValuesIn(box: RefObject<HTMLElement | null>, on: boolean, start: RefObject<number | null>) {
+  const seen = useRef(new WeakSet<Element>());
+  useIsoLayoutEffect(() => {
+    const t0 = start.current;
+    if (!on || t0 === null) return;
+    for (const g of box.current?.querySelectorAll<SVGGElement>('g[data-vi]') ?? []) {
+      if (seen.current.has(g)) continue;
+      seen.current.add(g);
+      const now = performance.now();
+      if (prefersReducedMotion(g)) continue;
+      const at = t0 + Math.min(+(g.dataset.vi ?? 0) * 28, 300) + springTiming('bouncy', g).duration;
+      if (at > now) animate(g, [{ opacity: 0 }, { opacity: 1 }], 'gentle', { delay: at - now, fill: 'backwards' });
+    }
+  });
+}
+
+/** the value labels as React draws them (the painter moves them, and sets their opacity, while a move runs), outside
+    the groups the entrance scales, a group per category; on horizontal bars anchored away from the bar's end (`rtl`:
+    the side the chart last read, as its bars are; the text itself is laid out left to right, so a page that turns its
+    direction round does not turn a label back over its bar before the chart follows), centred otherwise */
+function ValueTexts({ labels, horizontal, rtl = false }: { labels: ValueLabel[]; horizontal?: boolean; rtl?: boolean }) {
+  const by = new Map<number, ValueLabel[]>();
+  for (const l of labels) { const g = by.get(l.e.i); if (g) g.push(l); else by.set(l.e.i, [l]); }
+  return (
+    <g data-vals="">
+      {[...by].map(([i, ls]) => (
+        <g key={i} data-vi={i}>
+          {ls.map(({ e, text, x, y, o }) => (
+            <text key={e.n} data-val="" data-n={e.n} data-i={i} data-k={e.key} data-old={e.old ? '' : undefined} className="sg-chart__value" x={x} y={y}
+              dy={horizontal ? '0.35em' : undefined} direction="ltr" textAnchor={horizontal ? (e.pos !== rtl ? 'start' : 'end') : 'middle'} opacity={o < 1 ? o.toFixed(3) : undefined}>
+              {text}
+            </text>
+          ))}
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /** the data table for screen readers, the same in both orientations: memoised on the data and the formatters (the
     defaults are kept at module level, but an app's inline one is new on every render) */
 function useBarTable(label: string, series: ChartSeries[], data: ChartDatum[], x: string, xFormat: (v: string) => string, fmt: Fmt) {
@@ -1071,12 +1303,14 @@ export const BarChart = /* @__PURE__ */ forwardRef<HTMLElement, BarChartProps>(f
   return orientation === 'horizontal' ? <BarRows {...rest} legend={legend} fref={fref} /> : <BarColumns {...rest} legend={legend} fref={fref} />;
 });
 
-function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, fref, ...rest }: BarChartProps & { fref?: Ref<HTMLElement> }) {
+function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, valueLabels, fref, ...rest }: BarChartProps & { fref?: Ref<HTMLElement> }) {
   const locale = useLocaleOf(localeProp);
   const fmt = yFormat ?? defaultFmt(locale), xFormat = xFormatProp ?? asIs;
   const [box, measured] = useWidth<HTMLDivElement>();
   const width = measured ?? 0;
   const g = useRef<SVGGElement>(null);
+  /* the drawing (not the value labels' font probe beside it) */
+  const drawing = useRef<SVGSVGElement>(null);
   const [hidden, toggle] = useHidden(series);
   const [activeState, setActive] = useState<Active>(null);
   const active = within(activeState, data.length);
@@ -1085,24 +1319,7 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
   const [kbd, setKbd] = useState(false);
   /* the scale spans zero and every shown bar (barModel) */
   const { shown, lo, hi, vals, shares, slots } = barModel(data, series, hidden, stacked);
-  /* one step over the whole span, so 0 is always a tick and the zero line has its label */
-  const ticks = niceTicks(lo, hi || (lo < 0 ? 0 : 1), Math.max(2, Math.round(height / 56)));
-  const bot = ticks[0], top = ticks[ticks.length - 1];
-  /* the scale's ends and, per category × series, each bar's signed value and its share of the stack (the value when
-     stacked, 0 side by side) move as one (useMorph). The stacks are built from these at each frame, not moved from the
-     old stack to the new: a value crossing zero closes up in its stack and grows out of the other one, rather than
-     sliding through the pieces between (#156). With values of one sign it moves as before, also when the layout and
-     the values change together (each share moves in a straight line, as each bar's ends did). Where each series' bar
-     sits across its category is in fractions (no pixels, so a resize still redraws at once); with "stackedness" they
-     move with the heights, so switching layouts is one motion. */
-  /* the ticks are part of the move (a new step between the same ends, as a change of height can make, fades in), and
-     the labels know which move changed them; the gutter for the labels moves with the rest */
-  const head = [bot, top, ...vals, ...shares, stacked ? 1 : 0, ...slots], move = `${ticks.join(',')}|${head.join(',')}`;
-  const axis = useAxisLabels(ticks, locale, yFormat, move), tickFmt = axis.fmt;
-  const leftTo = yAxisWidth(ticks.map(tickFmt)), ih = height - M.top - M.bottom;
-  const painter = useRef<Painter | null>(null);
-  const morph = useMorph([...head, leftTo], box, undefined, ticks.join(','), painter, JSON.stringify([data.length, series.map((s) => s.key)]));
-  const V = vals.length, nAt = 2 + 2 * V, slot0 = 3 + 2 * V;
+  const V = vals.length, nAt = 2 + 2 * V, slot0 = 3 + 2 * V, ih = height - M.top - M.bottom;
   /* how many categories share one label: as many as the plot's width leaves room for, each label taking 64 px or, when
      the widest is wider, its width and a 12 px gap (long names ran into each other) */
   const [tickFont, fontLoads] = useTickFont(box, measured !== null && data.length > 0, data);
@@ -1110,17 +1327,14 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
   const per = useMemo(() => (measured === null ? 64 : data.reduce((a, d) => Math.max(a, tickTextW(xFormat(String(d[x])), tickFont, box.current?.ownerDocument) + 12), 64)),
     [data, x, xFormat, tickFont, fontLoads, measured === null]);
   const stepOf = (iw: number) => strideAt(iw, per, data.length);
-  /* everything that moves, for one sample of the move: React renders it, and the painter writes it on every frame of a
-     move (#85). The gutter moves with the scale. */
-  const geom = (now: number[], from: number[], p: number) => {
+  /* the bars for one sample of a move; the gutter moves with the scale */
+  const layout = (now: number[]) => {
     const left = now[now.length - 1], iw = Math.max(10, width - left - M.right);
     const band = iw / Math.max(1, data.length), pad = Math.min(band * 0.28, 18);
     const [sBot, sTop] = now;
     /* in halves: the span of −1e308 to 1e308 is past the largest number (halving is exact, so nothing else moves) */
     /* held within a million px: a tick of a huge new scale, placed on a tiny old one, would land at Infinity */
     const Y = (v: number) => Math.max(-1e6, Math.min(1e6, M.top + ih - ((v / 2 - sBot / 2) / (sTop / 2 - sBot / 2 || 1)) * ih));
-    /* the ticks this move is leaving fade out: when the scale's ends move, or when its step changed with them in place */
-    const grid = tickLayer(ticks, from[0] === bot && from[1] === top && !axis.changedWith(move) ? ticks : axis.outgoing(p), p).map(({ t, o }) => ({ t, o, y: Y(t) }));
     const nS = now[nAt], n = Math.max(1, shown.length);
     /* narrower bars than the band allows: a stack at most 40 px, a group's bars 22 px each */
     const wS = Math.min(band - pad, 40), wG = Math.min(band - pad, n * 22 + (n - 1) * 2);
@@ -1134,14 +1348,14 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
         const y = Y(Math.max(base, end)), h = Math.max(0, Y(Math.min(base, end)) - y);
         const st = now[slot0 + si * 2], sw = now[slot0 + si * 2 + 1];
         const w = Math.max(0, sw * inner - gapX);
-        return { key, si, base, down, y, h, x: x0 + st * inner + gapX / 2, w, live: !hidden.has(key) || h > 0.5 || w > 0.5 };
+        return { key, si, base, end, down, y, h, x: x0 + st * inner + gapX / 2, w, live: !hidden.has(key) || h > 0.5 || w > 0.5 };
       });
       /* each stack's far end: the top of the one standing on the zero line, the bottom of the one hanging below it (from
          every piece with a height, so the roundness passes to the next piece as smoothly as the outer one shrinks) */
       const shows = segs.filter((q) => q.live && q.h > 0);
       const topY = Math.min(...shows.filter((q) => !q.down).map((q) => q.y), Y(0));
       const botY = Math.max(...shows.filter((q) => q.down).map((q) => q.y + q.h), Y(0));
-      return segs.map(({ key, si, base, down, y, h, x: bx, w, live }) => {
+      return segs.map(({ key, si, base, end, down, y, h, x: bx, w, live }) => {
         const R = Math.min(6, w / 2.5);
         /* far corners: a grouped bar rounds its own far end; in a stack only the stack's far end is round (a piece next
            to a shrinking outer piece rounds in as it reaches the end, so a hidden series hands the roundness over
@@ -1151,10 +1365,93 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
            parts read apart without leaning on their colours alone, as the donut's slices; never wider than what is
            under it, so it opens and closes as the pieces under it grow and shrink */
         const gap = Math.min(2 * nS, h, Math.abs(Y(0) - Y(base)));
-        return { key, si, live, d: down ? barPath(bx, y + gap, w, h - gap, r, true) : barPath(bx, y, w, h - gap, r) };
+        return { key, si, live, base, end, x: bx, y, w, h, d: down ? barPath(bx, y + gap, w, h - gap, r, true) : barPath(bx, y, w, h - gap, r) };
       });
     });
-    return { left, iw, band, base: Y(0), grid, step: stepOf(iw), cols };
+    /* a value label: centred on its bar, 6 px past the bar's end on its side of the zero line (its baseline over a bar,
+       its figures' top under one) */
+    const at = (q: { base: number; end: number; x: number; w: number }, pos: boolean) => ({ x: q.x + q.w / 2, y: pos ? Y(Math.max(q.base, q.end)) - vm.gap : Y(Math.min(q.base, q.end)) + vm.gap + vm.cap });
+    return { left, iw, band, Y, cols, at };
+  };
+  /* one step over the whole span, so 0 is always a tick and the zero line has its label */
+  const ticksOf = (h: number) => niceTicks(lo, hi || (lo < 0 ? 0 : 1), Math.max(2, Math.round(h / 56)));
+  /* value labels (#381): the scale leaves a label's line and its gap past the bars' reach at each end a label is on (the
+     ticks' own room counts), and the ticks are as many as the height that leaves has room for. Decided on the layout the
+     chart is going to, all or nothing: if a label would run into another or into a bar, or out of the plot, there are
+     none and the chart is drawn as without them. Measured in the labels' own font once per data, size and font, its
+     line and figures' height growing with its size. A label written as nothing ('') is drawn so, but takes no room
+     and meets nothing */
+  const [valFont, valLoads] = useValueFont(box, !!valueLabels);
+  const vm = valueMetrics(valFont);
+  const texts = useValueTexts(!!valueLabels, data, series, hidden, fmt);
+  const fit = useMemo(() => {
+    if (!texts || stacked || measured === null || texts.every((t) => !t)) return null;
+    let up = false, dn = false;
+    texts.forEach((m, k) => { if (m) { if (vals[k] >= 0) up = true; else dn = true; } });
+    const need = vm.line + vm.gap, room = (t: number[]) => { const [a, b] = beyond(t[0], t[t.length - 1], lo, hi); return reserve(a, b, ih, up ? need : 0, dn ? need : 0); };
+    const t1 = ticksOf(height - room(ticksOf(height)).reduce((a, b) => a + b, 0));
+    const [pt, pb] = room(t1), dom = widen(t1[0], t1[t1.length - 1], ih - pt - pb, pb, pt);
+    if (!dom) return null;
+    const left = yAxisWidth(t1.map(yFormat ?? tickFormat(t1, locale)));
+    const D = layout([...dom, ...vals, ...shares, 0, ...slots, left]), doc = box.current?.ownerDocument;
+    /* every label's box and every bar's, swept across the plot by their left edges: a label meets no other label and
+       no bar but its own, wherever they are */
+    type Box = { x0: number; x1: number; y0: number; y1: number; id: string; label: boolean };
+    const boxes: Box[] = [];
+    for (let i = 0; i < D.cols.length; i++) for (const q of D.cols[i]) {
+      const id = `${i}|${q.key}`, k = i * series.length + q.si;
+      if (q.w > 0 && q.h > 0) boxes.push({ x0: q.x, x1: q.x + q.w, y0: q.y, y1: q.y + q.h, id, label: false });
+      const text = texts[k];
+      if (!text) continue;
+      const pos = vals[k] >= 0, l = D.at(q, pos), w = tickTextW(text, valFont, doc), y0 = pos ? l.y - vm.line : l.y - vm.cap;
+      /* inside the plot */
+      if (l.x - w / 2 < D.left - 0.5 || l.x + w / 2 > D.left + D.iw + 0.5 || y0 < M.top - 0.5 || y0 + vm.line > M.top + ih + 0.5) return null;
+      boxes.push({ x0: l.x - w / 2, x1: l.x + w / 2, y0, y1: y0 + vm.line, id, label: true });
+    }
+    boxes.sort((a, b) => a.x0 - b.x0);
+    let open: Box[] = [];
+    for (const b of boxes) {
+      open = open.filter((a) => a.x1 > b.x0 + 0.01);
+      for (const a of open) if ((a.label || b.label) && !(a.id === b.id && a.label !== b.label) && a.y0 < b.y1 - 0.01 && b.y0 < a.y1 - 0.01 && b.x0 < a.x1 - 0.01) return null;
+      open.push(b);
+    }
+    return { ticks: t1, dom };
+  }, [texts, stacked, measured, height, valFont, valLoads, locale, yFormat]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const ticks = fit?.ticks ?? ticksOf(height);
+  const bot = ticks[0], top = ticks[ticks.length - 1];
+  /* the scale's ends (past the ticks', when they leave room for value labels) and, per category × series, each bar's
+     signed value and its share of the stack (the value when stacked, 0 side by side) move as one (useMorph). The stacks
+     are built from these at each frame, not moved from the old stack to the new: a value crossing zero closes up in its
+     stack and grows out of the other one, rather than sliding through the pieces between (#156). With values of one
+     sign it moves as before, also when the layout and the values change together (each share moves in a straight
+     line, as each bar's ends did). Where each series' bar sits across its category is in fractions (no pixels, so a
+     resize still redraws at once); with "stackedness" they move with the heights, so switching layouts is one motion. */
+  /* the ticks are part of the move (a new step between the same ends, as a change of height can make, fades in), and
+     the labels know which move changed them; the gutter for the labels moves with the rest */
+  const head = [...(fit?.dom ?? [bot, top]), ...vals, ...shares, stacked ? 1 : 0, ...slots], move = `${ticks.join(',')}|${head.join(',')}`;
+  const axis = useAxisLabels(ticks, locale, yFormat, move), tickFmt = axis.fmt;
+  const leftTo = yAxisWidth(ticks.map(tickFmt));
+  const painter = useRef<Painter | null>(null);
+  const target = [...head, leftTo];
+  /* which bars are labelled is part of the move's target (not of its numbers, so a chart without labels moves as it
+     did): labels shown or let go fade with a move, also one in which nothing else changes. With value labels, the first
+     layout once the width is known is drawn at once (whether they fit comes with it), not moved into */
+  const shownTexts = fit ? texts : null;
+  const morph = useMorph(target, box, undefined, shownTexts ? `${ticks.join(',')}|${shownTexts.map((t) => (t === null ? 0 : 1)).join('')}` : ticks.join(','), painter, JSON.stringify(valueLabels && measured === null ? [data.length, series.map((s) => s.key), 0] : [data.length, series.map((s) => s.key)]));
+  const plan = useValuePlan(!!valueLabels, morph.sample, target, shownTexts, data, series);
+  /* everything that moves, for one sample of the move: React renders it, and the painter writes it on every frame of a
+     move (#85). The value labels as the plan has them, each placed on its bar as it is now */
+  const geom = (now: number[], from: number[], p: number) => {
+    const D = layout(now), Y = D.Y;
+    /* the ticks this move is leaving fade out: when the scale's ends move, or when its step changed with them in place */
+    const grid = tickLayer(ticks, from[0] === head[0] && from[1] === head[1] && !axis.changedWith(move) ? ticks : axis.outgoing(p), p).map(({ t, o }) => ({ t, o, y: Y(t) }));
+    const labels: ValueLabel[] = [];
+    for (const e of plan.current.entries) {
+      const q = D.cols[e.i]?.find((s) => s.key === e.key);
+      const k = e.i * series.length + (q?.si ?? 0);
+      if (q) labels.push({ e, text: (e.old ? null : texts?.[k]) ?? e.text, ...D.at(q, e.pos), o: valueOpacity(e, now[2 + k], p) });
+    }
+    return { ...D, base: Y(0), grid, step: stepOf(D.iw), labels };
   };
   const G = geom(morph.now, morph.from, morph.p), moving = morph.p < 1;
   const { left, iw, band } = G;
@@ -1167,10 +1464,11 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
   const tipAt = (l: number, b: number) => l + (active ?? 0) * b + b / 2;
   /* draws a sample into what React mounted; false when it needs something that is not there (React renders instead) */
   const draw = (now: number[], from: number[], p: number): boolean => {
-    const svg = box.current?.querySelector('svg');
+    const svg = drawing.current;
     if (!svg) return true;
     const D = geom(now, from, p);
     geo.current = D;
+    plan.current.p = p;
     if (!paintGrid(svg, D.grid, D.left, D.iw)) return false;
     if (!paintLabels(svg, data.length, (i) => D.left + i * D.band + D.band / 2, (i) => every(i, D.step))) return false;
     const bars = new Map<string, Element>();
@@ -1179,6 +1477,7 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
       const el = bars.get(`${i}|${q.key}`);
       if (el) setAttrs(el, { d: q.d }); else if (q.live) return false;
     }
+    if (D.labels.length && !paintValues(svg, D.labels)) return false;
     setAttrs(svg.querySelector('[data-band]'), { x: D.left + (active ?? 0) * D.band, width: D.band });
     /* the zero line moves with the scale once values go below zero (#156), and an entrance still growing grows from it */
     setAttrs(svg.querySelector('[data-axis]'), { x1: D.left, x2: D.left + D.iw, y1: D.base, y2: D.base });
@@ -1189,16 +1488,19 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
   usePainter(painter, draw, morph.sample, moving);
   const tickLabel = axis.label;
   /* entrance: each category grows out of the zero line as one bar (its pieces stay stacked; a part above the line
-     rises, a part below it drops), one after another */
+     rises, a part below it drops), one after another; the value labels after them (useValuesIn) */
+  const drawn = useRef<number | null>(null), faded = useRef<SVGGElement>(null);
   useIsoLayoutEffect(() => {
     const el = g.current;
     if (!el || measured === null) return;
-    if (prefersReducedMotion(el)) { fade(el as unknown as HTMLElement, 0, 1, timing.appear); return; }
+    drawn.current = performance.now();
+    if (prefersReducedMotion(el)) { fade((faded.current ?? el) as unknown as HTMLElement, 0, 1, timing.appear); return; }
     el.querySelectorAll<SVGGElement>('g[data-col]').forEach((r) => {
       const i = +(r.dataset.i ?? 0);
       animate(r, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 'bouncy', { delay: Math.min(i * 28, 300), fill: 'backwards' });
     });
   }, [measured !== null]);
+  useValuesIn(box, !!valueLabels, drawn);
   const onMove = (e: React.PointerEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), at = geo.current;
     setKbd(false);
@@ -1218,20 +1520,25 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
       <div ref={box} className="sg-chart__plot" tabIndex={0} role="img" aria-label={label}
         onPointerMove={onMove} onPointerLeave={() => setActive(null)} onBlur={() => setActive(null)}
         onKeyDown={(e) => { setKbd(true); plotKeys(e, data.length, active, setActive); }}>
-        {measured === null ? <div style={{ height }} /> : <svg width={width} height={height} aria-hidden="true">
+        {measured === null ? <div style={{ height }} /> : <svg ref={drawing} width={width} height={height} aria-hidden="true">
           {active !== null && <rect data-band className="sg-chart__band" x={left + active * band} y={M.top} width={band} height={ih} rx={6} />}
           {G.grid.map(({ t, o, y }) => <g key={t} data-grid={t} opacity={o < 1 ? o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={left} x2={left + iw} y1={y} y2={y} /><text className="sg-chart__tick" x={left - 8} y={y} dy="0.35em" textAnchor="end">{tickLabel(t)}</text></g>)}
           {data.map((d, i) => (labelled(i, every) ? <text key={i} data-xl={i} className="sg-chart__tick" x={left + i * band + band / 2} y={height - 6} textAnchor="middle" display={i % G.step === 0 ? undefined : 'none'}>{xFormat(String(d[x]))}</text> : null))}
-          <g ref={g} style={{ '--sg-chart-zero': `${G.base}px` } as CSSProperties}>
-            {G.cols.map((segs, i) => (
-              <g key={i} data-col data-i={i} className="sg-chart__col">
-                {/* a piece that has closed to nothing is let go once the move ends (while it moves, it stays for the painter) */}
-                {segs.filter((q) => q.live || moving).map(({ key, si, d }) => <path key={key} data-bar data-i={i} data-k={key} className="sg-chart__bar" d={d} style={{ fill: series[si].color ?? COLOR(si) }} />)}
-              </g>
-            ))}
+          {/* the bars and their value labels: one group for the fade that brings them in under reduced motion */}
+          <g ref={faded}>
+            <g ref={g} style={{ '--sg-chart-zero': `${G.base}px` } as CSSProperties}>
+              {G.cols.map((segs, i) => (
+                <g key={i} data-col data-i={i} className="sg-chart__col">
+                  {/* a piece that has closed to nothing is let go once the move ends (while it moves, it stays for the painter) */}
+                  {segs.filter((q) => q.live || moving).map(({ key, si, d }) => <path key={key} data-bar data-i={i} data-k={key} className="sg-chart__bar" d={d} style={{ fill: series[si].color ?? COLOR(si) }} />)}
+                </g>
+              ))}
+            </g>
+            {G.labels.length > 0 && <ValueTexts labels={G.labels} />}
           </g>
           <line data-axis className="sg-chart__axis" x1={left} x2={left + iw} y1={G.base} y2={G.base} />
         </svg>}
+        {valueLabels && valueProbe}
         {active !== null && <Tip x={tipAt(left, band)} y={M.top + ih / 2} w={width} title={xFormat(String(data[active][x]))} rows={rowsFor(active)} />}
       </div>
     </ChartChrome>
@@ -1251,15 +1558,19 @@ const rowBand = (n: number) => Math.max(ROW.min, 2 * ROW.edge + Math.max(1, n) *
 /** the value axis's ticks across a plot `iw` px wide: as many as their labels leave room for (about one per 64 px at
     most), each centred on its gridline, the end ones held inside the plot, never closer than 8 px (as LineChart's
     dates). Label widths as tickTextW gives them: in the ticks' own font once one is drawn, estimated before */
-function rowTicks(lo: number, hi: number, iw: number, locale: string, own: Fmt | undefined, textW: (t: string) => number): number[] {
-  for (let c = Math.max(2, Math.round(iw / 64)); ; c--) {
+/* `insOf`: the px a set of ticks leaves past its ends at the scale's low and high end (value labels' room, which depends
+   on the ticks): each set tried spans what is between, and its labels are judged held inside the whole plot, where
+   they are painted */
+function rowTicks(lo: number, hi: number, iw: number, locale: string, own: Fmt | undefined, textW: (t: string) => number, insOf: (t: number[]) => [number, number] = () => [0, 0]): number[] {
+  for (let c = Math.max(2, Math.round((iw - insOf(niceTicks(lo, hi, Math.max(2, Math.round(iw / 64)))).reduce((a, b) => a + b, 0)) / 64)); ; c--) {
     const t = niceTicks(lo, hi, c);
     if (c <= 1) return t;
+    const ins = insOf(t), span = iw - ins[0] - ins[1];
     const f = own ?? tickFormat(t, locale), a = t[0], b = t[t.length - 1];
     let end = -Infinity, fits = true;
     for (const v of t) {
       /* in halves, as geom: −1e308 to 1e308 is past the largest number */
-      const w = textW(f(v)), at = Math.max(0, Math.min(iw - w, ((v / 2 - a / 2) / (b / 2 - a / 2 || 1)) * iw - w / 2));
+      const w = textW(f(v)), at = Math.max(0, Math.min(iw - w, ins[0] + ((v / 2 - a / 2) / (b / 2 - a / 2 || 1)) * span - w / 2));
       if (at < end + 8) { fits = false; break; }
       end = at + w;
     }
@@ -1268,9 +1579,9 @@ function rowTicks(lo: number, hi: number, iw: number, locale: string, own: Fmt |
 }
 /** which of the ticks' labels to draw: all of them when they fit (rowTicks), or at its coarsest step, when they still
     do not, as many as fit taken zero first, then the ends (the gridlines all stay) */
-function rowTickLabels(t: number[], iw: number, f: (v: number) => string, textW: (t: string) => number): Set<number> | null {
-  const a = t[0], b = t[t.length - 1];
-  const span = (v: number) => { const w = textW(f(v)), at = Math.max(0, Math.min(iw - w, ((v / 2 - a / 2) / (b / 2 - a / 2 || 1)) * iw - w / 2)); return [at - 4, at + w + 4]; };
+function rowTickLabels(t: number[], iw: number, f: (v: number) => string, textW: (t: string) => number, ins: [number, number] = [0, 0]): Set<number> | null {
+  const a = t[0], b = t[t.length - 1], room = iw - ins[0] - ins[1];
+  const span = (v: number) => { const w = textW(f(v)), at = Math.max(0, Math.min(iw - w, ins[0] + ((v / 2 - a / 2) / (b / 2 - a / 2 || 1)) * room - w / 2)); return [at - 4, at + w + 4]; };
   const all = t.map(span);
   if (all.every((x, i) => i === 0 || x[0] >= all[i - 1][1])) return null;
   const keep: number[][] = [], shown = new Set<number>();
@@ -1282,13 +1593,15 @@ function rowTickLabels(t: number[], iw: number, f: (v: number) => string, textW:
   return shown;
 }
 
-function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, fref, ...rest }: BarChartProps & { fref?: Ref<HTMLElement> }) {
+function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, valueLabels, fref, ...rest }: BarChartProps & { fref?: Ref<HTMLElement> }) {
   const locale = useLocaleOf(localeProp);
   const fmt = yFormat ?? defaultFmt(locale), xFormat = xFormatProp ?? asIs;
   /* the plot beside the names */
   const [box, measured] = useWidth<HTMLDivElement>();
   const width = measured ?? 0, iw = Math.max(10, width);
   const g = useRef<SVGGElement>(null);
+  /* the drawing (not the value labels' font probe beside it) */
+  const drawing = useRef<SVGSVGElement>(null);
   const [hidden, toggle] = useHidden(series);
   const [activeState, setActive] = useState<Active>(null);
   const n = data.length, active = within(activeState, n);
@@ -1320,21 +1633,55 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
   /* each label measured once per font, not on every hover or frame */
   const widths = useMemo(() => new Map<string, number>(), [tickFont, fontLoads]);
   const textW = (t: string) => { let w = widths.get(t); if (w === undefined) { w = tickTextW(t, tickFont, box.current?.ownerDocument); widths.set(t, w); } return w; };
-  const ticks = useMemo(() => rowTicks(lo, hi || (lo < 0 ? 0 : 1), iw, locale, yFormat, textW), [lo, hi, iw, locale, yFormat, tickFont, fontLoads]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const t0 = ticks[0], t1 = ticks[ticks.length - 1];
-  const labelled = useMemo(() => rowTickLabels(ticks, iw, yFormat ?? tickFormat(ticks, locale), textW), [ticks, iw, locale, yFormat]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* the moving parts are the upright bars' (barModel), and the span of the group across its row, so a series hidden
-     in the legend closes up within the row as the others move */
-  const head = [t0, t1, ...vals, ...shares, stacked ? 1 : 0, ...slots], move = `${ticks.join(',')}|${head.join(',')}`;
-  const axis = useAxisLabels(ticks, locale, yFormat, move), tickLabel = axis.label;
-  const painter = useRef<Painter | null>(null);
-  /* the ticks follow the width and their font: the first layout once both are known is drawn at once (a new shape), not
-     moved into from the one before; a later resize moves the scale as the scatter chart's does */
-  const morph = useMorph([...head, shown.length * (ROW.bar + ROW.gap)], box, undefined, ticks.join(','), painter, JSON.stringify([n, series.map((s) => s.key), measured === null, !tickFont]));
+  const plainTicks = useMemo(() => rowTicks(lo, hi || (lo < 0 ? 0 : 1), iw, locale, yFormat, textW), [lo, hi, iw, locale, yFormat, tickFont, fontLoads]);   // eslint-disable-line react-hooks/exhaustive-deps
   const V = vals.length, nAt = 2 + 2 * V, slot0 = 3 + 2 * V;
   /* what a row has for its bars: inside its edges, or about three quarters of a row narrower than that (a given height
      shared by many rows) */
   const room = band - Math.min(2 * ROW.edge, band * 0.28), wS = Math.min(ROW.stack, room);
+  /* value labels (#381): the scale leaves the widest label of each sign and its gap past the bars' reach at that end (the
+     ticks' own room counts), and the ticks are as many as the width that leaves has room for. Decided on the layout the
+     chart is going to, all or nothing: if a label is taller than its series' place across the row, or would cross the
+     plot's edge, there are none and the chart is drawn as without them (in its own place across the row, a label meets
+     no other label or bar). Measured in the labels' own font once per data, width and font, its line (for the place
+     across the row) growing with its size. A label written as nothing ('') is drawn so, but takes no room */
+  const [valFont, valLoads] = useValueFont(box, !!valueLabels);
+  const vm = valueMetrics(valFont);
+  const texts = useValueTexts(!!valueLabels, data, series, hidden, fmt);
+  const fit = useMemo(() => {
+    if (!texts || stacked || measured === null || texts.every((t) => !t)) return null;
+    const doc = box.current?.ownerDocument;
+    const ws = texts.map((t) => (t ? tickTextW(t, valFont, doc) : 0));
+    let up = 0, dn = 0;
+    texts.forEach((m, k) => { if (m) { if (vals[k] >= 0) up = Math.max(up, ws[k] + vm.gap); else dn = Math.max(dn, ws[k] + vm.gap); } });
+    /* each set of ticks the search tries leaves its own room, and is judged where its labels will be painted */
+    const ends = (t: number[]): [number, number] => { const [a, b] = beyond(t[0], t[t.length - 1], lo, hi), [pa, pb] = reserve(a, b, iw, up, dn); return [pb, pa]; };
+    const t = rowTicks(lo, hi || (lo < 0 ? 0 : 1), iw, locale, yFormat, textW, ends);
+    const [pb, pa] = ends(t), dom = widen(t[0], t[t.length - 1], iw - pa - pb, pb, pa);
+    /* a group's bars as they stand once grouped (barModel's slots): each series' place across the row */
+    const ns = Math.max(1, shown.length);
+    if (!dom || Math.min(room, ns * (ROW.bar + ROW.gap)) / ns < vm.line) return null;
+    const L = (v: number) => ((v / 2 - dom[0] / 2) / (dom[1] / 2 - dom[0] / 2)) * iw;
+    const ok = texts.every((m, k) => !m || (vals[k] >= 0 ? L(vals[k]) + vm.gap + ws[k] <= iw + 0.5 : L(vals[k]) - vm.gap - ws[k] >= -0.5));
+    return ok ? { ticks: t, dom, ins: [pb, pa] as [number, number] } : null;
+  }, [texts, stacked, measured, iw, band, valFont, valLoads, tickFont, fontLoads, locale, yFormat]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const ticks = fit?.ticks ?? plainTicks;
+  const t0 = ticks[0], t1 = ticks[ticks.length - 1];
+  /* (the ticks' labels where they are painted: on the scale the value labels leave, inside the whole plot, mirrored
+     right to left alike) */
+  const ins = fit?.ins;
+  const labelled = useMemo(() => rowTickLabels(ticks, iw, yFormat ?? tickFormat(ticks, locale), textW, ins), [ticks, iw, locale, yFormat, ins?.[0], ins?.[1]]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* the moving parts are the upright bars' (barModel), and the span of the group across its row, so a series hidden
+     in the legend closes up within the row as the others move */
+  const head = [...(fit?.dom ?? [t0, t1]), ...vals, ...shares, stacked ? 1 : 0, ...slots], move = `${ticks.join(',')}|${head.join(',')}`;
+  const axis = useAxisLabels(ticks, locale, yFormat, move), tickLabel = axis.label;
+  const painter = useRef<Painter | null>(null);
+  /* the ticks follow the width and their font: the first layout once both are known is drawn at once (a new shape), not
+     moved into from the one before; a later resize moves the scale as the scatter chart's does. Which bars are
+     labelled is part of the move's target, as upright */
+  const target = [...head, shown.length * (ROW.bar + ROW.gap)];
+  const shownTexts = fit ? texts : null;
+  const morph = useMorph(target, box, undefined, shownTexts ? `${ticks.join(',')}|${shownTexts.map((t) => (t === null ? 0 : 1)).join('')}` : ticks.join(','), painter, JSON.stringify([n, series.map((s) => s.key), measured === null, !tickFont]));
+  const plan = useValuePlan(!!valueLabels, morph.sample, target, shownTexts, data, series);
   /* everything that moves, for one sample of the move: React renders it, and the painter writes it on every frame of a
      move (#85) */
   const geom = (now: number[], from: number[], p: number) => {
@@ -1345,7 +1692,7 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
     const X = (v: number) => (rtl ? iw - L(v) : L(v));
     /* the ticks this move is leaving fade out: when the scale's ends move, or when its step changed with them in place.
        Each label is centred on its gridline, the end ones held inside the plot */
-    const grid = tickLayer(ticks, from[0] === t0 && from[1] === t1 && !axis.changedWith(move) ? ticks : axis.outgoing(p), p).map(({ t, o }) => {
+    const grid = tickLayer(ticks, from[0] === head[0] && from[1] === head[1] && !axis.changedWith(move) ? ticks : axis.outgoing(p), p).map(({ t, o }) => {
       const at = X(t), w = textW(tickLabel(t));
       /* one the scale has passed (shrinking towards the others) is not drawn outside the plot */
       return { t, o: at < -0.5 || at > iw + 0.5 ? 0 : o, x: at, tx: Math.max(w / 2, Math.min(iw - w / 2, at)) };
@@ -1362,30 +1709,41 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
         const st = now[slot0 + si * 2], sw = now[slot0 + si * 2 + 1];
         /* the 2 px between bars, at most a quarter of a bar's share, so bars in low rows keep a thickness */
         const gapY = Math.min(ROW.gap, (sw * inner) / 4) * (1 - nS), h = Math.max(0, sw * inner - gapY);
-        return { key, si, base, down, a, w, y: y0 + st * inner + gapY / 2, h, live: !hidden.has(key) || w > 0.5 || h > 0.5 };
+        return { key, si, base, end, down, a, w, y: y0 + st * inner + gapY / 2, h, live: !hidden.has(key) || w > 0.5 || h > 0.5 };
       });
       /* each stack's far end, as upright (the roundness passes to the next piece as the outer one shrinks) */
       const shows = segs.filter((q) => q.live && q.w > 0);
       const far = Math.max(...shows.filter((q) => !q.down).map((q) => q.a + q.w), z);
       const near = Math.min(...shows.filter((q) => q.down).map((q) => q.a), z);
-      return segs.map(({ key, si, base, down, a, w, y, h, live }) => {
+      return segs.map(({ key, si, base, end, down, a, w, y, h, live }) => {
         /* a quarter of the bar's thickness: 4 px on a 16 px bar, 6 px on a stack */
         const R = Math.min(6, h / 4);
         const r = R * (1 - nS) + Math.max(0, R - (down ? a - near : far - (a + w))) * nS;
         /* the 2 px seam on the zero-line side of a piece that sits on another, as upright */
         const gap = Math.min(2 * nS, w, Math.abs(z - L(base)));
         const sx = down ? a : a + gap, sw = w - gap;
-        return { key, si, live, d: barPathH(rtl ? iw - sx - sw : sx, y, sw, h, r, down !== rtl) };
+        return { key, si, live, base, end, y, h, d: barPathH(rtl ? iw - sx - sw : sx, y, sw, h, r, down !== rtl) };
       });
     });
-    return { grid, zero: X(0), rows };
+    /* the value labels as the plan has them: across their bar's middle, 6 px past its end on their side of the zero
+       line (mirrored right to left, the anchor with it) */
+    const labels: ValueLabel[] = [];
+    for (const e of plan.current.entries) {
+      const q = rows[e.i]?.find((s) => s.key === e.key);
+      if (!q) continue;
+      const at = e.pos ? L(Math.max(q.base, q.end)) + vm.gap : L(Math.min(q.base, q.end)) - vm.gap;
+      const k = e.i * series.length + q.si;
+      labels.push({ e, text: (e.old ? null : texts?.[k]) ?? e.text, x: rtl ? iw - at : at, y: q.y + q.h / 2, o: valueOpacity(e, now[2 + k], p) });
+    }
+    return { grid, zero: X(0), rows, labels };
   };
   const G = geom(morph.now, morph.from, morph.p), moving = morph.p < 1;
   /* draws a sample into what React mounted; false when it needs something that is not there (React renders instead) */
   const draw = (now: number[], from: number[], p: number): boolean => {
-    const svg = box.current?.querySelector('svg');
+    const svg = drawing.current;
     if (!svg) return true;
     const D = geom(now, from, p);
+    plan.current.p = p;
     for (const { t, o, x: at, tx } of D.grid) {
       const gl = svg.querySelector(`g[data-grid="${t}"]`);
       if (!gl) return false;
@@ -1399,22 +1757,26 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
       const el = bars.get(`${i}|${q.key}`);
       if (el) setAttrs(el, { d: q.d }); else if (q.live) return false;
     }
+    if (D.labels.length && !paintValues(svg, D.labels)) return false;
     setAttrs(svg.querySelector('[data-axis]'), { x1: D.zero, x2: D.zero });
     g.current?.style.setProperty('--sg-chart-zero', `${D.zero}px`);
     return true;
   };
   usePainter(painter, draw, morph.sample, moving);
   /* entrance: each category's bars grow sideways out of the zero line as one (a stack's pieces stay together), one row
-     after another, as upright bars rise */
+     after another, as upright bars rise; the value labels after them (useValuesIn) */
+  const drawn = useRef<number | null>(null), faded = useRef<SVGGElement>(null);
   useIsoLayoutEffect(() => {
     const el = g.current;
     if (!el || measured === null) return;
-    if (prefersReducedMotion(el)) { fade(el as unknown as HTMLElement, 0, 1, timing.appear); return; }
+    drawn.current = performance.now();
+    if (prefersReducedMotion(el)) { fade((faded.current ?? el) as unknown as HTMLElement, 0, 1, timing.appear); return; }
     el.querySelectorAll<SVGGElement>('g[data-col]').forEach((r) => {
       const i = +(r.dataset.i ?? 0);
       animate(r, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 'bouncy', { delay: Math.min(i * 28, 300), fill: 'backwards' });
     });
   }, [measured !== null]);
+  useValuesIn(box, !!valueLabels, drawn);
   /* the row under the pointer, names included; none below the rows (the axis) */
   const rowAt = (e: React.PointerEvent) => {
     if (!(band > 0)) return null;
@@ -1463,18 +1825,23 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
           {data.map((_, i) => <div key={i} className="sg-chart__cat" data-active={active === i || undefined} data-lines={band < ROW.min ? 1 : undefined} style={{ height: band }}><span data-skip={i % stride === 0 ? undefined : ''}>{name(i)}</span></div>)}
         </div>
         <div ref={box} className="sg-chart__area">
-          {measured === null ? <div style={{ height }} /> : <svg width={width} height={height} aria-hidden="true">
+          {measured === null ? <div style={{ height }} /> : <svg ref={drawing} width={width} height={height} aria-hidden="true">
             {G.grid.map(({ t, o, x: at, tx }) => <g key={t} data-grid={t} opacity={o < 1 ? o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={at} x2={at} y1={0} y2={rowsH} /><text className="sg-chart__tick" x={tx} y={height - 6} textAnchor="middle">{labelled && !labelled.has(t) ? '' : tickLabel(t)}</text></g>)}
-            <g ref={g} style={{ '--sg-chart-zero': `${G.zero}px` } as CSSProperties}>
-              {G.rows.map((segs, i) => (
-                <g key={i} data-col data-i={i} className="sg-chart__col">
-                  {/* a piece that has closed to nothing is let go once the move ends (while it moves, it stays for the painter) */}
-                  {segs.filter((q) => q.live || moving).map(({ key, si, d }) => <path key={key} data-bar data-i={i} data-k={key} className="sg-chart__bar" d={d} style={{ fill: series[si].color ?? COLOR(si) }} />)}
-                </g>
-              ))}
+            {/* the bars and their value labels: one group for the fade that brings them in under reduced motion */}
+            <g ref={faded}>
+              <g ref={g} style={{ '--sg-chart-zero': `${G.zero}px` } as CSSProperties}>
+                {G.rows.map((segs, i) => (
+                  <g key={i} data-col data-i={i} className="sg-chart__col">
+                    {/* a piece that has closed to nothing is let go once the move ends (while it moves, it stays for the painter) */}
+                    {segs.filter((q) => q.live || moving).map(({ key, si, d }) => <path key={key} data-bar data-i={i} data-k={key} className="sg-chart__bar" d={d} style={{ fill: series[si].color ?? COLOR(si) }} />)}
+                  </g>
+                ))}
+              </g>
+              {G.labels.length > 0 && <ValueTexts labels={G.labels} horizontal rtl={rtl} />}
             </g>
             <line data-axis className="sg-chart__axis" x1={G.zero} x2={G.zero} y1={0} y2={rowsH} />
           </svg>}
+          {valueLabels && valueProbe}
           {active !== null && <Tip x={0} y={0} w={width} title={name(active)} rows={rowsFor(active)} place={tipPlace(active, overNow)} />}
         </div>
       </div>

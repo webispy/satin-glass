@@ -1,7 +1,7 @@
 /* Charts and figures: KPI stats, line / area, bars, donut, sparklines and the small marks that live in table cells. */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BarChart, BarMeter, Button, DonutChart, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, type SpanItem,
+  BarChart, BarMeter, Button, Checkbox, DonutChart, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, type SpanItem,
 } from '@satin-glass/react';
 import { CircleDollarSign, MousePointerClick, RotateCcw, ShoppingBag } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
@@ -169,6 +169,7 @@ function HorizontalBars() {
   const t = useT(), lang = useLang(), locale = useLocale();
   const [layout, setLayout] = useState<'group' | 'stack'>('group');
   const [measure, setMeasure] = useState<'orders' | 'change'>('orders');
+  const [values, setValues] = useState(true);
   const data = useMemo(() => CAMPAIGNS.map((c) => ({ name: c[lang], app: measure === 'orders' ? c.app : c.dApp, web: measure === 'orders' ? c.web : c.dWeb })), [lang, measure]);
   /* a change reads with its sign: +310, −45 */
   const change = useMemo(() => { const f = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }); return (v: number) => f.format(v); }, [locale]);
@@ -178,12 +179,17 @@ function HorizontalBars() {
         en: 'Horizontal (orientation="horizontal"), for long category names: each name sits in a column at the start, wraps to two lines and is then cut short, while the tooltip gives it in full. ↑ and ↓ move between rows.',
         ko: '가로 막대(orientation="horizontal")는 범주 이름이 길 때 씁니다. 이름은 시작 쪽 열에 두 줄까지 줄바꿈된 뒤 잘리며, 툴팁에는 전체 이름이 나옵니다. ↑와 ↓로 행 사이를 이동합니다.',
       })}</Text>
+      <Text variant="subhead" tone="secondary">{t({
+        en: 'valueLabels writes each bar\'s value past its end, in the tooltip\'s format (yFormat), so bars can be compared without reading the axis. Stacked bars have none: a stack\'s total is not one of the values.',
+        ko: 'valueLabels를 켜면 각 막대 끝에 툴팁과 같은 형식(yFormat)으로 값이 표시되어, 축을 읽지 않고도 막대끼리 비교할 수 있습니다. 누적 막대에는 표시되지 않습니다. 누적 막대의 합계는 데이터에 있는 값이 아니기 때문입니다.',
+      })}</Text>
       <Stack direction="row" gap={2} wrap>
         <SegmentedControl size="sm" aria-label={t({ en: 'Campaign figure', ko: '캠페인 수치' })} value={measure} onChange={setMeasure} options={[{ value: 'orders', label: t({ en: 'Orders', ko: '주문' }) }, { value: 'change', label: t({ en: 'Change from last month', ko: '전월 대비 증감' }) }]} />
         <SegmentedControl size="sm" aria-label={t({ en: 'Layout of the campaign bars', ko: '캠페인 막대 배치' })} value={layout} onChange={setLayout} options={[{ value: 'group', label: t({ en: 'Grouped', ko: '묶음' }) }, { value: 'stack', label: t({ en: 'Stacked', ko: '누적' }) }]} />
+        <Checkbox data-case="values" checked={values} onChange={setValues} label={t({ en: 'Values at bar ends', ko: '막대 끝에 값 표시' })} />
       </Stack>
       <BarChart orientation="horizontal" aria-label={measure === 'orders' ? t({ en: 'Orders by campaign, app and web', ko: '캠페인별 앱·웹 주문' }) : t({ en: 'Change in orders from last month by campaign, app and web', ko: '캠페인별 앱·웹 주문의 전월 대비 증감' })}
-        data={data} x="name" stacked={layout === 'stack'} locale={locale} yFormat={measure === 'change' ? change : undefined}
+        data={data} x="name" stacked={layout === 'stack'} valueLabels={values} locale={locale} yFormat={measure === 'change' ? change : undefined}
         series={[{ key: 'app', label: t({ en: 'App', ko: '앱' }) }, { key: 'web', label: t({ en: 'Web', ko: '웹' }) }]}
         caption={t({ en: 'Last 30 days. The push notification went to the app only.', ko: '최근 30일. 푸시 알림은 앱에만 보냈습니다.' })} />
     </Demo>
