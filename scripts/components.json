@@ -4216,7 +4216,6 @@
     "spec/data.spec.mjs",
     "spec/heatmap.spec.mjs",
     "spec/matrix.spec.mjs",
-    "spec/spanchart.spec.mjs",
     "spec/v06.spec.mjs"
    ]
   },
@@ -7744,7 +7743,7 @@
    ]
   },
   "SpanChart": {
-   "src": "spanchart.tsx:501-1424",
+   "src": "spanchart.tsx:706-1674",
    "category": "data",
    "uses": [
     "useControllable",
@@ -7792,6 +7791,7 @@
     "spanchart:RING_K",
     "spanchart:R_END",
     "spanchart:Row",
+    "spanchart:SEG_MIN",
     "spanchart:SEP",
     "spanchart:STEPS",
     "spanchart:THIN",
@@ -7799,23 +7799,31 @@
     "spanchart:bodyPath",
     "spanchart:chosenPath",
     "spanchart:clockFmt",
+    "spanchart:cost3",
     "spanchart:dtfs",
     "spanchart:finite",
     "spanchart:focusPath",
     "spanchart:fracDigits",
     "spanchart:headroomStep",
     "spanchart:hitOf",
+    "spanchart:keptParts",
+    "spanchart:markCost3",
     "spanchart:mix",
     "spanchart:mixN",
     "spanchart:nfs",
     "spanchart:offsetText",
     "spanchart:onGrid",
+    "spanchart:partsN",
+    "spanchart:partsNow",
     "spanchart:perLane",
     "spanchart:pickTicks",
     "spanchart:readDigits",
     "spanchart:readItems",
     "spanchart:readLanes",
+    "spanchart:readParts",
+    "spanchart:reserveOf",
     "spanchart:ringPath",
+    "spanchart:segsOf",
     "spanchart:shapeOf",
     "spanchart:sigOf",
     "spanchart:trimTo",
@@ -7865,6 +7873,7 @@
     "sg-chart__tip-row",
     "sg-chart__tip-title",
     "sg-span",
+    "sg-span-clip",
     "sg-spanchart",
     "sg-spanchart__axis",
     "sg-spanchart__body",
@@ -7888,6 +7897,8 @@
     "sg-spanchart__now",
     "sg-spanchart__now-text",
     "sg-spanchart__plot",
+    "sg-spanchart__seg",
+    "sg-spanchart__segs",
     "sg-spanchart__sheen",
     "sg-spanchart__sizer",
     "sg-spanchart__svg",
@@ -16892,406 +16903,469 @@
   "spanchart.tsx": [
    {
     "name": "LEVEL",
-    "lines": "124-125",
+    "lines": "155-156",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "BAR",
-    "lines": "125-126",
+    "lines": "156-157",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "BAR_IN",
-    "lines": "126-127",
+    "lines": "157-158",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "MIN",
-    "lines": "128",
+    "lines": "159",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "CAP",
-    "lines": "128-129",
+    "lines": "159-160",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "GAP",
-    "lines": "129-130",
+    "lines": "160-161",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "RING_K",
-    "lines": "130-131",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "GLYPH",
-    "lines": "131-133",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "R_END",
-    "lines": "133-134",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "PAD",
-    "lines": "134-135",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "AXIS_H",
-    "lines": "135-136",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "FOOT_H",
-    "lines": "136-137",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "INSET",
-    "lines": "137-138",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "SEP",
-    "lines": "138-139",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "THIN",
-    "lines": "139-140",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "onGrid",
-    "lines": "140-144",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "finite",
-    "lines": "146",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "headroomStep",
-    "lines": "147-155",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "HEADROOM_MIN",
-    "lines": "156",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "MOVE_MAX",
-    "lines": "157-159",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "nfs",
     "lines": "161-162",
     "owners": [
      "SpanChart"
     ]
    },
    {
+    "name": "GLYPH",
+    "lines": "162-164",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "R_END",
+    "lines": "164-165",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "PAD",
+    "lines": "165-166",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "AXIS_H",
+    "lines": "166-167",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "FOOT_H",
+    "lines": "167-168",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "INSET",
+    "lines": "168-169",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "SEP",
+    "lines": "169-170",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "THIN",
+    "lines": "170-171",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "onGrid",
+    "lines": "171-175",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "finite",
+    "lines": "177",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "headroomStep",
+    "lines": "178-186",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "HEADROOM_MIN",
+    "lines": "187",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "MOVE_MAX",
+    "lines": "188-190",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "reserveOf",
+    "lines": "191-195",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "markCost3",
+    "lines": "196",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "cost3",
+    "lines": "197-204",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "nfs",
+    "lines": "206-207",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
     "name": "unitNf",
-    "lines": "163-168",
+    "lines": "208-213",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "offsetText",
-    "lines": "169-183",
+    "lines": "214-228",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "readDigits",
-    "lines": "184-185",
+    "lines": "229-230",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "dtfs",
-    "lines": "186",
+    "lines": "231",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "clockFmt",
-    "lines": "187-197",
+    "lines": "232-242",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "readLanes",
-    "lines": "215-223",
+    "lines": "264-272",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "readItems",
-    "lines": "224-246",
+    "lines": "273-299",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "sigOf",
-    "lines": "247-248",
+    "lines": "300-303",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "readParts",
+    "lines": "307-341",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "partsNow",
+    "lines": "342-352",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "SEG_MIN,SEG_GAP,EPS",
+    "lines": "354-364",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "keptParts",
+    "lines": "367-391",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "segsOf",
+    "lines": "392-424",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "shapeOf",
-    "lines": "252-287",
+    "lines": "428-463",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "hitOf",
-    "lines": "288-295",
+    "lines": "464-471",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "barPath",
-    "lines": "296-302",
+    "lines": "472-478",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "bodyPath",
-    "lines": "303-311",
+    "lines": "479-487",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "ringPath",
-    "lines": "312-320",
+    "lines": "488-496",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "chosenPath",
-    "lines": "321",
+    "lines": "497",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "focusPath",
-    "lines": "322-323",
+    "lines": "498-499",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "partsN",
+    "lines": "506",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "mixN",
-    "lines": "331",
+    "lines": "511",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "mix",
-    "lines": "332-347",
+    "lines": "512-529",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "STEPS",
-    "lines": "349-350",
+    "lines": "531-532",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "fracDigits",
-    "lines": "351",
+    "lines": "533",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "pickTicks",
-    "lines": "352-376",
+    "lines": "534-558",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useFonts",
-    "lines": "379-413",
+    "lines": "561-595",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "EMPTY",
-    "lines": "424",
+    "lines": "611",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useNodeWidth",
-    "lines": "426-441",
+    "lines": "613-628",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Mark",
-    "lines": "443-460",
+    "lines": "630-663",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Hit",
-    "lines": "461-464",
+    "lines": "664-667",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Desc",
-    "lines": "465",
+    "lines": "668",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Row",
-    "lines": "466-468",
+    "lines": "671-673",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneMarks",
-    "lines": "472-474",
+    "lines": "677-679",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneHits",
-    "lines": "475-477",
+    "lines": "680-682",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneDescs",
-    "lines": "478-480",
+    "lines": "683-685",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneRows",
-    "lines": "481-483",
+    "lines": "686-688",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "PROBE",
-    "lines": "484-486",
+    "lines": "689-691",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "trimTo",
-    "lines": "488-490",
+    "lines": "693-695",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "perLane",
-    "lines": "491-499",
+    "lines": "696-704",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "SpanChart",
-    "lines": "501-1424",
+    "lines": "706-1674",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "NO_KINDS",
-    "lines": "1426",
+    "lines": "1676",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useRoughLanes",
-    "lines": "1428-1441",
+    "lines": "1678-1691",
     "owners": [
      "SpanChart"
     ]
@@ -19159,7 +19233,7 @@
    },
    {
     "name": "en",
-    "lines": "10-258",
+    "lines": "10-261",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19231,7 +19305,7 @@
    },
    {
     "name": "ko",
-    "lines": "263-384",
+    "lines": "266-388",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19303,7 +19377,7 @@
    },
    {
     "name": "cached",
-    "lines": "386-398",
+    "lines": "390-402",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19375,7 +19449,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "399-403",
+    "lines": "403-407",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19447,12 +19521,12 @@
    },
    {
     "name": "freeze",
-    "lines": "405-406",
+    "lines": "409-410",
     "owners": []
    },
    {
     "name": "messagesFor",
-    "lines": "409-410",
+    "lines": "413-414",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19524,7 +19598,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "412-416",
+    "lines": "416-420",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19595,7 +19669,7 @@
    },
    {
     "name": "clean",
-    "lines": "426-441",
+    "lines": "430-445",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -19603,21 +19677,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "442-446",
+    "lines": "446-450",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "447-453",
+    "lines": "451-457",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "455-456",
+    "lines": "459-460",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -19644,7 +19718,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "457-458",
+    "lines": "461-462",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -19669,7 +19743,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "460-481",
+    "lines": "464-485",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -19677,7 +19751,7 @@
    },
    {
     "name": "<module>",
-    "lines": "407,407",
+    "lines": "411,411",
     "owners": []
    }
   ]

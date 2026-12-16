@@ -5,7 +5,9 @@
 // turn at 1280 px and at 390 px; the keys move within a lane and between lanes, Enter chooses and the demo's readout
 // follows; hiding a kind takes its bars out; a change of the domain moves the bars, the now line and the hit areas
 // together, frame by frame; replaying the run grows the running bar with now and keeps the caption with it; right to
-// left mirrors the drawing and the arrow keys; forced colours draw every mark form in the system colours.
+// left mirrors the drawing and the arrow keys; forced colours draw every mark form in the system colours. Parts (#527):
+// each model call's wait for its first response is a segment of its bar, 2 px from the rest, at 1280 and 390 px; hiding
+// the waiting kind in the legend draws the waits in the call's colour, the gaps gone, and showing it again splits them.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/spanchart.spec.mjs; or by hand on a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/spanchart -g 'en dark' --trace on
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, the
@@ -374,11 +376,11 @@ test('ko 1280: the layout, the keys and rings, a kind hidden, the domain moved, 
   const w = await walk(p);
   checkRings('ko 1280', w.rings, g.caps, g.hits.length);
   check('ko 1280: the walk visits every bar', w.seen.size === g.hits.length, `${w.seen.size} of ${g.hits.length}`);
-  /* hiding a kind (tool runs, the second colour) takes its bars out; the first stays, read below by its colour
-     (chart-1), so the key is found by its swatch's colour, chart-2 */
-  const toolKey = p.locator(`${DEMO} .sg-chart__key`).filter({ has: p.locator('.sg-chart__swatch[style*="--sg-chart-2)"]') });
+  /* hiding a kind (tool runs, the third colour, chart-3) takes its bars out, the key found by its name in the legend (a
+     key takes no hook) */
+  const toolKey = p.locator(DEMO).getByRole('button', { name: '도구 실행', exact: true });
   await toolKey.click();
-  await p.waitForFunction((DEMO) => [...document.querySelectorAll(`${DEMO} g[data-sid]`)].every((g) => g.style.getPropertyValue('--_c').trim() === 'var(--sg-chart-1)'), DEMO);
+  await p.waitForFunction((DEMO) => [...document.querySelectorAll(`${DEMO} g[data-sid]`)].every((g) => g.style.getPropertyValue('--_c').trim() !== 'var(--sg-chart-3)'), DEMO);
   await settled(p);
   const g2 = await geo(p);
   check('hiding a kind takes its bars out; hit areas still apart', g2.hits.length > 0 && overlaps(g2.hits).length === 0, `${g2.hits.length} bars`);
@@ -501,6 +503,38 @@ test('right to left: the drawing mirrors and the arrows follow it', async ({ new
   check('rtl: the ring is round the mirrored mark', ring !== null && ring.sides.every((d) => d >= 2.5 && d <= 3.5), ring && ring.sides.map((d) => d.toFixed(1)).join('/'));
 });
 
+/* ---- parts (#527): the model calls' waits are segments of their bars, 2 px apart; hiding the waiting kind merges them */
+/* each split bar's segments as drawn: their widths and the gaps between them, in page px */
+const splits = (p) => p.evaluate((DEMO) => [...document.querySelectorAll(`${DEMO} g[data-split]`)].map((g) => {
+  const rs = [...g.querySelectorAll('rect[data-seg]')].filter((r) => r.getAttribute('display') !== 'none').map((r) => r.getBoundingClientRect());
+  return { id: g.dataset.sid, widths: rs.map((r) => r.width), gaps: rs.slice(1).map((r, i) => r.left - rs[i].right) };
+}), DEMO);
+for (const width of [1280, 390]) {
+  test(`ko ${width}: each call's wait is a segment of its bar, 2 px from the rest; hiding the waiting kind merges them`, async ({ newPage }) => {
+    const p = await open(newPage, 'lang=ko', width);
+    const s1 = await splits(p);
+    check(`${width}: model calls are split`, s1.length >= 5, `${s1.length} split bars`);
+    const badGap = s1.filter((s) => s.gaps.some((g) => Math.abs(g - 2) > 0.1));
+    check(`${width}: 2 px between the segments of every split bar`, badGap.length === 0, badGap.map((s) => `${s.id} ${s.gaps.map((g) => g.toFixed(2))}`).join('; '));
+    const thin = s1.filter((s) => s.widths.some((w) => w < 6 - 0.01));
+    check(`${width}: no segment narrower than 6 px (8 px less its gaps)`, thin.length === 0, thin.map((s) => `${s.id} ${s.widths.map((w) => w.toFixed(1))}`).join('; '));
+    const plain = await p.evaluate((DEMO) => [...document.querySelectorAll(`${DEMO} g[data-sid]:not([data-split])`)].filter((g) => g.querySelector('rect, clipPath')).length, DEMO);
+    check(`${width}: a bar not split has no clip and no segments`, plain === 0, String(plain));
+    const waitKey = p.locator(DEMO).getByRole('button', { name: '첫 응답 대기', exact: true });
+    /* (the fills change on the move's progress, nothing moving: settled once no bar is split, or the move's nodes left) */
+    await waitKey.click();
+    await p.waitForFunction((DEMO) => !document.querySelector(`${DEMO} g[data-split]`), DEMO, { timeout: 5000 }).catch(() => {});
+    const s2 = await splits(p);
+    check(`${width}: the waiting kind hidden, no bar is split`, s2.length === 0 && (await waitKey.getAttribute('aria-pressed')) === 'false', `${s2.length} split bars`);
+    const rows = await p.evaluate((DEMO) => [...document.querySelectorAll(`${DEMO} .sg-spanchart__table td div`)].length, DEMO);
+    check(`${width}: the table keeps the waits`, rows >= s1.length, `${rows} part lines`);
+    await waitKey.click();
+    await p.waitForFunction((DEMO) => !!document.querySelector(`${DEMO} g[data-split]`) && !document.querySelector(`${DEMO} rect[data-seg][display="none"]`), DEMO, { timeout: 5000 }).catch(() => {});
+    const s3 = await splits(p);
+    check(`${width}: shown again, the same bars are split`, s3.map((s) => s.id).join() === s1.map((s) => s.id).join(), `${s3.map((s) => s.id)} vs ${s1.map((s) => s.id)}`);
+  });
+}
+
 /* ---- forced colours: every mark form in the system's colours */
 test('forced colours: every mark form in the system colours', async ({ newPage }) => {
   if (engine !== 'chromium') return skip('forced colours', `${engine} does not emulate forced colours here`);
@@ -511,10 +545,12 @@ test('forced colours: every mark form in the system colours', async ({ newPage }
     const style = (sel) => [...document.querySelectorAll(`${DEMO} ${sel}`)].map((e) => { const s = getComputedStyle(e); return { fill: s.fill, stroke: s.stroke }; });
     const all = (list, f) => list.length > 0 && list.every(f);
     return {
-      span: all(style('g[data-form="span"]:not([data-status="unknown"]) [data-part="body"]'), (s) => s.fill === ct),
-      open: all(style('g[data-form="open"] [data-part="body"]'), (s) => s.fill === ct),
+      span: all(style('g[data-form="span"]:not([data-status="unknown"], [data-split]) [data-part="body"]'), (s) => s.fill === ct),
+      open: all(style('g[data-form="open"]:not([data-split]) [data-part="body"]'), (s) => s.fill === ct),
+      /* a bar with parts: its segments in CanvasText, its body drawing no fill over them */
+      split: all(style('g[data-split] rect[data-seg]:not([display="none"])'), (s) => s.fill === ct) && all(style('g[data-split] [data-part="body"]'), (s) => s.fill === 'none'),
       unknownEnd: all(style('g[data-form="unknown"] [data-part="body"]'), (s) => s.fill === ct),
-      unknownState: all(style('g[data-form="span"][data-status="unknown"] [data-part="body"]'), (s) => s.fill === cv && s.stroke === ct),
+      unknownState: all(style('g[data-form="span"][data-status="unknown"]:not([data-split]) [data-part="body"]'), (s) => s.fill === cv && s.stroke === ct),
       skip: all(style('g[data-form="skip"] [data-part="body"]'), (s) => s.fill === cv && s.stroke === ct),
       fail: all(style('.sg-spanchart__fail-disc'), (s) => s.fill === ct),
       chosen: all(style('.sg-spanchart__chosen'), (s) => s.stroke === hl),

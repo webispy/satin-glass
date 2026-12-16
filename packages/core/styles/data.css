@@ -1520,6 +1520,13 @@
 .sg-spanchart__plot[role="img"]:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-spanchart__mark { transform-box: fill-box; transform-origin: 0 50%; }   /* a bar grows from its start (right to left, the marks' group is mirrored) */
 .sg-spanchart__body { fill: var(--_c); }
+/* a bar with parts (#527): its fill drawn by segments, each in its part's or its item's colour (--_c on the segment),
+   2 px apart, inside the bar's own outline (a clip); the body keeps only the outline its state draws. The chosen bar's
+   lift is on the segments */
+.sg-spanchart__seg { fill: var(--_c); }
+.sg-spanchart__mark[data-split] .sg-spanchart__body { fill: none; }
+.sg-spanchart__mark[data-split][data-status="unknown"] .sg-spanchart__seg { fill-opacity: 0.2; }
+.sg-spanchart__mark[data-chosen] .sg-spanchart__segs { filter: drop-shadow(0 2px 3px rgba(var(--sg-shadow-color), calc(0.28 * var(--sg-shadow-strength)))); }
 .sg-spanchart__mark[data-form="skip"] .sg-spanchart__body { fill: var(--sg-surface); stroke: var(--_c); stroke-width: 2; }   /* never ran: hollow */
 .sg-spanchart__mark[data-form="unknown"] .sg-spanchart__body { stroke: var(--_c); stroke-width: 1.5; stroke-linejoin: round; }   /* its end not known: a diamond at its start */
 .sg-spanchart__mark[data-form="span"][data-status="unknown"] .sg-spanchart__body { fill-opacity: 0.2; stroke: var(--_c); stroke-width: 1.5; stroke-dasharray: 0 3; stroke-linecap: round; }   /* its state not known: a dotted outline */
@@ -1560,6 +1567,11 @@
   .sg-spanchart__chosen { stroke: Highlight; }
   .sg-spanchart__focus { stroke: CanvasText; }
   .sg-spanchart__mark[data-chosen] .sg-spanchart__body { filter: none; }
+  .sg-spanchart__seg { fill: CanvasText; }   /* the parts read by their 2 px gaps, the kinds in the text */
+  .sg-spanchart__mark[data-split][data-status="unknown"] .sg-spanchart__seg { fill-opacity: 1; }
+  .sg-spanchart__mark[data-split] .sg-spanchart__body { fill: none; stroke: none; }
+  .sg-spanchart__mark[data-split][data-status="unknown"] .sg-spanchart__body { fill: none; stroke: Canvas; }   /* its dotted outline in the canvas colour, over the segments (after the rule above it for any unknown state) */
+  .sg-spanchart__mark[data-chosen] .sg-spanchart__segs { filter: none; }
   .sg-spanchart__sheen { display: none; }
   .sg-spanchart__caption { fill: CanvasText; stroke: Canvas; }
   .sg-spanchart__now { stroke: CanvasText; }

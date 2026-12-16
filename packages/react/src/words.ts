@@ -220,12 +220,15 @@ const en = {
   /** SpanChart (#416): its table's headings; a span that ended without a known end (in a sentence, and as the value of
       a Duration row or cell); the line at the current time; a
       chart with no lanes, and lanes with nothing to draw; a span's start and end ("started at 2 seconds"), and how long
-      a running one has run so far ("3.4 seconds so far"). Its statuses are `agent.status`'s */
+      a running one has run so far ("3.4 seconds so far"); an item's parts (the table's column, and the start of their
+      list in a bar's description) and one part, its kind's name and how long it took ("Waiting: 1.2 seconds"; its start
+      follows, in `startedAt`'s words). Its statuses are `agent.status`'s */
   spanChart: {
     lane: 'Lane', start: 'Start', end: 'End', duration: 'Duration', status: 'Status',
     durationUnknown: 'duration unknown', unknown: 'Unknown', now: 'Now', noData: 'No data', noSpans: 'No spans',
     startedAt: (time: string) => `started at ${time}`, endedAt: (time: string) => `ended at ${time}`,
     soFar: (duration: string) => `${duration} so far`,
+    parts: 'Parts', part: (label: string, duration: string) => `${label}: ${duration}`,
   },
   /** Heatmap (#34): a cell without a value (tooltip, announcement, table); a heatmap with no rows or no columns; a
       keyboard move's announcement; the hint read with the plot; the legend's ends and note when each column has its
@@ -364,6 +367,7 @@ const ko: Messages = {
     durationUnknown: '소요 시간 알 수 없음', unknown: '알 수 없음', now: '현재', noData: '데이터 없음', noSpans: '구간 없음',
     startedAt: (time) => `${time}에 시작`, endedAt: (time) => `${time}에 종료`,
     soFar: (duration) => `지금까지 ${duration}`,
+    parts: '세부 구간', part: (label, duration) => `${label}: ${duration}`,
   },
   heatmap: {
     noValue: '값 없음', noData: '데이터 없음', cell: (row, column, value) => `${row}, ${column}: ${value}`,
