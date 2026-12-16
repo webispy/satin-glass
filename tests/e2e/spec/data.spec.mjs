@@ -519,6 +519,50 @@ test.describe('table', () => {
       JSON.stringify({ longer: longer.w, restored: restored.w, wide: wide.w }));
   });
 
+  /* (#563) meter columns: in every row the bar starts, the number ends and the secondary text starts at one x; in a
+     width 'auto' column every text is whole; in a 150 px column the secondary text gives way first (clipped, still
+     in the cell's name) and only the longest number is cut; a right-to-left table keeps "52.4 s" in its order */
+  test('meter columns', async ({ newPage }) => {
+    const p = await newPage();
+    await go(p, 'table');
+    const d = demo(p, 'table-meter'), grid = d.getByRole('grid');
+    await grid.scrollIntoViewIfNeeded(); await settle(p, 250);
+    const geo = () => grid.evaluate((t) => {
+      const cols = {}, clipped = (m) => { const x = m.querySelector('.sg-table__meter-text'); return !!x && getComputedStyle(x).clipPath !== 'none'; };
+      for (const m of t.querySelectorAll('tbody .sg-table__meter')) {
+        const c = m.closest('td,th').dataset.c, o = (cols[c] ??= { track: [], num: [], sec: [], cut: [], secW: [], clip: 0 });
+        const tr = m.querySelector('.sg-table__meter-track'), num = m.querySelector('.sg-table__meter-num'), sec = m.querySelector('.sg-table__meter-text');
+        if (tr && getComputedStyle(tr).visibility !== 'hidden') o.track.push(+tr.getBoundingClientRect().left.toFixed(1));
+        o.num.push(+num.getBoundingClientRect().right.toFixed(1));
+        if (sec) { o.sec.push(+sec.getBoundingClientRect().left.toFixed(1)); o.secW.push(+m.querySelector('.sg-table__meter-sec').getBoundingClientRect().width.toFixed(1)); }
+        for (const v of m.querySelectorAll('.sg-table__meter-num .sg-table__meter-val')) if (v.scrollWidth > v.clientWidth + 0.5) o.cut.push(v.textContent);
+        if (clipped(m)) o.clip++;
+        const st = m.querySelector('.sg-table__meter-sec .sg-table__meter-val'); if (st && !clipped(m) && st.scrollWidth > st.clientWidth + 0.5) o.cut.push(st.textContent);
+      }
+      const spread = (a) => (a.length ? Math.max(...a) - Math.min(...a) : 0);
+      return Object.fromEntries(Object.entries(cols).map(([c, o]) => [c, { track: spread(o.track), num: spread(o.num), sec: spread(o.sec), cut: o.cut, secW: o.secW[0] ?? null, n: o.num.length, tracks: o.track.length, clip: o.clip }]));
+    });
+    /* seven rows (the summary row among them); five draw a bar (the unfinished run has no amount, the summary row none) */
+    const lined = (g) => Object.values(g).every((o) => o.track < 0.5 && o.num < 0.5 && o.sec < 0.5 && o.n === 7 && o.tracks === 5);
+    const auto = await geo();
+    check('table (meter): bars, numbers and secondary texts line up across rows; in the \'auto\' column every text is whole',
+      lined(auto) && Object.values(auto).every((o) => o.cut.length === 0 && o.clip === 0) && Object.values(auto).some((o) => o.secW !== null), JSON.stringify(auto));
+    const sizing = (en, ko) => d.getByRole('radio', { name: L(en, ko) });
+    await sizing('Width 150 px', '폭 150px').click(); await settle(p, 300);
+    const px = await geo(), time = Object.values(px).find((o) => o.secW !== null);
+    const named = await grid.getByRole('gridcell', { name: /−13/ }).count();
+    check('table (meter): at 150 px the secondary text gives way first (clipped in every row yet still in the cell\'s name), the bars stay, only the longest number is cut; all still lined up',
+      lined(px) && time.secW < 28 && time.clip === 7 && time.cut.length === 1 && time.cut[0] === L('1,234.5 s', '1,234.5초') && named === 1, JSON.stringify({ px, named }));
+    await sizing("Width 'auto'", "폭 'auto'").click(); await settle(p, 300);
+    /* right to left: each value keeps its own order (its first glyph at its left edge for Latin text and numbers) */
+    const order = await grid.evaluate((t) => {
+      t.closest('[data-demo]').dir = 'rtl';
+      const out = [...t.querySelectorAll('tbody .sg-table__meter-val')].filter((v) => v.textContent.length > 1).map((v) => { const r = document.createRange(), n = v.firstChild; r.setStart(n, 0); r.setEnd(n, 1); const first = r.getBoundingClientRect().left; r.setStart(n, n.length - 1); r.setEnd(n, n.length); return [v.textContent, first < r.getBoundingClientRect().left]; });
+      t.closest('[data-demo]').dir = ''; return out;
+    });
+    check('table (meter): right to left, "52.4 s", "−13 s" and "×2.6" keep their order', order.length > 0 && order.every(([, ok]) => ok), JSON.stringify(order.filter(([, ok]) => !ok)));
+  });
+
   test('selection and copying', async ({ newPage }) => {
     const p = await newPage();
     await go(p, 'table');

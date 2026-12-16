@@ -12695,7 +12695,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "BCP 47 locale for sorting text, and passed to each column's `textValue` (default: 'en-US')."
+    "description": "BCP 47 locale for sorting text, and passed to each column's `textValue` and a meter's `format` and `secondary` (default: 'en-US')."
    },
    {
     "name": "separator",
@@ -12800,14 +12800,14 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "The cell's text wraps onto more lines (breaking long IDs and JSON too) and the row grows to fit; any shown column that wraps turns off row virtualisation, so every row is drawn (default false: one line, cut with an ellipsis). Summary rows stay on one line. An 'auto' column widens to fit its content on one line, so `wrap` has no effect; set a px width to keep the column narrow and wrap long text."
+    "description": "The cell's text wraps onto more lines (breaking long IDs and JSON too) and the row grows to fit; any shown column that wraps turns off row virtualisation, so every row is drawn (default false: one line, cut with an ellipsis). Summary rows stay on one line. An 'auto' column widens to fit its content on one line, so `wrap` has no effect; set a px width to keep the column narrow and wrap long text. A `meter` column stays on one line too, and does not turn off virtualisation."
    },
    {
     "name": "align",
     "type": "\"center\" | \"end\" | \"start\"",
     "required": false,
     "default": null,
-    "description": "Where the content sits; numbers usually go at the end, in tabular figures."
+    "description": "Where the content sits; numbers usually go at the end, in tabular figures (default 'start', or 'end' for a `meter` column)."
    },
    {
     "name": "headerText",
@@ -12821,7 +12821,7 @@
     "type": "((row: T, ctx: { pinned: boolean; locale: string; }) => string | number)",
     "required": false,
     "default": null,
-    "description": "The cell as plain text for CSV and copying, or a number written as it is (default: the row's field `key`, with dates in ISO 8601). A column with `render` and no `textValue` gives an empty field, so a cell that hides its raw value does not leak it."
+    "description": "The cell as plain text for CSV and copying, or a number written as it is (default: the row's field `key`, with dates in ISO 8601; for a `meter` column, its `format` and `secondary` text joined by a space). A column with `render` and no `textValue` gives an empty field, so a cell that hides its raw value does not leak it."
    },
    {
     "name": "sortable",
@@ -12842,7 +12842,7 @@
     "type": "((row: T) => unknown)",
     "required": false,
     "default": null,
-    "description": "Value to sort by (default: row[key])."
+    "description": "Value to sort by (default: `row[key]`, or a `meter` column's amount)."
    },
    {
     "name": "render",
@@ -12864,6 +12864,93 @@
     "required": false,
     "default": null,
     "description": "Can be hidden from a ColumnChooser (default: yes, except sticky columns — they say which row is which)."
+   },
+   {
+    "name": "meter",
+    "type": "ColumnMeter<T>",
+    "required": false,
+    "default": null,
+    "description": "Shows each row's amount as a short, decorative bar before its number, with optional short text after it (a difference from a baseline, say), on one line in slots that line up across the rows. The column sits at the end unless `align` is set; `wrap` has no effect on it, and a meter never turns off virtualisation. In a fixed-width (px) column the number's slot is 4em and the secondary text's 5em, whatever the column's width: a longer number is truncated with an ellipsis even in a wide column (use width 'auto', or a shorter `format`). When the column is too narrow, the secondary text is truncated first, then the bar narrows and goes, then the number is truncated; at the default 120 px the secondary text can be hidden entirely. With width 'auto' the column fits the number and, when `secondary` is given, the secondary text in full, in two equal slots, at the cost of a wider column (the table may scroll sideways) and of virtualisation, which any 'auto' column turns off for the whole table. A missing amount, and a summary row, leave the bar's space blank; an amount at `min` draws an empty track. Rows sort by the bar's amount unless `value` is given. Copying to the clipboard and CSV give the number's text and the secondary text joined by a space, in full however the cell is truncated; with `render`, they need `textValue`."
+   }
+  ],
+  "inherits": []
+ },
+ "ColumnMeterContext": {
+  "kind": "type",
+  "category": "data",
+  "description": "What a meter column's `format` and `secondary` are given: whether the row is a summary row, and the table's locale (or `tableToCSV`'s).",
+  "props": [
+   {
+    "name": "pinned",
+    "type": "boolean",
+    "required": true,
+    "default": null,
+    "description": "True in a summary row (`pinnedRows`)."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The table's BCP 47 locale, or the one given to `tableToCSV`."
+   }
+  ],
+  "inherits": []
+ },
+ "ColumnMeter": {
+  "kind": "type",
+  "category": "data",
+  "description": "A column's `meter` option: a bar for each row's amount, the number, and optional short text after it.",
+  "generics": "<T>",
+  "props": [
+   {
+    "name": "value",
+    "type": "((row: T) => number | null | undefined)",
+    "required": false,
+    "default": null,
+    "description": "The row's amount, which the bar shows and the column sorts by (default: the row's field `key`). Only a finite number counts: anything else leaves the bar's space empty and sorts last in both directions."
+   },
+   {
+    "name": "min",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The amount for an empty bar (default 0)."
+   },
+   {
+    "name": "max",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The amount for a full bar (default: the largest finite amount across all `rows`, including those a virtualised table has not drawn, but not `pinnedRows`). Set it to keep the scale when the rows are filtered or paged. Amounts are clamped to the range; when `max` is not above `min`, every bar is empty. A non-finite value is as if left out."
+   },
+   {
+    "name": "tone",
+    "type": "Tone | ((row: T) => Tone)",
+    "required": false,
+    "default": null,
+    "description": "The bar's colour, or a function returning each row's colour (default 'neutral'); say in words what a colour means."
+   },
+   {
+    "name": "width",
+    "type": "number",
+    "required": false,
+    "default": null,
+    "description": "The bar's preferred width in px (default 40), not the column's (that is the column's `width`); in a narrow fixed-width (px) column the bar narrows, and goes below 12 px (unless it is set shorter), before the number is truncated."
+   },
+   {
+    "name": "format",
+    "type": "((row: T, ctx: ColumnMeterContext) => string | number | null | undefined)",
+    "required": false,
+    "default": null,
+    "description": "The primary text (usually the formatted number), shown, copied and written to CSV (default: the row's field `key`, as text); a row can show a status here while its amount is missing. A number that is not finite gives no text, on screen and in copies alike. A column with `render` shows that instead, and copies and writes only its `textValue` (nothing without one), as any column with `render`; `textValue` also wins over this. Keep it pure: copying and CSV also call it for rows a virtualised table has not drawn."
+   },
+   {
+    "name": "secondary",
+    "type": "((row: T, ctx: ColumnMeterContext) => string | number | null | undefined)",
+    "required": false,
+    "default": null,
+    "description": "Short text after the number, in the secondary text colour (e.g. a difference from a baseline, \"+85 s\"), also copied and written to CSV; null, undefined or a number that is not finite leaves its slot empty. Its slot is kept in every row once this is given, and it is the first part truncated in a narrow column (still read by screen readers, and copied in full). Keep it pure."
    }
   ],
   "inherits": []

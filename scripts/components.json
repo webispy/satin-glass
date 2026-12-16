@@ -2029,7 +2029,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:868-926",
+   "src": "table.tsx:977-1035",
    "category": "data",
    "uses": [
     "Button",
@@ -2604,7 +2604,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:267-840",
+   "src": "table.tsx:325-949",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -2633,9 +2633,13 @@
     "table-text:field",
     "table-text:headerTextOf",
     "table-text:isEmpty",
+    "table-text:meterAmount",
+    "table-text:meterNumber",
+    "table-text:meterShare",
     "table-text:record",
     "table-text:shownColumns",
     "table-text:sortRows",
+    "table-text:valueText",
     "table:FOCUSABLE",
     "table:INNER_TABBABLE",
     "table:NO_SPEC",
@@ -2684,6 +2688,15 @@
     "sg-table__group",
     "sg-table__head",
     "sg-table__headtxt",
+    "sg-table__meter",
+    "sg-table__meter-bar",
+    "sg-table__meter-fill",
+    "sg-table__meter-num",
+    "sg-table__meter-sec",
+    "sg-table__meter-sp",
+    "sg-table__meter-text",
+    "sg-table__meter-track",
+    "sg-table__meter-val",
     "sg-table__none",
     "sg-table__pinned",
     "sg-table__row--action",
@@ -10322,7 +10335,7 @@
    "suites": []
   },
   "tableToCSV": {
-   "src": "table-text.ts:91-111",
+   "src": "table-text.ts:120-140",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -10336,9 +10349,12 @@
     "table-text:field",
     "table-text:headerTextOf",
     "table-text:isEmpty",
+    "table-text:meterAmount",
+    "table-text:meterNumber",
     "table-text:record",
     "table-text:shownColumns",
-    "table-text:sortRows"
+    "table-text:sortRows",
+    "table-text:valueText"
    ],
    "core": [],
    "classes": [],
@@ -17058,8 +17074,39 @@
     ]
    },
    {
+    "name": "meterShare",
+    "lines": "45-52",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "meterAmount",
+    "lines": "53-57",
+    "owners": [
+     "DataTable",
+     "tableToCSV"
+    ]
+   },
+   {
+    "name": "meterNumber",
+    "lines": "58-61",
+    "owners": [
+     "DataTable",
+     "tableToCSV"
+    ]
+   },
+   {
     "name": "cellText",
-    "lines": "45-55",
+    "lines": "62-74",
+    "owners": [
+     "DataTable",
+     "tableToCSV"
+    ]
+   },
+   {
+    "name": "valueText",
+    "lines": "75-83",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -17067,7 +17114,7 @@
    },
    {
     "name": "FORMULA",
-    "lines": "56-58",
+    "lines": "84-86",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -17075,7 +17122,7 @@
    },
    {
     "name": "record",
-    "lines": "59-60",
+    "lines": "87-88",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -17083,7 +17130,7 @@
    },
    {
     "name": "field",
-    "lines": "61-65",
+    "lines": "89-93",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -17091,7 +17138,7 @@
    },
    {
     "name": "tableToCSV",
-    "lines": "91-111",
+    "lines": "120-140",
     "owners": [
      "tableToCSV"
     ]
@@ -17100,56 +17147,56 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "157",
+    "lines": "215",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
-    "lines": "158",
+    "lines": "216",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "FOCUSABLE",
-    "lines": "159",
+    "lines": "217",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "INNER_TABBABLE",
-    "lines": "160-161",
+    "lines": "218-219",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_SPEC",
-    "lines": "170",
+    "lines": "228",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "useAutoWidths",
-    "lines": "171-264",
+    "lines": "229-322",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "267-840",
+    "lines": "325-949",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "868-926",
+    "lines": "977-1035",
     "owners": [
      "ColumnChooser"
     ]

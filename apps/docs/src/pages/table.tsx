@@ -46,6 +46,7 @@ export function TablePage() {
       <Filters />
       <Groups />
       <Cells />
+      <Meters />
       <Compare />
       <States />
       <Server />
@@ -276,6 +277,52 @@ function Compare() {
           rowState={(r) => (r.changed ? { highlighted: true } : undefined)} />
       </Demo>
       <StepTotals />
+    </Section>
+  );
+}
+
+/* (#563) a meter column: one row per configuration, its time as a bar, the number and how it compares with the
+   baseline; an unfinished run shows a status where its time will be. The time column switches between width 'auto'
+   (both texts in full) and a fixed 150 px (the secondary text truncated first, a long number truncated too) */
+type Run = { id: string; en: string; ko: string; seconds: number | null; tokens: number | null };
+const RUNS: Run[] = [
+  { id: 'base', en: 'Baseline', ko: '기준 설정', seconds: 52.4, tokens: 8400 },
+  { id: 'cache', en: 'Cache on', ko: '캐시 사용', seconds: 38.9, tokens: 8120 },
+  { id: 'prefetch', en: 'Cache and prefetch', ko: '캐시와 프리페치', seconds: 31.2, tokens: 7900 },
+  { id: 'two', en: 'Two workers', ko: '워커 2개', seconds: 137.1, tokens: 12100 },
+  { id: 'cold', en: 'Cold start', ko: '콜드 스타트', seconds: 1234.5, tokens: 98700 },
+  { id: 'eight', en: 'Eight workers', ko: '워커 8개', seconds: null, tokens: null },
+];
+const RUN_MEDIAN: Run = { id: 'median', en: 'Median', ko: '중앙값', seconds: 52.4, tokens: 8400 };
+function Meters() {
+  const t = useT(), locale = useLocale(), labels = useTableLabels();
+  const [sizing, setSizing] = useState<'auto' | 'px'>('auto');
+  const n = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const s = useMemo(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }), [locale]);
+  const secs = (v: number) => t({ en: `${s.format(v)} s`, ko: `${s.format(v)}초` });
+  const base = RUNS[0].seconds!;
+  const cols: Column<Run>[] = [
+    { key: 'run', header: t({ en: 'Configuration', ko: '설정' }), width: 'auto', grow: 1, sticky: true, render: (r) => t({ en: r.en, ko: r.ko }), textValue: (r) => t({ en: r.en, ko: r.ko }) },
+    { key: 'seconds', header: t({ en: 'Time', ko: '걸린 시간' }), width: sizing === 'auto' ? 'auto' : 150, sortable: true, meter: {
+      format: (r) => (r.seconds === null ? t({ en: 'Running', ko: '실행 중' }) : secs(r.seconds)),
+      secondary: (r, { pinned }) => {
+        if (pinned || r.seconds === null) return null;
+        if (r.id === 'base') return t({ en: 'baseline', ko: '기준' });
+        const ratio = r.seconds / base, d = Math.round(r.seconds - base);
+        return ratio >= 2 ? `×${s.format(ratio)}` : `${d > 0 ? '+' : '−'}${secs(Math.abs(d))}`;
+      },
+    } },
+    { key: 'tokens', header: t({ en: 'Tokens', ko: '토큰' }), width: 136, sortable: true, firstSort: 'desc', meter: { tone: 'accent', format: (r) => (r.tokens === null ? null : n.format(r.tokens)) } },
+  ];
+  return (
+    <Section id="meter-columns" refs={['ColumnMeter']} title={t({ en: 'Bars in a column', ko: '열의 막대' })} intro={<L
+      en="A column's meter shows each row's amount as a short bar, followed by the number and optional secondary text, such as the difference from a baseline. The parts align across rows and stay on one line. With width 'auto', the column fits both in full; a fixed-width (px) column truncates the secondary text first, and a long number can be truncated too. Rows sort by the amount, and copying (Ctrl/Cmd+C on a row) copies both the number and the secondary text to the clipboard."
+      ko="열에 meter 옵션을 지정하면 행마다 값을 짧은 막대로 나타내고, 그 뒤에 숫자와 짧은 보조 텍스트(예: 기준과의 차이)를 덧붙입니다. 각 요소는 행마다 세로로 정렬되며 줄바꿈 없이 한 줄로 표시됩니다. 폭이 'auto'인 열은 숫자와 보조 텍스트를 잘리지 않게 모두 표시하고, px로 폭을 지정한 열은 보조 텍스트부터 줄이며 긴 숫자도 잘릴 수 있습니다. 정렬은 값을 기준으로 하며, 행에서 Ctrl/Cmd+C를 누르면 숫자와 보조 텍스트가 함께 복사됩니다." />}>
+      <Demo col data-demo="table-meter">
+        <SegmentedControl size="sm" style={{ alignSelf: 'flex-start' }} aria-label={t({ en: 'Width of the time column', ko: '걸린 시간 열의 폭' })} value={sizing} onChange={setSizing}
+          options={[{ value: 'auto', label: t({ en: "Width 'auto'", ko: "폭 'auto'" }) }, { value: 'px', label: t({ en: 'Width 150 px', ko: '폭 150px' }) }]} />
+        <DataTable<Run> aria-label={t({ en: 'Time and tokens per configuration', ko: '설정별 걸린 시간과 토큰' })} rows={RUNS} rowKey={(r) => r.id} columns={cols} pinnedRows={[RUN_MEDIAN]} copyable labels={labels} />
+      </Demo>
     </Section>
   );
 }

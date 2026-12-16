@@ -32,7 +32,7 @@ export function sortRows<T>(rows: readonly T[], columns: readonly Column<T>[], s
   if (!sort) return rows as T[];
   const col = columns.find((c) => c.key === sort.key);
   if (!col) return rows as T[];
-  const get = col.value ?? ((r: T) => (r as Record<string, unknown>)[col.key]);
+  const get = col.value ?? (col.meter ? (r: T) => meterAmount(col, r) : (r: T) => (r as Record<string, unknown>)[col.key]);
   const sign = sort.dir === 'asc' ? 1 : -1, collator = collatorFor(locale);
   return rows.map((r, i) => ({ r, i, v: get(r) })).sort((a, b) => {
     const ea = isEmpty(a.v), eb = isEmpty(b.v);
@@ -42,11 +42,39 @@ export function sortRows<T>(rows: readonly T[], columns: readonly Column<T>[], s
 }
 export const headerTextOf = <T,>(c: Column<T> | undefined, key: string): string =>
   c?.headerText ?? (typeof c?.header === 'string' || typeof c?.header === 'number' ? String(c.header) : key);
+/* (#563) where an amount sits between min and max, from 0 to 1: clamped at both ends first, and halved before the
+   subtraction when the range is too wide for a double (min −1e308, max 1e308), so it is never NaN */
+export function meterShare(v: number, min: number, max: number): number {
+  if (!(max > min) || v <= min) return 0;
+  if (v >= max) return 1;
+  const range = max - min;
+  return Number.isFinite(range) ? (v - min) / range : (v / 2 - min / 2) / (max / 2 - min / 2);
+}
+/* (#563) a meter column's amount: its `value`, else the row's field; a finite number, or null */
+export function meterAmount<T>(c: Column<T>, row: T): number | null {
+  const v = c.meter?.value ? c.meter.value(row) : (row as Record<string, unknown>)[c.key];
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+/* a meter column's number as shown, copied and written: its `format`, else the row's field (undefined: none) */
+export function meterNumber<T>(c: Column<T>, row: T, pinned: boolean, locale: string): unknown {
+  return c.meter?.format ? c.meter.format(row, { pinned, locale }) : (row as Record<string, unknown>)[c.key];
+}
 /* a cell's text, or a number kept as one (it is never taken for a formula) */
 export function cellText<T>(c: Column<T>, row: T, pinned: boolean, locale: string): string | number {
   if (c.textValue) { const v = c.textValue(row, { pinned, locale }); return typeof v === 'number' && !Number.isFinite(v) ? '' : v; }
   if (c.render) return '';
-  const v = (row as Record<string, unknown>)[c.key];
+  if (c.meter) {
+    /* the number's text and the secondary text, the empty ones left out, joined by a space; a number alone stays one */
+    const n = valueText(meterNumber(c, row, pinned, locale));
+    const s = c.meter.secondary ? valueText(c.meter.secondary(row, { pinned, locale })) : '';
+    if (s === '') return n;
+    return n === '' ? s : `${n} ${s}`;
+  }
+  return valueText((row as Record<string, unknown>)[c.key]);
+}
+/* a value as text, or a finite number kept as one: the one rule for what a cell shows (a meter's number and secondary
+   text) and what copying and CSV write; anything else (non-finite numbers, objects) is empty */
+export function valueText(v: unknown): string | number {
   if (typeof v === 'number') return Number.isFinite(v) ? v : '';
   if (v instanceof Date) return isNaN(v.getTime()) ? '' : v.toISOString();
   if (typeof v === 'string') return v;
@@ -74,7 +102,8 @@ export type TableCSVOptions<T> = {
   manualSort?: boolean;
   /** the pinned summary rows, written before the data in their order, as the table shows them */
   pinnedRows?: readonly T[];
-  /** BCP 47 locale for sorting text, and passed to each column's `textValue` (default: 'en-US') */
+  /** BCP 47 locale for sorting text, and passed to each column's `textValue` and a meter's `format` and `secondary`
+      (default: 'en-US') */
   locale?: string;
   /** the delimiter between fields (default: ','); ';' for spreadsheets set to a decimal comma (numbers are still
       written with a decimal point), '\t' for tab-separated text */

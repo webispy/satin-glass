@@ -15,7 +15,7 @@ import {
   type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type Ref, type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest, useStableId } from './utils';
+import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest, useStableId, type Tone } from './utils';
 import { Tooltip } from './feedback';
 import { Skeleton } from './skeleton';
 import { Checkbox } from './selection';
@@ -25,7 +25,7 @@ import type { Placement } from '@satin-glass/core';
 import { useLocaleOf, useMessages } from './messages';
 import { languageOf } from './words';
 import { CopyStatus, focusIn, type CopyState } from './copy';
-import { cellText, field, headerTextOf, isEmpty, record, shownColumns, sortRows } from './table-text';
+import { cellText, field, headerTextOf, isEmpty, meterAmount, meterNumber, meterShare, record, shownColumns, sortRows, valueText } from './table-text';
 import { holdsFocus, isFocused } from '@satin-glass/core';
 export { tableToCSV, type TableCSVOptions } from './table-text';
 
@@ -63,22 +63,24 @@ export type Column<T> = {
   /** the cell's text wraps onto more lines (breaking long IDs and JSON too) and the row grows to fit; any shown
       column that wraps turns off row virtualisation, so every row is drawn (default false: one line, cut with an
       ellipsis). Summary rows stay on one line. An 'auto' column widens to fit its content on one line, so `wrap` has
-      no effect; set a px width to keep the column narrow and wrap long text */
+      no effect; set a px width to keep the column narrow and wrap long text. A `meter` column stays on one line too,
+      and does not turn off virtualisation */
   wrap?: boolean;
-  /** where the content sits; numbers usually go at the end, in tabular figures */
+  /** where the content sits; numbers usually go at the end, in tabular figures (default 'start', or 'end' for a
+      `meter` column) */
   align?: 'start' | 'center' | 'end';
   /** the header as plain text, for CSV, copying and what is announced about the column (default: `header` when it
       is text, else `key`); include the visible header's words */
   headerText?: string;
   /** the cell as plain text for CSV and copying, or a number written as it is (default: the row's field `key`, with
-      dates in ISO 8601). A column with `render` and no `textValue` gives an empty field, so a cell that hides its raw
-      value does not leak it */
+      dates in ISO 8601; for a `meter` column, its `format` and `secondary` text joined by a space). A column with
+      `render` and no `textValue` gives an empty field, so a cell that hides its raw value does not leak it */
   textValue?: (row: T, ctx: { pinned: boolean; locale: string }) => string | number;
   /** the header becomes a button that sorts by this column (ascending, descending, off) */
   sortable?: boolean;
   /** first direction when sorting by this column (numbers where higher is better: 'desc') */
   firstSort?: SortDir;
-  /** value to sort by (default: row[key]) */
+  /** value to sort by (default: `row[key]`, or a `meter` column's amount) */
   value?: (row: T) => unknown;
   /** the cell's content (default: `row[key]`); `pinned` is true in a summary row */
   render?: (row: T, ctx: { index: number; selected: boolean; pinned: boolean }) => ReactNode;
@@ -86,6 +88,62 @@ export type Column<T> = {
   sticky?: boolean;
   /** can be hidden from a ColumnChooser (default: yes, except sticky columns — they say which row is which) */
   hideable?: boolean;
+  /** shows each row's amount as a short, decorative bar before its number, with optional short text after it (a
+      difference from a baseline, say), on one line in slots that line up across the rows. The column sits at
+      the end unless `align` is set; `wrap` has no effect on it, and a meter never turns off virtualisation.
+      In a fixed-width (px) column the number's slot is 4em and the secondary text's 5em, whatever the column's
+      width: a longer number is truncated with an ellipsis even in a wide column (use width 'auto', or a shorter
+      `format`). When the column is too narrow, the secondary text is truncated first, then the bar narrows and goes,
+      then the number is truncated; at the default 120 px the secondary text can be hidden entirely. With width 'auto'
+      the column fits the number and, when `secondary` is given, the secondary text in full, in two equal slots, at
+      the cost of a wider column (the table may scroll sideways) and of virtualisation, which any 'auto' column turns
+      off for the whole table.
+      A missing amount, and a summary row, leave the bar's space blank; an amount at `min` draws an empty track.
+      Rows sort by the bar's amount unless `value` is given. Copying to the clipboard and CSV give the number's text
+      and the secondary text joined by a space, in full however the cell is truncated; with `render`, they need
+      `textValue` */
+  meter?: ColumnMeter<T>;
+};
+
+/** what a meter column's `format` and `secondary` are given: whether the row is a summary row, and the table's
+    locale (or `tableToCSV`'s) */
+export type ColumnMeterContext = {
+  /** true in a summary row (`pinnedRows`) */
+  pinned: boolean;
+  /** the table's BCP 47 locale, or the one given to `tableToCSV` */
+  locale: string;
+};
+
+/** a column's `meter` option: a bar for each row's amount, the number, and optional short text after it */
+export type ColumnMeter<T> = {
+  /** the row's amount, which the bar shows and the column sorts by (default: the row's field `key`). Only a finite
+      number counts: anything else leaves the bar's space empty and sorts last in both directions */
+  value?: (row: T) => number | null | undefined;
+  /** the amount for an empty bar (default 0) */
+  min?: number;
+  /** the amount for a full bar (default: the largest finite amount across all `rows`, including those a virtualised
+      table has not drawn, but not `pinnedRows`). Set it to keep the scale when the rows are filtered or paged.
+      Amounts are clamped to the range; when `max` is not above `min`, every bar is empty. A non-finite value is as
+      if left out */
+  max?: number;
+  /** the bar's colour, or a function returning each row's colour (default 'neutral'); say in words what a colour
+      means */
+  tone?: Tone | ((row: T) => Tone);
+  /** the bar's preferred width in px (default 40), not the column's (that is the column's `width`); in a narrow
+      fixed-width (px) column the bar narrows, and goes below 12 px (unless it is set shorter), before the number is
+      truncated */
+  width?: number;
+  /** the primary text (usually the formatted number), shown, copied and written to CSV (default: the row's field
+      `key`, as text); a row can show a status here while its amount is missing. A number that is not finite gives
+      no text, on screen and in copies alike. A column with `render` shows that instead, and copies and writes only
+      its `textValue` (nothing without one), as any column with `render`; `textValue` also wins over this. Keep it
+      pure: copying and CSV also call it for rows a virtualised table has not drawn */
+  format?: (row: T, ctx: ColumnMeterContext) => string | number | null | undefined;
+  /** short text after the number, in the secondary text colour (e.g. a difference from a baseline, "+85 s"), also
+      copied and written to CSV; null, undefined or a number that is not finite leaves its slot empty. Its slot is
+      kept in every row once this is given, and it is the first part truncated in a narrow column (still read by
+      screen readers, and copied in full). Keep it pure */
+  secondary?: (row: T, ctx: ColumnMeterContext) => string | number | null | undefined;
 };
 
 export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'tabIndex' | 'aria-busy'> & {
@@ -284,6 +342,20 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
 
   /* ---- sorting (stable; empty values last whichever the direction) */
   const sorted = useMemo(() => (manualSort ? rows : sortRows(rows, columns, sortState, locale)), [rows, columns, sortState, manualSort, locale]);
+  /* (#563) each shown meter column's scale: its own min and max, or the largest finite amount in every row passed in
+     (not the virtual window, not the summary rows), so scrolling, sorting and selecting never rescale the bars */
+  const scales = useMemo(() => {
+    const out = new Map<string, { min: number; max: number }>();
+    for (const c of columns) {
+      const m = c.meter;
+      if (!m) continue;
+      const min = typeof m.min === 'number' && Number.isFinite(m.min) ? m.min : 0;
+      let max = typeof m.max === 'number' && Number.isFinite(m.max) ? m.max : NaN;
+      if (Number.isNaN(max)) { max = -Infinity; for (const r of rows) { const v = meterAmount(c, r); if (v !== null && v > max) max = v; } }
+      out.set(c.key, { min, max });
+    }
+    return out;
+  }, [rows, columns]);
   /* the live region says the sort, or, once it is turned off, that the column sorted last is no longer sorted: the
      last sorted key is kept until another sort (another render must not empty the region before it is read) */
   const wasSorted = useRef<string | null>(null);
@@ -346,7 +418,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   }, [G > 0 && !auto]);
   const baseSum = bases.reduce((a, b) => a + b, 0);
   const widths = !auto && G && boxW > baseSum ? bases.map((w, i) => { const col = selectable ? (i === 0 ? null : cols[i - 1]) : cols[i]; return col ? w + ((boxW - baseSum) * growOf(col)) / G : w; }) : bases;
-  const wraps = cols.some((c) => c.wrap);
+  /* a meter column stays on one line whatever its `wrap` */
+  const wraps = cols.some((c) => c.wrap && !c.meter);
   const stickyLeft: (number | undefined)[] = [];
   { let acc = 0, on = true; widths.forEach((w, i) => { const col = selectable ? (i === 0 ? null : cols[i - 1]) : cols[i]; const st = on && (col === null || col.sticky); stickyLeft.push(st ? acc : undefined); if (st) acc += w; else on = false; }); }
   /* an 'auto' table's sticky offsets are measured (--_tbl-l<n>); until then, those that only px columns come before */
@@ -379,6 +452,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const anySub = cols.some((c) => c.subheader);
   const stickyW = widths.reduce((a, w, i) => a + (stickyLeft[i] !== undefined ? w : 0), 0);
   /* a line at the end of a column (by data column; from the columns shown, so hiding one moves it) */
+  /* where a column's content sits: its own `align`, else the end for a meter column (#563), else the start */
+  const alignOf = (c: Column<T>) => c.align ?? (c.meter ? 'end' : 'start');
   const lineAfter = (ci: number) => ci < cols.length - 1 && (columnLines === 'all' || (columnLines === 'groups' && (cols[ci].group || '') !== (cols[ci + 1].group || '')));
   const colClass = (colIdx: number, ci: number) => cx(stickyLeft[colIdx] !== undefined && 'sg-table__sticky', colIdx === lastSticky && 'sg-table__sticky--last', lineAfter(ci) && 'sg-table__vline');
 
@@ -680,7 +755,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       <button type="button" className="sg-table__sortbtn" onClick={() => nextSort(c)}>{inner}</button>
     ) : c.description ? <span tabIndex={-1} className="sg-table__headtxt">{inner}</span> : inner;
     return (
-      <th key={c.key} scope="col" rowSpan={rowSpan} aria-sort={aria} data-r={-1} data-c={colIdx} tabIndex={-1} data-align={c.align ?? 'start'} data-auto={c.width === 'auto' || undefined}
+      <th key={c.key} scope="col" rowSpan={rowSpan} aria-sort={aria} data-r={-1} data-c={colIdx} tabIndex={-1} data-align={alignOf(c)} data-auto={c.width === 'auto' || undefined}
         className={colClass(colIdx, ci)}
         style={cellStyle(colIdx, c)}>
         {c.description ? <Tooltip content={c.description} placement="top">{body}</Tooltip> : body}
@@ -718,6 +793,42 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     if (own?.trim()) return { 'aria-label': own };
     return cols.length ? { 'aria-labelledby': headerFirst ? `${id}-h${ri} ${id}-sel` : `${id}-sel ${id}-h${ri}` } : { 'aria-label': t.selectRow };
   };
+  /* a missing value shows "–" and is read as "None" (an aria-label on a span without a role is not read); in a summary
+     row an empty cell is "not applicable" and stays blank */
+  const noneMark = (pinned: boolean) => (pinned ? null : <span className="sg-table__none"><span aria-hidden="true">–</span><span className="sg-visually-hidden">{none}</span></span>);
+  /* (#563) a meter cell: [bar][number][secondary] in slots of the column's widths, the same in every row (data.css,
+     .sg-table__meter), so they line up with no measuring. The bar is decorative (the number is the content): hidden,
+     no role, no focus stop; a summary row or a missing amount keeps its slot, empty. The number is the column's
+     `render`, else the meter's `format`, else the field; a space between it and the secondary text is read and
+     copied, as the slots' gap is not.
+     Text (format, the field, secondary) goes through the same conversion as copying and CSV, and sits in a <bdi> of its
+     own direction inside its slot, so "52.4 s" or "−13 s" keeps its order in a right-to-left table: the direction of
+     its first strong character, or left to right when it has none ("×2.6"). The slot keeps the alignment; the <bdi>
+     is cut with an ellipsis at the end of its own text. A `render` result is the app's markup: it is not wrapped, and
+     its slot does not clip it (data-render), so a link or button in it keeps its focus ring */
+  const isolated = (v: string | number) => { const s = String(v); return <bdi className="sg-table__meter-val" dir={/\p{L}/u.test(s) ? 'auto' : 'ltr'}>{s}</bdi>; };
+  const meterCell = (c: Column<T>, m: ColumnMeter<T>, row: T, ri: number, pinned: boolean, isSel: boolean) => {
+    const num = c.render ? c.render(row, { index: ri, selected: isSel, pinned }) : valueText(meterNumber(c, row, pinned, locale));
+    const sec = m.secondary ? valueText(m.secondary(row, { pinned, locale })) : '';
+    const amount = pinned ? null : meterAmount(c, row), sc = scales.get(c.key);
+    let bar: ReactNode = null;
+    if (amount !== null && sc) {
+      const p = meterShare(amount, sc.min, sc.max);
+      const tone = (typeof m.tone === 'function' ? m.tone(row) : m.tone) ?? 'neutral';
+      /* BarMeter's look, in classes of the table's own: a table alone does not take BarMeter into an app's bundle */
+      bar = <span className="sg-table__meter-track" data-tone={tone}><span className="sg-table__meter-fill" style={{ width: `${(p * 100).toFixed(2)}%` }} /></span>;
+    }
+    /* a bar set shorter than the sliver it would be hidden at (12 px) is never hidden for being short */
+    const w = typeof m.width === 'number' && Number.isFinite(m.width) && m.width > 0 ? m.width : undefined;
+    return (
+      <span className="sg-table__meter" data-secondary={m.secondary ? '' : undefined} data-short-bar={w !== undefined && w < 12 ? '' : undefined}
+        style={w === undefined ? undefined : ({ '--_mt-b': `${w}px` } as CSSProperties)}>
+        <span className="sg-table__meter-bar" aria-hidden="true">{bar}</span>
+        <span className="sg-table__meter-num" data-render={c.render ? '' : undefined}>{isEmpty(num) ? noneMark(pinned) : c.render ? (num as ReactNode) : isolated(num as string | number)}</span>
+        {m.secondary && <span className="sg-table__meter-sec"><span className="sg-table__meter-text">{sec !== '' && <><span className="sg-table__meter-sp"> </span>{isolated(sec)}</>}</span></span>}
+      </span>
+    );
+  };
   const renderCells = (row: T, ri: number, gridRow: number, pinned: boolean, isSel: boolean) => (
     <>
       {selectable && (
@@ -736,15 +847,13 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       )}
       {cols.map((c, ci) => {
         const colIdx = ci + (selectable ? 1 : 0);
-        const v = c.render ? c.render(row, { index: ri, selected: isSel, pinned }) : (row as Record<string, unknown>)[c.key];
+        const v = c.meter ? meterCell(c, c.meter, row, ri, pinned, isSel) : c.render ? c.render(row, { index: ri, selected: isSel, pinned }) : (row as Record<string, unknown>)[c.key];
         const Tag = colIdx === (selectable ? 1 : 0) ? 'th' : 'td';
         return (
-          <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row', id: pinned ? undefined : `${id}-h${ri}` } : {})} data-r={gridRow} data-c={colIdx} tabIndex={-1} data-align={c.align ?? 'start'} data-wrap={(c.wrap && !pinned) || undefined} data-auto={c.width === 'auto' || undefined}
+          <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row', id: pinned ? undefined : `${id}-h${ri}` } : {})} data-r={gridRow} data-c={colIdx} tabIndex={-1} data-align={alignOf(c)} data-wrap={(c.wrap && !pinned && !c.meter) || undefined} data-auto={c.width === 'auto' || undefined}
             className={colClass(colIdx, ci)}
             style={cellStyle(colIdx, c)}>
-            {/* a missing value shows "–" and is read as "None" (an aria-label on a span without a role is not read); in
-                a summary row an empty cell is "not applicable" and stays blank */}
-            {isEmpty(v) ? (pinned ? null : <span className="sg-table__none"><span aria-hidden="true">–</span><span className="sg-visually-hidden">{none}</span></span>) : (v as ReactNode)}
+            {isEmpty(v) ? noneMark(pinned) : (v as ReactNode)}
           </Tag>
         );
       })}
@@ -800,7 +909,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
               /* placed like the cells they stand in for: same alignment, same frozen columns */
               const col = selectable ? (j === 0 ? null : cols[j - 1]) : cols[j];
               return (
-                <td key={j} data-align={col?.align ?? (col ? 'start' : 'center')} data-auto={col?.width === 'auto' || undefined} className={cx(col ? colClass(j, j - (selectable ? 1 : 0)) : 'sg-table__sticky sg-table__check')}
+                <td key={j} data-align={col ? alignOf(col) : 'center'} data-auto={col?.width === 'auto' || undefined} className={cx(col ? colClass(j, j - (selectable ? 1 : 0)) : 'sg-table__sticky sg-table__check')}
                   style={cellStyle(j, col)}>
                   <Skeleton width={col ? `${50 + ((i * 7 + j * 13) % 40)}%` : 22} height={col ? undefined : 22} radius={col ? undefined : 7} />
                 </td>
@@ -814,7 +923,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
           {fling && (
             <tr aria-hidden="true" className="sg-table__fling" style={{ height: (range.end - range.start) * rowH }}>{Array.from({ length: C }, (_, j) => {
               const col = selectable ? (j === 0 ? null : cols[j - 1]) : cols[j];
-              return <td key={j} data-bar={col ? (col.align ?? 'start') : undefined}
+              return <td key={j} data-bar={col ? alignOf(col) : undefined}
                 className={col ? colClass(j, j - (selectable ? 1 : 0)) : 'sg-table__sticky sg-table__check'}
                 style={stickAt(j)} />;
             })}</tr>

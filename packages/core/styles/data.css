@@ -1721,10 +1721,66 @@
 .sg-table--virtual tbody td > *, .sg-table--virtual tbody th > * { max-height: var(--_rh); overflow: hidden; }
 /* except a linked Tag (#547): 24 px, its label clipped on its own, and its focus ring drawn outside its box */
 .sg-table--virtual tbody :is(td, th) > a.sg-tag--link { overflow: visible; }
+/* …and a meter whose number is the app's markup (#563): a link or button there keeps its focus ring */
+.sg-table--virtual tbody :is(td, th) > .sg-table__meter:has(> [data-render]) { overflow: visible; }
 /* cell helpers (named after the shared tones): a number with its meter, a value that stands out, values that need
    attention, a value that matters less. Weight changes with colour, so the meaning survives without colour. */
 .sg-cell-meter > :last-child { min-width: 2.9em; text-align: end; }   /* ~4 digits, in em: `ch` would grow with a bold value */
 .sg-cell-meter { display: flex; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; }
+/* (#563) a meter column (DataTable `meter`): [bar][number][secondary] on one line, in slots of the same widths in
+   every row of the column, so the bars start, the numbers end and the secondary texts start at the same place with
+   nothing measured. The group sits at the cell's alignment. The gaps are inside the slots (the bar's after it, the
+   secondary text's before it), so a slot that narrows takes its gap with it. --_mt-b: the bar's width (the meter's
+   `width`); --_mt-n, --_mt-s: the number's and the secondary text's slots.
+   A px column: slots of 4em and 5em (they follow the density's font; a bold number takes no more room), capped there
+   however wide the column. The group is a size container and the slots are given out from its width in order, so
+   when the column is too narrow the secondary text is cut first (ellipsis), then the bar narrows and goes, then the
+   number is cut (ellipsis); exact widths, no shrink ratios to leave remnants */
+.sg-table__meter { --_mt-b: 40px; --_mt-n: 4em; --_mt-s: 5em; --_mt-gap: 8px; container: sg-meter / inline-size; display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+.sg-table [data-align="start"] > .sg-table__meter { justify-content: flex-start; }
+.sg-table [data-align="center"] > .sg-table__meter { justify-content: center; }
+.sg-table__meter > * { flex: none; min-width: 0; overflow: hidden; white-space: nowrap; }
+.sg-table__meter-num { width: min(var(--_mt-n), 100cqi); text-overflow: ellipsis; text-align: end; }
+.sg-table__meter-bar { display: flex; align-items: center; width: clamp(0px, 100cqi - var(--_mt-n), var(--_mt-b) + var(--_mt-gap)); }
+.sg-table__meter-sec { width: clamp(0px, 100cqi - var(--_mt-n) - var(--_mt-b) - var(--_mt-gap), var(--_mt-s) + var(--_mt-gap)); color: var(--sg-label-secondary); }
+.sg-table__meter-text { display: block; margin-inline-start: var(--_mt-gap); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+.sg-table tbody tr[data-muted] .sg-table__meter-sec { color: inherit; }
+/* the number's and the secondary text's text: isolated in a <bdi> of its own direction (DataTable), placed by its
+   slot (start or end of the table's direction) and cut at the end of its own text */
+.sg-table__meter-val { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
+/* a `render` result is the app's markup (a link, a button): not clipped by its slot, so a control in it and its focus
+   ring stay whole; laid out at the slot's end, so a wider one reaches over the bar's space, not the secondary text's */
+.sg-table__meter-num[data-render] { display: flex; align-items: center; justify-content: flex-end; overflow: visible; text-overflow: clip; }
+/* the bar: BarMeter's look (a 4 px groove, a flat fill from the inline start, as wide as its share), narrowing with
+   its slot */
+.sg-table__meter-track { position: relative; display: block; flex: 1 1 0; min-width: 0; height: 4px; margin-inline-end: var(--_mt-gap); border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; --_c: var(--sg-label-secondary); }
+.sg-table__meter-track[data-tone="accent"] { --_c: var(--sg-accent); }
+.sg-table__meter-track[data-tone="success"] { --_c: var(--sg-success); }
+.sg-table__meter-track[data-tone="warning"] { --_c: var(--sg-warning); }
+.sg-table__meter-track[data-tone="danger"] { --_c: var(--sg-danger); }
+.sg-table__meter-track[data-tone="info"] { --_c: var(--sg-info, var(--sg-accent)); }
+.sg-table__meter-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--_c); }
+/* a px slot cut down to a sliver shows nothing rather than a stub: the bar below 12 px (its slot below 20 px with
+   the gap), unless the meter's own width is that short (data-short-bar); the secondary text below 20 px, where not
+   even its ellipsis fits, clipped out of sight but still read and copied. The slots are size containers: their
+   widths are given, never their content's */
+.sg-table__meter-bar { container: sg-meter-bar / inline-size; }
+.sg-table__meter-sec { container: sg-meter-sec / inline-size; }
+@container sg-meter-bar (width < 20px) { .sg-table__meter:not([data-short-bar]) .sg-table__meter-track { visibility: hidden; } }
+@container sg-meter-sec (width < 28px) { .sg-table__meter-text { clip-path: inset(50%); } }
+/* an 'auto' column (data-auto on the cell; a table may mix both): the two text slots share what the column leaves
+   after the bar equally (minmax(0, 1fr) each), so the column, sized to its content, fits the longer of the number and
+   the secondary text whole in every row. Nothing here is a size container: the slots' content gives the column its
+   width */
+.sg-table [data-auto] > .sg-table__meter { container: none; display: grid; grid-template-columns: calc(var(--_mt-b) + var(--_mt-gap)) minmax(0, 1fr); }
+.sg-table [data-auto] > .sg-table__meter[data-secondary] { grid-template-columns: calc(var(--_mt-b) + var(--_mt-gap)) minmax(0, 1fr) minmax(0, 1fr); }
+.sg-table [data-auto] > .sg-table__meter > * { width: auto; container: none; }
+/* the space read and copied between the number and the secondary text (the slots' gap is not text) */
+.sg-table__meter-sp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
+@media (forced-colors: active) {   /* the groove's shadow and the tone are dropped: an outlined track, a filled share */
+  .sg-table__meter-track { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-table__meter-fill { background: CanvasText; forced-color-adjust: none; }
+}
 .sg-cell-strong { font-weight: 700; color: var(--sg-label); }
 .sg-cell-warning { color: var(--sg-warning-text); font-weight: 600; }
 .sg-cell-danger { color: var(--sg-danger-text); font-weight: 650; }
