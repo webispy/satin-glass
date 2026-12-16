@@ -21,13 +21,18 @@
      share, and none is narrower than 1 px (marks closer than that are pushed apart). Such a target can stay narrower
      than 24 px: the bars' places are the times they show (the design language, §4), and the keys reach every bar.
      Hit areas are shared out the same way among marks passing each other in a move, in any lane.
+   - Parts (#527): an item's bar may be divided into parts of other kinds (a model call's wait for its first response),
+     each segment filled in its kind's colour, 2 px apart, inside the bar's own outline; the outline, the running end,
+     the failure glyph and the choice stay the whole bar's. A boundary is never moved: a part too narrow to read is
+     drawn in the item's colour instead (segsOf). The tooltip, the table and the bar's description list the parts.
    - Not actionable: the plot is one tab stop (role img) with the sibling charts' keys. Actionable (`selectable` or
      `onItemActivate`): a group of native buttons with one roving tab stop, arrows within and across lanes.
    - Motion: the first draw grows each bar from its start, lane by lane, then fades in "Running" and the now line; a
      change to the items (other than appending), to the domain or to the hidden kinds moves the axis and every mark on
-     one progress, painted from a frame callback (#85), unless more than 200 marks would be painted each frame (drawn
-     at once then). A change of `now`, or items appended, is drawn at once: content arriving, not an answer to the
-     hand.
+     one progress, painted from a frame callback (#85), unless the move would paint more than 200 marks' worth each frame
+     (a bar with parts counting more; drawn at once then). Hiding or showing a kind that only parts have changes their
+     fills on that progress, nothing moving. A change of `now`, items appended or a change of parts alone is drawn at
+     once: content arriving, not an answer to the hand.
    - A live run's default axis ends past now by steps of a tenth of the run (1, 2 or 5 × 10ⁿ s, from 2 s), so a tick
      of now redraws only the running bars and the lanes they are on until now reaches the end. */
 import { forwardRef, memo, startTransition, useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
@@ -66,6 +71,29 @@ export type SpanItem = {
       `endedAt`, 'done' with it). A running item with an end is read as done; a finished one without an end is drawn
       at its start, its duration unknown */
   status?: ToolCallStatus;
+  /** stretches of its time spent on something of another kind (a model call's wait for its first response, a request
+      it sent out), each filled in its kind's colour, the rest of the bar keeping the item's; in any order, read by
+      start. A part must lie within its item and not overlap another (one left without an end takes the rest of the
+      item); a part that does not, has no length, or names a kind that is not among `kinds` or is the item's own is
+      left out, with a warning; of parts starting together, the one given first is taken. Only a bar has parts (a
+      running one, or a finished one with a length; not a skipped item, nor a finished one whose end is not known), and
+      without `kinds` they are left out. Their kinds get keys in the legend. A part too narrow to read at the current
+      scale is drawn in the item's colour, so fills may merge or split as the chart is zoomed or resized; the tooltip,
+      the table and the bar's description list every part that has begun. Parts never change the axis, the levels, the
+      hit areas or the keyboard's order */
+  parts?: readonly SpanPart[];
+};
+/** a part of a SpanChart item's bar (its `parts`) */
+export type SpanPart = {
+  /** when it started, on the items' clock (epoch ms), at or after its item's start */
+  startedAt: number;
+  /** when it ended, after its start and no later than its item's end; left out, it runs to the item's end, or to
+      `now` while the item runs. On a running item, an end still ahead of `now` shows only the part up to now, read as
+      "so far" until now reaches it */
+  endedAt?: number;
+  /** the `key` of one of the chart's `kinds`, other than its item's own: its colour, and its name in the legend, the
+      tooltip and the table */
+  kind: string;
 };
 
 export type SpanChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
@@ -91,10 +119,13 @@ export type SpanChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** writes the ticks and every start and end (given the epoch ms), in place of the elapsed or clock times; durations
       keep the agent components' words ("380 ms", "1.2 sec") */
   timeFormat?: (t: number) => string;
-  /** what the items' `kind`s are: each `key` with its `label` (legend, tooltip, table) and `color` (default: the chart
-      palette in this order). Without kinds every bar takes the first chart colour */
+  /** what the items' and their parts' `kind`s are: each `key` with its `label` (legend, tooltip, table) and `color`
+      (default: the chart palette in this order). Without kinds every bar takes the first chart colour and parts are
+      left out */
   kinds?: ChartSeries[];
-  /** keys above the plot that hide and show kinds (with two or more kinds among the items); one always stays shown */
+  /** keys above the plot that hide and show kinds (with two or more kinds among the items and their parts). Hiding an
+      item's kind takes its whole bar out; hiding a part's kind draws those parts in their item's colour (the tooltip
+      and the table keep them). One of the items' own kinds always stays shown */
   legend?: boolean;
   /** the bars become buttons, and a click, Enter or Space on one chooses it */
   selectable?: boolean;
@@ -157,6 +188,20 @@ const HEADROOM_MIN = 2000;
 /* the most marks a move paints frame by frame, counting those drawn before and after once each: at CPU ×4, 200 keep
    95 % of a zoom's or a hiding's frames within 16.7 ms, 300 do not (#416); more are drawn at once */
 const MOVE_MAX = 200;
+/* what a mark costs a move's frame, in thirds of a plain bar (whole numbers, so the sum is the same in any order): a bar
+   with parts paints its clip and the segment nodes reserved for it (2 × parts + 1) as well, each reserved segment node
+   counted as a third of a bar. At CPU ×4, 100 bars of one part (2 bars each) and 75 of two (2.67 each) keep frames over 18 ms under 5 % of a zoom's
+   (p95 16.8 ms, one frame at 60 Hz); 120 and 90 do not (#527) */
+const reserveOf = (n: number) => (n > 0 ? 2 * n + 1 : 0);
+const markCost3 = (p: Pos) => 3 + reserveOf(p.pn ?? p.e.parts?.length ?? 0);
+/** a move's cost, in thirds: every mark drawn before and after it, each once, at the larger of its two reservations
+    (one arriving mid-move included, in `a`) */
+function cost3(a: Map<string, Pos>, b: Map<string, Pos>): number {
+  let c = 0;
+  for (const [id, p] of b) { const f = a.get(id); c += f ? Math.max(markCost3(f), markCost3(p)) : markCost3(p); }
+  for (const [id, p] of a) if (!b.has(id)) c += markCost3(p);
+  return c;
+}
 
 /* ---- words for times */
 const nfs = new Map<string, Intl.NumberFormat>();
@@ -209,6 +254,10 @@ type Entry = {
       marker there (never ran); null when it is not drawn */
   form: Form | null;
   color: string; kind: ChartSeries | undefined;
+  /** its accepted parts (readParts), in order of start; undefined when it has none */
+  parts: Part[] | undefined;
+  /** what its parts are (times, kinds, names and colours): what their drawing and words are kept by; '' with none */
+  pk: string;
   /** what it is (sigOf): what its drawing is cached by, and its words with its label and its kind's name */
   sig: string;
 };
@@ -238,14 +287,141 @@ function readItems(lanes: SpanLane[], items: SpanItem[], kinds: ChartSeries[], w
     if (dup) warn(`item id "${item.id}" is given twice: the later one is listed in the table, not drawn`);
     const form: Form | null = !ok || lane < 0 || dup ? null : status === 'skipped' ? 'skip' : status === 'running' ? 'open' : e0 === undefined ? 'unknown' : 'span';
     const ki = item.kind === undefined ? undefined : kindIx.get(item.kind);
-    const en: Entry = { item, i, lane, status, end: ok ? e0 : undefined, form, color: ki === undefined ? COLOR(0) : kinds[ki].color ?? COLOR(ki), kind: ki === undefined ? undefined : kinds[ki], sig: sigOf(item) };
+    const color = ki === undefined ? COLOR(0) : kinds[ki].color ?? COLOR(ki);
+    /* a bar has parts: a running one, or one with a length */
+    const parts = form === 'open' || (form === 'span' && e0! > s) ? readParts(item, form === 'span' ? e0 : undefined, kinds, kindIx, warn) : undefined;
+    const pk = parts ? JSON.stringify(parts.map((p) => [p.startedAt, p.endedAt ?? null, p.kind.key, p.kind.label, p.color])) : '';
+    const en: Entry = { item, i, lane, status, end: ok ? e0 : undefined, form, color, kind: ki === undefined ? undefined : kinds[ki], parts, pk, sig: sigOf(item) };
     if (!dup) byId.set(item.id, en);
     return en;
   });
   return { entries, byId };
 }
-/* what an item is, to tell a change from items appended: a list whose old part is the same is an append */
+/* what an item is, to tell a change from items appended: a list whose old part is the same is an append. Its parts are
+   not in it: a part arriving (a first response) is content arriving, drawn at once (the drawing and the words are kept
+   by `pk`) */
 const sigOf = (it: SpanItem) => `${it.id}\u0000${it.laneId}\u0000${it.startedAt}\u0000${it.endedAt}\u0000${it.status}\u0000${it.kind}`;
+
+/* ---- parts (#527): stretches of an item's time of another kind, drawn as segments of its bar */
+type Part = { startedAt: number; endedAt: number | undefined; kind: ChartSeries; color: string; i: number };
+/** an item's parts as the chart takes them, read once per change of the items (never of `now`, the scale or the hidden
+    kinds, so a part is never let in by hiding another): each with a time, a length and a kind of `kinds` other than
+    the item's own, within the item (`end`: its end; undefined while it runs); in order of start (the order given for
+    equal starts), half-open, so parts may touch; a part overlapping one taken is left out whole, and one without an
+    end takes the rest of the item, so it must come last. Undefined when none is taken */
+function readParts(item: SpanItem, end: number | undefined, kinds: ChartSeries[], kindIx: Map<string, number>, warn: (msg: string) => void): Part[] | undefined {
+  const list = item.parts;
+  if (!list || list.length === 0) return undefined;
+  if (kinds.length === 0) return undefined;
+  const s0 = item.startedAt, ok: Part[] = [];
+  list.forEach((p, i) => {
+    const bad = (why: string) => warn(`item "${item.id}": part ${i} ${why}: it is left out`);
+    if (!p || typeof p !== 'object') return bad('is not a part');
+    const a = p.startedAt, b = p.endedAt;
+    if (!finite(a) || (b !== undefined && !finite(b))) return bad('has a start or end that is not a time');
+    if (b !== undefined && b < a) return bad('ends before it starts');
+    if (b === a) return bad('has no length');
+    if (a < s0) return bad("starts before its item's start");
+    if (end !== undefined && b !== undefined && b > end) return bad("ends after its item's end");
+    if (end !== undefined && a >= end) return bad("starts at or after its item's end");
+    const ki = kindIx.get(p.kind);
+    if (ki === undefined) return bad(`is of kind "${p.kind}", which is not among the kinds`);
+    if (p.kind === item.kind) return bad("is of its item's own kind");
+    ok.push({ startedAt: a, endedAt: b, kind: kinds[ki], color: kinds[ki].color ?? COLOR(ki), i });
+  });
+  ok.sort((x, y) => x.startedAt - y.startedAt || x.i - y.i);
+  const out: Part[] = [];
+  let reach = -Infinity;
+  for (const p of ok) {
+    if (p.startedAt < reach) { warn(`item "${item.id}": part ${p.i} overlaps an earlier part: it is left out`); continue; }
+    out.push(p);
+    reach = p.endedAt ?? Infinity;
+  }
+  return out.length ? out : undefined;
+}
+/** an item's parts as far as they have run at `now`: each from its start to its end, or the item's; a running item's
+    never past now, a part not yet begun left out. `soFar`: a running item's part that has not reached its end */
+function partsNow(e: Entry, now: number): { p: Part; t0: number; t1: number; soFar: boolean }[] {
+  if (!e.parts) return [];
+  const open = e.form === 'open', out: { p: Part; t0: number; t1: number; soFar: boolean }[] = [];
+  for (const p of e.parts) {
+    const t1 = open ? Math.min(p.endedAt ?? now, now) : p.endedAt ?? e.end!;
+    if (t1 > p.startedAt) out.push({ p, t0: p.startedAt, t1, soFar: open && (p.endedAt === undefined || p.endedAt > now) });
+  }
+  return out;
+}
+
+/* a bar's segments, in px from its start edge (mirrored right to left when drawn). Each boundary stays at its true time:
+   a capsule (a span under 8 px) is never split; a part narrower than 8 px at the scale (SEG_MIN) is drawn in the
+   item's colour; where a stretch of the item's own colour is narrower than 8 px, the split beside it is
+   given up (between two parts, the narrower one's; on a tie, the later one's) until every stretch left is 8 px or
+   wider. Nothing is widened or given to a neighbour. These are decided on the true times (a running end is drawn on
+   the now line's whole pixel only after), with a tolerance for the binary error of the scale. A part covering the
+   whole bar fills it; segments that meet are 2 px apart (SEG_GAP, the stacked bar chart's gap), centred on the
+   boundary. `vis`: how far each kind is shown (1 shown, 0 hidden: its parts are the item's colour, with no gap),
+   between the two while a move hides or shows one: the split is worked out with those kinds shown and hidden, and
+   each part kept in either is drawn mixed between its colour and the item's, its gaps narrowed, as the move goes */
+const SEG_MIN = MIN, SEG_GAP = 2, EPS = 1e-6;
+type Seg = { x0: number; x1: number; color: string };
+type Span = { x0: number; x1: number; p: Part };
+/** which of the parts (in px, in order, none overlapping) keep a split of their own: none narrower than SEG_MIN, and no
+    stretch of the item's colour between or beside them narrower than SEG_MIN */
+function keptParts(list: Span[], X0: number, X1: number): Set<Span> {
+  type Run = { x0: number; x1: number; q: Span | null };
+  let runs: Run[] = [];
+  const own = (x0: number, x1: number) => { const l = runs[runs.length - 1]; if (l && !l.q) l.x1 = x1; else runs.push({ x0, x1, q: null }); };
+  let cur = X0;
+  for (const q of list) {
+    if (q.x0 - cur > EPS) own(cur, q.x0);
+    if (q.x1 - q.x0 < SEG_MIN - EPS) own(q.x0, q.x1); else runs.push({ ...q, q });
+    cur = q.x1;
+  }
+  if (X1 - cur > EPS) own(cur, X1);
+  for (;;) {
+    const j = runs.length > 1 ? runs.findIndex((r) => !r.q && r.x1 - r.x0 < SEG_MIN - EPS) : -1;
+    if (j < 0) break;
+    const L = runs[j - 1], R = runs[j + 1];
+    const v = !L ? R : !R ? L : L.x1 - L.x0 < R.x1 - R.x0 - EPS ? L : R;
+    v.q = null;
+    const merged: Run[] = [];
+    for (const r of runs) { const l = merged[merged.length - 1]; if (l && !l.q && !r.q) l.x1 = r.x1; else merged.push(r); }
+    runs = merged;
+  }
+  return new Set(runs.flatMap((r) => (r.q ? [r.q] : [])));
+}
+function segsOf(e: Entry, s: Shape, t0: number, t1: number, now: number, U: (t: number) => number, W: number, vis: (key: string) => number): Seg[] | null {
+  if (!e.parts || (e.form !== 'span' && e.form !== 'open') || s.r0 > 0) return null;
+  /* the bar as its times give it (a running end unrounded), and as drawn */
+  const X0 = s.x0, X1 = Math.min(W, U(t1)), D1 = s.x1;
+  const all: (Span & { k: number })[] = [];
+  for (const q of partsNow(e, now)) {
+    const k = vis(q.p.kind.key);
+    if (k <= 0) continue;
+    const a = q.t0 <= t0 ? X0 : Math.min(X1, Math.max(X0, U(q.t0))), b = q.t1 >= t1 ? X1 : Math.min(X1, Math.max(X0, U(q.t1)));
+    if (b - a > EPS) all.push({ x0: a, x1: b, p: q.p, k });
+  }
+  if (!all.length) return null;
+  /* the split with the kinds being hidden or shown in a move counted as shown, and as hidden */
+  const shown = keptParts(all, X0, X1), fading = all.some((q) => q.k < 1);
+  const hidden = fading ? keptParts(all.filter((q) => q.k >= 1), X0, X1) : shown;
+  const ks = all.filter((q) => q.k < 1).map((q) => q.k), v = ks.length ? ks.reduce((x, y) => x + y, 0) / ks.length : 1;
+  /* how far each part shows: one being hidden or shown by its kind; one kept only with them shown, or only without */
+  const runs = all.flatMap((q) => {
+    const S = shown.has(q), H = hidden.has(q);
+    const w = q.k < 1 ? (S ? q.k : 0) : S && H ? 1 : S ? v : H ? 1 - v : 0;
+    return w > 0 ? [{ x0: q.x0, x1: q.x1, color: w >= 1 ? q.p.color : `color-mix(in oklch, ${q.p.color} ${+(w * 100).toFixed(1)}%, ${e.color})`, w }] : [];
+  });
+  if (!runs.length) return null;
+  if (runs.length === 1 && runs[0].x0 - X0 <= EPS && X1 - runs[0].x1 <= EPS) return [{ x0: X0, x1: D1, color: runs[0].color }];
+  /* the item's own colour between, and each boundary's gap: 2 px, narrowed as a part beside it fades */
+  const out: (Seg & { w: number })[] = [];
+  let cur = X0;
+  for (const r of runs) { if (r.x0 - cur > EPS) out.push({ x0: cur, x1: r.x0, color: e.color, w: 0 }); out.push(r); cur = r.x1; }
+  if (X1 - cur > EPS) out.push({ x0: cur, x1: X1, color: e.color, w: 0 });
+  const gap = (l: { w: number }, r: { w: number }) => SEG_GAP * (1 - (1 - l.w) * (1 - r.w));
+  out[out.length - 1].x1 = D1;
+  return out.map((r, j) => ({ x0: j > 0 ? r.x0 + gap(out[j - 1], r) / 2 : r.x0, x1: j < out.length - 1 ? r.x1 - gap(r, out[j + 1]) / 2 : r.x1, color: r.color }));
+}
 
 /* ---- the geometry of a mark, along the time axis from its start edge (mirrored right to left when drawn) */
 type Shape = { x0: number; x1: number; r0: number; r1: number; glyph: number | null; e0: number; e1: number; cut: boolean };
@@ -324,10 +500,14 @@ const focusPath = (e: Entry, s: Shape, y: number) => ringPath(e, s, y, RING_K);
 
 /* ---- the layout a target is drawn at, and what a move draws between two of them */
 /* `gone`: leaving in a move (no button: it takes no share of the hit areas) */
-type Pos = { e: Entry; t0: number; t1: number; top: number; bar: number; op: number; gone?: boolean };
+/* `pn`: in a move, the most parts the mark has had in it (its old entry's or its new one's), what its segment nodes are
+   reserved for */
+type Pos = { e: Entry; t0: number; t1: number; top: number; bar: number; op: number; gone?: boolean; pn?: number };
+const partsN = (p: Pos) => Math.max(p.pn ?? 0, p.e.parts?.length ?? 0);
 type LanePos = { top: number; h: number; bar: number };
 type Tick = { t: number; label: string; o: number };
-type Snap = { d0: number; d1: number; h: number; marks: Map<string, Pos>; lanes: LanePos[]; ticks: Tick[]; byLane?: Pos[][] };
+/* `vis`: how far each kind among the parts is shown (1, or left out: shown; 0: hidden), between the two in a move */
+type Snap = { d0: number; d1: number; h: number; marks: Map<string, Pos>; lanes: LanePos[]; ticks: Tick[]; vis: Map<string, number>; byLane?: Pos[][] };
 const mixN = (a: number, b: number, p: number) => a + (b - a) * p;
 /** what a move shows at progress p from a to b: marks in both move, new ones fade in where they go, gone ones fade out
     where they were; the ticks a leaves fade out as b's fade in; the height is the larger, until the move ends */
@@ -336,14 +516,16 @@ function mix(a: Snap, b: Snap, p: number): Snap {
   const marks = new Map<string, Pos>();
   for (const [id, q] of b.marks) {
     const f = a.marks.get(id) ?? { ...q, op: 0 };
-    marks.set(id, { e: q.e, t0: mixN(f.t0, q.t0, p), t1: mixN(f.t1, q.t1, p), top: mixN(f.top, q.top, p), bar: mixN(f.bar, q.bar, p), op: mixN(f.op, q.op, p) });
+    marks.set(id, { e: q.e, t0: mixN(f.t0, q.t0, p), t1: mixN(f.t1, q.t1, p), top: mixN(f.top, q.top, p), bar: mixN(f.bar, q.bar, p), op: mixN(f.op, q.op, p), pn: Math.max(partsN(f), partsN(q)) });
   }
   for (const [id, f] of a.marks) if (!b.marks.has(id)) marks.set(id, { ...f, op: f.op * (1 - p), gone: true });
   const lanes = b.lanes.map((l, i) => { const f = a.lanes[i] ?? l; return { top: mixN(f.top, l.top, p), h: mixN(f.h, l.h, p), bar: mixN(f.bar, l.bar, p) }; });
   const had = new Map(a.ticks.map((t) => [t.t, t]));
   const ticks: Tick[] = b.ticks.map((t) => ({ ...t, o: had.has(t.t) ? 1 : p }));
   for (const t of a.ticks) if (!b.ticks.some((n) => n.t === t.t)) ticks.push({ ...t, o: t.o * (1 - p) });
-  return { d0: mixN(a.d0, b.d0, p), d1: mixN(a.d1, b.d1, p), h: Math.max(a.h, b.h), marks, lanes, ticks };
+  const vis = new Map<string, number>();
+  for (const k of new Set([...a.vis.keys(), ...b.vis.keys()])) vis.set(k, mixN(a.vis.get(k) ?? 1, b.vis.get(k) ?? 1, p));
+  return { d0: mixN(a.d0, b.d0, p), d1: mixN(a.d1, b.d1, p), h: Math.max(a.h, b.h), marks, lanes, ticks, vis };
 }
 
 /* tick steps in ms: 1 · 2 · 5 up to seconds, then the clock's own (15 s, 30 s, minutes, hours, days) */
@@ -413,12 +595,17 @@ function useFonts(root: RefObject<HTMLElement | null>, ready: boolean): Fonts {
 }
 
 /* ---- one drawing of the chart: what React renders and what a move's frame paints */
-type FMark = { id: string; e: Entry; op: number; s: Shape; y: number; d: string; hit: [number, number, number]; cap: { x: number; anchor: 'start' | 'end'; y: number } | null };
+/* `segs`: its segments (null: one fill, its body's); `n`: the segment nodes React draws for it, its segments' count when
+   settled, and while a move runs room for any split its parts can make (2 × parts + 1), so the painter never needs
+   React mid-move */
+type FMark = { id: string; e: Entry; op: number; s: Shape; y: number; d: string; segs: Seg[] | null; n: number; hit: [number, number, number]; cap: { x: number; anchor: 'start' | 'end'; y: number } | null };
 type Frame = { marks: FMark[]; byId: Map<string, FMark>; ticks: { t: number; label: string; o: number; x: number; tx: number }[]; lanes: LanePos[]; nowX: number | null; nowTx: number; h: number; byLane?: FMark[][] };
-type Said = { name: string; start: string; startTip: string; end: string; endTip: string; dur: string; durTip: string; durCell: string; base: string[] };
+/* `parts`: a closed item's parts, each "kind: duration, started at …" (the table's lines), and `partsDesc` them in its
+   description (a running item's are written afresh, from now) */
+type Said = { name: string; start: string; startTip: string; end: string; endTip: string; dur: string; durTip: string; durCell: string; base: string[]; parts: string[]; partsDesc: string };
 type Packed = { list: Entry[]; key: string; placed: { e: Entry; level: number; t1: number }[]; tops: number[]; bars: number[]; h: number };
 /* the nodes a move paints, collected once after each commit that a move paints over */
-type MarkNodes = { g: SVGGElement; body: Element | null; ring: Element | null; sheen: Element | null; glyph: Element | null };
+type MarkNodes = { g: SVGGElement; body: Element | null; ring: Element | null; sheen: Element | null; glyph: Element | null; clip: Element | null; segs: SVGElement[]; sheens: SVGElement[] };
 type Nodes = { marks: Map<string, MarkNodes>; caps: Map<string, Element>; hits: Map<string, { el: HTMLElement; w0: number }>; grid: Map<string, Element[]>; labels: HTMLElement[]; seps: Map<number, Element>; now: Element[]; nowText: Element | null; focus: Element | null; tip: HTMLElement | null };
 
 const EMPTY = new Set<string>();
@@ -442,12 +629,28 @@ function useNodeWidth(fallback = 480) {
 
 /* the parts React renders and keeps while they do not change (a tick of `now` redraws only what it touches) */
 const Mark = /* @__PURE__ */ memo(function Mark({ fm, chosen, gid }: { fm: FMark; chosen: boolean; gid: string }) {
-  const e = fm.e, flat = e.form === 'span' || e.form === 'open';
+  const e = fm.e, flat = e.form === 'span' || e.form === 'open', sheen = chosen && flat && e.status !== 'unknown';
+  /* split, its segments draw the fill (each its own colour) inside the bar's outline, a clip, and the body keeps only the
+     outline its state draws (data-split); the chosen sheen is drawn over each segment, never over a gap. Not split, the
+     body draws as any bar's. The nodes: as many as its segments, and in a move room for any split (unused ones hidden).
+     A bar with no parts has neither clip nor nodes. Its clip's id is its own (a bar leaving in a move and one arriving
+     may share an index) */
+  const clip = useStableId('sg-span-clip');
+  const whole = [{ x0: fm.s.x0, x1: fm.s.x1, color: e.color }];
+  const rects = (sh: boolean) => Array.from({ length: fm.n }, (_, k) => {
+    const sg = (fm.segs ?? (sh ? whole : []))[k];
+    return <rect key={k} {...(sh ? { 'data-sheen': k, className: 'sg-spanchart__sheen', fill: `url(#${gid}-sheen)` } : { 'data-seg': k, className: 'sg-spanchart__seg', style: { '--_c': sg?.color ?? e.color } as CSSProperties })}
+      x={sg ? +sg.x0.toFixed(2) : 0} y={fm.y} width={sg ? +Math.max(0, sg.x1 - sg.x0).toFixed(2) : 0} height={BAR} display={sg ? undefined : 'none'} />;
+  });
   return (
-    <g data-sid={fm.id} data-lane={e.lane} className="sg-spanchart__mark" data-form={e.form ?? undefined} data-status={e.status} data-chosen={chosen || undefined} opacity={fm.op < 1 ? fm.op.toFixed(3) : undefined} style={{ '--_c': e.color } as CSSProperties}>
+    <g data-sid={fm.id} data-lane={e.lane} className="sg-spanchart__mark" data-form={e.form ?? undefined} data-status={e.status} data-chosen={chosen || undefined} data-split={fm.segs ? '' : undefined} opacity={fm.op < 1 ? fm.op.toFixed(3) : undefined} style={{ '--_c': e.color } as CSSProperties}>
       {chosen && <path data-part="ring" className="sg-spanchart__chosen" d={chosenPath(e, fm.s, fm.y)} />}
+      {fm.n > 0 && <>
+        <clipPath id={clip}><path data-part="clip" d={fm.d} /></clipPath>
+        <g className="sg-spanchart__segs"><g clipPath={`url(#${clip})`}>{rects(false)}{sheen && rects(true)}</g></g>
+      </>}
       <path data-part="body" className="sg-spanchart__body" d={fm.d} />
-      {chosen && flat && e.status !== 'unknown' && <path data-part="sheen" className="sg-spanchart__sheen" d={fm.d} fill={`url(#${gid}-sheen)`} />}
+      {sheen && fm.n === 0 && <path data-part="sheen" className="sg-spanchart__sheen" d={fm.d} fill={`url(#${gid}-sheen)`} />}
       {fm.s.glyph !== null && (
         <g data-part="glyph" className="sg-spanchart__fail" transform={`translate(${fm.s.glyph} ${fm.y + BAR / 2})`}>
           <circle className="sg-spanchart__fail-disc" r={GLYPH / 2} />
@@ -463,12 +666,14 @@ const Hit = /* @__PURE__ */ memo(function Hit({ id, left, top, width, tab, name,
   return <button type="button" className="sg-spanchart__hit" data-id={id} style={{ width, transform: `translate(${left}px, ${top}px)` }} tabIndex={tab ? 0 : -1} aria-label={name} aria-describedby={desc} aria-current={current ? 'true' : undefined} />;
 });
 const Desc = /* @__PURE__ */ memo(function Desc({ id, text }: { id: string; text: string }) { return <span id={id}>{text}</span>; });
-const Row = /* @__PURE__ */ memo(function Row({ head, cells }: { head: string; cells: string[] }) {
-  return <tr><th scope="row">{head}</th>{cells.map((c, j) => <td key={j}>{c}</td>)}</tr>;
+/* a cell's words: one line, or several (an item's parts, each on a line of its own) */
+type Cell = string | string[];
+const Row = /* @__PURE__ */ memo(function Row({ head, cells }: { head: string; cells: Cell[] }) {
+  return <tr><th scope="row">{head}</th>{cells.map((c, j) => <td key={j}>{typeof c === 'string' ? c : c.map((l, i) => <div key={i}>{l}</div>)}</td>)}</tr>;
 });
 /* a lane's worth of each: a tick of now re-renders only the lanes it changes (the rest keep their lists) */
 type HitProps = { id: string; left: number; top: number; width: number; name: string; desc: string };
-type RowProps = { key: number; head: string; cells: string[] };
+type RowProps = { key: number; head: string; cells: Cell[] };
 const LaneMarks = /* @__PURE__ */ memo(function LaneMarks({ fms, chosen, gid }: { fms: FMark[]; chosen: string | null; gid: string }) {
   return <>{fms.map((fm) => <Mark key={fm.id} fm={fm} chosen={chosen === fm.id} gid={gid} />)}</>;
 });
@@ -531,21 +736,34 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   const lanes = useMemo(() => readLanes(lanesIn, warn), [lanesKeyIn]);   // eslint-disable-line react-hooks/exhaustive-deps
   const { entries, byId } = useMemo(() => readItems(lanes, items, kindsRes, warn), [lanes, items, kindsRes]);   // eslint-disable-line react-hooks/exhaustive-deps
   const sigs = useMemo(() => entries.map((e) => e.sig), [entries]);
-  /* the kinds among the items: the legend's keys */
-  const present = useMemo(() => kindsRes.filter((k) => entries.some((e) => e.kind === k)), [kindsRes, entries]);
-  /* hidden kinds: only those among the items count, and never all of them, nor any once the legend is gone (there would
-     be no key to show it again) */
+  /* the kinds among the items and their accepted parts (drawn or not at the scale): the legend's keys, in the order of
+     `kinds`; `own`: the kinds of items themselves */
+  const present = useMemo(() => kindsRes.filter((k) => entries.some((e) => e.kind === k || !!e.parts?.some((p) => p.kind === k))), [kindsRes, entries]);
+  /* (the guard counts the kinds of items that draw a mark, wherever the domain is: one only in the table shows none) */
+  const own = useMemo(() => new Set(kindsRes.filter((k) => entries.some((e) => e.kind === k && e.form !== null)).map((k) => k.key)), [kindsRes, entries]);
+  const kindCol = useMemo(() => entries.some((e) => !!e.kind), [entries]);
+  /* hidden kinds: only those among the items and their accepted parts count, never every kind of the items themselves (a part's kind alone
+     shows no bar), checked again when the items change, nor any once the legend is gone (there would be no key to show
+     it again) */
   const [hiddenRaw, setHidden] = useState<Set<string>>(EMPTY);
-  const presentKey = present.map((k) => k.key).join('\u0000');
+  const presentKey = present.map((k) => `${k.key}${own.has(k.key) ? '\u0001' : ''}`).join('\u0000');
   const hidden = useMemo(() => {
     if (present.length < 2 || !legend) return EMPTY;
     const h = new Set(present.filter((k) => hiddenRaw.has(k.key)).map((k) => k.key));
+    if (own.size > 0 && [...own].every((k) => h.has(k))) for (const k of own) h.delete(k);
     return h.size === 0 || h.size >= present.length ? EMPTY : h;
   }, [hiddenRaw, presentKey, legend]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const hiddenKey = [...hidden].sort().join('\u0000');
+  /* a kind the guard shows again is shown in the stored state too (a later change of the items does not hide it again) */
+  useIsoLayoutEffect(() => {
+    if (!legend || present.length < 2) return;
+    const back = [...own].filter((k) => hiddenRaw.has(k) && !hidden.has(k));
+    if (back.length) setHidden((h) => { const n = new Set(h); for (const k of back) n.delete(k); return n; });
+  }, [hidden]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const hiddenKey = JSON.stringify([...hidden].sort());
   const toggle = (k: string) => setHidden(() => {
     const n = new Set(hidden);
-    if (n.has(k)) n.delete(k); else if (present.length - n.size > 1) n.add(k);
+    if (n.has(k)) n.delete(k);
+    else if (own.has(k) ? [...own].some((x) => x !== k && !n.has(x)) : present.length - n.size > 1) n.add(k);
     return n;
   });
 
@@ -591,7 +809,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   /* started afresh when the ways of writing change, or once it holds well more than the items (old readings of them) */
   if (saidDeps.some((d, i) => d !== saidCache.current.deps[i]) || saidCache.current.map.size > 2 * entries.length + 64) saidCache.current = { deps: saidDeps, map: new Map() };
   const saidOf = (e: Entry): Said => {
-    const c = saidCache.current.map, k = `${e.sig}\u0001${e.item.label}\u0001${e.kind?.label ?? ''}`;
+    const c = saidCache.current.map, k = `${e.sig}\u0001${e.item.label}\u0001${e.kind?.label ?? ''}\u0001${e.pk}`;
     let w = c.get(k);
     if (w) return w;
     const it = e.item, laneName = e.lane >= 0 ? lanes[e.lane].label : it.laneId;
@@ -604,16 +822,25 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     const durTip = ms !== null ? formatSpan(ms, locale, 'short') : unknown ? S.unknown : '';
     const durCell = ms !== null ? dur : unknown ? S.unknown : '—';
     const base = [e.kind?.label, statusWord(e.status), okStart ? S.startedAt(start) : '', e.end !== undefined ? S.endedAt(end) : ''].filter((x): x is string => !!x);
-    w = { name: `${it.label}, ${laneName}`, start, startTip, end, endTip, dur, durTip, durCell, base };
+    const parts = e.form === 'open' ? [] : partLines(e);
+    w = { name: `${it.label}, ${laneName}`, start, startTip, end, endTip, dur, durTip, durCell, base, parts, partsDesc: partsSaid(parts) };
     c.set(k, w);
     return w;
   };
   /* a running item's time so far, from now */
   const soFar = (e: Entry, display: 'long' | 'short') => formatSpan(Math.max(0, now - e.item.startedAt), locale, display);
+  /* its parts as far as they have run, in order, each "kind: duration, started at …" (so far, while it runs); and all
+     of them as said after its description */
+  const partLines = (e: Entry) => partsNow(e, now).map((q) => {
+    const d = formatSpan(q.t1 - q.t0, locale, 'long'), at = timeText(q.t0);
+    /* (the start left out while clock times wait for hydration) */
+    return [S.part(q.p.kind.label, q.soFar ? S.soFar(d) : d), at ? S.startedAt(at) : ''].filter(Boolean).join(', ');
+  });
+  const partsSaid = (lines: string[]) => (lines.length ? `${S.parts}: ${lines.join('; ')}` : '');
   const describe = (e: Entry) => {
     const w = saidOf(e);
-    if (e.form === 'open') return [...w.base, S.soFar(soFar(e, 'long'))].join(', ');
-    return [...w.base, e.form === 'skip' ? '' : w.dur].filter(Boolean).join(', ');
+    if (e.form === 'open') return [...w.base, S.soFar(soFar(e, 'long')), partsSaid(partLines(e))].filter(Boolean).join(', ');
+    return [...w.base, e.form === 'skip' ? '' : w.dur, w.partsDesc].filter(Boolean).join(', ');
   };
 
   /* ---- the table for screen readers: every item, in lane order, then by start (the server writes it too); a closed
@@ -624,16 +851,18 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   const rowLists = useRef(new Map<number, { deps: unknown[]; v: RowProps[] }>());
   const hitLists = useRef(new Map<number, { deps: unknown[]; v: HitProps[] }>());
   const descLists = useRef(new Map<number, { deps: unknown[]; v: { id: string; dom: string; text: string }[] }>());
-  const kindCol = present.length > 0;
-  const rowCache = useRef(new WeakMap<Said, { kindCol: boolean; cells: string[] }>());
-  const cellsOf = (e: Entry) => {
+  /* the kind column, for the items' own kinds (kindCol, above); the parts column once any item has parts, each part on a
+     line */
+  const partsCol = useMemo(() => entries.some((e) => !!e.parts), [entries]);
+  const rowCache = useRef(new WeakMap<Said, { kindCol: boolean; partsCol: boolean; cells: Cell[] }>());
+  const cellsOf = (e: Entry): Cell[] => {
     const w = saidOf(e), lane = e.lane >= 0 ? lanes[e.lane].label : e.item.laneId;
     const tail = kindCol ? [e.kind?.label ?? ''] : [];
-    if (e.form === 'open') return [lane, w.start, w.end, S.soFar(soFar(e, 'long')), statusWord(e.status), ...tail];
+    if (e.form === 'open') return [lane, w.start, w.end, S.soFar(soFar(e, 'long')), statusWord(e.status), ...tail, ...(partsCol ? [partLines(e)] : [])];
     const c = rowCache.current.get(w);
-    if (c && c.kindCol === kindCol) return c.cells;
-    const cells = [lane, w.start, w.end, w.durCell, statusWord(e.status), ...tail];
-    rowCache.current.set(w, { kindCol, cells });
+    if (c && c.kindCol === kindCol && c.partsCol === partsCol) return c.cells;
+    const cells = [lane, w.start, w.end, w.durCell, statusWord(e.status), ...tail, ...(partsCol ? [w.parts] : [])];
+    rowCache.current.set(w, { kindCol, partsCol, cells });
     return cells;
   };
 
@@ -717,7 +946,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
       ticks = pickTicks(d0, d1, W, time === 'clock', tickLabel, (s) => textW(s, 'tick'));
       tickCache.current = timeFormat ? null : { key: tickKey, ticks };
     }
-    return { d0, d1, h: top, marks, lanes: lanePos, ticks, byLane };
+    return { d0, d1, h: top, marks, lanes: lanePos, ticks, vis: new Map([...hidden].map((k) => [k, 0])), byLane };
   }, [measured, laneLists, d0, d1, now, timeFormat, time, useZone, locale, origin, fonts]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---- a snapshot drawn: marks with their shapes, hit areas and captions; ticks; the now line. Marks that did not
@@ -727,11 +956,12 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   const frameOf = (s: Snap, cache: boolean): Frame => {
     const span = s.d1 - s.d0 || 1, U = (t: number) => ((t - s.d0) / span) * W, scale = `${s.d0}|${s.d1}|${W}`;
     const marks: FMark[] = [], byIdF = new Map<string, FMark>();
+    const vis = (k: string) => s.vis.get(k) ?? 1;
     /* a mark's drawing, kept (in its lane's `prev`, into `next`) while what it is drawn from holds; its hit area before
        it is split with a neighbour's (drawSet) */
     const markOf = (id: string, p: Pos, lo: number | undefined, hi: number | undefined, prev?: Drawn, next?: Drawn): FMark | null => {
       const open = p.e.form === 'open', t1 = open ? Math.max(p.t0, now) : p.t1;
-      const k = `${p.e.sig}|${p.e.i}|${p.e.lane}|${p.e.color}|${p.t0}|${t1}|${p.top}|${p.bar}|${p.op}|${scale}|${open ? capW : ''}|${lo}|${hi}`;
+      const k = `${p.e.sig}|${p.e.i}|${p.e.lane}|${p.e.color}|${p.t0}|${t1}|${p.top}|${p.bar}|${p.op}|${scale}|${open ? capW : ''}|${lo}|${hi}|${p.e.parts ? `${p.e.pk}|${hiddenKey}` : ''}`;
       const c = prev?.get(id);
       if (c && c.k === k) { next?.set(id, c); return c.fm; }
       const sh = shapeOf(p.e, p.t0, t1, U, W, lo, hi);
@@ -746,7 +976,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
         else if (sh.x1 - GAP - capW >= 0) cap = { x: sh.x1 - GAP, anchor: 'end', y };
         else cap = { x: Math.min(sh.x1 + 1 + GAP, Math.max(0, W - capW)), anchor: 'start', y };
       }
-      const fm: FMark = { id, e: p.e, op: p.op, s: sh, y: p.bar, d: bodyPath(p.e, sh, p.bar), hit: [hx0, hx1 - hx0, onGrid(p.top)], cap };
+      const segs = segsOf(p.e, sh, p.t0, t1, now, U, W, vis);
+      const fm: FMark = { id, e: p.e, op: p.op, s: sh, y: p.bar, d: bodyPath(p.e, sh, p.bar), segs, n: cache ? segs?.length ?? 0 : reserveOf(partsN(p)), hit: [hx0, hx1 - hx0, onGrid(p.top)], cap };
       next?.set(id, { k, fm, out: fm });
       return fm;
     };
@@ -864,7 +1095,10 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   const groupBy = (f: Frame) => { const out: FMark[][] = lanes.map(() => []); for (const fm of f.marks) (out[fm.e.lane] ??= []).push(fm); return out; };
 
   /* ---- the move: one progress for the axis and every mark; at once for now, appends, a resize and reduced motion */
-  type Meta = { sigs: string[]; hidden: string; domain: string; W: number; rtl: boolean; lanes: string; fonts: Fonts };
+  /* `hidden` and `keys`: the hidden kinds and the legend's keys; only a kind that is a key before and after and changed
+   whether it shows is a change to answer with a move (a kind leaving with the items, or arriving, is content) */
+  type Meta = { sigs: string[]; hidden: Set<string>; keys: Set<string>; domain: string; W: number; rtl: boolean; lanes: string; fonts: Fonts };
+  const shownChanged = (a: Meta, b: Meta) => [...new Set([...a.hidden, ...b.hidden])].some((k) => a.keys.has(k) && b.keys.has(k) && a.hidden.has(k) !== b.hidden.has(k));
   const st = useRef<{ from: Snap | null; to: Snap | null; P: Spring | null; stop: (() => void) | null; meta: Meta | null; settle: boolean }>({ from: null, to: null, P: null, stop: null, meta: null, settle: false });
   const [, rerender] = useState(0);
   const painter = useRef<((s: Snap, final?: boolean) => boolean) | null>(null);
@@ -885,7 +1119,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     /* no plot (no lanes, or its width not known yet): no move, and nothing kept to move from */
     if (!target) { m.stop?.(); m.stop = null; m.P = null; m.from = m.to = null; m.meta = null; return; }
     const el = box.current;
-    const meta: Meta = { sigs, hidden: hiddenKey, domain: explicit ? `${d0},${d1}` : '', W, rtl, lanes: laneKey, fonts };
+    const meta: Meta = { sigs, hidden, keys: new Set(present.map((k) => k.key)), domain: explicit ? `${d0},${d1}` : '', W, rtl, lanes: laneKey, fonts };
     const prev = m.meta;
     m.meta = meta;
     const stop = () => { m.stop?.(); m.stop = null; m.P = null; };
@@ -898,7 +1132,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
       return;
     }
     const appended = sigs.length >= prev.sigs.length && prev.sigs.every((s, i) => s === sigs[i]);
-    if (prev.hidden === meta.hidden && prev.domain === meta.domain && appended) {
+    if (!shownChanged(prev, meta) && prev.domain === meta.domain && appended) {
       /* content arriving: drawn at once. A move under way carries on to the new target; what it did not have appears
          where it goes, and a mark the new content moves to another level (or a lane that grows) gets there at once,
          so a running bar never slides into another's place */
@@ -910,7 +1144,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
           else if (!o || o.top !== p.top || o.bar !== p.bar) from.set(id, { ...f, top: p.top, bar: p.bar });
         }
         /* past the cap with what arrived (every mark before and after, each once): settled at once */
-        if (from.size > MOVE_MAX) { settleNow(); return; }
+        if (cost3(from, target.marks) > 3 * MOVE_MAX) { settleNow(); return; }
         const lanesFrom = m.from.lanes.map((l, i) => (m.to!.lanes[i] && target.lanes[i] && (m.to!.lanes[i].h !== target.lanes[i].h || m.to!.lanes[i].top !== target.lanes[i].top) ? target.lanes[i] : l));
         m.from = { ...m.from, marks: from, lanes: lanesFrom }; m.to = target;
         rerender((n) => n + 1);
@@ -920,9 +1154,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     const p0 = m.P ? Math.min(1, Math.max(0, m.P.value)) : 1;
     const from = m.P && m.from ? mix(m.from, m.to, p0) : m.to;
     /* too many marks to paint each frame (those drawn before and after, each once): drawn at once, as for reduced motion */
-    let count = target.marks.size;
-    for (const id of from.marks.keys()) if (!target.marks.has(id)) count++;
-    if (count > MOVE_MAX) { settleNow(); return; }
+    if (cost3(from.marks, target.marks) > 3 * MOVE_MAX) { settleNow(); return; }
     m.from = from;
     m.to = target;
     /* the personality's smooth pace, never past the end (a scale swinging past would misread the times mid-way) */
@@ -1163,7 +1395,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   });
   const collect = (root: HTMLElement): Nodes => {
     const marks = new Map<string, MarkNodes>(), caps = new Map<string, Element>(), hits: Nodes['hits'] = new Map(), grid = new Map<string, Element[]>(), seps = new Map<number, Element>();
-    for (const g of root.querySelectorAll<SVGGElement>('g[data-sid]')) marks.set(g.dataset.sid!, { g, body: g.querySelector('[data-part="body"]'), ring: g.querySelector('[data-part="ring"]'), sheen: g.querySelector('[data-part="sheen"]'), glyph: g.querySelector('[data-part="glyph"]') });
+    for (const g of root.querySelectorAll<SVGGElement>('g[data-sid]')) marks.set(g.dataset.sid!, { g, body: g.querySelector('[data-part="body"]'), ring: g.querySelector('[data-part="ring"]'), sheen: g.querySelector('[data-part="sheen"]'), glyph: g.querySelector('[data-part="glyph"]'), clip: g.querySelector('[data-part="clip"]'), segs: [...g.querySelectorAll<SVGElement>('[data-seg]')], sheens: [...g.querySelectorAll<SVGElement>('[data-sheen]')] });
     for (const el of root.querySelectorAll<SVGTextElement>('text[data-cap]')) caps.set(el.dataset.cap!, el);
     for (const b of root.querySelectorAll<HTMLButtonElement>('button[data-id]')) hits.set(b.dataset.id!, { el: b, w0: parseFloat(b.style.width) || 1 });
     for (const el of root.querySelectorAll<SVGElement>('[data-t]')) { const k = el.getAttribute('data-t')!; grid.set(k, [...(grid.get(k) ?? []), el]); }
@@ -1188,6 +1420,22 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
       setAttrs(mk.body, { d: fm.d });
       if (mk.ring) setAttrs(mk.ring, { d: chosenPath(fm.e, fm.s, fm.y) });
       if (mk.sheen) setAttrs(mk.sheen, { d: fm.d });
+      /* the segments as this frame splits them, on the nodes React drew (room for any split while a move runs; when
+         not split, the segment nodes are hidden, the body draws the fill and the chosen sheen covers the whole bar), each
+         with its geometry, colour and whether it shows */
+      if (mk.segs.length) {
+        const runs = fm.segs ?? [], whole = [{ x0: fm.s.x0, x1: fm.s.x1 }];
+        if (runs.length > mk.segs.length) return false;
+        setAttrs(mk.g, { 'data-split': fm.segs ? '' : null });
+        setAttrs(mk.clip, { d: fm.d });
+        const at = (sg: { x0: number; x1: number } | undefined): Record<string, string | number | null> => (sg ? { x: +sg.x0.toFixed(2), y: fm.y, width: +Math.max(0, sg.x1 - sg.x0).toFixed(2), display: null } : { display: 'none' });
+        mk.segs.forEach((el, k) => {
+          const sg = runs[k];
+          setAttrs(el, at(sg));
+          if (sg && el.style.getPropertyValue('--_c') !== sg.color) el.style.setProperty('--_c', sg.color);
+          setAttrs(mk.sheens[k], at((fm.segs ?? whole)[k]));
+        });
+      } else if (fm.segs) return false;
       if ((fm.s.glyph !== null) !== !!mk.glyph) return false;
       if (mk.glyph && fm.s.glyph !== null) setAttrs(mk.glyph, { transform: `translate(${fm.s.glyph} ${fm.y + BAR / 2})` });
       const cap = n.caps.get(fm.id);
@@ -1338,8 +1586,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     <div className="sg-visually-hidden"><table className="sg-spanchart__table">
       <caption>{label}</caption>
       {/* the corner, over the rows' own headers, is an empty data cell: a header with no name names nothing */}
-      <thead><tr><td />{[S.lane, S.start, S.end, S.duration, S.status, ...(kindCol ? [words.chartSeriesColumn] : [])].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
-      <tbody>{tableGroups.map((g, i) => <LaneRows key={i} rows={perLane(rowLists.current, i, [g, saidCache.current.map, kindCol, g.some((e) => e.form === 'open') ? now : 0], () => g.map((e) => ({ key: e.i, head: e.item.label, cells: cellsOf(e) })))} />)}</tbody>
+      <thead><tr><td />{[S.lane, S.start, S.end, S.duration, S.status, ...(kindCol ? [words.chartSeriesColumn] : []), ...(partsCol ? [S.parts] : [])].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+      <tbody>{tableGroups.map((g, i) => <LaneRows key={i} rows={perLane(rowLists.current, i, [g, saidCache.current.map, kindCol, partsCol, g.some((e) => e.form === 'open') ? now : 0], () => g.map((e) => ({ key: e.i, head: e.item.label, cells: cellsOf(e) })))} />)}</tbody>
     </table></div>
   );
   const chosenLane = chosen !== null ? byId.get(chosen)?.lane ?? -1 : -1;
@@ -1404,6 +1652,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
               <div className="sg-chart__tip-row">{S.start}<b><bdi>{saidOf(activeEntry).startTip}</bdi></b></div>
               {activeEntry.end !== undefined && <div className="sg-chart__tip-row">{S.end}<b><bdi>{saidOf(activeEntry).endTip}</bdi></b></div>}
               {activeEntry.form !== 'skip' && <div className="sg-chart__tip-row">{S.duration}<b><bdi>{activeEntry.form === 'open' ? S.soFar(soFar(activeEntry, 'short')) : saidOf(activeEntry).durTip}</bdi></b></div>}
+              {/* its parts as far as they have run, in order: each kind's swatch (none while that kind is hidden) and name, and its time */}
+              {partsNow(activeEntry, now).map((q) => { const d = formatSpan(q.t1 - q.t0, locale, 'short'); return <div key={q.p.i} className="sg-chart__tip-row">{!hidden.has(q.p.kind.key) && <span className="sg-chart__swatch" style={{ background: q.p.color }} />}{q.p.kind.label}<b><bdi>{q.soFar ? S.soFar(d) : d}</bdi></b></div>; })}
             </div>
           )}
         </div>

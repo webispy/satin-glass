@@ -6,6 +6,7 @@ import {
 import { CircleDollarSign, MousePointerClick, RotateCcw, ShoppingBag } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLang, useLocale, useT } from '../i18n';
+import { useDisplaySettings } from '../settings';
 import { useData, type ShopData } from '../data';
 import ChartsStat from '../examples/charts-stat';
 import chartsStatSrc from '../examples/charts-stat?raw';
@@ -221,39 +222,48 @@ function Scatter() {
   );
 }
 
-/* an agent's run on four lanes: the main conversation and three sub-agents it started, in seconds from its start */
+/* an agent's run on four lanes: the main conversation and three sub-agents it started, in seconds from its start. A
+   model call's `wait`: how long it waited for its first response (a part of its bar); tool runs that go off the machine
+   (a search, a fetch, a deploy) are external requests */
 const RUN_T0 = 1765440000000;
-type RunItem = { id: string; lane: string; start: number; end?: number; label: { en: string; ko: string }; kind: 'model' | 'tool'; status?: SpanItem['status'] };
+type RunItem = { id: string; lane: string; start: number; end?: number; label: { en: string; ko: string }; kind: 'model' | 'tool' | 'external'; status?: SpanItem['status']; wait?: number };
 /* model calls named by what each did, so their buttons and the readout tell them apart */
 const call = (en: string, ko: string) => ({ en, ko });
 const tool = (name: string) => ({ en: name, ko: name });
 const RUN: RunItem[] = [
-  { id: 'm1', lane: 'main', start: 0, end: 1.85, label: call('Plan the task', '작업 계획'), kind: 'model' },
+  { id: 'm1', lane: 'main', start: 0, end: 1.85, label: call('Plan the task', '작업 계획'), kind: 'model', wait: 0.6 },
   { id: 'm2', lane: 'main', start: 1.9, end: 1.95, label: tool('read_file'), kind: 'tool' },
-  { id: 'm3', lane: 'main', start: 2.0, end: 4.6, label: call('Split the work', '작업 나누기'), kind: 'model' },
-  { id: 's1a', lane: 'sub-1', start: 2.2, end: 3.9, label: call('Plan the search', '검색 계획'), kind: 'model' },
-  { id: 's2a', lane: 'sub-2', start: 2.3, end: 5.0, label: call('Plan the build', '빌드 계획'), kind: 'model' },
-  { id: 's3a', lane: 'sub-3', start: 2.4, end: 3.1, label: call('Plan the preview', '미리보기 계획'), kind: 'model' },
-  { id: 's3b', lane: 'sub-3', start: 3.2, label: tool('deploy_preview'), kind: 'tool', status: 'done' },
+  { id: 'm3', lane: 'main', start: 2.0, end: 4.6, label: call('Split the work', '작업 나누기'), kind: 'model', wait: 0.9 },
+  { id: 's1a', lane: 'sub-1', start: 2.2, end: 3.9, label: call('Plan the search', '검색 계획'), kind: 'model', wait: 0.5 },
+  { id: 's2a', lane: 'sub-2', start: 2.3, end: 5.0, label: call('Plan the build', '빌드 계획'), kind: 'model', wait: 1.1 },
+  { id: 's3a', lane: 'sub-3', start: 2.4, end: 3.1, label: call('Plan the preview', '미리보기 계획'), kind: 'model', wait: 0.3 },
+  { id: 's3b', lane: 'sub-3', start: 3.2, label: tool('deploy_preview'), kind: 'external', status: 'done' },
   { id: 's1b', lane: 'sub-1', start: 3.95, end: 4.02, label: tool('grep'), kind: 'tool' },
-  { id: 's1c', lane: 'sub-1', start: 4.1, end: 5.6, label: call('Summarise the findings', '찾은 내용 요약'), kind: 'model', status: 'stopped' },
-  { id: 'm4', lane: 'main', start: 4.7, end: 7.9, label: tool('web_search'), kind: 'tool' },
-  { id: 'm5', lane: 'main', start: 4.8, end: 6.0, label: tool('fetch_url'), kind: 'tool', status: 'failed' },
+  { id: 's1c', lane: 'sub-1', start: 4.1, end: 5.6, label: call('Summarise the findings', '찾은 내용 요약'), kind: 'model', status: 'stopped', wait: 0.04 },
+  { id: 'm4', lane: 'main', start: 4.7, end: 7.9, label: tool('web_search'), kind: 'external' },
+  { id: 'm5', lane: 'main', start: 4.8, end: 6.0, label: tool('fetch_url'), kind: 'external', status: 'failed' },
   { id: 's2b', lane: 'sub-2', start: 5.1, end: 9.8, label: tool('build'), kind: 'tool' },
   { id: 's2c', lane: 'sub-2', start: 5.2, end: 8.4, label: tool('typecheck'), kind: 'tool', status: 'unknown' },
   { id: 's1d', lane: 'sub-1', start: 5.7, label: tool('lint'), kind: 'tool', status: 'skipped' },
-  { id: 's3c', lane: 'sub-3', start: 6.5, label: call('Check the preview', '미리보기 확인'), kind: 'model' },
-  { id: 'm6', lane: 'main', start: 8.0, end: 10.3, label: call('Read the results', '결과 읽기'), kind: 'model' },
-  { id: 's2d', lane: 'sub-2', start: 9.9, end: 11.6, label: call('Report the build', '빌드 보고'), kind: 'model' },
+  { id: 's3c', lane: 'sub-3', start: 6.5, label: call('Check the preview', '미리보기 확인'), kind: 'model', wait: 1.4 },
+  { id: 'm6', lane: 'main', start: 8.0, end: 10.3, label: call('Read the results', '결과 읽기'), kind: 'model', wait: 0.7 },
+  { id: 's2d', lane: 'sub-2', start: 9.9, end: 11.6, label: call('Report the build', '빌드 보고'), kind: 'model', wait: 1.2 },
   { id: 'm7', lane: 'main', start: 10.4, label: tool('run_tests'), kind: 'tool' },
   { id: 's3d', lane: 'sub-3', start: 12.0, end: 12.06, label: tool('screenshot'), kind: 'tool' },
 ];
 const RUN_NOW = 12.4, RUN_END = 14;
-/* the run as it stood at `at` seconds: what had started, a span not yet over still running */
+/* the run as it stood at `at` seconds: what had started, a span not yet over still running, a call still waiting for its
+   first response with a wait that has no end yet */
 const runAt = (at: number, t: (p: { en: string; ko: string }) => string): SpanItem[] => RUN.filter((r) => r.start <= at).map((r) => {
   const over = r.end === undefined ? r.status !== undefined : r.end <= at;
-  return { id: r.id, laneId: r.lane, startedAt: RUN_T0 + r.start * 1000, endedAt: over && r.end !== undefined ? RUN_T0 + r.end * 1000 : undefined, label: t(r.label), kind: r.kind, status: over ? r.status : undefined };
+  const answered = r.wait !== undefined && r.start + r.wait <= at;
+  return { id: r.id, laneId: r.lane, startedAt: RUN_T0 + r.start * 1000, endedAt: over && r.end !== undefined ? RUN_T0 + r.end * 1000 : undefined, label: t(r.label), kind: r.kind, status: over ? r.status : undefined,
+    ...(r.wait !== undefined ? { parts: [{ startedAt: RUN_T0 + r.start * 1000, endedAt: answered ? RUN_T0 + (r.start + r.wait) * 1000 : undefined, kind: 'wait' }] } : {}) };
 });
+/* the wait's colour: the call's, mixed towards the surface; in high contrast mixed less (56 %, the least that keeps
+   3:1 against the plot in light high contrast, 3.0:1; dark 3.7:1) */
+const WAIT_HC = 56;
+const waitColor = (hc: boolean) => `color-mix(in oklch, var(--sg-chart-1) ${hc ? WAIT_HC : 42}%, var(--sg-surface))`;
 
 function Spans() {
   const t = useT(), locale = useLocale();
@@ -268,12 +278,18 @@ function Spans() {
   }, [playing]);
   const items = useMemo(() => runAt(at, t), [at, t]);
   const lanes = useMemo(() => [{ id: 'main', label: t({ en: 'Main', ko: '메인' }) }, { id: 'sub-1', label: 'sub-1' }, { id: 'sub-2', label: 'sub-2' }, { id: 'sub-3', label: 'sub-3' }], [t]);
-  const kinds = useMemo(() => [{ key: 'model', label: t({ en: 'Model call', ko: '모델 호출' }) }, { key: 'tool', label: t({ en: 'Tool run', ko: '도구 실행' }) }], [t]);
+  const { hc } = useDisplaySettings();
+  const kinds = useMemo(() => [
+    { key: 'model', label: t({ en: 'Model call', ko: '모델 호출' }) },
+    { key: 'wait', label: t({ en: 'Waiting for the first response', ko: '첫 응답 대기' }), color: waitColor(hc) },
+    { key: 'tool', label: t({ en: 'Tool run', ko: '도구 실행' }) },
+    { key: 'external', label: t({ en: 'External request', ko: '외부 요청' }) },
+  ], [t, hc]);
   const picked = items.find((i) => i.id === chosen);
   return (
     <Section id="span-chart" refs={['SpanChart']} title={t({ en: 'Span chart (SpanChart)', ko: '구간 차트 (SpanChart)' })} intro={<L
-      en="Spans of time on lanes, such as an agent's model calls and tool runs beside those of the sub-agents it started, so what ran at the same time can be seen. A running span ends at the “Now” line with “Running” above it; a span narrower than 8 px is drawn as a short capsule at its time, narrower still where a neighbour is close. Spans stack within a lane only when they ran at the same time; spans that ran one after another stay on one line, however close. With the selectable option, the bars are buttons: the arrow keys move within and between lanes, and Enter or Space chooses the bar."
-      ko="에이전트와 하위 에이전트의 모델 호출·도구 실행을 나란히 놓듯, 시간 구간을 레인별로 그려 동시에 실행된 작업을 한눈에 봅니다. 실행 중인 구간은 ‘현재’ 선에서 끝나고 위에 ‘실행 중’이 붙으며, 폭이 8px보다 좁은 구간은 해당 시점에 짧은 캡슐로 그리되, 이웃 구간이 가까우면 폭을 더 줄입니다. 한 레인 안에서는 동시에 실행된 구간만 위아래로 쌓고, 차례로 실행된 구간은 아무리 가까워도 한 줄에 둡니다. selectable 옵션을 주면 막대가 버튼이 되어 방향키로 레인 안과 레인 사이를 옮겨 다니고 Enter나 Space로 고릅니다." />}>
+      en="Spans of time on lanes, such as an agent's model calls and tool runs beside those of the sub-agents it started, so what ran at the same time can be seen. A running span ends at the “Now” line with “Running” above it; a span narrower than 8 px is drawn as a short capsule at its time, narrower still where a neighbour is close. Spans stack within a lane only when they ran at the same time; spans that ran one after another stay on one line, however close. A bar can be divided into parts with the parts option: here each model call begins with its wait for the first response, drawn in the call's colour mixed towards the surface and 2 px apart from the rest of the call. A part too narrow to read at the current scale is drawn in the bar's colour, the tooltip and the table list every part, and hiding a part's kind in the legend draws those parts in the bar's colour. Tool runs that go off the machine, such as a web search, are a kind of their own. With the selectable option, the bars are buttons: the arrow keys move within and between lanes, and Enter or Space chooses the bar."
+      ko="에이전트와 하위 에이전트의 모델 호출·도구 실행을 나란히 놓듯, 시간 구간을 레인별로 그려 동시에 실행된 작업을 한눈에 봅니다. 실행 중인 구간은 ‘현재’ 선에서 끝나고 위에 ‘실행 중’이 붙으며, 폭이 8px보다 좁은 구간은 해당 시점에 짧은 캡슐로 그리되, 이웃 구간이 가까우면 폭을 더 줄입니다. 한 레인 안에서는 동시에 실행된 구간만 위아래로 쌓고, 차례로 실행된 구간은 아무리 가까워도 한 줄에 둡니다. parts 옵션으로 막대를 세부 구간으로 나눌 수 있습니다. 여기서는 모델 호출마다 첫 응답을 기다린 구간이 앞에 오며, 호출 색에 바탕색을 섞은 색으로 칠하고 나머지 구간과 2px 띄웁니다. 현재 축척에서 읽기 어려울 만큼 좁은 세부 구간은 막대 색으로 그리고, 툴팁과 표에는 모든 세부 구간이 나옵니다. 범례에서 세부 구간의 종류를 숨기면 그 구간을 막대 색으로 칠합니다. 웹 검색처럼 외부로 나가는 도구 실행은 따로 한 종류로 구분합니다. selectable 옵션을 주면 막대가 버튼이 되어 방향키로 레인 안과 레인 사이를 옮겨 다니고 Enter나 Space로 고릅니다." />}>
       <Demo col data-demo="span-chart">
         <Stack direction="row" gap={2} wrap align="center">
           <Button size="sm" variant="neutral" data-case="replay" startIcon={<RotateCcw />} onClick={() => { setAt(0); setPlaying(true); }} disabled={playing}>{t({ en: 'Replay the run', ko: '실행 다시 보기' })}</Button>
