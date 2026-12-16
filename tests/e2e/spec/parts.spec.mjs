@@ -502,6 +502,12 @@ for (const lang of ['ko', 'en']) for (const [win, card] of [[390, 300], [390, 24
     el.querySelector('.sg-card__title').textContent = words.title;
     el.querySelectorAll('.sg-card__actions .sg-segmented__label').forEach((l, i) => { l.textContent = words.segs[i]; l.dataset.label = words.segs[i]; });
     await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    /* the body's chart redraws at the narrower width once its ResizeObserver has run and React has rendered the
+       update (a transition), which can land after the two frames above (Firefox in CI: the drawing still at the
+       card's old width, read as the card overflowing); give it up to a second to redraw before measuring the header
+       and the card */
+    const drawn = () => [...el.querySelectorAll('.sg-chart__plot')].every((plot) => { const svg = plot.querySelector(':scope > svg'); return !!svg && svg.getBoundingClientRect().width <= plot.clientWidth + 0.5; });
+    for (const t0 = performance.now(); !drawn() && performance.now() - t0 < 1000;) await new Promise((res) => { requestAnimationFrame(res); setTimeout(res, 50); });
     const h = el.querySelector('.sg-card__header'), title = el.querySelector('.sg-card__title'), desc = el.querySelector('.sg-card__desc');
     const acts = el.querySelector('.sg-card__actions'), seg = acts.querySelector('.sg-segmented'), body = el.querySelector('.sg-card__body');
     const [hr, tr, dr, ar, br] = [h, title, desc, acts, body].map((e) => e.getBoundingClientRect());

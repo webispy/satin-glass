@@ -832,6 +832,7 @@
     "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
     "spec/matrix.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/spanchart.spec.mjs",
     "spec/v06.spec.mjs"
@@ -4581,6 +4582,7 @@
     "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
     "spec/matrix.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/spanchart.spec.mjs",
     "spec/v06.spec.mjs"
@@ -6773,6 +6775,7 @@
     "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
     "spec/matrix.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/spanchart.spec.mjs",
     "spec/v06.spec.mjs"
    ]
