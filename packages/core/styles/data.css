@@ -1590,9 +1590,10 @@
 .sg-heatmap__frame { position: relative; }
 .sg-heatmap__plot { container-type: inline-size; overflow-x: auto; overscroll-behavior-x: contain; outline: none; border-radius: var(--sg-radius-xs); }
 /* the plot's ring while no cell is active, or while the active one is scrolled out of view; the active cell's own ring
-   takes over (over the root's rule for any [tabindex]) */
+   takes over (over the root's rule for any [tabindex]). A key the plot handled since it took the focus shows it
+   too (data-keys): Firefox keeps :focus-visible off after a click, even once the keys are in use */
 .sg-heatmap__plot[role="img"]:focus-visible { outline: none; }
-.sg-heatmap__plot[role="img"]:focus-visible:is(:not([data-active]), [data-out]) { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.sg-heatmap__plot[role="img"]:is(:focus-visible, :focus[data-keys]):is(:not([data-active]), [data-out]) { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 /* at least as wide as its tracks need (max-content), so when they overflow the sticky names have a box as long as the
    scroll; cells and column names add nothing to that width (contain: inline-size), so a long value or name is cut or
    hidden rather than widening its column, and only the row names and the 24 px floor count */

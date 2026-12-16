@@ -191,6 +191,12 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
      details Escape put away: they stay away until the pointer moves to another cell or leaves */
   const pointerType = useRef('');
   const dismissed = useRef<Cell | null>(null);
+  /* the pointer type of the gesture now under way, from its pointerdown until its click or pointercancel: WebKit
+     sends a tap's click as a "mouse" PointerEvent after a "touch" pointerdown */
+  const downType = useRef('');
+  /* a key the plot handled since it took the focus: the plot's ring shows as :focus-visible would in Chromium and
+     WebKit, which Firefox keeps off after a click however the keys are then used */
+  const [keyed, setKeyed] = useState(false);
 
   const rtl = () => { const el = plot.current; return !!el && (getComputedStyle(el).direction || el.closest('[dir]')?.getAttribute('dir')) === 'rtl'; };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -209,6 +215,7 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
     else if (k === 'Escape' && a) n = null;
     if (n === undefined) return;
     e.preventDefault();
+    setKeyed(true);
     /* Escape on hover details keeps them away from the cell under the pointer, as it does with the focus elsewhere */
     dismissed.current = n === null && !kbd ? a : null;
     setKbd(true);
@@ -219,7 +226,7 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
     setNav((o) => ({ n: o.n + 1, say: say && say === o.say ? `${say}\u00a0` : say }));
   };
   const same = (x: Cell | null, z: Cell | null) => !!x && !!z && x.r === z.r && x.c === z.c;
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => { pointerType.current = e.pointerType; };
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => { pointerType.current = downType.current = e.pointerType; };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'touch') return;
     pointerType.current = e.pointerType;
@@ -237,10 +244,11 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
     dismissed.current = null;
     setActive(null);
   };
-  /* a tap shows a cell's details (a second tap on it hides them); it never stops the matrix from panning. The tap's
-     own pointer type where the browser gives it on the click, else the gesture's pointerdown */
+  /* a tap shows a cell's details (a second tap on it hides them); it never stops the matrix from panning. The
+     gesture's pointerdown says what made the click; the click's own type only where none came */
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const type = (e.nativeEvent as PointerEvent).pointerType || pointerType.current;
+    const type = downType.current || (e.nativeEvent as PointerEvent).pointerType;
+    downType.current = '';
     if (type !== 'touch') return;
     const c = cellAt(e.target);
     setKbd(false);
@@ -392,10 +400,10 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
     <figure ref={fref} {...rest} className={cx('sg-chart sg-heatmap', className)} style={style} aria-label={named} data-scale={scale}>
       <div ref={frame} className="sg-heatmap__frame">
         <div ref={plot} className="sg-heatmap__plot" role="img" aria-label={named} aria-describedby={nr && nc ? hintId : undefined}
-          tabIndex={nr && nc ? 0 : undefined} data-active={a ? '' : undefined}
+          tabIndex={nr && nc ? 0 : undefined} data-active={a ? '' : undefined} data-keys={keyed ? '' : undefined}
           style={{ '--_sg-heat-label': labelCol, '--_sg-heat-cols': Math.max(1, nc), '--_sg-heat-h': `${height}px` } as CSSProperties}
-          onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerLeave={(e) => onPointerLeave(e, intoTip)} onClick={onClick}
-          onBlur={() => setActive(null)} onScroll={() => place(false)}>
+          onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerCancel={() => { downType.current = ''; }} onPointerMove={onPointerMove} onPointerLeave={(e) => onPointerLeave(e, intoTip)} onClick={onClick}
+          onBlur={() => { setActive(null); setKeyed(false); }} onScroll={() => place(false)}>
           {nr && nc ? (
             <div className="sg-heatmap__grid" aria-hidden="true">
               <div className="sg-heatmap__corner" />
