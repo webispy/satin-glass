@@ -44,13 +44,16 @@ export function plain(n: number): string {
 /** the decimals of a number as written ("0.15" → 2) */
 export const decimals = (n: number) => { const s = plain(n), i = s.indexOf('.'); return i < 0 ? 0 : s.length - i - 1; };
 
+/* a string without its trailing zeros, in one pass (a /0+$/ backtracks from each zero of a long run) */
+const trimZeros = (s: string) => { let e = s.length; while (e > 0 && s.charCodeAt(e - 1) === 48) e--; return s.slice(0, e); };
+
 /* a decimal string shifted by powers of ten, exactly (percent: ×100 to show, ÷100 to store) */
 export function shift(s: string, by: number): string {
   const neg = s.startsWith('-'), [i, f = ''] = (neg ? s.slice(1) : s).split('.');
   let all = i + f, point = i.length + by;
   if (point < 0) { all = '0'.repeat(-point) + all; point = 0; }
   if (point > all.length) all = all.padEnd(point, '0');
-  const int = all.slice(0, point).replace(/^0+(?=\d)/, '') || '0', frac = all.slice(point).replace(/0+$/, '');
+  const int = all.slice(0, point).replace(/^0+(?=\d)/, '') || '0', frac = trimZeros(all.slice(point));
   return `${neg ? '-' : ''}${int}${frac ? '.' + frac : ''}`;
 }
 

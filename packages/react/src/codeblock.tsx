@@ -51,11 +51,11 @@ const WrapGlyph = () => (
    with them is as tall as asked (a number is px; a bare zero, which calc() takes for a number, is 0px). Only a plain
    length or a calc(), min(), max() or clamp() of lengths goes there; anything else (a keyword such as none or
    fit-content, a var(), calc-size()), whose value calc() may not take, is max-height itself, as before the rims */
-const LENGTH = /^\s*(?:[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?[a-z%]+|(?:calc|min|max|clamp)\((?:(?!var\(|calc-size\()[^;{}])*\))\s*$/i;
+const LENGTH = /^\s*(?:[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?[a-z%]+|(?:calc|min|max|clamp)\((?:(?!var\(|calc-size\()[^;{}])*\))\s*$/i;
 const capStyle = (v: number | string | undefined): CSSProperties | undefined => {
   if (v === undefined) return undefined;
   if (typeof v === 'number') return { '--_max-h': `${v}px` } as CSSProperties;
-  if (/^\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?\s*$/i.test(v) && Number(v) === 0) return { '--_max-h': '0px' } as CSSProperties;
+  if (/^\s*[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?\s*$/i.test(v) && Number(v) === 0) return { '--_max-h': '0px' } as CSSProperties;
   return LENGTH.test(v) ? ({ '--_max-h': v } as CSSProperties) : { maxHeight: v };
 };
 

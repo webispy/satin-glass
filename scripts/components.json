@@ -5494,6 +5494,7 @@
     "number-format:plain",
     "number-format:shift",
     "number-format:stepFrom",
+    "number-format:trimZeros",
     "number-format:unbig",
     "number:ok",
     "number:subscribe",
@@ -14410,64 +14411,71 @@
     ]
    },
    {
+    "name": "trimZeros",
+    "lines": "47-48",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
     "name": "shift",
-    "lines": "47-55",
+    "lines": "50-58",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "BIDI",
-    "lines": "57",
+    "lines": "60",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "SPACE",
-    "lines": "58",
+    "lines": "61",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "MINUS",
-    "lines": "59",
+    "lines": "62",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "numberSyntax",
-    "lines": "72-171",
+    "lines": "75-174",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "big",
-    "lines": "173-178",
+    "lines": "176-181",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "unbig",
-    "lines": "179-182",
+    "lines": "182-185",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "stepFrom",
-    "lines": "184-195",
+    "lines": "187-198",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "UNITS",
-    "lines": "197-198",
+    "lines": "200-201",
     "owners": [
      "AttachmentCard",
      "Composer"
@@ -14475,7 +14483,7 @@
    },
    {
     "name": "formatBytes",
-    "lines": "199-210",
+    "lines": "202-213",
     "owners": [
      "AttachmentCard",
      "Composer"

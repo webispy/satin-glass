@@ -52,7 +52,7 @@ export type ComposerDockProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'>
    calc() that adds the inset where @property is missing); a blank string or a number that is not finite is no value */
 const length = (v: number | string | undefined) => (typeof v === 'number'
   ? (Number.isFinite(v) ? `${Math.max(0, v)}px` : undefined)
-  : !v?.trim() ? undefined : /^\s*[-+]?0*\.?0+\s*$/.test(v) ? '0px' : v);
+  : !v?.trim() ? undefined : /^\s*[-+]?(?:0+(?:\.0+)?|\.0+)\s*$/.test(v) ? '0px' : v);
 /* a slot is shown when it has something to show (as React renders nothing for these) */
 const present = (n: ReactNode) => n !== undefined && n !== null && n !== false && n !== true && n !== '';
 const MEASURED = ['--_dock-h', '--_dock-card'] as const;
