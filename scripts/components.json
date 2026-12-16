@@ -4127,7 +4127,7 @@
    ]
   },
   "Heatmap": {
-   "src": "heatmap.tsx:139-438",
+   "src": "heatmap.tsx:139-446",
    "category": "data",
    "uses": [
     "useLocale"
@@ -14185,7 +14185,7 @@
    },
    {
     "name": "Heatmap",
-    "lines": "139-438",
+    "lines": "139-446",
     "owners": [
      "Heatmap"
     ]
