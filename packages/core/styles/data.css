@@ -1568,6 +1568,72 @@
   .sg-spanchart__frame[data-scroll] > :is(.sg-spanchart__corner, .sg-spanchart__axis, .sg-spanchart__corner--foot, .sg-spanchart__foot) { background: Canvas; }
 }
 
+/* ---------------------------------------------------------------- Heatmap (#34)
+   Rows of cells in a CSS grid: the row names' column (as wide as the longest name, up to 30% of the plot's visible width, or `labelWidth`), then
+   the columns sharing the rest, each at least 24 px; below that the plot scrolls sideways and the names stay at the
+   inline start, their box covering the 2 px gap so cells pass under it. A cell is a class's fill with that class's
+   ink (tokens --sg-chart-seq-N / --sg-chart-div-N and -ink, tested 4.5:1, 7:1 in high contrast); a gap is the groove
+   with a dash. The active cell (pointer, keys or a tap) gets an inset ring with a band of the card inside it, so the
+   ring meets the card on both sides whatever the fill; its row and column names turn to the label colour. */
+.sg-heatmap__frame { position: relative; }
+.sg-heatmap__plot { container-type: inline-size; overflow-x: auto; overscroll-behavior-x: contain; outline: none; border-radius: var(--sg-radius-xs); }
+/* the plot's ring while no cell is active, or while the active one is scrolled out of view; the active cell's own ring
+   takes over (over the root's rule for any [tabindex]) */
+.sg-heatmap__plot[role="img"]:focus-visible { outline: none; }
+.sg-heatmap__plot[role="img"]:focus-visible:is(:not([data-active]), [data-out]) { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+/* at least as wide as its tracks need (max-content), so when they overflow the sticky names have a box as long as the
+   scroll; cells and column names add nothing to that width (contain: inline-size), so a long value or name is cut or
+   hidden rather than widening its column, and only the row names and the 24 px floor count */
+.sg-heatmap__grid { display: grid; min-width: max-content; grid-template-columns: var(--_sg-heat-label) repeat(var(--_sg-heat-cols), minmax(24px, 1fr)); gap: 2px; font-size: 12px; line-height: 16px; }
+.sg-heatmap__corner, .sg-heatmap__row { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--sg-surface); margin-inline-end: -2px; padding-inline-end: 10px; min-width: 0; }
+.sg-heatmap__row { display: flex; align-items: center; color: var(--sg-label-secondary); }
+.sg-heatmap__row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a column's name: two lines at most, then cut short (the full name is in the tooltip and the table) */
+.sg-heatmap__col { align-self: end; min-width: 0; contain: inline-size; padding-block-end: 4px; text-align: center; color: var(--sg-label-secondary); }
+.sg-heatmap__col > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
+:is(.sg-heatmap__row, .sg-heatmap__col)[data-on] { color: var(--sg-label); }
+.sg-heatmap__cell { display: grid; place-items: center; min-width: 0; contain: inline-size; height: var(--_sg-heat-h); padding-inline: 4px; border-radius: var(--sg-radius-mark); font-variant-numeric: tabular-nums; }
+.sg-heatmap__value { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-heatmap__cell[data-bare] > .sg-heatmap__value { visibility: hidden; }
+.sg-heatmap__cell[data-gap], .sg-heatmap__swatch[data-gap] { background: var(--sg-groove); color: var(--sg-label-secondary); }
+.sg-heatmap__cell[data-active] { box-shadow: inset 0 0 0 2px var(--sg-focus-ring), inset 0 0 0 4px var(--sg-surface); }
+.sg-heatmap[data-scale="sequential"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="1"] { background: var(--sg-chart-seq-1); color: var(--sg-chart-seq-1-ink); }
+.sg-heatmap[data-scale="sequential"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="2"] { background: var(--sg-chart-seq-2); color: var(--sg-chart-seq-2-ink); }
+.sg-heatmap[data-scale="sequential"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="3"] { background: var(--sg-chart-seq-3); color: var(--sg-chart-seq-3-ink); }
+.sg-heatmap[data-scale="sequential"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="4"] { background: var(--sg-chart-seq-4); color: var(--sg-chart-seq-4-ink); }
+.sg-heatmap[data-scale="sequential"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="5"] { background: var(--sg-chart-seq-5); color: var(--sg-chart-seq-5-ink); }
+.sg-heatmap[data-scale="diverging"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="1"] { background: var(--sg-chart-div-1); color: var(--sg-chart-div-1-ink); }
+.sg-heatmap[data-scale="diverging"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="2"] { background: var(--sg-chart-div-2); color: var(--sg-chart-div-2-ink); }
+.sg-heatmap[data-scale="diverging"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="3"] { background: var(--sg-chart-div-3); color: var(--sg-chart-div-3-ink); }
+.sg-heatmap[data-scale="diverging"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="4"] { background: var(--sg-chart-div-4); color: var(--sg-chart-div-4-ink); }
+.sg-heatmap[data-scale="diverging"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="5"] { background: var(--sg-chart-div-5); color: var(--sg-chart-div-5-ink); }
+.sg-heatmap__none { display: grid; place-items: center; min-height: 64px; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); }
+.sg-heatmap__tip { pointer-events: auto; white-space: normal; min-width: min(140px, 100%); max-width: min(18rem, 100%); }
+/* the tooltip can be reached and rested on (WCAG 1.4.13): a clear strip over the 6 px between it and its cell keeps
+   the pointer on it while crossing */
+.sg-heatmap__tip::before { content: ""; position: absolute; inset-inline: 0; block-size: 8px; }
+.sg-heatmap__tip[data-side="above"]::before { inset-block-start: 100%; }
+.sg-heatmap__tip[data-side="below"]::before { inset-block-end: 100%; }
+.sg-heatmap__tip :is(.sg-chart__tip-title, .sg-chart__tip-row) { word-break: keep-all; overflow-wrap: anywhere; }
+.sg-heatmap__tip .sg-chart__tip-row b { min-width: 0; }
+/* the legend: five swatches with the six class bounds under their edges (or "Low" and "High" at the ends when each
+   column has its own scale); a diverging scale's centre over the middle swatch */
+.sg-heatmap__legend { width: min(100%, 360px); margin-block-start: 10px; font-size: 11.5px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
+.sg-heatmap__legend[data-constant] { width: auto; display: flex; align-items: center; gap: 6px; }
+.sg-heatmap__swatches { display: flex; gap: 2px; }
+.sg-heatmap__swatches > .sg-heatmap__swatch { flex: 1; }
+.sg-heatmap__swatch { height: 10px; border-radius: var(--sg-radius-mark); }
+.sg-heatmap__legend[data-constant] .sg-heatmap__swatch { width: 24px; }
+.sg-heatmap__bounds { display: flex; justify-content: space-between; gap: 4px; margin-block-start: 4px; }
+.sg-heatmap__center { display: flex; justify-content: center; margin-block-end: 2px; }
+.sg-heatmap__note { margin-block-start: 2px; }
+@media (forced-colors: active) {
+  .sg-heatmap__cell, .sg-heatmap__swatch { border: 1px solid CanvasText; }
+  .sg-heatmap__cell[data-bare] > .sg-heatmap__value { visibility: visible; }
+  .sg-heatmap__cell[data-active] { outline: 2px solid Highlight; outline-offset: -4px; }
+  .sg-heatmap__corner, .sg-heatmap__row { background: Canvas; }
+}
+
 /* ---------------------------------------------------------------- DataTable */
 /* isolation: the sticky header, columns and summary rows stack inside the table only — without it their z-index
    reached past the scroller, over the scroll indicator iOS draws on it (it looked cut in two by the frozen column) */

@@ -1,7 +1,8 @@
-// @satin-glass/react/data — data table, charts, span chart, stat, key-value list, code block, log view, diff view, tree view, tool call, task list, approval and question requests, message, message list, attachment card, composer, composer dock, meter; pairs with css/data.css
+// @satin-glass/react/data — data table, charts, span chart, heatmap, stat, key-value list, code block, log view, diff view, tree view, tool call, task list, approval and question requests, message, message list, attachment card, composer, composer dock, meter; pairs with css/data.css
 export * from '../table';
 export * from '../charts';
 export * from '../spanchart';
+export * from '../heatmap';
 export * from '../stat';
 export * from '../keyvalue';
 export * from '../codeblock';

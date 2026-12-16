@@ -174,6 +174,10 @@ pairs.push(['on-accent', 'accent-hover', 4.5], ['on-accent', 'accent-pressed', 4
 pairs.push(['label', 'danger-soft@surface', 7], ['label', 'success-soft@surface', 7],
   ['label-secondary', 'danger-soft@surface', 4.5], ['label-secondary', 'success-soft@surface', 4.5],
   ['focus-ring', 'danger-soft@surface', 3], ['focus-ring', 'success-soft@surface', 3]);
+/* Heatmap scales (#34): each class's ink on its fill (7:1 in high contrast, as text); the far ends are data marks,
+   3:1 against the card. The ramps' shape is checked below. */
+for (const n of ['seq', 'div']) for (let i = 1; i <= 5; i++) pairs.push([`chart-${n}-${i}-ink`, `chart-${n}-${i}`, 4.5]);
+pairs.push(['chart-seq-5', 'surface', 3], ['chart-div-1', 'surface', 3], ['chart-div-5', 'surface', 3]);
 /* high contrast only: the outline a groove or field gets is non-text and must reach 3:1 against the page */
 const hcOnly = new Set(['separator-strong/bg']);
 pairs.push(['separator-strong', 'bg', 3]);
@@ -197,6 +201,29 @@ for (const t of Object.keys(themes) as ThemeName[]) {
     return `${r < target ? '✗' : '✓'} ${fg}/${bg} ${r.toFixed(2)}${r < target ? ` (<${target})` : ''}`;
   });
   console.log(`[${t}] ${row.join('  ')}`);
+}
+/* the Heatmap ramps' shape (#34), on OKLab lightness: the sequential ramp moves steadily away from the surface, each
+   diverging arm away from its neutral middle, the two arms step for step; neighbours at least 0.1 apart (0.06 in high
+   contrast, where 7:1 ink leaves out the middle lightness band); the low end stays visibly off the card */
+const oklabL = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2104542553 * Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) + 0.793617785 * Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) - 0.0040720468 * Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+};
+for (const t of Object.keys(themes) as ThemeName[]) {
+  const th = themes[t] as Record<string, string>;
+  const step = t.endsWith('hc') ? 0.06 : 0.1, away = t.startsWith('dark') ? 1 : -1;
+  const L = (n: string) => [1, 2, 3, 4, 5].map((i) => oklabL(th[`chart-${n}-${i}`]));
+  const seq = L('seq'), div = L('div'), errs: string[] = [];
+  for (let i = 1; i < 5; i++) if ((seq[i] - seq[i - 1]) * away < step) errs.push(`seq ${i}→${i + 1} ΔL ${(seq[i] - seq[i - 1]).toFixed(3)}`);
+  /* each arm: middle → inner → outer, both steps the same way and at least `step` */
+  for (const [m, i, o] of [[2, 1, 0], [2, 3, 4]]) {
+    const d1 = div[i] - div[m], d2 = div[o] - div[i];
+    if (Math.abs(d1) < step || Math.abs(d2) < step || Math.sign(d1) !== Math.sign(d2)) errs.push(`div ${m + 1}→${i + 1}→${o + 1} ΔL ${d1.toFixed(3)}, ${d2.toFixed(3)}`);
+  }
+  for (const [a, b] of [[0, 4], [1, 3]]) if (Math.abs(div[a] - div[b]) > 0.02) errs.push(`div arms ${a + 1}/${b + 1} differ by ${Math.abs(div[a] - div[b]).toFixed(3)}`);
+  if (contrast(th['chart-seq-1'], th['surface']) < 1.3) errs.push(`seq-1 on surface ${contrast(th['chart-seq-1'], th['surface']).toFixed(2)} (<1.3)`);
+  failed += errs.length;
+  console.log(`[${t}] heatmap ramps ${errs.length ? '✗ ' + errs.join('  ') : '✓'}`);
 }
 console.log(`tokens.css written · contrast ${failed ? failed + ' FAILED' : 'all passed'}`);
 if (failed) process.exitCode = 1;

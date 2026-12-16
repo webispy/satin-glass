@@ -4126,6 +4126,100 @@
     "spec/grid.spec.mjs"
    ]
   },
+  "Heatmap": {
+   "src": "heatmap.tsx:139-438",
+   "category": "data",
+   "uses": [
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "chart-format:boundsFormat",
+    "chart-format:defaultFmt",
+    "chart-format:digits",
+    "chart-format:fmts",
+    "chart-format:formatters",
+    "chart-format:nf",
+    "chart-kit:srTable",
+    "chart-kit:tickCtxs",
+    "chart-kit:tickTextW",
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
+    "heatmap:bandsFor",
+    "heatmap:cellAt",
+    "heatmap:classOf",
+    "heatmap:clean",
+    "heatmap:evenly",
+    "heatmap:finite",
+    "heatmap:niceAtLeast",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:MessagesCtx",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId",
+    "words:cached",
+    "words:en",
+    "words:ko",
+    "words:languageOf",
+    "words:messagesFor",
+    "words:objectParticle",
+    "words:plural",
+    "words:wordsScope"
+   ],
+   "core": [],
+   "classes": [
+    "sg-chart",
+    "sg-chart__caption",
+    "sg-chart__swatch",
+    "sg-chart__tip",
+    "sg-chart__tip-row",
+    "sg-chart__tip-title",
+    "sg-heat",
+    "sg-heat-cols",
+    "sg-heat-h",
+    "sg-heat-label",
+    "sg-heatmap",
+    "sg-heatmap__bounds",
+    "sg-heatmap__cell",
+    "sg-heatmap__center",
+    "sg-heatmap__col",
+    "sg-heatmap__corner",
+    "sg-heatmap__dash",
+    "sg-heatmap__frame",
+    "sg-heatmap__grid",
+    "sg-heatmap__legend",
+    "sg-heatmap__none",
+    "sg-heatmap__note",
+    "sg-heatmap__plot",
+    "sg-heatmap__row",
+    "sg-heatmap__swatch",
+    "sg-heatmap__swatches",
+    "sg-heatmap__tip",
+    "sg-heatmap__tip-range",
+    "sg-heatmap__value",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "charts"
+   ],
+   "suites": [
+    "spec/data.spec.mjs",
+    "spec/heatmap.spec.mjs",
+    "spec/matrix.spec.mjs",
+    "spec/spanchart.spec.mjs",
+    "spec/v06.spec.mjs"
+   ]
+  },
   "HoverCard": {
    "src": "hovercard.tsx:76-392",
    "category": "overlays",
@@ -9098,6 +9192,7 @@
     "DonutChart",
     "Drawer",
     "FilterBar",
+    "Heatmap",
     "KeyValueList",
     "LineChart",
     "Link",
@@ -10662,6 +10757,7 @@
     "DonutChart",
     "Drawer",
     "FilterBar",
+    "Heatmap",
     "KeyValueList",
     "LineChart",
     "Link",
@@ -11023,6 +11119,50 @@
     ]
    }
   ],
+  "chart-format.ts": [
+   {
+    "name": "formatters",
+    "lines": "1-4",
+    "owners": [
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "nf",
+    "lines": "5-11",
+    "owners": [
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "fmts",
+    "lines": "13",
+    "owners": [
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "defaultFmt",
+    "lines": "14-26",
+    "owners": [
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "digits",
+    "lines": "27-31",
+    "owners": [
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "boundsFormat",
+    "lines": "32-51",
+    "owners": [
+     "Heatmap"
+    ]
+   }
+  ],
   "chart-kit.tsx": [
    {
     "name": "COLOR",
@@ -11062,6 +11202,7 @@
     "lines": "36-39",
     "owners": [
      "BarChart",
+     "Heatmap",
      "LineChart",
      "SpanChart"
     ]
@@ -11071,6 +11212,7 @@
     "lines": "40-53",
     "owners": [
      "BarChart",
+     "Heatmap",
      "LineChart",
      "SpanChart"
     ]
@@ -11080,6 +11222,7 @@
     "lines": "65-77",
     "owners": [
      "BarChart",
+     "Heatmap",
      "LineChart",
      "ScatterChart"
     ]
@@ -11969,6 +12112,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "HoverCard",
      "IconButton",
      "KeyValueList",
@@ -12069,6 +12213,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "HoverCard",
      "IconButton",
      "KeyValueList",
@@ -12169,6 +12314,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "HoverCard",
      "IconButton",
      "KeyValueList",
@@ -12269,6 +12415,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "HoverCard",
      "IconButton",
      "KeyValueList",
@@ -13975,6 +14122,64 @@
     ]
    }
   ],
+  "heatmap.tsx": [
+   {
+    "name": "finite",
+    "lines": "75",
+    "owners": [
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "niceAtLeast",
+    "lines": "76-82",
+    "owners": [
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "clean",
+    "lines": "83-84",
+    "owners": [
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "evenly",
+    "lines": "85-86",
+    "owners": [
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "bandsFor",
+    "lines": "88-120",
+    "owners": [
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "classOf",
+    "lines": "121-128",
+    "owners": [
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "cellAt",
+    "lines": "132-137",
+    "owners": [
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "Heatmap",
+    "lines": "139-438",
+    "owners": [
+     "Heatmap"
+    ]
+   }
+  ],
   "hovercard.tsx": [
    {
     "name": "current",
@@ -14893,6 +15098,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "KeyValueList",
      "LineChart",
      "Link",
@@ -14963,6 +15169,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "KeyValueList",
      "LineChart",
      "Link",
@@ -17766,6 +17973,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "KeyValueList",
      "LineChart",
      "Link",
@@ -17837,6 +18045,7 @@
      "DiffView",
      "DonutChart",
      "Drawer",
+     "Heatmap",
      "HoverCard",
      "LineChart",
      "ListItem",
@@ -17958,6 +18167,7 @@
      "Glass",
      "Grid",
      "GridItem",
+     "Heatmap",
      "HoverCard",
      "IconButton",
      "IntervalPlot",
@@ -18355,6 +18565,7 @@
      "Dialog",
      "DiffView",
      "Drawer",
+     "Heatmap",
      "HoverCard",
      "KeyValueList",
      "LineChart",
@@ -18411,6 +18622,7 @@
      "Dialog",
      "DiffView",
      "Drawer",
+     "Heatmap",
      "HoverCard",
      "KeyValueList",
      "LineChart",
@@ -18829,6 +19041,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "KeyValueList",
      "LineChart",
      "Link",
@@ -18900,6 +19113,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "KeyValueList",
      "LineChart",
      "Link",
@@ -18945,7 +19159,7 @@
    },
    {
     "name": "en",
-    "lines": "10-250",
+    "lines": "10-258",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -18971,6 +19185,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "KeyValueList",
      "LineChart",
      "Link",
@@ -19016,7 +19231,7 @@
    },
    {
     "name": "ko",
-    "lines": "255-371",
+    "lines": "263-384",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19042,6 +19257,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "KeyValueList",
      "LineChart",
      "Link",
@@ -19087,7 +19303,7 @@
    },
    {
     "name": "cached",
-    "lines": "373-385",
+    "lines": "386-398",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19113,6 +19329,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "KeyValueList",
      "LineChart",
      "Link",
@@ -19158,7 +19375,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "386-390",
+    "lines": "399-403",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19184,6 +19401,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "KeyValueList",
      "LineChart",
      "Link",
@@ -19229,12 +19447,12 @@
    },
    {
     "name": "freeze",
-    "lines": "392-393",
+    "lines": "405-406",
     "owners": []
    },
    {
     "name": "messagesFor",
-    "lines": "396-397",
+    "lines": "409-410",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19260,6 +19478,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "KeyValueList",
      "LineChart",
      "Link",
@@ -19305,7 +19524,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "399-403",
+    "lines": "412-416",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19331,6 +19550,7 @@
      "DonutChart",
      "Drawer",
      "FilterBar",
+     "Heatmap",
      "KeyValueList",
      "LineChart",
      "Link",
@@ -19375,7 +19595,7 @@
    },
    {
     "name": "clean",
-    "lines": "413-428",
+    "lines": "426-441",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -19383,21 +19603,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "429-433",
+    "lines": "442-446",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "434-440",
+    "lines": "447-453",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "442-443",
+    "lines": "455-456",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -19424,7 +19644,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "444-445",
+    "lines": "457-458",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -19449,7 +19669,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "447-468",
+    "lines": "460-481",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -19457,7 +19677,7 @@
    },
    {
     "name": "<module>",
-    "lines": "394,394",
+    "lines": "407,407",
     "owners": []
    }
   ]
