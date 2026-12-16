@@ -7198,7 +7198,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:378-448",
+   "src": "layout.tsx:378-451",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -7264,7 +7264,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:489-511",
+   "src": "layout.tsx:492-514",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -7315,7 +7315,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:457-467",
+   "src": "layout.tsx:460-470",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -14100,21 +14100,21 @@
    },
    {
     "name": "Sidebar",
-    "lines": "378-448",
+    "lines": "378-451",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "457-467",
+    "lines": "460-470",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "489-511",
+    "lines": "492-514",
     "owners": [
      "SidebarItem"
     ]

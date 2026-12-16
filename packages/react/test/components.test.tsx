@@ -1485,6 +1485,26 @@ describe('Sidebar', () => {
     expect(container.querySelector('.sg-sidebar__header')).toBeNull();
     expect(container.querySelector('.sg-sidebar__footer')?.textContent).toBe('0');
   });
+  it('focus within the list reads its edges again: a list moved without a scroll event (Firefox) is not left marked', async () => {
+    render(<Sidebar aria-label="Docs"><SidebarItem>Inbox</SidebarItem><SidebarItem>Sent</SidebarItem></Sidebar>);
+    const n = screen.getByRole('navigation', { name: 'Docs' });
+    let top = 40;
+    Object.defineProperty(n, 'scrollHeight', { configurable: true, get: () => 400 });
+    Object.defineProperty(n, 'clientHeight', { configurable: true, get: () => 200 });
+    Object.defineProperty(n, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = v; } });
+    fireEvent.scroll(n);
+    await waitFor(() => expect(n.hasAttribute('data-sg-more-start')).toBe(true));
+    /* back at the top with no scroll event (a direction changed with its scrollTop in one task, in Firefox) */
+    top = 0;
+    fireEvent.focusIn(screen.getByRole('button', { name: 'Inbox' }));
+    await waitFor(() => expect(n.hasAttribute('data-sg-more-start')).toBe(false));
+    expect(n.hasAttribute('data-sg-more-end')).toBe(true);
+    /* the list itself, which Firefox stops on, reads them too */
+    top = 200;
+    fireEvent.focusIn(n);
+    await waitFor(() => expect(n.hasAttribute('data-sg-more-end')).toBe(false));
+    expect(n.hasAttribute('data-sg-more-start')).toBe(true);
+  });
   it('forwards its ref to the panel; role and the landmark name and description go to the one <nav>', () => {
     let el: HTMLElement | null = null;
     render(<><Sidebar ref={(e) => { el = e; }} id="side" role="navigation" aria-label="Docs" aria-describedby="hint"><SidebarItem>Home</SidebarItem></Sidebar><p id="hint">All pages</p></>);

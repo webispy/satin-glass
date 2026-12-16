@@ -383,7 +383,9 @@ export const Sidebar = /* @__PURE__ */ forwardRef<HTMLElement, SidebarProps>(fun
      the scrollbar's clear strip to the left in right-to-left layouts) and whether the frame scrolls as a whole, read
      once a frame on scroll and whenever the frame, the list or their children are added, removed or resized; never
      during render or in this effect (the observer's first call runs after layout). A direction changed without a
-     resize is picked up on the next scroll */
+     resize is picked up on the next scroll, or when focus moves within the list: Firefox can move the list without a
+     scroll event (its scrollTop set in the task that changes its direction, as the list is rebuilt), and a row
+     reached by keyboard must not be read against an edge that is no longer there */
   useEffect(() => {
     const n = navRef.current, f = n?.parentElement;
     if (!n || !f || typeof ResizeObserver === 'undefined') return;
@@ -414,10 +416,11 @@ export const Sidebar = /* @__PURE__ */ forwardRef<HTMLElement, SidebarProps>(fun
     mo.observe(f, { childList: true });
     n.addEventListener('scroll', schedule, { passive: true });
     /* a row reached by keyboard keeps clear of the fades: scroll-padding does that where the browser's focus scrolling
-       honours it, and this (a no-op there) where it does not (Firefox) */
+       honours it, and this (a no-op there) where it does not (Firefox); any focus within reads the edges again (above) */
     let focusRaf = 0;
     const onFocus = (e: FocusEvent) => {
       const t = e.target as HTMLElement;
+      schedule();
       if (t === n || !t.matches?.(':focus-visible')) return;
       cancelAnimationFrame(focusRaf);
       focusRaf = requestAnimationFrame(() => t.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
