@@ -1596,6 +1596,21 @@
 .sg-table--scroll-y { overscroll-behavior-y: contain; }   /* focusable only by script / click (tabIndex -1), never a visible stop */
 .sg-table table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
 .sg-table--compact table { font-size: 13px; }
+/* (#378) a shown column of width 'auto' (DataTable): the table lays itself out, as wide as its columns' content on one
+   line (max-content: never squeezed, so a narrower box scrolls sideways). DataTable shares the room left over in whole
+   pixels (--_tbl-g<n> on the table): an 'auto' column's cells take their share (--_tbl-gx) as padding on the side
+   away from their alignment, in total the same in every cell of the column; a px column in its <col>, and its cells
+   are given a max-width of the same (border box), so long content, in the header too, is cut there instead of
+   widening it. Group headings and the empty state add no width either: they wrap within the columns'. Frozen columns
+   hold the inline start (DataTable writes inset-inline-start), so the scroll padding is on that side */
+.sg-table--auto { scroll-padding-left: 0; scroll-padding-inline-start: var(--_stick-w, 0px); }
+.sg-table--auto > table { width: max-content; table-layout: auto; }
+.sg-table--auto > table > * > tr > * { box-sizing: border-box; }
+.sg-table--auto :is(th, td)[data-auto] { padding-inline-end: calc(12px + var(--_tbl-gx, 0px)); }
+.sg-table--auto :is(th, td)[data-auto][data-align="end"] { padding-inline: calc(12px + var(--_tbl-gx, 0px)) 12px; }
+.sg-table--auto :is(th, td)[data-auto][data-align="center"] { padding-inline: calc(12px + var(--_tbl-gx, 0px) / 2); }
+.sg-table--auto > table > thead .sg-table__group > span { width: 0; min-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.sg-table--auto > table > tbody > tr > td.sg-table__empty { max-width: 0; }
 .sg-table th, .sg-table td { padding: 0 12px; text-align: start; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none;
   /* lines are background layers (row line at the bottom, column line on the right), not inset shadows: shadows on
      cells of fractional width leave hairline seams between cells in Firefox, and box-shadow stays free for focus */
@@ -1649,6 +1664,9 @@
   background: linear-gradient(var(--sg-info-text), var(--sg-info-text)) var(--_tbl-start) top / 3px 100% no-repeat, linear-gradient(var(--_hline), var(--_hline)) left bottom / 100% 1px no-repeat, linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, linear-gradient(var(--_hl-tint), var(--_hl-tint)), var(--_bg); }
 @media (forced-colors: active) {   /* tints and the bar's gradient are dropped: a real border in the text colour */
   .sg-table tbody tr[data-highlighted] > th { border-inline-start: 3px solid CanvasText; padding-inline-start: 9px; }
+  /* an 'auto' column's share of the room stays in the padding beside the border */
+  .sg-table--auto tbody tr[data-highlighted] > th[data-auto][data-align="end"] { padding-inline-start: calc(9px + var(--_tbl-gx, 0px)); }
+  .sg-table--auto tbody tr[data-highlighted] > th[data-auto][data-align="center"] { padding-inline-start: calc(9px + var(--_tbl-gx, 0px) / 2); }
   /* a pressed button keeps its own colours (controls.css): its ring, outside it, in the colour of text on the page */
   .sg-table [data-r] button[aria-pressed="true"]:focus-visible { outline-color: CanvasText; }
 }

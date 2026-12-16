@@ -6,7 +6,7 @@ import {
 import { Columns3, PackageSearch } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { useNarrow } from '../frame';
-import { L, useT } from '../i18n';
+import { L, useLocale, useT } from '../i18n';
 import { useData, type Order, type Product } from '../data';
 import TableBasic from '../examples/table-basic';
 import tableBasicSrc from '../examples/table-basic?raw';
@@ -243,6 +243,14 @@ const PAGE = 20;
 /* (#128) a small table in a panel of any width: two requests side by side, their long values wrapping, the two value
    columns sharing the room the field column leaves, the changed rows highlighted and said in words */
 type Diff = { field: string; a: string; b: string; changed?: boolean };
+/* a translation job's steps, totalled: model calls, tokens, seconds and cost per step */
+type Step = { id: string; en: string; ko: string; calls: number; tokens: number; seconds: number; cost: number };
+const STEPS: Step[] = [
+  { id: 'detect', en: 'Detect language', ko: '언어 감지', calls: 1, tokens: 412, seconds: 0.4, cost: 0.0008 },
+  { id: 'terms', en: 'Check glossary', ko: '용어집 확인', calls: 3, tokens: 2_960, seconds: 1.9, cost: 0.006 },
+  { id: 'translate', en: 'Translate', ko: '번역', calls: 12, tokens: 48_310, seconds: 27.6, cost: 0.214 },
+  { id: 'proofread', en: 'Proofread', ko: '교정', calls: 4, tokens: 9_874, seconds: 6.2, cost: 0.041 },
+];
 function Compare() {
   const t = useT();
   const changed = t({ en: 'changed', ko: '변경됨' });
@@ -267,7 +275,37 @@ function Compare() {
         <DataTable<Diff> aria-label={t({ en: 'Request A and B compared', ko: '요청 A와 B 비교' })} rows={rows} rowKey={(r) => r.field} columns={cols}
           rowState={(r) => (r.changed ? { highlighted: true } : undefined)} />
       </Demo>
+      <StepTotals />
     </Section>
+  );
+}
+
+/* (#378) a small table of numbers in a narrow panel: each number column as wide as its content (width 'auto'), the step
+   column taking what is left (grow) */
+function StepTotals() {
+  const t = useT(), locale = useLocale();
+  const n = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const s = useMemo(() => new Intl.NumberFormat(locale, { style: 'unit', unit: 'second', unitDisplay: 'short', minimumFractionDigits: 1, maximumFractionDigits: 1 }), [locale]);
+  const usd = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', minimumFractionDigits: 3, maximumFractionDigits: 4 }), [locale]);
+  const total = STEPS.reduce((a, r) => ({ ...a, calls: a.calls + r.calls, tokens: a.tokens + r.tokens, seconds: a.seconds + r.seconds, cost: a.cost + r.cost }),
+    { id: 'total', en: 'Total', ko: '합계', calls: 0, tokens: 0, seconds: 0, cost: 0 });
+  const cols: Column<Step>[] = [
+    { key: 'step', header: t({ en: 'Step', ko: '단계' }), width: 'auto', grow: 1, render: (r) => t({ en: r.en, ko: r.ko }), textValue: (r) => t({ en: r.en, ko: r.ko }) },
+    { key: 'calls', header: t({ en: 'Calls', ko: '호출' }), width: 'auto', align: 'end', render: (r) => n.format(r.calls) },
+    { key: 'tokens', header: t({ en: 'Tokens', ko: '토큰' }), width: 'auto', align: 'end', render: (r) => n.format(r.tokens) },
+    { key: 'seconds', header: t({ en: 'Time', ko: '시간' }), width: 'auto', align: 'end', render: (r) => s.format(r.seconds) },
+    { key: 'cost', header: t({ en: 'Cost', ko: '비용' }), width: 'auto', align: 'end', render: (r) => usd.format(r.cost) },
+  ];
+  return (
+    <Demo col data-demo="table-auto" style={{ marginTop: 16 }}>
+      <Text variant="subhead" tone="secondary">{t({
+        en: "width: 'auto' makes a column as wide as its widest content on one line, so a few short numbers fit in a narrow panel; grow on the step column gives it the room left over. When the panel is narrower than the content, the table scrolls sideways.",
+        ko: "width: 'auto'를 지정하면 각 열의 폭이 가장 넓은 내용을 한 줄에 담을 만큼으로 맞춰져, 짧은 숫자 열 몇 개는 좁은 패널에도 들어갑니다. 남는 폭은 grow를 지정한 단계 열이 차지합니다. 패널이 내용보다 좁으면 표가 가로로 스크롤됩니다.",
+      })}</Text>
+      <div style={{ maxWidth: 480 }}>
+        <DataTable<Step> aria-label={t({ en: 'Totals per step', ko: '단계별 합계' })} rows={STEPS} rowKey={(r) => r.id} columns={cols} pinnedRows={[total]} density="compact" />
+      </div>
+    </Demo>
   );
 }
 

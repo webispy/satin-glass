@@ -12,7 +12,7 @@
      `copyable` Ctrl/Cmd+C copies the chosen rows (else the focused one) as tab-separated text */
 import {
   Fragment, forwardRef, useEffect, useMemo, useRef, useState,
-  type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type Ref,
+  type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type Ref, type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
 import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest, useStableId } from './utils';
@@ -46,17 +46,24 @@ export type Column<T> = {
   description?: ReactNode;
   /** consecutive columns with the same group share a header above them */
   group?: string;
-  /** width in px (default 120); the table is at least as wide as its columns and scrolls sideways when its
-      container is narrower. When the container is wider, the columns share the room left over in proportion to
-      their widths, or, if any shown column sets `grow`, only the growing columns widen */
-  width?: number;
+  /** the column's starting width: px (default 120), or 'auto' to fit its widest content on one line plus the cell's
+      padding. 'auto' measures the header (title, second line and sort arrow), every row passed in and the summary
+      rows; group headings, the empty state and loading placeholders are left out. An 'auto' column follows its
+      content as rows change, narrowing when the widest cell is removed or shortened. Any shown 'auto' column turns
+      off row virtualisation, so every row is drawn; for thousands of rows with `maxHeight`, set px widths. The table
+      is at least as wide as its columns and scrolls sideways when its container is narrower. When the container is
+      wider, the columns share the room left over in proportion to their widths, or, if any shown column sets
+      `grow`, only the growing columns widen. Server-rendered 'auto' columns are already sized on the first paint;
+      the room left over is shared, and sticky columns' offsets are applied, once the page's scripts run */
+  width?: number | 'auto';
   /** this column's share of the room left over when the table is wider than its columns: when any shown column has
       a positive, finite `grow`, only those columns widen, in proportion to their `grow` values; the others keep
-      their widths (default 0) */
+      their widths (default 0). An 'auto' column grows from its content width */
   grow?: number;
   /** the cell's text wraps onto more lines (breaking long IDs and JSON too) and the row grows to fit; any shown
       column that wraps turns off row virtualisation, so every row is drawn (default false: one line, cut with an
-      ellipsis). Summary rows stay on one line */
+      ellipsis). Summary rows stay on one line. An 'auto' column widens to fit its content on one line, so `wrap` has
+      no effect; set a px width to keep the column narrow and wrap long text */
   wrap?: boolean;
   /** where the content sits; numbers usually go at the end, in tabular figures */
   align?: 'start' | 'center' | 'end';
@@ -118,7 +125,7 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
   /** row height for repeated rows: 44 px regular, 36 px compact (the minimum height when a column wraps) */
   density?: 'compact' | 'regular';
   /** the table scrolls inside this height (sticky header; beyond ~80 rows only the rows in sight are drawn, unless
-      a shown column wraps) */
+      a shown column wraps or has width 'auto') */
   maxHeight?: number | string;
   /** shows skeleton rows when there are none yet, or dims the rows with a progress line over them */
   loading?: boolean;
@@ -152,6 +159,109 @@ const SEL_W = 44, DEFAULT_W = 120, OVERSCAN = 8, VIRTUAL_FROM = 80, FLING_SETTLE
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]';
 /* controls inside cells that are still in the tab order */
 const INNER_TABBABLE = ['a[href]', 'button', 'input', 'select', 'textarea', '[tabindex]'].map((s) => `[data-r] ${s}:not([tabindex="-1"])`).join(', ');
+
+/* (#378) columns of width 'auto'. With one shown, the table lays itself out (data.css, .sg-table--auto: table-layout
+   auto, as wide as its columns' content on one line), so the first paint, on the server too, is content-sized. What
+   the browser does not do as the other tables do is share the room left over: this does it, and places the sticky
+   columns. Per column of the colgroup (the checkbox column too): `auto` (sized by its content), `base` (px, for the
+   others), `weight` (its share of the room: a grow share, or null to share in proportion to its width), `sticky` (a
+   leading frozen column) */
+type AutoSpec = { auto: boolean[]; base: number[]; weight: (number | null)[]; sticky: boolean[] };
+const NO_SPEC: AutoSpec = { auto: [], base: [], weight: [], sticky: [] };
+/* ResizeObservers on the box (the room: its content width) and on the leaf header cells (their border boxes:
+   fractional, and changed by the padding written below), and no layout read of their own. An 'auto' column's header
+   cell is observed by its content box as well: a change of content and a change of share that leave the border box as
+   it was (the column widening by as much as its share shrinks, in one frame) still report it, with both boxes measured
+   in that layout. A column's width is its base
+   (its content's, or its px) plus its share of the room in whole pixels (--_tbl-g<n> on the table: an 'auto' column's
+   cells take it as padding, a px column in its <col> and its cells' max-width). An 'auto' column's base is the width
+   last measured less the share in effect when it was measured, so it is the same however the room, the rows or the
+   options went, and a column narrows again when its widest content leaves. Bases are kept in hundredths of a pixel,
+   and one within a hundredth or two of the last is the last: engines measure in fractions of their own (1/60 or 1/64
+   px, as floats), and a share's whole pixel must not flip back and forth on such a difference. Shares are written in
+   the next frame, not in the callback: a write there resizes the cells and can resize the box (a heading wrapping
+   anew), which observers (this table's, or an app's on a box around it) could then only report a frame later, as an
+   error; options that change (grow, widths) are shared again in that frame too, the last ones counting. Sticky offsets
+   (--_tbl-l<n>) and the frozen columns' width (--_stick-w, the box's scroll padding) resize nothing: they are written
+   from the widths measured, as they come, and all of them on the first report after each setup (whatever an earlier
+   setup left on the box). React renders every one of these at its starting value (0px, `initial`: unset, so the
+   cell's fallback holds), so an 'auto' table inside another's cell does not take the outer one's; the observed key
+   holds which columns are 'auto' and sticky, so React writing those values anew comes with a new setup */
+function useAutoWidths(on: boolean, observed: string, spec: AutoSpec, box: RefObject<HTMLDivElement | null>, head: RefObject<HTMLTableSectionElement | null>) {
+  const specRef = useLatest(spec);
+  const run = useRef<(() => void) | null>(null);
+  useIsoLayoutEffect(() => {
+    const b = box.current, h = head.current, t = h?.parentElement;
+    if (!on || !b || !h || !t || typeof ResizeObserver === 'undefined') return;
+    const cells = new Map<Element, number>();
+    h.querySelectorAll<HTMLElement>('th[data-c]').forEach((th) => cells.set(th, Number(th.dataset.c)));
+    const n = cells.size;
+    /* per column: the width last measured, the share in effect then, the share written since, the base (hundredths) */
+    const widths: number[] = Array(n).fill(NaN), measuredWith: number[] = Array(n).fill(0), applied: number[] = Array(n).fill(0);
+    const kept: number[] = Array(n).fill(NaN);
+    /* the values on the table, starting from those React rendered */
+    const start = new Map<string, string>();
+    for (let i = 0; i < n; i++) { start.set(`--_tbl-g${i}`, '0px'); if (specRef.current.sticky[i]) start.set(`--_tbl-l${i}`, 'initial'); }
+    /* what this setup wrote (nothing yet: its first report writes every offset, and the frozen columns' width) */
+    const vars = new Map<string, string>();
+    let room = NaN, stickW: string | null = null, raf = 0;
+    const put = (name: string, v: string) => { if (vars.get(name) !== v) { vars.set(name, v); t.style.setProperty(name, v); } };
+    const shares = () => {
+      const s = specRef.current;
+      if (s.auto.length !== n || !(room >= 0) || widths.some((w) => Number.isNaN(w))) return null;
+      const bases = widths.map((w, i) => {
+        if (!s.auto[i]) return Math.round(s.base[i] * 100);
+        const x = Math.round((w - measuredWith[i]) * 100);
+        if (!(Math.abs(x - kept[i]) <= 2)) kept[i] = x;
+        return kept[i];
+      });
+      if (bases.some((x) => !(x >= 0))) return null;
+      /* in whole hundredths, so the sum and the pixels left are exact */
+      const total = Math.max(0, Math.floor((room * 100 - bases.reduce((a, x) => a + x, 0)) / 100));
+      const wt = bases.map((x, i) => s.weight[i] ?? x), W = wt.reduce((a, x) => a + x, 0);
+      const raw = wt.map((x) => (W > 0 ? (total * x) / W : 0)), out = raw.map(Math.floor);
+      /* whole pixels; what the rounding left goes one pixel at a time to the largest fractions, the first column first
+         on a tie */
+      let left = total - out.reduce((a, x) => a + x, 0);
+      raw.map((x, i) => [x - out[i], i]).filter(([, i]) => wt[i] > 0).sort((a, z) => z[0] - a[0] || a[1] - z[1])
+        .forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
+      return out;
+    };
+    const write = () => shares()?.forEach((x, i) => { if (x !== applied[i]) { applied[i] = x; put(`--_tbl-g${i}`, `${x}px`); } });
+    const update = () => {
+      if (widths.some((w) => Number.isNaN(w))) return;
+      const s = specRef.current;
+      let acc = 0;
+      for (let i = 0; i < n && s.sticky[i]; i++) { put(`--_tbl-l${i}`, `${acc}px`); acc += widths[i]; }
+      if (stickW !== `${acc}px`) { stickW = `${acc}px`; b.style.setProperty('--_stick-w', stickW); }
+      const next = shares();
+      if (next && !raf && next.some((x, i) => x !== applied[i])) raf = requestAnimationFrame(() => { raf = 0; write(); });
+    };
+    const measure = (entries: ResizeObserverEntry[]) => {
+      for (const e of entries) {
+        if (e.target === b) { room = Math.floor(e.contentRect.width); continue; }
+        const i = cells.get(e.target);
+        if (i !== undefined) { widths[i] = e.borderBoxSize?.[0]?.inlineSize ?? (e.target as HTMLElement).offsetWidth; measuredWith[i] = applied[i]; }
+      }
+      update();
+    };
+    const ro = new ResizeObserver(measure), content = new ResizeObserver(measure);
+    ro.observe(b);
+    cells.forEach((i, th) => { ro.observe(th, { box: 'border-box' }); if (specRef.current.auto[i]) content.observe(th); });
+    run.current = update;
+    /* back to the starting values for the next columns; a table no longer 'auto' has had them taken off, and its own
+       --_stick-w written, by React (an 'auto' table starts from a unitless 0, never the same text as a fixed table's
+       px, so React always writes it over what was measured here) */
+    return () => {
+      ro.disconnect(); content.disconnect(); cancelAnimationFrame(raf); run.current = null;
+      if (b.classList.contains('sg-table--auto')) vars.forEach((v, k) => { if (start.get(k) !== v) t.style.setProperty(k, start.get(k) ?? ''); });
+    };
+  }, [on, observed]);
+  /* other widths, shares or frozen columns over the same header cells: shared again in the next frame from the widths
+     last measured (no layout read; the observer follows if the cells' widths change) */
+  const sig = JSON.stringify(spec);
+  useIsoLayoutEffect(() => { run.current?.(); }, [sig]);
+}
 
 
 export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
@@ -208,7 +318,11 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   /* ---- columns: selection column first; sticky offsets */
   const cols = columns;
   const C = cols.length + (selectable ? 1 : 0);
-  const bases = [...(selectable ? [SEL_W] : []), ...cols.map((c) => c.width ?? DEFAULT_W)];
+  /* the column at an index of the colgroup (null: the checkbox column) */
+  const colAt = (i: number) => (selectable ? (i === 0 ? null : cols[i - 1]) : cols[i]);
+  /* (#378) a shown 'auto' column lays the table out by its content (useAutoWidths); without one, the px widths */
+  const auto = cols.some((c) => c.width === 'auto');
+  const bases = [...(selectable ? [SEL_W] : []), ...cols.map((c) => (typeof c.width === 'number' ? c.width : DEFAULT_W))];
   /* (#128) growing columns share the room left over; the rest keep their widths, the checkbox column its 44 px. The
      server and the first render use the widths (the browser spreads the room over every column then); the room is
      measured before the first paint on the client */
@@ -220,7 +334,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const [boxW, setBoxW] = useState(0);
   useIsoLayoutEffect(() => {
     const b = box.current;
-    if (!G || !b) return;
+    if (!G || !b || auto) return;
     /* the content box, rounded down so the columns never overflow by a fraction */
     const cs = getComputedStyle(b);
     /* the unrounded width, less the borders and a classic scrollbar (offsetWidth − clientWidth) and the padding */
@@ -229,15 +343,39 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const ro = new ResizeObserver(([e]) => setBoxW(Math.floor(e.contentRect.width)));
     ro.observe(b);
     return () => ro.disconnect();
-  }, [G > 0]);
+  }, [G > 0 && !auto]);
   const baseSum = bases.reduce((a, b) => a + b, 0);
-  const widths = G && boxW > baseSum ? bases.map((w, i) => { const col = selectable ? (i === 0 ? null : cols[i - 1]) : cols[i]; return col ? w + ((boxW - baseSum) * growOf(col)) / G : w; }) : bases;
+  const widths = !auto && G && boxW > baseSum ? bases.map((w, i) => { const col = selectable ? (i === 0 ? null : cols[i - 1]) : cols[i]; return col ? w + ((boxW - baseSum) * growOf(col)) / G : w; }) : bases;
   const wraps = cols.some((c) => c.wrap);
   const stickyLeft: (number | undefined)[] = [];
   { let acc = 0, on = true; widths.forEach((w, i) => { const col = selectable ? (i === 0 ? null : cols[i - 1]) : cols[i]; const st = on && (col === null || col.sticky); stickyLeft.push(st ? acc : undefined); if (st) acc += w; else on = false; }); }
+  /* an 'auto' table's sticky offsets are measured (--_tbl-l<n>); until then, those that only px columns come before */
+  const knownLeft: (number | undefined)[] = [];
+  { let acc: number | undefined = 0; bases.forEach((w, i) => { knownLeft.push(acc); acc = acc === undefined || colAt(i)?.width === 'auto' ? undefined : acc + w; }); }
+  /* (an 'auto' table's frozen columns hold the inline start: the right edge right to left) */
+  const stickAt = (i: number): CSSProperties | undefined => (stickyLeft[i] === undefined ? undefined
+    : auto ? { insetInlineStart: `var(--_tbl-l${i}${knownLeft[i] === undefined ? '' : `, ${knownLeft[i]}px`})` } : { left: stickyLeft[i] });
+  const checkStyle: CSSProperties = auto ? { insetInlineStart: 0 } : { left: 0 };
+  /* in an 'auto' table, an 'auto' column's cells take its share of the room as padding, and a px column's cells are
+     no wider than the column (its own width and share): their content, the header's too, cannot widen it (data.css) */
+  const cellStyle = (i: number, c: Column<T> | null): CSSProperties | undefined => {
+    if (!auto || !c) return stickAt(i);
+    return { ...stickAt(i), ...(c.width === 'auto' ? { ['--_tbl-gx' as string]: `var(--_tbl-g${i})` } : { maxWidth: `calc(${bases[i]}px + var(--_tbl-g${i}, 0px))` }) };
+  };
+  /* the starting values of what useAutoWidths writes on the table (an 'auto' table inside a cell of another must not
+     take the outer one's) */
+  const autoStart: Record<string, string> = {};
+  if (auto) bases.forEach((_, i) => { autoStart[`--_tbl-g${i}`] = '0px'; if (stickyLeft[i] !== undefined) autoStart[`--_tbl-l${i}`] = 'initial'; });
   const stickyCount = stickyLeft.filter((x) => x !== undefined).length;
   const lastSticky = stickyCount > (selectable ? 1 : 0) ? stickyCount - 1 : -1;
   const groups = cols.some((c) => c.group);
+  /* the leaf header cells observed: each column's key and group (a column moving into or out of a group moves its
+     header to another row, a new cell), whether it is 'auto' (its content box is observed too) and sticky (React
+     renders its offset's starting value anew) */
+  useAutoWidths(auto, JSON.stringify([selectable, cols.map((c, ci) => [c.key, c.group ?? null, c.width === 'auto', stickyLeft[ci + (selectable ? 1 : 0)] !== undefined])]), auto ? {
+    auto: bases.map((_, i) => colAt(i)?.width === 'auto'), base: bases,
+    weight: bases.map((_, i) => { const c = colAt(i); return c ? (G ? growOf(c) : null) : 0; }), sticky: stickyLeft.map((x) => x !== undefined),
+  } : NO_SPEC, box, head);
   const anySub = cols.some((c) => c.subheader);
   const stickyW = widths.reduce((a, w, i) => a + (stickyLeft[i] !== undefined ? w : 0), 0);
   /* a line at the end of a column (by data column; from the columns shown, so hiding one moves it) */
@@ -245,8 +383,9 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const colClass = (colIdx: number, ci: number) => cx(stickyLeft[colIdx] !== undefined && 'sg-table__sticky', colIdx === lastSticky && 'sg-table__sticky--last', lineAfter(ci) && 'sg-table__vline');
 
   /* ---- virtual window */
-  /* rows of one height only: a column that wraps draws every row */
-  const virtual = maxHeight !== undefined && sorted.length > VIRTUAL_FROM && !wraps;
+  /* rows of one height only: a column that wraps draws every row; so does an 'auto' column (its width is its widest
+     row's, and never changes with the scroll) */
+  const virtual = maxHeight !== undefined && sorted.length > VIRTUAL_FROM && !wraps && !auto;
   const [win, setWin] = useState({ start: 0, end: Math.min(sorted.length, 40) });
   const measure = () => {
     const b = box.current;
@@ -541,16 +680,16 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       <button type="button" className="sg-table__sortbtn" onClick={() => nextSort(c)}>{inner}</button>
     ) : c.description ? <span tabIndex={-1} className="sg-table__headtxt">{inner}</span> : inner;
     return (
-      <th key={c.key} scope="col" rowSpan={rowSpan} aria-sort={aria} data-r={-1} data-c={colIdx} tabIndex={-1} data-align={c.align ?? 'start'}
+      <th key={c.key} scope="col" rowSpan={rowSpan} aria-sort={aria} data-r={-1} data-c={colIdx} tabIndex={-1} data-align={c.align ?? 'start'} data-auto={c.width === 'auto' || undefined}
         className={colClass(colIdx, ci)}
-        style={stickyLeft[colIdx] !== undefined ? { left: stickyLeft[colIdx] } : undefined}>
+        style={cellStyle(colIdx, c)}>
         {c.description ? <Tooltip content={c.description} placement="top">{body}</Tooltip> : body}
       </th>
     );
   };
   const groupRow = () => {
     const out: ReactNode[] = [];
-    if (selectable) out.push(<th key="sel" rowSpan={2} className="sg-table__sticky sg-table__check" style={{ left: 0 }} data-r={-1} data-c={0} tabIndex={-1}>{selectAllBox}</th>);
+    if (selectable) out.push(<th key="sel" rowSpan={2} className="sg-table__sticky sg-table__check" style={checkStyle} data-r={-1} data-c={0} tabIndex={-1}>{selectAllBox}</th>);
     let i = 0;
     while (i < cols.length) {
       const g = cols[i].group;
@@ -558,7 +697,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       let j = i; while (j < cols.length && cols[j].group === g) j++;
       /* a group made only of frozen columns stays with them */
       const first = i + (selectable ? 1 : 0), frozen = cols.slice(i, j).every((_, k) => stickyLeft[first + k] !== undefined);
-      out.push(<th key={`g-${g}-${i}`} scope="colgroup" colSpan={j - i} className={cx('sg-table__group', frozen && 'sg-table__sticky', frozen && first + (j - i) - 1 === lastSticky && 'sg-table__sticky--last', lineAfter(j - 1) && 'sg-table__vline')} style={frozen ? { left: stickyLeft[first] } : undefined}><span>{g}</span></th>);
+      out.push(<th key={`g-${g}-${i}`} scope="colgroup" colSpan={j - i} className={cx('sg-table__group', frozen && 'sg-table__sticky', frozen && first + (j - i) - 1 === lastSticky && 'sg-table__sticky--last', lineAfter(j - 1) && 'sg-table__vline')} style={frozen ? stickAt(first) : undefined}><span>{g}</span></th>);
       i = j;
     }
     return out;
@@ -582,7 +721,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const renderCells = (row: T, ri: number, gridRow: number, pinned: boolean, isSel: boolean) => (
     <>
       {selectable && (
-        <td className="sg-table__sticky sg-table__check" style={{ left: 0 }} data-r={gridRow} data-c={0} tabIndex={-1}>
+        <td className="sg-table__sticky sg-table__check" style={checkStyle} data-r={gridRow} data-c={0} tabIndex={-1}>
           {/* rows: the library checkbox's markup, look and motion (the tick draws in), written out here instead of a
               <Checkbox> per row — no hooks per row while a virtualised table mounts rows by the dozen */}
           {!pinned && (
@@ -600,9 +739,9 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
         const v = c.render ? c.render(row, { index: ri, selected: isSel, pinned }) : (row as Record<string, unknown>)[c.key];
         const Tag = colIdx === (selectable ? 1 : 0) ? 'th' : 'td';
         return (
-          <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row', id: pinned ? undefined : `${id}-h${ri}` } : {})} data-r={gridRow} data-c={colIdx} tabIndex={-1} data-align={c.align ?? 'start'} data-wrap={(c.wrap && !pinned) || undefined}
+          <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row', id: pinned ? undefined : `${id}-h${ri}` } : {})} data-r={gridRow} data-c={colIdx} tabIndex={-1} data-align={c.align ?? 'start'} data-wrap={(c.wrap && !pinned) || undefined} data-auto={c.width === 'auto' || undefined}
             className={colClass(colIdx, ci)}
-            style={stickyLeft[colIdx] !== undefined ? { left: stickyLeft[colIdx] } : undefined}>
+            style={cellStyle(colIdx, c)}>
             {/* a missing value shows "–" and is read as "None" (an aria-label on a span without a role is not read); in
                 a summary row an empty cell is "not applicable" and stays blank */}
             {isEmpty(v) ? (pinned ? null : <span className="sg-table__none"><span aria-hidden="true">–</span><span className="sg-visually-hidden">{none}</span></span>) : (v as ReactNode)}
@@ -617,11 +756,11 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const total = (rowCount ?? N) + P + (groups ? 2 : 1);
   return (
     /* tabIndex -1: Firefox makes a scrolling box a tab stop of its own; here the grid's single tab stop scrolls it */
-    <div ref={boxRef} {...rest} tabIndex={-1} className={cx('sg-table', `sg-table--${density}`, loading && 'sg-table--loading', virtual && 'sg-table--virtual', maxHeight !== undefined && 'sg-table--scroll-y', className)} style={{ maxHeight, ...style, ['--_rh' as string]: `${rowH}px`, ['--_pin-h' as string]: `${P * rowH}px`, ['--_stick-w' as string]: `${stickyW}px` } as CSSProperties}
+    <div ref={boxRef} {...rest} tabIndex={-1} className={cx('sg-table', `sg-table--${density}`, loading && 'sg-table--loading', virtual && 'sg-table--virtual', maxHeight !== undefined && 'sg-table--scroll-y', auto && 'sg-table--auto', className)} style={{ maxHeight, ...style, ['--_rh' as string]: `${rowH}px`, ['--_pin-h' as string]: `${P * rowH}px`, ['--_stick-w' as string]: auto ? '0' : `${stickyW}px` } as CSSProperties}
       /* the table's own scroll and fling bookkeeping always runs, followed by the app's handlers */
       onScroll={(e) => { onScroll?.(); appScroll?.(e); }} onPointerDown={(e) => { if (flinging) endFling(); appPointerDown?.(e); }} aria-busy={loading || undefined}>
       {selectable && cols.length > 0 && <span id={`${id}-sel`} hidden>{t.selectRow}</span>}
-      <table role="grid" aria-label={label} aria-describedby={describedBy} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={{ minWidth }} onKeyDown={onKey} onCopy={onCopy}
+      <table role="grid" aria-label={label} aria-describedby={describedBy} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={auto ? autoStart : { minWidth }} onKeyDown={onKey} onCopy={onCopy}
         onBlur={(e) => {
           /* focus left the grid (a click elsewhere, Tab away): the grid no longer holds it, and must not take it
              back when that cell scrolls out of the window later. A cell taken out of the document loses focus
@@ -632,7 +771,10 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
           queueMicrotask(() => { if (focused.current === t && t.isConnected && !isFocused(t)) focused.current = null; });
         }}
         onFocus={(e) => { if (flinging) endFling(); focused.current = e.target as HTMLElement; const el = (e.target as HTMLElement).closest<HTMLElement>('[data-r]'); if (el) { const r = +el.dataset.r!, c = +el.dataset.c!; if (r !== cell.r || c !== cell.c) setCell({ r, c }); } }}>
-        <colgroup>{widths.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
+        {/* an 'auto' table: no width on an 'auto' column; a px column's is its own plus its share of the room */}
+        <colgroup>{auto
+          ? bases.map((w, i) => { const c = colAt(i); return <col key={i} style={c?.width === 'auto' ? undefined : { width: c ? `calc(${w}px + var(--_tbl-g${i}, 0px))` : w }} />; })
+          : widths.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
         <thead ref={head}>
           {groups ? (
             <>
@@ -641,7 +783,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
             </>
           ) : (
             <tr aria-rowindex={1}>
-              {selectable && <th className="sg-table__sticky sg-table__check" style={{ left: 0 }} data-r={-1} data-c={0} tabIndex={-1}>{selectAllBox}</th>}
+              {selectable && <th className="sg-table__sticky sg-table__check" style={checkStyle} data-r={-1} data-c={0} tabIndex={-1}>{selectAllBox}</th>}
               {cols.map((c, ci) => th(c, ci))}
             </tr>
           )}
@@ -658,8 +800,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
               /* placed like the cells they stand in for: same alignment, same frozen columns */
               const col = selectable ? (j === 0 ? null : cols[j - 1]) : cols[j];
               return (
-                <td key={j} data-align={col?.align ?? (col ? 'start' : 'center')} className={cx(col ? colClass(j, j - (selectable ? 1 : 0)) : 'sg-table__sticky sg-table__check')}
-                  style={stickyLeft[j] !== undefined ? { left: stickyLeft[j] } : undefined}>
+                <td key={j} data-align={col?.align ?? (col ? 'start' : 'center')} data-auto={col?.width === 'auto' || undefined} className={cx(col ? colClass(j, j - (selectable ? 1 : 0)) : 'sg-table__sticky sg-table__check')}
+                  style={cellStyle(j, col)}>
                   <Skeleton width={col ? `${50 + ((i * 7 + j * 13) % 40)}%` : 22} height={col ? undefined : 22} radius={col ? undefined : 7} />
                 </td>
               );
@@ -674,7 +816,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
               const col = selectable ? (j === 0 ? null : cols[j - 1]) : cols[j];
               return <td key={j} data-bar={col ? (col.align ?? 'start') : undefined}
                 className={col ? colClass(j, j - (selectable ? 1 : 0)) : 'sg-table__sticky sg-table__check'}
-                style={stickyLeft[j] !== undefined ? { left: stickyLeft[j] } : undefined} />;
+                style={stickAt(j)} />;
             })}</tr>
           )}
           {!fling && sorted.slice(range.start, range.end).map((row, k) => {

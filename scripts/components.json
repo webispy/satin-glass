@@ -2025,7 +2025,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:726-784",
+   "src": "table.tsx:868-926",
    "category": "data",
    "uses": [
     "Button",
@@ -2599,7 +2599,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:157-698",
+   "src": "table.tsx:267-840",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -2633,8 +2633,10 @@
     "table-text:sortRows",
     "table:FOCUSABLE",
     "table:INNER_TABBABLE",
+    "table:NO_SPEC",
     "table:ROW_H",
     "table:SEL_W",
+    "table:useAutoWidths",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -2665,6 +2667,7 @@
     "sg-more-end",
     "sg-table",
     "sg-table--*",
+    "sg-table--auto",
     "sg-table--loading",
     "sg-table--scroll-y",
     "sg-table--virtual",
@@ -16609,42 +16612,56 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "150",
+    "lines": "157",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
-    "lines": "151",
+    "lines": "158",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "FOCUSABLE",
-    "lines": "152",
+    "lines": "159",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "INNER_TABBABLE",
-    "lines": "153-154",
+    "lines": "160-161",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "NO_SPEC",
+    "lines": "170",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "useAutoWidths",
+    "lines": "171-264",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "157-698",
+    "lines": "267-840",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "726-784",
+    "lines": "868-926",
     "owners": [
      "ColumnChooser"
     ]

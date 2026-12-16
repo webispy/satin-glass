@@ -480,6 +480,45 @@ test.describe('table', () => {
       geo.h[0] === 44 && geo.h.every((x) => (x - 44) % 20 === 0) && geo.h.some((x) => x > 44) && geo.line.every((y) => y < 1.5), JSON.stringify(geo.h) + ' ' + JSON.stringify(geo.line.map((y) => +y.toFixed(1))));
   });
 
+  /* (#378) width 'auto': in a 480 px panel the number columns are as wide as their content on one line and the step
+     column (grow) takes the rest, filling the box exactly; narrower than the content, the table scrolls sideways
+     with the columns as they were. Widened and narrowed again, the widths come back the same */
+  test('content-sized columns', async ({ newPage }) => {
+    const p = await newPage();
+    await go(p, 'table');
+    const grid = demo(p, 'table-auto').getByRole('grid');
+    await grid.scrollIntoViewIfNeeded(); await settle(p, 250);
+    const geo = () => grid.evaluate((t) => {
+      const box = t.closest('.sg-table'), w = [...t.querySelectorAll('thead th[data-c]')].map((x) => +x.getBoundingClientRect().width.toFixed(2));
+      /* each number cell's text on one line, inside its cell */
+      const cut = [...t.querySelectorAll('tbody td')].filter((c) => c.scrollWidth > c.clientWidth + 0.5).length;
+      const rows = [...t.querySelectorAll('tbody tr')].map((r) => Math.round(r.getBoundingClientRect().height));
+      return { box: box.clientWidth, table: +t.getBoundingClientRect().width.toFixed(2), w, cut, rows, overflow: box.scrollWidth - box.clientWidth };
+    });
+    const wide = await geo();
+    check('table (auto width): the columns fill the 480 px panel, the step column taking the rest, every number on one line uncut',
+      wide.box === 480 && Math.abs(wide.table - 480) < 1 && wide.overflow <= 0 && wide.cut === 0 && wide.rows.every((h) => h === 36) && wide.w[0] > Math.max(...wide.w.slice(1)), JSON.stringify(wide));
+    const vp = p.viewportSize(), seen = [];
+    for (const w of [390, vp.width]) {
+      await p.setViewportSize({ width: w, height: vp.height }); await settle(p, 300);
+      seen.push(await geo());
+    }
+    const [narrow, back] = seen;
+    check('table (auto width): narrower than its content it scrolls sideways, the step column giving up its share, the number columns as wide as before',
+      narrow.overflow > 0 && narrow.cut === 0 && narrow.w[0] < wide.w[0] && narrow.table < wide.table && narrow.rows.every((h) => h === 36) && narrow.w.slice(1).every((x, i) => Math.abs(x - wide.w[i + 1]) < 0.5), JSON.stringify(narrow));
+    check('table (auto width): widened again, every column comes back to the same width', back.w.every((x, i) => Math.abs(x - wide.w[i]) < 0.5) && back.overflow <= 0, JSON.stringify(back.w) + ' vs ' + JSON.stringify(wide.w));
+    /* the content decides, at one width: a longer number in the tokens column widens it (the step column giving up as
+       much) and the table still fills the panel; the number put back, every column is as it was */
+    const cell = grid.locator('tbody tr').last().locator('td').nth(1);
+    const was = await cell.evaluate((c) => { const w = c.textContent; c.textContent = '1,234,567,890'; return w; }); await settle(p, 300);
+    const longer = await geo();
+    await cell.evaluate((c, w) => { c.textContent = w; }, was); await settle(p, 300);
+    const restored = await geo();
+    check('table (auto width): a longer value widens its column and narrows the step column, the table still filling the panel; put back, the widths return',
+      longer.w[2] > wide.w[2] + 20 && longer.w[0] < wide.w[0] - 20 && Math.abs(longer.table - 480) < 1 && longer.overflow <= 0 && restored.w.every((x, i) => Math.abs(x - wide.w[i]) < 0.5),
+      JSON.stringify({ longer: longer.w, restored: restored.w, wide: wide.w }));
+  });
+
   test('selection and copying', async ({ newPage }) => {
     const p = await newPage();
     await go(p, 'table');

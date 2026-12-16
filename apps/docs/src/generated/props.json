@@ -7119,7 +7119,7 @@
     "type": "string | number",
     "required": false,
     "default": null,
-    "description": "The table scrolls inside this height (sticky header; beyond ~80 rows only the rows in sight are drawn, unless a shown column wraps)."
+    "description": "The table scrolls inside this height (sticky header; beyond ~80 rows only the rows in sight are drawn, unless a shown column wraps or has width 'auto')."
    },
    {
     "name": "loading",
@@ -12518,24 +12518,24 @@
    },
    {
     "name": "width",
-    "type": "number",
+    "type": "number | \"auto\"",
     "required": false,
     "default": null,
-    "description": "Width in px (default 120); the table is at least as wide as its columns and scrolls sideways when its container is narrower. When the container is wider, the columns share the room left over in proportion to their widths, or, if any shown column sets `grow`, only the growing columns widen."
+    "description": "The column's starting width: px (default 120), or 'auto' to fit its widest content on one line plus the cell's padding. 'auto' measures the header (title, second line and sort arrow), every row passed in and the summary rows; group headings, the empty state and loading placeholders are left out. An 'auto' column follows its content as rows change, narrowing when the widest cell is removed or shortened. Any shown 'auto' column turns off row virtualisation, so every row is drawn; for thousands of rows with `maxHeight`, set px widths. The table is at least as wide as its columns and scrolls sideways when its container is narrower. When the container is wider, the columns share the room left over in proportion to their widths, or, if any shown column sets `grow`, only the growing columns widen. Server-rendered 'auto' columns are already sized on the first paint; the room left over is shared, and sticky columns' offsets are applied, once the page's scripts run."
    },
    {
     "name": "grow",
     "type": "number",
     "required": false,
     "default": null,
-    "description": "This column's share of the room left over when the table is wider than its columns: when any shown column has a positive, finite `grow`, only those columns widen, in proportion to their `grow` values; the others keep their widths (default 0)."
+    "description": "This column's share of the room left over when the table is wider than its columns: when any shown column has a positive, finite `grow`, only those columns widen, in proportion to their `grow` values; the others keep their widths (default 0). An 'auto' column grows from its content width."
    },
    {
     "name": "wrap",
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "The cell's text wraps onto more lines (breaking long IDs and JSON too) and the row grows to fit; any shown column that wraps turns off row virtualisation, so every row is drawn (default false: one line, cut with an ellipsis). Summary rows stay on one line."
+    "description": "The cell's text wraps onto more lines (breaking long IDs and JSON too) and the row grows to fit; any shown column that wraps turns off row virtualisation, so every row is drawn (default false: one line, cut with an ellipsis). Summary rows stay on one line. An 'auto' column widens to fit its content on one line, so `wrap` has no effect; set a px width to keep the column narrow and wrap long text."
    },
    {
     "name": "align",
