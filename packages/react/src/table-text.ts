@@ -81,6 +81,23 @@ export function valueText(v: unknown): string | number {
   if (typeof v === 'boolean') return String(v);
   return '';
 }
+/* (#600) what a cell with no `render` shows of its field: a date as the locale writes it in the device's time zone
+   (`timeZone`, read by the table once per render), with its time unless it is midnight on the device's clock: a
+   convention for dates kept as local midnight (a Date cannot say whether it means a day or an instant: a column that
+   must always show the time, or never, uses `render`); true and false as copying and CSV write them (React draws
+   neither a Date, which threw and took the table down, nor a boolean); anything else as it is, for React to draw.
+   Formatters are kept per locale and zone */
+const dateFormats = new Map<string, [Intl.DateTimeFormat, Intl.DateTimeFormat]>();
+export function shownValue(v: unknown, locale: string, timeZone?: string): unknown {
+  if (typeof v === 'boolean') return valueText(v);
+  if (!(v instanceof Date)) return v;
+  if (isNaN(v.getTime())) return '';
+  const key = `${locale} ${timeZone ?? ''}`;
+  let f = dateFormats.get(key);
+  if (!f) { f = [new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone }), new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone })]; dateFormats.set(key, f); }
+  const midnight = v.getHours() === 0 && v.getMinutes() === 0 && v.getSeconds() === 0 && v.getMilliseconds() === 0;
+  return f[midnight ? 0 : 1].format(v);
+}
 /* text a spreadsheet would run as a formula (=, +, -, @, their full-width forms, after any spaces or control
    characters, or a leading tab or carriage return): an apostrophe in front keeps it text */
 const FORMULA = /^(?:[\t\r]|[\s\u0000-\u001f]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
