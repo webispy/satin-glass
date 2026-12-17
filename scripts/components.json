@@ -5051,7 +5051,7 @@
    ]
   },
   "MediaViewer": {
-   "src": "media.tsx:67-561",
+   "src": "media.tsx:67-602",
    "category": "layout",
    "uses": [
     "ChevronLeftIcon",
@@ -15271,7 +15271,7 @@
    },
    {
     "name": "MediaViewer",
-    "lines": "67-561",
+    "lines": "67-602",
     "owners": [
      "MediaViewer"
     ]
