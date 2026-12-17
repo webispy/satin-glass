@@ -9,7 +9,7 @@ html, body { margin: 0; height: 100%; }
 .skip-link:focus-visible { translate: none; outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .skip-link:focus:not(:focus-visible) { translate: none; }
 #content:focus { outline: none; }   /* focus moved there by the link above: the page itself, no ring around it */
-.site-head { position: fixed; top: 0; left: 0; right: 0; z-index: 40; padding: 12px 12px 0; pointer-events: none; }
+.site-head { position: fixed; top: 0; left: 0; right: var(--sg-scroll-lock-gap, 0px); z-index: 40; padding: 12px 12px 0; pointer-events: none; }
 /* the bar: 52 px, the controls in it 40 px; it spans the window on every document, the brand where the sidebar's rows
    start, so moving between documents moves nothing in it */
 .site-head__bar { pointer-events: auto; box-sizing: border-box; height: 52px; display: flex; align-items: center; gap: 28px; padding-inline: 10px 6px; }

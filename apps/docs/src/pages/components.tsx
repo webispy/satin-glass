@@ -958,7 +958,9 @@ export function Overlays() {
         </Demo>
         <Usage example={OverlaysMenu} code={overlaysMenuSrc} />
       </Section>
-      <Section id="dialogs-and-sheets" refs={['Dialog', 'ActionSheet', 'Sheet']} title={t({ en: 'Dialog · action sheet · sheet', ko: '대화상자 · 액션 시트 · 시트' })}>
+      <Section id="dialogs-and-sheets" refs={['Dialog', 'ActionSheet', 'Sheet']} title={t({ en: 'Dialog · action sheet · sheet', ko: '대화상자 · 액션 시트 · 시트' })} intro={<L
+        en="A dialog, a sheet, an action sheet and a drawer lock the page’s scroll while they are open. Where scrollbars take room, the page’s content stays in place by itself. What you fix to the window (position: fixed) and place or size from its right edge, such as a bar that spans the window, needs --sg-scroll-lock-gap added to its right inset, for example right: var(--sg-scroll-lock-gap, 0px), or it shifts when one of them opens; this site’s header adds it."
+        ko="대화상자·시트·액션 시트·드로어는 열려 있는 동안 페이지의 스크롤을 잠급니다. 스크롤바가 자리를 차지하는 환경에서도 페이지 내용은 제자리에 있습니다. 창에 고정했고(position: fixed) 창의 오른쪽 끝을 기준으로 놓이거나 크기가 정해지는 요소(창 폭을 채우는 바 등)는 오른쪽 여백에 --sg-scroll-lock-gap을 더해야 합니다(예: right: var(--sg-scroll-lock-gap, 0px)). 더하지 않으면 그중 하나가 열릴 때 옆으로 밀립니다. 이 사이트의 헤더에도 이 값을 더해 두었습니다." />}>
         <Demo data-demo="dialogs-sheets">
           <Button variant="tinted" tone="danger" data-case="delete-place" onClick={() => setDialog(true)}>{t({ en: 'Delete place…', ko: '장소 삭제…' })}</Button>
           <Dialog role="alertdialog" data-case="delete-place-dialog" open={dialog} onClose={() => setDialog(false)} icon={<Trash2 />} tone="danger" title={t({ en: 'Delete this place?', ko: '이 장소를 삭제할까요?' })}
