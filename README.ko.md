@@ -102,7 +102,7 @@ pnpm build          # tokens → core → react
 pnpm dev            # 문서 앱 (http://localhost:5173)
 pnpm test           # 단위 테스트 (Vitest)
 pnpm e2e            # 빌드 후 전체 검증: 렌더링 매트릭스, 상호작용, 동작 줄이기, 예외 상황, axe (3개 엔진, 매트릭스와 axe는 영어로도)
-pnpm test:changed   # 바뀐 곳에 해당하는 단위 테스트만
+pnpm test:changed   # 바뀐 곳에 해당하는 단위 테스트와 스크립트 테스트. 테스트가 불러오는 패키지의 빌드가 최신인지 알 수 없으면 먼저 빌드 (--dry: 고른 것만 보기, --no-build: 빌드는 그대로 두기)
 pnpm e2e:changed    # 바뀐 곳에 해당하는 e2e 스위트만 (--dry: 고른 것만 보기, --base <ref>: 비교 기준)
 pnpm e2e:changed:quick   # 같은 스위트를 Chromium에서만, 설정 조합 없이
 pnpm e2e:affected  # 작업 중과 push 전에: 바뀐 것의 스위트만 Chromium에서, PR의 CI와 같은 기준으로 (--dry: 고른 것과 이유만 보기)

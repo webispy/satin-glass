@@ -92,6 +92,22 @@ A new e2e suite needs two things to run at all: an entry in the phase lists of `
 `EST`), and a `// covers: <categories>` line near its top (category names, `*` for any, `css` for any stylesheet)
 so that `e2e:changed` picks it.
 
+`test:changed` compares with the commit where the branch left `main` (or `--base`), as Vitest's `--changed` does. It
+lets Vitest pick within a package whose `src/` or `test/` changed, runs the whole suite of one whose configuration or
+stylesheets changed, and the whole suite of every package after a changed one (tokens, core, react, a2ui). A
+package's tests import the build of the packages before it, not their sources, so each package before the last one
+tested is built first unless the command can vouch for its build: it saw that build finish, and nothing is newer
+than that in `dist`, in the package's own files, in those of the packages before it or in the root configuration. A
+build made by `pnpm build`, or left by a build that failed, is therefore made again. `--no-build` leaves every `dist`
+alone and names those builds instead (for when a docs server or an e2e run is reading this tree's `dist`). A test
+that reads a changed or deleted file from disk instead of importing it runs as well, found by the relative paths its
+source quotes (react's exports audit for `src/`, core's stylesheet rules for `apps/docs/src/docs.css`). A change to
+the root configuration (the lockfile, `tsconfig.base.json`) runs every package's tests and the scripts' own
+(`scripts/*.test.mjs`). One to `scripts/`, `tests/e2e/`, the workflows, the commit hook or a file those tests read
+(`CHANGELOG.md`, the READMEs, `docs/glossary.json`, the built-in words) runs the scripts' tests alone; a workflow or
+`scripts/workflow-scripts.mjs` also runs the check that the workflows' steps parse. `--dry` lists what would run, and
+why.
+
 The suites are moving to Playwright Test one at a time (#60). A suite that has moved lives in `tests/e2e/spec/` as
 `<name>.spec.mjs`, and `run.mjs` and suite selection name it by its path under `tests/e2e/`
 (`E2E_FILES=spec/edge.spec.mjs`). Each of its tests opens a page of its own (steps that build on one another share
