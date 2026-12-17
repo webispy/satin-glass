@@ -1,6 +1,7 @@
 // The 0.3 components on their own pages, then put together in the dashboard example.
 //   navigation: tabs (auto / manual activation, many tabs), pagination · feedback: banner, tooltip · selection: filter
-//   select · display: accordion · table: sort, selection, keyboard grid, sticky, states, server mode, 5,000 rows ·
+//   select · display: accordion · table: sort, selection, keyboard grid, cells with several controls (on the lab
+//   page), sticky, states, server mode, 5,000 rows ·
 //   charts: stat, line, bar, donut · dashboard: how the parts work together, axe on every section.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/data.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/data -g 'tooltips' --trace on
@@ -610,6 +611,59 @@ test.describe('table', () => {
       const focused = await sg.evaluate((t) => [[...t.querySelectorAll('tbody:last-of-type tr')[5].querySelectorAll('th, td')].slice(1).map((c) => c.textContent.trim())]);
       check('table: with none chosen, the focused row', !!c2?.done && sameRows(rowsOf(c2.text), focused) && (await sg.locator('tbody:last-of-type tr[aria-selected=true]').count()) === 0, JSON.stringify({ c2, focused }));
     });
+  });
+
+  /* (#600) cells with several controls, a field, a group with its own arrow keys: on the lab page, where a table has them */
+  test('cells with several controls: in with F2 or Enter, round with Tab, out with Escape', async ({ newPage }) => {
+    const p = await newPage();
+    await p.goto(U('lab')); await pw.until(p, () => !!document.querySelector('[data-lab="table-cells"] [role=grid]'), null, { max: 10000 }); await settle(p, 900);
+    const lab = p.locator('[data-lab="table-cells"]'), g = lab.getByRole('grid'), said = () => p.locator('[data-lab="table-cells-said"]').textContent();
+    /* what has the focus: its cell, whether it is the cell itself, and the control's hook, role or tag */
+    const at = () => p.evaluate(() => { const a = document.activeElement, c = a?.closest('[data-r]'); return { r: c ? +c.dataset.r : null, c: c ? +c.dataset.c : null, cell: a === c, what: a?.dataset?.case ?? a?.getAttribute('role') ?? a?.tagName.toLowerCase(), checked: a?.getAttribute('aria-checked') }; });
+    const stops = () => g.locator('[tabindex="0"]').count();
+    /* the first body row's first cell, then along the row with the arrow keys */
+    await g.locator('[data-r="0"][data-c="0"]').focus();
+    const seen = [await at()];
+    for (let i = 0; i < 4; i++) { await p.keyboard.press('ArrowRight'); seen.push(await at()); }
+    check('table cells: the arrows pass over a cell of two buttons, one with a field and one with a segmented control (each keeps the focus itself) and hand the focus to a single button',
+      seen.map((x) => x.c).join() === '0,1,2,3,4' && seen.slice(0, 4).every((x) => x.cell) && seen[4].what === 'open' && await stops() === 1, JSON.stringify(seen));
+    /* two buttons: F2 in, Tab round, the button's own Enter, Escape out */
+    await g.locator('[data-r="0"][data-c="1"]').focus();
+    await p.keyboard.press('F2'); const in1 = await at();
+    await p.keyboard.press(TAB); const in2 = await at();
+    await p.keyboard.press(TAB); const in3 = await at();
+    await p.keyboard.press(`Shift+${TAB}`); const in4 = await at();
+    await p.keyboard.press('Enter'); await settle(p, 100); const pressed = await said();
+    await p.keyboard.press('Escape'); const out1 = await at();
+    check('table cells: F2 goes into the cell at its first button, Tab and Shift+Tab go round its two and stay in the cell',
+      in1.what === 'edit' && in2.what === 'remove' && in3.what === 'edit' && in4.what === 'remove' && [in1, in2, in3, in4].every((x) => x.r === 0 && x.c === 1), JSON.stringify([in1, in2, in3, in4]));
+    check('table cells: Enter on a button inside is the button\'s, Escape comes back out to the cell, one tab stop', pressed === L('Remove: Tomatoes', '삭제: 토마토') && out1.cell && out1.c === 1 && await stops() === 1, `${pressed} / ${JSON.stringify(out1)}`);
+    /* Enter goes in too: these rows have no action of their own */
+    await p.keyboard.press('Enter'); const in5 = await at();
+    await p.keyboard.press('F2'); const out2 = await at();
+    check('table cells: Enter goes in as F2 does (no onRowClick), and F2 comes back out', in5.what === 'edit' && out2.cell && out2.c === 1, JSON.stringify([in5, out2]));
+    /* a text field: its arrow keys are its own; typing, then Escape, then on along the row */
+    await p.keyboard.press('ArrowRight'); await p.keyboard.press('F2'); const f1 = await at();
+    const caret = () => p.evaluate(() => document.activeElement.selectionStart);
+    await p.keyboard.type('dry'); await p.keyboard.press('ArrowLeft'); const c1 = await caret(); await p.keyboard.press('ArrowRight'); const c2 = await caret(); const f2 = await at();
+    const typed = await g.locator('[data-r="0"][data-c="2"] input').inputValue();
+    await p.keyboard.press('Escape'); const f3 = await at();
+    await p.keyboard.press('ArrowRight'); const f4 = await at();
+    check('table cells: a field is gone into with F2 and keeps its arrow keys; Escape gives the grid its keys back',
+      f1.what === 'input' && f2.what === 'input' && f2.c === 2 && typed === 'dry' && c1 === 2 && c2 === 3 && f3.cell && f3.c === 2 && f4.cell && f4.c === 3, `${JSON.stringify([f1, f2, f3, f4])} "${typed}" caret ${c1} → ${c2}`);
+    /* a segmented control: its arrows choose, the grid does not move; one stop when Tab goes round */
+    await p.keyboard.press('F2'); const s1 = await at();
+    await p.keyboard.press('ArrowRight'); await settle(p, 400); const s2 = await at();
+    const chosen = await g.locator('[data-r="0"][data-c="3"] [role=radio][aria-checked=true]').textContent();
+    await p.keyboard.press(TAB); const s3 = await at();
+    await p.keyboard.press('Escape'); const s4 = await at();
+    check('table cells: a segmented control keeps its arrows (the grid stays on the cell), counts as one stop for Tab, and Escape leaves it',
+      s1.what === 'radio' && s1.checked === 'true' && s2.what === 'radio' && s2.c === 3 && s2.r === 0 && chosen.trim() === L('Shade', '음지') && s3.c === 3 && s3.r === 0 && s3.what === 'radio' && s3.checked === 'true' && s4.cell && s4.c === 3 && await stops() === 1,
+      `${JSON.stringify([s1, s2, s3, s4])} chosen ${chosen}`);
+    /* Tab from a cell leaves the grid: the grid is one stop (in Firefox too, where a scroller with no tab stop inside,
+       the segmented control's box, would be one of its own in every row) */
+    await p.keyboard.press(TAB);
+    check('table cells: Tab from a cell leaves the grid', await p.evaluate(() => !document.activeElement.closest('[data-lab="table-cells"] [role=grid]')), await p.evaluate(() => document.activeElement.outerHTML.slice(0, 120)));
   });
 
   /* keyboard grid (groups, pinned rows, sticky column) */

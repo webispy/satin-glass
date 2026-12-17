@@ -7,7 +7,7 @@ import chatMessage from '../../../../packages/a2ui/test/fixtures/v1/chat-message
 import contactCard from '../../../../packages/a2ui/test/fixtures/v1/contact-card.json';
 import { A2UI_ICONS } from '../a2ui/icons';
 import {
-  Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
+  Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DataTable, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
   Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, useTheme, type SpanItem,
   AppBar, Sidebar, SidebarItem, SidebarSection, SplitView,
@@ -161,6 +161,35 @@ function ShadowLab() {
       <InShadow><ShadowDemo spans={{ reversed, reverse: () => setReversed((v) => !v), dropped }} /></InShadow>
       <div><Button variant="neutral" data-lab="shadow-drop" onClick={() => setDropped((v) => !v)}>{dropped ? t({ en: 'Put “Search” back', ko: '“Search” 다시 넣기' }) : t({ en: 'Take “Search” out', ko: '“Search” 빼기' })}</Button></div>
     </Stack>
+  );
+}
+
+/* (#600) a table whose cells hold several controls, a field and a group that moves its own focus: the keys that go
+   into a cell and come back out (data.spec.mjs) */
+type Plant = { id: string; name: string };
+function TableCellsLab({ t }: { t: T }) {
+  const [said, setSaid] = useState('');
+  const [light, setLight] = useState<Record<string, string>>({});
+  const rows = useMemo<Plant[]>(() => [{ id: 'tomato', name: t({ en: 'Tomatoes', ko: '토마토' }) }, { id: 'basil', name: t({ en: 'Basil', ko: '바질' }) }], [t]);
+  return (
+    <div data-lab="table-cells" style={{ display: 'grid', gap: 8, minWidth: 0 }}>
+      <DataTable aria-label={t({ en: 'Plants', ko: '식물' })} rows={rows} rowKey={(r) => r.id} columns={[
+        { key: 'name', header: t({ en: 'Plant', ko: '식물' }), width: 120 },
+        { key: 'actions', header: t({ en: 'Actions', ko: '작업' }), render: (r) => (
+          <span style={{ display: 'inline-flex', gap: 8 }}>
+            <Button size="sm" data-case="edit" onClick={() => setSaid(t({ en: `Edit: ${r.name}`, ko: `편집: ${r.name}` }))}>{t({ en: 'Edit', ko: '편집' })}</Button>
+            <Button size="sm" data-case="remove" onClick={() => setSaid(t({ en: `Remove: ${r.name}`, ko: `삭제: ${r.name}` }))}>{t({ en: 'Remove', ko: '삭제' })}</Button>
+          </span>
+        ) },
+        { key: 'note', header: t({ en: 'Note', ko: '메모' }), width: 180, render: (r) => <TextField aria-label={t({ en: `Note for ${r.name}`, ko: `${r.name} 메모` })} /> },
+        { key: 'light', header: t({ en: 'Light', ko: '햇빛' }), render: (r) => (
+          <SegmentedControl aria-label={t({ en: `Light for ${r.name}`, ko: `${r.name} 햇빛` })} value={light[r.id] ?? 'sun'} onChange={(v) => setLight((o) => ({ ...o, [r.id]: v }))}
+            options={[{ value: 'sun', label: t({ en: 'Sun', ko: '양지' }) }, { value: 'shade', label: t({ en: 'Shade', ko: '음지' }) }]} />
+        ) },
+        { key: 'open', header: t({ en: 'Page', ko: '페이지' }), render: (r) => <Button size="sm" data-case="open" onClick={() => setSaid(t({ en: `Open: ${r.name}`, ko: `열기: ${r.name}` }))}>{t({ en: 'Open', ko: '열기' })}</Button> },
+      ]} />
+      <Text tone="secondary" data-lab="table-cells-said" aria-live="polite">{said}</Text>
+    </div>
   );
 }
 
@@ -400,6 +429,11 @@ export function Lab() {
             </SplitView>
           </div>
         </Demo>
+      </Section>
+      <Section title={t({ en: 'Table cells with several controls (#600)', ko: '컨트롤이 여러 개인 표 셀 (#600)' })} intro={<L
+        en="A cell with one control hands it the focus. A cell with several controls, a text field or a segmented control keeps the focus itself: F2 goes in (Enter too, when rows have no action of their own), Tab goes round its controls, and Escape comes back out to the cell."
+        ko="컨트롤이 하나인 셀은 그 컨트롤이 포커스를 받습니다. 컨트롤이 여러 개이거나 텍스트 필드나 세그먼트 컨트롤이 있는 셀은 셀 자체가 포커스를 받습니다. F2로 들어가고(행에 자체 동작이 없으면 Enter로도), Tab으로 셀 안의 컨트롤 사이를 이동하며, Esc를 누르면 셀로 돌아옵니다." />}>
+        <Demo col><TableCellsLab t={t} /></Demo>
       </Section>
       <Section title={t({ en: 'Rapid presses', ko: '빠르게 여러 번 누르기' })}>
         <Demo data-lab="spam">
