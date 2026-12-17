@@ -13,7 +13,7 @@
 // of a drag's steps and its pause before the release (no fling). The times, the days and the words are the page's
 // locale's (Intl, in the page) or the demos' own (L), so the suite reads the docs in either language (#39). The page
 // errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, engine, pw, hook, L } from '../fixtures.mjs';
+import { test, check, engine, withQ, pw, hook, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
@@ -103,6 +103,30 @@ test('wheels', async ({ newPage }) => {
   /* the drum: the row in the band is solid, rows further away fade */
   const op = await hourWheel.evaluate((w) => { const sc = w.querySelector('.sg-wheel__scroller'), h = sc.firstElementChild.offsetHeight, i = Math.round(sc.scrollTop / h); return [0, 1, 2].map((d) => +getComputedStyle(sc.children[i + d].firstElementChild).opacity); });
   check('wheel: rows bend away from the band (solid in it, fading with distance)', op[0] > 0.99 && op[1] < op[0] && op[2] < op[1], JSON.stringify(op));
+});
+
+/* ================================================================ the drum's ends (#600): in the default themes a mask fades the rows towards the
+   top and the bottom of each column; a high-contrast theme draws no mask, so its outer rows keep the opacity their
+   distance from the band leaves them (the mask on top of that left them at about a third of it). Read on the alarm's
+   wheels in the page and on a time picker's in its panel, which a portal draws outside the page. Each of the four
+   themes on a page of its own, whatever theme Q names */
+for (const [name, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light-hc', 'mode=light&hc=1'], ['dark-hc', 'mode=dark&hc=1']]) test(`wheels: the drum's ends, ${name}`, async ({ newPage }) => {
+  const p = await newPage();
+  await p.goto(`${pw.GALLERY}/${withQ(q, ['mode', 'hc'])}#/selection`);
+  await pw.until(p, () => !!document.querySelector('.docs__page [data-demo="alarm"] .sg-wheel__scroller'), null, { max: 10000 });
+  await settle(p, 900);
+  /* the theme the columns are drawn in, and each column's mask: the standard property, or the prefixed one where an
+     engine computes only that */
+  const ends = (cols) => cols.evaluateAll((es) => ({ theme: es[0]?.closest('[data-sg-theme]')?.dataset.sgTheme, masks: es.map((sc) => { const s = getComputedStyle(sc); return s.maskImage || s.webkitMaskImage || ''; }) }));
+  const inPage = await ends(demo(p, 'alarm').locator('.sg-wheel__scroller'));
+  const field = hook(demo(p, 'time'), 'button', 'meet');
+  await field.scrollIntoViewIfNeeded(); await field.click();
+  const cols = p.locator('.sg-timepicker-panel .sg-wheel__scroller');
+  await cols.first().waitFor({ timeout: 3000 }).catch(() => {}); await settle(p, 500);
+  const inPanel = await ends(cols);
+  const hc = name.endsWith('-hc'), want = hc ? (m) => m === 'none' : (m) => /^linear-gradient\(/.test(m) && m.includes('22%') && m.includes('78%');
+  check(`wheel, ${name}: ${hc ? 'no mask at the drum\'s ends' : 'the drum\'s ends fade by the mask, as before'}, in the page and in a time picker's panel (#600)`,
+    [inPage, inPanel].every((e) => e.theme === name && e.masks.length >= 2 && e.masks.every(want)), JSON.stringify({ inPage, inPanel }));
 });
 
 /* ================================================================ weekdays */

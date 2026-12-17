@@ -1,12 +1,12 @@
-/* The high-contrast themes' own rules for controls (#600; design-language.md 4. 접근성, 8.5): what the browser shows
-   of them is measured in tests/e2e/spec/interact.spec.mjs; here, that the rules say so, for the high-contrast themes
-   only, and leave the default themes' rules as they were. */
+/* The high-contrast themes' own rules for controls (#600; design-language.md 4. 접근성, 8.5): what the browser
+   computes and paints for them is checked in tests/e2e/spec/interact.spec.mjs and tests/e2e/spec/pickers.spec.mjs;
+   here, that the rules say so, for the high-contrast themes only, and leave the default themes' rules as they were. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const read = (f: string) => readFileSync(join(import.meta.dirname, '../styles', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const controls = read('controls.css');
+const controls = read('controls.css'), selection = read('selection.css');
 const HC = '[data-sg-theme$="-hc"] ';
 /* every rule, in the file's order (an at-rule's prelude before its first rule is dropped: a rule inside an at-rule
    reads as one outside it) */
@@ -34,5 +34,23 @@ describe('PageControl in high contrast (#600, R-016)', () => {
     /* no rule of a high-contrast theme reaches the current dot or a dot over media */
     const reach = rules(controls).filter((r) => r.selector.includes('-hc"]') && r.selector.includes('.sg-pagecontrol'));
     expect(reach.map((r) => r.selector)).toEqual([OTHERS]);
+  });
+});
+
+describe('Wheel and TimeWheel in high contrast (#600, R-018)', () => {
+  const GRADIENT = 'linear-gradient(transparent, #000 22%, #000 78%, transparent)';
+  it('draws no mask at the drum\'s ends, under either name of the property', () => {
+    expect(bodies(selection, `${HC}.sg-wheel__scroller`).map(decls)).toEqual([['-webkit-mask-image: none', 'mask-image: none']]);
+  });
+  it('leaves the default themes\' fade at the ends, and comes after it', () => {
+    const scroller = first(selection, '.sg-wheel__scroller');
+    expect([decl(scroller, '-webkit-mask-image'), decl(scroller, 'mask-image')]).toEqual([GRADIENT, GRADIENT]);
+    const order = rules(selection).map((r) => r.selector);
+    expect(order.indexOf(`${HC}.sg-wheel__scroller`)).toBeGreaterThan(order.indexOf('.sg-wheel__scroller'));
+    /* the mask is the only thing a high-contrast theme takes from the wheels in the stylesheet: the rows' own fade is
+       wheel.tsx's (0.16 a row in high contrast, 0.3 otherwise) */
+    expect(order.filter((sel) => sel.includes('-hc"]') && sel.includes('.sg-wheel'))).toEqual([`${HC}.sg-wheel__scroller`]);
+    /* and no other rule sets a wheel's mask, for any theme or setting */
+    expect(rules(selection).filter((r) => r.selector.includes('.sg-wheel') && /mask-image/.test(r.body)).map((r) => r.selector)).toEqual(['.sg-wheel__scroller', `${HC}.sg-wheel__scroller`]);
   });
 });
