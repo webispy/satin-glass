@@ -476,3 +476,71 @@ describe.each<V>(['1.0', '0.9'])('Tabs whose tabs the agent changes, in v%s', (v
     expect(selected()).toEqual(['One']);
   });
 });
+
+/* #606: a Text is parsed in time linear in its length, once for each text it is given; what it draws is unchanged */
+describe.each<V>(['1.0', '0.9'])('the cost of a long Text, in v%s', (v) => {
+  const drawn = (text: string, extra: Record<string, unknown> = {}) => {
+    const m = mount();
+    m.feed(create(v), components(v, [{ id: 'root', component: 'Text', text, ...extra }]));
+    return m;
+  };
+  /* the heading pattern tried every split of the spaces before a line separator (U+2028, U+2029: white space that
+     "." does not match): 60,000 spaces took seconds */
+  it('reads a heading line of many spaces before a line separator in linear time', () => {
+    const t = `# ${' '.repeat(60000)}x y\n\n#${'\t  '.repeat(20000)} z `;
+    const start = performance.now();
+    const { container } = drawn(t);
+    expect(performance.now() - start).toBeLessThan(1500);
+    expect(container.querySelector('h2, h3, h4, h5, h6')).toBeNull();
+    expect(container.textContent).toContain('x y');
+  });
+  it.each([
+    ['# Title', 'Title'], ['##   Spaced out', 'Spaced out'], ['###\tTabbed', 'Tabbed'], ['# ', ''], ['# After a separator', 'After a separator'],
+    ['#     Past separators', 'Past separators'], ['###### Six', 'Six'], ['# Trailing  ', 'Trailing  '],
+    ['# One two', null], ['#  one ', null], ['#Title', null], ['####### Seven', null], [' # Indented', null], ['#', null],
+  ])('reads %j as the heading %j, as before', (text, heading) => {
+    const { container } = drawn(text);
+    const h = container.querySelector('h2, h3, h4, h5, h6');
+    expect(h ? h.textContent : null).toBe(heading);
+    if (heading === null) expect(container.textContent).toContain(text.trim() === text ? text : text.trim());
+  });
+  it('reads a heading above a paragraph in one block as before', () => {
+    const { container } = drawn('## Notes\nfirst line\nsecond line');
+    expect(container.querySelector('h3')?.textContent).toBe('Notes');
+    expect(container.querySelector('p')?.textContent).toBe('first line\nsecond line');
+  });
+  /* the inline pattern's own source, to tell its runs from any other pattern's */
+  const inlineRuns = (spy: { mock: { contexts: unknown[] } }) => spy.mock.contexts.filter((re) => re instanceof RegExp && re.source.startsWith('!?\\[')).length;
+  const texts: [string, string, Record<string, unknown>][] = [
+    ['a paragraph', 'Some **bold** words and [a link](https://x.example)', {}],
+    ['a heading', '# A **bold** title', {}],
+    ...(v === '0.9' ? [['a heading by its variant', 'A **bold** title', { variant: 'h2' }] as [string, string, Record<string, unknown>]] : []),
+    ['several blocks', '# Title\n\nSome *words*\n\n- one\n- **two**\n\n1. first\n2. second', {}],
+  ];
+  it.each(texts)('parses %s once, not again when it is drawn again with the same text', (_, text, extra) => {
+    const exec = vi.spyOn(RegExp.prototype, 'exec');
+    try {
+      const m = drawn(text, extra);
+      const first = inlineRuns(exec), html = m.container.innerHTML;
+      expect(first).toBeGreaterThan(0);
+      /* drawn again: another weight, the same text */
+      m.feed(components(v, [{ id: 'root', component: 'Text', text, ...extra, weight: 2 }]));
+      m.feed(components(v, [{ id: 'root', component: 'Text', text, ...extra, weight: 3 }]));
+      expect(m.container.innerHTML).not.toBe(html);
+      expect(inlineRuns(exec)).toBe(first);
+      /* another text is parsed */
+      m.feed(components(v, [{ id: 'root', component: 'Text', text: `${text} and _more_`, ...extra, weight: 3 }]));
+      expect(inlineRuns(exec)).toBeGreaterThan(first);
+      expect([...m.container.querySelectorAll('em')].map((e) => e.textContent)).toContain('more');
+    } finally { exec.mockRestore(); }
+  });
+  it('draws the same for a text given again after another', () => {
+    const text = 'Some **bold** words\n\n- one\n- two';
+    const m = drawn(text);
+    const html = m.container.innerHTML;
+    m.feed(components(v, [{ id: 'root', component: 'Text', text: 'Other' }]));
+    expect(m.container.textContent).toContain('Other');
+    m.feed(components(v, [{ id: 'root', component: 'Text', text }]));
+    expect(m.container.innerHTML).toBe(html);
+  });
+});
