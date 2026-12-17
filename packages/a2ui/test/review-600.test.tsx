@@ -5,7 +5,7 @@ import { MessageProcessor } from '@a2ui/web_core';
 import { ThemeProvider, createTheme } from '@satin-glass/react';
 import { A2uiProvider, satinCatalogs, type A2uiReport } from '../src';
 import { A2uiSlider, against, boundDay } from '../src/components/inputs';
-import { call, checks, components, create, data, mount, path, tick, type V } from './helpers';
+import { a11y, call, checks, components, create, data, mount, path, tick, type V } from './helpers';
 
 /* #606: an envelope the feed cannot even describe is reported and skipped; the ones after it still apply */
 describe('a feed with an envelope that throws when it is read', () => {
@@ -542,5 +542,61 @@ describe.each<V>(['1.0', '0.9'])('the cost of a long Text, in v%s', (v) => {
     expect(m.container.textContent).toContain('Other');
     m.feed(components(v, [{ id: 'root', component: 'Text', text }]));
     expect(m.container.innerHTML).toBe(html);
+  });
+});
+
+/* #605: a Modal's trigger that is a labelled Icon shows something and takes no keyboard itself, so the trigger is a
+   button: a tab stop, Enter and Space, named by the icon's label */
+describe.each<V>(['1.0', '0.9'])('a Modal whose trigger is an Icon, in v%s', (v) => {
+  const modal = (icon: Record<string, unknown>) => components(v, [
+    { id: 'root', component: 'Modal', trigger: 'i', content: 'c', ...a11y(v, 'Shipping rules') },
+    { id: 'i', component: 'Icon', name: 'help', ...icon }, { id: 'c', component: 'Text', text: 'Inside' },
+  ]);
+  it.each(['Enter', ' '])('is a button named by the icon\'s label, and opens with %j', async (key) => {
+    const { feed } = mount({ onReport: () => {} });
+    feed(create(v), modal(a11y(v, 'Help')));
+    const trigger = screen.getByRole('button', { name: 'Help' });
+    expect(trigger.getAttribute('tabindex')).toBe('0');
+    expect(trigger.querySelector('[role=img][aria-label="Help"]')).not.toBeNull();
+    fireEvent.keyDown(trigger, { key });
+    expect(await screen.findByRole('dialog', { name: 'Shipping rules' })).toBeTruthy();
+  });
+  it('opens with a click as before', async () => {
+    const { feed } = mount({ onReport: () => {} });
+    feed(create(v), modal(a11y(v, 'Help')));
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+    expect(await screen.findByRole('dialog', { name: 'Shipping rules' })).toBeTruthy();
+  });
+  it('follows a label the agent gives the icon later, and one it takes away', async () => {
+    const { feed, container } = mount({ onReport: () => {} });
+    feed(create(v), modal({}));
+    /* an icon with no label shows nothing a button could be named by: left as it was */
+    expect(container.querySelector('[role=button]')).toBeNull();
+    feed(modal(a11y(v, 'Help')));
+    expect(await screen.findByRole('button', { name: 'Help' })).toBeTruthy();
+    feed(modal({}));
+    await waitFor(() => expect(container.querySelector('[role=button]')).toBeNull());
+  });
+  it('is no button once the image it showed has failed to load', async () => {
+    const { feed, container } = mount({ onReport: () => {} });
+    feed(create(v), components(v, [
+      { id: 'root', component: 'Modal', trigger: 'im', content: 'c', ...a11y(v, 'Shipping rules') },
+      { id: 'im', component: 'Image', url: '/plan.png', description: 'Floor plan' }, { id: 'c', component: 'Text', text: 'Inside' },
+    ]));
+    const trigger = await screen.findByRole('button', { name: 'Floor plan' });
+    fireEvent.error(trigger.querySelector('img')!);
+    /* the description stays for a screen reader, with nothing shown: not something to press */
+    await waitFor(() => expect(container.querySelector('[role=button]')).toBeNull());
+    expect(container.querySelector('[role=img][aria-label="Floor plan"]')).not.toBeNull();
+  });
+  it('names the button by the text and the icon\'s label together when the trigger holds both', () => {
+    const { feed } = mount({ onReport: () => {} });
+    feed(create(v), components(v, [
+      { id: 'root', component: 'Modal', trigger: 'row', content: 'c', ...a11y(v, 'Shipping rules') },
+      { id: 'row', component: 'Row', children: ['i', 't'] }, { id: 'i', component: 'Icon', name: 'help', ...a11y(v, 'Help') }, { id: 't', component: 'Text', text: 'Rules' },
+      { id: 'c', component: 'Text', text: 'Inside' },
+    ]));
+    /* the visible text stays in the name as a word (WCAG 2.5.3) */
+    expect(screen.getByRole('button', { name: 'Help Rules' })).toBeTruthy();
   });
 });

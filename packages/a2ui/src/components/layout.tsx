@@ -519,6 +519,10 @@ export function A2uiTabs({ props, buildChild, context }: Rendered<{ tabs?: { tit
 /* ---- Modal: its trigger opens a Satin Dialog (focus trap, layer stack, Escape, focus back). The trigger keeps its own
    action. A2UI gives a modal no title; Satin's dialog needs one, so it takes the modal's label, else a built-in word
    (with a diagnostic). */
+/* what a trigger shows besides text, with a name a button around it takes: an image with a description, and an Icon
+   with the agent's label (a span with role="img" and the label). Not the words left for a screen reader where an
+   image failed to load: nothing is shown there to press */
+const SHOWN = 'img[alt]:not([alt=""]), svg[role=img], [role=img][aria-label]:not([aria-label=""]):not(.sg-visually-hidden)';
 export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
   const { props, buildChild, context } = r;
   const env = useEnv();
@@ -526,10 +530,11 @@ export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
   const [open, setOpen] = useState(false);
   const { label } = agentA11y(r);
   const agentLang = useContext(AgentLangContext);
-  /* a trigger with nothing that takes the keyboard (text, an image) becomes a button itself: the same element, so the
-     trigger can be streamed in and replaced without moving, and gets role="button", a tab stop and Enter and Space.
-     A trigger that holds a control (a Button, or a Row with one) is left as it is, and one that shows nothing is not
-     made a blank button. Judged again whenever the trigger's content changes. */
+  /* a trigger with nothing that takes the keyboard (text, an image, a labelled icon) becomes a button itself: the
+     same element, so the trigger can be streamed in and replaced without moving, and gets role="button", a tab stop
+     and Enter and Space. A trigger that holds a control (a Button, or a Row with one) is left as it is, and one that
+     shows nothing a button could be named by is not made a blank button. Judged again whenever the trigger's content
+     changes, the names of what it shows included. */
   const slot = useRef<HTMLSpanElement>(null);
   const [inert, setInert] = useState(false);
   useLayoutEffect(() => {
@@ -537,12 +542,12 @@ export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
     if (!el) return;
     const check = () => {
       const control = el.querySelector('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [role=button]');
-      const visible = !!el.textContent?.trim() || !!el.querySelector('img[alt]:not([alt=""]), svg[role=img]');
+      const visible = !!el.textContent?.trim() || !!el.querySelector(SHOWN);
       setInert(!control && visible);
     };
     check();
     if (typeof MutationObserver === 'undefined') return;
-    const mo = new MutationObserver(check); mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['alt', 'tabindex', 'role'] });
+    const mo = new MutationObserver(check); mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['alt', 'tabindex', 'role', 'aria-label', 'class'] });
     return () => mo.disconnect();
   }, []);
   /* the dialog is portalled out of the surface: its own words (the session's) are read in their language, and what
