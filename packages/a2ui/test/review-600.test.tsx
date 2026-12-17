@@ -4,7 +4,7 @@ import { A2uiSurface as Surface } from '@a2ui/react';
 import { MessageProcessor } from '@a2ui/web_core';
 import { ThemeProvider, createTheme } from '@satin-glass/react';
 import { A2uiProvider, satinCatalogs, type A2uiReport } from '../src';
-import { A2uiSlider } from '../src/components/inputs';
+import { A2uiSlider, against, boundDay } from '../src/components/inputs';
 import { call, checks, components, create, data, mount, path, tick, type V } from './helpers';
 
 /* #606: an envelope the feed cannot even describe is reported and skipped; the ones after it still apply */
@@ -299,5 +299,90 @@ describe.each<V>(['1.0', '0.9'])('a DateTimeInput\'s half-chosen value, in v%s',
     f.feed(data(v, { when: '2026-03-12T08:00' }));
     expect(screen.queryByText('Choose a value within the allowed range.')).toBeNull();
     expect(f.shown()[0]).toMatch(/Mar 12, 2026/);
+  });
+});
+
+/* #604: the calendar's limits are worked out in the offset the value carries, not in the device's time zone: a day
+   the value may fall on can be picked wherever the device is */
+describe('a DateTimeInput\'s calendar limits for bounds with an offset', () => {
+  /* Node reads TZ again whenever it is set */
+  afterEach(() => { vi.unstubAllEnvs(); });
+  const calendar = async (tz: string, when: string, bounds: Record<string, string>, v: V = '1.0', flags: Record<string, unknown> = { enableDate: true, enableTime: true }) => {
+    vi.stubEnv('TZ', tz);
+    expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(tz);
+    const m = mount();
+    m.feed(create(v), data(v, { when }), components(v, [{ id: 'root', component: 'DateTimeInput', label: 'When', ...flags, value: path(v, '/when'), ...bounds }]));
+    fireEvent.click(m.container.querySelectorAll<HTMLElement>('button.sg-select')[0]);
+    const panel = await screen.findByRole('dialog');
+    const day = (iso: string) => panel.querySelector<HTMLElement>(`.sg-day[data-date="${iso}"]`);
+    /* a day that is not in the month shown is neither on nor off: the test is wrong */
+    const off = (iso: string) => { const el = day(iso); if (!el) throw new Error(`${iso} is not shown`); return el.getAttribute('aria-disabled') === 'true'; };
+    return { day, off, when: () => (m.session().dataModel(v) as { surfaces: Record<string, { when: string }> }).surfaces.s.when };
+  };
+  it.each(['Asia/Seoul', 'UTC', 'America/Los_Angeles'])('lets the value\'s own day be picked when the minimum falls on it in the value\'s offset, on a device in %s', async (tz) => {
+    const c = await calendar(tz, '2025-12-30T21:00:00Z', { min: '2025-12-28T20:00:00Z' });
+    expect(c.off('2025-12-28')).toBe(false);
+    expect(c.off('2025-12-27')).toBe(true);
+    fireEvent.click(c.day('2025-12-28')!);
+    expect(c.when()).toBe('2025-12-28T21:00:00Z');
+  });
+  it.each(['UTC', 'Asia/Seoul', 'America/New_York'])('reads a minimum late in a day west of UTC as that day for a value there, on a device in %s', async (tz) => {
+    const c = await calendar(tz, '2026-12-05T23:45-05:00', { min: '2026-12-01T23:30-05:00' });
+    expect(c.off('2026-12-01')).toBe(false);
+    fireEvent.click(c.day('2026-12-01')!);
+    expect(c.when()).toBe('2026-12-01T23:45-05:00');
+  });
+  it.each(['UTC', 'Asia/Seoul', 'Pacific/Honolulu'])('works out both limits in the value\'s offset when the bounds are written in another, on a device in %s', async (tz) => {
+    /* in +09:00 the bounds are 10 Dec 01:00 and 21 Dec 08:59 */
+    const c = await calendar(tz, '2026-12-15T05:00:00+09:00', { min: '2026-12-09T16:00:00Z', max: '2026-12-20T23:59:00Z' });
+    expect([c.off('2026-12-09'), c.off('2026-12-10'), c.off('2026-12-21'), c.off('2026-12-22')]).toEqual([true, false, false, true]);
+    fireEvent.click(c.day('2026-12-21')!);
+    expect(c.when()).toBe('2026-12-21T05:00:00+09:00');
+  });
+  it.each(['UTC', 'Asia/Seoul', 'America/Los_Angeles'])('takes a bound\'s date as written for a value with no offset, on a device in %s', async (tz) => {
+    const c = await calendar(tz, '2026-12-05T10:00', { min: '2026-12-01T23:30-05:00', max: '2026-12-20T01:00+09:00' });
+    expect([c.off('2026-11-30'), c.off('2026-12-01'), c.off('2026-12-20'), c.off('2026-12-21')]).toEqual([true, false, false, true]);
+  });
+  it.each(['UTC', 'Asia/Seoul', 'America/Los_Angeles'])('takes a bound\'s date as written for a date alone, whatever the value carries, on a device in %s', async (tz) => {
+    const c = await calendar(tz, '2026-12-05', { min: '2026-12-02T23:30-05:00', max: '2026-12-20T01:00+09:00' }, '0.9', {});
+    /* the minimum's own day is refused for a date alone (it comes before a time on that day), so it is not offered */
+    expect([c.off('2026-12-02'), c.off('2026-12-03'), c.off('2026-12-20'), c.off('2026-12-21')]).toEqual([true, false, false, true]);
+    fireEvent.click(c.day('2026-12-03')!);
+    expect(c.when()).toBe('2026-12-03');
+  });
+  it('offers a date alone the day of a minimum that is a date too', async () => {
+    const c = await calendar('UTC', '2026-12-05', { min: '2026-12-02', max: '2026-12-20' }, '0.9', {});
+    expect([c.off('2026-12-01'), c.off('2026-12-02'), c.off('2026-12-20'), c.off('2026-12-21')]).toEqual([true, false, false, true]);
+    fireEvent.click(c.day('2026-12-02')!);
+    expect(c.when()).toBe('2026-12-02');
+  });
+  it('takes a bound\'s date as written, and compares as text, for a value whose offset no clock has', async () => {
+    const c = await calendar('UTC', '2026-12-15T23:00+99:00', { max: '2026-12-20T00:00Z' });
+    expect([c.off('2026-12-20'), c.off('2026-12-21'), c.off('2026-12-24')]).toEqual([false, true, true]);
+    /* the day is the bound's, the time past it: refused, as text */
+    fireEvent.click(c.day('2026-12-20')!);
+    expect(c.when()).toBe('2026-12-15T23:00+99:00');
+  });
+  it('keeps a year below 100 in a bound\'s day, in the value it reads and in the one it writes', async () => {
+    const day = boundDay('0100-01-01T00:30Z', -60)!;
+    expect([day.getFullYear(), day.getMonth(), day.getDate()]).toEqual([99, 11, 31]);
+    expect(boundDay('0099-12-31', undefined)!.getFullYear()).toBe(99);
+    const c = await calendar('UTC', '0099-12-15', { max: '0099-12-20' }, '0.9', {});
+    expect([c.off('0099-12-20'), c.off('0099-12-21')]).toEqual([false, true]);
+    fireEvent.click(c.day('0099-12-20')!);
+    expect(c.when()).toBe('0099-12-20');
+  });
+  it('tells a long text of times with no offset from an instant without reading it over and over', () => {
+    const long = `${'T00:00'.repeat(40000)}!`, start = performance.now();
+    expect(against(long, long, true)).toBe(false);
+    expect(boundDay(long, 0)).toBeUndefined();
+    expect(performance.now() - start).toBeLessThan(1500);
+  });
+  it('keeps a bound that is not a time as it was', () => {
+    expect(boundDay('2026-11-01', 0)).toEqual(new Date(2026, 10, 1));
+    expect(boundDay('2026-11-30T23:59', 540)).toEqual(new Date(2026, 10, 30));
+    expect(boundDay('', 0)).toBeUndefined();
+    expect(boundDay('2026-99-99T10:00Z', 0)).toEqual(new Date(2026, 98, 99));
+    expect(boundDay('soon', undefined)).toBeUndefined();
   });
 });

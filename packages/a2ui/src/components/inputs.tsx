@@ -294,25 +294,38 @@ export function A2uiChoicePicker(r: Rendered<{ label?: unknown; variant?: string
    With neither flag the field is date-only, as the reference renderer has it. What the user did not touch (seconds,
    an offset) is kept as it came. A value is compared with `min` and `max` as an instant when both carry an offset,
    and otherwise as text with the time filled to seconds (so 09:30 meets a 09:30:00 minimum). The calendar's limits
-   are the bounds' days (a bound with an offset, the day it falls on here). A half of a combined value is kept until
-   the other half is chosen, for the value it was chosen against: another value, once the field is drawn with it,
-   drops it for good. A whole value outside the bounds is not written, and says so. */
+   are the bounds' days in the value's terms (see boundDay), not the device's. A half of a combined value is kept
+   until the other half is chosen, for the value it was chosen against: another value, once the field is drawn with
+   it, drops it for good. A whole value outside the bounds is not written, and says so. */
 const pad = (n: number) => String(n).padStart(2, '0');
-const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const isoDate = (d: Date) => `${String(d.getFullYear()).padStart(4, '0')}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/* a local day; the year set as it is (given to the Date constructor, a year below 100 is taken as one of the 1900s) */
+const dayOf = (y: number, m: number, d: number) => { const day = new Date(0); day.setFullYear(y, m, d); day.setHours(0, 0, 0, 0); return day; };
 function split(v: string) {
   const m = /^(\d{4}-\d{2}-\d{2})?(?:T?(\d{2}:\d{2}))?(.*)$/.exec(v.trim()) ?? [];
   return { date: m[1] ?? '', time: m[2] ?? '', rest: m[3] ?? '' };
 }
-const asDate = (s: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : undefined; };
-const zoned = (s: string) => /T\d{2}:\d{2}.*(Z|[+-]\d{2}:?\d{2})$/.test(s);
+const asDate = (s: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? dayOf(+m[1], +m[2] - 1, +m[3]) : undefined; };
+/* a time (T and its hours and minutes) with an offset at the very end. Looked for apart, the end first: in one pattern
+   a long text of times with no offset is read again from each of them */
+const zoned = (s: string) => { const end = /(?:Z|[+-]\d{2}:?\d{2})$/.exec(s.slice(-6)); return !!end && /T\d{2}:\d{2}/.test(s.slice(0, s.length - end[0].length)); };
 /* a time written to the minute gets its seconds, so times of either precision compare as text */
 const seconds = (s: string) => s.replace(/(^|T)(\d{2}:\d{2})(?!:\d)/, '$1$2:00');
-/** the calendar day a bound falls on, here: its own date, or for one with an offset the local day of that instant */
-const boundDay = (b: string) => (zoned(b) && Number.isFinite(Date.parse(b)) ? new Date(Date.parse(b)) : asDate(b));
+/* the offset a time ends with, in minutes east of UTC; undefined when it ends with none */
+const offsetIn = (s: string) => { const m = /(?:(Z)|([+-])(\d{2}):?(\d{2}))$/.exec(s); return !m ? undefined : m[1] ? 0 : (m[2] === '-' ? -1 : 1) * (Number(m[3]) * 60 + Number(m[4])); };
+/** the calendar day a bound falls on for the value being edited, whose date is read and written as its own text. When
+    both carry an offset they are compared as instants, so it is the day of the bound's instant in the value's offset
+    (`offset`, in minutes east of UTC); otherwise they are compared as text, so it is the bound's date as written.
+    Never the device's day: a day the value may fall on can be picked wherever the device is. */
+export function boundDay(b: string, offset: number | undefined): Date | undefined {
+  const at = offset !== undefined && zoned(b) ? new Date(Date.parse(b) + offset * 60_000) : undefined;
+  return at && Number.isFinite(at.getTime()) ? dayOf(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()) : asDate(b);
+}
 /** whether `value` is below (`below`) or above the bound */
 export function against(value: string, bound: string, below: boolean): boolean {
   if (!bound) return false;
-  if (zoned(value) && zoned(bound)) { const a = Date.parse(value), b = Date.parse(bound); return Number.isFinite(a) && Number.isFinite(b) && (below ? a < b : a > b); }
+  /* as instants when both are one; with an offset no clock has (+99:00) either is text like any other */
+  if (zoned(value) && zoned(bound)) { const a = Date.parse(value), b = Date.parse(bound); if (Number.isFinite(a) && Number.isFinite(b)) return below ? a < b : a > b; }
   const b = seconds(bound), v = seconds(value).slice(0, b.length);
   return below ? v < b : v > b;
 }
@@ -343,6 +356,17 @@ export function A2uiDateTimeInput(r: Rendered<{ value?: unknown; setValue?: (v: 
     setDraft({ against: out });
     props.setValue?.(out);
   };
+  /* the offset the written value will carry: a date and time keeps the value's own, when the value is an instant (an
+     offset no clock has, +99:00, is compared as text, like none); a date alone has none */
+  const carried = both && zoned(value) && Number.isFinite(Date.parse(value)) ? offsetIn(parts.rest) : undefined;
+  /* a date alone is refused on the day of a minimum that has a time (as text it comes before it), so the calendar
+     starts a day later there: no day is offered that the field then refuses */
+  const edge = (bound: string, below: boolean) => {
+    const day = boundDay(bound, carried);
+    if (!day || both || !against(isoDate(day), bound, below)) return day;
+    const next = new Date(day); next.setDate(day.getDate() + (below ? 1 : -1));
+    return next;
+  };
   const dateLabel = both ? (label ?? env.words.date) : label;
   const timeLabel = both ? env.words.time : label;
   /* the agent's words in the agent's language, in the field and in its portalled panel (#425): a single picker's label
@@ -355,7 +379,7 @@ export function A2uiDateTimeInput(r: Rendered<{ value?: unknown; setValue?: (v: 
     <Stack ref={fe.host} gap={1} style={fieldBox(r, slot)} onFocus={fe.onFocus} onBlur={fe.onBlur}>
       <Stack direction="row" gap={2} wrap role={both ? 'group' : undefined} aria-label={both ? aria['aria-label'] ?? label : undefined}
         aria-describedby={both ? ids(described, fe.describedBy) : undefined} aria-invalid={both ? fe.invalid : undefined}>
-        {date && <DatePicker label={dateLabel} labelLang={dateLang} locale={env.locale} value={asDate(d) ?? null} min={boundDay(min)} max={boundDay(max)}
+        {date && <DatePicker label={dateLabel} labelLang={dateLang} locale={env.locale} value={asDate(d) ?? null} min={edge(min, true)} max={edge(max, false)}
           onChange={(x) => write({ date: isoDate(x) })} {...(both ? {} : single)} />}
         {time && <TimePicker label={timeLabel} labelLang={timeLang} locale={env.locale} value={t || null} onChange={(x) => write({ time: x })} {...(date ? {} : single)} />}
       </Stack>
